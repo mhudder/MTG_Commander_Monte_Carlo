@@ -440,3 +440,21 @@ cloud container has no scipy), `python -m edhmc.pending`, and
       read counterspells only (their own floors, said in their docstrings).
     - **Cost**: moves karlov's baseline -- a karlov rebuild, one deck. The
       owner's to schedule.
+
+55. **AZUSA'S BOARD CHECK, IDENTITY FIRST (the owner, 2026-11-28: "queue
+    the fix as item 55"; §0z279).** Azusa plays about 6x slower than at
+    `80cb14f` (28 -> 178 ms a game), most of it since §0z260's utility land
+    step: `pm not in self.board`, inside a loop over the board, goes
+    through `engine.Board.__contains__` -> `_find`, which compares each
+    same-named entry with the dataclass `==`. The fix: check `q is perm`
+    over the list first and fall back to the current rule only when no
+    entry is the object itself. Tried in this session as a monkeypatch: the
+    same games, 120 of 120. It is a change to `engine.py`, which is in
+    every deck's fingerprint, so it costs `check_unchanged_decks` against
+    the commit before it, AND the staged lists played at 2,000+ seeds
+    (`build_pending`, §0z126) -- BIT-IDENTICAL is the pass condition, and
+    then every cache is VERIFIED, not rebuilt. Re-time azusa's games after
+    it, and grep the other engines for the same `not in self.board` /
+    `in g.board` pattern inside a loop. Until it lands, azusa's rebuild leg
+    does not fit the cloud's 2-hour cap (§0z280: a killed leg is not
+    resumed by `rebuild_deck.sh`).

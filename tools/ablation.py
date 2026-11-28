@@ -59,12 +59,24 @@ Two things make this fast, and NEITHER changes a single simulated game.
    skipped game in `ABLATE_AUDIT` (50), which is played anyway and must come
    back identical or the run stops. `ABLATE_SKIP=0` plays every game.
 
+4. A RESTART DOES NOT RE-PLAY THE BASELINE (§0z280). `main` stores the
+   whole baseline -- every metric column at every horizon, and the read
+   masks -- beside the cache (`<cache>.baseline.npz`, never committed),
+   keyed on every file under `edhmc/`, this file, the run's parameters and
+   the interpreter; a resumed run reads it back, plays a few of its games
+   again and stops unless they match, and the file is deleted once the
+   table is complete. Before it, each restart under `regen_tables.sh`'s
+   30-minute budget re-played the tracked baseline, which for azusa took
+   longer than the budget (§0z279). `ABLATE_KEEP_BASELINE=0` neither reads
+   nor writes it.
+
 VERIFIED OUTPUT-IDENTICAL. Both changes are pure scheduling: the same seeds
 feed the same engines and the arrays are subtracted in the same order, so the
 numbers are bit-for-bit what the serial code produced. The check that matters
 is not this comment — it is that regenerating a cache from empty reproduces
 the committed one to the last digit.
 """
+import hashlib
 import json
 import os
 import sys
@@ -2015,24 +2027,160 @@ def baseline_record(baseline) -> dict:
             for m in ("won", "damage") if all(m in baseline[t] for t in baseline)}
 
 
-def ablation_stream(run, todo, procs):
+# THE BASELINE, KEPT BETWEEN RESTARTS (§0z280). The cache holds each card's
+# row and only the baseline's summary (BASELINE_KEY), so every resumed run
+# used to measure the baseline again, with read tracking (§0z145) -- about an
+# hour for azusa at `6c9a661`, longer than `regen_tables.sh`'s 30-minute
+# budget, so each restart saved about one card (§0z279). The store keeps the
+# baseline itself, beside the cache and never committed (.gitignore), for the
+# life of one table: `main` deletes it once no card is left.
+#
+# WHAT THE KEY COVERS: the content of every file under edhmc/ (engines, decks,
+# the ledger, generated sets such as decks/_return_rank.py, which no cache
+# fingerprint covers, §0z279), this file, the run's parameters and metrics,
+# and the interpreter and numpy versions (§0z119). Any change there and the
+# store is not read. WHAT IT IS BLIND TO (§0z15): anything a game reads from
+# outside those files. The spot check is the guard for that: a stored
+# baseline is used only once `STORE_CHECK_GAMES` of its games, spread over
+# the seeds, play back to the same rows and the same read masks.
+STORE_CHECK_GAMES = 6
+_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+STORE_KEY_FILES = ("edhmc", os.path.join("tools", "ablation.py"))
+
+
+def baseline_store_path(run) -> str:
+    """`<cache>.baseline.npz`: one store per cache, so per deck, N, horizons
+    and blank mode."""
+    return run.cache[:-len(".json")] + ".baseline.npz"
+
+
+def baseline_store_key(run) -> str:
+    """The sha256 of everything the stored baseline depends on (see above)."""
+    h = hashlib.sha256()
+    h.update(repr((run.deck, run.n, tuple(run.horizons), run.prefix,
+                   run.skip, tuple(run.metrics), sys.version,
+                   np.__version__)).encode())
+    paths = []
+    for rel in STORE_KEY_FILES:
+        full = os.path.join(_ROOT, rel)
+        if os.path.isdir(full):
+            for d, dirs, files in os.walk(full):
+                dirs[:] = sorted(x for x in dirs if x != "__pycache__")
+                paths += [os.path.join(d, f) for f in files
+                          if not f.endswith((".pyc", ".pyo"))]
+        else:
+            paths.append(full)
+    for path in sorted(paths):
+        with open(path, "rb") as fh:
+            body = fh.read().replace(b"\r\n", b"\n")
+        h.update(os.path.relpath(path, _ROOT).replace(os.sep, "/").encode())
+        h.update(hashlib.sha256(body).digest())
+    return h.hexdigest()
+
+
+def store_enabled() -> bool:
+    return os.environ.get("ABLATE_KEEP_BASELINE", "1") == "1"
+
+
+def save_baseline_store(run, baseline, reads) -> None:
+    """Write the baseline and its read masks, atomically."""
+    arrays = {f"col|{t}|{m}": baseline[t][m]
+              for t in run.horizons for m in run.metrics}
+    if reads is not None:
+        arrays["reads"] = reads
+    path = baseline_store_path(run)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "wb") as fh:
+        np.savez_compressed(fh, key=np.array(baseline_store_key(run)), **arrays)
+    os.replace(tmp, path)
+
+
+def load_baseline_store(run):
+    """(baseline, reads) from the store, or None if there is none or its key
+    is not this run's. Not yet checked: see `check_baseline_store`."""
+    path = baseline_store_path(run)
+    if not os.path.exists(path):
+        return None
+    try:
+        with np.load(path, allow_pickle=False) as z:
+            if str(z["key"]) != baseline_store_key(run):
+                return None
+            baseline = {t: {m: z[f"col|{t}|{m}"] for m in run.metrics}
+                        for t in run.horizons}
+            reads = z["reads"] if run.skip else None
+    except (KeyError, ValueError, OSError):
+        return None
+    return baseline, reads
+
+
+def check_baseline_store(run, baseline, reads) -> None:
+    """Play `STORE_CHECK_GAMES` of the stored baseline's games again, spread
+    over the seeds, and raise unless every metric at every horizon and every
+    read mask is the stored one."""
+    deck, commander = build_pending(run.deck)
+    idx = sorted(set(np.linspace(0, run.n - 1, STORE_CHECK_GAMES)
+                     .astype(int).tolist()))
+    seen = [] if reads is not None else None
+    got = play(run, deck, commander, idx, seen)
+    bad = [f"{m} at T{t}" for t in run.horizons for m in run.metrics
+           if not np.array_equal(got[t][m], baseline[t][m][idx])]
+    if seen is not None and not np.array_equal(
+            np.array(seen, dtype=np.int64).reshape(len(idx), -1), reads[idx]):
+        bad.append("the read masks")
+    if bad:
+        raise RuntimeError(
+            f"STORED BASELINE DOES NOT REPLAY (§0z280): {', '.join(bad[:4])} "
+            f"differ at seeds {[5000 + i for i in idx]}. Something the games "
+            f"read is outside the store's key; find it. Delete "
+            f"{baseline_store_path(run)} (or set ABLATE_KEEP_BASELINE=0) to "
+            f"measure the baseline again meanwhile.")
+
+
+def drop_baseline_store(run) -> None:
+    path = baseline_store_path(run)
+    if os.path.exists(path):
+        os.remove(path)
+
+
+def ablation_stream(run, todo, procs, store=False):
     """Yield (card, {horizon: {metric: (diff, ci)}}) in completion order,
     preceded by (BASELINE_KEY, `baseline_record`) once the baseline is in.
 
     One pool measures the baseline; a second carries it to every worker in an
     initializer, so it crosses the process boundary once per worker rather than
     once per card. Breaking out of this generator closes both pools.
+
+    `store` (`main` passes it): read the baseline from the store when it is
+    this run's and replays, else measure it and write the store (§0z280).
     """
+    store = store and store_enabled()
+    stored = load_baseline_store(run) if store else None
+    if stored is not None:
+        check_baseline_store(run, *stored)
+        print(f"  the baseline read from {baseline_store_path(run)} "
+              f"(§0z280)", file=sys.stderr)
     if procs == 1:
         _worker_init(run, None)
-        _W["baseline"], _W["reads"] = measure_baseline(run, None, 1)
+        if stored is not None:
+            _W["baseline"], _W["reads"] = stored
+        else:
+            _W["baseline"], _W["reads"] = measure_baseline(run, None, 1)
+            if store:
+                save_baseline_store(run, _W["baseline"], _W["reads"])
         yield BASELINE_KEY, baseline_record(_W["baseline"])
         for name in todo:
             yield _ablate_card(name)
         return
 
-    with Pool(procs, initializer=_worker_init, initargs=(run, None)) as scout:
-        baseline, reads = measure_baseline(run, scout, procs)
+    if stored is not None:
+        baseline, reads = stored
+    else:
+        with Pool(procs, initializer=_worker_init,
+                  initargs=(run, None)) as scout:
+            baseline, reads = measure_baseline(run, scout, procs)
+        if store:
+            save_baseline_store(run, baseline, reads)
     yield BASELINE_KEY, baseline_record(baseline)
     with Pool(procs, initializer=_worker_init,
               initargs=(run, baseline, reads)) as work:
@@ -2426,7 +2574,7 @@ def main(argv=None):
         procs = max(1, int(os.environ.get("ABLATE_PROCS", "0")) or cpu_count() or 1)
         print(f"  {len(todo)} card(s) to measure on {procs} process(es)",
               file=sys.stderr)
-        stream = ablation_stream(run, todo, procs)
+        stream = ablation_stream(run, todo, procs, store=True)
         try:
             for name, cell in stream:
                 results[name] = cell
@@ -2440,6 +2588,8 @@ def main(argv=None):
         finally:
             stream.close()             # shuts the pools down on the way out
     remaining = [n for n in nonlands if n not in results]
+    if not remaining:
+        drop_baseline_store(run)       # its table is complete (§0z280)
     if remaining:
         print(f"\n{len(remaining)} cards still to do — rerun to resume.",
               file=sys.stderr)

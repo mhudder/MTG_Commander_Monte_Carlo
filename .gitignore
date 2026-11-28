@@ -52,6 +52,11 @@ results/ablation_*_VOID_*.txt
 # tutor_policy.py's scratch log
 results/tutor_log.json
 
+# tools.ablation's stored baseline, the resume state of ONE table (§0z280):
+# read back by a restarted run, deleted when the table is complete.
+results/caches/*.baseline.npz
+results/caches/*.baseline.npz.tmp
+
 # check_unchanged_decks.py's baseline dumps
 results/baselines*.json
 

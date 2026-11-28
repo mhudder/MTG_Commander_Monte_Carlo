@@ -1,0 +1,116 @@
+§0z280: tools.ablation's stored baseline, checked on a real run (python 3.13.18, numpy 2.4.6), in a scratch worktree at 9269e36 + the change.
+
+REFERENCE: ABLATE_KEEP_BASELINE=0 ABLATE_BUDGET=100000 python -m tools.ablation karlov 300 10,20  (one run, 19 s)
+RESTARTED: ABLATE_BUDGET=3 python -m tools.ablation karlov 300 10,20, rerun until the table printed: 8 runs in 25 s
+
+runs that read the stored baseline: 7 of 8 (the first measured and wrote it)
+cache, restarted vs reference: BYTE-IDENTICAL
+table, restarted vs reference: BYTE-IDENTICAL
+store left behind after the table: 0
+
+--- the restarted runs' stderr ---
+  64 card(s) to measure on 4 process(es)
+  done 1/64: Mother of Runes
+  done 2/64: Bloodthirsty Conqueror
+  done 3/64: Soul Warden
+  done 4/64: Soul's Attendant
+  done 5/64: Elas il-Kor, Sadistic Pilgrim
+
+59 cards still to do — rerun to resume.
+  59 card(s) to measure on 4 process(es)
+  the baseline read from results/caches/ablation_cache_karlov_10-20_n300_medblank.baseline.npz (§0z280)
+  done 6/64: Suture Priest
+  done 7/64: Blood Artist
+  done 8/64: Serra Ascendant
+  done 9/64: Vizkopa Guildmage
+  done 10/64: Auriok Champion
+  done 11/64: Voice of the Blessed
+  done 12/64: South Wind Avatar
+  done 13/64: Cliffhaven Vampire
+  done 14/64: Drana's Emissary
+  done 15/64: Marauding Blight-Priest
+  done 16/64: Kambal, Consul of Allocation
+
+48 cards still to do — rerun to resume.
+  48 card(s) to measure on 4 process(es)
+  the baseline read from results/caches/ablation_cache_karlov_10-20_n300_medblank.baseline.npz (§0z280)
+  done 17/64: Lurrus of the Dream-Den
+  done 18/64: Ranger of Eos
+  done 19/64: Vito, Thorn of the Dusk Rose
+  done 20/64: Kalitas, Traitor of Ghet
+  done 21/64: Sunscorch Regent
+  done 22/64: Syr Konrad, the Grim
+  done 23/64: Archangel of Thune
+  done 24/64: Felidar Sovereign
+  done 25/64: Sun Titan
+  done 26/64: Starscape Cleric
+
+38 cards still to do — rerun to resume.
+  38 card(s) to measure on 4 process(es)
+  the baseline read from results/caches/ablation_cache_karlov_10-20_n300_medblank.baseline.npz (§0z280)
+  done 27/64: Exemplar of Light
+  done 28/64: Sorin, Vengeful Bloodlord
+  done 29/64: Sorin, Solemn Visitor
+  done 30/64: Enduring Tenacity
+  done 31/64: Fountain of Renewal
+  done 32/64: Sensei's Divining Top
+  done 33/64: Sol Ring
+  done 34/64: Orzhov Signet
+  done 35/64: Swiftfoot Boots
+
+29 cards still to do — rerun to resume.
+  29 card(s) to measure on 4 process(es)
+  the baseline read from results/caches/ablation_cache_karlov_10-20_n300_medblank.baseline.npz (§0z280)
+  done 36/64: Well of Lost Dreams
+  done 37/64: Umezawa's Jitte
+  done 38/64: Cosmos Elixir
+  done 39/64: Pristine Talisman
+  done 40/64: Phyrexian Reclamation
+  done 41/64: Aetherflux Reservoir
+  done 42/64: Land Tax
+  done 43/64: Authority of the Consuls
+  done 44/64: Dawn of Hope
+
+20 cards still to do — rerun to resume.
+  20 card(s) to measure on 4 process(es)
+  the baseline read from results/caches/ablation_cache_karlov_10-20_n300_medblank.baseline.npz (§0z280)
+  done 45/64: Ajani's Mantra
+  done 46/64: Necropotence
+  done 47/64: Blind Obedience
+  done 48/64: Phyrexian Arena
+  done 49/64: Sanguine Bond
+  done 50/64: Path to Exile
+  done 51/64: Exquisite Blood
+  done 52/64: Swords to Plowshares
+  done 53/64: Anguished Unmaking
+
+11 cards still to do — rerun to resume.
+  11 card(s) to measure on 4 process(es)
+  the baseline read from results/caches/ablation_cache_karlov_10-20_n300_medblank.baseline.npz (§0z280)
+  done 54/64: Return to Dust
+  done 55/64: Fracture
+  done 56/64: Benevolent Offering
+  done 57/64: Enlightened Tutor
+  done 58/64: Toxic Deluge
+  done 59/64: Damn
+  done 60/64: Debt to the Deathless
+  done 61/64: Austere Command
+  done 62/64: Farewell
+  done 63/64: Damnation
+
+1 cards still to do — rerun to resume.
+  1 card(s) to measure on 4 process(es)
+  the baseline read from results/caches/ablation_cache_karlov_10-20_n300_medblank.baseline.npz (§0z280)
+  done 64/64: Bolas's Citadel
+
+--- check_unchanged_decks --diff, N=400, 9269e36 against 9269e36 + the change ---
+  suspended, not checked: trostani (--include-suspended to add them)
+  old: 9269e369dd3d  N=400 turns=20
+  new: 9269e369dd3d + UNCOMMITTED CHANGES  N=400 turns=20
+  rendmaw      BIT-IDENTICAL on all 8 metrics
+  lorehold     BIT-IDENTICAL on all 8 metrics
+  karlov       BIT-IDENTICAL on all 8 metrics
+  tivit        BIT-IDENTICAL on all 8 metrics
+  shilgengar   BIT-IDENTICAL on all 8 metrics
+  azusa        BIT-IDENTICAL on all 8 metrics
+  0 deck(s) moved.

@@ -332,6 +332,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z277](#0z277) | FIXED | **Eternal Witness and Regrowth return the highest win-rate row** (azusa, Tier 4 item 15): generated from the table (`tools.return_rank`); a null -- regenerate after the rebuild |
 | [0z278](#0z278) | FIXED | **Nissa's -2 with a tighter predictor** (azusa, §0z276): the expected swing at her through your blocks (`opponents.predicted_at_walker`); a null, +0.0010 at T20; ON |
 | [0z279](#0z279) | REBUILT | **Item 53's rebuild: six tables on §0z266's pod**: no sign flips; the rocks' rise is not the pod (fresh seeds); azusa 6x slower since §0z260 and its leg unable to finish under the 30-minute budget; the return ranking outside the fingerprint |
+| [0z280](#0z280) | BUILT | **A restarted ablation reads its baseline back** (§0z279, the owner): the whole baseline stored beside the cache, keyed on `edhmc/`, the run and the interpreter, six games replayed before use; no number moved, six caches VERIFIED |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -23668,7 +23669,10 @@ same seeds and code.
 **Left as the owner's call**: the identity-first `__contains__` (it would
 cost a check that every deck is BIT-IDENTICAL, §0z126, and it moves no
 number), and the budget's restart cost (keeping the tracked baseline's
-reads in the cache, or a budget scaled to the deck). Neither is queued.
+reads in the cache, or a budget scaled to the deck). **DECIDED, the owner,
+2026-11-28**: "queue the fix as item 55, and fix it by saving the
+baseline" -- the `__contains__` fix is item 55; the stored baseline is
+§0z280.
 
 ### A gap this rebuild shows: the return ranking is outside the fingerprint
 
@@ -23682,6 +23686,57 @@ measured with the old ones, reads CURRENT. The size is bounded by
 at T20, the pick different in 15.7% of games), so it is small, and the
 loop is inherent (the ranking is read from the table it changes). The
 check is blind to it; this note is the record.
+
+<a id="0z280"></a>
+
+## 0z280. BUILT -- a restarted ablation reads its baseline back instead of re-playing it
+
+**The owner, 2026-11-28**: "fix it by saving the baseline" (§0z279: under
+`regen_tables.sh`'s 30-minute budget every restart re-played the tracked
+baseline, about an hour for azusa, so a run saved about one card a
+restart).
+
+**The store** (`tools/ablation.py`, `baseline_store_*`): `main` writes the
+whole baseline -- every metric column at every horizon and the §0z145 read
+masks -- to `<cache>.baseline.npz` beside the cache (gitignored, never
+committed), and a resumed run reads it back instead of measuring. It lives
+for one table: `main` deletes it once no card is left. Its key is the
+sha256 of every file under `edhmc/` (so the generated sets, including
+`decks/_return_rank.py`, which no cache fingerprint covers), `tools/
+ablation.py`, the run's deck, N, horizons, prefix and skip modes and
+metrics, and the interpreter and numpy versions (§0z119); a store with any
+other key is not read. **Before it is used, `STORE_CHECK_GAMES` (6) of its
+games, spread over the seeds, are played again** and must give the same
+rows at every horizon and the same read masks, or the run stops.
+`ABLATE_KEEP_BASELINE=0` neither reads nor writes it. Only `main` uses it:
+`ablation_stream(..., store=False)` is the default, so the tests and
+diagnostics that call the stream leave nothing behind.
+
+**What it is blind to (§0z15)**: anything a game reads from outside the
+keyed files, beyond the six replayed games -- a game that differs at a
+seed the check does not replay is not caught (pinned as case D2). The
+§0z145 audit still plays one skipped game in 50 per card against the
+stored rows, which is a second, wider net.
+
+Pinned: `tests/test_baseline_store.py`, 6 cases, 5 mutations exact (the
+sets written before the first run; every one matched on it). **Checked on
+a real run** (`results/baseline_store_check_20261128.txt`): karlov N=300,
+restarted 8 times on a 3-second budget, 7 of the runs reading the store --
+the cache and the table byte-identical to one uninterrupted run without
+it, and no store left behind.
+
+**No number moved**: `edhmc/` is byte-identical to `9269e36`;
+`check_unchanged_decks` (N=400, against a clean worktree at `9269e36`)
+BIT-IDENTICAL on all 8 metrics of every active deck; every table
+re-rendered from its cache by the new code equals the committed table.
+The six caches, whose fingerprints moved with `tools/ablation.py`, are
+VERIFIED on that.
+
+**Not changed**: `regen_tables.sh` keeps `ABLATE_BUDGET=1800`; a restart
+now costs reading the store and six games. `tools/rebuild_deck.sh` still
+starts a leg from an empty cache, so a leg killed at the cloud's 2-hour
+cap is not resumed by re-running it -- azusa's leg needs item 55 to fit
+inside the cap again (it took 48-52 minutes before §0z260).
 
 ## How to read an ablation table
 
