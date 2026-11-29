@@ -108,6 +108,10 @@ def azusa_tokens(dead=(), **cfg):
 
 
 def karlov_turn(**cfg):
+    # The FLAT stand-ins' spread is what E and G pin, so they run on the
+    # switch's OFF leg: since §0z281's flip (`karlov_pod_events`) the pod's
+    # own events replace the flat creatures and spells by default.
+    cfg = {"karlov_pod_events": False, **cfg}
     g = prepare(KV.KarlovGame(list(KV_DECK), KV_CMD,
                               dict(DEFAULT_CFG, watch=frozenset(),
                                    **{**EXTRA_CFG, **cfg}), 2))
@@ -126,9 +130,9 @@ def karlov_turn(**cfg):
             log["creature"].append(seat(gg))
         return real[1](gg, *a, **kw)
 
-    def spell(gg):
+    def spell(gg, *a, **kw):
         log["spell"].append(seat(gg))
-        return real[2](gg)
+        return real[2](gg, *a, **kw)
 
     def activity_of(fn, tag):
         def run(gg, *a):

@@ -1069,7 +1069,9 @@ OPP_SPELL_PAYOFFS = ("Kambal, Consul of Allocation", "Sunscorch Regent")
 
 
 def pod_events_on(g) -> bool:
-    """QUEUE ITEM 54 (§0z281, `karlov_pod_events`, OFF): the pod's
+    """QUEUE ITEM 54 (§0z281, `karlov_pod_events`, ON -- FLIPPED BY THE
+    OWNER 2026-11-29, "go ahead and flip but don't rebuild"; False is the
+    flat model every karlov table before the flip was built on): the pod's
     OWN events drive this deck's pod payoffs, in place of the flat rates
     `opp_creatures_per_turn` (0.7) and `opp_spells_per_turn` (1.2), which
     are kept for the OFF leg. Each body as it enters
@@ -1084,10 +1086,11 @@ def pod_events_on(g) -> bool:
 
     JUDGEMENTS, said out loud. A pod token is a creature entering -- it is
     at a table, and a body carries no token flag in any case. A creature
-    piece enters as it is cast: one countered by `respond_to_pieces` (only
+    piece enters as it is cast (KEPT BY THE OWNER 2026-11-29, "yes"; it is
+    most of what the switch adds on the creature side): one countered by `respond_to_pieces` (only
     for an opponent going off) is counted anyway, an overstatement of the
     0.6 or so creature pieces a game that are countered at all."""
-    return g.cfg.get("karlov_pod_events", False)
+    return g.cfg.get("karlov_pod_events", True)
 
 
 def payoff_heard(g, names) -> None:

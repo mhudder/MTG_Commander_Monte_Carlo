@@ -454,6 +454,45 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     -- the text above says "counterspells only"; it is both -- and March),
     in Land Tax's `opp_land_plateau` (karlov, lorehold) and lorehold's
     `opp_avg_power`: written down under §0z281, none changed.
+    **FLIPPED BY THE OWNER 2026-11-29 (§0z281)**: "go ahead and flip but
+    don't rebuild"; the creature route piece kept as entering ("yes").
+    karlov's cache is SUSPECT until its rebuild -- the one thing left of
+    this item, the owner's to schedule. Never `--verified`. The grep's
+    finds are item 56.
+
+56. **THE SAME FLAT-RATE SHAPE IN THREE MORE PLACES (the owner, 2026-11-29:
+    "go ahead and queue these"; found by item 54's grep, §0z281).** Each
+    reads a per-round constant where the pod now has an event or a
+    property:
+    - **rendmaw, Arasta of the Endless Web and March of the World Ooze.**
+      - Arasta ("whenever an opponent casts an instant or sorcery spell")
+        rolls `opp_instant_rate` (0.8) once a round in `upkeep`, and also
+        hears counterspells (`opponent_cast_on_your_turn`).
+      - March ("whenever an opponent casts a spell, if it's not their
+        turn") hears counterspells only. Its docstring calls that a floor.
+      - The fix: both read `opponents.pod_cast` through `on_pod_cast`. For
+        Arasta, the instant and sorcery kinds; for March, every spell
+        whose caster is not the seat whose turn it is (`own`, the
+        Rhystic Study split). The roll goes. A counterspell already
+        reaches `pod_cast` as kind "counter", so the
+        `opponent_cast_on_your_turn` path must not count it a second time.
+      - Before building, read which pod kinds are instants or sorceries
+        off the census (`decks/_pod_mana.py`), not from memory.
+    - **karlov and lorehold, Land Tax (and Polluted Bonds, a karlov
+      candidate).** Both read `opp_land_plateau`: the best opponent's land
+      count is the pod's turn, plateauing at 8. The pod has had real land
+      drops since §0z236 (`land_drops`, `pod_mana_row`). Land Tax wants
+      the most lands any opponent controls; Polluted Bonds wants each land
+      entering, by player.
+    - **lorehold, spell mastery's damage** (`opp_avg_power`, 2.5 a body):
+      under `pod_bodies` the exiled bodies carry their own power.
+    - **Protocol, as item 54**: each behind its own switch, OFF; OFF
+      bit-identical on every active deck; an identity reach counter that
+      counts only under the switch; a paired ON/OFF at N=15,000; then the
+      owner's flip.
+    - **Cost**: rendmaw's baseline (the March and Arasta half), lorehold's
+      (Land Tax, spell mastery), karlov's (Land Tax). A rebuild for each
+      deck flipped, the owner's to schedule -- karlov's can ride item 54's.
 
 55. **AZUSA'S BOARD CHECK, IDENTITY FIRST (the owner, 2026-11-28: "queue
     the fix as item 55"; §0z279).** Azusa plays about 6x slower than at

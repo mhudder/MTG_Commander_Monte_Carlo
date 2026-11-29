@@ -333,7 +333,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z278](#0z278) | FIXED | **Nissa's -2 with a tighter predictor** (azusa, §0z276): the expected swing at her through your blocks (`opponents.predicted_at_walker`); a null, +0.0010 at T20; ON |
 | [0z279](#0z279) | REBUILT | **Item 53's rebuild: six tables on §0z266's pod**: no sign flips; the rocks' rise is not the pod (fresh seeds); azusa 6x slower since §0z260 and its leg unable to finish under the 30-minute budget; the return ranking outside the fingerprint |
 | [0z280](#0z280) | BUILT | **A restarted ablation reads its baseline back** (§0z279, the owner): the whole baseline stored beside the cache, keyed on `edhmc/`, the run and the interpreter, six games replayed before use; no number moved, six caches VERIFIED |
-| [0z281](#0z281) | BUILT | **Karlov's pod payoffs on the pod's own events** (item 54, `karlov_pod_events`, OFF): bodies entering and `pod_cast` for the flat rates; OFF bit-identical on six decks; ON +0.0057 ±0.0040 at T20, null at T10 |
+| [0z281](#0z281) | FLIPPED | **Karlov's pod payoffs on the pod's own events** (item 54, `karlov_pod_events`, ON, not rebuilt): bodies entering and `pod_cast` for the flat rates; OFF bit-identical on six decks; ON +0.0057 ±0.0040 at T20, null at T10 |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -23741,7 +23741,7 @@ inside the cap again (it took 48-52 minutes before §0z260).
 
 <a id="0z281"></a>
 
-## 0z281. BUILT -- queue item 54: karlov's pod payoffs on the pod's own events (`karlov_pod_events`, OFF)
+## 0z281. FLIPPED -- queue item 54: karlov's pod payoffs on the pod's own events (`karlov_pod_events`, ON, not rebuilt)
 
 **The owner, 2026-11-29**: "I would like to work on item 54, a model
 update" (queued 2026-11-28: "queue the Suture Priest gap").
@@ -23856,14 +23856,30 @@ overstatement.
 **Net:** more life, more Karlov counters, less drain. That is +0.0057 at
 T20, just outside its bar, and a null at T10.
 
-### Left, the owner's call
+### Flipped, not rebuilt (the owner, 2026-11-29)
 
-- **Flipping the switch** moves karlov's baseline: a karlov rebuild, one
-  deck. Until then the flat model stands, and Suture Priest's row is as
-  untraceable as item 54 said.
-- **Whether a creature route piece counts as entering.** It is most of the
-  creature side's change. Splitting it off as its own knob is one line, if
-  the owner wants the two measured apart.
+The owner answered both questions:
+
+- **"go ahead and flip but don't rebuild"**: `karlov_pod_events` defaults
+  to True. `karlov_pod_events=False` is the flat model every karlov table
+  before the flip was built on. Checked: 300 staged games at False are
+  identical on every key to `4b16312`'s default.
+- **"yes"**: a creature route piece counts as entering, as built. No
+  separate knob.
+
+**Only karlov moves.** The flip is a default in `karlov.py`, which is in
+karlov's fingerprint alone. Karlov's cache is SUSPECT, and `check_docs`
+fails on that one check until the rebuild. **Never `--verified`**: the
+baseline moved by design. The other five caches stay VERIFIED.
+
+`tests/test_seat_hooks.py` pins the flat stand-ins' spread across the seats
+(§0z179). Its karlov cases now run at `karlov_pod_events=False`, the leg
+that still has that rule. Its `_opponent_spell` stand-in copied the old
+signature and now passes the new arguments through (§0z141).
+
+**Left, the owner's call**: karlov's rebuild. Its staged swaps and its
+table's rows (Suture Priest's among them) were measured on the flat model,
+and are re-read on the rebuilt table.
 
 ### The same shape elsewhere (the grep item 54 asked for)
 
@@ -23883,7 +23899,7 @@ T20, just outside its bar, and a null at T10.
 - **Not this shape.** Deathreap Ritual already reads the real end steps
   under `pod_bodies` (§0z132), and Pygmy Kavu reads the real bodies.
 
-None was changed here.
+None was changed here. Queued as item 56 (the owner, 2026-11-29: "go ahead and queue these").
 
 ## How to read an ablation table
 

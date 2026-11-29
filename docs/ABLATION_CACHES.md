@@ -54,7 +54,7 @@ python -m tools.cache_manifest --write
 and only that deck.** `./tools/regen_tables.sh` still deletes every
 cache by default; `--resume` does not.
 
-Generated at `4b16312`.
+Generated at `de6280f`.
 
 **7 caches tracked.** Each row below carries the fingerprint it was BUILT at and its state against the live one; the provenance of each is in `results/caches/NOTES.json`.
 
@@ -87,7 +87,7 @@ the fingerprint above mean anything.
 | cache | deck | cards | built at | built | state |
 |---|---|---|---|---|---|
 | `ablation_cache_azusa_10-20_n15000_medblank.json` | azusa | 58 | `0856e51dbc2adda8` | `6c9a661` | **VERIFIED** |
-| `ablation_cache_karlov_10-20_n15000_medblank.json` | karlov | 64 | `0f2b997b7b1b0602` | `6c9a661` | **VERIFIED** |
+| `ablation_cache_karlov_10-20_n15000_medblank.json` | karlov | 64 | `0f2b997b7b1b0602` | `6c9a661` | **SUSPECT** |
 | `ablation_cache_lorehold_10-20_n15000_medblank.json` | lorehold | 65 | `6ab523943d3d9e2c` | `6c9a661` | **VERIFIED** |
 | `ablation_cache_rendmaw_10-20_n15000_medblank.json` | rendmaw | 64 | `63a9aedce350cf98` | `6c9a661` | **VERIFIED** |
 | `ablation_cache_shilgengar_10-20_n15000_medblank.json` | shilgengar | 64 | `e15753b18376f0f5` | `6c9a661` | **VERIFIED** |
@@ -100,7 +100,7 @@ the fingerprint above mean anything.
   - verified at `c44e030627c6ebdb` (`9269e36`, 2026-11-28T17:58:17Z): 2026-11-28, §0z280: the fingerprint moved with tools/ablation.py only (the stored baseline between restarts); edhmc/ byte-identical to 9269e36 (git diff empty), so no game can move. check_unchanged_decks N=400 against a clean worktree at 9269e36 (--old-at): BIT-IDENTICAL on all 8 metrics, every active deck. The table re-rendered from this cache by the new code equals results/ablation_azusa.txt byte for byte. The store path itself: tests/test_baseline_store.py B (a resumed row equals the fresh row exactly), and karlov N=300 restarted 8 times on the store gave a cache and table byte-identical to one uninterrupted run without it. python 3.13.18, numpy 2.4.6.
   - verified at `8cbe9eee03ea6058` (`4b16312`, 2026-11-29T04:22:18Z): §0z281 (queue item 54, karlov_pod_events OFF): against a clean worktree at 4b16312, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and the staged list (build_pending) over seeds 5000..6999 identical on every output key on all six. The new code moves nothing while the switch is off.
   - verified at `d726fab205deb5cf` (`4b16312`, 2026-11-29T04:25:08Z): §0z281, final files (after a docstring-only edit to opponents.py): check_unchanged_decks N=400 against a clean worktree at 4b16312 BIT-IDENTICAL on all 8 metrics of every active deck; on the files before that edit, the staged lists over seeds 5000..6999 were identical on every output key on all six.
-- **`ablation_cache_karlov_10-20_n15000_medblank.json`** — VERIFIED. built at `0f2b997b7b1b0602`; fingerprint has since moved to `87cb70d0cf1c527a` and was CHECKED at `4b16312` (2026-11-29T04:25:08Z): §0z281, final files (after a docstring-only edit to opponents.py): check_unchanged_decks N=400 against a clean worktree at 4b16312 BIT-IDENTICAL on all 8 metrics of every active deck; on the files before that edit, the staged lists over seeds 5000..6999 were identical on every output key on all six.
+- **`ablation_cache_karlov_10-20_n15000_medblank.json`** — SUSPECT. built at `0f2b997b7b1b0602`, live is `aa3b6aae9c3010d9`. The fingerprint moved and nothing has checked whether the NUMBERS did. Run `tools/check_unchanged_decks.py` against a worktree at `6c9a661`; if bit-identical, record it with `python -m tools.cache_manifest --verified ablation_cache_karlov_10-20_n15000_medblank.json "..."`. Only regenerate if the baseline actually moved.
   - verified at `e5c0540d1a33e243` (`9269e36`, 2026-11-28T17:58:17Z): 2026-11-28, §0z280: the fingerprint moved with tools/ablation.py only (the stored baseline between restarts); edhmc/ byte-identical to 9269e36 (git diff empty), so no game can move. check_unchanged_decks N=400 against a clean worktree at 9269e36 (--old-at): BIT-IDENTICAL on all 8 metrics, every active deck. The table re-rendered from this cache by the new code equals results/ablation_karlov.txt byte for byte. The store path itself: tests/test_baseline_store.py B (a resumed row equals the fresh row exactly), and karlov N=300 restarted 8 times on the store gave a cache and table byte-identical to one uninterrupted run without it. python 3.13.18, numpy 2.4.6.
   - verified at `29aef2f6247da827` (`4b16312`, 2026-11-29T04:22:18Z): §0z281 (queue item 54, karlov_pod_events OFF): against a clean worktree at 4b16312, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and the staged list (build_pending) over seeds 5000..6999 identical on every output key on all six. The new code moves nothing while the switch is off.
   - verified at `87cb70d0cf1c527a` (`4b16312`, 2026-11-29T04:25:08Z): §0z281, final files (after a docstring-only edit to opponents.py): check_unchanged_decks N=400 against a clean worktree at 4b16312 BIT-IDENTICAL on all 8 metrics of every active deck; on the files before that edit, the staged lists over seeds 5000..6999 were identical on every output key on all six.
