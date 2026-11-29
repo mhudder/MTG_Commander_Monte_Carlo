@@ -366,9 +366,9 @@ SIMULATED: list[Simulated] = [
     ),
     Simulated(
         deck='rendmaw', remove="Ashnod's Altar", add='Thomil, the Destroyer',
-        measured='2026-09-29', source='results/mbc_batch.txt',
-        result=("REAL SWAP -Ashnod's Altar +Thomil, the Destroyer, N=15,000 paired: -0.0003 +-0.0009 (inside its bar) at T10 and +0.0059 +-0.0026 (significant) at T20."),
-        notes=('RE-MEASURED 2026-09-29 on the engine after §0z75-§0z77, same cut and seeds: -0.0003 +-0.0009 at T10 and +0.0053 +-0.0026 * at T20 (results/mbc_batch_20260929.txt). The row above is §0z74\'s.'),
+        measured='2026-11-29', source='results/remeasure_simulated_20261129.txt',
+        result=("REAL SWAP -Ashnod's Altar +Thomil, the Destroyer, IN CONTEXT (build_pending), N=15,000 paired, seeds 5000..19999, T10 read off the T20 game, python 3.11.18: +0.0014 +-0.0016 (inside its bar) at T10 and +0.0162 +-0.0031 (significant) at T20."),
+        notes=("RE-MEASURED 2026-11-29 (§0z282; the owner: 'lets go ahead with a remeasure of all the #3 items'), the row above. FIRST MEASURED 2026-09-29 (results/mbc_batch.txt): REAL SWAP -Ashnod's Altar +Thomil, the Destroyer, N=15,000 paired: -0.0003 +-0.0009 (inside its bar) at T10 and +0.0059 +-0.0026 (significant) at T20. RE-MEASURED 2026-09-29 on the engine after §0z75-§0z77, same cut and seeds: -0.0003 +-0.0009 at T10 and +0.0053 +-0.0026 * at T20 (results/mbc_batch_20260929.txt). The row above is §0z74's."),
     ),
     Simulated(
         deck='rendmaw', remove="Ashnod's Altar", add='Proft, Sinister Mastermind',

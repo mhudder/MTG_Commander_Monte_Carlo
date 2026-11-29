@@ -214,20 +214,21 @@ WITHDRAWN: list[Change] = [
 SIMULATED: list[Simulated] = [
     Simulated(
         deck='tivit', remove="Tamiyo's Journal", add='Venser, Visionary Traveler',
-        measured='2026-09-29', source='results/mbc_batch.txt',
-        result=("REAL SWAP -Tamiyo's Journal +Venser, Visionary Traveler, N=15,000 paired: +0.0067 +-0.0018 (significant) at T10 and +0.0115 +-0.0029 (significant) at T20."),
-        notes=('RE-MEASURED 2026-09-29 on the engine after §0z75-§0z77, same cut and seeds: +0.0067 +-0.0018 * at T10 and +0.0115 +-0.0028 * at T20 (results/mbc_batch_20260929.txt). The row above is §0z74\'s.'),
+        measured='2026-11-29', source='results/remeasure_simulated_20261129.txt',
+        result=("REAL SWAP -Tamiyo's Journal +Venser, Visionary Traveler, IN CONTEXT (build_pending), N=15,000 paired, seeds 5000..19999, T10 read off the T20 game, python 3.11.18: -0.0246 +-0.0031 (significant) at T10 and -0.0110 +-0.0027 (significant) at T20."),
+        notes=("RE-MEASURED 2026-11-29 (§0z282; the owner: 'lets go ahead with a remeasure of all the #3 items'), the row above. THE SIGN FLIPPED because the CUT changed: Tamiyo's Journal's tutor was built on 2026-11-27 (§0z272, +0.0157 +-0.0023 at T20 on its own), and the Journal's table row is now +0.0190 +-0.0026; the September runs measured a Journal that only investigated. FIRST MEASURED 2026-09-29 (results/mbc_batch.txt): REAL SWAP -Tamiyo's Journal +Venser, Visionary Traveler, N=15,000 paired: +0.0067 +-0.0018 (significant) at T10 and +0.0115 +-0.0029 (significant) at T20. RE-MEASURED 2026-09-29 on the engine after §0z75-§0z77, same cut and seeds: +0.0067 +-0.0018 * at T10 and +0.0115 +-0.0028 * at T20 (results/mbc_batch_20260929.txt). The row above is §0z74's."),
     ),
     Simulated(
         deck='tivit', remove="Tamiyo's Journal", add='Dyfed, the Guiding Hand',
-        measured='2026-09-29', source='results/mbc_batch.txt',
-        result=("REAL SWAP -Tamiyo's Journal +Dyfed, the Guiding Hand, N=15,000 paired: +0.0047 +-0.0017 (significant) at T10 and +0.0220 +-0.0032 (significant) at T20."),
-        notes=('RE-MEASURED 2026-09-29 on the engine after §0z75-§0z77, same cut and seeds: +0.0047 +-0.0017 * at T10 and +0.0220 +-0.0031 * at T20 (results/mbc_batch_20260929.txt). The row above is §0z74\'s.'),
+        measured='2026-11-29', source='results/remeasure_simulated_20261129.txt',
+        result=("REAL SWAP -Tamiyo's Journal +Dyfed, the Guiding Hand, IN CONTEXT (build_pending), N=15,000 paired, seeds 5000..19999, T10 read off the T20 game, python 3.11.18: -0.0183 +-0.0030 (significant) at T10 and -0.0068 +-0.0027 (significant) at T20."),
+        notes=("RE-MEASURED 2026-11-29 (§0z282; the owner: 'lets go ahead with a remeasure of all the #3 items'), the row above. THE SIGN FLIPPED because the CUT changed: Tamiyo's Journal's tutor was built on 2026-11-27 (§0z272, +0.0157 +-0.0023 at T20 on its own), and the Journal's table row is now +0.0190 +-0.0026; the September runs measured a Journal that only investigated. FIRST MEASURED 2026-09-29 (results/mbc_batch.txt): REAL SWAP -Tamiyo's Journal +Dyfed, the Guiding Hand, N=15,000 paired: +0.0047 +-0.0017 (significant) at T10 and +0.0220 +-0.0032 (significant) at T20. RE-MEASURED 2026-09-29 on the engine after §0z75-§0z77, same cut and seeds: +0.0047 +-0.0017 * at T10 and +0.0220 +-0.0031 * at T20 (results/mbc_batch_20260929.txt). The row above is §0z74's."),
     ),
     Simulated(
         deck='tivit', remove="Tamiyo's Journal", add='Memnarch, the Warden',
-        measured='2026-09-21', source='results/fra_batch2.txt',
-        result=("REAL SWAP -Tamiyo's Journal +Memnarch, the Warden, N=15,000 paired: +0.0099 +-0.0020 at T10 and +0.0167 +-0.0033 at T20, significant at both; damage T20 +1.52 +-0.19."),
+        measured='2026-11-29', source='results/remeasure_simulated_20261129.txt',
+        result=("REAL SWAP -Tamiyo's Journal +Memnarch, the Warden, IN CONTEXT (build_pending), N=15,000 paired, seeds 5000..19999, T10 read off the T20 game, python 3.11.18: -0.0255 +-0.0031 (significant) at T10 and -0.0155 +-0.0030 (significant) at T20."),
+        notes=("RE-MEASURED 2026-11-29 (§0z282; the owner: 'lets go ahead with a remeasure of all the #3 items'), the row above. THE SIGN FLIPPED because the CUT changed: Tamiyo's Journal's tutor was built on 2026-11-27 (§0z272, +0.0157 +-0.0023 at T20 on its own), and the Journal's table row is now +0.0190 +-0.0026; the September runs measured a Journal that only investigated. FIRST MEASURED 2026-09-21 (results/fra_batch2.txt): REAL SWAP -Tamiyo's Journal +Memnarch, the Warden, N=15,000 paired: +0.0099 +-0.0020 at T10 and +0.0167 +-0.0033 at T20, significant at both; damage T20 +1.52 +-0.19."),
     ),
 ]
 

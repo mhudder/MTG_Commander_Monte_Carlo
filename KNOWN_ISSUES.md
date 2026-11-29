@@ -334,6 +334,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z279](#0z279) | REBUILT | **Item 53's rebuild: six tables on §0z266's pod**: no sign flips; the rocks' rise is not the pod (fresh seeds); azusa 6x slower since §0z260 and its leg unable to finish under the 30-minute budget; the return ranking outside the fingerprint |
 | [0z280](#0z280) | BUILT | **A restarted ablation reads its baseline back** (§0z279, the owner): the whole baseline stored beside the cache, keyed on `edhmc/`, the run and the interpreter, six games replayed before use; no number moved, six caches VERIFIED |
 | [0z281](#0z281) | FLIPPED | **Karlov's pod payoffs on the pod's own events** (item 54, `karlov_pod_events`, ON, not rebuilt): bodies entering and `pod_cast` for the flat rates; OFF bit-identical on six decks; ON +0.0057 ±0.0040 at T20, null at T10 |
+| [0z282](#0z282) | MEASURED | **The open head-to-heads re-measured on today's engine**: tivit's three flip (Tamiyo's Journal's tutor, §0z272); karlov's Pearl Collector leads, Ginger and Archive halve; shilgengar's Pearl and Selenia tied |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -23900,6 +23901,104 @@ and are re-read on the rebuilt table.
   under `pod_bodies` (§0z132), and Pygmy Kavu reads the real bodies.
 
 None was changed here. Queued as item 56 (the owner, 2026-11-29: "go ahead and queue these").
+
+<a id="0z282"></a>
+
+## 0z282. MEASURED -- the ledger's open head-to-heads re-measured on today's engine: tivit's three flip, karlov's Ginger and Archive halve
+
+**The owner, 2026-11-29**: "lets go ahead with a remeasure of all the #3
+items, see if anything has changed with all the updates". The #3 items were
+the ledger's SIMULATED swaps that were significant at T20 when measured
+(2026-09-21..29), plus azusa's shortlisted Nissa, Resurgent Animist in its
+proposed cut.
+
+**How.** `diagnostics/run_remeasure_simulated.py`:
+
+- Each deck's base is `build_pending`, today's staged list. Karlov runs on
+  §0z281's flip.
+- Each arm swaps one candidate into the cut. N=15,000 paired, seeds
+  5000..19999, T20 with T10 read off the same game.
+- Two arms of one slot pair on the seed, so the head-to-heads between
+  candidates come free (§0e).
+- Results: `results/remeasure_simulated_20261129.txt`. Every record is
+  rewritten in the ledger, with its first measurement kept in `notes`.
+
+**The bases reproduce the tables** (§0z35):
+
+- Rendmaw, shilgengar and tivit equal their tables exactly.
+- Karlov is its ON leg (0.5537).
+- **Azusa reads 0.5823 against the table's 0.5817**, the same on python
+  3.13.18 (the tables' interpreter) as on 3.11.18. The interpreter is
+  ruled out. The cause is §0z279's recorded gap: the return ranking was
+  regenerated after the table. That is bounded by §0z277's +0.0007
+  ±0.0023, and both legs here use the current ranking.
+
+### The swaps (ON minus the cut)
+
+| deck | swap | measured then (T10 / T20) | today T10 | today T20 |
+|---|---|---|---|---|
+| shilgengar | -Skullclamp +Pearl Collector | +0.0012 / +0.0229 | +0.0041 ±0.0015 | **+0.0261 ±0.0034** |
+| shilgengar | -Skullclamp +Selenia, the Cursed Heart | +0.0015 / +0.0206 | +0.0062 ±0.0017 | **+0.0264 ±0.0034** |
+| shilgengar | -Skullclamp +Seluma, Light of Aysen | +0.0007 / +0.0091 | +0.0014 ±0.0013 | +0.0059 ±0.0032 |
+| tivit | -Tamiyo's Journal +Dyfed, the Guiding Hand | +0.0047 / +0.0220 | **-0.0183 ±0.0030** | **-0.0068 ±0.0027** |
+| tivit | -Tamiyo's Journal +Memnarch, the Warden | +0.0099 / +0.0167 | **-0.0255 ±0.0031** | **-0.0155 ±0.0030** |
+| tivit | -Tamiyo's Journal +Venser, Visionary Traveler | +0.0067 / +0.0115 | **-0.0246 ±0.0031** | **-0.0110 ±0.0027** |
+| karlov | -Swiftfoot Boots +Pearl Collector | +0.0100 / +0.0197 | +0.0122 ±0.0022 | **+0.0223 ±0.0030** |
+| karlov | -Swiftfoot Boots +Selenia, the Cursed Heart | +0.0039 / +0.0160 | +0.0051 ±0.0021 | +0.0151 ±0.0029 |
+| karlov | -Swiftfoot Boots +Ginger, Queen of Sweets | +0.0052 / +0.0186 | +0.0035 ±0.0020 | +0.0097 ±0.0028 |
+| karlov | -Swiftfoot Boots +Alhammarret's Archive | +0.0055 / +0.0168 | +0.0038 ±0.0019 | +0.0077 ±0.0027 |
+| rendmaw | -Ashnod's Altar +Thomil, the Destroyer | -0.0003 / +0.0059 | +0.0014 ±0.0016 (`--`) | **+0.0162 ±0.0031** |
+| azusa | -Sylvan Awakening +Nissa, Resurgent Animist | (never as a swap) | +0.0218 ±0.0035 | +0.0169 ±0.0039, a CEILING |
+
+**The head-to-heads (same slot, paired):**
+
+- **shilgengar.** Pearl Collector and Selenia are TIED: Pearl minus
+  Selenia is -0.0003 ±0.0033 at T20, and -0.0021 ±0.0016 at T10 (Selenia
+  a little better there). Each beats Seluma by +0.020 at T20.
+- **karlov.** Pearl Collector beats every other arm at both horizons:
+  - Ginger by +0.0125 ±0.0030;
+  - Archive by +0.0146 ±0.0029;
+  - Selenia by +0.0071 ±0.0029 (all at T20).
+
+  Selenia beats Ginger (+0.0054 ±0.0022) and Archive (+0.0075 ±0.0025).
+  Ginger and Archive are tied.
+- **tivit.** Moot, since every arm loses to the Journal. Dyfed is the
+  least bad.
+
+### What changed, and why
+
+- **Tivit: the CUT changed, not the candidates.** Tamiyo's Journal's
+  tutor was built on 2026-11-27 (§0z272: +0.0287 / +0.0157 alone; it
+  fetches Time Sieve and Mirkwood Bats). The Journal's table row is now
+  +0.0190 ±0.0026. The September swaps measured a Journal that only
+  investigated. Traced.
+- **Karlov's Ginger halved** (+0.0186 -> +0.0097). The likely mechanism is
+  §0z179 (2026-11-07): Ginger's "each upkeep, if you're the monarch" now
+  makes one token per opponent's upkeep while you still hold the crown,
+  where the old round made three before the pod could take it. §0z97 had
+  already moved it to +0.0137 by 2026-10-01. A likely cause, not
+  measured.
+- **Karlov's Archive halved** (+0.0168 -> +0.0077). **Not traced.**
+- **Rendmaw's Thomil grew** (+0.0059 -> +0.0162). **Not traced.**
+- **Shilgengar's pair grew a little**, inside about one bar of the old
+  numbers.
+- Karlov's arms are on §0z281's flip, which moved how its payoffs fire.
+  It was not split out.
+
+**Nissa is a CEILING.** Sylvan Awakening has been PARTLY_MODELLED since
+§0z209: its lands' reach and indestructible are read by nothing. So the
+cut's side of the swap is a floor.
+
+**Not re-measured:**
+
+- The SIMULATED rows that lost or were inside their bars: azusa's Autumn
+  Willow, lorehold's Raphael's Technique, rendmaw's Davvol and Proft.
+- Karlov's Liliana and Edgar, which lost to the staged Bloodthirsty
+  Conqueror.
+- Shilgengar's Thomil (+0.0074 at T20 then), not on the owner's list.
+
+Nothing was staged: every swap above is still a SIMULATED record with no
+decision.
 
 ## How to read an ablation table
 

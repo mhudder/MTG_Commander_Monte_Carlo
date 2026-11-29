@@ -1,0 +1,38 @@
+python -m diagnostics.run_remeasure_simulated 15000 OUTDIR rendmaw shilgengar tivit karlov azusa  (then --report OUTDIR)
+at a29b0d5 + this commit's diagnostic, python 3.11.18 / numpy 2.4.6; N=15,000 paired, seeds 5000..19999, T20 with T10 read off the same game.
+Base = build_pending(deck), today's staged list (karlov on karlov_pod_events ON). '*' = outside its 95% bar. Head-to-heads pair two arms of one slot on the seed (§0e).
+
+shilgengar  (base = build_pending, N=15000, T20 0.4801)
+  -Skullclamp +Pearl Collector                T10 +0.0041 +-0.0015*  T20 +0.0261 +-0.0034*  dmg +1.83
+  -Skullclamp +Selenia, the Cursed Heart      T10 +0.0062 +-0.0017*  T20 +0.0264 +-0.0034*  dmg +1.13
+  -Skullclamp +Seluma, Light of Aysen         T10 +0.0014 +-0.0013*  T20 +0.0059 +-0.0032*  dmg +0.69
+    head-to-head Pearl Collector minus Selenia, the Cursed Heart: T10 -0.0021 +-0.0016*  T20 -0.0003 +-0.0033 
+    head-to-head Pearl Collector minus Seluma, Light of Aysen: T10 +0.0027 +-0.0015*  T20 +0.0201 +-0.0034*
+    head-to-head Selenia, the Cursed Heart minus Seluma, Light of Aysen: T10 +0.0048 +-0.0015*  T20 +0.0205 +-0.0031*
+tivit  (base = build_pending, N=15000, T20 0.5859)
+  -Tamiyo's Journal +Dyfed, the Guiding Hand        T10 -0.0183 +-0.0030*  T20 -0.0068 +-0.0027*  dmg -0.62
+  -Tamiyo's Journal +Memnarch, the Warden           T10 -0.0255 +-0.0031*  T20 -0.0155 +-0.0030*  dmg -0.84
+  -Tamiyo's Journal +Venser, Visionary Traveler     T10 -0.0246 +-0.0031*  T20 -0.0110 +-0.0027*  dmg -1.28
+    head-to-head Dyfed, the Guiding Hand minus Memnarch, the Warden: T10 +0.0072 +-0.0029*  T20 +0.0087 +-0.0032*
+    head-to-head Dyfed, the Guiding Hand minus Venser, Visionary Traveler: T10 +0.0063 +-0.0025*  T20 +0.0042 +-0.0025*
+    head-to-head Memnarch, the Warden minus Venser, Visionary Traveler: T10 -0.0009 +-0.0028   T20 -0.0045 +-0.0031*
+karlov  (base = build_pending, N=15000, T20 0.5537)
+  -Swiftfoot Boots +Pearl Collector                T10 +0.0122 +-0.0022*  T20 +0.0223 +-0.0030*  dmg +1.01
+  -Swiftfoot Boots +Ginger, Queen of Sweets        T10 +0.0035 +-0.0020*  T20 +0.0097 +-0.0028*  dmg +0.36
+  -Swiftfoot Boots +Alhammarret's Archive          T10 +0.0038 +-0.0019*  T20 +0.0077 +-0.0027*  dmg -0.06
+  -Swiftfoot Boots +Selenia, the Cursed Heart      T10 +0.0051 +-0.0021*  T20 +0.0151 +-0.0029*  dmg +0.59
+    head-to-head Pearl Collector minus Ginger, Queen of Sweets: T10 +0.0087 +-0.0022*  T20 +0.0125 +-0.0030*
+    head-to-head Pearl Collector minus Alhammarret's Archive: T10 +0.0084 +-0.0021*  T20 +0.0146 +-0.0029*
+    head-to-head Pearl Collector minus Selenia, the Cursed Heart: T10 +0.0071 +-0.0022*  T20 +0.0071 +-0.0029*
+    head-to-head Ginger, Queen of Sweets minus Alhammarret's Archive: T10 -0.0003 +-0.0019   T20 +0.0021 +-0.0025 
+    head-to-head Ginger, Queen of Sweets minus Selenia, the Cursed Heart: T10 -0.0016 +-0.0016   T20 -0.0054 +-0.0022*
+    head-to-head Alhammarret's Archive minus Selenia, the Cursed Heart: T10 -0.0013 +-0.0018   T20 -0.0075 +-0.0025*
+rendmaw  (base = build_pending, N=15000, T20 0.3587)
+  -Ashnod's Altar +Thomil, the Destroyer          T10 +0.0014 +-0.0016   T20 +0.0162 +-0.0031*  dmg +0.90
+azusa  (base = build_pending, N=15000, T20 0.5823)
+  -Sylvan Awakening +Nissa, Resurgent Animist       T10 +0.0218 +-0.0035*  T20 +0.0169 +-0.0039*  dmg +1.26
+
+azusa again on python 3.13.18 (the tables' interpreter), OUTDIR rm15k_py313:
+azusa  (base = build_pending, N=15000, T20 0.5823)
+  -Sylvan Awakening +Nissa, Resurgent Animist       T10 +0.0218 +-0.0035*  T20 +0.0169 +-0.0039*  dmg +1.26
+Bases against the tables: rendmaw 0.3587, shilgengar 0.4801, tivit 0.5859 equal their tables exactly; karlov 0.5537 is the table's 0.5481 plus the §0z281 flip (its ON leg, results/knob_ab_karlov_pod_events_20261129.txt); azusa 0.5823 on both interpreters against 0.5817, the return ranking regenerated after the table (§0z279).

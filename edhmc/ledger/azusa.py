@@ -1332,6 +1332,12 @@ SIMULATED: list[Simulated] = [
         result=('REAL SWAP -Traveling Chocobo +Hexhaven Invigorator, N=15,000 paired, seeds 5000..19999, one run of five lists: -0.0120 +-0.0034 at T10 and -0.0093 +-0.0038 at T20, significant at both.'),
         notes=('The owner asked to replace the weakest of Ka-Zar, Springheart, Greensleeves and Chocobo with it. §0z249. Hexhaven is PARTLY: its trigger fires 0.08 times a game (the pod rarely attacks into a 6/6 and its spells are abstract).'),
     ),
+    Simulated(
+        deck='azusa', remove='Sylvan Awakening', add='Nissa, Resurgent Animist',
+        measured='2026-11-29', source='results/remeasure_simulated_20261129.txt',
+        result=('REAL SWAP -Sylvan Awakening +Nissa, Resurgent Animist, IN CONTEXT (build_pending), N=15,000 paired, seeds 5000..19999, T10 read off the T20 game, python 3.13.18 (and 3.11.18, the same to the game at T20): +0.0218 +-0.0035 (significant) at T10 and +0.0169 +-0.0039 (significant) at T20. A CEILING for Nissa: Sylvan Awakening is PARTLY_MODELLED since §0z209 (its lands\' reach and indestructible are read by nothing), so its side of the swap is a floor.'),
+        notes=('The shortlisted Candidate\'s first head-to-head in its third proposed cut (§0z282; the owner: \'lets go ahead with a remeasure of all the #3 items\'). In Life from the Loam\'s slot it was +0.0101 / +0.0136 and lost the slot to Mossborn Hydra (2026-10-03). The base reads 0.5823 at T20 against the table\'s 0.5817: the return ranking regenerated after the table (§0z279), both legs here on the current one.'),
+    ),
 ]
 
 

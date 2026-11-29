@@ -673,15 +673,15 @@ WITHDRAWN: list[Change] = []
 SIMULATED: list[Simulated] = [
     Simulated(
         deck='karlov', remove='Swiftfoot Boots', add='Selenia, the Cursed Heart',
-        measured='2026-09-29', source='results/mbc_batch.txt',
-        result=('REAL SWAP -Swiftfoot Boots +Selenia, the Cursed Heart, N=15,000 paired: +0.0039 +-0.0016 (significant) at T10 and +0.0160 +-0.0029 (significant) at T20.'),
-        notes=('RE-MEASURED 2026-09-29 on the engine after §0z75-§0z77, same cut and seeds: +0.0039 +-0.0017 * at T10 and +0.0159 +-0.0030 * at T20 (results/mbc_batch_20260929.txt). The row above is §0z74\'s.'),
+        measured='2026-11-29', source='results/remeasure_simulated_20261129.txt',
+        result=('REAL SWAP -Swiftfoot Boots +Selenia, the Cursed Heart, IN CONTEXT (build_pending), N=15,000 paired, seeds 5000..19999, T10 read off the T20 game, python 3.11.18: +0.0051 +-0.0021 (significant) at T10 and +0.0151 +-0.0029 (significant) at T20.'),
+        notes=("RE-MEASURED 2026-11-29 (§0z282; the owner: 'lets go ahead with a remeasure of all the #3 items'), the row above. On karlov_pod_events ON (§0z281's flip). FIRST MEASURED 2026-09-29 (results/mbc_batch.txt): REAL SWAP -Swiftfoot Boots +Selenia, the Cursed Heart, N=15,000 paired: +0.0039 +-0.0016 (significant) at T10 and +0.0160 +-0.0029 (significant) at T20. RE-MEASURED 2026-09-29 on the engine after §0z75-§0z77, same cut and seeds: +0.0039 +-0.0017 * at T10 and +0.0159 +-0.0030 * at T20 (results/mbc_batch_20260929.txt). The row above is §0z74's."),
     ),
     Simulated(
         deck='karlov', remove='Swiftfoot Boots', add='Pearl Collector',
-        measured='2026-09-29', source='results/mbc_batch.txt',
-        result=('REAL SWAP -Swiftfoot Boots +Pearl Collector, N=15,000 paired: +0.0100 +-0.0019 (significant) at T10 and +0.0197 +-0.0032 (significant) at T20.'),
-        notes=('RE-MEASURED 2026-09-29 on the engine after §0z75-§0z77, same cut and seeds: +0.0099 +-0.0019 * at T10 and +0.0195 +-0.0031 * at T20 (results/mbc_batch_20260929.txt). The row above is §0z74\'s.'),
+        measured='2026-11-29', source='results/remeasure_simulated_20261129.txt',
+        result=('REAL SWAP -Swiftfoot Boots +Pearl Collector, IN CONTEXT (build_pending), N=15,000 paired, seeds 5000..19999, T10 read off the T20 game, python 3.11.18: +0.0122 +-0.0022 (significant) at T10 and +0.0223 +-0.0030 (significant) at T20.'),
+        notes=("RE-MEASURED 2026-11-29 (§0z282; the owner: 'lets go ahead with a remeasure of all the #3 items'), the row above. On karlov_pod_events ON (§0z281's flip). FIRST MEASURED 2026-09-29 (results/mbc_batch.txt): REAL SWAP -Swiftfoot Boots +Pearl Collector, N=15,000 paired: +0.0100 +-0.0019 (significant) at T10 and +0.0197 +-0.0032 (significant) at T20. RE-MEASURED 2026-09-29 on the engine after §0z75-§0z77, same cut and seeds: +0.0099 +-0.0019 * at T10 and +0.0195 +-0.0031 * at T20 (results/mbc_batch_20260929.txt). The row above is §0z74's."),
     ),
     Simulated(
         deck='karlov', remove='Swiftfoot Boots', add='Liliana the Faultless',
@@ -695,9 +695,9 @@ SIMULATED: list[Simulated] = [
     ),
     Simulated(
         deck='karlov', remove='Swiftfoot Boots', add='Ginger, Queen of Sweets',
-        measured='2026-09-22', source='results/karlov_ginger.txt',
-        result=("REAL SWAP -Swiftfoot Boots +Ginger, N=15,000 paired, same seeds both legs, base = build_pending('karlov'): +0.0052 +-0.0017 at T10 and +0.0186 +-0.0033 at T20, significant at BOTH. Candidate row against a blank in the same slot: +0.0059 +-0.0027 (results/candidates_karlov3.txt)."),
-        notes=("RE-MEASURED 2026-10-01 AFTER §0z97 (losing the crown no longer ends the pod's chip round), same seeds both engines: +0.0045 +-0.0020 at T10 and +0.0137 +-0.0031 at T20, significant at both, against +0.0046 / +0.0142 on the old loop -- the fix itself moved the swap -0.0005 +-0.0003 at T20. The old loop now reads +0.0142 where 2026-09-22 read +0.0186: that gap is the engine changes in between, not the crown, and is not attributed further. It still loses the slot to Bloodthirsty Conqueror (results/monarch_restage_20261001.txt)."),
+        measured='2026-11-29', source='results/remeasure_simulated_20261129.txt',
+        result=('REAL SWAP -Swiftfoot Boots +Ginger, Queen of Sweets, IN CONTEXT (build_pending), N=15,000 paired, seeds 5000..19999, T10 read off the T20 game, python 3.11.18: +0.0035 +-0.0020 (significant) at T10 and +0.0097 +-0.0028 (significant) at T20.'),
+        notes=("RE-MEASURED 2026-11-29 (§0z282; the owner: 'lets go ahead with a remeasure of all the #3 items'), the row above. On karlov_pod_events ON (§0z281's flip). FIRST MEASURED 2026-09-22 (results/karlov_ginger.txt): REAL SWAP -Swiftfoot Boots +Ginger, N=15,000 paired, same seeds both legs, base = build_pending('karlov'): +0.0052 +-0.0017 at T10 and +0.0186 +-0.0033 at T20, significant at BOTH. Candidate row against a blank in the same slot: +0.0059 +-0.0027 (results/candidates_karlov3.txt). RE-MEASURED 2026-10-01 AFTER §0z97 (losing the crown no longer ends the pod's chip round), same seeds both engines: +0.0045 +-0.0020 at T10 and +0.0137 +-0.0031 at T20, significant at both, against +0.0046 / +0.0142 on the old loop -- the fix itself moved the swap -0.0005 +-0.0003 at T20. The old loop now reads +0.0142 where 2026-09-22 read +0.0186: that gap is the engine changes in between, not the crown, and is not attributed further. It still loses the slot to Bloodthirsty Conqueror (results/monarch_restage_20261001.txt)."),
     ),
     # ---- head-to-heads recorded before the split, in other entries ----
     Simulated(
@@ -710,10 +710,9 @@ SIMULATED: list[Simulated] = [
     ),
     Simulated(
         deck='karlov', remove='Swiftfoot Boots', add="Alhammarret's Archive",
-        measured='2026-09-20', source='results/karlov_boots.txt',
-        result=('+0.0055 +-0.0016 at T10 and +0.0168 +-0.0030 at T20, '
-                'significant at both, given the staging (§0z36).'),
-        notes='HELD on the owner\'s playtest experience (queued item 20b).',
+        measured='2026-11-29', source='results/remeasure_simulated_20261129.txt',
+        result=("REAL SWAP -Swiftfoot Boots +Alhammarret's Archive, IN CONTEXT (build_pending), N=15,000 paired, seeds 5000..19999, T10 read off the T20 game, python 3.11.18: +0.0038 +-0.0019 (significant) at T10 and +0.0077 +-0.0027 (significant) at T20."),
+        notes=("RE-MEASURED 2026-11-29 (§0z282; the owner: 'lets go ahead with a remeasure of all the #3 items'), the row above. On karlov_pod_events ON (§0z281's flip). FIRST MEASURED 2026-09-20 (results/karlov_boots.txt): +0.0055 +-0.0016 at T10 and +0.0168 +-0.0030 at T20, significant at both, given the staging (§0z36). HELD on the owner's playtest experience (queued item 20b)."),
     ),
 ]
 

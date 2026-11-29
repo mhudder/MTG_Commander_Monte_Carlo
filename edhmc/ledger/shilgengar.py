@@ -158,15 +158,15 @@ WITHDRAWN: list[Change] = []
 SIMULATED: list[Simulated] = [
     Simulated(
         deck='shilgengar', remove='Skullclamp', add='Selenia, the Cursed Heart',
-        measured='2026-09-29', source='results/mbc_batch.txt',
-        result=('REAL SWAP -Skullclamp +Selenia, the Cursed Heart, N=15,000 paired: +0.0015 +-0.0007 (significant) at T10 and +0.0206 +-0.0031 (significant) at T20.'),
-        notes=('RE-MEASURED 2026-09-29 on the engine after §0z75-§0z77, same cut and seeds: +0.0015 +-0.0007 * at T10 and +0.0214 +-0.0031 * at T20 (results/mbc_batch_20260929.txt). The row above is §0z74\'s.'),
+        measured='2026-11-29', source='results/remeasure_simulated_20261129.txt',
+        result=('REAL SWAP -Skullclamp +Selenia, the Cursed Heart, IN CONTEXT (build_pending), N=15,000 paired, seeds 5000..19999, T10 read off the T20 game, python 3.11.18: +0.0062 +-0.0017 (significant) at T10 and +0.0264 +-0.0034 (significant) at T20.'),
+        notes=("RE-MEASURED 2026-11-29 (§0z282; the owner: 'lets go ahead with a remeasure of all the #3 items'), the row above. FIRST MEASURED 2026-09-29 (results/mbc_batch.txt): REAL SWAP -Skullclamp +Selenia, the Cursed Heart, N=15,000 paired: +0.0015 +-0.0007 (significant) at T10 and +0.0206 +-0.0031 (significant) at T20. RE-MEASURED 2026-09-29 on the engine after §0z75-§0z77, same cut and seeds: +0.0015 +-0.0007 * at T10 and +0.0214 +-0.0031 * at T20 (results/mbc_batch_20260929.txt). The row above is §0z74's."),
     ),
     Simulated(
         deck='shilgengar', remove='Skullclamp', add='Seluma, Light of Aysen',
-        measured='2026-09-29', source='results/mbc_batch.txt',
-        result=('REAL SWAP -Skullclamp +Seluma, Light of Aysen, N=15,000 paired: +0.0007 +-0.0005 (significant) at T10 and +0.0091 +-0.0024 (significant) at T20.'),
-        notes=('RE-MEASURED 2026-09-29 on the engine after §0z75-§0z77, same cut and seeds: +0.0006 +-0.0006 at T10 and +0.0087 +-0.0025 * at T20 (results/mbc_batch_20260929.txt). The row above is §0z74\'s.'),
+        measured='2026-11-29', source='results/remeasure_simulated_20261129.txt',
+        result=('REAL SWAP -Skullclamp +Seluma, Light of Aysen, IN CONTEXT (build_pending), N=15,000 paired, seeds 5000..19999, T10 read off the T20 game, python 3.11.18: +0.0014 +-0.0013 (significant) at T10 and +0.0059 +-0.0032 (significant) at T20.'),
+        notes=("RE-MEASURED 2026-11-29 (§0z282; the owner: 'lets go ahead with a remeasure of all the #3 items'), the row above. FIRST MEASURED 2026-09-29 (results/mbc_batch.txt): REAL SWAP -Skullclamp +Seluma, Light of Aysen, N=15,000 paired: +0.0007 +-0.0005 (significant) at T10 and +0.0091 +-0.0024 (significant) at T20. RE-MEASURED 2026-09-29 on the engine after §0z75-§0z77, same cut and seeds: +0.0006 +-0.0006 at T10 and +0.0087 +-0.0025 * at T20 (results/mbc_batch_20260929.txt). The row above is §0z74's."),
     ),
     Simulated(
         deck='shilgengar', remove='Skullclamp', add='Thomil, the Destroyer',
@@ -176,9 +176,9 @@ SIMULATED: list[Simulated] = [
     ),
     Simulated(
         deck='shilgengar', remove='Skullclamp', add='Pearl Collector',
-        measured='2026-09-29', source='results/mbc_batch.txt',
-        result=('REAL SWAP -Skullclamp +Pearl Collector, N=15,000 paired: +0.0012 +-0.0006 (significant) at T10 and +0.0229 +-0.0029 (significant) at T20.'),
-        notes=('RE-MEASURED 2026-09-29 on the engine after §0z75-§0z77, same cut and seeds: +0.0012 +-0.0006 * at T10 and +0.0230 +-0.0030 * at T20 (results/mbc_batch_20260929.txt). The row above is §0z74\'s.'),
+        measured='2026-11-29', source='results/remeasure_simulated_20261129.txt',
+        result=('REAL SWAP -Skullclamp +Pearl Collector, IN CONTEXT (build_pending), N=15,000 paired, seeds 5000..19999, T10 read off the T20 game, python 3.11.18: +0.0041 +-0.0015 (significant) at T10 and +0.0261 +-0.0034 (significant) at T20.'),
+        notes=("RE-MEASURED 2026-11-29 (§0z282; the owner: 'lets go ahead with a remeasure of all the #3 items'), the row above. FIRST MEASURED 2026-09-29 (results/mbc_batch.txt): REAL SWAP -Skullclamp +Pearl Collector, N=15,000 paired: +0.0012 +-0.0006 (significant) at T10 and +0.0229 +-0.0029 (significant) at T20. RE-MEASURED 2026-09-29 on the engine after §0z75-§0z77, same cut and seeds: +0.0012 +-0.0006 * at T10 and +0.0230 +-0.0030 * at T20 (results/mbc_batch_20260929.txt). The row above is §0z74's."),
     ),
 ]
 
