@@ -333,6 +333,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z278](#0z278) | FIXED | **Nissa's -2 with a tighter predictor** (azusa, §0z276): the expected swing at her through your blocks (`opponents.predicted_at_walker`); a null, +0.0010 at T20; ON |
 | [0z279](#0z279) | REBUILT | **Item 53's rebuild: six tables on §0z266's pod**: no sign flips; the rocks' rise is not the pod (fresh seeds); azusa 6x slower since §0z260 and its leg unable to finish under the 30-minute budget; the return ranking outside the fingerprint |
 | [0z280](#0z280) | BUILT | **A restarted ablation reads its baseline back** (§0z279, the owner): the whole baseline stored beside the cache, keyed on `edhmc/`, the run and the interpreter, six games replayed before use; no number moved, six caches VERIFIED |
+| [0z281](#0z281) | BUILT | **Karlov's pod payoffs on the pod's own events** (item 54, `karlov_pod_events`, OFF): bodies entering and `pod_cast` for the flat rates; OFF bit-identical on six decks; ON +0.0057 ±0.0040 at T20, null at T10 |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -23737,6 +23738,152 @@ now costs reading the store and six games. `tools/rebuild_deck.sh` still
 starts a leg from an empty cache, so a leg killed at the cloud's 2-hour
 cap is not resumed by re-running it -- azusa's leg needs item 55 to fit
 inside the cap again (it took 48-52 minutes before §0z260).
+
+<a id="0z281"></a>
+
+## 0z281. BUILT -- queue item 54: karlov's pod payoffs on the pod's own events (`karlov_pod_events`, OFF)
+
+**The owner, 2026-11-29**: "I would like to work on item 54, a model
+update" (queued 2026-11-28: "queue the Suture Priest gap").
+
+**The gap.** `seat_activity` / `opponent_activity` fired
+`creature_entered(g, mine=False)` on `opp_creatures_per_turn` (0.7 a living
+opponent a round) and `_opponent_spell` on `opp_spells_per_turn` (1.2),
+both never swept, while the pod has had its own bodies (§0z200, cast under
+§0z266's gate) and its own casts (`opponents.pod_cast`, §0z246). The flat
+rates could not tell the pod's development from a constant.
+
+### What the switch does
+
+`karlov_pod_events` (default **False**; the flat knobs are kept for the
+OFF leg):
+
+- **Creatures.** `opponents.bodies_entered(g, o, before)`, new, runs after
+  `charge_growth` at all three growth sites (the seat round's two and the
+  old round's): the integer crossings of `o.creatures`, `_arrival_mvs`'
+  rounding, so a body the gate held back has not entered and a debt body
+  cast now has. It calls the engine's `on_pod_bodies_entered(o, n)` if it
+  has one; only karlov does. Read off the count, so it holds with the
+  pod's mana model off.
+- **Spells.** `pod_cast` calls the engine's `on_pod_cast(o, what, piece)`
+  last, on every pod spell on any player's turn (yours included: held
+  answers, counterspells). `pod_spend` and `charge_pieces` pass the route
+  piece, so its type is known. Kambal's "noncreature" is the spell's kind
+  (a body is a creature spell; a piece is its type), not the flat leg's
+  0.55 roll; Sunscorch Regent hears every spell. `pod_cast` runs only
+  under the pod's mana model, so with it off the spells keep the flat rate.
+- **"That player."** Kambal's drain and Suture Priest's lose-1 go to the
+  opponent who cast or controls (`drain(..., target=)`,
+  `creature_entered(..., opp=)`), not to the one closest to dying. The
+  Orchard Spirit, Benevolent Offering and Slaughter Specialist paths pass
+  their opponent too; their event counts are unchanged.
+
+**The judgements, said out loud**:
+
+- A pod token is a creature entering. It is at a table, and a body has no
+  token flag anyway.
+- A creature route piece enters as it is cast. One countered by
+  `respond_to_pieces` (only an opponent going off) is counted anyway,
+  which overstates it a little.
+- The pieces are most of what the switch adds on the creature side (below).
+
+### Checks
+
+- **OFF is the old code.**
+  - Against a clean worktree at `4b16312`, `check_unchanged_decks` (N=400)
+    is BIT-IDENTICAL on all 8 metrics of every active deck.
+  - The staged lists (`build_pending`), seeds 5000..6999, are identical on
+    every output key, on all six decks (§0z126).
+  - The OFF leg adds no key. The new counters (`pod_bodies_heard`,
+    `pod_spells_heard`, `pod_pieces_entered`, `pod_payoff_events`) count
+    only under the switch, and only what a payoff was out to hear.
+- **The identity** (`run_knob_ab ... pod_payoff_events`): of 5,084 games
+  where no payoff met an event the two models disagree on, 0 differ on any
+  key. The first run said 5,084 differ, because `pod_bodies_heard` and
+  `pod_spells_heard` then counted every event. They now count only what a
+  payoff heard.
+- `tests/test_karlov_pod_events.py`: 17 cases and 9 mutations, the exact
+  sets written before the first run, every one matched on it. Case P
+  derives OPP_SPELL_PAYOFFS (new, hand-maintained, §0q) from
+  `_opponent_spell`.
+- Two diagnostics' `pod_spend` stand-ins (`diag_pod_mana_budget`,
+  `run_pod_interaction`) take and pass the new `piece` argument (§0z141).
+
+- `python -m tests` 184 of 184 modules, `--mutate` 182 of 182; `tools.validate` +0.00 on all 21 metrics, and a karlov A/A with the switch ON (N=3,000) +0.00 on damage, life gained and won; `edhmc.pending` legal on every deck. The six caches are VERIFIED on the OFF identity above, re-checked on the final files (`check_unchanged_decks` N=400, BIT-IDENTICAL on all six) after a docstring-only edit to `opponents.py`. `docs/ARCHITECTURE.md`'s protocol table names the two new hooks.
+
+### The measurement (`results/knob_ab_karlov_pod_events_20261129.txt`)
+
+Setup: karlov's staged list in both legs, N=15,000 paired, seeds
+5000..19999, T20 with T10 read off the same game, python 3.11.18 / numpy
+2.4.6. Leg A is ON, leg B is OFF.
+
+| | ON | OFF | ON - OFF |
+|---|---|---|---|
+| won T10 | -- | -- | +0.0013 ±0.0032 (`--`) |
+| **won T20** | 0.5537 | 0.5481 | **+0.0057 ±0.0040** |
+| life gained | 42.97 | 41.96 | +1.00 |
+| lifegain triggers | 19.37 | 18.51 | +0.86 |
+| Karlov's counters | 22.48 | 21.29 | +1.19 |
+| drain damage | 6.45 | 6.78 | -0.33 |
+| final life | 31.94 | 31.29 | +0.65 |
+
+The switch reached 9,916 of the 15,000 games (66.1%).
+
+**Through which card** (`diagnostics/diag_karlov_pod_events.py`, N=3,000,
+`results/karlov_pod_events_decomposition_20261129.txt`), per game:
+
+| | OFF (flat) | ON (the pod's) |
+|---|---|---|
+| opponent creatures entering | 16.67 | 19.01 |
+| opponent spells | 32.24 | 25.41 |
+| heard by Soul Warden / Soul's Attendant / Auriok Champion | 1.37 / 1.55 / 0.79 | 1.66 / 1.86 / 1.00 |
+| heard by Suture Priest / Authority of the Consuls | 1.04 / 1.37 | 1.29 / 1.68 |
+| heard by Kambal / Sunscorch Regent | 1.33 / 0.39 | 1.35 / 0.48 |
+| drain dealt while Kambal was out | 1.44 | 0.80 |
+
+**Creatures.** The pod's bodies alone are about the flat total: 16.8 a game
+on `run_knob_ab`'s seeds, against 16.7. The +2.3 is the creature route
+pieces (2.1 a game), and they come when the payoffs are out. So every ETB
+payoff hears 20-25% more.
+
+**Spells.** The pod casts about a fifth fewer spells than the flat 32, and
+more of them late, as its mana grows. A three-drop (Kambal) hears as many
+as before, and a five-drop (Sunscorch) hears 23% more. But only about 30%
+of the pod's real spells are noncreature, against the flat 0.55. So
+Kambal's drain about halves: his trigger was the flat model's
+overstatement.
+
+**Net:** more life, more Karlov counters, less drain. That is +0.0057 at
+T20, just outside its bar, and a null at T10.
+
+### Left, the owner's call
+
+- **Flipping the switch** moves karlov's baseline: a karlov rebuild, one
+  deck. Until then the flat model stands, and Suture Priest's row is as
+  untraceable as item 54 said.
+- **Whether a creature route piece counts as entering.** It is most of the
+  creature side's change. Splitting it off as its own knob is one line, if
+  the owner wants the two measured apart.
+
+### The same shape elsewhere (the grep item 54 asked for)
+
+- **rendmaw.**
+  - Arasta reads a per-round `opp_instant_rate` roll (0.8) as well as the
+    counterspell hook. Item 54's text said "counterspells only"; it is
+    both.
+  - March of the World Ooze hears counterspells only.
+  - `pod_cast` now gives every pod spell, its kind and whose turn it is
+    (`own`), so both could read real events: Arasta the instant and
+    sorcery kinds, March every spell off its caster's turn.
+- **karlov, lorehold.** Land Tax (and Polluted Bonds, a karlov candidate)
+  reads `opp_land_plateau`: one land a round, plateauing at 8. The pod has
+  had real land drops since §0z236 (`land_drops`, `pod_mana_row`).
+- **lorehold.** Spell mastery's damage reads `opp_avg_power` (2.5). The
+  pod's bodies carry their own power under `pod_bodies`.
+- **Not this shape.** Deathreap Ritual already reads the real end steps
+  under `pod_bodies` (§0z132), and Pygmy Kavu reads the real bodies.
+
+None was changed here.
 
 ## How to read an ablation table
 

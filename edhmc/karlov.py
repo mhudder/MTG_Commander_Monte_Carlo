@@ -265,6 +265,16 @@ class KarlovGame(BaseGame):
         if seat_pod(self):
             seat_activity(self, i)
 
+    def on_pod_bodies_entered(self, o, n: int) -> None:
+        """`opponents.bodies_entered`: `n` of `o`'s bodies entered -- read
+        only under `karlov_pod_events` (queue item 54)."""
+        pod_bodies_entered(self, o, n)
+
+    def on_pod_cast(self, o, what: str, piece) -> None:
+        """`opponents.pod_cast`: `o` cast a spell of kind `what` -- read only
+        under `karlov_pod_events` (queue item 54)."""
+        pod_spell_cast(self, o, what, piece)
+
     def pod_pieces_window(self) -> None:
         """`opponents.pod_phase`'s optional hook, right after
         `respond_to_pieces`: an answer on top of the library, cast through
@@ -532,7 +542,7 @@ def orchard_tapped(g):
         return
     to.creatures += 1
     g.m["orchard_spirits"] += 1
-    creature_entered(g, mine=False)
+    creature_entered(g, mine=False, opp=to)
 
 
 # The cards `creature_entered(g, mine=False)` pays for: what an opponent's
@@ -939,16 +949,23 @@ def win_by_drain_loop(g) -> None:
     g.m["win_route"] = 5
 
 
-def drain(g, amount):
-    """Lose-life-and-gain-life: two events in one, and both matter."""
-    dealt = OPP.damage_single(g, amount)
+def drain(g, amount, target=None):
+    """Lose-life-and-gain-life: two events in one, and both matter.
+    `target` is a text's "that player" (`damage_single`'s); None is the
+    closest to dying."""
+    dealt = OPP.damage_single(g, amount, target=target)
     g.m["damage"] += dealt
     g.m["drain_damage"] += dealt
     gain_life(g, amount)
 
 
-def creature_entered(g, mine=True, entering=None):
+def creature_entered(g, mine=True, entering=None, opp=None):
     """Soul sisters see EVERY creature enter, including the opponents'.
+
+    `opp` is the opponent who controls the creature, where the caller knows
+    it (`mine=False`). Under `karlov_pod_events` (queue item 54) it is
+    Suture Priest's "THAT player"; off, the lose-1 goes where it always
+    went, to the opponent closest to dying.
 
     Daxos does NOT: his trigger reads "whenever another creature YOU CONTROL
     enters or dies", so he belongs with Elas il-Kor below, not with the sisters.
@@ -977,6 +994,8 @@ def creature_entered(g, mine=True, entering=None):
     cfg["another_creature_clause"] so earlier tables reproduce.
     """
     strict = g.cfg.get("another_creature_clause", True)
+    if not mine:
+        payoff_heard(g, OPP_ETB_PAYOFFS)
 
     def others(name):
         """How many permanents named `name` see this ETB as ANOTHER creature.
@@ -1032,7 +1051,8 @@ def creature_entered(g, mine=True, entering=None):
             # "you may have that player lose 1 life" — no life gained, so this
             # is not a drain() and must not create a Karlov trigger. No
             # "another" clause here: it can never be Suture Priest itself.
-            dealt = OPP.damage_single(g, 1)
+            dealt = OPP.damage_single(
+                g, 1, target=opp if pod_events_on(g) else None)
             g.m["damage"] += dealt
             g.m["drain_damage"] += dealt
     if mine:
@@ -1042,6 +1062,45 @@ def creature_entered(g, mine=True, entering=None):
         gain_life(g, 1)
 
 
+# The cards `_opponent_spell` pays for: what an opponent's spell is worth to
+# you. Hand-maintained like OPP_ETB_PAYOFFS, and checked the same way:
+# tests/test_karlov_pod_events.py derives it from `_opponent_spell` (§0q).
+OPP_SPELL_PAYOFFS = ("Kambal, Consul of Allocation", "Sunscorch Regent")
+
+
+def pod_events_on(g) -> bool:
+    """QUEUE ITEM 54 (§0z281, `karlov_pod_events`, OFF): the pod's
+    OWN events drive this deck's pod payoffs, in place of the flat rates
+    `opp_creatures_per_turn` (0.7) and `opp_spells_per_turn` (1.2), which
+    are kept for the OFF leg. Each body as it enters
+    (`opponents.bodies_entered`) and each creature route piece as it is
+    cast are an opponent's creature entering; each spell the pod casts
+    (`opponents.pod_cast`, on any player's turn, yours included) is an
+    opponent's spell, with its kind -- so Kambal's "noncreature" is the
+    spell's type, not a 0.55 roll; and "that player" is the opponent who
+    did it. The spells need the pod's mana model (`pod_cast` is called
+    only under it): with it off the spells keep the flat rate and only
+    the creatures are the pod's.
+
+    JUDGEMENTS, said out loud. A pod token is a creature entering -- it is
+    at a table, and a body carries no token flag in any case. A creature
+    piece enters as it is cast: one countered by `respond_to_pieces` (only
+    for an opponent going off) is counted anyway, an overstatement of the
+    0.6 or so creature pieces a game that are countered at all."""
+    return g.cfg.get("karlov_pod_events", False)
+
+
+def payoff_heard(g, names) -> None:
+    """THE IDENTITY CHECK'S REACH (`diagnostics.run_knob_ab ... 
+    pod_payoff_events`): count an opponent event, flat or the pod's own,
+    that met a payoff on the battlefield -- ONLY under `karlov_pod_events`,
+    so the OFF leg's output is the old one, key for key. A game in which
+    this is 0 never had a payoff out when the two models disagreed, so it
+    must be identical in both legs."""
+    if pod_events_on(g) and any(g.has(n) for n in names):
+        g.m["pod_payoff_events"] += 1
+
+
 def opponent_activity(g):
     """Opponents' creatures entering and spells cast, which this deck taxes."""
     polluted_bonds(g)
@@ -1049,19 +1108,81 @@ def opponent_activity(g):
         return
     per_opp = g.cfg.get("opp_creatures_per_turn", 0.7)
     n_creatures = int(round(per_opp * len(OPP.living(g))))
-    for _ in range(n_creatures):
-        creature_entered(g, mine=False)
-
+    flat_activity(g, n_creatures, 0)
+    # Counted AFTER the creatures, as it always was: Suture Priest's lose-1
+    # can eliminate an opponent in between.
     spells = int(round(g.cfg.get("opp_spells_per_turn", 1.2) * len(OPP.living(g))))
+    flat_activity(g, 0, spells)
+
+
+def flat_activity(g, creatures, spells) -> None:
+    """The flat stand-ins: `creatures` opponent creatures entering and
+    `spells` opponent spells. Under `karlov_pod_events` the pod's own events
+    replace them -- the creatures always, the spells while the pod's mana
+    model is on -- and a slot they would have filled with a payoff out is
+    counted as reach."""
+    real_spells = pod_events_on(g) and OPP.pod_mana_on(g)
+    if pod_events_on(g):
+        if creatures:
+            payoff_heard(g, OPP_ETB_PAYOFFS)
+        creatures = 0
+    if real_spells:
+        if spells:
+            payoff_heard(g, OPP_SPELL_PAYOFFS)
+        spells = 0
+    for _ in range(creatures):
+        creature_entered(g, mine=False)
     for _ in range(spells):
         _opponent_spell(g)
 
 
-def _opponent_spell(g) -> None:
-    """One spell an opponent casts, and what this deck taxes on it."""
-    if (g.has("Kambal, Consul of Allocation")
-            and crn_random(g, "kambal") < 0.55):
-        drain(g, 2)
+def pod_bodies_entered(g, o, n) -> None:
+    """`opponents.bodies_entered`'s hook: `n` of `o`'s bodies entered.
+
+    The counters here (`pod_bodies_heard`, `pod_spells_heard`,
+    `pod_pieces_entered`) count only what a payoff of their kind was out to
+    hear -- so a game in which no payoff heard anything has the OFF leg's
+    output, key for key, and the identity check (`payoff_heard`) holds on
+    every key. Every body and every spell is 16.8 and 25.6 a game
+    (`results/knob_ab_karlov_pod_events_20261129.txt`, §0z281)."""
+    if not pod_events_on(g):
+        return
+    if any(g.has(name) for name in OPP_ETB_PAYOFFS):
+        g.m["pod_bodies_heard"] += n         # heard BY A PAYOFF: see below
+    for _ in range(n):
+        creature_entered(g, mine=False, opp=o)
+        if g.result is not None:
+            return
+
+
+def pod_spell_cast(g, o, what, piece) -> None:
+    """`opponents.pod_cast`'s hook: `o` cast a spell of kind `what`. A
+    creature route piece is also a creature entering (`pod_events_on`)."""
+    if not pod_events_on(g):
+        return
+    creature = what == "body" or (what == "piece" and piece is not None
+                                  and piece.type == "Creature")
+    if any(g.has(name) for name in OPP_SPELL_PAYOFFS):
+        g.m["pod_spells_heard"] += 1
+    _opponent_spell(g, opp=o, noncreature=not creature)
+    if g.result is None and what == "piece" and creature:
+        if any(g.has(name) for name in OPP_ETB_PAYOFFS):
+            g.m["pod_pieces_entered"] += 1
+        creature_entered(g, mine=False, opp=o)
+
+
+def _opponent_spell(g, opp=None, noncreature=None) -> None:
+    """One spell an opponent casts, and what this deck taxes on it.
+
+    `noncreature` is the spell's type where the caller knows it (the pod's
+    own casts, `pod_spell_cast`); None is the flat stand-in, where Kambal's
+    "noncreature spell" is a 0.55 roll. `opp` is the caster: Kambal's "THAT
+    player loses 2 life" (None: the closest to dying, as before)."""
+    payoff_heard(g, OPP_SPELL_PAYOFFS)
+    if g.has("Kambal, Consul of Allocation") and (
+            crn_random(g, "kambal") < 0.55 if noncreature is None
+            else noncreature):
+        drain(g, 2, target=opp)
     if g.has("Sunscorch Regent"):
         # "put a +1/+1 counter on this creature AND you gain 1 life" — the
         # counter was missing, so a 4/3 that should grow all game did not.
@@ -1100,10 +1221,8 @@ def seat_activity(g, i) -> None:
     if k >= n:
         return
     plan[2] = k + 1
-    for _ in range((k + 1) * creatures // n - k * creatures // n):
-        creature_entered(g, mine=False)
-    for _ in range((k + 1) * spells // n - k * spells // n):
-        _opponent_spell(g)
+    flat_activity(g, (k + 1) * creatures // n - k * creatures // n,
+                  (k + 1) * spells // n - k * spells // n)
 
 
 def upkeep(g):
@@ -1295,7 +1414,7 @@ def benevolent_offering(g):
     if tokens_to is not None:
         tokens_to.creatures += 3
         for _ in range(3):
-            creature_entered(g, mine=False)
+            creature_entered(g, mine=False, opp=tokens_to)
     mine = sum(1 for p in g.board if is_creature_now(g, p.card))
     gain_life(g, 2 * mine)
     g.m["offering_life"] += 2 * mine
@@ -1344,7 +1463,7 @@ def slaughter_specialist_etb(g):
     for o in list(OPP.living(g)):
         o.creatures += 1
         g.m["specialist_tokens"] += 1
-        creature_entered(g, mine=False)
+        creature_entered(g, mine=False, opp=o)
 
 
 def ginger_etb(g):

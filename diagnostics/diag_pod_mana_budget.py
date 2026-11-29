@@ -72,16 +72,16 @@ def main() -> int:
             + quiet_mana_bodies(g, o)
         acc[t, "lands"] += row.lands if row is not None else 0.0
 
-    def spend(g, o, amount, what, floor=0.0):
+    def spend(g, o, amount, what, floor=0.0, piece=None):
         if o is not None and amount > 0 and OPP.pod_mana_on(g):
             t = turn_of(g)
             kind = what if what in ("body", "piece") else "removal"
             acc[t, f"demand_{kind}"] += amount
             before = g.m["pod_overspent"]
-            real_spend(g, o, amount, what, floor)
+            real_spend(g, o, amount, what, floor, piece)
             acc[t, f"over_{kind}"] += g.m["pod_overspent"] - before
             return
-        real_spend(g, o, amount, what, floor)
+        real_spend(g, o, amount, what, floor, piece)
 
     def growth(g, o, before):
         t = turn_of(g)

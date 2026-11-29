@@ -1007,10 +1007,13 @@ def answer_reserve(g, o) -> float:
     return keep
 
 
-def pod_spend(g, o, amount: float, what: str, floor: float = 0.0) -> None:
+def pod_spend(g, o, amount: float, what: str, floor: float = 0.0,
+              piece=None) -> None:
     """Charge opponent `o` `amount` mana for `what` (§0z237). Never gates:
     a deficit is counted and `mana_left` stops at `floor` -- 0, or the
-    mana it keeps up for your turn (`answer_reserve`, §0z239)."""
+    mana it keeps up for your turn (`answer_reserve`, §0z239). `piece` is
+    the route piece cast, for `what="piece"` (`pod_cast`'s hook reads its
+    type)."""
     if o is None or amount <= 0 or not pod_mana_on(g):
         return
     g.m[f"pod_spent_{what}"] += amount
@@ -1022,7 +1025,7 @@ def pod_spend(g, o, amount: float, what: str, floor: float = 0.0) -> None:
         g.m["pod_overspend_events"] += 1
         left = floor
     o.mana_left = left
-    pod_cast(g, o, what)
+    pod_cast(g, o, what, piece)
 
 
 # ---------------------------------------------------------------------------
@@ -1088,8 +1091,16 @@ def _pay_unless(g, o, n: int, cost: float, kind: str) -> int:
     return n - paid
 
 
-def pod_cast(g, o, what: str) -> None:
-    """Opponent `o` cast a spell (601.2i: cast triggers trigger now)."""
+def pod_cast(g, o, what: str, piece=None) -> None:
+    """Opponent `o` cast a spell (601.2i: cast triggers trigger now).
+
+    The engine's own cast triggers hang on `g.on_pod_cast(o, what, piece)`,
+    optional, called last (queue item 54: karlov's Kambal and Sunscorch
+    Regent under `karlov_pod_events`). `what` is the kind, one of
+    POD_SPELL_KINDS -- "body" is a creature spell, "piece" is `piece`'s
+    type, the rest are noncreature. ONLY UNDER THE POD'S MANA MODEL: every
+    call comes through `pod_spend`, which returns before it when
+    `pod_mana_on` is off."""
     if what not in POD_SPELL_KINDS:
         return
     seat = getattr(g, "pod_seat", None)
@@ -1108,6 +1119,9 @@ def pod_cast(g, o, what: str) -> None:
             o.rhystic_pending += 1                       # settled at its end
         else:
             pod_owed(g)["rhystic"] += _pay_unless(g, o, 1, 1.0, "rhystic")
+    hook = getattr(g, "on_pod_cast", None)
+    if hook is not None:
+        hook(o, what, piece)
 
 
 def settle_pod_taxes(g, i) -> None:
@@ -1143,7 +1157,7 @@ def charge_pieces(g, o) -> None:
             if gated and o.mana_left < mv - 1e-9:
                 delay_piece(g, o, k)                      # §0z247
                 continue
-            pod_spend(g, o, mv, "piece")
+            pod_spend(g, o, mv, "piece", piece=o.pieces[k])
 
 
 def delay_piece(g, o, k) -> None:
@@ -1216,6 +1230,26 @@ def charge_at_rival(g, o, cost: float, what: str) -> None:
 def charge_ward(g, o, n: float) -> None:
     """A MANA ward paid on top of the spell (702.21a, 601.2h)."""
     pod_spend(g, o, n, "ward")
+
+
+def bodies_entered(g, o, before: float) -> None:
+    """`o`'s bodies that ENTERED as its count grew from `before` this turn
+    (main phase 2, or its start under `pod_seat_grow="start"`) -- after
+    `charge_growth`, so a body the gate held back
+    (`body_debt`) has not entered and a debt body cast now has: the integer
+    crossings of the count, `_arrival_mvs`' rounding. The engine's own ETB
+    triggers hang on `g.on_pod_bodies_entered(o, n)`, optional (queue item
+    54: karlov's soul sisters, Suture Priest and Authority of the Consuls
+    under `karlov_pod_events`). Read off the count, so it holds with the
+    pod's mana model off too. A pod body carries no token flag, so nothing
+    here can tell a token from a cast creature -- and for "whenever a
+    creature enters" nothing needs to."""
+    hook = getattr(g, "on_pod_bodies_entered", None)
+    if hook is None:
+        return
+    n = int(o.creatures + 1e-9) - int(before + 1e-9)
+    if n > 0:
+        hook(o, n)
 
 
 def charge_growth(g, o, before: float) -> None:
@@ -3221,6 +3255,7 @@ def opponents_act(g):
         grown_from = opp.creatures
         grow_board(g, opp)
         charge_growth(g, opp, grown_from)
+        bodies_entered(g, opp, grown_from)
         if pod_turn(g) < 3:
             if g.cfg.get("pod_end_steps_early", True):     # §0z185
                 pod_end_step_hook(g, i)
@@ -5999,6 +6034,7 @@ def _pod_seat_round(g, before_act=None) -> None:
                 grown_from = opp.creatures
                 grow_board(g, opp)            # before its kill and removal
                 charge_growth(g, opp, grown_from)
+                bodies_entered(g, opp, grown_from)
             # -- main phase 1 ---------------------------------------------------
             charge_pieces(g, opp)             # §0z237: cast before answered
             respond_to_pieces(g, seat=i)
@@ -6037,6 +6073,7 @@ def _pod_seat_round(g, before_act=None) -> None:
                 grown_from = opp.creatures
                 grow_board(g, opp)
                 charge_growth(g, opp, grown_from)
+                bodies_entered(g, opp, grown_from)
             # THE END STEP IS EVERY TURN'S (§0z184 finding 3, §0z185). It sat
             # under removal's pod-turn-3 gate, so the pod's first two rounds
             # had no end steps. `pod_end_steps_early=False` restores the gate.

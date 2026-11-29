@@ -440,6 +440,20 @@ cloud container has no scipy), `python -m edhmc.pending`, and
       read counterspells only (their own floors, said in their docstrings).
     - **Cost**: moves karlov's baseline -- a karlov rebuild, one deck. The
       owner's to schedule.
+    **BUILT AND MEASURED 2026-11-29, OFF (§0z281)** (the owner: "I would
+    like to work on item 54, a model update"). `karlov_pod_events`: the
+    pod's bodies entering (`opponents.bodies_entered`) and its casts
+    (`pod_cast`'s new engine hook), Kambal by the spell's type, "that
+    player" for Kambal and Suture Priest. OFF bit-identical on all six
+    active decks. ON minus OFF, N=15,000: +0.0013 ±0.0032 at T10, **+0.0057
+    ±0.0040 at T20** -- more soul-sister life (the creature route pieces,
+    and the pod's later timing), Kambal's drain about halved. **Left, the
+    owner's**: flip it, then karlov's rebuild; and whether a creature route
+    piece counts as entering (most of the creature side's change). The
+    grep found the same shape in rendmaw (Arasta's `opp_instant_rate` roll
+    -- the text above says "counterspells only"; it is both -- and March),
+    in Land Tax's `opp_land_plateau` (karlov, lorehold) and lorehold's
+    `opp_avg_power`: written down under §0z281, none changed.
 
 55. **AZUSA'S BOARD CHECK, IDENTITY FIRST (the owner, 2026-11-28: "queue
     the fix as item 55"; §0z279).** Azusa plays about 6x slower than at

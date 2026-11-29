@@ -1,0 +1,24 @@
+karlov_pod_events=False  (N=3000, staged list, seeds 5000..7999, T20, per game)
+   Kambal drain dealt                      1.440
+   creature_events                        16.673
+   heard Auriok Champion                   0.786
+   heard Authority of the Consuls          1.371
+   heard Kambal, Consul of Allocation      1.332
+   heard Soul Warden                       1.369
+   heard Soul's Attendant                  1.547
+   heard Sunscorch Regent                  0.391
+   heard Suture Priest                     1.035
+   spell_events                           32.236
+   won                                     0.551
+karlov_pod_events=True  (N=3000, staged list, seeds 5000..7999, T20, per game)
+   Kambal drain dealt                      0.804
+   creature_events                        19.009
+   heard Auriok Champion                   1.001
+   heard Authority of the Consuls          1.680
+   heard Kambal, Consul of Allocation      1.349
+   heard Soul Warden                       1.664
+   heard Soul's Attendant                  1.855
+   heard Sunscorch Regent                  0.483
+   heard Suture Priest                     1.286
+   spell_events                           25.414
+   won                                     0.555

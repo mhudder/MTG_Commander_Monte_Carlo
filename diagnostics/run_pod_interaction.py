@@ -44,7 +44,7 @@ def _init():
     real = O.pod_spend
     TALLY = defaultdict(float)
 
-    def spy(g, o, amount, what, floor=0.0):
+    def spy(g, o, amount, what, floor=0.0, piece=None):
         if what in KINDS and o is not None and amount > 0 \
                 and O.pod_mana_on(g):
             t = O.pod_turn(g)
@@ -52,7 +52,7 @@ def _init():
             if t in WINDOW:
                 TALLY[(what, "3-10")] += 1
             TALLY[(what, t)] += 1
-        return real(g, o, amount, what, floor)
+        return real(g, o, amount, what, floor, piece)
     O.pod_spend = spy
 
 

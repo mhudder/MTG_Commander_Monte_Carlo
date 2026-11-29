@@ -772,6 +772,18 @@
         "evidence": "2026-11-28, \u00a70z280: the fingerprint moved with tools/ablation.py only (the stored baseline between restarts); edhmc/ byte-identical to 9269e36 (git diff empty), so no game can move. check_unchanged_decks N=400 against a clean worktree at 9269e36 (--old-at): BIT-IDENTICAL on all 8 metrics, every active deck. The table re-rendered from this cache by the new code equals results/ablation_azusa.txt byte for byte. The store path itself: tests/test_baseline_store.py B (a resumed row equals the fresh row exactly), and karlov N=300 restarted 8 times on the store gave a cache and table byte-identical to one uninterrupted run without it. python 3.13.18, numpy 2.4.6.",
         "fingerprint": "c44e030627c6ebdb",
         "utc": "2026-11-28T17:58:17Z"
+      },
+      {
+        "commit": "4b16312",
+        "evidence": "\u00a70z281 (queue item 54, karlov_pod_events OFF): against a clean worktree at 4b16312, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and the staged list (build_pending) over seeds 5000..6999 identical on every output key on all six. The new code moves nothing while the switch is off.",
+        "fingerprint": "8cbe9eee03ea6058",
+        "utc": "2026-11-29T04:22:18Z"
+      },
+      {
+        "commit": "4b16312",
+        "evidence": "\u00a70z281, final files (after a docstring-only edit to opponents.py): check_unchanged_decks N=400 against a clean worktree at 4b16312 BIT-IDENTICAL on all 8 metrics of every active deck; on the files before that edit, the staged lists over seeds 5000..6999 were identical on every output key on all six.",
+        "fingerprint": "d726fab205deb5cf",
+        "utc": "2026-11-29T04:25:08Z"
       }
     ]
   },
@@ -1558,6 +1570,18 @@
         "evidence": "2026-11-28, \u00a70z280: the fingerprint moved with tools/ablation.py only (the stored baseline between restarts); edhmc/ byte-identical to 9269e36 (git diff empty), so no game can move. check_unchanged_decks N=400 against a clean worktree at 9269e36 (--old-at): BIT-IDENTICAL on all 8 metrics, every active deck. The table re-rendered from this cache by the new code equals results/ablation_karlov.txt byte for byte. The store path itself: tests/test_baseline_store.py B (a resumed row equals the fresh row exactly), and karlov N=300 restarted 8 times on the store gave a cache and table byte-identical to one uninterrupted run without it. python 3.13.18, numpy 2.4.6.",
         "fingerprint": "e5c0540d1a33e243",
         "utc": "2026-11-28T17:58:17Z"
+      },
+      {
+        "commit": "4b16312",
+        "evidence": "\u00a70z281 (queue item 54, karlov_pod_events OFF): against a clean worktree at 4b16312, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and the staged list (build_pending) over seeds 5000..6999 identical on every output key on all six. The new code moves nothing while the switch is off.",
+        "fingerprint": "29aef2f6247da827",
+        "utc": "2026-11-29T04:22:18Z"
+      },
+      {
+        "commit": "4b16312",
+        "evidence": "\u00a70z281, final files (after a docstring-only edit to opponents.py): check_unchanged_decks N=400 against a clean worktree at 4b16312 BIT-IDENTICAL on all 8 metrics of every active deck; on the files before that edit, the staged lists over seeds 5000..6999 were identical on every output key on all six.",
+        "fingerprint": "87cb70d0cf1c527a",
+        "utc": "2026-11-29T04:25:08Z"
       }
     ]
   },
@@ -2260,6 +2284,18 @@
         "evidence": "2026-11-28, \u00a70z280: the fingerprint moved with tools/ablation.py only (the stored baseline between restarts); edhmc/ byte-identical to 9269e36 (git diff empty), so no game can move. check_unchanged_decks N=400 against a clean worktree at 9269e36 (--old-at): BIT-IDENTICAL on all 8 metrics, every active deck. The table re-rendered from this cache by the new code equals results/ablation_lorehold.txt byte for byte. The store path itself: tests/test_baseline_store.py B (a resumed row equals the fresh row exactly), and karlov N=300 restarted 8 times on the store gave a cache and table byte-identical to one uninterrupted run without it. python 3.13.18, numpy 2.4.6.",
         "fingerprint": "246467605abf4fed",
         "utc": "2026-11-28T17:58:17Z"
+      },
+      {
+        "commit": "4b16312",
+        "evidence": "\u00a70z281 (queue item 54, karlov_pod_events OFF): against a clean worktree at 4b16312, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and the staged list (build_pending) over seeds 5000..6999 identical on every output key on all six. The new code moves nothing while the switch is off.",
+        "fingerprint": "50c0ab9bfac07ea0",
+        "utc": "2026-11-29T04:22:18Z"
+      },
+      {
+        "commit": "4b16312",
+        "evidence": "\u00a70z281, final files (after a docstring-only edit to opponents.py): check_unchanged_decks N=400 against a clean worktree at 4b16312 BIT-IDENTICAL on all 8 metrics of every active deck; on the files before that edit, the staged lists over seeds 5000..6999 were identical on every output key on all six.",
+        "fingerprint": "040bd6844aadfedb",
+        "utc": "2026-11-29T04:25:08Z"
       }
     ]
   },
@@ -3019,6 +3055,18 @@
         "evidence": "2026-11-28, \u00a70z280: the fingerprint moved with tools/ablation.py only (the stored baseline between restarts); edhmc/ byte-identical to 9269e36 (git diff empty), so no game can move. check_unchanged_decks N=400 against a clean worktree at 9269e36 (--old-at): BIT-IDENTICAL on all 8 metrics, every active deck. The table re-rendered from this cache by the new code equals results/ablation_rendmaw.txt byte for byte. The store path itself: tests/test_baseline_store.py B (a resumed row equals the fresh row exactly), and karlov N=300 restarted 8 times on the store gave a cache and table byte-identical to one uninterrupted run without it. python 3.13.18, numpy 2.4.6.",
         "fingerprint": "ae65640e8ca717f4",
         "utc": "2026-11-28T17:58:16Z"
+      },
+      {
+        "commit": "4b16312",
+        "evidence": "\u00a70z281 (queue item 54, karlov_pod_events OFF): against a clean worktree at 4b16312, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and the staged list (build_pending) over seeds 5000..6999 identical on every output key on all six. The new code moves nothing while the switch is off.",
+        "fingerprint": "7b8d7684cee41dc5",
+        "utc": "2026-11-29T04:22:18Z"
+      },
+      {
+        "commit": "4b16312",
+        "evidence": "\u00a70z281, final files (after a docstring-only edit to opponents.py): check_unchanged_decks N=400 against a clean worktree at 4b16312 BIT-IDENTICAL on all 8 metrics of every active deck; on the files before that edit, the staged lists over seeds 5000..6999 were identical on every output key on all six.",
+        "fingerprint": "3ff514d6910a6b77",
+        "utc": "2026-11-29T04:25:08Z"
       }
     ]
   },
@@ -3724,6 +3772,18 @@
         "evidence": "2026-11-28, \u00a70z280: the fingerprint moved with tools/ablation.py only (the stored baseline between restarts); edhmc/ byte-identical to 9269e36 (git diff empty), so no game can move. check_unchanged_decks N=400 against a clean worktree at 9269e36 (--old-at): BIT-IDENTICAL on all 8 metrics, every active deck. The table re-rendered from this cache by the new code equals results/ablation_shilgengar.txt byte for byte. The store path itself: tests/test_baseline_store.py B (a resumed row equals the fresh row exactly), and karlov N=300 restarted 8 times on the store gave a cache and table byte-identical to one uninterrupted run without it. python 3.13.18, numpy 2.4.6.",
         "fingerprint": "2662461038d421f7",
         "utc": "2026-11-28T17:58:17Z"
+      },
+      {
+        "commit": "4b16312",
+        "evidence": "\u00a70z281 (queue item 54, karlov_pod_events OFF): against a clean worktree at 4b16312, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and the staged list (build_pending) over seeds 5000..6999 identical on every output key on all six. The new code moves nothing while the switch is off.",
+        "fingerprint": "7f1f6f39f985eee8",
+        "utc": "2026-11-29T04:22:18Z"
+      },
+      {
+        "commit": "4b16312",
+        "evidence": "\u00a70z281, final files (after a docstring-only edit to opponents.py): check_unchanged_decks N=400 against a clean worktree at 4b16312 BIT-IDENTICAL on all 8 metrics of every active deck; on the files before that edit, the staged lists over seeds 5000..6999 were identical on every output key on all six.",
+        "fingerprint": "7e97aff19725f109",
+        "utc": "2026-11-29T04:25:08Z"
       }
     ]
   },
@@ -4473,6 +4533,18 @@
         "evidence": "2026-11-28, \u00a70z280: the fingerprint moved with tools/ablation.py only (the stored baseline between restarts); edhmc/ byte-identical to 9269e36 (git diff empty), so no game can move. check_unchanged_decks N=400 against a clean worktree at 9269e36 (--old-at): BIT-IDENTICAL on all 8 metrics, every active deck. The table re-rendered from this cache by the new code equals results/ablation_tivit.txt byte for byte. The store path itself: tests/test_baseline_store.py B (a resumed row equals the fresh row exactly), and karlov N=300 restarted 8 times on the store gave a cache and table byte-identical to one uninterrupted run without it. python 3.13.18, numpy 2.4.6.",
         "fingerprint": "43d52f02434e196b",
         "utc": "2026-11-28T17:58:17Z"
+      },
+      {
+        "commit": "4b16312",
+        "evidence": "\u00a70z281 (queue item 54, karlov_pod_events OFF): against a clean worktree at 4b16312, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and the staged list (build_pending) over seeds 5000..6999 identical on every output key on all six. The new code moves nothing while the switch is off.",
+        "fingerprint": "8c642b9f4f365667",
+        "utc": "2026-11-29T04:22:18Z"
+      },
+      {
+        "commit": "4b16312",
+        "evidence": "\u00a70z281, final files (after a docstring-only edit to opponents.py): check_unchanged_decks N=400 against a clean worktree at 4b16312 BIT-IDENTICAL on all 8 metrics of every active deck; on the files before that edit, the staged lists over seeds 5000..6999 were identical on every output key on all six.",
+        "fingerprint": "a4b536a413b87f02",
+        "utc": "2026-11-29T04:25:08Z"
       }
     ]
   },
