@@ -394,8 +394,7 @@ def roll_body_pools(cfg, seed, opps) -> None:
     mvmax = max(1, int(round(2 / share))) if share > 0 else 1
     black = cfg.get("pod_black_share", 0.25)
     combat = None
-    if (pod_knob(cfg, "attacker_deaths")                        # §0z198
-            or pod_knob(cfg, "you_block")):                        # §0z199
+    if body_power_on(cfg):                               # §0z198, §0z199
         combat = (max(1, int(cfg.get("pod_body_power_max", tmax))),
                   cfg.get("pod_utility_share", 0.3),
                   max(0, int(cfg.get("pod_utility_power_max", 2))),
@@ -558,6 +557,34 @@ def pod_bodies(g, o) -> list:
     del o.bodies[n:]
     del o.body_tapped[n:]                     # §0z199: the flags follow
     return o.bodies
+
+
+def body_power_on(cfg) -> bool:
+    """Do the pod's bodies carry their own power (§0z198)? Only when the
+    pool is rolled with the combat stream -- `attacker_deaths` or
+    `you_block`; otherwise every body's power is the namedtuple's 0."""
+    return bool(pod_knob(cfg, "attacker_deaths") or pod_knob(cfg, "you_block"))
+
+
+def exile_greatest_power(g, o):
+    """Opponent `o` exiles "a creature with the greatest power among
+    creatures that player controls" (Olórin's Searing Light; item 56,
+    §0z284), under `pod_bodies`: that body leaves, and the count with it.
+    EXILE, NOT DEATH: no `on_pod_creature_deaths` (the hook
+    `kill_pod_bodies` tells). A tie is the player's choice; the model reads
+    only power, so the first. Returns the body, or None when `o` has no
+    whole creature (a fraction of the count is not a creature)."""
+    bodies = pod_bodies(g, o)
+    if not bodies:
+        return None
+    k = max(range(len(bodies)), key=lambda i: bodies[i].power)
+    body = bodies[k]
+    del o.bodies[k]
+    if k < len(o.body_tapped):
+        del o.body_tapped[k]                  # §0z199: the flags follow
+    o.creatures = max(0.0, o.creatures - 1)
+    g.m["pod_bodies_exiled"] += 1
+    return body
 
 
 def kill_pod_bodies(g, o, dies=None) -> int:
@@ -882,6 +909,37 @@ def pod_mana_row(g, o, t=None):
 # the deficit is counted (`pod_overspent`), which is how far the pod's
 # schedule outruns its library. NOTHING READS `mana_left` YET: the gates are
 # the next steps, so a game plays the same with this on or off.
+def pod_land_counts_on(g) -> bool:
+    """QUEUE ITEM 56 (§0z284, `pod_land_counts`, OFF until measured): do
+    the cards that read an opponent's LANDS -- Land Tax (karlov, lorehold;
+    `engine.land_tax`) and Polluted Bonds (karlov's candidate) -- read the
+    pod's own land drops (`land_drops`, §0z236) in place of
+    `opp_land_plateau`, one land a round until 8? Needs the pod's mana
+    model, which is where the land drops live."""
+    return (bool(g.cfg.get("pod_land_counts", False))     # item 56, §0z284
+            and g.cfg.get("opponents", True) and pod_mana_on(g))
+
+
+def pod_lands(g, o, t: int) -> float:
+    """The lands opponent `o` controls at the end of its turn `t`: its
+    pre-rolled row's (the land drops and the land ramp, §0z236) and the
+    lands your removal gave it (`gift_lands`, §0z241). ON YOUR TURN t it
+    has had t-1 turns (`pod_mana_row`): a reader there asks for t-1.
+    Nothing takes a land from the pod, so the count only grows."""
+    row = pod_mana_row(g, o, max(0, t))
+    return (row.lands if row is not None else 0.0) + o.gift_lands
+
+
+def pod_lands_dropped(g, o, t: int) -> int:
+    """How many lands entered under `o`'s control on its own turn `t`: its
+    land drop and its land ramp, the row's growth over the turn before
+    (`gift_lands` is in both and cancels: a gift enters on YOUR turn,
+    `pod_gift`'s hook). 0 past the pre-rolled rounds."""
+    if t <= 0:
+        return 0
+    return int(round(pod_lands(g, o, t) - pod_lands(g, o, t - 1)))
+
+
 def pod_untap(g, i) -> None:
     """Opponent `i`'s untap step (502.3): its mana is its row's `spare` --
     what its lands and rocks make this turn, less its ramp (§0z236) -- plus
@@ -952,6 +1010,12 @@ def pod_gift(g, o, card_name: str, announce: bool = True) -> None:
         if ((not tapped or not GIFT_LAND_TAPPED_READ) and seat is not None
                 and g.opponents[seat] is o):
             o.mana_left += n
+        # The land ENTERS under `o`'s control: the engine's optional
+        # `on_pod_lands_entered(o, n)` hears it (item 56: karlov's Polluted
+        # Bonds under `pod_land_counts`, §0z284).
+        hook = getattr(g, "on_pod_lands_entered", None)
+        if hook is not None:
+            hook(o, n)
     else:
         o.treasures += n
         o.mana_left += n
@@ -1091,12 +1155,24 @@ def _pay_unless(g, o, n: int, cost: float, kind: str) -> int:
     return n - paid
 
 
+def on_own_turn(g, o) -> bool:
+    """Is it opponent `o`'s own turn? Only inside the seat round
+    (`g.pod_seat`, §0z179); outside it -- your turn, and the held answers
+    at the round's close (`end_step_answers`) -- no opponent's. One rule
+    for Rhystic Study's settling (`pod_cast`) and March of the World Ooze's
+    "if it's not their turn" (`engine.pod_cast_heard`, item 56)."""
+    seat = getattr(g, "pod_seat", None)
+    return seat is not None and g.opponents[seat] is o
+
+
 def pod_cast(g, o, what: str, piece=None) -> None:
     """Opponent `o` cast a spell (601.2i: cast triggers trigger now).
 
     The engine's own cast triggers hang on `g.on_pod_cast(o, what, piece)`,
     optional, called last (queue item 54: karlov's Kambal and Sunscorch
-    Regent under `karlov_pod_events`). `what` is the kind, one of
+    Regent under `karlov_pod_events`; item 56: rendmaw's Arasta of the
+    Endless Web and March of the World Ooze under `rendmaw_pod_casts`).
+    `what` is the kind, one of
     POD_SPELL_KINDS -- "body" is a creature spell, "piece" is `piece`'s
     type, the rest are noncreature. ONLY UNDER THE POD'S MANA MODEL: every
     call comes through `pod_spend`, which returns before it when
@@ -1104,7 +1180,7 @@ def pod_cast(g, o, what: str, piece=None) -> None:
     if what not in POD_SPELL_KINDS:
         return
     seat = getattr(g, "pod_seat", None)
-    own = seat is not None and g.opponents[seat] is o
+    own = on_own_turn(g, o)
     turn = (g.turn, "you" if seat is None else seat)
     if o.cast_turn != turn:
         o.cast_turn, o.casts = turn, 0

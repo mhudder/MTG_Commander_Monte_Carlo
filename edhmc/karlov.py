@@ -275,6 +275,14 @@ class KarlovGame(BaseGame):
         under `karlov_pod_events` (queue item 54)."""
         pod_spell_cast(self, o, what, piece)
 
+    def on_pod_lands_entered(self, o, n: int) -> None:
+        """`opponents.pod_gift`: your removal gave `o` `n` lands, which
+        entered under its control -- Polluted Bonds hears them, only under
+        `pod_land_counts` (queue item 56, §0z284)."""
+        if OPP.pod_land_counts_on(self) and self.has("Polluted Bonds"):
+            self.m["bonds_pod_reads"] += 1
+            bonds_drain(self, o, int(n))
+
     def pod_pieces_window(self) -> None:
         """`opponents.pod_phase`'s optional hook, right after
         `respond_to_pieces`: an answer on top of the library, cast through
@@ -582,22 +590,39 @@ def polluted_bonds(g, only=None):
     this reads the same knob rather than inventing a second: in each round
     through the plateau, EVERY living opponent makes one drop. A floor on
     ramp, fetchlands and the drops after the plateau; a ceiling on missed
-    drops. Called from `opponent_activity`, which is the pod's turns."""
+    drops. Called from `opponent_activity`, which is the pod's turns.
+
+    Under `pod_land_counts` (queue item 56, §0z284) the pod has lands: each
+    that enters on its own turn (`opponents.pod_lands_dropped`, its drop
+    and its land ramp, no plateau), and each your removal gives it
+    (`KarlovGame.on_pod_lands_entered`)."""
     if not g.has("Polluted Bonds"):
         return
-    if OPP.pod_turn(g) > g.cfg.get("opp_land_plateau", 8):
+    pod = OPP.pod_land_counts_on(g)
+    if not pod and OPP.pod_turn(g) > g.cfg.get("opp_land_plateau", 8):
         return
     for o in list(OPP.living(g)):
         if only is not None and o is not only:
             continue                   # one opponent's own drop, §0z179
-        for _ in range(g.count("Polluted Bonds")):
-            if g.result is not None or o not in OPP.living(g):
-                break
-            dealt = OPP.damage_single(g, 2, target=o)
-            g.m["damage"] += dealt
-            g.m["drain_damage"] += dealt
-            g.m["bonds_triggers"] += 1
-            gain_life(g, 2)
+        if pod:
+            g.m["bonds_pod_reads"] += 1        # the identity's reach
+        bonds_drain(g, o, OPP.pod_lands_dropped(g, o, OPP.pod_turn(g))
+                    if pod else 1)
+
+
+def bonds_drain(g, o, n: int) -> None:
+    """`n` lands entered under opponent `o`'s control: Polluted Bonds'
+    "that player loses 2 life and you gain 2 life", once a land a copy."""
+    if not g.has("Polluted Bonds"):
+        return
+    for _ in range(n * g.count("Polluted Bonds")):
+        if g.result is not None or o not in OPP.living(g):
+            break
+        dealt = OPP.damage_single(g, 2, target=o)
+        g.m["damage"] += dealt
+        g.m["drain_damage"] += dealt
+        g.m["bonds_triggers"] += 1
+        gain_life(g, 2)
 
 
 def pay_generic(g, want):

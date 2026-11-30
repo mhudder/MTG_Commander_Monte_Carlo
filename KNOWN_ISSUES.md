@@ -336,6 +336,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z281](#0z281) | FLIPPED | **Karlov's pod payoffs on the pod's own events** (item 54, `karlov_pod_events`, ON, not rebuilt): bodies entering and `pod_cast` for the flat rates; OFF bit-identical on six decks; ON +0.0057 ±0.0040 at T20, null at T10 |
 | [0z282](#0z282) | MEASURED | **The open head-to-heads re-measured on today's engine**: tivit's three flip (Tamiyo's Journal's tutor, §0z272); karlov's Ginger and Archive halve; Pearl Collector leads two slots and is not Commander-legal (§0z283) |
 | [0z283](#0z283) | FIXED | **Commander legality is data from Scryfall**: Pearl Collector is Arena-only and was measured and recommended; `_legality.py` generated, `audit_cards` checks it, the ledger rejects it, the CLI fails on an unchecked name |
+| [0z284](#0z284) | MEASURED | **Queue item 56, three switches OFF**: Arasta/March -0.0035 (March unreachable); Land Tax on the pod's lands karlov -0.0059, lorehold -0.0119; Searing Light on bodies +0.0027 (T20) |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -24090,6 +24091,210 @@ and shilgengar each lose a SIMULATED and a MEASURED record to REJECTED.
   Archive head-to-head.
 - shilgengar's is **Selenia** too (+0.0264 ±0.0034), which was tied with
   Pearl Collector.
+
+<a id="0z284"></a>
+
+## 0z284. MEASURED -- queue item 56: three flat rates on the pod's own events (`rendmaw_pod_casts`, `pod_land_counts`, `searing_light_bodies`, all OFF)
+
+**The owner, 2026-11-30**: "Let's go ahead with item number 56 with 55 in
+mind for after." Item 56 (queued 2026-11-29 from §0z281's grep): three
+places that read a per-round constant where the pod now has an event or a
+property. Each is built behind its own switch, OFF, on item 54's protocol.
+
+### What each switch does
+
+**`rendmaw_pod_casts`** (rendmaw, `engine.rendmaw_pod_casts_on`,
+`pod_cast_heard`). Needs the pod's mana model (the only path to
+`opponents.pod_cast`) and the seat order (how a cast knows whose turn it
+is); without either, the flat stand-ins run.
+
+- **Arasta of the Endless Web** ("an instant or sorcery spell") hears the
+  pod's answers as they are cast, in place of `upkeep`'s per-round
+  `opp_instant_rate` (0.8) roll and the counterspell hook. A body is a
+  creature spell and a route piece a permanent (`ROUTE_PIECES` has no
+  instant), so neither. Of the answers, the census's share that are
+  instants or sorceries, GENERATED into `_pod_mana.POD_SPELL_SHARE`
+  (`tools.removal_census`, from Scryfall type lines, once per deck that
+  runs the card): **spot 35 of 51 (0.6863), wipe 20 of 28 (0.7143), A/E 4
+  of 7 (under 10, so the spot share, as the destroy shares do), counter 4
+  of 4 (1.0)**. Rolled on Arasta's own stream (`arasta_pod`): the pod's
+  answer is a count, not a card.
+- **March of the World Ooze** ("if it's not their turn") hears every pod
+  spell whose caster is not the seat whose turn it is
+  (`opponents.on_own_turn`, now the one rule `pod_cast`'s Rhystic Study
+  settling reads too).
+- A counterspell reaches both through `pod_cast` (kind "counter"), so under
+  the switch `Game.opponent_cast_on_your_turn` stands down.
+
+**`pod_land_counts`** (`opponents.pod_land_counts_on`, `pod_lands`,
+`pod_lands_dropped`). Needs the pod's mana model, where the land drops live
+(§0z236).
+
+- **Land Tax** (karlov, lorehold; `engine.land_tax`): the most lands any
+  living opponent controls after the t-1 turns it has had on your turn t --
+  its row (drops, misses, land ramp) plus the lands your removal gave it
+  (`gift_lands`). The flat leg was `min(pod_turn, opp_land_plateau=8)`: a
+  land every round from the pod's first, one more than it has had.
+- **Polluted Bonds** (karlov's candidate, in no list): each land that
+  enters on an opponent's own turn (its row's growth: the drop and any ramp
+  land, no plateau), and each land your removal gives it, through a new
+  optional hook `on_pod_lands_entered(o, n)` that `pod_gift` calls (only
+  karlov defines it). The flat leg was one land a living opponent a round,
+  through the plateau.
+
+**`searing_light_bodies`** (lorehold, `searing_light_bodies_on`,
+`searing_light_bodies`; needs `pod_bodies` and bodies that carry power,
+`opponents.body_power_on`). Olórin's Searing Light: each opponent exiles
+its greatest-power body (`opponents.exile_greatest_power`, new: EXILE, so
+no death hook), then, with spell mastery, takes that body's power, one hit
+a player (Artist's Talent and Radiant Scrollwielder read each). A player
+with no whole creature exiles nothing and takes nothing; a 0-power utility
+body deals 0. The flat leg took one creature off each count (the newest
+body leaving) and dealt `opp_avg_power` (2.5) to every living player,
+creature or not. The exile half (greatest power, not newest) rides the same
+switch: it is the same clause, and the power read needs the right body.
+
+**The judgements, said out loud**:
+
+- Held answers cast at the round's close (`end_step_answers`, no seat) are
+  off every caster's turn for March, though one is the last seat's own.
+- An answer's instant-or-sorcery status is a roll on the census share, not
+  a property of a card the pod holds.
+- A gift land enters on your turn as your removal resolves; it is counted
+  for Land Tax from then on.
+
+### Checks
+
+- **OFF is the old code.**
+  - Against a clean worktree at `cf47139`, `check_unchanged_decks` (N=400)
+    is BIT-IDENTICAL on all 8 metrics of every active deck.
+  - The staged lists (`build_pending`), seeds 5000..6999, T20, are identical
+    on every output key, on all six active decks (§0z126).
+  - The OFF legs add no key. The reach counters (`pod_casts_heard`,
+    `arasta_rolls_replaced`, `land_tax_pod_reads`, `bonds_pod_reads`,
+    `searing_light_pod_reads`) count only under their switch.
+- `_pod_mana.py` was regenerated by `tools.removal_census --write`: the new
+  `POD_SPELL_SHARE` is the only change (the census reproduced every other
+  number in both generated files first, byte for byte).
+- `tests/test_pod_flat_rates.py`: 19 cases and 12 mutations, the exact sets
+  written before the first run, every one matched on it.
+
+### The measurements (`run_knob_ab`, N=15,000 paired, seeds 5000..19999, T20 with T10 read off the same game, the staged list both legs, A is ON, B is OFF; python 3.11.18 / numpy 2.4.6)
+
+**rendmaw, `rendmaw_pod_casts`** (`results/knob_ab_rendmaw_pod_casts_20261130.txt`):
+
+| | ON - OFF |
+|---|---|
+| won T10 | -0.0009 ±0.0009 (`--`) |
+| **won T20** | **-0.0035 ±0.0017** |
+| Arasta's Spiders from the pod | 0.13 a game, against the flat roll's |
+| tokens made | -0.15 |
+| final board power | -0.40 |
+| March's Elephants | 0.0134 against 0.0127 |
+
+Reached 3,854 of 15,000 games (25.7%); IDENTITY: of the 11,146 others, 0
+differ. In the reached games, -0.0138 ±0.0066 at T20. (`run_knob_ab`'s
+"in those games" line is the REACHED games: `sub` is the games with the
+reach above 0. Its placement under the identity line reads the other way.)
+
+- **Arasta.** The flat leg rolled 0.8 a round while Arasta was out (0.30
+  such upkeeps a game, about 0.24 Spiders) and added the counterspells. The
+  pod casts fewer instants and sorceries than that while she is out: about
+  0.13 Spiders a game, so fewer tokens and less board for Rendmaw's deck.
+  The roll was the overstatement, as Kambal's 0.55 was in §0z281.
+- **March: the switch cannot reach it** (`diagnostics/diag_pod_cast_turns.py`,
+  `results/pod_cast_turns_20261130.txt`). The pod casts nearly everything
+  on its own turn: its bodies, pieces and removal. Off its caster's turn
+  are the counterspells on your turn and a few held answers at the round's
+  close -- the events the flat hook already gave March. Per game (N=3,000):
+  17.1 bodies, 3.4 pieces, 3.3 spot, 1.4 A/E and 0.5 wipes on the caster's
+  own turn; 0.42 counterspells and 0.05 held answers outside the seat
+  round; **none on a rival's turn**. With March out, 0.011 off-turn casts a
+  game, all counterspells: the flat leg's 0.0127 Elephants. So March's "a
+  FLOOR" docstring still holds -- the model places no instant-speed
+  interaction on another player's turn -- and that is the pod's limit, not
+  this card's.
+
+**karlov, `pod_land_counts`** (`results/knob_ab_karlov_pod_land_counts_20261130.txt`;
+Land Tax only -- Polluted Bonds is in no list):
+
+| | ON | OFF | ON - OFF |
+|---|---|---|---|
+| **won T10** | -- | -- | **-0.0061 ±0.0025** |
+| **won T20** | 0.5478 | 0.5537 | **-0.0059 ±0.0026** |
+| Land Tax fetches | 0.66 | 1.23 | -0.57 |
+| mana spent | 74.27 | 74.69 | -0.42 |
+| final life | 31.62 | 31.94 | -0.32 |
+
+Reached 2,139 of 15,000 games (14.3%); IDENTITY: of the 12,861 others, 0
+differ. In the reached games, -0.0416 ±0.0181 at T20. The OFF leg's
+0.5537 is §0z281's flipped baseline, as it must be.
+
+Land Tax fires about half as often. The flat count gave the best opponent
+a land every round from the pod's first turn, one more than it has had on
+your turn t, and no misses; the pod's rows miss and lag. A karlov that
+keeps up with its drops rarely sees an opponent ahead, which is the card's
+text doing what it says.
+
+**lorehold, `pod_land_counts`** (`results/knob_ab_lorehold_pod_land_counts_20261130.txt`):
+
+| | ON | OFF | ON - OFF |
+|---|---|---|---|
+| **won T10** | -- | -- | **-0.0081 ±0.0033** |
+| **won T20** | 0.4452 | 0.4571 | **-0.0119 ±0.0035** |
+| Land Tax fetches | 0.56 | 1.30 | -0.75 |
+| mana spent | 81.32 | 81.97 | -0.65 |
+| mv cheated | 36.80 | 37.62 | -0.82 |
+| miracles cast | 2.223 | 2.268 | -0.045 |
+| cards drawn | 27.32 | 27.56 | -0.24 |
+
+Reached 3,146 of 15,000 games (21.0%); IDENTITY: of the 11,854 others, 0
+differ. In the reached games, -0.0569 ±0.0167 at T20. The OFF leg's 0.4571
+is the table's baseline.
+
+The same cause as karlov's, larger: lorehold runs fewer lands (34) and
+falls behind the flat count sooner, so the flat leg's Land Tax fired more
+often (1.30 a game) and the pod's rows cut it further. The lands it no
+longer fetches are mana for the miracle and Mizzix turns, which is where
+the win rate goes.
+
+**lorehold, `searing_light_bodies`** (`results/knob_ab_lorehold_searing_light_bodies_20261130.txt`):
+
+| | ON | OFF | ON - OFF |
+|---|---|---|---|
+| **won T10** | -- | -- | **+0.0028 ±0.0017** |
+| **won T20** | 0.4599 | 0.4571 | **+0.0027 ±0.0023** |
+| spell damage | 23.68 | 23.35 | +0.32 |
+| the pod's attack damage at you | 26.12 | 26.29 | -0.17 |
+| bodies exiled / their power | 0.52 / 1.48 | -- | 2.86 a body |
+
+Reached 3,300 of 15,000 games (22.0%); IDENTITY: of the 11,700 others, 0
+differ. In the reached games, +0.0124 ±0.0104 at T20. Both rows just
+outside their bars.
+
+Traced (1,500 seeds a leg, a spy on the resolution): the damage ASKED is
+about the same -- 6.2 a resolution flat, 5.9 on the bodies -- but the flat
+leg's is `2.5 x pod_size` spread over every seat, so a dead opponent's
+share is lost, while the bodies leg aims each hit at a living player who
+exiled one. The exiled body averages 2.86 power (the greatest, not the
+average 2.5), and leaving the pod's biggest body behind is what took 0.17
+damage a game off its attacks at you. A player with no creature, which the
+flat leg charged 2.5, is 17% of the living players at a resolution.
+
+### Left, the owner's
+
+- **Flip each switch, or not.** Two of the three (`pod_land_counts` in both
+  decks; `rendmaw_pod_casts`) LOWER their deck's win rate: each flat rate
+  was an overstatement, as §0z281's Kambal roll was. That is a reason to
+  flip, not to keep them off: the flat numbers were the error.
+- **The rebuilds a flip costs**: rendmaw (`rendmaw_pod_casts`), lorehold
+  (`pod_land_counts`, `searing_light_bodies`), karlov (`pod_land_counts`,
+  which can ride item 54's rebuild, still owed).
+- **Polluted Bonds** (karlov's candidate, §0z128) is built and pinned under
+  the switch, not re-measured: its ledger evidence is on the flat model.
+- Not done here, and written down: tivit's Tyrant's Choice sacrifice and
+  this exile were the same count-only shape; tivit's already reads the
+  bodies (`kill_pod_count`). No other `opp_avg_power` reader exists.
 
 ## How to read an ablation table
 

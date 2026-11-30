@@ -1423,6 +1423,42 @@ def gamble(g) -> None:
         g.m["gamble_lost_pick"] += 1
 
 
+def searing_light_bodies_on(g) -> bool:
+    """QUEUE ITEM 56 (§0z284, `searing_light_bodies`, OFF until measured):
+    does Olórin's Searing Light read the pod's BODIES -- each opponent
+    exiles its greatest-power body, and spell mastery deals that body's own
+    power to that player -- in place of the count (one creature each) and
+    `opp_avg_power` (2.5 a player)? Needs `pod_bodies` and bodies that carry
+    power (`opponents.body_power_on`)."""
+    return (bool(g.cfg.get("searing_light_bodies", False))
+            and g.cfg.get("opponents", True) and OPP.pod_bodies_on(g)
+            and OPP.body_power_on(g.cfg))
+
+
+def searing_light_bodies(g) -> None:
+    """OLÓRIN'S SEARING LIGHT under `searing_light_bodies` (item 56):
+    "Each opponent exiles a creature with the greatest power among
+    creatures that player controls. Spell mastery -- ... deals damage to
+    each opponent equal to the power of the creature they exiled."
+
+    Every opponent exiles first, then the damage, one hit a player who
+    exiled a body (`deal_pod_damage(..., each=False, target=o)`: Artist's
+    Talent adds to each hit, Radiant Scrollwielder's lifelink reads each).
+    A player with no whole creature exiles nothing and takes nothing --
+    the flat leg dealt it 2.5 -- and a 0-power utility body deals 0.
+    `searing_light_pod_reads` counts the resolutions, only under the
+    switch: the reach of the identity."""
+    g.m["searing_light_pod_reads"] += 1
+    exiled = [(o, OPP.exile_greatest_power(g, o)) for o in list(OPP.living(g))]
+    if not spell_mastery(g):
+        return
+    for o, body in exiled:
+        if body is not None and body.power > 0:
+            g.m["searing_light_body_power"] += body.power
+            deal_pod_damage(g, float(body.power), each=False, hits=1,
+                            spell=True, target=o)
+
+
 def apply_spell_effects(g, card, is_copy=False, was_cast=True,
                         from_hand=False):
     """The on-resolution half of a spell: damage, tokens, treasures, draw."""
@@ -1524,19 +1560,22 @@ def apply_spell_effects(g, card, is_copy=False, was_cast=True,
         # creatures that player controls." An edict, NOT a board wipe — it was
         # tagged ("wipe", "onesided") and routed through resolve_own_wipe,
         # which is a different effect entirely.
-        for o in OPP.living(g):
-            o.creatures = max(0.0, o.creatures - 1)
-        # Spell mastery: with 2+ instants/sorceries in the graveyard it also
-        # deals damage equal to each exiled creature's power. The opponent
-        # model has no per-creature power, so use the pod's average body.
-        if spell_mastery(g):
-            # A POD TOTAL for `opp_avg_power` apiece. `pod_size`, not `living`:
-            # deal_pod_damage divides by the same quantity, so building the
-            # numerator from the other one is what made the tivit sites look
-            # like they were moving when only the harness was.
-            deal_pod_damage(g, g.cfg.get("opp_avg_power", 2.5)
-                            * OPP.pod_size(g), hits=OPP.pod_size(g),
-                            spell=True)
+        if searing_light_bodies_on(g):
+            searing_light_bodies(g)            # item 56, §0z284
+        else:
+            for o in OPP.living(g):
+                o.creatures = max(0.0, o.creatures - 1)
+            # Spell mastery: with 2+ instants/sorceries in the graveyard it also
+            # deals damage equal to each exiled creature's power. The opponent
+            # model has no per-creature power, so use the pod's average body.
+            if spell_mastery(g):
+                # A POD TOTAL for `opp_avg_power` apiece. `pod_size`, not `living`:
+                # deal_pod_damage divides by the same quantity, so building the
+                # numerator from the other one is what made the tivit sites look
+                # like they were moving when only the harness was.
+                deal_pod_damage(g, g.cfg.get("opp_avg_power", 2.5)
+                                * OPP.pod_size(g), hits=OPP.pod_size(g),
+                                spell=True)
     elif sc == "invincible_hymn":
         # "Count the number of cards in your library. Your life total BECOMES
         # that number." Not lifegain — a set, and it can go down.

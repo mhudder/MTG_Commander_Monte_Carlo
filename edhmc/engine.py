@@ -2200,9 +2200,19 @@ class Game(BaseGame):
     def opponent_cast_on_your_turn(self, opp_index: int):
         """`opponents.countered` calls this when an opponent casts a spell
         during your turn (the protocol in docs/ARCHITECTURE.md). That spell
-        is a counterspell, so it is an INSTANT, and Arasta reads it too."""
+        is a counterspell, so it is an INSTANT, and Arasta reads it too.
+        Under `rendmaw_pod_casts` (item 56) the same counterspell has
+        already reached both through `on_pod_cast` (its kind "counter"), so
+        it is not heard a second time here."""
+        if rendmaw_pod_casts_on(self):
+            return
         march_elephant(self)
         arasta_spider(self)
+
+    def on_pod_cast(self, o, what: str, piece) -> None:
+        """`opponents.pod_cast`: opponent `o` cast a spell of kind `what` --
+        read only under `rendmaw_pod_casts` (queue item 56, §0z284)."""
+        pod_cast_heard(self, o, what)
 
     def give_opponents_birds(self, n: int):
         # Primal Vigor is symmetric — "if one or more tokens WOULD BE CREATED,
@@ -2234,6 +2244,9 @@ def march_elephant(g: Game):
     flash creatures, cantrips in response and every spell cast on ANOTHER
     opponent's turn (which also triggers March -- "if it's not THEIR turn")
     are not events here, so this fires far less than it would at a table.
+    Under `rendmaw_pod_casts` (item 56, §0z284) every spell the pod casts
+    off its caster's turn is the event instead (`pod_cast_heard`), and the
+    floor is lifted as far as the pod's casts reach.
     """
     if not g.has("March of the World Ooze"):
         return
@@ -2250,9 +2263,64 @@ def arasta_spider(g: Game):
     sorceries in general, and the counterspell hook. Until §0z47 only the
     roll existed, so a counterspell -- an instant, cast at you -- made no
     Spider: the same rule as March's, written a second way in the same deck.
+    Under `rendmaw_pod_casts` (item 56, §0z284) both are replaced by one: the
+    pod's own instants and sorceries, as it casts them (`pod_cast_heard`).
     """
     if g.has("Arasta of the Endless Web"):
         g.make_tokens(1, 1, 2, "Spider")
+
+
+def rendmaw_pod_casts_on(g) -> bool:
+    """QUEUE ITEM 56 (§0z284, `rendmaw_pod_casts`, OFF until measured): do
+    Arasta of the Endless Web and March of the World Ooze hear the pod's OWN
+    casts (`opponents.pod_cast`) in place of the flat stand-ins -- Arasta's
+    per-round `opp_instant_rate` roll and both cards' counterspell hook?
+
+    Needs the pod's mana model, which is the only path to `pod_cast`, and
+    the seat order, which is how a cast knows whose turn it is
+    (`opponents.on_own_turn`). Without either, the flat stand-ins run."""
+    return (bool(g.cfg.get("rendmaw_pod_casts", False))
+            and g.cfg.get("opponents", True)
+            and g.cfg.get("pod_seat_turns", True)
+            and OPP.pod_mana_on(g))
+
+
+def pod_cast_heard(g, o, what: str) -> None:
+    """`Game.on_pod_cast` under `rendmaw_pod_casts` (item 56): one spell
+    the pod cast, kind `what` (`opponents.POD_SPELL_KINDS`).
+
+    MARCH OF THE WORLD OOZE: "Whenever an opponent casts a spell, if it's
+    not their turn" -- every kind, when `o` is not the seat whose turn it is
+    (`opponents.on_own_turn`): your turn's counterspells and held answers,
+    and a rival's removal on another seat's turn. JUDGEMENT: the held
+    answers cast at the round's close (`end_step_answers`) are off every
+    caster's turn, though one of them is the last seat's own; the model
+    has no seat there.
+
+    ARASTA OF THE ENDLESS WEB: "an instant or sorcery spell" -- a body is a
+    creature spell and a route piece a permanent (`ROUTE_PIECES` has no
+    instant), so neither. Of the answers, the census's share that are
+    instants or sorceries (`_pod_mana.POD_SPELL_SHARE`, GENERATED; every
+    counterspell is one), rolled on Arasta's own stream: the pod's answer
+    is a count, not a card, so which it was is not known.
+
+    `pod_casts_heard` counts the casts that met either card on the
+    battlefield, only under the switch: the reach of §0z284's identity."""
+    if not rendmaw_pod_casts_on(g) or g.result is not None:
+        return
+    march = g.has("March of the World Ooze")
+    arasta = g.has("Arasta of the Endless Web")
+    if not (march or arasta):
+        return
+    g.m["pod_casts_heard"] += 1
+    if march and not OPP.on_own_turn(g, o):
+        march_elephant(g)
+    if arasta:
+        from edhmc.decks._pod_mana import POD_SPELL_SHARE
+        share = POD_SPELL_SHARE.get(what, 0.0)
+        if share > 0 and crn_random(g, "arasta_pod") < share:
+            g.m["arasta_pod_spiders"] += 1
+            arasta_spider(g)
 
 
 PAINFUL_RANK = 1.5     # tap_reluctance's rank for a land that deals damage
@@ -4121,9 +4189,12 @@ def upkeep(g: Game):
             static_walker_plus(g, p, 3)          # A5, §0z221
     # Arasta: opponents cast instants/sorceries at some rate. Counterspells
     # are NOT in this roll: they are real events, and reach Arasta through
-    # `Game.opponent_cast_on_your_turn` (§0z47).
+    # `Game.opponent_cast_on_your_turn` (§0z47). Under `rendmaw_pod_casts`
+    # (item 56) the pod's own casts replace the roll (`pod_cast_heard`).
     if g.has("Arasta of the Endless Web"):
-        if crn_random(g, "arasta") < g.cfg.get("opp_instant_rate", 0.8):
+        if rendmaw_pod_casts_on(g):
+            g.m["arasta_rolls_replaced"] += 1      # the identity's reach
+        elif crn_random(g, "arasta") < g.cfg.get("opp_instant_rate", 0.8):
             arasta_spider(g)
 
 
@@ -4569,11 +4640,25 @@ def land_tax(g) -> int:
     neither shuffled. ANY basic now, each pick the colour your lands and hand
     make least of; and the shuffle, through its own CRN stream (§0z17), which
     costs a stacked top in the deck built on one. Returns how many it found.
+
+    Under `pod_land_counts` (queue item 56, §0z284) the pod has lands: the
+    most any living opponent controls (`opponents.pod_lands`), after the
+    t-1 turns it has had on your turn t -- its real drops, misses and land
+    ramp, and the lands your Path to Exile gave it. `land_tax_pod_reads`
+    counts the upkeeps that read it, only under the switch: the reach of
+    the identity.
     """
     if not g.has("Land Tax"):
         return 0
     mine = sum(1 for p in g.board if p.card.is_land)
-    if min(OPP.pod_turn(g), g.cfg.get("opp_land_plateau", 8)) <= mine:
+    if OPP.pod_land_counts_on(g):
+        g.m["land_tax_pod_reads"] += 1
+        t = OPP.pod_turn(g) - 1
+        best = max((OPP.pod_lands(g, o, t) for o in OPP.living(g)),
+                   default=0.0)
+        if best <= mine + 1e-9:
+            return 0
+    elif min(OPP.pod_turn(g), g.cfg.get("opp_land_plateau", 8)) <= mine:
         return 0
     have = {}
     for c in [p.card for p in g.board] + list(g.hand):

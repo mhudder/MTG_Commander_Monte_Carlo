@@ -493,6 +493,19 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     - **Cost**: rendmaw's baseline (the March and Arasta half), lorehold's
       (Land Tax, spell mastery), karlov's (Land Tax). A rebuild for each
       deck flipped, the owner's to schedule -- karlov's can ride item 54's.
+    **BUILT AND MEASURED 2026-11-30, ALL THREE OFF (§0z284)** (the owner:
+    "Let's go ahead with item number 56 with 55 in mind for after"). OFF
+    bit-identical on all six active decks, every output key of the staged
+    lists at 2,000 seeds; each identity 0. ON minus OFF, N=15,000 paired, at
+    T20: `rendmaw_pod_casts` **-0.0035 ±0.0017** (Arasta's flat roll was the
+    overstatement; March cannot be reached -- the pod casts nothing on a
+    rival's turn); `pod_land_counts` karlov **-0.0059 ±0.0026**, lorehold
+    **-0.0119 ±0.0035** (Land Tax fires about half as often on the pod's
+    real drops); `searing_light_bodies` **+0.0027 ±0.0023**. Arasta's share
+    of the pod's answers that are instants or sorceries is generated
+    (`_pod_mana.POD_SPELL_SHARE`). Polluted Bonds is built and pinned, not
+    re-measured. **Left, the owner's**: flip each, or not, and the rebuilds
+    a flip costs (rendmaw; lorehold; karlov's riding item 54's).
 
 55. **AZUSA'S BOARD CHECK, IDENTITY FIRST (the owner, 2026-11-28: "queue
     the fix as item 55"; §0z279).** Azusa plays about 6x slower than at

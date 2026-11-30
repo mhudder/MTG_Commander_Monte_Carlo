@@ -39,6 +39,15 @@ WIPE_SPELL_MV = 4.5
 AE_SPELL_MV = 3.0
 COUNTER_SPELL_MV = 2.0
 
+# the share of each kind of the pod's answers that are INSTANTS OR
+# SORCERIES, once per deck that runs one (the destroy shares' unit):
+# the rest answer from a permanent. Read by rendmaw's Arasta of the
+# Endless Web under `rendmaw_pod_casts` (queue item 56, §0z284). A
+# kind with fewer than 10 takes the spot share, as the destroy shares do;
+# a counterspell is its own kind (no kind contains it)
+# spot: 35 of 51; wipe: 20 of 28; ae: 4 of 7; counter: 4 of 4
+POD_SPELL_SHARE = {'spot': 0.6863, 'wipe': 0.7143, 'ae': 0.6863, 'counter': 1.0}
+
 # name -> (kind, cost, amount, flags, the clause that decided it):
 # rock (mv, net mana), land (cost, lands), drop (mv, drops)
 RAMP = {

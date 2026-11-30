@@ -523,6 +523,36 @@ def mana_census(oracle, table, counters, per_deck):
                 out.append(float(card.get("cmc", 0)))
         return median(out), len(out), xs
 
+    def spell_share(names_ok):
+        """(instants and sorceries, every card) of one kind, once per deck
+        that runs it (the destroy shares' unit, `shares`): how many of the
+        pod's answers of that kind are SPELLS of those two types -- the rest
+        are creatures, enchantments, artifacts or planeswalkers that answer
+        on entering or by an ability. Item 56 (§0z284): rendmaw's Arasta of
+        the Endless Web hears the first kind only."""
+        hits = total = 0
+        for d, ns in per_deck.items():
+            for n in ns:
+                if not names_ok(n):
+                    continue
+                card = oracle.get(n) or oracle.get(n.split(" // ")[0])
+                tl = card.get("type_line", "").split(" // ")[0]
+                total += 1
+                hits += "Instant" in tl or "Sorcery" in tl
+        return hits, total
+
+    def is_spot(n):
+        return table.get(n, ("",))[0] == "spot"
+
+    def is_ae_spot(n):
+        return n in table and table[n][0] == "spot" and is_ae(table[n][2])
+
+    shares_is = {
+        "spot": spell_share(is_spot),
+        "wipe": spell_share(lambda n: table.get(n, ("",))[0] == "wipe"),
+        "ae": spell_share(is_ae_spot),
+        "counter": spell_share(lambda n: n in counters),
+    }
     costs = {
         "wipe": spell_costs(lambda n: table.get(n, ("",))[0] == "wipe"),
         "ae": spell_costs(lambda n: n in table and table[n][0] == "spot"
@@ -549,7 +579,8 @@ def mana_census(oracle, table, counters, per_deck):
                     for d in DECKS}
     return dict(ramp=ramp, not_ramp=not_ramp, gifts=gifts, lands=lands,
                 sizes=sizes, by_deck=by_deck, per=per, vals=vals,
-                costs=costs, module=mod, mana_creatures=mana_creatures,
+                costs=costs, spell_shares=shares_is, module=mod,
+                mana_creatures=mana_creatures,
                 creatures=creatures, mana_by_deck=mana_by_deck)
 
 
@@ -607,6 +638,19 @@ def render_mana(mc, per_deck):
         f"WIPE_SPELL_MV = {c['wipe'][0]:.1f}",
         f"AE_SPELL_MV = {(c['ae'][0] if c['ae'][1] >= MIN_SAMPLE else spot_spell_mv(per_deck)):.1f}",
         f"COUNTER_SPELL_MV = {c['counter'][0]:.1f}",
+        "",
+        "# the share of each kind of the pod's answers that are INSTANTS OR",
+        "# SORCERIES, once per deck that runs one (the destroy shares' unit):",
+        "# the rest answer from a permanent. Read by rendmaw's Arasta of the",
+        "# Endless Web under `rendmaw_pod_casts` (queue item 56, §0z284). A",
+        f"# kind with fewer than {MIN_SAMPLE} takes the spot share, as the destroy"
+        " shares do;",
+        "# a counterspell is its own kind (no kind contains it)",
+        "# " + "; ".join(f"{k}: {h} of {t}" for k, (h, t)
+                         in mc["spell_shares"].items()),
+        "POD_SPELL_SHARE = {" + ", ".join(
+            f"{k!r}: {round(h / t, 4) if (t >= MIN_SAMPLE or k == 'counter') and t else round(mc['spell_shares']['spot'][0] / mc['spell_shares']['spot'][1], 4)!r}"
+            for k, (h, t) in mc["spell_shares"].items()) + "}",
         "",
         "# name -> (kind, cost, amount, flags, the clause that decided it):",
         "# rock (mv, net mana), land (cost, lands), drop (mv, drops)",

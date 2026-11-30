@@ -1,0 +1,10 @@
+Pod casts by kind and whose turn, rendmaw staged list, rendmaw_pod_casts ON, N=3000, seeds 5000.., T20 (per game)
+kind     where       every  March out
+ae       own         1.363     0.0440
+body     own        17.074     0.4270
+counter  outside     0.416     0.0110
+piece    own         3.369     0.1730
+spot     outside     0.045     0.0000
+spot     own         3.332     0.1150
+wipe     own         0.481     0.0240
+off the caster's turn: 0.460 a game; with March out: 0.0110
