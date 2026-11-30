@@ -22,7 +22,8 @@ CASES
      but distinct permanents (one Card, the same fields), removing each
      permanent in turn, and an equal copy that is not on the board, leaves
      the same objects in the same order and the same `names` counts as a
-     plain list, and `in` agrees with the list's; a Card (not a Permanent)
+     plain list, and `in` agrees with the list's -- through `__contains__`'s
+     identity-first scan (item 55, §0z285); a Card (not a Permanent)
      is not `in` a board, and removing it raises ValueError
   C  `opponents.is_creature_now` reads `engine.is_battlefield_creature` at
      CALL time: after a first call, replacing the engine's function changes
@@ -32,6 +33,7 @@ CASES
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   `lazy_pay_of` prices every option against `pool`, ignoring `pools` -> A
   `Board._find` matches identity only, never equality             -> B
+  `Board.__contains__` matches identity only (item 55, §0z285)   -> B
   `is_creature_now` keeps the FUNCTION from its first call         -> C
 
   The first run of the second one CRASHED in B rather than failing it: the
@@ -210,6 +212,9 @@ def main() -> int:
             ({"A"}, EN, "lazy_pay_of", lazy_ignores_pools),
         "`Board._find` matches identity only":
             ({"B"}, EN.Board, "_find", identity_only),
+        "`Board.__contains__` matches identity only":
+            ({"B"}, EN.Board, "__contains__",
+             lambda self, perm: identity_only(self, perm) >= 0),
         "`is_creature_now` keeps the function from its first call":
             ({"C"}, OPP, "is_creature_now", keeps_function),
     }

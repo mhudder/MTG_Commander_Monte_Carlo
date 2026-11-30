@@ -337,6 +337,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z282](#0z282) | MEASURED | **The open head-to-heads re-measured on today's engine**: tivit's three flip (Tamiyo's Journal's tutor, §0z272); karlov's Ginger and Archive halve; Pearl Collector leads two slots and is not Commander-legal (§0z283) |
 | [0z283](#0z283) | FIXED | **Commander legality is data from Scryfall**: Pearl Collector is Arena-only and was measured and recommended; `_legality.py` generated, `audit_cards` checks it, the ledger rejects it, the CLI fails on an unchecked name |
 | [0z284](#0z284) | MEASURED | **Queue item 56, three switches OFF**: Arasta/March -0.0035 (March unreachable); Land Tax on the pod's lands karlov -0.0059, lorehold -0.0119; Searing Light on bodies +0.0027 (T20) |
+| [0z285](#0z285) | FIXED | **Queue item 55: `Board.__contains__` asks identity first**: the same answer by construction, every deck BIT-IDENTICAL; azusa 57 -> 36 ms a game |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -24295,6 +24296,64 @@ flat leg charged 2.5, is 17% of the living players at a resolution.
 - Not done here, and written down: tivit's Tyrant's Choice sacrifice and
   this exile were the same count-only shape; tivit's already reads the
   bodies (`kill_pod_count`). No other `opp_avg_power` reader exists.
+
+<a id="0z285"></a>
+
+## 0z285. FIXED -- queue item 55: `Board.__contains__` asks identity first; azusa 38% faster, no game moved
+
+**The owner, 2026-11-30**: "Let's go ahead with item number 56 with 55 in
+mind for after." Item 55 (queued 2026-11-28, §0z279, §0z280): azusa's
+games had grown slow enough that its rebuild leg does not fit the cloud's
+2-hour cap.
+
+**The cause, profiled** (100 azusa games, staged list, T20, cProfile):
+`Board._find` took 10.7 of 18.5 seconds (58%), almost all of it the
+Permanent dataclass `__eq__` (4.8 million calls). `pm not in self.board`
+inside a loop over the board -- §0z260's utility land step -- reached
+`_find`, which compares every same-named entry ahead of the one found
+field by field; an azusa board of Scute Swarm tokens is many same-named
+entries.
+
+**The fix.** `Board.__contains__` scans for an entry that IS the object
+first, and runs `_find`'s equality scan only when none is. The answer is
+the same by construction: `_find` accepts `q is perm` too, so any board
+holding the object answered True before, and a board not holding it gets
+`_find` unchanged. **`remove` keeps `_find` alone**: which of two EQUAL
+entries it removes is `list.remove`'s rule (§0z149), and changing it could
+move a game through id-keyed state (§0z98).
+
+**Checks.**
+
+- Against a clean worktree at `5729b2c`, `check_unchanged_decks` (N=400)
+  BIT-IDENTICAL on all 8 metrics of every active deck; the staged lists
+  (`build_pending`), seeds 5000..6999, T20, identical on every output key
+  of every game, all six active decks (§0z126). Every VERIFIED cache stays
+  VERIFIED, re-recorded on that evidence; karlov's stays SUSPECT (item 54's
+  flip, §0z281: its rebuild is owed, never `--verified`).
+- `tests/test_game_cost.py` case B already compared `in` with a plain
+  list's for present permanents and an equal copy on no board; a fourth
+  mutation, `__contains__` identity only, written before the run as
+  breaking B alone, broke B alone.
+
+**Timing** (CPU time, 200 games, staged lists, T20, this container):
+
+| deck | before | after |
+|---|---|---|
+| azusa | 57.3 ms | **35.8 ms** (-38%) |
+| rendmaw | 15.2 ms | 15.8 ms |
+| karlov | 10.3 ms | 10.5 ms |
+
+§0z279's 28 -> 178 ms was measured on another machine; only the ratio here
+is comparable, and `_find` no longer appears in azusa's profile.
+
+**The grep item 55 asked for**: no engine assigns a plain list as its
+board (`g.board = [`/`list(` appears nowhere in `edhmc/`), so every
+membership test in every engine goes through `Board.__contains__` and has
+the fix. **Left, written down, not done**: azusa's next hotspot is the
+land count recomputed inside the same utility-land loop (`azusa.py`, the
+`n_lands` generator, ~7% of the profile after the fix) -- a recomputation
+the loop needs, since a sacrifice changes it (§0z19), so caching it is a
+change to reason about, not a free one.
 
 ## How to read an ablation table
 

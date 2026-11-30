@@ -254,6 +254,17 @@ class Board(list):
         super().__delitem__(i)
 
     def __contains__(self, perm):
+        """IDENTITY FIRST (queue item 55, §0z285): an entry that IS `perm`
+        answers at once; only when none is does `_find`'s equality scan
+        run. The same answer by construction -- `_find` also accepts an
+        entry that is `perm` -- so no game can move; it skips comparing
+        every same-named entry field by field (an azusa board of Scute
+        Swarm tokens), which was most of azusa's time (§0z279).
+        `remove` keeps `_find` alone: WHICH equal entry it removes is
+        `list.remove`'s rule, and changing it could move a game."""
+        for q in list.__iter__(self):
+            if q is perm:
+                return True
         return self._find(perm) >= 0
 
     def _find(self, perm) -> int:

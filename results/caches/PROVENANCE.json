@@ -796,6 +796,12 @@
         "evidence": "\u00a70z284 (queue item 56, rendmaw_pod_casts / pod_land_counts / searing_light_bodies all OFF), final files: against a clean worktree at cf47139, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck; and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks",
         "fingerprint": "94c5b497d72bcfbf",
         "utc": "2026-11-30T22:35:03Z"
+      },
+      {
+        "commit": "5729b2c",
+        "evidence": "\u00a70z285 (queue item 55, Board.__contains__ identity first): against a clean worktree at 5729b2c, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck; and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks",
+        "fingerprint": "cbdba9126e94225e",
+        "utc": "2026-11-30T22:54:43Z"
       }
     ]
   },
@@ -2320,6 +2326,12 @@
         "evidence": "\u00a70z284 (queue item 56, rendmaw_pod_casts / pod_land_counts / searing_light_bodies all OFF), final files: against a clean worktree at cf47139, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck; and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks",
         "fingerprint": "8f5c259bb9cbb193",
         "utc": "2026-11-30T22:35:03Z"
+      },
+      {
+        "commit": "5729b2c",
+        "evidence": "\u00a70z285 (queue item 55, Board.__contains__ identity first): against a clean worktree at 5729b2c, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck; and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks",
+        "fingerprint": "be03cd6f31770496",
+        "utc": "2026-11-30T22:54:43Z"
       }
     ]
   },
@@ -3103,6 +3115,12 @@
         "evidence": "\u00a70z284 (queue item 56, rendmaw_pod_casts / pod_land_counts / searing_light_bodies all OFF), final files: against a clean worktree at cf47139, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck; and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks",
         "fingerprint": "16cfd044701cd445",
         "utc": "2026-11-30T22:35:02Z"
+      },
+      {
+        "commit": "5729b2c",
+        "evidence": "\u00a70z285 (queue item 55, Board.__contains__ identity first): against a clean worktree at 5729b2c, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck; and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks",
+        "fingerprint": "f148ce7468652fb8",
+        "utc": "2026-11-30T22:54:42Z"
       }
     ]
   },
@@ -3832,6 +3850,12 @@
         "evidence": "\u00a70z284 (queue item 56, rendmaw_pod_casts / pod_land_counts / searing_light_bodies all OFF), final files: against a clean worktree at cf47139, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck; and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks",
         "fingerprint": "4c9aa0dc0916fd6f",
         "utc": "2026-11-30T22:35:03Z"
+      },
+      {
+        "commit": "5729b2c",
+        "evidence": "\u00a70z285 (queue item 55, Board.__contains__ identity first): against a clean worktree at 5729b2c, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck; and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks",
+        "fingerprint": "90d06dc9e26dd096",
+        "utc": "2026-11-30T22:54:43Z"
       }
     ]
   },
@@ -4605,6 +4629,12 @@
         "evidence": "\u00a70z284 (queue item 56, rendmaw_pod_casts / pod_land_counts / searing_light_bodies all OFF), final files: against a clean worktree at cf47139, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck; and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks",
         "fingerprint": "14fe864a954b598b",
         "utc": "2026-11-30T22:35:03Z"
+      },
+      {
+        "commit": "5729b2c",
+        "evidence": "\u00a70z285 (queue item 55, Board.__contains__ identity first): against a clean worktree at 5729b2c, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck; and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks",
+        "fingerprint": "e9be38619c6b3606",
+        "utc": "2026-11-30T22:54:43Z"
       }
     ]
   },

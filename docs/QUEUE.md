@@ -14,7 +14,7 @@ edhmc.pending` is the ledger, and `docs/STATUS.md` prints it.
 What is closed and where it went:
 
 - 19, 15, 1b/3, 9, 10, 13, 14, 14-old, 14b, 16, 16b, 17-old, 11, 12, 8,
-  8-old, 17, 21, 2, 4, 8b, 0b-i, 23, 0c, 25, 26, 27, 20b, 24, 31, 35, 36, 38, 39, 40, 41, 42, 43, 37, 44, 46, 47, 48, 51 and 53 are closed, each in
+  8-old, 17, 21, 2, 4, 8b, 0b-i, 23, 0c, 25, 26, 27, 20b, 24, 31, 35, 36, 38, 39, 40, 41, 42, 43, 37, 44, 46, 47, 48, 51, 53 and 55 are closed, each in
   `docs/HISTORY.md` under "Queued items closed …".
 - 20, 20-old, 20-old2, 22, 7 and 8c were answered or superseded, and are in
   `docs/HISTORY.md` under "Queued items answered or superseded, moved
@@ -506,21 +506,3 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     (`_pod_mana.POD_SPELL_SHARE`). Polluted Bonds is built and pinned, not
     re-measured. **Left, the owner's**: flip each, or not, and the rebuilds
     a flip costs (rendmaw; lorehold; karlov's riding item 54's).
-
-55. **AZUSA'S BOARD CHECK, IDENTITY FIRST (the owner, 2026-11-28: "queue
-    the fix as item 55"; §0z279).** Azusa plays about 6x slower than at
-    `80cb14f` (28 -> 178 ms a game), most of it since §0z260's utility land
-    step: `pm not in self.board`, inside a loop over the board, goes
-    through `engine.Board.__contains__` -> `_find`, which compares each
-    same-named entry with the dataclass `==`. The fix: check `q is perm`
-    over the list first and fall back to the current rule only when no
-    entry is the object itself. Tried in this session as a monkeypatch: the
-    same games, 120 of 120. It is a change to `engine.py`, which is in
-    every deck's fingerprint, so it costs `check_unchanged_decks` against
-    the commit before it, AND the staged lists played at 2,000+ seeds
-    (`build_pending`, §0z126) -- BIT-IDENTICAL is the pass condition, and
-    then every cache is VERIFIED, not rebuilt. Re-time azusa's games after
-    it, and grep the other engines for the same `not in self.board` /
-    `in g.board` pattern inside a loop. Until it lands, azusa's rebuild leg
-    does not fit the cloud's 2-hour cap (§0z280: a killed leg is not
-    resumed by `rebuild_deck.sh`).

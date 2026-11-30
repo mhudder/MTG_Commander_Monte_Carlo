@@ -3012,6 +3012,28 @@ left them:
 A container restart killed item 41's first run; it was re-run whole. The
 other session's §0z175 re-check (`965cb74`, docs only) was merged in.
 
+## Queued items closed 2026-11-30 — moved from `docs/QUEUE.md`
+
+**Item 55, closed by §0z285** (the owner, 2026-11-30: "Let's go ahead with item number 56 with 55 in mind for after"): `Board.__contains__` asks identity first, the same answer by construction; every active deck BIT-IDENTICAL and the staged lists identical on every output key at 2,000 seeds, so every VERIFIED cache stays VERIFIED. Azusa 57.3 -> 35.8 ms a game on this machine (-38%); the other engines unchanged.
+
+55. **AZUSA'S BOARD CHECK, IDENTITY FIRST (the owner, 2026-11-28: "queue
+    the fix as item 55"; §0z279).** Azusa plays about 6x slower than at
+    `80cb14f` (28 -> 178 ms a game), most of it since §0z260's utility land
+    step: `pm not in self.board`, inside a loop over the board, goes
+    through `engine.Board.__contains__` -> `_find`, which compares each
+    same-named entry with the dataclass `==`. The fix: check `q is perm`
+    over the list first and fall back to the current rule only when no
+    entry is the object itself. Tried in this session as a monkeypatch: the
+    same games, 120 of 120. It is a change to `engine.py`, which is in
+    every deck's fingerprint, so it costs `check_unchanged_decks` against
+    the commit before it, AND the staged lists played at 2,000+ seeds
+    (`build_pending`, §0z126) -- BIT-IDENTICAL is the pass condition, and
+    then every cache is VERIFIED, not rebuilt. Re-time azusa's games after
+    it, and grep the other engines for the same `not in self.board` /
+    `in g.board` pattern inside a loop. Until it lands, azusa's rebuild leg
+    does not fit the cloud's 2-hour cap (§0z280: a killed leg is not
+    resumed by `rebuild_deck.sh`).
+
 ## Queued items closed 2026-11-28 — moved from `docs/QUEUE.md`
 
 **Item 53, closed by its rebuild** (the owner, 2026-11-28: "go ahead and
