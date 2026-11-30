@@ -334,7 +334,8 @@ Each row is a headline and its key number, at most 250 characters
 | [0z279](#0z279) | REBUILT | **Item 53's rebuild: six tables on §0z266's pod**: no sign flips; the rocks' rise is not the pod (fresh seeds); azusa 6x slower since §0z260 and its leg unable to finish under the 30-minute budget; the return ranking outside the fingerprint |
 | [0z280](#0z280) | BUILT | **A restarted ablation reads its baseline back** (§0z279, the owner): the whole baseline stored beside the cache, keyed on `edhmc/`, the run and the interpreter, six games replayed before use; no number moved, six caches VERIFIED |
 | [0z281](#0z281) | FLIPPED | **Karlov's pod payoffs on the pod's own events** (item 54, `karlov_pod_events`, ON, not rebuilt): bodies entering and `pod_cast` for the flat rates; OFF bit-identical on six decks; ON +0.0057 ±0.0040 at T20, null at T10 |
-| [0z282](#0z282) | MEASURED | **The open head-to-heads re-measured on today's engine**: tivit's three flip (Tamiyo's Journal's tutor, §0z272); karlov's Pearl Collector leads, Ginger and Archive halve; shilgengar's Pearl and Selenia tied |
+| [0z282](#0z282) | MEASURED | **The open head-to-heads re-measured on today's engine**: tivit's three flip (Tamiyo's Journal's tutor, §0z272); karlov's Ginger and Archive halve; Pearl Collector leads two slots and is not Commander-legal (§0z283) |
+| [0z283](#0z283) | FIXED | **Commander legality is data from Scryfall**: Pearl Collector is Arena-only and was measured and recommended; `_legality.py` generated, `audit_cards` checks it, the ledger rejects it, the CLI fails on an unchecked name |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -23907,7 +23908,12 @@ None was changed here. Queued as item 56 (the owner, 2026-11-29: "go ahead and q
 ## 0z282. MEASURED -- the ledger's open head-to-heads re-measured on today's engine: tivit's three flip, karlov's Ginger and Archive halve
 
 **The owner, 2026-11-29**: "lets go ahead with a remeasure of all the #3
-items, see if anything has changed with all the updates". The #3 items were
+items, see if anything has changed with all the updates".
+
+**PEARL COLLECTOR IS NOT LEGAL IN COMMANDER** (§0z283, found the next
+day). It is Arena-only. Its rows below stand as measurements, and it is
+REJECTED in the ledger. The best legal arm is Selenia, the Cursed Heart, in
+both karlov and shilgengar. The #3 items were
 the ledger's SIMULATED swaps that were significant at T20 when measured
 (2026-09-21..29), plus azusa's shortlisted Nissa, Resurgent Animist in its
 proposed cut.
@@ -23999,6 +24005,91 @@ cut's side of the swap is a floor.
 
 Nothing was staged: every swap above is still a SIMULATED record with no
 decision.
+
+<a id="0z283"></a>
+
+## 0z283. FIXED -- Commander legality is data from Scryfall: Pearl Collector is Arena-only, and nothing asked
+
+**The owner, 2026-11-30**: "i am seeing online that pearl collector is
+banned in commander, can you check this?" Then: "yes please, go ahead with
+both" -- reject it in the ledger, and add a legality check.
+
+**The finding.** Scryfall's `legalities.commander` for Pearl Collector is
+`not_legal`. It is a digital-only card: "conjure a card named Mox Pearl"
+and "perpetually gains lifelink" are Arena (Alchemy) mechanics, legal in
+Historic, Timeless and Brawl only.
+
+It was still:
+
+- proposed;
+- measured in karlov and shilgengar;
+- head-to-headed in both, leading karlov's slot (§0z282);
+- and recommended for purchase.
+
+Nothing in the repo had asked whether the format allows a card. The ledger's
+legality line checked 100 cards, singleton and a distinct commander, never
+format legality. `audit_cards` checked text, cost, types and keywords, never
+`legalities`.
+
+**The sweep.** Every name the project holds was checked against Scryfall,
+616 names: each list and commander, each catalog, and every ledger record
+including the proposals. **Pearl Collector is the only card not legal in
+Commander**, and it is in no list and no staged swap. The 11 staged cards,
+and the other §0z282 recommendations (Selenia, Thomil, Nissa, Resurgent
+Animist), are legal.
+
+### What was built
+
+- **`edhmc/decks/_legality.py`, GENERATED.**
+  - Written by `python -m tools.audit_cards --write-legality`.
+  - `CHECKED` holds every name checked; `NOT_COMMANDER_LEGAL` holds the
+    ones whose status is not "legal", with the status.
+  - The names are `pending.legality_names()`: lists, commanders, catalogs,
+    and every Proposal, Candidate, Simulated and Change.
+  - A name Scryfall cannot find is left out of `CHECKED`, so it keeps
+    failing.
+- **`audit_cards`** checks Commander legality on every name:
+  - a non-legal card IN A LIST is an ERR;
+  - a non-legal candidate is a NOTE when the file records it, else an ERR;
+  - a recorded card Scryfall now calls legal is an ERR (the file is stale).
+  - The two existing ERRs (trostani's Chord of Calling and Green Sun's
+    Zenith, `x_pips`) predate this. Pearl Collector is the two new NOTEs.
+- **`edhmc/pending.py`:**
+  - `validate()` refuses a list holding a recorded card.
+  - `funnel()` counts such a card REJECTED, whatever state it reached. Its
+    numbers are kept, and no deck can play it.
+  - `--summary` and the count view list it under NOT LEGAL IN COMMANDER,
+    not as a candidate; the full view tags each record.
+  - `check_legality_coverage()`, run by the CLI, fails while any name in
+    `legality_names()` is unchecked. A proposal is therefore caught BEFORE
+    it is measured, which is where Pearl Collector should have been. It
+    runs in the CLI rather than at import because regenerating needs
+    Scryfall, and a catalog edit should not stop every simulation
+    importing.
+  - BLIND TO, said (§0z15): a ruling that changes after the generation, a
+    new ban, until `audit_cards` runs again.
+- **The add-card skill**: read `legalities.commander` with the oracle text,
+  and stop if it is not "legal"; run `--write-legality` after recording the
+  Proposal.
+
+**Pinned:** `tests/test_commander_legality.py`, 12 cases and 5 mutations,
+exact sets written before the first run. One was corrected after it, and
+the test file says so (§0z11). "CHECKED is empty" was written as {F}; the
+run also broke L, because `--summary` runs the coverage check itself, which
+is the behaviour wanted. L now records that refusal as a failure instead of
+crashing.
+
+**No number moved.** No list changed, and the only new assert in
+`validate()` passes on every staged list. The ledger's counts moved: karlov
+and shilgengar each lose a SIMULATED and a MEASURED record to REJECTED.
+
+**What it means for §0z282's advice:**
+
+- karlov's best legal arm for Swiftfoot Boots is **Selenia, the Cursed
+  Heart** (+0.0151 ±0.0029 at T20). It beats Ginger and Alhammarret's
+  Archive head-to-head.
+- shilgengar's is **Selenia** too (+0.0264 ±0.0034), which was tied with
+  Pearl Collector.
 
 ## How to read an ablation table
 

@@ -39,7 +39,16 @@ req = urllib.request.Request(
     headers={"User-Agent": "EDHMC/1.0", "Accept": "application/json"})
 d = json.load(urllib.request.urlopen(req, timeout=30))
 d["name"], d["mana_cost"], d["type_line"], d["oracle_text"], d["keywords"]
+d["legalities"]["commander"]      # must be "legal" -- stop here if not
 ```
+
+**Check it is legal in Commander before anything else** (§0z283). Pearl
+Collector is Arena-only ("conjure", "perpetually"), and was measured,
+head-to-headed in two decks and recommended for purchase before anyone
+asked. After recording the Proposal, run `python -m tools.audit_cards
+--write-legality`: `python -m edhmc.pending` fails until every name the
+ledger holds has been checked, and a list holding a card that is not legal
+fails `validate()`.
 
 **Then ask the repo, by command, not by grep:**
 

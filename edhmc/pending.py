@@ -164,6 +164,15 @@ SIMULATED: list[Simulated] = gather("SIMULATED")
 # ---------------------------------------------------------------------------
 PROPOSED: list[Proposal] = gather("PROPOSED")
 
+# COMMANDER LEGALITY IS DATA FROM SCRYFALL (§0z283), generated like the
+# keywords: `python -m tools.audit_cards --write-legality` writes the names it
+# checked and the ones whose `legalities.commander` is not "legal". Pearl
+# Collector -- Arena-only ("conjure", "perpetually") -- was proposed,
+# measured, head-to-headed in two decks and recommended for purchase before
+# anything here asked whether the format allows it.
+from edhmc.decks._legality import (CHECKED as LEGALITY_CHECKED,
+                                   NOT_COMMANDER_LEGAL)
+
 
 DECKS = catalogs()
 
@@ -355,6 +364,12 @@ def funnel() -> dict[str, list[tuple[str, str]]]:
     for pr in PROPOSED:
         mark(pr.deck, pr.card, "REJECTED" if pr.rejected else
              "PREPARED" if pr.prepared else "PROPOSED")
+    # NOT LEGAL IN COMMANDER (§0z283): REJECTED whatever it reached -- its
+    # numbers are kept, and no deck can play it. A staged or committed one
+    # cannot get here: `validate()` refuses the list first.
+    for key in reached:
+        if key[1] in NOT_COMMANDER_LEGAL:
+            reached[key] = "REJECTED"
     out: dict[str, list[tuple[str, str]]] = {st: [] for st in FUNNEL}
     for key, st in reached.items():
         out[st].append(key)
@@ -748,6 +763,39 @@ check_alt_cost_coverage()
 check_loyalty_coverage()
 
 
+def legality_names() -> set:
+    """Every card name the project could put in a deck: each list and its
+    commander, each catalog, and every name a ledger record carries -- the
+    proposals above all, so a card is checked BEFORE it is measured."""
+    names = set()
+    for module, catalog in DECKS.values():
+        deck, commander = module.build()
+        names |= {c.name for c in list(deck) + [commander]}
+        names |= {c.name for c in catalog.values()}
+    names |= {r.card for r in PROPOSED} | {r.card for r in MEASURED}
+    names |= {r.add for r in list(SIMULATED) + list(CHANGES)
+              + list(COMMITTED) + list(WITHDRAWN)}
+    return names
+
+
+def check_legality_coverage(names=None) -> None:
+    """Every name `legality_names()` holds was checked for Commander legality
+    (`_legality.CHECKED`). Run by the CLI, not at import: regenerating needs
+    Scryfall, and a catalog edit should not stop every simulation from
+    importing. BLIND TO, said (§0z15): a ruling that changed after the
+    generation -- a new ban -- until `audit_cards` is run again, which
+    compares every name against Scryfall afresh."""
+    missing = sorted((legality_names() if names is None else set(names))
+                     - LEGALITY_CHECKED)
+    if missing:
+        raise AssertionError(
+            f"edhmc/pending.py: {len(missing)} card(s) never checked for "
+            f"Commander legality: {missing[:8]}"
+            f"{' ...' if len(missing) > 8 else ''}. Run "
+            f"`python -m tools.audit_cards --write-legality` (Scryfall), "
+            f"§0z283.")
+
+
 def check_cycling_coverage():
     """Every card with cycling (`_evasion.CYCLING`, generated) is in a deck
     whose engine calls `engine.cycle_step` (§0z226). §0q: without the call the
@@ -836,6 +884,11 @@ def validate(deck, commander) -> None:
         f"-- build copies with [L(...) for _ in range(n)], not [L(...)] * n")
     assert commander.name not in seen, (
         f"{commander.name} appears in the 99 as well as the command zone")
+    illegal = sorted({c.name for c in list(deck) + [commander]
+                      if c.name in NOT_COMMANDER_LEGAL})
+    assert not illegal, (
+        f"not legal in Commander (Scryfall, edhmc/decks/_legality.py, "
+        f"§0z283): {illegal}")
 
 
 def print_proposals(keep=None) -> None:
@@ -969,6 +1022,9 @@ def ledger(verbose: bool = True, keep=None) -> None:
             for r in [r for r in simulated if r.deck == deck_name]:
                 print(f"  -{r.remove} +{r.add}   ({r.measured}"
                       + (f", {r.source}" if r.source else "") + ")")
+                if r.add in NOT_COMMANDER_LEGAL:
+                    print(f"     xx NOT LEGAL IN COMMANDER (Scryfall: "
+                          f"{NOT_COMMANDER_LEGAL[r.add]}) -- REJECTED, §0z283")
                 print(f"     {r.result}")
                 if verbose and r.notes:
                     print(f"     note {r.notes}")
@@ -1019,6 +1075,9 @@ def ledger(verbose: bool = True, keep=None) -> None:
                          if c.shortlist else
                          "   [STAGED — see the change above]" if staged
                          else ""))
+                if c.card in NOT_COMMANDER_LEGAL:
+                    print(f"     xx NOT LEGAL IN COMMANDER (Scryfall: "
+                          f"{NOT_COMMANDER_LEGAL[c.card]}) -- REJECTED, §0z283")
                 print(f"     win    {c.win_rate}   signal {c.signal}")
                 print(f"     measured {c.measured}")
                 if c.shortlist:
@@ -1103,7 +1162,9 @@ def _checks_and_legality() -> None:
         print(_clip(line, 150))
     check_staged_are_classified()
 
-    print("\nLEGALITY, every deck with its staged changes applied")
+    check_legality_coverage()
+    print("\nLEGALITY, every deck with its staged changes applied "
+          "(Commander-legal: every card checked, §0z283)")
     for deck_name in sorted(DECKS):
         deck, _cmd = build_pending(deck_name)
         n = len(pending_for(deck_name))
@@ -1136,9 +1197,14 @@ def check_view() -> None:
     print()
     _checks_and_legality()
     live, gone = split_simulated()
+    barred = (sum(r.add in NOT_COMMANDER_LEGAL for r in live)
+              + sum(c.card in NOT_COMMANDER_LEGAL for c in MEASURED))
+    live = [r for r in live if r.add not in NOT_COMMANDER_LEGAL]
+    measured = [c for c in MEASURED if c.card not in NOT_COMMANDER_LEGAL]
     print(f"\nSTAGED {len(CHANGES)} · SIMULATED {len(live)} · MOOT "
           f"{len(gone)} · "
-          f"MEASURED {len(MEASURED)} · WITHDRAWN {len(WITHDRAWN)} · "
+          f"MEASURED {len(measured)} · NOT COMMANDER-LEGAL {barred} · "
+          f"WITHDRAWN {len(WITHDRAWN)} · "
           f"COMMITTED {len(COMMITTED)} · PROPOSED, still unmeasured "
           f"{len(_live_proposed())}")
 
@@ -1168,6 +1234,8 @@ def summary() -> None:
               + ("; rechecked" if c.reverified else ""))
 
     live, gone = split_simulated()
+    barred = [r for r in live if r.add in NOT_COMMANDER_LEGAL]
+    live = [r for r in live if r.add not in NOT_COMMANDER_LEGAL]
     print(f"\nSIMULATED ({len(live)}) -- a head-to-head, NO decision")
     for r in sorted(live, key=lambda r: r.deck):
         print(f"  {r.deck:<10} -{r.remove} +{r.add}   ({r.measured})")
@@ -1179,13 +1247,24 @@ def summary() -> None:
         print(f"  {r.deck:<10} -{r.remove} +{r.add}   {_clip(why, 70)}")
 
     staged_adds = {(c.deck, c.add) for c in CHANGES}
-    print(f"\nMEASURED ({len(MEASURED)}) -- a number, NOTHING decided "
+    measured = [c for c in MEASURED if c.card not in NOT_COMMANDER_LEGAL]
+    barred_rows = ([(f"{r.deck:<10} -{r.remove} +{r.add} (SIMULATED)", r.add)
+                    for r in barred]
+                   + [(f"{c.deck:<10} {c.card} (MEASURED)", c.card)
+                      for c in MEASURED if c.card in NOT_COMMANDER_LEGAL])
+    print(f"\nMEASURED ({len(measured)}) -- a number, NOTHING decided "
           f"(>> shortlisted, => staged)")
-    for c in sorted(MEASURED, key=lambda c: (c.deck, not c.shortlist, c.card)):
+    for c in sorted(measured, key=lambda c: (c.deck, not c.shortlist, c.card)):
         mark = (">>" if c.shortlist else
                 "=>" if (c.deck, c.card) in staged_adds else "  ")
         print(f"  {mark} {c.deck:<10} {c.card:<34} "
               f"{_clip(_number(c.win_rate), 70)}  [{c.signal}]")
+
+    if barred_rows:
+        print(f"\nNOT LEGAL IN COMMANDER ({len(barred_rows)}) -- REJECTED, "
+              f"never a candidate (edhmc/decks/_legality.py, §0z283)")
+        for line, name in barred_rows:
+            print(f"  xx {line}   Scryfall: {NOT_COMMANDER_LEGAL[name]}")
 
     if WITHDRAWN:
         print(f"\nWITHDRAWN ({len(WITHDRAWN)}) -- unstaged, in no baseline")

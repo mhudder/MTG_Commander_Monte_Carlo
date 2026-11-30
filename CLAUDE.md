@@ -232,6 +232,9 @@ Each was expensive to learn. The `§` has the evidence; `docs/archive/CLAUDE_202
   it, and never hand-tag a keyword from memory**: a partial tag list biases the
   whole table toward what got tagged. A flagged gap beats a confident wrong tag.
   The add-card skill is the whole procedure.
+- **Check a card is legal in Commander before measuring it** (§0z283): an
+  Arena-only card was measured and recommended. Legality is Scryfall data,
+  generated (`audit_cards --write-legality`); the ledger rejects what it bars.
 - **`script=` is not the implementation surface** (§0z25). Behaviour attaches
   BY NAME at least as often. Before calling a card unimplemented, grep the
   engine for its NAME (`tools.where --card NAME --all`).
