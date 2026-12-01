@@ -515,6 +515,24 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     the pod's census does not read (`registry.DRAFT`, `POD_DECKS`), and a
     paired commander comparison (`diagnostics/run_saga_commanders.py`).
     Left, in order:
+    - **THE OWNER'S DATHON LIST, in progress (§0z288)** -- a real 100-card
+      deck, not the simulator draft: `results/dathon_list_draft4.md` is
+      current (drafts 1-3 kept); the owner's rules are quoted there and in
+      §0z288 (Game Changers and fetchlands fine; Mana Drain, Fierce
+      Guardianship, The One Ring, Jeska's Will HELD for cost; 37 lands).
+      Next, in order:
+      1. **The EDHREC pass the owner asked for and this session could not
+         make**: per-commander inclusion and win rate, and the overlap
+         between Saga commanders' lists (Dathon, Tom Bombadil, Narci,
+         Satsuki, Rydia, Terra). Needs a session on the
+         "MTG_Commander_Monte_Carlo" environment (EDHREC allowed); propose
+         swaps to draft 4 from it, never silently rewrite it.
+      2. **The owner's review** of draft 4, and the drafts that follow.
+      3. **Into the simulator**: the 44 cards §0z288 lists, each by the
+         add-card skill; the list as a deck module on the Saga engine
+         (`dathon_v2`, still a DRAFT unless the owner promotes it); then
+         measured against `dathon_v1` and the other commanders
+         (`diagnostics/run_saga_commanders.py`).
     - **The owner's choice and list.** It replaces the draft, not tunes
       it. Every Saga it holds that the draft does not needs its chapters in
       `saga.CHAPTERS` (the import check names each one missing), and the

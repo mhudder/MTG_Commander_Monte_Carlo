@@ -27,6 +27,7 @@ comparison). **A preliminary list, not measured.** 100 cards: Dathon + 99.
   Island 3 -> 2, Mountain 3 -> 2).
 - **Fetchable lands**: 13 -- Breeding Pool, Steam Vents, Stomping Ground,
   Cinder Glade, Ketria Triome and the 8 basics -- for 10 fetchlands.
+  [Corrected in draft 4: there are 11 fetchlands, counting Fabled Passage.]
 
 **How the cards were picked** is draft 1's: EDHREC's popularity rank as
 Scryfall republishes it (lower is more played), per role, in green-blue-red.

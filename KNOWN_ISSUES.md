@@ -340,6 +340,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z285](#0z285) | FIXED | **Queue item 55: `Board.__contains__` asks identity first**: the same answer by construction, every deck BIT-IDENTICAL; azusa 57 -> 36 ms a game |
 | [0z286](#0z286) | BUILT | **A Saga engine, four commanders, the CR 714 rules once, a DRAFT list out of the pod's census**: on it Narci > Garnet > Sigurd at T20 on two seed blocks; every other deck BIT-IDENTICAL |
 | [0z287](#0z287) | MEASURED | **Dathon's draft list, slot for slot from the green-white one**: best of four at T10, behind Narci (-0.12) and Garnet (-0.06) at T20, level with Sigurd; two seed blocks; every other deck BIT-IDENTICAL |
+| [0z288](#0z288) | MEASURED | **The owner's Dathon list, draft 4** (`results/`, not a deck module): global EDHREC rank per role, not yet per commander; 37 lands by a mana goldfish; 44 cards still to implement |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -24566,6 +24567,109 @@ its size the pod's fit (§0z195).
 Pinned by `tests/test_saga_engine.py`: 24 cases, 14 mutations, exact sets
 (one slip kept in its docstring: a mutation stand-in that dropped a
 counter).
+
+<a id="0z288"></a>
+
+## 0z288. MEASURED -- the owner's Dathon list, draft 4: how it was picked, 37 lands, and the 44 cards the simulator does not know yet
+
+**The owner, 2026-12-01**: "I'd actually like for you to prepare a 100-card
+Dathon list. My recommendation for now would be to use the most popular or
+highest win rate cards on EDH REC or other agglomeration sites. I would
+recommend comparing the deck lists between some of the other commanders to
+see which cards overlap." Then: review, changes, iterate. Queue item 57
+holds what is next.
+
+**This is a DIFFERENT list from `decks/dathon_v1.py`** (§0z287). That one is
+a simulator draft built slot for slot from the green-white draft; this one
+is a real deck for the owner to play, in `results/`, and is NOT a deck
+module -- nothing here is simulated yet.
+
+### The files, and the owner's rules
+
+`results/dathon_list_draft1.md` .. `draft4.md`, each with every card's mana
+value, EDHREC rank and a one-line reason, and each draft's changes from the
+last in the owner's words. **Draft 4 is current.** The owner's rules, quoted
+in draft 2 and later:
+
+- "game changers and fetch lands are completely fine";
+- the most expensive cards are HELD, not rejected: "I prefer playing a deck
+  without the extremely high costing cards to ensure it plays how I want
+  before adding them" -- Mana Drain, Fierce Guardianship, The One Ring and
+  Jeska's Will wait; Mystic Remora is in;
+- "add all of the fetch lands that are appropriate" -- all nine pay-1-life
+  fetchlands that find a Forest, Island or Mountain, and Prismatic Vista;
+- "go to 37" lands, cutting The Weatherseed Treaty and Summon: Magus
+  Sisters for two Forests (draft 4).
+
+### How the cards were picked, and what is NOT done
+
+- **EDHREC was not reachable.** The session's network allowlist held only
+  `api.scryfall.com` (the proxy refused `edhrec.com` and `json.edhrec.com`,
+  and the web-fetch path too). A personal environment, **"MTG_Commander_
+  Monte_Carlo"**, was created with `api.scryfall.com`, `edhrec.com` and
+  `json.edhrec.com` allowed; a running session cannot move onto it, and a
+  helper session started on it was refused by the permission check. **A new
+  session on that environment can read EDHREC.**
+- **So the ranking is EDHREC's GLOBAL popularity rank** as Scryfall
+  republishes it (`edhrec_rank`), per deckbuilding role, inside
+  green-blue-red: `diagnostics/run_saga_card_pools.py`. **Not done: the
+  owner's actual method** -- per-commander inclusion, win rates, and the
+  overlap between other Saga commanders' lists (Tom Bombadil, Narci,
+  Satsuki, Rydia, Terra).
+- **A gap in that method, found by the owner:** a rank counts decks, so a
+  card printed weeks ago ranks in the 25,000s however good it is -- the Star
+  Trek Sagas (Year of Hell, The Wrath of Khan; 2026-11-13) were missing from
+  draft 2, and Summon: Bahamut was cut to the curve. Since draft 3, every
+  Saga in the identity released in the last fifteen months is read by hand
+  (the script's second list).
+
+### The land count (`diagnostics/run_land_count.py`)
+
+Published guides put a moderate-ramp Commander deck at about 37-38 lands and
+a ramp-heavy one at 33-34; the owner's own decks run 34-41, median 35
+(§0z235's census). A mana-only goldfish of draft 3's ten ramp pieces --
+200,000 games per count, on the draw, London mulligan, every other card a
+blank, the Sagas' own mana NOT counted (a floor):
+
+| lands | 3 mana T3 | 4 by T4 | 5 by T5 | 6 by T6 | <3 mana on T4 | 3+ spare lands in hand T6 |
+|---|---|---|---|---|---|---|
+| 35 | 95.7% | 88.7% | 78.7% | 65.0% | 2.4% | 0.8% |
+| 37 | 96.7% | 90.9% | 82.2% | 69.8% | 1.8% | 1.1% |
+
+The gain is late (6 mana by T6, +4.8 points), where this list's 6-9 drops
+and Dathon's {2} spend it; flooding barely moves. **The owner chose 37.**
+
+### The 44 cards the simulator does not know
+
+Draft 4 against both simulated lists (`saga_v1`, `dathon_v1`): each needs
+its text implemented (the add-card skill) before the list can be measured.
+
+- **Sagas:** The Legend of Kyoshi, The Legend of Roku, Kiora Bests the Sea
+  God, The Wrath of Khan, Year of Hell, All Good Things...
+- **Engines and creatures:** Destiny Spinner, Argothian Enchantress, Herald
+  of the Pantheon, Jhoira, Weatherlight Captain, The Sixth Doctor, Rydia,
+  Summoner of Mist, Birds of Paradise, Llanowar Elves, Eternal Witness.
+- **Draw:** Rhystic Study, Sylvan Library, Mystic Remora.
+- **Interaction:** Counterspell, Arcane Denial, Swan Song, Beast Within,
+  Chaos Warp, Cyclonic Rift, Krosan Grip, Heroic Intervention, Blasphemous
+  Act -- each through the pod's answer machinery, as other decks' are.
+- **Lands:** Reliquary Tower, Boseiju, Who Endures, Otawara, Soaring City,
+  the eleven fetchlands (Misty Rainforest, Wooded Foothills, Scalding Tarn,
+  Polluted Delta, Flooded Strand, Bloodstained Mire, Windswept Heath,
+  Verdant Catacombs, Arid Mesa, Prismatic Vista, Fabled Passage), Shivan
+  Reef, Yavimaya Coast, Karplusan Forest. The shared land code reads fetch
+  and pain rules from generated data (`_evasion.LAND_RULES`), which covers
+  a land once it is in a registered list; the Saga engine plays lands
+  through that shared path, and no test pins these lands on it yet.
+
+**A miscount, corrected**: drafts 2 and 3 said "10 fetchlands"; there are
+eleven (the nine pay-1-life fetchlands that find a Forest, Island or
+Mountain, Prismatic Vista and Fabled Passage), with 15 lands to find in
+draft 4.
+
+Every draft was checked on Scryfall: Commander-legal, inside green-blue-red,
+no duplicates; Game Changers by Scryfall's flag: Rhystic Study, Cyclonic
+Rift.
 
 ## How to read an ablation table
 

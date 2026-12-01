@@ -1,7 +1,8 @@
 # Dathon, His Heart Open -- draft list 4 (for the owner's review)
 
 Prepared 2026-12-01 from draft 3 (`results/dathon_list_draft3.md`; drafts 1-3
-kept for comparison). **A preliminary list, not measured.** 100 cards.
+kept for comparison). **A preliminary list, not measured.** 100 cards. The record of how it was
+built and what is next is §0z288 and queue item 57.
 
 **The owner's rules** are draft 2's: Game Changers and fetchlands are fine;
 Mana Drain, Fierce Guardianship, The One Ring and Jeska's Will are HELD for
@@ -17,7 +18,7 @@ The owner: "go to 37, cut Weatherseed Treaty and Magus Sisters".
 - **Why 37.** Published guides put a moderate-ramp deck at ~37-38 lands
   and a ramp-heavy one at 33-34; the owner's seven decks run 34-41, median
   35 (the census, §0z235). A mana-only simulation of this list's ten ramp
-  pieces (200,000 games per count, on the draw, London mulligan, every other
+  pieces (`diagnostics/run_land_count.py`; 200,000 games per count, on the draw, London mulligan, every other
   card a blank, the Sagas' own mana uncounted -- a floor):
 
   | lands | 3 mana T3 | 4 by T4 | 5 by T5 | 6 by T6 | <3 mana on T4 | 3+ spare lands in hand T6 |
@@ -30,7 +31,8 @@ The owner: "go to 37, cut Weatherseed Treaty and Magus Sisters".
 
 Every card checked on Scryfall: Commander-legal, inside green-blue-red, no
 duplicates. Game Changers (Scryfall's flag): Rhystic Study, Cyclonic Rift.
-Average mana value 3.31; 37 lands, 10 of them fetchlands with 15 lands to find.
+Average mana value 3.31; 37 lands, 11 of them fetchlands (corrected from
+drafts 2-3, which said 10) with 15 lands to find.
 
 
 ## Sagas (24) -- each cast draws a card and deals 2 to every opponent with Dathon out
