@@ -17,6 +17,9 @@ the overlap with Tom Bombadil, Narci, Satsuki, Rydia and Terra's lists.**
 Every card checked on Scryfall: Commander-legal, inside green-blue-red.
 Game Changers: Rhystic Study, Cyclonic Rift. Average mana value 3.31.
 
+**The owner, 2026-12-01: "game changers and fetch lands are completely
+fine."** Neither is a reason to cut a card from this deck.
+
 
 ## Sagas (26) -- each cast draws a card and deals 2 to every opponent with Dathon out
 
