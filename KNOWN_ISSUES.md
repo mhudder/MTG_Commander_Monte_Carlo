@@ -338,6 +338,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z283](#0z283) | FIXED | **Commander legality is data from Scryfall**: Pearl Collector is Arena-only and was measured and recommended; `_legality.py` generated, `audit_cards` checks it, the ledger rejects it, the CLI fails on an unchecked name |
 | [0z284](#0z284) | MEASURED | **Queue item 56, three switches OFF**: Arasta/March -0.0035 (March unreachable); Land Tax on the pod's lands karlov -0.0059, lorehold -0.0119; Searing Light on bodies +0.0027 (T20) |
 | [0z285](#0z285) | FIXED | **Queue item 55: `Board.__contains__` asks identity first**: the same answer by construction, every deck BIT-IDENTICAL; azusa 57 -> 36 ms a game |
+| [0z286](#0z286) | BUILT | **A Saga engine, four commanders, the CR 714 rules once, a DRAFT list out of the pod's census**: on it Narci > Garnet > Sigurd at T20 on two seed blocks; every other deck BIT-IDENTICAL |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -24354,6 +24355,129 @@ land count recomputed inside the same utility-land loop (`azusa.py`, the
 `n_lands` generator, ~7% of the profile after the fix) -- a recomputation
 the loop needs, since a sacrifice changes it (§0z19), so caching it is a
 change to reason about, not a free one.
+
+<a id="0z286"></a>
+
+## 0z286. BUILT -- a Saga engine for four commanders, the CR 714 rules once, and a DRAFT list kept out of the pod
+
+**The owner, 2026-12-01**: "I would like to explore the best commanders for
+a potentially new saga deck", then "I think i'm looking at either Narci,
+Sigurd, Garnet, or Dathon. Please go ahead and begin the setup while I do
+some more research." Queue item 57 is what is left.
+
+**What was there.** Tivit's `saga_step` (§0z83): lore counters for its two
+voting Sagas, keyed by name in a hand-kept `SAGA_CHAPTERS`. No read ahead,
+no final-chapter hook, nothing that adds or removes lore.
+
+### What is built
+
+- **`edhmc/sagas.py`, the rules once (CR 714)**, as functions any engine
+  calls: 714.3a (enters with one counter, which is a counter PUT, 122.6),
+  714.3b and 702.155a (read ahead: only the chosen chapter triggers that
+  turn), 714.3c (a counter on each Saga as main phase 1 begins), 714.2b
+  (every chapter a batch of counters crosses triggers, lowest first),
+  714.4 (SACRIFICED once its last chapter has resolved -- so "whenever you
+  sacrifice an enchantment" hears it, and a flip Saga's exile is not a
+  sacrifice), 714.2e (the final-chapter hook), 603.2c (a "whenever you put
+  a lore counter" trigger fires per counter).
+- **The chapters are DATA from Scryfall**: `tools.tag_flying` writes
+  `_evasion.SAGA` (read ahead, and each chapter's number and text, front
+  face), raising on a Saga whose chapter lines it cannot read. A Saga is a
+  subtype (§0z4). The engine's table of what each chapter does is checked
+  at import against it (`sagas.check_chapters`, §0q): a missing chapter, an
+  extra one, or a card that is not a Saga raises.
+- **`edhmc/saga.py`, one engine, four commanders**, each read only while it
+  is the commander and on the battlefield: Narci (the sacrifice draw; the
+  final-chapter drain of the Saga's mana value), Sigurd (a +1/+1 counter
+  per lore counter; the boast), Garnet (her attack rewinds Sagas; a chapter
+  rewound triggers again), Dathon (the cast draw and 2 to each opponent;
+  `{2}` advances a Saga, a mana sink). Every policy is a knob, said in the
+  module docstring: `garnet_rewind` "all", `sigurd_boast` "add",
+  `dathon_sink`, `commander_attacks` (Narci and Dathon stay home),
+  `read_ahead_start` 1, `proliferate_sagas`, `fenrir_power` 4. Removal
+  chapters reach the pod as route answers through the census's own reader
+  of the clause (`opponents.answer_reach`). Combat is the shared pilot's:
+  `hold_back` and `safe_attackers` (§0z186, §0z198) -- the first smoke run
+  without them sent Sigurd into every block.
+- **`decks/saga_v1.py`, a DRAFT list, not the owner's**: 42 green-white
+  Sagas chosen for chapters the model sees, 11 payoffs (Satsuki, the
+  enchantresses, Evolution Sage, Grateful Apparition), 9 ramp, 37 lands.
+  Costs, types and P/T were generated from Scryfall's data; `audit_cards`
+  reads 0 ERR on it. **93 of the 99 are the same under Narci, Sigurd and
+  Garnet**; six land slots, at the same positions, make the commander's
+  third colour, and Arcane Signet and Command Tower tap for its identity.
+  **Why**: the first smoke run cast Narci ({B}) in one game in five --
+  her drain fired 1.5 times a game against 8.3 final chapters. Dathon
+  (GUR) shares only green with it; his list is item 57.
+
+### A DRAFT deck, and why the census does not read it
+
+`registry.DRAFT` is new. A draft is registered, simulated, tested, audited
+and tagged like any deck -- the generators walk every registered module,
+which is how its cards got their keywords and legality -- but it is out of
+every review (`ACTIVE`), as SUSPENDED is, AND out of the pod's census:
+`tools.removal_census` reads `POD_DECKS`. The census is the owner's TABLE
+(§0z87, §0z235); a draft in it would move every other deck's pod.
+**Checked**: `removal_census --write` rewrote `_removal.py` and
+`_pod_mana.py` byte-identical. **Promoting it is deleting the entry, which
+moves every deck's pod and is a rebuild** -- the owner's call.
+
+### What moved in the shared files, and the evidence nothing else did
+
+`_evasion.py` gained the new cards' names and the `SAGA` block (the header
+line's deck count aside, additive only: tivit's two Sagas, unread by tivit,
+and the draft's), and `tools/ablation.py` gained the draft's
+classification. Both are in every cache fingerprint.
+**Checked, against a clean worktree at `1d64c24`**: `check_unchanged_decks`
+(N=400) BIT-IDENTICAL on all 8 metrics of every active deck; the staged
+lists (`build_pending`), seeds 5000..6999, T20, identical on every output
+key (113) of every game, all six active decks (§0z126). The five VERIFIED
+caches are re-recorded VERIFIED on that evidence; **karlov's stays
+SUSPECT** -- item 54's flip (§0z281), its rebuild owed, never `--verified`.
+
+Two fixes outside the new files, each read off a failing check:
+`tools.audit_cards` reads flying from a CREATURE's keywords, the
+generator's own rule (Scryfall's `keywords` is the whole card's, and Jugan
+Defends the Temple's back face flies); and `tests/test_metrics_and_render`
+and `test_suspended` skip a draft by name, saying so.
+
+### The commander comparison (`diagnostics/run_saga_commanders.py`)
+
+Paired, N=15,000, T20 with T10 read off the same games; each row is ONE
+comparison, A minus B (§0e). `results/saga_commanders.txt`:
+
+| | T10 | T20 |
+|---|---|---|
+| Narci | 0.1256 | **0.5970** |
+| Garnet | 0.0984 | 0.5370 |
+| Sigurd | 0.0744 | 0.4815 |
+| Narci - Garnet | +0.0272 ±0.0062 | **+0.0600 ±0.0097** |
+| Narci - Sigurd | +0.0512 ±0.0056 | **+0.1155 ±0.0087** |
+| Sigurd - Garnet | -0.0240 ±0.0056 | **-0.0555 ±0.0099** |
+
+**Re-measured on a fresh block (§0z170)**, seeds 20000..34999,
+`results/saga_commanders_seed20000.txt`: Narci - Garnet +0.0368 ±0.0063 /
+**+0.0625 ±0.0098**, Narci - Sigurd +0.0553 ±0.0055 / **+0.1112 ±0.0089**,
+Sigurd - Garnet -0.0185 ±0.0055 / **-0.0487 ±0.0099** (T10 / T20). The same
+order at both horizons on both blocks, every row outside its bar.
+
+**The mechanism, from the counters** (per game, T20): Narci drains 5.2
+times for 32 damage across the table and draws ~4 more cards on the
+sacrifices; she stays home. Garnet resolves 46 chapters to 30-32 (her
+rewinds, 20 a game, loop token chapters: 20 tokens to 12-13) and ends at
+87 life -- a lifelinking commander with 20 counters. Sigurd puts 25
+counters on the team and deals the most combat damage after Garnet, and
+wins least: his payoff is a bigger board, which the pod's wraths and
+blocks answer, where a drain is not answered at all.
+
+**WHAT THIS IS NOT.** Not the owner's list, and a first-day engine whose
+pilot policies are unswept (item 57). The draft undersells Narci's black
+and Sigurd's red, and Dathon is not in it. Garnet's row rests on
+`garnet_rewind` "all", the most rewinding there is; a pilot choosing Saga
+by Saga could do better or worse. A row's sign is a fact about the deck,
+its size the pod's fit (§0z195).
+
+Pinned by `tests/test_saga_engine.py`: 16 cases, 9 mutations, exact sets.
 
 ## How to read an ablation table
 

@@ -174,6 +174,16 @@ def subtypes(card):
     return out
 
 
+ROMAN = {"I": 1, "V": 5, "X": 10}
+
+
+def roman(numeral: str) -> int:
+    """A chapter symbol's numeral (714.2a) as an int: I..X, subtractive."""
+    vals = [ROMAN[ch] for ch in numeral]
+    return sum(-v if i + 1 < len(vals) and v < vals[i + 1] else v
+               for i, v in enumerate(vals))
+
+
 def named(name):
     url = ("https://api.scryfall.com/cards/named?fuzzy="
            + urllib.parse.quote(name))
@@ -677,6 +687,32 @@ def main():
             raise SystemExit(f"tag_flying: {n!r} has a cycling keyword and "
                              f"no cycling cost this repo can read")
 
+    # SAGAS, 2026-12-01 (§0z286; CR 714): name -> (read_ahead, ((chapter,
+    # text), ...)). The FRONT face, the one that is cast: a Saga is a
+    # subtype, so it is data from the type line, never a tag typed in a deck
+    # module (§0z4). Each chapter line "I, II — text" gives the same text to
+    # each numeral (714.2c); an ability word ("I — Lunge — ...") stays in the
+    # text. A Saga whose chapters this cannot read RAISES -- a flagged gap,
+    # never a Saga with no chapters (714.2d would make it final at 0).
+    sagas = {}
+    for n, c in cards.items():
+        face = (c.get("card_faces") or [c])[0]
+        line = face.get("type_line") or ""
+        if n not in everything or "—" not in line \
+                or "Saga" not in line.split("—", 1)[1].split():
+            continue
+        text = face.get("oracle_text") or ""
+        chapters = {}
+        for m in re.finditer(r"^([IVX]+(?:, [IVX]+)*) — (.+)$", text, re.M):
+            for numeral in m.group(1).split(", "):
+                chapters[roman(numeral)] = m.group(2).strip()
+        if not chapters:
+            raise SystemExit(f"tag_flying: {n!r} is a Saga and no chapter "
+                             f"line of its text could be read")
+        read_ahead = "Read ahead" in c.get("keywords", []) or bool(
+            re.search(r"^Read ahead\b", text, re.M))
+        sagas[n] = (read_ahead, tuple(sorted(chapters.items())))
+
     # SPELL LIFE LOSS, 2026-10-22 (§0z151): an instant or sorcery whose own
     # text says "You lose N life." (Anguished Unmaking) -> N. The front face
     # only: a modal card cast as its back face is a land. Read by
@@ -1052,6 +1088,12 @@ def main():
                      "`engine.cycle_step` (§0z226).\nCYCLING = {\n")
             for n in sorted(cycling):
                 fh.write(f"    {n!r}: {cycling[n]!r},\n")
+            fh.write("}\n")
+            fh.write("\n# SAGAS (CR 714, §0z286): name -> (read_ahead, "
+                     "((chapter, text), ...)),\n# the front face's chapter "
+                     "lines. Read by `edhmc.sagas`.\nSAGA = {\n")
+            for n in sorted(sagas):
+                fh.write(f"    {n!r}: {sagas[n]!r},\n")
             fh.write("}\n")
             fh.write("\n# EVERY CARD NAME THIS RUN SCANNED, deck members and "
                      "module-level candidates\n"

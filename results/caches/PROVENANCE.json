@@ -802,6 +802,12 @@
         "evidence": "\u00a70z285 (queue item 55, Board.__contains__ identity first): against a clean worktree at 5729b2c, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck; and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks",
         "fingerprint": "cbdba9126e94225e",
         "utc": "2026-11-30T22:54:43Z"
+      },
+      {
+        "commit": "1d64c24",
+        "evidence": "\u00a70z286 (the Saga draft deck; _evasion.py gained the new cards and the SAGA block, tools/ablation.py the draft's classification): against a clean worktree at 1d64c24, check_unchanged_decks (N=400) BIT-IDENTICAL on all 8 metrics of every active deck; the staged lists (build_pending), seeds 5000..6999, T20, identical on every output key (113) of every game, all six active decks (\u00a70z126). removal_census --write rewrote _removal.py and _pod_mana.py byte-identical (the draft is out of POD_DECKS).",
+        "fingerprint": "c4165556d340be44",
+        "utc": "2026-12-01T02:17:21Z"
       }
     ]
   },
@@ -2332,6 +2338,12 @@
         "evidence": "\u00a70z285 (queue item 55, Board.__contains__ identity first): against a clean worktree at 5729b2c, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck; and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks",
         "fingerprint": "be03cd6f31770496",
         "utc": "2026-11-30T22:54:43Z"
+      },
+      {
+        "commit": "1d64c24",
+        "evidence": "\u00a70z286 (the Saga draft deck; _evasion.py gained the new cards and the SAGA block, tools/ablation.py the draft's classification): against a clean worktree at 1d64c24, check_unchanged_decks (N=400) BIT-IDENTICAL on all 8 metrics of every active deck; the staged lists (build_pending), seeds 5000..6999, T20, identical on every output key (113) of every game, all six active decks (\u00a70z126). removal_census --write rewrote _removal.py and _pod_mana.py byte-identical (the draft is out of POD_DECKS).",
+        "fingerprint": "49c05fe7b5ee52c2",
+        "utc": "2026-12-01T02:17:20Z"
       }
     ]
   },
@@ -3121,6 +3133,12 @@
         "evidence": "\u00a70z285 (queue item 55, Board.__contains__ identity first): against a clean worktree at 5729b2c, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck; and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks",
         "fingerprint": "f148ce7468652fb8",
         "utc": "2026-11-30T22:54:42Z"
+      },
+      {
+        "commit": "1d64c24",
+        "evidence": "\u00a70z286 (the Saga draft deck; _evasion.py gained the new cards and the SAGA block, tools/ablation.py the draft's classification): against a clean worktree at 1d64c24, check_unchanged_decks (N=400) BIT-IDENTICAL on all 8 metrics of every active deck; the staged lists (build_pending), seeds 5000..6999, T20, identical on every output key (113) of every game, all six active decks (\u00a70z126). removal_census --write rewrote _removal.py and _pod_mana.py byte-identical (the draft is out of POD_DECKS).",
+        "fingerprint": "d82c9d3f78e63df3",
+        "utc": "2026-12-01T02:17:20Z"
       }
     ]
   },
@@ -3856,6 +3874,12 @@
         "evidence": "\u00a70z285 (queue item 55, Board.__contains__ identity first): against a clean worktree at 5729b2c, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck; and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks",
         "fingerprint": "90d06dc9e26dd096",
         "utc": "2026-11-30T22:54:43Z"
+      },
+      {
+        "commit": "1d64c24",
+        "evidence": "\u00a70z286 (the Saga draft deck; _evasion.py gained the new cards and the SAGA block, tools/ablation.py the draft's classification): against a clean worktree at 1d64c24, check_unchanged_decks (N=400) BIT-IDENTICAL on all 8 metrics of every active deck; the staged lists (build_pending), seeds 5000..6999, T20, identical on every output key (113) of every game, all six active decks (\u00a70z126). removal_census --write rewrote _removal.py and _pod_mana.py byte-identical (the draft is out of POD_DECKS).",
+        "fingerprint": "dc0cf8eae5aa4a2e",
+        "utc": "2026-12-01T02:17:21Z"
       }
     ]
   },
@@ -4635,6 +4659,12 @@
         "evidence": "\u00a70z285 (queue item 55, Board.__contains__ identity first): against a clean worktree at 5729b2c, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck; and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks",
         "fingerprint": "e9be38619c6b3606",
         "utc": "2026-11-30T22:54:43Z"
+      },
+      {
+        "commit": "1d64c24",
+        "evidence": "\u00a70z286 (the Saga draft deck; _evasion.py gained the new cards and the SAGA block, tools/ablation.py the draft's classification): against a clean worktree at 1d64c24, check_unchanged_decks (N=400) BIT-IDENTICAL on all 8 metrics of every active deck; the staged lists (build_pending), seeds 5000..6999, T20, identical on every output key (113) of every game, all six active decks (\u00a70z126). removal_census --write rewrote _removal.py and _pod_mana.py byte-identical (the draft is out of POD_DECKS).",
+        "fingerprint": "8a39e98e675e6ce5",
+        "utc": "2026-12-01T02:17:20Z"
       }
     ]
   },

@@ -98,6 +98,13 @@ DECKS: dict[str, DeckSpec] = {
     "trostani": DeckSpec(
         "trostani", "trostani", frozenset("GW"),
         ("damage", "tokens_made", "populates", "lifegain_triggers", "won")),
+    # A DRAFT (§0z286): the identity is the default commander's, Narci's;
+    # the 99 is green-white, legal under Sigurd and Garnet too.
+    "saga": DeckSpec(
+        "saga", "saga", frozenset("BGW"),
+        ("damage", "chapters_resolved", "final_chapters", "cards_drawn",
+         "won"),
+        extra_files=("edhmc/sagas.py",)),
 }
 
 
@@ -115,15 +122,33 @@ SUSPENDED: dict[str, str] = {
                  "for the near future. Table as rebuilt at bd9e7ae (§0z119)."),
 }
 
+# DRAFT decks (§0z286) are simulated, tested, audited and tagged like any
+# other -- the generators walk every registered module -- but they are NOT
+# AT THE OWNER'S TABLE yet. So they are out of every review (as SUSPENDED
+# is), and out of the CENSUS of the pod: `tools.removal_census` reads
+# `POD_DECKS`, because the pod's destroy shares, library and answer costs
+# are a census of the owner's real decks (§0z87, §0z235), and a draft's list
+# in it would move every other deck's pod. What that makes the census blind
+# to: nothing at the table. Promoting a draft is deleting its entry, which
+# moves every deck's pod and is a rebuild, said out loud.
+DRAFT: dict[str, str] = {
+    "saga": ("2026-12-01: a draft list for choosing among four Saga "
+             "commanders (§0z286). Not the owner's list; no table."),
+}
+
 # The decks a review covers, in registry order.
-ACTIVE: tuple[str, ...] = tuple(d for d in DECKS if d not in SUSPENDED)
+ACTIVE: tuple[str, ...] = tuple(d for d in DECKS
+                                if d not in SUSPENDED and d not in DRAFT)
+
+# The decks the pod's census reads: every deck at the owner's table.
+POD_DECKS: tuple[str, ...] = tuple(d for d in DECKS if d not in DRAFT)
 
 
 def check_suspended_are_decks() -> None:
-    stray = sorted(set(SUSPENDED) - set(DECKS))
+    stray = sorted((set(SUSPENDED) | set(DRAFT)) - set(DECKS))
     if stray:
-        raise ImportError(f"edhmc/registry.py: SUSPENDED names {stray}, which "
-                          f"is not a deck in DECKS -- §0q.")
+        raise ImportError(f"edhmc/registry.py: SUSPENDED or DRAFT names "
+                          f"{stray}, which is not a deck in DECKS -- §0q.")
 
 
 def check_registry_matches_disk() -> None:

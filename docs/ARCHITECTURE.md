@@ -71,12 +71,13 @@ Read this before changing code: what else a change touches.
                           POD_V1/V2/V3, repl_priority (the blank's priority — one place, on purpose)
             │  sim=<engine>.simulate(deck, commander, cfg, seed) -> dict of metrics
             ▼
-   ┌──────────────────────────────── the seven engines ────────────────────────────────┐
+   ┌──────────────────────────────── the engines ────────────────────────────────────┐
    │ engine.py    Rendmaw's engine AND the shared primitives every other engine imports   │
    │ lorehold.py  miracles / top-of-library      karlov.py   lifegain triggers / drain    │
    │ tivit.py     votes / artifact tokens (+ voting.py)   shilgengar.py  Blood / reanimate │
    │ azusa.py     landfall / extra land drops / animated lands                            │
    │ trostani.py  tokens / populate / Trostani's lifegain off what enters                │
+   │ saga.py      Sagas, four commanders, a DRAFT list; the CR 714 rules are sagas.py    │
    └───────────────────────────────────────────────────────────────────────────────────┘
             │ each one owns a <Name>Game class and a module-level take_turn() + simulate()
             │ each one imports from engine.py: Card, Permanent, Board, ManaUnits, can_pay,
@@ -152,7 +153,7 @@ the game object and discovers optional behaviour with `hasattr`:
 | `g.pod_seat`, `g.pod_upkeep(i)`, `g.pod_main(i)` (optional) | the seat whose turn it is; an engine's own step in opponent `i`'s upkeep and main phase (§0z179) |
 | `g.pod_pieces_window()` (optional) | after `respond_to_pieces`: a response from outside the hand. Only karlov's: an answer on top, through Bolas's Citadel (§0z160); per seat if `g.pod_pieces_per_seat` |
 | `g.pod_end_step(i)` (optional), `g.on_pod_creature_deaths(o, n)` (optional) | under `pod_bodies` only: opponent `i`'s END STEP (rendmaw: Deathreap Ritual, §0z132), and `n` of opponent `o`'s creatures died -- bodies (`kill_pod_bodies`) or goaded Birds that chump-blocked (`pod_blocker_deaths`). Blockers die only at resolution (`resolve_trades`), never in a dry run of `damage_through`; each block is evaluated (`plan_blocks`, §0z198) |
-| `g.response_pay(cost, dry=False, now=False)` (all seven) | under `pod_responses` only (§0z134): pay `cost` from the mana you left untapped through the pod's turn -- each engine's own payment (lorehold: its off-turn FLOAT). `dry` asks only; `now` asks about YOUR main phase (lorehold: its live pool). `opponents.respond_to_event`, `respond_to_pieces`, `end_step_answers` and the `reserve_holds` policy call it. An engine that omits it gets no responses, silently |
+| `g.response_pay(cost, dry=False, now=False)` (every engine) | under `pod_responses` only (§0z134): pay `cost` from the mana you left untapped through the pod's turn -- each engine's own payment (lorehold: its off-turn FLOAT). `dry` asks only; `now` asks about YOUR main phase (lorehold: its live pool). `opponents.respond_to_event`, `respond_to_pieces`, `end_step_answers` and the `reserve_holds` policy call it. An engine that omits it gets no responses, silently |
 | `engine.damage_you(g, n)`, `g.land_tapped_for_mana(p)` (optional) | `damage_you` is THE rule for damage dealt to you (§0z135): every site that DEALS damage -- the pod's combat, painlands, a route's kill -- subtracts what it returns; Angel of Suffering returns 0 and mills. Life LOSS and life PAYMENTS do not go through it. A new damage site that writes `your_life -=` directly is a replacement with a hole in it (§0z4's shape). `land_tapped_for_mana` is called by `on_mana_tap`; azusa queues Storm Cauldron's returns there and resolves them at its next decision (`cauldron_flush`), never mid-payment |
 | `g.opponent_cast_on_your_turn(i)`, `g.on_pod_cast(o, what, piece)`, `g.on_pod_bodies_entered(o, n)`, `g.on_pod_lands_entered(o, n)` (optional) | a counterspell on your turn (`countered()`, rendmaw's March, §0z47); each pod spell (`pod_cast`, §0z281, §0z284); bodies entering (`bodies_entered`); a land your removal gave `o` (`pod_gift`) |
 | `g.combat_hits` (optional, read with `getattr`) | an engine that sets it to `[]` before `combat_damage` gets back the attackers that CONNECTED -- the "deals combat damage to a player" question (§0z74). Shilgengar asks, for Seluma, and tivit asks for its commander's trigger (§0z91, `tivit_trigger_connects`); an engine that never sets it is untouched |
@@ -170,11 +171,11 @@ the game object and discovers optional behaviour with `hasattr`:
 
 If you add an engine, this table is the contract. If you add a method to one
 engine that `opponents.py` will call, it must be optional (`hasattr`) or added
-to all seven.
+to all of them.
 
 ## Three structural facts
 
-**1. Seven engines, one thin base class.** The shared code is module-level FUNCTIONS in
+**1. Many engines, one thin base class.** The shared code is module-level FUNCTIONS in
 `engine.py` that take the game as an argument (`can_pay`, `spend`,
 `play_land`, …). Anything written as a METHOD on a `<Name>Game` class has one
 copy per engine. **Since §0z32 there is a base class**, `engine.BaseGame`, and the
@@ -222,16 +223,14 @@ the tests all derive from it. What is still hand-written per deck, because
 it is a decision and not a fact: `ablation.py`'s classification sets,
 each `edhmc/ledger/<deck>.py`'s `CATALOG`, and `validate.py`'s CRN audit case — and
 `validate.py` now refuses to run with a deck missing from that list.
-`HANDOFF.md` carries the checklist.
+`HANDOFF.md` carries the checklist. A `DRAFT` deck (§0z286) is registered
+and simulated, but out of every review and of the pod's census
+(`POD_DECKS`), which stands for the owner's table.
 
 ## Where a card's behaviour can live
 
-**Adding a card follows a procedure, and it is written down:**
-`.claude/skills/add-card/SKILL.md`. This section is the map it points at —
-read it when a card "does nothing" in a table, and read the skill when you
-are putting one in.
-
-When a card "does nothing" in a table, look in this order:
+**Adding a card is a procedure:** `.claude/skills/add-card/SKILL.md`. When
+a card "does nothing" in a table, look in this order:
 
 1. `decks/<deck>.py` — is it in the list at all? (`build_pending` applies staged
    swaps; the module's list is not the measured list.)
@@ -246,9 +245,7 @@ When a card "does nothing" in a table, look in this order:
 
 ## Pitfalls, written down by the sessions that hit them
 
-The traps that are specific to the code. The general ones (a test that is not
-run, `$?` after a pipe, two cards on one hook, generated docs) are standing
-findings in `CLAUDE.md` and are not repeated here.
+The traps specific to the code; the general ones are in `CLAUDE.md`.
 
 - **`check_unchanged_decks` compares BASELINES.** A card that is not in the
   built list is invisible to it, so it can certify a cache while a candidate's
@@ -267,11 +264,9 @@ findings in `CLAUDE.md` and are not repeated here.
   §0z171): a new turn path must call it.
 - **A mana unit that is POPPED rather than passed to `spend` is never
   tapped.** Rendmaw's Treasures (§0z64) are units whose owner, a
-  `TreasureMana`, sacrifices the token when `spend` taps it. Skullclamp's
-  loop in `engine.activations` pops the units it uses and pays through
-  `spend`'s count fallback, which taps a board permanent instead -- so a
-  Treasure it used stayed on the pile until `tap_treasures` was added. Any new
-  loop that pops units must tap their owners itself.
+  `TreasureMana`, sacrifices the token when `spend` taps it; Skullclamp's
+  loop popped its units, and a used Treasure stayed out until
+  `tap_treasures`. A loop that pops units must tap their owners itself.
 - **`chump`'s items carry a KEY now** (`(power, cost, key)`), and its optional
   `blocked` list collects the keys it blocked -- that is how
   `damage_through(..., unblocked=[])` reports which attackers got through,

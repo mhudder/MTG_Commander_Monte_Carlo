@@ -81,6 +81,17 @@ def main() -> int:
     for r in analyse(tra, trb, metrics=("tokens_made", "populates", "damage")):
         print("  ", r.line("A", "A"))
 
+    print("\nSaga engine (a DRAFT, §0z286) — A/A control")
+    from edhmc.decks.saga_v1 import build as sa_build
+    from edhmc.saga import simulate as sa_sim
+    sad, sac = sa_build()
+    same = [x for x in sad if x.name == "Summon: Magus Sisters"][0]
+    saa, sab, _ = run_ab(sad, sac, "Summon: Magus Sisters", same, n=3000,
+                         cfg={"turns": 14}, sim=sa_sim)
+    for r in analyse(saa, sab, metrics=("chapters_resolved", "final_chapters",
+                                        "damage")):
+        print("  ", r.line("A", "A"))
+
     # ---------------------------------------------------------------------------
     # THE CRN AUDIT — the check the A/A control structurally cannot perform
     # ---------------------------------------------------------------------------
@@ -141,6 +152,9 @@ def main() -> int:
         "shilgengar": "Blood Artist",
         "azusa": "Lotus Cobra",
         "trostani": "Bramble Sovereign",
+        # Its chapters roll a random mode (`crn_randrange`, §0z17): the
+        # addressed randomness this audit is for.
+        "saga": "Summon: Magus Sisters",
     }
     missing = sorted(set(REGISTRY) - set(CRN_CASES))
     if missing:

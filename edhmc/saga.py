@@ -1,0 +1,1617 @@
+"""
+edhmc.saga -- an engine for a Saga deck, with four commanders (§0z286).
+
+The owner is choosing a commander for a Saga deck among four (2026-12-01):
+Narci, Fable Singer; Sigurd, Jarl of Ravensthorpe; Garnet, Princess of
+Alexandria; Dathon, His Heart Open. Their text is quoted in
+`decks/saga_v1.py`. ONE engine plays all four, so a comparison changes the
+commander and nothing else: each commander's text is a branch here, read
+only while that card is the commander AND on the battlefield.
+
+THE SAGA RULES are not here. They are `edhmc.sagas` (CR 714), functions any
+engine calls; this engine supplies what each chapter DOES (`CHAPTERS`, keyed
+by name and checked at import against the generated chapters -- §0q).
+
+WHAT EACH COMMANDER DOES HERE
+-----------------------------
+  * NARCI. Lifelink. "Whenever you sacrifice an enchantment, draw a card":
+    every Saga that reaches its final chapter is SACRIFICED (714.4), so it
+    draws -- unless its last chapter exiled it (a flip Saga), which is not a
+    sacrifice. "Whenever the final chapter ability of a Saga you control
+    resolves, each opponent loses X life and you gain X life, where X is
+    that Saga's mana value" -- the FRONT face's mana value, the card that
+    was cast. Both are `on_final_chapter` / `sacrifice`.
+  * SIGURD. "Whenever you put a lore counter on a Saga you control, put a
+    +1/+1 counter on up to one other target creature": once per COUNTER
+    (603.2c), including the one a Saga enters with (122.6). BOAST {1}, once
+    a turn, only if Sigurd attacked: a lore counter on one Saga
+    (`sigurd_boast`), right after attackers are declared so a pump chapter
+    counts in that combat. Vigilance, trample, lifelink are its card's.
+  * GARNET. "Whenever Garnet attacks, you may remove a lore counter from
+    each of any number of Sagas you control. Put a +1/+1 counter on Garnet
+    for each lore counter removed." A Saga rewound by one counter triggers
+    the SAME chapter again after your next draw step: Garnet loops chapters.
+    Which Sagas is a policy (`garnet_rewind`, below).
+  * DATHON. "Whenever you cast an enchantment spell, draw a card. If it's a
+    Saga spell, Dathon deals 2 damage to each opponent." "{2}: Choose a
+    counter on target enchantment you control. Put another counter of that
+    kind on it. Activate only as a sorcery." -- no once-a-turn limit, so it
+    is a mana sink that advances Sagas (`dathon_sink`). This draft list is
+    not legal under Dathon (it is green-white); the text is here and pinned
+    by `tests/test_saga_engine.py` for the list that will be.
+
+POLICIES, SAID OUT LOUD -- every one is a knob in docs/KNOBS.md
+----------------------------------------------------------------
+  * `garnet_rewind` "all": Garnet removes a counter from EVERY Saga, so each
+    loops the chapter it last resolved for as long as she attacks. "none"
+    removes nothing. A pilot rewinds Saga by Saga; which chapters are worth
+    looping is a judgement this engine does not yet make.
+  * `sigurd_boast` "add": the boast puts a counter on the Saga with the
+    highest mana value. "off" never boasts.
+  * `dathon_sink` True: after main phase 1's spells, Dathon's {2} puts lore
+    counters, one at a time, on the non-creature Saga closest to its final
+    chapter, while mana is left. Creature Sagas last: finishing one
+    sacrifices a body.
+  * `commander_attacks`: Narci and Dathon stay home (their value is their
+    triggers, and a 3/3 dies to the pod's blocks); Garnet and Sigurd attack,
+    because their abilities need it.
+  * `read_ahead_start` (1): a read-ahead Saga starts at chapter I.
+  * `proliferate_sagas` True: proliferate puts a lore counter on every Saga
+    (and a +1/+1 counter on every creature that has one).
+  * Every "+1/+1 counter on target creature" goes on the creature with the
+    greatest power, the commander first on a tie (`best_creature`).
+  * Treasures and Gold are spent only when lands and rocks cannot pay.
+
+WHAT IS MODEL-BLIND OR PARTLY MODELLED (§4)
+-------------------------------------------
+  * Chapters on an opponent's permanents reach the pod only as route pieces
+    (`answer_chapter`, under `pod_threats`); the "until this Saga leaves"
+    return is not modelled (the piece stays gone).
+  * Elspeth Conquers Death II (a tax), Fall of Gil-galad III (a fight and a
+    death-draw grant), Amok Time I and Magus Sisters' fight (fights), Kraven's
+    Last Hunt I's damage, the Binding of the Titans II's exile, Love Song's
+    and Fall of the First's opponent's draws: the pod has no such object.
+  * Granted DOUBLE STRIKE and FIRST STRIKE (Origin of Spider-Man III, Triumph
+    of Gerrard III): the pod reads those from the generated sets by name.
+    A single creature's granted TRAMPLE likewise; a TEAM's is read
+    (`stampede_bonus`, `opponents.trample_of`).
+  * A shield counter (Magus Sisters) is not modelled; its 3 life is.
+  * Remnant of the Rising Star's "you may pay {X}" is declined.
+  * Sanctum Weaver's X mana is ONE colour, the one the hand wants more of
+    (green on a tie); what the payment that taps it does not spend is lost,
+    where a pilot would float it for the next spell (understates).
+"""
+
+from __future__ import annotations
+
+from edhmc.engine import (BaseGame, Board, Card, Permanent, Metrics,
+                          Snapshots, finish, begin_game, cleanup_step,
+                          lookahead_pick, cast_rank, can_pay, choose_mode,
+                          available_mana as shared_available_mana, spend,
+                          engine_cfg, CRNStreams, crn_shuffle, crn_randrange,
+                          make_rng, seal_rng, draw_is_safe, ManaUnits,
+                          play_land, enter_land, after_land_enters,
+                          coloured_tap_life, BASIC_LANDS)
+from edhmc import engine as EN
+from edhmc import opponents as OPP
+from edhmc import sagas as S
+from edhmc.decks._evasion import (FOREST, LEGENDARY,
+                                  CREATURE_SUBTYPES, LAND_TYPES)
+
+NARCI = "Narci, Fable Singer"
+SIGURD = "Sigurd, Jarl of Ravensthorpe"
+GARNET = "Garnet, Princess of Alexandria"
+DATHON = "Dathon, His Heart Open"
+COMMANDERS = (NARCI, SIGURD, GARNET, DATHON)
+
+ANY = frozenset("WUBRG")
+
+
+# ---------------------------------------------------------------------------
+# Tokens and back faces. Module constants, never mutated: a token's CARD is
+# shared by every token of its kind. Each is the text that makes it, quoted.
+# ---------------------------------------------------------------------------
+
+def tok(name, p=0, t=0, types="Creature", tags=(), flying=False,
+        lifelink=False, vigilance=False, indestructible=False, mana=None):
+    return Card(name=name, types=frozenset(types.split("/")), power=p,
+                toughness=t, tags=frozenset(tags) | {"token"},
+                flying=flying, lifelink=lifelink, vigilance=vigilance,
+                indestructible=indestructible,
+                mana_ability=(mana[0], frozenset(mana[1])) if mana else None)
+
+
+TREASURE = tok("Treasure", types="Artifact", tags=("treasure",),
+               mana=(1, ANY))
+GOLD = tok("Gold", types="Artifact", tags=("gold",), mana=(1, ANY))
+FOOD = tok("Food", types="Artifact", tags=("food",))
+KNIGHT = tok("Knight token", 2, 2, tags=("knight",))       # Knights of Round
+KNIGHT_VIG = tok("Knight token (vigilance)", 2, 2, tags=("knight",),
+                 vigilance=True)                            # History of Benalia
+MOOGLE = tok("Moogle token", 1, 2, tags=("moogle",), lifelink=True)
+CHOCOBO_BIRD = tok("Bird token (Wark)", 2, 2, tags=("wark",))
+MONK = tok("Human Monk token", 1, 1, mana=(1, "G"))         # "{T}: Add {G}."
+SAPROLING = tok("Saproling token", 1, 1)
+SOLDIER = tok("Human Soldier token", 1, 1)
+MOUSE = tok("Mouse token", 1, 1)
+HUMAN_WARRIOR = tok("Human Warrior token", 1, 1)
+ELF_WARRIOR = tok("Elf Warrior token", 1, 1, tags=("elf",))
+HUMAN = tok("Human token", 1, 1)
+INSECT = tok("Insect token", 1, 1)
+BEAST = tok("Beast token", 3, 3)
+SPIRIT = tok("Spirit token", 1, 1)
+BIRD = tok("Bird token", 1, 1, flying=True)                 # Love Song
+WALL = tok("Wall token", 0, 4, types="Artifact/Creature", tags=("defender",))
+AVACYN = tok("Avacyn", 8, 8, tags=("legendary",), flying=True, vigilance=True,
+             indestructible=True)
+HALFLING = tok("Halfling token", 1, 1)
+CITIZEN = tok("Citizen token", 1, 1)
+SPIDER = tok("Spider token", 2, 1)
+ELF = tok("Elf token", 1, 1, tags=("elf",))                 # Down in the Valley
+
+# Back faces of the flip Sagas ("Exile this Saga, then return it to the
+# battlefield transformed"). Not deck-module constants: `audit_cards`
+# compares a named constant with the card's FRONT face.
+LIKENESS = Card(name="Likeness of the Seeker",
+                types=frozenset({"Enchantment", "Creature"}), power=3,
+                toughness=3)        # its blocked trigger untaps lands: blind
+REMNANT = Card(name="Remnant of the Rising Star",
+               types=frozenset({"Enchantment", "Creature"}), power=2,
+               toughness=2, flying=True)
+BRANCH = Card(name="Branch of Boseiju",
+              types=frozenset({"Enchantment", "Creature"}), power=0,
+              toughness=0)          # "+1/+1 for each land you control"
+ARCHITECT = Card(name="Architect of Restoration",
+                 types=frozenset({"Enchantment", "Creature"}), power=3,
+                 toughness=4, vigilance=True)
+BACK_FACE = {
+    "Azusa's Many Journeys": LIKENESS,
+    "Jugan Defends the Temple": REMNANT,
+    "Boseiju Reaches Skyward": BRANCH,
+    "The Restoration of Eiganjo": ARCHITECT,
+}
+
+# "Whenever you cast an enchantment spell" -> (draw, may, life).
+ENCHANTRESS = {
+    "Sythis, Harvest's Hand": (1, False, 1),
+    "Enchantress's Presence": (1, False, 0),
+    "Satyr Enchanter": (1, False, 0),
+    "Mesa Enchantress": (1, True, 0),
+    "Verduran Enchantress": (1, True, 0),
+}
+
+
+def subtypes(card) -> frozenset:
+    """A card's creature subtypes from the generated table; a token's from
+    its tags."""
+    got = set(CREATURE_SUBTYPES.get(card.name, ()))
+    for t in ("knight", "moogle", "elf"):
+        if t in card.tags:
+            got.add(t.capitalize())
+    return frozenset(got)
+
+
+class SagaGame(BaseGame):
+
+    def __init__(self, deck, commander, cfg, seed):
+        self.cfg = cfg = engine_cfg(cfg)
+        self.rng = make_rng(seed, cfg)
+        self.crn = CRNStreams(seed)                 # §0z17
+        self.library = list(deck)
+        self.rng.shuffle(self.library)
+        self.hand: list[Card] = []
+        self.board: Board = Board()
+        self.graveyard: list[Card] = []
+        self.exile: list[Card] = []
+        self.commander = commander
+        self.commander_cast = False
+        self.commander_tax = 0
+        self.turn = 0
+        self.land_drops = 1
+        self.land_drops_used = 0
+        self.spells_this_turn = 0
+        self.in_draw_step = False
+        self.held: list = []                        # §0z98
+        self.lore: dict = {}                        # edhmc.sagas
+        # Until-end-of-turn effects, ended at the cleanup step (514.2).
+        self.eot: dict = {}                         # id(perm) -> [p, t]
+        self.flying_eot: set = set()
+        self.lifelink_eot: set = set()
+        self.vigilance_eot: set = set()
+        self.indestructible_eot: set = set()
+        self.stampede_bonus = 0                     # TEAM trample this turn
+        self.mog_copies = 0                         # Good King Mog II, III
+        self.fenrir_next = 0                        # Summon: Fenrir II
+        self.extra_land_turn = 0                    # Azusa's Many Journeys I
+        # Lasting grants.
+        self.indestructible_counters: set = set()   # Knights of Round V
+        self.tinuviel: dict = {}                    # id(saga) -> perm
+        self.freyalise_until = 0                    # your turn it ends on
+        self.valley: set = set()                    # id(saga): its landfall
+        self.attacked = False
+        self.boasted = False
+
+        cfg.setdefault("shroud_sources", ())
+        cfg.setdefault("protection_cards", ())
+        self.opponents, self.opp_rolls, self.counter_rolls = \
+            OPP.make_pod(cfg, seed)
+        OPP.init_life(self)
+
+        self.m = Metrics({
+            "damage": 0.0, "combat_damage": 0.0, "drain_damage": 0.0,
+            "cards_drawn": 0, "mana_spent": 0, "mana_floated": 0,
+            "stranded_mv": 0, "turn_lethal": 99, "turn_won": 99,
+            "removal_eaten": 0, "ae_removal_eaten": 0, "wipes_suffered": 0,
+            "countered": 0, "protected": 0, "loss_route": 0, "win_route": 0,
+            "cast_test_card": 0, "test_card_turn": 99,
+            "test_card_answered": 0, "test_card_removed": 0,
+            "test_card_countered": 0,
+            "tokens_made": 0, "life_gained": 0.0,
+            "sagas_entered": 0, "lore_counters": 0, "chapters_resolved": 0,
+            "final_chapters": 0, "sagas_sacrificed": 0,
+        })
+        self.damage_by_turn = []
+
+    # -- the protocol hooks opponents.py asks for ---------------------------
+
+    def response_pay(self, cost, dry=False, now=False) -> bool:
+        """Pay `cost` with mana held up through the pod's turn (§0z134).
+        ONLY called under `pod_responses`."""
+        return self.can_afford(cost) if dry else self.pay(cost)
+
+    def flying_granted(self, perm) -> bool:
+        return id(perm) in self.flying_eot
+
+    def indestructible_granted(self, perm) -> bool:
+        if id(perm) in self.indestructible_counters \
+                or id(perm) in self.indestructible_eot:
+            return True
+        return any(t is perm and any(id(q) == s for q in self.board)
+                   for s, t in self.tinuviel.items())
+
+    def grants_vigilance(self, perm) -> bool:
+        return id(perm) in self.vigilance_eot
+
+    def lifelink_of(self, perm) -> bool:
+        return bool(perm.card.lifelink) or id(perm) in self.lifelink_eot
+
+    # -- characteristics ------------------------------------------------------
+
+    def creatures(self):
+        return [p for p in self.board if OPP.is_creature_now(self, p)]
+
+    def base_pt(self, perm):
+        c = perm.card
+        if c is BRANCH:
+            n = sum(1 for p in self.board if p.card.is_land)
+            return n, n
+        if perm.is_token:
+            return perm.base_p, perm.base_t
+        return c.power, c.toughness
+
+    def bonus(self, perm):
+        p, t = self.eot.get(id(perm), (0, 0))
+        if perm.card is REMNANT and sum(
+                1 for q in self.creatures() if q.counters > 0) >= 5:
+            p, t = p + 5, t + 5          # "five or more modified creatures"
+        return p, t
+
+    def power_of(self, perm):
+        b, _ = self.base_pt(perm)
+        return b + perm.counters + self.bonus(perm)[0]
+
+    def toughness_of(self, perm):
+        _, b = self.base_pt(perm)
+        return b + perm.counters + self.bonus(perm)[1]
+
+    def on_board(self, name) -> "Permanent | None":
+        for p in self.board:
+            if p.card.name == name:
+                return p
+        return None
+
+    def commander_perm(self, name=None):
+        """The commander on the battlefield, if it is `name` (any name when
+        None) -- a commander's text is read only while it is there."""
+        if name is not None and self.commander.name != name:
+            return None
+        for p in self.board:
+            if p.card is self.commander:
+                return p
+        return None
+
+    # -- zones ----------------------------------------------------------------
+
+    def take(self, zone, card) -> bool:
+        """Remove `card` from `zone` BY IDENTITY."""
+        for i, c in enumerate(zone):
+            if c is card:
+                zone.pop(i)
+                return True
+        return False
+
+    def make_permanent(self, card, sick=True, tapped=False, is_token=False,
+                       counters=0):
+        perm = Permanent(card=card, sick=sick, tapped=tapped,
+                         is_token=is_token, counters=counters,
+                         base_p=card.power, base_t=card.toughness)
+        self.board.append(perm)
+        self.held.append(perm)
+        return perm
+
+    def may_draw(self, n=1) -> bool:
+        """An OPTIONAL draw (§0z42)."""
+        if not draw_is_safe(self, n):
+            self.m["draws_declined"] += 1
+            return False
+        self.draw(n)
+        return True
+
+    def mill(self, n):
+        for _ in range(min(int(n), len(self.library))):
+            self.graveyard.append(self.library.pop())
+        self.m["milled"] += n
+
+    # -- life -----------------------------------------------------------------
+
+    def gain_life(self, amount, source=""):
+        if amount <= 0:
+            return
+        self.your_life += amount
+        self.m["life_gained"] += amount
+
+    def lose_life(self, n):
+        self.your_life -= n
+        if self.your_life <= 0 and self.result is None:
+            self.result = "loss"
+            self.m["loss_route"] = 4
+
+    # -- mana -----------------------------------------------------------------
+
+    def available_mana(self, sacrificial=True):
+        """The shared pool, plus SANCTUM WEAVER ("{T}: Add X mana of any one
+        color, where X is the number of enchantments you control"), SONG OF
+        FREYALISE I/II ("creatures you control gain '{T}: Add one mana of
+        any color'") -- and, only when `sacrificial`, Treasures and Gold."""
+        units = shared_available_mana(self)
+        extra, owners, weights = [], [], []
+        keep = [i for i, o in enumerate(units.owners)
+                if sacrificial or o is None
+                or not (o.card.tags & {"treasure", "gold"})]
+        base = [units[i] for i in keep]
+        b_owners = [units.owners[i] for i in keep]
+        b_weights = [units.weights[i] for i in keep]
+        n_ench = sum(1 for p in self.board
+                     if "Enchantment" in p.card.types)
+        song = self.freyalise_until > self.turn
+        # "any ONE color": the colour the hand wants more of, green on a tie.
+        want = EN.hand_colour_demand(self)
+        weave = frozenset("W" if want.get("W", 0) > want.get("G", 0) else "G")
+        for p in self.board:
+            if p.tapped or p.sick or not OPP.is_creature_now(self, p):
+                continue
+            if p.card.name == "Sanctum Weaver":
+                extra += [weave] * n_ench
+                owners += [p] * n_ench
+                weights += [(2, 0, 0)] * n_ench
+            elif song and not p.card.mana_ability:
+                extra.append(ANY)
+                owners.append(p)
+                weights.append((3, 0, self.power_of(p)))
+        return ManaUnits(base + extra, b_owners + owners,
+                         b_weights + weights, units.legacy, units.surplus)
+
+    def pay_from(self, cost, units, idx):
+        lost = coloured_tap_life(self, cost, idx, units)
+        spend(self, idx, units)
+        if lost:
+            self.lose_life(lost)
+        # A spent Treasure or Gold is sacrificed with its mana.
+        for p in [p for p in self.board if p.tapped and p.is_token
+                  and p.card.tags & {"treasure", "gold"}]:
+            self.board.remove(p)
+
+    def pool_for(self, cost):
+        """The pool that pays `cost`: without the sacrificial tokens when
+        that is enough."""
+        units = self.available_mana(sacrificial=False)
+        idx = can_pay(cost, units)
+        if idx is not None:
+            return units, idx
+        units = self.available_mana(sacrificial=True)
+        return units, can_pay(cost, units)
+
+    def pay(self, cost) -> bool:
+        units, idx = self.pool_for(cost)
+        if idx is None:
+            return False
+        self.pay_from(cost, units, idx)
+        return True
+
+    def can_afford(self, cost) -> bool:
+        return self.pool_for(cost)[1] is not None
+
+    # -- tokens and counters ------------------------------------------------
+
+    def tokens(self, card, n=1, tapped=False):
+        made = []
+        for _ in range(int(n)):
+            if "legendary" in card.tags and self.has(card.name):
+                break                              # the legend rule, 704.5j
+            perm = self.make_permanent(card, sick=True, tapped=tapped,
+                                       is_token=True)
+            made.append(perm)
+            self.m["tokens_made"] += 1
+            if card.is_creature:
+                self.creature_entered(perm)
+        return made
+
+    def copy_token(self, saga_ok=True):
+        """"Create a token that's a copy of target [non-Saga] token you
+        control": the best creature token by power and toughness, else a
+        Treasure, Gold or Food. Never a legendary one (the copy would die
+        to the legend rule)."""
+        pool = [p for p in self.board if p.is_token
+                and "legendary" not in p.card.tags
+                and (saga_ok or not S.is_saga(p.card))]
+        if not pool:
+            return []
+        best = max(pool, key=lambda p: (p.card.is_creature,
+                                        self.power_of(p) + self.toughness_of(p),
+                                        "treasure" in p.card.tags))
+        self.m["tokens_copied"] += 1
+        return self.tokens(best.card, 1)
+
+    def best_creature(self, exclude=None, among=None):
+        """The creature a "+1/+1 counter on target creature" goes on: the
+        greatest power, the commander first on a tie."""
+        pool = [p for p in (among if among is not None else self.creatures())
+                if p is not exclude]
+        if not pool:
+            return None
+        return max(pool, key=lambda p: (self.power_of(p),
+                                        p.card is self.commander,
+                                        not p.is_token))
+
+    def best_creatures(self, k):
+        out = []
+        for _ in range(k):
+            b = self.best_creature(among=[p for p in self.creatures()
+                                          if not any(p is q for q in out)])
+            if b is None:
+                break
+            out.append(b)
+        return out
+
+    def add_counters(self, perm, n):
+        if perm is None or n <= 0:
+            return
+        perm.counters += n
+        self.m["plus_counters"] += n
+
+    def pump(self, perm, p, t):
+        if perm is None:
+            return
+        cur = self.eot.setdefault(id(perm), [0, 0])
+        cur[0] += p
+        cur[1] += t
+
+    def pump_team(self, p, t, other=None, pred=None):
+        for q in self.creatures():
+            if q is other or (pred is not None and not pred(q)):
+                continue
+            self.pump(q, p, t)
+
+    def proliferate(self):
+        """"Choose any number of permanents and/or players, then give each
+        another counter of each kind already there." Every Saga
+        (`proliferate_sagas`) and every creature with +1/+1 counters."""
+        self.m["proliferates"] += 1
+        for q in self.creatures():
+            if q.counters > 0:
+                self.add_counters(q, 1)
+        if self.cfg.get("proliferate_sagas", True):
+            S.prune(self)
+            for s in S.sagas(self):
+                if self.result is not None:
+                    return
+                if S.lore_of(self, s) > 0:
+                    S.put_lore(self, s, 1)
+
+    # -- entering -----------------------------------------------------------
+
+    def creature_entered(self, perm):
+        """Summon: Fenrir II -- handled at the cast. Nothing else here reads a
+        creature entering yet."""
+        return None
+
+    def enter_permanent(self, card, tapped=False):
+        """A nonland permanent card onto the battlefield."""
+        perm = self.make_permanent(card, sick=True, tapped=tapped)
+        if card.is_creature:
+            self.creature_entered(perm)
+        if card.name == "Wood Elves":
+            # "search your library for a Forest card, put that card onto the
+            # battlefield" -- untapped.
+            self.fetch_land(lambda c: c.name in FOREST, to="battlefield",
+                            tapped=False)
+        if "Enchantment" in card.types:
+            # CONSTELLATION. Setessan Champion: "+1/+1 counter on this
+            # creature and draw a card". Eidolon of Blossoms: "this creature
+            # or another enchantment" -- itself too.
+            for q in [q for q in self.board
+                      if q.card.name in ("Setessan Champion",
+                                         "Eidolon of Blossoms")]:
+                if q.card.name == "Setessan Champion":
+                    self.add_counters(q, 1)
+                self.draw(1)
+                self.m["constellation_draws"] += 1
+        if S.is_saga(card):
+            chosen = (self.cfg.get("read_ahead_start", 1)
+                      if S.read_ahead(card) else None)
+            S.enter(self, perm, chosen)
+        return perm
+
+    # -- lands ----------------------------------------------------------------
+
+    def play_card_trigger(self, card):
+        """`engine.play_land`'s hook: nothing here triggers on a play."""
+        return None
+
+    def land_step(self):
+        before = {id(p) for p in self.board if p.card.is_land}
+        play_land(self)
+        for p in [p for p in self.board if p.card.is_land
+                  and id(p) not in before]:
+            self.landfall(p)
+
+    def put_land(self, card, tapped=None):
+        perm = enter_land(self, card, tapped=tapped)
+        after_land_enters(self, perm)
+        self.landfall(perm)
+        return perm
+
+    def landfall(self, perm):
+        """A land you control entered. EVOLUTION SAGE: proliferate. SUMMON:
+        FAT CHOCOBO's Bird: "+1/+0 until end of turn". DOWN IN THE VALLEY
+        II: "create a 1/1 green Elf"."""
+        for _ in range(self.count("Evolution Sage")):
+            self.proliferate()
+        for q in [q for q in self.board if q.card is CHOCOBO_BIRD]:
+            self.pump(q, 1, 0)
+        S.prune(self)
+        for s in [s for s in self.board if id(s) in self.valley]:
+            self.tokens(ELF, 1)
+
+    def fetch_land(self, pred, to="battlefield", tapped=True, n=1):
+        """Search for up to `n` lands matching `pred`; the colour the
+        battlefield has fewest sources of first. Shuffles."""
+        got = 0
+        for _ in range(n):
+            pool = [c for c in self.library if c.is_land and pred(c)]
+            if not pool:
+                break
+
+            def sources(col):
+                return sum(1 for p in self.board
+                           if p.card.is_land and col in p.card.produces)
+            pick = min(pool, key=lambda c: (min((sources(col) for col in
+                                                 c.produces), default=99),
+                                            c.name))
+            self.take(self.library, pick)
+            got += 1
+            if to == "hand":
+                self.hand.append(pick)
+            else:
+                self.put_land(pick, tapped=tapped)
+        crn_shuffle(self, "saga_fetch", self.library)
+        self.m["lands_fetched"] += got
+        return got
+
+    # -- graveyard -----------------------------------------------------------
+
+    def best_card(self, pool):
+        return max(pool, key=lambda c: (c.priority, c.mv)) if pool else None
+
+    def regrow(self, pred):
+        c = self.best_card([c for c in self.graveyard if pred(c)])
+        if c is not None:
+            self.take(self.graveyard, c)
+            self.hand.append(c)
+            self.m["regrown"] += 1
+        return c
+
+    def reanimate(self, pred, counters=0, tapped=False):
+        c = self.best_card([c for c in self.graveyard
+                            if c.is_creature and pred(c)
+                            and not (c.name in LEGENDARY and self.has(c.name))])
+        if c is None:
+            return None
+        self.take(self.graveyard, c)
+        perm = self.enter_permanent(c, tapped=tapped)
+        self.add_counters(perm, counters)
+        self.m["reanimated"] += 1
+        return perm
+
+    # -- the opponents' permanents -----------------------------------------
+
+    def answer_chapter(self, saga, reach=None, text=None):
+        """A chapter that removes an opponent's permanent reaches the pod as
+        a route piece (`opponents.answer_pieces`), under `pod_threats` only.
+        `reach` is read from the chapter's OWN text by the census's reader
+        (`answer_reach`) unless the text needs a stated one."""
+        if not OPP.pod_threats_on(self):
+            self.m["chapter_answers_blind"] += 1
+            return 0
+        if reach is None:
+            reach = OPP.answer_reach(text)
+        done = OPP.answer_pieces(self, saga.card.name, reach)
+        self.m["chapter_answers"] += done
+        return done
+
+    # -- Sagas: the protocol edhmc.sagas calls ------------------------------
+
+    def resolve_chapter(self, perm, n):
+        CHAPTERS[perm.card.name][n](self, perm)
+
+    def flip(self, perm):
+        """"Exile this Saga, then return it to the battlefield transformed
+        under your control." A new object (400.7): sick, no counters."""
+        if not S.on_battlefield(self, perm):
+            return None
+        self.board.remove(perm)
+        self.lore.pop(id(perm), None)
+        back = self.make_permanent(BACK_FACE[perm.card.name], sick=True)
+        self.creature_entered(back)
+        self.m["sagas_flipped"] += 1
+        return back
+
+    def on_lore_put(self, perm, k):
+        """SIGURD: "Whenever you put a lore counter on a Saga you control, put
+        a +1/+1 counter on up to one other target creature" -- per counter
+        (603.2c)."""
+        sig = self.commander_perm(SIGURD)
+        if sig is None:
+            return
+        for _ in range(k):
+            self.add_counters(self.best_creature(exclude=sig), 1)
+            self.m["sigurd_counters"] += 1
+
+    def on_final_chapter(self, perm):
+        """NARCI: "each opponent loses X life and you gain X life, where X is
+        that Saga's mana value"."""
+        if self.commander_perm(NARCI) is None:
+            return
+        x = perm.card.mv
+        if x <= 0:
+            return
+        self.deal_pod_damage(x * OPP.pod_size(self), each=True)
+        self.gain_life(x)
+        self.m["narci_drains"] += 1
+        self.m["narci_drain_x"] += x
+
+    def sacrifice(self, perm):
+        if not any(p is perm for p in self.board):
+            return
+        self.board.remove(perm)
+        self.lore.pop(id(perm), None)
+        if perm.card is self.commander:
+            self.commander_cast = False
+            self.commander_tax += 2
+        elif not perm.is_token:
+            self.graveyard.append(perm.card)
+        if "Enchantment" in perm.card.types \
+                and self.commander_perm(NARCI) is not None:
+            # NARCI: "Whenever you sacrifice an enchantment, draw a card."
+            self.draw(1)
+            self.m["narci_draws"] += 1
+        if perm.card.is_creature:
+            self.m["creatures_sacrificed"] += 1
+            self.on_creature_death(1, perm)
+
+    def on_creature_death(self, n=1, perm=None):
+        """SATSUKI: "When Satsuki dies, choose up to one -- ... Return target
+        Saga card from your graveyard to your hand." The Saga card with the
+        highest priority."""
+        if perm is None:
+            return
+        if perm.card.name == "Satsuki, the Living Lore":
+            if self.regrow(S.is_saga) is not None:
+                self.m["satsuki_returns"] += 1
+
+    # -- casting --------------------------------------------------------------
+
+    def on_cast(self, card):
+        idx = self.spells_this_turn
+        self.spells_this_turn += 1
+        if "Enchantment" in card.types:
+            for name, (n, may, life) in ENCHANTRESS.items():
+                for _ in range(self.count(name)):
+                    if life:
+                        self.gain_life(life)
+                    if may:
+                        self.may_draw(n)
+                    else:
+                        self.draw(n)
+                    self.m["enchantress_draws"] += 1
+            if self.commander_perm(DATHON) is not None:
+                self.draw(1)
+                self.m["dathon_draws"] += 1
+                if S.is_saga(card):
+                    self.deal_pod_damage(2 * OPP.pod_size(self), each=True)
+                    self.m["dathon_saga_damage"] += 1
+        if not card.is_creature:
+            for _ in range(self.mog_copies):
+                self.copy_token(saga_ok=False)
+                self.m["mog_copies"] += 1
+        if card.name in self.cfg.get("watch", ()):
+            self.m["cast_test_card"] = 1
+            self.m["test_card_turn"] = min(self.m["test_card_turn"], self.turn)
+        return idx
+
+    def resolve(self, card):
+        name = card.name
+        if name == "Rampant Growth":
+            self.fetch_land(lambda c: c.name in BASIC_LANDS)
+        elif name in ("Nature's Lore", "Three Visits"):
+            self.fetch_land(lambda c: c.name in FOREST, tapped=False)
+        elif name == "Farseek":
+            self.fetch_land(lambda c: bool(set(LAND_TYPES.get(c.name, ()))
+                                           & {"Plains", "Island", "Swamp",
+                                              "Mountain"}))
+        elif name in ("Cultivate", "Kodama's Reach"):
+            self.fetch_land(lambda c: c.name in BASIC_LANDS)
+            self.fetch_land(lambda c: c.name in BASIC_LANDS, to="hand")
+        if not card.is_permanent:
+            self.graveyard.append(card)
+            return None
+        fenrir = card.is_creature and self.fenrir_next
+        perm = self.enter_permanent(card)
+        if fenrir:
+            self.fenrir_next = 0
+            self.add_counters(perm, 1)
+        return perm
+
+    def worth_casting(self, card) -> bool:
+        return True
+
+    def cast_commander(self, units) -> bool:
+        ccost = dict(self.commander.cost)
+        ccost["gen"] = ccost.get("gen", 0) + self.commander_tax
+        idx = can_pay(ccost, units)
+        if idx is None:
+            return False
+        self.pay_from(ccost, units, idx)
+        i = self.on_cast(self.commander)
+        if OPP.countered(self, self.commander, i):
+            self.m["countered"] += 1
+            self.commander_tax += 2
+            return True
+        self.commander_cast = True
+        self.enter_permanent(self.commander)
+        return True
+
+    def main_phase(self, precombat):
+        while self.result is None:
+            units = self.available_mana()
+            if not self.commander_cast and self.cast_commander(units):
+                continue
+            options, mode_cost = [], {}
+            for c in self.hand:
+                if c.is_land or not self.worth_casting(c):
+                    continue
+                if OPP.hold_answer(self, c):
+                    continue
+                m = choose_mode(c, c.cost, units)
+                if m is None:
+                    continue
+                options.append((c, m[2]))
+                mode_cost[id(c)] = m[0]
+            if not options:
+                break
+            card, pay = lookahead_pick(
+                self, options, units, lambda it: cast_rank(self, it[0]),
+                cost_of=lambda it: mode_cost[id(it[0])],
+                pay_of=lambda it: it[1])
+            self.pay_from(mode_cost[id(card)], units, pay)
+            self.take(self.hand, card)
+            i = self.on_cast(card)
+            if OPP.countered(self, card, i):
+                self.m["countered"] += 1
+                self.graveyard.append(card)
+                if card.name in self.cfg.get("watch", ()):
+                    self.m["test_card_answered"] += 1
+                    self.m["test_card_countered"] += 1
+                continue
+            self.resolve(card)
+
+    # -- activated abilities ------------------------------------------------
+
+    def satsuki_step(self):
+        """SATSUKI: "{T}: Put a lore counter on each Saga you control.
+        Activate only as a sorcery." Before main phase 1's spells, so a pump
+        chapter counts this combat."""
+        for p in [p for p in self.board
+                  if p.card.name == "Satsuki, the Living Lore"]:
+            if p.tapped or p.sick or not S.sagas(self):
+                continue
+            p.tapped = True
+            self.m["satsuki_taps"] += 1
+            for s in list(S.sagas(self)):
+                if self.result is not None:
+                    return
+                S.put_lore(self, s, 1)
+
+    def dathon_step(self):
+        """DATHON: "{2}: Choose a counter on target enchantment you control.
+        Put another counter of that kind on it. Activate only as a sorcery."
+        A lore counter, while {2} is left (`dathon_sink`)."""
+        if self.commander_perm(DATHON) is None \
+                or not self.cfg.get("dathon_sink", True):
+            return
+        for _ in range(int(self.cfg.get("dathon_max", 20))):
+            S.prune(self)
+            pool = [s for s in S.sagas(self) if S.lore_of(self, s) > 0]
+            if not pool or self.result is not None:
+                return
+            pick = min(pool, key=lambda s: (s.card.is_creature,
+                                            S.final_chapter(s.card)
+                                            - S.lore_of(self, s)))
+            if not self.pay({"gen": 2}):
+                return
+            self.m["dathon_lore"] += 1
+            S.put_lore(self, pick, 1)
+
+    def sigurd_boast(self):
+        """SIGURD's boast, {1}, once a turn, only if he attacked: a lore
+        counter on the Saga with the highest mana value (`sigurd_boast`)."""
+        sig = self.commander_perm(SIGURD)
+        if (sig is None or not self.attacked or self.boasted
+                or self.cfg.get("sigurd_boast", "add") != "add"):
+            return
+        S.prune(self)
+        pool = S.sagas(self)
+        if not pool or not self.pay({"gen": 1}):
+            return
+        self.boasted = True
+        self.m["sigurd_boasts"] += 1
+        S.put_lore(self, max(pool, key=lambda s: s.card.mv), 1)
+
+    def garnet_attacks(self, garnet):
+        """GARNET: remove a lore counter from each of any number of Sagas
+        (`garnet_rewind`), a +1/+1 counter on her for each."""
+        if self.cfg.get("garnet_rewind", "all") == "none":
+            return
+        S.prune(self)
+        took = 0
+        for s in S.sagas(self):
+            took += S.remove_lore(self, s, 1)
+        self.add_counters(garnet, took)
+        self.m["garnet_rewinds"] += took
+
+    def sinks(self):
+        """Main phase 2: what mana is left. Dathon's counters, Karn's
+        Bastion ({4}, {T}: proliferate), Hall of Heliod's Generosity ({1}{W},
+        {T}: an enchantment card from the graveyard on top), Food ({2}, {T},
+        sacrifice: gain 3 life)."""
+        self.dathon_step()
+        for p in [p for p in self.board if p.card.name == "Karn's Bastion"]:
+            if p.tapped or self.result is not None:
+                continue
+            if not S.sagas(self) and not any(q.counters for q in self.board):
+                continue
+            p.tapped = True                 # its own {T}, not a mana source
+            if not self.pay({"gen": 4}):
+                p.tapped = False
+                continue
+            self.m["bastion_proliferates"] += 1
+            self.proliferate()
+        for p in [p for p in self.board
+                  if p.card.name == "Hall of Heliod's Generosity"]:
+            card = self.best_card([c for c in self.graveyard
+                                   if "Enchantment" in c.types])
+            if p.tapped or card is None:
+                continue
+            p.tapped = True
+            if not self.pay({"gen": 1, "W": 1}):
+                p.tapped = False
+                continue
+            self.take(self.graveyard, card)
+            self.library.append(card)
+            self.m["hall_returns"] += 1
+        for p in [p for p in self.board if p.card is FOOD and not p.tapped]:
+            if not self.pay({"gen": 2}):
+                break
+            self.board.remove(p)
+            self.gain_life(3)
+            self.m["food_eaten"] += 1
+
+    # -- the turn ---------------------------------------------------------------
+
+    def draw_step(self):
+        self.in_draw_step = True
+        self.draw(1)
+        self.in_draw_step = False
+
+    def attackers(self):
+        out = []
+        for p in self.creatures():
+            if p.tapped or (p.sick and not p.card.haste) \
+                    or self.power_of(p) <= 0:
+                continue
+            if "defender" in p.card.tags:
+                continue
+            if p.card.name in ("Satsuki, the Living Lore", "Sanctum Weaver"):
+                continue
+            if p.card is self.commander and p.card.name in (NARCI, DATHON) \
+                    and not self.cfg.get("commander_attacks", False):
+                continue
+            out.append(p)
+        return out
+
+    def combat(self):
+        OPP.held_answer_window(self, "combat")      # A6, §0z221
+        # The pilot's rules every current engine applies: keep home what the
+        # pod would kill for nothing (§0z198) and the blockers the pod's
+        # next round needs (§0z186).
+        attackers = OPP.hold_back(self, self.attackers())
+        if not attackers:
+            self.damage_by_turn.append(0.0)
+            return
+        self.attacked = any(p.card is self.commander for p in attackers)
+        for p in attackers:
+            if OPP.taps_to_attack(self, p):
+                p.tapped = True
+        garnet = self.commander_perm(GARNET)
+        if garnet is not None and any(p is garnet for p in attackers):
+            self.garnet_attacks(garnet)
+        for p in attackers:
+            if p.card is ARCHITECT:
+                self.tokens(SPIRIT, 1)       # "attacks or blocks"
+        self.sigurd_boast()
+        attackers = [p for p in attackers if p in self.board]
+        self.combat_hits = []
+        dmg = OPP.combat_damage(self, attackers)
+        hits = self.combat_hits or []
+        self.combat_hits = None
+        self.m["damage"] += dmg
+        self.m["combat_damage"] += dmg
+        self.damage_by_turn.append(dmg)
+        for p in attackers:
+            if self.lifelink_of(p) and p in self.board:
+                self.gain_life(self.power_of(p))
+        for p in hits:
+            if p.card.name == "Grateful Apparition":
+                self.proliferate()
+        if self.result is None and self.m["turn_lethal"] == 99 \
+                and not OPP.living(self):
+            self.m["turn_lethal"] = self.turn
+
+    def end_turn(self):
+        """514.2: until-end-of-turn effects end at your cleanup step."""
+        self.eot = {}
+        self.flying_eot = set()
+        self.lifelink_eot = set()
+        self.vigilance_eot = set()
+        self.indestructible_eot = set()
+        self.stampede_bonus = 0
+        self.mog_copies = 0
+        self.fenrir_next = 0
+
+
+# ---------------------------------------------------------------------------
+# CHAPTERS: what each chapter does, by name. The chapter NUMBERS are checked
+# against the generated text at import (`sagas.check_chapters`). Each entry
+# quotes its card (Scryfall, 2026-12-01).
+# ---------------------------------------------------------------------------
+
+def _tokens(card, n=1):
+    return lambda g, s: g.tokens(card, n)
+
+
+def _counters(n, k=1):
+    """"Put n +1/+1 counters on [each of up to k] target creature[s]"."""
+    def f(g, s):
+        for p in g.best_creatures(k):
+            g.add_counters(p, n)
+    return f
+
+
+def _counters_each(n):
+    def f(g, s):
+        for p in g.creatures():
+            g.add_counters(p, n)
+    return f
+
+
+def _life(n):
+    return lambda g, s: g.gain_life(n)
+
+
+def _draw(n):
+    return lambda g, s: g.draw(n)
+
+
+def _flip(g, s):
+    g.flip(s)
+
+
+def _blind(g, s):
+    g.m["chapters_blind"] += 1
+
+
+def _bahamut_4(g, s):
+    # "deals damage equal to the total mana value of other permanents you
+    # control to each opponent"
+    x = sum(p.card.mv for p in g.board if p is not s and not p.is_token)
+    g.deal_pod_damage(x * OPP.pod_size(g), each=True)
+    g.m["bahamut_damage"] += x
+
+
+def _knights_5(g, s):
+    # "Other creatures you control get +2/+2 until end of turn. Put an
+    # indestructible counter on each of them."
+    for p in g.creatures():
+        if p is s:
+            continue
+        g.pump(p, 2, 2)
+        g.indestructible_counters.add(id(p))
+
+
+def _ecd_3(g, s):
+    # "Return target creature or planeswalker card from your graveyard to
+    # the battlefield. Put a +1/+1 counter or a loyalty counter on it."
+    g.reanimate(lambda c: True, counters=1)
+
+
+def _mending_12(g, s):
+    # "Mill two cards, then you may return a creature card from your
+    # graveyard to your hand."
+    g.mill(2)
+    g.regrow(lambda c: c.is_creature)
+
+
+def _mending_3(g, s):
+    # "Return all land cards from your graveyard to the battlefield, then
+    # shuffle your graveyard into your library."
+    for c in [c for c in g.graveyard if c.is_land]:
+        g.take(g.graveyard, c)
+        g.put_land(c, tapped=False)
+    g.library.extend(g.graveyard)
+    g.graveyard.clear()
+    crn_shuffle(g, "mending", g.library)
+
+
+def _freyalise_12(g, s):
+    # "Until your next turn, creatures you control gain '{T}: Add one mana
+    # of any color.'"
+    g.freyalise_until = g.turn + 1
+
+
+def _freyalise_3(g, s):
+    # "Put a +1/+1 counter on each creature you control. Those creatures
+    # gain vigilance, trample, and indestructible until end of turn."
+    for p in g.creatures():
+        g.add_counters(p, 1)
+        g.vigilance_eot.add(id(p))
+        g.indestructible_eot.add(id(p))
+    g.stampede_bonus = 1
+
+
+def _herbs_1(g, s):
+    _counters(1)(g, s)
+    g.tokens(FOOD, 1)
+
+
+def _herbs_2(g, s):
+    g.draw(1)
+    g.tokens(FOOD, 1)
+
+
+def _herbs_3(g, s):
+    # "Create a 1/1 white Halfling creature token for each Food you control."
+    g.tokens(HALFLING, sum(1 for p in g.board if p.card is FOOD))
+
+
+def _mog_23(g, s):
+    # "Whenever you cast a noncreature spell this turn, create a token
+    # that's a copy of a non-Saga token you control."
+    g.mog_copies += 1
+
+
+def _mog_4(g, s):
+    # "Put two +1/+1 counters on each other Moogle you control."
+    for p in g.creatures():
+        if p is not s and "Moogle" in subtypes(p.card):
+            g.add_counters(p, 2)
+
+
+def _azusa_1(g, s):
+    # "You may play an additional land this turn."
+    g.land_drops += 1
+    g.land_step()
+
+
+def _weatherseed_1(g, s):
+    g.fetch_land(lambda c: c.name in BASIC_LANDS)
+
+
+def _weatherseed_3(g, s):
+    # "Target creature you control gets +X/+X and gains trample until end
+    # of turn, where X is the number of basic land types among lands you
+    # control." Trample on one creature is blind.
+    kinds = set()
+    for p in g.board:
+        if p.card.is_land:
+            kinds |= set(LAND_TYPES.get(p.card.name, ()))
+    x = len(kinds)
+    g.pump(g.best_creature(), x, x)
+
+
+def _iroan_3(g, s):
+    # "If you control a creature with power 4 or greater, draw two cards."
+    if any(g.power_of(p) >= 4 for p in g.creatures()):
+        g.draw(2)
+
+
+def _boseiju_1(g, s):
+    # "Search your library for up to two basic Forest cards ... into your hand"
+    g.fetch_land(lambda c: c.name == "Forest", to="hand", n=2)
+
+
+def _land_to_top(g, s):
+    # "Put up to one target land card from your graveyard on top of your
+    # library."
+    c = next((c for c in g.graveyard if c.is_land), None)
+    if c is not None:
+        g.take(g.graveyard, c)
+        g.library.append(c)
+
+
+def _mice_4(g, s):
+    # "Creatures you control get +1/+1 and gain vigilance until end of turn."
+    for p in g.creatures():
+        g.pump(p, 1, 1)
+        g.vigilance_eot.add(id(p))
+
+
+def _bretagard_3(g, s):
+    # "Choose any number of artifact tokens and/or creature tokens you
+    # control with different names. For each of them, create a token that's
+    # a copy of it."
+    seen = {}
+    for p in g.board:
+        if p.is_token and "legendary" not in p.card.tags \
+                and (p.card.is_creature or "Artifact" in p.card.types):
+            seen.setdefault(p.card.name, p)
+    for p in seen.values():
+        g.tokens(p.card, 1)
+
+
+def _sweettooth_3(g, s):
+    # "Put X +1/+1 counters on target creature you control, where X is one
+    # plus the number of Foods you control."
+    x = 1 + sum(1 for p in g.board if p.card is FOOD)
+    g.add_counters(g.best_creature(), x)
+
+
+def _hunger_4(g, s):
+    # "Sacrifice any number of creatures. Search your library and/or
+    # graveyard for a creature card with mana value less than or equal to
+    # the number of creatures sacrificed this way and put it onto the
+    # battlefield." Tokens only, the fewest that reach the best card.
+    fodder = sorted([p for p in g.creatures() if p.is_token],
+                    key=lambda p: g.power_of(p))
+    pool = [c for c in g.library + g.graveyard
+            if c.is_creature and c.mv <= len(fodder)
+            and not (c.name in LEGENDARY and g.has(c.name))]
+    pick = g.best_card(pool)
+    if pick is None:
+        return
+    for p in fodder[:pick.mv]:
+        g.sacrifice(p)
+    from_library = any(c is pick for c in g.library)
+    g.take(g.library if from_library else g.graveyard, pick)
+    if from_library:
+        crn_shuffle(g, "hunger", g.library)
+    g.enter_permanent(pick)
+    g.m["hunger_tutors"] += 1
+
+
+def _huntsman_2(g, s):
+    # "You may sacrifice a creature. If you do, search your library for a
+    # creature or basic land card, reveal it, put it into your hand." The
+    # weakest token, for the best creature card.
+    toks = [p for p in g.creatures() if p.is_token]
+    pick = g.best_card([c for c in g.library if c.is_creature])
+    if not toks or pick is None:
+        return
+    g.sacrifice(min(toks, key=lambda p: g.power_of(p)))
+    g.take(g.library, pick)
+    g.hand.append(pick)
+    crn_shuffle(g, "huntsman", g.library)
+
+
+def _huntsman_3(g, s):
+    for p in g.best_creatures(2):
+        g.pump(p, 2, 2)
+
+
+def _team_trample(g, s):
+    # "Creatures you control gain trample until end of turn."
+    g.stampede_bonus = 1
+
+
+def _plains_to_hand(g, s):
+    g.fetch_land(lambda c: c.name == "Plains", to="hand")
+
+
+def _eiganjo_2(g, s):
+    # "You may discard a card. When you do, return target permanent card
+    # with mana value 2 or less from your graveyard to the battlefield
+    # tapped." A surplus land is discarded, only when there is a target.
+    target = g.best_card([c for c in g.graveyard
+                          if c.is_permanent and not c.is_land and c.mv <= 2])
+    lands = [c for c in g.hand if c.is_land]
+    if target is None or len(lands) < 2:
+        return
+    g.take(g.hand, lands[0])
+    EN.put_discarded(g, lands[0])
+    g.take(g.graveyard, target)
+    g.enter_permanent(target, tapped=True)
+
+
+def _scry(n):
+    return lambda g, s: EN.scry(g, n)
+
+
+def _helvault_3(g, s):
+    g.tokens(AVACYN, 1)
+
+
+def _tinuviel_1(g, s):
+    # "Target creature you control gains indestructible for as long as you
+    # control this Saga."
+    best = g.best_creature()
+    if best is not None:
+        g.tinuviel[id(s)] = best
+
+
+def _tinuviel_3(g, s):
+    for p in g.best_creatures(2):
+        g.lifelink_eot.add(id(p))
+
+
+def _choco(g, s):
+    # "Other creatures you control get +1/+0 until end of turn."
+    g.pump_team(1, 0, other=s)
+
+
+def _benalia_3(g, s):
+    # "Knights you control get +2/+1 until end of turn."
+    g.pump_team(2, 1, pred=lambda p: "Knight" in subtypes(p.card))
+
+
+def _leaves_1(g, s):
+    g.mill(3)
+    g.tokens(FOOD, 1)
+
+
+def _leaves_3(g, s):
+    # "Draw a card if there's a creature or Lesson card in your graveyard."
+    if any(c.is_creature for c in g.graveyard):
+        g.draw(1)
+
+
+def _hulk_3(g, s):
+    g.pump(g.best_creature(), 3, 3)
+
+
+def _mountain_1(g, s):
+    # "Recruit. (Draw a card, then discard a card. If you discarded a
+    # nonland card, create a 1/1 white Human Soldier creature token.)"
+    g.draw(1)
+    if not g.hand:
+        return
+    lands = [c for c in g.hand if c.is_land]
+    nland = sum(1 for p in g.board if p.card.is_land)
+    if lands and nland + len(lands) > 5:
+        gone = lands[0]
+    else:
+        gone = min(g.hand, key=lambda c: (not c.is_land, c.priority))
+    g.take(g.hand, gone)
+    EN.put_discarded(g, gone)
+    if not gone.is_land:
+        g.tokens(SOLDIER, 1)
+
+
+def _mountain_2(g, s):
+    g.reanimate(lambda c: c.mv <= 3)
+
+
+def _gerrard_3(g, s):
+    # "gains flying, first strike, and lifelink until end of turn" -- first
+    # strike is blind.
+    best = g.best_creature()
+    if best is not None:
+        g.flying_eot.add(id(best))
+        g.lifelink_eot.add(id(best))
+
+
+def _impostor_3(g, s):
+    # "Exile a creature with the greatest power among creatures target
+    # opponent controls." The target is the opponent, so `answer_reach`
+    # has no permanent to read: the reach is a creature, one.
+    g.answer_chapter(s, reach=OPP.Reach(frozenset({"Creature"}), 1, 99, 0))
+
+
+def _valley_2(g, s):
+    # "This Saga gains 'Landfall -- Whenever a land you control enters,
+    # create a 1/1 green Elf creature token.'"
+    g.valley.add(id(s))
+
+
+def _valley_34(g, s):
+    # "Elves you control get +1/+0 and gain vigilance until end of turn."
+    for p in g.creatures():
+        if "Elf" in subtypes(p.card):
+            g.pump(p, 1, 0)
+            g.vigilance_eot.add(id(p))
+
+
+def _spider_2(g, s):
+    g.add_counters(g.best_creature(), 1)
+
+
+def _kraven_1(g, s):
+    g.mill(5)
+    _blind(g, s)                  # its damage is to a creature: §4
+
+
+def _kraven_2(g, s):
+    g.pump(g.best_creature(), 2, 2)
+
+
+def _regrow_creature(g, s):
+    g.regrow(lambda c: c.is_creature)
+
+
+def _binding_3(g, s):
+    # "Return target creature or land card from your graveyard to your hand."
+    g.regrow(lambda c: c.is_creature or c.is_land)
+
+
+def _magus(g, s):
+    # "Choose one at random -- Combine Powers! (three +1/+1 counters on
+    # target creature); Defense! (a shield counter, you gain 3 life);
+    # Fight!" Addressed randomness (§0z17).
+    mode = crn_randrange(g, "magus_sisters", 3)
+    g.m["magus_mode_" + str(mode)] += 1
+    if mode == 0:
+        g.add_counters(g.best_creature(), 3)
+    elif mode == 1:
+        g.gain_life(3)                # the shield counter is blind
+    else:
+        _blind(g, s)
+
+
+def _avengers_2(g, s):
+    # "You may put a Hero creature card with mana value 3 or less from your
+    # hand onto the battlefield. If you don't, draw a card." No Heroes.
+    g.draw(1)
+
+
+def _fenrir_2(g, s):
+    g.fenrir_next = 1
+
+
+def _fenrir_3(g, s):
+    # "Draw a card if you control the creature with the greatest power or
+    # tied for the greatest power." The pod's bodies have no power (§4):
+    # read as a creature of power 4 or more.
+    if any(g.power_of(p) >= g.cfg.get("fenrir_power", 4)
+           for p in g.creatures()):
+        g.draw(1)
+
+
+def _titan_2(g, s):
+    # "Return all land cards from your graveyard to the battlefield tapped."
+    for c in [c for c in g.graveyard if c.is_land]:
+        g.take(g.graveyard, c)
+        g.put_land(c, tapped=True)
+
+
+def _titan_3(g, s):
+    # "another target creature you control gains trample and gets +X/+X,
+    # where X is the number of lands you control."
+    x = sum(1 for p in g.board if p.card.is_land)
+    g.pump(g.best_creature(exclude=s), x, x)
+
+
+def _ixion_23(g, s):
+    _counters(1, 2)(g, s)
+    g.gain_life(2)
+
+
+def _love_song_1(g, s):
+    g.draw(2)                     # the opponent's two are blind
+
+
+CHAPTERS = {
+    "Summon: Bahamut": {1: None, 2: None, 3: _draw(2), 4: _bahamut_4},
+    "Summon: Knights of Round": {1: _tokens(KNIGHT, 3), 2: _tokens(KNIGHT, 3),
+                                 3: _tokens(KNIGHT, 3), 4: _tokens(KNIGHT, 3),
+                                 5: _knights_5},
+    "Summon: Fenrir": {1: _weatherseed_1, 2: _fenrir_2, 3: _fenrir_3},
+    "Summon: Titan": {1: lambda g, s: g.mill(5), 2: _titan_2, 3: _titan_3},
+    "Elspeth Conquers Death": {1: None, 2: _blind, 3: _ecd_3},
+    "Summon: Ixion": {1: None, 2: _ixion_23, 3: _ixion_23},
+    "The Mending of Dominaria": {1: _mending_12, 2: _mending_12,
+                                 3: _mending_3},
+    "City of Death": {1: _tokens(TREASURE), 2: lambda g, s: g.copy_token(False),
+                      3: lambda g, s: g.copy_token(False),
+                      4: lambda g, s: g.copy_token(False),
+                      5: lambda g, s: g.copy_token(False),
+                      6: lambda g, s: g.copy_token(False)},
+    "Song of Freyalise": {1: _freyalise_12, 2: _freyalise_12,
+                          3: _freyalise_3},
+    "Of Herbs and Stewed Rabbit": {1: _herbs_1, 2: _herbs_2, 3: _herbs_3},
+    "Summon: Good King Mog XII": {1: _tokens(MOOGLE, 2), 2: _mog_23,
+                                  3: _mog_23, 4: _mog_4},
+    "Azusa's Many Journeys": {1: _azusa_1, 2: _life(3), 3: _flip},
+    "Jugan Defends the Temple": {1: _tokens(MONK), 2: _counters(1, 2),
+                                 3: _flip},
+    "The Weatherseed Treaty": {1: _weatherseed_1, 2: _tokens(SAPROLING),
+                               3: _weatherseed_3},
+    "The First Iroan Games": {1: _tokens(SOLDIER), 2: _counters(3),
+                              3: _iroan_3, 4: _tokens(GOLD)},
+    "Boseiju Reaches Skyward": {1: _boseiju_1, 2: _land_to_top, 3: _flip},
+    "Three Blind Mice": {1: _tokens(MOUSE), 2: lambda g, s: g.copy_token(),
+                         3: lambda g, s: g.copy_token(), 4: _mice_4},
+    "Battle for Bretagard": {1: _tokens(HUMAN_WARRIOR), 2: _tokens(ELF_WARRIOR),
+                             3: _bretagard_3},
+    "Welcome to Sweettooth": {1: _tokens(HUMAN), 2: _tokens(FOOD),
+                              3: _sweettooth_3},
+    "The Hunger Tide Rises": {1: _tokens(INSECT), 2: _tokens(INSECT),
+                              3: _tokens(INSECT), 4: _hunger_4},
+    "The Huntsman's Redemption": {1: _tokens(BEAST), 2: _huntsman_2,
+                                  3: _huntsman_3},
+    "Summon: Fat Chocobo": {1: _tokens(CHOCOBO_BIRD), 2: _team_trample,
+                            3: _team_trample, 4: _team_trample},
+    "The Restoration of Eiganjo": {1: _plains_to_hand, 2: _eiganjo_2,
+                                   3: _flip},
+    "Fall of Gil-galad": {1: _scry(2), 2: _counters(2), 3: _blind},
+    "Love Song of Night and Day": {1: _love_song_1, 2: _tokens(BIRD),
+                                   3: _counters(1, 2)},
+    "The Birth of Meletis": {1: _plains_to_hand, 2: _tokens(WALL),
+                             3: _life(2)},
+    "Battle at the Helvault": {1: None, 2: None, 3: _helvault_3},
+    "Summon: Choco/Mog": {1: _choco, 2: _choco, 3: _choco, 4: _choco},
+    "Tale of Tinúviel": {1: _tinuviel_1, 2: lambda g, s: g.reanimate(
+        lambda c: True), 3: _tinuviel_3},
+    "History of Benalia": {1: _tokens(KNIGHT_VIG), 2: _tokens(KNIGHT_VIG),
+                           3: _benalia_3},
+    "Leaves from the Vine": {1: _leaves_1, 2: _counters(1, 2), 3: _leaves_3},
+    "Origin of the Hulk": {1: _tokens(CITIZEN), 2: _counters(2), 3: _hulk_3},
+    "The Mountain-king's Return": {1: _mountain_1, 2: _mountain_2,
+                                   3: _counters(1)},
+    "Triumph of Gerrard": {1: _counters(1), 2: _counters(1), 3: _gerrard_3},
+    "Fall of the Impostor": {1: _counters(1), 2: _counters(1),
+                             3: _impostor_3},
+    "Down in the Valley": {1: lambda g, s: g.fetch_land(
+        lambda c: c.name in BASIC_LANDS, to="hand"), 2: _valley_2,
+        3: _valley_34, 4: _valley_34},
+    "Origin of Spider-Man": {1: _tokens(SPIDER), 2: _spider_2, 3: _blind},
+    "Kraven's Last Hunt": {1: _kraven_1, 2: _kraven_2, 3: _regrow_creature},
+    "The Binding of the Titans": {1: lambda g, s: g.mill(3), 2: _blind,
+                                  3: _binding_3},
+    "Summon: Magus Sisters": {1: _magus, 2: _magus, 3: _magus},
+    "Origin of the Avengers": {1: _scry(2), 2: _avengers_2,
+                               3: _counters_each(1)},
+    "Amok Time": {1: _blind, 2: _life(3), 3: _regrow_creature},
+}
+
+# The removal chapters, read from their own text by `answer_reach`:
+# Bahamut I, II ("Destroy up to one target nonland permanent."), Elspeth
+# Conquers Death I ("Exile target permanent an opponent controls with mana
+# value 3 or greater."), Ixion I ("Exile target creature an opponent
+# controls until this Saga leaves the battlefield."), Battle at the Helvault
+# I, II ("exile up to one target non-Saga, nonland permanent that player
+# controls").
+for _name, _ns in (("Summon: Bahamut", (1, 2)),
+                   ("Elspeth Conquers Death", (1,)),
+                   ("Summon: Ixion", (1,)),
+                   ("Battle at the Helvault", (1, 2))):
+    for _n in _ns:
+        CHAPTERS[_name][_n] = (lambda n: lambda g, s: g.answer_chapter(
+            s, text=S.chapters(s.card)[n]))(_n)
+
+
+# ---------------------------------------------------------------------------
+# The turn
+# ---------------------------------------------------------------------------
+
+def take_turn(g):
+    g.turn += 1
+    g.spells_this_turn = 0
+    g.attacked = False
+    g.boasted = False
+    for p in g.board:
+        p.tapped = False
+        p.sick = False
+    g.land_drops = 1
+    g.land_drops_used = 0
+
+    g.draw_step()
+    if g.result is not None:
+        return
+    S.precombat_main(g)            # 714.3c: lore as main phase 1 begins
+    if g.result is not None:
+        return
+    g.land_step()
+    g.satsuki_step()
+    g.main_phase(precombat=True)
+    if g.result is not None:
+        return
+    g.dathon_step()                # sorcery speed, before combat
+    if g.result is not None:
+        return
+    g.combat()
+    if g.result is not None:
+        return
+    g.main_phase(precombat=False)
+    if g.result is not None:
+        return
+    g.sinks()
+    if g.result is not None:
+        return
+    EN.cycle_step(g, g.pay)        # Scattered Groves, §0z226: the turn's mana
+
+    g.m["mana_floated"] += len(g.available_mana(sacrificial=False))
+    g.m["stranded_mv"] += sum(c.mv for c in g.hand if not c.is_land)
+    cleanup_step(g)                # discard to seven, CR 514.1, §0z171
+    g.end_turn()                   # 514.2
+    if g.result is None and g.cfg.get("opponents", True):
+        OPP.pod_phase(g)           # one order for every engine, §0z30
+
+
+def outputs(g):
+    return finish(g)
+
+
+def simulate(deck, commander, cfg, seed):
+    begin_game()                           # §0z100
+    g = SagaGame(deck, commander, cfg, seed)
+    g.opening_hand()
+    seal_rng(g)                            # §0z17
+    snaps = Snapshots(cfg)                 # §0z93
+    for i in range(cfg.get("turns", 20)):
+        take_turn(g)
+        if g.result is not None:
+            break
+        snaps.after_round(g, i + 1, outputs)
+    return snaps.attach(g, outputs(g))
+
+
+def check_tables():
+    """Every Saga in the list has exactly its card's chapters here, every
+    name a table holds is in the list, and no chapter is left unwritten
+    (§0q)."""
+    from edhmc.decks import discover_current_decks
+    mod = discover_current_decks().get("saga")
+    if mod is None:
+        return
+    deck, _ = mod.build()
+    names = {c.name for c in deck}
+    S.check_chapters(CHAPTERS, names)
+    stale = (set(CHAPTERS) | set(BACK_FACE) | set(ENCHANTRESS)) - names
+    if stale:
+        raise ImportError(f"edhmc/saga.py names cards no saga list holds: "
+                          f"{sorted(stale)} (§0q)")
+    empty = [f"{n} {k}" for n, ch in CHAPTERS.items()
+             for k, f in ch.items() if f is None]
+    if empty:
+        raise ImportError(f"edhmc/saga.py: chapters with no effect: {empty}")
+
+
+check_tables()

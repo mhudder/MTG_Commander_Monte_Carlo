@@ -195,6 +195,14 @@ CLASSES: dict[str, tuple[str, str]] = {
         "Phyrexian Processor paying under 4 life"),
     "trostani.TrostaniGame.main_phase | _m is None": (
         "NOT_A_CHOICE", "no mode of the card pays"),
+    # --- saga (a DRAFT, §0z286, scanned all the same) -----------------------
+    "saga.SagaGame.main_phase | c.is_land or not self.worth_casting(c)": (
+        "NOT_A_CHOICE", "a land is played by the land step; `worth_casting` "
+        "holds nothing back (it returns True)"),
+    "saga.SagaGame.main_phase | OPP.hold_answer(self, c)": (
+        "WASTE_GUARD", "a pure answer with nothing to hit (§0z131, §0z134)"),
+    "saga.SagaGame.main_phase | m is None": (
+        "NOT_A_CHOICE", "no mode of the card pays"),
 }
 
 

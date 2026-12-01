@@ -1,7 +1,7 @@
 # EDH Monte Carlo — project context
 
-Monte Carlo simulator for evaluating Commander decklist changes. Seven decks,
-seven engines, a shared opponent model, and a paired A/B harness using common
+Monte Carlo simulator for evaluating Commander decklist changes. An engine
+per deck, a shared opponent model, and a paired A/B harness using common
 random numbers.
 
 The goal is results that are **mechanically explainable**, not merely
@@ -45,6 +45,7 @@ verifies every citation resolves. Reorganise `KNOWN_ISSUES.md` around its ids;
 
     edhmc/          the simulator: engine.py (Rendmaw + shared primitives),
                     lorehold, karlov, tivit, shilgengar, azusa, trostani,
+                    saga (a DRAFT, §0z286) and sagas (CR 714),
                     voting, opponents (shared pod model), experiment (paired
                     A/B), pending (ledger), registry, decks/
     tools/          entry points          diagnostics/  diag_* / run_*

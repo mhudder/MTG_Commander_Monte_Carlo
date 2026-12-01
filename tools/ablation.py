@@ -837,6 +837,31 @@ SCRIPTED_TROSTANI = {
     "Skyshroud Claim",
 }
 
+
+SCRIPTED_SAGA = {
+    # A DRAFT (§0z286): no table is built for it, and these labels exist so
+    # the ledger's coverage check passes and the first table, when the
+    # owner's list arrives, prints under honest headings.
+    # Sagas whose every chapter is modelled (`edhmc/saga.py`, CHAPTERS)
+    "Summon: Knights of Round", "The Mending of Dominaria", "City of Death",
+    "Of Herbs and Stewed Rabbit", "Summon: Good King Mog XII",
+    "The First Iroan Games", "Three Blind Mice", "Battle for Bretagard",
+    "Welcome to Sweettooth", "The Hunger Tide Rises", "Summon: Fat Chocobo",
+    "Summon: Choco/Mog", "History of Benalia", "Leaves from the Vine",
+    "The Mountain-king's Return", "Down in the Valley",
+    "Origin of the Avengers", "Song of Freyalise", "The Birth of Meletis",
+    "Tale of Tinúviel",
+    # payoffs: lore counters, enchantment-cast draws, constellation,
+    # proliferate
+    "Satsuki, the Living Lore", "Sythis, Harvest's Hand",
+    "Enchantress's Presence", "Setessan Champion", "Eidolon of Blossoms",
+    "Mesa Enchantress", "Verduran Enchantress", "Satyr Enchanter",
+    "Evolution Sage", "Grateful Apparition",
+    # ramp
+    "Sol Ring", "Arcane Signet", "Rampant Growth", "Nature's Lore",
+    "Three Visits", "Farseek", "Cultivate", "Kodama's Reach", "Wood Elves",
+}
+
 # ---------------------------------------------------------------------------
 # PARTLY MODELLED — the third category (2026-09-10, queued items 14 and 14b)
 # ---------------------------------------------------------------------------
@@ -1567,6 +1592,72 @@ for _deck, _rows in _POD_V4_PARTLY.items():
     assert not set(_rows) & set(PARTLY_MODELLED.get(_deck, {})), _deck
     PARTLY_MODELLED.setdefault(_deck, {}).update(_rows)
 
+
+# THE SAGA DRAFT (§0z286). Every reason names the missing clause, and each
+# missing clause can only UNDERSTATE the card.
+_SAGA_TRAMPLE = ("PARTLY: every chapter modelled except trample granted to "
+                 "ONE creature, which the pod reads from the generated set by "
+                 "name (`opponents.trample_of`); the pump is modelled and the "
+                 "keyword can only add.")
+_SAGA_ROUTE = ("PARTLY: its removal chapter is a route answer (`answer_"
+               "chapter` -> `opponents.answer_pieces`, the census's reading of "
+               "the clause), as every deck's removal is under POD_V4 (see "
+               "ROUTE_ANSWER_REASON); a body that is no route piece and the "
+               "pod's other permanents are not objects (§4).")
+PARTLY_MODELLED["saga"] = {
+    "Summon: Titan": _SAGA_TRAMPLE,
+    "The Weatherseed Treaty": _SAGA_TRAMPLE,
+    "Origin of the Hulk": _SAGA_TRAMPLE,
+    "The Huntsman's Redemption": _SAGA_TRAMPLE,
+    "Triumph of Gerrard":
+        "PARTLY: III's flying and lifelink are modelled, its FIRST STRIKE is "
+        "not (the pod reads first strike by name). Understates.",
+    "Origin of Spider-Man":
+        "PARTLY: III's DOUBLE STRIKE is not modelled (the pod reads it by "
+        "name, `opponents.double_strike_of`). Understates.",
+    "Fall of Gil-galad":
+        "PARTLY: I and II modelled; III (a fight that is 'up to one', and a "
+        "dies-draw-two grant) is not -- the pod's bodies are not objects to "
+        "fight (§4). Understates.",
+    "Kraven's Last Hunt":
+        "PARTLY: the mill, the pump and the regrowth are modelled; I's damage "
+        "to a creature is not (§4). Understates.",
+    "Amok Time":
+        "PARTLY: II and III modelled; I's fight ('up to one target creature "
+        "an opponent controls', so it can be declined) is not (§4).",
+    "Summon: Magus Sisters":
+        "PARTLY: the random mode is rolled (addressed, §0z17); Combine "
+        "Powers and Defense's life are modelled, the shield counter and the "
+        "'up to one' fight are not. Understates.",
+    "The Binding of the Titans":
+        "PARTLY: the mill and the regrowth are modelled; II's exile from "
+        "graveyards and its life are not. Understates.",
+    "Jugan Defends the Temple":
+        "PARTLY: the chapters and the back face's body, flying and +5/+5 are "
+        "modelled; Remnant of the Rising Star's 'you may pay {X}' is always "
+        "declined. Understates.",
+    "Boseiju Reaches Skyward":
+        "PARTLY: the chapters and Branch of Boseiju's +1/+1 per land are "
+        "modelled; its REACH is not (a back face is in no generated set). "
+        "Understates.",
+    "Azusa's Many Journeys":
+        "PARTLY: the chapters and Likeness of the Seeker's 3/3 body are "
+        "modelled; its 'becomes blocked, untap up to three lands' is not. "
+        "Understates.",
+    "The Restoration of Eiganjo":
+        "PARTLY: the chapters and Architect of Restoration's attack trigger "
+        "are modelled; its BLOCK trigger is not. Understates.",
+    "Sanctum Weaver":
+        "PARTLY: X mana of the colour the hand wants more of; what the "
+        "payment that taps it does not spend is lost, where a pilot floats "
+        "it for the next spell. Understates.",
+    "Summon: Bahamut": _SAGA_ROUTE + " IV's damage and III's draw are "
+        "modelled.",
+    "Elspeth Conquers Death": _SAGA_ROUTE + " II's tax is not modelled; III "
+        "is.",
+    "Fall of the Impostor": _SAGA_ROUTE + " I and II are modelled.",
+}
+
 # DAMN was never blind -- it is a symmetric wipe, derived -- but its
 # single-target mode is read only under routes (§0z138), so it carries its
 # own reason now that routes are the default; a hand-written entry wins over
@@ -1650,7 +1741,7 @@ def partly_for(deck_name, deck):
 SCRIPTED_BY_DECK = {"lorehold": SCRIPTED_LOREHOLD, "rendmaw": SCRIPTED_RENDMAW,
                     "karlov": SCRIPTED_KARLOV, "tivit": SCRIPTED_TIVIT,
                     "shilgengar": SCRIPTED_SHILGENGAR, "azusa": SCRIPTED_AZUSA,
-                    "trostani": SCRIPTED_TROSTANI}
+                    "trostani": SCRIPTED_TROSTANI, "saga": SCRIPTED_SAGA}
 
 
 def blank_like(card, priority, keep_types=False):
@@ -2199,6 +2290,12 @@ def ablation_stream(run, todo, procs, store=False):
 # introduced one of them describes the old pod; the ones still here passed
 # the same test.
 KNOWN_BLIND = {
+    "saga": {
+        # each is BLIND_BUT_LIVE: the engine acts on it, and the row could
+        # be a ceiling (§0z78)
+        "Summon: Ixion", "Battle at the Helvault",
+        "Love Song of Night and Day", "Summon: Fenrir",
+    },
     "trostani": {
         # removal -- the pod's permanents are a count (§4)
         # "Whenever a creature you control enters, you may destroy target
@@ -2388,6 +2485,22 @@ KNOWN_BLIND = {
 # acts on that is not listed here, and on a card listed here the engine no
 # longer acts on. The reason is printed under the card's row.
 BLIND_BUT_LIVE = {
+    "saga": {
+        "Summon: Ixion":
+            "I's exile 'until this Saga leaves the battlefield' takes a route "
+            "piece and never returns it -- a CEILING on the chapter; II and "
+            "III are modelled.",
+        "Battle at the Helvault":
+            "I and II exile route pieces 'until this Saga leaves' and never "
+            "return them -- a CEILING; Avacyn is modelled.",
+        "Love Song of Night and Day":
+            "I's 'you and target opponent each draw two' draws yours and not "
+            "theirs, an uncharged cost -- a CEILING.",
+        "Summon: Fenrir":
+            "III's 'the creature with the greatest power or tied' is read as "
+            "a creature of power 4 or more (`fenrir_power`): the pod's bodies "
+            "have no power (§4), so it errs both ways.",
+    },
     # rendmaw's Massacre Wurm left 2026-10-22 for SCRIPTED (§0z151).
     "lorehold": {
         "Sejiri Shelter":

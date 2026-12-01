@@ -45,7 +45,7 @@ import edhmc.shilgengar as SH
 import edhmc.azusa as AZ
 from edhmc.experiment import DEFAULT_CFG
 from edhmc.pending import build_pending
-from edhmc.registry import DECKS as REGISTRY
+from edhmc.registry import DECKS as REGISTRY, DRAFT
 import tools.ablation as AB
 
 MUTATE = "--mutate" in sys.argv
@@ -100,7 +100,9 @@ def case_c(scripted_by_deck):
     saved = AB.SCRIPTED_BY_DECK
     AB.SCRIPTED_BY_DECK = scripted_by_deck
     try:
-        for name in ENGINES:
+        # A DRAFT deck has no table and no cache by design (`registry.DRAFT`,
+        # §0z286): BLIND TO it, said here, not a narrowed ENGINES map.
+        for name in [d for d in ENGINES if d not in DRAFT]:
             run = AB.Run(name, N, HORIZONS)
             table = os.path.join("results", f"ablation_{name}.txt")
             if not (os.path.exists(run.cache) and os.path.exists(table)):

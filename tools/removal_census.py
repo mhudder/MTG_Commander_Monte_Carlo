@@ -107,9 +107,9 @@ def deck_lists():
     """deck -> every NONLAND name in its committed module list or its staged
     list. Needs no network, so `check_docs` compares it with SCANNED."""
     from edhmc.pending import build_pending
-    from edhmc.registry import DECKS
+    from edhmc.registry import DECKS, POD_DECKS   # drafts out, §0z286
     per_deck = {}
-    for deck in DECKS:
+    for deck in POD_DECKS:
         staged, _ = build_pending(deck)
         module, _ = DECKS[deck].build()
         per_deck[deck] = sorted({c.name for c in list(staged) + list(module)
@@ -449,8 +449,8 @@ def module_lists():
     """deck -> every card name in its COMMITTED MODULE list (the 99), lands
     included. Needs no network, so `check_docs` compares it with
     `_pod_mana.MODULE_LISTS`."""
-    from edhmc.registry import DECKS
-    return {d: sorted(c.name for c in DECKS[d].build()[0]) for d in DECKS}
+    from edhmc.registry import DECKS, POD_DECKS   # drafts out, §0z286
+    return {d: sorted(c.name for c in DECKS[d].build()[0]) for d in POD_DECKS}
 
 
 def median(xs) -> float:
@@ -463,10 +463,10 @@ def median(xs) -> float:
 
 def mana_census(oracle, table, counters, per_deck):
     """Everything `_pod_mana.py` holds; see `render_mana`."""
-    from edhmc.registry import DECKS
+    from edhmc.registry import DECKS, POD_DECKS   # drafts out, §0z286
     ramp, not_ramp, gifts = {}, {}, {}
     lands, sizes, mod = {}, {}, module_lists()
-    for d in DECKS:
+    for d in POD_DECKS:
         deck = DECKS[d].build()[0]
         lands[d] = sum(1 for c in deck if c.is_land)
         sizes[d] = len(deck)
@@ -488,13 +488,13 @@ def mana_census(oracle, table, counters, per_deck):
                 gifts[n] = read_gift(n, oracle_of(card))
         else:
             ramp[n] = hit
-    by_deck = {d: sorted(n for n in mod[d] if n in ramp) for d in DECKS}
+    by_deck = {d: sorted(n for n in mod[d] if n in ramp) for d in POD_DECKS}
 
     def per(kind):
-        return [sum(1 for n in by_deck[d] if ramp[n][0] == kind) for d in DECKS]
+        return [sum(1 for n in by_deck[d] if ramp[n][0] == kind) for d in POD_DECKS]
 
     def vals(kind, i):
-        return [ramp[n][i] for d in DECKS for n in by_deck[d]
+        return [ramp[n][i] for d in POD_DECKS for n in by_deck[d]
                 if ramp[n][0] == kind]
 
     def spell_costs(names_ok):
@@ -574,9 +574,9 @@ def mana_census(oracle, table, counters, per_deck):
     mana_creatures = sorted(
         n for n, (why, clause) in not_ramp.items()
         if why.startswith("on a creature") and "{t}" in clause)
-    creatures = {d: sum(1 for n in mod[d] if is_creature(n)) for d in DECKS}
+    creatures = {d: sum(1 for n in mod[d] if is_creature(n)) for d in POD_DECKS}
     mana_by_deck = {d: sum(1 for n in mod[d] if n in mana_creatures)
-                    for d in DECKS}
+                    for d in POD_DECKS}
     return dict(ramp=ramp, not_ramp=not_ramp, gifts=gifts, lands=lands,
                 sizes=sizes, by_deck=by_deck, per=per, vals=vals,
                 costs=costs, spell_shares=shares_is, module=mod,
@@ -585,8 +585,8 @@ def mana_census(oracle, table, counters, per_deck):
 
 
 def render_mana(mc, per_deck):
-    from edhmc.registry import DECKS
-    decks = list(DECKS)
+    from edhmc.registry import DECKS, POD_DECKS   # drafts out, §0z286
+    decks = list(POD_DECKS)
     rocks, lramp, drops = mc["per"]("rock"), mc["per"]("land"), mc["per"]("drop")
     c = mc["costs"]
     lines = [

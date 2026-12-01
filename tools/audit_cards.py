@@ -418,7 +418,11 @@ def check(deck, c, sc):
 
     # --- flying -----------------------------------------------------------
     kw = set(sc.get("keywords", []))
-    has_flying = "Flying" in kw
+    # A CREATURE's, the generator's own rule (`tag_flying`: FLYING holds
+    # creatures only). Scryfall's `keywords` is the whole card's, both faces:
+    # Jugan Defends the Temple is an enchantment whose BACK face flies
+    # (§0z286). BLIND TO a double-faced creature whose back alone flies.
+    has_flying = "Flying" in kw and c.is_creature
     if c.flying != has_flying:
         out.append(("ERR", f"flying={c.flying}, Scryfall keywords {sorted(kw)}"))
     if has_flying and c.name not in FLYING:

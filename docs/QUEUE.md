@@ -506,3 +506,34 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     (`_pod_mana.POD_SPELL_SHARE`). Polluted Bonds is built and pinned, not
     re-measured. **Left, the owner's**: flip each, or not, and the rebuilds
     a flip costs (rendmaw; lorehold; karlov's riding item 54's).
+
+57. **THE SAGA DECK (the owner, 2026-12-01: "I'm looking at either Narci,
+    Sigurd, Garnet, or Dathon. Please go ahead and begin the setup while I
+    do some more research"; §0z286).** BUILT: the CR 714 rules once
+    (`edhmc/sagas.py`), one engine for all four commanders
+    (`edhmc/saga.py`), a DRAFT green-white list (`decks/saga_v1.py`) that
+    the pod's census does not read (`registry.DRAFT`, `POD_DECKS`), and a
+    paired commander comparison (`diagnostics/run_saga_commanders.py`).
+    Left, in order:
+    - **The owner's choice and list.** It replaces the draft, not tunes
+      it. Every Saga it holds that the draft does not needs its chapters in
+      `saga.CHAPTERS` (the import check names each one missing), and the
+      add-card skill's oracle check.
+    - **Promoting it from DRAFT is the owner's call, and it costs every
+      deck a rebuild**: deleting the `DRAFT` entry puts the list in the
+      census (`_removal.py`, `_pod_mana.py`), which moves every deck's pod.
+      Its own table, spreadsheet leg and `validate` case come with it.
+    - **Dathon needs his own list** (blue-red-green): this 99 is not legal
+      under him, and his comparison is deck against deck, not commander
+      against commander. Narci's black and Sigurd's red Sagas are not in
+      the draft either, so it undersells both.
+    - **Sweep the policies the comparison rests on**, each a knob in
+      `docs/KNOBS.md`: `garnet_rewind` ("all": a pilot picks Saga by Saga),
+      `sigurd_boast`, `dathon_sink`'s order, `read_ahead_start`,
+      `commander_attacks`.
+    - **Granted trample, first strike and double strike on ONE creature**
+      are read by the pod from generated sets by name; a grant hook beside
+      `flying_granted` would make several chapters' rows evidence.
+    - **Move tivit's `saga_step` onto `edhmc/sagas.py`**, one rule, and
+      check tivit's hand-kept `SAGA_CHAPTERS` against the generated `SAGA`
+      (§0q). Moves tivit's code, not its games: prove it bit-identical.
