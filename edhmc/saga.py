@@ -36,9 +36,9 @@ WHAT EACH COMMANDER DOES HERE
     Saga spell, Dathon deals 2 damage to each opponent." "{2}: Choose a
     counter on target enchantment you control. Put another counter of that
     kind on it. Activate only as a sorcery." -- no once-a-turn limit, so it
-    is a mana sink that advances Sagas (`dathon_sink`). This draft list is
-    not legal under Dathon (it is green-white); the text is here and pinned
-    by `tests/test_saga_engine.py` for the list that will be.
+    is a mana sink that advances Sagas (`dathon_sink`). His list is
+    `decks/dathon_v1.py` (§0z287): the green-white draft with its white
+    cards swapped slot for slot.
 
 POLICIES, SAID OUT LOUD -- every one is a knob in docs/KNOBS.md
 ----------------------------------------------------------------
@@ -61,6 +61,27 @@ POLICIES, SAID OUT LOUD -- every one is a knob in docs/KNOBS.md
   * Every "+1/+1 counter on target creature" goes on the creature with the
     greatest power, the commander first on a tie (`best_creature`).
   * Treasures and Gold are spent only when lands and rocks cannot pay.
+
+THE DATHON LIST'S CARDS (§0z287, `decks/dathon_v1.py`)
+------------------------------------------------------
+  * FLOATING MANA: a chapter's "Add {R}" is `add_mana`, spent first (it
+    empties when the phase ends, `empty_pool`, CR 106.4); chapters resolve
+    as main phase 1 begins, so main phase 1 spends it.
+  * COPIES enter as their card does (`tokens` -> `etb`): a copy of Ezuri
+    pays for its proliferates, a copy of a Summon creature is a Saga and
+    starts at chapter I. Reflection of Kiki-Jiki copies the nonlegendary
+    creature with the greatest power after main phase 1 (`kiki_step`) and
+    sacrifices it at the end step; The Apprentice's Folly copies the best
+    nontoken creature, and III sacrifices the copies.
+  * Inexorable Tide and Flux Channeler proliferate on the cast, before the
+    spell resolves; Ezuri draws on every proliferate (mandatory) and pays
+    {3} on entering whenever it can.
+  * `chong_mode` "lore": Chong and Lily's attack trigger puts a lore counter
+    on every Saga; "pump" is the other mode.
+  * Summon: Kujata III discards the card with the greatest mana value (its
+    damage). Fable II discards surplus lands only, once five are out. The
+    Bath Song III shuffles the Saga cards back. The First Tyrannic War I
+    puts the best creature card in hand onto the battlefield.
 
 WHAT IS MODEL-BLIND OR PARTLY MODELLED (§4)
 -------------------------------------------
@@ -113,11 +134,12 @@ ANY = frozenset("WUBRG")
 # ---------------------------------------------------------------------------
 
 def tok(name, p=0, t=0, types="Creature", tags=(), flying=False,
-        lifelink=False, vigilance=False, indestructible=False, mana=None):
+        lifelink=False, vigilance=False, indestructible=False, mana=None,
+        haste=False):
     return Card(name=name, types=frozenset(types.split("/")), power=p,
                 toughness=t, tags=frozenset(tags) | {"token"},
                 flying=flying, lifelink=lifelink, vigilance=vigilance,
-                indestructible=indestructible,
+                indestructible=indestructible, haste=haste,
                 mana_ability=(mana[0], frozenset(mana[1])) if mana else None)
 
 
@@ -148,6 +170,15 @@ HALFLING = tok("Halfling token", 1, 1)
 CITIZEN = tok("Citizen token", 1, 1)
 SPIDER = tok("Spider token", 2, 1)
 ELF = tok("Elf token", 1, 1, tags=("elf",))                 # Down in the Valley
+# The Dathon list's (§0z287), each quoting its maker:
+GOBLIN_SHAMAN = tok("Goblin Shaman token", 2, 2)   # "attacks, create a Treasure"
+SMAUG = tok("Smaug", 6, 6, tags=("legendary",), flying=True, haste=True)
+SONG_BIRD = tok("Bird token (Song of Earendil)", 2, 2, flying=True)
+ELEPHANT = tok("Elephant token", 5, 5)
+DRAGON = tok("Dragon token", 6, 6, flying=True)     # The Misty Mountains Cold
+ORC_ARMY = tok("Orc Army token", 0, 0, tags=("army",))
+ASSASSIN = tok("Assassin token", 1, 1)  # its menace is blind (§4: by name)
+KURUK_SPIRIT = tok("Spirit token (Kuruk)", 1, 1)    # its evasion is blind
 
 # Back faces of the flip Sagas ("Exile this Saga, then return it to the
 # battlefield transformed"). Not deck-module constants: `audit_cards`
@@ -164,7 +195,29 @@ BRANCH = Card(name="Branch of Boseiju",
 ARCHITECT = Card(name="Architect of Restoration",
                  types=frozenset({"Enchantment", "Creature"}), power=3,
                  toughness=4, vigilance=True)
+# "{1}, {T}: Create a token that's a copy of another target nonlegendary
+# creature you control, except it has haste. Sacrifice it at the beginning
+# of the next end step." (`kiki_step`)
+KIKI = Card(name="Reflection of Kiki-Jiki",
+            types=frozenset({"Enchantment", "Creature"}), power=2,
+            toughness=2)
+# "Whenever you cast a spell, create a 1/1 colorless Spirit" (`on_cast`);
+# its waterbend extra turn is not modelled.
+KURUK = Card(name="Avatar Kuruk", types=frozenset({"Creature"}), power=4,
+             toughness=3, tags=frozenset({"legendary"}))
+ETCHING = Card(name="Etching of Kumano",
+               types=frozenset({"Enchantment", "Creature"}), power=2,
+               toughness=2, haste=True)   # its exile clause is blind
+# "Flying, trample. This creature gets +1/+1 for each card in your hand."
+# Its trample, on one creature, is blind (`opponents.trample_of`).
+VISION = Card(name="Vision of the Unspeakable",
+              types=frozenset({"Enchantment", "Creature"}), power=0,
+              toughness=0, flying=True)
 BACK_FACE = {
+    "Fable of the Mirror-Breaker": KIKI,
+    "The Legend of Kuruk": KURUK,
+    "Kumano Faces Kakkazan": ETCHING,
+    "Behold the Unspeakable": VISION,
     "Azusa's Many Journeys": LIKENESS,
     "Jugan Defends the Temple": REMNANT,
     "Boseiju Reaches Skyward": BRANCH,
@@ -230,6 +283,14 @@ class SagaGame(BaseGame):
         self.valley: set = set()                    # id(saga): its landfall
         self.attacked = False
         self.boasted = False
+        # The Dathon list (§0z287).
+        self.floating: list = []                    # "Add {R}": this phase only
+        self.hasty: set = set()                     # copies "with haste"
+        self.sac_at_end: list = []                  # Kiki-Jiki's copies
+        self.reflections: set = set()               # The Apprentice's Folly
+        self.mutants: set = set()                   # Vault 87
+        self.flying_counters: set = set()           # Song of Earendil III
+        self.hidden_ones = False                    # Origin of the Hidden Ones III
 
         cfg.setdefault("shroud_sources", ())
         cfg.setdefault("protection_cards", ())
@@ -260,7 +321,7 @@ class SagaGame(BaseGame):
         return self.can_afford(cost) if dry else self.pay(cost)
 
     def flying_granted(self, perm) -> bool:
-        return id(perm) in self.flying_eot
+        return id(perm) in self.flying_eot or id(perm) in self.flying_counters
 
     def indestructible_granted(self, perm) -> bool:
         if id(perm) in self.indestructible_counters \
@@ -285,6 +346,8 @@ class SagaGame(BaseGame):
         if c is BRANCH:
             n = sum(1 for p in self.board if p.card.is_land)
             return n, n
+        if c is VISION:
+            return len(self.hand), len(self.hand)
         if perm.is_token:
             return perm.base_p, perm.base_t
         return c.power, c.toughness
@@ -398,10 +461,32 @@ class SagaGame(BaseGame):
                 extra.append(ANY)
                 owners.append(p)
                 weights.append((3, 0, self.power_of(p)))
-        return ManaUnits(base + extra, b_owners + owners,
-                         b_weights + weights, units.legacy, units.surplus)
+        # FLOATING MANA, first: a chapter's "Add {R}" (§0z287), spent before
+        # anything is tapped, gone when the phase ends (`empty_pool`). No
+        # owner -- `spend` taps nothing for it; `pay_from` removes it.
+        k = len(self.floating)
+        return ManaUnits(list(self.floating) + base + extra,
+                         [None] * k + b_owners + owners,
+                         [(-1, 0, 0)] * k + b_weights + weights,
+                         units.legacy, units.surplus)
+
+    def empty_pool(self):
+        """Mana empties between steps and phases (CR 106.4, 500.5)."""
+        self.m["floating_lost"] += len(self.floating)
+        self.floating = []
+
+    def add_mana(self, colours, n=1):
+        """A chapter's "Add {R}": `n` units of `colours`, floating."""
+        self.floating += [frozenset(colours)] * n
+        self.m["chapter_mana"] += n
 
     def pay_from(self, cost, units, idx):
+        k = 0
+        while k < len(units) and k < len(self.floating) \
+                and units.owners[k] is None:
+            k += 1
+        for i in sorted((i for i in idx if i < k), reverse=True):
+            del self.floating[i]               # floating mana, spent
         lost = coloured_tap_life(self, cost, idx, units)
         spend(self, idx, units)
         if lost:
@@ -433,7 +518,10 @@ class SagaGame(BaseGame):
 
     # -- tokens and counters ------------------------------------------------
 
-    def tokens(self, card, n=1, tapped=False):
+    def tokens(self, card, n=1, tapped=False, hasty=False):
+        """`n` tokens of `card` -- a token's own card, or a COPY of a card
+        (Kiki-Jiki, The Apprentice's Folly), which enters as that card does:
+        its ETB, constellation, a Saga's lore (`etb`)."""
         made = []
         for _ in range(int(n)):
             if "legendary" in card.tags and self.has(card.name):
@@ -442,8 +530,9 @@ class SagaGame(BaseGame):
                                        is_token=True)
             made.append(perm)
             self.m["tokens_made"] += 1
-            if card.is_creature:
-                self.creature_entered(perm)
+            if hasty:
+                self.hasty.add(id(perm))
+            self.etb(perm)
         return made
 
     def copy_token(self, saga_ok=True):
@@ -507,6 +596,10 @@ class SagaGame(BaseGame):
         another counter of each kind already there." Every Saga
         (`proliferate_sagas`) and every creature with +1/+1 counters."""
         self.m["proliferates"] += 1
+        # EZURI: "Whenever you proliferate, draw a card." Mandatory.
+        for _ in range(self.count("Ezuri, Stalker of Spheres")):
+            self.draw(1)
+            self.m["ezuri_draws"] += 1
         for q in self.creatures():
             if q.counters > 0:
                 self.add_counters(q, 1)
@@ -528,8 +621,20 @@ class SagaGame(BaseGame):
     def enter_permanent(self, card, tapped=False):
         """A nonland permanent card onto the battlefield."""
         perm = self.make_permanent(card, sick=True, tapped=tapped)
+        return self.etb(perm)
+
+    def etb(self, perm):
+        """What a permanent entering does, card or token copy alike: its own
+        ETB by name, constellation, and a Saga's lore counters (714.3a)."""
+        card = perm.card
         if card.is_creature:
             self.creature_entered(perm)
+        if card.name == "Ezuri, Stalker of Spheres":
+            # "you may pay {3}. If you do, proliferate twice."
+            if self.pay({"gen": 3}):
+                self.m["ezuri_etb"] += 1
+                self.proliferate()
+                self.proliferate()
         if card.name == "Wood Elves":
             # "search your library for a Forest card, put that card onto the
             # battlefield" -- untapped.
@@ -718,6 +823,10 @@ class SagaGame(BaseGame):
         if perm.card.name == "Satsuki, the Living Lore":
             if self.regrow(S.is_saga) is not None:
                 self.m["satsuki_returns"] += 1
+        if perm.card is SMAUG:
+            # "When Smaug dies, create fourteen Treasure tokens."
+            self.tokens(TREASURE, 14)
+            self.m["smaug_treasures"] += 14
 
     # -- casting --------------------------------------------------------------
 
@@ -744,6 +853,20 @@ class SagaGame(BaseGame):
             for _ in range(self.mog_copies):
                 self.copy_token(saga_ok=False)
                 self.m["mog_copies"] += 1
+        # PROLIFERATE ON A CAST: Inexorable Tide ("Whenever you cast a
+        # spell"), Flux Channeler ("a noncreature spell"). Each resolves
+        # before the spell does, as a trigger above it on the stack.
+        n = self.count("Inexorable Tide") + (
+            0 if card.is_creature else self.count("Flux Channeler"))
+        for _ in range(n):
+            if self.result is not None:
+                break
+            self.m["cast_proliferates"] += 1
+            self.proliferate()
+        # AVATAR KURUK: "Whenever you cast a spell, create a 1/1 colorless
+        # Spirit creature token."
+        for _ in range(self.count(KURUK.name)):
+            self.tokens(KURUK_SPIRIT, 1)
         if card.name in self.cfg.get("watch", ()):
             self.m["cast_test_card"] = 1
             self.m["test_card_turn"] = min(self.m["test_card_turn"], self.turn)
@@ -936,7 +1059,8 @@ class SagaGame(BaseGame):
     def attackers(self):
         out = []
         for p in self.creatures():
-            if p.tapped or (p.sick and not p.card.haste) \
+            if p.tapped or (p.sick and not p.card.haste
+                                and id(p) not in self.hasty) \
                     or self.power_of(p) <= 0:
                 continue
             if "defender" in p.card.tags:
@@ -968,6 +1092,16 @@ class SagaGame(BaseGame):
         for p in attackers:
             if p.card is ARCHITECT:
                 self.tokens(SPIRIT, 1)       # "attacks or blocks"
+            elif p.card is GOBLIN_SHAMAN:
+                self.tokens(TREASURE, 1)     # "attacks, create a Treasure"
+        self.chong_and_lily(attackers)
+        if self.hidden_ones:
+            # ORIGIN OF THE HIDDEN ONES III: "Whenever an Assassin you
+            # control attacks this turn, create a 1/1 black Assassin creature
+            # token with menace that's tapped and attacking." Entered
+            # attacking, so it was never declared (§0z125's rule).
+            n = sum(1 for p in attackers if p.card is ASSASSIN)
+            attackers = attackers + self.tokens(ASSASSIN, n, tapped=True)
         self.sigurd_boast()
         attackers = [p for p in attackers if p in self.board]
         self.combat_hits = []
@@ -981,11 +1115,56 @@ class SagaGame(BaseGame):
             if self.lifelink_of(p) and p in self.board:
                 self.gain_life(self.power_of(p))
         for p in hits:
-            if p.card.name == "Grateful Apparition":
+            if p.card.name in ("Grateful Apparition", "Thrummingbird"):
                 self.proliferate()
         if self.result is None and self.m["turn_lethal"] == 99 \
                 and not OPP.living(self):
             self.m["turn_lethal"] = self.turn
+
+    def chong_and_lily(self, attackers):
+        """CHONG AND LILY, NOMADS: "Whenever one or more Bards you control
+        attack, choose one -- Put a lore counter on each of any number of
+        target Sagas you control; or creatures you control get +1/+0 until
+        end of turn for each lore counter among Sagas you control." The
+        lore mode, on every Saga (`chong_mode`)."""
+        if not self.has("Chong and Lily, Nomads") or not any(
+                "Bard" in subtypes(p.card) for p in attackers):
+            return
+        S.prune(self)
+        self.m["chong_triggers"] += 1
+        if self.cfg.get("chong_mode", "lore") == "pump":
+            n = sum(S.lore_of(self, s) for s in S.sagas(self))
+            self.pump_team(n, 0)
+            return
+        for s in list(S.sagas(self)):
+            if self.result is not None:
+                return
+            S.put_lore(self, s, 1)
+
+    def kiki_step(self):
+        """REFLECTION OF KIKI-JIKI: "{1}, {T}: Create a token that's a copy of
+        another target nonlegendary creature you control, except it has
+        haste. Sacrifice it at the beginning of the next end step." Sorcery
+        timing chosen by the pilot: after main phase 1, so the copy attacks.
+        The copy of the creature with the greatest power."""
+        for k in [p for p in self.board if p.card is KIKI]:
+            if k.tapped or k.sick or self.result is not None:
+                continue
+            pool = [p for p in self.creatures() if p is not k
+                    and p.card.name not in LEGENDARY
+                    and "legendary" not in p.card.tags]
+            best = self.best_creature(among=pool)
+            if best is None or not self.pay({"gen": 1}):
+                continue
+            k.tapped = True
+            self.m["kiki_copies"] += 1
+            self.sac_at_end += self.tokens(best.card, 1, hasty=True)
+
+    def end_step(self):
+        """Your end step: Kiki-Jiki's copies are sacrificed."""
+        for p in self.sac_at_end:
+            self.sacrifice(p)
+        self.sac_at_end = []
 
     def end_turn(self):
         """514.2: until-end-of-turn effects end at your cleanup step."""
@@ -997,6 +1176,9 @@ class SagaGame(BaseGame):
         self.stampede_bonus = 0
         self.mog_copies = 0
         self.fenrir_next = 0
+        self.hasty = set()
+        self.hidden_ones = False
+        self.empty_pool()
 
 
 # ---------------------------------------------------------------------------
@@ -1437,6 +1619,249 @@ def _love_song_1(g, s):
     g.draw(2)                     # the opponent's two are blind
 
 
+# ---------------------------------------------------------------------------
+# The Dathon list's chapters (§0z287), each quoting its card (Scryfall,
+# 2026-12-01).
+# ---------------------------------------------------------------------------
+
+def _worst(g):
+    """The card a pilot discards: a land once five are out, else the
+    lowest priority, then the cheapest."""
+    lands_out = sum(1 for p in g.board if p.card.is_land)
+    lands = [c for c in g.hand if c.is_land]
+    if lands and lands_out >= 5:
+        return lands[0]
+    return min(g.hand, key=lambda c: (not c.is_land, c.priority, c.mv),
+               default=None)
+
+
+def _discard(g, card):
+    if card is not None and g.take(g.hand, card):
+        EN.put_discarded(g, card)
+        g.m["discarded"] += 1
+
+
+def _fable_2(g, s):
+    # "You may discard up to two cards. If you do, draw that many cards."
+    # Surplus lands only, once five are out.
+    if sum(1 for p in g.board if p.card.is_land) < 5:
+        return
+    lands = [c for c in g.hand if c.is_land][:2]
+    if not lands or not draw_is_safe(g, len(lands)):
+        return
+    for c in lands:
+        _discard(g, c)
+    g.draw(len(lands))
+
+
+def _mountain_to_battlefield(g, s):
+    # "Search your library for a Mountain card, put it onto the battlefield"
+    g.fetch_land(lambda c: "Mountain" in LAND_TYPES.get(c.name, ()),
+                 tapped=False)
+
+
+def _song_1(g, s):
+    EN.scry(g, 2)
+    g.draw(2)
+
+
+def _song_2(g, s):
+    g.tokens(TREASURE, 1)
+    g.tokens(SONG_BIRD, 1)
+
+
+def _song_3(g, s):
+    # "Put a flying counter on each creature you control without flying."
+    for p in g.creatures():
+        if not OPP.flying_of(g, p):
+            g.flying_counters.add(id(p))
+
+
+def _roar_3(g, s):
+    # "Double the power and toughness of each creature you control until
+    # end of turn."
+    for p in g.creatures():
+        g.pump(p, max(0, g.power_of(p)), max(0, g.toughness_of(p)))
+
+
+def _tyrannic_1(g, s):
+    # "You may put a creature card from your hand onto the battlefield."
+    # No creature in the list has {X} in its cost.
+    best = g.best_card([c for c in g.hand if c.is_creature
+                        and not (c.name in LEGENDARY and g.has(c.name))])
+    if best is not None:
+        g.take(g.hand, best)
+        g.enter_permanent(best)
+        g.m["tyrannic_puts"] += 1
+
+
+def _tyrannic_23(g, s):
+    # "Double the number of each kind of counter on target creature you
+    # control." The creature with the most +1/+1 counters.
+    pool = [p for p in g.creatures() if p.counters > 0]
+    if pool:
+        best = max(pool, key=lambda p: (p.counters, g.power_of(p)))
+        g.add_counters(best, best.counters)
+
+
+def _arni_2(g, s):
+    # "Add {R}. Put two +1/+1 counters on up to one target creature you
+    # control."
+    g.add_mana("R")
+    g.add_counters(g.best_creature(), 2)
+
+
+def _arni_3(g, s):
+    # "You gain life equal to the greatest power among creatures you
+    # control."
+    g.gain_life(max([g.power_of(p) for p in g.creatures()] or [0]))
+
+
+def _bath_12(g, s):
+    # "Draw two cards, then discard a card."
+    g.draw(2)
+    _discard(g, _worst(g))
+
+
+def _bath_3(g, s):
+    # "Shuffle any number of target cards from your graveyard into your
+    # library. Add {U}{U}." The Saga cards go back.
+    back = [c for c in g.graveyard if S.is_saga(c)]
+    for c in back:
+        g.take(g.graveyard, c)
+        g.library.append(c)
+    if back:
+        crn_shuffle(g, "bath_song", g.library)
+    g.add_mana("U", 2)
+
+
+def _kuruk_12(g, s):
+    EN.scry(g, 2)
+    g.draw(1)
+
+
+def _misty(g, s):
+    # "Create a Treasure token. Then if you control four or more Treasures,
+    # sacrifice this Saga. If you do, create a 6/6 red Dragon creature
+    # token with flying."
+    g.tokens(TREASURE, 1)
+    if sum(1 for p in g.board if p.card is TREASURE) >= 4 \
+            and S.on_battlefield(g, s):
+        g.sacrifice(s)
+        g.tokens(DRAGON, 1)
+        g.m["misty_dragons"] += 1
+
+
+def _carnage_3(g, s):
+    # "This Saga deals 5 damage to each opponent."
+    g.deal_pod_damage(5 * OPP.pod_size(g), each=True)
+
+
+def _amass(n):
+    # "Amass Orcs N. (Put a +1/+1 counter on an Army you control. ... If you
+    # don't control an Army, create a 0/0 black Orc Army creature token
+    # first.)"
+    def f(g, s):
+        army = next((p for p in g.board if p.card is ORC_ARMY), None)
+        if army is None:
+            army = g.tokens(ORC_ARMY, 1)[0]
+        g.add_counters(army, n)
+    return f
+
+
+def _mazarbul_3(g, s):
+    # "Creatures you control get +1/+0 and gain menace until end of turn."
+    # The menace is blind (the pod reads it by name).
+    g.pump_team(1, 0)
+
+
+def _kumano_1(g, s):
+    # "This Saga deals 1 damage to each opponent and each planeswalker they
+    # control."
+    g.deal_pod_damage(1 * OPP.pod_size(g), each=True)
+
+
+def _hidden_1(g, s):
+    # "This Saga deals 4 damage to any target": the opponent closest to
+    # dying (`deal_pod_damage`'s single target).
+    g.deal_pod_damage(4, each=False)
+
+
+def _hidden_3(g, s):
+    g.hidden_ones = True
+
+
+def _vault87_2(g, s):
+    # "Put a +1/+1 counter on target creature you control. It becomes a
+    # Mutant in addition to its other types."
+    best = g.best_creature()
+    if best is not None:
+        g.add_counters(best, 1)
+        g.mutants.add(id(best))
+
+
+def _vault87_3(g, s):
+    # "Draw cards equal to the greatest power among Mutants you control."
+    powers = [g.power_of(p) for p in g.creatures() if id(p) in g.mutants]
+    if powers and max(powers) > 0:
+        g.draw(max(powers))
+        g.m["vault87_draws"] += max(powers)
+
+
+def _folly_12(g, s):
+    # "Choose target nontoken creature you control that doesn't have the
+    # same name as a token you control. Create a token that's a copy of it,
+    # except it isn't legendary, is a Reflection ... and has haste."
+    tokens = {p.card.name for p in g.board if p.is_token}
+    pool = [p for p in g.creatures() if not p.is_token
+            and p.card.name not in tokens]
+    best = g.best_creature(among=pool)
+    if best is None:
+        return
+    for p in g.tokens(best.card, 1, hasty=True):
+        g.reflections.add(id(p))
+        g.m["folly_copies"] += 1
+
+
+def _folly_3(g, s):
+    # "Sacrifice all Reflections you control."
+    for p in [p for p in g.board if id(p) in g.reflections]:
+        g.sacrifice(p)
+    g.reflections = set()
+
+
+def _behold_2(g, s):
+    # "If you have one or fewer cards in hand, draw four cards. Otherwise,
+    # scry 2, then draw two cards."
+    if len(g.hand) <= 1:
+        g.draw(4)
+    else:
+        EN.scry(g, 2)
+        g.draw(2)
+
+
+def _kujata_3(g, s):
+    # "Discard a card, then draw two cards. When you discard a card this
+    # way, this creature deals damage equal to that card's mana value to
+    # each opponent." The card with the greatest mana value goes.
+    gone = max(g.hand, key=lambda c: (c.mv, -c.priority), default=None)
+    _discard(g, gone)
+    g.draw(2)
+    if gone is not None and gone.mv > 0:
+        g.deal_pod_damage(gone.mv * OPP.pod_size(g), each=True)
+        g.m["kujata_damage"] += gone.mv
+
+
+def _burn_1(g, s):
+    # "This Saga deals 6 damage to target creature an opponent controls."
+    # Damage, so toughness 6 or less: a stated reach.
+    g.answer_chapter(s, reach=OPP.Reach(frozenset({"Creature"}), 1, 6, 0))
+
+
+def _float(colour, n=1):
+    return lambda g, s: g.add_mana(colour, n)
+
+
 CHAPTERS = {
     "Summon: Bahamut": {1: None, 2: None, 3: _draw(2), 4: _bahamut_4},
     "Summon: Knights of Round": {1: _tokens(KNIGHT, 3), 2: _tokens(KNIGHT, 3),
@@ -1518,10 +1943,42 @@ CHAPTERS = {
 # controls until this Saga leaves the battlefield."), Battle at the Helvault
 # I, II ("exile up to one target non-Saga, nonland permanent that player
 # controls").
+# The Dathon list's (§0z287).
+CHAPTERS.update({
+    "Fable of the Mirror-Breaker": {1: _tokens(GOBLIN_SHAMAN), 2: _fable_2,
+                                    3: _flip},
+    "There and Back Again": {1: _blind, 2: _mountain_to_battlefield,
+                             3: _tokens(SMAUG)},
+    "Song of Eärendil": {1: _song_1, 2: _song_2, 3: _song_3},
+    "Roar of Endless Song": {1: _tokens(ELEPHANT), 2: _tokens(ELEPHANT),
+                             3: _roar_3},
+    "The First Tyrannic War": {1: _tyrannic_1, 2: _tyrannic_23,
+                               3: _tyrannic_23},
+    "Arni Slays the Troll": {1: _blind, 2: _arni_2, 3: _arni_3},
+    "The Bath Song": {1: _bath_12, 2: _bath_12, 3: _bath_3},
+    "The Legend of Kuruk": {1: _kuruk_12, 2: _kuruk_12, 3: _flip},
+    "Korvold and the Noble Thief": {1: _tokens(TREASURE), 2: _tokens(TREASURE),
+                                    3: _blind},
+    "The Misty Mountains Cold": {1: _misty, 2: _misty, 3: _misty, 4: _misty},
+    "Maximum Carnage": {1: _blind, 2: _float("R", 3), 3: _carnage_3},
+    "Book of Mazarbul": {1: _amass(1), 2: _amass(2), 3: _mazarbul_3},
+    "Kumano Faces Kakkazan": {1: _kumano_1, 2: _fenrir_2, 3: _flip},
+    "Origin of the Hidden Ones": {1: _hidden_1, 2: _tokens(ASSASSIN, 2),
+                                  3: _hidden_3},
+    "Vault 87: Forced Evolution": {1: _blind, 2: _vault87_2, 3: _vault87_3},
+    "The Apprentice's Folly": {1: _folly_12, 2: _folly_12, 3: _folly_3},
+    "Behold the Unspeakable": {1: _blind, 2: _behold_2, 3: _flip},
+    "Summon: Kujata": {1: _blind, 2: _blind, 3: _kujata_3},
+    "Burn, Burn, Tree and Fern": {1: _burn_1, 2: None, 3: _float("R"),
+                                  4: _float("R")},
+})
+
 for _name, _ns in (("Summon: Bahamut", (1, 2)),
                    ("Elspeth Conquers Death", (1,)),
                    ("Summon: Ixion", (1,)),
-                   ("Battle at the Helvault", (1, 2))):
+                   ("Battle at the Helvault", (1, 2)),
+                   # "Destroy target artifact an opponent controls."
+                   ("Burn, Burn, Tree and Fern", (2,))):
     for _n in _ns:
         CHAPTERS[_name][_n] = (lambda n: lambda g, s: g.answer_chapter(
             s, text=S.chapters(s.card)[n]))(_n)
@@ -1554,11 +2011,14 @@ def take_turn(g):
     if g.result is not None:
         return
     g.dathon_step()                # sorcery speed, before combat
+    g.kiki_step()                  # a hasty copy, to attack
     if g.result is not None:
         return
+    g.empty_pool()                 # main phase 1 ends (106.4)
     g.combat()
     if g.result is not None:
         return
+    g.empty_pool()                 # combat ends
     g.main_phase(precombat=False)
     if g.result is not None:
         return
@@ -1566,6 +2026,7 @@ def take_turn(g):
     if g.result is not None:
         return
     EN.cycle_step(g, g.pay)        # Scattered Groves, §0z226: the turn's mana
+    g.end_step()                   # Kiki-Jiki's copies are sacrificed
 
     g.m["mana_floated"] += len(g.available_mana(sacrificial=False))
     g.m["stranded_mv"] += sum(c.mv for c in g.hand if not c.is_land)
@@ -1594,15 +2055,16 @@ def simulate(deck, commander, cfg, seed):
 
 
 def check_tables():
-    """Every Saga in the list has exactly its card's chapters here, every
-    name a table holds is in the list, and no chapter is left unwritten
-    (§0q)."""
-    from edhmc.decks import discover_current_decks
-    mod = discover_current_decks().get("saga")
-    if mod is None:
-        return
-    deck, _ = mod.build()
-    names = {c.name for c in deck}
+    """Every Saga in every list this engine plays has exactly its card's
+    chapters here, every name a table holds is in one of those lists, and no
+    chapter is left unwritten (§0q). The lists are the registry's decks whose
+    engine is this one (`saga`, `dathon`)."""
+    from edhmc.registry import DECKS
+    names = set()
+    for spec in DECKS.values():
+        if spec.engine == "saga":
+            deck, cmd = spec.build()
+            names |= {c.name for c in deck} | {cmd.name}
     S.check_chapters(CHAPTERS, names)
     stale = (set(CHAPTERS) | set(BACK_FACE) | set(ENCHANTRESS)) - names
     if stale:
@@ -1612,6 +2074,5 @@ def check_tables():
              for k, f in ch.items() if f is None]
     if empty:
         raise ImportError(f"edhmc/saga.py: chapters with no effect: {empty}")
-
 
 check_tables()

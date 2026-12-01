@@ -111,7 +111,11 @@ def keyword_tag_errors(c, kw) -> list:
     disagrees with Scryfall's `keywords` (`kw`, a set) on a permanent."""
     out = []
     for attr, word in KEYWORD_TAGS:
-        theirs = word in kw and c.is_permanent
+        # A CREATURE's, as flying is read (§0z286, §0z287): the keywords are
+        # the whole card's, and a Saga whose back face or token has haste
+        # (Kumano Faces Kakkazan, There and Back Again) has none itself.
+        # BLIND TO a noncreature permanent's own haste or lifelink.
+        theirs = word in kw and c.is_creature
         mine = bool(getattr(c, attr, False))
         if mine != theirs:
             out.append(("ERR", f"{attr}={mine}, Scryfall keywords "

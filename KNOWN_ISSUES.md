@@ -339,6 +339,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z284](#0z284) | MEASURED | **Queue item 56, three switches OFF**: Arasta/March -0.0035 (March unreachable); Land Tax on the pod's lands karlov -0.0059, lorehold -0.0119; Searing Light on bodies +0.0027 (T20) |
 | [0z285](#0z285) | FIXED | **Queue item 55: `Board.__contains__` asks identity first**: the same answer by construction, every deck BIT-IDENTICAL; azusa 57 -> 36 ms a game |
 | [0z286](#0z286) | BUILT | **A Saga engine, four commanders, the CR 714 rules once, a DRAFT list out of the pod's census**: on it Narci > Garnet > Sigurd at T20 on two seed blocks; every other deck BIT-IDENTICAL |
+| [0z287](#0z287) | MEASURED | **Dathon's draft list, slot for slot from the green-white one**: best of four at T10, behind Narci (-0.12) and Garnet (-0.06) at T20, level with Sigurd; two seed blocks; every other deck BIT-IDENTICAL |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -24478,6 +24479,93 @@ by Saga could do better or worse. A row's sign is a fact about the deck,
 its size the pod's fit (§0z195).
 
 Pinned by `tests/test_saga_engine.py`: 16 cases, 9 mutations, exact sets.
+
+<a id="0z287"></a>
+
+## 0z287. MEASURED -- Dathon's draft list, slot for slot from the green-white draft: fastest to T10, behind Narci and Garnet by T20
+
+**The owner, 2026-12-01**: "build a Dathon list so we can compare him too".
+Dathon (green-blue-red) cannot play `saga_v1`'s green-white 99 (§0z286);
+this is his own, and queue item 57's Dathon bullet is closed by it.
+
+### What is built
+
+- **`decks/dathon_v1.py`, a second DRAFT** (`registry.DRAFT`: out of every
+  review and of the pod's census), built FROM `saga_v1` slot for slot:
+  every card Dathon's identity allows is the same card object at the same
+  position (50 of 99, pinned), and each white card or white-producing land
+  is replaced IN ITS SLOT (`SWAPS`, `LAND_SWAPS`, five Islands and five
+  Mountains for the Plains, six own-colour lands). So the shared cards are
+  drawn on the same turns in Dathon's games as in Narci's. The
+  replacements: 19 blue, red and multicolour Sagas whose chapters the model
+  sees, and five payoffs (Inexorable Tide, Flux Channeler, Thrummingbird,
+  Ezuri, Chong and Lily). Guru Pathik was passed over: its {G/U} hybrid
+  cost is not a cost the deck modules can say. Costs, types and P/T read
+  from Scryfall; `audit_cards` 0 ERR on the list; an identity check in
+  `build()` (cost and land colours; BLIND TO rules-text mana symbols --
+  Hall of Heliod's {W} is why it was swapped by hand).
+- **The engine, extended** (`edhmc/saga.py`, its docstring names each
+  policy): a FLOATING POOL for a chapter's "Add {R}" (`add_mana`, spent
+  first, emptied as main phase 1 and combat end -- 106.4); COPIES that enter
+  as their card does (`tokens` -> `etb`: a copy of a Summon creature is a
+  Saga and starts at chapter I); Reflection of Kiki-Jiki's hasty copy
+  (`kiki_step`), The Apprentice's Folly's; proliferate on a cast (Tide,
+  Flux), Ezuri's card per proliferate, Thrummingbird, Chong and Lily
+  (`chong_mode` "lore"); Smaug's fourteen Treasures. The chapter-table
+  check now reads every deck on the engine. Removal chapters reach the pod
+  as route answers, as §0z286's do.
+- **Two audit fixes**: `tools.audit_cards` reads haste and lifelink from a
+  CREATURE's keywords, as flying since §0z286 (Kumano's back face and
+  Smaug's token carry Scryfall's whole-card "Haste"). No other card's audit
+  line changed.
+
+### What moved, and the evidence nothing else did
+
+`_evasion.py` (additive: the new names and their chapters; the header's
+deck count) and `tools/ablation.py` (the draft's labels: saga's for the
+shared cards, derived, not retyped) are in every fingerprint. **Against a
+clean worktree at `1cbb28e`**: `check_unchanged_decks` (N=400)
+BIT-IDENTICAL on every active deck; the staged lists, seeds 5000..6999,
+T20, identical on every output key of every game, all six active decks
+(§0z126); `removal_census --write` byte-identical. The five VERIFIED caches
+are re-recorded on that evidence; **karlov's stays SUSPECT** (§0z281's
+flip, its rebuild owed). **The green-white draft did not move either**: its
+2,000 games identical on every key but a new `floating_lost`, 0 in all;
+and its three commanders' 15,000-game rows below reproduce §0z286's to the
+last digit.
+
+### The comparison (`diagnostics/run_saga_commanders.py`)
+
+Paired, N=15,000, T20 with T10 off the same games. **Dathon's rows are DECK
+AGAINST DECK** -- his commander and 49 slots. `results/saga_commanders_
+dathon.txt` (seeds 5000..) and `results/saga_commanders_dathon_seed20000.
+txt` (a fresh block, §0z170):
+
+| | T10 | T20 | T10, fresh | T20, fresh |
+|---|---|---|---|---|
+| Dathon | 0.1509 | 0.4744 | 0.1461 | 0.4716 |
+| Narci - Dathon | **-0.0253 ±0.0066** | **+0.1226 ±0.0092** | -0.0169 ±0.0066 | +0.1175 ±0.0093 |
+| Garnet - Dathon | **-0.0525 ±0.0068** | **+0.0626 ±0.0102** | -0.0537 ±0.0067 | +0.0551 ±0.0102 |
+| Sigurd - Dathon | **-0.0765 ±0.0064** | +0.0071 ±0.0097 | -0.0722 ±0.0063 | +0.0063 ±0.0098 |
+
+**Dathon wins soonest and loses the long games.** Best of the four by T10
+on both blocks; at T20 behind Narci and Garnet, level with Sigurd. The
+counters (per game, T20): 8.25 Saga casts each deal 2 to every opponent,
+41 drain damage to Narci's 32 -- the early damage that wins by T10 -- and
+his games end at **9.5 life** to Narci's 30 and Garnet's 86. His list gains
+almost no life (no lifelink commander; Arni III), and life decides games
+(§0i). That is the reading the counters support, not a measured cause: a
+Dathon list with lifegain is the test of it.
+
+**WHAT THIS IS NOT.** Two draft lists, mine, not the owner's; Dathon's
+Sagas and payoffs are first picks, its policies unswept (`dathon_sink`'s
+order, `chong_mode`, `kiki_step`'s target). His three-colour mana base
+has more lands that enter tapped. A row's sign is a fact about the decks,
+its size the pod's fit (§0z195).
+
+Pinned by `tests/test_saga_engine.py`: 24 cases, 14 mutations, exact sets
+(one slip kept in its docstring: a mutation stand-in that dropped a
+counter).
 
 ## How to read an ablation table
 

@@ -523,10 +523,11 @@ cloud container has no scipy), `python -m edhmc.pending`, and
       deck a rebuild**: deleting the `DRAFT` entry puts the list in the
       census (`_removal.py`, `_pod_mana.py`), which moves every deck's pod.
       Its own table, spreadsheet leg and `validate` case come with it.
-    - **Dathon needs his own list** (blue-red-green): this 99 is not legal
-      under him, and his comparison is deck against deck, not commander
-      against commander. Narci's black and Sigurd's red Sagas are not in
-      the draft either, so it undersells both.
+    - **Dathon's list: BUILT 2026-12-01 (§0z287)** (the owner: "build a
+      Dathon list so we can compare him too"): `decks/dathon_v1.py`, a
+      second DRAFT, the green-white draft with its white cards swapped slot
+      for slot. His comparison is deck against deck. Narci's black and
+      Sigurd's red Sagas are still not in any draft, so both are undersold.
     - **Sweep the policies the comparison rests on**, each a knob in
       `docs/KNOBS.md`: `garnet_rewind` ("all": a pilot picks Saga by Saga),
       `sigurd_boast`, `dathon_sink`'s order, `read_ahead_start`,

@@ -39,9 +39,9 @@ the command zone. What does change, at the same positions in every build:
 six lands that make the commander's own third colour (`own_lands`; Narci's
 {B} and Sigurd's {R} are otherwise uncastable), and what Arcane Signet and
 Command Tower tap for. It UNDERSELLS Narci's black and Sigurd's red spells,
-which this list cannot use. Dathon (GUR) shares only green
-with it: this list is NOT legal under Dathon, whose comparison needs its own
-list (queue item 57). Dathon's text is in the engine and pinned by a test.
+which this list cannot use. Dathon (GUR) shares only green with it: this
+list is NOT legal under Dathon, whose list is `decks/dathon_v1.py`, built
+from this one slot for slot (§0z287).
 
 THE LIST: 42 Sagas, chosen for chapters this model can see (tokens, cards,
 mana, counters, life, recursion), 11 Saga and enchantment payoffs, 9 ramp
@@ -292,7 +292,7 @@ def build(commander=None):
     commander = commander or COMMANDER
     if commander not in LEGAL_UNDER:
         raise ValueError(f"{commander.name}: this 99 is green-white and not "
-                         f"legal under it (queue item 57)")
+                         f"legal under it: his list is decks/dathon_v1.py, §0z287")
     signet = ARCANE_SIGNET if commander is NARCI else arcane_signet(commander)
     tower = COMMAND_TOWER if commander is NARCI else command_tower(commander)
     deck = (SAGAS + PAYOFFS + [signet] + RAMP + [tower] + LANDS

@@ -7,9 +7,9 @@ be renamed without this file changing. That is §0q's rule (a
 hand-maintained name set is a claim, and claims rot) applied to
 configuration.
 
-Derived at `1d64c24` from 39 engine sources.
+Derived at `1cbb28e` from 41 engine sources.
 
-**521 knobs, 774 call sites.**
+**522 knobs, 775 call sites.**
 
 `CLAUDE.md`'s standing rule is to **say the knob out loud** when a
 card's evaluation swings on one — and to say it when it does NOT, which
@@ -34,7 +34,7 @@ costs a written justification.
   - `20` at `edhmc/karlov.py:2974` in `simulate()`
   - `10` at `edhmc/lorehold.py:3495` in `simulate()`
   - `10` at `edhmc/opponents.py:258` in `make_pod()`
-  - `20` at `edhmc/saga.py:1588` in `simulate()`
+  - `20` at `edhmc/saga.py:2049` in `simulate()`
   - `20` at `edhmc/shilgengar.py:2196` in `simulate()`
   - `20` at `edhmc/tivit.py:2757` in `simulate()`
   - `20` at `edhmc/trostani.py:1827` in `simulate()`
@@ -107,6 +107,7 @@ show up first.
 | `cast_triggers_countered` | `True` | 4 | `edhmc/engine.py:3649` | §0z151 | yes | yes |
 | `castle_ardenvale` | `True` | 1 | `edhmc/shilgengar.py:1988` | §0z115 | **no** | yes |
 | `charge_life_costs` | `True` | 9 | `edhmc/azusa.py:1992` | §0z115 | yes | yes |
+| `chong_mode` | `'lore'` | 1 | `edhmc/saga.py:1135` |  | yes | **never** |
 | `chord_convoke` | `True` | 1 | `edhmc/azusa.py:4159` | §0z197 | yes | yes |
 | `citadel_allin` | `'never'` | 1 | `edhmc/karlov.py:1851` | §0z160 | yes | yes |
 | `citadel_allin_floor` | `1.0` | 1 | `edhmc/karlov.py:1896` |  | yes | **never** |
@@ -140,7 +141,7 @@ show up first.
 | `combat_targeting` | `'threat'` | 2 | `edhmc/opponents.py:6373` | §0u | yes | yes |
 | `combo_cap` | `40` | 1 | `edhmc/tivit.py:939` | §0z217 | yes | yes |
 | `commander_aim` | `'lethal'` | 1 | `edhmc/opponents.py:5245` | §0z67 | yes | yes |
-| `commander_attacks` | `False` | 1 | `edhmc/saga.py:947` |  | yes | **never** |
+| `commander_attacks` | `False` | 1 | `edhmc/saga.py:1071` |  | yes | **never** |
 | `commander_block_aware` | `True` | 1 | `edhmc/opponents.py:5213` | §0z65 | yes | yes |
 | `commander_cast_triggers` | `True` | 1 | `edhmc/karlov.py:1698` |  | yes | yes |
 | `commander_damage` | `True` | 3 | `edhmc/opponents.py:5171` | §0z65 | yes | yes |
@@ -163,8 +164,8 @@ show up first.
 | `cycle_land_floor` | `6` | 1 | `edhmc/engine.py:4454` | §0z42 | yes | yes |
 | `cycling` | `True` | 1 | `edhmc/engine.py:4445` | §0z42 | yes | yes |
 | `damn_overload` | `True` | 2 | `edhmc/opponents.py:2771` | §0z138 | yes | yes |
-| `dathon_max` | `20` | 1 | `edhmc/saga.py:852` |  | **no** | **never** |
-| `dathon_sink` | `True` | 1 | `edhmc/saga.py:850` |  | yes | yes |
+| `dathon_max` | `20` | 1 | `edhmc/saga.py:975` |  | **no** | **never** |
+| `dathon_sink` | `True` | 1 | `edhmc/saga.py:973` |  | yes | yes |
 | `dawn_draws_per_turn` | `4` | 1 | `edhmc/trostani.py:1245` |  | **no** | **never** |
 | `dead_opponents_act` | `False` | 1 | `edhmc/opponents.py:3313` | §0z133 | yes | yes |
 | `deadeye_breakeven_loops` | `True` | 1 | `edhmc/tivit.py:971` | §0z217 | yes | yes |
@@ -211,7 +212,7 @@ show up first.
 | `extra_turns_skip_opponents` | `True` | 1 | `edhmc/tivit.py:2654` | §0z171 | yes | yes |
 | `eye_tutor` | `'on'` | 1 | `edhmc/azusa.py:4676` | §0z114 | yes | yes |
 | `familiar_text` | `True` | 2 | `edhmc/engine.py:1963` | §0z83 | yes | yes |
-| `fenrir_power` | `4` | 1 | `edhmc/saga.py:1412` | §4 | yes | yes |
+| `fenrir_power` | `4` | 1 | `edhmc/saga.py:1594` | §4 | yes | yes |
 | `fetch_phantom_mana` | `False` | 1 | `edhmc/azusa.py:1288` | §0z135 | yes | yes |
 | `finality_aware_ult` | `True` | 1 | `edhmc/shilgengar.py:1155` | §0z82 | yes | yes |
 | `finality_exiles` | `True` | 1 | `edhmc/shilgengar.py:758` | §0z75 | yes | yes |
@@ -225,7 +226,7 @@ show up first.
 | `furygale_reduction` | `True` | 1 | `edhmc/lorehold.py:548` | §0u | **no** | **never** |
 | `gain_life_routed` | `True` | 1 | `edhmc/shilgengar.py:673` | §0z75 | yes | yes |
 | `gamble_min_hand` | `2` | 1 | `edhmc/lorehold.py:987` | §0z104 | yes | yes |
-| `garnet_rewind` | `'all'` | 1 | `edhmc/saga.py:883` |  | yes | yes |
+| `garnet_rewind` | `'all'` | 1 | `edhmc/saga.py:1006` |  | yes | yes |
 | `gearhulk_best` | `True` | 2 | `edhmc/engine.py:4006` | §0z153 | yes | yes |
 | `genesis_wave_reveal` | `True` | 2 | `edhmc/azusa.py:3362` | §0z210 | yes | yes |
 | `genesis_wave_x` | `True` | 1 | `edhmc/azusa.py:4360` | §0z248 | yes | yes |
@@ -422,7 +423,7 @@ show up first.
 | `priest_unearth` | `True` | 1 | `edhmc/shilgengar.py:850` |  | yes | yes |
 | `processor_floor` | `12` | 1 | `edhmc/trostani.py:1109` |  | yes | yes |
 | `processor_life` | `PROCESSOR_LIFE` | 1 | `edhmc/trostani.py:1108` |  | yes | yes |
-| `proliferate_sagas` | `True` | 1 | `edhmc/saga.py:513` |  | yes | yes |
+| `proliferate_sagas` | `True` | 1 | `edhmc/saga.py:606` |  | yes | yes |
 | `protect_events` | `True` | 7 | `edhmc/karlov.py:144` | §0z118 | yes | yes |
 | `protect_min` | `3` | 2 | `edhmc/trostani.py:377` |  | **no** | **never** |
 | `protection_cards` | `('Heroic Intervention',)` | 2 | `edhmc/opponents.py:2171` |  | yes | yes |
@@ -432,7 +433,7 @@ show up first.
 | `quirion_bounce` | `True` | 1 | `edhmc/azusa.py:2506` | §0z199 | yes | yes |
 | `ramp_rank_bonus` | `0.0` | 1 | `edhmc/engine.py:3438` | §0z193 | yes | **never** |
 | `ramp_rank_turns` | `5` | 1 | `edhmc/engine.py:3440` | §0z193 | yes | **never** |
-| `read_ahead_start` | `1` | 1 | `edhmc/saga.py:550` |  | yes | yes |
+| `read_ahead_start` | `1` | 1 | `edhmc/saga.py:655` |  | yes | yes |
 | `realms_late_lands` | `6` | 1 | `edhmc/azusa.py:2077` |  | **no** | **never** |
 | `realms_text` | `True` | 1 | `edhmc/azusa.py:2789` | §0z19 | yes | yes |
 | `rearm_rule` | `'reland'` | 1 | `edhmc/opponents.py:1392` | §0z137 | yes | yes |
@@ -482,7 +483,7 @@ show up first.
 | `sieve_real_fuel` | `'combo'` | 1 | `edhmc/tivit.py:576` | §0z71 | yes | yes |
 | `sieve_real_mv_cap` | `2` | 1 | `edhmc/tivit.py:581` | §0z71 | yes | yes |
 | `sieve_taps` | `True` | 1 | `edhmc/tivit.py:2554` |  | yes | yes |
-| `sigurd_boast` | `'add'` | 1 | `edhmc/saga.py:870` |  | yes | **never** |
+| `sigurd_boast` | `'add'` | 1 | `edhmc/saga.py:993` |  | yes | **never** |
 | `snake_types` | `True` | 1 | `edhmc/engine.py:4129` | §0z153 | yes | yes |
 | `snapshot_rounds` | `()` | 1 | `edhmc/engine.py:1703` | §0z93 | yes | yes |
 | `solemn_text` | `True` | 3 | `edhmc/engine.py:1971` | §0z133 | yes | yes |
@@ -603,7 +604,7 @@ there is no longer read by any engine.
 | `sieve_taps` | `True` | Time Sieve not tapping the artifacts it sacrifices (pre-§0m) | yes |
 | `tivit_sweepers` | `True` | tivit's wipe tags dormant (pre-§0z12) | **never** |
 
-**16 of 521 knobs are legacy switches, and 3 of those have never been flipped by any run** — a switch nobody has flipped is a branch
+**16 of 522 knobs are legacy switches, and 3 of those have never been flipped by any run** — a switch nobody has flipped is a branch
 nobody has tested.
 
 ## Dead on today's pod
@@ -632,7 +633,7 @@ passes the liveness run (§0z126).
 
 ## The knobs no document mentions
 
-**55 of 521.** Not an error — most knobs are
+**55 of 522.** Not an error — most knobs are
 ordinary internals — but this is exactly the set the "say the knob out
 loud" rule cannot currently be applied to, because nobody reading the
 docs knows they exist.
@@ -641,12 +642,12 @@ docs knows they exist.
 
 ## The knobs nothing has ever set
 
-**76 of 521.** The name appears nowhere in
+**77 of 522.** The name appears nowhere in
 `tools/`, `diagnostics/` or `tests/`, so no run has ever moved it off
 its default. **A knob nobody has ever moved is a default nobody has
 ever measured.** `altar_keep` sat here for the life of the project;
 §0z20 swept it 6 → 0, found it was not load-bearing, and that is the
 result nobody would have believed unmeasured.
 
-`angel_of_suffering`, `archetype_weights`, `archetypes`, `avacyn_text`, `block_rate`, `breach_cap`, `citadel_allin_floor`, `citadel_clock_min`, `citadel_clock_mult`, `clamp_cap`, `collective_text`, `commander_attacks`, `dathon_max`, `dawn_draws_per_turn`, `deluge_pod_toughness`, `destroy_share_ae`, `destroy_share_spot`, `destroy_share_wipe`, `elspeth_ult`, `elspeth_ult_creatures`, `everywhere_is_token`, `extra_turn_cap`, `first_wipe_turn`, `furygale_reduction`, `hand_cap`, `jitte_stale_holder`, `karmic_echo`, `life_cap`, `locthwain_life_floor`, `locthwain_max_loss`, `lorehold_recursion`, `luminarch_per_opponent`, `magistrate_token_cap`, `mdfc_land_floor`, `moloid_mill_floor`, `mycoloth_devour`, `necro_decking_guard`, `on_the_draw`, `opp_avg_power`, `opp_vote_selfish_agree`, `own_wipe_commander_returns`, `pearl_lifelink_cap`, `pile_dig_rounds`, `pod_body_power_max`, `pod_chump_floor`, `pod_creature_card_share`, `pod_gate_pieces`, `pod_utility_power_max`, `pod_utility_share`, `populate_soul_first`, `protect_min`, `queen_soldier`, `ramp_rank_bonus`, `ramp_rank_turns`, `realms_late_lands`, `reservoir_floor`, `response_threat`, `rhystic_rate`, `scry_land_bottom`, `selenia_curse_target`, `set_top_gate`, `sieve_cap`, `sigurd_boast`, `surveil_land_floor`, `talisman_coloured_tap`, `thomil_lord_fodder`, `tivit_sweepers`, `token_cap`, `treasure_hoard`, `trostani_attacks`, `vault_min_power`, `want_land_target`, `wipe_response`, `wurm_kill_share`, `your_chump_floor`, `zuran_max_sacs`
+`angel_of_suffering`, `archetype_weights`, `archetypes`, `avacyn_text`, `block_rate`, `breach_cap`, `chong_mode`, `citadel_allin_floor`, `citadel_clock_min`, `citadel_clock_mult`, `clamp_cap`, `collective_text`, `commander_attacks`, `dathon_max`, `dawn_draws_per_turn`, `deluge_pod_toughness`, `destroy_share_ae`, `destroy_share_spot`, `destroy_share_wipe`, `elspeth_ult`, `elspeth_ult_creatures`, `everywhere_is_token`, `extra_turn_cap`, `first_wipe_turn`, `furygale_reduction`, `hand_cap`, `jitte_stale_holder`, `karmic_echo`, `life_cap`, `locthwain_life_floor`, `locthwain_max_loss`, `lorehold_recursion`, `luminarch_per_opponent`, `magistrate_token_cap`, `mdfc_land_floor`, `moloid_mill_floor`, `mycoloth_devour`, `necro_decking_guard`, `on_the_draw`, `opp_avg_power`, `opp_vote_selfish_agree`, `own_wipe_commander_returns`, `pearl_lifelink_cap`, `pile_dig_rounds`, `pod_body_power_max`, `pod_chump_floor`, `pod_creature_card_share`, `pod_gate_pieces`, `pod_utility_power_max`, `pod_utility_share`, `populate_soul_first`, `protect_min`, `queen_soldier`, `ramp_rank_bonus`, `ramp_rank_turns`, `realms_late_lands`, `reservoir_floor`, `response_threat`, `rhystic_rate`, `scry_land_bottom`, `selenia_curse_target`, `set_top_gate`, `sieve_cap`, `sigurd_boast`, `surveil_land_floor`, `talisman_coloured_tap`, `thomil_lord_fodder`, `tivit_sweepers`, `token_cap`, `treasure_hoard`, `trostani_attacks`, `vault_min_power`, `want_land_target`, `wipe_response`, `wurm_kill_share`, `your_chump_floor`, `zuran_max_sacs`
 

@@ -3,7 +3,7 @@
 text in the Saga engine (`edhmc.saga`), §0z286.
 
     python -m tests.test_saga_engine
-    python -m tests.test_saga_engine --mutate   # 9 mutations, exact sets
+    python -m tests.test_saga_engine --mutate   # 14 mutations, exact sets
 
 CASES
   A a Saga enters with one lore counter and chapter I resolves (714.3a):
@@ -37,7 +37,26 @@ CASES
   O the generator reads chapter numerals (`tag_flying.roman`), and the
     generated SAGA has Knights of Round's five chapters and Love Song's read
     ahead
-  P a played game under each commander fires its own counter in 60 games
+  P a played game under each commander fires its own counter in 60 games,
+    Dathon's on his own list
+
+THE DATHON LIST (§0z287, `decks/dathon_v1.py`)
+  Q FLOATING MANA: Maximum Carnage II adds {R}{R}{R}, which pays a {2}{R}
+    with no land out; a phase's end empties what is left (106.4)
+  R Inexorable Tide proliferates on any cast, Flux Channeler on a
+    noncreature one: City of Death goes 1 -> 3 on a sorcery, -> 4 on a
+    creature
+  S Ezuri draws a card on every proliferate: two proliferates, two cards
+  T Reflection of Kiki-Jiki copies a nonlegendary creature WITH HASTE (it
+    can attack) and the end step sacrifices the copy
+  U a COPY enters as its card does: The Apprentice's Folly copying Summon:
+    Fenrir makes a Saga with a lore counter whose chapter I fetches a land;
+    Folly III sacrifices the copy
+  V The Misty Mountains Cold at four Treasures sacrifices itself for a 6/6
+    flying Dragon
+  W dathon_v1 is saga_v1 SLOT FOR SLOT: 50 positions hold the same card
+    object, and every other position is one of the named swaps
+  X Smaug dies: fourteen Treasures
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   state_based never sacrifices                 -> C, D
@@ -48,9 +67,19 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   dathon_sink False (cfg)                      -> K
   a flip is a sacrifice                        -> E
   check_chapters accepts anything              -> L
-  proliferate_sagas False (cfg)                -> M
+  proliferate_sagas False (cfg)                -> M, R
+  add_mana is a no-op                          -> Q
+  Inexorable Tide hears nothing                -> R
+  Ezuri's draw off                             -> S
+  a copy skips `etb`                           -> U
+  a copy has no haste                          -> T
 
-UNMUTATED (§0z15): A, B, J, N and O pin the reading itself -- a mutation of
+A SLIP, KEPT: the first stand-in for "a copy skips `etb`" also dropped
+`tokens_made` and the legend rule, and the run failed A, B, F, G and U
+against U written; the stand-in was wrong, not the expectation (§0z141's
+shape), and copies `tokens` exactly now.
+
+UNMUTATED (§0z15): V, W and X, and A, B, J, N and O, pin the reading itself -- a mutation of
 each would be the case restated. P is a smoke test: it proves each counter
 fires, not that it fires the right number of times (the cases above do).
 """
@@ -61,6 +90,7 @@ import edhmc.opponents as OPP
 import edhmc.saga as SA
 import edhmc.sagas as S
 from edhmc.decks import saga_v1 as D
+from edhmc.decks import dathon_v1 as DD
 from edhmc.decks._evasion import SAGA
 from edhmc.experiment import DEFAULT_CFG
 from tools.tag_flying import roman
@@ -70,6 +100,8 @@ PASS, FAIL = [], []
 CFG = {}
 DECK, _ = D.build(D.NARCI)
 CARD = {c.name: c for c in DECK}
+DDECK, _ = DD.build()
+DCARD = {c.name: c for c in DDECK}
 
 
 def check(label, got, want):
@@ -79,8 +111,9 @@ def check(label, got, want):
           + ("" if ok else f"   got {got!r}, want {want!r}"))
 
 
-def game(cmd=D.NARCI, on_board=True, lands=0):
-    g = SA.SagaGame(list(DECK), cmd, dict(DEFAULT_CFG, turns=20, **CFG), 1)
+def game(cmd=D.NARCI, on_board=True, lands=0, deck=None):
+    g = SA.SagaGame(list(deck or DECK), cmd,
+                    dict(DEFAULT_CFG, turns=20, **CFG), 1)
     g.board = EN.Board()
     g.hand, g.graveyard, g.lore = [], [], {}
     g.turn = 3
@@ -94,7 +127,11 @@ def game(cmd=D.NARCI, on_board=True, lands=0):
 
 
 def enter(g, name):
-    return g.enter_permanent(CARD[name])
+    return g.enter_permanent(CARD.get(name) or DCARD[name])
+
+
+def dgame(on_board=False, lands=0):
+    return game(D.DATHON, on_board=on_board, lands=lands, deck=DDECK)
 
 
 def opp_life(g):
@@ -234,14 +271,94 @@ def run_cases():
 
     fired = {}
     for cmd, key in ((D.NARCI, "narci_drains"), (D.SIGURD, "sigurd_counters"),
-                     (D.GARNET, "garnet_rewinds")):
-        deck, _ = D.build(cmd)
+                     (D.GARNET, "garnet_rewinds"),
+                     (D.DATHON, "dathon_saga_damage")):
+        deck = DDECK if cmd is D.DATHON else D.build(cmd)[0]
         fired[key] = sum(
             SA.simulate(deck, cmd, dict(DEFAULT_CFG, turns=12, **CFG),
                         9000 + i)[key] > 0 for i in range(60)) > 0
     check("P each commander's counter fires in played games",
           sorted(k for k, v in fired.items() if v),
-          ["garnet_rewinds", "narci_drains", "sigurd_counters"])
+          ["dathon_saga_damage", "garnet_rewinds", "narci_drains",
+           "sigurd_counters"])
+
+    # --- the Dathon list (§0z287) ---------------------------------------
+    g, _ = dgame()
+    s = enter(g, "Maximum Carnage")
+    S.put_lore(g, s, 1)
+    n = len(g.floating)
+    paid = g.pay({"gen": 2, "R": 1})
+    left = len(g.floating)
+    g.add_mana("R")
+    g.empty_pool()
+    check("Q floating mana: {R}{R}{R} pays {2}{R} with no land; the phase "
+          "empties it", (n, paid, left, len(g.floating), g.m["floating_lost"]),
+          (3, True, 0, 0, 1))
+
+    g, _ = dgame()
+    g.make_permanent(DCARD["Inexorable Tide"], sick=False)
+    g.make_permanent(DCARD["Flux Channeler"], sick=False)
+    s = enter(g, "City of Death")
+    g.on_cast(DCARD["Rampant Growth"])
+    after_sorcery = S.lore_of(g, s)
+    g.on_cast(DCARD["Wood Elves"])
+    check("R Tide on every cast, Flux on a noncreature one",
+          (after_sorcery, S.lore_of(g, s)), (3, 4))
+
+    g, _ = dgame()
+    g.make_permanent(DCARD["Ezuri, Stalker of Spheres"], sick=False)
+    drawn = g.m["cards_drawn"]
+    g.proliferate()
+    g.proliferate()
+    check("S Ezuri: a card per proliferate", g.m["cards_drawn"] - drawn, 2)
+
+    g, _ = dgame(lands=1)
+    g.make_permanent(SA.KIKI, sick=False)
+    g.make_permanent(DCARD["Flux Channeler"], sick=False)
+    g.kiki_step()
+    copy = next((p for p in g.board if p.is_token), None)
+    can_attack = copy is not None and any(p is copy for p in g.attackers())
+    g.end_step()
+    check("T Kiki-Jiki: a hasty copy that attacks, sacrificed at the end step",
+          (g.m["kiki_copies"], can_attack, any(p is copy for p in g.board)),
+          (1, True, False))
+
+    g, _ = dgame()
+    enter(g, "Summon: Fenrir")
+    folly = enter(g, "The Apprentice's Folly")
+    copy = next((p for p in g.board if p.is_token), None)
+    got = (g.m["lands_fetched"],
+           S.lore_of(g, copy) if copy is not None else None)
+    S.put_lore(g, folly, 2)
+    check("U a copy of a Summon is a Saga: lore, chapter I; Folly III "
+          "sacrifices it",
+          got + (g.m["folly_copies"],
+                 sum(1 for p in g.board if id(p) in g.reflections
+                     or p is copy)),
+          (2, 1, 1, 0))
+
+    g, _ = dgame()
+    g.tokens(SA.TREASURE, 3)
+    s = enter(g, "The Misty Mountains Cold")
+    check("V four Treasures: the Saga is sacrificed for a 6/6 flier",
+          (S.on_battlefield(g, s), sum(1 for p in g.board
+                                       if p.card is SA.DRAGON),
+           DCARD["The Misty Mountains Cold"] in g.graveyard),
+          (False, 1, True))
+
+    base, _ = D.build(D.NARCI)
+    swapped = (set(DD.SWAPS) | set(DD.LAND_SWAPS) | {"Plains", "Arcane Signet",
+               "Command Tower"} | {c.name for c in D.own_lands(D.NARCI)})
+    same = sum(1 for a, b in zip(base, DDECK) if a is b)
+    other = {a.name for a, b in zip(base, DDECK) if a is not b}
+    check("W dathon_v1 is saga_v1 slot for slot",
+          (same, other <= swapped), (50, True))
+
+    g, _ = dgame()
+    smaug = g.tokens(SA.SMAUG, 1)[0]
+    g.sacrifice(smaug)
+    check("X Smaug dies: fourteen Treasures",
+          sum(1 for p in g.board if p.card is SA.TREASURE), 14)
     return set(FAIL)
 
 
@@ -256,6 +373,28 @@ def main():
     real_sb, real_ra, real_put = S.state_based, S.read_ahead, S.put_lore
     real_lore_put, real_flip = SA.SagaGame.on_lore_put, SA.SagaGame.flip
     real_check = S.check_chapters
+    real_add_mana, real_count = SA.SagaGame.add_mana, SA.SagaGame.count
+    real_tokens = SA.SagaGame.tokens
+
+    def count_without(name):
+        return lambda self, n: 0 if n == name else real_count(self, n)
+
+    def tokens_no_etb(self, card, n=1, tapped=False, hasty=False):
+        # `SagaGame.tokens` exactly, but a creature token is only
+        # `creature_entered` -- no `etb`.
+        made = []
+        for _ in range(int(n)):
+            if "legendary" in card.tags and self.has(card.name):
+                break
+            perm = self.make_permanent(card, sick=True, tapped=tapped,
+                                       is_token=True)
+            made.append(perm)
+            self.m["tokens_made"] += 1
+            if hasty:
+                self.hasty.add(id(perm))
+            if card.is_creature:
+                self.creature_entered(perm)
+        return made
 
     def put_top_only(g, perm, k=1, only=None):
         top = S.lore_of(g, perm) + k
@@ -276,6 +415,14 @@ def main():
                         lambda self, perm, k: real_lore_put(self, perm, 1)),
         "flip": (SA.SagaGame, "flip", flip_sacrifices),
         "check_chapters": (S, "check_chapters", lambda table, names: None),
+        "add_mana": (SA.SagaGame, "add_mana", lambda self, c, n=1: None),
+        "tide": (SA.SagaGame, "count", count_without("Inexorable Tide")),
+        "ezuri": (SA.SagaGame, "count",
+                  count_without("Ezuri, Stalker of Spheres")),
+        "copy_etb": (SA.SagaGame, "tokens", tokens_no_etb),
+        "copy_haste": (SA.SagaGame, "tokens",
+                       lambda self, card, n=1, tapped=False, hasty=False:
+                       real_tokens(self, card, n, tapped, False)),
     }
     muts = [
         ("state_based never sacrifices", {"C", "D"}, None, "state_based"),
@@ -286,7 +433,13 @@ def main():
         ("dathon_sink False", {"K"}, {"dathon_sink": False}, None),
         ("a flip is a sacrifice", {"E"}, None, "flip"),
         ("check_chapters accepts anything", {"L"}, None, "check_chapters"),
-        ("proliferate_sagas False", {"M"}, {"proliferate_sagas": False}, None),
+        ("proliferate_sagas False", {"M", "R"}, {"proliferate_sagas": False},
+         None),
+        ("add_mana is a no-op", {"Q"}, None, "add_mana"),
+        ("Inexorable Tide hears nothing", {"R"}, None, "tide"),
+        ("Ezuri's draw off", {"S"}, None, "ezuri"),
+        ("a copy skips etb", {"U"}, None, "copy_etb"),
+        ("a copy has no haste", {"T"}, None, "copy_haste"),
     ]
     bad = 0
     for label, want, cfg, patch in muts:
@@ -302,6 +455,8 @@ def main():
             S.state_based, S.read_ahead, S.put_lore = real_sb, real_ra, real_put
             SA.SagaGame.on_lore_put, SA.SagaGame.flip = real_lore_put, real_flip
             S.check_chapters = real_check
+            SA.SagaGame.add_mana, SA.SagaGame.count = real_add_mana, real_count
+            SA.SagaGame.tokens = real_tokens
             CFG.clear()
         ok = got == want
         bad += not ok

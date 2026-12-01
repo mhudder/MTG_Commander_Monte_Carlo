@@ -11,13 +11,17 @@ same pod. A row is a PAIRED difference, A minus B, so it is one comparison
 measured once, not two rows against a common baseline (§0e). T20, with T10
 read off the same game (§0z93).
 
+DATHON (§0z287) plays his own list, `decks/dathon_v1.py`, on the same seeds:
+50 of its 99 slots hold the green-white draft's card, the rest its swaps.
+His rows are DECK AGAINST DECK -- the commander and 49 cards -- and are
+labelled so.
+
 WHAT THIS IS NOT. It is not the owner's list, and it is a draft engine:
 `edhmc/saga.py`'s docstring says what is a policy and what is blind. A
 commander whose deck would use colours this 99 does not (Narci's black,
 Sigurd's red) is UNDERSOLD. The winner of three arms is graded by the seeds
 that picked it: re-run with `--seed0` on a fresh block before quoting a size
-(§0z170). Dathon is not here: this 99 is not legal under him (queue item
-57). And a row's sign is a fact about the deck, its size a fact about the
+(§0z170). And a row's sign is a fact about the deck, its size a fact about the
 pod's fit (§0z195).
 """
 import ast
@@ -29,19 +33,22 @@ import numpy as np
 
 MECH = ("chapters_resolved", "final_chapters", "cards_drawn", "tokens_made",
         "combat_damage", "drain_damage", "narci_drains", "sigurd_counters",
-        "garnet_rewinds", "final_life")
+        "garnet_rewinds", "dathon_saga_damage", "cast_proliferates",
+        "final_life")
 
 
 def _play(job):
     seeds, seed0, base = job
     from edhmc.experiment import DEFAULT_CFG
     from edhmc.decks import saga_v1 as D
+    from edhmc.decks import dathon_v1 as DD
     from edhmc import saga
+    arms = [(cmd, D.build(cmd)[0]) for cmd in D.LEGAL_UNDER]
+    arms.append((DD.COMMANDER, DD.build()[0]))
     out = []
     for s in seeds:
         row = {}
-        for cmd in D.LEGAL_UNDER:
-            deck, _ = D.build(cmd)
+        for cmd, deck in arms:
             r = saga.simulate(deck, cmd, dict(DEFAULT_CFG, turns=20,
                                               snapshot_rounds=(10,), **base),
                               seed0 + s)
@@ -75,7 +82,8 @@ def main():
         rows = [r for part in pool.map(_play, chunks) for r in part]
 
     from edhmc.decks import saga_v1 as D
-    names = [c.name for c in D.LEGAL_UNDER]
+    from edhmc.decks import dathon_v1 as DD
+    names = [c.name for c in D.LEGAL_UNDER] + [DD.COMMANDER.name]
     short = {nm: nm.split(",")[0] for nm in names}
     py = sys.version.split()[0]
     lines = [f"Saga commanders on the draft list (saga_v1), N={n} paired, "
@@ -94,7 +102,9 @@ def main():
             hw = 1.96 * dd.std(ddof=1) / np.sqrt(n)
             star = "*" if hw > 0 and abs(dd.mean()) > hw else " "
             bits.append(f"{k} {dd.mean():+.4f} ±{hw:.4f}{star}")
-        lines.append(f"   {short[a]:6s} - {short[b]:6s}  " + "   ".join(bits))
+        tag = ("  (deck vs deck)" if DD.COMMANDER.name in (a, b) else "")
+        lines.append(f"   {short[a]:6s} - {short[b]:6s}  " + "   ".join(bits)
+                     + tag)
     lines += ["", "MECHANISM COUNTERS (mean per game, T20)"]
     lines.append("   " + " " * 22 + "".join(f"{short[nm]:>10s}" for nm in names))
     for k in MECH:

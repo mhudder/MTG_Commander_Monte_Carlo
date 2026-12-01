@@ -105,6 +105,13 @@ DECKS: dict[str, DeckSpec] = {
         ("damage", "chapters_resolved", "final_chapters", "cards_drawn",
          "won"),
         extra_files=("edhmc/sagas.py",)),
+    # A DRAFT (§0z287), built slot for slot from saga_v1, whose module is
+    # therefore in its fingerprint.
+    "dathon": DeckSpec(
+        "dathon", "saga", frozenset("GRU"),
+        ("damage", "chapters_resolved", "final_chapters", "cards_drawn",
+         "won"),
+        extra_files=("edhmc/sagas.py", "edhmc/decks/saga_v1.py")),
 }
 
 
@@ -134,6 +141,8 @@ SUSPENDED: dict[str, str] = {
 DRAFT: dict[str, str] = {
     "saga": ("2026-12-01: a draft list for choosing among four Saga "
              "commanders (§0z286). Not the owner's list; no table."),
+    "dathon": ("2026-12-01: the Dathon draft, for the same comparison "
+               "(§0z287). Not the owner's list; no table."),
 }
 
 # The decks a review covers, in registry order.

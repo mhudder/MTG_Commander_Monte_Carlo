@@ -862,6 +862,18 @@ SCRIPTED_SAGA = {
     "Three Visits", "Farseek", "Cultivate", "Kodama's Reach", "Wood Elves",
 }
 
+# THE DATHON DRAFT (§0z287) is saga_v1 slot for slot with its white cards
+# swapped (`dathon_v1.SWAPS`): a shared card keeps saga's label, derived
+# here rather than typed twice, and the swapped-in cards are labelled below.
+from edhmc.decks import dathon_v1 as _DATHON
+SCRIPTED_DATHON = (SCRIPTED_SAGA - set(_DATHON.SWAPS)) | {
+    "The Misty Mountains Cold", "Roar of Endless Song",
+    "The First Tyrannic War", "Song of Eärendil", "The Bath Song",
+    "The Apprentice's Folly", "Fable of the Mirror-Breaker",
+    "Inexorable Tide", "Flux Channeler", "Thrummingbird",
+    "Ezuri, Stalker of Spheres", "Chong and Lily, Nomads",
+}
+
 # ---------------------------------------------------------------------------
 # PARTLY MODELLED — the third category (2026-09-10, queued items 14 and 14b)
 # ---------------------------------------------------------------------------
@@ -1658,6 +1670,49 @@ PARTLY_MODELLED["saga"] = {
     "Fall of the Impostor": _SAGA_ROUTE + " I and II are modelled.",
 }
 
+# THE DATHON DRAFT (§0z287): saga's reasons for the shared cards, and the
+# swapped-in cards' own. Each missing clause UNDERSTATES.
+PARTLY_MODELLED["dathon"] = {
+    n: why for n, why in PARTLY_MODELLED["saga"].items()
+    if n not in _DATHON.SWAPS}
+PARTLY_MODELLED["dathon"].update({
+    "There and Back Again":
+        "PARTLY: II's Mountain and Smaug (6/6 flying haste; dies, fourteen "
+        "Treasures) are modelled; I's can't-block and the Ring are not.",
+    "Arni Slays the Troll":
+        "PARTLY: II (the {R} floats, two counters) and III are modelled; I's "
+        "'up to one' fight is not (§4).",
+    "The Legend of Kuruk":
+        "PARTLY: the chapters and Avatar Kuruk's Spirit per spell are "
+        "modelled; the Spirits' evasion and the waterbend extra turn are "
+        "not.",
+    "Korvold and the Noble Thief":
+        "PARTLY: the Treasures are modelled; III plays an OPPONENT's cards "
+        "(§4).",
+    "Maximum Carnage":
+        "PARTLY: II's {R}{R}{R} and III's 5 to each opponent are modelled; "
+        "I, which sends the pod's attacks away from you for a round, is not.",
+    "Book of Mazarbul":
+        "PARTLY: the Army and III's +1/+0 are modelled; the menace is not "
+        "(the pod reads menace by name).",
+    "Kumano Faces Kakkazan":
+        "PARTLY: the damage, the counter and Etching of Kumano's hasty body "
+        "are modelled; Etching's exile clause is not.",
+    "Origin of the Hidden Ones":
+        "PARTLY: the 4 damage, the Assassins and III's attacking copies are "
+        "modelled; the Assassins' menace is not.",
+    "Vault 87: Forced Evolution":
+        "PARTLY: II and III's draw are modelled; I's stolen creature is not "
+        "(§4).",
+    "Behold the Unspeakable":
+        "PARTLY: II's draw and the Vision's flying body are modelled; I's "
+        "-2/-0 and the Vision's trample are not.",
+    "Summon: Kujata":
+        "PARTLY: the 7/5 trample haste body and III's draw and damage are "
+        "modelled; I's damage to creatures and II's can't-block are not.",
+    "Burn, Burn, Tree and Fern": _SAGA_ROUTE + " III and IV's {R} float.",
+})
+
 # DAMN was never blind -- it is a symmetric wipe, derived -- but its
 # single-target mode is read only under routes (§0z138), so it carries its
 # own reason now that routes are the default; a hand-written entry wins over
@@ -1741,7 +1796,8 @@ def partly_for(deck_name, deck):
 SCRIPTED_BY_DECK = {"lorehold": SCRIPTED_LOREHOLD, "rendmaw": SCRIPTED_RENDMAW,
                     "karlov": SCRIPTED_KARLOV, "tivit": SCRIPTED_TIVIT,
                     "shilgengar": SCRIPTED_SHILGENGAR, "azusa": SCRIPTED_AZUSA,
-                    "trostani": SCRIPTED_TROSTANI, "saga": SCRIPTED_SAGA}
+                    "trostani": SCRIPTED_TROSTANI, "saga": SCRIPTED_SAGA,
+                    "dathon": SCRIPTED_DATHON}
 
 
 def blank_like(card, priority, keep_types=False):
@@ -2290,6 +2346,7 @@ def ablation_stream(run, todo, procs, store=False):
 # introduced one of them describes the old pod; the ones still here passed
 # the same test.
 KNOWN_BLIND = {
+    "dathon": {"Summon: Fenrir"},      # saga's reason, §0z287
     "saga": {
         # each is BLIND_BUT_LIVE: the engine acts on it, and the row could
         # be a ceiling (§0z78)
@@ -2501,6 +2558,8 @@ BLIND_BUT_LIVE = {
             "a creature of power 4 or more (`fenrir_power`): the pod's bodies "
             "have no power (§4), so it errs both ways.",
     },
+    # The Dathon draft shares Fenrir; its reason is saga's, set below.
+    "dathon": {},
     # rendmaw's Massacre Wurm left 2026-10-22 for SCRIPTED (§0z151).
     "lorehold": {
         "Sejiri Shelter":
@@ -2526,6 +2585,9 @@ BLIND_BUT_LIVE = {
     # (shilgengar's Angel of Suffering left 2026-10-14 for PARTLY_MODELLED,
     # §0z135: its text is modelled now.)
 }
+
+BLIND_BUT_LIVE["dathon"]["Summon: Fenrir"] = \
+    BLIND_BUT_LIVE["saga"]["Summon: Fenrir"]        # §0z287
 
 
 def known_names(deck_name, deck):

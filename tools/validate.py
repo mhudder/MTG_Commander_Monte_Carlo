@@ -92,6 +92,16 @@ def main() -> int:
                                         "damage")):
         print("  ", r.line("A", "A"))
 
+    print("\nSaga engine, the Dathon draft (§0z287) — A/A control")
+    from edhmc.decks.dathon_v1 import build as da_build
+    dad, dac = da_build()
+    same = [x for x in dad if x.name == "Inexorable Tide"][0]
+    daa, dab, _ = run_ab(dad, dac, "Inexorable Tide", same, n=3000,
+                         cfg={"turns": 14}, sim=sa_sim)
+    for r in analyse(daa, dab, metrics=("chapters_resolved", "cards_drawn",
+                                        "damage")):
+        print("  ", r.line("A", "A"))
+
     # ---------------------------------------------------------------------------
     # THE CRN AUDIT — the check the A/A control structurally cannot perform
     # ---------------------------------------------------------------------------
@@ -155,6 +165,9 @@ def main() -> int:
         # Its chapters roll a random mode (`crn_randrange`, §0z17): the
         # addressed randomness this audit is for.
         "saga": "Summon: Magus Sisters",
+        # The Dathon draft (§0z287): the same engine, its own paths --
+        # floating mana, copies, proliferate on a cast.
+        "dathon": "Summon: Magus Sisters",
     }
     missing = sorted(set(REGISTRY) - set(CRN_CASES))
     if missing:

@@ -62,7 +62,8 @@ Read this before changing code: what else a change touches.
    edhmc/ledger/          the ledger's DATA, gathered by pending.py: records.py (Change,
                           Candidate, Simulated, Proposal) and one module per deck --
                           rendmaw.py, lorehold.py, karlov.py, tivit.py, shilgengar.py,
-                          azusa.py, trostani.py -- holding that deck's six lists and its
+                          azusa.py, trostani.py, saga.py, dathon.py -- holding that deck's
+                          six lists and its
                           swap-in CATALOG. An entry filed under the wrong deck refuses
                           to import
             │
@@ -77,7 +78,7 @@ Read this before changing code: what else a change touches.
    │ tivit.py     votes / artifact tokens (+ voting.py)   shilgengar.py  Blood / reanimate │
    │ azusa.py     landfall / extra land drops / animated lands                            │
    │ trostani.py  tokens / populate / Trostani's lifegain off what enters                │
-   │ saga.py      Sagas, four commanders, a DRAFT list; the CR 714 rules are sagas.py    │
+   │ saga.py      Sagas, four commanders, two DRAFT lists; CR 714's rules are sagas.py   │
    └───────────────────────────────────────────────────────────────────────────────────┘
             │ each one owns a <Name>Game class and a module-level take_turn() + simulate()
             │ each one imports from engine.py: Card, Permanent, Board, ManaUnits, can_pay,
