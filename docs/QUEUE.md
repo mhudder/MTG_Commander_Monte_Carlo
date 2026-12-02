@@ -537,8 +537,12 @@ cloud container has no scipy), `python -m edhmc.pending`, and
          arms too (§0z290).
       4. **The six gaps §0z290 named: DONE 2026-12-02 (§0z291)** --
          hexproof, earthbend, stuns, the edict, Year of Hell's cards for
-         the opponents, channel. Next, the owner's call: an ablation of
-         the list (asked for, §0z291).
+         the opponents, channel. The ablation table: DONE (§0z292).
+      6. **Next on the table (§0z292)**: sweep the policies the negative
+         draw rows ride on -- `remora_keep`, `counter_remove`,
+         `weaver_copies`, `library_life_floor`, `decking_reserve` -- and
+         ablate the six enchantress effects as one package (§0z27) before
+         any of those rows is read as a card's worth.
       5. **Next**: the owner's review of §0z290's comparison (it also
          reorders the four commanders: Garnet leads at T20 once nobody
          decks); the same guard on the commanders' own OPTIONAL triggers

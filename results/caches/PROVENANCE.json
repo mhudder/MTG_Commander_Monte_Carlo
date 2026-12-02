@@ -826,6 +826,26 @@
         "evidence": "\u00a70z291 (the six \u00a70z290 left blind: opponents.untargetable/HEXPROOF, stuns, pod_edict, extra_card, give_land and _body_leaves refactors, bounce_greatest_mv, the animated_lands hook; generated _evasion HEXPROOF additive): against a clean worktree at 1379f2f, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=1379f2f), and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks. python 3.11.18, numpy 2.4.6.",
         "fingerprint": "bbe31c9db93499ef",
         "utc": "2026-12-02T19:25:54Z"
+      },
+      {
+        "commit": "0abb8f5",
+        "evidence": "\u00a70z292: the fingerprint moved with tools/ablation.py only (Rhystic Study and Mystic Remora relabelled PARTLY for dathonlist); edhmc/ byte-identical to 0abb8f5 (git diff empty), so no game can move. The table re-rendered from this cache by the new code equals results/ablation_azusa.txt byte for byte. python 3.11.18, numpy 2.4.6.",
+        "fingerprint": "f81603aa76e5459f",
+        "utc": "2026-12-02T21:10:09Z"
+      }
+    ]
+  },
+  "ablation_cache_dathonlist_10-20_n15000_medblank.json": {
+    "built_at": "1c290e9dca4700c7",
+    "built_commit": "0abb8f5",
+    "built_utc": "2026-12-02T19:58:24Z",
+    "deck": "dathonlist",
+    "verified": [
+      {
+        "commit": "0abb8f5",
+        "evidence": "\u00a70z292: built from an empty cache at 0abb8f5 (tools/regen_tables.sh, DECKS=dathonlist, N=15000); since then only tools/ablation.py moved (two rows relabelled PARTLY, edhmc/ byte-identical, git diff empty). The re-rendered table differs from the built one exactly by those two rows moving section, every number identical; it is results/ablation_dathonlist.txt. python 3.11.18, numpy 2.4.6.",
+        "fingerprint": "ad2b3d666291b028",
+        "utc": "2026-12-02T21:10:09Z"
       }
     ]
   },
@@ -2380,6 +2400,12 @@
         "evidence": "\u00a70z291 (the six \u00a70z290 left blind: opponents.untargetable/HEXPROOF, stuns, pod_edict, extra_card, give_land and _body_leaves refactors, bounce_greatest_mv, the animated_lands hook; generated _evasion HEXPROOF additive): against a clean worktree at 1379f2f, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=1379f2f), and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks. python 3.11.18, numpy 2.4.6.",
         "fingerprint": "fb5e6f788e0169d0",
         "utc": "2026-12-02T19:25:54Z"
+      },
+      {
+        "commit": "0abb8f5",
+        "evidence": "\u00a70z292: the fingerprint moved with tools/ablation.py only (Rhystic Study and Mystic Remora relabelled PARTLY for dathonlist); edhmc/ byte-identical to 0abb8f5 (git diff empty), so no game can move. The table re-rendered from this cache by the new code equals results/ablation_lorehold.txt byte for byte. python 3.11.18, numpy 2.4.6.",
+        "fingerprint": "f5d6ec6979ff2067",
+        "utc": "2026-12-02T21:10:09Z"
       }
     ]
   },
@@ -3193,6 +3219,12 @@
         "evidence": "\u00a70z291 (the six \u00a70z290 left blind: opponents.untargetable/HEXPROOF, stuns, pod_edict, extra_card, give_land and _body_leaves refactors, bounce_greatest_mv, the animated_lands hook; generated _evasion HEXPROOF additive): against a clean worktree at 1379f2f, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=1379f2f), and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks. python 3.11.18, numpy 2.4.6.",
         "fingerprint": "0b48fc32ecca83b5",
         "utc": "2026-12-02T19:25:54Z"
+      },
+      {
+        "commit": "0abb8f5",
+        "evidence": "\u00a70z292: the fingerprint moved with tools/ablation.py only (Rhystic Study and Mystic Remora relabelled PARTLY for dathonlist); edhmc/ byte-identical to 0abb8f5 (git diff empty), so no game can move. The table re-rendered from this cache by the new code equals results/ablation_rendmaw.txt byte for byte. python 3.11.18, numpy 2.4.6.",
+        "fingerprint": "e5296c9939269730",
+        "utc": "2026-12-02T21:10:09Z"
       }
     ]
   },
@@ -3952,6 +3984,12 @@
         "evidence": "\u00a70z291 (the six \u00a70z290 left blind: opponents.untargetable/HEXPROOF, stuns, pod_edict, extra_card, give_land and _body_leaves refactors, bounce_greatest_mv, the animated_lands hook; generated _evasion HEXPROOF additive): against a clean worktree at 1379f2f, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=1379f2f), and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks. python 3.11.18, numpy 2.4.6.",
         "fingerprint": "7c0c56d90bc70990",
         "utc": "2026-12-02T19:25:54Z"
+      },
+      {
+        "commit": "0abb8f5",
+        "evidence": "\u00a70z292: the fingerprint moved with tools/ablation.py only (Rhystic Study and Mystic Remora relabelled PARTLY for dathonlist); edhmc/ byte-identical to 0abb8f5 (git diff empty), so no game can move. The table re-rendered from this cache by the new code equals results/ablation_shilgengar.txt byte for byte. python 3.11.18, numpy 2.4.6.",
+        "fingerprint": "f07ed0fd81959513",
+        "utc": "2026-12-02T21:10:09Z"
       }
     ]
   },
@@ -4755,6 +4793,12 @@
         "evidence": "\u00a70z291 (the six \u00a70z290 left blind: opponents.untargetable/HEXPROOF, stuns, pod_edict, extra_card, give_land and _body_leaves refactors, bounce_greatest_mv, the animated_lands hook; generated _evasion HEXPROOF additive): against a clean worktree at 1379f2f, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=1379f2f), and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks. python 3.11.18, numpy 2.4.6.",
         "fingerprint": "bdc234c44df7c50f",
         "utc": "2026-12-02T19:25:55Z"
+      },
+      {
+        "commit": "0abb8f5",
+        "evidence": "\u00a70z292: the fingerprint moved with tools/ablation.py only (Rhystic Study and Mystic Remora relabelled PARTLY for dathonlist); edhmc/ byte-identical to 0abb8f5 (git diff empty), so no game can move. The table re-rendered from this cache by the new code equals results/ablation_tivit.txt byte for byte. python 3.11.18, numpy 2.4.6.",
+        "fingerprint": "7e524a58f7f56d55",
+        "utc": "2026-12-02T21:10:09Z"
       }
     ]
   },

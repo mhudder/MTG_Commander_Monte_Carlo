@@ -344,6 +344,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z289](#0z289) | MEASURED | **EDHREC against draft 4**: Dathon's page and seven other Saga commanders'; 77 of 89 nonbasics in Dathon's top lists; the owner took all twelve proposed swaps and cut the proliferate pair: **draft 5** (51 cards still to implement) |
 | [0z290](#0z290) | BUILT | **The owner's Dathon list on the Saga engine**: all 51 cards; it decked in 31% of games until the CAST was guarded, which also moved §0z286: Garnet now leads at T20; the list trails the Dathon draft by 0.07 |
 | [0z291](#0z291) | BUILT | **The six §0z290 left blind**: hexproof, earthbend (and a rule keeping its mana for combat), stuns, an edict, an opponent's draws, channel; the owner's list 0.4163 -> 0.4322 at T20 |
+| [0z292](#0z292) | MEASURED | **The owner's Dathon list's first ablation table**: Herald +0.046 and 22 of 26 Sagas carry it; the draw engines read below a blank -- half of it the library running out, the rest a list short of mana |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -25092,6 +25093,89 @@ T20 -- still outside its error bars.
 `hexproof_text` (True), `earthbend_attacks` (True), `edict_takes`
 ("land"; "off"), `pod_extra_cards` (True), `channel_min_lands` (5). None
 swept.
+
+<a id="0z292"></a>
+
+## 0z292. MEASURED -- the owner's Dathon list's first ablation table: the Sagas and Herald carry it, and the draw engines score below a blank
+
+**The owner, 2026-12-02**: "once complete, we'll do an ablation test on
+the Dathon deck" (after §0z291). `DECKS=dathonlist ./tools/regen_tables.sh`:
+N=15,000 paired per card, T10 and T20, the median-priority blank, from an
+empty cache at `0abb8f5` -> `results/ablation_dathonlist.txt`. Baseline
+0.1026 at T10, 0.4322 at T20; noise floor +-0.0049. A DRAFT's table: it
+reviews nothing and stages nothing, and row SIZES are the pod's fit while
+SIGNS carry (§0z195).
+
+### What the table says (T20 win rate, bars, signal)
+
+- **The top set**: Herald of the Pantheon +0.0459 +-0.0057, Song of
+  Eärendil +0.0363, Blasphemous Act +0.0354 (PARTLY), Kiora Bests the Sea
+  God +0.0299, The Legend of Kuruk +0.0288, Wildsear +0.0259, There and
+  Back Again +0.0248, The Legend of Kyoshi +0.0235 -- each `both`. Twenty-
+  two of the twenty-six Sagas are significant and positive: Dathon's card
+  and 2 damage a cast, and their chapters.
+- **Ramp** is positive where it is a body or a rock (Sol Ring +0.0208,
+  Arcane Signet +0.0101, Three Visits +0.0102, Birds +0.0072) and inside
+  its bars on win rate for the land Auras, Cultivate, Nature's Lore and
+  Farseek (`dmg`).
+- **Interaction**: Beast Within +0.0132, Chaos Warp +0.0126, Counterspell
+  +0.0053 (`both`); the three held cards read ~0 (MODEL-BLIND, dead in
+  hand, §0z290).
+- **Below a blank, outside their bars**: Mystic Remora -0.0282, Verduran
+  Enchantress -0.0218, Enchantress's Presence -0.0188, Sylvan Library
+  -0.0183, Weaver of Harmony -0.0170, Argothian Enchantress -0.0155,
+  O'aka -0.0122, Year of Hell -0.0115 (a ceiling, KNOWN_BLIND), Eidolon
+  of Blossoms -0.0094, Rydia -0.0078, Pia -0.0063.
+
+### Why the draw engines score below a blank (`python -m diagnostics.run_dathonlist_decking`)
+
+A card text says is central and a row says is harmful: the engine first.
+Each card against its own blank, N=3,000 paired, T20, in the table's pod
+and in one with no decking rule (`results/dathonlist_decking.txt`):
+
+| card | table's pod | no decking rule |
+|---|---|---|
+| Verduran Enchantress | -0.0213 +-0.0122 | -0.0100 +-0.0110 |
+| Enchantress's Presence | -0.0160 +-0.0125 | -0.0047 +-0.0107 |
+| Argothian Enchantress | -0.0140 +-0.0125 | -0.0070 +-0.0110 |
+| Mystic Remora | -0.0213 +-0.0133 | -0.0190 +-0.0120 |
+| Sylvan Library | -0.0123 +-0.0119 | -0.0107 +-0.0106 |
+| Herald of the Pantheon | +0.0493 +-0.0128 | +0.0677 +-0.0123 |
+
+- **About half the enchantresses' cost is the library.** The list draws
+  ~50 cards by T20; in 37% of games the guard holds back a cast at least
+  once (§0z290's `cast_draw_guard`), and 2.6% still deck. With no rule the
+  three rise toward zero -- and stay at or under it: this list runs out of
+  MANA before cards (`stranded_mv`, the mana value left in hand summed
+  over a game's end steps: ~218 against the Dathon draft's ~193), so a card past what it can
+  cast is worth about nothing, and a 1/1 blank body is worth a little.
+- **Mystic Remora's and Sylvan Library's costs are not the library**: they
+  do not move. Remora's is its cumulative upkeep (`remora_keep` 3: {1},
+  {2}, {3}) for ~1 draw a game, and it hears only the noncreature spells
+  the pod MODELS (interaction, pieces) -- relabelled PARTLY here, beside
+  Rhystic Study, with tivit's reason: a floor. Sylvan Library's is the 4
+  life a card (`library_life_floor` 20) in a list that ends games at ~7
+  life.
+- **Herald is the opposite**: cheaper enchantments are mana, and it rises
+  without the rule.
+
+### What this is not
+
+Not a cut list. Each negative row is a fact about THIS pilot on THIS
+model: an enchantress's draws are worth what this list can cast, and the
+policies they ride on are first guesses -- `remora_keep`, `counter_remove`
+(O'aka, Power Conduit), `weaver_copies`, `library_life_floor`, and
+`decking_reserve` against a list that forces five draws a cast. Those are
+the knobs to sweep before any of these rows is read as a card's worth.
+And leave-one-out is blind to redundancy (§0z27): the six enchantress
+effects are one package, and a package ablation is the next measurement.
+
+### What moved and what was checked
+
+Only `tools/ablation.py` (the two relabels); `edhmc/` byte-identical to
+`0abb8f5`. Every other table re-rendered from its cache byte for byte;
+azusa, lorehold, rendmaw, shilgengar, tivit and dathonlist recorded
+VERIFIED; karlov's SUSPECT (§0z281) unchanged.
 
 ## How to read an ablation table
 

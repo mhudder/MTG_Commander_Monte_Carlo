@@ -891,7 +891,7 @@ SCRIPTED_DATHONLIST = ({n for n in SCRIPTED_DATHON
     # ramp: Birds, the land Auras
     "Birds of Paradise", "Wild Growth", "Utopia Sprawl", "Fertile Ground",
     # draw: the pod's taxes (`pod_mana`), the shared Sylvan Library rule
-    "Rhystic Study", "Mystic Remora", "Sylvan Library", "Eternal Witness",
+    "Sylvan Library", "Eternal Witness",
     # its shroud is the pod's to respect since §0z291 (`untargetable`)
     "Argothian Enchantress",
     # protection: `opponents.PROTECTION`, held up and spent by
@@ -1747,6 +1747,15 @@ PARTLY_MODELLED["dathonlist"] = {
     if n in _DATHONLIST_NAMES}
 PARTLY_MODELLED["dathonlist"].update({
     "Counterspell": PARTLY_MODELLED["tivit"]["Counterspell"],
+    # The pod casts only what it models (§0z291's ablation): tivit's reason.
+    "Rhystic Study": PARTLY_MODELLED["tivit"]["Rhystic Study"],
+    "Mystic Remora":
+        "PARTLY: the cumulative upkeep (paid to age `remora_keep`) and a "
+        "draw per NONCREATURE spell the pod casts -- removal, wipes, "
+        "counterspells, its noncreature route pieces -- unless its caster "
+        "pays {4} from what it has left over. NOT: spells the pod model "
+        "does not cast (its cantrips, rituals, the rest of a real hand), "
+        "which are most of a real table's noncreature spells. A floor.",
     "Beast Within": PARTLY_MODELLED["rendmaw"]["Beast Within"],
     "Chaos Warp": PARTLY_MODELLED["lorehold"]["Chaos Warp"],
     "The Legend of Kyoshi":
