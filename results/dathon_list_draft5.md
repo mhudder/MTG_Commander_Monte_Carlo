@@ -35,9 +35,10 @@ publishes none, and nothing here is simulated.
 
 **What moved:**
 
-- **37 enchantments, from 32** (25 Sagas, from 24): every one a card from
+- **37 enchantments, from 32** (25 Sagas, from 24; 26 after the proliferate
+  cut below): every one a card from
   Dathon when cast, and a trigger for the enchantresses.
-- **Average mana value 3.23**, from 3.31.
+- **Average mana value 3.23**, from 3.31 (3.18 after the proliferate cut).
 - **The mana is unchanged at 37 lands.** The land-count goldfish
   (`python -m diagnostics.run_land_count --kit=draft5`; 200,000 games, the
   same floor as draft 4's table) with the three land Auras for Llanowar
@@ -50,20 +51,39 @@ publishes none, and nothing here is simulated.
 
   The same mana from fewer lands: the Auras make it, and an Aura goes when
   its land does (land destruction, a bounce, a wipe of enchantments).
-- **Colour**: the spells ask for 42 green mana symbols, 20 blue and 14 red,
+- **Colour**: the spells ask for 42 green mana symbols, 20 blue and 14 red
+  (43, 17 and 14 after the proliferate cut),
   from 29, 24 and 23 sources (lands that make or fetch the colour, mana
   creatures, rocks and the land Auras; draft 4 by the same count: 27, 21
   and 21 -- draft 4's own "20, 17 and 17" was a narrower count).
-- **Proliferate is down to Flux Channeler and Inexorable Tide**, the two
-  EDHREC also puts outside Dathon's lists: the next question (§0z289).
+
+### Then: proliferate out
+
+The owner: "cut Flux Channeler and Inexorable Tide too" -- the last of the
+proliferate package draft 1 invented, which Dathon players do not run
+(Flux Channeler in 11% of Dathon's EDHREC decks, Inexorable Tide not in
+his lists). The two slots go to the next two non-land cards on the same
+EDHREC ranking (the owner's earlier cuts, The Weatherseed Treaty and
+Summon: Magus Sisters, skipped; Nesting Grounds ranks above both but is a
+land, and the land slots are full):
+
+| out | in | why |
+|---|---|---|
+| Flux Channeler (11%) | Power Conduit (35%; all seven other Saga commanders) | moves counters, as Dathon players do instead of proliferating |
+| Inexorable Tide (--) | The Aesir Escape Valhalla (32%; six of seven) | a Saga that returns to hand: Dathon's trigger twice |
+
+After both: 37 enchantments (26 Sagas), average mana value **3.18**; the
+spells ask for 43 green, 17 blue and 14 red mana symbols; colour sources
+unchanged.
 
 Every card checked on Scryfall: Commander-legal, inside green-blue-red, no
 duplicates. Game Changers (Scryfall's flag): Rhystic Study, Cyclonic Rift.
 37 lands, 11 of them fetchlands. Prices: none of the incoming cards over
-$10 (Training Center $7.93, Spire Garden $6.67; Wildsear unpriced).
+$10 (Training Center $7.93, Spire Garden $6.67, Power Conduit $6.54;
+Wildsear unpriced).
 
 
-## Sagas (25) -- each cast draws a card and deals 2 to every opponent with Dathon out
+## Sagas (26) -- each cast draws a card and deals 2 to every opponent with Dathon out
 
 | card | mv | EDHREC rank | why |
 |---|---|---|---|
@@ -92,8 +112,9 @@ $10 (Training Center $7.93, Spire Garden $6.67; Wildsear unpriced).
 | Year of Hell | 3 | 27276 | each chapter everyone draws and takes 2: with Dathon, 8 to each opponent -- and 6 to YOU |
 | All Good Things... | 5 | 30160 | draw 2 exile 1, three times; IV gains 10 life (exile lands to make it) |
 | Summon: Valefor | 5 | 4388 | removal that is a Saga: I returns each opponent's greatest-mana-value creature to hand; II-IV tap one and stun it; a flying Drake meanwhile |
+| The Aesir Escape Valhalla | 3 | 6969 | I exiles a permanent card from your graveyard (life = its mana value), II puts that many +1/+1 counters on a creature, III returns the Saga and that card to your hand: cast it again for Dathon's card and 2 damage |
 
-## Saga and enchantment engines (15)
+## Saga and enchantment engines (14)
 
 | card | mv | EDHREC rank | why |
 |---|---|---|---|
@@ -107,8 +128,7 @@ $10 (Training Center $7.93, Spire Garden $6.67; Wildsear unpriced).
 | Herald of the Pantheon | 2 | 1990 | enchantments cost 1 less; LIFE per enchantment cast |
 | Weaver of Harmony | 2 | 2177 | {G}, {T}: copies a triggered or activated ability of an enchantment -- a Saga chapter, Enchantress's Presence, Eidolon of Blossoms, Mystic Remora (not Setessan Champion or the Enchantresses: plain creatures); other enchantment creatures +1/+1 |
 | Wildsear, Scouring Maw | 5 | 3790 | enchantment spells from hand cascade |
-| Inexorable Tide | 5 | 986 | proliferate (every Saga) on every spell |
-| Flux Channeler | 3 | 1232 | proliferate on each noncreature spell |
+| Power Conduit | 2 | 3111 | {T}, remove a counter from a permanent you control: a +1/+1 counter on a creature (or a charge counter on an artifact). A lore counter taken off a Saga is put back the next turn, and its chapter triggers again |
 | Pia, Aether Ascetic | 3 | 5074 | on entering, discard a card to find an enchantment |
 | O'aka, Traveling Merchant | 2 | 3233 | {T}, remove a counter from a nonland permanent: draw (a lore counter, or Setessan Champion's +1/+1 counters) |
 | Rydia, Summoner of Mist | 2 | 4649 | Sagas back from the graveyard |

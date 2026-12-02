@@ -523,12 +523,12 @@ cloud container has no scipy), `python -m edhmc.pending`, and
       Next, in order:
       1. **The EDHREC pass: DONE 2026-12-02 (§0z289).** Dathon against
          seven other Saga commanders, by inclusion (EDHREC has no win
-         rates); the owner took all twelve swaps: draft 5 (§0z289).
-         Proliferate is down to Flux Channeler and Inexorable Tide, which
-         Dathon players do not run either: the next question to put.
+         rates); the owner took all twelve swaps, then cut Flux Channeler
+         and Inexorable Tide for Power Conduit and The Aesir Escape
+         Valhalla: draft 5 (§0z289).
       2. **The owner's review** of draft 5, and the drafts that follow.
-      3. **Into the simulator**: the 49 cards §0z289 counts (§0z288's 44,
-         less the seven draft 5 cut, plus its twelve), each by the
+      3. **Into the simulator**: the 51 cards §0z289 counts (§0z288's 44,
+         less the seven draft 5 cut, plus its fourteen), each by the
          add-card skill; the list as a deck module on the Saga engine
          (`dathon_v2`, still a DRAFT unless the owner promotes it); then
          measured against `dathon_v1` and the other commanders

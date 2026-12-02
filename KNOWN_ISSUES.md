@@ -341,7 +341,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z286](#0z286) | BUILT | **A Saga engine, four commanders, the CR 714 rules once, a DRAFT list out of the pod's census**: on it Narci > Garnet > Sigurd at T20 on two seed blocks; every other deck BIT-IDENTICAL |
 | [0z287](#0z287) | MEASURED | **Dathon's draft list, slot for slot from the green-white one**: best of four at T10, behind Narci (-0.12) and Garnet (-0.06) at T20, level with Sigurd; two seed blocks; every other deck BIT-IDENTICAL |
 | [0z288](#0z288) | MEASURED | **The owner's Dathon list, draft 4** (`results/`, not a deck module): global EDHREC rank per role, not yet per commander; 37 lands by a mana goldfish; 44 cards still to implement |
-| [0z289](#0z289) | MEASURED | **EDHREC against draft 4**: Dathon's page and seven other Saga commanders'; 77 of 89 nonbasics in Dathon's top lists; the owner took all twelve proposed swaps: **draft 5** (49 cards still to implement) |
+| [0z289](#0z289) | MEASURED | **EDHREC against draft 4**: Dathon's page and seven other Saga commanders'; 77 of 89 nonbasics in Dathon's top lists; the owner took all twelve proposed swaps and cut the proliferate pair: **draft 5** (51 cards still to implement) |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -24796,6 +24796,20 @@ duplicates, the same two Game Changers.
 - **`run_edhrec_overlap.read_list`** now reads a draft's card sections
   only (from `## Sagas` on): draft 5's changes table names the cards it
   cut. Both drafts parse back to exactly their 99.
+
+**Then, the same day**: "cut Flux Channeler and Inexorable Tide too" -- the
+last of the proliferate package. Draft 5 amended in place (its file says
+so; git has it before): their slots go to the next two non-land cards on
+the EDHREC ranking against draft 5 (the owner's cuts skipped; Nesting
+Grounds is a land), **Power Conduit** (35% of Dathon decks, in all seven
+other commanders' lists) and **The Aesir Escape Valhalla** (32%, six of
+seven; it returns to hand, so Dathon triggers on it twice). 37
+enchantments (26 Sagas), average mana value 3.18, mana symbols 43 green, 17
+blue, 14 red, sources unchanged; both cards Commander-legal, $6.54 and
+$0.31. **51 cards for the simulator** (both incoming are new; both outgoing
+were already known). Power Conduit taking a lore counter off a Saga makes
+its chapter trigger again on the next lore counter (714.2b) -- the use
+Dathon players put it to, and one the engine will need.
 
 ## How to read an ablation table
 
