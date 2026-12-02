@@ -342,6 +342,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z287](#0z287) | MEASURED | **Dathon's draft list, slot for slot from the green-white one**: best of four at T10, behind Narci (-0.12) and Garnet (-0.06) at T20, level with Sigurd; two seed blocks; every other deck BIT-IDENTICAL |
 | [0z288](#0z288) | MEASURED | **The owner's Dathon list, draft 4** (`results/`, not a deck module): global EDHREC rank per role, not yet per commander; 37 lands by a mana goldfish; 44 cards still to implement |
 | [0z289](#0z289) | MEASURED | **EDHREC against draft 4**: Dathon's page and seven other Saga commanders'; 77 of 89 nonbasics in Dathon's top lists; the owner took all twelve proposed swaps and cut the proliferate pair: **draft 5** (51 cards still to implement) |
+| [0z290](#0z290) | BUILT | **The owner's Dathon list on the Saga engine**: all 51 cards; it decked in 31% of games until the CAST was guarded, which also moved §0z286: Garnet now leads at T20; the list trails the Dathon draft by 0.07 |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -24363,6 +24364,13 @@ change to reason about, not a free one.
 
 ## 0z286. BUILT -- a Saga engine for four commanders, the CR 714 rules once, and a DRAFT list kept out of the pod
 
+**SUPERSEDED IN PART (§0z290)**: the commander comparison below was played
+by a pilot that decked itself on mandatory enchantress draws -- Garnet in
+18.1% of games, Sigurd 8.2%, Narci 3.1%. With the decking guard on the cast
+(`cast_draw_guard`) Garnet leads at T20 and every T20 row moved; read
+§0z290's numbers. `--cfg=cast_draw_guard=False` reproduces these to the
+last digit.
+
 **The owner, 2026-12-01**: "I would like to explore the best commanders for
 a potentially new saga deck", then "I think i'm looking at either Narci,
 Sigurd, Garnet, or Dathon. Please go ahead and begin the setup while I do
@@ -24485,6 +24493,13 @@ Pinned by `tests/test_saga_engine.py`: 16 cases, 9 mutations, exact sets.
 <a id="0z287"></a>
 
 ## 0z287. MEASURED -- Dathon's draft list, slot for slot from the green-white draft: fastest to T10, behind Narci and Garnet by T20
+
+**SUPERSEDED IN PART (§0z290)**: the commander comparison below was played
+by a pilot that decked itself on mandatory enchantress draws -- Garnet in
+18.1% of games, Sigurd 8.2%, Narci 3.1%. With the decking guard on the cast
+(`cast_draw_guard`) Garnet leads at T20 and every T20 row moved; read
+§0z290's numbers. `--cfg=cast_draw_guard=False` reproduces these to the
+last digit.
 
 **The owner, 2026-12-01**: "build a Dathon list so we can compare him too".
 Dathon (green-blue-red) cannot play `saga_v1`'s green-white 99 (§0z286);
@@ -24810,6 +24825,168 @@ $0.31. **51 cards for the simulator** (both incoming are new; both outgoing
 were already known). Power Conduit taking a lore counter off a Saga makes
 its chapter trigger again on the next lore counter (714.2b) -- the use
 Dathon players put it to, and one the engine will need.
+
+<a id="0z290"></a>
+
+## 0z290. BUILT -- the owner's Dathon list (draft 5) on the Saga engine: 51 cards, and the pilot learns not to deck itself on a cast
+
+**The owner, 2026-12-02**: "I would like you to work on implementing the
+new cards from the Dathon deck" -- queue item 57's third step: the 51 cards
+of `results/dathon_list_draft5.md` that no Saga list held (§0z289).
+
+### The list is its own deck: `decks/dathonlist_v1.py`
+
+The queue said `dathon_v2`. It would have SHADOWED `dathon_v1` in
+`discover_current_decks()`, and the generators read only current modules
+(`tag_flying`, `audit_cards`, `saga.check_tables`): `dathon_v1`'s own
+Sagas would have lost their generated chapters and the commander
+comparison would have broken. So the owner's list is registered as
+`dathonlist`, a third DRAFT (`registry.DRAFT`): out of every review and of
+the pod's census. Every card is defined once in its own module, costs and
+power/toughness generated from Scryfall (2026-12-02), each card's priority
+the one the deck that already ran it uses, a first guess for the 31 no deck
+ran. Its ledger is empty on purpose (`edhmc/ledger/dathonlist.py`): the
+list is the owner's choice, not a staged change. All 51 checked on
+Scryfall: Commander-legal, inside green-blue-red (`audit_cards`: no line
+on this list; its 2 ERR are trostani's, untouched). Classification
+(`tools/ablation.py`): 35 SCRIPTED, 21 PARTLY, 6 KNOWN_BLIND.
+
+### What each card does here (`edhmc/saga.py`'s docstring has the whole of it)
+
+- **The eight new Sagas**: Year of Hell (your draw, 2 to every player --
+  the opponents' draws are not modelled, so its row is a CEILING), All Good
+  Things... (exiles a land while every card it exiled is a land, for IV's
+  10 life), The Aesir Escape Valhalla (III returns both to hand: Dathon's
+  trigger on the recast), The Legend of Kyoshi (I draws by the greatest
+  power; Avatar Kyoshi taps for that many; II's earthbend is blind), The
+  Legend of Roku (I's three cards playable until the end of your next turn,
+  a zone of their own; Avatar Roku's {8} Dragons), Kiora Bests the Sea God
+  (the 8/8; III a route answer of any type; II blind), The Wrath of Khan (I
+  a route answer of toughness 4 or less, II a surplus-land loot, III's
+  edict blind), Summon: Valefor (I bounces each opponent's greatest-mana-
+  value creature ROUTE PIECE -- a body could be greater, so it can err high;
+  II-IV's stuns blind: KNOWN_BLIND, live).
+- **Engines**: Argothian Enchantress and Herald of the Pantheon on the
+  enchantress table (Herald's {1} less is `cost_of`); Destiny Spinner in
+  `opponents.uncounterable` (the one shared-code change); Weaver of Harmony
+  (+1/+1, and a copy of the first Saga chapter worth copying, for {G});
+  Wildsear's cascade (addressed bottom shuffle, §0z17); O'aka and Power
+  Conduit (`counter_remove` "rewind": Remora's age counter, then a lore
+  counter whose chapter repeats, then a spare +1/+1 counter); Pia; Rydia
+  (landfall rummage, Summon with haste and a finality counter); Eternal
+  Witness.
+- **Ramp and draw**: Birds; the land Auras, a second mana unit owned by the
+  enchanted land (Crypt Ghast's shape); Rhystic Study from the pod's own
+  casting (`pod_owed`, the shared rule); Mystic Remora (cumulative upkeep
+  paid to age `remora_keep` 3; its triggers read the pod's noncreature
+  spells under `pod_mana`, `remora_from_pod`); Sylvan Library, the shared
+  rule. The engine gained an UPKEEP for them.
+- **Interaction**: Counterspell, Beast Within, Chaos Warp, Heroic
+  Intervention and Blasphemous Act work through the pod's machinery by
+  their census entries, as in the decks that run them (Act's cost and the
+  wipe gate are lorehold's rules). **Arcane Denial, Swan Song and Cyclonic
+  Rift are HELD, never cast** (`saga.CENSUS_BLIND`): the census reads only
+  `POD_DECKS`, and no deck at the table runs them, so a cast would be a
+  blank. Promotion puts them in the census.
+- **Lands**: the fetchlands, the "two or more opponents" lands (read as
+  the Battlebond rule, untapped in a four-player game) and Reliquary Tower
+  are generated rules; Boseiju's and Otawara's channel abilities are not
+  modelled; Exotic Orchard is the deck's colours, as trostani and tivit
+  read it.
+
+### The finding: a third of the games were lost to DECKING
+
+The first smoke run (seeds 5000..5299, T20) won 38 of 300 against the
+Dathon draft's 133. Read by loss route: **102 were decked** (the draft: 3).
+Dathon, Enchantress's Presence, Argothian Enchantress and constellation
+draw MANDATORILY on every enchantment cast -- five cards a cast with the
+engines out -- and §0z42's guard asks only before a "may" draw. But
+casting is the pilot's choice, as lorehold's `pilot_may_cast` already says.
+So (`cast_draw_guard`, True):
+
+- a cast whose mandatory draws (`cast_draws`) would leave fewer than
+  `decking_reserve` cards is not made: 102 -> 32 decked, 38 -> 90 won;
+- an optional ACTIVATION that forces draws is not made either -- Dathon's
+  {2} sink onto a draw chapter, Rydia's Summon, Kiki-Jiki's copy, Weaver's
+  copy, a lore rewind -- with each chapter's draws read from its generated
+  text (`chapter_draws`, an upper bound): 32 -> 8 decked, 90 -> 111 won.
+
+**It moved the old comparison**, because the green-white drafts were
+decking too. Decked games of 2,000 (seeds 5000..6999), guard off / on:
+
+| | Narci | Sigurd | Garnet | Dathon (draft) | the owner's list |
+|---|---|---|---|---|---|
+| decked, naive pilot | 3.1% | 8.2% | **18.1%** | 1.8% | **30.9%** |
+| decked, guarded | 0.1% | 0.4% | 2.7% | 0.5% | 2.5% |
+
+`--cfg=cast_draw_guard=False` reproduces §0z287's published file to the
+last digit on all four of its arms (`results/saga_commanders_dathonlist_
+noguard.txt`), so the guard is the only change to their games. What is
+left for Garnet is her own rewinds, an optional trigger this change does
+not guard (queue item 57).
+
+### The comparison, guarded (`python -m diagnostics.run_saga_commanders`)
+
+N=15,000 paired, T20 with T10 read off the same games, two seed blocks
+(`results/saga_commanders_dathonlist.txt`, `_seed20000.txt`); the owner's
+list is the fifth arm, "DathonL". Win rates, block 5000 / block 20000:
+
+| | T10 | T20 |
+|---|---|---|
+| Narci | 0.1266 / 0.1305 | 0.6236 / 0.6177 |
+| Sigurd | 0.0752 / 0.0752 | 0.5583 / 0.5536 |
+| Garnet | 0.1043 / 0.0985 | **0.6813 / 0.6763** |
+| Dathon (draft) | **0.1521 / 0.1472** | 0.4889 / 0.4854 |
+| the owner's list | 0.1027 / 0.1059 | 0.4163 / 0.4167 |
+
+- **Garnet now leads at T20**: Narci - Garnet -0.0577 ±0.0088 and -0.0585
+  ±0.0088. Under the naive pilot Narci led by +0.0600 (§0z286): the sign
+  flipped, on both blocks. Dathon's draft is still fastest to T10.
+- **The owner's list trails the simulator's Dathon draft**: -0.0725
+  ±0.0097 and -0.0687 ±0.0098 at T20, -0.0495 ±0.0070 and -0.0413 ±0.0071
+  at T10, deck against deck. Its mechanism counters say where: 18 chapters
+  resolved a game against the draft's 25 (26 Sagas against 42), 4.2 final
+  chapters against 6.9, 6.3 of Dathon's Saga-cast triggers against 8.2,
+  and 50 cards drawn against 33.
+- **What the model cannot see of it**, which is why the sign is a fact
+  about this model and its size is not (§0z195): three of its eight
+  interaction cards are dead here (held, above), the rest reach the pod
+  only as route answers; Destiny Spinner's protection reads the pod's
+  counterspells, but shroud and hexproof (Argothian Enchantress, the
+  Kraken, Avatar Kyoshi's lands) are not modelled; neither are the
+  channel lands. The draft it trails was built for chapters this model
+  can see (§0z287). This is not a recommendation to play the draft.
+
+### What moved and what was checked
+
+- `edhmc/opponents.py` (Destiny Spinner), `edhmc/decks/_evasion.py` and
+  `_legality.py` (generated, additive) and `tools/ablation.py` are in every
+  deck's fingerprint. Against a clean worktree at `a68637a`:
+  `check_unchanged_decks` N=400 BIT-IDENTICAL on all 8 metrics of every
+  active deck; each active deck's staged list (`build_pending`), seeds
+  5000..6999, T20, identical on every output key of every game.
+- The two Saga drafts with `cast_draw_guard=False`, 400 seeds, every
+  output key: the Dathon draft identical; the green-white draft identical
+  but `enchantress_life`, a new counter (Sythis's life is now counted).
+- `validate`: +0.00 on every metric of every engine (an A/A for the
+  owner's list added), the game RNG sealed on every engine (a CRN case
+  added: Wildsear, whose cascade shuffles).
+- `tests/test_dathonlist.py`: 27 cases, 11 mutations matching the sets
+  written before the run; `test_suspended` A names the third draft.
+- `tools.deferrals` went BLIND to the Saga main phase when its loop became
+  `self.hand + self.playable` (`test_deferrals` A caught it: three
+  classifications naming no site). It reads a hand concatenated with
+  another zone as a hand loop now, and the main phase's vetoes are one site
+  each: the census-blind cards (WASTE_GUARD), an Aura with no land
+  (NOT_A_CHOICE), the wipe gate (JUDGEMENT), the decking guard (SAFETY).
+  The split moved no game: every output key of 300 games of each Saga list
+  identical before and after.
+
+### Knobs, said out loud (`docs/KNOBS.md`)
+
+`cast_draw_guard` (True; False is the naive pilot), `remora_keep` (3),
+`remora_from_pod` (True), `weaver_copies` (True), `counter_remove`
+("rewind"; "plus", "off"). None is swept: each is a first guess.
 
 ## How to read an ablation table
 

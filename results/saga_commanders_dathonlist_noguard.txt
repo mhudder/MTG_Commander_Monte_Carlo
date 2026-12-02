@@ -1,0 +1,35 @@
+Saga commanders on the draft list (saga_v1), N=15000 paired, seeds 5000..19999, today's pod, python 3.11.18 / numpy 2.4.6, cfg {'cast_draw_guard': False}
+
+WIN RATE (each commander's own mean)
+   Narci     T10 0.1256   T20 0.5970
+   Sigurd    T10 0.0744   T20 0.4815
+   Garnet    T10 0.0984   T20 0.5370
+   Dathon    T10 0.1509   T20 0.4744
+   DathonL   T10 0.0523   T20 0.1689
+
+PAIRED DIFFERENCES, A minus B (±1.96 SE; * outside its own error bars)
+   Narci  - Sigurd  won T10 +0.0512 ±0.0056*   won T20 +0.1155 ±0.0087*
+   Narci  - Garnet  won T10 +0.0272 ±0.0062*   won T20 +0.0600 ±0.0097*
+   Narci  - Dathon  won T10 -0.0253 ±0.0066*   won T20 +0.1226 ±0.0092*  (deck vs deck)
+   Narci  - DathonL  won T10 +0.0733 ±0.0061*   won T20 +0.4281 ±0.0093*  (deck vs deck)
+   Sigurd - Garnet  won T10 -0.0240 ±0.0056*   won T20 -0.0555 ±0.0099*
+   Sigurd - Dathon  won T10 -0.0765 ±0.0064*   won T20 +0.0071 ±0.0097   (deck vs deck)
+   Sigurd - DathonL  won T10 +0.0221 ±0.0052*   won T20 +0.3127 ±0.0094*  (deck vs deck)
+   Garnet - Dathon  won T10 -0.0525 ±0.0068*   won T20 +0.0626 ±0.0102*  (deck vs deck)
+   Garnet - DathonL  won T10 +0.0461 ±0.0057*   won T20 +0.3681 ±0.0096*  (deck vs deck)
+   Dathon - DathonL  won T10 +0.0985 ±0.0064*   won T20 +0.3055 ±0.0093*  (deck vs deck)
+
+MECHANISM COUNTERS (mean per game, T20)
+                              Narci    Sigurd    Garnet    Dathon   DathonL
+   chapters_resolved          29.87     32.14     45.82     25.43     16.60
+   final_chapters              7.50      8.29      6.58      6.93      3.25
+   cards_drawn                33.28     31.46     36.19     33.40     51.21
+   tokens_made                12.33     13.28     20.48     10.54      6.60
+   combat_damage              24.23     52.84     57.26     18.09     13.08
+   drain_damage               31.97      0.70      0.29     40.61     35.82
+   narci_drains                5.21      0.00      0.00      0.00      0.00
+   sigurd_counters             0.00     25.25      0.00      0.00      0.00
+   garnet_rewinds              0.00      0.00     19.65      0.00      0.00
+   dathon_saga_damage          0.00      0.00      0.00      8.25      6.56
+   cast_proliferates           0.00      0.00      0.00      5.36      0.00
+   final_life                 30.13     30.72     86.66      9.62      8.83

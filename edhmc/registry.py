@@ -112,6 +112,15 @@ DECKS: dict[str, DeckSpec] = {
         ("damage", "chapters_resolved", "final_chapters", "cards_drawn",
          "won"),
         extra_files=("edhmc/sagas.py", "edhmc/decks/saga_v1.py")),
+    # A DRAFT (§0z290): THE OWNER'S Dathon list, draft 5 -- a real deck, not
+    # the simulator's draft above. Its own name because a dathon_v2 would
+    # shadow dathon_v1, whose Sagas the generators would then stop reading.
+    # Its cards are defined in its own module; saga_v1's C/L helpers only.
+    "dathonlist": DeckSpec(
+        "dathonlist", "saga", frozenset("GRU"),
+        ("damage", "chapters_resolved", "final_chapters", "cards_drawn",
+         "won"),
+        extra_files=("edhmc/sagas.py", "edhmc/decks/saga_v1.py")),
 }
 
 
@@ -143,6 +152,8 @@ DRAFT: dict[str, str] = {
              "commanders (§0z286). Not the owner's list; no table."),
     "dathon": ("2026-12-01: the Dathon draft, for the same comparison "
                "(§0z287). Not the owner's list; no table."),
+    "dathonlist": ("2026-12-02: the owner's Dathon list, draft 5 (§0z290), "
+                   "a draft until the owner promotes it; no table."),
 }
 
 # The decks a review covers, in registry order.

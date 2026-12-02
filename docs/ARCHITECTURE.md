@@ -62,7 +62,8 @@ Read this before changing code: what else a change touches.
    edhmc/ledger/          the ledger's DATA, gathered by pending.py: records.py (Change,
                           Candidate, Simulated, Proposal) and one module per deck --
                           rendmaw.py, lorehold.py, karlov.py, tivit.py, shilgengar.py,
-                          azusa.py, trostani.py, saga.py, dathon.py -- holding that deck's
+                          azusa.py, trostani.py, saga.py, dathon.py,
+                          dathonlist.py -- holding that deck's
                           six lists and its
                           swap-in CATALOG. An entry filed under the wrong deck refuses
                           to import

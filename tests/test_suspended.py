@@ -64,10 +64,12 @@ def run_cases():
     FAIL.clear()
     real = CM.load_provenance()
 
-    # A DRAFT deck (§0z286, §0z287) is out of review too; ACTIVE is the rest.
-    check("A trostani is suspended, saga and dathon drafts, the others active",
+    # A DRAFT deck (§0z286, §0z287, §0z290) is out of review too; ACTIVE is
+    # the rest.
+    check("A trostani is suspended, saga, dathon and dathonlist drafts, the "
+          "others active",
           ("trostani" in R.SUSPENDED, sorted(R.DRAFT), list(R.ACTIVE)),
-          (True, ["dathon", "saga"],
+          (True, ["dathon", "dathonlist", "saga"],
            [d for d in R.DECKS if d != "trostani" and d not in R.DRAFT]))
 
     prov = moved(real, "trostani", "karlov")

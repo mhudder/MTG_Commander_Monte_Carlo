@@ -16,6 +16,10 @@ DATHON (§0z287) plays his own list, `decks/dathon_v1.py`, on the same seeds:
 His rows are DECK AGAINST DECK -- the commander and 49 cards -- and are
 labelled so.
 
+THE OWNER'S DATHON LIST (§0z290), `decks/dathonlist_v1.py`, is a fifth
+arm on the same seeds, labelled "DathonL": deck against deck again, and
+against the draft above it is the owner's 99 against the simulator's.
+
 WHAT THIS IS NOT. It is not the owner's list, and it is a draft engine:
 `edhmc/saga.py`'s docstring says what is a policy and what is blind. A
 commander whose deck would use colours this 99 does not (Narci's black,
@@ -37,25 +41,31 @@ MECH = ("chapters_resolved", "final_chapters", "cards_drawn", "tokens_made",
         "final_life")
 
 
+# The fifth arm's label: its commander is Dathon too (§0z290).
+OWNER = "DathonL (the owner's list)"
+
+
 def _play(job):
     seeds, seed0, base = job
     from edhmc.experiment import DEFAULT_CFG
     from edhmc.decks import saga_v1 as D
     from edhmc.decks import dathon_v1 as DD
     from edhmc import saga
-    arms = [(cmd, D.build(cmd)[0]) for cmd in D.LEGAL_UNDER]
-    arms.append((DD.COMMANDER, DD.build()[0]))
+    from edhmc.decks import dathonlist_v1 as DL
+    arms = [(cmd.name, cmd, D.build(cmd)[0]) for cmd in D.LEGAL_UNDER]
+    arms.append((DD.COMMANDER.name, DD.COMMANDER, DD.build()[0]))
+    arms.append((OWNER, DL.COMMANDER, DL.build()[0]))
     out = []
     for s in seeds:
         row = {}
-        for cmd, deck in arms:
+        for label, cmd, deck in arms:
             r = saga.simulate(deck, cmd, dict(DEFAULT_CFG, turns=20,
                                               snapshot_rounds=(10,), **base),
                               seed0 + s)
             nums = {k: float(r[k]) for k in MECH}
             nums["won T10"] = float(r["at_rounds"][10]["won"])
             nums["won T20"] = float(r["won"])
-            row[cmd.name] = nums
+            row[label] = nums
         out.append(row)
     return out
 
@@ -83,8 +93,8 @@ def main():
 
     from edhmc.decks import saga_v1 as D
     from edhmc.decks import dathon_v1 as DD
-    names = [c.name for c in D.LEGAL_UNDER] + [DD.COMMANDER.name]
-    short = {nm: nm.split(",")[0] for nm in names}
+    names = [c.name for c in D.LEGAL_UNDER] + [DD.COMMANDER.name, OWNER]
+    short = {nm: nm.split(",")[0].split(" ")[0] for nm in names}
     py = sys.version.split()[0]
     lines = [f"Saga commanders on the draft list (saga_v1), N={n} paired, "
              f"seeds {seed0}..{seed0 + n - 1}, today's pod, python {py} / "
@@ -102,7 +112,8 @@ def main():
             hw = 1.96 * dd.std(ddof=1) / np.sqrt(n)
             star = "*" if hw > 0 and abs(dd.mean()) > hw else " "
             bits.append(f"{k} {dd.mean():+.4f} ±{hw:.4f}{star}")
-        tag = ("  (deck vs deck)" if DD.COMMANDER.name in (a, b) else "")
+        tag = ("  (deck vs deck)" if {DD.COMMANDER.name, OWNER} & {a, b}
+               else "")
         lines.append(f"   {short[a]:6s} - {short[b]:6s}  " + "   ".join(bits)
                      + tag)
     lines += ["", "MECHANISM COUNTERS (mean per game, T20)"]

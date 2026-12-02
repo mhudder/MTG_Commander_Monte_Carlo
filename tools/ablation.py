@@ -874,6 +874,29 @@ SCRIPTED_DATHON = (SCRIPTED_SAGA - set(_DATHON.SWAPS)) | {
     "Ezuri, Stalker of Spheres", "Chong and Lily, Nomads",
 }
 
+# THE OWNER'S DATHON LIST (§0z290): a card it shares with the Dathon draft
+# keeps the draft's label, derived below once PARTLY_MODELLED exists
+# (`_DATHONLIST_SHARED`); these are the cards no Saga list ran before.
+from edhmc.decks import dathonlist_v1 as _DATHONLIST
+_DATHONLIST_NAMES = {c.name for c in _DATHONLIST.build()[0] if not c.is_land}
+SCRIPTED_DATHONLIST = ({n for n in SCRIPTED_DATHON
+                        if n in _DATHONLIST_NAMES} | {
+    # Sagas whose every chapter is modelled
+    "All Good Things...", "The Aesir Escape Valhalla",
+    # engines: Herald's cost and life, Wildsear's cascade, the counter
+    # removers, Pia's search, Rydia's rummage and Summon
+    "Herald of the Pantheon", "Wildsear, Scouring Maw", "Power Conduit",
+    "Pia, Aether Ascetic", "O'aka, Traveling Merchant",
+    "Rydia, Summoner of Mist",
+    # ramp: Birds, the land Auras
+    "Birds of Paradise", "Wild Growth", "Utopia Sprawl", "Fertile Ground",
+    # draw: the pod's taxes (`pod_mana`), the shared Sylvan Library rule
+    "Rhystic Study", "Mystic Remora", "Sylvan Library", "Eternal Witness",
+    # protection: `opponents.PROTECTION`, held up and spent by
+    # `try_protect`, as rendmaw's is (SCRIPTED there)
+    "Heroic Intervention",
+})
+
 # ---------------------------------------------------------------------------
 # PARTLY MODELLED — the third category (2026-09-10, queued items 14 and 14b)
 # ---------------------------------------------------------------------------
@@ -1713,6 +1736,41 @@ PARTLY_MODELLED["dathon"].update({
     "Burn, Burn, Tree and Fern": _SAGA_ROUTE + " III and IV's {R} float.",
 })
 
+# THE OWNER'S DATHON LIST (§0z290): the draft's reasons for the shared
+# cards, the other decks' for the interaction they run, and the new cards'
+# own. Each missing clause UNDERSTATES. (Blasphemous Act is a symmetric wipe
+# and so PARTLY by derivation, `symmetric_wipes`.)
+PARTLY_MODELLED["dathonlist"] = {
+    n: why for n, why in PARTLY_MODELLED["dathon"].items()
+    if n in _DATHONLIST_NAMES}
+PARTLY_MODELLED["dathonlist"].update({
+    "Counterspell": PARTLY_MODELLED["tivit"]["Counterspell"],
+    "Beast Within": PARTLY_MODELLED["rendmaw"]["Beast Within"],
+    "Chaos Warp": PARTLY_MODELLED["lorehold"]["Chaos Warp"],
+    "The Legend of Kyoshi":
+        "PARTLY: I's draws and Avatar Kyoshi's body and X mana are modelled; "
+        "II's earthbend (a land creature) and the lands' trample and "
+        "hexproof are not.",
+    "The Legend of Roku":
+        "PARTLY: I's three playable cards, II's mana and Avatar Roku's {8} "
+        "Dragons are modelled; firebending's combat mana is not (nothing is "
+        "cast in combat here).",
+    "Kiora Bests the Sea God": _SAGA_ROUTE + " I's 8/8 is modelled, its "
+        "hexproof is not; II's tap-down and the permanent III gains are not.",
+    "The Wrath of Khan": _SAGA_ROUTE + " II's loot is modelled; I's "
+        "borrowed attacker and III's edict are not.",
+    "Destiny Spinner":
+        "PARTLY: 'can't be countered' is modelled (`opponents."
+        "uncounterable`); the land animation is not.",
+    "Argothian Enchantress":
+        "PARTLY: the draw per enchantment cast is modelled; SHROUD is not "
+        "(the pod's removal has no per-creature target rule).",
+    "Weaver of Harmony":
+        "PARTLY: the +1/+1 and its copy of a Saga chapter are modelled; its "
+        "copies of Enchantress's Presence, Eidolon of Blossoms and Mystic "
+        "Remora's triggers are never taken.",
+})
+
 # DAMN was never blind -- it is a symmetric wipe, derived -- but its
 # single-target mode is read only under routes (§0z138), so it carries its
 # own reason now that routes are the default; a hand-written entry wins over
@@ -1797,7 +1855,8 @@ SCRIPTED_BY_DECK = {"lorehold": SCRIPTED_LOREHOLD, "rendmaw": SCRIPTED_RENDMAW,
                     "karlov": SCRIPTED_KARLOV, "tivit": SCRIPTED_TIVIT,
                     "shilgengar": SCRIPTED_SHILGENGAR, "azusa": SCRIPTED_AZUSA,
                     "trostani": SCRIPTED_TROSTANI, "saga": SCRIPTED_SAGA,
-                    "dathon": SCRIPTED_DATHON}
+                    "dathon": SCRIPTED_DATHON,
+                    "dathonlist": SCRIPTED_DATHONLIST}
 
 
 def blank_like(card, priority, keep_types=False):
@@ -2347,6 +2406,11 @@ def ablation_stream(run, todo, procs, store=False):
 # the same test.
 KNOWN_BLIND = {
     "dathon": {"Summon: Fenrir"},      # saga's reason, §0z287
+    # §0z290: Fenrir as the draft; the three cards the census does not read
+    # are held and never cast (`saga.CENSUS_BLIND`); Year of Hell and Summon:
+    # Valefor are live but their rows err both ways (BLIND_BUT_LIVE).
+    "dathonlist": {"Summon: Fenrir", "Arcane Denial", "Swan Song",
+                   "Cyclonic Rift", "Year of Hell", "Summon: Valefor"},
     "saga": {
         # each is BLIND_BUT_LIVE: the engine acts on it, and the row could
         # be a ceiling (§0z78)
@@ -2588,6 +2652,23 @@ BLIND_BUT_LIVE = {
 
 BLIND_BUT_LIVE["dathon"]["Summon: Fenrir"] = \
     BLIND_BUT_LIVE["saga"]["Summon: Fenrir"]        # §0z287
+
+_HELD = ("Held in hand and never cast (`saga.CENSUS_BLIND`): the pod's "
+         "machinery knows a counterspell or an answer only by its census "
+         "entry, and a DRAFT list is out of the census. Its matched blank "
+         "is cast; this is not -- a dead card, and nothing about the card.")
+BLIND_BUT_LIVE["dathonlist"] = {
+    "Summon: Fenrir": BLIND_BUT_LIVE["saga"]["Summon: Fenrir"],
+    "Arcane Denial": _HELD, "Swan Song": _HELD, "Cyclonic Rift": _HELD,
+    "Year of Hell":
+        "Your draw and the 2 damage to every player are modelled; the "
+        "opponents' three draws are not -- an uncharged cost, so a CEILING.",
+    "Summon: Valefor":
+        "The 5/4 flier is modelled. I bounces each opponent's greatest-mana-"
+        "value creature ROUTE PIECE, where a body with no route could be "
+        "the greater (overstates); II-IV's stuns are not modelled "
+        "(understates). Both directions.",
+}
 
 
 def known_names(deck_name, deck):

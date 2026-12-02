@@ -814,6 +814,12 @@
         "evidence": "\u00a70z287 (the Dathon draft deck; _evasion.py gained its cards, tools/ablation.py their classification): against a clean worktree at 1cbb28e, check_unchanged_decks (N=400) BIT-IDENTICAL on all 8 metrics of every active deck; the staged lists (build_pending), seeds 5000..6999, T20, identical on every output key of every game, all six active decks (\u00a70z126). removal_census --write rewrote _removal.py and _pod_mana.py byte-identical (both drafts are out of POD_DECKS).",
         "fingerprint": "43c4fb731790bf50",
         "utc": "2026-12-01T03:39:43Z"
+      },
+      {
+        "commit": "a68637a",
+        "evidence": "\u00a70z290 (the owner's Dathon list, a DRAFT; Destiny Spinner in opponents.uncounterable, generated _evasion/_legality additive, ablation.py classification): against a clean worktree at a68637a, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=a68637a), and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks. python 3.11.18, numpy 2.4.6.",
+        "fingerprint": "7ec008383431d1b6",
+        "utc": "2026-12-02T04:34:26Z"
       }
     ]
   },
@@ -2356,6 +2362,12 @@
         "evidence": "\u00a70z287 (the Dathon draft deck; _evasion.py gained its cards, tools/ablation.py their classification): against a clean worktree at 1cbb28e, check_unchanged_decks (N=400) BIT-IDENTICAL on all 8 metrics of every active deck; the staged lists (build_pending), seeds 5000..6999, T20, identical on every output key of every game, all six active decks (\u00a70z126). removal_census --write rewrote _removal.py and _pod_mana.py byte-identical (both drafts are out of POD_DECKS).",
         "fingerprint": "e467322a33c89cf9",
         "utc": "2026-12-01T03:39:43Z"
+      },
+      {
+        "commit": "a68637a",
+        "evidence": "\u00a70z290 (the owner's Dathon list, a DRAFT; Destiny Spinner in opponents.uncounterable, generated _evasion/_legality additive, ablation.py classification): against a clean worktree at a68637a, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=a68637a), and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks. python 3.11.18, numpy 2.4.6.",
+        "fingerprint": "7392ea63a7a15ce9",
+        "utc": "2026-12-02T04:34:26Z"
       }
     ]
   },
@@ -3157,6 +3169,12 @@
         "evidence": "\u00a70z287 (the Dathon draft deck; _evasion.py gained its cards, tools/ablation.py their classification): against a clean worktree at 1cbb28e, check_unchanged_decks (N=400) BIT-IDENTICAL on all 8 metrics of every active deck; the staged lists (build_pending), seeds 5000..6999, T20, identical on every output key of every game, all six active decks (\u00a70z126). removal_census --write rewrote _removal.py and _pod_mana.py byte-identical (both drafts are out of POD_DECKS).",
         "fingerprint": "e2fd788281df10b4",
         "utc": "2026-12-01T03:39:43Z"
+      },
+      {
+        "commit": "a68637a",
+        "evidence": "\u00a70z290 (the owner's Dathon list, a DRAFT; Destiny Spinner in opponents.uncounterable, generated _evasion/_legality additive, ablation.py classification): against a clean worktree at a68637a, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=a68637a), and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks. python 3.11.18, numpy 2.4.6.",
+        "fingerprint": "c5553aba87caf9e6",
+        "utc": "2026-12-02T04:34:26Z"
       }
     ]
   },
@@ -3904,6 +3922,12 @@
         "evidence": "\u00a70z287 (the Dathon draft deck; _evasion.py gained its cards, tools/ablation.py their classification): against a clean worktree at 1cbb28e, check_unchanged_decks (N=400) BIT-IDENTICAL on all 8 metrics of every active deck; the staged lists (build_pending), seeds 5000..6999, T20, identical on every output key of every game, all six active decks (\u00a70z126). removal_census --write rewrote _removal.py and _pod_mana.py byte-identical (both drafts are out of POD_DECKS).",
         "fingerprint": "643d0eec56e3a9c3",
         "utc": "2026-12-01T03:39:43Z"
+      },
+      {
+        "commit": "a68637a",
+        "evidence": "\u00a70z290 (the owner's Dathon list, a DRAFT; Destiny Spinner in opponents.uncounterable, generated _evasion/_legality additive, ablation.py classification): against a clean worktree at a68637a, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=a68637a), and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks. python 3.11.18, numpy 2.4.6.",
+        "fingerprint": "464323cba604e0c0",
+        "utc": "2026-12-02T04:34:26Z"
       }
     ]
   },
@@ -4695,6 +4719,12 @@
         "evidence": "\u00a70z287 (the Dathon draft deck; _evasion.py gained its cards, tools/ablation.py their classification): against a clean worktree at 1cbb28e, check_unchanged_decks (N=400) BIT-IDENTICAL on all 8 metrics of every active deck; the staged lists (build_pending), seeds 5000..6999, T20, identical on every output key of every game, all six active decks (\u00a70z126). removal_census --write rewrote _removal.py and _pod_mana.py byte-identical (both drafts are out of POD_DECKS).",
         "fingerprint": "66b31de581c5de0b",
         "utc": "2026-12-01T03:39:43Z"
+      },
+      {
+        "commit": "a68637a",
+        "evidence": "\u00a70z290 (the owner's Dathon list, a DRAFT; Destiny Spinner in opponents.uncounterable, generated _evasion/_legality additive, ablation.py classification): against a clean worktree at a68637a, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=a68637a), and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks. python 3.11.18, numpy 2.4.6.",
+        "fingerprint": "2f078c177cf6667c",
+        "utc": "2026-12-02T04:34:26Z"
       }
     ]
   },

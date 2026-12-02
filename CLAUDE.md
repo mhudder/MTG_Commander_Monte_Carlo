@@ -203,7 +203,9 @@ Each was expensive to learn. The `§` has the evidence; `docs/archive/CLAUDE_202
   the counter that moved against the grain (§0z172).
 - **A rule that makes a new outcome possible turns every old policy into a
   claim about it** (§0z42). When a fix makes a loss or a win possible that was
-  not, measure the naive pilot as well as the rule.
+  not, measure the naive pilot as well as the rule. Guard every choice that
+  forces it, not only the "may": an unguarded cast with mandatory draws
+  decked an enchantress list in 31% of games (§0z290).
 - **The pod's turns read your board as your turn left it** (§0z184,
   §0z186): a creature that tapped to attack does not block there. Counting it
   made attacking with everything free; once a choice costs something on the

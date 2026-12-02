@@ -1,0 +1,244 @@
+"""
+The owner's Dathon list, draft 5 -- a DRAFT deck on the Saga engine (§0z290).
+
+THE OWNER'S LIST, NOT A SIMULATOR DRAFT. `results/dathon_list_draft5.md` is
+the list as the owner chose it (§0z288, §0z289): 26 Sagas, 14 Saga and
+enchantment engines, 10 ramp, 4 draw, 8 interaction, 37 lands. It is a
+DIFFERENT deck from `decks/dathon_v1.py`, which is the simulator's draft
+built slot for slot from the green-white draft for the commander comparison
+(§0z287) and stays as it is: a `dathon_v2.py` would have shadowed it in
+`discover_current_decks()`, and the generators (`tag_flying`, `audit_cards`,
+`saga.check_tables`) read only current modules, so v1's own Sagas would
+have lost their generated chapters. Hence its own registry name.
+
+    Dathon, His Heart Open            {G}{U}{R}     3/3
+      Whenever you cast an enchantment spell, draw a card. If it's a Saga
+      spell, Dathon deals 2 damage to each opponent. {2}: Choose a counter on
+      target enchantment you control. Put another counter of that kind on
+      it. Activate only as a sorcery.
+
+A DRAFT (`registry.DRAFT`): simulated, tested, audited and tagged, but out
+of every review and out of the pod's CENSUS (`tools.removal_census` reads
+`POD_DECKS`). That last has a consequence for this list's interaction,
+said out loud: the pod's answer machinery knows a card's clause only from
+the census, so Counterspell, Beast Within, Chaos Warp, Heroic Intervention
+and Blasphemous Act -- which other decks run -- work here exactly as there,
+and Arcane Denial, Swan Song and Cyclonic Rift, which no deck at the table
+runs, are HELD and never cast (`saga.CENSUS_BLIND`). Promoting the list
+puts them in the census, which reads Arcane Denial and Cyclonic Rift's
+clauses on its own; Swan Song's ("enchantment, instant, or sorcery") is a
+counter kind the census has no rule for yet.
+
+Every card's cost, card types and power/toughness were generated from
+Scryfall's data (2026-12-02), not typed. FLYING, INDESTRUCTIBLE, the land
+rules and the Saga chapters come from `decks/_evasion.py`
+(`tools.tag_flying`). Priorities are each card's from the deck that
+already ran it (saga_v1, dathon_v1, trostani, tivit, azusa, rendmaw,
+lorehold), and a FIRST GUESS for the 31 cards no deck ran: priority is the
+greedy casting order, threat how badly the pod wants a permanent dead;
+neither is a measurement.
+"""
+
+from edhmc.decks.saga_v1 import C, L
+
+IDENTITY = "GUR"
+
+DATHON = C("Dathon, His Heart Open", "Creature", {"G": 1, "U": 1, "R": 1},
+           3, 3, priority=10, threat=7.0)
+COMMANDER = DATHON
+
+# ---------------------------------------------------------------------------
+# Sagas (26). Creature Sagas ("Summon: ...") are Enchantment Creatures.
+# ---------------------------------------------------------------------------
+
+SAGAS = [
+    C("Fable of the Mirror-Breaker", "Enchantment", {"gen": 2, "R": 1},
+      priority=7),
+    C("Summon: Fenrir", "Creature/Enchantment", {"gen": 2, "G": 1}, 3, 2,
+      priority=7),
+    C("Summon: Titan", "Creature/Enchantment", {"gen": 3, "G": 2}, 7, 7,
+      priority=6),
+    C("There and Back Again", "Enchantment", {"gen": 3, "R": 2}, priority=5),
+    C("The Legend of Kyoshi", "Enchantment", {"gen": 4, "G": 2}, priority=5),
+    C("The Mending of Dominaria", "Enchantment", {"gen": 3, "G": 2},
+      priority=5),
+    C("The Legend of Roku", "Enchantment", {"gen": 2, "R": 2}, priority=6),
+    C("City of Death", "Enchantment", {"gen": 2, "G": 1}, priority=6),
+    C("Maximum Carnage", "Enchantment", {"gen": 4, "R": 1}, priority=5),
+    C("Song of Freyalise", "Enchantment", {"gen": 1, "G": 1}, priority=6),
+    C("Azusa's Many Journeys", "Enchantment", {"gen": 1, "G": 1}, priority=6),
+    C("The Bath Song", "Enchantment", {"gen": 3, "U": 1}, priority=6),
+    C("Kiora Bests the Sea God", "Enchantment", {"gen": 5, "U": 2},
+      priority=4),
+    C("Summon: Kujata", "Creature/Enchantment", {"gen": 5, "R": 1}, 7, 5,
+      priority=5, threat=7.0, haste=True),
+    C("The Legend of Kuruk", "Enchantment", {"gen": 2, "U": 2}, priority=6),
+    C("Jugan Defends the Temple", "Enchantment", {"gen": 2, "G": 1},
+      priority=6),
+    C("The First Iroan Games", "Enchantment", {"gen": 2, "G": 1}, priority=6),
+    C("Boseiju Reaches Skyward", "Enchantment", {"gen": 3, "G": 1},
+      priority=6),
+    C("The Misty Mountains Cold", "Enchantment", {"gen": 2, "R": 1},
+      priority=6),
+    C("Song of Eärendil", "Enchantment", {"gen": 3, "G": 1, "U": 1},
+      priority=6),
+    C("Summon: Bahamut", "Creature/Enchantment", {"gen": 9}, 9, 9, priority=4,
+      threat=9.0),
+    C("The Wrath of Khan", "Enchantment", {"gen": 2, "R": 1}, priority=6),
+    C("Year of Hell", "Enchantment", {"gen": 1, "U": 1, "R": 1}, priority=6),
+    C("All Good Things...", "Enchantment", {"gen": 3, "G": 1, "U": 1},
+      priority=5),
+    C("Summon: Valefor", "Creature/Enchantment", {"gen": 4, "U": 1}, 5, 4,
+      priority=5, threat=5.0),
+    C("The Aesir Escape Valhalla", "Enchantment", {"gen": 2, "G": 1},
+      priority=6),
+]
+
+# ---------------------------------------------------------------------------
+# Saga and enchantment engines (14).
+# ---------------------------------------------------------------------------
+
+ENGINES = [
+    C("Sanctum Weaver", "Creature/Enchantment", {"gen": 1, "G": 1}, 0, 2,
+      priority=8.5, threat=4.0),
+    C("Eidolon of Blossoms", "Creature/Enchantment", {"gen": 2, "G": 2}, 2, 2,
+      priority=8, threat=4.0),
+    C("Enchantress's Presence", "Enchantment", {"gen": 2, "G": 1},
+      priority=8, threat=4.0),
+    C("Setessan Champion", "Creature", {"gen": 2, "G": 1}, 1, 3, priority=8,
+      threat=4.0),
+    C("Destiny Spinner", "Creature/Enchantment", {"gen": 1, "G": 1}, 2, 3,
+      priority=7.5, threat=3.0),
+    C("Argothian Enchantress", "Creature", {"gen": 1, "G": 1}, 0, 1,
+      priority=8.5, threat=5.0),
+    C("Verduran Enchantress", "Creature", {"gen": 1, "G": 2}, 0, 2,
+      priority=8, threat=3.0),
+    C("Herald of the Pantheon", "Creature", {"gen": 1, "G": 1}, 2, 2,
+      priority=8.5, threat=4.0),
+    C("Weaver of Harmony", "Creature/Enchantment", {"gen": 1, "G": 1}, 2, 2,
+      priority=7.5, threat=3.0),
+    C("Wildsear, Scouring Maw", "Creature", {"gen": 3, "R": 1, "G": 1}, 6, 6,
+      priority=7, threat=6.0),
+    C("Power Conduit", "Artifact", {"gen": 2}, priority=6),
+    C("Pia, Aether Ascetic", "Creature", {"gen": 2, "G": 1}, 2, 2,
+      priority=7),
+    C("O'aka, Traveling Merchant", "Creature", {"gen": 1, "U": 1}, 1, 2,
+      priority=7, threat=3.0),
+    C("Rydia, Summoner of Mist", "Creature", {"R": 1, "G": 1}, 1, 2,
+      priority=7, threat=3.0),
+]
+
+# ---------------------------------------------------------------------------
+# Ramp (10). The three land Auras' mana is `SagaGame.available_mana`'s.
+# ---------------------------------------------------------------------------
+
+RAMP = [
+    C("Sol Ring", "Artifact", {"gen": 1}, priority=10, threat=4.0,
+      mana=(2, "C")),
+    # "{T}: Add one mana of any color in your commander's color identity."
+    C("Arcane Signet", "Artifact", {"gen": 2}, priority=9, mana=(1, IDENTITY)),
+    # "{T}: Add one mana of any color."
+    C("Birds of Paradise", "Creature", {"G": 1}, 0, 1, priority=9,
+      mana=(1, "WUBRG")),
+    C("Wild Growth", "Enchantment", {"G": 1}, priority=9),
+    C("Cultivate", "Sorcery", {"gen": 2, "G": 1}, priority=8.5),
+    C("Farseek", "Sorcery", {"gen": 1, "G": 1}, priority=9),
+    C("Nature's Lore", "Sorcery", {"gen": 1, "G": 1}, priority=9),
+    C("Three Visits", "Sorcery", {"gen": 1, "G": 1}, priority=9),
+    C("Utopia Sprawl", "Enchantment", {"G": 1}, priority=9),
+    C("Fertile Ground", "Enchantment", {"gen": 1, "G": 1}, priority=8.5),
+]
+
+# ---------------------------------------------------------------------------
+# Card draw (4).
+# ---------------------------------------------------------------------------
+
+DRAW = [
+    C("Rhystic Study", "Enchantment", {"gen": 2, "U": 1}, priority=7.5,
+      threat=8.5),
+    C("Sylvan Library", "Enchantment", {"gen": 1, "G": 1}, priority=7,
+      threat=5.5),
+    C("Eternal Witness", "Creature", {"gen": 1, "G": 2}, 2, 1, priority=6,
+      threat=4.5),
+    C("Mystic Remora", "Enchantment", {"U": 1}, priority=8, threat=3.0),
+]
+
+# ---------------------------------------------------------------------------
+# Interaction and protection (8). Each through the pod's machinery, read
+# from the census by name (the module docstring says which are held).
+# ---------------------------------------------------------------------------
+
+INTERACTION = [
+    C("Counterspell", "Instant", {"U": 2}, priority=2),
+    C("Arcane Denial", "Instant", {"gen": 1, "U": 1}, priority=2),
+    C("Swan Song", "Instant", {"U": 1}, priority=2),
+    C("Beast Within", "Instant", {"gen": 2, "G": 1}, priority=3),
+    C("Chaos Warp", "Instant", {"gen": 2, "R": 1}, priority=2),
+    C("Cyclonic Rift", "Instant", {"gen": 1, "U": 1}, priority=2),
+    C("Heroic Intervention", "Instant", {"gen": 1, "G": 1}, priority=2),
+    C("Blasphemous Act", "Sorcery", {"gen": 8, "R": 1}, priority=4,
+      tags=("wipe",)),
+]
+
+# ---------------------------------------------------------------------------
+# Lands (37). Entry rules (shock, check, slow, the "two or more opponents"
+# lands, Triome) and the fetchlands' searches are NOT tagged here:
+# `engine.land_enters_tapped` and `engine.after_land_enters` read them from
+# the generated LAND_RULES. A fetchland's `produces` is what it can find in
+# this list (it is a search, not a mana source: `engine.fetch_waits`), so
+# the land drop's colour choice sees it. Exotic Orchard makes "any color
+# that a land an opponent controls could produce": the pod's lands are not
+# modelled, so it is read as this deck's colours, as trostani and tivit
+# read it.
+# ---------------------------------------------------------------------------
+
+LANDS = [
+    L("Command Tower", IDENTITY),
+    L("Reliquary Tower", "C"),
+    L("Karn's Bastion", "C"),
+    L("Boseiju, Who Endures", "G"),
+    L("Otawara, Soaring City", "U"),
+    L("Misty Rainforest", "GU"),        # Forest or Island
+    L("Wooded Foothills", "RG"),        # Mountain or Forest
+    L("Scalding Tarn", "UR"),           # Island or Mountain
+    L("Fabled Passage", IDENTITY),      # a basic land
+    L("Polluted Delta", "U"),           # Island or Swamp
+    L("Flooded Strand", "U"),           # Plains or Island
+    L("Bloodstained Mire", "R"),        # Swamp or Mountain
+    L("Windswept Heath", "G"),          # Forest or Plains
+    L("Verdant Catacombs", "G"),        # Swamp or Forest
+    L("Arid Mesa", "R"),                # Mountain or Plains
+    L("Prismatic Vista", IDENTITY),     # a basic land
+    L("Breeding Pool", "GU"),
+    L("Steam Vents", "UR"),
+    L("Stomping Ground", "RG"),
+    L("Sulfur Falls", "UR"),
+    L("Hinterland Harbor", "GU"),
+    L("Rootbound Crag", "RG"),
+    L("Training Center", "UR"),
+    L("Rejuvenating Springs", "GU"),
+    L("Spire Garden", "RG"),
+    L("Exotic Orchard", IDENTITY),
+    L("Ketria Triome", IDENTITY, tapped=True),
+]
+BASICS = ([L("Forest", "G") for _ in range(6)]
+          + [L("Island", "U") for _ in range(2)]
+          + [L("Mountain", "R") for _ in range(2)])
+
+
+def build():
+    """(the 99, Dathon), in draft 5's order."""
+    deck = SAGAS + ENGINES + RAMP + DRAW + INTERACTION + LANDS + BASICS
+    assert len(deck) == 99, f"deck is {len(deck)} cards, expected 99"
+    assert len({id(c) for c in deck}) == 99, "an aliased card (§0z112)"
+    names = [c.name for c in deck if c.name not in ("Forest", "Island",
+                                                     "Mountain")]
+    assert len(names) == len(set(names)), "not singleton"
+    # Colour identity from the cost and a land's colours (Birds' "any color"
+    # is a mana ability, not identity). BLIND TO a mana symbol in rules
+    # text (§0z15); `audit_cards` reads Scryfall's colour identity.
+    off = sorted(c.name for c in deck
+                 if (set(c.cost) - {"gen"} if not c.is_land
+                     else set(c.produces) - {"C"}) - set(IDENTITY))
+    assert not off, f"outside Dathon's identity: {off}"
+    return deck, COMMANDER

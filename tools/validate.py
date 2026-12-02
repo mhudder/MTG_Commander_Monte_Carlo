@@ -102,6 +102,16 @@ def main() -> int:
                                         "damage")):
         print("  ", r.line("A", "A"))
 
+    print("\nSaga engine, the owner's Dathon list (§0z290) — A/A control")
+    from edhmc.decks.dathonlist_v1 import build as dl_build
+    dld, dlc = dl_build()
+    same = [x for x in dld if x.name == "Wildsear, Scouring Maw"][0]
+    dla, dlb, _ = run_ab(dld, dlc, "Wildsear, Scouring Maw", same, n=3000,
+                         cfg={"turns": 14}, sim=sa_sim)
+    for r in analyse(dla, dlb, metrics=("chapters_resolved", "cards_drawn",
+                                        "damage")):
+        print("  ", r.line("A", "A"))
+
     # ---------------------------------------------------------------------------
     # THE CRN AUDIT — the check the A/A control structurally cannot perform
     # ---------------------------------------------------------------------------
@@ -168,6 +178,9 @@ def main() -> int:
         # The Dathon draft (§0z287): the same engine, its own paths --
         # floating mana, copies, proliferate on a cast.
         "dathon": "Summon: Magus Sisters",
+        # The owner's Dathon list (§0z290): Wildsear's cascade shuffles the
+        # exiled cards to the bottom (`crn_shuffle`), as Pia's search does.
+        "dathonlist": "Wildsear, Scouring Maw",
     }
     missing = sorted(set(REGISTRY) - set(CRN_CASES))
     if missing:

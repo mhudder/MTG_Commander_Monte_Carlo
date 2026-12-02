@@ -36,12 +36,21 @@ WHAT EACH COMMANDER DOES HERE
     Saga spell, Dathon deals 2 damage to each opponent." "{2}: Choose a
     counter on target enchantment you control. Put another counter of that
     kind on it. Activate only as a sorcery." -- no once-a-turn limit, so it
-    is a mana sink that advances Sagas (`dathon_sink`). His list is
+    is a mana sink that advances Sagas (`dathon_sink`). His lists are
     `decks/dathon_v1.py` (§0z287): the green-white draft with its white
-    cards swapped slot for slot.
+    cards swapped slot for slot; and `decks/dathonlist_v1.py` (§0z290):
+    THE OWNER'S list, draft 5.
 
 POLICIES, SAID OUT LOUD -- every one is a knob in docs/KNOBS.md
 ----------------------------------------------------------------
+  * `cast_draw_guard` True (§0z290): §0z42's decking guard on what the
+    pilot need not do -- an enchantment cast whose MANDATORY draws (Dathon,
+    the enchantresses, constellation: `cast_draws`) would leave fewer than
+    `decking_reserve` cards is not cast; Dathon's sink, Rydia's Summon,
+    Kiki-Jiki's copy, Weaver's copy and a lore rewind are not activated
+    when the draws they force (`chapter_draws`, read from the generated
+    chapter text) would. False is the naive pilot, which decked the
+    owner's list in a third of its games.
   * `garnet_rewind` "all": Garnet removes a counter from EVERY Saga, so each
     loops the chapter it last resolved for as long as she attacks. "none"
     removes nothing. A pilot rewinds Saga by Saga; which chapters are worth
@@ -83,6 +92,65 @@ THE DATHON LIST'S CARDS (§0z287, `decks/dathon_v1.py`)
     Bath Song III shuffles the Saga cards back. The First Tyrannic War I
     puts the best creature card in hand onto the battlefield.
 
+THE OWNER'S DATHON LIST (§0z290, `decks/dathonlist_v1.py`)
+----------------------------------------------------------
+  * AN UPKEEP (`upkeep`): Mystic Remora's cumulative upkeep {1} -- paid
+    while its age is at most `remora_keep` (3), else sacrificed -- and what
+    the pod's casting owes you since your last upkeep: Rhystic Study's
+    draws (`opponents.pod_cast`, the shared rule) and Mystic Remora's
+    ("whenever an opponent casts a NONCREATURE spell ... unless that player
+    pays {4}"), each settled as Rhystic's is: at once on your turn and a
+    rival's, at its end step on its own (`on_pod_cast`, `pod_end_step`).
+    Both are optional draws (§0z42). Remora reads the pod's spells only
+    under `pod_mana`; off, it draws nothing (a floor).
+  * SYLVAN LIBRARY is the shared rule (`engine.sylvan_library`).
+  * THE LAND AURAS (Wild Growth, Utopia Sprawl, Fertile Ground) enchant
+    the untapped unenchanted land, a basic first (Utopia: a Forest), and
+    add their mana as a second unit OWNED BY THAT LAND, as Crypt Ghast's
+    is (`available_mana`): tapping the land for either spends both. Utopia
+    Sprawl's colour is the one the battlefield has fewest land sources of.
+    An Aura whose land has left goes to the graveyard (704.5m,
+    `prune_auras`).
+  * COSTS (`cost_of`): Herald of the Pantheon, {1} less per Herald for an
+    enchantment spell; Blasphemous Act, {1} less per creature on the
+    battlefield, the pod's counted (lorehold's rule, `act_pod_count`).
+  * DESTINY SPINNER's "can't be countered" is `opponents.uncounterable`'s.
+  * WILDSEAR: an enchantment spell cast FROM HAND cascades (`cascade`):
+    the first nonland card with lesser mana value is cast free unless the
+    pilot would hold it (an answer, a response, a gated wipe, an Aura with
+    no land); the rest go to the bottom in a random order (addressed,
+    §0z17).
+  * WEAVER OF HARMONY copies a SAGA CHAPTER, the first one that resolves
+    while it is untapped and {G} can be paid (`weaver_copy`): not a flip, a
+    blind chapter or one that moves its Saga (`NO_COPY`). Its copies of
+    Enchantress's Presence's, Eidolon of Blossoms's and Mystic Remora's
+    triggers are not taken (understates). Its +1/+1 to other enchantment
+    creatures is `bonus`.
+  * O'AKA and POWER CONDUIT remove a counter in main phase 2
+    (`counter_removal`, `counter_remove` "rewind"): an age counter off
+    Mystic Remora first, then a lore counter off the Saga whose chapter is
+    worth repeating (the highest lore; 714.2b re-triggers it next turn),
+    then a +1/+1 counter a creature can spare. O'aka draws; Conduit puts a
+    +1/+1 counter on the best creature.
+  * RYDIA: landfall rummages a surplus land once five are out (Fable's
+    rule); her Summon returns the best Saga card she can pay X for, in
+    main phase 1 before Dathon's sink, with haste and a FINALITY counter
+    (`exiled_instead_of_dying`, and `sacrifice` exiles it).
+  * PIA discards the worst card for the enchantment the want order likes
+    best; ETERNAL WITNESS returns the want order's best card.
+  * THE LEGEND OF ROKU I's three cards are PLAYABLE until the end of your
+    next turn (`playable`, a zone of its own: not your hand, so no discard
+    or hand count reads them); Avatar Roku's {8} Dragon is a main phase 2
+    sink. THE LEGEND OF KYOSHI I draws by the greatest power; Avatar
+    Kyoshi taps for that many of one colour (the colour the hand wants).
+  * THE AESIR ESCAPE VALHALLA exiles the permanent card in your graveyard
+    the pilot most wants back; III returns both to hand (Dathon's trigger
+    again on the recast). ALL GOOD THINGS... exiles a land while every
+    card it exiled is a land and one can be spared, for IV's 10 life.
+  * HELD, NEVER CAST (`CENSUS_BLIND`): Arcane Denial, Swan Song, Cyclonic
+    Rift. The pod's machinery knows a counterspell or an answer by its
+    census entry, and a DRAFT list is out of the census.
+
 WHAT IS MODEL-BLIND OR PARTLY MODELLED (§4)
 -------------------------------------------
   * Chapters on an opponent's permanents reach the pod only as route pieces
@@ -104,6 +172,8 @@ WHAT IS MODEL-BLIND OR PARTLY MODELLED (§4)
 """
 
 from __future__ import annotations
+
+import re
 
 from edhmc.engine import (BaseGame, Board, Card, Permanent, Metrics,
                           Snapshots, finish, begin_game, cleanup_step,
@@ -179,6 +249,10 @@ DRAGON = tok("Dragon token", 6, 6, flying=True)     # The Misty Mountains Cold
 ORC_ARMY = tok("Orc Army token", 0, 0, tags=("army",))
 ASSASSIN = tok("Assassin token", 1, 1)  # its menace is blind (§4: by name)
 KURUK_SPIRIT = tok("Spirit token (Kuruk)", 1, 1)    # its evasion is blind
+# The owner's Dathon list's (§0z290), each quoting its maker:
+KRAKEN = tok("Kraken token", 8, 8)   # "with hexproof": the pod has no hexproof
+ROKU_DRAGON = tok("Dragon token (Roku)", 4, 4, flying=True)  # its firebending
+                                                             # is blind
 
 # Back faces of the flip Sagas ("Exile this Saga, then return it to the
 # battlefield transformed"). Not deck-module constants: `audit_cards`
@@ -213,7 +287,19 @@ ETCHING = Card(name="Etching of Kumano",
 VISION = Card(name="Vision of the Unspeakable",
               types=frozenset({"Enchantment", "Creature"}), power=0,
               toughness=0, flying=True)
+# "Lands you control have trample and hexproof. {T}: Add X mana of any one
+# color, where X is the greatest power among creatures you control."
+# (`available_mana`; the lands' keywords are blind -- no land attacks.)
+KYOSHI = Card(name="Avatar Kyoshi", types=frozenset({"Creature"}), power=5,
+              toughness=4, tags=frozenset({"legendary"}))
+# "Firebending 4" adds {R}{R}{R}{R} until end of combat: nothing here is
+# cast in combat, so it is blind. "{8}: Create a 4/4 red Dragon creature
+# token with flying and firebending 4." (`roku_dragons`)
+ROKU = Card(name="Avatar Roku", types=frozenset({"Creature"}), power=4,
+            toughness=4, tags=frozenset({"legendary"}))
 BACK_FACE = {
+    "The Legend of Kyoshi": KYOSHI,
+    "The Legend of Roku": ROKU,
     "Fable of the Mirror-Breaker": KIKI,
     "The Legend of Kuruk": KURUK,
     "Kumano Faces Kakkazan": ETCHING,
@@ -231,7 +317,28 @@ ENCHANTRESS = {
     "Satyr Enchanter": (1, False, 0),
     "Mesa Enchantress": (1, True, 0),
     "Verduran Enchantress": (1, True, 0),
+    "Argothian Enchantress": (1, False, 0),
+    # "Whenever you cast an enchantment spell, you gain 1 life." Its cost
+    # reduction is `cost_of`'s.
+    "Herald of the Pantheon": (0, False, 1),
 }
+
+# THE LAND AURAS (§0z290): "Whenever enchanted land is tapped for mana, its
+# controller adds an additional" {G} (Wild Growth), "one mana of the chosen
+# color" (Utopia Sprawl, "Enchant Forest"), "one mana of any color" (Fertile
+# Ground). The kind of the extra unit.
+AURAS = {
+    "Wild Growth": "G",
+    "Utopia Sprawl": "chosen",
+    "Fertile Ground": "any",
+}
+
+# HELD, NEVER CAST (§0z290). The pod's machinery reads a counterspell's and
+# an answer's clause from the census (`_removal.COUNTERS`, `INTERACTION`),
+# and the census reads only `registry.POD_DECKS`; no deck at the table runs
+# these, so a cast would be a blank that spends mana. Promoting the owner's
+# list puts them in the census (Swan Song's counter kind needs a rule).
+CENSUS_BLIND = frozenset({"Arcane Denial", "Swan Song", "Cyclonic Rift"})
 
 
 def subtypes(card) -> frozenset:
@@ -242,6 +349,25 @@ def subtypes(card) -> frozenset:
         if t in card.tags:
             got.add(t.capitalize())
     return frozenset(got)
+
+
+# §0z290: THE DRAWS A CHAPTER FORCES, read from its generated text -- an
+# UPPER bound ("if you do" and "may" are counted, a conditional is counted as
+# met), which only makes the pilot's guard more cautious. "Draw cards equal
+# to the greatest power among ..." is read as your creatures' greatest power.
+_DRAW_N = {"a": 1, "one": 1, "two": 2, "three": 3, "four": 4,
+           "that many": 2}
+_DRAW_RE = re.compile(r"\bdraws? (a|one|two|three|four|that many) cards?\b")
+
+
+def chapter_draws(g, card, n) -> int:
+    if not S.is_saga(card):
+        return 0
+    text = S.chapters(card).get(n, "").lower()
+    k = sum(_DRAW_N[m.group(1)] for m in _DRAW_RE.finditer(text))
+    if "draw cards equal to the greatest power" in text:
+        k += max((g.power_of(p) for p in g.creatures()), default=0)
+    return k
 
 
 class SagaGame(BaseGame):
@@ -291,6 +417,18 @@ class SagaGame(BaseGame):
         self.mutants: set = set()                   # Vault 87
         self.flying_counters: set = set()           # Song of Earendil III
         self.hidden_ones = False                    # Origin of the Hidden Ones III
+        # The owner's Dathon list (§0z290).
+        self.enchanted: dict = {}                   # id(aura) -> land perm
+        self.aura_colour: dict = {}                 # id(Utopia Sprawl) -> colour
+        self.age: dict = {}                         # id(Mystic Remora) -> age
+        self.remora_owed = 0                        # draws, collected in upkeep
+        self.remora_pending: dict = {}              # seat -> its own turn's
+        self.playable: list = []                    # The Legend of Roku I
+        self.playable_until: dict = {}              # id(card) -> last turn
+        self.finality: set = set()                  # id(perm): Rydia's Summon
+        self.aesir: dict = {}                       # id(saga) -> exiled card
+        self.agt: dict = {}                         # id(saga) -> exiled cards
+        self.weaver_used: set = set()               # id(Weaver) tapped to copy
 
         cfg.setdefault("shroud_sources", ())
         cfg.setdefault("protection_cards", ())
@@ -357,6 +495,13 @@ class SagaGame(BaseGame):
         if perm.card is REMNANT and sum(
                 1 for q in self.creatures() if q.counters > 0) >= 5:
             p, t = p + 5, t + 5          # "five or more modified creatures"
+        if "Enchantment" in perm.card.types and perm.card.is_creature:
+            # WEAVER OF HARMONY: "Other enchantment creatures you control get
+            # +1/+1." (Asked only of a creature: `power_of`'s callers.)
+            w = self.count("Weaver of Harmony") - (
+                perm.card.name == "Weaver of Harmony")
+            if w > 0:
+                p, t = p + w, t + w
         return p, t
 
     def power_of(self, perm):
@@ -457,10 +602,32 @@ class SagaGame(BaseGame):
                 extra += [weave] * n_ench
                 owners += [p] * n_ench
                 weights += [(2, 0, 0)] * n_ench
+            elif p.card is KYOSHI:
+                # AVATAR KYOSHI: "{T}: Add X mana of any one color, where X
+                # is the greatest power among creatures you control."
+                x = max((self.power_of(q) for q in self.creatures()),
+                        default=0)
+                one = self.one_colour()
+                extra += [one] * x
+                owners += [p] * x
+                weights += [(2, 0, 0)] * x
             elif song and not p.card.mana_ability:
                 extra.append(ANY)
                 owners.append(p)
                 weights.append((3, 0, self.power_of(p)))
+        # THE LAND AURAS (§0z290): a second unit owned by the enchanted land,
+        # as Crypt Ghast's is -- tapping the land spends both.
+        if self.enchanted:
+            self.prune_auras()
+            for a in self.board:
+                land = self.enchanted.get(id(a))
+                if land is None or land.tapped:
+                    continue
+                kind = AURAS[a.card.name]
+                extra.append(ANY if kind == "any" else frozenset(
+                    self.aura_colour.get(id(a), "G")))
+                owners.append(land)
+                weights.append((0, 0, 0))
         # FLOATING MANA, first: a chapter's "Add {R}" (§0z287), spent before
         # anything is tapped, gone when the phase ends (`empty_pool`). No
         # owner -- `spend` taps nothing for it; `pay_from` removes it.
@@ -469,6 +636,65 @@ class SagaGame(BaseGame):
                          [None] * k + b_owners + owners,
                          [(-1, 0, 0)] * k + b_weights + weights,
                          units.legacy, units.surplus)
+
+    def one_colour(self):
+        """"Any one color" for a source that is not Sanctum Weaver: the
+        commander's colour the hand wants most, green on a tie."""
+        want = EN.hand_colour_demand(self)
+        cols = sorted(set(self.commander.cost) - {"gen"}) or ["G"]
+        return frozenset(max(cols, key=lambda c: (want.get(c, 0), c == "G")))
+
+    def prune_auras(self):
+        """704.5m: an Aura attached to nothing is put into its owner's
+        graveyard -- the land it enchanted has left."""
+        for a in [a for a in self.board if id(a) in self.enchanted]:
+            if not any(q is self.enchanted[id(a)] for q in self.board):
+                del self.enchanted[id(a)]
+                self.board.remove(a)
+                self.graveyard.append(a.card)
+                self.m["auras_lost"] += 1
+
+    def aura_target(self, card):
+        """The land a land Aura enchants: untapped first (its mana is there
+        this turn), then one no Aura enchants, then a basic. Utopia Sprawl:
+        a Forest. None: the Aura has no legal target and is not cast."""
+        taken = {id(land) for land in self.enchanted.values()}
+        pool = [p for p in self.board if p.card.is_land
+                and not EN.fetch_waits(self, p.card)
+                and (card.name != "Utopia Sprawl" or p.card.name in FOREST)]
+        if not pool:
+            return None
+        return min(pool, key=lambda p: (p.tapped, id(p) in taken,
+                                        p.card.name not in BASIC_LANDS))
+
+    def sprawl_colour(self):
+        """Utopia Sprawl: "As this Aura enters, choose a color" -- the one the
+        battlefield has fewest land sources of, the hand's demand on a tie."""
+        want = EN.hand_colour_demand(self)
+        cols = sorted(set(self.commander.cost) - {"gen"}) or ["G"]
+
+        def sources(c):
+            return sum(1 for p in self.board
+                       if p.card.is_land and c in p.card.produces)
+        return min(cols, key=lambda c: (sources(c), -want.get(c, 0), c))
+
+    def cost_of(self, card):
+        """What `card` costs to cast now (§0z290). HERALD OF THE PANTHEON:
+        "Enchantment spells you cast cost {1} less to cast." BLASPHEMOUS
+        ACT: "This spell costs {1} less to cast for each creature on the
+        battlefield" -- the pod's too, lorehold's rule (`act_pod_count`)."""
+        cost = card.cost
+        red = 0
+        if "Enchantment" in card.types:
+            red += self.count("Herald of the Pantheon")
+        if card.name == "Blasphemous Act":
+            theirs = (int(sum(o.creatures for o in OPP.living(self)) + 1e-9)
+                      if self.cfg.get("act_pod_count", True) else 3)
+            red += min(9, len(self.creatures()) + theirs)
+        if red and cost.get("gen", 0):
+            cost = dict(cost)
+            cost["gen"] = max(0, cost["gen"] - red)
+        return cost
 
     def empty_pool(self):
         """Mana empties between steps and phases (CR 106.4, 500.5)."""
@@ -640,6 +866,28 @@ class SagaGame(BaseGame):
             # battlefield" -- untapped.
             self.fetch_land(lambda c: c.name in FOREST, to="battlefield",
                             tapped=False)
+        if card.name == "Eternal Witness":
+            # "When this creature enters, you may return target card from
+            # your graveyard to your hand." The want order's best card.
+            best = EN.want_best(self, list(self.graveyard))
+            if best is not None:
+                self.take(self.graveyard, best)
+                self.hand.append(best)
+                self.m["witness_returns"] += 1
+        if card.name == "Pia, Aether Ascetic":
+            # "When Pia enters, you may discard a card. If you do, search
+            # your library for an enchantment card, reveal it, put it into
+            # your hand, then shuffle." The worst card for the want order's
+            # best enchantment.
+            pool = [c for c in self.library if "Enchantment" in c.types]
+            gone = _worst(self)
+            if pool and gone is not None:
+                _discard(self, gone)
+                got = EN.want_best(self, pool)
+                self.take(self.library, got)
+                self.hand.append(got)
+                crn_shuffle(self, "pia", self.library)
+                self.m["pia_tutors"] += 1
         if "Enchantment" in card.types:
             # CONSTELLATION. Setessan Champion: "+1/+1 counter on this
             # creature and draw a card". Eidolon of Blossoms: "this creature
@@ -665,7 +913,15 @@ class SagaGame(BaseGame):
 
     def land_step(self):
         before = {id(p) for p in self.board if p.card.is_land}
+        # THE LEGEND OF ROKU I's lands may be played (§0z290): offered to the
+        # one land rule with the hand's, and taken back if not played.
+        extra = [c for c in self.playable if c.is_land]
+        self.hand += extra
         play_land(self)
+        for c in extra:
+            if not self.take(self.hand, c):
+                self.take(self.playable, c)
+                self.m["roku_lands"] += 1
         for p in [p for p in self.board if p.card.is_land
                   and id(p) not in before]:
             self.landfall(p)
@@ -682,6 +938,16 @@ class SagaGame(BaseGame):
         II: "create a 1/1 green Elf"."""
         for _ in range(self.count("Evolution Sage")):
             self.proliferate()
+        for _ in range(self.count("Rydia, Summoner of Mist")):
+            # RYDIA: "Landfall -- Whenever a land you control enters, you may
+            # discard a card. If you do, draw a card." Fable's rule: a
+            # surplus land, once five are out.
+            lands = [c for c in self.hand if c.is_land]
+            if (lands and sum(1 for p in self.board if p.card.is_land) >= 5
+                    and draw_is_safe(self, 1)):
+                _discard(self, lands[0])
+                self.draw(1)
+                self.m["rydia_rummages"] += 1
         for q in [q for q in self.board if q.card is CHOCOBO_BIRD]:
             self.pump(q, 1, 0)
         S.prune(self)
@@ -758,6 +1024,33 @@ class SagaGame(BaseGame):
 
     def resolve_chapter(self, perm, n):
         CHAPTERS[perm.card.name][n](self, perm)
+        if self.result is None and self.weavers_ready():
+            self.weaver_copy(perm, n)
+
+    def weavers_ready(self):
+        return [w for w in self.board
+                if w.card.name == "Weaver of Harmony" and not w.tapped
+                and not w.sick and OPP.is_creature_now(self, w)]
+
+    def weaver_copy(self, perm, n):
+        """WEAVER OF HARMONY: "{G}, {T}: Copy target activated or triggered
+        ability you control from an enchantment source." A Saga's chapter,
+        the first one worth copying that resolves while a Weaver is untapped
+        (`NO_COPY`: a flip, a blind chapter, one that moves its Saga), and
+        {G} can be paid. The copy resolves after the original (it is put on
+        the stack in response, so it resolves FIRST in the game; the order
+        matters to no chapter here). `weaver_copies` False: never."""
+        fn = CHAPTERS[perm.card.name][n]
+        if fn in NO_COPY or not self.cfg.get("weaver_copies", True) \
+                or not self.draws_ok(chapter_draws(self, perm.card, n)):
+            return
+        for w in self.weavers_ready():
+            if not self.pay({"G": 1}):
+                return
+            w.tapped = True
+            self.m["weaver_copies"] += 1
+            fn(self, perm)
+            return
 
     def flip(self, perm):
         """"Exile this Saga, then return it to the battlefield transformed
@@ -795,6 +1088,13 @@ class SagaGame(BaseGame):
         self.m["narci_drains"] += 1
         self.m["narci_drain_x"] += x
 
+    def exiled_instead_of_dying(self, perm) -> bool:
+        """A FINALITY counter (Rydia's Summon, §0z290): "If a permanent with a
+        finality counter on it would be put into a graveyard from the
+        battlefield, exile it instead." The optional protocol hook
+        `opponents.destroy` asks (§0z75); `sacrifice` asks it too."""
+        return id(perm) in self.finality and not perm.is_token
+
     def sacrifice(self, perm):
         if not any(p is perm for p in self.board):
             return
@@ -803,6 +1103,9 @@ class SagaGame(BaseGame):
         if perm.card is self.commander:
             self.commander_cast = False
             self.commander_tax += 2
+        elif self.exiled_instead_of_dying(perm):
+            self.exile.append(perm.card)           # a finality counter
+            self.m["finality_exiles"] += 1
         elif not perm.is_token:
             self.graveyard.append(perm.card)
         if "Enchantment" in perm.card.types \
@@ -838,6 +1141,9 @@ class SagaGame(BaseGame):
                 for _ in range(self.count(name)):
                     if life:
                         self.gain_life(life)
+                        self.m["enchantress_life"] += life
+                    if not n:
+                        continue                # Herald of the Pantheon
                     if may:
                         self.may_draw(n)
                     else:
@@ -885,9 +1191,29 @@ class SagaGame(BaseGame):
         elif name in ("Cultivate", "Kodama's Reach"):
             self.fetch_land(lambda c: c.name in BASIC_LANDS)
             self.fetch_land(lambda c: c.name in BASIC_LANDS, to="hand")
+        if "wipe" in card.tags:
+            # BLASPHEMOUS ACT, the shared rule every engine's own sweeper
+            # resolves through (`opponents.resolve_own_wipe`).
+            OPP.resolve_own_wipe(self, spare_own="onesided" in card.tags,
+                                 card=card)
         if not card.is_permanent:
             self.graveyard.append(card)
             return None
+        if card.name in AURAS:
+            # "Enchant land" / "Enchant Forest": attached as it enters. A
+            # target gone since the cast leaves the Aura with none, and it
+            # goes to the graveyard (608.3b).
+            land = self.aura_target(card)
+            if land is None:
+                self.graveyard.append(card)
+                self.m["auras_fizzled"] += 1
+                return None
+            perm = self.make_permanent(card, sick=True)
+            self.enchanted[id(perm)] = land
+            if AURAS[card.name] == "chosen":
+                self.aura_colour[id(perm)] = self.sprawl_colour()
+            self.m["auras_attached"] += 1
+            return self.etb(perm)
         fenrir = card.is_creature and self.fenrir_next
         perm = self.enter_permanent(card)
         if fenrir:
@@ -895,8 +1221,119 @@ class SagaGame(BaseGame):
             self.add_counters(perm, 1)
         return perm
 
-    def worth_casting(self, card) -> bool:
+    def cast_draws(self, card) -> int:
+        """The MANDATORY draws casting `card` now would trigger (§0z290):
+        Dathon's, each enchantress whose draw is not a "may", and -- as it
+        enters -- constellation (Setessan Champion; Eidolon of Blossoms,
+        itself included). The may-draws ask `draw_is_safe` themselves."""
+        if "Enchantment" not in card.types:
+            return 0
+        n = 1 if self.commander_perm(DATHON) is not None else 0
+        n += sum(k * self.count(name)
+                 for name, (k, may, _life) in ENCHANTRESS.items()
+                 if k and not may)
+        n += (self.count("Setessan Champion") + self.count(
+            "Eidolon of Blossoms") + (card.name == "Eidolon of Blossoms"))
+        return n
+
+    def entry_draws(self, card) -> int:
+        """The draws a permanent `card` entering forces: constellation if it
+        is an enchantment, and a Saga's chapter I."""
+        n = 0
+        if "Enchantment" in card.types:
+            n += (self.count("Setessan Champion")
+                  + self.count("Eidolon of Blossoms")
+                  + (card.name == "Eidolon of Blossoms"))
+        return n + chapter_draws(self, card, 1)
+
+    def lore_draws(self, saga, k=1) -> int:
+        """The draws `k` more lore counters on `saga` force."""
+        have = S.lore_of(self, saga)
+        return sum(chapter_draws(self, saga.card, c)
+                   for c in range(have + 1, have + k + 1))
+
+    def draws_ok(self, n) -> bool:
+        """§0z42's guard on an OPTIONAL activation that forces `n` draws
+        (`cast_draw_guard`, the same switch as the cast's)."""
+        return (not n or not self.cfg.get("cast_draw_guard", True)
+                or draw_is_safe(self, n))
+
+    # THE MAIN PHASE'S VETOES (§0z290), one method each so the main phase
+    # and the cascade (`worth_casting`) read the same rule, and each is its
+    # own site for `tools.deferrals`.
+
+    def census_blind(self, card) -> bool:
+        """Held, never cast: the pod's machinery cannot read it
+        (`CENSUS_BLIND`)."""
+        return card.name in CENSUS_BLIND
+
+    def has_target(self, card) -> bool:
+        """A land Aura needs a land to enchant."""
+        return card.name not in AURAS or self.aura_target(card) is not None
+
+    def wipe_ok(self, card) -> bool:
+        """The wipe gate every engine's own sweeper asks."""
+        return "wipe" not in card.tags or OPP.should_cast_own_wipe(self, card)
+
+    def cast_safe(self, card) -> bool:
+        """§0z42's rule for a spell the pilot need not cast: not when the
+        draws it forces would leave fewer than `decking_reserve` cards.
+        `cast_draw_guard` False is the naive pilot (§0z290)."""
+        n = self.cast_draws(card)
+        if n and self.cfg.get("cast_draw_guard", True) \
+                and not draw_is_safe(self, n):
+            self.m["casts_declined_decking"] += 1
+            return False
         return True
+
+    def worth_casting(self, card) -> bool:
+        """The main phase's vetoes, for a cast offered from elsewhere (a
+        cascade)."""
+        return (not self.census_blind(card) and self.has_target(card)
+                and self.wipe_ok(card) and self.cast_safe(card))
+
+    def cast_and_resolve(self, card, from_hand=True) -> bool:
+        """`card`, already paid for and out of its zone, is cast: the cast
+        triggers, a FROM-HAND enchantment's cascade (Wildsear), the pod's
+        counterspell, then resolution. False if it was countered."""
+        i = self.on_cast(card)
+        if (from_hand and "Enchantment" in card.types
+                and self.has("Wildsear, Scouring Maw")):
+            self.cascade(card)
+        if OPP.countered(self, card, i):
+            self.m["countered"] += 1
+            self.graveyard.append(card)
+            if card.name in self.cfg.get("watch", ()):
+                self.m["test_card_answered"] += 1
+                self.m["test_card_countered"] += 1
+            return False
+        self.resolve(card)
+        return True
+
+    def cascade(self, card):
+        """WILDSEAR, SCOURING MAW: "Enchantment spells you cast from your hand
+        have cascade. (Whenever you cast an enchantment spell from your hand,
+        exile cards from the top of your library until you exile a nonland
+        card that costs less. You may cast it without paying its mana cost.
+        Put the exiled cards on the bottom in a random order.)" Cast unless
+        the pilot would hold it (`hold_answer`, `worth_casting`)."""
+        exiled, hit = [], None
+        while self.library:
+            c = self.library.pop()
+            exiled.append(c)
+            if not c.is_land and c.mv < card.mv:
+                hit = c
+                break
+        self.m["cascades"] += 1
+        cast = (hit is not None and self.worth_casting(hit)
+                and not OPP.hold_answer(self, hit))
+        rest = [c for c in exiled if not (cast and c is hit)]
+        crn_shuffle(self, "cascade", rest)
+        self.library[0:0] = rest                 # the bottom
+        if cast:
+            self.m["cascade_casts"] += 1
+            self.m["cascade_mv"] += hit.mv
+            self.cast_and_resolve(hit, from_hand=False)
 
     def cast_commander(self, units) -> bool:
         ccost = dict(self.commander.cost)
@@ -920,12 +1357,20 @@ class SagaGame(BaseGame):
             if not self.commander_cast and self.cast_commander(units):
                 continue
             options, mode_cost = [], {}
-            for c in self.hand:
-                if c.is_land or not self.worth_casting(c):
+            for c in self.hand + self.playable:
+                if c.is_land:
+                    continue
+                if self.census_blind(c):
+                    continue
+                if not self.has_target(c):
+                    continue
+                if not self.wipe_ok(c):
+                    continue
+                if not self.cast_safe(c):
                     continue
                 if OPP.hold_answer(self, c):
                     continue
-                m = choose_mode(c, c.cost, units)
+                m = choose_mode(c, self.cost_of(c), units)
                 if m is None:
                     continue
                 options.append((c, m[2]))
@@ -937,18 +1382,170 @@ class SagaGame(BaseGame):
                 cost_of=lambda it: mode_cost[id(it[0])],
                 pay_of=lambda it: it[1])
             self.pay_from(mode_cost[id(card)], units, pay)
-            self.take(self.hand, card)
-            i = self.on_cast(card)
-            if OPP.countered(self, card, i):
-                self.m["countered"] += 1
-                self.graveyard.append(card)
-                if card.name in self.cfg.get("watch", ()):
-                    self.m["test_card_answered"] += 1
-                    self.m["test_card_countered"] += 1
-                continue
-            self.resolve(card)
+            from_hand = self.take(self.hand, card)
+            if not from_hand:
+                self.take(self.playable, card)  # The Legend of Roku I
+                self.m["roku_casts"] += 1
+            self.cast_and_resolve(card, from_hand=from_hand)
 
     # -- activated abilities ------------------------------------------------
+
+    def upkeep(self):
+        """YOUR UPKEEP (§0z290). MYSTIC REMORA: "Cumulative upkeep {1} (At
+        the beginning of your upkeep, put an age counter on this permanent,
+        then sacrifice it unless you pay its upkeep cost for each age
+        counter on it.)" -- paid while the age is at most `remora_keep` (3).
+        Then what the pod's casting owes you: RHYSTIC STUDY ("you may draw a
+        card unless that player pays {1}", `opponents.pod_cast`) and MYSTIC
+        REMORA ("whenever an opponent casts a noncreature spell, you may
+        draw a card unless that player pays {4}", `on_pod_cast`), each an
+        optional draw (§0z42)."""
+        for r in [p for p in self.board if p.card.name == "Mystic Remora"]:
+            age = self.age.get(id(r), 0) + 1
+            self.age[id(r)] = age
+            if age <= self.cfg.get("remora_keep", 3) and self.pay({"gen": age}):
+                self.m["remora_upkeep_paid"] += age
+                continue
+            self.m["remora_sacrificed"] += 1
+            self.age.pop(id(r), None)
+            self.sacrifice(r)
+        if OPP.pod_tax_on(self, self.cfg.get("rhystic_from_pod", True)):
+            for _ in range(OPP.take_owed(self, "rhystic")):
+                if not self.may_draw(1):
+                    break
+                self.m["rhystic_draws"] += 1
+        elif self.has("Rhystic Study"):
+            # The old rule, tivit's: a flat rate when the pod has no mana.
+            n = int(self.cfg.get("rhystic_rate", 1))
+            if self.may_draw(n):
+                self.m["rhystic_draws"] += n
+        n, self.remora_owed = self.remora_owed, 0
+        for _ in range(n):
+            if not self.may_draw(1):
+                break
+            self.m["remora_draws"] += 1
+
+    def on_pod_cast(self, o, what, piece):
+        """MYSTIC REMORA, under `pod_mana` (`remora_from_pod`): a noncreature
+        spell -- every kind but a body and a creature piece -- owes a draw
+        unless `o` pays {4} from what it has left over. On `o`'s own turn
+        that is known only at its end step (`pod_end_step`), as Rhystic
+        Study's is."""
+        if not (self.has("Mystic Remora")
+                and OPP.pod_tax_on(self, self.cfg.get("remora_from_pod",
+                                                      True))):
+            return
+        if what == "body" or (what == "piece" and piece is not None
+                              and piece.type == "Creature"):
+            return
+        n = self.count("Mystic Remora")
+        if OPP.on_own_turn(self, o):
+            i = next(k for k, x in enumerate(self.opponents) if x is o)
+            self.remora_pending[i] = self.remora_pending.get(i, 0) + n
+        else:
+            self.remora_owed += OPP._pay_unless(self, o, n, 4.0, "remora")
+
+    def pod_end_step(self, i):
+        """Opponent `i`'s end step: Mystic Remora's triggers of its own turn,
+        paid from what it has left over."""
+        n = self.remora_pending.pop(i, 0)
+        if n:
+            self.remora_owed += OPP._pay_unless(self, self.opponents[i], n,
+                                                4.0, "remora")
+
+    def rydia_step(self):
+        """RYDIA, SUMMONER OF MIST: "Summon -- {X}, {T}: Return target Saga
+        card with mana value X from your graveyard to the battlefield with a
+        finality counter on it. It gains haste until end of turn. Activate
+        only as a sorcery." In main phase 1, after its spells and before
+        Dathon's sink: the best Saga card she can pay for."""
+        for r in [p for p in self.board
+                  if p.card.name == "Rydia, Summoner of Mist"]:
+            if r.tapped or r.sick or self.result is not None:
+                continue
+            pool = [c for c in self.graveyard if S.is_saga(c)
+                    and self.can_afford({"gen": c.mv})
+                    and self.draws_ok(self.entry_draws(c))]
+            card = self.best_card(pool)
+            if card is None or not self.pay({"gen": card.mv}):
+                continue
+            r.tapped = True
+            self.take(self.graveyard, card)
+            perm = self.make_permanent(card, sick=True)
+            self.finality.add(id(perm))
+            self.hasty.add(id(perm))
+            self.m["rydia_summons"] += 1
+            self.etb(perm)
+
+    def counter_to_remove(self):
+        """(permanent, kind) for O'aka and Power Conduit to remove, by
+        `counter_remove` ("rewind"): an AGE counter off Mystic Remora first
+        (its next upkeep costs one less); then a LORE counter off the Saga
+        with the most, whose current chapter is worth repeating (714.2b: it
+        triggers again on the next counter); then a +1/+1 counter a creature
+        can spare. "plus" skips the lore counters; "off" removes none."""
+        how = self.cfg.get("counter_remove", "rewind")
+        if how == "off":
+            return None
+        for r in self.board:
+            if self.age.get(id(r), 0) > 0:
+                return r, "age"
+        if how == "rewind":
+            S.prune(self)
+            pool = [s for s in S.sagas(self) if S.lore_of(self, s) > 0
+                    and CHAPTERS[s.card.name].get(S.lore_of(self, s))
+                    not in NO_COPY
+                    and self.draws_ok(chapter_draws(
+                        self, s.card, S.lore_of(self, s)))]
+            if pool:
+                return max(pool, key=lambda s: S.lore_of(self, s)), "lore"
+        pool = [p for p in self.creatures() if p.counters > 0
+                and self.toughness_of(p) > 1]
+        if pool:
+            return max(pool, key=lambda p: p.counters), "plus"
+        return None
+
+    def remove_counter(self, perm, kind):
+        if kind == "age":
+            self.age[id(perm)] -= 1
+        elif kind == "lore":
+            S.remove_lore(self, perm, 1)
+        else:
+            perm.counters -= 1
+        self.m[f"{kind}_counters_removed"] += 1
+
+    def counter_removal(self):
+        """O'AKA, TRAVELING MERCHANT: "{T}, Remove a counter from a nonland
+        permanent you control: Draw a card." POWER CONDUIT: "{T}, Remove a
+        counter from a permanent you control: Choose one -- Put a charge
+        counter on target artifact. / Put a +1/+1 counter on target
+        creature." -- the creature with the greatest power (the charge
+        counter does nothing here). Main phase 2 (`sinks`)."""
+        for p in [p for p in self.board
+                  if p.card.name in ("O'aka, Traveling Merchant",
+                                     "Power Conduit")]:
+            if p.tapped or self.result is not None or (
+                    p.card.is_creature and p.sick):
+                continue
+            pick = self.counter_to_remove()
+            if pick is None:
+                return
+            p.tapped = True
+            self.remove_counter(*pick)
+            if p.card.name == "Power Conduit":
+                self.m["conduit_uses"] += 1
+                self.add_counters(self.best_creature(), 1)
+            elif self.may_draw(1):
+                self.m["oaka_draws"] += 1
+
+    def roku_dragons(self):
+        """AVATAR ROKU: "{8}: Create a 4/4 red Dragon creature token with
+        flying and firebending 4." While {8} is left, in main phase 2."""
+        for _ in range(self.count(ROKU.name) and 10):
+            if self.result is not None or not self.pay({"gen": 8}):
+                return
+            self.tokens(ROKU_DRAGON, 1)
+            self.m["roku_dragons"] += 1
 
     def satsuki_step(self):
         """SATSUKI: "{T}: Put a lore counter on each Saga you control.
@@ -974,7 +1571,8 @@ class SagaGame(BaseGame):
             return
         for _ in range(int(self.cfg.get("dathon_max", 20))):
             S.prune(self)
-            pool = [s for s in S.sagas(self) if S.lore_of(self, s) > 0]
+            pool = [s for s in S.sagas(self) if S.lore_of(self, s) > 0
+                    and self.draws_ok(self.lore_draws(s))]
             if not pool or self.result is not None:
                 return
             pick = min(pool, key=lambda s: (s.card.is_creature,
@@ -1013,11 +1611,13 @@ class SagaGame(BaseGame):
         self.m["garnet_rewinds"] += took
 
     def sinks(self):
-        """Main phase 2: what mana is left. Dathon's counters, Karn's
-        Bastion ({4}, {T}: proliferate), Hall of Heliod's Generosity ({1}{W},
-        {T}: an enchantment card from the graveyard on top), Food ({2}, {T},
-        sacrifice: gain 3 life)."""
+        """Main phase 2: what mana is left. Dathon's counters, O'aka's and
+        Power Conduit's counter removal, Karn's Bastion ({4}, {T}:
+        proliferate), Hall of Heliod's Generosity ({1}{W}, {T}: an
+        enchantment card from the graveyard on top), Avatar Roku's Dragons,
+        Food ({2}, {T}, sacrifice: gain 3 life)."""
         self.dathon_step()
+        self.counter_removal()
         for p in [p for p in self.board if p.card.name == "Karn's Bastion"]:
             if p.tapped or self.result is not None:
                 continue
@@ -1042,6 +1642,7 @@ class SagaGame(BaseGame):
             self.take(self.graveyard, card)
             self.library.append(card)
             self.m["hall_returns"] += 1
+        self.roku_dragons()
         for p in [p for p in self.board if p.card is FOOD and not p.tapped]:
             if not self.pay({"gen": 2}):
                 break
@@ -1053,8 +1654,11 @@ class SagaGame(BaseGame):
 
     def draw_step(self):
         self.in_draw_step = True
+        since = len(self.hand)
         self.draw(1)
         self.in_draw_step = False
+        # SYLVAN LIBRARY, the shared rule (§0z290).
+        EN.sylvan_library(self, since)
 
     def attackers(self):
         out = []
@@ -1154,7 +1758,8 @@ class SagaGame(BaseGame):
                     and p.card.name not in LEGENDARY
                     and "legendary" not in p.card.tags]
             best = self.best_creature(among=pool)
-            if best is None or not self.pay({"gen": 1}):
+            if best is None or not self.draws_ok(self.entry_draws(best.card)) \
+                    or not self.pay({"gen": 1}):
                 continue
             k.tapped = True
             self.m["kiki_copies"] += 1
@@ -1179,6 +1784,13 @@ class SagaGame(BaseGame):
         self.hasty = set()
         self.hidden_ones = False
         self.empty_pool()
+        # THE LEGEND OF ROKU I: "Until the end of your next turn, you may play
+        # those cards." What was not played stays exiled.
+        for c in [c for c in self.playable
+                  if self.playable_until.get(id(c), 0) <= self.turn]:
+            self.take(self.playable, c)
+            self.exile.append(c)
+            self.m["roku_expired"] += 1
 
 
 # ---------------------------------------------------------------------------
@@ -1862,6 +2474,159 @@ def _float(colour, n=1):
     return lambda g, s: g.add_mana(colour, n)
 
 
+# ---------------------------------------------------------------------------
+# The owner's Dathon list's chapters (§0z290), each quoting its card
+# (Scryfall, 2026-12-02).
+# ---------------------------------------------------------------------------
+
+def _kyoshi_1(g, s):
+    # "Draw cards equal to the greatest power among creatures you control."
+    x = max((g.power_of(p) for p in g.creatures()), default=0)
+    if x > 0:
+        g.draw(x)
+        g.m["kyoshi_draws"] += x
+
+
+def _roku_1(g, s):
+    # "Exile the top three cards of your library. Until the end of your next
+    # turn, you may play those cards." (`playable`, `end_turn`)
+    for _ in range(min(3, len(g.library))):
+        c = g.library.pop()
+        g.playable.append(c)
+        g.playable_until[id(c)] = g.turn + 1
+        g.m["roku_exiled"] += 1
+
+
+def _kiora_3(g, s):
+    # "Gain control of target permanent an opponent controls. Untap it." A
+    # route piece of any type leaves its route: a stated reach. What you
+    # gain is not an object here (§4).
+    g.answer_chapter(s, reach=OPP.Reach(frozenset(OPP.PIECE_TYPES), 1, 99, 0))
+
+
+def _khan_1(g, s):
+    # "This Saga deals 4 damage to target creature an opponent controls. At
+    # the beginning of the next combat this turn, gain control of that
+    # creature until end of turn. Untap it. It gains haste until end of
+    # turn." The damage, toughness 4 or less: a stated reach. The borrowed
+    # attacker is not modelled.
+    g.answer_chapter(s, reach=OPP.Reach(frozenset({"Creature"}), 1, 4, 0))
+
+
+def _khan_2(g, s):
+    # "You may exile a card from your hand. If you do, draw a card." Fable's
+    # rule: a surplus land, once five are out.
+    if sum(1 for p in g.board if p.card.is_land) < 5:
+        return
+    lands = [c for c in g.hand if c.is_land]
+    if not lands or not draw_is_safe(g, 1):
+        return
+    g.take(g.hand, lands[0])
+    g.exile.append(lands[0])
+    g.draw(1)
+    g.m["khan_loots"] += 1
+
+
+def _year_of_hell(g, s):
+    # "Each player draws a card. This Saga deals 2 damage to each player."
+    # Your draw, and the damage to you (the shared rule, `damage_you`) and
+    # to each opponent. The opponents' draws are not modelled (§4). Your 2
+    # first: the conservative order when both would die.
+    g.draw(1)
+    if g.result is not None:
+        return
+    hit = EN.damage_you(g, 2)
+    g.m["year_of_hell_self"] += hit
+    g.lose_life(hit)
+    if g.result is not None:
+        return
+    g.deal_pod_damage(2 * OPP.pod_size(g), each=True)
+    g.m["year_of_hell_damage"] += 2
+
+
+def _agt_123(g, s):
+    # "Draw two cards, then exile a card from your hand." A land while every
+    # card this Saga exiled is a land and one can be spared (four out, or
+    # two in hand) -- IV's 10 life; else the worst card.
+    g.draw(2)
+    if not g.hand or g.result is not None:
+        return
+    gone = g.agt.setdefault(id(s), [])
+    lands = [c for c in g.hand if c.is_land]
+    out = sum(1 for p in g.board if p.card.is_land)
+    if lands and all(c.is_land for c in gone) and (out >= 4
+                                                   or len(lands) >= 2):
+        pick = lands[0]
+    else:
+        pick = _worst(g)
+    g.take(g.hand, pick)
+    g.exile.append(pick)
+    gone.append(pick)
+
+
+def _agt_4(g, s):
+    # "If all cards exiled with this Saga share a card type, you gain 10
+    # life."
+    gone = g.agt.get(id(s), [])
+    if gone and frozenset.intersection(*[c.types for c in gone]):
+        g.gain_life(10)
+        g.m["agt_life"] += 10
+
+
+def _valefor_1(g, s):
+    # "Sonic Wings -- Each opponent chooses a creature with the greatest mana
+    # value among creatures they control. Return those creatures to their
+    # owners' hands." Each opponent's creature route piece of greatest mana
+    # value, read as the one chosen; a body with no route could be greater
+    # (§4), so the chapter can err high. Bounced, a piece is replayed as a
+    # removed one is (`remove_threat_piece`).
+    if not OPP.pod_threats_on(g):
+        g.m["chapter_answers_blind"] += 1
+        return
+    for o in OPP.living(g):
+        ks = [k for k in OPP.present_pieces(g, o)
+              if o.pieces[k].type == "Creature"]
+        if ks:
+            OPP.remove_threat_piece(g, o, max(ks,
+                                              key=lambda k: o.pieces[k].mv))
+            g.m["chapter_answers"] += 1
+
+
+def _aesir_1(g, s):
+    # "Exile a permanent card from your graveyard. You gain life equal to its
+    # mana value." The card the pilot most wants back (III returns it).
+    card = g.best_card([c for c in g.graveyard if c.is_permanent])
+    if card is None:
+        return
+    g.take(g.graveyard, card)
+    g.exile.append(card)
+    g.aesir[id(s)] = card
+    g.gain_life(card.mv)
+    g.m["aesir_exiled_mv"] += card.mv
+
+
+def _aesir_2(g, s):
+    # "Put a number of +1/+1 counters on target creature you control equal to
+    # the mana value of the exiled card."
+    card = g.aesir.get(id(s))
+    if card is not None and card.mv > 0:
+        g.add_counters(g.best_creature(), card.mv)
+
+
+def _aesir_3(g, s):
+    # "Return this Saga and the exiled card to their owner's hand." Not a
+    # sacrifice: 714.4 finds it gone.
+    card = g.aesir.pop(id(s), None)
+    if card is not None and g.take(g.exile, card):
+        g.hand.append(card)
+    if S.on_battlefield(g, s):
+        g.board.remove(s)
+        g.lore.pop(id(s), None)
+        if not s.is_token:
+            g.hand.append(s.card)
+        g.m["aesir_returns"] += 1
+
+
 CHAPTERS = {
     "Summon: Bahamut": {1: None, 2: None, 3: _draw(2), 4: _bahamut_4},
     "Summon: Knights of Round": {1: _tokens(KNIGHT, 3), 2: _tokens(KNIGHT, 3),
@@ -1972,6 +2737,31 @@ CHAPTERS.update({
     "Burn, Burn, Tree and Fern": {1: _burn_1, 2: None, 3: _float("R"),
                                   4: _float("R")},
 })
+# The owner's Dathon list's (§0z290).
+CHAPTERS.update({
+    # II: "Earthbend X ... That land becomes an Island": a land creature,
+    # which this engine has no object for.
+    "The Legend of Kyoshi": {1: _kyoshi_1, 2: _blind, 3: _flip},
+    "The Legend of Roku": {1: _roku_1, 2: _float(ANY), 3: _flip},
+    # II: "Tap all nonland permanents target opponent controls. They don't
+    # untap": the pod's permanents are not objects (§4).
+    "Kiora Bests the Sea God": {1: _tokens(KRAKEN), 2: _blind, 3: _kiora_3},
+    # III: "Each opponent sacrifices a nontoken permanent of their choice":
+    # an edict, which the pod's routes never lose (`ANSWER_NOT_MODELLED`).
+    "The Wrath of Khan": {1: _khan_1, 2: _khan_2, 3: _blind},
+    "Year of Hell": {1: _year_of_hell, 2: _year_of_hell, 3: _year_of_hell},
+    "All Good Things...": {1: _agt_123, 2: _agt_123, 3: _agt_123,
+                           4: _agt_4},
+    # II, III, IV: "Tap up to one target creature and put a stun counter on
+    # it": the pod's creatures are not objects (§4).
+    "Summon: Valefor": {1: _valefor_1, 2: _blind, 3: _blind, 4: _blind},
+    "The Aesir Escape Valhalla": {1: _aesir_1, 2: _aesir_2, 3: _aesir_3},
+})
+
+# What Weaver of Harmony does not copy (`weaver_copy`): a flip (the copy
+# finds the Saga gone), a chapter with no effect here, and The Aesir Escape
+# Valhalla's, whose "the exiled card" a second exile would make two.
+NO_COPY = frozenset({_flip, _blind, _aesir_1, _aesir_2, _aesir_3})
 
 for _name, _ns in (("Summon: Bahamut", (1, 2)),
                    ("Elspeth Conquers Death", (1,)),
@@ -1999,6 +2789,9 @@ def take_turn(g):
     g.land_drops = 1
     g.land_drops_used = 0
 
+    g.upkeep()                     # Mystic Remora, the pod's taxes owed
+    if g.result is not None:
+        return
     g.draw_step()
     if g.result is not None:
         return
@@ -2008,6 +2801,9 @@ def take_turn(g):
     g.land_step()
     g.satsuki_step()
     g.main_phase(precombat=True)
+    if g.result is not None:
+        return
+    g.rydia_step()                 # a Saga back, hasty, before the sink
     if g.result is not None:
         return
     g.dathon_step()                # sorcery speed, before combat

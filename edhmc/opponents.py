@@ -3590,6 +3590,11 @@ def uncounterable(g, card) -> bool:
         return False
     if card.name in _evasion.UNCOUNTERABLE or g.has("Hexing Squelcher"):
         return True
+    # §0z290: Destiny Spinner, "Creature and enchantment spells you control
+    # can't be countered." (Scryfall, 2026-12-02.)
+    if g.has("Destiny Spinner") and (card.is_creature
+                                     or "Enchantment" in card.types):
+        return True
     return cavern_covers(g, card)
 
 

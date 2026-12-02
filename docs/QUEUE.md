@@ -527,12 +527,24 @@ cloud container has no scipy), `python -m edhmc.pending`, and
          and Inexorable Tide for Power Conduit and The Aesir Escape
          Valhalla: draft 5 (§0z289).
       2. **The owner's review** of draft 5, and the drafts that follow.
-      3. **Into the simulator**: the 51 cards §0z289 counts (§0z288's 44,
-         less the seven draft 5 cut, plus its fourteen), each by the
-         add-card skill; the list as a deck module on the Saga engine
-         (`dathon_v2`, still a DRAFT unless the owner promotes it); then
-         measured against `dathon_v1` and the other commanders
-         (`diagnostics/run_saga_commanders.py`).
+      3. **Into the simulator: DONE 2026-12-02 (§0z290).** All 51 cards
+         implemented or named as gaps; the list is
+         `decks/dathonlist_v1.py` (its own registry name, a DRAFT: a
+         `dathon_v2` would have shadowed `dathon_v1`), pinned by
+         `tests/test_dathonlist.py`, and the fifth arm of
+         `diagnostics/run_saga_commanders.py`. The pilot learned not to
+         deck itself on a cast (`cast_draw_guard`), which moved the old
+         arms too (§0z290).
+      4. **Next**: the owner's review of §0z290's comparison (it also
+         reorders the four commanders: Garnet leads at T20 once nobody
+         decks); the same guard on the commanders' own OPTIONAL triggers
+         that force chapter draws -- Garnet's rewinds (2.7% of her games
+         still deck), Sigurd's boast, Satsuki's tap; the knobs it
+         rests on (`remora_keep`, `counter_remove`, `weaver_copies`); an
+         ablation table of the list if the owner wants one (a DRAFT has
+         none); Arcane Denial, Swan Song and Cyclonic Rift are held until
+         the census reads the list (promotion), and Swan Song's counter
+         kind needs a `COUNTER_RULES` entry then.
     - **The owner's choice and list.** It replaces the draft, not tunes
       it. Every Saga it holds that the draft does not needs its chapters in
       `saga.CHAPTERS` (the import check names each one missing), and the

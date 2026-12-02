@@ -21,7 +21,8 @@ WHAT IS DERIVED (§0q: a hand-kept list of sites is a claim, and claims rot):
               `engine.lookahead_pick` (the seven main phases), every
               `if COND: ... continue` -- a body ENDING in `continue` that
               never reads `options`, no else -- inside a `for X in g.hand` /
-              `self.hand` loop. The card X is left out of that pass's options.
+              `self.hand` loop (or the hand plus another castable zone,
+              §0z290). The card X is left out of that pass's options.
   reserve     in every engine function with a parameter named `reserve`,
               every `if` whose test compares against `reserve`. Where the
               test reads differently with `reserve` = 0, the reserve, and
@@ -196,9 +197,20 @@ CLASSES: dict[str, tuple[str, str]] = {
     "trostani.TrostaniGame.main_phase | _m is None": (
         "NOT_A_CHOICE", "no mode of the card pays"),
     # --- saga (a DRAFT, §0z286, scanned all the same) -----------------------
-    "saga.SagaGame.main_phase | c.is_land or not self.worth_casting(c)": (
-        "NOT_A_CHOICE", "a land is played by the land step; `worth_casting` "
-        "holds nothing back (it returns True)"),
+    "saga.SagaGame.main_phase | c.is_land": (
+        "NOT_A_CHOICE", "a land is played by the land step"),
+    "saga.SagaGame.main_phase | self.census_blind(c)": (
+        "WASTE_GUARD", "Arcane Denial, Swan Song, Cyclonic Rift: the pod's "
+        "machinery reads a counter or an answer from the census, which a "
+        "DRAFT list is out of, so a cast would do nothing (§0z290)"),
+    "saga.SagaGame.main_phase | not self.has_target(c)": (
+        "NOT_A_CHOICE", "a land Aura with no land to enchant (§0z290)"),
+    "saga.SagaGame.main_phase | not self.wipe_ok(c)": (
+        "JUDGEMENT", "the wipe gate every engine's own sweeper asks "
+        "(`should_cast_own_wipe`, §0z106)"),
+    "saga.SagaGame.main_phase | not self.cast_safe(c)": (
+        "SAFETY", "an enchantment whose mandatory draws -- Dathon, the "
+        "enchantresses, constellation -- would deck you (§0z42, §0z290)"),
     "saga.SagaGame.main_phase | OPP.hold_answer(self, c)": (
         "WASTE_GUARD", "a pure answer with nothing to hit (§0z131, §0z134)"),
     "saga.SagaGame.main_phase | m is None": (
@@ -260,6 +272,12 @@ def _own_nodes(fn):
 
 
 def _is_hand(it) -> bool:
+    """`g.hand` / `self.hand`, or the hand concatenated with another zone the
+    pilot may cast from -- the Saga engine's `self.hand + self.playable`
+    (The Legend of Roku I, §0z290): still a hand loop, and its vetoes are
+    still vetoes."""
+    if isinstance(it, ast.BinOp) and isinstance(it.op, ast.Add):
+        return _is_hand(it.left) or _is_hand(it.right)
     return (isinstance(it, ast.Attribute) and it.attr == "hand"
             and isinstance(it.value, ast.Name)
             and it.value.id in ("g", "self"))
