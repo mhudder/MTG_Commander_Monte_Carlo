@@ -516,17 +516,19 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     paired commander comparison (`diagnostics/run_saga_commanders.py`).
     Left, in order:
     - **THE OWNER'S DATHON LIST, in progress (§0z288)** -- a real 100-card
-      deck, not the simulator draft: `results/dathon_list_draft4.md` is
-      current (drafts 1-3 kept); the owner's rules are quoted there and in
+      deck, not the simulator draft: `results/dathon_list_draft5.md` is
+      current (drafts 1-4 kept); the owner's rules are quoted there and in
       §0z288 (Game Changers and fetchlands fine; Mana Drain, Fierce
       Guardianship, The One Ring, Jeska's Will HELD for cost; 37 lands).
       Next, in order:
       1. **The EDHREC pass: DONE 2026-12-02 (§0z289).** Dathon against
          seven other Saga commanders, by inclusion (EDHREC has no win
-         rates); twelve swaps PROPOSED to the owner, draft 4 unchanged.
-         Next: the owner's answer, then draft 5 with the swaps taken.
-      2. **The owner's review** of draft 4, and the drafts that follow.
-      3. **Into the simulator**: the 44 cards §0z288 lists, each by the
+         rates); the owner took all twelve swaps: draft 5 (§0z289).
+         Proliferate is down to Flux Channeler and Inexorable Tide, which
+         Dathon players do not run either: the next question to put.
+      2. **The owner's review** of draft 5, and the drafts that follow.
+      3. **Into the simulator**: the 49 cards §0z289 counts (§0z288's 44,
+         less the seven draft 5 cut, plus its twelve), each by the
          add-card skill; the list as a deck module on the Saga engine
          (`dathon_v2`, still a DRAFT unless the owner promotes it); then
          measured against `dathon_v1` and the other commanders

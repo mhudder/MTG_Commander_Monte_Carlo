@@ -96,10 +96,15 @@ def fetch():
 
 
 def read_list(path):
-    """Card names from a draft's markdown tables, basics expanded by count."""
-    names = []
+    """Card names from a draft's card sections, basics expanded by count.
+
+    The card sections start at the first `## Sagas` heading; the tables above
+    it (changes, the land-count goldfish) name cards that are not in the list.
+    """
+    names, on = [], False
     for line in open(path, encoding="utf-8"):
-        m = re.match(r"\| ([^|]+?) \|", line)
+        on = on or line.startswith("## Sagas")
+        m = on and re.match(r"\| ([^|]+?) \|", line)
         if not m or line.startswith("|---") or m.group(1) in ("card", "lands"):
             continue
         n = m.group(1).strip()

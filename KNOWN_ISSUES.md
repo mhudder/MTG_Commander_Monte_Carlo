@@ -341,7 +341,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z286](#0z286) | BUILT | **A Saga engine, four commanders, the CR 714 rules once, a DRAFT list out of the pod's census**: on it Narci > Garnet > Sigurd at T20 on two seed blocks; every other deck BIT-IDENTICAL |
 | [0z287](#0z287) | MEASURED | **Dathon's draft list, slot for slot from the green-white one**: best of four at T10, behind Narci (-0.12) and Garnet (-0.06) at T20, level with Sigurd; two seed blocks; every other deck BIT-IDENTICAL |
 | [0z288](#0z288) | MEASURED | **The owner's Dathon list, draft 4** (`results/`, not a deck module): global EDHREC rank per role, not yet per commander; 37 lands by a mana goldfish; 44 cards still to implement |
-| [0z289](#0z289) | MEASURED | **EDHREC against draft 4**: Dathon's page and seven other Saga commanders'; 77 of 89 nonbasics in Dathon's top lists; twelve swaps PROPOSED, not made |
+| [0z289](#0z289) | MEASURED | **EDHREC against draft 4**: Dathon's page and seven other Saga commanders'; 77 of 89 nonbasics in Dathon's top lists; the owner took all twelve proposed swaps: **draft 5** (49 cards still to implement) |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -24589,7 +24589,8 @@ module -- nothing here is simulated yet.
 
 `results/dathon_list_draft1.md` .. `draft4.md`, each with every card's mana
 value, EDHREC rank and a one-line reason, and each draft's changes from the
-last in the owner's words. **Draft 4 is current.** The owner's rules, quoted
+last in the owner's words. **Draft 5 is current** (draft 4 with §0z289's
+twelve EDHREC swaps). The owner's rules, quoted
 in draft 2 and later:
 
 - "game changers and fetch lands are completely fine";
@@ -24732,7 +24733,7 @@ about Dathon. The newest cards are under-counted everywhere.
 - **The held cards**: Fierce Guardianship 19%, Mana Drain 10%, Jeska's Will
   9%, The One Ring absent.
 
-### Twelve swaps, PROPOSED to the owner -- draft 4 is NOT rewritten
+### Twelve swaps, proposed to the owner -- TAKEN in draft 5
 
 Each is one card for one in the same role; every card checked on Scryfall
 (oracle text, Commander-legal, inside green-blue-red; none priced over
@@ -24743,7 +24744,7 @@ $10, Wildsear unpriced).
 | Llanowar Elves (10) | Wild Growth (65) | ramp that is an enchantment cast |
 | Rampant Growth (12) | Utopia Sprawl (62) | the same; enchants a Forest (6 basics, 3 Forest-typed duals any fetchland finds) |
 | Kodama's Reach (--) | Fertile Ground (48) | the same, any colour |
-| Jhoira (7) | Weaver of Harmony (38) | copies Saga chapters and enchantress triggers |
+| Jhoira (7) | Weaver of Harmony (38) | copies a Saga chapter or another enchantment's trigger |
 | Evolution Sage (9) | Pia, Aether Ascetic (52) | finds an enchantment |
 | Ezuri (--) | O'aka, Traveling Merchant (49) | a card per counter removed |
 | The Sixth Doctor (16) | Wildsear, Scouring Maw (50) | enchantments from hand cascade |
@@ -24764,6 +24765,37 @@ players do not run: the next question after these swaps). Nesting Grounds
 **None of this is measured.** Most of the incoming cards are not in the
 simulator either (§0z288's 44, plus these); a swap is the owner's call
 first, then queue item 57's simulator step.
+
+### Draft 5: all twelve taken
+
+**The owner, 2026-12-02**: "take all twelve swaps and make draft 5".
+`results/dathon_list_draft5.md`: draft 4 with the twelve swaps, Summon:
+Valefor listed with the Sagas (25 Sagas, 8 interaction). Checked on
+Scryfall: 100 cards, Commander-legal, inside green-blue-red, no
+duplicates, the same two Game Changers.
+
+- **37 enchantments, from 32**; average mana value 3.23, from 3.31.
+- **The mana holds at 37 lands.** `python -m diagnostics.run_land_count
+  --kit=draft5` (the three land Auras for Llanowar Elves, Rampant Growth and
+  Kodama's Reach; the script still reproduces draft 4's table by default):
+  6 mana by T6 69.9% (draft 4 69.8%), 4 by T4 91.3% (90.9%), short of 3 on T4
+  1.6% (1.8%) -- from 5.35 lands in play on T6, not 5.62. The Auras make
+  the difference, and are lost with their land; the goldfish has no land
+  destruction to charge for it.
+- **Colour sources**, counted alike for both drafts (lands that make or
+  fetch the colour, mana creatures, rocks, the land Auras): green 29, blue
+  24, red 23 (draft 4: 27, 21, 21), for 42, 20 and 14 mana symbols. Draft
+  4's file said "20, 17 and 17": a narrower count, not a different deck.
+- **Cards the simulator does not know: 49, from 44.** Seven of §0z288's 44
+  left (Jhoira, The Sixth Doctor, Llanowar Elves, Krosan Grip, Shivan
+  Reef, Yavimaya Coast, Karplusan Forest); all twelve incoming are new
+  (Wild Growth, Utopia Sprawl, Fertile Ground, Weaver of Harmony, Pia,
+  O'aka, Wildsear, Summon: Valefor, Spire Garden, Rejuvenating Springs,
+  Training Center, Exotic Orchard). Weaver copies only an ENCHANTMENT's
+  ability: Setessan Champion and both Enchantresses are plain creatures.
+- **`run_edhrec_overlap.read_list`** now reads a draft's card sections
+  only (from `## Sagas` on): draft 5's changes table names the cards it
+  cut. Both drafts parse back to exactly their 99.
 
 ## How to read an ablation table
 

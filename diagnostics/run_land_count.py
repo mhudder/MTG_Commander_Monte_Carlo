@@ -2,8 +2,14 @@
 """How many lands for the Dathon list's ramp kit? A mana-only goldfish (§0z288).
 
     python -m diagnostics.run_land_count            # 34..38 lands, 200,000 games each
+    python -m diagnostics.run_land_count --kit=draft5
 
-The table in `results/dathon_list_draft4.md` is this script's output (seed 1).
+The table in `results/dathon_list_draft4.md` is this script's output (seed 1);
+`--kit=draft5` is draft 5's (§0z289), whose three land Auras replace
+Llanowar Elves, Rampant Growth and Kodama's Reach: Wild Growth and Utopia
+Sprawl (1) and Fertile Ground (2), each +1 mana from the next turn, on any
+land (Utopia Sprawl needs a Forest: a slight overstatement), and none of
+them puts a land onto the battlefield.
 It models ONLY mana: on the draw, a London mulligan (keep 2-5 lands in 7, else
 redraw 7 and bottom one, at most twice), a land a turn when one is in hand,
 and the draft's ten ramp pieces cast cheapest-first with the mana available:
@@ -24,8 +30,12 @@ import random, sys
 RAMP = [("sol",1),("signet",2),("dork",1),("dork",1),
         ("lore_untapped",2),("lore_untapped",2),("search_tapped",2),("search_tapped",2),
         ("cultivate",3),("cultivate",3)]
-def game(L, rng, turns=6):
-    deck = ["L"]*L + [r for r in RAMP] + ["X"]*(99-L-len(RAMP))
+KITS = {"draft4": RAMP,
+        "draft5": [("sol",1),("signet",2),("dork",1),("aura",1),("aura",1),("aura",2),
+                   ("lore_untapped",2),("lore_untapped",2),("search_tapped",2),
+                   ("cultivate",3)]}
+def game(L, rng, turns=6, ramp=RAMP):
+    deck = ["L"]*L + [r for r in ramp] + ["X"]*(99-L-len(ramp))
     rng.shuffle(deck)
     for mull in range(3):
         hand, lib = deck[:7], deck[7:]
@@ -49,6 +59,7 @@ def game(L, rng, turns=6):
             mana -= r[1]; hand.remove(r)
             kind = r[0]
             if kind == "sol": pending += 2
+            elif kind == "aura": pending += 1
             elif kind in ("signet",): rocks += 1; mana += 1
             elif kind == "dork": pending += 1
             elif kind in ("lore_untapped","search_tapped","cultivate"):
@@ -59,13 +70,13 @@ def game(L, rng, turns=6):
                     lib.remove("L"); hand.append("L")
     nonl_dead = sum(1 for c in hand if c == "L")
     return out, lands, nonl_dead
-def run(L, n=200000, seed=1):
+def run(L, n=200000, seed=1, ramp=RAMP):
     rng = random.Random(seed)
     by = [[0]*6 for _ in range(4)]  # thresholds
     T = {3:3, 4:4, 5:5, 6:6}       # turn -> mana wanted that turn
     hit = {t:0 for t in T}; screw3 = 0; flood = 0; lands6 = 0
     for _ in range(n):
-        out, lands, extra = game(L, rng)
+        out, lands, extra = game(L, rng, ramp=ramp)
         for t, need in T.items():
             hit[t] += out[t-1] >= need
         screw3 += out[3] < 3
@@ -75,5 +86,6 @@ def run(L, n=200000, seed=1):
         "short of 3 mana on T4": round(screw3/n*100,1), "3+ spare lands in hand T6": round(flood/n*100,1),
         "lands on bf T6": round(lands6/n,2)}
 if __name__ == "__main__":
+    kit = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--kit=")), "draft4")
     for L in (34, 35, 36, 37, 38):
-        print(L, run(L))
+        print(L, run(L, ramp=KITS[kit]))
