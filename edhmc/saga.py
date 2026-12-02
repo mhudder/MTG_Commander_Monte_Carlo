@@ -151,6 +151,37 @@ THE OWNER'S DATHON LIST (§0z290, `decks/dathonlist_v1.py`)
     Rift. The pod's machinery knows a counterspell or an answer by its
     census entry, and a DRAFT list is out of the census.
 
+THE SIX §0z290 LEFT BLIND (§0z291)
+----------------------------------
+  * HEXPROOF AND SHROUD: a permanent's own keyword is generated
+    (`_evasion.HEXPROOF`) and the pod's targeted removal skips it
+    (`opponents.untargetable`): Argothian Enchantress. The Kraken is a token,
+    which the pod's spot removal never targets.
+  * EARTHBEND (701.66a, Kyoshi II): the land is a creature HERE
+    (`creatures`, `base_pt` 0/0, haste, X counters) and, through the
+    optional `animated_lands` hook, to the pod's wrath, its spot removal and
+    your own sweeper; Avatar Kyoshi gives it trample (`animation_of`) and
+    hexproof. "Return it tapped" when it dies or is exiled is
+    `earthbend_returns`. THE PILOT'S RULE (`earthbend_attacks`): its mana is
+    not spent before combat, so it attacks. It never blocks the pod's
+    attacks (your blocks read `is_creature_now`); the Island's {U} is not
+    modelled.
+  * STUNS (Kiora II, Valefor II-IV): `opponents.stun_body` -- the pod's body
+    is tapped now and stays tapped through its controller's next untap
+    step (A2's `body_tapped`); Kiora takes every body of the opponent with
+    the most power, Valefor the pod's biggest body.
+  * THE EDICT (The Wrath of Khan III): each opponent sacrifices a LAND, its
+    least loss and the one the pod's mana can feel (`opponents.pod_edict`,
+    `edict_takes`).
+  * YEAR OF HELL's cards for the opponents: owed to each one's next main
+    phase (`pod_main`), each one more roll of its interaction
+    (`opponents.extra_card`, `pod_extra_cards`).
+  * CHANNEL (Boseiju, Who Endures; Otawara, Soaring City): an answer, before
+    the land drop, once `channel_min_lands` (5) lands are out and a piece
+    it can hit is out (`channel_step`); Boseiju's opponent gets its land.
+  * VALEFOR I bounces each opponent's greatest-mana-value creature, a body
+    or a route piece (`opponents.bounce_greatest_mv`).
+
 WHAT IS MODEL-BLIND OR PARTLY MODELLED (§4)
 -------------------------------------------
   * Chapters on an opponent's permanents reach the pod only as route pieces
@@ -340,6 +371,16 @@ AURAS = {
 # list puts them in the census (Swan Song's counter kind needs a rule).
 CENSUS_BLIND = frozenset({"Arcane Denial", "Swan Song", "Cyclonic Rift"})
 
+# THE CHANNEL LANDS (§0z291): name -> (the channel cost, the piece types its
+# target can be, whether the opponent gets a land). Boseiju's "nonbasic land"
+# is not a piece type; Otawara's four types are every piece type.
+CHANNEL = {
+    "Boseiju, Who Endures": ({"gen": 1, "G": 1},
+                             frozenset({"Artifact", "Enchantment"}), True),
+    "Otawara, Soaring City": ({"gen": 3, "U": 1},
+                              frozenset(OPP.PIECE_TYPES), False),
+}
+
 
 def subtypes(card) -> frozenset:
     """A card's creature subtypes from the generated table; a token's from
@@ -428,7 +469,9 @@ class SagaGame(BaseGame):
         self.finality: set = set()                  # id(perm): Rydia's Summon
         self.aesir: dict = {}                       # id(saga) -> exiled card
         self.agt: dict = {}                         # id(saga) -> exiled cards
-        self.weaver_used: set = set()               # id(Weaver) tapped to copy
+        self.earthbent: dict = {}                   # id(land) -> land, 701.66a
+        self.pod_cards_owed: dict = {}              # seat -> cards it drew
+        self.precombat = False                      # main phase 1 to combat
 
         cfg.setdefault("shroud_sources", ())
         cfg.setdefault("protection_cards", ())
@@ -477,10 +520,71 @@ class SagaGame(BaseGame):
     # -- characteristics ------------------------------------------------------
 
     def creatures(self):
-        return [p for p in self.board if OPP.is_creature_now(self, p)]
+        # An EARTHBENT land (701.66a, §0z291) is a creature here; the pod's
+        # `is_creature_now` never broadens, so its wrath, its spot removal
+        # and your own sweeper read it through `animated_lands`.
+        return [p for p in self.board if OPP.is_creature_now(self, p)
+                or id(p) in self.earthbent]
+
+    def animated_lands(self, targeted=False):
+        """`opponents.animated_lands`'s hook: the earthbent lands on the
+        battlefield -- not, for a targeted spell, while Avatar Kyoshi gives
+        "Lands you control ... hexproof"."""
+        if not self.earthbent or (targeted and self.has(KYOSHI.name)):
+            return []
+        return [p for p in self.board if id(p) in self.earthbent]
+
+    def animation_of(self, perm):
+        """`opponents.trample_of`'s optional hook: an earthbent land has
+        trample while Avatar Kyoshi says "Lands you control have trample"."""
+        if id(perm) in self.earthbent and self.has(KYOSHI.name):
+            return {"trample": True}
+        return None
+
+    def earthbend(self, n):
+        """EARTHBEND N (701.66a): "Target land you control becomes a 0/0 land
+        creature with haste in addition to its other types. Put N +1/+1
+        counters on it. When that land dies or is put into exile, return it
+        to the battlefield tapped under your control." The land: untapped,
+        not earthbent, no Aura, a basic first. N 0 kills it (704.5f) and it
+        returns tapped: a tapped land is chosen then, and it only taps."""
+        lands = [p for p in self.board if p.card.is_land
+                 and not EN.fetch_waits(self, p.card)]
+        if not lands:
+            return None
+        aura = {id(land) for land in self.enchanted.values()}
+        if n <= 0:
+            land = min(lands, key=lambda p: (not p.tapped,
+                                             id(p) in self.earthbent))
+            land.tapped = True
+            self.m["earthbend_zero"] += 1
+            return land
+        land = min(lands, key=lambda p: (p.tapped, id(p) in self.earthbent,
+                                         id(p) in aura,
+                                         p.card.name not in BASIC_LANDS))
+        self.earthbent[id(land)] = land
+        self.add_counters(land, n)
+        self.m["earthbends"] += 1
+        self.m["earthbend_counters"] += n
+        return land
+
+    def earthbend_returns(self):
+        """"When that land dies or is put into exile, return it to the
+        battlefield tapped": asked at the start of your turn and after
+        combat, where it can have died (a bounced land stays in hand)."""
+        for k, land in list(self.earthbent.items()):
+            if any(q is land for q in self.board):
+                continue
+            del self.earthbent[k]
+            if self.take(self.graveyard, land.card) \
+                    or self.take(self.exile, land.card):
+                self.put_land(land.card, tapped=True)
+                self.m["earthbend_returns"] += 1
 
     def base_pt(self, perm):
         c = perm.card
+        if id(perm) in self.earthbent:
+            return 0, 0                                # "a 0/0 land creature"
         if c is BRANCH:
             n = sum(1 for p in self.board if p.card.is_land)
             return n, n
@@ -631,6 +735,32 @@ class SagaGame(BaseGame):
         # FLOATING MANA, first: a chapter's "Add {R}" (§0z287), spent before
         # anything is tapped, gone when the phase ends (`empty_pool`). No
         # owner -- `spend` taps nothing for it; `pay_from` removes it.
+        if self.earthbent and self.precombat \
+                and self.cfg.get("earthbend_attacks", True):
+            # THE PILOT'S RULE (§0z291): an earthbent land that can attack
+            # is not tapped for mana before combat -- the greedy main phase
+            # tapped it on 9 turns in 10, and it never swung.
+            keep = [i for i, o in enumerate(b_owners)
+                    if not (o is not None and id(o) in self.earthbent
+                            and self.power_of(o) > 0)]
+            base = [base[i] for i in keep]
+            b_owners = [b_owners[i] for i in keep]
+            b_weights = [b_weights[i] for i in keep]
+            keep = [i for i, o in enumerate(owners)
+                    if not (o is not None and id(o) in self.earthbent
+                            and self.power_of(o) > 0)]
+            extra = [extra[i] for i in keep]
+            owners = [owners[i] for i in keep]
+            weights = [weights[i] for i in keep]
+        if self.earthbent:
+            # An earthbent land attacks: tapped for mana last, as a mana
+            # creature is (`engine.tap_reluctance`'s tier 2).
+            b_weights = [(2, w[1], self.power_of(o))
+                         if o is not None and id(o) in self.earthbent else w
+                         for w, o in zip(b_weights, b_owners)]
+            weights = [(2, w[1], self.power_of(o))
+                       if o is not None and id(o) in self.earthbent else w
+                       for w, o in zip(weights, owners)]
         k = len(self.floating)
         return ManaUnits(list(self.floating) + base + extra,
                          [None] * k + b_owners + owners,
@@ -1445,6 +1575,63 @@ class SagaGame(BaseGame):
         else:
             self.remora_owed += OPP._pay_unless(self, o, n, 4.0, "remora")
 
+    def pod_main(self, i):
+        """Opponent `i`'s main phase (the optional protocol hook): the cards
+        your effects made it draw (Year of Hell), each played as one more
+        roll of its interaction (`opponents.extra_card`, §0z291), from the
+        pod's third turn -- its own removal's gate."""
+        n = self.pod_cards_owed.get(i, 0)
+        if not n or OPP.pod_turn(self) < 3:
+            return
+        del self.pod_cards_owed[i]
+        for _ in range(n):
+            if self.result is not None:
+                return
+            OPP.extra_card(self, i)
+
+    def channel_step(self):
+        """CHANNEL (§0z291). BOSEIJU, WHO ENDURES: "Channel -- {1}{G}, Discard
+        this card: Destroy target artifact, enchantment, or nonbasic land an
+        opponent controls. That player may search their library for a land
+        card with a basic land type, put it onto the battlefield, then
+        shuffle." OTAWARA, SOARING CITY: "Channel -- {3}{U}, Discard this
+        card: Return target artifact, creature, enchantment, or planeswalker
+        to its owner's hand." Each "costs {1} less to activate for each
+        legendary creature you control." A route answer, as a removal spell
+        is (`answer_pieces`); Otawara's bounce is replayed as a removal is.
+        THE PILOT'S RULE: before the land drop, once `channel_min_lands` (5)
+        lands are out and a piece it can hit is out -- otherwise it is a land
+        like any other. Main phase only: the channel's instant speed in the
+        pod's turns is not modelled (understates)."""
+        if not OPP.pod_threats_on(self):
+            return
+        if sum(1 for p in self.board if p.card.is_land) \
+                < self.cfg.get("channel_min_lands", 5):
+            return
+        legends = sum(1 for p in self.creatures()
+                      if p.card.name in LEGENDARY
+                      or "legendary" in p.card.tags)
+        for c in [c for c in self.hand if c.name in CHANNEL]:
+            cost, types, gift = CHANNEL[c.name]
+            reach = OPP.Reach(types, 1, 99, 0)
+            pick = OPP.answer_target(self, reach)
+            if pick is None or self.result is not None:
+                continue
+            cost = dict(cost)
+            cost["gen"] = max(0, cost["gen"] - legends)
+            if not self.pay(cost):
+                continue
+            self.take(self.hand, c)
+            EN.put_discarded(self, c)
+            self.m["channels"] += 1
+            self.m["chapter_answers"] += OPP.answer_pieces(self, c.name,
+                                                           reach)
+            if gift and OPP.pod_mana_on(self) \
+                    and OPP.pod_knob(self.cfg, "pod_gifts") \
+                    and OPP.GIFTS_GIVEN:
+                OPP.give_land(self, pick[0], 1, False)    # "may search"
+                self.m["pod_gift_land"] += 1
+
     def pod_end_step(self, i):
         """Opponent `i`'s end step: Mystic Remora's triggers of its own turn,
         paid from what it has left over."""
@@ -1477,7 +1664,7 @@ class SagaGame(BaseGame):
             self.m["rydia_summons"] += 1
             self.etb(perm)
 
-    def counter_to_remove(self):
+    def counter_to_remove(self, nonland=False):
         """(permanent, kind) for O'aka and Power Conduit to remove, by
         `counter_remove` ("rewind"): an AGE counter off Mystic Remora first
         (its next upkeep costs one less); then a LORE counter off the Saga
@@ -1500,6 +1687,7 @@ class SagaGame(BaseGame):
             if pool:
                 return max(pool, key=lambda s: S.lore_of(self, s)), "lore"
         pool = [p for p in self.creatures() if p.counters > 0
+                and not (nonland and p.card.is_land)
                 and self.toughness_of(p) > 1]
         if pool:
             return max(pool, key=lambda p: p.counters), "plus"
@@ -1527,7 +1715,8 @@ class SagaGame(BaseGame):
             if p.tapped or self.result is not None or (
                     p.card.is_creature and p.sick):
                 continue
-            pick = self.counter_to_remove()
+            pick = self.counter_to_remove(
+                nonland=p.card.name == "O'aka, Traveling Merchant")
             if pick is None:
                 return
             p.tapped = True
@@ -1664,7 +1853,8 @@ class SagaGame(BaseGame):
         out = []
         for p in self.creatures():
             if p.tapped or (p.sick and not p.card.haste
-                                and id(p) not in self.hasty) \
+                                and id(p) not in self.hasty
+                                and id(p) not in self.earthbent) \
                     or self.power_of(p) <= 0:
                 continue
             if "defender" in p.card.tags:
@@ -1756,6 +1946,7 @@ class SagaGame(BaseGame):
                 continue
             pool = [p for p in self.creatures() if p is not k
                     and p.card.name not in LEGENDARY
+                    and not p.card.is_land
                     and "legendary" not in p.card.tags]
             best = self.best_creature(among=pool)
             if best is None or not self.draws_ok(self.entry_draws(best.card)) \
@@ -2487,6 +2678,13 @@ def _kyoshi_1(g, s):
         g.m["kyoshi_draws"] += x
 
 
+def _kyoshi_2(g, s):
+    # "Earthbend X, where X is the number of cards in your hand. That land
+    # becomes an Island in addition to its other types." (`earthbend`; the
+    # Island's {U} is not modelled -- the land keeps the colours it had.)
+    g.earthbend(len(g.hand))
+
+
 def _roku_1(g, s):
     # "Exile the top three cards of your library. Until the end of your next
     # turn, you may play those cards." (`playable`, `end_turn`)
@@ -2530,9 +2728,14 @@ def _khan_2(g, s):
 def _year_of_hell(g, s):
     # "Each player draws a card. This Saga deals 2 damage to each player."
     # Your draw, and the damage to you (the shared rule, `damage_you`) and
-    # to each opponent. The opponents' draws are not modelled (§4). Your 2
-    # first: the conservative order when both would die.
+    # to each opponent. Each opponent's card is owed to its next main phase
+    # (`pod_main`, `opponents.extra_card`, §0z291). Your 2 first: the
+    # conservative order when both would die.
     g.draw(1)
+    for i, o in enumerate(g.opponents):
+        if o.alive:
+            g.pod_cards_owed[i] = g.pod_cards_owed.get(i, 0) + 1
+            g.m["pod_cards_given"] += 1
     if g.result is not None:
         return
     hit = EN.damage_you(g, 2)
@@ -2576,20 +2779,18 @@ def _agt_4(g, s):
 def _valefor_1(g, s):
     # "Sonic Wings -- Each opponent chooses a creature with the greatest mana
     # value among creatures they control. Return those creatures to their
-    # owners' hands." Each opponent's creature route piece of greatest mana
-    # value, read as the one chosen; a body with no route could be greater
-    # (§4), so the chapter can err high. Bounced, a piece is replayed as a
-    # removed one is (`remove_threat_piece`).
-    if not OPP.pod_threats_on(g):
-        g.m["chapter_answers_blind"] += 1
-        return
+    # owners' hands." Each opponent's choice among its bodies and its
+    # creature route pieces, by mana value (`opponents.bounce_greatest_mv`,
+    # §0z291).
     for o in OPP.living(g):
-        ks = [k for k in OPP.present_pieces(g, o)
-              if o.pieces[k].type == "Creature"]
-        if ks:
-            OPP.remove_threat_piece(g, o, max(ks,
-                                              key=lambda k: o.pieces[k].mv))
+        if OPP.bounce_greatest_mv(g, o) == "piece":
             g.m["chapter_answers"] += 1
+
+
+def _stun(g, s):
+    # "Tap up to one target creature and put a stun counter on it."
+    # (`opponents.stun_best_body`, §0z291.)
+    OPP.stun_best_body(g)
 
 
 def _aesir_1(g, s):
@@ -2741,20 +2942,23 @@ CHAPTERS.update({
 CHAPTERS.update({
     # II: "Earthbend X ... That land becomes an Island": a land creature,
     # which this engine has no object for.
-    "The Legend of Kyoshi": {1: _kyoshi_1, 2: _blind, 3: _flip},
+    "The Legend of Kyoshi": {1: _kyoshi_1, 2: _kyoshi_2, 3: _flip},
     "The Legend of Roku": {1: _roku_1, 2: _float(ANY), 3: _flip},
     # II: "Tap all nonland permanents target opponent controls. They don't
     # untap": the pod's permanents are not objects (§4).
-    "Kiora Bests the Sea God": {1: _tokens(KRAKEN), 2: _blind, 3: _kiora_3},
+    "Kiora Bests the Sea God": {1: _tokens(KRAKEN),
+                                2: lambda g, s: OPP.stun_opponent(g),
+                                3: _kiora_3},
     # III: "Each opponent sacrifices a nontoken permanent of their choice":
     # an edict, which the pod's routes never lose (`ANSWER_NOT_MODELLED`).
-    "The Wrath of Khan": {1: _khan_1, 2: _khan_2, 3: _blind},
+    "The Wrath of Khan": {1: _khan_1, 2: _khan_2,
+                          3: lambda g, s: OPP.pod_edict(g)},
     "Year of Hell": {1: _year_of_hell, 2: _year_of_hell, 3: _year_of_hell},
     "All Good Things...": {1: _agt_123, 2: _agt_123, 3: _agt_123,
                            4: _agt_4},
     # II, III, IV: "Tap up to one target creature and put a stun counter on
     # it": the pod's creatures are not objects (§4).
-    "Summon: Valefor": {1: _valefor_1, 2: _blind, 3: _blind, 4: _blind},
+    "Summon: Valefor": {1: _valefor_1, 2: _stun, 3: _stun, 4: _stun},
     "The Aesir Escape Valhalla": {1: _aesir_1, 2: _aesir_2, 3: _aesir_3},
 })
 
@@ -2780,6 +2984,7 @@ for _name, _ns in (("Summon: Bahamut", (1, 2)),
 
 def take_turn(g):
     g.turn += 1
+    g.earthbend_returns()          # 701.66a: died on the pod's turns
     g.spells_this_turn = 0
     g.attacked = False
     g.boasted = False
@@ -2795,7 +3000,11 @@ def take_turn(g):
     g.draw_step()
     if g.result is not None:
         return
+    g.precombat = True             # §0z291: earthbent lands kept to attack
     S.precombat_main(g)            # 714.3c: lore as main phase 1 begins
+    if g.result is not None:
+        return
+    g.channel_step()               # a channel land as an answer, §0z291
     if g.result is not None:
         return
     g.land_step()
@@ -2812,9 +3021,11 @@ def take_turn(g):
         return
     g.empty_pool()                 # main phase 1 ends (106.4)
     g.combat()
+    g.precombat = False
     if g.result is not None:
         return
     g.empty_pool()                 # combat ends
+    g.earthbend_returns()          # 701.66a: died blocked
     g.main_phase(precombat=False)
     if g.result is not None:
         return
@@ -2862,7 +3073,8 @@ def check_tables():
             deck, cmd = spec.build()
             names |= {c.name for c in deck} | {cmd.name}
     S.check_chapters(CHAPTERS, names)
-    stale = (set(CHAPTERS) | set(BACK_FACE) | set(ENCHANTRESS)) - names
+    stale = (set(CHAPTERS) | set(BACK_FACE) | set(ENCHANTRESS) | set(AURAS)
+             | set(CENSUS_BLIND) | set(CHANNEL)) - names
     if stale:
         raise ImportError(f"edhmc/saga.py names cards no saga list holds: "
                           f"{sorted(stale)} (§0q)")

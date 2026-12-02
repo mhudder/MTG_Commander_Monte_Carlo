@@ -540,6 +540,19 @@ def main():
                  if n in creatures and "Vigilance" in c.get("keywords", [])
                  and not re.search(r"(gains?|have|has)[^.]*vigilance",
                                    (c.get("oracle_text") or "").lower())}
+    # HEXPROOF AND SHROUD, 2026-12-02 (§0z291): "can't be the target of
+    # spells or abilities your opponents control" (702.11b) / "of spells or
+    # abilities" (702.18a). Read by the pod's spot and artifact-enchantment
+    # removal (`opponents.untargetable`). Any permanent's OWN keyword, by
+    # vigilance's rule: grants excluded (Lightning Greaves' "Equipped
+    # creature has haste and shroud" is `shroud_sources`'; Heroic
+    # Intervention's is `PROTECTION`'s), and "hexproof from" is a different
+    # keyword (a colour the pod's answers do not have).
+    hexproof = {n for n, c in cards.items()
+                if n in everything
+                and {"Hexproof", "Shroud"} & set(c.get("keywords", []))
+                and not re.search(r"(gains?|have|has)[^.]*(hexproof|shroud)",
+                                  (c.get("oracle_text") or "").lower())}
     # FIRST STRIKE AND DOUBLE STRIKE, 2026-11-13 (§0z198, queue item 44
     # A1): once your attacker can die to a blocker (`attacker_deaths`), a
     # first striker that kills its blocker takes no damage back (510.4).
@@ -821,6 +834,9 @@ def main():
     for n in sorted(defender):
         print(f"    {n}")
 
+    print(f"\nHEXPROOF ({len(hexproof)}) -- the pod's removal cannot target:")
+    for n in sorted(hexproof):
+        print(f"    {n}")
     print(f"\nVIGILANCE ({len(vigilance)}) -- attacks without tapping:")
     for n in sorted(vigilance):
         print(f"    {n}")
@@ -1001,6 +1017,12 @@ def main():
                      "(702.3b: can't\n# attack). Read by rendmaw's `combat` "
                      "(§0z125).\nDEFENDER = {\n")
             for n in sorted(defender):
+                fh.write(f"    {n!r},\n")
+            fh.write("}\n")
+            fh.write("\n# HEXPROOF: permanents with their own hexproof or "
+                     "shroud (702.11b, 702.18a).\n# Read by `opponents."
+                     "untargetable` (§0z291).\nHEXPROOF = {\n")
+            for n in sorted(hexproof):
                 fh.write(f"    {n!r},\n")
             fh.write("}\n")
             fh.write("\n# VIGILANCE: creatures with the keyword, unconditional "

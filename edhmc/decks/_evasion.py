@@ -618,6 +618,14 @@ DEFENDER = {
     'Sylvan Caryatid',
 }
 
+# HEXPROOF: permanents with their own hexproof or shroud (702.11b, 702.18a).
+# Read by `opponents.untargetable` (§0z291).
+HEXPROOF = {
+    'Argothian Enchantress',
+    'Autumn Willow, Harmony',
+    'Sylvan Caryatid',
+}
+
 # VIGILANCE: creatures with the keyword, unconditional (702.20b: attacking
 # doesn't tap them). Read by `opponents.vigilant` (§0z186).
 VIGILANCE = {

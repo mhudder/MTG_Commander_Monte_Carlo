@@ -892,6 +892,8 @@ SCRIPTED_DATHONLIST = ({n for n in SCRIPTED_DATHON
     "Birds of Paradise", "Wild Growth", "Utopia Sprawl", "Fertile Ground",
     # draw: the pod's taxes (`pod_mana`), the shared Sylvan Library rule
     "Rhystic Study", "Mystic Remora", "Sylvan Library", "Eternal Witness",
+    # its shroud is the pod's to respect since §0z291 (`untargetable`)
+    "Argothian Enchantress",
     # protection: `opponents.PROTECTION`, held up and spent by
     # `try_protect`, as rendmaw's is (SCRIPTED there)
     "Heroic Intervention",
@@ -1748,23 +1750,27 @@ PARTLY_MODELLED["dathonlist"].update({
     "Beast Within": PARTLY_MODELLED["rendmaw"]["Beast Within"],
     "Chaos Warp": PARTLY_MODELLED["lorehold"]["Chaos Warp"],
     "The Legend of Kyoshi":
-        "PARTLY: I's draws and Avatar Kyoshi's body and X mana are modelled; "
-        "II's earthbend (a land creature) and the lands' trample and "
-        "hexproof are not.",
+        "PARTLY: I's draws, II's earthbend (a land creature the pod's "
+        "wraths and removal see, §0z291), Avatar Kyoshi's body, X mana and "
+        "the lands' trample and hexproof are modelled; the Island's {U} is "
+        "not, and an earthbent land never blocks the pod.",
     "The Legend of Roku":
         "PARTLY: I's three playable cards, II's mana and Avatar Roku's {8} "
         "Dragons are modelled; firebending's combat mana is not (nothing is "
         "cast in combat here).",
-    "Kiora Bests the Sea God": _SAGA_ROUTE + " I's 8/8 is modelled, its "
-        "hexproof is not; II's tap-down and the permanent III gains are not.",
-    "The Wrath of Khan": _SAGA_ROUTE + " II's loot is modelled; I's "
-        "borrowed attacker and III's edict are not.",
+    "Kiora Bests the Sea God": _SAGA_ROUTE + " I's 8/8 (a token: never "
+        "the pod's target) and II's stun of one opponent's bodies (§0z291) "
+        "are modelled; the tapped rocks' mana and the permanent III gains "
+        "are not.",
+    "The Wrath of Khan": _SAGA_ROUTE + " II's loot and III's edict, read "
+        "as a land each opponent sacrifices (§0z291), are modelled; I's "
+        "borrowed attacker is not.",
+    "Summon: Valefor": _SAGA_ROUTE + " The 5/4 flier, I's bounce of each "
+        "opponent's greatest-mana-value creature (a body or a piece) and "
+        "II-IV's stuns are modelled (§0z291).",
     "Destiny Spinner":
         "PARTLY: 'can't be countered' is modelled (`opponents."
         "uncounterable`); the land animation is not.",
-    "Argothian Enchantress":
-        "PARTLY: the draw per enchantment cast is modelled; SHROUD is not "
-        "(the pod's removal has no per-creature target rule).",
     "Weaver of Harmony":
         "PARTLY: the +1/+1 and its copy of a Saga chapter are modelled; its "
         "copies of Enchantress's Presence, Eidolon of Blossoms and Mystic "
@@ -2407,10 +2413,10 @@ def ablation_stream(run, todo, procs, store=False):
 KNOWN_BLIND = {
     "dathon": {"Summon: Fenrir"},      # saga's reason, §0z287
     # §0z290: Fenrir as the draft; the three cards the census does not read
-    # are held and never cast (`saga.CENSUS_BLIND`); Year of Hell and Summon:
-    # Valefor are live but their rows err both ways (BLIND_BUT_LIVE).
+    # are held and never cast (`saga.CENSUS_BLIND`); Year of Hell is live
+    # but a ceiling (BLIND_BUT_LIVE).
     "dathonlist": {"Summon: Fenrir", "Arcane Denial", "Swan Song",
-                   "Cyclonic Rift", "Year of Hell", "Summon: Valefor"},
+                   "Cyclonic Rift", "Year of Hell"},
     "saga": {
         # each is BLIND_BUT_LIVE: the engine acts on it, and the row could
         # be a ceiling (§0z78)
@@ -2661,13 +2667,10 @@ BLIND_BUT_LIVE["dathonlist"] = {
     "Summon: Fenrir": BLIND_BUT_LIVE["saga"]["Summon: Fenrir"],
     "Arcane Denial": _HELD, "Swan Song": _HELD, "Cyclonic Rift": _HELD,
     "Year of Hell":
-        "Your draw and the 2 damage to every player are modelled; the "
-        "opponents' three draws are not -- an uncharged cost, so a CEILING.",
-    "Summon: Valefor":
-        "The 5/4 flier is modelled. I bounces each opponent's greatest-mana-"
-        "value creature ROUTE PIECE, where a body with no route could be "
-        "the greater (overstates); II-IV's stuns are not modelled "
-        "(understates). Both directions.",
+        "Your draw, the 2 damage to every player, and each opponent's card "
+        "as one more roll of its interaction (§0z291) are modelled; those "
+        "cards never bring a route piece or a land, so part of the cost is "
+        "still uncharged -- a CEILING.",
 }
 
 

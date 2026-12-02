@@ -535,7 +535,11 @@ cloud container has no scipy), `python -m edhmc.pending`, and
          `diagnostics/run_saga_commanders.py`. The pilot learned not to
          deck itself on a cast (`cast_draw_guard`), which moved the old
          arms too (§0z290).
-      4. **Next**: the owner's review of §0z290's comparison (it also
+      4. **The six gaps §0z290 named: DONE 2026-12-02 (§0z291)** --
+         hexproof, earthbend, stuns, the edict, Year of Hell's cards for
+         the opponents, channel. Next, the owner's call: an ablation of
+         the list (asked for, §0z291).
+      5. **Next**: the owner's review of §0z290's comparison (it also
          reorders the four commanders: Garnet leads at T20 once nobody
          decks); the same guard on the commanders' own OPTIONAL triggers
          that force chapter draws -- Garnet's rewinds (2.7% of her games

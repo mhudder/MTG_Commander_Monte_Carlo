@@ -343,6 +343,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z288](#0z288) | MEASURED | **The owner's Dathon list, draft 4** (`results/`, not a deck module): global EDHREC rank per role, not yet per commander; 37 lands by a mana goldfish; 44 cards still to implement |
 | [0z289](#0z289) | MEASURED | **EDHREC against draft 4**: Dathon's page and seven other Saga commanders'; 77 of 89 nonbasics in Dathon's top lists; the owner took all twelve proposed swaps and cut the proliferate pair: **draft 5** (51 cards still to implement) |
 | [0z290](#0z290) | BUILT | **The owner's Dathon list on the Saga engine**: all 51 cards; it decked in 31% of games until the CAST was guarded, which also moved §0z286: Garnet now leads at T20; the list trails the Dathon draft by 0.07 |
+| [0z291](#0z291) | BUILT | **The six §0z290 left blind**: hexproof, earthbend (and a rule keeping its mana for combat), stuns, an edict, an opponent's draws, channel; the owner's list 0.4163 -> 0.4322 at T20 |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -24987,6 +24988,110 @@ list is the fifth arm, "DathonL". Win rates, block 5000 / block 20000:
 `cast_draw_guard` (True; False is the naive pilot), `remora_keep` (3),
 `remora_from_pod` (True), `weaver_copies` (True), `counter_remove`
 ("rewind"; "plus", "off"). None is swept: each is a first guess.
+
+<a id="0z291"></a>
+
+## 0z291. BUILT -- the six things §0z290 left blind on the owner's Dathon list: hexproof, earthbend, stuns, an edict, an opponent's draws, channel
+
+**The owner, 2026-12-02**: "lets try to model the 6 scenarios you listed
+that are not modelled yet (where possible), once complete, we'll do an
+ablation test on the Dathon deck."
+
+### What each now does (`edhmc/saga.py`'s docstring has the whole of it)
+
+- **Hexproof and shroud.** A permanent's OWN keyword is generated from
+  Scryfall (`_evasion.HEXPROOF`, grants excluded by vigilance's rule) and
+  the pod's spot and artifact-enchantment removal skips it
+  (`opponents.untargetable`, `hexproof_text`). Three cards carry one:
+  Argothian Enchantress, Sylvan Caryatid (trostani, SUSPENDED: its games
+  move, its table is not reviewed) and Autumn Willow, Harmony (an azusa
+  candidate constant, in no measured list). Kiora's Kraken needed nothing:
+  the pod's spot removal never targets a token.
+- **Earthbend (701.66a, The Legend of Kyoshi II).** The land is a creature
+  in the Saga engine (`creatures`, a 0/0 base, haste, X = cards in hand
+  counters). `is_creature_now` never broadens (its docstring), so the pod
+  reads it through a new optional hook, `animated_lands`: its wrath and
+  your own Blasphemous Act take it, its spot removal may target it and
+  `threat_of` prices it -- unless Avatar Kyoshi gives lands hexproof; with
+  Kyoshi out it has trample (`animation_of`, `trample_of`'s existing
+  hook). It returns tapped when it dies or is exiled
+  (`earthbend_returns`). **A pilot rule it needed**: the first build's
+  earthbent land was tapped for mana on 168 of the 186 turns it was alive
+  and attacked 18 times in 600 games -- the greedy main phase spends every
+  land. `earthbend_attacks` (True) keeps its mana until combat: 133 of 143
+  combat turns it attacked, at power ~12. It never blocks the pod's
+  attacks (your blocks read `is_creature_now`); the Island's {U} is not
+  modelled.
+- **Stuns (Kiora II, Summon: Valefor II-IV).** A stunned body is tapped
+  now -- it cannot block your attack -- and stays tapped through its
+  controller's next untap step, so it cannot attack (122.1d;
+  `opponents.stun_body`, `untap_bodies`). The flag is the body's own
+  `body_tapped` entry set to `STUNNED`, so it follows the body through
+  every deletion that already keeps that list in step. Under A2 only
+  (`you_block`, the default). Kiora takes every body of the opponent with
+  the most power; Valefor the pod's biggest body. Kiora's tapped rocks'
+  mana is not modelled.
+- **The edict (The Wrath of Khan III).** "Each opponent sacrifices a
+  nontoken permanent of their choice": never a route piece (the opponent
+  chooses), read as a LAND -- the loss a player feels least and the one the
+  pod's mana can charge (`opponents.pod_edict`, `edict_takes`): a source
+  fewer on every later turn (`lands_lost`, a new field, so `gift_lands`
+  keeps meaning gifts).
+- **Year of Hell's cards for the opponents.** The pod has no hand: its
+  interaction is a roll a turn against its rates, which is a rate a card in
+  a game drawing a card a turn. So each card is owed to that opponent's next
+  main phase (`pod_main`, the existing hook) and played as ONE MORE ROLL of
+  its wrath, spot removal and artifact-enchantment removal, through the
+  same functions, mana and all, on addressed draws (`opponents.extra_card`,
+  `pod_extra_cards`). They never bring a route piece or a land, so the card
+  stays a CEILING (KNOWN_BLIND, live).
+- **Channel (Boseiju, Who Endures; Otawara, Soaring City).** A route
+  answer, as a removal spell is (`answer_pieces`), before the land drop,
+  once `channel_min_lands` (5) lands are out and a piece it can hit is out
+  (`channel_step`); {1} less per legendary creature (Dathon); Boseiju's
+  opponent gets its land (`opponents.give_land`, `pod_gift`'s land branch
+  lifted out). The channel's instant speed in the pod's turns is not
+  modelled.
+- **Summon: Valefor I, read again.** Each opponent returns its greatest-
+  mana-value creature: its bodies carry a mana value too, so the choice is
+  among bodies and creature route pieces, a piece only when strictly
+  greater (`opponents.bounce_greatest_mv`); §0z290 bounced the piece
+  always, which could err high.
+
+Classification (`tools/ablation.py`): Argothian Enchantress to SCRIPTED;
+Summon: Valefor from KNOWN_BLIND to PARTLY (a route answer); Kyoshi, Kiora
+and The Wrath of Khan keep PARTLY with their reasons rewritten; Year of
+Hell stays KNOWN_BLIND, live. 36 SCRIPTED, 21 PARTLY, 5 KNOWN_BLIND.
+
+### What it moved
+
+`python -m diagnostics.run_saga_commanders --n=15000`
+(`results/saga_commanders_dathonlist_0z291.txt`, seeds 5000..19999, the
+seeds of §0z290's file): the four other arms identical to the digit; the
+owner's list **0.1026 / 0.4322** at T10 / T20, against §0z290's 0.1027 /
+0.4163 (the same seeds, two code versions, so unpaired). Its paired gap to
+the Dathon draft narrows from -0.0725 ±0.0097 to **-0.0567 ±0.0098** at
+T20 -- still outside its error bars.
+
+### What moved and what was checked
+
+- `edhmc/opponents.py` and the generated `_evasion.py` are in every
+  fingerprint. Against a clean worktree at `1379f2f`: `check_unchanged_
+  decks` N=400 BIT-IDENTICAL on every active deck; each active deck's
+  staged list, seeds 5000..6999, T20, identical on every output key; the
+  two other Saga drafts, 300 games each, identical on every output key.
+  azusa, lorehold, rendmaw, shilgengar and tivit re-recorded VERIFIED;
+  karlov's SUSPECT is §0z281's, unchanged.
+- `validate`: +0.00 everywhere, sealed on every engine.
+  `tests/test_dathonlist.py`: 37 cases, 19 mutations exact (8 new: HX,
+  EB2, ST+KI, ED, YH, CH, VB, EW, written before the run). `python -m
+  tests` 188/188, `--mutate` 186/186.
+
+### Knobs, said out loud
+
+`hexproof_text` (True), `earthbend_attacks` (True), `edict_takes`
+("land"; "off"), `pod_extra_cards` (True), `channel_min_lands` (5). None
+swept.
 
 ## How to read an ablation table
 

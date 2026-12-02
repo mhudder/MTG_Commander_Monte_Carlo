@@ -3,7 +3,7 @@
 clauses, on game states built by hand.
 
     python -m tests.test_dathonlist
-    python -m tests.test_dathonlist --mutate   # 11 mutations, exact sets
+    python -m tests.test_dathonlist --mutate   # 19 mutations, exact sets
 
 CASES, one per clause (oracle text quoted in `edhmc/saga.py`):
   A  Year of Hell I: you draw one, take 2, each opponent takes 2
@@ -47,6 +47,24 @@ CASES, one per clause (oracle text quoted in `edhmc/saga.py`):
   Y  Avatar Roku: {8}, a 4/4 flying Dragon
   AA smoke: 40 games of the list, every counter below fires
 
+THE SIX §0z290 LEFT BLIND (§0z291):
+  HX Argothian Enchantress is not the pod's target (hexproof/shroud,
+     generated); a nonhexproof creature is
+  EB Kyoshi II earthbends a land: X counters, a 0/0 base, a creature here,
+     hasty; trample with Avatar Kyoshi; back tapped when it dies
+  EB2 ... and its mana is kept for combat before it, given after
+  EW ... and the pod sees it: its wrath and your own take it, its spot
+     removal may target it -- not while Avatar Kyoshi gives lands hexproof
+  ST a stunned body cannot block now and stays tapped through its
+     controller's next untap, then untaps
+  KI Kiora II stuns every body of the opponent with the most power
+  ED The Wrath of Khan III: each opponent sacrifices a land
+  YH Year of Hell: each opponent's card is played in its next main phase,
+     not before the pod's third turn
+  CH Otawara is channelled as an answer once five lands are out, not
+     before
+  VB Valefor I: each opponent returns its greatest-mana-value creature
+
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   Argothian Enchantress is not an enchantress      -> J
   cost_of returns the printed cost                 -> I, W
@@ -59,6 +77,14 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   prune_auras does nothing                         -> M
   cascade does nothing                             -> N, AA
   finality is ignored                              -> P
+  hexproof_text False (cfg)                        -> HX
+  earthbend_attacks False (cfg)                    -> EB2
+  untap_bodies ignores a stun                      -> ST, KI
+  edict_takes "off" (cfg)                          -> ED
+  pod_extra_cards False (cfg)                      -> YH
+  channel_min_lands 99 (cfg)                       -> CH
+  bounce_greatest_mv bounces nothing               -> VB
+  the engine's animated_lands hook says none       -> EW
 
 UNMUTATED (§0z15): A, B, C, D, E, F, H, R, S, T, V, X and Y pin a chapter's
 or a card's reading, and a mutation of each would be the case restated. AA
@@ -408,6 +434,149 @@ def run_cases():
     check("Y Avatar Roku: {8}, one 4/4 flying Dragon",
           g.count(SA.ROKU_DRAGON.name), 1)
 
+    # -- §0z291: the six left blind ---------------------------------------
+    g = game()
+    arg = put(g, "Argothian Enchantress")
+    her = put(g, "Herald of the Pantheon")
+    tg = OPP._spot_targets(g)
+    check("HX Argothian Enchantress is not the pod's target; Herald is",
+          (any(p is arg for p in tg), any(p is her for p in tg)),
+          (False, True))
+
+    g = game(lands=3)
+    for p in g.board:
+        p.sick = True
+    g.hand = [LANDS[6], LANDS[7], LANDS[8]]
+    SA._kyoshi_2(g, None)
+    land = next(iter(g.earthbent.values()), None)
+    ok = land is not None
+    seen = ((land.counters, g.base_pt(land), any(p is land for p in
+            g.creatures()), any(p is land for p in g.attackers()),
+             g.animation_of(land)) if ok else None)
+    if ok:
+        g.make_permanent(SA.KYOSHI, sick=False)
+        tr = OPP.trample_of(g, land)
+        g.board.remove(land)
+        g.graveyard.append(land.card)
+        had = {id(p) for p in g.board}
+        g.earthbend_returns()
+        back = [p for p in g.board if id(p) not in had]
+        ret = (len(back), bool(back) and back[0].tapped, g.earthbent)
+    check("EB Kyoshi II: X counters on a 0/0 land creature, hasty; trample "
+          "with Avatar Kyoshi; back tapped when it dies",
+          (seen, tr, ret) if ok else None,
+          ((3, (0, 0), True, True, None), True, (1, True, {})))
+
+    g = game(lands=3)
+    g.hand = [LANDS[6]]
+    SA._kyoshi_2(g, None)
+    g.precombat = True
+    before = len(g.available_mana())
+    g.precombat = False
+    check("EB2 an earthbent land's mana is kept for combat, given after",
+          (before, len(g.available_mana())), (2, 3))
+
+    g = game(lands=2)
+    g.hand = [LANDS[6], LANDS[7]]
+    SA._kyoshi_2(g, None)
+    land = next(iter(g.earthbent.values()), None)
+    act = CARD["Blasphemous Act"]
+    seen = (any(p is land for p in OPP._spot_targets(g)),
+            any(p is land for p in OPP.own_wipe_victims(g, act)),
+            OPP.threat_of(g, land) > 0)
+    g.make_permanent(SA.KYOSHI, sick=False)
+    check("EW the pod sees an earthbent land: targetable, swept, a threat; "
+          "not targetable under Avatar Kyoshi",
+          (seen, any(p is land for p in OPP._spot_targets(g)),
+           any(p is land for p in OPP.own_wipe_victims(g, act))),
+          ((True, True, True), False, True))
+
+    g = game()
+    o = g.opponents[0]
+    o.creatures = 2.0
+    bodies = OPP.pod_bodies(g, o)
+    for q in g.opponents[1:]:
+        q.creatures = 0.0
+    stunned = OPP.stun_best_body(g)
+    k = max(range(len(bodies)), key=lambda i: (bodies[i].power,
+                                               bodies[i].toughness))
+    blk = [b.ref for b in OPP.available_blockers(g, o)[0]]
+    OPP.untap_bodies(o, len(bodies))
+    first = (OPP.body_tapped(o, k), OPP.body_tapped(o, 1 - k))
+    OPP.untap_bodies(o, len(bodies))
+    check("ST a stunned body cannot block, stays tapped through one untap, "
+          "then untaps",
+          (stunned, k in blk, first, OPP.body_tapped(o, k)),
+          (True, False, (True, False), False))
+
+    g = game()
+    for q, n in zip(g.opponents, (1.0, 3.0, 0.0)):
+        q.creatures = n
+        OPP.pod_bodies(g, q)
+    g.enter_permanent(CARD["Kiora Bests the Sea God"])
+    S.put_lore(g, [p for p in g.board
+                   if p.card.name == "Kiora Bests the Sea God"][0], 1)
+    big = max(g.opponents, key=lambda q: sum(
+        b.power for b in OPP.pod_bodies(g, q)))
+    n = len(OPP.pod_bodies(g, big))
+    OPP.untap_bodies(big, n)
+    check("KI Kiora II: every body of the opponent with the most power is "
+          "stunned",
+          (g.m["bodies_stunned"], all(OPP.body_tapped(big, i)
+                                      for i in range(n))), (n, True))
+
+    g = game()
+    s = g.enter_permanent(CARD["The Wrath of Khan"])
+    o = g.opponents[0]
+    t = OPP.pod_turn(g)
+    lands = OPP.pod_lands(g, o, t)
+    S.put_lore(g, s, 2)
+    check("ED Wrath of Khan III: each opponent sacrifices a land",
+          ([q.lands_lost for q in g.opponents],
+           round(lands - OPP.pod_lands(g, o, t), 6)),
+          ([1.0, 1.0, 1.0], 1.0))
+
+    g = game()
+    g.enter_permanent(CARD["Year of Hell"])
+    owed = dict(g.pod_cards_owed)
+    g.turn = 2
+    g.pod_main(0)
+    early = dict(g.pod_cards_owed)
+    g.turn = 6
+    g.pod_main(0)
+    check("YH Year of Hell: each opponent's card is played in its next main "
+          "phase, from the pod's third turn",
+          (owed, early, g.pod_cards_owed, g.m["pod_extra_cards_played"]),
+          ({0: 1, 1: 1, 2: 1}, {0: 1, 1: 1, 2: 1}, {1: 1, 2: 1}, 1))
+
+    def channel_game(lands):
+        g = game()
+        g.turn = 15
+        for _ in range(lands - 1):
+            g.board.append(EN.Permanent(card=CARD["Forest"], sick=False))
+        g.board.append(EN.Permanent(card=LANDS[6], sick=False))   # {U}
+        g.hand = [CARD["Otawara, Soaring City"]]
+        return g
+    g = channel_game(5)
+    target = OPP.answer_target(g, OPP.Reach(frozenset(OPP.PIECE_TYPES), 1,
+                                            99, 0)) is not None
+    g.channel_step()
+    g4 = channel_game(4)
+    g4.channel_step()
+    check("CH Otawara is channelled as an answer once five lands are out, "
+          "not before",
+          (target, g.m["channels"], g.m["threat_pieces_removed"],
+           CARD["Otawara, Soaring City"] in g.graveyard, g4.m["channels"]),
+          (True, 1, 1, True, 0))
+
+    g = game(pod_threats=False)
+    for q in g.opponents:
+        q.creatures = 2.0
+        OPP.pod_bodies(g, q)
+    SA._valefor_1(g, None)
+    check("VB Valefor I: each opponent returns its greatest-mana-value "
+          "creature", [q.creatures for q in g.opponents], [1.0, 1.0, 1.0])
+
     tot = {k: 0 for k in SMOKE}
     for seed in range(5000, 5040):
         r = SA.simulate(DECK, CMD, dict(DEFAULT_CFG, turns=20, **CFG), seed)
@@ -454,6 +623,22 @@ def main():
     def no_finality():
         SA.SagaGame.exiled_instead_of_dying = lambda g, perm: False
 
+    real_untap = OPP.untap_bodies
+    real_bounce = OPP.bounce_greatest_mv
+
+    def untap_all():
+        def untap(o, n):
+            o.body_tapped = [False] * n
+        OPP.untap_bodies = untap
+
+    def no_bounce():
+        OPP.bounce_greatest_mv = lambda g, o: ""
+
+    real_anim = SA.SagaGame.animated_lands
+
+    def no_animated():
+        SA.SagaGame.animated_lands = lambda g, targeted=False: []
+
     muts = [
         ("Argothian is not an enchantress", {"J"}, None, no_argothian),
         ("cost_of returns the printed cost", {"I", "W"}, None, printed_cost),
@@ -468,6 +653,15 @@ def main():
         ("prune_auras does nothing", {"M"}, None, no_prune),
         ("cascade does nothing", {"N", "AA"}, None, no_cascade),
         ("finality is ignored", {"P"}, None, no_finality),
+        ("hexproof_text False", {"HX"}, {"hexproof_text": False}, None),
+        ("earthbend_attacks False", {"EB2"}, {"earthbend_attacks": False},
+         None),
+        ("untap_bodies ignores a stun", {"ST", "KI"}, None, untap_all),
+        ("edict_takes off", {"ED"}, {"edict_takes": "off"}, None),
+        ("pod_extra_cards False", {"YH"}, {"pod_extra_cards": False}, None),
+        ("channel_min_lands 99", {"CH"}, {"channel_min_lands": 99}, None),
+        ("bounce_greatest_mv bounces nothing", {"VB"}, None, no_bounce),
+        ("animated_lands says none", {"EW"}, None, no_animated),
     ]
     bad = 0
     for label, want, cfg, patch in muts:
@@ -486,6 +680,9 @@ def main():
             SA.SagaGame.prune_auras = real_prune
             SA.SagaGame.cascade = real_cascade
             SA.SagaGame.exiled_instead_of_dying = real_final
+            OPP.untap_bodies = real_untap
+            OPP.bounce_greatest_mv = real_bounce
+            SA.SagaGame.animated_lands = real_anim
             CFG.clear()
         ok = got == want
         bad += not ok

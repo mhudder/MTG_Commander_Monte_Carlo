@@ -188,6 +188,8 @@ class Opponent:
     # every later turn) and the Treasures it holds (one-shot, 111.10a).
     gift_lands: float = 0.0
     treasures: float = 0.0
+    # §0z291: lands your edict made it sacrifice (`pod_edict`).
+    lands_lost: float = 0.0
     # ITEM 52, PART A (§0z246): the spells this opponent has cast THIS turn
     # (`cast_turn` names the turn: the game turn and the seat, or "you"),
     # and the Rhystic Study triggers of its own turn, settled at its end
@@ -578,13 +580,48 @@ def exile_greatest_power(g, o):
     if not bodies:
         return None
     k = max(range(len(bodies)), key=lambda i: bodies[i].power)
-    body = bodies[k]
+    body = _body_leaves(o, k)
+    g.m["pod_bodies_exiled"] += 1
+    return body
+
+
+def _body_leaves(o, k):
+    """Body k of `o` leaves the battlefield (not a death), the count with
+    it. Returns the body."""
+    body = o.bodies[k]
     del o.bodies[k]
     if k < len(o.body_tapped):
         del o.body_tapped[k]                  # §0z199: the flags follow
     o.creatures = max(0.0, o.creatures - 1)
-    g.m["pod_bodies_exiled"] += 1
     return body
+
+
+def bounce_greatest_mv(g, o) -> str:
+    """§0z291, Summon: Valefor I: "Each opponent chooses a creature with the
+    greatest mana value among creatures they control. Return those
+    creatures to their owners' hands." Among `o`'s bodies (under
+    `pod_bodies`) and its creature route pieces present: a piece only when
+    its mana value is strictly greater -- on a tie the opponent chooses, and
+    a body is the cheaper loss. A bounced piece is replayed as a removed
+    one is (`remove_threat_piece`); a bounced body leaves the count, which
+    the pod's growth rebuilds and pays for (`charge_growth`). Returns
+    "piece", "body" or ""."""
+    bodies = pod_bodies(g, o) if pod_bodies_on(g) else []
+    kb = max(range(len(bodies)), key=lambda i: bodies[i].mv, default=None)
+    pieces = ([k for k in present_pieces(g, o)
+               if o.pieces[k].type == "Creature"]
+              if pod_threats_on(g) else [])
+    kp = max(pieces, key=lambda k: o.pieces[k].mv, default=None)
+    if kp is not None and (kb is None
+                           or o.pieces[kp].mv > bodies[kb].mv):
+        remove_threat_piece(g, o, kp)
+        g.m["pieces_bounced"] += 1
+        return "piece"
+    if kb is not None:
+        _body_leaves(o, kb)
+        g.m["pod_bodies_bounced"] += 1
+        return "body"
+    return ""
 
 
 def kill_pod_bodies(g, o, dies=None) -> int:
@@ -925,9 +962,12 @@ def pod_lands(g, o, t: int) -> float:
     pre-rolled row's (the land drops and the land ramp, §0z236) and the
     lands your removal gave it (`gift_lands`, §0z241). ON YOUR TURN t it
     has had t-1 turns (`pod_mana_row`): a reader there asks for t-1.
-    Nothing takes a land from the pod, so the count only grows."""
+    Only your edict takes a land from the pod (`lands_lost`, §0z291)."""
     row = pod_mana_row(g, o, max(0, t))
-    return (row.lands if row is not None else 0.0) + o.gift_lands
+    have = (row.lands if row is not None else 0.0) + o.gift_lands
+    if o.lands_lost:
+        have = max(0.0, have - o.lands_lost)
+    return have
 
 
 def pod_lands_dropped(g, o, t: int) -> int:
@@ -952,8 +992,10 @@ def pod_untap(g, i) -> None:
     row = pod_mana_row(g, o)
     o.treasures = (min(o.treasures, max(0.0, o.mana_left)) if TREASURE_KEPT
                    else 0.0)
-    o.mana_left = ((row.spare if row is not None else 0.0) + o.gift_lands
-                   + o.treasures + mana_creature_mana(g, o))
+    lands = (row.spare if row is not None else 0.0) + o.gift_lands
+    if o.lands_lost:
+        lands = max(0.0, lands - o.lands_lost)            # §0z291
+    o.mana_left = lands + o.treasures + mana_creature_mana(g, o)
 
 
 MANA_CREATURE_MANA = 1.0       # §0z247: each taps for one -- a judgement
@@ -977,6 +1019,67 @@ def mana_creature_mana(g, o) -> float:
 GIFT_LAND_TAPPED_READ = True   # §0z241: Path's land is tapped, Trophy's not
 TREASURE_KEPT = True           # §0z241: an unspent Treasure stays
 GIFTS_GIVEN = True             # §0z241: a gift due is given (the seam)
+
+
+def give_land(g, o, n, tapped) -> None:
+    """`n` lands enter under `o`'s control from your effect: `pod_gift`'s
+    land branch, and Boseiju, Who Endures's search (§0z291), which no
+    census reads."""
+    o.gift_lands += n
+    seat = getattr(g, "pod_seat", None)
+    if ((not tapped or not GIFT_LAND_TAPPED_READ) and seat is not None
+            and g.opponents[seat] is o):
+        o.mana_left += n
+    # The land ENTERS under `o`'s control: the engine's optional
+    # `on_pod_lands_entered(o, n)` hears it (item 56: karlov's Polluted
+    # Bonds under `pod_land_counts`, §0z284).
+    hook = getattr(g, "on_pod_lands_entered", None)
+    if hook is not None:
+        hook(o, n)
+
+
+def pod_edict(g) -> int:
+    """§0z291: "Each opponent sacrifices a nontoken permanent of their
+    choice" (The Wrath of Khan III). Never a route piece -- the opponent
+    chooses (`ANSWER_NOT_MODELLED`'s edicts). Its choice is read as a LAND
+    (`edict_takes` "land"): the permanent a player loses least to, and the
+    one this model can charge -- a source fewer on every later turn
+    (`lands_lost`, under `pod_mana`). "off" is the old blind chapter."""
+    if g.cfg.get("edict_takes", "land") != "land" or not pod_mana_on(g):
+        g.m["edicts_blind"] += 1
+        return 0
+    n = 0
+    for o in living(g):
+        o.lands_lost += 1
+        n += 1
+    g.m["pod_lands_sacrificed"] += n
+    return n
+
+
+def extra_card(g, i) -> bool:
+    """§0z291: a card YOUR effect made opponent `i` draw (Year of Hell's "Each
+    player draws a card"), played in its next main phase. The pod has no
+    hand: its interaction is a roll a turn against its rates, and a rate a
+    turn is a rate a card in a game drawing a card a turn. So the card is
+    ONE MORE ROLL of that turn's interaction -- the wrath, the spot removal,
+    the artifact-enchantment removal -- through the same functions, mana
+    and all, on addressed draws (§0z17). What it is NOT: a route piece (the
+    clock is pre-rolled) or a land drop. `pod_extra_cards` False is the old
+    rule: the card is never played. Returns whether it was."""
+    if not g.cfg.get("pod_extra_cards", True):
+        g.m["pod_extra_cards_blind"] += 1
+        return False
+    from edhmc.engine import crn_random
+    opp = g.opponents[i]
+    others = [o for j, o in enumerate(g.opponents) if j != i and o.alive]
+    r = tuple(crn_random(g, f"pod_extra{i}_{k}") for k in range(8))
+    g.m["pod_extra_cards_played"] += 1
+    board_wipe(g, opp, r)
+    if g.result is None:
+        spot_removal(g, opp, others, r)
+    if g.result is None:
+        ae_removal(g, opp, others, r)
+    return True
 
 
 def pod_gift(g, o, card_name: str, announce: bool = True) -> None:
@@ -1005,17 +1108,7 @@ def pod_gift(g, o, card_name: str, announce: bool = True) -> None:
     kind, n, tapped, _clause = gift
     g.m[f"pod_gift_{kind}"] += n
     if kind == "land":
-        o.gift_lands += n
-        seat = getattr(g, "pod_seat", None)
-        if ((not tapped or not GIFT_LAND_TAPPED_READ) and seat is not None
-                and g.opponents[seat] is o):
-            o.mana_left += n
-        # The land ENTERS under `o`'s control: the engine's optional
-        # `on_pod_lands_entered(o, n)` hears it (item 56: karlov's Polluted
-        # Bonds under `pod_land_counts`, §0z284).
-        hook = getattr(g, "on_pod_lands_entered", None)
-        if hook is not None:
-            hook(o, n)
+        give_land(g, o, n, tapped)
     else:
         o.treasures += n
         o.mana_left += n
@@ -1841,12 +1934,25 @@ def is_creature_now(g, perm) -> bool:
 _ENGINE = None          # edhmc.engine, once `is_creature_now` has needed it
 
 
+def animated_lands(g, targeted=False) -> list:
+    """§0z291: lands an engine has made creatures that only IT knows are --
+    the Saga engine's earthbend (701.66a). `is_creature_now` never broadens
+    (its docstring says why), so the pod's wrath (`board_wipe`), your own
+    (`own_wipe_victims`), its spot removal (`_spot_targets`) and
+    `threat_of` ask the engine's optional `animated_lands(targeted)` hook
+    instead; `targeted` asks for the ones a targeted spell may choose (a
+    land with hexproof is left out). An engine without the hook has none."""
+    hook = getattr(g, "animated_lands", None)
+    return list(hook(targeted)) if hook is not None else []
+
+
 def threat_of(g, perm) -> float:
     """How badly an opponent wants this specific permanent gone."""
     c = perm.card
     if c.threat:
         base = float(c.threat)
-    elif c.is_creature:
+    elif c.is_creature or (c.is_land and any(
+            p is perm for p in animated_lands(g))):
         base = g.power_of(perm) * 0.8
     else:
         base = c.mv * 0.5
@@ -2582,11 +2688,24 @@ def ward_choice(g, opp, victim, targets):
     return max(rest, key=lambda p: threat_of(g, p))
 
 
+def untargetable(g, perm) -> bool:
+    """§0z291: a permanent with its OWN hexproof or shroud (`_evasion.
+    HEXPROOF`, generated from Scryfall's keywords: Argothian Enchantress,
+    Sylvan Caryatid) is never the pod's target. Grants are read where they
+    live (`commander_shrouded`, `PROTECTION`). `hexproof_text` False is
+    the old rule: the pod's removal targeted it."""
+    from edhmc.decks._evasion import HEXPROOF
+    return perm.card.name in HEXPROOF and g.cfg.get("hexproof_text", True)
+
+
 def _spot_targets(g) -> list:
     """What the pod's spot removal may target: your nonland, nontoken
-    permanents, less a shrouded commander."""
+    permanents, less a shrouded commander and anything hexproof
+    (`untargetable`)."""
     targets = [p for p in g.board
-               if not p.card.is_land and not p.is_token]
+               if not p.card.is_land and not p.is_token
+               and not untargetable(g, p)]
+    targets += animated_lands(g, targeted=True)               # §0z291
     if commander_shrouded(g):
         targets = [p for p in targets if p.card is not g.commander]
     return targets
@@ -2647,7 +2766,8 @@ def ae_removal(g, opp, others, rolls):
         return
     targets = [p for p in g.board
                if ("Artifact" in p.card.types or "Enchantment" in p.card.types)
-               and not p.card.is_land and not p.is_token]
+               and not p.card.is_land and not p.is_token
+               and not untargetable(g, p)]                    # §0z291
     if targets and phased_out(g):
         g.m["teferi_spared"] += 1             # §0z262: phased out
         return
@@ -2718,7 +2838,8 @@ def board_wipe(g, opp, rolls):
     if respond is not None:
         respond()
     with simultaneous(g), event_indestructible(g, how == "indestructible"):
-        for p in [p for p in g.board if is_creature_now(g, p)]:
+        for p in ([p for p in g.board if is_creature_now(g, p)]
+                  + animated_lands(g)):                       # §0z291
             destroy(g, p, rolls[7], kind="wipe")
     for o in g.opponents:
         pod_wipe_board(g, o)
@@ -2986,7 +3107,8 @@ def own_wipe_victims(g, card) -> list:
                 and (is_creature_now(g, p) or "Artifact" in p.card.types)]
     if scope == "mv2":
         return [p for p in g.board if not p.card.is_land and p.card.mv <= 2]
-    creatures = [p for p in g.board if is_creature_now(g, p)]
+    creatures = ([p for p in g.board if is_creature_now(g, p)]
+                 + animated_lands(g))                          # §0z291
     if scope == "keep_one" and creatures:
         # The vow goes on the commander if it is there, else the biggest.
         keep = next((p for p in creatures if p.card is g.commander),
@@ -4469,6 +4591,65 @@ def body_tapped(o, i) -> bool:
     return i < len(o.body_tapped) and bool(o.body_tapped[i])
 
 
+# STUNS (§0z291): your effect taps a body and it "doesn't untap during its
+# controller's next untap step" -- Kiora Bests the Sea God II, Summon:
+# Valefor's stun counters (122.1d: "If a permanent with a stun counter on it
+# would become untapped, instead remove a stun counter from it"). The body's
+# own `body_tapped` flag carries it, as STUNNED, so it follows the body
+# through every deletion that already keeps that list in step: tapped now
+# (it cannot block your attack, A2), and tapped through its controller's
+# next untap step (`seat_attack`: it cannot attack). Only under A2
+# (`you_block_on`); off, a stun does nothing here and is counted.
+STUNNED = 2
+
+
+def untap_bodies(o, n) -> None:
+    """`o`'s untap step (502.3) for its `n` bodies: every one untaps but a
+    STUNNED one, which stays tapped and loses the stun (122.1d)."""
+    old = o.body_tapped
+    o.body_tapped = [k < len(old) and old[k] == STUNNED for k in range(n)]
+
+
+def stun_body(g, o, k) -> bool:
+    """Tap body k of `o` and keep it tapped through `o`'s next untap step."""
+    if not you_block_on(g):
+        g.m["stuns_blind"] += 1
+        return False
+    n = len(pod_bodies(g, o))
+    if k >= n:
+        return False
+    if len(o.body_tapped) < n:
+        o.body_tapped += [False] * (n - len(o.body_tapped))
+    o.body_tapped[k] = STUNNED
+    g.m["bodies_stunned"] += 1
+    return True
+
+
+def stun_best_body(g) -> bool:
+    """"Tap up to one target creature and put a stun counter on it": the
+    pod's body with the greatest power, an untapped one first (it would
+    block this turn)."""
+    best, key = None, None
+    for o in living(g):
+        for k, b in enumerate(pod_bodies(g, o)):
+            kk = (not body_tapped(o, k), b.power, b.toughness)
+            if b.power > 0 and (key is None or kk > key):
+                best, key = (o, k), kk
+    return best is not None and stun_body(g, *best)
+
+
+def stun_opponent(g) -> int:
+    """"Tap all nonland permanents target opponent controls. They don't
+    untap during their controller's next untap step": every body of the
+    opponent whose bodies have the most power. Its tapped rocks and
+    creatures' MANA are not modelled (the pod's mana is a row)."""
+    pool = [o for o in living(g) if pod_bodies(g, o)]
+    if not pool:
+        return 0
+    o = max(pool, key=lambda o: sum(b.power for b in pod_bodies(g, o)))
+    return sum(stun_body(g, o, k) for k in range(len(pod_bodies(g, o))))
+
+
 def your_utility(g, perm) -> bool:
     """A creature of yours that blocks only at lethal: the commander, a
     creature that taps for mana, an animated land, or one kept home for its
@@ -4706,11 +4887,11 @@ def seat_attack(g, i) -> None:
     from edhmc.engine import crn_random
     opp = g.opponents[i]
     bodies = pod_bodies(g, opp)
-    opp.body_tapped = [False] * len(bodies)      # its untap step (502.3)
+    untap_bodies(opp, len(bodies))               # its untap step (502.3)
     others = [o for j, o in enumerate(g.opponents) if j != i and o.alive]
     share = chip_share(g, opp, others)
     through = attack_tax_through(g)
-    combat = combat_bodies(bodies)
+    combat = [k for k in combat_bodies(bodies) if not opp.body_tapped[k]]
     rate = pod_attack_rate(g, opp, sum(bodies[k].power for k in combat))
     # What the formula would have dealt this turn, before prevention: the
     # bridge's target, counted beside what the rolls offered (§0z199).
@@ -7030,8 +7211,10 @@ def should_cast_own_wipe(g, card=None) -> bool:
         if measure == "cost":
             # What THIS sweeper takes (§0z118): Culling Ritual spares the
             # commander, Promise of Loyalty keeps one creature a side.
+            animated = animated_lands(g)                     # §0z291
             dying = [p for p in own_wipe_victims(g, card)
-                     if is_creature_now(g, p)]
+                     if is_creature_now(g, p)
+                     or any(p is q for q in animated)]
             if card is not None and "onesided" in card.tags:
                 dying = []
             elif (wipe_destroys(card)

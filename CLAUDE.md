@@ -192,8 +192,8 @@ Each was expensive to learn. The `§` has the evidence; `docs/archive/CLAUDE_202
   (§0z58), +1/+1 counters stacked on one body (§0z101), the wipe gate asked
   in the main phase only (§0z104) and counting bodies (§0z106), Havengul Lab
   in the upkeep (§0z112), Vault of the Archangel free (§0z115), and Mother of
-  Runes as a shroud (§0z118), and a karoo played onto an empty
-  battlefield (§0z172). None of them showed in an ablation table. **The
+  Runes as a shroud (§0z118), a karoo played onto an empty
+  battlefield (§0z172), and an earthbent land tapped for mana (§0z291). None of them showed in an ablation table. **The
   tell is a card whose text says it should be central and whose row says it
   is ordinary.** Suspect the engine before the card. Check the MECHANISM
   COUNTERS (`blood_made`, `landfall_triggers`, `opponents_killed`): a

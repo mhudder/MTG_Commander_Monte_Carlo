@@ -820,6 +820,12 @@
         "evidence": "\u00a70z290 (the owner's Dathon list, a DRAFT; Destiny Spinner in opponents.uncounterable, generated _evasion/_legality additive, ablation.py classification): against a clean worktree at a68637a, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=a68637a), and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks. python 3.11.18, numpy 2.4.6.",
         "fingerprint": "7ec008383431d1b6",
         "utc": "2026-12-02T04:34:26Z"
+      },
+      {
+        "commit": "1379f2f",
+        "evidence": "\u00a70z291 (the six \u00a70z290 left blind: opponents.untargetable/HEXPROOF, stuns, pod_edict, extra_card, give_land and _body_leaves refactors, bounce_greatest_mv, the animated_lands hook; generated _evasion HEXPROOF additive): against a clean worktree at 1379f2f, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=1379f2f), and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks. python 3.11.18, numpy 2.4.6.",
+        "fingerprint": "bbe31c9db93499ef",
+        "utc": "2026-12-02T19:25:54Z"
       }
     ]
   },
@@ -2368,6 +2374,12 @@
         "evidence": "\u00a70z290 (the owner's Dathon list, a DRAFT; Destiny Spinner in opponents.uncounterable, generated _evasion/_legality additive, ablation.py classification): against a clean worktree at a68637a, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=a68637a), and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks. python 3.11.18, numpy 2.4.6.",
         "fingerprint": "7392ea63a7a15ce9",
         "utc": "2026-12-02T04:34:26Z"
+      },
+      {
+        "commit": "1379f2f",
+        "evidence": "\u00a70z291 (the six \u00a70z290 left blind: opponents.untargetable/HEXPROOF, stuns, pod_edict, extra_card, give_land and _body_leaves refactors, bounce_greatest_mv, the animated_lands hook; generated _evasion HEXPROOF additive): against a clean worktree at 1379f2f, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=1379f2f), and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks. python 3.11.18, numpy 2.4.6.",
+        "fingerprint": "fb5e6f788e0169d0",
+        "utc": "2026-12-02T19:25:54Z"
       }
     ]
   },
@@ -3175,6 +3187,12 @@
         "evidence": "\u00a70z290 (the owner's Dathon list, a DRAFT; Destiny Spinner in opponents.uncounterable, generated _evasion/_legality additive, ablation.py classification): against a clean worktree at a68637a, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=a68637a), and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks. python 3.11.18, numpy 2.4.6.",
         "fingerprint": "c5553aba87caf9e6",
         "utc": "2026-12-02T04:34:26Z"
+      },
+      {
+        "commit": "1379f2f",
+        "evidence": "\u00a70z291 (the six \u00a70z290 left blind: opponents.untargetable/HEXPROOF, stuns, pod_edict, extra_card, give_land and _body_leaves refactors, bounce_greatest_mv, the animated_lands hook; generated _evasion HEXPROOF additive): against a clean worktree at 1379f2f, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=1379f2f), and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks. python 3.11.18, numpy 2.4.6.",
+        "fingerprint": "0b48fc32ecca83b5",
+        "utc": "2026-12-02T19:25:54Z"
       }
     ]
   },
@@ -3928,6 +3946,12 @@
         "evidence": "\u00a70z290 (the owner's Dathon list, a DRAFT; Destiny Spinner in opponents.uncounterable, generated _evasion/_legality additive, ablation.py classification): against a clean worktree at a68637a, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=a68637a), and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks. python 3.11.18, numpy 2.4.6.",
         "fingerprint": "464323cba604e0c0",
         "utc": "2026-12-02T04:34:26Z"
+      },
+      {
+        "commit": "1379f2f",
+        "evidence": "\u00a70z291 (the six \u00a70z290 left blind: opponents.untargetable/HEXPROOF, stuns, pod_edict, extra_card, give_land and _body_leaves refactors, bounce_greatest_mv, the animated_lands hook; generated _evasion HEXPROOF additive): against a clean worktree at 1379f2f, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=1379f2f), and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks. python 3.11.18, numpy 2.4.6.",
+        "fingerprint": "7c0c56d90bc70990",
+        "utc": "2026-12-02T19:25:54Z"
       }
     ]
   },
@@ -4725,6 +4749,12 @@
         "evidence": "\u00a70z290 (the owner's Dathon list, a DRAFT; Destiny Spinner in opponents.uncounterable, generated _evasion/_legality additive, ablation.py classification): against a clean worktree at a68637a, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=a68637a), and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks. python 3.11.18, numpy 2.4.6.",
         "fingerprint": "2f078c177cf6667c",
         "utc": "2026-12-02T04:34:26Z"
+      },
+      {
+        "commit": "1379f2f",
+        "evidence": "\u00a70z291 (the six \u00a70z290 left blind: opponents.untargetable/HEXPROOF, stuns, pod_edict, extra_card, give_land and _body_leaves refactors, bounce_greatest_mv, the animated_lands hook; generated _evasion HEXPROOF additive): against a clean worktree at 1379f2f, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=1379f2f), and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks. python 3.11.18, numpy 2.4.6.",
+        "fingerprint": "bdc234c44df7c50f",
+        "utc": "2026-12-02T19:25:55Z"
       }
     ]
   },
