@@ -521,12 +521,10 @@ cloud container has no scipy), `python -m edhmc.pending`, and
       §0z288 (Game Changers and fetchlands fine; Mana Drain, Fierce
       Guardianship, The One Ring, Jeska's Will HELD for cost; 37 lands).
       Next, in order:
-      1. **The EDHREC pass the owner asked for and this session could not
-         make**: per-commander inclusion and win rate, and the overlap
-         between Saga commanders' lists (Dathon, Tom Bombadil, Narci,
-         Satsuki, Rydia, Terra). Needs a session on the
-         "MTG_Commander_Monte_Carlo" environment (EDHREC allowed); propose
-         swaps to draft 4 from it, never silently rewrite it.
+      1. **The EDHREC pass: DONE 2026-12-02 (§0z289).** Dathon against
+         seven other Saga commanders, by inclusion (EDHREC has no win
+         rates); twelve swaps PROPOSED to the owner, draft 4 unchanged.
+         Next: the owner's answer, then draft 5 with the swaps taken.
       2. **The owner's review** of draft 4, and the drafts that follow.
       3. **Into the simulator**: the 44 cards §0z288 lists, each by the
          add-card skill; the list as a deck module on the Saga engine

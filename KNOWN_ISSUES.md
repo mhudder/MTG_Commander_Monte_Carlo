@@ -341,6 +341,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z286](#0z286) | BUILT | **A Saga engine, four commanders, the CR 714 rules once, a DRAFT list out of the pod's census**: on it Narci > Garnet > Sigurd at T20 on two seed blocks; every other deck BIT-IDENTICAL |
 | [0z287](#0z287) | MEASURED | **Dathon's draft list, slot for slot from the green-white one**: best of four at T10, behind Narci (-0.12) and Garnet (-0.06) at T20, level with Sigurd; two seed blocks; every other deck BIT-IDENTICAL |
 | [0z288](#0z288) | MEASURED | **The owner's Dathon list, draft 4** (`results/`, not a deck module): global EDHREC rank per role, not yet per commander; 37 lands by a mana goldfish; 44 cards still to implement |
+| [0z289](#0z289) | MEASURED | **EDHREC against draft 4**: Dathon's page and seven other Saga commanders'; 77 of 89 nonbasics in Dathon's top lists; twelve swaps PROPOSED, not made |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -24670,6 +24671,99 @@ draft 4.
 Every draft was checked on Scryfall: Commander-legal, inside green-blue-red,
 no duplicates; Game Changers by Scryfall's flag: Rhystic Study, Cyclonic
 Rift.
+
+<a id="0z289"></a>
+
+## 0z289. MEASURED -- EDHREC against the owner's Dathon list (draft 4): what Dathon players play, and twelve proposed swaps
+
+**The owner, 2026-12-02**: "Let's work on item 57. Try to reach edhrec now",
+then "add edhrec to the default environment". `edhrec.com` and
+`json.edhrec.com` are now on the owner's Default cloud environment beside
+`api.scryfall.com` (§0z288 explains why the separate environment could not
+be used from a running session).
+
+**The script**: `python -m diagnostics.run_edhrec_overlap` (`--fetch` to
+re-download). It reads EDHREC's JSON pages for Dathon (1,011 decks) and
+seven other Saga commanders -- Narci 6,910, Sigurd 3,048, Garnet 4,231, Tom
+Bombadil 21,804, Satsuki 884, Rydia 1,834, Terra, Magical Adept 21,047 --
+and the Sagas theme (6,191), keeps the cards inside green-blue-red by
+Scryfall's colour identity, and writes `results/dathon_edhrec_overlap.md`.
+The pages are frozen in `results/edhrec_snapshot.json` (2026-12-02), so the
+table reproduces offline and does not drift with EDHREC. **EDHREC is read by
+this script only; nothing simulated reads it.**
+
+**What it can and cannot say.** Inclusion is `num_decks / potential_decks`:
+what people PLAY, not what wins -- EDHREC publishes no win rates, so the
+"highest win rate" half of the owner's ask has no source here. A commander
+page lists its top ~50 cards per type, so `--` is "not in the top lists",
+not 0%. Dathon is new and has ~1,000 decks; the other seven had longer and
+play other colours, so a card common to them is evidence about Sagas, not
+about Dathon. The newest cards are under-counted everywhere.
+
+### What it showed
+
+- **Draft 4 mostly agrees with Dathon players**: 77 of its 89 nonbasic
+  cards are in Dathon's top lists. The core is common to every Saga
+  commander: Sanctum Weaver 82% of Dathon decks (69% of others), Summon:
+  Fenrir 69%, Enchantress's Presence 70%, Eidolon of Blossoms 61%, Setessan
+  Champion 58%, Destiny Spinner 58%, Herald of the Pantheon 60%.
+- **Where it departs** (absent from Dathon's lists, or under 17%):
+  - the fetchlands, 10-11% or absent -- **the owner's rule, kept**;
+  - the PROLIFERATE package draft 1 invented -- Evolution Sage 9%, Flux
+    Channeler 11%, Inexorable Tide and Ezuri absent. Dathon players move
+    and remove counters instead: Nesting Grounds 46%, O'aka 49%, Power
+    Conduit 35%;
+  - creature and land-search ramp -- Llanowar Elves 10%, Rampant Growth
+    12%, Cultivate 17%, Kodama's Reach absent -- where Dathon players run
+    LAND AURAS: Wild Growth 65%, Utopia Sprawl 62%, Fertile Ground 48%.
+    Each is an enchantment cast: Dathon draws, the enchantresses draw,
+    Sanctum Weaver counts it;
+  - Jhoira 7%, The Sixth Doctor 16%, Eternal Witness 15%, Cyclonic Rift
+    14%, All Good Things... 16%, Krosan Grip, Sylvan Library, Song of
+    Eärendil, The First Iroan Games, The Mending of Dominaria and Boseiju
+    Reaches Skyward absent (the last three are in 25-44% of the other
+    commanders' decks).
+- **Popular and missing** (top of the table): Exotic Orchard 63%, Wild
+  Growth, Utopia Sprawl, Summon: Valefor 59%, Rejuvenating Springs 54%,
+  Spire Garden 53%, Pia, Aether Ascetic 52%, Training Center 50%, Wildsear
+  50%, O'aka 49%, Nesting Grounds 46%, Weaver of Harmony 38% (43% of others,
+  in all seven). The Weatherseed Treaty and Summon: Magus Sisters, which the
+  owner cut, are in 23-24% of Dathon decks.
+- **The held cards**: Fierce Guardianship 19%, Mana Drain 10%, Jeska's Will
+  9%, The One Ring absent.
+
+### Twelve swaps, PROPOSED to the owner -- draft 4 is NOT rewritten
+
+Each is one card for one in the same role; every card checked on Scryfall
+(oracle text, Commander-legal, inside green-blue-red; none priced over
+$10, Wildsear unpriced).
+
+| out (Dathon %) | in (Dathon %) | why |
+|---|---|---|
+| Llanowar Elves (10) | Wild Growth (65) | ramp that is an enchantment cast |
+| Rampant Growth (12) | Utopia Sprawl (62) | the same; enchants a Forest (6 basics, 3 Forest-typed duals any fetchland finds) |
+| Kodama's Reach (--) | Fertile Ground (48) | the same, any colour |
+| Jhoira (7) | Weaver of Harmony (38) | copies Saga chapters and enchantress triggers |
+| Evolution Sage (9) | Pia, Aether Ascetic (52) | finds an enchantment |
+| Ezuri (--) | O'aka, Traveling Merchant (49) | a card per counter removed |
+| The Sixth Doctor (16) | Wildsear, Scouring Maw (50) | enchantments from hand cascade |
+| Krosan Grip (--) | Summon: Valefor (59) | interaction that is a Saga: bounce, then three stuns |
+| Karplusan Forest (34) | Spire Garden (53) | R/G, untapped with two opponents, no pain |
+| Yavimaya Coast (38) | Rejuvenating Springs (54) | G/U, the same |
+| Shivan Reef (35) | Training Center (50) | U/R, the same |
+| Cinder Glade (27) | Exotic Orchard (63) | any colour an opponent's land makes |
+
+Kept against the data, with reasons for the owner: the fetchlands (the
+owner's rule); First Iroan Games, Mending of Dominaria and Boseiju Reaches
+Skyward (Sagas -- each cast is Dathon's 2 damage -- and common to the other
+commanders); Sylvan Library, Cyclonic Rift and Eternal Witness (strong
+anywhere); Flux Channeler and Inexorable Tide (proliferate, which Dathon
+players do not run: the next question after these swaps). Nesting Grounds
+(46%) wants a land slot the fetchland rule leaves no room for.
+
+**None of this is measured.** Most of the incoming cards are not in the
+simulator either (§0z288's 44, plus these); a swap is the owner's call
+first, then queue item 57's simulator step.
 
 ## How to read an ablation table
 
