@@ -838,6 +838,12 @@
         "evidence": "2026-12-03, \u00a70z296 (ramp candidates for the Dathon list: saga.py land Auras of two units, Exploration's drops, generated _evasion/_legality names): against a clean worktree at f231a7a, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and the staged list (build_pending) over seeds 5000..6999 identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa and dathonlist. python 3.11.18, numpy 2.4.6.",
         "fingerprint": "d6dcd0ec08dc745a",
         "utc": "2026-12-03T22:42:32Z"
+      },
+      {
+        "commit": "be9dc96",
+        "evidence": "2026-12-03, \u00a70z296 (Llanowar Elves for Mystic Remora in the Dathon list): the fingerprint moved with tools/ablation.py (the Dathon list's classification) and the Dathon list's module and ledger only. Against a clean worktree at be9dc96, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and this deck's table re-rendered from this cache by the new code equals its results/ table byte for byte.",
+        "fingerprint": "aeb30df2f15a33ac",
+        "utc": "2026-12-03T23:50:05Z"
       }
     ]
   },
@@ -2430,6 +2436,12 @@
         "evidence": "2026-12-03, \u00a70z296 (ramp candidates for the Dathon list: saga.py land Auras of two units, Exploration's drops, generated _evasion/_legality names): against a clean worktree at f231a7a, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and the staged list (build_pending) over seeds 5000..6999 identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa and dathonlist. python 3.11.18, numpy 2.4.6.",
         "fingerprint": "03fb543515176960",
         "utc": "2026-12-03T22:42:32Z"
+      },
+      {
+        "commit": "be9dc96",
+        "evidence": "2026-12-03, \u00a70z296 (Llanowar Elves for Mystic Remora in the Dathon list): the fingerprint moved with tools/ablation.py (the Dathon list's classification) and the Dathon list's module and ledger only. Against a clean worktree at be9dc96, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and this deck's table re-rendered from this cache by the new code equals its results/ table byte for byte.",
+        "fingerprint": "4768db92ba21f180",
+        "utc": "2026-12-03T23:50:06Z"
       }
     ]
   },
@@ -3255,6 +3267,12 @@
         "evidence": "2026-12-03, \u00a70z296 (ramp candidates for the Dathon list: saga.py land Auras of two units, Exploration's drops, generated _evasion/_legality names): against a clean worktree at f231a7a, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and the staged list (build_pending) over seeds 5000..6999 identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa and dathonlist. python 3.11.18, numpy 2.4.6.",
         "fingerprint": "51858f240d521e47",
         "utc": "2026-12-03T22:42:32Z"
+      },
+      {
+        "commit": "be9dc96",
+        "evidence": "2026-12-03, \u00a70z296 (Llanowar Elves for Mystic Remora in the Dathon list): the fingerprint moved with tools/ablation.py (the Dathon list's classification) and the Dathon list's module and ledger only. Against a clean worktree at be9dc96, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and this deck's table re-rendered from this cache by the new code equals its results/ table byte for byte.",
+        "fingerprint": "a87cace16c64a56d",
+        "utc": "2026-12-03T23:50:06Z"
       }
     ]
   },
@@ -4026,6 +4044,12 @@
         "evidence": "2026-12-03, \u00a70z296 (ramp candidates for the Dathon list: saga.py land Auras of two units, Exploration's drops, generated _evasion/_legality names): against a clean worktree at f231a7a, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and the staged list (build_pending) over seeds 5000..6999 identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa and dathonlist. python 3.11.18, numpy 2.4.6.",
         "fingerprint": "6232736aa5f13aea",
         "utc": "2026-12-03T22:42:33Z"
+      },
+      {
+        "commit": "be9dc96",
+        "evidence": "2026-12-03, \u00a70z296 (Llanowar Elves for Mystic Remora in the Dathon list): the fingerprint moved with tools/ablation.py (the Dathon list's classification) and the Dathon list's module and ledger only. Against a clean worktree at be9dc96, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and this deck's table re-rendered from this cache by the new code equals its results/ table byte for byte.",
+        "fingerprint": "eacd04ffde14b52c",
+        "utc": "2026-12-03T23:50:06Z"
       }
     ]
   },
@@ -4841,6 +4865,12 @@
         "evidence": "2026-12-03, \u00a70z296 (ramp candidates for the Dathon list: saga.py land Auras of two units, Exploration's drops, generated _evasion/_legality names): against a clean worktree at f231a7a, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and the staged list (build_pending) over seeds 5000..6999 identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa and dathonlist. python 3.11.18, numpy 2.4.6.",
         "fingerprint": "beeaae891bdd2319",
         "utc": "2026-12-03T22:42:33Z"
+      },
+      {
+        "commit": "be9dc96",
+        "evidence": "2026-12-03, \u00a70z296 (Llanowar Elves for Mystic Remora in the Dathon list): the fingerprint moved with tools/ablation.py (the Dathon list's classification) and the Dathon list's module and ledger only. Against a clean worktree at be9dc96, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and this deck's table re-rendered from this cache by the new code equals its results/ table byte for byte.",
+        "fingerprint": "4e3c79a3700a5843",
+        "utc": "2026-12-03T23:50:06Z"
       }
     ]
   },

@@ -17,10 +17,52 @@ slot, which the owner asked for (§0z296).
 from __future__ import annotations
 
 from edhmc.decks import dathonlist_v1
-from edhmc.ledger.records import Simulated
+from edhmc.ledger.records import Change, Simulated
 
 
-COMMITTED: list[Change] = []
+COMMITTED: list[Change] = [
+    Change(
+        deck="dathonlist",
+        remove="Mystic Remora",
+        add="Llanowar Elves",
+        staged="2026-12-03",
+        rationale=(
+            "The owner, 2026-12-03: 'I would recommend removing Mystic Remora "
+            "and bringing in some type of ramp. I'll leave the ramp card to "
+            "your suggestion.' Remora's row was -0.0282+-0.0060 at T20 "
+            "(both signals): its cumulative upkeep taxes the early turns and "
+            "its draws feed a list that already runs out of library "
+            "(§0z294). Of four ramp cards in its slot, Elves gained the most "
+            "and held it on fresh seeds (§0z296)."
+        ),
+        evidence=(
+            "REAL SWAP -Mystic Remora +Llanowar Elves, N=15,000 paired, seeds "
+            "5000..19999: win T10 +0.0321+-0.0040, T20 +0.0437+-0.0061. "
+            "Fresh seeds 20000..34999: T10 +0.0305+-0.0040, T20 "
+            "+0.0435+-0.0061; against Exploration in the same slot there "
+            "+0.0071+-0.0064 at T20 (results/dathonlist_ramp.txt, "
+            "results/dathonlist_ramp_seed20000.txt)."
+        ),
+        notes=(
+            "Mechanism (2,000 games): mana spent by turn 5 14.40 -> 14.68, "
+            "Saga chapters by turn 5 1.42 -> 1.54, stranded mana value 226 "
+            "-> 215, cards drawn 50.0 -> 49.8. Tempo, not cards. Elves dies "
+            "to the pod's removal and this list's own Blasphemous Act, both "
+            "modelled. The list has no .xlsx (a DRAFT): two legs."
+        ),
+        cut_unmeasured=(
+            "Mystic Remora is PARTLY modelled: the cumulative upkeep (paid "
+            "to age `remora_keep`) and a draw per NONCREATURE spell the pod "
+            "casts -- removal, wipes, counterspells, its noncreature route "
+            "pieces -- unless its caster pays {4}. NOT: spells the pod model "
+            "does not cast (its cantrips, rituals, the rest of a real hand), "
+            "most of a real table's noncreature spells. Its row is a floor "
+            "and this swap a CEILING by that much. Committed anyway at the "
+            "owner's word: the list already draws past its library (§0z294), "
+            "so the unmodelled draws are the part it needs least."
+        ),
+    ),
+]
 
 
 MEASURED: list[Candidate] = []
@@ -55,14 +97,6 @@ SIMULATED: list[Simulated] = [
         result=("REAL SWAP -Mystic Remora +Exploration, N=15,000 paired, seeds "
                 "5000..19999: win T10 +0.0346+-0.0042, T20 +0.0413+-0.0063."
                 " Fresh seeds 20000..34999: T10 +0.0328+-0.0042, T20 +0.0364+-0.0064."),
-        source="results/dathonlist_ramp.txt",
-        notes="§0z296: the owner asked for ramp in Remora's slot."),
-    Simulated(
-        deck="dathonlist", remove="Mystic Remora", add='Llanowar Elves',
-        measured="2026-12-03",
-        result=("REAL SWAP -Mystic Remora +Llanowar Elves, N=15,000 paired, seeds "
-                "5000..19999: win T10 +0.0321+-0.0040, T20 +0.0437+-0.0061."
-                " Fresh seeds 20000..34999: T10 +0.0305+-0.0040, T20 +0.0435+-0.0061."),
         source="results/dathonlist_ramp.txt",
         notes="§0z296: the owner asked for ramp in Remora's slot."),
 ]

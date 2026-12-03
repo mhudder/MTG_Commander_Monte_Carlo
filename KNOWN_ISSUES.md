@@ -25520,6 +25520,26 @@ cumulative upkeep was a mana tax every turn it stayed.
   spells it models), so its row is a floor and this swap is a CEILING by
   that much: a real table's cantrips and rituals would draw more off it.
 
+### Committed (the owner's word, the measurement's card)
+
+Llanowar Elves takes Mystic Remora's position in the list (DRAW); the
+ledger's COMMITTED Change carries the evidence and, for the PARTLY cut,
+`cut_unmeasured`. Two legs: the list has no .xlsx. The other three
+head-to-heads stay SIMULATED and read MOOT (Remora has left the list).
+
+What moved with it:
+- `dathonlist_v1.MYSTIC_REMORA` keeps the cut as a card, and
+  `with_remora(deck)` puts it back in Elves's position: the list §0z290 to
+  §0z295 measured. The diagnostics that name Remora (`run_dathonlist_
+  decking`, `_package`, `_ramp`) play it, and it reproduces the committed
+  list before the swap on every output key over 300 games.
+- The test's smoke case no longer counts Remora's upkeep (it cannot fire in
+  the list), so the `remora_keep` 0 mutation fails Q alone, written before
+  the run. Q and O still pin Remora's rule from the constant.
+- Remora's PARTLY classification left `tools/ablation.py` for the Change.
+- `remora_keep` (§0z293's pick 0) has nothing to read in this list now.
+- The table: `results/ablation_dathonlist.txt`, rebuilt.
+
 ## How to read an ablation table
 
 Moved to **`docs/READING_TABLES.md`** on 2026-09-09 — it is methodology, not

@@ -553,6 +553,13 @@ cloud container has no scipy), `python -m edhmc.pending`, and
          casts loses games; pacing only optional draws (22, `pace_casts`
          False) +0.0193 on fresh seeds -- the owner's call to adopt, and
          the decking pressure left is the list's mandatory engines.
+      8. **Mystic Remora out for ramp: DONE 2026-12-03 (§0z296).** The
+         owner asked for ramp in its slot and left the card to the
+         measurement: four candidates head to head, Llanowar Elves
+         committed (+0.0437 at T20, +0.0435 on fresh seeds), the table
+         rebuilt. `remora_keep` now has no Remora in the list to read
+         (§0z205: a knob the list no longer reaches); the pick
+         `remora_keep` 0 from step 7 is moot for this list.
       5. **Next**: the owner's review of §0z290's comparison (it also
          reorders the four commanders: Garnet leads at T20 once nobody
          decks); the same guard on the commanders' own OPTIONAL triggers

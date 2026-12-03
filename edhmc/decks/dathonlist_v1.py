@@ -150,7 +150,7 @@ RAMP = [
 ]
 
 # ---------------------------------------------------------------------------
-# Card draw (4).
+# Card draw (3) and, in Mystic Remora's position, Llanowar Elves (§0z296).
 # ---------------------------------------------------------------------------
 
 DRAW = [
@@ -160,7 +160,11 @@ DRAW = [
       threat=5.5),
     C("Eternal Witness", "Creature", {"gen": 1, "G": 2}, 2, 1, priority=6,
       threat=4.5),
-    C("Mystic Remora", "Enchantment", {"U": 1}, priority=8, threat=3.0),
+    # §0z296: Mystic Remora's slot, at the owner's word ("I would recommend
+    # removing Mystic Remora and bringing in some type of ramp"). "{T}: Add
+    # {G}." The head-to-head's pick of four ramp cards.
+    C("Llanowar Elves", "Creature", {"G": 1}, 1, 1, priority=9,
+      mana=(1, "G")),
 ]
 
 # ---------------------------------------------------------------------------
@@ -230,17 +234,27 @@ BASICS = ([L("Forest", "G") for _ in range(6)]
 # CANDIDATES (§0z296): ramp for Mystic Remora's slot, the owner, 2026-12-03:
 # "I would recommend removing Mystic Remora and bringing in some type of
 # ramp." Module constants, not in the list: the generators read them, and
-# the ledger's CATALOG names them. Costs and types from Scryfall.
+# the ledger's CATALOG names them. Costs and types from Scryfall. Llanowar
+# Elves won the head-to-head and is in the list (DRAW, Remora's position).
+# MYSTIC_REMORA is the cut, kept so its rule's test and the head-to-head's
+# reference arm still have the card.
 # ---------------------------------------------------------------------------
 
+MYSTIC_REMORA = C("Mystic Remora", "Enchantment", {"U": 1}, priority=8,
+                  threat=3.0)
 WOLFWILLOW_HAVEN = C("Wolfwillow Haven", "Enchantment", {"gen": 1, "G": 1},
                      priority=9)
 OVERGROWTH = C("Overgrowth", "Enchantment", {"gen": 2, "G": 1}, priority=8.5)
 EXPLORATION = C("Exploration", "Enchantment", {"G": 1}, priority=9)
-# "{T}: Add {G}."
-LLANOWAR_ELVES = C("Llanowar Elves", "Creature", {"G": 1}, 1, 1, priority=9,
-                   mana=(1, "G"))
+LLANOWAR_ELVES = next(c for c in DRAW if c.name == "Llanowar Elves")
 RAMP_CANDIDATES = (WOLFWILLOW_HAVEN, OVERGROWTH, EXPLORATION, LLANOWAR_ELVES)
+
+
+def with_remora(deck):
+    """`deck` with Mystic Remora back in Llanowar Elves's position: the list
+    every measurement before §0z296 played (§0z290-§0z295), for the
+    diagnostics that reproduce them."""
+    return [MYSTIC_REMORA if c is LLANOWAR_ELVES else c for c in deck]
 
 
 def build():

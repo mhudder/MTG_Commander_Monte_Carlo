@@ -12,7 +12,9 @@ Every arm plays the list with ONE card in Mystic Remora's position (the
 position is what lets common random numbers cancel the other 98 cards'
 shuffle), on the same seeds, T20 with T10 read off the same games:
 
-  Remora     the list as it is: the reference every arm is paired against
+  Remora     the list as it was (`dathonlist_v1.with_remora`; Llanowar
+             Elves took Remora's position after this run): the reference
+             every arm is paired against
   (blank)    the ablation table's blank (`blank_like`, median priority):
              reproduces the table's Mystic Remora row, sign flipped, so the
              tool is checked against a number it did not make (§0z35)
@@ -44,7 +46,9 @@ def _job(args):
     from edhmc.pending import build_pending
     from edhmc.registry import DECKS
     from tools.ablation import blank_like
+    from edhmc.decks.dathonlist_v1 import with_remora
     deck, cmd = build_pending("dathonlist")
+    deck = with_remora(deck)              # the list before this swap
     card = _arms()[label]
     if card is not None:
         i = next(i for i, c in enumerate(deck) if c.name == SLOT)

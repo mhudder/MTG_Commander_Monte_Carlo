@@ -888,8 +888,10 @@ SCRIPTED_DATHONLIST = ({n for n in SCRIPTED_DATHON
     "Herald of the Pantheon", "Wildsear, Scouring Maw", "Power Conduit",
     "Pia, Aether Ascetic", "O'aka, Traveling Merchant",
     "Rydia, Summoner of Mist",
-    # ramp: Birds, the land Auras
+    # ramp: Birds, the land Auras; Llanowar Elves, the shared mana-creature
+    # rule (§0z296)
     "Birds of Paradise", "Wild Growth", "Utopia Sprawl", "Fertile Ground",
+    "Llanowar Elves",
     # draw: the pod's taxes (`pod_mana`), the shared Sylvan Library rule
     "Sylvan Library", "Eternal Witness",
     # its shroud is the pod's to respect since §0z291 (`untargetable`)
@@ -1749,13 +1751,8 @@ PARTLY_MODELLED["dathonlist"].update({
     "Counterspell": PARTLY_MODELLED["tivit"]["Counterspell"],
     # The pod casts only what it models (§0z291's ablation): tivit's reason.
     "Rhystic Study": PARTLY_MODELLED["tivit"]["Rhystic Study"],
-    "Mystic Remora":
-        "PARTLY: the cumulative upkeep (paid to age `remora_keep`) and a "
-        "draw per NONCREATURE spell the pod casts -- removal, wipes, "
-        "counterspells, its noncreature route pieces -- unless its caster "
-        "pays {4} from what it has left over. NOT: spells the pod model "
-        "does not cast (its cantrips, rituals, the rest of a real hand), "
-        "which are most of a real table's noncreature spells. A floor.",
+    # Mystic Remora was PARTLY here until it was cut for Llanowar Elves
+    # (§0z296); its reason is the ledger Change's `cut_unmeasured`.
     "Beast Within": PARTLY_MODELLED["rendmaw"]["Beast Within"],
     "Chaos Warp": PARTLY_MODELLED["lorehold"]["Chaos Warp"],
     "The Legend of Kyoshi":

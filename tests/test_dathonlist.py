@@ -70,7 +70,8 @@ THE PACING PILOT (§0z295, `pace_until`):
      cast, a "may" draw is declined, a lethal Saga is cast anyway; with
      `pace_casts` False the cast is made; off, nothing is paced
 
-THE RAMP CANDIDATES for Mystic Remora's slot (§0z296, not in the list):
+THE RAMP CANDIDATES for Mystic Remora's slot (§0z296; Llanowar Elves won
+and is in the list, the rest are not):
   RA Wolfwillow Haven adds one unit on its land, Overgrowth two
   RB Exploration: entering in the main phase it opens a second drop this
      turn, and a turn starts with two drops while it is out
@@ -82,7 +83,8 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   uncounterable False (cfg)                        -> K
   weaver_copies False (cfg)                        -> L2, AA
   cast_draw_guard False (cfg)                      -> U
-  remora_keep 0 (cfg)                              -> Q, AA
+  remora_keep 0 (cfg)                              -> Q (Remora is out of
+                                                      the list, §0z296)
   counter_remove "off" (cfg)                       -> O, AA
   the land step ignores Roku's cards               -> E2 (RB's entry plays
                                                       one land either way)
@@ -119,12 +121,14 @@ PASS, FAIL = [], []
 CFG = {}
 DECK, CMD = DL.build()
 CARD = {c.name: c for c in DECK}
+# The cut (§0z296): out of the list, its rule still pinned (Q, O).
+CARD["Mystic Remora"] = DL.MYSTIC_REMORA
 LANDS = [c for c in DECK if c.name in ("Forest", "Island", "Mountain")]
 # The pod never counters these hand-built casts: the cases pin the cards.
 QUIET = {"counter_threshold": 99.0}
 
 SMOKE = ("weaver_copies", "cascade_casts", "conduit_uses", "oaka_draws",
-         "remora_upkeep_paid", "rhystic_draws", "auras_attached",
+         "rhystic_draws", "auras_attached",
          "roku_exiled", "year_of_hell_damage", "aesir_returns", "pia_tutors",
          "enchantress_life", "rydia_rummages", "kyoshi_draws")
 
@@ -725,7 +729,7 @@ def main():
         ("weaver_copies False", {"L2", "AA"}, {"weaver_copies": False},
          None),
         ("cast_draw_guard False", {"U"}, {"cast_draw_guard": False}, None),
-        ("remora_keep 0", {"Q", "AA"}, {"remora_keep": 0}, None),
+        ("remora_keep 0", {"Q"}, {"remora_keep": 0}, None),
         ("counter_remove off", {"O", "AA"}, {"counter_remove": "off"}, None),
         ("the land step ignores Roku's cards", {"E2"}, None,
          plain_land_step),

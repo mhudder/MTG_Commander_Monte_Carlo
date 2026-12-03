@@ -60,7 +60,9 @@ def _job(args):
     import tools.ablation as AB
     AB.DEFAULT_CFG.update(extra)          # this worker's pod and pilot
     run = _run(n)
+    from edhmc.decks.dathonlist_v1 import with_remora
     deck, cmd = AB.build_pending("dathonlist")
+    deck = with_remora(deck)              # the list §0z293 measured
     for name in names:
         deck = AB.blanked(run, deck, name)
     return label, lo, AB.play(run, deck, cmd, range(lo, hi))
