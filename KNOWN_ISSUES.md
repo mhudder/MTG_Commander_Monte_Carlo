@@ -346,6 +346,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z291](#0z291) | BUILT | **The six §0z290 left blind**: hexproof, earthbend (and a rule keeping its mana for combat), stuns, an edict, an opponent's draws, channel; the owner's list 0.4163 -> 0.4322 at T20 |
 | [0z292](#0z292) | MEASURED | **The owner's Dathon list's first ablation table**: Herald +0.046 and 22 of 26 Sagas carry it; the draw engines read below a blank -- half of it the library running out, the rest a list short of mana |
 | [0z293](#0z293) | MEASURED | **The Dathon list's pilot swept, its draw cards ablated as packages**: five policy picks +0.057 at T20 on fresh seeds; the 5 enchantresses -0.041 together (rows summed -0.068); all nine ~0 under the better pilot |
+| [0z294](#0z294) | MEASURED | **How the Dathon list runs out of library**: not steady (~5 a turn over 10 turns) but a critical mass -- draws a turn 6.5 with two draw engines out, 10 with three, 14 with four; three is reached on turn 8 |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -25256,6 +25257,97 @@ The five picks are measured, not made defaults: `remora_keep`,
 `decking_reserve` and `library_life_floor` are shared with every engine,
 and adopting any of them moves this list's baseline (a table rebuild).
 That is the owner's call (queue item 57).
+
+<a id="0z294"></a>
+
+## 0z294. MEASURED -- how the owner's Dathon list runs out of library: a critical mass at three draw engines, not a steady overdraw
+
+**The owner, 2026-12-03**: "before making card decisions, can you review
+exactly how the deck is running out of cards? ... a game that lasts between
+10-15 turns ... means the deck has to draw between 9.3 and 6.2 cards per
+turn (on average) to where decking becomes an issue. Would like to know if
+there is a 'critical mass' where the deck overdraws after a set number of
+turns, or is this just too much card value."
+
+`python -m diagnostics.run_dathonlist_library` (2,000 games, seeds
+5000..6999, T20): every card that leaves the library on your turn,
+attributed to the card whose text drew it (read off the call stack) or, for
+non-draws, by the change in library size (`results/dathonlist_library.txt`;
+under §0z293's five picks, `_pilot.txt`).
+
+### The library is not drawn down at a steady rate
+
+The owner's arithmetic (92 cards over 10-15 turns: 6.1-9.2 a turn) is the
+right threshold for a STEADY rate. The list's rate is not steady:
+
+| your turn | 1-3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| cards leaving the library | 1.4-1.5 | 2.6 | 3.7 | 5.0 | 6.8 | 9.5 | 11.7 | 12.2 | 11.0 | 9.7 |
+| library at the turn's end, median (p10) | 88-91 | 86 (83) | 82 (77) | 78 (69) | 71 (58) | 63 (40) | 54 (13) | 40 (5) | 27 (3) | 19 (3) |
+
+Averaged over a 10-turn game it is ~5 a turn -- under the threshold -- and
+the median game still has 40 cards at the end of turn 10. The trouble is
+the TAIL and the LATE turns: from turn 8 the list takes 9-12 cards a turn,
+and one game in ten is at 5 cards by the end of turn 10. Decking itself is
+rare (2.5% of games; 0.3% under the five picks); the cost is the guard
+(§0z290): 36% of games hold a cast back at least once, first on turn 11
+(median; p10 9, p90 13), with ~24 cards left as that turn begins.
+
+### The critical mass: draws multiply with the engines on the battlefield
+
+Draws a turn by the draw engines out at the turn's start (Dathon, the five
+enchantress and constellation cards, Rhystic Study, Mystic Remora, Sylvan
+Library, O'aka):
+
+| engines | 0 | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|---|
+| draws a turn | 1.2 | 3.3 | 6.5 | 10.0 | 14.0 | 15.6 |
+| enchantments cast a turn | 0.3 | 1.2 | 2.0 | 2.5 | 3.0 | 2.9 |
+| draws per enchantment cast (not the draw step) | 0.8 | 1.9 | 2.8 | 3.6 | 4.3 | 5.1 |
+
+It is a PRODUCT: each on-cast engine adds about one draw to every
+enchantment cast, and the draws find more enchantments to cast (cheap ones,
+Herald's {1} off), so the casts a turn rise too. Two engines draw ~6.5 a
+turn, inside the owner's sustainable band; three draw ~10, four ~14, past
+any library. (Rows for 6 and 7+ fall again: by then the library is nearly
+gone and the guard holds the casts back.)
+
+When the list gets there (the first turn that BEGINS with k engines out):
+
+| k | games reaching it | turn, median (p10-p90) | library then | turns to the guard's first hold |
+|---|---|---|---|---|
+| 2 | 86.5% | 6 (4-9) | 82 | 5 |
+| 3 | 67.2% | 8 (6-11) | 70 | 2 |
+| 4 | 50.3% | 10 (7-12) | 49 | 1 |
+
+**Three engines is the critical mass**: two games in three reach it, on
+turn 8, and two turns later the library is low enough that the guard
+starts holding enchantments back -- turns 10-13, when games are decided.
+The five picks' pilot does not change the shape (its table is the same to
+a card or so a turn); it only stops sooner (`decking_reserve` 10).
+
+### Where the cards come from (per game, all your turns)
+
+Dathon 12.1; the draw step 10.4; the five enchantress and constellation
+cards ~3.0-3.4 each, 16.0 together; Sylvan Library 2.2; Rhystic Study 1.2
+and Mystic Remora 1.1; the chapters ~5.6 together (The Bath Song 1.4, Song
+of Eärendil 0.9, Year of Hell 0.7, Kyoshi 0.7, Kuruk 0.7...); Rydia 0.8;
+O'aka 0.3; Weaver's copies ~0.3. Not drawn: ~10 a game, mostly land
+searches (eleven fetchlands, Cultivate, Three Visits, Nature's Lore,
+Farseek), less the cards The Bath Song and Mending shuffle back.
+
+**Four of the five enchantress effects are MANDATORY** (Enchantress's
+Presence, Argothian Enchantress, Eidolon of Blossoms, Setessan Champion), as
+Dathon's is; only Verduran Enchantress says "may". A mandatory draw is what
+forces the guard to hold a cast; a "may" draw the pilot declines on its
+own (§0z42).
+
+### What this is not
+
+A model of the pilot as it is: it casts every enchantment it can afford
+(greedy), and the guard is a hard stop at the reserve. A real pilot past
+the critical mass would meter its casts -- or win with them: half the
+games that reach four engines are on turn 10, when a game is ending.
 
 ## How to read an ablation table
 

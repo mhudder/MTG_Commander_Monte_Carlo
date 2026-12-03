@@ -1,0 +1,82 @@
+How the owner's Dathon list runs out of library: 2000 games, seeds 5000..6999, T20, the default pilot
+Library after the opening hand: 92 (99 less 7). Games end on turn 10.4 on average (median 10); 2.5% decked.
+
+THE LIBRARY AT THE END OF EACH OF YOUR TURNS (games still running)
+  turn  running   median   p10   p90   left this turn (mean)   of it drawn   guard held a cast
+     1     2000       91    90    92                   1.36          1.00              0.0%
+     2     2000       89    88    90                   1.46          1.00              0.0%
+     3     2000       88    86    89                   1.53          1.15              0.0%
+     4     2000       86    83    88                   2.55          1.94              0.0%
+     5     1995       82    77    86                   3.67          2.93              0.0%
+     6     1966       78    69    83                   5.01          4.03              0.0%
+     7     1869       71    58    80                   6.75          5.56              0.1%
+     8     1707       63    40    77                   9.46          7.97              1.2%
+     9     1539       54    13    72                  11.72         10.09              8.5%
+    10     1307       40     5    66                  12.20         10.89             20.0%
+    11      993       27     3    62                  10.98         10.33             32.0%
+    12      643       19     3    58                   9.66          9.28             39.7%
+    13      376       12     2    54                   9.41          9.23             45.2%
+    14      221        7     1    50                   7.45          7.25             50.7%
+    15      103        5     1    48                   5.68          6.01             60.2%
+
+CARDS DRAWN A TURN, BY SOURCE (mean over the games still running in each band)
+  source                                            T1-3    T4-6    T7-9    T10-12   T13-15    all turns
+  Dathon                                               0.02     0.89     2.01     2.41     1.80    12.08/game
+  draw step                                            1.00     1.00     1.00     1.00     0.98    10.39/game
+  Argothian Enchantress                                0.00     0.11     0.60     0.87     0.63     3.40/game
+  Enchantress's Presence                               0.00     0.09     0.54     0.93     0.77     3.31/game
+  Setessan Champion (constellation)                    0.00     0.08     0.55     0.92     0.60     3.22/game
+  Eidolon of Blossoms (constellation)                  0.00     0.11     0.53     0.78     0.59     3.05/game
+  Verduran Enchantress                                 0.00     0.07     0.54     0.84     0.56     3.03/game
+  Sylvan Library                                       0.01     0.12     0.33     0.52     0.47     2.18/game
+  chapter: The Bath Song                               0.00     0.07     0.24     0.30     0.24     1.36/game
+  Rhystic Study                                        0.00     0.10     0.21     0.20     0.15     1.19/game
+  Mystic Remora                                        0.00     0.06     0.17     0.27     0.17     1.07/game
+  chapter: Song of Eärendil                            0.00     0.05     0.17     0.17     0.15     0.89/game
+  Rydia, Summoner of Mist                              0.00     0.03     0.14     0.18     0.15     0.76/game
+  chapter: Year of Hell                                0.00     0.04     0.12     0.14     0.12     0.69/game
+  chapter: The Legend of Kyoshi                        0.00     0.02     0.10     0.18     0.13     0.65/game
+  chapter: The Legend of Kuruk                         0.00     0.03     0.12     0.15     0.13     0.65/game
+  chapter: Fable of the Mirror-Breaker                 0.00     0.02     0.08     0.10     0.12     0.45/game
+  chapter: The First Iroan Games                       0.00     0.01     0.05     0.08     0.10     0.31/game
+  O'aka, Traveling Merchant                            0.00     0.02     0.07     0.05     0.03     0.30/game
+  chapter: All Good Things...                          0.00     0.01     0.05     0.06     0.09     0.30/game
+  chapter: Summon: Fenrir                              0.00     0.00     0.02     0.06     0.07     0.18/game
+  chapter: The Wrath of Khan                           0.00     0.01     0.03     0.04     0.05     0.18/game
+  chapter: Summon: Kujata                              0.00     0.00     0.01     0.03     0.02     0.08/game
+  chapter (Weaver copy): The Bath Song                 0.00     0.00     0.01     0.01     0.00     0.05/game
+  chapter (Weaver copy): Summon: Fenrir                0.00     0.00     0.01     0.01     0.00     0.04/game
+  chapter (Weaver copy): Song of Eärendil              0.00     0.00     0.01     0.01     0.00     0.04/game
+  chapter (Weaver copy): The First Iroan Games         0.00     0.00     0.01     0.01     0.00     0.04/game
+  chapter (Weaver copy): Year of Hell                  0.00     0.00     0.01     0.00     0.00     0.03/game
+  chapter (Weaver copy): The Legend of Kuruk           0.00     0.00     0.01     0.01     0.00     0.03/game
+  chapter: Summon: Bahamut                             0.00     0.00     0.00     0.01     0.01     0.01/game
+  chapter (Weaver copy): Fable of the Mirror-Break     0.00     0.00     0.00     0.00     0.00     0.01/game
+  chapter (Weaver copy): All Good Things...            0.00     0.00     0.00     0.00     0.00     0.01/game
+  chapter (Weaver copy): The Legend of Kyoshi          0.00     0.00     0.00     0.00     0.01     0.01/game
+  chapter (Weaver copy): The Wrath of Khan             0.00     0.00     0.00     0.00     0.00     0.01/game
+  chapter (Weaver copy): Summon: Kujata                0.00     0.00     0.00     0.00     0.00     0.01/game
+  other                                                0.00     0.00     0.00     0.00     0.00     0.01/game
+  chapter (Weaver copy): Summon: Bahamut               0.00     0.00     0.00     0.00     0.00     0.00/game
+  NOT A DRAW: searches, mill, exile, less shuffles     0.40     0.78     1.42     0.88     0.11
+
+DRAWS A TURN BY DRAW ENGINES ON THE BATTLEFIELD AT THE TURN'S START
+  (Dathon, the five enchantress/constellation cards, Rhystic Study, Mystic Remora, Sylvan Library, O'aka)
+  engines   turns   draws/turn   enchantments cast/turn   draws per enchantment cast
+        0    7526         1.22                     0.29                     0.77
+        1    5589         3.33                     1.24                     1.88
+        2    3356         6.52                     1.98                     2.79
+        3    1926        10.04                     2.53                     3.58
+        4     912        14.04                     3.04                     4.28
+        5     528        15.55                     2.88                     5.05
+        6     351        14.49                     2.31                     5.83
+       7+     614         8.04                     0.97                     7.28
+
+THE GUARD: 36.2% of games hold a cast back at least once; the first time on turn 11 (median), p10 9, p90 13.
+  The library as that turn began: median 24 cards.
+
+CRITICAL MASS: the first turn that BEGINS with k or more engines out, the library then, and the turns from it to the guard's first hold
+  k   games reaching it   turn (median, p10-p90)   library then (median)   turns to the guard (median, of games that hold)
+  2               86.5%       6 (4-9)                82                  5 (724 games)
+  3               67.2%       8 (6-11)                70                  2 (710 games)
+  4               50.3%      10 (7-12)                49                  1 (635 games)

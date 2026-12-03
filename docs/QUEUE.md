@@ -546,7 +546,9 @@ cloud container has no scipy), `python -m edhmc.pending`, and
          are Saga-engine knobs; `decking_reserve` 10 and
          `library_life_floor` 99 are shared, so they would be set for the
          Saga engine only), then rebuild the list's table under them; and
-         whether the list keeps both draw packages.
+         whether the list keeps both draw packages. §0z294 measured HOW
+         it runs out: a critical mass at three draw engines out, four of
+         the five enchantress effects mandatory.
       5. **Next**: the owner's review of §0z290's comparison (it also
          reorders the four commanders: Garnet leads at T20 once nobody
          decks); the same guard on the commanders' own OPTIONAL triggers
