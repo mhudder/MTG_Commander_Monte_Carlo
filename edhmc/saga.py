@@ -652,9 +652,12 @@ class SagaGame(BaseGame):
         return perm
 
     def may_draw(self, n=1) -> bool:
-        """An OPTIONAL draw (§0z42)."""
+        """An OPTIONAL draw (§0z42), and the pacing pilot's (`paced`)."""
         if not draw_is_safe(self, n):
             self.m["draws_declined"] += 1
+            return False
+        if not self.paced(n):
+            self.m["draws_paced"] += 1
             return False
         self.draw(n)
         return True
@@ -1384,9 +1387,44 @@ class SagaGame(BaseGame):
 
     def draws_ok(self, n) -> bool:
         """§0z42's guard on an OPTIONAL activation that forces `n` draws
-        (`cast_draw_guard`, the same switch as the cast's)."""
-        return (not n or not self.cfg.get("cast_draw_guard", True)
-                or draw_is_safe(self, n))
+        (`cast_draw_guard`, the same switch as the cast's), and the pacing
+        pilot's budget (`paced`)."""
+        if not n:
+            return True
+        if self.cfg.get("cast_draw_guard", True) and not draw_is_safe(self, n):
+            return False
+        return self.paced(n)
+
+    def paced(self, n) -> bool:
+        """THE PACING PILOT (§0z295, `pace_until`, off at 0): a pilot past
+        the critical mass (§0z294) spreads what is left of the library over
+        the turns it expects the game to last. This turn's budget is the
+        library as the turn began over the turns to `pace_until` (at least
+        one); what has left the library since -- draws, searches, mill --
+        is spent from it, and a choice that would take `n` more past it is
+        not made. Never asked of a mandatory draw (the draw step, a chapter
+        already triggered): only of what the pilot can decline.
+        `pace_casts` (True) paces enchantment CASTS too; False paces only
+        the optional draws and activations and casts every enchantment."""
+        until = self.cfg.get("pace_until", 0)
+        if not until or not n:
+            return True
+        lib0 = getattr(self, "pace_lib0", None)
+        if lib0 is None:
+            return True
+        budget = lib0 / max(1, until - self.turn)
+        spent = lib0 - len(self.library)
+        return spent + n <= budget + 1e-9
+
+    def cast_wins(self, card) -> bool:
+        """"Or simply win": a Saga cast with Dathon out deals 2 to each
+        opponent, so it is lethal when every living opponent is at 2 or
+        less -- the pacing pilot casts it whatever its draws (the hard
+        guard, `draw_is_safe`, still asks)."""
+        if not S.is_saga(card) or self.commander_perm(DATHON) is None:
+            return False
+        alive = OPP.living(self)
+        return bool(alive) and all(o.life <= 2 for o in alive)
 
     # THE MAIN PHASE'S VETOES (§0z290), one method each so the main phase
     # and the cascade (`worth_casting`) read the same rule, and each is its
@@ -1413,6 +1451,10 @@ class SagaGame(BaseGame):
         if n and self.cfg.get("cast_draw_guard", True) \
                 and not draw_is_safe(self, n):
             self.m["casts_declined_decking"] += 1
+            return False
+        if n and self.cfg.get("pace_casts", True) and not self.paced(n) \
+                and not self.cast_wins(card):
+            self.m["casts_paced"] += 1
             return False
         return True
 
@@ -2994,6 +3036,7 @@ def take_turn(g):
     g.land_drops = 1
     g.land_drops_used = 0
 
+    g.pace_lib0 = len(g.library)   # §0z295: this turn's draw budget
     g.upkeep()                     # Mystic Remora, the pod's taxes owed
     if g.result is not None:
         return

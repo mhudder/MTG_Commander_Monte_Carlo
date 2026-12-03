@@ -347,6 +347,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z292](#0z292) | MEASURED | **The owner's Dathon list's first ablation table**: Herald +0.046 and 22 of 26 Sagas carry it; the draw engines read below a blank -- half of it the library running out, the rest a list short of mana |
 | [0z293](#0z293) | MEASURED | **The Dathon list's pilot swept, its draw cards ablated as packages**: five policy picks +0.057 at T20 on fresh seeds; the 5 enchantresses -0.041 together (rows summed -0.068); all nine ~0 under the better pilot |
 | [0z294](#0z294) | MEASURED | **How the Dathon list runs out of library**: not steady (~5 a turn over 10 turns) but a critical mass -- draws a turn 6.5 with two draw engines out, 10 with three, 14 with four; three is reached on turn 8 |
+| [0z295](#0z295) | MEASURED | **The pacing pilot on the Dathon list**: pacing the casts stops the decking and loses games (the burst is the kill); pacing only optional draws +0.019 at T20 on fresh seeds, decking barely moves |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -25348,6 +25349,83 @@ A model of the pilot as it is: it casts every enchantment it can afford
 (greedy), and the guard is a hard stop at the reserve. A real pilot past
 the critical mass would meter its casts -- or win with them: half the
 games that reach four engines are on turn 10, when a game is ending.
+
+<a id="0z295"></a>
+
+## 0z295. MEASURED -- the pacing pilot on the owner's Dathon list: pacing the casts stops the decking and loses the games; pacing the optional draws wins +0.019 and does not
+
+**The owner, 2026-12-03**, after §0z294: "I would recommend the simpler
+pilot change you mentioned instead of the multiple settings we discussed
+previously. 'A real pilot past three engines would pace their casts, or
+simply win'. This sounds like it could be trialed to see if the decking
+problem stops."
+
+### The rule (`saga.paced`, `pace_until`, off at 0)
+
+Each turn the pilot spreads what is left of the library over the turns it
+expects the game to last: the budget is the library as the turn began over
+the turns to `pace_until`, and what has left the library since (draws,
+searches, mill) is spent from it. A choice that would take more is not
+made: an enchantment whose mandatory draws pass the budget is held
+(`cast_safe`; `pace_casts`, True), and so is a draw-forcing activation
+(`draws_ok`: Dathon's sink, Rydia, Kiki-Jiki, Weaver, a rewind) and a "may"
+draw (`may_draw`: Verduran, Rhystic Study, Mystic Remora, O'aka). "OR
+SIMPLY WIN": a Saga cast with Dathon out when every living opponent is at
+2 or less is made whatever its draws (`cast_wins`). The hard guard
+(§0z290) stays under it. Never asked of a mandatory draw already
+triggered. NOT paced: Sylvan Library's draws (the shared rule asks only
+the hard guard).
+
+### The trial (`python -m diagnostics.run_dathonlist_pacing`)
+
+Each arm against the current pilot, N=15,000 paired; the T20 effect, then
+games decked and games in which the hard guard held a cast:
+
+| arm | T10 | T20 | decked | guard held |
+|---|---|---|---|---|
+| current pilot (seeds 5000..) | 0.1026 | 0.4322 | 2.8% | 36.9% |
+| pace casts and draws, to turn 12 | -0.0092 +-0.0033 | +0.0083 +-0.0040 | 1.9% | 30.5% |
+| ... to turn 15 | -0.0372 +-0.0043 | -0.0065 +-0.0065 | 0.5% | 11.4% |
+| ... to turn 18 (`run_knob_sweep`) | -0.0621 | -0.0630 | | (1.3 holds a game, from 29.4) |
+| ... to turn 22 | -0.0801 | -0.1530 | | (0.1) |
+| pace the optional draws only, to turn 15 | +0.0112 +-0.0029 | +0.0183 +-0.0043 | 1.9% | 34.6% |
+| ... to turn 18 | +0.0123 +-0.0032 | +0.0232 +-0.0050 | 1.7% | 33.7% |
+
+**On a fresh block** (seeds 20000.., `results/dathonlist_pacing_seed2
+0000.txt`; current pilot 0.1056 / 0.4385, decked 2.7%, guard 37.8%):
+casts paced to turn 12 -0.0101 +-0.0033 / +0.0037 +-0.0040 (`--` at T20);
+the optional draws only, to turn 15 +0.0057 / +0.0069, to 18 +0.0097 /
++0.0176 +-0.0051, **to 22 +0.0125 +-0.0035 / +0.0193 +-0.0055**, to 30
++0.0108 / +0.0164 -- a plateau from 18 to 30; decked ~1.8%, guard 31-34%.
+
+### What it says
+
+- **Pacing the casts does stop the decking problem** -- paced for turn 18
+  to 22 the hard guard all but never binds -- **and it loses the games.**
+  The burst of enchantment casts past the critical mass (§0z294) is the
+  list's kill: each Saga cast is Dathon's 2 to every opponent, and its
+  chapters. Spreading the library evenly throttles exactly the turns that
+  end games. The "or simply win" exception (a lethal Saga cast) is not
+  enough to win them back.
+- **Pacing only the optional draws wins** (+0.019 at T20, +0.012 at T10,
+  on seeds that did not pick it), and is one rule. It moves the decking
+  little (2.7% to 1.8%) and the guard still binds in a third of games:
+  the draws a pilot can decline are not the ones that run the library
+  out. Dathon's and four of the five enchantress effects' are MANDATORY
+  (§0z294), and the pilot cannot pace what it is made to draw without
+  holding the cast -- which is the losing arm above.
+- **So what is left of the decking pressure is the list, not the pilot**:
+  the count of mandatory on-cast engines that can be out together. That is
+  §0z294's critical mass, and a card question.
+- Beside §0z293's five picks (+0.0568 on the same fresh block): pacing the
+  optional draws recovers about a third of it. The rest of the five picks
+  is not draws -- Mystic Remora's upkeep mana, Sylvan Library's life,
+  Weaver's {G} -- and pacing does not reach it.
+
+Not adopted: `pace_until` is off (0) by default, the Saga drafts bit-
+identical with it off (every output key, 300 games each, against `e83a6e0`).
+Adopting it (22, `pace_casts` False) moves this list's baseline (a table
+rebuild): the owner's call.
 
 ## How to read an ablation table
 

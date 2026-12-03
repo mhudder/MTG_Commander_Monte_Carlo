@@ -3,7 +3,7 @@
 clauses, on game states built by hand.
 
     python -m tests.test_dathonlist
-    python -m tests.test_dathonlist --mutate   # 19 mutations, exact sets
+    python -m tests.test_dathonlist --mutate   # 20 mutations, exact sets
 
 CASES, one per clause (oracle text quoted in `edhmc/saga.py`):
   A  Year of Hell I: you draw one, take 2, each opponent takes 2
@@ -65,6 +65,11 @@ THE SIX §0z290 LEFT BLIND (§0z291):
      before
   VB Valefor I: each opponent returns its greatest-mana-value creature
 
+THE PACING PILOT (§0z295, `pace_until`):
+  PC with a budget spent, an enchantment whose draws would pass it is not
+     cast, a "may" draw is declined, a lethal Saga is cast anyway; with
+     `pace_casts` False the cast is made; off, nothing is paced
+
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   Argothian Enchantress is not an enchantress      -> J
   cost_of returns the printed cost                 -> I, W
@@ -85,6 +90,7 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   channel_min_lands 99 (cfg)                       -> CH
   bounce_greatest_mv bounces nothing               -> VB
   the engine's animated_lands hook says none       -> EW
+  paced() always allows                            -> PC
 
 UNMUTATED (§0z15): A, B, C, D, E, F, H, R, S, T, V, X and Y pin a chapter's
 or a card's reading, and a mutation of each would be the case restated. AA
@@ -577,6 +583,31 @@ def run_cases():
     check("VB Valefor I: each opponent returns its greatest-mana-value "
           "creature", [q.creatures for q in g.opponents], [1.0, 1.0, 1.0])
 
+    def paced_game(**cfg):
+        g = game(dathon=True, pace_until=10, **cfg)
+        g.turn = 8                          # budget: lib0 / 2
+        g.pace_lib0 = len(g.library)
+        for _ in range(len(g.library) // 2):
+            g.library.pop()                 # this turn's budget spent
+        return g
+    song, saga = CARD["Song of Freyalise"], CARD["Year of Hell"]
+    g = paced_game()
+    held = g.worth_casting(song)
+    hand = len(g.hand)
+    declined = (g.may_draw(1), len(g.hand) - hand)
+    for o in g.opponents:
+        o.life = 2.0
+    lethal = g.worth_casting(saga)
+    g2 = paced_game(pace_casts=False)
+    g3 = game(dathon=True)
+    g3.turn = 8
+    g3.pace_lib0 = len(g3.library)
+    check("PC the pacing pilot: over budget a cast is held and a may-draw "
+          "declined, a lethal Saga cast; draws only casts; off paces nothing",
+          (held, declined, lethal, g2.worth_casting(song),
+           g3.paced(5)),
+          (False, (False, 0), True, True, True))
+
     tot = {k: 0 for k in SMOKE}
     for seed in range(5000, 5040):
         r = SA.simulate(DECK, CMD, dict(DEFAULT_CFG, turns=20, **CFG), seed)
@@ -635,6 +666,10 @@ def main():
         OPP.bounce_greatest_mv = lambda g, o: ""
 
     real_anim = SA.SagaGame.animated_lands
+    real_paced = SA.SagaGame.paced
+
+    def no_pacing():
+        SA.SagaGame.paced = lambda g, n: True
 
     def no_animated():
         SA.SagaGame.animated_lands = lambda g, targeted=False: []
@@ -662,6 +697,7 @@ def main():
         ("channel_min_lands 99", {"CH"}, {"channel_min_lands": 99}, None),
         ("bounce_greatest_mv bounces nothing", {"VB"}, None, no_bounce),
         ("animated_lands says none", {"EW"}, None, no_animated),
+        ("paced() always allows", {"PC"}, None, no_pacing),
     ]
     bad = 0
     for label, want, cfg, patch in muts:
@@ -683,6 +719,7 @@ def main():
             OPP.untap_bodies = real_untap
             OPP.bounce_greatest_mv = real_bounce
             SA.SagaGame.animated_lands = real_anim
+            SA.SagaGame.paced = real_paced
             CFG.clear()
         ok = got == want
         bad += not ok

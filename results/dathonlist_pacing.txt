@@ -1,0 +1,9 @@
+The pacing pilot on the owner's Dathon list, each arm minus the current pilot, paired, N=15000, seeds 5000..19999
+   current pilot: won T10 0.1026, T20 0.4322; decked 2.8%, the guard held a cast in 36.9%, 10.51 turns
+
+   pace_until=12                T10 -0.0092 +-0.0033*   T20 +0.0083 +-0.0040*   decked 1.9%, guard 30.5%, 10.57 turns
+   pace_until=15                T10 -0.0372 +-0.0043*   T20 -0.0065 +-0.0065    decked 0.5%, guard 11.4%, 10.73 turns
+   pace_until=10, draws only    T10 +0.0004 +-0.0010    T20 +0.0001 +-0.0009    decked 2.8%, guard 36.9%, 10.51 turns
+   pace_until=12, draws only    T10 +0.0057 +-0.0022*   T20 +0.0055 +-0.0027*   decked 2.5%, guard 36.2%, 10.50 turns
+   pace_until=15, draws only    T10 +0.0112 +-0.0029*   T20 +0.0183 +-0.0043*   decked 1.9%, guard 34.6%, 10.49 turns
+   pace_until=18, draws only    T10 +0.0123 +-0.0032*   T20 +0.0232 +-0.0050*   decked 1.7%, guard 33.7%, 10.47 turns

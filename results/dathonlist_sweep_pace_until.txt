@@ -1,0 +1,14 @@
+pace_until: each value minus pace_until=0, paired, the staged lists, N=15,000 a deck, seeds 5000..19999, T20 (T10 off the same game), python 3.11.18 / numpy 2.4.6
+95% CI; * = excludes 0; reach `casts_declined_decking` a game, value leg / base leg
+
+dathonlist
+  pace_until=12      T10 -0.0092 +-0.0033*  T20 +0.0083 +-0.0040*  casts_declined_decking 20.221 / 29.355  turns +0.054
+  pace_until=15      T10 -0.0372 +-0.0043*  T20 -0.0065 +-0.0065   casts_declined_decking 5.584 / 29.355  turns +0.220
+  pace_until=18      T10 -0.0621 +-0.0046*  T20 -0.0630 +-0.0078*  casts_declined_decking 1.332 / 29.355  turns +0.418
+  pace_until=22      T10 -0.0801 +-0.0048*  T20 -0.1530 +-0.0085*  casts_declined_decking 0.092 / 29.355  turns +0.568
+
+MEAN OVER 1 DECKS (each deck's paired difference, averaged; variances add)
+  pace_until=12      T10 -0.0092 +-0.0033*  T20 +0.0083 +-0.0040*
+  pace_until=15      T10 -0.0372 +-0.0043*  T20 -0.0065 +-0.0065 
+  pace_until=18      T10 -0.0621 +-0.0046*  T20 -0.0630 +-0.0078*
+  pace_until=22      T10 -0.0801 +-0.0048*  T20 -0.1530 +-0.0085*

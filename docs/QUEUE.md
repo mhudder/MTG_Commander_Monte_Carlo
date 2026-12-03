@@ -548,7 +548,11 @@ cloud container has no scipy), `python -m edhmc.pending`, and
          Saga engine only), then rebuild the list's table under them; and
          whether the list keeps both draw packages. §0z294 measured HOW
          it runs out: a critical mass at three draw engines out, four of
-         the five enchantress effects mandatory.
+         the five enchantress effects mandatory. §0z295 trialled the
+         pacing pilot the owner preferred (`pace_until`, off): pacing the
+         casts loses games; pacing only optional draws (22, `pace_casts`
+         False) +0.0193 on fresh seeds -- the owner's call to adopt, and
+         the decking pressure left is the list's mandatory engines.
       5. **Next**: the owner's review of §0z290's comparison (it also
          reorders the four commanders: Garnet leads at T20 once nobody
          decks); the same guard on the commanders' own OPTIONAL triggers
