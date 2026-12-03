@@ -832,6 +832,12 @@
         "evidence": "\u00a70z292: the fingerprint moved with tools/ablation.py only (Rhystic Study and Mystic Remora relabelled PARTLY for dathonlist); edhmc/ byte-identical to 0abb8f5 (git diff empty), so no game can move. The table re-rendered from this cache by the new code equals results/ablation_azusa.txt byte for byte. python 3.11.18, numpy 2.4.6.",
         "fingerprint": "f81603aa76e5459f",
         "utc": "2026-12-02T21:10:09Z"
+      },
+      {
+        "commit": "f231a7a",
+        "evidence": "2026-12-03, \u00a70z296 (ramp candidates for the Dathon list: saga.py land Auras of two units, Exploration's drops, generated _evasion/_legality names): against a clean worktree at f231a7a, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and the staged list (build_pending) over seeds 5000..6999 identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa and dathonlist. python 3.11.18, numpy 2.4.6.",
+        "fingerprint": "d6dcd0ec08dc745a",
+        "utc": "2026-12-03T22:42:32Z"
       }
     ]
   },
@@ -852,6 +858,12 @@
         "evidence": "\u00a70z295: the fingerprint moved with edhmc/saga.py only (the pacing pilot, pace_until, off at 0 by default). Against a clean worktree at e83a6e0, the list the cache measured (build_pending), seeds 5000..6999, T20, identical on every output key of every game; the saga and dathon drafts, 300 games each, identical on every key. python 3.11.18, numpy 2.4.6.",
         "fingerprint": "54651a6822394ad2",
         "utc": "2026-12-03T18:24:51Z"
+      },
+      {
+        "commit": "f231a7a",
+        "evidence": "2026-12-03, \u00a70z296 (ramp candidates for the Dathon list: saga.py land Auras of two units, Exploration's drops, generated _evasion/_legality names): against a clean worktree at f231a7a, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and the staged list (build_pending) over seeds 5000..6999 identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa and dathonlist. python 3.11.18, numpy 2.4.6.",
+        "fingerprint": "2c9813c8c7bababd",
+        "utc": "2026-12-03T22:42:32Z"
       }
     ]
   },
@@ -2412,6 +2424,12 @@
         "evidence": "\u00a70z292: the fingerprint moved with tools/ablation.py only (Rhystic Study and Mystic Remora relabelled PARTLY for dathonlist); edhmc/ byte-identical to 0abb8f5 (git diff empty), so no game can move. The table re-rendered from this cache by the new code equals results/ablation_lorehold.txt byte for byte. python 3.11.18, numpy 2.4.6.",
         "fingerprint": "f5d6ec6979ff2067",
         "utc": "2026-12-02T21:10:09Z"
+      },
+      {
+        "commit": "f231a7a",
+        "evidence": "2026-12-03, \u00a70z296 (ramp candidates for the Dathon list: saga.py land Auras of two units, Exploration's drops, generated _evasion/_legality names): against a clean worktree at f231a7a, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and the staged list (build_pending) over seeds 5000..6999 identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa and dathonlist. python 3.11.18, numpy 2.4.6.",
+        "fingerprint": "03fb543515176960",
+        "utc": "2026-12-03T22:42:32Z"
       }
     ]
   },
@@ -3231,6 +3249,12 @@
         "evidence": "\u00a70z292: the fingerprint moved with tools/ablation.py only (Rhystic Study and Mystic Remora relabelled PARTLY for dathonlist); edhmc/ byte-identical to 0abb8f5 (git diff empty), so no game can move. The table re-rendered from this cache by the new code equals results/ablation_rendmaw.txt byte for byte. python 3.11.18, numpy 2.4.6.",
         "fingerprint": "e5296c9939269730",
         "utc": "2026-12-02T21:10:09Z"
+      },
+      {
+        "commit": "f231a7a",
+        "evidence": "2026-12-03, \u00a70z296 (ramp candidates for the Dathon list: saga.py land Auras of two units, Exploration's drops, generated _evasion/_legality names): against a clean worktree at f231a7a, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and the staged list (build_pending) over seeds 5000..6999 identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa and dathonlist. python 3.11.18, numpy 2.4.6.",
+        "fingerprint": "51858f240d521e47",
+        "utc": "2026-12-03T22:42:32Z"
       }
     ]
   },
@@ -3996,6 +4020,12 @@
         "evidence": "\u00a70z292: the fingerprint moved with tools/ablation.py only (Rhystic Study and Mystic Remora relabelled PARTLY for dathonlist); edhmc/ byte-identical to 0abb8f5 (git diff empty), so no game can move. The table re-rendered from this cache by the new code equals results/ablation_shilgengar.txt byte for byte. python 3.11.18, numpy 2.4.6.",
         "fingerprint": "f07ed0fd81959513",
         "utc": "2026-12-02T21:10:09Z"
+      },
+      {
+        "commit": "f231a7a",
+        "evidence": "2026-12-03, \u00a70z296 (ramp candidates for the Dathon list: saga.py land Auras of two units, Exploration's drops, generated _evasion/_legality names): against a clean worktree at f231a7a, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and the staged list (build_pending) over seeds 5000..6999 identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa and dathonlist. python 3.11.18, numpy 2.4.6.",
+        "fingerprint": "6232736aa5f13aea",
+        "utc": "2026-12-03T22:42:33Z"
       }
     ]
   },
@@ -4805,6 +4835,12 @@
         "evidence": "\u00a70z292: the fingerprint moved with tools/ablation.py only (Rhystic Study and Mystic Remora relabelled PARTLY for dathonlist); edhmc/ byte-identical to 0abb8f5 (git diff empty), so no game can move. The table re-rendered from this cache by the new code equals results/ablation_tivit.txt byte for byte. python 3.11.18, numpy 2.4.6.",
         "fingerprint": "7e524a58f7f56d55",
         "utc": "2026-12-02T21:10:09Z"
+      },
+      {
+        "commit": "f231a7a",
+        "evidence": "2026-12-03, \u00a70z296 (ramp candidates for the Dathon list: saga.py land Auras of two units, Exploration's drops, generated _evasion/_legality names): against a clean worktree at f231a7a, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and the staged list (build_pending) over seeds 5000..6999 identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa and dathonlist. python 3.11.18, numpy 2.4.6.",
+        "fingerprint": "beeaae891bdd2319",
+        "utc": "2026-12-03T22:42:33Z"
       }
     ]
   },

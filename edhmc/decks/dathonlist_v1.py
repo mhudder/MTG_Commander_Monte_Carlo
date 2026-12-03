@@ -226,6 +226,23 @@ BASICS = ([L("Forest", "G") for _ in range(6)]
           + [L("Mountain", "R") for _ in range(2)])
 
 
+# ---------------------------------------------------------------------------
+# CANDIDATES (§0z296): ramp for Mystic Remora's slot, the owner, 2026-12-03:
+# "I would recommend removing Mystic Remora and bringing in some type of
+# ramp." Module constants, not in the list: the generators read them, and
+# the ledger's CATALOG names them. Costs and types from Scryfall.
+# ---------------------------------------------------------------------------
+
+WOLFWILLOW_HAVEN = C("Wolfwillow Haven", "Enchantment", {"gen": 1, "G": 1},
+                     priority=9)
+OVERGROWTH = C("Overgrowth", "Enchantment", {"gen": 2, "G": 1}, priority=8.5)
+EXPLORATION = C("Exploration", "Enchantment", {"G": 1}, priority=9)
+# "{T}: Add {G}."
+LLANOWAR_ELVES = C("Llanowar Elves", "Creature", {"G": 1}, 1, 1, priority=9,
+                   mana=(1, "G"))
+RAMP_CANDIDATES = (WOLFWILLOW_HAVEN, OVERGROWTH, EXPLORATION, LLANOWAR_ELVES)
+
+
 def build():
     """(the 99, Dathon), in draft 5's order."""
     deck = SAGAS + ENGINES + RAMP + DRAW + INTERACTION + LANDS + BASICS

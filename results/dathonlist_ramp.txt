@@ -1,0 +1,17 @@
+Ramp for Mystic Remora's slot in the owner's Dathon list (§0z296), paired, N=15000, seeds 5000..19999, T10 off the same games (* = outside its 95% bar)
+   Remora (the list): won T10 0.1026, T20 0.4322
+
+Each arm minus the list (Remora in the slot):
+   (blank)            T10 +0.0184 +-0.0036*   T20 +0.0282 +-0.0060*
+   Wolfwillow Haven   T10 +0.0237 +-0.0042*   T20 +0.0313 +-0.0066*
+   Overgrowth         T10 +0.0249 +-0.0038*   T20 +0.0368 +-0.0059*
+   Exploration        T10 +0.0346 +-0.0042*   T20 +0.0413 +-0.0063*
+   Llanowar Elves     T10 +0.0321 +-0.0040*   T20 +0.0437 +-0.0061*
+
+Head to head, row minus column, the same seeds:
+   Wolfwillow Haven - Overgrowth: T10 -0.0012 +-0.0040    T20 -0.0055 +-0.0061 
+   Wolfwillow Haven - Exploration: T10 -0.0109 +-0.0044*   T20 -0.0100 +-0.0065*
+   Wolfwillow Haven - Llanowar Elves: T10 -0.0084 +-0.0046*   T20 -0.0124 +-0.0066*
+   Overgrowth - Exploration: T10 -0.0097 +-0.0042*   T20 -0.0045 +-0.0061 
+   Overgrowth - Llanowar Elves: T10 -0.0072 +-0.0041*   T20 -0.0069 +-0.0059*
+   Exploration - Llanowar Elves: T10 +0.0025 +-0.0044    T20 -0.0024 +-0.0064 

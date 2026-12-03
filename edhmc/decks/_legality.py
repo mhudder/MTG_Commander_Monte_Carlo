@@ -6,7 +6,7 @@ catalog and ledger record (`edhmc.pending.legality_names`).
 NOT_COMMANDER_LEGAL: the ones Scryfall does not call "legal", with its status.
 `pending.validate` refuses a list holding one; the ledger counts it REJECTED.
 """
-CHECKED_ON = '2026-12-02'
+CHECKED_ON = '2026-12-03'
 
 NOT_COMMANDER_LEGAL = {
     'Pearl Collector': 'not_legal',
@@ -364,6 +364,7 @@ CHECKED = frozenset({
     'Lightning Greaves',
     'Lignify',
     'Liliana the Faultless',
+    'Llanowar Elves',
     'Llanowar Wastes',
     'Longshot, Rebel Bowman',
     'Lorehold, the Historian',
@@ -449,6 +450,7 @@ CHECKED = frozenset({
     'Orzhov Signet',
     'Otawara, Soaring City',
     'Overgrown Tomb',
+    'Overgrowth',
     'Overlord of the Hauntwoods',
     'Overwhelming Stampede',
     'Palladium Myr',
@@ -751,6 +753,7 @@ CHECKED = frozenset({
     'Windswept Heath',
     "Witch's Cottage",
     'Woe Strider',
+    'Wolfwillow Haven',
     'Wood Elves',
     'Wooded Foothills',
     'Woodland Bellower',

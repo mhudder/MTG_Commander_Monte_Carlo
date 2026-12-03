@@ -362,6 +362,12 @@ AURAS = {
     "Wild Growth": "G",
     "Utopia Sprawl": "chosen",
     "Fertile Ground": "any",
+    # §0z296, candidates for Mystic Remora's slot: "an additional {G}"
+    # (Wolfwillow Haven; its "{4}{G}, Sacrifice this Aura: Create a 2/2
+    # green Wolf" is not modelled) and "an additional {G}{G}" (Overgrowth):
+    # a unit per symbol.
+    "Wolfwillow Haven": "G",
+    "Overgrowth": "GG",
 }
 
 # HELD, NEVER CAST (§0z290). The pod's machinery reads a counterspell's and
@@ -731,10 +737,15 @@ class SagaGame(BaseGame):
                 if land is None or land.tapped:
                     continue
                 kind = AURAS[a.card.name]
-                extra.append(ANY if kind == "any" else frozenset(
-                    self.aura_colour.get(id(a), "G")))
-                owners.append(land)
-                weights.append((0, 0, 0))
+                if kind == "any":
+                    add = [ANY]
+                elif kind == "chosen":
+                    add = [frozenset(self.aura_colour.get(id(a), "G"))]
+                else:
+                    add = [frozenset(c) for c in kind]   # a unit a symbol
+                extra += add
+                owners += [land] * len(add)
+                weights += [(0, 0, 0)] * len(add)
         # FLOATING MANA, first: a chapter's "Add {R}" (§0z287), spent before
         # anything is tapped, gone when the phase ends (`empty_pool`). No
         # owner -- `spend` taps nothing for it; `pay_from` removes it.
@@ -999,6 +1010,11 @@ class SagaGame(BaseGame):
             # battlefield" -- untapped.
             self.fetch_land(lambda c: c.name in FOREST, to="battlefield",
                             tapped=False)
+        if card.name == "Exploration":
+            # It enters in the main phase: this turn's extra drop is open
+            # now (§0z296), as Azusa's Many Journeys I's is.
+            self.land_drops += 1
+            self.land_step(every_drop=False)
         if card.name == "Eternal Witness":
             # "When this creature enters, you may return target card from
             # your graveyard to your hand." The want order's best card.
@@ -1044,13 +1060,23 @@ class SagaGame(BaseGame):
         """`engine.play_land`'s hook: nothing here triggers on a play."""
         return None
 
-    def land_step(self):
+    def land_step(self, every_drop=True):
         before = {id(p) for p in self.board if p.card.is_land}
         # THE LEGEND OF ROKU I's lands may be played (§0z290): offered to the
         # one land rule with the hand's, and taken back if not played.
         extra = [c for c in self.playable if c.is_land]
         self.hand += extra
-        play_land(self)
+        # Every drop the turn has (Exploration, §0z296): `play_land` plays
+        # one a call and returns at once when they are used. An effect that
+        # grants ONE drop mid-turn plays one (`every_drop=False`): Azusa's
+        # Many Journeys I played one land as it resolved and the rest at the
+        # turn's land step before this loop, and it still does -- WHEN a
+        # land is played is a modelling decision (§0z30), not this one's.
+        while self.land_drops_used < self.land_drops:
+            used = self.land_drops_used
+            play_land(self)
+            if self.land_drops_used == used or not every_drop:
+                break
         for c in extra:
             if not self.take(self.hand, c):
                 self.take(self.playable, c)
@@ -1310,6 +1336,11 @@ class SagaGame(BaseGame):
             self.m["cast_test_card"] = 1
             self.m["test_card_turn"] = min(self.m["test_card_turn"], self.turn)
         return idx
+
+    def turn_land_drops(self) -> int:
+        """EXPLORATION (§0z296): "You may play an additional land on each
+        of your turns." One drop, and one more per copy out."""
+        return 1 + self.count("Exploration")
 
     def resolve(self, card):
         name = card.name
@@ -2156,7 +2187,7 @@ def _mog_4(g, s):
 def _azusa_1(g, s):
     # "You may play an additional land this turn."
     g.land_drops += 1
-    g.land_step()
+    g.land_step(every_drop=False)
 
 
 def _weatherseed_1(g, s):
@@ -3033,7 +3064,7 @@ def take_turn(g):
     for p in g.board:
         p.tapped = False
         p.sick = False
-    g.land_drops = 1
+    g.land_drops = g.turn_land_drops()
     g.land_drops_used = 0
 
     g.pace_lib0 = len(g.library)   # §0z295: this turn's draw budget
@@ -3116,8 +3147,18 @@ def check_tables():
             deck, cmd = spec.build()
             names |= {c.name for c in deck} | {cmd.name}
     S.check_chapters(CHAPTERS, names)
+    # A CANDIDATE a deck module defines (a module-level card or a tuple of
+    # them, as the generators read it) is a known name too (§0z296); a name
+    # in no module still fails.
+    known = set(names)
+    for spec in DECKS.values():
+        if spec.engine == "saga":
+            for v in vars(spec.module).values():
+                for c in (v if isinstance(v, (list, tuple)) else (v,)):
+                    if isinstance(c, Card):
+                        known.add(c.name)
     stale = (set(CHAPTERS) | set(BACK_FACE) | set(ENCHANTRESS) | set(AURAS)
-             | set(CENSUS_BLIND) | set(CHANNEL)) - names
+             | set(CENSUS_BLIND) | set(CHANNEL)) - known
     if stale:
         raise ImportError(f"edhmc/saga.py names cards no saga list holds: "
                           f"{sorted(stale)} (§0q)")

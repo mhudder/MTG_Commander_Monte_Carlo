@@ -348,6 +348,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z293](#0z293) | MEASURED | **The Dathon list's pilot swept, its draw cards ablated as packages**: five policy picks +0.057 at T20 on fresh seeds; the 5 enchantresses -0.041 together (rows summed -0.068); all nine ~0 under the better pilot |
 | [0z294](#0z294) | MEASURED | **How the Dathon list runs out of library**: not steady (~5 a turn over 10 turns) but a critical mass -- draws a turn 6.5 with two draw engines out, 10 with three, 14 with four; three is reached on turn 8 |
 | [0z295](#0z295) | MEASURED | **The pacing pilot on the Dathon list**: pacing the casts stops the decking and loses games (the burst is the kill); pacing only optional draws +0.019 at T20 on fresh seeds, decking barely moves |
+| [0z296](#0z296) | MEASURED | **Ramp for Mystic Remora's slot in the Dathon list**: every ramp card beats Remora; Llanowar Elves +0.044 at T20 on both seed blocks, ahead of Exploration on fresh seeds; Elves goes in |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -25426,6 +25427,98 @@ Not adopted: `pace_until` is off (0) by default, the Saga drafts bit-
 identical with it off (every output key, 300 games each, against `e83a6e0`).
 Adopting it (22, `pace_casts` False) moves this list's baseline (a table
 rebuild): the owner's call.
+
+<a id="0z296"></a>
+
+## 0z296. MEASURED -- ramp for Mystic Remora's slot in the owner's Dathon list: every candidate beats Remora, Llanowar Elves by the most
+
+**The owner, 2026-12-03**, after §0z295: "I would recommend removing Mystic
+Remora and bringing in some type of ramp. I'll leave the ramp card to your
+suggestion. If you would like to run a couple of head-to-heads, that's
+fine."
+
+### The candidates (`dathonlist_v1.RAMP_CANDIDATES`, not in the list)
+
+Oracle text from Scryfall, 2026-12-03; every one Commander-legal, mono-green:
+
+- **Wolfwillow Haven** {1}{G}, Aura: "Whenever enchanted land is tapped for
+  mana, its controller adds an additional {G}. {4}{G}, Sacrifice this Aura:
+  Create a 2/2 green Wolf creature token. Activate only during your turn."
+  The land Aura rule (`saga.AURAS`, "G"); the Wolf is NOT modelled, so its
+  number is a floor.
+- **Overgrowth** {2}{G}, Aura: "...adds an additional {G}{G}." One unit a
+  symbol (`AURAS`, "GG").
+- **Exploration** {G}: "You may play an additional land on each of your
+  turns." `turn_land_drops`; entering in the main phase it opens a second
+  drop that turn.
+- **Llanowar Elves** {G}, 1/1: "{T}: Add {G}." The shared mana-creature rule.
+
+Tests: `tests/test_dathonlist.py` RA, RB, RC, with two mutations.
+
+### A behaviour change caught before it shipped
+
+The land step was made to play every drop the turn has (Exploration's).
+Azusa's Many Journeys I, which grants one drop and plays a land as it
+resolves, then played BOTH drops at the chapter instead of one there and
+one at the turn's land step: 106 of 2,000 games of this list moved
+(`check_unchanged_decks`-style, every output metric). Same lands, played
+at a different moment -- a modelling decision nobody made (§0z30), so
+the chapter keeps one play (`land_step(every_drop=False)`) and the list is
+bit-identical again on those 2,000 games.
+
+### The head-to-head (`python -m diagnostics.run_dathonlist_ramp`)
+
+Each arm plays the list with one card in Mystic Remora's position, paired
+against the list, N=15,000, seeds 5000..19999, T10 read off the T20 games
+(`results/dathonlist_ramp.txt`). The blank arm reproduces the ablation
+table's Mystic Remora row exactly (-0.0282+-0.0060 there, +0.0282+-0.0060
+here), so the tool is checked against a number it did not make (§0z35):
+
+| in Remora's slot | T10 | T20 |
+|---|---|---|
+| (blank) | +0.0184+-0.0036 | +0.0282+-0.0060 |
+| Wolfwillow Haven | +0.0237+-0.0042 | +0.0313+-0.0066 |
+| Overgrowth | +0.0249+-0.0038 | +0.0368+-0.0059 |
+| Exploration | +0.0346+-0.0042 | +0.0413+-0.0063 |
+| Llanowar Elves | +0.0321+-0.0040 | +0.0437+-0.0061 |
+
+Head to head on the same seeds, the top two are a set: Exploration minus
+Elves +0.0025+-0.0044 at T10, -0.0024+-0.0064 at T20. Both beat the two
+Auras at T20 (Elves by 0.0069 and 0.0124, outside their bars).
+
+**On a fresh block** (seeds 20000..34999, §0z170;
+`results/dathonlist_ramp_seed20000.txt`), the top two only:
+
+| in Remora's slot | T10 | T20 |
+|---|---|---|
+| Exploration | +0.0328+-0.0042 | +0.0364+-0.0064 |
+| Llanowar Elves | +0.0305+-0.0040 | +0.0435+-0.0061 |
+
+Exploration minus Elves +0.0023+-0.0045 at T10, **-0.0071+-0.0064 at T20**.
+Elves holds its size on both blocks (+0.0437, +0.0435); Exploration's
+first-block lead at T10 does not carry to T20.
+
+### The mechanism
+
+2,000 games each (seeds 5000..6999), the list with Remora, with Elves, with
+Exploration: mana spent by turn 5 14.40 / 14.68 / 14.70; Saga chapters
+resolved by turn 5 1.42 / 1.54 / 1.55; stranded mana value at the end
+226 / 215 / 221; cards drawn 50.0 / 49.8 / 51.0. The gain is tempo: a
+mana a turn from turn two puts the Sagas out earlier. Remora's draws were
+not carrying the list (the cards drawn barely move without it) and its
+cumulative upkeep was a mana tax every turn it stayed.
+
+### Limits
+
+- Wolfwillow Haven's Wolf is not modelled: its row is a floor.
+- Exploration is an enchantment and triggers Dathon and the
+  enchantresses; that is modelled, and it is why its card draw is the
+  highest of the arms.
+- Elves is a 1/1 creature: the pod's removal and this list's own
+  Blasphemous Act take it, both modelled.
+- Mystic Remora is PARTLY modelled (the pod casts only the noncreature
+  spells it models), so its row is a floor and this swap is a CEILING by
+  that much: a real table's cantrips and rituals would draw more off it.
 
 ## How to read an ablation table
 

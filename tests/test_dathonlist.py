@@ -70,6 +70,12 @@ THE PACING PILOT (§0z295, `pace_until`):
      cast, a "may" draw is declined, a lethal Saga is cast anyway; with
      `pace_casts` False the cast is made; off, nothing is paced
 
+THE RAMP CANDIDATES for Mystic Remora's slot (§0z296, not in the list):
+  RA Wolfwillow Haven adds one unit on its land, Overgrowth two
+  RB Exploration: entering in the main phase it opens a second drop this
+     turn, and a turn starts with two drops while it is out
+  RC Llanowar Elves taps for {G} once it is no longer summoning sick
+
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   Argothian Enchantress is not an enchantress      -> J
   cost_of returns the printed cost                 -> I, W
@@ -78,7 +84,8 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   cast_draw_guard False (cfg)                      -> U
   remora_keep 0 (cfg)                              -> Q, AA
   counter_remove "off" (cfg)                       -> O, AA
-  the land step ignores Roku's cards               -> E2
+  the land step ignores Roku's cards               -> E2 (RB's entry plays
+                                                      one land either way)
   prune_auras does nothing                         -> M
   cascade does nothing                             -> N, AA
   finality is ignored                              -> P
@@ -91,8 +98,10 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   bounce_greatest_mv bounces nothing               -> VB
   the engine's animated_lands hook says none       -> EW
   paced() always allows                            -> PC
+  Overgrowth adds one unit, not two                -> RA
+  turn_land_drops ignores Exploration              -> RB
 
-UNMUTATED (§0z15): A, B, C, D, E, F, H, R, S, T, V, X and Y pin a chapter's
+UNMUTATED (§0z15): A, B, C, D, E, F, H, R, S, T, V, X, Y and RC pin a chapter's
 or a card's reading, and a mutation of each would be the case restated. AA
 is a smoke test: it proves each counter fires, not how often.
 """
@@ -608,6 +617,33 @@ def run_cases():
            g3.paced(5)),
           (False, (False, 0), True, True, True))
 
+    # THE RAMP CANDIDATES (§0z296): not in the list, so built from the
+    # module's constants.
+    g = game(lands=2)
+    units = len(g.available_mana())
+    g.resolve(DL.WOLFWILLOW_HAVEN)
+    haven = len(g.available_mana())
+    g.resolve(DL.OVERGROWTH)
+    check("RA Wolfwillow Haven adds one unit on its land, Overgrowth two",
+          (haven - units, len(g.available_mana()) - haven), (1, 2))
+
+    g = game(lands=2)
+    g.hand = [CARD["Forest"], CARD["Island"]]
+    g.land_drops, g.land_drops_used = 1, 1   # this turn's drop is used
+    g.resolve(DL.EXPLORATION)
+    played = sum(1 for p in g.board if p.card.is_land) - 2
+    check("RB Exploration opens a second drop this turn; a turn starts "
+          "with two while it is out",
+          (played, g.hand == [CARD["Island"]] or g.hand == [CARD["Forest"]],
+           g.turn_land_drops()), (1, True, 2))
+
+    g = game(lands=2)
+    elves = g.resolve(DL.LLANOWAR_ELVES)
+    sick = len(g.available_mana())
+    elves.sick = False
+    check("RC Llanowar Elves taps for {G} once it is not summoning sick",
+          (sick, len(g.available_mana())), (2, 3))
+
     tot = {k: 0 for k in SMOKE}
     for seed in range(5000, 5040):
         r = SA.simulate(DECK, CMD, dict(DEFAULT_CFG, turns=20, **CFG), seed)
@@ -637,7 +673,7 @@ def main():
 
     def plain_land_step():
         # The land step as it was before Roku: the hand's lands only.
-        def land_step(g):
+        def land_step(g, every_drop=True):
             before = {id(p) for p in g.board if p.card.is_land}
             EN.play_land(g)
             for p in [p for p in g.board if p.card.is_land
@@ -674,6 +710,14 @@ def main():
     def no_animated():
         SA.SagaGame.animated_lands = lambda g, targeted=False: []
 
+    real_drops = SA.SagaGame.turn_land_drops
+
+    def one_unit():
+        SA.AURAS["Overgrowth"] = "G"
+
+    def one_drop():
+        SA.SagaGame.turn_land_drops = lambda g: 1
+
     muts = [
         ("Argothian is not an enchantress", {"J"}, None, no_argothian),
         ("cost_of returns the printed cost", {"I", "W"}, None, printed_cost),
@@ -698,6 +742,8 @@ def main():
         ("bounce_greatest_mv bounces nothing", {"VB"}, None, no_bounce),
         ("animated_lands says none", {"EW"}, None, no_animated),
         ("paced() always allows", {"PC"}, None, no_pacing),
+        ("Overgrowth adds one unit, not two", {"RA"}, None, one_unit),
+        ("turn_land_drops ignores Exploration", {"RB"}, None, one_drop),
     ]
     bad = 0
     for label, want, cfg, patch in muts:
@@ -720,6 +766,8 @@ def main():
             OPP.bounce_greatest_mv = real_bounce
             SA.SagaGame.animated_lands = real_anim
             SA.SagaGame.paced = real_paced
+            SA.SagaGame.turn_land_drops = real_drops
+            SA.AURAS["Overgrowth"] = "GG"
             CFG.clear()
         ok = got == want
         bad += not ok
