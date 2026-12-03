@@ -1,0 +1,12 @@
+decking_reserve: each value minus decking_reserve=5, paired, the staged lists, N=15,000 a deck, seeds 5000..19999, T20 (T10 off the same game), python 3.11.18 / numpy 2.4.6
+95% CI; * = excludes 0; reach `casts_declined_decking` a game, value leg / base leg
+
+dathonlist
+  decking_reserve=2       T10 -0.0069 +-0.0018*  T20 -0.0503 +-0.0040*  casts_declined_decking 25.110 / 29.355  turns -0.050
+  decking_reserve=10      T10 +0.0010 +-0.0018   T20 +0.0110 +-0.0033*  casts_declined_decking 31.126 / 29.355  turns +0.030
+  decking_reserve=15      T10 -0.0009 +-0.0021   T20 +0.0023 +-0.0039   casts_declined_decking 32.049 / 29.355  turns +0.051
+
+MEAN OVER 1 DECKS (each deck's paired difference, averaged; variances add)
+  decking_reserve=2       T10 -0.0069 +-0.0018*  T20 -0.0503 +-0.0040*
+  decking_reserve=10      T10 +0.0010 +-0.0018   T20 +0.0110 +-0.0033*
+  decking_reserve=15      T10 -0.0009 +-0.0021   T20 +0.0023 +-0.0039 

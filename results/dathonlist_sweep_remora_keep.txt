@@ -1,0 +1,14 @@
+remora_keep: each value minus remora_keep=3, paired, the staged lists, N=15,000 a deck, seeds 5000..19999, T20 (T10 off the same game), python 3.11.18 / numpy 2.4.6
+95% CI; * = excludes 0; reach `remora_draws` a game, value leg / base leg
+
+dathonlist
+  remora_keep=0       T10 +0.0146 +-0.0028*  T20 +0.0229 +-0.0049*  remora_draws 0.401 / 1.103  turns -0.019
+  remora_keep=1       T10 +0.0065 +-0.0019*  T20 +0.0131 +-0.0039*  remora_draws 0.769 / 1.103  turns +0.002
+  remora_keep=2       T10 +0.0028 +-0.0014*  T20 +0.0083 +-0.0032*  remora_draws 0.965 / 1.103  turns +0.014
+  remora_keep=4       T10 -0.0022 +-0.0010*  T20 -0.0053 +-0.0025*  remora_draws 1.196 / 1.103  turns -0.008
+
+MEAN OVER 1 DECKS (each deck's paired difference, averaged; variances add)
+  remora_keep=0       T10 +0.0146 +-0.0028*  T20 +0.0229 +-0.0049*
+  remora_keep=1       T10 +0.0065 +-0.0019*  T20 +0.0131 +-0.0039*
+  remora_keep=2       T10 +0.0028 +-0.0014*  T20 +0.0083 +-0.0032*
+  remora_keep=4       T10 -0.0022 +-0.0010*  T20 -0.0053 +-0.0025*

@@ -538,11 +538,15 @@ cloud container has no scipy), `python -m edhmc.pending`, and
       4. **The six gaps §0z290 named: DONE 2026-12-02 (§0z291)** --
          hexproof, earthbend, stuns, the edict, Year of Hell's cards for
          the opponents, channel. The ablation table: DONE (§0z292).
-      6. **Next on the table (§0z292)**: sweep the policies the negative
-         draw rows ride on -- `remora_keep`, `counter_remove`,
-         `weaver_copies`, `library_life_floor`, `decking_reserve` -- and
-         ablate the six enchantress effects as one package (§0z27) before
-         any of those rows is read as a card's worth.
+      6. **The sweeps and the packages: DONE 2026-12-03 (§0z293).** Five
+         policy picks, +0.0568 +-0.0070 at T20 on a fresh block; the draw
+         cards as packages.
+      7. **The owner's call (§0z293)**: adopt the five picks
+         (`remora_keep` 0, `weaver_copies` False, `counter_remove` "off"
+         are Saga-engine knobs; `decking_reserve` 10 and
+         `library_life_floor` 99 are shared, so they would be set for the
+         Saga engine only), then rebuild the list's table under them; and
+         whether the list keeps both draw packages.
       5. **Next**: the owner's review of §0z290's comparison (it also
          reorders the four commanders: Garnet leads at T20 once nobody
          decks); the same guard on the commanders' own OPTIONAL triggers

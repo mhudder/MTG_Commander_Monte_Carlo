@@ -1,0 +1,20 @@
+The owner's Dathon list, packages ablated together, N=15000 paired, seeds 5000..19999, T10 and T20, default cfg
+
+BASELINE: won T10 0.1026, T20 0.4322
+
+Verduran Enchantress (the table's row)
+   won T10 -0.0160 +-0.0033   won T20 -0.0218 +-0.0055   damage T20 -1.48 +-0.18
+   the sum of its members' single rows at T20: -0.0218
+
+ENCHANTRESSES
+   won T10 -0.0372 +-0.0052   won T20 -0.0410 +-0.0079   damage T20 -3.47 +-0.33
+   the sum of its members' single rows at T20: -0.0677
+
+DRAW ENGINES
+   won T10 -0.0306 +-0.0050   won T20 -0.0489 +-0.0078   damage T20 -3.88 +-0.33
+   the sum of its members' single rows at T20: -0.0625
+
+BOTH
+   won T10 -0.0365 +-0.0057   won T20 -0.0463 +-0.0087   damage T20 -4.41 +-0.39
+   the sum of its members' single rows at T20: -0.1301
+

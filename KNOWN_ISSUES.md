@@ -345,6 +345,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z290](#0z290) | BUILT | **The owner's Dathon list on the Saga engine**: all 51 cards; it decked in 31% of games until the CAST was guarded, which also moved §0z286: Garnet now leads at T20; the list trails the Dathon draft by 0.07 |
 | [0z291](#0z291) | BUILT | **The six §0z290 left blind**: hexproof, earthbend (and a rule keeping its mana for combat), stuns, an edict, an opponent's draws, channel; the owner's list 0.4163 -> 0.4322 at T20 |
 | [0z292](#0z292) | MEASURED | **The owner's Dathon list's first ablation table**: Herald +0.046 and 22 of 26 Sagas carry it; the draw engines read below a blank -- half of it the library running out, the rest a list short of mana |
+| [0z293](#0z293) | MEASURED | **The Dathon list's pilot swept, its draw cards ablated as packages**: five policy picks +0.057 at T20 on fresh seeds; the 5 enchantresses -0.041 together (rows summed -0.068); all nine ~0 under the better pilot |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -25176,6 +25177,85 @@ Only `tools/ablation.py` (the two relabels); `edhmc/` byte-identical to
 `0abb8f5`. Every other table re-rendered from its cache byte for byte;
 azusa, lorehold, rendmaw, shilgengar, tivit and dathonlist recorded
 VERIFIED; karlov's SUSPECT (§0z281) unchanged.
+
+<a id="0z293"></a>
+
+## 0z293. MEASURED -- the owner's Dathon list's pilot, swept, and its draw engines ablated as packages: a better pilot is +0.057, and nine draw cards are worth what nine blanks are
+
+**The owner, 2026-12-03**: "sweep those settings and test the
+enchantresses as a package" -- §0z292's five policy knobs, and §0z27's
+rule that leave-one-out is blind to redundancy.
+
+### The sweeps (`diagnostics/run_knob_sweep`, `results/dathonlist_sweep_*.txt`)
+
+N=15,000 paired, seeds 5000..19999, each value minus the default:
+
+| knob (default) | best value | T20 | the rest |
+|---|---|---|---|
+| `remora_keep` (3) | 0 | +0.0229 +-0.0049 | 1 +0.0131, 2 +0.0083, 4 -0.0053: the less Remora is kept, the better |
+| `weaver_copies` (True) | False | +0.0159 +-0.0041 | |
+| `decking_reserve` (5) | 10 | +0.0110 +-0.0033 | 2 -0.0503, 15 +0.0023 (`--`) |
+| `library_life_floor` (20) | 99 (never pay) | +0.0101 +-0.0034 | 30 +0.0068, 10 -0.0111 |
+| `counter_remove` ("rewind") | "off" | +0.0082 +-0.0045 | "plus" +0.0046 |
+
+**On a fresh block** (`python -m diagnostics.run_dathonlist_policy`,
+seeds 20000..34999, `results/dathonlist_policy_seed20000.txt`), each pick
+alone and together against the default pilot: remora_keep=0 +0.0189
++-0.0050, weaver_copies=False +0.0144 +-0.0040, decking_reserve=10
++0.0081 +-0.0032, library_life_floor=99 +0.0107 +-0.0034,
+counter_remove="off" +0.0047 +-0.0045; **all five +0.0568 +-0.0070 at
+T20, +0.0250 +-0.0044 at T10** -- the sum of the five, so they barely
+touch. Every pick held its sign; none of the five is inside its bars.
+
+What each says, mechanically: every one takes a draw or a mana sink AWAY.
+Mystic Remora's upkeep buys ~1 draw a game from the pod's modelled spells
+(a floor, §0z292); Weaver's copies spend {G} and copy draw chapters into a
+library that runs out; a larger reserve stops the forced draws earlier;
+Sylvan Library's 4 life a card costs more than the card in a list that
+ends at ~7 life; O'aka's and Conduit's rewinds delay the Sagas they
+repeat. §0z292's reading -- a list short of MANA, not cards -- predicts
+every sign.
+
+### The packages (`python -m diagnostics.run_dathonlist_package`)
+
+The ablation's own loop and blank (`ablation.play`, `ablation.blanked`),
+N=15,000 paired on the table's seeds. **Its first row reproduces the
+table**: Verduran Enchantress alone, -0.0160 / -0.0218 at T10 / T20,
+damage -1.48, the row in `results/ablation_dathonlist.txt` to the digit,
+and the baseline 0.1026 / 0.4322. The value of each package (the list with
+it minus the list without it), T20:
+
+| package | default pilot | the sum of its single rows | the five picks' pilot |
+|---|---|---|---|
+| ENCHANTRESSES: Presence, Verduran, Argothian, Eidolon, Setessan | -0.0410 +-0.0079 | -0.0677 | -0.0173 +-0.0078 |
+| DRAW ENGINES: Rhystic, Remora, Sylvan Library, O'aka | -0.0489 +-0.0078 | -0.0625 | -0.0086 +-0.0074 (`--`) |
+| BOTH, the nine | -0.0463 +-0.0087 | -0.1301 | +0.0038 +-0.0086 (`--`) |
+
+(`results/dathonlist_package_default.txt`, `_pilot.txt`; the picks'
+pilot's baseline is 0.1317 / 0.4927.)
+
+- **The single rows overstated each card's harm.** Each package costs far
+  less than its members' rows sum to: an enchantress's draws hurt because
+  the OTHER draw cards have already filled the hand and thinned the
+  library -- §0z27's redundancy, on the cut side (§0z36).
+- **Under the better pilot the nine draw cards are worth what nine blanks
+  are** (+0.0038, inside its bars), while each package alone is still at
+  or below zero given the other: the list carries about one package more
+  draw than its mana can use. That is a statement about the list's SHAPE,
+  not about any one card, and it is the kind a leave-one-out table cannot
+  make.
+- **What the model cannot see of them**, so a floor still: Rhystic Study
+  and Mystic Remora hear only the spells the pod models; a drawn card's
+  value here is only what the list can cast with the mana it has -- the
+  model does not dig for a SPECIFIC answer.
+
+### Not adopted
+
+The five picks are measured, not made defaults: `remora_keep`,
+`weaver_copies` and `counter_remove` are Saga-engine knobs, but
+`decking_reserve` and `library_life_floor` are shared with every engine,
+and adopting any of them moves this list's baseline (a table rebuild).
+That is the owner's call (queue item 57).
 
 ## How to read an ablation table
 

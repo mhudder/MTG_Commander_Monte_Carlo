@@ -1,0 +1,9 @@
+The owner's Dathon list's pilot, each arm minus the default pilot, paired, N=15000, seeds 20000..34999 (a block the sweeps did not see), T10 off the same games
+   default: won T10 0.1056, T20 0.4385
+
+   remora_keep=0            T10 +0.0116 +-0.0027*   T20 +0.0189 +-0.0050*
+   weaver_copies=False      T10 +0.0093 +-0.0026*   T20 +0.0144 +-0.0040*
+   decking_reserve=10       T10 -0.0004 +-0.0016    T20 +0.0081 +-0.0032*
+   library_life_floor=99    T10 +0.0017 +-0.0021    T20 +0.0107 +-0.0034*
+   counter_remove='off'     T10 +0.0019 +-0.0025    T20 +0.0047 +-0.0045*
+   ALL FIVE                 T10 +0.0250 +-0.0044*   T20 +0.0568 +-0.0070*
