@@ -353,6 +353,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z298](#0z298) | ADOPTED | **Eternal Witness's return in the Dathon list**: the want order took a turn-9 land search in 604 of 866 returns; the list's top win-rate row instead, +0.0083 and +0.0078 at T20 on two blocks |
 | [0z299](#0z299) | MEASURED | **Heaven Sent in the Dathon list**: for Enchantress's Presence +0.026 at T20, +0.013 over a blank there; with Exploration for Presence and Heaven Sent for Verduran, +0.046 and +0.054 on two blocks |
 | [0z300](#0z300) | MEASURED | **Why the Dathon list's draw engines rank negative**: 51.5 cards drawn and 28 spells cast a game, 10.9 discarded at cleanup; mana, not cards, binds, and each engine's row is its last copy's worth |
+| [0z301](#0z301) | MEASURED | **The Dathon list's land drops**: the Saga engine took no late land drop (§0z182), +0.0217 at T20 on fresh seeds; a land kept at cleanup and Tower first move nothing; all off, the owner's call |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -25871,6 +25872,122 @@ end.
 §0z299 swaps stay SIMULATED in the ledger; the list's table is §0z297's,
 built before §0z298's ranked Witness return made that the default, so the
 cache reads SUSPECT (the baseline moved) until a rebuild is called for.
+
+<a id="0z301"></a>
+
+## 0z301. MEASURED -- the owner's Dathon list's land drops: the Saga engine never took a late land drop; keeping a land at cleanup and playing Reliquary Tower first move nothing
+
+**The owner, 2026-12-04**, reading how cleanup discards (§0z171, the shared
+want order: a land the pilot is not short of ranks below every spell): "I
+wonder if that is why the deck always appears to be 'mana short' I believe
+the deck should always keep at least 1 land in hand for next turn (utility
+or not). A deck with this much draw should never be missing a land drop
+unless very unlocky at the start of the turn. My feeling is that it should
+always play tower, but lets do a mechanism test to confirm on these
+hunches".
+
+### The mechanism (`python -m diagnostics.run_dathonlist_landdrops`)
+
+2,000 games, seeds 5000..6999, T20, the default pilot
+(`results/dathonlist_landdrops.txt`). A missed drop is a turn whose cleanup
+begins with a land drop unused:
+
+- **1.88 turns a game miss the land drop** (of 9.8 turns).
+- **On 1.02 of them a land was in hand by cleanup, drawn AFTER the land
+  step**: the Saga engine (§0z286) plays its land before main phase 1 and
+  never again. §0z182 gave lorehold, karlov, tivit and shilgengar a late
+  drop (`engine.late_land_drop`); this engine came after and did not take
+  it. This list draws most of its cards on enchantment casts IN main
+  phase 1 (§0z294), so a land drawn there waited a turn -- and, a land
+  the pilot is not short of, was the first card cleanup discarded. An
+  ENGINE gap, not a policy: CR 505.6b allows the drop in either main
+  phase.
+- **On 0.48 the last cleanup had discarded every land in hand** -- the
+  owner's hunch; 1.15 cleanups a game throw away every land.
+- 1.28 had no land kept or drawn; 0.03 had none left in the library.
+- **Reliquary Tower**: in hand at the land step 0.41 a game, played 0.24,
+  passed over for a coloured land 0.17 (**0.08 of that as the game's first
+  land**), discarded at cleanup 0.23. The shared `play_land` ranks a land by
+  the colours it adds, so the Tower's {C} wins whenever no colour is
+  missing, and loses to a missing colour.
+
+### Three knobs (`edhmc/saga.py`, all off by default: today's engine)
+
+- `saga_late_land` (False): §0z182's late drop through this engine's land
+  step (`SagaGame.late_land`): at the end of main 1 (the main phase runs
+  again on the new mana), as main 2 begins, and after the sinks.
+- `cleanup_keep_lands` (0): cleanup discards by the shared order but keeps
+  this many lands (`SagaGame.cleanup_pick`, through `SagaGame.cleanup`).
+- `tower_first` (False): a land whose text says "You have no maximum hand
+  size" (`engine.NO_MAX_HAND_SIZE`, generated) is the land played
+  (`play_one_land`) and the land cleanup keeps (`land_rank`).
+
+Pinned: `tests/test_dathonlist.py` LL, KL, RT, RT2, each with a mutation
+written before the run (32 mutations, exact sets). The mutation of the
+Roku land step now calls `play_one_land`, so it mutates Roku only (it had
+failed RT too).
+
+**Off, nothing moves**: against a clean worktree at `2689741`,
+`check_unchanged_decks` N=400 BIT-IDENTICAL on every active deck, and the
+staged lists over seeds 5000..6999 identical on every output key of every
+game on all six active decks and dathonlist. **On, the identity holds**:
+with `saga_late_land`, of 2,000 games the 691 with no late land played
+equal the default on every output key; the late drop is taken 1.19 times
+a game, and `mana_spent` rises 78.9 -> 80.2.
+
+The counters move with the grain (`results/dathonlist_landdrops.txt`):
+missed drops 1.88 -> 0.95 a game with the late drop, 1.50 with the land
+kept, 0.88 with all three; cards discarded 10.4 -> 9.2 / 10.1 / 8.1; a
+land discarded at the last cleanup no longer causes a miss once a land
+is kept (0.48 -> 0).
+
+### Win rate (`python -m diagnostics.run_dathonlist_lands`)
+
+N=15,000 paired, the module's list (it is the staged list), T20 with T10
+off the same games; each arm minus the default pilot:
+
+| arm | seeds 5000..19999, T10 / T20 | seeds 20000..34999 (fresh), T10 / T20 |
+|---|---|---|
+| default (won) | 0.1633 / 0.5065 | 0.1651 / 0.5099 |
+| `saga_late_land` | **+0.0141 +-0.0039 / +0.0147 +-0.0057** | **+0.0165 +-0.0039 / +0.0217 +-0.0057** |
+| `cleanup_keep_lands` 1 | +0.0003 +-0.0029 / +0.0009 +-0.0041 | -0.0003 +-0.0028 / +0.0051 +-0.0041 |
+| `tower_first` | -0.0030 +-0.0018 / -0.0009 +-0.0026 | -0.0017 +-0.0019 / -0.0028 +-0.0026 |
+| late + keep | +0.0133 / +0.0170 +-0.0061 | +0.0168 / +0.0241 +-0.0060 |
+| late + tower | (not run) | +0.0151 / +0.0215 +-0.0061 |
+| all three | +0.0105 / +0.0165 +-0.0064 | +0.0149 / +0.0231 +-0.0064 |
+
+On the fresh block, **paired against the late drop alone** (§0e: one
+against the other on the same seeds), T20: late + keep +0.0024 +-0.0041,
+late + tower -0.0001 +-0.0028, all three +0.0015 +-0.0048 -- all inside
+their bars (`results/dathonlist_lands_default.txt`, `_seed20000.txt`).
+
+### What it says
+
+- **The late land drop is the finding**: +0.015 / +0.022 at T20 on two
+  blocks, about one more land a game, played in the turn it is drawn. It
+  is this engine catching up with a rule four engines already have.
+- **Keeping a land at cleanup is not worth measurable win rate**, alone or
+  on top of the late drop. It does what it says (the 0.48 misses it
+  targets go to 0), but those turns are late (cleanup discards peak on
+  turns 7-9, with 11-17 mana already out), where one more land is a small
+  share of the turn's mana; and with the late drop a land drawn in the
+  turn is played rather than held.
+- **Tower first costs a little on its own, and the mechanism is turn 1**:
+  under `tower_first` the Tower displaced a land of a missing colour 0.094
+  times a game, 0.090 of them as the FIRST land -- in place of the green
+  source for Birds, Llanowar Elves or Utopia Sprawl. After the first land
+  it costs a colour 0.004 times a game, and the shared rule already plays
+  the Tower whenever no colour is lost. So the shared rule amounts to
+  "play the Tower unless it is your first land".
+- **What it does not say**: the list is still mana-short in §0z300's sense;
+  the late drop adds ~1.35 mana a game, not a different list.
+
+### Held for the owner
+
+All three knobs are OFF: the owner has held the list's swaps and its table
+rebuild (§0z300). Adopting `saga_late_land` changes every Saga deck (the
+draft, Dathon's draft and the list), whose tables would then be rebuilt at
+the owner's word (queue item 57, step 13).
 
 ## How to read an ablation table
 

@@ -1,0 +1,111 @@
+The owner's Dathon list's land drops (§0z301), 2000 games, seeds 5000..6999, T20; per game
+
+cfg default: won 0.493
+    ...and_a_land_discarded_last_cleanup   0.382
+  cleanups_discarding_every_land           1.153
+  discard_turns                            2.140
+  discard_turns_tower_in_hand              0.255
+  discarded                               10.441
+  discards_with_tower_in_hand              2.340
+  land_steps                              10.286
+  land_steps_with_land                     8.189
+  missed_after_land_discarded              0.482
+  missed_drops                             1.896
+  missed_land_drawn_after_land_step        1.020
+  missed_library_out_of_lands              0.026
+  missed_no_land_kept_or_drawn             1.281
+  missed_turns                             1.883
+  missed_with_land_in_hand                 1.024
+  other_was_C                              0.006
+  other_was_coloured                       0.160
+  tower_discarded                          0.234
+  tower_in_hand_at_step                    0.406
+  tower_passed_as_first_land               0.084
+  tower_passed_for_other                   0.167
+  tower_played                             0.239
+  tower_played_as_first_land               0.006
+  your_turns                               9.803
+
+cfg {'saga_late_land': True}: won 0.510
+  cleanups_discarding_every_land           1.012
+  discard_turns                            1.879
+  discard_turns_tower_in_hand              0.196
+  discarded                                9.166
+  discards_with_tower_in_hand              1.907
+  land_steps                              11.408
+  land_steps_with_land                     9.140
+  missed_after_land_discarded              0.073
+  missed_drops                             0.957
+  missed_library_out_of_lands              0.011
+  missed_no_land_kept_or_drawn             0.830
+  missed_turns                             0.947
+  other_was_C                              0.017
+  other_was_coloured                       0.203
+  tower_discarded                          0.179
+  tower_in_hand_at_step                    0.527
+  tower_passed_as_first_land               0.084
+  tower_passed_for_other                   0.221
+  tower_played                             0.306
+  tower_played_as_first_land               0.006
+  your_turns                               9.718
+
+cfg {'cleanup_keep_lands': 1}: won 0.495
+  discard_turns                            2.064
+  discard_turns_tower_in_hand              0.263
+  discarded                               10.085
+  discards_with_tower_in_hand              2.377
+  land_steps                              10.280
+  land_steps_with_land                     8.713
+  missed_drops                             1.508
+  missed_land_drawn_after_land_step        0.708
+  missed_library_out_of_lands              0.020
+  missed_no_land_kept_or_drawn             1.257
+  missed_turns                             1.496
+  missed_with_land_in_hand                 0.714
+  other_was_C                              0.007
+  other_was_coloured                       0.170
+  tower_discarded                          0.206
+  tower_in_hand_at_step                    0.443
+  tower_passed_as_first_land               0.084
+  tower_passed_for_other                   0.176
+  tower_played                             0.266
+  tower_played_as_first_land               0.006
+  your_turns                               9.790
+
+cfg {'tower_first': True}: won 0.491
+    ...and_a_land_discarded_last_cleanup   0.359
+  cleanups_discarding_every_land           1.081
+  discard_turns                            2.029
+  discard_turns_tower_in_hand              0.232
+  discarded                                9.778
+  discards_with_tower_in_hand              2.204
+  land_steps                              10.278
+  land_steps_with_land                     8.232
+  missed_after_land_discarded              0.451
+  missed_drops                             1.860
+  missed_land_drawn_after_land_step        0.993
+  missed_library_out_of_lands              0.025
+  missed_no_land_kept_or_drawn             1.274
+  missed_turns                             1.848
+  missed_with_land_in_hand                 0.998
+  tower_discarded                          0.177
+  tower_in_hand_at_step                    0.288
+  tower_played                             0.288
+  tower_played_as_first_land               0.090
+  your_turns                               9.795
+
+cfg {'saga_late_land': True, 'cleanup_keep_lands': 1, 'tower_first': True}: won 0.508
+  discard_turns                            1.698
+  discard_turns_tower_in_hand              0.189
+  discarded                                8.085
+  discards_with_tower_in_hand              1.892
+  land_steps                              11.053
+  land_steps_with_land                     9.294
+  missed_drops                             0.883
+  missed_library_out_of_lands              0.006
+  missed_no_land_kept_or_drawn             0.812
+  missed_turns                             0.875
+  tower_in_hand_at_step                    0.430
+  tower_played                             0.430
+  tower_played_as_first_land               0.090
+  your_turns                               9.707

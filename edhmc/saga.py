@@ -1086,7 +1086,7 @@ class SagaGame(BaseGame):
         # land is played is a modelling decision (§0z30), not this one's.
         while self.land_drops_used < self.land_drops:
             used = self.land_drops_used
-            play_land(self)
+            self.play_one_land()
             if self.land_drops_used == used or not every_drop:
                 break
         for c in extra:
@@ -1096,6 +1096,81 @@ class SagaGame(BaseGame):
         for p in [p for p in self.board if p.card.is_land
                   and id(p) not in before]:
             self.landfall(p)
+
+    def play_one_land(self):
+        """One land drop through the shared `play_land`. TOWER FIRST
+        (§0z301, `tower_first`, off by default): with a land in hand whose
+        text says "You have no maximum hand size" (Reliquary Tower;
+        `engine.NO_MAX_HAND_SIZE`, generated) it is the land played,
+        whatever colours the others would add -- the shared rule ranks a
+        land by the new colours it brings, and the Tower's {C} lost to any
+        land of a missing colour. Off, the shared rule alone."""
+        tower = (next((c for c in self.hand if c.is_land
+                       and c.name in EN.NO_MAX_HAND_SIZE), None)
+                 if self.cfg.get("tower_first", False) else None)
+        if tower is None:
+            play_land(self)
+            return
+        saved = list(self.hand)
+        self.hand = [c for c in saved
+                     if c is tower or not (c.is_land or c.land_face)]
+        play_land(self)
+        kept = {id(c) for c in self.hand}
+        new = [c for c in self.hand if not any(c is s for s in saved)]
+        self.hand = [c for c in saved if id(c) in kept
+                     or (c is not tower and (c.is_land or c.land_face))] + new
+        self.m["tower_first"] += tower not in self.hand
+
+    def land_rank(self, card) -> float:
+        """`engine.want_order`'s rank among lands: Reliquary Tower first
+        under `tower_first` (§0z301), so the land a cleanup keeps
+        (`cleanup_keep_lands`) is the Tower. 0 for every other land, as
+        the shared default."""
+        if card.name in EN.NO_MAX_HAND_SIZE and self.cfg.get("tower_first",
+                                                             False):
+            return 1.0
+        return 0.0
+
+    def cleanup_pick(self):
+        """The card cleanup discards next (CR 514.1), for `cleanup_step`'s
+        `pick`: the shared want order's worst, except a land while the hand
+        holds no more than `cleanup_keep_lands` of them (§0z301). The shared
+        order ranks a land the pilot is not short of BELOW every spell, so
+        a hand of eight with one land threw the land away and the next
+        turn's drop was missed unless a land was drawn. With 0 this is the
+        shared order's tail, one card at a time -- the same cards, into the
+        graveyard worst first rather than best first."""
+        keep = int(self.cfg.get("cleanup_keep_lands", 0))
+        order = EN.want_order(self, self.hand)
+        lands = sum(1 for c in self.hand if c.is_land)
+        for c in reversed(order):
+            if c.is_land and lands <= keep:
+                continue
+            return c
+        return order[-1]
+
+    def cleanup(self) -> int:
+        """Your cleanup step (CR 514.1-514.2, `engine.cleanup_step`):
+        discard to seven by the shared want order, or by `cleanup_pick`
+        while `cleanup_keep_lands` is set (§0z301)."""
+        return cleanup_step(self, pick=(
+            SagaGame.cleanup_pick
+            if self.cfg.get("cleanup_keep_lands", 0) else None))
+
+    def late_land(self, step="main") -> bool:
+        """§0z182's late land drop, which this engine did not take
+        (§0z301): its draws come on enchantment casts in main phase 1,
+        AFTER the land step, so a land drawn there waited a turn with the
+        drop unused -- and was the first card cleanup discarded. The shared
+        `engine.late_land_drop` through this engine's own land step (Roku's
+        lands, landfall). `saga_late_land` (False: today's engine) gates
+        it; the shared `late_land_drop` still turns it off."""
+        if not self.cfg.get("saga_late_land", False):
+            return False
+        played = EN.late_land_drop(self, SagaGame.land_step)
+        if played:
+            self.m["late_land_" + step] += 1
+        return played
 
     def put_land(self, card, tapped=None):
         perm = enter_land(self, card, tapped=tapped)
@@ -3298,6 +3373,8 @@ def take_turn(g):
     g.land_step()
     g.satsuki_step()
     g.main_phase(precombat=True)
+    while g.result is None and g.late_land("main1"):   # §0z301
+        g.main_phase(precombat=True)
     if g.result is not None:
         return
     g.rydia_step()                 # a Saga back, hasty, before the sink
@@ -3314,10 +3391,17 @@ def take_turn(g):
         return
     g.empty_pool()                 # combat ends
     g.earthbend_returns()          # 701.66a: died blocked
+    g.late_land("main2")           # main 2 begins: combat's draws, §0z301
     g.main_phase(precombat=False)
     if g.result is not None:
         return
     g.sinks()
+    if g.result is not None:
+        return
+    while g.result is None and g.late_land("sinks"):   # the sinks' draws
+        g.main_phase(precombat=False)
+        if g.result is None:
+            g.sinks()
     if g.result is not None:
         return
     EN.cycle_step(g, g.pay)        # Scattered Groves, §0z226: the turn's mana
@@ -3325,7 +3409,7 @@ def take_turn(g):
 
     g.m["mana_floated"] += len(g.available_mana(sacrificial=False))
     g.m["stranded_mv"] += sum(c.mv for c in g.hand if not c.is_land)
-    cleanup_step(g)                # discard to seven, CR 514.1, §0z171
+    g.cleanup()                    # discard to seven, CR 514.1, §0z171
     g.end_turn()                   # 514.2
     if g.result is None and g.cfg.get("opponents", True):
         OPP.pod_phase(g)           # one order for every engine, §0z30

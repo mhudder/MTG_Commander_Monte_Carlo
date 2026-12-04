@@ -3,7 +3,7 @@
 clauses, on game states built by hand.
 
     python -m tests.test_dathonlist
-    python -m tests.test_dathonlist --mutate   # 20 mutations, exact sets
+    python -m tests.test_dathonlist --mutate   # 32 mutations, exact sets
 
 CASES, one per clause (oracle text quoted in `edhmc/saga.py`):
   A  Year of Hell I: you draw one, take 2, each opponent takes 2
@@ -100,6 +100,16 @@ HEAVEN SENT (§0z299, a candidate, not in the list):
   HS3 III that drops an opponent to 0: seven cards, and the Saga is
       sacrificed, not exiled
 
+THE LAND POLICIES (§0z301; each knob off by default):
+  LL `saga_late_land`: a land drawn after the land step is played while a
+     drop is left (§0z182's late drop), not once the drop is used; off, it
+     waits; and in 12 games of the list the turn takes it
+  KL `cleanup_keep_lands` 1: cleanup keeps the hand's one land; 0 discards
+     it, and `cleanup_pick` at 0 discards what the shared order does
+  RT `tower_first`: Reliquary Tower is played over a land of two missing
+     colours (off, the colours win), and then nothing is discarded
+  RT2 ... and the land cleanup keeps is the Tower, not the Forest before it
+
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   Argothian Enchantress is not an enchantress      -> J
   cost_of returns the printed cost                 -> I, W
@@ -131,6 +141,10 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   the return rank is empty                         -> RW
   crack_clues does nothing                         -> HS1
   Heaven Sent III only deals the damage            -> HS2, HS3
+  late_land never plays                            -> LL
+  cleanup_pick is the shared order's tail          -> KL, RT2
+  play_one_land ignores tower_first                -> RT
+  land_rank is 0 for every land                    -> RT2
 
 UNMUTATED (§0z15): A, B, C, D, E, F, H, R, S, T, V, X, Y and RC pin a chapter's
 or a card's reading, and a mutation of each would be the case restated. AA
@@ -802,6 +816,72 @@ def run_cases():
            CARD["Heaven Sent"] in g.playable,
            CARD["Heaven Sent"] in g.graveyard), (7, False, False, True))
 
+    # THE LAND POLICIES (§0z301), each off by default.
+    g = game(lands=3, saga_late_land=True)
+    g.hand = [LANDS[0]]                     # drawn after the land step
+    first = (g.late_land("main1"), LANDS[0] in g.hand,
+             sum(p.card.is_land for p in g.board), g.m["late_land_main1"])
+    g.hand = [LANDS[1]]
+    second = (g.late_land("main2"), LANDS[1] in g.hand)
+    g2 = game(lands=3)
+    g2.hand = [LANDS[0]]
+    off = (g2.late_land("main1"), LANDS[0] in g2.hand)
+    late = {}
+    for on in (False, True):
+        late[on] = 0
+        for seed in range(5000, 5012):
+            r = SA.simulate(DECK, CMD, dict(DEFAULT_CFG, turns=20, **{
+                "saga_late_land": on, **CFG}), seed)
+            late[on] += r["late_land_drops"]
+    check("LL the late land drop: a land drawn after the land step is "
+          "played, not once the drop is used; off it waits; the turn takes it",
+          (first, second, off, late[False], late[True] > 0),
+          ((True, False, 4, 1), (False, True), (False, True), 0, True))
+
+    SPELLS = [CARD[n] for n in (
+        "Song of Freyalise", "Year of Hell", "Sylvan Library",
+        "Rhystic Study", "Eternal Witness", "Pia, Aether Ascetic",
+        "Herald of the Pantheon", "Argothian Enchantress")]
+    kept = {}
+    for keep in (0, 1):
+        g = game(lands=7, cleanup_keep_lands=keep)
+        g.hand = SPELLS + [LANDS[0]]
+        kept[keep] = (g.cleanup(), LANDS[0] in g.hand, len(g.hand))
+    shared = []
+    for pick in (None, SA.SagaGame.cleanup_pick):
+        g = game(lands=7, cleanup_keep_lands=0)
+        g.hand = SPELLS[:5] + [LANDS[0]] + SPELLS[5:] + [LANDS[1], LANDS[2]]
+        EN.cleanup_step(g, pick=pick)
+        # The same cards; not the same order (the tail goes best first,
+        # the pick worst first), which nothing here reads.
+        shared.append(sorted(c.name for c in g.graveyard))
+    check("KL cleanup_keep_lands: 1 keeps the hand's one land, 0 discards "
+          "it; the pick at 0 discards what the shared order does",
+          (kept[1], kept[0], shared[0] == shared[1], len(shared[0])),
+          ((2, True, 7), (2, False, 7), True, 4))
+
+    tower, vents = CARD["Reliquary Tower"], CARD["Steam Vents"]
+    played = {}
+    for on in (False, True):
+        g = game(lands=1, tower_first=on)       # a Forest: {U}{R} missing
+        g.hand = [vents, tower]
+        g.land_step()
+        played[on] = (g.has("Reliquary Tower"), g.has("Steam Vents"),
+                      vents in g.hand)
+        if on:
+            g.hand = SPELLS + [CARD["Eternal Witness"]]
+            no_max = (g.cleanup(), len(g.hand), g.m["tower_first"])
+    check("RT tower_first: the Tower over a land of two missing colours "
+          "(off, the colours win); then nothing is discarded",
+          (played[False], played[True], no_max),
+          ((False, True, False), (True, False, True), (0, 9, 1)))
+
+    g = game(lands=7, cleanup_keep_lands=1, tower_first=True)
+    g.hand = SPELLS + [LANDS[0], tower]
+    g.cleanup()
+    check("RT2 the land cleanup keeps is the Tower, not the Forest before it",
+          (tower in g.hand, LANDS[0] in g.hand), (True, False))
+
     tot = {k: 0 for k in SMOKE}
     for seed in range(5000, 5040):
         # Weaver copies here so its counter is smoked (False is the
@@ -833,10 +913,11 @@ def main():
         SA.SagaGame.cost_of = lambda g, card: card.cost
 
     def plain_land_step():
-        # The land step as it was before Roku: the hand's lands only.
+        # The land step as it was before Roku: the hand's lands only
+        # (through `play_one_land`, so it mutates Roku and not §0z301).
         def land_step(g, every_drop=True):
             before = {id(p) for p in g.board if p.card.is_land}
-            EN.play_land(g)
+            g.play_one_land()
             for p in [p for p in g.board if p.card.is_land
                       and id(p) not in before]:
                 g.landfall(p)
@@ -909,6 +990,23 @@ def main():
     def one_drop():
         SA.SagaGame.turn_land_drops = lambda g: 1
 
+    real_late = SA.SagaGame.late_land
+    real_pick = SA.SagaGame.cleanup_pick
+    real_one = SA.SagaGame.play_one_land
+    real_lrank = SA.SagaGame.land_rank
+
+    def no_late():
+        SA.SagaGame.late_land = lambda g, step="main": False
+
+    def tail_pick():
+        SA.SagaGame.cleanup_pick = lambda g: EN.want_order(g, g.hand)[-1]
+
+    def no_tower():
+        SA.SagaGame.play_one_land = lambda g: EN.play_land(g)
+
+    def flat_rank():
+        SA.SagaGame.land_rank = lambda g, card: 0.0
+
     muts = [
         ("Argothian is not an enchantress", {"J"}, None, no_argothian),
         ("cost_of returns the printed cost", {"I", "W"}, None, printed_cost),
@@ -942,6 +1040,11 @@ def main():
         ("crack_clues does nothing", {"HS1"}, None, no_clues),
         ("Heaven Sent III only deals the damage", {"HS2", "HS3"}, None,
          h3_damage_only),
+        ("late_land never plays", {"LL"}, None, no_late),
+        ("cleanup_pick is the shared order's tail", {"KL", "RT2"}, None,
+         tail_pick),
+        ("play_one_land ignores tower_first", {"RT"}, None, no_tower),
+        ("land_rank is 0 for every land", {"RT2"}, None, flat_rank),
     ]
     bad = 0
     for label, want, cfg, patch in muts:
@@ -973,6 +1076,10 @@ def main():
             SA.SagaGame.crack_clues = real_clues
             SA.CHAPTERS["Heaven Sent"][3] = real_h3
             SA.AURAS["Overgrowth"] = "GG"
+            SA.SagaGame.late_land = real_late
+            SA.SagaGame.cleanup_pick = real_pick
+            SA.SagaGame.play_one_land = real_one
+            SA.SagaGame.land_rank = real_lrank
             CFG.clear()
         ok = got == want
         bad += not ok

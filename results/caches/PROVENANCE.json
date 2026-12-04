@@ -850,6 +850,12 @@
         "evidence": "2026-12-04, \u00a70z298/\u00a70z299 (the Saga engine's ranked Witness return and Heaven Sent; decks/_evasion.py gained Heaven Sent): against a clean worktree at bdc85a0, the staged list (build_pending) over seeds 5000..6999 identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar and azusa.",
         "fingerprint": "baadd27404c9eb7a",
         "utc": "2026-12-04T14:30:47Z"
+      },
+      {
+        "commit": "2689741",
+        "evidence": "2026-12-04, \u00a70z301 (saga.py: the Saga engine's late land drop, cleanup land floor and Reliquary Tower first, three knobs all off by default): against a clean worktree at 2689741, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=2689741), and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game on rendmaw, lorehold, karlov, tivit, shilgengar, azusa and dathonlist. python 3.11.18, numpy 2.4.6.",
+        "fingerprint": "baadd27404c9eb7a",
+        "utc": "2026-12-04T22:55:44Z"
       }
     ]
   },
@@ -2477,6 +2483,12 @@
         "evidence": "2026-12-04, \u00a70z298/\u00a70z299 (the Saga engine's ranked Witness return and Heaven Sent; decks/_evasion.py gained Heaven Sent): against a clean worktree at bdc85a0, the staged list (build_pending) over seeds 5000..6999 identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar and azusa.",
         "fingerprint": "2764fde9d60b34b3",
         "utc": "2026-12-04T14:30:48Z"
+      },
+      {
+        "commit": "2689741",
+        "evidence": "2026-12-04, \u00a70z301 (saga.py: the Saga engine's late land drop, cleanup land floor and Reliquary Tower first, three knobs all off by default): against a clean worktree at 2689741, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=2689741), and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game on rendmaw, lorehold, karlov, tivit, shilgengar, azusa and dathonlist. python 3.11.18, numpy 2.4.6.",
+        "fingerprint": "2764fde9d60b34b3",
+        "utc": "2026-12-04T22:55:44Z"
       }
     ]
   },
@@ -3314,6 +3326,12 @@
         "evidence": "2026-12-04, \u00a70z298/\u00a70z299 (the Saga engine's ranked Witness return and Heaven Sent; decks/_evasion.py gained Heaven Sent): against a clean worktree at bdc85a0, the staged list (build_pending) over seeds 5000..6999 identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar and azusa.",
         "fingerprint": "9519dbda9ed88e42",
         "utc": "2026-12-04T14:30:48Z"
+      },
+      {
+        "commit": "2689741",
+        "evidence": "2026-12-04, \u00a70z301 (saga.py: the Saga engine's late land drop, cleanup land floor and Reliquary Tower first, three knobs all off by default): against a clean worktree at 2689741, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=2689741), and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game on rendmaw, lorehold, karlov, tivit, shilgengar, azusa and dathonlist. python 3.11.18, numpy 2.4.6.",
+        "fingerprint": "9519dbda9ed88e42",
+        "utc": "2026-12-04T22:55:44Z"
       }
     ]
   },
@@ -4097,6 +4115,12 @@
         "evidence": "2026-12-04, \u00a70z298/\u00a70z299 (the Saga engine's ranked Witness return and Heaven Sent; decks/_evasion.py gained Heaven Sent): against a clean worktree at bdc85a0, the staged list (build_pending) over seeds 5000..6999 identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar and azusa.",
         "fingerprint": "c388d6917d4300c0",
         "utc": "2026-12-04T14:30:48Z"
+      },
+      {
+        "commit": "2689741",
+        "evidence": "2026-12-04, \u00a70z301 (saga.py: the Saga engine's late land drop, cleanup land floor and Reliquary Tower first, three knobs all off by default): against a clean worktree at 2689741, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=2689741), and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game on rendmaw, lorehold, karlov, tivit, shilgengar, azusa and dathonlist. python 3.11.18, numpy 2.4.6.",
+        "fingerprint": "c388d6917d4300c0",
+        "utc": "2026-12-04T22:55:44Z"
       }
     ]
   },
@@ -4924,6 +4948,12 @@
         "evidence": "2026-12-04, \u00a70z298/\u00a70z299 (the Saga engine's ranked Witness return and Heaven Sent; decks/_evasion.py gained Heaven Sent): against a clean worktree at bdc85a0, the staged list (build_pending) over seeds 5000..6999 identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar and azusa.",
         "fingerprint": "c7044080e35cdc7e",
         "utc": "2026-12-04T14:30:48Z"
+      },
+      {
+        "commit": "2689741",
+        "evidence": "2026-12-04, \u00a70z301 (saga.py: the Saga engine's late land drop, cleanup land floor and Reliquary Tower first, three knobs all off by default): against a clean worktree at 2689741, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=2689741), and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game on rendmaw, lorehold, karlov, tivit, shilgengar, azusa and dathonlist. python 3.11.18, numpy 2.4.6.",
+        "fingerprint": "c7044080e35cdc7e",
+        "utc": "2026-12-04T22:55:45Z"
       }
     ]
   },
