@@ -348,7 +348,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z293](#0z293) | MEASURED | **The Dathon list's pilot swept, its draw cards ablated as packages**: five policy picks +0.057 at T20 on fresh seeds; the 5 enchantresses -0.041 together (rows summed -0.068); all nine ~0 under the better pilot |
 | [0z294](#0z294) | MEASURED | **How the Dathon list runs out of library**: not steady (~5 a turn over 10 turns) but a critical mass -- draws a turn 6.5 with two draw engines out, 10 with three, 14 with four; three is reached on turn 8 |
 | [0z295](#0z295) | MEASURED | **The pacing pilot on the Dathon list**: pacing the casts stops the decking and loses games (the burst is the kill); pacing only optional draws +0.019 at T20 on fresh seeds, decking barely moves |
-| [0z296](#0z296) | MEASURED | **Ramp for Mystic Remora's slot in the Dathon list**: every ramp card beats Remora; Llanowar Elves +0.044 at T20 on both seed blocks, ahead of Exploration on fresh seeds; Elves goes in |
+| [0z296](#0z296) | MEASURED | **Ramp for Mystic Remora's slot in the Dathon list**: every ramp card beats Remora; Llanowar Elves +0.044 at T20 on both seed blocks, committed; the rebuilt table's baseline 0.476 |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -25538,7 +25538,18 @@ What moved with it:
   the run. Q and O still pin Remora's rule from the constant.
 - Remora's PARTLY classification left `tools/ablation.py` for the Change.
 - `remora_keep` (§0z293's pick 0) has nothing to read in this list now.
-- The table: `results/ablation_dathonlist.txt`, rebuilt.
+- The table: `results/ablation_dathonlist.txt`, rebuilt (N=15,000). The
+  baseline rose 0.4322 -> 0.4759 at T20 (+0.0437, the head-to-head's size),
+  0.1026 -> 0.1347 at T10. Llanowar Elves's own row: +0.0071+-0.0051 at
+  T20, both signals. The top of the table is the same set (Song of
+  Earendil +0.0443, Herald +0.0431, Blasphemous Act +0.0377), the draw
+  engines the same negative set (Enchantress's Presence -0.0184,
+  Verduran -0.0141, Weaver -0.0123, Sylvan Library -0.0119). No row with
+  a win signal changed sign; Cyclonic Rift's (held, never cast) moved
+  inside its bar.
+- Weaver of Harmony's PARTLY note (shared with the Saga draft, §0z290)
+  still names Remora's trigger among the copies it never takes: true of
+  the rule, moot for this list. Left, to keep the other caches' fingerprint.
 
 ## How to read an ablation table
 
