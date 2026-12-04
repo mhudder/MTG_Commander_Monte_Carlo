@@ -31,6 +31,7 @@ CASES, one per clause (oracle text quoted in `edhmc/saga.py`):
      cheaper card, cast free; the land goes to the bottom; from elsewhere,
      no cascade
   O  O'aka takes an age counter off Mystic Remora and draws; Power Conduit
+     (under the old "rewind" rule, pinned since the lock is the default)
      rewinds a Saga and puts a +1/+1 counter on the best creature
   P  Rydia: Summon returns a Saga with finality (exiled, not to the
      graveyard, when it goes); landfall rummages a surplus land
@@ -155,7 +156,8 @@ def check(label, got, want):
 
 def game(dathon=False, lands=0, **cfg):
     g = SA.SagaGame(list(DECK), CMD,
-                    dict(DEFAULT_CFG, turns=20, **QUIET, **CFG, **cfg), 1)
+                    # A mutation's knob (CFG) wins over a case's own.
+                    dict(DEFAULT_CFG, turns=20, **QUIET, **{**cfg, **CFG}), 1)
     g.board = EN.Board()
     g.hand, g.graveyard, g.lore = [], [], {}
     g.turn = 3
@@ -303,7 +305,7 @@ def run_cases():
           (g.power_of(sw), g.toughness_of(sw), g.power_of(w),
            g.power_of(b)), (1, 3, 2, 0))
 
-    g = game(lands=2)
+    g = game(lands=2, weaver_copies=True)   # the copy rule, pinned
     w = put(g, "Weaver of Harmony")
     hand, life = len(g.hand), g.your_life
     g.enter_permanent(CARD["Year of Hell"])
@@ -350,7 +352,7 @@ def run_cases():
     hand = len(g.hand)
     g.counter_removal()
     oaka = (g.age[id(rem)], len(g.hand) - hand)
-    g = game()
+    g = game(counter_remove="rewind")     # the old rule, pinned (§0z297)
     b = put(g, "Birds of Paradise")
     s = g.enter_permanent(CARD["The First Iroan Games"])
     S.put_lore(g, s, 1)                              # II: three counters
@@ -732,7 +734,10 @@ def run_cases():
 
     tot = {k: 0 for k in SMOKE}
     for seed in range(5000, 5040):
-        r = SA.simulate(DECK, CMD, dict(DEFAULT_CFG, turns=20, **CFG), seed)
+        # Weaver copies here so its counter is smoked (False is the
+        # default since §0z297); a mutation's knob wins.
+        r = SA.simulate(DECK, CMD, dict(DEFAULT_CFG, turns=20, **{
+            "weaver_copies": True, **CFG}), seed)
         for k in SMOKE:
             tot[k] += r[k]
     check("AA smoke: every counter fires in 40 games",

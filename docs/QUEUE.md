@@ -569,6 +569,14 @@ cloud container has no scipy), `python -m edhmc.pending`, and
          ledger with its verified text. Needs Clue tokens, chapter III's
          exile-and-recast and its draw seven in the Saga engine, then a
          candidate row and a head-to-head against a named cut.
+      10. **Weaver of Harmony, a smarter copy rule (OPEN, the owner,
+         2026-12-04: "keep the smarter rule as an open item to fix
+         later").** §0z297 adopted the lock and never copying: the {G}
+         spent as the main phase begins cost more than the copies were
+         worth, and choosing by the Saga's mana value moved nothing. The
+         next rule to try: copy only when the {G} is spare (no spell the
+         main phase would cast is lost to it), or by the chapter's own
+         value. The bar: never copying, +0.0135 / +0.0143 at T20.
       5. **Next**: the owner's review of §0z290's comparison (it also
          reorders the four commanders: Garnet leads at T20 once nobody
          decks); the same guard on the commanders' own OPTIONAL triggers

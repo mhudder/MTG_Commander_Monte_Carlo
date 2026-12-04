@@ -848,9 +848,9 @@
     ]
   },
   "ablation_cache_dathonlist_10-20_n15000_medblank.json": {
-    "built_at": "af173c35acd587a3",
-    "built_commit": "9f102f9",
-    "built_utc": "2026-12-03T23:53:30Z",
+    "built_at": "d0a3a26f11e4e1ae",
+    "built_commit": "ee4f786",
+    "built_utc": "2026-12-04T03:48:17Z",
     "deck": "dathonlist",
     "superseded": [
       {
@@ -878,16 +878,23 @@
             "utc": "2026-12-03T22:42:32Z"
           }
         ]
+      },
+      {
+        "built_at": "af173c35acd587a3",
+        "built_commit": "9f102f9",
+        "built_utc": "2026-12-03T23:53:30Z",
+        "deck": "dathonlist",
+        "verified": [
+          {
+            "commit": "d9906e5",
+            "evidence": "2026-12-04, \u00a70z297 (the Saga lock and Weaver's best trigger, new values of counter_remove and weaver_copies, defaults unchanged): against a clean worktree at d9906e5, this list (build_pending) over seeds 5000..6999 identical on every output key, as are the two Saga drafts.",
+            "fingerprint": "fcb6a07eb5eebcd0",
+            "utc": "2026-12-04T02:29:46Z"
+          }
+        ]
       }
     ],
-    "verified": [
-      {
-        "commit": "d9906e5",
-        "evidence": "2026-12-04, \u00a70z297 (the Saga lock and Weaver's best trigger, new values of counter_remove and weaver_copies, defaults unchanged): against a clean worktree at d9906e5, this list (build_pending) over seeds 5000..6999 identical on every output key, as are the two Saga drafts.",
-        "fingerprint": "fcb6a07eb5eebcd0",
-        "utc": "2026-12-04T02:29:46Z"
-      }
-    ]
+    "verified": []
   },
   "ablation_cache_karlov_10-20_n15000_medblank.json": {
     "built_at": "0f2b997b7b1b0602",

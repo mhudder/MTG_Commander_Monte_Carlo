@@ -120,18 +120,22 @@ THE OWNER'S DATHON LIST (§0z290, `decks/dathonlist_v1.py`)
     pilot would hold it (an answer, a response, a gated wipe, an Aura with
     no land); the rest go to the bottom in a random order (addressed,
     §0z17).
-  * WEAVER OF HARMONY copies a SAGA CHAPTER, the first one that resolves
+  * WEAVER OF HARMONY does not copy by default (`weaver_copies` False,
+    §0z297: its {G} cost more than the copies were worth). With True it
+    copies a SAGA CHAPTER, the first one that resolves
     while it is untapped and {G} can be paid (`weaver_copy`): not a flip, a
     blind chapter or one that moves its Saga (`NO_COPY`). Its copies of
     Enchantress's Presence's, Eidolon of Blossoms's and Mystic Remora's
     triggers are not taken (understates). Its +1/+1 to other enchantment
     creatures is `bonus`.
-  * O'AKA and POWER CONDUIT remove a counter in main phase 2
-    (`counter_removal`, `counter_remove` "rewind"): an age counter off
-    Mystic Remora first, then a lore counter off the Saga whose chapter is
-    worth repeating (the highest lore; 714.2b re-triggers it next turn),
-    then a +1/+1 counter a creature can spare. O'aka draws; Conduit puts a
-    +1/+1 counter on the best creature.
+  * O'AKA and POWER CONDUIT LOCK a Saga (`counter_remove` "lock", the
+    default since §0z297, the owner's play): with its final chapter on the
+    stack a lore counter comes off, so it is not sacrificed and the chapter
+    repeats next turn (`plan_triggers`, `lock_saga`). In main phase 2
+    (`counter_removal`) a spare one takes an age counter, else a +1/+1
+    counter a creature can spare. O'aka draws; Conduit puts a +1/+1
+    counter on the best creature. "rewind" is the old rule (a lore counter
+    off the Saga with the most, repeating a middle chapter).
   * RYDIA: landfall rummages a surplus land once five are out (Fable's
     rule); her Summon returns the best Saga card she can pay X for, in
     main phase 1 before Dathon's sink, with haste and a FINALITY counter
@@ -1240,14 +1244,14 @@ class SagaGame(BaseGame):
             fn = CHAPTERS.get(sg.card.name, {}).get(n)
             if fn is not None:
                 batch.append((sg, n, fn))
-        if self.cfg.get("counter_remove", "rewind") == "lock":
+        if self.cfg.get("counter_remove", "lock") == "lock":
             finals = sorted((sg for sg, n, fn in batch
                              if n == S.final_chapter(sg.card)
                              and fn not in NO_COPY),
                             key=lambda sg: -sg.card.mv)
             self.lock_plan = {id(sg) for sg in
                               finals[:len(self.removers_ready())]}
-        if self.cfg.get("weaver_copies", True) in ("best", "batch"):
+        if self.cfg.get("weaver_copies", False) in ("best", "batch"):
             weavers = len(self.weavers_ready())
             cands = sorted(((sg.card.mv, i, id(sg), n) for i, (sg, n, fn)
                             in enumerate(batch) if fn not in NO_COPY),
@@ -1260,7 +1264,7 @@ class SagaGame(BaseGame):
             first = max((c for c in self.hand if not c.is_land
                          and self.castable_soon(c)),
                         key=lambda c: (c.priority, c.mv), default=None)
-            wait = (self.cfg.get("weaver_copies", True) == "best"
+            wait = (self.cfg.get("weaver_copies", False) == "best"
                     and first is not None and S.is_saga(first)
                     and first.mv > top
                     and self.castable_soon(first, extra=1)
@@ -1281,7 +1285,7 @@ class SagaGame(BaseGame):
         proliferate), any final chapter while a remover is ready. Not a
         chapter `NO_COPY` holds (a flip moves its Saga), nor one whose
         repeat would draw past the decking guard."""
-        if self.cfg.get("counter_remove", "rewind") != "lock":
+        if self.cfg.get("counter_remove", "lock") != "lock":
             return
         if self.in_batch and id(perm) not in self.lock_plan:
             return
@@ -1318,12 +1322,14 @@ class SagaGame(BaseGame):
         (`NO_COPY`: a flip, a blind chapter, one that moves its Saga), and
         {G} can be paid. The copy resolves after the original (it is put on
         the stack in response, so it resolves FIRST in the game; the order
-        matters to no chapter here). `weaver_copies` False: never."""
+        matters to no chapter here). `weaver_copies` False, the default
+        since §0z297: never -- the {G} spent as the main phase begins cost
+        more than the copies were worth. True is that first-come rule."""
         fn = CHAPTERS[perm.card.name][n]
-        if fn in NO_COPY or not self.cfg.get("weaver_copies", True) \
+        if fn in NO_COPY or not self.cfg.get("weaver_copies", False) \
                 or not self.draws_ok(chapter_draws(self, perm.card, n)):
             return
-        if self.cfg.get("weaver_copies", True) in ("best", "batch"):
+        if self.cfg.get("weaver_copies", False) in ("best", "batch"):
             # §0z297: the batch's best by mana value (`plan_triggers`);
             # after it, a chapter from a Saga as big as the one waited for.
             if self.in_batch:
@@ -1868,12 +1874,13 @@ class SagaGame(BaseGame):
 
     def counter_to_remove(self, nonland=False):
         """(permanent, kind) for O'aka and Power Conduit to remove, by
-        `counter_remove` ("rewind"): an AGE counter off Mystic Remora first
+        `counter_remove` ("lock", the default, rewinds no lore here;
+        "rewind" is the old rule): an AGE counter off Mystic Remora first
         (its next upkeep costs one less); then a LORE counter off the Saga
         with the most, whose current chapter is worth repeating (714.2b: it
         triggers again on the next counter); then a +1/+1 counter a creature
         can spare. "plus" skips the lore counters; "off" removes none."""
-        how = self.cfg.get("counter_remove", "rewind")
+        how = self.cfg.get("counter_remove", "lock")
         if how == "off":
             return None
         for r in self.board:
@@ -1922,7 +1929,7 @@ class SagaGame(BaseGame):
             if pick is None:
                 return
             if (p.card.name == "Power Conduit" and pick[1] == "plus"
-                    and self.cfg.get("counter_remove") == "lock"
+                    and self.cfg.get("counter_remove", "lock") == "lock"
                     and pick[0] is self.best_creature()):
                 continue    # §0z297: a counter moved onto itself
             p.tapped = True

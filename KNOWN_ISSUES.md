@@ -349,7 +349,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z294](#0z294) | MEASURED | **How the Dathon list runs out of library**: not steady (~5 a turn over 10 turns) but a critical mass -- draws a turn 6.5 with two draw engines out, 10 with three, 14 with four; three is reached on turn 8 |
 | [0z295](#0z295) | MEASURED | **The pacing pilot on the Dathon list**: pacing the casts stops the decking and loses games (the burst is the kill); pacing only optional draws +0.019 at T20 on fresh seeds, decking barely moves |
 | [0z296](#0z296) | MEASURED | **Ramp for Mystic Remora's slot in the Dathon list**: every ramp card beats Remora; Llanowar Elves +0.044 at T20 on both seed blocks, committed; the rebuilt table's baseline 0.476 |
-| [0z297](#0z297) | MEASURED | **The Saga lock and Weaver's best trigger**: the lock +0.008 to +0.011 at T20 on two blocks; Weaver's targeting moves nothing, never copying +0.014 (the cost is the {G}); both +0.020 |
+| [0z297](#0z297) | ADOPTED | **The Saga lock and Weaver's best trigger**: the lock +0.008 to +0.011 at T20; Weaver's targeting moves nothing, never copying +0.014 (the cost is the {G}); both adopted, +0.020 |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -25559,7 +25559,7 @@ beside Elves the two overlap, so the next slot's head-to-head is its own.
 
 <a id="0z297"></a>
 
-## 0z297. MEASURED -- the Saga lock and Weaver of Harmony's best trigger, the owner's rules: the lock wins; no copy rule beats not copying
+## 0z297. ADOPTED -- the Saga lock and Weaver of Harmony's best trigger, the owner's rules: the lock wins; no copy rule beats not copying
 
 **The owner, 2026-12-04**, on how O'aka and Power Conduit should be played:
 "they allow the sagas to go to chapter 3, and with the chapter 3 trigger on
@@ -25645,8 +25645,18 @@ Titan II's lands (already back), Song of Earendil's flying counters
 value, not its Saga's mana value -- a hand-kept table this note does not
 write.
 
-Nothing is adopted here: the defaults stay "rewind" and True. Adopting the
-lock (and never copying) moves the list's baseline: a table rebuild.
+### Adopted (the owner, 2026-12-04: "adopt the lock and never copy, but keep
+the smarter rule as an open item to fix later")
+
+`counter_remove` defaults to "lock" and `weaver_copies` to False; "rewind"
+and True stay as values (the tests pin them, O and L2). Both knobs are the
+Saga engine's, so the two Saga drafts move with the list (they have no
+tables). The list's table is rebuilt under them.
+
+**Open** (queue item 57, step 10): a Weaver rule that copies only when the
+{G} is spare -- when paying it costs no spell the main phase would cast --
+or by the chapter's value rather than its Saga's mana value. The measured
+bar to clear: never copying, +0.0135 and +0.0143 over the first-come rule.
 
 ## How to read an ablation table
 
