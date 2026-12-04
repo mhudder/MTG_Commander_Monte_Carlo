@@ -560,6 +560,10 @@ cloud container has no scipy), `python -m edhmc.pending`, and
          rebuilt. `remora_keep` now has no Remora in the list to read
          (§0z205: a knob the list no longer reaches); the pick
          `remora_keep` 0 from step 7 is moot for this list.
+         **Exploration is the backup** (the owner, 2026-12-04: "keep
+         exploration as a backup though if another slot becomes open"): a
+         MEASURED Candidate in the ledger; the next open slot runs its
+         head-to-head first.
       5. **Next**: the owner's review of §0z290's comparison (it also
          reorders the four commanders: Garnet leads at T20 once nobody
          decks); the same guard on the commanders' own OPTIONAL triggers

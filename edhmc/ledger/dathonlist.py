@@ -17,7 +17,7 @@ slot, which the owner asked for (§0z296).
 from __future__ import annotations
 
 from edhmc.decks import dathonlist_v1
-from edhmc.ledger.records import Change, Simulated
+from edhmc.ledger.records import Candidate, Change, Simulated
 
 
 COMMITTED: list[Change] = [
@@ -65,7 +65,39 @@ COMMITTED: list[Change] = [
 ]
 
 
-MEASURED: list[Candidate] = []
+MEASURED: list[Candidate] = [
+    Candidate(
+        deck="dathonlist",
+        card="Exploration",
+        measured="2026-12-03",
+        win_rate=(
+            "In Mystic Remora's slot, N=15,000 paired: T10 +0.0346+-0.0042, "
+            "T20 +0.0413+-0.0063 (seeds 5000..19999); T10 +0.0328+-0.0042, "
+            "T20 +0.0364+-0.0064 (seeds 20000..34999). Against the list "
+            "WITH Remora, so a swap number, not a row against today's list."
+        ),
+        signal="win",
+        rationale=(
+            "THE BACKUP RAMP CARD, at the owner's word, 2026-12-04: 'keep "
+            "exploration as a backup though if another slot becomes open.' "
+            "Second of four ramp cards for Remora's slot (§0z296), level with "
+            "Llanowar Elves on the first block and 0.0071+-0.0064 behind it at "
+            "T20 on the fresh one."
+        ),
+        evidence=("results/dathonlist_ramp.txt, "
+                  "results/dathonlist_ramp_seed20000.txt"),
+        limits=(
+            "Measured beside Remora, not beside Elves: with Elves in the "
+            "list the two ramp cards overlap (both buy early mana), so its "
+            "next number may be smaller (§0z27). An enchantment: it triggers "
+            "Dathon and the enchantresses, modelled."
+        ),
+        verdict=(
+            "First call for the next open slot. Its swap needs its own "
+            "head-to-head against the card that leaves, on today's list."
+        ),
+    ),
+]
 
 
 CHANGES: list[Change] = []

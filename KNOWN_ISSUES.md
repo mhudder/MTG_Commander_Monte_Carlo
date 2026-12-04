@@ -25551,6 +25551,11 @@ What moved with it:
   still names Remora's trigger among the copies it never takes: true of
   the rule, moot for this list. Left, to keep the other caches' fingerprint.
 
+**Exploration is the backup** (the owner, 2026-12-04: "keep exploration as
+a backup though if another slot becomes open"): a MEASURED Candidate in
+`edhmc/ledger/dathonlist.py`. Its numbers were measured beside Remora;
+beside Elves the two overlap, so the next slot's head-to-head is its own.
+
 ## How to read an ablation table
 
 Moved to **`docs/READING_TABLES.md`** on 2026-09-09 — it is methodology, not
