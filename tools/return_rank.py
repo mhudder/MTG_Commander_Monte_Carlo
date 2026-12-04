@@ -17,7 +17,11 @@ import json
 import os
 import sys
 
-DECKS = {"azusa": "results/caches/ablation_cache_azusa_10-20_n15000_medblank.json"}
+DECKS = {"azusa": "results/caches/ablation_cache_azusa_10-20_n15000_medblank.json",
+         # §0z298: the owner's Dathon list, Eternal Witness in the Saga
+         # engine (`SagaGame.return_pick`).
+         "dathonlist":
+             "results/caches/ablation_cache_dathonlist_10-20_n15000_medblank.json"}
 OUT = "edhmc/decks/_return_rank.py"
 
 

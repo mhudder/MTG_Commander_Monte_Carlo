@@ -1,0 +1,4 @@
+Eternal Witness's return (§0z298), each arm minus the default pilot, paired, N=15000, seeds 5000..19999, T10 off the same games
+   default: won T10 0.1589, T20 0.4981
+
+   return_by_row=True       T10 +0.0045 +-0.0021*   T20 +0.0083 +-0.0031*

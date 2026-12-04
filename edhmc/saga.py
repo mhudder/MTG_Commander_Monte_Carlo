@@ -141,7 +141,7 @@ THE OWNER'S DATHON LIST (§0z290, `decks/dathonlist_v1.py`)
     main phase 1 before Dathon's sink, with haste and a FINALITY counter
     (`exiled_instead_of_dying`, and `sacrifice` exiles it).
   * PIA discards the worst card for the enchantment the want order likes
-    best; ETERNAL WITNESS returns the want order's best card.
+    best; ETERNAL WITNESS returns by `return_pick` (§0z298).
   * THE LEGEND OF ROKU I's three cards are PLAYABLE until the end of your
     next turn (`playable`, a zone of its own: not your hand, so no discard
     or hand count reads them); Avatar Roku's {8} Dragon is a main phase 2
@@ -252,6 +252,9 @@ TREASURE = tok("Treasure", types="Artifact", tags=("treasure",),
                mana=(1, ANY))
 GOLD = tok("Gold", types="Artifact", tags=("gold",), mana=(1, ANY))
 FOOD = tok("Food", types="Artifact", tags=("food",))
+# "Investigate. (Create a Clue token. It's an artifact with '{2},
+# Sacrifice this token: Draw a card.')" -- Heaven Sent I, II (§0z299).
+CLUE = tok("Clue", types="Artifact", tags=("clue",))
 KNIGHT = tok("Knight token", 2, 2, tags=("knight",))       # Knights of Round
 KNIGHT_VIG = tok("Knight token (vigilance)", 2, 2, tags=("knight",),
                  vigilance=True)                            # History of Benalia
@@ -1026,8 +1029,8 @@ class SagaGame(BaseGame):
             self.land_step(every_drop=False)
         if card.name == "Eternal Witness":
             # "When this creature enters, you may return target card from
-            # your graveyard to your hand." The want order's best card.
-            best = EN.want_best(self, list(self.graveyard))
+            # your graveyard to your hand." `return_pick` (§0z298).
+            best = self.return_pick(list(self.graveyard))
             if best is not None:
                 self.take(self.graveyard, best)
                 self.hand.append(best)
@@ -1472,6 +1475,43 @@ class SagaGame(BaseGame):
             self.m["test_card_turn"] = min(self.m["test_card_turn"], self.turn)
         return idx
 
+    def return_pick(self, pool):
+        """ETERNAL WITNESS's return (§0z298). `return_by_row` True (the
+        default since §0z298, +0.0083 and +0.0078 at T20), azusa's rule
+        (§0z277): the nonland card with the highest T20 win-rate row
+        in the owner's Dathon list's table (`decks/_return_rank.py`,
+        GENERATED from its ablation cache); a card with no row after every
+        card with one, by mana value; a land only when no nonland is there.
+        False: the tutor's want order, which past the land count takes the
+        castable card of highest `priority` -- in this list a two-mana
+        land search on turn 9 (Three Visits, Farseek, Nature's Lore: 604
+        of 866 returns in 2,000 games). Both picks are made; the reach is
+        `return_rule_differs`."""
+        if not pool:
+            return None
+        from edhmc.decks._return_rank import RANK
+        rank = RANK.get("dathonlist", {})
+
+        def by_row(c):
+            r = rank.get(c.name)
+            return (not c.is_land, r is not None,
+                    r if r is not None else 0.0, c.mv)
+        new = max(pool, key=by_row)
+        old = EN.want_best(self, pool)
+        self.m["return_rule_differs"] += int(new is not old)
+        return new if self.cfg.get("return_by_row", True) else old
+
+    def crack_clues(self):
+        """CLUE: "{2}, Sacrifice this token: Draw a card." In main phase 2
+        from spare mana, before Food, under the draw guards (`draws_ok`)
+        (§0z299)."""
+        for p in [p for p in self.board if p.card is CLUE]:
+            if not self.draws_ok(1) or not self.pay({"gen": 2}):
+                break
+            self.board.remove(p)
+            self.draw(1)
+            self.m["clues_cracked"] += 1
+
     def turn_land_drops(self) -> int:
         """EXPLORATION (§0z296): "You may play an additional land on each
         of your turns." One drop, and one more per copy out."""
@@ -1723,7 +1763,8 @@ class SagaGame(BaseGame):
             from_hand = self.take(self.hand, card)
             if not from_hand:
                 self.take(self.playable, card)  # The Legend of Roku I
-                self.m["roku_casts"] += 1
+                self.m["heaven_recasts" if card.name == "Heaven Sent"
+                       else "roku_casts"] += 1   # or Heaven Sent III
             self.cast_and_resolve(card, from_hand=from_hand)
 
     # -- activated abilities ------------------------------------------------
@@ -2045,6 +2086,7 @@ class SagaGame(BaseGame):
             self.library.append(card)
             self.m["hall_returns"] += 1
         self.roku_dragons()
+        self.crack_clues()
         for p in [p for p in self.board if p.card is FOOD and not p.tapped]:
             if not self.pay({"gen": 2}):
                 break
@@ -2194,7 +2236,8 @@ class SagaGame(BaseGame):
                   if self.playable_until.get(id(c), 0) <= self.turn]:
             self.take(self.playable, c)
             self.exile.append(c)
-            self.m["roku_expired"] += 1
+            self.m["heaven_expired" if c.name == "Heaven Sent"
+                   else "roku_expired"] += 1
 
 
 # ---------------------------------------------------------------------------
@@ -2768,6 +2811,30 @@ def _misty(g, s):
         g.m["misty_dragons"] += 1
 
 
+def _heaven_3(g, s):
+    # HEAVEN SENT III (§0z299): "This Saga deals 1 damage to each opponent.
+    # Then if an opponent has 0 or less life, draw seven cards. Otherwise,
+    # exile this Saga and you may cast it this turn." An opponent who was
+    # alive and is now at 0 or less (its loss is a state-based action, after
+    # the ability); the seven draws are mandatory. The recast is The Legend
+    # of Roku I's zone (`playable`) until the end of THIS turn, so the main
+    # phase casts it as any other card, and Dathon and the enchantresses
+    # see a cast.
+    alive = OPP.living(g)
+    g.deal_pod_damage(1 * OPP.pod_size(g), each=True)
+    if any(o.life <= 0 for o in alive):
+        g.m["heaven_sevens"] += 1
+        if g.result is None:
+            g.draw(7)
+        return
+    if s in g.board:
+        g.board.remove(s)
+        S.prune(g)
+        g.playable.append(s.card)
+        g.playable_until[id(s.card)] = g.turn
+        g.m["heaven_exiled"] += 1
+
+
 def _carnage_3(g, s):
     # "This Saga deals 5 damage to each opponent."
     g.deal_pod_damage(5 * OPP.pod_size(g), each=True)
@@ -3136,6 +3203,8 @@ CHAPTERS.update({
     "Arni Slays the Troll": {1: _blind, 2: _arni_2, 3: _arni_3},
     "The Bath Song": {1: _bath_12, 2: _bath_12, 3: _bath_3},
     "The Legend of Kuruk": {1: _kuruk_12, 2: _kuruk_12, 3: _flip},
+    # HEAVEN SENT: "I, II -- Investigate." III: `_heaven_3`.
+    "Heaven Sent": {1: _tokens(CLUE), 2: _tokens(CLUE), 3: _heaven_3},
     "Korvold and the Noble Thief": {1: _tokens(TREASURE), 2: _tokens(TREASURE),
                                     3: _blind},
     "The Misty Mountains Cold": {1: _misty, 2: _misty, 3: _misty, 4: _misty},
@@ -3178,7 +3247,9 @@ CHAPTERS.update({
 # What Weaver of Harmony does not copy (`weaver_copy`): a flip (the copy
 # finds the Saga gone), a chapter with no effect here, and The Aesir Escape
 # Valhalla's, whose "the exiled card" a second exile would make two.
-NO_COPY = frozenset({_flip, _blind, _aesir_1, _aesir_2, _aesir_3})
+# Heaven Sent III exiles its Saga, as a flip does: no lock, no copy.
+NO_COPY = frozenset({_flip, _blind, _aesir_1, _aesir_2, _aesir_3,
+                     _heaven_3})
 
 for _name, _ns in (("Summon: Bahamut", (1, 2)),
                    ("Elspeth Conquers Death", (1,)),

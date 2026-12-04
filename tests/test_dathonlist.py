@@ -88,6 +88,18 @@ THE START-OF-TURN BATCH (§0z297, `plan_triggers`; the owner's rules):
   WW "best" waits when the main phase will cast a bigger Saga first (no
      copy in the batch, the floor is its mana value); "batch" copies
 
+ETERNAL WITNESS (§0z298, `return_pick`):
+  RW `return_by_row` True returns the graveyard's highest row in the
+     list's table (Herald of the Pantheon over Kiora and Three Visits);
+     False returns the want order's card, and that is not Herald
+
+HEAVEN SENT (§0z299, a candidate, not in the list):
+  HS1 I investigates: a Clue, cracked for a card from spare {2}
+  HS2 III with no opponent dying: 1 damage to each, the Saga exiled and
+      castable this turn; the main phase recasts it (a new Clue)
+  HS3 III that drops an opponent to 0: seven cards, and the Saga is
+      sacrificed, not exiled
+
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   Argothian Enchantress is not an enchantress      -> J
   cost_of returns the printed cost                 -> I, W
@@ -116,6 +128,9 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   lock_saga does nothing                           -> LK
   plan_triggers plans nothing                      -> LK, WB, WW
   castable_soon is always False                    -> WW
+  the return rank is empty                         -> RW
+  crack_clues does nothing                         -> HS1
+  Heaven Sent III only deals the damage            -> HS2, HS3
 
 UNMUTATED (§0z15): A, B, C, D, E, F, H, R, S, T, V, X, Y and RC pin a chapter's
 or a card's reading, and a mutation of each would be the case restated. AA
@@ -137,6 +152,7 @@ DECK, CMD = DL.build()
 CARD = {c.name: c for c in DECK}
 # The cut (§0z296): out of the list, its rule still pinned (Q, O).
 CARD["Mystic Remora"] = DL.MYSTIC_REMORA
+CARD["Heaven Sent"] = DL.HEAVEN_SENT             # a candidate (§0z299)
 LANDS = [c for c in DECK if c.name in ("Forest", "Island", "Mountain")]
 # The pod never counters these hand-built casts: the cases pin the cards.
 QUIET = {"counter_threshold": 99.0}
@@ -732,6 +748,60 @@ def run_cases():
     check("WW 'best' waits for the Kiora (7) the main phase casts first; "
           "'batch' copies Song now", got, [(1, 7), (2, 0)])
 
+    # ETERNAL WITNESS (§0z298).
+    got = []
+    for by_row in (True, False):
+        g = game(lands=6, return_by_row=by_row)
+        g.graveyard = [CARD[n] for n in ("Three Visits",
+                                         "Herald of the Pantheon",
+                                         "Kiora Bests the Sea God",
+                                         "Forest")]
+        got.append(g.return_pick(list(g.graveyard)).name)
+    check("RW Witness: by row, Herald (the list's top row); by the want "
+          "order, not Herald", (got[0], got[1] != "Herald of the Pantheon"),
+          ("Herald of the Pantheon", True))
+
+    # HEAVEN SENT (§0z299).
+    g = game(lands=2)
+    hs = put(g, "Heaven Sent")
+    g.lore[id(hs)] = 0
+    S.put_lore(g, hs, 1)
+    clues = sum(1 for p in g.board if p.card is SA.CLUE)
+    hand = len(g.hand)
+    g.crack_clues()
+    check("HS1 Heaven Sent I: a Clue, cracked for a card with {2}",
+          (clues, len(g.hand) - hand,
+           sum(1 for p in g.board if p.card is SA.CLUE)), (1, 1, 0))
+
+    def ur_game():
+        g = game(lands=2)
+        g.commander_cast = True
+        for n in ("Island", "Mountain"):
+            g.board.append(EN.Permanent(card=CARD[n], sick=False))
+        hs = put(g, "Heaven Sent")
+        g.lore[id(hs)] = 2
+        return g, hs
+
+    g, hs = ur_game()
+    life = opp_life(g)
+    S.put_lore(g, hs, 1)
+    exiled = (hs in g.board, CARD["Heaven Sent"] in g.playable,
+              life - opp_life(g))
+    g.main_phase(precombat=True)
+    check("HS2 III: 1 to each, exiled and recast this turn (a new Clue)",
+          (exiled, g.m["heaven_recasts"], g.has("Heaven Sent"),
+           sum(1 for p in g.board if p.card is SA.CLUE)),
+          ((False, True, 3), 1, True, 1))
+
+    g, hs = ur_game()
+    OPP.living(g)[0].life = 1
+    hand = len(g.hand)
+    S.put_lore(g, hs, 1)
+    check("HS3 III kills: seven cards, the Saga sacrificed, not exiled",
+          (len(g.hand) - hand, g.has("Heaven Sent"),
+           CARD["Heaven Sent"] in g.playable,
+           CARD["Heaven Sent"] in g.graveyard), (7, False, False, True))
+
     tot = {k: 0 for k in SMOKE}
     for seed in range(5000, 5040):
         # Weaver copies here so its counter is smoked (False is the
@@ -814,6 +884,22 @@ def main():
             g.lock_plan, g.weaver_plan, g.weaver_floor = set(), [], 0
         SA.SagaGame.plan_triggers = plan
 
+    import edhmc.decks._return_rank as RRK
+    real_rank = dict(RRK.RANK["dathonlist"])
+
+    def empty_rank():
+        RRK.RANK["dathonlist"].clear()
+
+    real_clues = SA.SagaGame.crack_clues
+    real_h3 = SA.CHAPTERS["Heaven Sent"][3]
+
+    def no_clues():
+        SA.SagaGame.crack_clues = lambda g: None
+
+    def h3_damage_only():
+        SA.CHAPTERS["Heaven Sent"][3] = lambda g, s: g.deal_pod_damage(
+            OPP.pod_size(g), each=True)
+
     def never_soon():
         SA.SagaGame.castable_soon = lambda g, card, extra=0: False
 
@@ -852,6 +938,10 @@ def main():
         ("lock_saga does nothing", {"LK"}, None, no_lock),
         ("plan_triggers plans nothing", {"LK", "WB", "WW"}, None, no_plan),
         ("castable_soon is always False", {"WW"}, None, never_soon),
+        ("the return rank is empty", {"RW"}, None, empty_rank),
+        ("crack_clues does nothing", {"HS1"}, None, no_clues),
+        ("Heaven Sent III only deals the damage", {"HS2", "HS3"}, None,
+         h3_damage_only),
     ]
     bad = 0
     for label, want, cfg, patch in muts:
@@ -878,6 +968,10 @@ def main():
             SA.SagaGame.lock_saga = real_lock
             SA.SagaGame.plan_triggers = real_plan
             SA.SagaGame.castable_soon = real_soon
+            RRK.RANK["dathonlist"].clear()
+            RRK.RANK["dathonlist"].update(real_rank)
+            SA.SagaGame.crack_clues = real_clues
+            SA.CHAPTERS["Heaven Sent"][3] = real_h3
             SA.AURAS["Overgrowth"] = "GG"
             CFG.clear()
         ok = got == want

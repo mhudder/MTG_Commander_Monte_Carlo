@@ -844,6 +844,12 @@
         "evidence": "2026-12-03, \u00a70z296 (Llanowar Elves for Mystic Remora in the Dathon list): the fingerprint moved with tools/ablation.py (the Dathon list's classification) and the Dathon list's module and ledger only. Against a clean worktree at be9dc96, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and this deck's table re-rendered from this cache by the new code equals its results/ table byte for byte.",
         "fingerprint": "aeb30df2f15a33ac",
         "utc": "2026-12-03T23:50:05Z"
+      },
+      {
+        "commit": "bdc85a0",
+        "evidence": "2026-12-04, \u00a70z298/\u00a70z299 (the Saga engine's ranked Witness return and Heaven Sent; decks/_evasion.py gained Heaven Sent): against a clean worktree at bdc85a0, the staged list (build_pending) over seeds 5000..6999 identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar and azusa.",
+        "fingerprint": "baadd27404c9eb7a",
+        "utc": "2026-12-04T14:30:47Z"
       }
     ]
   },
@@ -2465,6 +2471,12 @@
         "evidence": "2026-12-03, \u00a70z296 (Llanowar Elves for Mystic Remora in the Dathon list): the fingerprint moved with tools/ablation.py (the Dathon list's classification) and the Dathon list's module and ledger only. Against a clean worktree at be9dc96, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and this deck's table re-rendered from this cache by the new code equals its results/ table byte for byte.",
         "fingerprint": "4768db92ba21f180",
         "utc": "2026-12-03T23:50:06Z"
+      },
+      {
+        "commit": "bdc85a0",
+        "evidence": "2026-12-04, \u00a70z298/\u00a70z299 (the Saga engine's ranked Witness return and Heaven Sent; decks/_evasion.py gained Heaven Sent): against a clean worktree at bdc85a0, the staged list (build_pending) over seeds 5000..6999 identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar and azusa.",
+        "fingerprint": "2764fde9d60b34b3",
+        "utc": "2026-12-04T14:30:48Z"
       }
     ]
   },
@@ -3296,6 +3308,12 @@
         "evidence": "2026-12-03, \u00a70z296 (Llanowar Elves for Mystic Remora in the Dathon list): the fingerprint moved with tools/ablation.py (the Dathon list's classification) and the Dathon list's module and ledger only. Against a clean worktree at be9dc96, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and this deck's table re-rendered from this cache by the new code equals its results/ table byte for byte.",
         "fingerprint": "a87cace16c64a56d",
         "utc": "2026-12-03T23:50:06Z"
+      },
+      {
+        "commit": "bdc85a0",
+        "evidence": "2026-12-04, \u00a70z298/\u00a70z299 (the Saga engine's ranked Witness return and Heaven Sent; decks/_evasion.py gained Heaven Sent): against a clean worktree at bdc85a0, the staged list (build_pending) over seeds 5000..6999 identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar and azusa.",
+        "fingerprint": "9519dbda9ed88e42",
+        "utc": "2026-12-04T14:30:48Z"
       }
     ]
   },
@@ -4073,6 +4091,12 @@
         "evidence": "2026-12-03, \u00a70z296 (Llanowar Elves for Mystic Remora in the Dathon list): the fingerprint moved with tools/ablation.py (the Dathon list's classification) and the Dathon list's module and ledger only. Against a clean worktree at be9dc96, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and this deck's table re-rendered from this cache by the new code equals its results/ table byte for byte.",
         "fingerprint": "eacd04ffde14b52c",
         "utc": "2026-12-03T23:50:06Z"
+      },
+      {
+        "commit": "bdc85a0",
+        "evidence": "2026-12-04, \u00a70z298/\u00a70z299 (the Saga engine's ranked Witness return and Heaven Sent; decks/_evasion.py gained Heaven Sent): against a clean worktree at bdc85a0, the staged list (build_pending) over seeds 5000..6999 identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar and azusa.",
+        "fingerprint": "c388d6917d4300c0",
+        "utc": "2026-12-04T14:30:48Z"
       }
     ]
   },
@@ -4894,6 +4918,12 @@
         "evidence": "2026-12-03, \u00a70z296 (Llanowar Elves for Mystic Remora in the Dathon list): the fingerprint moved with tools/ablation.py (the Dathon list's classification) and the Dathon list's module and ledger only. Against a clean worktree at be9dc96, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and this deck's table re-rendered from this cache by the new code equals its results/ table byte for byte.",
         "fingerprint": "4e3c79a3700a5843",
         "utc": "2026-12-03T23:50:06Z"
+      },
+      {
+        "commit": "bdc85a0",
+        "evidence": "2026-12-04, \u00a70z298/\u00a70z299 (the Saga engine's ranked Witness return and Heaven Sent; decks/_evasion.py gained Heaven Sent): against a clean worktree at bdc85a0, the staged list (build_pending) over seeds 5000..6999 identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar and azusa.",
+        "fingerprint": "c7044080e35cdc7e",
+        "utc": "2026-12-04T14:30:48Z"
       }
     ]
   },

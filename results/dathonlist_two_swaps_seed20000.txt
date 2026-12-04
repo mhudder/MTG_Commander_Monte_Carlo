@@ -1,0 +1,9 @@
+Heaven Sent in the owner's Dathon list (§0z299), paired, N=15000, seeds 20000..34999, T10 off the same games (* = outside its 95% bar)
+   the list: won T10 0.1651, T20 0.5099
+
+the swap, minus the list:
+   -Enchantress's Presence +Exploration, -Verduran Enchantress +Heaven Sent T10 +0.0730 +-0.0057*   T20 +0.0543 +-0.0070*
+   -Enchantress's Presence +Exploration         T10 +0.0407 +-0.0049*   T20 +0.0349 +-0.0064*
+
+Swap against swap, row minus column, the same seeds:
+   -Enchantress's Presence +Exploration, -Verduran Enchantress +Heaven Sent vs -Enchantress's Presence +Exploration: T10 +0.0323 +-0.0043*   T20 +0.0194 +-0.0053*

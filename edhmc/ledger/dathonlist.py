@@ -108,6 +108,27 @@ WITHDRAWN: list[Change] = []
 
 SIMULATED: list[Simulated] = [
     Simulated(
+        deck="dathonlist", remove="Enchantress's Presence", add='Heaven Sent',
+        measured="2026-12-04",
+        result=("REAL SWAP -Enchantress's Presence +Heaven Sent, N=15,000 paired, seeds "
+                "5000..19999, the lock and the ranked Witness: win T10 +0.0281+-0.0042, T20 +0.0258+-0.0054. Fresh seeds 20000..34999: T10 +0.0276+-0.0041, T20 +0.0249+-0.0055. Over a blank in the slot +0.0133+-0.0053 at T20."),
+        source='results/dathonlist_heaven.txt',
+        notes="§0z299: the owner's Heaven Sent; Exploration is the backup (§0z296)."),
+    Simulated(
+        deck="dathonlist", remove='Verduran Enchantress', add='Heaven Sent',
+        measured="2026-12-04",
+        result=("REAL SWAP -Verduran Enchantress +Heaven Sent, N=15,000 paired, seeds "
+                "5000..19999, the lock and the ranked Witness: win T10 +0.0267+-0.0041, T20 +0.0145+-0.0054. Fresh seeds 20000..34999: T10 +0.0250+-0.0041, T20 +0.0172+-0.0055."),
+        source='results/dathonlist_heaven.txt',
+        notes="§0z299: the owner's Heaven Sent; Exploration is the backup (§0z296)."),
+    Simulated(
+        deck="dathonlist", remove="Enchantress's Presence", add='Exploration',
+        measured="2026-12-04",
+        result=("REAL SWAP -Enchantress's Presence +Exploration, N=15,000 paired, seeds "
+                "5000..19999, the lock and the ranked Witness: win T10 +0.0396+-0.0049, T20 +0.0293+-0.0061. Fresh seeds 20000..34999: T10 +0.0407+-0.0049, T20 +0.0349+-0.0064. With -Verduran Enchantress +Heaven Sent as well: T20 +0.0459+-0.0070, fresh +0.0543+-0.0070 (results/dathonlist_two_swaps.txt)."),
+        source='results/dathonlist_presence_slot.txt',
+        notes="§0z299: the owner's Heaven Sent; Exploration is the backup (§0z296)."),
+    Simulated(
         deck="dathonlist", remove="Mystic Remora", add='Wolfwillow Haven',
         measured="2026-12-03",
         result=("REAL SWAP -Mystic Remora +Wolfwillow Haven, N=15,000 paired, seeds "
@@ -169,10 +190,16 @@ PROPOSED: list[Proposal] = [
             "(§0z294), so its guard matters. Weaver copying III deals the "
             "damage twice and finds the Saga gone."
         ),
+        prepared=(
+            "tests/test_dathonlist.py, 2026-12-04: HS1 (a Clue, cracked), "
+            "HS2 (III exiles, the main phase recasts), HS3 (III kills: seven "
+            "cards, sacrificed); two mutations exact (§0z299)."
+        ),
     ),
 ]
 
 
 # RAMP CANDIDATES for Mystic Remora's slot (§0z296), catalogued so a
 # Change can name them.
-CATALOG = (dathonlist_v1, {c.name: c for c in dathonlist_v1.RAMP_CANDIDATES})
+CATALOG = (dathonlist_v1, {c.name: c for c in dathonlist_v1.RAMP_CANDIDATES
+                           + (dathonlist_v1.HEAVEN_SENT,)})

@@ -29,6 +29,8 @@ ARMS = {
     "lock + best": {"counter_remove": "lock", "weaver_copies": "best"},
     "lock + never copy": {"counter_remove": "lock", "weaver_copies": False},
 }
+# The results' first words (`run_dathonlist_witness` sets its own).
+TITLE = "The Saga lock and Weaver's best trigger (§0z297)"
 # `--arms=a;b;...` runs a subset (the default arm always), and
 # `--pairs=a|b;c|d` prints those arms' paired difference, row minus row,
 # on the same seeds (§0e: two arms against a common reference are not
@@ -70,7 +72,7 @@ def main():
     cols = {k: np.concatenate([r for _lo, r in sorted(v, key=lambda x: x[0])])
             for k, v in parts.items()}
     base = cols["default"]
-    lines = [f"The Saga lock and Weaver's best trigger (§0z297), each arm "
+    lines = [f"{TITLE}, each arm "
              f"minus the default pilot, paired, N={n}, seeds "
              f"{seed0}..{seed0 + n - 1}, T10 off the same games",
              f"   default: won T10 {base[:, 0].mean():.4f}, "

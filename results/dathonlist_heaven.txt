@@ -1,0 +1,21 @@
+Heaven Sent in the owner's Dathon list (§0z299), paired, N=15000, seeds 5000..19999, T10 off the same games (* = outside its 95% bar)
+   the list: won T10 0.1633, T20 0.5065
+
+-cut +Heaven Sent, minus the list:
+   -Enchantress's Presence       T10 +0.0281 +-0.0042*   T20 +0.0258 +-0.0054*
+   -Verduran Enchantress         T10 +0.0267 +-0.0041*   T20 +0.0145 +-0.0054*
+   -Sylvan Library               T10 +0.0149 +-0.0037*   T20 +0.0154 +-0.0050*
+   -Argothian Enchantress        T10 +0.0153 +-0.0041*   T20 +0.0031 +-0.0055 
+   -O'aka, Traveling Merchant    T10 +0.0062 +-0.0040*   T20 -0.0051 +-0.0054 
+
+Cut against cut, row minus column (both +Heaven Sent):
+   -Enchantress's Presence vs -Verduran Enchantress: T10 +0.0015 +-0.0050    T20 +0.0113 +-0.0064*
+   -Enchantress's Presence vs -Sylvan Library: T10 +0.0133 +-0.0048*   T20 +0.0104 +-0.0063*
+   -Enchantress's Presence vs -Argothian Enchantress: T10 +0.0128 +-0.0050*   T20 +0.0227 +-0.0065*
+   -Enchantress's Presence vs -O'aka, Traveling Merchant: T10 +0.0219 +-0.0049*   T20 +0.0309 +-0.0065*
+   -Verduran Enchantress vs -Sylvan Library: T10 +0.0118 +-0.0048*   T20 -0.0009 +-0.0064 
+   -Verduran Enchantress vs -Argothian Enchantress: T10 +0.0113 +-0.0049*   T20 +0.0115 +-0.0065*
+   -Verduran Enchantress vs -O'aka, Traveling Merchant: T10 +0.0205 +-0.0049*   T20 +0.0196 +-0.0065*
+   -Sylvan Library vs -Argothian Enchantress: T10 -0.0005 +-0.0048    T20 +0.0123 +-0.0064*
+   -Sylvan Library vs -O'aka, Traveling Merchant: T10 +0.0087 +-0.0048*   T20 +0.0205 +-0.0063*
+   -Argothian Enchantress vs -O'aka, Traveling Merchant: T10 +0.0091 +-0.0049*   T20 +0.0081 +-0.0066*

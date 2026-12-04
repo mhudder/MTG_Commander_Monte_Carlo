@@ -250,6 +250,12 @@ LLANOWAR_ELVES = next(c for c in DRAW if c.name == "Llanowar Elves")
 RAMP_CANDIDATES = (WOLFWILLOW_HAVEN, OVERGROWTH, EXPLORATION, LLANOWAR_ELVES)
 
 
+# HEAVEN SENT (§0z299), the owner, 2026-12-04: "looks like an excellent card
+# for this deck and worth investigating". {U}{R}, Enchantment -- Saga, from
+# Scryfall. A candidate, not in the list.
+HEAVEN_SENT = C("Heaven Sent", "Enchantment", {"U": 1, "R": 1}, priority=7)
+
+
 def with_remora(deck):
     """`deck` with Mystic Remora back in Llanowar Elves's position: the list
     every measurement before §0z296 played (§0z290-§0z295), for the

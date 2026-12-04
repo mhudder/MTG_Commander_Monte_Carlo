@@ -566,9 +566,11 @@ cloud container has no scipy), `python -m edhmc.pending`, and
          head-to-head first.
       9. **Heaven Sent** (the owner, 2026-12-04: "looks like an excellent
          card for this deck and worth investigating"): PROPOSED in the
-         ledger with its verified text. Needs Clue tokens, chapter III's
-         exile-and-recast and its draw seven in the Saga engine, then a
-         candidate row and a head-to-head against a named cut.
+         ledger with its verified text. Engine work DONE 2026-12-04
+         (§0z299): Clue tokens, III's damage, draw seven and
+         exile-and-recast, pinned (HS1-HS3). Next: the head-to-head
+         against named cuts (`run_dathonlist_heaven`), then the owner's
+         call.
       10. **Weaver of Harmony, a smarter copy rule (OPEN, the owner,
          2026-12-04: "keep the smarter rule as an open item to fix
          later").** §0z297 adopted the lock and never copying: the {G}
