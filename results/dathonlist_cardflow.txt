@@ -1,0 +1,6 @@
+Cards against mana in the owner's Dathon list (§0z300), 1000 games, seeds 5000..5999, the default pilot
+   won 0.496, turns played 10.4
+   cards drawn 51.5 (plus the opening seven), spells cast 28.2, mana spent 80.7
+   discarded to hand size at cleanup 10.85 a game, on 2.22 turns
+   nonland cards in hand at the end of your turn: mean 5.7, median 5, p90 7
+   mana value uncast in hand at a turn's end 20.5

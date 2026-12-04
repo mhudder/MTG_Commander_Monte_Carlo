@@ -352,6 +352,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z297](#0z297) | ADOPTED | **The Saga lock and Weaver's best trigger**: the lock +0.008 to +0.011 at T20; Weaver's targeting moves nothing, never copying +0.014 (the cost is the {G}); both adopted, +0.020 |
 | [0z298](#0z298) | ADOPTED | **Eternal Witness's return in the Dathon list**: the want order took a turn-9 land search in 604 of 866 returns; the list's top win-rate row instead, +0.0083 and +0.0078 at T20 on two blocks |
 | [0z299](#0z299) | MEASURED | **Heaven Sent in the Dathon list**: for Enchantress's Presence +0.026 at T20, +0.013 over a blank there; with Exploration for Presence and Heaven Sent for Verduran, +0.046 and +0.054 on two blocks |
+| [0z300](#0z300) | MEASURED | **Why the Dathon list's draw engines rank negative**: 51.5 cards drawn and 28 spells cast a game, 10.9 discarded at cleanup; mana, not cards, binds, and each engine's row is its last copy's worth |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -25807,6 +25808,69 @@ on top of Exploration for Presence adds +0.0165+-0.0054 at T20 (fresh
 in that make mana and recur a Saga cast.
 
 Not committed: the owner's call (two of the owner's enchantresses).
+
+<a id="0z300"></a>
+
+## 0z300. MEASURED -- why the owner's Dathon list's draw engines rank negative though the list needs its cards
+
+**The owner, 2026-12-04**, reading the card-draw rows of the table: "Can you
+help me understand why these cards that are required to draw the cards that
+actually win the game are ranked so negatively still? I'm having a hard
+time rationalizing it even though the data supports it."
+
+### The draw rows (`results/ablation_dathonlist.txt`, §0z297's table)
+
+Every nonland card whose oracle text (Scryfall, 2026-12-04) draws, 23 of
+62. The DRAW ENGINES -- the card's job is repeated draws -- are seven of the
+table's bottom ten: Rhystic Study +0.0037 (`dmg`), Setessan Champion
+-0.0044, Eidolon of Blossoms -0.0052 (both `dmg`), O'aka -0.0064, Argothian
+Enchantress -0.0103, Sylvan Library -0.0145, Verduran Enchantress -0.0154,
+Enchantress's Presence -0.0186 (all `both`). The SAGAS WHOSE CHAPTERS DRAW
+are nine of ten positive (Song of Earendil +0.0420 ... The Bath Song
++0.0124; Year of Hell -0.0059, which draws for every player and burns its
+caster). The filters (Fable, The Wrath of Khan, Rydia) read their other
+text. Dathon, the largest draw engine (12.1 cards a game, §0z294), has no
+row: the commander is not ablated.
+
+### Cards against mana (`python -m diagnostics.run_dathonlist_cardflow`)
+
+1,000 games, the default pilot (`results/dathonlist_cardflow.txt`): 51.5
+cards drawn a game besides the opening seven, 28.2 spells cast, 80.7 mana
+spent; **10.85 cards discarded to hand size at cleanup**, on 2.2 turns a
+game -- more than the five enchantresses draw together (16.0, §0z294, most
+of which come late); 5.7 nonland cards in hand at the end of the average
+turn (median 5, p90 7); 20.5 mana value left uncast in hand at a turn's
+end.
+
+### What it says
+
+- **A row is the last copy's worth, not draw's.** Each row is the list
+  with one card blanked and every other draw source still in it; the
+  engines do one job, so each one's row is what that job is worth on top
+  of the others (§0z27, §0z36). Taken out together, under the better
+  pilot, the nine draw cards were worth nine blanks (§0z293, +0.0038,
+  inside its bars): the list needs draw, and has about one package more
+  of it than its mana can spend.
+- **Mana binds, not cards**: twice as many cards seen as spells cast, a
+  hand near seven, eleven cards a game thrown away at cleanup. Every
+  change that added mana or took a draw away has measured positive:
+  Llanowar Elves and Exploration (§0z296), Remora's upkeep (§0z293),
+  Weaver's {G} (§0z297), the Heaven Sent and Exploration swaps for two
+  enchantresses (§0z299, +0.046 / +0.054).
+- **And the engines cost**: two or three mana early on a card that does
+  nothing to the board, and past three of them out the draws multiply
+  into the decking guard on the turns that decide games (§0z294).
+- **What the model cannot see**, so a floor still: a drawn card is worth
+  only what the list can cast with its mana (no digging for a SPECIFIC
+  answer), Rhystic Study hears only the pod's modelled spells, and a pod
+  whose games run longer than ~10 turns would pay more for cards.
+
+### Held at the owner's word, 2026-12-04
+
+"Hold any swaps for now" and "Don't rebuild": the list is unchanged; the
+§0z299 swaps stay SIMULATED in the ledger; the list's table is §0z297's,
+built before §0z298's ranked Witness return made that the default, so the
+cache reads SUSPECT (the baseline moved) until a rebuild is called for.
 
 ## How to read an ablation table
 

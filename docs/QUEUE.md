@@ -568,9 +568,18 @@ cloud container has no scipy), `python -m edhmc.pending`, and
          card for this deck and worth investigating"): PROPOSED in the
          ledger with its verified text. Engine work DONE 2026-12-04
          (§0z299): Clue tokens, III's damage, draw seven and
-         exile-and-recast, pinned (HS1-HS3). Next: the head-to-head
-         against named cuts (`run_dathonlist_heaven`), then the owner's
-         call.
+         exile-and-recast, pinned (HS1-HS3). MEASURED (§0z299): best for
+         Enchantress's Presence (+0.026 at T20); with Exploration for
+         Presence and Heaven Sent for Verduran Enchantress +0.046 / +0.054.
+         HELD at the owner's word ("Hold any swaps for now"): SIMULATED in
+         the ledger, the owner's call.
+      11. **Eternal Witness DONE 2026-12-04 (§0z298)**: the list's best row,
+         adopted. **The table rebuild is HELD** (the owner: "Don't
+         rebuild"): the list's cache is SUSPECT until it is called for;
+         regenerate `tools.return_rank --write` after it.
+      12. **Why the draw engines rank negative (§0z300)**: mana binds, not
+         cards (10.9 cards a game discarded at cleanup); each row is the
+         last copy's worth. Recorded for the owner's card decisions.
       10. **Weaver of Harmony, a smarter copy rule (OPEN, the owner,
          2026-12-04: "keep the smarter rule as an open item to fix
          later").** §0z297 adopted the lock and never copying: the {G}

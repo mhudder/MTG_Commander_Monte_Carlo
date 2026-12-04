@@ -153,6 +153,10 @@ Each was expensive to learn. The `§` has the evidence; `docs/archive/CLAUDE_202
   every card it duplicates** (§0z27). **Redundancy on the cut side is why a
   row goes negative**, and then a swap is LARGER than its candidate row, not
   smaller (§0z36).
+- **Before calling a draw card's negative row wrong, count what the list
+  does with its cards**: spells cast against cards seen, and the cleanup
+  discards. A mana-bound list throws drawn cards away, and each engine's
+  row is its last copy's worth (§0z300).
 - **A MODEL-BLIND row tells you nothing in either direction** (§0z36). Cutting a
   blind card can COST win rate. Run the same addition against a cut whose row is
   evidence.
