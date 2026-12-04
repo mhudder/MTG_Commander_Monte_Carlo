@@ -473,6 +473,11 @@ class SagaGame(BaseGame):
         self.playable: list = []                    # The Legend of Roku I
         self.playable_until: dict = {}              # id(card) -> last turn
         self.finality: set = set()                  # id(perm): Rydia's Summon
+        # §0z297: the start-of-turn batch's plan (`plan_triggers`).
+        self.in_batch = False
+        self.lock_plan: set = set()
+        self.weaver_plan: list = []
+        self.weaver_floor = 0
         self.aesir: dict = {}                       # id(saga) -> exiled card
         self.agt: dict = {}                         # id(saga) -> exiled cards
         self.earthbent: dict = {}                   # id(land) -> land, 701.66a
@@ -1182,9 +1187,124 @@ class SagaGame(BaseGame):
     # -- Sagas: the protocol edhmc.sagas calls ------------------------------
 
     def resolve_chapter(self, perm, n):
+        if n == S.final_chapter(perm.card):
+            self.lock_saga(perm, n)
         CHAPTERS[perm.card.name][n](self, perm)
         if self.result is None and self.weavers_ready():
             self.weaver_copy(perm, n)
+
+    # -- the start-of-turn batch (§0z297) -----------------------------------
+
+    def removers_ready(self):
+        """Power Conduit and O'aka able to tap now: Conduit first (it draws
+        nothing); O'aka is a creature, so not while summoning sick."""
+        ready = [p for p in self.board
+                 if p.card.name in ("Power Conduit",
+                                    "O'aka, Traveling Merchant")
+                 and not p.tapped and not (p.card.is_creature and p.sick)]
+        return sorted(ready, key=lambda p: p.card.name != "Power Conduit")
+
+    def castable_soon(self, card, extra=0) -> bool:
+        """Could `card` (and `extra` mana more) be paid for this turn: the
+        mana out now and the turn's land drop, if a land is in hand.
+        Colour-blind, a pilot's glance rather than a plan."""
+        units = len(self.available_mana())
+        if (self.land_drops_used < self.land_drops
+                and any(c.is_land for c in self.hand)):
+            units += 1
+        return units >= card.mv + extra
+
+    def plan_triggers(self):
+        """714.3c: as the precombat main phase begins every Saga gets a lore
+        counter, and the chapters they cross trigger TOGETHER. The choices
+        that read that batch are made on the whole of it, before any of it
+        resolves:
+
+        THE LOCK (`counter_remove` "lock"; the owner, 2026-12-04: "with the
+        chapter 3 trigger on the stack remove the lore counter so the
+        chapter 3 effect can keep triggering every turn without sacrificing
+        the saga"): each final chapter in the batch, highest mana value
+        first, gets a remover while one is ready (`lock_saga`).
+
+        WEAVER (`weaver_copies` "best"; the owner: "copy the most valuable
+        trigger that has or will occur that turn on the basis of CMC"): the
+        batch's triggers by their Saga's mana value, one a Weaver -- unless
+        the card the main phase will cast first is a Saga with a greater
+        mana value, payable with {G} to spare and allowed by the decking
+        guard: then the Weaver waits for it (`weaver_floor`). "batch" is
+        the same without the wait."""
+        self.lock_plan, self.weaver_plan, self.weaver_floor = set(), [], 0
+        batch = []
+        for sg in S.sagas(self):
+            n = S.lore_of(self, sg) + 1
+            fn = CHAPTERS.get(sg.card.name, {}).get(n)
+            if fn is not None:
+                batch.append((sg, n, fn))
+        if self.cfg.get("counter_remove", "rewind") == "lock":
+            finals = sorted((sg for sg, n, fn in batch
+                             if n == S.final_chapter(sg.card)
+                             and fn not in NO_COPY),
+                            key=lambda sg: -sg.card.mv)
+            self.lock_plan = {id(sg) for sg in
+                              finals[:len(self.removers_ready())]}
+        if self.cfg.get("weaver_copies", True) in ("best", "batch"):
+            weavers = len(self.weavers_ready())
+            cands = sorted(((sg.card.mv, i, id(sg), n) for i, (sg, n, fn)
+                            in enumerate(batch) if fn not in NO_COPY),
+                           key=lambda t: (-t[0], t[1]))
+            top = cands[0][0] if cands else -1
+            # The card the greedy main phase casts first: the highest
+            # priority it can pay for. Waited for only if it is a bigger
+            # Saga, {G} is left beside it, and the decking guard lets it
+            # be cast. "batch" never waits.
+            first = max((c for c in self.hand if not c.is_land
+                         and self.castable_soon(c)),
+                        key=lambda c: (c.priority, c.mv), default=None)
+            wait = (self.cfg.get("weaver_copies", True) == "best"
+                    and first is not None and S.is_saga(first)
+                    and first.mv > top
+                    and self.castable_soon(first, extra=1)
+                    and self.cast_safe(first))
+            if weavers and wait:
+                self.weaver_floor = first.mv
+                self.m["weaver_waits"] += 1
+            else:
+                self.weaver_plan = [(sid, n) for _mv, _i, sid, n
+                                    in cands[:weavers]]
+
+    def lock_saga(self, perm, n):
+        """THE LOCK (§0z297): with the final chapter on the stack, a remover
+        takes a lore counter off its Saga, so once the chapter resolves the
+        Saga is below its final chapter and is not sacrificed (714.4); the
+        next lore counter triggers the final chapter again. In the batch,
+        the Sagas `plan_triggers` chose; outside it (a Saga cast, a
+        proliferate), any final chapter while a remover is ready. Not a
+        chapter `NO_COPY` holds (a flip moves its Saga), nor one whose
+        repeat would draw past the decking guard."""
+        if self.cfg.get("counter_remove", "rewind") != "lock":
+            return
+        if self.in_batch and id(perm) not in self.lock_plan:
+            return
+        fn = CHAPTERS[perm.card.name][n]
+        if fn in NO_COPY or not self.draws_ok(
+                chapter_draws(self, perm.card, n)):
+            return
+        for r in self.removers_ready():
+            oaka = r.card.name == "O'aka, Traveling Merchant"
+            if oaka and not self.draws_ok(1):
+                continue
+            r.tapped = True
+            self.lock_plan.discard(id(perm))
+            S.remove_lore(self, perm, 1)
+            self.m["lore_counters_removed"] += 1
+            self.m["sagas_locked"] += 1
+            if oaka:
+                if self.may_draw(1):
+                    self.m["oaka_draws"] += 1
+            else:
+                self.m["conduit_uses"] += 1
+                self.add_counters(self.best_creature(), 1)
+            return
 
     def weavers_ready(self):
         return [w for w in self.board
@@ -1203,6 +1323,15 @@ class SagaGame(BaseGame):
         if fn in NO_COPY or not self.cfg.get("weaver_copies", True) \
                 or not self.draws_ok(chapter_draws(self, perm.card, n)):
             return
+        if self.cfg.get("weaver_copies", True) in ("best", "batch"):
+            # §0z297: the batch's best by mana value (`plan_triggers`);
+            # after it, a chapter from a Saga as big as the one waited for.
+            if self.in_batch:
+                if (id(perm), n) not in self.weaver_plan:
+                    return
+                self.weaver_plan.remove((id(perm), n))
+            elif perm.card.mv < self.weaver_floor:
+                return
         for w in self.weavers_ready():
             if not self.pay({"G": 1}):
                 return
@@ -1750,7 +1879,7 @@ class SagaGame(BaseGame):
         for r in self.board:
             if self.age.get(id(r), 0) > 0:
                 return r, "age"
-        if how == "rewind":
+        if how == "rewind":       # "lock" rewinds no middle chapter (§0z297)
             S.prune(self)
             pool = [s for s in S.sagas(self) if S.lore_of(self, s) > 0
                     and CHAPTERS[s.card.name].get(S.lore_of(self, s))
@@ -1792,6 +1921,10 @@ class SagaGame(BaseGame):
                 nonland=p.card.name == "O'aka, Traveling Merchant")
             if pick is None:
                 return
+            if (p.card.name == "Power Conduit" and pick[1] == "plus"
+                    and self.cfg.get("counter_remove") == "lock"
+                    and pick[0] is self.best_creature()):
+                continue    # §0z297: a counter moved onto itself
             p.tapped = True
             self.remove_counter(*pick)
             if p.card.name == "Power Conduit":
@@ -3075,7 +3208,10 @@ def take_turn(g):
     if g.result is not None:
         return
     g.precombat = True             # §0z291: earthbent lands kept to attack
+    g.plan_triggers()              # §0z297: the batch read whole
+    g.in_batch = True
     S.precombat_main(g)            # 714.3c: lore as main phase 1 begins
+    g.in_batch = False
     if g.result is not None:
         return
     g.channel_step()               # a channel land as an answer, §0z291

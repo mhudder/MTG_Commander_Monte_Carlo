@@ -77,6 +77,16 @@ and is in the list, the rest are not):
      turn, and a turn starts with two drops while it is out
   RC Llanowar Elves taps for {G} once it is no longer summoning sick
 
+THE START-OF-TURN BATCH (§0z297, `plan_triggers`; the owner's rules):
+  LK `counter_remove` "lock": two final chapters, one remover -- the
+     greater mana value (Maximum Carnage) is locked: a lore counter off it
+     with III on the stack, so it stays and III fires again next turn; Year
+     of Hell is sacrificed
+  WB `weaver_copies` "best": Weaver copies the greater-mana-value Saga's
+     chapter of the batch, not the first in board order (True does)
+  WW "best" waits when the main phase will cast a bigger Saga first (no
+     copy in the batch, the floor is its mana value); "batch" copies
+
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   Argothian Enchantress is not an enchantress      -> J
   cost_of returns the printed cost                 -> I, W
@@ -102,6 +112,9 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   paced() always allows                            -> PC
   Overgrowth adds one unit, not two                -> RA
   turn_land_drops ignores Exploration              -> RB
+  lock_saga does nothing                           -> LK
+  plan_triggers plans nothing                      -> LK, WB, WW
+  castable_soon is always False                    -> WW
 
 UNMUTATED (§0z15): A, B, C, D, E, F, H, R, S, T, V, X, Y and RC pin a chapter's
 or a card's reading, and a mutation of each would be the case restated. AA
@@ -648,6 +661,75 @@ def run_cases():
     check("RC Llanowar Elves taps for {G} once it is not summoning sick",
           (sick, len(g.available_mana())), (2, 3))
 
+    # THE START-OF-TURN BATCH (§0z297): the turn's own steps, by hand.
+    def batch(g):
+        for p in g.board:
+            p.tapped = False
+        g.plan_triggers()
+        g.in_batch = True
+        S.precombat_main(g)
+        g.in_batch = False
+
+    g = game(lands=2)
+    g.cfg["counter_remove"] = "lock"
+    conduit = put(g, "Power Conduit")
+    yh, carnage = put(g, "Year of Hell"), put(g, "Maximum Carnage")
+    g.lore[id(yh)] = g.lore[id(carnage)] = 2
+    batch(g)
+    first = (carnage in g.board, yh in g.board, conduit.tapped,
+             g.lore.get(id(carnage)))
+    life = opp_life(g)
+    batch(g)
+    check("LK the lock: Carnage (5) kept at lore 2 with III on the stack "
+          "and III again next turn; Year of Hell (3) sacrificed",
+          (first, life - opp_life(g), g.m["sagas_locked"]),
+          ((True, False, True, 2), 15, 2))
+
+    calls = []
+
+    def record(name, n):
+        real = SA.CHAPTERS[name][n]
+        SA.CHAPTERS[name][n] = lambda g, s: (calls.append(name), real(g, s))
+        return real
+
+    got = []
+    for how in (True, "best"):
+        calls.clear()
+        g = game(lands=3)
+        g.cfg["weaver_copies"] = how
+        put(g, "Weaver of Harmony")
+        song, kiora = put(g, "Song of Freyalise"), put(
+            g, "Kiora Bests the Sea God")
+        g.lore[id(song)] = g.lore[id(kiora)] = 0
+        reals = [record("Song of Freyalise", 1),
+                 record("Kiora Bests the Sea God", 1)]
+        try:
+            batch(g)
+        finally:
+            SA.CHAPTERS["Song of Freyalise"][1] = reals[0]
+            SA.CHAPTERS["Kiora Bests the Sea God"][1] = reals[1]
+        got.append(calls.count("Kiora Bests the Sea God"))
+    check("WB Weaver 'best' copies the batch's greater mana value (Kiora, "
+          "7) where True copies the first (Song, 2)", got, [1, 2])
+
+    got = []
+    for how in ("best", "batch"):
+        calls.clear()
+        g = game(lands=9)
+        g.cfg["weaver_copies"] = how
+        put(g, "Weaver of Harmony")
+        song = put(g, "Song of Freyalise")
+        g.lore[id(song)] = 0
+        g.hand = [CARD["Kiora Bests the Sea God"]]
+        real = record("Song of Freyalise", 1)
+        try:
+            batch(g)
+        finally:
+            SA.CHAPTERS["Song of Freyalise"][1] = real
+        got.append((calls.count("Song of Freyalise"), g.weaver_floor))
+    check("WW 'best' waits for the Kiora (7) the main phase casts first; "
+          "'batch' copies Song now", got, [(1, 7), (2, 0)])
+
     tot = {k: 0 for k in SMOKE}
     for seed in range(5000, 5040):
         r = SA.simulate(DECK, CMD, dict(DEFAULT_CFG, turns=20, **CFG), seed)
@@ -715,6 +797,20 @@ def main():
         SA.SagaGame.animated_lands = lambda g, targeted=False: []
 
     real_drops = SA.SagaGame.turn_land_drops
+    real_lock = SA.SagaGame.lock_saga
+    real_plan = SA.SagaGame.plan_triggers
+    real_soon = SA.SagaGame.castable_soon
+
+    def no_lock():
+        SA.SagaGame.lock_saga = lambda g, perm, n: None
+
+    def no_plan():
+        def plan(g):
+            g.lock_plan, g.weaver_plan, g.weaver_floor = set(), [], 0
+        SA.SagaGame.plan_triggers = plan
+
+    def never_soon():
+        SA.SagaGame.castable_soon = lambda g, card, extra=0: False
 
     def one_unit():
         SA.AURAS["Overgrowth"] = "G"
@@ -748,6 +844,9 @@ def main():
         ("paced() always allows", {"PC"}, None, no_pacing),
         ("Overgrowth adds one unit, not two", {"RA"}, None, one_unit),
         ("turn_land_drops ignores Exploration", {"RB"}, None, one_drop),
+        ("lock_saga does nothing", {"LK"}, None, no_lock),
+        ("plan_triggers plans nothing", {"LK", "WB", "WW"}, None, no_plan),
+        ("castable_soon is always False", {"WW"}, None, never_soon),
     ]
     bad = 0
     for label, want, cfg, patch in muts:
@@ -771,6 +870,9 @@ def main():
             SA.SagaGame.animated_lands = real_anim
             SA.SagaGame.paced = real_paced
             SA.SagaGame.turn_land_drops = real_drops
+            SA.SagaGame.lock_saga = real_lock
+            SA.SagaGame.plan_triggers = real_plan
+            SA.SagaGame.castable_soon = real_soon
             SA.AURAS["Overgrowth"] = "GG"
             CFG.clear()
         ok = got == want

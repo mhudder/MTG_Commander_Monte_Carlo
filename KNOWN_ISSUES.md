@@ -349,6 +349,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z294](#0z294) | MEASURED | **How the Dathon list runs out of library**: not steady (~5 a turn over 10 turns) but a critical mass -- draws a turn 6.5 with two draw engines out, 10 with three, 14 with four; three is reached on turn 8 |
 | [0z295](#0z295) | MEASURED | **The pacing pilot on the Dathon list**: pacing the casts stops the decking and loses games (the burst is the kill); pacing only optional draws +0.019 at T20 on fresh seeds, decking barely moves |
 | [0z296](#0z296) | MEASURED | **Ramp for Mystic Remora's slot in the Dathon list**: every ramp card beats Remora; Llanowar Elves +0.044 at T20 on both seed blocks, committed; the rebuilt table's baseline 0.476 |
+| [0z297](#0z297) | MEASURED | **The Saga lock and Weaver's best trigger**: the lock +0.008 to +0.011 at T20 on two blocks; Weaver's targeting moves nothing, never copying +0.014 (the cost is the {G}); both +0.020 |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -25555,6 +25556,97 @@ What moved with it:
 a backup though if another slot becomes open"): a MEASURED Candidate in
 `edhmc/ledger/dathonlist.py`. Its numbers were measured beside Remora;
 beside Elves the two overlap, so the next slot's head-to-head is its own.
+
+<a id="0z297"></a>
+
+## 0z297. MEASURED -- the Saga lock and Weaver of Harmony's best trigger, the owner's rules: the lock wins; no copy rule beats not copying
+
+**The owner, 2026-12-04**, on how O'aka and Power Conduit should be played:
+"they allow the sagas to go to chapter 3, and with the chapter 3 trigger on
+the stack remove the lore counter so the chapter 3 effect can keep
+triggering every turn without sacrificing the saga. the current play
+pattern is likely very much undervaluing them." And on Weaver of Harmony:
+"A better easy rule for weaver is likely to copy the most 'valuable'
+trigger that has or will occur that turn on the basis of CMC."
+
+### What the pilot did (`counter_remove` "rewind", `weaver_copies` True)
+
+O'aka and Conduit acted in main phase 2: an age counter off Mystic Remora,
+else a lore counter off the Saga with the most (repeating a MIDDLE chapter
+and delaying the final one), else a +1/+1 counter (Conduit could move it
+onto the creature it came from). Weaver copied the first chapter worth
+copying that resolved while it was untapped.
+
+### The rules (`saga.plan_triggers`, `lock_saga`, `weaver_copy`)
+
+714.3c: as the precombat main phase begins every Saga gets a lore counter
+and the chapters crossed trigger together. `plan_triggers` reads that batch
+whole before any of it resolves:
+
+- **The lock** (`counter_remove` "lock"): each final chapter in the batch,
+  greatest mana value first, gets a ready remover (Power Conduit first, it
+  draws nothing; O'aka not while summoning sick, nor past the decking
+  guard). With the chapter on the stack a lore counter comes off its Saga;
+  once the chapter resolves the Saga is below its final chapter and 714.4
+  does not sacrifice it, and the next lore counter triggers the final
+  chapter again. Outside the batch (a Saga cast, a proliferate) any final
+  chapter while a remover is ready. Not a chapter `NO_COPY` holds (a flip
+  moves its Saga), nor one whose repeat would pass the decking guard. In
+  main phase 2 no middle chapter is rewound, and Conduit moves no counter
+  onto its own creature.
+- **Weaver** (`weaver_copies` "best"): the batch's triggers by their Saga's
+  mana value, one a Weaver; it WAITS when the card the greedy main phase
+  casts first is a Saga of greater mana value, payable with {G} to spare
+  and allowed by the decking guard, and then copies only a Saga that big
+  (`weaver_floor`). "batch" is the same without the wait. A first version
+  waited on any castable bigger Saga in hand: 158 waits in 200 games, 45
+  paid off; the main-phase test made it 18 and 12.
+
+Tests: `tests/test_dathonlist.py` LK, WB, WW, three mutations. The defaults
+are unchanged: the three Saga lists, 2,000 games each, identical on every
+output key against `d9906e5`.
+
+### The measurement (`python -m diagnostics.run_dathonlist_lock`)
+
+On the list as it is (Llanowar Elves), each arm paired against the pilot
+as it was, N=15,000, T10 off the T20 games (`results/dathonlist_lock.txt`,
+seeds 5000..19999; `results/dathonlist_lock_seed20000.txt`, a fresh block):
+
+| arm | T10 | T20 | fresh T10 | fresh T20 |
+|---|---|---|---|---|
+| `counter_remove` "lock" | +0.0110+-0.0033 | +0.0113+-0.0048 | +0.0130+-0.0033 | +0.0081+-0.0048 |
+| `counter_remove` "off" | +0.0037+-0.0029 | +0.0060+-0.0045 | +0.0040+-0.0029 | +0.0055+-0.0045 |
+| `weaver_copies` "best" | +0.0009+-0.0019 | +0.0009+-0.0027 | | |
+| `weaver_copies` "batch" | +0.0011+-0.0017 | +0.0010+-0.0023 | | |
+| `weaver_copies` False | +0.0128+-0.0030 | +0.0135+-0.0042 | +0.0111+-0.0028 | +0.0143+-0.0040 |
+| lock + "best" | +0.0123+-0.0036 | +0.0114+-0.0051 | | |
+| lock + never copy | | | +0.0239+-0.0041 | +0.0201+-0.0057 |
+
+Head to head on the fresh block (§0e): lock minus "off" +0.0090+-0.0028 at
+T10, +0.0026+-0.0039 at T20 -- the lock wins sooner, the same by T20;
+lock + never copy minus lock +0.0120+-0.0039 at T20, minus never copy
++0.0059+-0.0047. The two add.
+
+**The lock** is the owner's play and the measurement agrees: final
+chapters resolve about a fifth more often (940 -> 1,140 in 200 games), and
+the payoffs come sooner (T10 is where it beats switching the removers off).
+
+**Weaver.** Which chapter it copies does not matter ("best" and "batch"
+move nothing). Copying at all costs, and the cost is the {G}: paired,
+N=6,000, against today's copy, a copy that costs no mana (still tapping
+Weaver) +0.0108+-0.0064, one that pays {G} but leaves Weaver untapped
++0.0020+-0.0061, never copying +0.0127+-0.0067. The chapters resolve as
+the main phase begins, so the {G} is spent before any spell in a list
+short of mana (§0z294), and the copies are mostly worth little twice: of
+586 copies in 600 games the commonest are Fenrir's next-creature counter,
+Titan II's lands (already back), Song of Earendil's flying counters
+(already given), Roku II's one mana (for {G}), Boseiju II's land on top
+(in place of a draw). A copy that is worth its {G} needs the chapter's
+value, not its Saga's mana value -- a hand-kept table this note does not
+write.
+
+Nothing is adopted here: the defaults stay "rewind" and True. Adopting the
+lock (and never copying) moves the list's baseline: a table rebuild.
 
 ## How to read an ablation table
 

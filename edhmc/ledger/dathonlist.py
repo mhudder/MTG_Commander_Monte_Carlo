@@ -17,7 +17,7 @@ slot, which the owner asked for (§0z296).
 from __future__ import annotations
 
 from edhmc.decks import dathonlist_v1
-from edhmc.ledger.records import Candidate, Change, Simulated
+from edhmc.ledger.records import Candidate, Change, Proposal, Simulated
 
 
 COMMITTED: list[Change] = [
@@ -134,7 +134,43 @@ SIMULATED: list[Simulated] = [
 ]
 
 
-PROPOSED: list[Proposal] = []
+PROPOSED: list[Proposal] = [
+    Proposal(
+        deck="dathonlist",
+        card="Heaven Sent",
+        cost="{U}{R}",
+        identity="RU",
+        type_line="Enchantment — Saga",
+        oracle=(
+            "(As this Saga enters and after your draw step, add a lore "
+            "counter. Sacrifice after III.)\n"
+            "I, II — Investigate.\n"
+            "III — This Saga deals 1 damage to each opponent. Then if an "
+            "opponent has 0 or less life, draw seven cards. Otherwise, exile "
+            "this Saga and you may cast it this turn."
+        ),
+        verified="2026-12-04",
+        rationale=(
+            "The owner, 2026-12-04: 'Heaven Sent looks like an excellent card "
+            "for this deck and worth investigating.' Two mana for a Saga that "
+            "recasts itself every third turn: each recast is an enchantment "
+            "cast (Dathon, the enchantresses, constellation), two Clues a "
+            "cycle, and a point of damage to each opponent."
+        ),
+        implement=(
+            "Engine work, none of it present: (1) Clue tokens -- an artifact "
+            "token, '{2}, Sacrifice this artifact: Draw a card', cracked from "
+            "spare mana in main phase 2 under the draw guards; (2) chapter "
+            "III's 'exile this Saga and you may cast it this turn' -- a recast "
+            "from exile in the same main phase, paying {U}{R}, which the lock "
+            "(§0z297) cannot hold (the chapter moves its Saga: NO_COPY); "
+            "(3) the conditional 'draw seven cards' when an opponent is at 0 "
+            "or less -- seven MANDATORY draws in a list that already decks "
+            "(§0z294), so its guard matters. Weaver copying III deals the "
+            "damage twice and finds the Saga gone."
+        ),
+    ),
+]
 
 
 # RAMP CANDIDATES for Mystic Remora's slot (§0z296), catalogued so a

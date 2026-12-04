@@ -564,6 +564,11 @@ cloud container has no scipy), `python -m edhmc.pending`, and
          exploration as a backup though if another slot becomes open"): a
          MEASURED Candidate in the ledger; the next open slot runs its
          head-to-head first.
+      9. **Heaven Sent** (the owner, 2026-12-04: "looks like an excellent
+         card for this deck and worth investigating"): PROPOSED in the
+         ledger with its verified text. Needs Clue tokens, chapter III's
+         exile-and-recast and its draw seven in the Saga engine, then a
+         candidate row and a head-to-head against a named cut.
       5. **Next**: the owner's review of §0z290's comparison (it also
          reorders the four commanders: Garnet leads at T20 once nobody
          decks); the same guard on the commanders' own OPTIONAL triggers

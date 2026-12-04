@@ -54,7 +54,7 @@ python -m tools.cache_manifest --write
 and only that deck.** `./tools/regen_tables.sh` still deletes every
 cache by default; `--resume` does not.
 
-Generated at `eeded05`.
+Generated at `d9906e5`.
 
 **8 caches tracked.** Each row below carries the fingerprint it was BUILT at and its state against the live one; the provenance of each is in `results/caches/NOTES.json`.
 
@@ -87,7 +87,7 @@ the fingerprint above mean anything.
 | cache | deck | cards | built at | built | state |
 |---|---|---|---|---|---|
 | `ablation_cache_azusa_10-20_n15000_medblank.json` | azusa | 58 | `0856e51dbc2adda8` | `6c9a661` | **VERIFIED** |
-| `ablation_cache_dathonlist_10-20_n15000_medblank.json` | dathonlist | 62 | `af173c35acd587a3` | `9f102f9` | **CURRENT** |
+| `ablation_cache_dathonlist_10-20_n15000_medblank.json` | dathonlist | 62 | `af173c35acd587a3` | `9f102f9` | **VERIFIED** |
 | `ablation_cache_karlov_10-20_n15000_medblank.json` | karlov | 64 | `0f2b997b7b1b0602` | `6c9a661` | **SUSPECT** |
 | `ablation_cache_lorehold_10-20_n15000_medblank.json` | lorehold | 65 | `6ab523943d3d9e2c` | `6c9a661` | **VERIFIED** |
 | `ablation_cache_rendmaw_10-20_n15000_medblank.json` | rendmaw | 64 | `63a9aedce350cf98` | `6c9a661` | **VERIFIED** |
@@ -111,7 +111,8 @@ the fingerprint above mean anything.
   - verified at `f81603aa76e5459f` (`0abb8f5`, 2026-12-02T21:10:09Z): §0z292: the fingerprint moved with tools/ablation.py only (Rhystic Study and Mystic Remora relabelled PARTLY for dathonlist); edhmc/ byte-identical to 0abb8f5 (git diff empty), so no game can move. The table re-rendered from this cache by the new code equals results/ablation_azusa.txt byte for byte. python 3.11.18, numpy 2.4.6.
   - verified at `d6dcd0ec08dc745a` (`f231a7a`, 2026-12-03T22:42:32Z): 2026-12-03, §0z296 (ramp candidates for the Dathon list: saga.py land Auras of two units, Exploration's drops, generated _evasion/_legality names): against a clean worktree at f231a7a, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and the staged list (build_pending) over seeds 5000..6999 identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa and dathonlist. python 3.11.18, numpy 2.4.6.
   - verified at `aeb30df2f15a33ac` (`be9dc96`, 2026-12-03T23:50:05Z): 2026-12-03, §0z296 (Llanowar Elves for Mystic Remora in the Dathon list): the fingerprint moved with tools/ablation.py (the Dathon list's classification) and the Dathon list's module and ledger only. Against a clean worktree at be9dc96, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and this deck's table re-rendered from this cache by the new code equals its results/ table byte for byte.
-- **`ablation_cache_dathonlist_10-20_n15000_medblank.json`** — CURRENT. built at `af173c35acd587a3`, which is live.
+- **`ablation_cache_dathonlist_10-20_n15000_medblank.json`** — VERIFIED. built at `af173c35acd587a3`; fingerprint has since moved to `fcb6a07eb5eebcd0` and was CHECKED at `d9906e5` (2026-12-04T02:29:46Z): 2026-12-04, §0z297 (the Saga lock and Weaver's best trigger, new values of counter_remove and weaver_copies, defaults unchanged): against a clean worktree at d9906e5, this list (build_pending) over seeds 5000..6999 identical on every output key, as are the two Saga drafts.
+  - verified at `fcb6a07eb5eebcd0` (`d9906e5`, 2026-12-04T02:29:46Z): 2026-12-04, §0z297 (the Saga lock and Weaver's best trigger, new values of counter_remove and weaver_copies, defaults unchanged): against a clean worktree at d9906e5, this list (build_pending) over seeds 5000..6999 identical on every output key, as are the two Saga drafts.
 - **`ablation_cache_karlov_10-20_n15000_medblank.json`** — SUSPECT. built at `0f2b997b7b1b0602`, live is `2e898abc22b9de32`. The fingerprint moved and nothing has checked whether the NUMBERS did. Run `tools/check_unchanged_decks.py` against a worktree at `6c9a661`; if bit-identical, record it with `python -m tools.cache_manifest --verified ablation_cache_karlov_10-20_n15000_medblank.json "..."`. Only regenerate if the baseline actually moved.
   - verified at `e5c0540d1a33e243` (`9269e36`, 2026-11-28T17:58:17Z): 2026-11-28, §0z280: the fingerprint moved with tools/ablation.py only (the stored baseline between restarts); edhmc/ byte-identical to 9269e36 (git diff empty), so no game can move. check_unchanged_decks N=400 against a clean worktree at 9269e36 (--old-at): BIT-IDENTICAL on all 8 metrics, every active deck. The table re-rendered from this cache by the new code equals results/ablation_karlov.txt byte for byte. The store path itself: tests/test_baseline_store.py B (a resumed row equals the fresh row exactly), and karlov N=300 restarted 8 times on the store gave a cache and table byte-identical to one uninterrupted run without it. python 3.13.18, numpy 2.4.6.
   - verified at `29aef2f6247da827` (`4b16312`, 2026-11-29T04:22:18Z): §0z281 (queue item 54, karlov_pod_events OFF): against a clean worktree at 4b16312, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and the staged list (build_pending) over seeds 5000..6999 identical on every output key on all six. The new code moves nothing while the switch is off.

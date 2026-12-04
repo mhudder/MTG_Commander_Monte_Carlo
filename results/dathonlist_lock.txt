@@ -1,0 +1,9 @@
+The Saga lock and Weaver's best trigger (§0z297), each arm minus the default pilot, paired, N=15000, seeds 5000..19999, T10 off the same games
+   default: won T10 0.1347, T20 0.4759
+
+   counter_remove='lock'    T10 +0.0110 +-0.0033*   T20 +0.0113 +-0.0048*
+   counter_remove='off'     T10 +0.0037 +-0.0029*   T20 +0.0060 +-0.0045*
+   weaver_copies='best'     T10 +0.0009 +-0.0019    T20 +0.0009 +-0.0027 
+   weaver_copies='batch'    T10 +0.0011 +-0.0017    T20 +0.0010 +-0.0023 
+   weaver_copies=False      T10 +0.0128 +-0.0030*   T20 +0.0135 +-0.0042*
+   lock + best              T10 +0.0123 +-0.0036*   T20 +0.0114 +-0.0051*

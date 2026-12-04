@@ -880,7 +880,14 @@
         ]
       }
     ],
-    "verified": []
+    "verified": [
+      {
+        "commit": "d9906e5",
+        "evidence": "2026-12-04, \u00a70z297 (the Saga lock and Weaver's best trigger, new values of counter_remove and weaver_copies, defaults unchanged): against a clean worktree at d9906e5, this list (build_pending) over seeds 5000..6999 identical on every output key, as are the two Saga drafts.",
+        "fingerprint": "fcb6a07eb5eebcd0",
+        "utc": "2026-12-04T02:29:46Z"
+      }
+    ]
   },
   "ablation_cache_karlov_10-20_n15000_medblank.json": {
     "built_at": "0f2b997b7b1b0602",

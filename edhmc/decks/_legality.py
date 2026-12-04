@@ -6,7 +6,7 @@ catalog and ledger record (`edhmc.pending.legality_names`).
 NOT_COMMANDER_LEGAL: the ones Scryfall does not call "legal", with its status.
 `pending.validate` refuses a list holding one; the ledger counts it REJECTED.
 """
-CHECKED_ON = '2026-12-03'
+CHECKED_ON = '2026-12-04'
 
 NOT_COMMANDER_LEGAL = {
     'Pearl Collector': 'not_legal',
@@ -305,6 +305,7 @@ CHECKED = frozenset({
     'Harmonize',
     'Havengul Laboratory // Havengul Mystery',
     'Haywire Mite',
+    'Heaven Sent',
     'Heliod, Sun-Crowned',
     'Herald of War',
     'Herald of the Pantheon',
