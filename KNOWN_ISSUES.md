@@ -25653,6 +25653,18 @@ and True stay as values (the tests pin them, O and L2). Both knobs are the
 Saga engine's, so the two Saga drafts move with the list (they have no
 tables). The list's table is rebuilt under them.
 
+**The rebuilt table** (`results/ablation_dathonlist.txt`, N=15,000): the
+baseline 0.4759 -> 0.4981 at T20 and 0.1347 -> 0.1589 at T10, the sizes the
+head-to-head measured. The three cards the rules are about: Power Conduit
+-0.0009 -> +0.0050+-0.0030 (now both signals), Weaver of Harmony -0.0123 ->
++0.0033+-0.0054 (inside its bar: a body and an anthem), O'aka -0.0083 ->
+-0.0064+-0.0047 (still negative: it draws in a list that overdraws, and it
+is a sick creature the turn it lands; Conduit takes the lock first). Song
+of Freyalise rose (40th -> 30th: its III, locked, counters every creature
+each turn); the flip Sagas the lock cannot hold slipped a little (Fable 8th
+-> 17th). Llanowar Elves +0.0071 -> +0.0029 (damage only). No row with a
+signal outside its bar at both dates changed sign.
+
 **Open** (queue item 57, step 10): a Weaver rule that copies only when the
 {G} is spare -- when paying it costs no spell the main phase would cast --
 or by the chapter's value rather than its Saga's mana value. The measured

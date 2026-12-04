@@ -54,7 +54,7 @@ python -m tools.cache_manifest --write
 and only that deck.** `./tools/regen_tables.sh` still deletes every
 cache by default; `--resume` does not.
 
-Generated at `1255683`.
+Generated at `984bf93`.
 
 **8 caches tracked.** Each row below carries the fingerprint it was BUILT at and its state against the live one; the provenance of each is in `results/caches/NOTES.json`.
 
@@ -87,7 +87,7 @@ the fingerprint above mean anything.
 | cache | deck | cards | built at | built | state |
 |---|---|---|---|---|---|
 | `ablation_cache_azusa_10-20_n15000_medblank.json` | azusa | 58 | `0856e51dbc2adda8` | `6c9a661` | **VERIFIED** |
-| `ablation_cache_dathonlist_10-20_n15000_medblank.json` | dathonlist | 37 | `d0a3a26f11e4e1ae` | `ee4f786` | **CURRENT** |
+| `ablation_cache_dathonlist_10-20_n15000_medblank.json` | dathonlist | 62 | `d0a3a26f11e4e1ae` | `ee4f786` | **CURRENT** |
 | `ablation_cache_karlov_10-20_n15000_medblank.json` | karlov | 64 | `0f2b997b7b1b0602` | `6c9a661` | **SUSPECT** |
 | `ablation_cache_lorehold_10-20_n15000_medblank.json` | lorehold | 65 | `6ab523943d3d9e2c` | `6c9a661` | **VERIFIED** |
 | `ablation_cache_rendmaw_10-20_n15000_medblank.json` | rendmaw | 64 | `63a9aedce350cf98` | `6c9a661` | **VERIFIED** |
