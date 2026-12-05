@@ -355,7 +355,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z300](#0z300) | MEASURED | **Why the Dathon list's draw engines rank negative**: 51.5 cards drawn and 28 spells cast a game, 10.9 discarded at cleanup; mana, not cards, binds, and each engine's row is its last copy's worth |
 | [0z301](#0z301) | MEASURED | **The Dathon list's land drops**: the Saga engine took no late land drop (§0z182), +0.0217 at T20 on fresh seeds; a land kept at cleanup and Tower first move nothing; all off, the owner's call |
 | [0z302](#0z302) | MEASURED | **The Dathon list takes Heaven Sent and Exploration for Verduran and Argothian**: +0.0278 at T20, 0.0181 behind cutting Presence instead; the owner's pick, for a pod the model cannot see |
-| [0z303](#0z303) | MEASURED | **The rules before the Dathon list's rebuild**: on top of the late drop, reserve 10, no Sylvan life and a chapter-I cast guard hold (+0.0173 fresh); pacing adds nothing; +0.0417 over today's engine |
+| [0z303](#0z303) | MEASURED | **The rules before the Dathon list's rebuild**: late drop, reserve 10 and a chapter-I cast guard ADOPTED for the Saga engine (+0.0357 on the list); Sylvan's life floor left to the owner as a card call |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -26126,6 +26126,38 @@ as §0z293 said): `saga_late_land` True, `decking_reserve` 10,
 `library_life_floor` 99, `cast_guard_chapter` True -- +0.0417 at T20 on
 fresh seeds over today's engine. Pacing stays off. Not adopted here: the
 owner's call (queue item 57, step 13).
+
+### Adopted, 2026-12-05, three of the four
+
+**The owner**: "dont turn on library_life floor, but do the other ones. I
+see this as a sign the library is not a good fit in the deck if it needs
+to not pay life for anything. Wait on the rebuild, want to make other
+changes first". In `edhmc/saga.py`: `saga_late_land` and
+`cast_guard_chapter` default True (False is the old engine); the Saga
+engine sets `decking_reserve` 10 in `SagaGame.__init__` (`setdefault`, as
+azusa sets its own: the shared default stays 5, and a cfg naming it
+wins). `library_life_floor` stays at the shared 20: Sylvan Library is a
+CARD question for the owner now, not a policy -- its best measured pilot
+never pays, which leaves a two-mana card that draws two and puts two
+back. Pacing stays off.
+
+**Every Saga deck moves, as it should** -- the new defaults minus the old
+knobs (`saga_late_land` False, `cast_guard_chapter` False,
+`decking_reserve` 5), N=15,000 paired, seeds 5000..19999:
+
+| deck | old T20 | T10 | T20 | decked |
+|---|---|---|---|---|
+| dathonlist (the owner's list, §0z302) | 0.5343 | +0.0303 +-0.0049 | +0.0357 +-0.0060 | 1.9% -> 0.3% |
+| dathon (the Dathon draft, §0z287) | 0.4889 | +0.0231 +-0.0035 | +0.0243 +-0.0048 | 0.7% -> 0.6% |
+| saga (the draft, §0z286) | 0.6236 | +0.0161 +-0.0025 | +0.0175 +-0.0037 | 0.3% -> 0.0% |
+
+**No other deck moves**: against a clean worktree at `2a42ecf`,
+`check_unchanged_decks` N=400 BIT-IDENTICAL on every active deck, and the
+staged lists over seeds 5000..6999 identical on every output key on all
+six. Tests: LL's off leg names `saga_late_land` False; CG now holds Year
+of Hell at eleven cards against the reserve of ten. The list's cache is
+SUSPECT (its baseline moved); its rebuild waits for the owner's next
+changes.
 
 ## How to read an ablation table
 

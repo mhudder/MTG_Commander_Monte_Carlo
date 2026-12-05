@@ -428,6 +428,13 @@ class SagaGame(BaseGame):
 
     def __init__(self, deck, commander, cfg, seed):
         self.cfg = cfg = engine_cfg(cfg)
+        # THE OWNER'S ADOPTION, 2026-12-05 (§0z303): a reserve of ten for
+        # this engine's draw guards, where the shared default is five
+        # (§0z42). This engine's lists draw past their library (§0z294);
+        # +0.0104 / +0.0089 at T20 on two blocks over five, on top of the
+        # late land drop. A shared knob, so set here, as azusa sets its
+        # own: a cfg that names it still wins (the sweeps, `--cfg`).
+        cfg.setdefault("decking_reserve", 10)
         self.rng = make_rng(seed, cfg)
         self.crn = CRNStreams(seed)                 # §0z17
         self.library = list(deck)
@@ -1163,9 +1170,10 @@ class SagaGame(BaseGame):
         AFTER the land step, so a land drawn there waited a turn with the
         drop unused -- and was the first card cleanup discarded. The shared
         `engine.late_land_drop` through this engine's own land step (Roku's
-        lands, landfall). `saga_late_land` (False: today's engine) gates
-        it; the shared `late_land_drop` still turns it off."""
-        if not self.cfg.get("saga_late_land", False):
+        lands, landfall). `saga_late_land` gates it -- True since the
+        owner adopted it, 2026-12-05 (§0z303); False is the old engine --
+        and the shared `late_land_drop` still turns it off."""
+        if not self.cfg.get("saga_late_land", True):
             return False
         played = EN.late_land_drop(self, SagaGame.land_step)
         if played:
@@ -1649,13 +1657,14 @@ class SagaGame(BaseGame):
                  if k and not may)
         n += (self.count("Setessan Champion") + self.count(
             "Eidolon of Blossoms") + (card.name == "Eidolon of Blossoms"))
-        # A SAGA'S CHAPTER I (§0z303, `cast_guard_chapter`, off: today's
-        # guard): its lore counter goes on as it enters and the chapter's
+        # A SAGA'S CHAPTER I (§0z303, `cast_guard_chapter`; True since the
+        # owner adopted it, 2026-12-05, False the old guard): its lore
+        # counter goes on as it enters and the chapter's
         # draws are as mandatory as the rest, but this guard did not count
         # them, where every optional activation's did (`entry_draws`,
         # `lore_draws`): one rule, two readings (§0u). The generated
         # text's count, an upper bound (`chapter_draws`).
-        if self.cfg.get("cast_guard_chapter", False):
+        if self.cfg.get("cast_guard_chapter", True):
             n += chapter_draws(self, card, 1)
         return n
 

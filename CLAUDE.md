@@ -228,7 +228,8 @@ Each was expensive to learn. The `§` has the evidence; `docs/archive/CLAUDE_202
 - **The same rule, implemented twice, is implemented two different ways**
   (§0u, §0z4, §0z7, §0z8, §0z16). When you implement a card's rule, grep the
   other engines for its name. When one engine opts out of a shared primitive,
-  ask what it knew. When a card is in two decks' lists, check that both say the
+  ask what it knew. An engine written after a shared fix never got it
+  (§0z301): check a new engine against the others' calls. When a card is in two decks' lists, check that both say the
   same thing about it.
 - **A refactor that takes the union of copies is a behaviour change until every
   output key says otherwise** (§0z32). Compare the WHOLE output, not the

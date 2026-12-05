@@ -585,13 +585,14 @@ cloud container has no scipy), `python -m edhmc.pending`, and
          (+0.0278 at T20; Presence's cut instead measured +0.0181 more,
          and the owner kept Presence for a pod the model cannot see). Step
          9's hold is closed.
-      15. **The rules before the rebuild (§0z303), the owner's call**: the
-         set to adopt for the Saga engine is `saga_late_land` True,
-         `decking_reserve` 10, `library_life_floor` 99 and
-         `cast_guard_chapter` True (+0.0417 at T20 on fresh seeds over
-         today's engine); pacing (step 7, §0z295) measured nothing on top
-         of them and stays off. Adopting moves every Saga deck; then the
-         list's rebuild, and `tools.return_rank --write` after it.
+      15. **The rules before the rebuild: ADOPTED 2026-12-05 (§0z303)**:
+         `saga_late_land` and `cast_guard_chapter` default True,
+         `decking_reserve` 10 for the Saga engine (+0.0357 at T20 on the
+         list, every Saga deck up). NOT `library_life_floor` (the owner:
+         "a sign the library is not a good fit in the deck"): Sylvan
+         Library is a card decision now. Pacing stays off. **The rebuild
+         waits** (the owner: "want to make other changes first"); then
+         `tools.return_rank --write` after it.
       13. **The land drops (§0z301), the owner's call**: the Saga engine
          never took §0z182's late land drop; `saga_late_land` measured
          +0.0147 / +0.0217 at T20 on two blocks and is OFF until the owner

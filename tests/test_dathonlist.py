@@ -100,18 +100,21 @@ HEAVEN SENT (§0z299, a candidate, not in the list):
   HS3 III that drops an opponent to 0: seven cards, and the Saga is
       sacrificed, not exiled
 
-THE LAND POLICIES (§0z301; each knob off by default):
-  LL `saga_late_land`: a land drawn after the land step is played while a
-     drop is left (§0z182's late drop), not once the drop is used; off, it
-     waits; and in 12 games of the list the turn takes it
+THE LAND POLICIES (§0z301; `saga_late_land` adopted in §0z303, the other
+two off by default):
+  LL `saga_late_land` (on by default since §0z303): a land drawn after the
+     land step is played while a drop is left (§0z182's late drop), not
+     once the drop is used; off, it waits; and in 12 games of the list the
+     turn takes it
   KL `cleanup_keep_lands` 1: cleanup keeps the hand's one land; 0 discards
      it, and `cleanup_pick` at 0 discards what the shared order does
   RT `tower_first`: Reliquary Tower is played over a land of two missing
      colours (off, the colours win), and then nothing is discarded
   RT2 ... and the land cleanup keeps is the Tower, not the Forest before it
   CG `cast_guard_chapter` (§0z303): the cast guard counts a Saga's chapter
-     I draws -- Year of Hell with Dathon out and six cards left is held
-     (two draws, under the reserve of five); off, it is cast (one counted)
+     I draws -- Year of Hell with Dathon out and eleven cards left is held
+     (two draws, under this engine's reserve of ten); off, it is cast (one
+     counted)
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   Argothian Enchantress is not an enchantress      -> J
@@ -831,7 +834,7 @@ def run_cases():
              sum(p.card.is_land for p in g.board), g.m["late_land_main1"])
     g.hand = [LANDS[1]]
     second = (g.late_land("main2"), LANDS[1] in g.hand)
-    g2 = game(lands=3)
+    g2 = game(lands=3, saga_late_land=False)
     g2.hand = [LANDS[0]]
     off = (g2.late_land("main1"), LANDS[0] in g2.hand)
     late = {}
@@ -893,11 +896,11 @@ def run_cases():
     held = {}
     for on in (False, True):
         g = game(dathon=True, cast_guard_chapter=on)
-        g.library = g.library[:6]
+        g.library = g.library[:11]          # the reserve is ten (§0z303)
         held[on] = (g.cast_draws(CARD["Year of Hell"]),
                     g.worth_casting(CARD["Year of Hell"]))
-    check("CG the cast guard counts chapter I: Year of Hell with six cards "
-          "left is held; off, it is cast",
+    check("CG the cast guard counts chapter I: Year of Hell with eleven "
+          "cards left is held; off, it is cast",
           (held[True], held[False]), ((2, False), (1, True)))
 
     tot = {k: 0 for k in SMOKE}
