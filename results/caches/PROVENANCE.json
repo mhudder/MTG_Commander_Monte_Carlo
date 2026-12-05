@@ -862,6 +862,12 @@
         "evidence": "2026-12-05, \u00a70z302 (the Dathon list's swaps: dathonlist_v1, its ledger, tools/ablation.py's dathonlist classification, three diagnostics): against a clean worktree at cd86236, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=cd86236), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar and azusa. python 3.11.18, numpy 2.4.6.",
         "fingerprint": "058639a9d3b07bc0",
         "utc": "2026-12-05T02:07:20Z"
+      },
+      {
+        "commit": "f0df8be",
+        "evidence": "2026-12-05, \u00a70z303 (saga.py: cast_guard_chapter, off by default; tests/test_dathonlist.py CG; diagnostics/run_dathonlist_rules): against a clean worktree at f0df8be, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=f0df8be), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa and dathonlist. python 3.11.18, numpy 2.4.6.",
+        "fingerprint": "058639a9d3b07bc0",
+        "utc": "2026-12-05T03:17:30Z"
       }
     ]
   },
@@ -2501,6 +2507,12 @@
         "evidence": "2026-12-05, \u00a70z302 (the Dathon list's swaps: dathonlist_v1, its ledger, tools/ablation.py's dathonlist classification, three diagnostics): against a clean worktree at cd86236, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=cd86236), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar and azusa. python 3.11.18, numpy 2.4.6.",
         "fingerprint": "a922080dd8025d69",
         "utc": "2026-12-05T02:07:20Z"
+      },
+      {
+        "commit": "f0df8be",
+        "evidence": "2026-12-05, \u00a70z303 (saga.py: cast_guard_chapter, off by default; tests/test_dathonlist.py CG; diagnostics/run_dathonlist_rules): against a clean worktree at f0df8be, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=f0df8be), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa and dathonlist. python 3.11.18, numpy 2.4.6.",
+        "fingerprint": "a922080dd8025d69",
+        "utc": "2026-12-05T03:17:30Z"
       }
     ]
   },
@@ -3350,6 +3362,12 @@
         "evidence": "2026-12-05, \u00a70z302 (the Dathon list's swaps: dathonlist_v1, its ledger, tools/ablation.py's dathonlist classification, three diagnostics): against a clean worktree at cd86236, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=cd86236), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar and azusa. python 3.11.18, numpy 2.4.6.",
         "fingerprint": "08770b25736429d0",
         "utc": "2026-12-05T02:07:20Z"
+      },
+      {
+        "commit": "f0df8be",
+        "evidence": "2026-12-05, \u00a70z303 (saga.py: cast_guard_chapter, off by default; tests/test_dathonlist.py CG; diagnostics/run_dathonlist_rules): against a clean worktree at f0df8be, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=f0df8be), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa and dathonlist. python 3.11.18, numpy 2.4.6.",
+        "fingerprint": "08770b25736429d0",
+        "utc": "2026-12-05T03:17:30Z"
       }
     ]
   },
@@ -4145,6 +4163,12 @@
         "evidence": "2026-12-05, \u00a70z302 (the Dathon list's swaps: dathonlist_v1, its ledger, tools/ablation.py's dathonlist classification, three diagnostics): against a clean worktree at cd86236, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=cd86236), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar and azusa. python 3.11.18, numpy 2.4.6.",
         "fingerprint": "b4d0b80bdc859a75",
         "utc": "2026-12-05T02:07:20Z"
+      },
+      {
+        "commit": "f0df8be",
+        "evidence": "2026-12-05, \u00a70z303 (saga.py: cast_guard_chapter, off by default; tests/test_dathonlist.py CG; diagnostics/run_dathonlist_rules): against a clean worktree at f0df8be, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=f0df8be), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa and dathonlist. python 3.11.18, numpy 2.4.6.",
+        "fingerprint": "b4d0b80bdc859a75",
+        "utc": "2026-12-05T03:17:30Z"
       }
     ]
   },
@@ -4984,6 +5008,12 @@
         "evidence": "2026-12-05, \u00a70z302 (the Dathon list's swaps: dathonlist_v1, its ledger, tools/ablation.py's dathonlist classification, three diagnostics): against a clean worktree at cd86236, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=cd86236), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar and azusa. python 3.11.18, numpy 2.4.6.",
         "fingerprint": "e7f87275be8ce4c0",
         "utc": "2026-12-05T02:07:21Z"
+      },
+      {
+        "commit": "f0df8be",
+        "evidence": "2026-12-05, \u00a70z303 (saga.py: cast_guard_chapter, off by default; tests/test_dathonlist.py CG; diagnostics/run_dathonlist_rules): against a clean worktree at f0df8be, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=f0df8be), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa and dathonlist. python 3.11.18, numpy 2.4.6.",
+        "fingerprint": "e7f87275be8ce4c0",
+        "utc": "2026-12-05T03:17:30Z"
       }
     ]
   },

@@ -1,0 +1,19 @@
+The owner's Dathon list, the rules before the rebuild (§0z303), each arm minus the late land drop alone ('default'), paired, N=15000, seeds 20000..34999, T10 off the same games
+   default: won T10 0.2548, T20 0.5669
+
+   decking_reserve=10       T10 +0.0026 +-0.0023*   T20 +0.0089 +-0.0028*
+   library_life_floor=99    T10 -0.0010 +-0.0029    T20 +0.0061 +-0.0033*
+   pacing                   T10 +0.0007 +-0.0030    T20 +0.0010 +-0.0033 
+   cast_guard_chapter       T10 +0.0008 +-0.0006*   T20 +0.0024 +-0.0011*
+   ALL FOUR                 T10 +0.0019 +-0.0041    T20 +0.0167 +-0.0047*
+   ALL BUT PACING           T10 +0.0023 +-0.0034    T20 +0.0173 +-0.0040*
+   no late land             T10 -0.0302 +-0.0048*   T20 -0.0245 +-0.0060*
+
+   each arm minus 'ALL BUT PACING', paired:
+   default                  T10 -0.0023 +-0.0034    T20 -0.0173 +-0.0040*
+   decking_reserve=10       T10 +0.0003 +-0.0028    T20 -0.0084 +-0.0032*
+   library_life_floor=99    T10 -0.0033 +-0.0023*   T20 -0.0111 +-0.0028*
+   pacing                   T10 -0.0016 +-0.0041    T20 -0.0163 +-0.0047*
+   cast_guard_chapter       T10 -0.0015 +-0.0033    T20 -0.0149 +-0.0039*
+   ALL FOUR                 T10 -0.0004 +-0.0028    T20 -0.0006 +-0.0029 
+   no late land             T10 -0.0325 +-0.0052*   T20 -0.0417 +-0.0063*

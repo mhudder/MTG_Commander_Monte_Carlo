@@ -3,7 +3,7 @@
 clauses, on game states built by hand.
 
     python -m tests.test_dathonlist
-    python -m tests.test_dathonlist --mutate   # 32 mutations, exact sets
+    python -m tests.test_dathonlist --mutate   # 33 mutations, exact sets
 
 CASES, one per clause (oracle text quoted in `edhmc/saga.py`):
   A  Year of Hell I: you draw one, take 2, each opponent takes 2
@@ -109,13 +109,18 @@ THE LAND POLICIES (§0z301; each knob off by default):
   RT `tower_first`: Reliquary Tower is played over a land of two missing
      colours (off, the colours win), and then nothing is discarded
   RT2 ... and the land cleanup keeps is the Tower, not the Forest before it
+  CG `cast_guard_chapter` (§0z303): the cast guard counts a Saga's chapter
+     I draws -- Year of Hell with Dathon out and six cards left is held
+     (two draws, under the reserve of five); off, it is cast (one counted)
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   Argothian Enchantress is not an enchantress      -> J
   cost_of returns the printed cost                 -> I, W
   uncounterable False (cfg)                        -> K
   weaver_copies False (cfg)                        -> L2, AA
-  cast_draw_guard False (cfg)                      -> U
+  cast_draw_guard False (cfg)                      -> U, CG (CG added after
+                                                      its run: it reads the
+                                                      guard this turns off)
   remora_keep 0 (cfg)                              -> Q (Remora is out of
                                                       the list, §0z296)
   counter_remove "off" (cfg)                       -> O, AA
@@ -145,6 +150,7 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   cleanup_pick is the shared order's tail          -> KL, RT2
   play_one_land ignores tower_first                -> RT
   land_rank is 0 for every land                    -> RT2
+  cast_guard_chapter False (cfg)                   -> CG
 
 UNMUTATED (§0z15): A, B, C, D, E, F, H, R, S, T, V, X, Y and RC pin a chapter's
 or a card's reading, and a mutation of each would be the case restated. AA
@@ -884,6 +890,16 @@ def run_cases():
     check("RT2 the land cleanup keeps is the Tower, not the Forest before it",
           (tower in g.hand, LANDS[0] in g.hand), (True, False))
 
+    held = {}
+    for on in (False, True):
+        g = game(dathon=True, cast_guard_chapter=on)
+        g.library = g.library[:6]
+        held[on] = (g.cast_draws(CARD["Year of Hell"]),
+                    g.worth_casting(CARD["Year of Hell"]))
+    check("CG the cast guard counts chapter I: Year of Hell with six cards "
+          "left is held; off, it is cast",
+          (held[True], held[False]), ((2, False), (1, True)))
+
     tot = {k: 0 for k in SMOKE}
     for seed in range(5000, 5040):
         # Weaver copies here so its counter is smoked (False is the
@@ -1015,7 +1031,8 @@ def main():
         ("uncounterable False", {"K"}, {"uncounterable": False}, None),
         ("weaver_copies False", {"L2", "AA"}, {"weaver_copies": False},
          None),
-        ("cast_draw_guard False", {"U"}, {"cast_draw_guard": False}, None),
+        ("cast_draw_guard False", {"U", "CG"}, {"cast_draw_guard": False},
+         None),
         ("remora_keep 0", {"Q"}, {"remora_keep": 0}, None),
         ("counter_remove off", {"O", "AA"}, {"counter_remove": "off"}, None),
         ("the land step ignores Roku's cards", {"E2"}, None,
@@ -1047,6 +1064,8 @@ def main():
          tail_pick),
         ("play_one_land ignores tower_first", {"RT"}, None, no_tower),
         ("land_rank is 0 for every land", {"RT2"}, None, flat_rank),
+        ("cast_guard_chapter False", {"CG"}, {"cast_guard_chapter": False},
+         None),
     ]
     bad = 0
     for label, want, cfg, patch in muts:

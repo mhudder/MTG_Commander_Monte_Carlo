@@ -355,6 +355,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z300](#0z300) | MEASURED | **Why the Dathon list's draw engines rank negative**: 51.5 cards drawn and 28 spells cast a game, 10.9 discarded at cleanup; mana, not cards, binds, and each engine's row is its last copy's worth |
 | [0z301](#0z301) | MEASURED | **The Dathon list's land drops**: the Saga engine took no late land drop (§0z182), +0.0217 at T20 on fresh seeds; a land kept at cleanup and Tower first move nothing; all off, the owner's call |
 | [0z302](#0z302) | MEASURED | **The Dathon list takes Heaven Sent and Exploration for Verduran and Argothian**: +0.0278 at T20, 0.0181 behind cutting Presence instead; the owner's pick, for a pod the model cannot see |
+| [0z303](#0z303) | MEASURED | **The rules before the Dathon list's rebuild**: on top of the late drop, reserve 10, no Sylvan life and a chapter-I cast guard hold (+0.0173 fresh); pacing adds nothing; +0.0417 over today's engine |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -26048,6 +26049,83 @@ HS1-HS3; Exploration's drop, RB) and drops Argothian's entry.
 staged lists over seeds 5000..6999 identical on every output key on all
 six. The list's own cache stays SUSPECT: its baseline moved, which only
 the rebuild clears (held, queue item 57 step 13).
+
+<a id="0z303"></a>
+
+## 0z303. MEASURED -- the rules to settle before the Dathon list's rebuild: on top of the late land drop, a reserve of ten, never paying for Sylvan Library and a cast guard that counts chapter I hold; pacing does not
+
+**The owner, 2026-12-05**: "are there any other rules that should be
+explored first before rebuilding?", then "go ahead with the plan". Three
+picks measured as wins before were never adopted -- §0z293's
+`decking_reserve` 10 and `library_life_floor` 99, §0z295's pacing pilot
+(`pace_until` 22, `pace_casts` False) -- all measured before the lock,
+Llanowar Elves, the ranked Witness, §0z301's late land drop and §0z302's
+swaps. The late drop moves the very balance of mana against cards they
+answer (§0z5), so each is re-measured ON TOP of it.
+
+### The engines' shared fixes, checked first
+
+Every top-level function in `engine.py` that three or more other engines
+call and `saga.py` does not: `london_mulligan` and `drew_from_empty` reach
+the Saga engine through `BaseGame` (`opening_hand`, `draw`); the rest are
+X costs, planeswalkers, tutors and Sun Titan, which this list does not
+run. Of CLAUDE.md's policy corrections, the hold-back (§0z186) is
+`OPP.hold_back`, called; spread counters (§0z101) barely touch this list.
+The late land drop (§0z301) was the one shared fix it lacked.
+
+### A guard read two ways (`cast_guard_chapter`, new)
+
+The cast guard (`cast_draws`) counted Dathon's draw, the mandatory
+enchantresses and constellation, not a Saga's chapter I, whose lore
+counter goes on as it enters; the optional activations' guards counted it
+(`entry_draws`, `lore_draws`) -- one rule, two readings (§0u). Off by
+default; on, `cast_draws` adds `chapter_draws(card, 1)`. Pinned: CG (Year
+of Hell, Dathon out, six cards left: held on, cast off), mutation
+`cast_guard_chapter` False -> CG; `cast_draw_guard` False now fails CG
+too, added after its run -- CG reads its result through the guard that
+switch turns off. Before measuring (2,000 games, seeds 5000..6999): 0.021
+casts a game cross the reserve uncounted, 0.001 would deck outright;
+2.4% of games deck.
+
+### Win rate (`python -m diagnostics.run_dathonlist_rules`)
+
+The list as committed (§0z302), N=15,000 paired, T20 (T10 off the same
+games); every arm has the late land drop, and each is minus the late drop
+alone:
+
+| arm | seeds 5000..19999 | seeds 20000..34999 (fresh) |
+|---|---|---|
+| late drop alone (won) | 0.5574 | 0.5669 |
+| `decking_reserve` 10 | **+0.0104 +-0.0026** | **+0.0089 +-0.0028** |
+| `library_life_floor` 99 | **+0.0073 +-0.0033** | **+0.0061 +-0.0033** |
+| pacing | +0.0015 +-0.0033 | +0.0010 +-0.0033 |
+| `cast_guard_chapter` | **+0.0019 +-0.0011** | **+0.0024 +-0.0011** |
+| all four | +0.0194 +-0.0046 | +0.0167 +-0.0047 |
+| all but pacing | -- | **+0.0173 +-0.0040** |
+| no late drop (today's engine) | -0.0231 +-0.0060 | -0.0245 +-0.0060 |
+
+Paired against "all but pacing" on the fresh block (§0e): all four
+-0.0006 +-0.0029 (pacing adds nothing); today's engine -0.0417 +-0.0063.
+(`results/dathonlist_rules.txt`, `_seed20000.txt`.)
+
+### The mechanism (2,000 games, seeds 5000..6999)
+
+The late drop alone, then with the three picks: decked 2.2% -> 0.3% of
+games; life paid to Sylvan Library 1.88 -> 0 a game; cards drawn 48.1 ->
+47.0; cleanup discards 6.4 -> 6.0; mana spent 79.8 -> 80.2. Each pick
+takes a draw or a life payment away from a list that runs out of mana, not
+cards (§0z300) -- §0z293's reading, which held through four engine
+changes. Pacing's +0.019 (§0z295) is gone: what it held back, the reserve
+of ten and the late drop now do.
+
+### For the owner
+
+The set to adopt before the rebuild, each a knob of the Saga engine (the
+reserve and the floor are shared knobs, set for this list's engine only
+as §0z293 said): `saga_late_land` True, `decking_reserve` 10,
+`library_life_floor` 99, `cast_guard_chapter` True -- +0.0417 at T20 on
+fresh seeds over today's engine. Pacing stays off. Not adopted here: the
+owner's call (queue item 57, step 13).
 
 ## How to read an ablation table
 

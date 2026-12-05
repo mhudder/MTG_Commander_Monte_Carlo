@@ -1639,7 +1639,8 @@ class SagaGame(BaseGame):
         """The MANDATORY draws casting `card` now would trigger (§0z290):
         Dathon's, each enchantress whose draw is not a "may", and -- as it
         enters -- constellation (Setessan Champion; Eidolon of Blossoms,
-        itself included). The may-draws ask `draw_is_safe` themselves."""
+        itself included) and, under `cast_guard_chapter`, a Saga's chapter
+        I. The may-draws ask `draw_is_safe` themselves."""
         if "Enchantment" not in card.types:
             return 0
         n = 1 if self.commander_perm(DATHON) is not None else 0
@@ -1648,6 +1649,14 @@ class SagaGame(BaseGame):
                  if k and not may)
         n += (self.count("Setessan Champion") + self.count(
             "Eidolon of Blossoms") + (card.name == "Eidolon of Blossoms"))
+        # A SAGA'S CHAPTER I (§0z303, `cast_guard_chapter`, off: today's
+        # guard): its lore counter goes on as it enters and the chapter's
+        # draws are as mandatory as the rest, but this guard did not count
+        # them, where every optional activation's did (`entry_draws`,
+        # `lore_draws`): one rule, two readings (§0u). The generated
+        # text's count, an upper bound (`chapter_draws`).
+        if self.cfg.get("cast_guard_chapter", False):
+            n += chapter_draws(self, card, 1)
         return n
 
     def entry_draws(self, card) -> int:
