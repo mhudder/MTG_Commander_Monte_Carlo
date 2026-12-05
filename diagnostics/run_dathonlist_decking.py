@@ -32,7 +32,8 @@ def job(args):
     from edhmc import saga
     from edhmc.decks.dathonlist_v1 import with_remora
     deck, cmd = DECKS["dathonlist"].build()
-    deck = with_remora(deck)              # the list §0z290 measured
+    from edhmc.decks.dathonlist_v1 import before_swaps
+    deck = before_swaps(with_remora(deck))  # the list §0z290 measured
     out = next(c for c in deck if c.name == card)
     blank = blank_like(out, repl_priority(deck))
     d = []

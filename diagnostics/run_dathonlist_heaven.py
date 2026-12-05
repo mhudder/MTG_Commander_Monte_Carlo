@@ -57,7 +57,9 @@ def _job(args):
     from edhmc.experiment import DEFAULT_CFG
     from edhmc.pending import build_pending
     from edhmc.registry import DECKS
+    from edhmc.decks.dathonlist_v1 import before_swaps
     deck, cmd = build_pending("dathonlist")
+    deck = before_swaps(deck)             # the list §0z299 measured (§0z302)
     if cut is not None:
         pairs = (cut if isinstance(cut, tuple) and isinstance(cut[0], tuple)
                  else (cut if isinstance(cut, tuple)

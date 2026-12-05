@@ -109,10 +109,11 @@ ENGINES = [
       threat=4.0),
     C("Destiny Spinner", "Creature/Enchantment", {"gen": 1, "G": 1}, 2, 3,
       priority=7.5, threat=3.0),
-    C("Argothian Enchantress", "Creature", {"gen": 1, "G": 1}, 0, 1,
-      priority=8.5, threat=5.0),
-    C("Verduran Enchantress", "Creature", {"gen": 1, "G": 2}, 0, 2,
-      priority=8, threat=3.0),
+    # §0z302: the owner's swaps, in the cuts' positions. "You may play an
+    # additional land on each of your turns." (Argothian Enchantress's)
+    C("Exploration", "Enchantment", {"G": 1}, priority=9),
+    # {U}{R}, Enchantment -- Saga (§0z299). (Verduran Enchantress's)
+    C("Heaven Sent", "Enchantment", {"U": 1, "R": 1}, priority=7),
     C("Herald of the Pantheon", "Creature", {"gen": 1, "G": 1}, 2, 2,
       priority=8.5, threat=4.0),
     C("Weaver of Harmony", "Creature/Enchantment", {"gen": 1, "G": 1}, 2, 2,
@@ -245,15 +246,36 @@ MYSTIC_REMORA = C("Mystic Remora", "Enchantment", {"U": 1}, priority=8,
 WOLFWILLOW_HAVEN = C("Wolfwillow Haven", "Enchantment", {"gen": 1, "G": 1},
                      priority=9)
 OVERGROWTH = C("Overgrowth", "Enchantment", {"gen": 2, "G": 1}, priority=8.5)
-EXPLORATION = C("Exploration", "Enchantment", {"G": 1}, priority=9)
+EXPLORATION = next(c for c in ENGINES if c.name == "Exploration")
 LLANOWAR_ELVES = next(c for c in DRAW if c.name == "Llanowar Elves")
 RAMP_CANDIDATES = (WOLFWILLOW_HAVEN, OVERGROWTH, EXPLORATION, LLANOWAR_ELVES)
 
 
 # HEAVEN SENT (§0z299), the owner, 2026-12-04: "looks like an excellent card
 # for this deck and worth investigating". {U}{R}, Enchantment -- Saga, from
-# Scryfall. A candidate, not in the list.
-HEAVEN_SENT = C("Heaven Sent", "Enchantment", {"U": 1, "R": 1}, priority=7)
+# Scryfall. In the list since §0z302, in Verduran Enchantress's position.
+HEAVEN_SENT = next(c for c in ENGINES if c.name == "Heaven Sent")
+
+# THE CUTS (§0z302), the owner, 2026-12-05: "cut my original pick, but its
+# for a reason the model can't see. My pod runs a lot of toughness
+# reduction effects and board wipes, i believe the enchantment of
+# enchantress' presence will perform better". Kept, as Mystic Remora is,
+# so their rules' tests and the head-to-heads' reference arms still have
+# the cards.
+ARGOTHIAN_ENCHANTRESS = C("Argothian Enchantress", "Creature",
+                          {"gen": 1, "G": 1}, 0, 1, priority=8.5,
+                          threat=5.0)
+VERDURAN_ENCHANTRESS = C("Verduran Enchantress", "Creature",
+                         {"gen": 1, "G": 2}, 0, 2, priority=8, threat=3.0)
+
+
+def before_swaps(deck):
+    """`deck` with Argothian and Verduran Enchantress back in Exploration's
+    and Heaven Sent's positions: the list every measurement from §0z296 to
+    §0z301 played, for the diagnostics that reproduce them."""
+    back = {id(EXPLORATION): ARGOTHIAN_ENCHANTRESS,
+            id(HEAVEN_SENT): VERDURAN_ENCHANTRESS}
+    return [back.get(id(c), c) for c in deck]
 
 
 def with_remora(deck):

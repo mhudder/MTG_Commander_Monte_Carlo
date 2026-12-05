@@ -881,8 +881,9 @@ from edhmc.decks import dathonlist_v1 as _DATHONLIST
 _DATHONLIST_NAMES = {c.name for c in _DATHONLIST.build()[0] if not c.is_land}
 SCRIPTED_DATHONLIST = ({n for n in SCRIPTED_DATHON
                         if n in _DATHONLIST_NAMES} | {
-    # Sagas whose every chapter is modelled
-    "All Good Things...", "The Aesir Escape Valhalla",
+    # Sagas whose every chapter is modelled; Heaven Sent's Clues and its
+    # exile-and-recast (§0z299, pinned HS1-HS3), in the list since §0z302
+    "All Good Things...", "The Aesir Escape Valhalla", "Heaven Sent",
     # engines: Herald's cost and life, Wildsear's cascade, the counter
     # removers, Pia's search, Rydia's rummage and Summon
     "Herald of the Pantheon", "Wildsear, Scouring Maw", "Power Conduit",
@@ -892,10 +893,13 @@ SCRIPTED_DATHONLIST = ({n for n in SCRIPTED_DATHON
     # rule (§0z296)
     "Birds of Paradise", "Wild Growth", "Utopia Sprawl", "Fertile Ground",
     "Llanowar Elves",
+    # Exploration's extra land drop (`turn_land_drops`, §0z296, pinned RB),
+    # in the list since §0z302
+    "Exploration",
     # draw: the pod's taxes (`pod_mana`), the shared Sylvan Library rule
     "Sylvan Library", "Eternal Witness",
-    # its shroud is the pod's to respect since §0z291 (`untargetable`)
-    "Argothian Enchantress",
+    # (Argothian Enchantress, SCRIPTED for its shroud since §0z291, was cut
+    # for Exploration in §0z302.)
     # protection: `opponents.PROTECTION`, held up and spent by
     # `try_protect`, as rendmaw's is (SCRIPTED there)
     "Heroic Intervention",

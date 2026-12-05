@@ -62,42 +62,54 @@ COMMITTED: list[Change] = [
             "so the unmodelled draws are the part it needs least."
         ),
     ),
-]
-
-
-MEASURED: list[Candidate] = [
-    Candidate(
+    Change(
         deck="dathonlist",
-        card="Exploration",
-        measured="2026-12-03",
-        win_rate=(
-            "In Mystic Remora's slot, N=15,000 paired: T10 +0.0346+-0.0042, "
-            "T20 +0.0413+-0.0063 (seeds 5000..19999); T10 +0.0328+-0.0042, "
-            "T20 +0.0364+-0.0064 (seeds 20000..34999). Against the list "
-            "WITH Remora, so a swap number, not a row against today's list."
-        ),
-        signal="win",
+        remove="Verduran Enchantress",
+        add="Heaven Sent",
+        staged="2026-12-05",
         rationale=(
-            "THE BACKUP RAMP CARD, at the owner's word, 2026-12-04: 'keep "
-            "exploration as a backup though if another slot becomes open.' "
-            "Second of four ramp cards for Remora's slot (§0z296), level with "
-            "Llanowar Elves on the first block and 0.0071+-0.0064 behind it at "
-            "T20 on the fresh one."
+            "The owner, 2026-12-05, choosing this pair over the measured best (Enchantress's Presence and Verduran): 'cut my original pick, but its for a reason the model can't see. My pod runs a lot of toughness reduction effects and board wipes, i believe the enchantment of enchantress' presence will perform better, but i don't want that impacting the engine right now.' "
+            "Verduran's row was -0.0154+-0.0052 at T20 (both signals); "
+            "Heaven Sent recasts itself every third turn, each recast a "
+            "Saga cast for Dathon (§0z299)."
         ),
-        evidence=("results/dathonlist_ramp.txt, "
-                  "results/dathonlist_ramp_seed20000.txt"),
-        limits=(
-            "Measured beside Remora, not beside Elves: with Elves in the "
-            "list the two ramp cards overlap (both buy early mana), so its "
-            "next number may be smaller (§0z27). An enchantment: it triggers "
-            "Dathon and the enchantresses, modelled."
+        evidence=(
+            "REAL SWAP, both together, -Verduran Enchantress +Heaven Sent and -Argothian Enchantress +Exploration, each add in its cut's slot, N=15,000 paired, seeds 5000..19999, T20, the lock, the ranked Witness and the late land drop OFF: win T10 +0.0560+-0.0056, T20 +0.0278+-0.0070. The other assignment (Exploration for Verduran, Heaven Sent for Argothian) +0.0271+-0.0070, level with it (+0.0007+-0.0068). Against -Presence +Exploration, -Verduran +Heaven Sent on the same seeds (+0.0459+-0.0070) it is -0.0181+-0.0068 at T20 (results/dathonlist_owner_pair.txt)."
         ),
-        verdict=(
-            "First call for the next open slot. Its swap needs its own "
-            "head-to-head against the card that leaves, on today's list."
+        notes=(
+            "With -Argothian Enchantress +Exploration in the same commit "
+            "(§0z302). The list has no .xlsx (a DRAFT): two legs."
+        ),
+    ),
+    Change(
+        deck="dathonlist",
+        remove="Argothian Enchantress",
+        add="Exploration",
+        staged="2026-12-05",
+        rationale=(
+            "The owner, 2026-12-05, choosing this pair over the measured best (Enchantress's Presence and Verduran): 'cut my original pick, but its for a reason the model can't see. My pod runs a lot of toughness reduction effects and board wipes, i believe the enchantment of enchantress' presence will perform better, but i don't want that impacting the engine right now.' "
+            "Argothian's row was -0.0103+-0.0055 at T20 (both signals); "
+            "Exploration is the owner's backup ramp card (§0z296), a land "
+            "drop a turn more for a list short of mana (§0z300)."
+        ),
+        evidence=(
+            "REAL SWAP, both together, -Verduran Enchantress +Heaven Sent and -Argothian Enchantress +Exploration, each add in its cut's slot, N=15,000 paired, seeds 5000..19999, T20, the lock, the ranked Witness and the late land drop OFF: win T10 +0.0560+-0.0056, T20 +0.0278+-0.0070. The other assignment (Exploration for Verduran, Heaven Sent for Argothian) +0.0271+-0.0070, level with it (+0.0007+-0.0068). Against -Presence +Exploration, -Verduran +Heaven Sent on the same seeds (+0.0459+-0.0070) it is -0.0181+-0.0068 at T20 (results/dathonlist_owner_pair.txt)."
+        ),
+        notes=(
+            "With -Verduran Enchantress +Heaven Sent in the same commit "
+            "(§0z302). NOT SEEN by the model, at the owner's word: the pod's "
+            "toughness reduction and wipes, which kill a creature "
+            "enchantress (Argothian, 0/1) and not Enchantress's Presence (an "
+            "enchantment); the pod's creature removal and wipes here are a "
+            "count against your creatures, not -X/-X effects (§4). The list "
+            "has no .xlsx (a DRAFT): two legs."
         ),
     ),
 ]
+
+
+# Exploration, the backup ramp card (§0z296), was committed in §0z302.
+MEASURED: list[Candidate] = []
 
 
 CHANGES: list[Change] = []
@@ -112,13 +124,6 @@ SIMULATED: list[Simulated] = [
         measured="2026-12-04",
         result=("REAL SWAP -Enchantress's Presence +Heaven Sent, N=15,000 paired, seeds "
                 "5000..19999, the lock and the ranked Witness: win T10 +0.0281+-0.0042, T20 +0.0258+-0.0054. Fresh seeds 20000..34999: T10 +0.0276+-0.0041, T20 +0.0249+-0.0055. Over a blank in the slot +0.0133+-0.0053 at T20."),
-        source='results/dathonlist_heaven.txt',
-        notes="§0z299: the owner's Heaven Sent; Exploration is the backup (§0z296)."),
-    Simulated(
-        deck="dathonlist", remove='Verduran Enchantress', add='Heaven Sent',
-        measured="2026-12-04",
-        result=("REAL SWAP -Verduran Enchantress +Heaven Sent, N=15,000 paired, seeds "
-                "5000..19999, the lock and the ranked Witness: win T10 +0.0267+-0.0041, T20 +0.0145+-0.0054. Fresh seeds 20000..34999: T10 +0.0250+-0.0041, T20 +0.0172+-0.0055."),
         source='results/dathonlist_heaven.txt',
         notes="§0z299: the owner's Heaven Sent; Exploration is the backup (§0z296)."),
     Simulated(
@@ -155,48 +160,10 @@ SIMULATED: list[Simulated] = [
 ]
 
 
-PROPOSED: list[Proposal] = [
-    Proposal(
-        deck="dathonlist",
-        card="Heaven Sent",
-        cost="{U}{R}",
-        identity="RU",
-        type_line="Enchantment — Saga",
-        oracle=(
-            "(As this Saga enters and after your draw step, add a lore "
-            "counter. Sacrifice after III.)\n"
-            "I, II — Investigate.\n"
-            "III — This Saga deals 1 damage to each opponent. Then if an "
-            "opponent has 0 or less life, draw seven cards. Otherwise, exile "
-            "this Saga and you may cast it this turn."
-        ),
-        verified="2026-12-04",
-        rationale=(
-            "The owner, 2026-12-04: 'Heaven Sent looks like an excellent card "
-            "for this deck and worth investigating.' Two mana for a Saga that "
-            "recasts itself every third turn: each recast is an enchantment "
-            "cast (Dathon, the enchantresses, constellation), two Clues a "
-            "cycle, and a point of damage to each opponent."
-        ),
-        implement=(
-            "Engine work, none of it present: (1) Clue tokens -- an artifact "
-            "token, '{2}, Sacrifice this artifact: Draw a card', cracked from "
-            "spare mana in main phase 2 under the draw guards; (2) chapter "
-            "III's 'exile this Saga and you may cast it this turn' -- a recast "
-            "from exile in the same main phase, paying {U}{R}, which the lock "
-            "(§0z297) cannot hold (the chapter moves its Saga: NO_COPY); "
-            "(3) the conditional 'draw seven cards' when an opponent is at 0 "
-            "or less -- seven MANDATORY draws in a list that already decks "
-            "(§0z294), so its guard matters. Weaver copying III deals the "
-            "damage twice and finds the Saga gone."
-        ),
-        prepared=(
-            "tests/test_dathonlist.py, 2026-12-04: HS1 (a Clue, cracked), "
-            "HS2 (III exiles, the main phase recasts), HS3 (III kills: seven "
-            "cards, sacrificed); two mutations exact (§0z299)."
-        ),
-    ),
-]
+# Heaven Sent's proposal (§0z299, its verified oracle text and the engine
+# work it needed) was committed in §0z302; the text is quoted in
+# `edhmc/saga.py`'s chapter table.
+PROPOSED: list[Proposal] = []
 
 
 # RAMP CANDIDATES for Mystic Remora's slot (§0z296), catalogued so a

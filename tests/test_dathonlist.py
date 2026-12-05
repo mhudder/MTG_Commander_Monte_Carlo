@@ -166,7 +166,9 @@ DECK, CMD = DL.build()
 CARD = {c.name: c for c in DECK}
 # The cut (§0z296): out of the list, its rule still pinned (Q, O).
 CARD["Mystic Remora"] = DL.MYSTIC_REMORA
-CARD["Heaven Sent"] = DL.HEAVEN_SENT             # a candidate (§0z299)
+# The cuts of §0z302: out of the list, their rules still pinned (J, HX).
+CARD["Argothian Enchantress"] = DL.ARGOTHIAN_ENCHANTRESS
+CARD["Verduran Enchantress"] = DL.VERDURAN_ENCHANTRESS
 LANDS = [c for c in DECK if c.name in ("Forest", "Island", "Mountain")]
 # The pod never counters these hand-built casts: the cases pin the cards.
 QUIET = {"counter_threshold": 99.0}

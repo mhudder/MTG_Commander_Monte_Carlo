@@ -580,6 +580,11 @@ cloud container has no scipy), `python -m edhmc.pending`, and
       12. **Why the draw engines rank negative (§0z300)**: mana binds, not
          cards (10.9 cards a game discarded at cleanup); each row is the
          last copy's worth. Recorded for the owner's card decisions.
+      14. **Heaven Sent and Exploration: COMMITTED 2026-12-05 (§0z302)**
+         for Verduran and Argothian Enchantress, the owner's pair
+         (+0.0278 at T20; Presence's cut instead measured +0.0181 more,
+         and the owner kept Presence for a pod the model cannot see). Step
+         9's hold is closed.
       13. **The land drops (§0z301), the owner's call**: the Saga engine
          never took §0z182's late land drop; `saga_late_land` measured
          +0.0147 / +0.0217 at T20 on two blocks and is OFF until the owner

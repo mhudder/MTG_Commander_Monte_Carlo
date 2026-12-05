@@ -354,6 +354,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z299](#0z299) | MEASURED | **Heaven Sent in the Dathon list**: for Enchantress's Presence +0.026 at T20, +0.013 over a blank there; with Exploration for Presence and Heaven Sent for Verduran, +0.046 and +0.054 on two blocks |
 | [0z300](#0z300) | MEASURED | **Why the Dathon list's draw engines rank negative**: 51.5 cards drawn and 28 spells cast a game, 10.9 discarded at cleanup; mana, not cards, binds, and each engine's row is its last copy's worth |
 | [0z301](#0z301) | MEASURED | **The Dathon list's land drops**: the Saga engine took no late land drop (§0z182), +0.0217 at T20 on fresh seeds; a land kept at cleanup and Tower first move nothing; all off, the owner's call |
+| [0z302](#0z302) | MEASURED | **The Dathon list takes Heaven Sent and Exploration for Verduran and Argothian**: +0.0278 at T20, 0.0181 behind cutting Presence instead; the owner's pick, for a pod the model cannot see |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -25988,6 +25989,65 @@ All three knobs are OFF: the owner has held the list's swaps and its table
 rebuild (§0z300). Adopting `saga_late_land` changes every Saga deck (the
 draft, Dathon's draft and the list), whose tables would then be rebuilt at
 the owner's word (queue item 57, step 13).
+
+<a id="0z302"></a>
+
+## 0z302. MEASURED -- the owner's Dathon list takes Heaven Sent and Exploration for Verduran and Argothian Enchantress, the owner's pair over the measured best
+
+**The owner, 2026-12-05**: "lets replace verduran and argothian
+enchantress for the two proposed cards" -- Heaven Sent and Exploration
+(§0z299). §0z299 had measured the pair Enchantress's Presence and
+Verduran, not this one, so it was measured before the commit.
+
+### The head-to-head (`python -m diagnostics.run_dathonlist_heaven --combos=...`)
+
+Each add in its cut's slot, N=15,000 paired, seeds 5000..19999, the list
+before the swaps (the lock, the ranked Witness, the late land drop OFF),
+`results/dathonlist_owner_pair.txt`:
+
+| swap, both cards | T10 | T20 |
+|---|---|---|
+| -Presence +Exploration, -Verduran +Heaven Sent (§0z299's) | +0.0667+-0.0057 | +0.0459+-0.0070 |
+| -Verduran +Heaven Sent, -Argothian +Exploration (the owner's) | +0.0560+-0.0056 | +0.0278+-0.0070 |
+| -Verduran +Exploration, -Argothian +Heaven Sent | +0.0529+-0.0056 | +0.0271+-0.0070 |
+
+Swap against swap on the same seeds (§0e): §0z299's pair over the owner's
++0.0181+-0.0068 at T20 (T10 +0.0107+-0.0058); which card takes which of
+the owner's slots, +0.0007+-0.0068. Both of the owner's assignments are
+well positive; the measured best keeps Argothian and cuts Presence, as
+§0z299's single slots said (Presence's cut over Argothian's, +0.0227).
+
+### The owner's call, and what the model cannot see
+
+Asked, the owner, 2026-12-05: "cut my original pick, but its for a reason
+the model can't see. My pod runs a lot of toughness reduction effects and
+board wipes, i believe the enchantment of enchantress' presence will
+perform better, but i don't want that impacting the engine right now."
+The pod model's creature removal and wipes are a count against your
+creatures (§4), with no -X/-X effect, so a 0/1 Argothian Enchantress (shroud,
+§0z291) dies here only to what kills any creature; Enchantress's Presence,
+an enchantment, dies to none of it either way. The 1.8 points are the
+model's; the owner's pod is a fact it does not hold.
+
+### Committed (`edhmc/decks/dathonlist_v1.py`, `edhmc/ledger/dathonlist.py`)
+
+Heaven Sent in Verduran Enchantress's position, Exploration in Argothian
+Enchantress's (the higher of the two assignments, level with the other).
+The cuts are module constants (`ARGOTHIAN_ENCHANTRESS`,
+`VERDURAN_ENCHANTRESS`), still pinned (J, HX), and `before_swaps(deck)`
+puts them back for the diagnostics that reproduce earlier measurements
+(`run_dathonlist_heaven`, `_package`, `_decking`): the list it returns
+equals the list before this commit field for field. The ledger: two
+COMMITTED Changes; Heaven Sent's PROPOSED and Exploration's MEASURED
+records closed (§0o); the Simulated -Verduran +Heaven Sent record removed
+(§0z79). `tools/ablation.py` labels both SCRIPTED (Heaven Sent's chapters
+HS1-HS3; Exploration's drop, RB) and drops Argothian's entry.
+
+**The other decks do not move**: against a clean worktree at `cd86236`,
+`check_unchanged_decks` N=400 BIT-IDENTICAL on every active deck, and the
+staged lists over seeds 5000..6999 identical on every output key on all
+six. The list's own cache stays SUSPECT: its baseline moved, which only
+the rebuild clears (held, queue item 57 step 13).
 
 ## How to read an ablation table
 
