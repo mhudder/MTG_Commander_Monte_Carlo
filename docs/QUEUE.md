@@ -602,13 +602,12 @@ cloud container has no scipy), `python -m edhmc.pending`, and
          Library is a card decision now. Pacing stays off. **The rebuild
          waits** (the owner: "want to make other changes first"); then
          `tools.return_rank --write` after it.
-      13. **The land drops (§0z301), the owner's call**: the Saga engine
-         never took §0z182's late land drop; `saga_late_land` measured
-         +0.0147 / +0.0217 at T20 on two blocks and is OFF until the owner
-         adopts it (it moves every Saga deck, so the list's table would be
-         rebuilt with it). Keeping a land at cleanup (`cleanup_keep_lands`)
-         and Tower first (`tower_first`) measured inside their bars on top
-         of it; the turn-1 Tower is what Tower first costs.
+      13. **The land drops (§0z301): ADOPTED 2026-12-05 (§0z303)**: the
+         Saga engine never took §0z182's late land drop; `saga_late_land`
+         (+0.0147 / +0.0217 at T20 on two blocks) is now on by default.
+         Keeping a land at cleanup (`cleanup_keep_lands`) and Tower first
+         (`tower_first`) measured inside their bars on top of it and stay
+         off; the turn-1 Tower is what Tower first costs.
       10. **Weaver of Harmony, a smarter copy rule (OPEN, the owner,
          2026-12-04: "keep the smarter rule as an open item to fix
          later").** §0z297 adopted the lock and never copying: the {G}

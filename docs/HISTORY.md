@@ -3880,3 +3880,51 @@ identical to its blank.
     (`experiment.py`) with one parallel rebuild of every table. **ADOPTED
     2026-10-15 (§0z140)**: POD_V4 is the default pod (`opponents.POD_DEFAULTS`);
     `experiment.POD_PRE_V4` is the old one.
+
+---
+
+## 2026-12-04 to 2026-12-06: THE DATHON LIST'S DRAW ENGINES, ITS LAND DROPS, AND THE RULES BEFORE ITS REBUILD
+
+`KNOWN_ISSUES.md` §0z301-§0z306; queue item 57, steps 13-16. The owner came
+to write tests for the list's draw engines and asked first how the deck
+discards; the answer led somewhere else.
+
+**The discard question found an engine gap.** Cleanup ranks a land the
+pilot is not short of below every spell, so the owner's hunches were to
+keep a land and always play Reliquary Tower. Measured, neither moved win
+rate -- but the mechanism counters behind them showed that on one turn a
+game the land drop was missed with a land IN HAND: the Saga engine, written
+after §0z182 gave four engines a late land drop, never took it, and this
+list draws its cards in main phase 1, after the land step (§0z301). The
+lesson went to `CLAUDE.md` ("an engine written after a shared fix never got
+it").
+
+**Then the rules, re-measured on top of the fix.** Three picks from §0z293
+and §0z295 had been measured before four engine changes. On top of the late
+drop, a reserve of ten and a cast guard that counts a Saga's chapter I held
+on fresh seeds, never paying for Sylvan Library held too, and pacing fell
+to nothing (§0z303). The owner adopted three and declined the life floor,
+reading it as a card question: "a sign the library is not a good fit". The
+chapter-I gap was found reading the guard's code against the activations'
+-- the same rule written two ways (§0u).
+
+**The swap the owner chose over the measured one.** Heaven Sent and
+Exploration went in for Verduran and Argothian Enchantress; cutting
+Enchantress's Presence instead measured 0.018 better, and the owner kept
+Presence for a pod the model cannot see (toughness reduction and wipes),
+said in the ledger (§0z302).
+
+**Four candidates, and a rule that did not pay.** Thought Vessel and Cloud
+Key lead in Sylvan Library's slot, Elixir and Nesting Grounds follow
+(§0z304). Each was measured against itself with its clause off before its
+number was believed (§0z66): Cloud Key's {1} is the whole card, Thought
+Vessel's hand size almost none of it -- mana binds, not cards, again
+(§0z300). Nesting Grounds' counter move lost under the owner's rule and
+under both smarter ones; from spare mana it all but never moved, because
+this list has none (§0z305).
+
+**Left for the owner**: the list's rebuild (held for more changes), the
+Sylvan Library slot (four ranked candidates, SIMULATED), Weaver's smarter
+copy rule. Single rows meanwhile: `diagnostics/run_dathonlist_rows`
+(§0z306, Wildsear).
+
