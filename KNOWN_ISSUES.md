@@ -360,6 +360,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z305](#0z305) | MEASURED | **Nesting Grounds, a smarter rule**: tapped last and moved from spare mana (0.01 moves a game), or off a Saga worth repeating (-0.0017); none beats it as a plain land |
 | [0z306](#0z306) | MEASURED | **Single rows of the Dathon list as committed** (its table held): Wildsear, Scouring Maw +0.0323 at T20, T10 +0.0461 (both); 1.77 free casts a game |
 | [0z307](#0z307) | FIXED | **The ablation's runtime**: attacker facts read once per lookahead, azusa's utility lands, three skip leaks, longest card first; azusa's table ~52 -> ~39 min, karlov's -27%; no game moved |
+| [0z308](#0z308) | REBUILT | **Seven tables at f8ec65f, 55 min wall** (was 10 h 57): four byte-identical, karlov and azusa inside their bars, the Dathon list +0.072 on its adopted rules (Eternal Witness flips, traced to §0z298) |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -26456,6 +26457,71 @@ N=400 (`--old-at=d98cc20`): BIT-IDENTICAL on all 8 metrics of every active
 deck. `tools.validate` +0.00 on every metric of every engine. python
 3.11.18, numpy 2.4.6. Pinned by `tests/test_ablation_runtime.py` (four
 cases, four mutations, exact sets).
+
+<a id="0z308"></a>
+
+## 0z308. REBUILT -- seven tables at f8ec65f in 55 minutes wall; four decks byte-identical, karlov and azusa inside their bars, the Dathon list's first table on its adopted rules
+
+**The owner, 2026-12-06**: "go ahead and rebuild all of the tables. I will
+not be around for awhile so please make sure they rebuild within the next
+4h". Parallel (`parallel-rebuild`), one cloud session per deck, all at
+`f8ec65f` (§0z307's runtime change): the six active decks and the Dathon
+list, whose rebuild §0z303 had held for the owner's other changes and which
+has a table though it is a DRAFT. **Trostani was not launched**: SUSPENDED
+by the owner, and "all of the tables" was not read as lifting that. Every
+leg's `Interpreter:` line python 3.13.18, numpy 2.4.6; coordinated on the
+same (§0z119): `tools.repro_row` IDENTICAL on karlov Suture Priest, tivit
+Rhystic Study and dathonlist Eternal Witness. `--merge-shards` accepted
+all seven; every active cache CURRENT; under 3.13.18 `check_docs` green on
+all 21 checks, `python -m tests` 189/189, every deck legal.
+
+**Wall time: 55 minutes** (legs launched 04:01 UTC, setup included):
+shilgengar 04:11, karlov 04:15, rendmaw 04:18, tivit 04:22, lorehold 04:26,
+azusa 04:51, dathonlist 04:56. The last rebuild's took 10 h 57 min, azusa's
+leg unable to finish under the 2-hour cap (§0z279); since then §0z280 kept
+the baseline between restarts, §0z285 sped up azusa's board, and §0z307
+cut the rest. Azusa's 50 minutes is §0z307's estimate (39 minutes of
+ablation on a 3.11 machine) plus setup and the 3.13 interpreter.
+
+### What moved (`results/rebuild_f8ec65f_table_diff_20261206.txt`, T20)
+
+- **rendmaw, lorehold, tivit, shilgengar: byte-identical** cache and
+  table, rebuilt from empty at N=15,000. Each was VERIFIED (§0z307 the last
+  link), and this is the check at full size that §0z307 moved no game.
+- **karlov**: baseline 0.5481 -> 0.5537 (T10 0.2930 -> 0.2943), 0 of 64
+  rows beyond the wider bar, no sign flips. Its cache was SUSPECT since
+  §0z281 flipped `karlov_pod_events` on without a rebuild; §0z281 measured
+  that flip at +0.0057 ±0.0040 at T20, which is this move.
+- **azusa**: baseline 0.5817 -> 0.5823 (T10 0.3808 -> 0.3813), 0 of 58
+  rows beyond the wider bar, no sign flips. The cache read VERIFIED, so its
+  move is the gap §0z279 wrote down: `decks/_return_rank.py`, regenerated
+  from azusa's table after it was built and outside every fingerprint, so
+  Eternal Witness and Regrowth played by ranks the old cache never saw.
+- **dathonlist**: baseline 0.4981 -> 0.5699 (T10 0.1589 -> 0.2496), floor
+  ±0.0049 -> ±0.0045; 16 of 60 common rows beyond the wider bar, 15 up.
+  The table before was §0z297's; since then the list took §0z302's four
+  swaps (-Argothian, -Verduran +Exploration, +Heaven Sent: the four rows
+  in one table only) and the Saga engine §0z298's ranked Witness, §0z301's
+  late land drop and §0z303's reserve of ten and chapter-I guard, each
+  measured on the list where it was adopted. **One sign flip, traced**:
+  Eternal Witness -0.0072 (win) -> +0.0050 (both), §0z298 (it returned a
+  land search's worth on turn 9; it returns the list's best row now). The
+  other movers -- Enchantress's Presence +0.0104, Summon: Titan +0.0099,
+  Herald of the Pantheon +0.0074, Summon: Bahamut +0.0072, Song of
+  Eärendil -0.0064 the one fall -- are not traced one by one: a baseline
+  +0.072 higher, on rules that change how many cards and land drops a
+  game has, moves rows that read either.
+
+### The return ranking, regenerated, and the loop it closes
+
+`python -m tools.return_rank --write` from the new caches, as
+`tests.test_return_rank` requires: azusa's 58 ranks, 32 in a new position;
+the Dathon list's 62, 56 in a new position (Exploration and Heaven Sent in,
+the two Enchantresses out). Both decks now pick returns by rows their
+caches were not measured with, and both caches read CURRENT: §0z279's gap,
+inherent (the ranking is read from the table it changes), bounded by
+§0z277's own A/B (+0.0007 ±0.0023 at T20 for the rule against the
+highest-MV pick). This rebuild's azusa move is the size of that bound.
 
 ## How to read an ablation table
 

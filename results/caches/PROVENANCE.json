@@ -1,8 +1,8 @@
 {
   "ablation_cache_azusa_10-20_n15000_medblank.json": {
-    "built_at": "0856e51dbc2adda8",
-    "built_commit": "6c9a661",
-    "built_utc": "2026-11-28T07:49:24Z",
+    "built_at": "476ab56e13b52fa6",
+    "built_commit": "f8ec65f",
+    "built_utc": "2026-12-06T04:06:56Z",
     "deck": "azusa",
     "superseded": [
       {
@@ -764,141 +764,148 @@
         "built_utc": "2026-11-23T01:33:43Z",
         "deck": "azusa",
         "verified": []
+      },
+      {
+        "built_at": "0856e51dbc2adda8",
+        "built_commit": "6c9a661",
+        "built_utc": "2026-11-28T07:49:24Z",
+        "deck": "azusa",
+        "verified": [
+          {
+            "commit": "9269e36",
+            "evidence": "2026-11-28, \u00a70z280: the fingerprint moved with tools/ablation.py only (the stored baseline between restarts); edhmc/ byte-identical to 9269e36 (git diff empty), so no game can move. check_unchanged_decks N=400 against a clean worktree at 9269e36 (--old-at): BIT-IDENTICAL on all 8 metrics, every active deck. The table re-rendered from this cache by the new code equals results/ablation_azusa.txt byte for byte. The store path itself: tests/test_baseline_store.py B (a resumed row equals the fresh row exactly), and karlov N=300 restarted 8 times on the store gave a cache and table byte-identical to one uninterrupted run without it. python 3.13.18, numpy 2.4.6.",
+            "fingerprint": "c44e030627c6ebdb",
+            "utc": "2026-11-28T17:58:17Z"
+          },
+          {
+            "commit": "4b16312",
+            "evidence": "\u00a70z281 (queue item 54, karlov_pod_events OFF): against a clean worktree at 4b16312, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and the staged list (build_pending) over seeds 5000..6999 identical on every output key on all six. The new code moves nothing while the switch is off.",
+            "fingerprint": "8cbe9eee03ea6058",
+            "utc": "2026-11-29T04:22:18Z"
+          },
+          {
+            "commit": "4b16312",
+            "evidence": "\u00a70z281, final files (after a docstring-only edit to opponents.py): check_unchanged_decks N=400 against a clean worktree at 4b16312 BIT-IDENTICAL on all 8 metrics of every active deck; on the files before that edit, the staged lists over seeds 5000..6999 were identical on every output key on all six.",
+            "fingerprint": "d726fab205deb5cf",
+            "utc": "2026-11-29T04:25:08Z"
+          },
+          {
+            "commit": "cf47139",
+            "evidence": "\u00a70z284 (queue item 56, rendmaw_pod_casts / pod_land_counts / searing_light_bodies all OFF): against a clean worktree at cf47139, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, on the final files; and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks",
+            "fingerprint": "bf414ece8be1e646",
+            "utc": "2026-11-30T22:29:19Z"
+          },
+          {
+            "commit": "cf47139",
+            "evidence": "\u00a70z284 (queue item 56, rendmaw_pod_casts / pod_land_counts / searing_light_bodies all OFF), final files: against a clean worktree at cf47139, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck; and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks",
+            "fingerprint": "94c5b497d72bcfbf",
+            "utc": "2026-11-30T22:35:03Z"
+          },
+          {
+            "commit": "5729b2c",
+            "evidence": "\u00a70z285 (queue item 55, Board.__contains__ identity first): against a clean worktree at 5729b2c, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck; and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks",
+            "fingerprint": "cbdba9126e94225e",
+            "utc": "2026-11-30T22:54:43Z"
+          },
+          {
+            "commit": "1d64c24",
+            "evidence": "\u00a70z286 (the Saga draft deck; _evasion.py gained the new cards and the SAGA block, tools/ablation.py the draft's classification): against a clean worktree at 1d64c24, check_unchanged_decks (N=400) BIT-IDENTICAL on all 8 metrics of every active deck; the staged lists (build_pending), seeds 5000..6999, T20, identical on every output key (113) of every game, all six active decks (\u00a70z126). removal_census --write rewrote _removal.py and _pod_mana.py byte-identical (the draft is out of POD_DECKS).",
+            "fingerprint": "c4165556d340be44",
+            "utc": "2026-12-01T02:17:21Z"
+          },
+          {
+            "commit": "1cbb28e",
+            "evidence": "\u00a70z287 (the Dathon draft deck; _evasion.py gained its cards, tools/ablation.py their classification): against a clean worktree at 1cbb28e, check_unchanged_decks (N=400) BIT-IDENTICAL on all 8 metrics of every active deck; the staged lists (build_pending), seeds 5000..6999, T20, identical on every output key of every game, all six active decks (\u00a70z126). removal_census --write rewrote _removal.py and _pod_mana.py byte-identical (both drafts are out of POD_DECKS).",
+            "fingerprint": "43c4fb731790bf50",
+            "utc": "2026-12-01T03:39:43Z"
+          },
+          {
+            "commit": "a68637a",
+            "evidence": "\u00a70z290 (the owner's Dathon list, a DRAFT; Destiny Spinner in opponents.uncounterable, generated _evasion/_legality additive, ablation.py classification): against a clean worktree at a68637a, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=a68637a), and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "7ec008383431d1b6",
+            "utc": "2026-12-02T04:34:26Z"
+          },
+          {
+            "commit": "1379f2f",
+            "evidence": "\u00a70z291 (the six \u00a70z290 left blind: opponents.untargetable/HEXPROOF, stuns, pod_edict, extra_card, give_land and _body_leaves refactors, bounce_greatest_mv, the animated_lands hook; generated _evasion HEXPROOF additive): against a clean worktree at 1379f2f, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=1379f2f), and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "bbe31c9db93499ef",
+            "utc": "2026-12-02T19:25:54Z"
+          },
+          {
+            "commit": "0abb8f5",
+            "evidence": "\u00a70z292: the fingerprint moved with tools/ablation.py only (Rhystic Study and Mystic Remora relabelled PARTLY for dathonlist); edhmc/ byte-identical to 0abb8f5 (git diff empty), so no game can move. The table re-rendered from this cache by the new code equals results/ablation_azusa.txt byte for byte. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "f81603aa76e5459f",
+            "utc": "2026-12-02T21:10:09Z"
+          },
+          {
+            "commit": "f231a7a",
+            "evidence": "2026-12-03, \u00a70z296 (ramp candidates for the Dathon list: saga.py land Auras of two units, Exploration's drops, generated _evasion/_legality names): against a clean worktree at f231a7a, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and the staged list (build_pending) over seeds 5000..6999 identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa and dathonlist. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "d6dcd0ec08dc745a",
+            "utc": "2026-12-03T22:42:32Z"
+          },
+          {
+            "commit": "be9dc96",
+            "evidence": "2026-12-03, \u00a70z296 (Llanowar Elves for Mystic Remora in the Dathon list): the fingerprint moved with tools/ablation.py (the Dathon list's classification) and the Dathon list's module and ledger only. Against a clean worktree at be9dc96, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and this deck's table re-rendered from this cache by the new code equals its results/ table byte for byte.",
+            "fingerprint": "aeb30df2f15a33ac",
+            "utc": "2026-12-03T23:50:05Z"
+          },
+          {
+            "commit": "bdc85a0",
+            "evidence": "2026-12-04, \u00a70z298/\u00a70z299 (the Saga engine's ranked Witness return and Heaven Sent; decks/_evasion.py gained Heaven Sent): against a clean worktree at bdc85a0, the staged list (build_pending) over seeds 5000..6999 identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar and azusa.",
+            "fingerprint": "baadd27404c9eb7a",
+            "utc": "2026-12-04T14:30:47Z"
+          },
+          {
+            "commit": "2689741",
+            "evidence": "2026-12-04, \u00a70z301 (saga.py: the Saga engine's late land drop, cleanup land floor and Reliquary Tower first, three knobs all off by default): against a clean worktree at 2689741, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=2689741), and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game on rendmaw, lorehold, karlov, tivit, shilgengar, azusa and dathonlist. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "baadd27404c9eb7a",
+            "utc": "2026-12-04T22:55:44Z"
+          },
+          {
+            "commit": "cd86236",
+            "evidence": "2026-12-05, \u00a70z302 (the Dathon list's swaps: dathonlist_v1, its ledger, tools/ablation.py's dathonlist classification, three diagnostics): against a clean worktree at cd86236, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=cd86236), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar and azusa. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "058639a9d3b07bc0",
+            "utc": "2026-12-05T02:07:20Z"
+          },
+          {
+            "commit": "f0df8be",
+            "evidence": "2026-12-05, \u00a70z303 (saga.py: cast_guard_chapter, off by default; tests/test_dathonlist.py CG; diagnostics/run_dathonlist_rules): against a clean worktree at f0df8be, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=f0df8be), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa and dathonlist. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "058639a9d3b07bc0",
+            "utc": "2026-12-05T03:17:30Z"
+          },
+          {
+            "commit": "2a42ecf",
+            "evidence": "2026-12-05, \u00a70z303 ADOPTED in saga.py (saga_late_land and cast_guard_chapter default True, decking_reserve 10 for the Saga engine; the three Saga decks move by design): against a clean worktree at 2a42ecf, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=2a42ecf), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar and azusa. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "058639a9d3b07bc0",
+            "utc": "2026-12-05T23:03:59Z"
+          },
+          {
+            "commit": "6acee6c",
+            "evidence": "2026-12-06, \u00a70z304 (four candidates for the Dathon list: saga.py's Cloud Key cost, Nesting Grounds and Elixir steps; generated _evasion/_legality additive; module constants and ledger records only): against a clean worktree at 6acee6c, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=6acee6c), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa, dathonlist, dathon and saga. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "4557ffebd7887c27",
+            "utc": "2026-12-06T00:37:28Z"
+          },
+          {
+            "commit": "cb3236b",
+            "evidence": "2026-12-06, \u00a70z305 (saga.py: Nesting Grounds' 'spare' timing and 'repeat' source, both off by default; tests and a diagnostic): against a clean worktree at cb3236b, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=cb3236b), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa, dathonlist, dathon and saga. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "4557ffebd7887c27",
+            "utc": "2026-12-06T01:39:09Z"
+          },
+          {
+            "commit": "d98cc20",
+            "evidence": "2026-12-06, \u00a70z307 (the ablation's runtime: opponents.same_attack_facts, azusa UTILITY_LANDS, land_tax is_land first, Card.is_enchantment and Pia's scan, ablation.longest_first; tests/test_ablation_runtime.py): against a clean worktree at d98cc20, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=d98cc20), and the staged lists (build_pending) over seeds 5000..6999, T20 with the T10 snapshot, identical on every output key on rendmaw, lorehold, karlov, shilgengar, azusa, trostani, saga, dathon and dathonlist; tivit identical but for cyberdrive_seen (a count of flying queries, 19 of 2,000 games, zero/non-zero status unchanged in every game, in no table metric). tools.ablation azusa and karlov N=600 from empty: cache and table byte-identical. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "476ab56e13b52fa6",
+            "utc": "2026-12-06T03:18:19Z"
+          }
+        ]
       }
     ],
-    "verified": [
-      {
-        "commit": "9269e36",
-        "evidence": "2026-11-28, \u00a70z280: the fingerprint moved with tools/ablation.py only (the stored baseline between restarts); edhmc/ byte-identical to 9269e36 (git diff empty), so no game can move. check_unchanged_decks N=400 against a clean worktree at 9269e36 (--old-at): BIT-IDENTICAL on all 8 metrics, every active deck. The table re-rendered from this cache by the new code equals results/ablation_azusa.txt byte for byte. The store path itself: tests/test_baseline_store.py B (a resumed row equals the fresh row exactly), and karlov N=300 restarted 8 times on the store gave a cache and table byte-identical to one uninterrupted run without it. python 3.13.18, numpy 2.4.6.",
-        "fingerprint": "c44e030627c6ebdb",
-        "utc": "2026-11-28T17:58:17Z"
-      },
-      {
-        "commit": "4b16312",
-        "evidence": "\u00a70z281 (queue item 54, karlov_pod_events OFF): against a clean worktree at 4b16312, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and the staged list (build_pending) over seeds 5000..6999 identical on every output key on all six. The new code moves nothing while the switch is off.",
-        "fingerprint": "8cbe9eee03ea6058",
-        "utc": "2026-11-29T04:22:18Z"
-      },
-      {
-        "commit": "4b16312",
-        "evidence": "\u00a70z281, final files (after a docstring-only edit to opponents.py): check_unchanged_decks N=400 against a clean worktree at 4b16312 BIT-IDENTICAL on all 8 metrics of every active deck; on the files before that edit, the staged lists over seeds 5000..6999 were identical on every output key on all six.",
-        "fingerprint": "d726fab205deb5cf",
-        "utc": "2026-11-29T04:25:08Z"
-      },
-      {
-        "commit": "cf47139",
-        "evidence": "\u00a70z284 (queue item 56, rendmaw_pod_casts / pod_land_counts / searing_light_bodies all OFF): against a clean worktree at cf47139, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, on the final files; and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks",
-        "fingerprint": "bf414ece8be1e646",
-        "utc": "2026-11-30T22:29:19Z"
-      },
-      {
-        "commit": "cf47139",
-        "evidence": "\u00a70z284 (queue item 56, rendmaw_pod_casts / pod_land_counts / searing_light_bodies all OFF), final files: against a clean worktree at cf47139, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck; and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks",
-        "fingerprint": "94c5b497d72bcfbf",
-        "utc": "2026-11-30T22:35:03Z"
-      },
-      {
-        "commit": "5729b2c",
-        "evidence": "\u00a70z285 (queue item 55, Board.__contains__ identity first): against a clean worktree at 5729b2c, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck; and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks",
-        "fingerprint": "cbdba9126e94225e",
-        "utc": "2026-11-30T22:54:43Z"
-      },
-      {
-        "commit": "1d64c24",
-        "evidence": "\u00a70z286 (the Saga draft deck; _evasion.py gained the new cards and the SAGA block, tools/ablation.py the draft's classification): against a clean worktree at 1d64c24, check_unchanged_decks (N=400) BIT-IDENTICAL on all 8 metrics of every active deck; the staged lists (build_pending), seeds 5000..6999, T20, identical on every output key (113) of every game, all six active decks (\u00a70z126). removal_census --write rewrote _removal.py and _pod_mana.py byte-identical (the draft is out of POD_DECKS).",
-        "fingerprint": "c4165556d340be44",
-        "utc": "2026-12-01T02:17:21Z"
-      },
-      {
-        "commit": "1cbb28e",
-        "evidence": "\u00a70z287 (the Dathon draft deck; _evasion.py gained its cards, tools/ablation.py their classification): against a clean worktree at 1cbb28e, check_unchanged_decks (N=400) BIT-IDENTICAL on all 8 metrics of every active deck; the staged lists (build_pending), seeds 5000..6999, T20, identical on every output key of every game, all six active decks (\u00a70z126). removal_census --write rewrote _removal.py and _pod_mana.py byte-identical (both drafts are out of POD_DECKS).",
-        "fingerprint": "43c4fb731790bf50",
-        "utc": "2026-12-01T03:39:43Z"
-      },
-      {
-        "commit": "a68637a",
-        "evidence": "\u00a70z290 (the owner's Dathon list, a DRAFT; Destiny Spinner in opponents.uncounterable, generated _evasion/_legality additive, ablation.py classification): against a clean worktree at a68637a, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=a68637a), and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks. python 3.11.18, numpy 2.4.6.",
-        "fingerprint": "7ec008383431d1b6",
-        "utc": "2026-12-02T04:34:26Z"
-      },
-      {
-        "commit": "1379f2f",
-        "evidence": "\u00a70z291 (the six \u00a70z290 left blind: opponents.untargetable/HEXPROOF, stuns, pod_edict, extra_card, give_land and _body_leaves refactors, bounce_greatest_mv, the animated_lands hook; generated _evasion HEXPROOF additive): against a clean worktree at 1379f2f, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=1379f2f), and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks. python 3.11.18, numpy 2.4.6.",
-        "fingerprint": "bbe31c9db93499ef",
-        "utc": "2026-12-02T19:25:54Z"
-      },
-      {
-        "commit": "0abb8f5",
-        "evidence": "\u00a70z292: the fingerprint moved with tools/ablation.py only (Rhystic Study and Mystic Remora relabelled PARTLY for dathonlist); edhmc/ byte-identical to 0abb8f5 (git diff empty), so no game can move. The table re-rendered from this cache by the new code equals results/ablation_azusa.txt byte for byte. python 3.11.18, numpy 2.4.6.",
-        "fingerprint": "f81603aa76e5459f",
-        "utc": "2026-12-02T21:10:09Z"
-      },
-      {
-        "commit": "f231a7a",
-        "evidence": "2026-12-03, \u00a70z296 (ramp candidates for the Dathon list: saga.py land Auras of two units, Exploration's drops, generated _evasion/_legality names): against a clean worktree at f231a7a, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and the staged list (build_pending) over seeds 5000..6999 identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa and dathonlist. python 3.11.18, numpy 2.4.6.",
-        "fingerprint": "d6dcd0ec08dc745a",
-        "utc": "2026-12-03T22:42:32Z"
-      },
-      {
-        "commit": "be9dc96",
-        "evidence": "2026-12-03, \u00a70z296 (Llanowar Elves for Mystic Remora in the Dathon list): the fingerprint moved with tools/ablation.py (the Dathon list's classification) and the Dathon list's module and ledger only. Against a clean worktree at be9dc96, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and this deck's table re-rendered from this cache by the new code equals its results/ table byte for byte.",
-        "fingerprint": "aeb30df2f15a33ac",
-        "utc": "2026-12-03T23:50:05Z"
-      },
-      {
-        "commit": "bdc85a0",
-        "evidence": "2026-12-04, \u00a70z298/\u00a70z299 (the Saga engine's ranked Witness return and Heaven Sent; decks/_evasion.py gained Heaven Sent): against a clean worktree at bdc85a0, the staged list (build_pending) over seeds 5000..6999 identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar and azusa.",
-        "fingerprint": "baadd27404c9eb7a",
-        "utc": "2026-12-04T14:30:47Z"
-      },
-      {
-        "commit": "2689741",
-        "evidence": "2026-12-04, \u00a70z301 (saga.py: the Saga engine's late land drop, cleanup land floor and Reliquary Tower first, three knobs all off by default): against a clean worktree at 2689741, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=2689741), and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game on rendmaw, lorehold, karlov, tivit, shilgengar, azusa and dathonlist. python 3.11.18, numpy 2.4.6.",
-        "fingerprint": "baadd27404c9eb7a",
-        "utc": "2026-12-04T22:55:44Z"
-      },
-      {
-        "commit": "cd86236",
-        "evidence": "2026-12-05, \u00a70z302 (the Dathon list's swaps: dathonlist_v1, its ledger, tools/ablation.py's dathonlist classification, three diagnostics): against a clean worktree at cd86236, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=cd86236), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar and azusa. python 3.11.18, numpy 2.4.6.",
-        "fingerprint": "058639a9d3b07bc0",
-        "utc": "2026-12-05T02:07:20Z"
-      },
-      {
-        "commit": "f0df8be",
-        "evidence": "2026-12-05, \u00a70z303 (saga.py: cast_guard_chapter, off by default; tests/test_dathonlist.py CG; diagnostics/run_dathonlist_rules): against a clean worktree at f0df8be, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=f0df8be), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa and dathonlist. python 3.11.18, numpy 2.4.6.",
-        "fingerprint": "058639a9d3b07bc0",
-        "utc": "2026-12-05T03:17:30Z"
-      },
-      {
-        "commit": "2a42ecf",
-        "evidence": "2026-12-05, \u00a70z303 ADOPTED in saga.py (saga_late_land and cast_guard_chapter default True, decking_reserve 10 for the Saga engine; the three Saga decks move by design): against a clean worktree at 2a42ecf, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=2a42ecf), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar and azusa. python 3.11.18, numpy 2.4.6.",
-        "fingerprint": "058639a9d3b07bc0",
-        "utc": "2026-12-05T23:03:59Z"
-      },
-      {
-        "commit": "6acee6c",
-        "evidence": "2026-12-06, \u00a70z304 (four candidates for the Dathon list: saga.py's Cloud Key cost, Nesting Grounds and Elixir steps; generated _evasion/_legality additive; module constants and ledger records only): against a clean worktree at 6acee6c, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=6acee6c), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa, dathonlist, dathon and saga. python 3.11.18, numpy 2.4.6.",
-        "fingerprint": "4557ffebd7887c27",
-        "utc": "2026-12-06T00:37:28Z"
-      },
-      {
-        "commit": "cb3236b",
-        "evidence": "2026-12-06, \u00a70z305 (saga.py: Nesting Grounds' 'spare' timing and 'repeat' source, both off by default; tests and a diagnostic): against a clean worktree at cb3236b, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=cb3236b), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa, dathonlist, dathon and saga. python 3.11.18, numpy 2.4.6.",
-        "fingerprint": "4557ffebd7887c27",
-        "utc": "2026-12-06T01:39:09Z"
-      },
-      {
-        "commit": "d98cc20",
-        "evidence": "2026-12-06, \u00a70z307 (the ablation's runtime: opponents.same_attack_facts, azusa UTILITY_LANDS, land_tax is_land first, Card.is_enchantment and Pia's scan, ablation.longest_first; tests/test_ablation_runtime.py): against a clean worktree at d98cc20, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=d98cc20), and the staged lists (build_pending) over seeds 5000..6999, T20 with the T10 snapshot, identical on every output key on rendmaw, lorehold, karlov, shilgengar, azusa, trostani, saga, dathon and dathonlist; tivit identical but for cyberdrive_seen (a count of flying queries, 19 of 2,000 games, zero/non-zero status unchanged in every game, in no table metric). tools.ablation azusa and karlov N=600 from empty: cache and table byte-identical. python 3.11.18, numpy 2.4.6.",
-        "fingerprint": "476ab56e13b52fa6",
-        "utc": "2026-12-06T03:18:19Z"
-      }
-    ]
+    "verified": []
   },
   "ablation_cache_dathonlist_10-20_n15000_medblank.json": {
-    "built_at": "d0a3a26f11e4e1ae",
-    "built_commit": "ee4f786",
-    "built_utc": "2026-12-04T03:48:17Z",
+    "built_at": "a7eba3ae1878d570",
+    "built_commit": "f8ec65f",
+    "built_utc": "2026-12-06T04:06:47Z",
     "deck": "dathonlist",
     "superseded": [
       {
@@ -940,14 +947,21 @@
             "utc": "2026-12-04T02:29:46Z"
           }
         ]
+      },
+      {
+        "built_at": "d0a3a26f11e4e1ae",
+        "built_commit": "ee4f786",
+        "built_utc": "2026-12-04T03:48:17Z",
+        "deck": "dathonlist",
+        "verified": []
       }
     ],
     "verified": []
   },
   "ablation_cache_karlov_10-20_n15000_medblank.json": {
-    "built_at": "0f2b997b7b1b0602",
-    "built_commit": "6c9a661",
-    "built_utc": "2026-11-28T02:10:03Z",
+    "built_at": "1ca5839de031a980",
+    "built_commit": "f8ec65f",
+    "built_utc": "2026-12-06T04:03:49Z",
     "deck": "karlov",
     "superseded": [
       {
@@ -1719,33 +1733,40 @@
             "utc": "2026-11-26T04:00:41Z"
           }
         ]
+      },
+      {
+        "built_at": "0f2b997b7b1b0602",
+        "built_commit": "6c9a661",
+        "built_utc": "2026-11-28T02:10:03Z",
+        "deck": "karlov",
+        "verified": [
+          {
+            "commit": "9269e36",
+            "evidence": "2026-11-28, \u00a70z280: the fingerprint moved with tools/ablation.py only (the stored baseline between restarts); edhmc/ byte-identical to 9269e36 (git diff empty), so no game can move. check_unchanged_decks N=400 against a clean worktree at 9269e36 (--old-at): BIT-IDENTICAL on all 8 metrics, every active deck. The table re-rendered from this cache by the new code equals results/ablation_karlov.txt byte for byte. The store path itself: tests/test_baseline_store.py B (a resumed row equals the fresh row exactly), and karlov N=300 restarted 8 times on the store gave a cache and table byte-identical to one uninterrupted run without it. python 3.13.18, numpy 2.4.6.",
+            "fingerprint": "e5c0540d1a33e243",
+            "utc": "2026-11-28T17:58:17Z"
+          },
+          {
+            "commit": "4b16312",
+            "evidence": "\u00a70z281 (queue item 54, karlov_pod_events OFF): against a clean worktree at 4b16312, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and the staged list (build_pending) over seeds 5000..6999 identical on every output key on all six. The new code moves nothing while the switch is off.",
+            "fingerprint": "29aef2f6247da827",
+            "utc": "2026-11-29T04:22:18Z"
+          },
+          {
+            "commit": "4b16312",
+            "evidence": "\u00a70z281, final files (after a docstring-only edit to opponents.py): check_unchanged_decks N=400 against a clean worktree at 4b16312 BIT-IDENTICAL on all 8 metrics of every active deck; on the files before that edit, the staged lists over seeds 5000..6999 were identical on every output key on all six.",
+            "fingerprint": "87cb70d0cf1c527a",
+            "utc": "2026-11-29T04:25:08Z"
+          }
+        ]
       }
     ],
-    "verified": [
-      {
-        "commit": "9269e36",
-        "evidence": "2026-11-28, \u00a70z280: the fingerprint moved with tools/ablation.py only (the stored baseline between restarts); edhmc/ byte-identical to 9269e36 (git diff empty), so no game can move. check_unchanged_decks N=400 against a clean worktree at 9269e36 (--old-at): BIT-IDENTICAL on all 8 metrics, every active deck. The table re-rendered from this cache by the new code equals results/ablation_karlov.txt byte for byte. The store path itself: tests/test_baseline_store.py B (a resumed row equals the fresh row exactly), and karlov N=300 restarted 8 times on the store gave a cache and table byte-identical to one uninterrupted run without it. python 3.13.18, numpy 2.4.6.",
-        "fingerprint": "e5c0540d1a33e243",
-        "utc": "2026-11-28T17:58:17Z"
-      },
-      {
-        "commit": "4b16312",
-        "evidence": "\u00a70z281 (queue item 54, karlov_pod_events OFF): against a clean worktree at 4b16312, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and the staged list (build_pending) over seeds 5000..6999 identical on every output key on all six. The new code moves nothing while the switch is off.",
-        "fingerprint": "29aef2f6247da827",
-        "utc": "2026-11-29T04:22:18Z"
-      },
-      {
-        "commit": "4b16312",
-        "evidence": "\u00a70z281, final files (after a docstring-only edit to opponents.py): check_unchanged_decks N=400 against a clean worktree at 4b16312 BIT-IDENTICAL on all 8 metrics of every active deck; on the files before that edit, the staged lists over seeds 5000..6999 were identical on every output key on all six.",
-        "fingerprint": "87cb70d0cf1c527a",
-        "utc": "2026-11-29T04:25:08Z"
-      }
-    ]
+    "verified": []
   },
   "ablation_cache_lorehold_10-20_n15000_medblank.json": {
-    "built_at": "6ab523943d3d9e2c",
-    "built_commit": "6c9a661",
-    "built_utc": "2026-11-28T02:10:53Z",
+    "built_at": "ea6264b94422a7bd",
+    "built_commit": "f8ec65f",
+    "built_utc": "2026-12-06T04:04:43Z",
     "deck": "lorehold",
     "superseded": [
       {
@@ -2433,141 +2454,148 @@
             "utc": "2026-11-22T04:14:47Z"
           }
         ]
+      },
+      {
+        "built_at": "6ab523943d3d9e2c",
+        "built_commit": "6c9a661",
+        "built_utc": "2026-11-28T02:10:53Z",
+        "deck": "lorehold",
+        "verified": [
+          {
+            "commit": "9269e36",
+            "evidence": "2026-11-28, \u00a70z280: the fingerprint moved with tools/ablation.py only (the stored baseline between restarts); edhmc/ byte-identical to 9269e36 (git diff empty), so no game can move. check_unchanged_decks N=400 against a clean worktree at 9269e36 (--old-at): BIT-IDENTICAL on all 8 metrics, every active deck. The table re-rendered from this cache by the new code equals results/ablation_lorehold.txt byte for byte. The store path itself: tests/test_baseline_store.py B (a resumed row equals the fresh row exactly), and karlov N=300 restarted 8 times on the store gave a cache and table byte-identical to one uninterrupted run without it. python 3.13.18, numpy 2.4.6.",
+            "fingerprint": "246467605abf4fed",
+            "utc": "2026-11-28T17:58:17Z"
+          },
+          {
+            "commit": "4b16312",
+            "evidence": "\u00a70z281 (queue item 54, karlov_pod_events OFF): against a clean worktree at 4b16312, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and the staged list (build_pending) over seeds 5000..6999 identical on every output key on all six. The new code moves nothing while the switch is off.",
+            "fingerprint": "50c0ab9bfac07ea0",
+            "utc": "2026-11-29T04:22:18Z"
+          },
+          {
+            "commit": "4b16312",
+            "evidence": "\u00a70z281, final files (after a docstring-only edit to opponents.py): check_unchanged_decks N=400 against a clean worktree at 4b16312 BIT-IDENTICAL on all 8 metrics of every active deck; on the files before that edit, the staged lists over seeds 5000..6999 were identical on every output key on all six.",
+            "fingerprint": "040bd6844aadfedb",
+            "utc": "2026-11-29T04:25:08Z"
+          },
+          {
+            "commit": "cf47139",
+            "evidence": "\u00a70z284 (queue item 56, rendmaw_pod_casts / pod_land_counts / searing_light_bodies all OFF): against a clean worktree at cf47139, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, on the final files; and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks",
+            "fingerprint": "4d02ec7884297303",
+            "utc": "2026-11-30T22:29:18Z"
+          },
+          {
+            "commit": "cf47139",
+            "evidence": "\u00a70z284 (queue item 56, rendmaw_pod_casts / pod_land_counts / searing_light_bodies all OFF), final files: against a clean worktree at cf47139, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck; and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks",
+            "fingerprint": "8f5c259bb9cbb193",
+            "utc": "2026-11-30T22:35:03Z"
+          },
+          {
+            "commit": "5729b2c",
+            "evidence": "\u00a70z285 (queue item 55, Board.__contains__ identity first): against a clean worktree at 5729b2c, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck; and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks",
+            "fingerprint": "be03cd6f31770496",
+            "utc": "2026-11-30T22:54:43Z"
+          },
+          {
+            "commit": "1d64c24",
+            "evidence": "\u00a70z286 (the Saga draft deck; _evasion.py gained the new cards and the SAGA block, tools/ablation.py the draft's classification): against a clean worktree at 1d64c24, check_unchanged_decks (N=400) BIT-IDENTICAL on all 8 metrics of every active deck; the staged lists (build_pending), seeds 5000..6999, T20, identical on every output key (113) of every game, all six active decks (\u00a70z126). removal_census --write rewrote _removal.py and _pod_mana.py byte-identical (the draft is out of POD_DECKS).",
+            "fingerprint": "49c05fe7b5ee52c2",
+            "utc": "2026-12-01T02:17:20Z"
+          },
+          {
+            "commit": "1cbb28e",
+            "evidence": "\u00a70z287 (the Dathon draft deck; _evasion.py gained its cards, tools/ablation.py their classification): against a clean worktree at 1cbb28e, check_unchanged_decks (N=400) BIT-IDENTICAL on all 8 metrics of every active deck; the staged lists (build_pending), seeds 5000..6999, T20, identical on every output key of every game, all six active decks (\u00a70z126). removal_census --write rewrote _removal.py and _pod_mana.py byte-identical (both drafts are out of POD_DECKS).",
+            "fingerprint": "e467322a33c89cf9",
+            "utc": "2026-12-01T03:39:43Z"
+          },
+          {
+            "commit": "a68637a",
+            "evidence": "\u00a70z290 (the owner's Dathon list, a DRAFT; Destiny Spinner in opponents.uncounterable, generated _evasion/_legality additive, ablation.py classification): against a clean worktree at a68637a, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=a68637a), and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "7392ea63a7a15ce9",
+            "utc": "2026-12-02T04:34:26Z"
+          },
+          {
+            "commit": "1379f2f",
+            "evidence": "\u00a70z291 (the six \u00a70z290 left blind: opponents.untargetable/HEXPROOF, stuns, pod_edict, extra_card, give_land and _body_leaves refactors, bounce_greatest_mv, the animated_lands hook; generated _evasion HEXPROOF additive): against a clean worktree at 1379f2f, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=1379f2f), and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "fb5e6f788e0169d0",
+            "utc": "2026-12-02T19:25:54Z"
+          },
+          {
+            "commit": "0abb8f5",
+            "evidence": "\u00a70z292: the fingerprint moved with tools/ablation.py only (Rhystic Study and Mystic Remora relabelled PARTLY for dathonlist); edhmc/ byte-identical to 0abb8f5 (git diff empty), so no game can move. The table re-rendered from this cache by the new code equals results/ablation_lorehold.txt byte for byte. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "f5d6ec6979ff2067",
+            "utc": "2026-12-02T21:10:09Z"
+          },
+          {
+            "commit": "f231a7a",
+            "evidence": "2026-12-03, \u00a70z296 (ramp candidates for the Dathon list: saga.py land Auras of two units, Exploration's drops, generated _evasion/_legality names): against a clean worktree at f231a7a, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and the staged list (build_pending) over seeds 5000..6999 identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa and dathonlist. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "03fb543515176960",
+            "utc": "2026-12-03T22:42:32Z"
+          },
+          {
+            "commit": "be9dc96",
+            "evidence": "2026-12-03, \u00a70z296 (Llanowar Elves for Mystic Remora in the Dathon list): the fingerprint moved with tools/ablation.py (the Dathon list's classification) and the Dathon list's module and ledger only. Against a clean worktree at be9dc96, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and this deck's table re-rendered from this cache by the new code equals its results/ table byte for byte.",
+            "fingerprint": "4768db92ba21f180",
+            "utc": "2026-12-03T23:50:06Z"
+          },
+          {
+            "commit": "bdc85a0",
+            "evidence": "2026-12-04, \u00a70z298/\u00a70z299 (the Saga engine's ranked Witness return and Heaven Sent; decks/_evasion.py gained Heaven Sent): against a clean worktree at bdc85a0, the staged list (build_pending) over seeds 5000..6999 identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar and azusa.",
+            "fingerprint": "2764fde9d60b34b3",
+            "utc": "2026-12-04T14:30:48Z"
+          },
+          {
+            "commit": "2689741",
+            "evidence": "2026-12-04, \u00a70z301 (saga.py: the Saga engine's late land drop, cleanup land floor and Reliquary Tower first, three knobs all off by default): against a clean worktree at 2689741, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=2689741), and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game on rendmaw, lorehold, karlov, tivit, shilgengar, azusa and dathonlist. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "2764fde9d60b34b3",
+            "utc": "2026-12-04T22:55:44Z"
+          },
+          {
+            "commit": "cd86236",
+            "evidence": "2026-12-05, \u00a70z302 (the Dathon list's swaps: dathonlist_v1, its ledger, tools/ablation.py's dathonlist classification, three diagnostics): against a clean worktree at cd86236, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=cd86236), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar and azusa. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "a922080dd8025d69",
+            "utc": "2026-12-05T02:07:20Z"
+          },
+          {
+            "commit": "f0df8be",
+            "evidence": "2026-12-05, \u00a70z303 (saga.py: cast_guard_chapter, off by default; tests/test_dathonlist.py CG; diagnostics/run_dathonlist_rules): against a clean worktree at f0df8be, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=f0df8be), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa and dathonlist. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "a922080dd8025d69",
+            "utc": "2026-12-05T03:17:30Z"
+          },
+          {
+            "commit": "2a42ecf",
+            "evidence": "2026-12-05, \u00a70z303 ADOPTED in saga.py (saga_late_land and cast_guard_chapter default True, decking_reserve 10 for the Saga engine; the three Saga decks move by design): against a clean worktree at 2a42ecf, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=2a42ecf), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar and azusa. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "a922080dd8025d69",
+            "utc": "2026-12-05T23:03:59Z"
+          },
+          {
+            "commit": "6acee6c",
+            "evidence": "2026-12-06, \u00a70z304 (four candidates for the Dathon list: saga.py's Cloud Key cost, Nesting Grounds and Elixir steps; generated _evasion/_legality additive; module constants and ledger records only): against a clean worktree at 6acee6c, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=6acee6c), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa, dathonlist, dathon and saga. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "1d41eae0071056bf",
+            "utc": "2026-12-06T00:37:29Z"
+          },
+          {
+            "commit": "cb3236b",
+            "evidence": "2026-12-06, \u00a70z305 (saga.py: Nesting Grounds' 'spare' timing and 'repeat' source, both off by default; tests and a diagnostic): against a clean worktree at cb3236b, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=cb3236b), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa, dathonlist, dathon and saga. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "1d41eae0071056bf",
+            "utc": "2026-12-06T01:39:09Z"
+          },
+          {
+            "commit": "d98cc20",
+            "evidence": "2026-12-06, \u00a70z307 (the ablation's runtime: opponents.same_attack_facts, azusa UTILITY_LANDS, land_tax is_land first, Card.is_enchantment and Pia's scan, ablation.longest_first; tests/test_ablation_runtime.py): against a clean worktree at d98cc20, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=d98cc20), and the staged lists (build_pending) over seeds 5000..6999, T20 with the T10 snapshot, identical on every output key on rendmaw, lorehold, karlov, shilgengar, azusa, trostani, saga, dathon and dathonlist; tivit identical but for cyberdrive_seen (a count of flying queries, 19 of 2,000 games, zero/non-zero status unchanged in every game, in no table metric). tools.ablation azusa and karlov N=600 from empty: cache and table byte-identical. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "ea6264b94422a7bd",
+            "utc": "2026-12-06T03:18:19Z"
+          }
+        ]
       }
     ],
-    "verified": [
-      {
-        "commit": "9269e36",
-        "evidence": "2026-11-28, \u00a70z280: the fingerprint moved with tools/ablation.py only (the stored baseline between restarts); edhmc/ byte-identical to 9269e36 (git diff empty), so no game can move. check_unchanged_decks N=400 against a clean worktree at 9269e36 (--old-at): BIT-IDENTICAL on all 8 metrics, every active deck. The table re-rendered from this cache by the new code equals results/ablation_lorehold.txt byte for byte. The store path itself: tests/test_baseline_store.py B (a resumed row equals the fresh row exactly), and karlov N=300 restarted 8 times on the store gave a cache and table byte-identical to one uninterrupted run without it. python 3.13.18, numpy 2.4.6.",
-        "fingerprint": "246467605abf4fed",
-        "utc": "2026-11-28T17:58:17Z"
-      },
-      {
-        "commit": "4b16312",
-        "evidence": "\u00a70z281 (queue item 54, karlov_pod_events OFF): against a clean worktree at 4b16312, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and the staged list (build_pending) over seeds 5000..6999 identical on every output key on all six. The new code moves nothing while the switch is off.",
-        "fingerprint": "50c0ab9bfac07ea0",
-        "utc": "2026-11-29T04:22:18Z"
-      },
-      {
-        "commit": "4b16312",
-        "evidence": "\u00a70z281, final files (after a docstring-only edit to opponents.py): check_unchanged_decks N=400 against a clean worktree at 4b16312 BIT-IDENTICAL on all 8 metrics of every active deck; on the files before that edit, the staged lists over seeds 5000..6999 were identical on every output key on all six.",
-        "fingerprint": "040bd6844aadfedb",
-        "utc": "2026-11-29T04:25:08Z"
-      },
-      {
-        "commit": "cf47139",
-        "evidence": "\u00a70z284 (queue item 56, rendmaw_pod_casts / pod_land_counts / searing_light_bodies all OFF): against a clean worktree at cf47139, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, on the final files; and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks",
-        "fingerprint": "4d02ec7884297303",
-        "utc": "2026-11-30T22:29:18Z"
-      },
-      {
-        "commit": "cf47139",
-        "evidence": "\u00a70z284 (queue item 56, rendmaw_pod_casts / pod_land_counts / searing_light_bodies all OFF), final files: against a clean worktree at cf47139, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck; and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks",
-        "fingerprint": "8f5c259bb9cbb193",
-        "utc": "2026-11-30T22:35:03Z"
-      },
-      {
-        "commit": "5729b2c",
-        "evidence": "\u00a70z285 (queue item 55, Board.__contains__ identity first): against a clean worktree at 5729b2c, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck; and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks",
-        "fingerprint": "be03cd6f31770496",
-        "utc": "2026-11-30T22:54:43Z"
-      },
-      {
-        "commit": "1d64c24",
-        "evidence": "\u00a70z286 (the Saga draft deck; _evasion.py gained the new cards and the SAGA block, tools/ablation.py the draft's classification): against a clean worktree at 1d64c24, check_unchanged_decks (N=400) BIT-IDENTICAL on all 8 metrics of every active deck; the staged lists (build_pending), seeds 5000..6999, T20, identical on every output key (113) of every game, all six active decks (\u00a70z126). removal_census --write rewrote _removal.py and _pod_mana.py byte-identical (the draft is out of POD_DECKS).",
-        "fingerprint": "49c05fe7b5ee52c2",
-        "utc": "2026-12-01T02:17:20Z"
-      },
-      {
-        "commit": "1cbb28e",
-        "evidence": "\u00a70z287 (the Dathon draft deck; _evasion.py gained its cards, tools/ablation.py their classification): against a clean worktree at 1cbb28e, check_unchanged_decks (N=400) BIT-IDENTICAL on all 8 metrics of every active deck; the staged lists (build_pending), seeds 5000..6999, T20, identical on every output key of every game, all six active decks (\u00a70z126). removal_census --write rewrote _removal.py and _pod_mana.py byte-identical (both drafts are out of POD_DECKS).",
-        "fingerprint": "e467322a33c89cf9",
-        "utc": "2026-12-01T03:39:43Z"
-      },
-      {
-        "commit": "a68637a",
-        "evidence": "\u00a70z290 (the owner's Dathon list, a DRAFT; Destiny Spinner in opponents.uncounterable, generated _evasion/_legality additive, ablation.py classification): against a clean worktree at a68637a, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=a68637a), and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks. python 3.11.18, numpy 2.4.6.",
-        "fingerprint": "7392ea63a7a15ce9",
-        "utc": "2026-12-02T04:34:26Z"
-      },
-      {
-        "commit": "1379f2f",
-        "evidence": "\u00a70z291 (the six \u00a70z290 left blind: opponents.untargetable/HEXPROOF, stuns, pod_edict, extra_card, give_land and _body_leaves refactors, bounce_greatest_mv, the animated_lands hook; generated _evasion HEXPROOF additive): against a clean worktree at 1379f2f, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=1379f2f), and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks. python 3.11.18, numpy 2.4.6.",
-        "fingerprint": "fb5e6f788e0169d0",
-        "utc": "2026-12-02T19:25:54Z"
-      },
-      {
-        "commit": "0abb8f5",
-        "evidence": "\u00a70z292: the fingerprint moved with tools/ablation.py only (Rhystic Study and Mystic Remora relabelled PARTLY for dathonlist); edhmc/ byte-identical to 0abb8f5 (git diff empty), so no game can move. The table re-rendered from this cache by the new code equals results/ablation_lorehold.txt byte for byte. python 3.11.18, numpy 2.4.6.",
-        "fingerprint": "f5d6ec6979ff2067",
-        "utc": "2026-12-02T21:10:09Z"
-      },
-      {
-        "commit": "f231a7a",
-        "evidence": "2026-12-03, \u00a70z296 (ramp candidates for the Dathon list: saga.py land Auras of two units, Exploration's drops, generated _evasion/_legality names): against a clean worktree at f231a7a, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and the staged list (build_pending) over seeds 5000..6999 identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa and dathonlist. python 3.11.18, numpy 2.4.6.",
-        "fingerprint": "03fb543515176960",
-        "utc": "2026-12-03T22:42:32Z"
-      },
-      {
-        "commit": "be9dc96",
-        "evidence": "2026-12-03, \u00a70z296 (Llanowar Elves for Mystic Remora in the Dathon list): the fingerprint moved with tools/ablation.py (the Dathon list's classification) and the Dathon list's module and ledger only. Against a clean worktree at be9dc96, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and this deck's table re-rendered from this cache by the new code equals its results/ table byte for byte.",
-        "fingerprint": "4768db92ba21f180",
-        "utc": "2026-12-03T23:50:06Z"
-      },
-      {
-        "commit": "bdc85a0",
-        "evidence": "2026-12-04, \u00a70z298/\u00a70z299 (the Saga engine's ranked Witness return and Heaven Sent; decks/_evasion.py gained Heaven Sent): against a clean worktree at bdc85a0, the staged list (build_pending) over seeds 5000..6999 identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar and azusa.",
-        "fingerprint": "2764fde9d60b34b3",
-        "utc": "2026-12-04T14:30:48Z"
-      },
-      {
-        "commit": "2689741",
-        "evidence": "2026-12-04, \u00a70z301 (saga.py: the Saga engine's late land drop, cleanup land floor and Reliquary Tower first, three knobs all off by default): against a clean worktree at 2689741, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=2689741), and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game on rendmaw, lorehold, karlov, tivit, shilgengar, azusa and dathonlist. python 3.11.18, numpy 2.4.6.",
-        "fingerprint": "2764fde9d60b34b3",
-        "utc": "2026-12-04T22:55:44Z"
-      },
-      {
-        "commit": "cd86236",
-        "evidence": "2026-12-05, \u00a70z302 (the Dathon list's swaps: dathonlist_v1, its ledger, tools/ablation.py's dathonlist classification, three diagnostics): against a clean worktree at cd86236, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=cd86236), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar and azusa. python 3.11.18, numpy 2.4.6.",
-        "fingerprint": "a922080dd8025d69",
-        "utc": "2026-12-05T02:07:20Z"
-      },
-      {
-        "commit": "f0df8be",
-        "evidence": "2026-12-05, \u00a70z303 (saga.py: cast_guard_chapter, off by default; tests/test_dathonlist.py CG; diagnostics/run_dathonlist_rules): against a clean worktree at f0df8be, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=f0df8be), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa and dathonlist. python 3.11.18, numpy 2.4.6.",
-        "fingerprint": "a922080dd8025d69",
-        "utc": "2026-12-05T03:17:30Z"
-      },
-      {
-        "commit": "2a42ecf",
-        "evidence": "2026-12-05, \u00a70z303 ADOPTED in saga.py (saga_late_land and cast_guard_chapter default True, decking_reserve 10 for the Saga engine; the three Saga decks move by design): against a clean worktree at 2a42ecf, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=2a42ecf), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar and azusa. python 3.11.18, numpy 2.4.6.",
-        "fingerprint": "a922080dd8025d69",
-        "utc": "2026-12-05T23:03:59Z"
-      },
-      {
-        "commit": "6acee6c",
-        "evidence": "2026-12-06, \u00a70z304 (four candidates for the Dathon list: saga.py's Cloud Key cost, Nesting Grounds and Elixir steps; generated _evasion/_legality additive; module constants and ledger records only): against a clean worktree at 6acee6c, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=6acee6c), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa, dathonlist, dathon and saga. python 3.11.18, numpy 2.4.6.",
-        "fingerprint": "1d41eae0071056bf",
-        "utc": "2026-12-06T00:37:29Z"
-      },
-      {
-        "commit": "cb3236b",
-        "evidence": "2026-12-06, \u00a70z305 (saga.py: Nesting Grounds' 'spare' timing and 'repeat' source, both off by default; tests and a diagnostic): against a clean worktree at cb3236b, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=cb3236b), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa, dathonlist, dathon and saga. python 3.11.18, numpy 2.4.6.",
-        "fingerprint": "1d41eae0071056bf",
-        "utc": "2026-12-06T01:39:09Z"
-      },
-      {
-        "commit": "d98cc20",
-        "evidence": "2026-12-06, \u00a70z307 (the ablation's runtime: opponents.same_attack_facts, azusa UTILITY_LANDS, land_tax is_land first, Card.is_enchantment and Pia's scan, ablation.longest_first; tests/test_ablation_runtime.py): against a clean worktree at d98cc20, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=d98cc20), and the staged lists (build_pending) over seeds 5000..6999, T20 with the T10 snapshot, identical on every output key on rendmaw, lorehold, karlov, shilgengar, azusa, trostani, saga, dathon and dathonlist; tivit identical but for cyberdrive_seen (a count of flying queries, 19 of 2,000 games, zero/non-zero status unchanged in every game, in no table metric). tools.ablation azusa and karlov N=600 from empty: cache and table byte-identical. python 3.11.18, numpy 2.4.6.",
-        "fingerprint": "ea6264b94422a7bd",
-        "utc": "2026-12-06T03:18:19Z"
-      }
-    ]
+    "verified": []
   },
   "ablation_cache_rendmaw_10-20_n15000_medblank.json": {
-    "built_at": "63a9aedce350cf98",
-    "built_commit": "6c9a661",
-    "built_utc": "2026-11-28T02:10:48Z",
+    "built_at": "1bb3c05de6bc6209",
+    "built_commit": "f8ec65f",
+    "built_utc": "2026-12-06T04:04:12Z",
     "deck": "rendmaw",
     "superseded": [
       {
@@ -3312,141 +3340,148 @@
             "utc": "2026-11-26T01:03:54Z"
           }
         ]
+      },
+      {
+        "built_at": "63a9aedce350cf98",
+        "built_commit": "6c9a661",
+        "built_utc": "2026-11-28T02:10:48Z",
+        "deck": "rendmaw",
+        "verified": [
+          {
+            "commit": "9269e36",
+            "evidence": "2026-11-28, \u00a70z280: the fingerprint moved with tools/ablation.py only (the stored baseline between restarts); edhmc/ byte-identical to 9269e36 (git diff empty), so no game can move. check_unchanged_decks N=400 against a clean worktree at 9269e36 (--old-at): BIT-IDENTICAL on all 8 metrics, every active deck. The table re-rendered from this cache by the new code equals results/ablation_rendmaw.txt byte for byte. The store path itself: tests/test_baseline_store.py B (a resumed row equals the fresh row exactly), and karlov N=300 restarted 8 times on the store gave a cache and table byte-identical to one uninterrupted run without it. python 3.13.18, numpy 2.4.6.",
+            "fingerprint": "ae65640e8ca717f4",
+            "utc": "2026-11-28T17:58:16Z"
+          },
+          {
+            "commit": "4b16312",
+            "evidence": "\u00a70z281 (queue item 54, karlov_pod_events OFF): against a clean worktree at 4b16312, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and the staged list (build_pending) over seeds 5000..6999 identical on every output key on all six. The new code moves nothing while the switch is off.",
+            "fingerprint": "7b8d7684cee41dc5",
+            "utc": "2026-11-29T04:22:18Z"
+          },
+          {
+            "commit": "4b16312",
+            "evidence": "\u00a70z281, final files (after a docstring-only edit to opponents.py): check_unchanged_decks N=400 against a clean worktree at 4b16312 BIT-IDENTICAL on all 8 metrics of every active deck; on the files before that edit, the staged lists over seeds 5000..6999 were identical on every output key on all six.",
+            "fingerprint": "3ff514d6910a6b77",
+            "utc": "2026-11-29T04:25:08Z"
+          },
+          {
+            "commit": "cf47139",
+            "evidence": "\u00a70z284 (queue item 56, rendmaw_pod_casts / pod_land_counts / searing_light_bodies all OFF): against a clean worktree at cf47139, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, on the final files; and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks",
+            "fingerprint": "efb79507652e755e",
+            "utc": "2026-11-30T22:29:18Z"
+          },
+          {
+            "commit": "cf47139",
+            "evidence": "\u00a70z284 (queue item 56, rendmaw_pod_casts / pod_land_counts / searing_light_bodies all OFF), final files: against a clean worktree at cf47139, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck; and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks",
+            "fingerprint": "16cfd044701cd445",
+            "utc": "2026-11-30T22:35:02Z"
+          },
+          {
+            "commit": "5729b2c",
+            "evidence": "\u00a70z285 (queue item 55, Board.__contains__ identity first): against a clean worktree at 5729b2c, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck; and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks",
+            "fingerprint": "f148ce7468652fb8",
+            "utc": "2026-11-30T22:54:42Z"
+          },
+          {
+            "commit": "1d64c24",
+            "evidence": "\u00a70z286 (the Saga draft deck; _evasion.py gained the new cards and the SAGA block, tools/ablation.py the draft's classification): against a clean worktree at 1d64c24, check_unchanged_decks (N=400) BIT-IDENTICAL on all 8 metrics of every active deck; the staged lists (build_pending), seeds 5000..6999, T20, identical on every output key (113) of every game, all six active decks (\u00a70z126). removal_census --write rewrote _removal.py and _pod_mana.py byte-identical (the draft is out of POD_DECKS).",
+            "fingerprint": "d82c9d3f78e63df3",
+            "utc": "2026-12-01T02:17:20Z"
+          },
+          {
+            "commit": "1cbb28e",
+            "evidence": "\u00a70z287 (the Dathon draft deck; _evasion.py gained its cards, tools/ablation.py their classification): against a clean worktree at 1cbb28e, check_unchanged_decks (N=400) BIT-IDENTICAL on all 8 metrics of every active deck; the staged lists (build_pending), seeds 5000..6999, T20, identical on every output key of every game, all six active decks (\u00a70z126). removal_census --write rewrote _removal.py and _pod_mana.py byte-identical (both drafts are out of POD_DECKS).",
+            "fingerprint": "e2fd788281df10b4",
+            "utc": "2026-12-01T03:39:43Z"
+          },
+          {
+            "commit": "a68637a",
+            "evidence": "\u00a70z290 (the owner's Dathon list, a DRAFT; Destiny Spinner in opponents.uncounterable, generated _evasion/_legality additive, ablation.py classification): against a clean worktree at a68637a, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=a68637a), and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "c5553aba87caf9e6",
+            "utc": "2026-12-02T04:34:26Z"
+          },
+          {
+            "commit": "1379f2f",
+            "evidence": "\u00a70z291 (the six \u00a70z290 left blind: opponents.untargetable/HEXPROOF, stuns, pod_edict, extra_card, give_land and _body_leaves refactors, bounce_greatest_mv, the animated_lands hook; generated _evasion HEXPROOF additive): against a clean worktree at 1379f2f, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=1379f2f), and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "0b48fc32ecca83b5",
+            "utc": "2026-12-02T19:25:54Z"
+          },
+          {
+            "commit": "0abb8f5",
+            "evidence": "\u00a70z292: the fingerprint moved with tools/ablation.py only (Rhystic Study and Mystic Remora relabelled PARTLY for dathonlist); edhmc/ byte-identical to 0abb8f5 (git diff empty), so no game can move. The table re-rendered from this cache by the new code equals results/ablation_rendmaw.txt byte for byte. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "e5296c9939269730",
+            "utc": "2026-12-02T21:10:09Z"
+          },
+          {
+            "commit": "f231a7a",
+            "evidence": "2026-12-03, \u00a70z296 (ramp candidates for the Dathon list: saga.py land Auras of two units, Exploration's drops, generated _evasion/_legality names): against a clean worktree at f231a7a, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and the staged list (build_pending) over seeds 5000..6999 identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa and dathonlist. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "51858f240d521e47",
+            "utc": "2026-12-03T22:42:32Z"
+          },
+          {
+            "commit": "be9dc96",
+            "evidence": "2026-12-03, \u00a70z296 (Llanowar Elves for Mystic Remora in the Dathon list): the fingerprint moved with tools/ablation.py (the Dathon list's classification) and the Dathon list's module and ledger only. Against a clean worktree at be9dc96, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and this deck's table re-rendered from this cache by the new code equals its results/ table byte for byte.",
+            "fingerprint": "a87cace16c64a56d",
+            "utc": "2026-12-03T23:50:06Z"
+          },
+          {
+            "commit": "bdc85a0",
+            "evidence": "2026-12-04, \u00a70z298/\u00a70z299 (the Saga engine's ranked Witness return and Heaven Sent; decks/_evasion.py gained Heaven Sent): against a clean worktree at bdc85a0, the staged list (build_pending) over seeds 5000..6999 identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar and azusa.",
+            "fingerprint": "9519dbda9ed88e42",
+            "utc": "2026-12-04T14:30:48Z"
+          },
+          {
+            "commit": "2689741",
+            "evidence": "2026-12-04, \u00a70z301 (saga.py: the Saga engine's late land drop, cleanup land floor and Reliquary Tower first, three knobs all off by default): against a clean worktree at 2689741, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=2689741), and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game on rendmaw, lorehold, karlov, tivit, shilgengar, azusa and dathonlist. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "9519dbda9ed88e42",
+            "utc": "2026-12-04T22:55:44Z"
+          },
+          {
+            "commit": "cd86236",
+            "evidence": "2026-12-05, \u00a70z302 (the Dathon list's swaps: dathonlist_v1, its ledger, tools/ablation.py's dathonlist classification, three diagnostics): against a clean worktree at cd86236, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=cd86236), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar and azusa. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "08770b25736429d0",
+            "utc": "2026-12-05T02:07:20Z"
+          },
+          {
+            "commit": "f0df8be",
+            "evidence": "2026-12-05, \u00a70z303 (saga.py: cast_guard_chapter, off by default; tests/test_dathonlist.py CG; diagnostics/run_dathonlist_rules): against a clean worktree at f0df8be, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=f0df8be), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa and dathonlist. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "08770b25736429d0",
+            "utc": "2026-12-05T03:17:30Z"
+          },
+          {
+            "commit": "2a42ecf",
+            "evidence": "2026-12-05, \u00a70z303 ADOPTED in saga.py (saga_late_land and cast_guard_chapter default True, decking_reserve 10 for the Saga engine; the three Saga decks move by design): against a clean worktree at 2a42ecf, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=2a42ecf), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar and azusa. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "08770b25736429d0",
+            "utc": "2026-12-05T23:04:00Z"
+          },
+          {
+            "commit": "6acee6c",
+            "evidence": "2026-12-06, \u00a70z304 (four candidates for the Dathon list: saga.py's Cloud Key cost, Nesting Grounds and Elixir steps; generated _evasion/_legality additive; module constants and ledger records only): against a clean worktree at 6acee6c, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=6acee6c), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa, dathonlist, dathon and saga. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "a5d8e184e3935395",
+            "utc": "2026-12-06T00:37:29Z"
+          },
+          {
+            "commit": "cb3236b",
+            "evidence": "2026-12-06, \u00a70z305 (saga.py: Nesting Grounds' 'spare' timing and 'repeat' source, both off by default; tests and a diagnostic): against a clean worktree at cb3236b, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=cb3236b), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa, dathonlist, dathon and saga. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "a5d8e184e3935395",
+            "utc": "2026-12-06T01:39:09Z"
+          },
+          {
+            "commit": "d98cc20",
+            "evidence": "2026-12-06, \u00a70z307 (the ablation's runtime: opponents.same_attack_facts, azusa UTILITY_LANDS, land_tax is_land first, Card.is_enchantment and Pia's scan, ablation.longest_first; tests/test_ablation_runtime.py): against a clean worktree at d98cc20, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=d98cc20), and the staged lists (build_pending) over seeds 5000..6999, T20 with the T10 snapshot, identical on every output key on rendmaw, lorehold, karlov, shilgengar, azusa, trostani, saga, dathon and dathonlist; tivit identical but for cyberdrive_seen (a count of flying queries, 19 of 2,000 games, zero/non-zero status unchanged in every game, in no table metric). tools.ablation azusa and karlov N=600 from empty: cache and table byte-identical. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "1bb3c05de6bc6209",
+            "utc": "2026-12-06T03:18:18Z"
+          }
+        ]
       }
     ],
-    "verified": [
-      {
-        "commit": "9269e36",
-        "evidence": "2026-11-28, \u00a70z280: the fingerprint moved with tools/ablation.py only (the stored baseline between restarts); edhmc/ byte-identical to 9269e36 (git diff empty), so no game can move. check_unchanged_decks N=400 against a clean worktree at 9269e36 (--old-at): BIT-IDENTICAL on all 8 metrics, every active deck. The table re-rendered from this cache by the new code equals results/ablation_rendmaw.txt byte for byte. The store path itself: tests/test_baseline_store.py B (a resumed row equals the fresh row exactly), and karlov N=300 restarted 8 times on the store gave a cache and table byte-identical to one uninterrupted run without it. python 3.13.18, numpy 2.4.6.",
-        "fingerprint": "ae65640e8ca717f4",
-        "utc": "2026-11-28T17:58:16Z"
-      },
-      {
-        "commit": "4b16312",
-        "evidence": "\u00a70z281 (queue item 54, karlov_pod_events OFF): against a clean worktree at 4b16312, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and the staged list (build_pending) over seeds 5000..6999 identical on every output key on all six. The new code moves nothing while the switch is off.",
-        "fingerprint": "7b8d7684cee41dc5",
-        "utc": "2026-11-29T04:22:18Z"
-      },
-      {
-        "commit": "4b16312",
-        "evidence": "\u00a70z281, final files (after a docstring-only edit to opponents.py): check_unchanged_decks N=400 against a clean worktree at 4b16312 BIT-IDENTICAL on all 8 metrics of every active deck; on the files before that edit, the staged lists over seeds 5000..6999 were identical on every output key on all six.",
-        "fingerprint": "3ff514d6910a6b77",
-        "utc": "2026-11-29T04:25:08Z"
-      },
-      {
-        "commit": "cf47139",
-        "evidence": "\u00a70z284 (queue item 56, rendmaw_pod_casts / pod_land_counts / searing_light_bodies all OFF): against a clean worktree at cf47139, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, on the final files; and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks",
-        "fingerprint": "efb79507652e755e",
-        "utc": "2026-11-30T22:29:18Z"
-      },
-      {
-        "commit": "cf47139",
-        "evidence": "\u00a70z284 (queue item 56, rendmaw_pod_casts / pod_land_counts / searing_light_bodies all OFF), final files: against a clean worktree at cf47139, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck; and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks",
-        "fingerprint": "16cfd044701cd445",
-        "utc": "2026-11-30T22:35:02Z"
-      },
-      {
-        "commit": "5729b2c",
-        "evidence": "\u00a70z285 (queue item 55, Board.__contains__ identity first): against a clean worktree at 5729b2c, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck; and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks",
-        "fingerprint": "f148ce7468652fb8",
-        "utc": "2026-11-30T22:54:42Z"
-      },
-      {
-        "commit": "1d64c24",
-        "evidence": "\u00a70z286 (the Saga draft deck; _evasion.py gained the new cards and the SAGA block, tools/ablation.py the draft's classification): against a clean worktree at 1d64c24, check_unchanged_decks (N=400) BIT-IDENTICAL on all 8 metrics of every active deck; the staged lists (build_pending), seeds 5000..6999, T20, identical on every output key (113) of every game, all six active decks (\u00a70z126). removal_census --write rewrote _removal.py and _pod_mana.py byte-identical (the draft is out of POD_DECKS).",
-        "fingerprint": "d82c9d3f78e63df3",
-        "utc": "2026-12-01T02:17:20Z"
-      },
-      {
-        "commit": "1cbb28e",
-        "evidence": "\u00a70z287 (the Dathon draft deck; _evasion.py gained its cards, tools/ablation.py their classification): against a clean worktree at 1cbb28e, check_unchanged_decks (N=400) BIT-IDENTICAL on all 8 metrics of every active deck; the staged lists (build_pending), seeds 5000..6999, T20, identical on every output key of every game, all six active decks (\u00a70z126). removal_census --write rewrote _removal.py and _pod_mana.py byte-identical (both drafts are out of POD_DECKS).",
-        "fingerprint": "e2fd788281df10b4",
-        "utc": "2026-12-01T03:39:43Z"
-      },
-      {
-        "commit": "a68637a",
-        "evidence": "\u00a70z290 (the owner's Dathon list, a DRAFT; Destiny Spinner in opponents.uncounterable, generated _evasion/_legality additive, ablation.py classification): against a clean worktree at a68637a, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=a68637a), and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks. python 3.11.18, numpy 2.4.6.",
-        "fingerprint": "c5553aba87caf9e6",
-        "utc": "2026-12-02T04:34:26Z"
-      },
-      {
-        "commit": "1379f2f",
-        "evidence": "\u00a70z291 (the six \u00a70z290 left blind: opponents.untargetable/HEXPROOF, stuns, pod_edict, extra_card, give_land and _body_leaves refactors, bounce_greatest_mv, the animated_lands hook; generated _evasion HEXPROOF additive): against a clean worktree at 1379f2f, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=1379f2f), and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks. python 3.11.18, numpy 2.4.6.",
-        "fingerprint": "0b48fc32ecca83b5",
-        "utc": "2026-12-02T19:25:54Z"
-      },
-      {
-        "commit": "0abb8f5",
-        "evidence": "\u00a70z292: the fingerprint moved with tools/ablation.py only (Rhystic Study and Mystic Remora relabelled PARTLY for dathonlist); edhmc/ byte-identical to 0abb8f5 (git diff empty), so no game can move. The table re-rendered from this cache by the new code equals results/ablation_rendmaw.txt byte for byte. python 3.11.18, numpy 2.4.6.",
-        "fingerprint": "e5296c9939269730",
-        "utc": "2026-12-02T21:10:09Z"
-      },
-      {
-        "commit": "f231a7a",
-        "evidence": "2026-12-03, \u00a70z296 (ramp candidates for the Dathon list: saga.py land Auras of two units, Exploration's drops, generated _evasion/_legality names): against a clean worktree at f231a7a, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and the staged list (build_pending) over seeds 5000..6999 identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa and dathonlist. python 3.11.18, numpy 2.4.6.",
-        "fingerprint": "51858f240d521e47",
-        "utc": "2026-12-03T22:42:32Z"
-      },
-      {
-        "commit": "be9dc96",
-        "evidence": "2026-12-03, \u00a70z296 (Llanowar Elves for Mystic Remora in the Dathon list): the fingerprint moved with tools/ablation.py (the Dathon list's classification) and the Dathon list's module and ledger only. Against a clean worktree at be9dc96, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and this deck's table re-rendered from this cache by the new code equals its results/ table byte for byte.",
-        "fingerprint": "a87cace16c64a56d",
-        "utc": "2026-12-03T23:50:06Z"
-      },
-      {
-        "commit": "bdc85a0",
-        "evidence": "2026-12-04, \u00a70z298/\u00a70z299 (the Saga engine's ranked Witness return and Heaven Sent; decks/_evasion.py gained Heaven Sent): against a clean worktree at bdc85a0, the staged list (build_pending) over seeds 5000..6999 identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar and azusa.",
-        "fingerprint": "9519dbda9ed88e42",
-        "utc": "2026-12-04T14:30:48Z"
-      },
-      {
-        "commit": "2689741",
-        "evidence": "2026-12-04, \u00a70z301 (saga.py: the Saga engine's late land drop, cleanup land floor and Reliquary Tower first, three knobs all off by default): against a clean worktree at 2689741, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=2689741), and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game on rendmaw, lorehold, karlov, tivit, shilgengar, azusa and dathonlist. python 3.11.18, numpy 2.4.6.",
-        "fingerprint": "9519dbda9ed88e42",
-        "utc": "2026-12-04T22:55:44Z"
-      },
-      {
-        "commit": "cd86236",
-        "evidence": "2026-12-05, \u00a70z302 (the Dathon list's swaps: dathonlist_v1, its ledger, tools/ablation.py's dathonlist classification, three diagnostics): against a clean worktree at cd86236, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=cd86236), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar and azusa. python 3.11.18, numpy 2.4.6.",
-        "fingerprint": "08770b25736429d0",
-        "utc": "2026-12-05T02:07:20Z"
-      },
-      {
-        "commit": "f0df8be",
-        "evidence": "2026-12-05, \u00a70z303 (saga.py: cast_guard_chapter, off by default; tests/test_dathonlist.py CG; diagnostics/run_dathonlist_rules): against a clean worktree at f0df8be, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=f0df8be), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa and dathonlist. python 3.11.18, numpy 2.4.6.",
-        "fingerprint": "08770b25736429d0",
-        "utc": "2026-12-05T03:17:30Z"
-      },
-      {
-        "commit": "2a42ecf",
-        "evidence": "2026-12-05, \u00a70z303 ADOPTED in saga.py (saga_late_land and cast_guard_chapter default True, decking_reserve 10 for the Saga engine; the three Saga decks move by design): against a clean worktree at 2a42ecf, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=2a42ecf), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar and azusa. python 3.11.18, numpy 2.4.6.",
-        "fingerprint": "08770b25736429d0",
-        "utc": "2026-12-05T23:04:00Z"
-      },
-      {
-        "commit": "6acee6c",
-        "evidence": "2026-12-06, \u00a70z304 (four candidates for the Dathon list: saga.py's Cloud Key cost, Nesting Grounds and Elixir steps; generated _evasion/_legality additive; module constants and ledger records only): against a clean worktree at 6acee6c, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=6acee6c), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa, dathonlist, dathon and saga. python 3.11.18, numpy 2.4.6.",
-        "fingerprint": "a5d8e184e3935395",
-        "utc": "2026-12-06T00:37:29Z"
-      },
-      {
-        "commit": "cb3236b",
-        "evidence": "2026-12-06, \u00a70z305 (saga.py: Nesting Grounds' 'spare' timing and 'repeat' source, both off by default; tests and a diagnostic): against a clean worktree at cb3236b, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=cb3236b), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa, dathonlist, dathon and saga. python 3.11.18, numpy 2.4.6.",
-        "fingerprint": "a5d8e184e3935395",
-        "utc": "2026-12-06T01:39:09Z"
-      },
-      {
-        "commit": "d98cc20",
-        "evidence": "2026-12-06, \u00a70z307 (the ablation's runtime: opponents.same_attack_facts, azusa UTILITY_LANDS, land_tax is_land first, Card.is_enchantment and Pia's scan, ablation.longest_first; tests/test_ablation_runtime.py): against a clean worktree at d98cc20, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=d98cc20), and the staged lists (build_pending) over seeds 5000..6999, T20 with the T10 snapshot, identical on every output key on rendmaw, lorehold, karlov, shilgengar, azusa, trostani, saga, dathon and dathonlist; tivit identical but for cyberdrive_seen (a count of flying queries, 19 of 2,000 games, zero/non-zero status unchanged in every game, in no table metric). tools.ablation azusa and karlov N=600 from empty: cache and table byte-identical. python 3.11.18, numpy 2.4.6.",
-        "fingerprint": "1bb3c05de6bc6209",
-        "utc": "2026-12-06T03:18:18Z"
-      }
-    ]
+    "verified": []
   },
   "ablation_cache_shilgengar_10-20_n15000_medblank.json": {
-    "built_at": "e15753b18376f0f5",
-    "built_commit": "6c9a661",
-    "built_utc": "2026-11-28T02:10:08Z",
+    "built_at": "42ce0dcff7a5eb9d",
+    "built_commit": "f8ec65f",
+    "built_utc": "2026-12-06T04:03:23Z",
     "deck": "shilgengar",
     "superseded": [
       {
@@ -4137,141 +4172,148 @@
             "utc": "2026-11-22T04:14:47Z"
           }
         ]
+      },
+      {
+        "built_at": "e15753b18376f0f5",
+        "built_commit": "6c9a661",
+        "built_utc": "2026-11-28T02:10:08Z",
+        "deck": "shilgengar",
+        "verified": [
+          {
+            "commit": "9269e36",
+            "evidence": "2026-11-28, \u00a70z280: the fingerprint moved with tools/ablation.py only (the stored baseline between restarts); edhmc/ byte-identical to 9269e36 (git diff empty), so no game can move. check_unchanged_decks N=400 against a clean worktree at 9269e36 (--old-at): BIT-IDENTICAL on all 8 metrics, every active deck. The table re-rendered from this cache by the new code equals results/ablation_shilgengar.txt byte for byte. The store path itself: tests/test_baseline_store.py B (a resumed row equals the fresh row exactly), and karlov N=300 restarted 8 times on the store gave a cache and table byte-identical to one uninterrupted run without it. python 3.13.18, numpy 2.4.6.",
+            "fingerprint": "2662461038d421f7",
+            "utc": "2026-11-28T17:58:17Z"
+          },
+          {
+            "commit": "4b16312",
+            "evidence": "\u00a70z281 (queue item 54, karlov_pod_events OFF): against a clean worktree at 4b16312, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and the staged list (build_pending) over seeds 5000..6999 identical on every output key on all six. The new code moves nothing while the switch is off.",
+            "fingerprint": "7f1f6f39f985eee8",
+            "utc": "2026-11-29T04:22:18Z"
+          },
+          {
+            "commit": "4b16312",
+            "evidence": "\u00a70z281, final files (after a docstring-only edit to opponents.py): check_unchanged_decks N=400 against a clean worktree at 4b16312 BIT-IDENTICAL on all 8 metrics of every active deck; on the files before that edit, the staged lists over seeds 5000..6999 were identical on every output key on all six.",
+            "fingerprint": "7e97aff19725f109",
+            "utc": "2026-11-29T04:25:08Z"
+          },
+          {
+            "commit": "cf47139",
+            "evidence": "\u00a70z284 (queue item 56, rendmaw_pod_casts / pod_land_counts / searing_light_bodies all OFF): against a clean worktree at cf47139, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, on the final files; and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks",
+            "fingerprint": "dc2733fec589824b",
+            "utc": "2026-11-30T22:29:19Z"
+          },
+          {
+            "commit": "cf47139",
+            "evidence": "\u00a70z284 (queue item 56, rendmaw_pod_casts / pod_land_counts / searing_light_bodies all OFF), final files: against a clean worktree at cf47139, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck; and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks",
+            "fingerprint": "4c9aa0dc0916fd6f",
+            "utc": "2026-11-30T22:35:03Z"
+          },
+          {
+            "commit": "5729b2c",
+            "evidence": "\u00a70z285 (queue item 55, Board.__contains__ identity first): against a clean worktree at 5729b2c, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck; and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks",
+            "fingerprint": "90d06dc9e26dd096",
+            "utc": "2026-11-30T22:54:43Z"
+          },
+          {
+            "commit": "1d64c24",
+            "evidence": "\u00a70z286 (the Saga draft deck; _evasion.py gained the new cards and the SAGA block, tools/ablation.py the draft's classification): against a clean worktree at 1d64c24, check_unchanged_decks (N=400) BIT-IDENTICAL on all 8 metrics of every active deck; the staged lists (build_pending), seeds 5000..6999, T20, identical on every output key (113) of every game, all six active decks (\u00a70z126). removal_census --write rewrote _removal.py and _pod_mana.py byte-identical (the draft is out of POD_DECKS).",
+            "fingerprint": "dc0cf8eae5aa4a2e",
+            "utc": "2026-12-01T02:17:21Z"
+          },
+          {
+            "commit": "1cbb28e",
+            "evidence": "\u00a70z287 (the Dathon draft deck; _evasion.py gained its cards, tools/ablation.py their classification): against a clean worktree at 1cbb28e, check_unchanged_decks (N=400) BIT-IDENTICAL on all 8 metrics of every active deck; the staged lists (build_pending), seeds 5000..6999, T20, identical on every output key of every game, all six active decks (\u00a70z126). removal_census --write rewrote _removal.py and _pod_mana.py byte-identical (both drafts are out of POD_DECKS).",
+            "fingerprint": "643d0eec56e3a9c3",
+            "utc": "2026-12-01T03:39:43Z"
+          },
+          {
+            "commit": "a68637a",
+            "evidence": "\u00a70z290 (the owner's Dathon list, a DRAFT; Destiny Spinner in opponents.uncounterable, generated _evasion/_legality additive, ablation.py classification): against a clean worktree at a68637a, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=a68637a), and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "464323cba604e0c0",
+            "utc": "2026-12-02T04:34:26Z"
+          },
+          {
+            "commit": "1379f2f",
+            "evidence": "\u00a70z291 (the six \u00a70z290 left blind: opponents.untargetable/HEXPROOF, stuns, pod_edict, extra_card, give_land and _body_leaves refactors, bounce_greatest_mv, the animated_lands hook; generated _evasion HEXPROOF additive): against a clean worktree at 1379f2f, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=1379f2f), and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "7c0c56d90bc70990",
+            "utc": "2026-12-02T19:25:54Z"
+          },
+          {
+            "commit": "0abb8f5",
+            "evidence": "\u00a70z292: the fingerprint moved with tools/ablation.py only (Rhystic Study and Mystic Remora relabelled PARTLY for dathonlist); edhmc/ byte-identical to 0abb8f5 (git diff empty), so no game can move. The table re-rendered from this cache by the new code equals results/ablation_shilgengar.txt byte for byte. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "f07ed0fd81959513",
+            "utc": "2026-12-02T21:10:09Z"
+          },
+          {
+            "commit": "f231a7a",
+            "evidence": "2026-12-03, \u00a70z296 (ramp candidates for the Dathon list: saga.py land Auras of two units, Exploration's drops, generated _evasion/_legality names): against a clean worktree at f231a7a, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and the staged list (build_pending) over seeds 5000..6999 identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa and dathonlist. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "6232736aa5f13aea",
+            "utc": "2026-12-03T22:42:33Z"
+          },
+          {
+            "commit": "be9dc96",
+            "evidence": "2026-12-03, \u00a70z296 (Llanowar Elves for Mystic Remora in the Dathon list): the fingerprint moved with tools/ablation.py (the Dathon list's classification) and the Dathon list's module and ledger only. Against a clean worktree at be9dc96, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and this deck's table re-rendered from this cache by the new code equals its results/ table byte for byte.",
+            "fingerprint": "eacd04ffde14b52c",
+            "utc": "2026-12-03T23:50:06Z"
+          },
+          {
+            "commit": "bdc85a0",
+            "evidence": "2026-12-04, \u00a70z298/\u00a70z299 (the Saga engine's ranked Witness return and Heaven Sent; decks/_evasion.py gained Heaven Sent): against a clean worktree at bdc85a0, the staged list (build_pending) over seeds 5000..6999 identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar and azusa.",
+            "fingerprint": "c388d6917d4300c0",
+            "utc": "2026-12-04T14:30:48Z"
+          },
+          {
+            "commit": "2689741",
+            "evidence": "2026-12-04, \u00a70z301 (saga.py: the Saga engine's late land drop, cleanup land floor and Reliquary Tower first, three knobs all off by default): against a clean worktree at 2689741, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=2689741), and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game on rendmaw, lorehold, karlov, tivit, shilgengar, azusa and dathonlist. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "c388d6917d4300c0",
+            "utc": "2026-12-04T22:55:44Z"
+          },
+          {
+            "commit": "cd86236",
+            "evidence": "2026-12-05, \u00a70z302 (the Dathon list's swaps: dathonlist_v1, its ledger, tools/ablation.py's dathonlist classification, three diagnostics): against a clean worktree at cd86236, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=cd86236), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar and azusa. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "b4d0b80bdc859a75",
+            "utc": "2026-12-05T02:07:20Z"
+          },
+          {
+            "commit": "f0df8be",
+            "evidence": "2026-12-05, \u00a70z303 (saga.py: cast_guard_chapter, off by default; tests/test_dathonlist.py CG; diagnostics/run_dathonlist_rules): against a clean worktree at f0df8be, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=f0df8be), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa and dathonlist. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "b4d0b80bdc859a75",
+            "utc": "2026-12-05T03:17:30Z"
+          },
+          {
+            "commit": "2a42ecf",
+            "evidence": "2026-12-05, \u00a70z303 ADOPTED in saga.py (saga_late_land and cast_guard_chapter default True, decking_reserve 10 for the Saga engine; the three Saga decks move by design): against a clean worktree at 2a42ecf, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=2a42ecf), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar and azusa. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "b4d0b80bdc859a75",
+            "utc": "2026-12-05T23:04:00Z"
+          },
+          {
+            "commit": "6acee6c",
+            "evidence": "2026-12-06, \u00a70z304 (four candidates for the Dathon list: saga.py's Cloud Key cost, Nesting Grounds and Elixir steps; generated _evasion/_legality additive; module constants and ledger records only): against a clean worktree at 6acee6c, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=6acee6c), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa, dathonlist, dathon and saga. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "207201c0c50f512f",
+            "utc": "2026-12-06T00:37:29Z"
+          },
+          {
+            "commit": "cb3236b",
+            "evidence": "2026-12-06, \u00a70z305 (saga.py: Nesting Grounds' 'spare' timing and 'repeat' source, both off by default; tests and a diagnostic): against a clean worktree at cb3236b, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=cb3236b), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa, dathonlist, dathon and saga. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "207201c0c50f512f",
+            "utc": "2026-12-06T01:39:10Z"
+          },
+          {
+            "commit": "d98cc20",
+            "evidence": "2026-12-06, \u00a70z307 (the ablation's runtime: opponents.same_attack_facts, azusa UTILITY_LANDS, land_tax is_land first, Card.is_enchantment and Pia's scan, ablation.longest_first; tests/test_ablation_runtime.py): against a clean worktree at d98cc20, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=d98cc20), and the staged lists (build_pending) over seeds 5000..6999, T20 with the T10 snapshot, identical on every output key on rendmaw, lorehold, karlov, shilgengar, azusa, trostani, saga, dathon and dathonlist; tivit identical but for cyberdrive_seen (a count of flying queries, 19 of 2,000 games, zero/non-zero status unchanged in every game, in no table metric). tools.ablation azusa and karlov N=600 from empty: cache and table byte-identical. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "42ce0dcff7a5eb9d",
+            "utc": "2026-12-06T03:18:19Z"
+          }
+        ]
       }
     ],
-    "verified": [
-      {
-        "commit": "9269e36",
-        "evidence": "2026-11-28, \u00a70z280: the fingerprint moved with tools/ablation.py only (the stored baseline between restarts); edhmc/ byte-identical to 9269e36 (git diff empty), so no game can move. check_unchanged_decks N=400 against a clean worktree at 9269e36 (--old-at): BIT-IDENTICAL on all 8 metrics, every active deck. The table re-rendered from this cache by the new code equals results/ablation_shilgengar.txt byte for byte. The store path itself: tests/test_baseline_store.py B (a resumed row equals the fresh row exactly), and karlov N=300 restarted 8 times on the store gave a cache and table byte-identical to one uninterrupted run without it. python 3.13.18, numpy 2.4.6.",
-        "fingerprint": "2662461038d421f7",
-        "utc": "2026-11-28T17:58:17Z"
-      },
-      {
-        "commit": "4b16312",
-        "evidence": "\u00a70z281 (queue item 54, karlov_pod_events OFF): against a clean worktree at 4b16312, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and the staged list (build_pending) over seeds 5000..6999 identical on every output key on all six. The new code moves nothing while the switch is off.",
-        "fingerprint": "7f1f6f39f985eee8",
-        "utc": "2026-11-29T04:22:18Z"
-      },
-      {
-        "commit": "4b16312",
-        "evidence": "\u00a70z281, final files (after a docstring-only edit to opponents.py): check_unchanged_decks N=400 against a clean worktree at 4b16312 BIT-IDENTICAL on all 8 metrics of every active deck; on the files before that edit, the staged lists over seeds 5000..6999 were identical on every output key on all six.",
-        "fingerprint": "7e97aff19725f109",
-        "utc": "2026-11-29T04:25:08Z"
-      },
-      {
-        "commit": "cf47139",
-        "evidence": "\u00a70z284 (queue item 56, rendmaw_pod_casts / pod_land_counts / searing_light_bodies all OFF): against a clean worktree at cf47139, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, on the final files; and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks",
-        "fingerprint": "dc2733fec589824b",
-        "utc": "2026-11-30T22:29:19Z"
-      },
-      {
-        "commit": "cf47139",
-        "evidence": "\u00a70z284 (queue item 56, rendmaw_pod_casts / pod_land_counts / searing_light_bodies all OFF), final files: against a clean worktree at cf47139, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck; and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks",
-        "fingerprint": "4c9aa0dc0916fd6f",
-        "utc": "2026-11-30T22:35:03Z"
-      },
-      {
-        "commit": "5729b2c",
-        "evidence": "\u00a70z285 (queue item 55, Board.__contains__ identity first): against a clean worktree at 5729b2c, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck; and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks",
-        "fingerprint": "90d06dc9e26dd096",
-        "utc": "2026-11-30T22:54:43Z"
-      },
-      {
-        "commit": "1d64c24",
-        "evidence": "\u00a70z286 (the Saga draft deck; _evasion.py gained the new cards and the SAGA block, tools/ablation.py the draft's classification): against a clean worktree at 1d64c24, check_unchanged_decks (N=400) BIT-IDENTICAL on all 8 metrics of every active deck; the staged lists (build_pending), seeds 5000..6999, T20, identical on every output key (113) of every game, all six active decks (\u00a70z126). removal_census --write rewrote _removal.py and _pod_mana.py byte-identical (the draft is out of POD_DECKS).",
-        "fingerprint": "dc0cf8eae5aa4a2e",
-        "utc": "2026-12-01T02:17:21Z"
-      },
-      {
-        "commit": "1cbb28e",
-        "evidence": "\u00a70z287 (the Dathon draft deck; _evasion.py gained its cards, tools/ablation.py their classification): against a clean worktree at 1cbb28e, check_unchanged_decks (N=400) BIT-IDENTICAL on all 8 metrics of every active deck; the staged lists (build_pending), seeds 5000..6999, T20, identical on every output key of every game, all six active decks (\u00a70z126). removal_census --write rewrote _removal.py and _pod_mana.py byte-identical (both drafts are out of POD_DECKS).",
-        "fingerprint": "643d0eec56e3a9c3",
-        "utc": "2026-12-01T03:39:43Z"
-      },
-      {
-        "commit": "a68637a",
-        "evidence": "\u00a70z290 (the owner's Dathon list, a DRAFT; Destiny Spinner in opponents.uncounterable, generated _evasion/_legality additive, ablation.py classification): against a clean worktree at a68637a, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=a68637a), and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks. python 3.11.18, numpy 2.4.6.",
-        "fingerprint": "464323cba604e0c0",
-        "utc": "2026-12-02T04:34:26Z"
-      },
-      {
-        "commit": "1379f2f",
-        "evidence": "\u00a70z291 (the six \u00a70z290 left blind: opponents.untargetable/HEXPROOF, stuns, pod_edict, extra_card, give_land and _body_leaves refactors, bounce_greatest_mv, the animated_lands hook; generated _evasion HEXPROOF additive): against a clean worktree at 1379f2f, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=1379f2f), and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks. python 3.11.18, numpy 2.4.6.",
-        "fingerprint": "7c0c56d90bc70990",
-        "utc": "2026-12-02T19:25:54Z"
-      },
-      {
-        "commit": "0abb8f5",
-        "evidence": "\u00a70z292: the fingerprint moved with tools/ablation.py only (Rhystic Study and Mystic Remora relabelled PARTLY for dathonlist); edhmc/ byte-identical to 0abb8f5 (git diff empty), so no game can move. The table re-rendered from this cache by the new code equals results/ablation_shilgengar.txt byte for byte. python 3.11.18, numpy 2.4.6.",
-        "fingerprint": "f07ed0fd81959513",
-        "utc": "2026-12-02T21:10:09Z"
-      },
-      {
-        "commit": "f231a7a",
-        "evidence": "2026-12-03, \u00a70z296 (ramp candidates for the Dathon list: saga.py land Auras of two units, Exploration's drops, generated _evasion/_legality names): against a clean worktree at f231a7a, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and the staged list (build_pending) over seeds 5000..6999 identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa and dathonlist. python 3.11.18, numpy 2.4.6.",
-        "fingerprint": "6232736aa5f13aea",
-        "utc": "2026-12-03T22:42:33Z"
-      },
-      {
-        "commit": "be9dc96",
-        "evidence": "2026-12-03, \u00a70z296 (Llanowar Elves for Mystic Remora in the Dathon list): the fingerprint moved with tools/ablation.py (the Dathon list's classification) and the Dathon list's module and ledger only. Against a clean worktree at be9dc96, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and this deck's table re-rendered from this cache by the new code equals its results/ table byte for byte.",
-        "fingerprint": "eacd04ffde14b52c",
-        "utc": "2026-12-03T23:50:06Z"
-      },
-      {
-        "commit": "bdc85a0",
-        "evidence": "2026-12-04, \u00a70z298/\u00a70z299 (the Saga engine's ranked Witness return and Heaven Sent; decks/_evasion.py gained Heaven Sent): against a clean worktree at bdc85a0, the staged list (build_pending) over seeds 5000..6999 identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar and azusa.",
-        "fingerprint": "c388d6917d4300c0",
-        "utc": "2026-12-04T14:30:48Z"
-      },
-      {
-        "commit": "2689741",
-        "evidence": "2026-12-04, \u00a70z301 (saga.py: the Saga engine's late land drop, cleanup land floor and Reliquary Tower first, three knobs all off by default): against a clean worktree at 2689741, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=2689741), and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game on rendmaw, lorehold, karlov, tivit, shilgengar, azusa and dathonlist. python 3.11.18, numpy 2.4.6.",
-        "fingerprint": "c388d6917d4300c0",
-        "utc": "2026-12-04T22:55:44Z"
-      },
-      {
-        "commit": "cd86236",
-        "evidence": "2026-12-05, \u00a70z302 (the Dathon list's swaps: dathonlist_v1, its ledger, tools/ablation.py's dathonlist classification, three diagnostics): against a clean worktree at cd86236, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=cd86236), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar and azusa. python 3.11.18, numpy 2.4.6.",
-        "fingerprint": "b4d0b80bdc859a75",
-        "utc": "2026-12-05T02:07:20Z"
-      },
-      {
-        "commit": "f0df8be",
-        "evidence": "2026-12-05, \u00a70z303 (saga.py: cast_guard_chapter, off by default; tests/test_dathonlist.py CG; diagnostics/run_dathonlist_rules): against a clean worktree at f0df8be, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=f0df8be), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa and dathonlist. python 3.11.18, numpy 2.4.6.",
-        "fingerprint": "b4d0b80bdc859a75",
-        "utc": "2026-12-05T03:17:30Z"
-      },
-      {
-        "commit": "2a42ecf",
-        "evidence": "2026-12-05, \u00a70z303 ADOPTED in saga.py (saga_late_land and cast_guard_chapter default True, decking_reserve 10 for the Saga engine; the three Saga decks move by design): against a clean worktree at 2a42ecf, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=2a42ecf), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar and azusa. python 3.11.18, numpy 2.4.6.",
-        "fingerprint": "b4d0b80bdc859a75",
-        "utc": "2026-12-05T23:04:00Z"
-      },
-      {
-        "commit": "6acee6c",
-        "evidence": "2026-12-06, \u00a70z304 (four candidates for the Dathon list: saga.py's Cloud Key cost, Nesting Grounds and Elixir steps; generated _evasion/_legality additive; module constants and ledger records only): against a clean worktree at 6acee6c, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=6acee6c), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa, dathonlist, dathon and saga. python 3.11.18, numpy 2.4.6.",
-        "fingerprint": "207201c0c50f512f",
-        "utc": "2026-12-06T00:37:29Z"
-      },
-      {
-        "commit": "cb3236b",
-        "evidence": "2026-12-06, \u00a70z305 (saga.py: Nesting Grounds' 'spare' timing and 'repeat' source, both off by default; tests and a diagnostic): against a clean worktree at cb3236b, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=cb3236b), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa, dathonlist, dathon and saga. python 3.11.18, numpy 2.4.6.",
-        "fingerprint": "207201c0c50f512f",
-        "utc": "2026-12-06T01:39:10Z"
-      },
-      {
-        "commit": "d98cc20",
-        "evidence": "2026-12-06, \u00a70z307 (the ablation's runtime: opponents.same_attack_facts, azusa UTILITY_LANDS, land_tax is_land first, Card.is_enchantment and Pia's scan, ablation.longest_first; tests/test_ablation_runtime.py): against a clean worktree at d98cc20, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=d98cc20), and the staged lists (build_pending) over seeds 5000..6999, T20 with the T10 snapshot, identical on every output key on rendmaw, lorehold, karlov, shilgengar, azusa, trostani, saga, dathon and dathonlist; tivit identical but for cyberdrive_seen (a count of flying queries, 19 of 2,000 games, zero/non-zero status unchanged in every game, in no table metric). tools.ablation azusa and karlov N=600 from empty: cache and table byte-identical. python 3.11.18, numpy 2.4.6.",
-        "fingerprint": "42ce0dcff7a5eb9d",
-        "utc": "2026-12-06T03:18:19Z"
-      }
-    ]
+    "verified": []
   },
   "ablation_cache_tivit_10-20_n15000_medblank.json": {
-    "built_at": "16ab6307c3d50c53",
-    "built_commit": "6c9a661",
-    "built_utc": "2026-11-28T02:10:34Z",
+    "built_at": "3ddb052a4485d45d",
+    "built_commit": "f8ec65f",
+    "built_utc": "2026-12-06T04:04:09Z",
     "deck": "tivit",
     "superseded": [
       {
@@ -5006,136 +5048,143 @@
             "utc": "2026-11-26T04:00:42Z"
           }
         ]
+      },
+      {
+        "built_at": "16ab6307c3d50c53",
+        "built_commit": "6c9a661",
+        "built_utc": "2026-11-28T02:10:34Z",
+        "deck": "tivit",
+        "verified": [
+          {
+            "commit": "9269e36",
+            "evidence": "2026-11-28, \u00a70z280: the fingerprint moved with tools/ablation.py only (the stored baseline between restarts); edhmc/ byte-identical to 9269e36 (git diff empty), so no game can move. check_unchanged_decks N=400 against a clean worktree at 9269e36 (--old-at): BIT-IDENTICAL on all 8 metrics, every active deck. The table re-rendered from this cache by the new code equals results/ablation_tivit.txt byte for byte. The store path itself: tests/test_baseline_store.py B (a resumed row equals the fresh row exactly), and karlov N=300 restarted 8 times on the store gave a cache and table byte-identical to one uninterrupted run without it. python 3.13.18, numpy 2.4.6.",
+            "fingerprint": "43d52f02434e196b",
+            "utc": "2026-11-28T17:58:17Z"
+          },
+          {
+            "commit": "4b16312",
+            "evidence": "\u00a70z281 (queue item 54, karlov_pod_events OFF): against a clean worktree at 4b16312, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and the staged list (build_pending) over seeds 5000..6999 identical on every output key on all six. The new code moves nothing while the switch is off.",
+            "fingerprint": "8c642b9f4f365667",
+            "utc": "2026-11-29T04:22:18Z"
+          },
+          {
+            "commit": "4b16312",
+            "evidence": "\u00a70z281, final files (after a docstring-only edit to opponents.py): check_unchanged_decks N=400 against a clean worktree at 4b16312 BIT-IDENTICAL on all 8 metrics of every active deck; on the files before that edit, the staged lists over seeds 5000..6999 were identical on every output key on all six.",
+            "fingerprint": "a4b536a413b87f02",
+            "utc": "2026-11-29T04:25:08Z"
+          },
+          {
+            "commit": "cf47139",
+            "evidence": "\u00a70z284 (queue item 56, rendmaw_pod_casts / pod_land_counts / searing_light_bodies all OFF): against a clean worktree at cf47139, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, on the final files; and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks",
+            "fingerprint": "917c2bc161cfe516",
+            "utc": "2026-11-30T22:29:18Z"
+          },
+          {
+            "commit": "cf47139",
+            "evidence": "\u00a70z284 (queue item 56, rendmaw_pod_casts / pod_land_counts / searing_light_bodies all OFF), final files: against a clean worktree at cf47139, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck; and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks",
+            "fingerprint": "14fe864a954b598b",
+            "utc": "2026-11-30T22:35:03Z"
+          },
+          {
+            "commit": "5729b2c",
+            "evidence": "\u00a70z285 (queue item 55, Board.__contains__ identity first): against a clean worktree at 5729b2c, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck; and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks",
+            "fingerprint": "e9be38619c6b3606",
+            "utc": "2026-11-30T22:54:43Z"
+          },
+          {
+            "commit": "1d64c24",
+            "evidence": "\u00a70z286 (the Saga draft deck; _evasion.py gained the new cards and the SAGA block, tools/ablation.py the draft's classification): against a clean worktree at 1d64c24, check_unchanged_decks (N=400) BIT-IDENTICAL on all 8 metrics of every active deck; the staged lists (build_pending), seeds 5000..6999, T20, identical on every output key (113) of every game, all six active decks (\u00a70z126). removal_census --write rewrote _removal.py and _pod_mana.py byte-identical (the draft is out of POD_DECKS).",
+            "fingerprint": "8a39e98e675e6ce5",
+            "utc": "2026-12-01T02:17:20Z"
+          },
+          {
+            "commit": "1cbb28e",
+            "evidence": "\u00a70z287 (the Dathon draft deck; _evasion.py gained its cards, tools/ablation.py their classification): against a clean worktree at 1cbb28e, check_unchanged_decks (N=400) BIT-IDENTICAL on all 8 metrics of every active deck; the staged lists (build_pending), seeds 5000..6999, T20, identical on every output key of every game, all six active decks (\u00a70z126). removal_census --write rewrote _removal.py and _pod_mana.py byte-identical (both drafts are out of POD_DECKS).",
+            "fingerprint": "66b31de581c5de0b",
+            "utc": "2026-12-01T03:39:43Z"
+          },
+          {
+            "commit": "a68637a",
+            "evidence": "\u00a70z290 (the owner's Dathon list, a DRAFT; Destiny Spinner in opponents.uncounterable, generated _evasion/_legality additive, ablation.py classification): against a clean worktree at a68637a, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=a68637a), and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "2f078c177cf6667c",
+            "utc": "2026-12-02T04:34:26Z"
+          },
+          {
+            "commit": "1379f2f",
+            "evidence": "\u00a70z291 (the six \u00a70z290 left blind: opponents.untargetable/HEXPROOF, stuns, pod_edict, extra_card, give_land and _body_leaves refactors, bounce_greatest_mv, the animated_lands hook; generated _evasion HEXPROOF additive): against a clean worktree at 1379f2f, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=1379f2f), and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "bdc234c44df7c50f",
+            "utc": "2026-12-02T19:25:55Z"
+          },
+          {
+            "commit": "0abb8f5",
+            "evidence": "\u00a70z292: the fingerprint moved with tools/ablation.py only (Rhystic Study and Mystic Remora relabelled PARTLY for dathonlist); edhmc/ byte-identical to 0abb8f5 (git diff empty), so no game can move. The table re-rendered from this cache by the new code equals results/ablation_tivit.txt byte for byte. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "7e524a58f7f56d55",
+            "utc": "2026-12-02T21:10:09Z"
+          },
+          {
+            "commit": "f231a7a",
+            "evidence": "2026-12-03, \u00a70z296 (ramp candidates for the Dathon list: saga.py land Auras of two units, Exploration's drops, generated _evasion/_legality names): against a clean worktree at f231a7a, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and the staged list (build_pending) over seeds 5000..6999 identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa and dathonlist. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "beeaae891bdd2319",
+            "utc": "2026-12-03T22:42:33Z"
+          },
+          {
+            "commit": "be9dc96",
+            "evidence": "2026-12-03, \u00a70z296 (Llanowar Elves for Mystic Remora in the Dathon list): the fingerprint moved with tools/ablation.py (the Dathon list's classification) and the Dathon list's module and ledger only. Against a clean worktree at be9dc96, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and this deck's table re-rendered from this cache by the new code equals its results/ table byte for byte.",
+            "fingerprint": "4e3c79a3700a5843",
+            "utc": "2026-12-03T23:50:06Z"
+          },
+          {
+            "commit": "bdc85a0",
+            "evidence": "2026-12-04, \u00a70z298/\u00a70z299 (the Saga engine's ranked Witness return and Heaven Sent; decks/_evasion.py gained Heaven Sent): against a clean worktree at bdc85a0, the staged list (build_pending) over seeds 5000..6999 identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar and azusa.",
+            "fingerprint": "c7044080e35cdc7e",
+            "utc": "2026-12-04T14:30:48Z"
+          },
+          {
+            "commit": "2689741",
+            "evidence": "2026-12-04, \u00a70z301 (saga.py: the Saga engine's late land drop, cleanup land floor and Reliquary Tower first, three knobs all off by default): against a clean worktree at 2689741, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=2689741), and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game on rendmaw, lorehold, karlov, tivit, shilgengar, azusa and dathonlist. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "c7044080e35cdc7e",
+            "utc": "2026-12-04T22:55:45Z"
+          },
+          {
+            "commit": "cd86236",
+            "evidence": "2026-12-05, \u00a70z302 (the Dathon list's swaps: dathonlist_v1, its ledger, tools/ablation.py's dathonlist classification, three diagnostics): against a clean worktree at cd86236, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=cd86236), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar and azusa. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "e7f87275be8ce4c0",
+            "utc": "2026-12-05T02:07:21Z"
+          },
+          {
+            "commit": "f0df8be",
+            "evidence": "2026-12-05, \u00a70z303 (saga.py: cast_guard_chapter, off by default; tests/test_dathonlist.py CG; diagnostics/run_dathonlist_rules): against a clean worktree at f0df8be, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=f0df8be), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa and dathonlist. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "e7f87275be8ce4c0",
+            "utc": "2026-12-05T03:17:30Z"
+          },
+          {
+            "commit": "2a42ecf",
+            "evidence": "2026-12-05, \u00a70z303 ADOPTED in saga.py (saga_late_land and cast_guard_chapter default True, decking_reserve 10 for the Saga engine; the three Saga decks move by design): against a clean worktree at 2a42ecf, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=2a42ecf), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar and azusa. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "e7f87275be8ce4c0",
+            "utc": "2026-12-05T23:04:00Z"
+          },
+          {
+            "commit": "6acee6c",
+            "evidence": "2026-12-06, \u00a70z304 (four candidates for the Dathon list: saga.py's Cloud Key cost, Nesting Grounds and Elixir steps; generated _evasion/_legality additive; module constants and ledger records only): against a clean worktree at 6acee6c, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=6acee6c), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa, dathonlist, dathon and saga. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "47547985474b0e71",
+            "utc": "2026-12-06T00:37:29Z"
+          },
+          {
+            "commit": "cb3236b",
+            "evidence": "2026-12-06, \u00a70z305 (saga.py: Nesting Grounds' 'spare' timing and 'repeat' source, both off by default; tests and a diagnostic): against a clean worktree at cb3236b, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=cb3236b), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa, dathonlist, dathon and saga. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "47547985474b0e71",
+            "utc": "2026-12-06T01:39:10Z"
+          },
+          {
+            "commit": "d98cc20",
+            "evidence": "2026-12-06, \u00a70z307 (the ablation's runtime: opponents.same_attack_facts, azusa UTILITY_LANDS, land_tax is_land first, Card.is_enchantment and Pia's scan, ablation.longest_first; tests/test_ablation_runtime.py): against a clean worktree at d98cc20, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=d98cc20), and the staged lists (build_pending) over seeds 5000..6999, T20 with the T10 snapshot, identical on every output key on rendmaw, lorehold, karlov, shilgengar, azusa, trostani, saga, dathon and dathonlist; tivit identical but for cyberdrive_seen (a count of flying queries, 19 of 2,000 games, zero/non-zero status unchanged in every game, in no table metric). tools.ablation azusa and karlov N=600 from empty: cache and table byte-identical. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "3ddb052a4485d45d",
+            "utc": "2026-12-06T03:18:19Z"
+          }
+        ]
       }
     ],
-    "verified": [
-      {
-        "commit": "9269e36",
-        "evidence": "2026-11-28, \u00a70z280: the fingerprint moved with tools/ablation.py only (the stored baseline between restarts); edhmc/ byte-identical to 9269e36 (git diff empty), so no game can move. check_unchanged_decks N=400 against a clean worktree at 9269e36 (--old-at): BIT-IDENTICAL on all 8 metrics, every active deck. The table re-rendered from this cache by the new code equals results/ablation_tivit.txt byte for byte. The store path itself: tests/test_baseline_store.py B (a resumed row equals the fresh row exactly), and karlov N=300 restarted 8 times on the store gave a cache and table byte-identical to one uninterrupted run without it. python 3.13.18, numpy 2.4.6.",
-        "fingerprint": "43d52f02434e196b",
-        "utc": "2026-11-28T17:58:17Z"
-      },
-      {
-        "commit": "4b16312",
-        "evidence": "\u00a70z281 (queue item 54, karlov_pod_events OFF): against a clean worktree at 4b16312, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and the staged list (build_pending) over seeds 5000..6999 identical on every output key on all six. The new code moves nothing while the switch is off.",
-        "fingerprint": "8c642b9f4f365667",
-        "utc": "2026-11-29T04:22:18Z"
-      },
-      {
-        "commit": "4b16312",
-        "evidence": "\u00a70z281, final files (after a docstring-only edit to opponents.py): check_unchanged_decks N=400 against a clean worktree at 4b16312 BIT-IDENTICAL on all 8 metrics of every active deck; on the files before that edit, the staged lists over seeds 5000..6999 were identical on every output key on all six.",
-        "fingerprint": "a4b536a413b87f02",
-        "utc": "2026-11-29T04:25:08Z"
-      },
-      {
-        "commit": "cf47139",
-        "evidence": "\u00a70z284 (queue item 56, rendmaw_pod_casts / pod_land_counts / searing_light_bodies all OFF): against a clean worktree at cf47139, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, on the final files; and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks",
-        "fingerprint": "917c2bc161cfe516",
-        "utc": "2026-11-30T22:29:18Z"
-      },
-      {
-        "commit": "cf47139",
-        "evidence": "\u00a70z284 (queue item 56, rendmaw_pod_casts / pod_land_counts / searing_light_bodies all OFF), final files: against a clean worktree at cf47139, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck; and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks",
-        "fingerprint": "14fe864a954b598b",
-        "utc": "2026-11-30T22:35:03Z"
-      },
-      {
-        "commit": "5729b2c",
-        "evidence": "\u00a70z285 (queue item 55, Board.__contains__ identity first): against a clean worktree at 5729b2c, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck; and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks",
-        "fingerprint": "e9be38619c6b3606",
-        "utc": "2026-11-30T22:54:43Z"
-      },
-      {
-        "commit": "1d64c24",
-        "evidence": "\u00a70z286 (the Saga draft deck; _evasion.py gained the new cards and the SAGA block, tools/ablation.py the draft's classification): against a clean worktree at 1d64c24, check_unchanged_decks (N=400) BIT-IDENTICAL on all 8 metrics of every active deck; the staged lists (build_pending), seeds 5000..6999, T20, identical on every output key (113) of every game, all six active decks (\u00a70z126). removal_census --write rewrote _removal.py and _pod_mana.py byte-identical (the draft is out of POD_DECKS).",
-        "fingerprint": "8a39e98e675e6ce5",
-        "utc": "2026-12-01T02:17:20Z"
-      },
-      {
-        "commit": "1cbb28e",
-        "evidence": "\u00a70z287 (the Dathon draft deck; _evasion.py gained its cards, tools/ablation.py their classification): against a clean worktree at 1cbb28e, check_unchanged_decks (N=400) BIT-IDENTICAL on all 8 metrics of every active deck; the staged lists (build_pending), seeds 5000..6999, T20, identical on every output key of every game, all six active decks (\u00a70z126). removal_census --write rewrote _removal.py and _pod_mana.py byte-identical (both drafts are out of POD_DECKS).",
-        "fingerprint": "66b31de581c5de0b",
-        "utc": "2026-12-01T03:39:43Z"
-      },
-      {
-        "commit": "a68637a",
-        "evidence": "\u00a70z290 (the owner's Dathon list, a DRAFT; Destiny Spinner in opponents.uncounterable, generated _evasion/_legality additive, ablation.py classification): against a clean worktree at a68637a, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=a68637a), and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks. python 3.11.18, numpy 2.4.6.",
-        "fingerprint": "2f078c177cf6667c",
-        "utc": "2026-12-02T04:34:26Z"
-      },
-      {
-        "commit": "1379f2f",
-        "evidence": "\u00a70z291 (the six \u00a70z290 left blind: opponents.untargetable/HEXPROOF, stuns, pod_edict, extra_card, give_land and _body_leaves refactors, bounce_greatest_mv, the animated_lands hook; generated _evasion HEXPROOF additive): against a clean worktree at 1379f2f, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=1379f2f), and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game, all six active decks. python 3.11.18, numpy 2.4.6.",
-        "fingerprint": "bdc234c44df7c50f",
-        "utc": "2026-12-02T19:25:55Z"
-      },
-      {
-        "commit": "0abb8f5",
-        "evidence": "\u00a70z292: the fingerprint moved with tools/ablation.py only (Rhystic Study and Mystic Remora relabelled PARTLY for dathonlist); edhmc/ byte-identical to 0abb8f5 (git diff empty), so no game can move. The table re-rendered from this cache by the new code equals results/ablation_tivit.txt byte for byte. python 3.11.18, numpy 2.4.6.",
-        "fingerprint": "7e524a58f7f56d55",
-        "utc": "2026-12-02T21:10:09Z"
-      },
-      {
-        "commit": "f231a7a",
-        "evidence": "2026-12-03, \u00a70z296 (ramp candidates for the Dathon list: saga.py land Auras of two units, Exploration's drops, generated _evasion/_legality names): against a clean worktree at f231a7a, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and the staged list (build_pending) over seeds 5000..6999 identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa and dathonlist. python 3.11.18, numpy 2.4.6.",
-        "fingerprint": "beeaae891bdd2319",
-        "utc": "2026-12-03T22:42:33Z"
-      },
-      {
-        "commit": "be9dc96",
-        "evidence": "2026-12-03, \u00a70z296 (Llanowar Elves for Mystic Remora in the Dathon list): the fingerprint moved with tools/ablation.py (the Dathon list's classification) and the Dathon list's module and ledger only. Against a clean worktree at be9dc96, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and this deck's table re-rendered from this cache by the new code equals its results/ table byte for byte.",
-        "fingerprint": "4e3c79a3700a5843",
-        "utc": "2026-12-03T23:50:06Z"
-      },
-      {
-        "commit": "bdc85a0",
-        "evidence": "2026-12-04, \u00a70z298/\u00a70z299 (the Saga engine's ranked Witness return and Heaven Sent; decks/_evasion.py gained Heaven Sent): against a clean worktree at bdc85a0, the staged list (build_pending) over seeds 5000..6999 identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar and azusa.",
-        "fingerprint": "c7044080e35cdc7e",
-        "utc": "2026-12-04T14:30:48Z"
-      },
-      {
-        "commit": "2689741",
-        "evidence": "2026-12-04, \u00a70z301 (saga.py: the Saga engine's late land drop, cleanup land floor and Reliquary Tower first, three knobs all off by default): against a clean worktree at 2689741, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=2689741), and the staged list (build_pending) over seeds 5000..6999, T20, identical on every output key of every game on rendmaw, lorehold, karlov, tivit, shilgengar, azusa and dathonlist. python 3.11.18, numpy 2.4.6.",
-        "fingerprint": "c7044080e35cdc7e",
-        "utc": "2026-12-04T22:55:45Z"
-      },
-      {
-        "commit": "cd86236",
-        "evidence": "2026-12-05, \u00a70z302 (the Dathon list's swaps: dathonlist_v1, its ledger, tools/ablation.py's dathonlist classification, three diagnostics): against a clean worktree at cd86236, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=cd86236), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar and azusa. python 3.11.18, numpy 2.4.6.",
-        "fingerprint": "e7f87275be8ce4c0",
-        "utc": "2026-12-05T02:07:21Z"
-      },
-      {
-        "commit": "f0df8be",
-        "evidence": "2026-12-05, \u00a70z303 (saga.py: cast_guard_chapter, off by default; tests/test_dathonlist.py CG; diagnostics/run_dathonlist_rules): against a clean worktree at f0df8be, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=f0df8be), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa and dathonlist. python 3.11.18, numpy 2.4.6.",
-        "fingerprint": "e7f87275be8ce4c0",
-        "utc": "2026-12-05T03:17:30Z"
-      },
-      {
-        "commit": "2a42ecf",
-        "evidence": "2026-12-05, \u00a70z303 ADOPTED in saga.py (saga_late_land and cast_guard_chapter default True, decking_reserve 10 for the Saga engine; the three Saga decks move by design): against a clean worktree at 2a42ecf, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=2a42ecf), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar and azusa. python 3.11.18, numpy 2.4.6.",
-        "fingerprint": "e7f87275be8ce4c0",
-        "utc": "2026-12-05T23:04:00Z"
-      },
-      {
-        "commit": "6acee6c",
-        "evidence": "2026-12-06, \u00a70z304 (four candidates for the Dathon list: saga.py's Cloud Key cost, Nesting Grounds and Elixir steps; generated _evasion/_legality additive; module constants and ledger records only): against a clean worktree at 6acee6c, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=6acee6c), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa, dathonlist, dathon and saga. python 3.11.18, numpy 2.4.6.",
-        "fingerprint": "47547985474b0e71",
-        "utc": "2026-12-06T00:37:29Z"
-      },
-      {
-        "commit": "cb3236b",
-        "evidence": "2026-12-06, \u00a70z305 (saga.py: Nesting Grounds' 'spare' timing and 'repeat' source, both off by default; tests and a diagnostic): against a clean worktree at cb3236b, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=cb3236b), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa, dathonlist, dathon and saga. python 3.11.18, numpy 2.4.6.",
-        "fingerprint": "47547985474b0e71",
-        "utc": "2026-12-06T01:39:10Z"
-      },
-      {
-        "commit": "d98cc20",
-        "evidence": "2026-12-06, \u00a70z307 (the ablation's runtime: opponents.same_attack_facts, azusa UTILITY_LANDS, land_tax is_land first, Card.is_enchantment and Pia's scan, ablation.longest_first; tests/test_ablation_runtime.py): against a clean worktree at d98cc20, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=d98cc20), and the staged lists (build_pending) over seeds 5000..6999, T20 with the T10 snapshot, identical on every output key on rendmaw, lorehold, karlov, shilgengar, azusa, trostani, saga, dathon and dathonlist; tivit identical but for cyberdrive_seen (a count of flying queries, 19 of 2,000 games, zero/non-zero status unchanged in every game, in no table metric). tools.ablation azusa and karlov N=600 from empty: cache and table byte-identical. python 3.11.18, numpy 2.4.6.",
-        "fingerprint": "3ddb052a4485d45d",
-        "utc": "2026-12-06T03:18:19Z"
-      }
-    ]
+    "verified": []
   },
   "ablation_cache_trostani_10-20_n15000_medblank.json": {
     "built_at": "f14c8abaffff896a",

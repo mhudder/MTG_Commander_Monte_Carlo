@@ -1,0 +1,34 @@
+== rendmaw: baseline T20 0.3587 -> 0.3587 (T10 0.1065 -> 0.1065); floor +-0.0028 -> +-0.0028; rows 64 -> 64
+   moved beyond the wider bar: 0 of 64 (0 up)
+   sign flips among rows significant in both: none
+== lorehold: baseline T20 0.4571 -> 0.4571 (T10 0.2740 -> 0.2740); floor +-0.0033 -> +-0.0033; rows 65 -> 65
+   moved beyond the wider bar: 0 of 65 (0 up)
+   sign flips among rows significant in both: none
+== karlov: baseline T20 0.5481 -> 0.5537 (T10 0.2930 -> 0.2943); floor +-0.0026 -> +-0.0025; rows 64 -> 64
+   moved beyond the wider bar: 0 of 64 (0 up)
+   sign flips among rows significant in both: none
+== tivit: baseline T20 0.5859 -> 0.5859 (T10 0.3960 -> 0.3960); floor +-0.0027 -> +-0.0027; rows 64 -> 64
+   moved beyond the wider bar: 0 of 64 (0 up)
+   sign flips among rows significant in both: none
+== shilgengar: baseline T20 0.4801 -> 0.4801 (T10 0.0718 -> 0.0718); floor +-0.0029 -> +-0.0029; rows 64 -> 64
+   moved beyond the wider bar: 0 of 64 (0 up)
+   sign flips among rows significant in both: none
+== azusa: baseline T20 0.5817 -> 0.5823 (T10 0.3808 -> 0.3813); floor +-0.0034 -> +-0.0034; rows 58 -> 58
+   moved beyond the wider bar: 0 of 58 (0 up)
+   sign flips among rows significant in both: none
+== dathonlist: baseline T20 0.4981 -> 0.5699 (T10 0.1589 -> 0.2496); floor +-0.0049 -> +-0.0045; rows 62 -> 62
+   moved beyond the wider bar: 16 of 60 (15 up)
+     Eternal Witness                        -0.0072+-0.0039 -> +0.0050+-0.0034  (+0.0122)  win->both
+     Enchantress's Presence                 -0.0186+-0.0055 -> -0.0082+-0.0048  (+0.0104)  both->both
+     Summon: Titan                          +0.0215+-0.0052 -> +0.0314+-0.0048  (+0.0099)  both->both
+     Herald of the Pantheon                 +0.0421+-0.0055 -> +0.0495+-0.0052  (+0.0074)  both->both
+     Eidolon of Blossoms                    -0.0052+-0.0054 -> +0.0021+-0.0048  (+0.0073)  dmg->--
+     Summon: Bahamut                        +0.0188+-0.0044 -> +0.0260+-0.0040  (+0.0072)  both->both
+     The Legend of Kyoshi                   +0.0230+-0.0049 -> +0.0297+-0.0046  (+0.0067)  both->both
+     Song of Eärendil                       +0.0420+-0.0052 -> +0.0356+-0.0046  (-0.0064)  both->both
+     Fable of the Mirror-Breaker            +0.0205+-0.0055 -> +0.0265+-0.0049  (+0.0060)  both->both
+     Wildsear, Scouring Maw                 +0.0265+-0.0054 -> +0.0323+-0.0048  (+0.0058)  both->both
+     Summon: Fenrir                         +0.0136+-0.0056 -> +0.0194+-0.0049  (+0.0058)  both->both
+     The Bath Song                          +0.0124+-0.0048 -> +0.0182+-0.0043  (+0.0058)  both->both
+   sign flips among rows significant in both: ['Eternal Witness']
+   rows in one table only: ['Argothian Enchantress', 'Exploration', 'Heaven Sent', 'Verduran Enchantress']
