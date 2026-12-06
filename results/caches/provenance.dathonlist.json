@@ -1,0 +1,58 @@
+{
+  "ablation_cache_dathonlist_10-20_n15000_medblank.json": {
+    "built_at": "a7eba3ae1878d570",
+    "built_commit": "f8ec65f",
+    "built_utc": "2026-12-06T04:06:47Z",
+    "deck": "dathonlist",
+    "superseded": [
+      {
+        "built_at": "1c290e9dca4700c7",
+        "built_commit": "0abb8f5",
+        "built_utc": "2026-12-02T19:58:24Z",
+        "deck": "dathonlist",
+        "verified": [
+          {
+            "commit": "0abb8f5",
+            "evidence": "\u00a70z292: built from an empty cache at 0abb8f5 (tools/regen_tables.sh, DECKS=dathonlist, N=15000); since then only tools/ablation.py moved (two rows relabelled PARTLY, edhmc/ byte-identical, git diff empty). The re-rendered table differs from the built one exactly by those two rows moving section, every number identical; it is results/ablation_dathonlist.txt. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "ad2b3d666291b028",
+            "utc": "2026-12-02T21:10:09Z"
+          },
+          {
+            "commit": "e83a6e0",
+            "evidence": "\u00a70z295: the fingerprint moved with edhmc/saga.py only (the pacing pilot, pace_until, off at 0 by default). Against a clean worktree at e83a6e0, the list the cache measured (build_pending), seeds 5000..6999, T20, identical on every output key of every game; the saga and dathon drafts, 300 games each, identical on every key. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "54651a6822394ad2",
+            "utc": "2026-12-03T18:24:51Z"
+          },
+          {
+            "commit": "f231a7a",
+            "evidence": "2026-12-03, \u00a70z296 (ramp candidates for the Dathon list: saga.py land Auras of two units, Exploration's drops, generated _evasion/_legality names): against a clean worktree at f231a7a, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck, and the staged list (build_pending) over seeds 5000..6999 identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa and dathonlist. python 3.11.18, numpy 2.4.6.",
+            "fingerprint": "2c9813c8c7bababd",
+            "utc": "2026-12-03T22:42:32Z"
+          }
+        ]
+      },
+      {
+        "built_at": "af173c35acd587a3",
+        "built_commit": "9f102f9",
+        "built_utc": "2026-12-03T23:53:30Z",
+        "deck": "dathonlist",
+        "verified": [
+          {
+            "commit": "d9906e5",
+            "evidence": "2026-12-04, \u00a70z297 (the Saga lock and Weaver's best trigger, new values of counter_remove and weaver_copies, defaults unchanged): against a clean worktree at d9906e5, this list (build_pending) over seeds 5000..6999 identical on every output key, as are the two Saga drafts.",
+            "fingerprint": "fcb6a07eb5eebcd0",
+            "utc": "2026-12-04T02:29:46Z"
+          }
+        ]
+      },
+      {
+        "built_at": "d0a3a26f11e4e1ae",
+        "built_commit": "ee4f786",
+        "built_utc": "2026-12-04T03:48:17Z",
+        "deck": "dathonlist",
+        "verified": []
+      }
+    ],
+    "verified": []
+  }
+}
