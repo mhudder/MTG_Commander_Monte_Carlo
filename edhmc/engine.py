@@ -139,6 +139,13 @@ class Card:
         return "Creature" in self.types
 
     @property
+    def is_enchantment(self) -> bool:
+        # A property, not `"Enchantment" in c.types` at the call site, so a
+        # library scan for enchantments reads a value a non-enchantment and
+        # its blank share, and the ablation skip need not replay (§0z146).
+        return "Enchantment" in self.types
+
+    @property
     def is_permanent(self) -> bool:
         return bool(self.types & {"Creature", "Artifact", "Enchantment",
                                   "Planeswalker", "Land", "Battle"})
@@ -4676,7 +4683,10 @@ def land_tax(g) -> int:
         if c.is_land:
             for col in c.produces:
                 have[col] = have.get(col, 0) + 1
-    pool = [c for c in g.library if c.name in BASIC_NAMES]
+    # `is_land` first: every basic is a land, so the pool is the same, and
+    # the scan no longer reads the NAME of every nonland in the library --
+    # a read the ablation skip must replay the game for (§0z145).
+    pool = [c for c in g.library if c.is_land and c.name in BASIC_NAMES]
     found = []
     while pool and len(found) < 3:
         best = min(pool, key=lambda c: min((have.get(col, 0)

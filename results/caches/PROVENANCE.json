@@ -886,6 +886,12 @@
         "evidence": "2026-12-06, \u00a70z305 (saga.py: Nesting Grounds' 'spare' timing and 'repeat' source, both off by default; tests and a diagnostic): against a clean worktree at cb3236b, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=cb3236b), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa, dathonlist, dathon and saga. python 3.11.18, numpy 2.4.6.",
         "fingerprint": "4557ffebd7887c27",
         "utc": "2026-12-06T01:39:09Z"
+      },
+      {
+        "commit": "d98cc20",
+        "evidence": "2026-12-06, \u00a70z307 (the ablation's runtime: opponents.same_attack_facts, azusa UTILITY_LANDS, land_tax is_land first, Card.is_enchantment and Pia's scan, ablation.longest_first; tests/test_ablation_runtime.py): against a clean worktree at d98cc20, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=d98cc20), and the staged lists (build_pending) over seeds 5000..6999, T20 with the T10 snapshot, identical on every output key on rendmaw, lorehold, karlov, shilgengar, azusa, trostani, saga, dathon and dathonlist; tivit identical but for cyberdrive_seen (a count of flying queries, 19 of 2,000 games, zero/non-zero status unchanged in every game, in no table metric). tools.ablation azusa and karlov N=600 from empty: cache and table byte-identical. python 3.11.18, numpy 2.4.6.",
+        "fingerprint": "476ab56e13b52fa6",
+        "utc": "2026-12-06T03:18:19Z"
       }
     ]
   },
@@ -2549,6 +2555,12 @@
         "evidence": "2026-12-06, \u00a70z305 (saga.py: Nesting Grounds' 'spare' timing and 'repeat' source, both off by default; tests and a diagnostic): against a clean worktree at cb3236b, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=cb3236b), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa, dathonlist, dathon and saga. python 3.11.18, numpy 2.4.6.",
         "fingerprint": "1d41eae0071056bf",
         "utc": "2026-12-06T01:39:09Z"
+      },
+      {
+        "commit": "d98cc20",
+        "evidence": "2026-12-06, \u00a70z307 (the ablation's runtime: opponents.same_attack_facts, azusa UTILITY_LANDS, land_tax is_land first, Card.is_enchantment and Pia's scan, ablation.longest_first; tests/test_ablation_runtime.py): against a clean worktree at d98cc20, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=d98cc20), and the staged lists (build_pending) over seeds 5000..6999, T20 with the T10 snapshot, identical on every output key on rendmaw, lorehold, karlov, shilgengar, azusa, trostani, saga, dathon and dathonlist; tivit identical but for cyberdrive_seen (a count of flying queries, 19 of 2,000 games, zero/non-zero status unchanged in every game, in no table metric). tools.ablation azusa and karlov N=600 from empty: cache and table byte-identical. python 3.11.18, numpy 2.4.6.",
+        "fingerprint": "ea6264b94422a7bd",
+        "utc": "2026-12-06T03:18:19Z"
       }
     ]
   },
@@ -3422,6 +3434,12 @@
         "evidence": "2026-12-06, \u00a70z305 (saga.py: Nesting Grounds' 'spare' timing and 'repeat' source, both off by default; tests and a diagnostic): against a clean worktree at cb3236b, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=cb3236b), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa, dathonlist, dathon and saga. python 3.11.18, numpy 2.4.6.",
         "fingerprint": "a5d8e184e3935395",
         "utc": "2026-12-06T01:39:09Z"
+      },
+      {
+        "commit": "d98cc20",
+        "evidence": "2026-12-06, \u00a70z307 (the ablation's runtime: opponents.same_attack_facts, azusa UTILITY_LANDS, land_tax is_land first, Card.is_enchantment and Pia's scan, ablation.longest_first; tests/test_ablation_runtime.py): against a clean worktree at d98cc20, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=d98cc20), and the staged lists (build_pending) over seeds 5000..6999, T20 with the T10 snapshot, identical on every output key on rendmaw, lorehold, karlov, shilgengar, azusa, trostani, saga, dathon and dathonlist; tivit identical but for cyberdrive_seen (a count of flying queries, 19 of 2,000 games, zero/non-zero status unchanged in every game, in no table metric). tools.ablation azusa and karlov N=600 from empty: cache and table byte-identical. python 3.11.18, numpy 2.4.6.",
+        "fingerprint": "1bb3c05de6bc6209",
+        "utc": "2026-12-06T03:18:18Z"
       }
     ]
   },
@@ -4241,6 +4259,12 @@
         "evidence": "2026-12-06, \u00a70z305 (saga.py: Nesting Grounds' 'spare' timing and 'repeat' source, both off by default; tests and a diagnostic): against a clean worktree at cb3236b, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=cb3236b), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa, dathonlist, dathon and saga. python 3.11.18, numpy 2.4.6.",
         "fingerprint": "207201c0c50f512f",
         "utc": "2026-12-06T01:39:10Z"
+      },
+      {
+        "commit": "d98cc20",
+        "evidence": "2026-12-06, \u00a70z307 (the ablation's runtime: opponents.same_attack_facts, azusa UTILITY_LANDS, land_tax is_land first, Card.is_enchantment and Pia's scan, ablation.longest_first; tests/test_ablation_runtime.py): against a clean worktree at d98cc20, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=d98cc20), and the staged lists (build_pending) over seeds 5000..6999, T20 with the T10 snapshot, identical on every output key on rendmaw, lorehold, karlov, shilgengar, azusa, trostani, saga, dathon and dathonlist; tivit identical but for cyberdrive_seen (a count of flying queries, 19 of 2,000 games, zero/non-zero status unchanged in every game, in no table metric). tools.ablation azusa and karlov N=600 from empty: cache and table byte-identical. python 3.11.18, numpy 2.4.6.",
+        "fingerprint": "42ce0dcff7a5eb9d",
+        "utc": "2026-12-06T03:18:19Z"
       }
     ]
   },
@@ -5104,6 +5128,12 @@
         "evidence": "2026-12-06, \u00a70z305 (saga.py: Nesting Grounds' 'spare' timing and 'repeat' source, both off by default; tests and a diagnostic): against a clean worktree at cb3236b, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=cb3236b), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa, dathonlist, dathon and saga. python 3.11.18, numpy 2.4.6.",
         "fingerprint": "47547985474b0e71",
         "utc": "2026-12-06T01:39:10Z"
+      },
+      {
+        "commit": "d98cc20",
+        "evidence": "2026-12-06, \u00a70z307 (the ablation's runtime: opponents.same_attack_facts, azusa UTILITY_LANDS, land_tax is_land first, Card.is_enchantment and Pia's scan, ablation.longest_first; tests/test_ablation_runtime.py): against a clean worktree at d98cc20, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=d98cc20), and the staged lists (build_pending) over seeds 5000..6999, T20 with the T10 snapshot, identical on every output key on rendmaw, lorehold, karlov, shilgengar, azusa, trostani, saga, dathon and dathonlist; tivit identical but for cyberdrive_seen (a count of flying queries, 19 of 2,000 games, zero/non-zero status unchanged in every game, in no table metric). tools.ablation azusa and karlov N=600 from empty: cache and table byte-identical. python 3.11.18, numpy 2.4.6.",
+        "fingerprint": "3ddb052a4485d45d",
+        "utc": "2026-12-06T03:18:19Z"
       }
     ]
   },

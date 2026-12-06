@@ -4196,13 +4196,48 @@ _Blk = namedtuple("_Blk", "ref power tough reach utility value fs hardy dt",
 
 def attack_facts(g, perm, k, defender) -> "_Atk":
     """What a defender sees of one attacker -- read once, used by the plan
-    and by the resolution alike, so the two cannot disagree (§0u)."""
-    return _Atk(k, perm, g.power_of(perm), g.toughness_of(perm),
-                flying_of(g, perm), menace_of(g, perm), trample_of(g, perm),
-                deathtouch_of(g, perm), first_strike_of(g, perm),
-                double_strike_of(g, perm), is_hardy(g, perm),
-                threat_of(g, perm),
-                bool(commander_must_block(g, perm, defender)))
+    and by the resolution alike, so the two cannot disagree (§0u).
+
+    Inside `same_attack_facts` the facts are read once per (attacker,
+    defender) and reused: a speedup, the same tuple either way."""
+    memo = _ATK_MEMO[-1] if _ATK_MEMO else None
+    if memo is not None:
+        key = (id(perm), id(defender))
+        hit = memo.get(key)
+        if hit is not None:
+            return hit._replace(k=k)
+    facts = _Atk(k, perm, g.power_of(perm), g.toughness_of(perm),
+                 flying_of(g, perm), menace_of(g, perm), trample_of(g, perm),
+                 deathtouch_of(g, perm), first_strike_of(g, perm),
+                 double_strike_of(g, perm), is_hardy(g, perm),
+                 threat_of(g, perm),
+                 bool(commander_must_block(g, perm, defender)))
+    if memo is not None:
+        memo[key] = facts
+    return facts
+
+
+# THE PILOT'S AND THE POD'S LOOKAHEADS ASK THE SAME QUESTION OF ONE BOARD
+# SEVERAL TIMES: `safe_attackers` previews the blocks up to six times, and
+# `pod_hold_back` reads your crack-back once per body it tries keeping home.
+# Nothing an attacker's facts read changes between those passes -- the
+# previews write nothing, and the pod's hold-back toggles only its OWN
+# bodies' `body_tapped`, which no fact reads -- so inside the scope each
+# (attacker, defender) is read once (a pure speedup; every game the same).
+# A STACK, and a fresh memo per scope: a scope opened inside another
+# (`hold_back`'s `crack` taps your attackers, then the pod's prediction asks
+# `pod_hold_back`) must not see facts read on the outer board. The perms
+# are alive for the whole scope, so `id` is identity there (§0z98).
+_ATK_MEMO: list = []
+
+
+@contextmanager
+def same_attack_facts():
+    _ATK_MEMO.append({})
+    try:
+        yield
+    finally:
+        _ATK_MEMO.pop()
 
 
 def available_blockers(g, defender):
@@ -4860,17 +4895,18 @@ def pod_hold_back(g, opp, bodies, ks) -> set:
     blockers first, until your crack-back would leave it above the pad; none
     if it is safe already, and none if nothing kept home saves it."""
     pad = g.cfg.get("pod_hold_back_pad", g.cfg.get("hold_back_pad", 10.0))
-    if opp.life - pod_crack_back(g, opp, bodies, ks) > pad:
+    with same_attack_facts():
+        if opp.life - pod_crack_back(g, opp, bodies, ks) > pad:
+            return set()
+        home = set()
+        for k in pod_keep_order(bodies, ks):
+            home.add(k)
+            if opp.life - pod_crack_back(
+                    g, opp, bodies, [j for j in ks if j not in home]) > pad:
+                g.m["pod_held_back"] += len(home)
+                g.m["pod_hold_back_turns"] += 1
+                return home
         return set()
-    home = set()
-    for k in pod_keep_order(bodies, ks):
-        home.add(k)
-        if opp.life - pod_crack_back(
-                g, opp, bodies, [j for j in ks if j not in home]) > pad:
-            g.m["pod_held_back"] += len(home)
-            g.m["pod_hold_back_turns"] += 1
-            return home
-    return set()
 
 
 def pod_keep_order(bodies, ks) -> list:
@@ -6076,15 +6112,16 @@ def safe_attackers(g, attackers) -> list:
         return attackers
     send = list(attackers)
     kept = 0
-    for _ in range(3):
-        wasted, kills = preview_trades(g, send)
-        if not wasted:
-            break
-        cand = [p for p in send if id(p) not in wasted]
-        if preview_trades(g, cand)[1] < kills:
-            break                         # the doomed buy a kill: send them
-        kept += len(send) - len(cand)
-        send = cand
+    with same_attack_facts():
+        for _ in range(3):
+            wasted, kills = preview_trades(g, send)
+            if not wasted:
+                break
+            cand = [p for p in send if id(p) not in wasted]
+            if preview_trades(g, cand)[1] < kills:
+                break                     # the doomed buy a kill: send them
+            kept += len(send) - len(cand)
+            send = cand
     if kept:
         g.m["attack_kept_safe"] += kept
         g.m["attack_safety_turns"] += 1

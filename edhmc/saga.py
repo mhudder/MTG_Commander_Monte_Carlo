@@ -1062,7 +1062,7 @@ class SagaGame(BaseGame):
             # your library for an enchantment card, reveal it, put it into
             # your hand, then shuffle." The worst card for the want order's
             # best enchantment.
-            pool = [c for c in self.library if "Enchantment" in c.types]
+            pool = [c for c in self.library if c.is_enchantment]
             gone = _worst(self)
             if pool and gone is not None:
                 _discard(self, gone)

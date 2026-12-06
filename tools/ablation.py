@@ -70,6 +70,12 @@ Two things make this fast, and NEITHER changes a single simulated game.
    longer than the budget (§0z279). `ABLATE_KEEP_BASELINE=0` neither reads
    nor writes it.
 
+5. THE HEAVIEST CARDS GO FIRST (§0z307). Once the baseline is in, the read
+   masks say exactly how many games each card will play, and the pool is
+   handed the cards in that order, most first (`longest_first`), so the run
+   does not end on one long card with the other workers idle. The cache is
+   written in deck order, so its bytes do not depend on the order.
+
 VERIFIED OUTPUT-IDENTICAL. Both changes are pure scheduling: the same seeds
 feed the same engines and the arrays are subtracted in the same order, so the
 numbers are bit-for-bit what the serial code produced. The check that matters
@@ -2008,8 +2014,8 @@ def _games(run, deck, commander, cfg, idx, reads):
 # its game -- a module-level cache keyed by card or by name, filled in one
 # game and read in the next without touching the card -- a Card PROPERTY
 # whose value is not a pure function of its own card's fields (each of
-# today's five is: `mv`, `free_mv`, `multitype`, `is_creature`,
-# `is_permanent`) -- and anything keyed
+# today's six is: `mv`, `free_mv`, `multitype`, `is_creature`,
+# `is_enchantment`, `is_permanent`) -- and anything keyed
 # on `id(card)` whose ORDER, not membership, decides play. Neither exists in
 # edhmc today (audited 2026-10-18). The audit games are the guard: one
 # skipped game in `run.audit` is played anyway and must match.
@@ -2120,11 +2126,10 @@ def ablate(run, deck, commander, card_name, baseline=None, reads=None):
     return {str(t): paired(run, baseline[t], drop[t]) for t in run.horizons}
 
 
-def skipping_columns(run, deck, deck_b, commander, card_name, baseline,
-                     reads):
-    """`columns_all(run, deck_b, ...)` over every seed, playing only the games
-    whose baseline read a field the blank differs on (§0z145), plus the audit
-    games. The other rows are the baseline's."""
+def skip_plan(run, deck, deck_b, card_name, reads):
+    """(the games ablating `card_name` must play, the skipped games it
+    audits): the seeds whose baseline read a field the blank differs on, and
+    one skipped game in `run.audit`."""
     slot = next(i for i, c in enumerate(deck) if c.name == card_name)
     must = (reads[:, slot] & differs_mask(deck[slot], deck_b[slot])) != 0
     play_idx = np.flatnonzero(must)
@@ -2135,6 +2140,15 @@ def skipping_columns(run, deck, deck_b, commander, card_name, baseline,
         k = zlib.crc32(card_name.encode()) % run.audit
         seeds = np.arange(len(must))
         audit = np.flatnonzero(~must & (seeds % run.audit == k))
+    return play_idx, audit
+
+
+def skipping_columns(run, deck, deck_b, commander, card_name, baseline,
+                     reads):
+    """`columns_all(run, deck_b, ...)` over every seed, playing only the games
+    whose baseline read a field the blank differs on (§0z145), plus the audit
+    games. The other rows are the baseline's."""
+    play_idx, audit = skip_plan(run, deck, deck_b, card_name, reads)
     idx = np.concatenate([play_idx, audit])
     got = play(run, deck_b, commander, idx.tolist())
     n_play = len(play_idx)
@@ -2404,9 +2418,36 @@ def ablation_stream(run, todo, procs, store=False):
         if store:
             save_baseline_store(run, baseline, reads)
     yield BASELINE_KEY, baseline_record(baseline)
+    todo = longest_first(run, todo, reads)
     with Pool(procs, initializer=_worker_init,
               initargs=(run, baseline, reads)) as work:
         yield from work.imap_unordered(_ablate_card, todo)
+
+
+def games_to_play(run, deck, reads, name) -> int:
+    """How many games ablating `name` plays: the ones its baseline read a
+    field its blank differs on (`skipping_columns`), plus the audit games."""
+    play_idx, audit = skip_plan(run, deck, blanked(run, deck, name), name,
+                                reads)
+    return len(play_idx) + len(audit)
+
+
+def longest_first(run, todo, reads) -> list:
+    """`todo` with the cards that play the most games first.
+
+    The pool hands out one card at a time in this order, so a heavy card
+    dispatched last runs alone while the other workers sit idle; longest
+    first, the run ends on the light ones. A card plays between a few
+    hundred and all N games, so the difference is minutes on a slow deck.
+    The ORDER CHANGES NO NUMBER: each card is a deterministic function of
+    the deck and the seeds, and the cache is written in deck order (`main`).
+    Ties keep deck order. Without the skip's read masks every card plays
+    every game, and the order is left as it is."""
+    if reads is None or len(todo) < 2:
+        return list(todo)
+    deck, _ = build_pending(run.deck)
+    cost = {n: games_to_play(run, deck, reads, n) for n in todo}
+    return sorted(todo, key=lambda n: -cost[n])
 
 
 # Cards deliberately left out of the SCRIPTED set: the engine does NOT

@@ -359,6 +359,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z304](#0z304) | MEASURED | **Four candidates for the Dathon list, in Sylvan Library's slot**: Thought Vessel +0.0259 and Cloud Key +0.0239 (fresh), then Elixir and Nesting Grounds, whose counter move loses (-0.0061) |
 | [0z305](#0z305) | MEASURED | **Nesting Grounds, a smarter rule**: tapped last and moved from spare mana (0.01 moves a game), or off a Saga worth repeating (-0.0017); none beats it as a plain land |
 | [0z306](#0z306) | MEASURED | **Single rows of the Dathon list as committed** (its table held): Wildsear, Scouring Maw +0.0323 at T20, T10 +0.0461 (both); 1.77 free casts a game |
+| [0z307](#0z307) | FIXED | **The ablation's runtime**: attacker facts read once per lookahead, azusa's utility lands, three skip leaks, longest card first; azusa's table ~52 -> ~39 min, karlov's -27%; no game moved |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -26361,6 +26362,100 @@ lists). The mechanism (2,000 games, seeds 5000..6999): Wildsear is cast in
 3.4 mana value a game cast free (1.9 a hit); the 0.9 cascades a game not
 cast are hits the pilot holds -- the counterspells and Cyclonic Rift the
 census cannot read (`CENSUS_BLIND`) and casts the draw guards refuse.
+
+<a id="0z307"></a>
+
+## 0z307. FIXED -- the ablation's runtime: three engine hot spots, three skip leaks, longest card first; no game moved
+
+**The owner, 2026-12-06**: "the ablation tables are taking a long time to
+generate again, i would like you to look into optimizing their runtime".
+A table's time is the tracked baseline plus, per card, the games its
+blank can change (§0z145) times the cost of a game. Measured on this
+machine (4 cores, python 3.11.18) before anything changed, 150 games a
+deck, the estimate at N=15,000 on 4 processes: azusa about 52 minutes,
+the Dathon list 45, lorehold 18, tivit 13, karlov 12, rendmaw 12,
+shilgengar 9. Azusa is the parallel rebuild's wall time.
+
+### What was cut
+
+1. **The combat lookaheads ask one board the same question several
+   times.** `safe_attackers` previews the pod's blocks up to six times and
+   `pod_hold_back` reads your crack-back once per body it tries keeping
+   home; each pass re-read every attacker's facts (`attack_facts`: power,
+   toughness, ten keyword and state reads). Inside
+   `opponents.same_attack_facts` they are read once per (attacker,
+   defender). Nothing the facts read changes inside either scope: the
+   previews write nothing, and the pod's hold-back toggles only its own
+   `body_tapped`. A scope opened inside another reads afresh, so
+   `hold_back`'s `crack` (which taps your attackers, then asks the pod)
+   cannot see facts read on the untapped board. Azusa: `attack_facts`
+   4.0 s -> 1.7 s of a 150-game profile.
+2. **Azusa's `utility_land_step` counted the lands once per untapped
+   permanent** -- quadratic on a token board, and the largest single line
+   of azusa's profile. Only six lands act there (`UTILITY_LANDS`), so the
+   rest of the board is skipped before the count, and the step returns at
+   once with none of them out. A permanent that is not one of them did
+   nothing in the loop but, at most, end it.
+3. **Three library scans read fields the blank differs on**, so the skip
+   had to replay the game for every card they passed: `engine.land_tax`
+   read the NAME of every library card looking for basics (about 9.5
+   cards a game in lorehold and karlov), now `is_land` first -- every basic
+   is a land, so the pool is the same; and Pia, Aether Ascetic's tutor read
+   `types` of every library card (about 16 a game in the Dathon list), now
+   the new `Card.is_enchantment` property, which the skip compares by
+   value (§0z146's rule) -- a non-enchantment and its blank agree.
+4. **Longest card first** (`ablation.longest_first`): after the baseline,
+   `games_to_play` counts each card's games from the read masks (the rule
+   `skipping_columns` plays them by, now one function, `skip_plan`), and
+   the pool takes the heaviest first, so the run ends on light cards
+   instead of one heavy card with three workers idle. The cache is written
+   in deck order, so its bytes do not move.
+
+A pair cache in `plan_blocks` (single-blocker kills asked in up to four
+steps) was tried and measured inside noise (about 2%); not kept.
+
+### What it bought
+
+Same machine and method, HEAD (`d98cc20`) -> this change, plain ms a game,
+tracked ms a game, mean share of games a card replays, and the estimate:
+
+| deck | plain | tracked | replayed | est. N=15,000 |
+|---|---|---|---|---|
+| azusa | 26.2 -> 20.1 | 81.1 -> 41.9 | 0.49 -> 0.49 | 52 -> 39 min |
+| lorehold | 7.3 -> 7.2 | 12.7 -> 12.4 | 0.58 -> 0.50 | 18 -> 15.5 min |
+| karlov | 7.8 -> 7.9 | 12.3 -> 11.8 | 0.36 -> 0.26 | 12 -> 9 min |
+| dathonlist | 15.1 -> 15.1 | 26.7 -> 26.9 | 0.74 -> 0.71 | 45 -> 43 min |
+| rendmaw, tivit, shilgengar | within 0.4 | within 0.8 | unchanged | unchanged |
+
+End to end, `tools.ablation` from an empty cache at N=600 (pool start-up
+included, so the share understates N=15,000's): azusa 173 s -> 120 s,
+karlov 36 s -> 27 s; cache and table byte-identical to HEAD's. The
+longest-first ordering's saving is not in the estimates (the tail of one
+heavy card, up to a few minutes on azusa).
+
+**What is left, said out loud.** The Dathon list replays 71% of its games
+per card because it draws most of its library and most of its cards are
+enchantments -- genuine reads, not a leak. Azusa's `priority` reads in
+`engine.x_plan` (Chord, Green Sun's) look like a leak and are not: its
+blank's priority (7.0) is above `tutor_floor` (6), so the blank can be
+the pick. Tivit's `_tutor` sorts the library by priority, likewise
+genuine. The rest of a game is spread thin over the pod's combat planner.
+
+### No game moved
+
+Against a clean worktree at `d98cc20`: the staged lists (`build_pending`)
+over seeds 5000..6999, T20 with the T10 snapshot, every output key of
+every game, on all ten registry decks -- identical in every deck but one
+key: **tivit's `cyberdrive_seen`**, in 19 of 2,000 games. It is counted
+by `flying_granted` each time anything ASKS whether a creature flies,
+including the pilot's previews, so it counts questions, and the memo asks
+fewer. It is a reach counter (§0z273's identity check reads only whether
+it is above zero), its zero/non-zero status is the same in every game and
+at both horizons, and no table metric reads it. `check_unchanged_decks`
+N=400 (`--old-at=d98cc20`): BIT-IDENTICAL on all 8 metrics of every active
+deck. `tools.validate` +0.00 on every metric of every engine. python
+3.11.18, numpy 2.4.6. Pinned by `tests/test_ablation_runtime.py` (four
+cases, four mutations, exact sets).
 
 ## How to read an ablation table
 

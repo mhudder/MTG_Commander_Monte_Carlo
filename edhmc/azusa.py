@@ -323,6 +323,9 @@ SAC_DESTROY_LANDS = {
     "Tectonic Edge": ({"gen": 1},  "nonbasic"),
 }
 
+# Every land `utility_land_step` acts on (its loop skips the rest).
+UTILITY_LANDS = frozenset(SAC_DESTROY_LANDS) | {"Dust Bowl", "Buried Ruin"}
+
 SAC_DRAW_LANDS = {
     "Cryptic Caves":       ({"gen": 1},          True,  5),
     "Horizon of Progress": ({"gen": 1},          True,  0),
@@ -2198,13 +2201,21 @@ class AzusaGame(BaseGame):
                      or self.has("Ancient Greenwarden"))
         floor = self.cfg.get("cryptic_caves_min_lands", 6)
         pays = self.land_death_pays()
+        # Only the lands named below act, so the rest of the board is not
+        # walked (a speedup: on a token board the land count below was
+        # taken once per untapped token). Same games: a permanent that is
+        # not one of these did nothing in the loop but, at most, end it.
+        if not any(self.has(n) for n in UTILITY_LANDS):
+            return
         for pm in list(self.board):
+            name = pm.card.name
+            if name not in UTILITY_LANDS:
+                continue
             if pm.tapped or pm not in self.board:
                 continue
             n_lands = sum(1 for p in self.board if p.card.is_land)
             if not (recursion or n_lands >= floor):
                 return                       # re-read after each sacrifice
-            name = pm.card.name
             if name in SAC_DESTROY_LANDS and pays:
                 cost, _targets = SAC_DESTROY_LANDS[name]
                 if name == "Tectonic Edge" and not any(
