@@ -1,0 +1,7 @@
+Nesting Grounds' rule (§0z305), in Sylvan Library's slot, each arm minus the card as a {C} land, paired, N=15000, seeds 5000..19999 (* = outside its 95% bar)
+   off: won T10 0.2625, T20 0.5899; mana spent 81.6
+
+   main1 + cheap    T10 -0.0107 +-0.0027*   T20 -0.0061 +-0.0029*   moves 0.56, mana +0.13
+   main1 + repeat   T10 -0.0019 +-0.0017*   T20 -0.0017 +-0.0019    moves 0.26, mana -0.13
+   spare + cheap    T10 -0.0018 +-0.0021    T20 -0.0021 +-0.0026    moves 0.01, mana -0.20
+   spare + repeat   T10 -0.0013 +-0.0021    T20 -0.0019 +-0.0025    moves 0.01, mana -0.19

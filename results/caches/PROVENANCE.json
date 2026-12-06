@@ -880,6 +880,12 @@
         "evidence": "2026-12-06, \u00a70z304 (four candidates for the Dathon list: saga.py's Cloud Key cost, Nesting Grounds and Elixir steps; generated _evasion/_legality additive; module constants and ledger records only): against a clean worktree at 6acee6c, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=6acee6c), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa, dathonlist, dathon and saga. python 3.11.18, numpy 2.4.6.",
         "fingerprint": "4557ffebd7887c27",
         "utc": "2026-12-06T00:37:28Z"
+      },
+      {
+        "commit": "cb3236b",
+        "evidence": "2026-12-06, \u00a70z305 (saga.py: Nesting Grounds' 'spare' timing and 'repeat' source, both off by default; tests and a diagnostic): against a clean worktree at cb3236b, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=cb3236b), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa, dathonlist, dathon and saga. python 3.11.18, numpy 2.4.6.",
+        "fingerprint": "4557ffebd7887c27",
+        "utc": "2026-12-06T01:39:09Z"
       }
     ]
   },
@@ -2537,6 +2543,12 @@
         "evidence": "2026-12-06, \u00a70z304 (four candidates for the Dathon list: saga.py's Cloud Key cost, Nesting Grounds and Elixir steps; generated _evasion/_legality additive; module constants and ledger records only): against a clean worktree at 6acee6c, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=6acee6c), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa, dathonlist, dathon and saga. python 3.11.18, numpy 2.4.6.",
         "fingerprint": "1d41eae0071056bf",
         "utc": "2026-12-06T00:37:29Z"
+      },
+      {
+        "commit": "cb3236b",
+        "evidence": "2026-12-06, \u00a70z305 (saga.py: Nesting Grounds' 'spare' timing and 'repeat' source, both off by default; tests and a diagnostic): against a clean worktree at cb3236b, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=cb3236b), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa, dathonlist, dathon and saga. python 3.11.18, numpy 2.4.6.",
+        "fingerprint": "1d41eae0071056bf",
+        "utc": "2026-12-06T01:39:09Z"
       }
     ]
   },
@@ -3404,6 +3416,12 @@
         "evidence": "2026-12-06, \u00a70z304 (four candidates for the Dathon list: saga.py's Cloud Key cost, Nesting Grounds and Elixir steps; generated _evasion/_legality additive; module constants and ledger records only): against a clean worktree at 6acee6c, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=6acee6c), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa, dathonlist, dathon and saga. python 3.11.18, numpy 2.4.6.",
         "fingerprint": "a5d8e184e3935395",
         "utc": "2026-12-06T00:37:29Z"
+      },
+      {
+        "commit": "cb3236b",
+        "evidence": "2026-12-06, \u00a70z305 (saga.py: Nesting Grounds' 'spare' timing and 'repeat' source, both off by default; tests and a diagnostic): against a clean worktree at cb3236b, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=cb3236b), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa, dathonlist, dathon and saga. python 3.11.18, numpy 2.4.6.",
+        "fingerprint": "a5d8e184e3935395",
+        "utc": "2026-12-06T01:39:09Z"
       }
     ]
   },
@@ -4217,6 +4235,12 @@
         "evidence": "2026-12-06, \u00a70z304 (four candidates for the Dathon list: saga.py's Cloud Key cost, Nesting Grounds and Elixir steps; generated _evasion/_legality additive; module constants and ledger records only): against a clean worktree at 6acee6c, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=6acee6c), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa, dathonlist, dathon and saga. python 3.11.18, numpy 2.4.6.",
         "fingerprint": "207201c0c50f512f",
         "utc": "2026-12-06T00:37:29Z"
+      },
+      {
+        "commit": "cb3236b",
+        "evidence": "2026-12-06, \u00a70z305 (saga.py: Nesting Grounds' 'spare' timing and 'repeat' source, both off by default; tests and a diagnostic): against a clean worktree at cb3236b, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=cb3236b), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa, dathonlist, dathon and saga. python 3.11.18, numpy 2.4.6.",
+        "fingerprint": "207201c0c50f512f",
+        "utc": "2026-12-06T01:39:10Z"
       }
     ]
   },
@@ -5074,6 +5098,12 @@
         "evidence": "2026-12-06, \u00a70z304 (four candidates for the Dathon list: saga.py's Cloud Key cost, Nesting Grounds and Elixir steps; generated _evasion/_legality additive; module constants and ledger records only): against a clean worktree at 6acee6c, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=6acee6c), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa, dathonlist, dathon and saga. python 3.11.18, numpy 2.4.6.",
         "fingerprint": "47547985474b0e71",
         "utc": "2026-12-06T00:37:29Z"
+      },
+      {
+        "commit": "cb3236b",
+        "evidence": "2026-12-06, \u00a70z305 (saga.py: Nesting Grounds' 'spare' timing and 'repeat' source, both off by default; tests and a diagnostic): against a clean worktree at cb3236b, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics of every active deck (--old-at=cb3236b), and the staged lists (build_pending) over seeds 5000..6999, T20, identical on every output key on rendmaw, lorehold, karlov, tivit, shilgengar, azusa, dathonlist, dathon and saga. python 3.11.18, numpy 2.4.6.",
+        "fingerprint": "47547985474b0e71",
+        "utc": "2026-12-06T01:39:10Z"
       }
     ]
   },

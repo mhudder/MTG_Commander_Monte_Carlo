@@ -357,6 +357,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z302](#0z302) | MEASURED | **The Dathon list takes Heaven Sent and Exploration for Verduran and Argothian**: +0.0278 at T20, 0.0181 behind cutting Presence instead; the owner's pick, for a pod the model cannot see |
 | [0z303](#0z303) | MEASURED | **The rules before the Dathon list's rebuild**: late drop, reserve 10 and a chapter-I cast guard ADOPTED for the Saga engine (+0.0357 on the list); Sylvan's life floor left to the owner as a card call |
 | [0z304](#0z304) | MEASURED | **Four candidates for the Dathon list, in Sylvan Library's slot**: Thought Vessel +0.0259 and Cloud Key +0.0239 (fresh), then Elixir and Nesting Grounds, whose counter move loses (-0.0061) |
+| [0z305](#0z305) | MEASURED | **Nesting Grounds, a smarter rule**: tapped last and moved from spare mana (0.01 moves a game), or off a Saga worth repeating (-0.0017); none beats it as a plain land |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -26253,6 +26254,72 @@ it). Its "main2" timing moves 0.002 times a game and is a {C} land
 
 Recorded SIMULATED in the ledger (-Sylvan Library +each); nothing staged.
 The owner's call.
+
+<a id="0z305"></a>
+
+## 0z305. MEASURED -- Nesting Grounds, a smarter rule: neither timing nor source makes the move pay in this list; its value is a land's
+
+**The owner, 2026-12-06**: "go ahead with the smarter rule for nesting
+grounds" -- §0z304 measured the owner's rule (a lore counter from the
+cheapest Saga onto the dearest, as main phase 1 begins) at -0.0061 at T20
+against the same card as a {C} land.
+
+### Two levers (`edhmc/saga.py`, both off by default)
+
+- **`nesting_when` "spare"**: Nesting Grounds is tapped for mana LAST, at
+  Ancient Tomb's rank (`engine.PAINFUL_RANK`, in `available_mana`), and the
+  move is made with the sinks in main phase 2 (after Elixir, before
+  Dathon's sink), so only from mana the turn did not need. Pinned NG2: a
+  {1} is paid from the Forest and the Grounds kept; under "main1" the
+  colourless land goes first.
+- **`nesting_source` "repeat"**: moving a counter off a Saga makes its
+  current chapter fire again when its next counter goes on (122.5,
+  714.2b), so the counter comes off the dearest Saga whose current chapter
+  is live and repeatable (not `_blind`, not a flip or another `NO_COPY`
+  chapter, its draws through the guards) -- never one whose next chapter
+  is its last, which keeps finals and the lock (§0z297). Pinned NG3: Year
+  of Hell gives, not The Bath Song at II of III; "cheap" takes it off Song
+  of Freyalise.
+
+Mutations exact (39): `nesting_when` "main1" -> NG, NG2; `nesting_source`
+"cheap" -> NG3; and "nesting_step does nothing" now fails NG3 too, added
+after its run (NG3 calls it).
+
+### The grid (`python -m diagnostics.run_dathonlist_nesting`)
+
+Nesting Grounds in Sylvan Library's slot, each rule minus the same card as
+a {C} land ("off"), N=15,000 paired, seeds 5000..19999
+(`results/dathonlist_nesting.txt`):
+
+| rule | T10 | T20 | moves a game | mana spent |
+|---|---|---|---|---|
+| main1 + cheap (§0z304, reproduced) | -0.0107 +-0.0027 | -0.0061 +-0.0029 | 0.56 | +0.13 |
+| main1 + repeat | -0.0019 +-0.0017 | -0.0017 +-0.0019 | 0.26 | -0.13 |
+| spare + cheap | -0.0018 +-0.0021 | -0.0021 +-0.0026 | 0.01 | -0.20 |
+| spare + repeat | -0.0013 +-0.0021 | -0.0019 +-0.0025 | 0.01 | -0.19 |
+
+The first row is §0z304's to the digit.
+
+### What it says
+
+- **No rule beats the plain land.** "repeat" halves the moves and the loss
+  (-0.0017, inside its bars); "spare" all but never moves -- 0.01 a game:
+  this list does not end a turn with {1} spare once the Grounds is the last
+  source tapped, which is §0z300's finding (mana binds) seen from the other
+  side. Tapping it last costs a little on its own (mana spent -0.2): the
+  payment's order was better.
+- **So the card's worth is a land's**: on the same seeds, Nesting Grounds as
+  a {C} land in Sylvan Library's slot is +0.0199 over the list (§0z304's
+  swap +0.0138 plus the move's -0.0061), still behind Thought Vessel
+  (+0.0269) and Cloud Key (+0.0249) there.
+- **Not tried**: moving a counter that is not a lore counter (+1/+1 off
+  Setessan Champion), and a rule that reads what a chapter is WORTH -- the
+  engine has no value for a chapter beyond its mana value, which is all
+  both sources read.
+
+The defaults stay the owner's rule ("main1", "cheap"): Nesting Grounds is
+not in the list. If it goes in, the measured best is not to move
+(`nesting_when` "off"), with "repeat" inside its bars of it.
 
 ## How to read an ablation table
 

@@ -794,6 +794,14 @@ class SagaGame(BaseGame):
             weights = [(2, w[1], self.power_of(o))
                        if o is not None and id(o) in self.earthbent else w
                        for w, o in zip(weights, owners)]
+        if self.cfg.get("nesting_when", "main1") == "spare":
+            # NESTING GROUNDS kept for its move (§0z304): tapped for mana
+            # after every other land and rock, as Ancient Tomb is
+            # (`engine.PAINFUL_RANK`), so it is untapped in main phase 2
+            # exactly when the turn's mana was spare.
+            b_weights = [(EN.PAINFUL_RANK, w[1], w[2])
+                         if o is not None and o.card.name == "Nesting Grounds"
+                         else w for w, o in zip(b_weights, b_owners)]
         k = len(self.floating)
         return ManaUnits(list(self.floating) + base + extra,
                          [None] * k + b_owners + owners,
@@ -2118,7 +2126,11 @@ class SagaGame(BaseGame):
         target. `nesting_when`: "main1" (the default) as main phase 1 begins,
         before a spell taps the land for {C} -- the shared payment taps a
         colourless land first, so in main phase 2 it is rarely untapped;
-        "main2" with the sinks; "off" never (a {C} land)."""
+        "main2" with the sinks; "spare" with the sinks, the land tapped for
+        mana LAST (`available_mana`), so it moves only from mana the turn
+        did not need; "off" never (a {C} land). `nesting_source`: "cheap"
+        (the owner's, above) or "repeat" (the dearest Saga whose current
+        chapter is worth firing again)."""
         for p in [p for p in self.board if p.card.name == "Nesting Grounds"]:
             if p.tapped or self.result is not None:
                 continue
@@ -2133,13 +2145,37 @@ class SagaGame(BaseGame):
                 return
             target = max(targets, key=lambda s: (s.card.mv,
                                                  S.lore_of(self, s)))
-            sources = [s for s in sagas if s is not target
-                       and S.lore_of(self, s) > 0
-                       and s.card.mv < target.card.mv]
-            if not sources:
-                return
-            source = min(sources, key=lambda s: (s.card.mv,
-                                                 -S.lore_of(self, s)))
+            if self.cfg.get("nesting_source", "cheap") == "repeat":
+                # THE REPEAT (§0z304): the giving Saga's current chapter
+                # fires again when its next counter goes on (714.2b), so
+                # give from the dearest Saga whose current chapter is live
+                # and repeatable (not a flip, not NO_COPY's) and whose
+                # repeat's draws pass the guards -- never one whose next
+                # chapter is its last (a final, and the lock, kept).
+                sources = []
+                for s in sagas:
+                    lore = S.lore_of(self, s)
+                    if s is target or lore < 1 \
+                            or lore + 1 >= S.final_chapter(s.card):
+                        continue
+                    ch = CHAPTERS[s.card.name].get(lore)
+                    if ch in (None, _blind) or ch in NO_COPY:
+                        continue
+                    if not self.draws_ok(chapter_draws(self, s.card, lore)):
+                        continue
+                    sources.append(s)
+                if not sources:
+                    return
+                source = max(sources, key=lambda s: (s.card.mv,
+                                                     S.lore_of(self, s)))
+            else:
+                sources = [s for s in sagas if s is not target
+                           and S.lore_of(self, s) > 0
+                           and s.card.mv < target.card.mv]
+                if not sources:
+                    return
+                source = min(sources, key=lambda s: (s.card.mv,
+                                                     -S.lore_of(self, s)))
             p.tapped = True                 # its own {T}, not a mana source
             if not self.pay({"gen": 1}):
                 p.tapped = False
@@ -2231,9 +2267,9 @@ class SagaGame(BaseGame):
         enchantment card from the graveyard on top), Avatar Roku's Dragons,
         Food ({2}, {T}, sacrifice: gain 3 life)."""
         self.elixir_step()
+        if self.cfg.get("nesting_when", "main1") in ("main2", "spare"):
+            self.nesting_step()     # before Dathon's: {1}, and a repeat
         self.dathon_step()
-        if self.cfg.get("nesting_when", "main1") == "main2":
-            self.nesting_step()
         self.counter_removal()
         for p in [p for p in self.board if p.card.name == "Karn's Bastion"]:
             if p.tapped or self.result is not None:

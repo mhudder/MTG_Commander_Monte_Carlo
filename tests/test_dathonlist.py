@@ -3,7 +3,7 @@
 clauses, on game states built by hand.
 
     python -m tests.test_dathonlist
-    python -m tests.test_dathonlist --mutate   # 37 mutations, exact sets
+    python -m tests.test_dathonlist --mutate   # 39 mutations, exact sets
 
 CASES, one per clause (oracle text quoted in `edhmc/saga.py`):
   A  Year of Hell I: you draw one, take 2, each opponent takes 2
@@ -125,6 +125,13 @@ THE FOUR CANDIDATES (§0z304; module constants, not in the list):
   EL Elixir of Immortality: at 15 cards it gains 5 and shuffles itself and
      the graveyard back; with a full library and high life it waits
   TV Thought Vessel: no maximum hand size, and {C}
+  NG2 `nesting_when` "spare" (§0z305): a {1} is paid from the Forest and
+     Nesting Grounds stays untapped; under "main1" the colourless land is
+     tapped first
+  NG3 `nesting_source` "repeat" (§0z305): the counter comes off the dearest
+     Saga whose current chapter is live, not one whose next is its last
+     (Year of Hell, not The Bath Song); "cheap" takes it off Song of
+     Freyalise
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   Argothian Enchantress is not an enchantress      -> J
@@ -167,9 +174,13 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   land_rank is 0 for every land                    -> RT2
   cast_guard_chapter False (cfg)                   -> CG
   cloud_key_type "Instant" (cfg)                   -> CK
-  nesting_step does nothing                        -> NG
+  nesting_step does nothing                        -> NG, NG3 (NG3 added
+                                                      after its run: it
+                                                      calls nesting_step)
   elixir_library 0, elixir_life 0 (cfg)            -> EL
   Thought Vessel out of NO_MAX_HAND_SIZE           -> TV
+  nesting_when "main1" (cfg)                       -> NG, NG2
+  nesting_source "cheap" (cfg)                     -> NG3
 
 UNMUTATED (§0z15): A, B, C, D, E, F, H, R, S, T, V, X, Y and RC pin a chapter's
 or a card's reading, and a mutation of each would be the case restated. AA
@@ -974,6 +985,31 @@ def run_cases():
           (got[15], got[60][0], got[60][4]),
           ((5, 19, 0, False, 1), 0, 0))
 
+    tapped = {}
+    for when in ("main1", "spare"):
+        g = game(lands=1, nesting_when=when)
+        nest = g.make_permanent(CARD["Nesting Grounds"], sick=False)
+        g.hand = [CARD["Song of Freyalise"]]          # the hand wants {G}
+        g.pay({"gen": 1})
+        tapped[when] = (nest.tapped, g.board[0].tapped)
+    check("NG2 spare: the {1} is paid from the Forest, Nesting Grounds kept; "
+          "main1 taps the colourless land first",
+          (tapped["spare"], tapped["main1"]), ((False, True), (True, False)))
+
+    took = {}
+    for source in ("cheap", "repeat"):
+        g = game(lands=2, nesting_source=source)
+        g.make_permanent(CARD["Nesting Grounds"], sick=False)
+        sagas = {n: put(g, n) for n in ("Maximum Carnage", "Year of Hell",
+                                         "Song of Freyalise", "The Bath Song")}
+        for n, perm in sagas.items():
+            g.lore[id(perm)] = 2 if n == "The Bath Song" else 1
+        g.nesting_step()
+        took[source] = tuple(S.lore_of(g, sagas[n]) for n in sagas)
+    check("NG3 repeat: off the dearest live Saga not at its last chapter's "
+          "edge (Year of Hell); cheap: off Song of Freyalise",
+          (took["repeat"], took["cheap"]), ((2, 0, 1, 2), (2, 1, 0, 2)))
+
     g = game()
     units = len(g.available_mana())
     put(g, "Thought Vessel")
@@ -1160,10 +1196,13 @@ def main():
          None),
         ("cloud_key_type Instant", {"CK"}, {"cloud_key_type": "Instant"},
          None),
-        ("nesting_step does nothing", {"NG"}, None, no_nest),
+        ("nesting_step does nothing", {"NG", "NG3"}, None, no_nest),
         ("elixir thresholds 0", {"EL"}, {"elixir_library": 0,
                                          "elixir_life": 0}, None),
         ("Thought Vessel out of NO_MAX_HAND_SIZE", {"TV"}, None, no_vessel),
+        ("nesting_when main1", {"NG", "NG2"}, {"nesting_when": "main1"},
+         None),
+        ("nesting_source cheap", {"NG3"}, {"nesting_source": "cheap"}, None),
     ]
     bad = 0
     for label, want, cfg, patch in muts:

@@ -589,9 +589,11 @@ cloud container has no scipy), `python -m edhmc.pending`, and
          Library's slot, Thought Vessel (+0.0259 at T20, fresh) and Cloud
          Key (+0.0239; the faster) are a set, then Elixir of Immortality
          (+0.0180) and Nesting Grounds (+0.0167, a 38th land: its counter
-         move loses, -0.0061). SIMULATED in the ledger; a smarter
-         Nesting rule (move only off a spent chapter, or with mana spare)
-         is untried.
+         move loses, -0.0061). SIMULATED in the ledger. The smarter
+         Nesting rule, DONE 2026-12-06 (§0z305): from spare mana it all
+         but never moves, off a Saga worth repeating it loses less
+         (-0.0017, inside its bars); none beats the plain land, so the
+         card is worth a land's +0.0199 there.
       15. **The rules before the rebuild: ADOPTED 2026-12-05 (§0z303)**:
          `saga_late_land` and `cast_guard_chapter` default True,
          `decking_reserve` 10 for the Saga engine (+0.0357 at T20 on the
