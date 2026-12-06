@@ -1898,16 +1898,15 @@ class ShilgengarGame(BaseGame):
 
     def combat_lifelink(self, attackers):
         """Combat damage is simultaneous (§0z215, §0z208 item 3): every
-        lifelinker gains the power it DEALT, read before the first gain puts
+        lifelinker gains the damage it DEALT, read before the first gain puts
         Archangel of Thune's and Lyra's counters on. One event each, as
-        Thune's ruling has it. `lifelink_snapshot=False` reads each power
-        after the earlier gains, as it did."""
+        Thune's ruling has it: `OPP.combat_lifelink`, the shared rule since
+        §0z309. `lifelink_snapshot=False` reads each power after the earlier
+        gains, as it did."""
         if sum(1 for p in attackers if self.lifelink_of(p)) >= 2:
             self.m["lifelink_combats"] += 1           # either rule: reach
         if self.cfg.get("lifelink_snapshot", True):
-            for amount in [self.power_of(p) for p in attackers
-                           if self.lifelink_of(p)]:
-                self.gain_life(amount)
+            OPP.combat_lifelink(self, attackers)       # §0z309
         else:
             for p in attackers:
                 if self.lifelink_of(p):

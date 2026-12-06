@@ -361,6 +361,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z306](#0z306) | MEASURED | **Single rows of the Dathon list as committed** (its table held): Wildsear, Scouring Maw +0.0323 at T20, T10 +0.0461 (both); 1.77 free casts a game |
 | [0z307](#0z307) | FIXED | **The ablation's runtime**: attacker facts read once per lookahead, azusa's utility lands, three skip leaks, longest card first; azusa's table ~52 -> ~39 min, karlov's -27%; no game moved |
 | [0z308](#0z308) | REBUILT | **Seven tables at f8ec65f, 55 min wall** (was 10 h 57): four byte-identical, karlov and azusa inside their bars, the Dathon list +0.072 on its adopted rules (Eternal Witness flips, traced to §0z298) |
+| [0z309](#0z309) | FIXED | **Combat lifelink is one shared rule** (the damage each attacker dealt, dead ones included) in every engine; blockers read their own deathtouch the attacker's way. Karlov -0.0012 ±0.0008 at T20; three caches SUSPECT |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -26522,6 +26523,104 @@ caches were not measured with, and both caches read CURRENT: §0z279's gap,
 inherent (the ranking is read from the table it changes), bounded by
 §0z277's own A/B (+0.0007 ±0.0023 at T20 for the rule against the
 highest-MV pick). This rebuild's azusa move is the size of that bound.
+
+<a id="0z309"></a>
+
+## 0z309. FIXED -- lifelink in combat is one rule for every engine; a blocker's own deathtouch is the attacker's
+
+**The owner, 2026-12-06**, after a review of how keywords are implemented
+("Is there a common engine or are they implemented for each card?"), then
+"GO ahead". The review: keywords are one shared system -- sets generated
+from Scryfall into `decks/_evasion.py` (haste and lifelink typed by hand
+and audited, §0z197 E), one query per keyword in `opponents.py`
+(`flying_of`, `trample_of`, `deathtouch_of`, `first_strike_of`,
+`double_strike_of`, `menace_of`, `reach_of`, `vigilant`,
+`indestructible_of`) with conditional clauses by name and engine grants
+through optional hooks, and one combat (`combat_damage`, `plan_blocks`,
+`resolve_trades`) that every engine calls. Two places were not shared.
+
+### 1. Lifelink in combat, five ways
+
+Five engines resolved combat lifelink themselves: the shared engine
+(rendmaw) BEFORE `combat_damage`, karlov, shilgengar, saga and trostani
+after it, each with its own grants. Against 702.15b (lifelink gains the
+damage DEALT) and 510.2 (combat damage is simultaneous):
+
+- **saga and trostani gained nothing for an attacker that died in the same
+  combat** (`p in self.board`): a lifelinker that traded with a blocker
+  dealt its damage and gained none of it;
+- **karlov read each attacker's power after the earlier gains of the same
+  combat**, so Karlov of the Ghost Council's and Archangel of Thune's
+  counters from one lifelinker's gain raised the next one's -- the defect
+  §0z215 fixed in shilgengar alone (§0u's shape, again);
+- karlov, shilgengar, saga and trostani read power after the combat's
+  deaths (a token whose anthem died gained the smaller number);
+- lorehold, tivit and azusa had no combat lifelink at all: harmless today
+  (no lifelinker in those lists), silent the day one is added.
+
+**Now**: `opponents.record_dealt`, called by `combat_damage` (and by the
+two legacy paths that do not call it), records for each attacker the
+damage it deals as it deals it -- power then, never below 0, twice for a
+double striker, none if first-striking blockers kill it first -- and
+whether it has lifelink then (`lifelink_of`, so Lyra Dawnbringer's grant
+counts though she dies in the same combat). `opponents.combat_lifelink`
+gains from that record, one event per source, amounts read before the
+first gain. Every engine's combat calls it after `combat_damage`, with its
+own lifegain event (`gain_life`, karlov's `gain_life(g, n)`, a plain gain
+for engines without one); karlov passes its own test (`has=`: the team
+grants, the card, this combat's Wind Crystal or Heliod grant, Pearl
+Collector), which nothing in its combat can change between the damage and
+the gain. Shilgengar's `lifelink_snapshot=False` keeps its old reading.
+
+### 2. A blocker's deathtouch, written twice
+
+`your_blockers` tested `DEATHTOUCH` and The Swarmweaver itself instead of
+asking `deathtouch_of`, and missed trostani's "Phyrexian Wurm token
+(deathtouch)" as a blocker. `deathtouch_of` cannot simply be read there:
+Ohran Frostfang and Bow of Nylea grant deathtouch to ATTACKING creatures,
+and the Vault's lasts until the end of your turn. So the creature's own
+deathtouch is now `opponents.own_deathtouch`, read by both, and
+`deathtouch_of` adds the attackers' grants on top.
+
+### What moved
+
+Every output key, seeds 5000..6999, T20 with the T10 snapshot, against a
+clean worktree at `07500a6`: lorehold, tivit, azusa, dathon and the Dathon
+list identical in every game; rendmaw 3 games (Whip of Erebos's life now
+after the damage, not before), karlov 255, shilgengar 35, saga 109,
+trostani 133. Why, attacker by attacker over the same 2,000 games: karlov
+116 lifelinkers dead in combat and 199 whose power moved after the damage
+(Karlov's and Thune's counters, read late); shilgengar 95 and 93; saga 134
+dead (the Moogle tokens, Good King Mog); trostani 141 dead (its Wurm and
+Soldier tokens) and 105 tokens whose anthem died.
+
+Paired on the tables' seeds, N=15,000 (5000..19999), the change against
+`07500a6` (the old leg reproduces each table's baseline):
+
+| deck | T20 win | T10 win | life gained a game |
+|---|---|---|---|
+| karlov | 0.5537 -> 0.5525, **-0.0012 ±0.0008** | -0.0005 ±0.0006 | 42.97 -> 42.01 |
+| shilgengar | -0.0001 ±0.0002 | -0.0001 ±0.0001 | 30.01 -> 29.92 |
+| saga (draft) | +0.0003 ±0.0004 | +0.0001 ±0.0001 | 31.48 -> 31.63 |
+| rendmaw | +0.0001 ±0.0002 | 0 | 0 (3 games) |
+
+Karlov's is the one beyond its bar: the old reading overstated its
+lifelink by about a life a game. `check_unchanged_decks` N=400
+(`--old-at=07500a6`): lorehold, tivit, azusa BIT-IDENTICAL; rendmaw,
+karlov, shilgengar MOVED, as above. Their caches read SUSPECT until a
+rebuild (the owner's call); trostani's stays SUSPENDED. The cost: the
+record is 0.5% of an azusa game in a profile, timings inside noise.
+
+Pinned by `tests/test_combat_lifelink.py` (six cases, four mutations,
+exact sets; D reads every engine's source and fails when one resolves
+combat without the shared step -- proved by deleting azusa's call).
+`tests/test_shilgengar_text.py` F now records the damage before calling
+the engine's step, as its combat does. BLIND TO: the first-strike zeroing
+-- the pod's bodies have no first strike, so no game reaches it.
+
+A finding on the way, not fixed: `tools/tag_flying.py` writes an EMPTY
+generated set as `{}`, which is a dict (`DOUBLE_STRIKE`). Membership reads
+the same, so nothing is wrong today; a caller that adds to it would fail.
 
 ## How to read an ablation table
 

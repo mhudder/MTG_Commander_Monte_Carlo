@@ -5915,8 +5915,8 @@ def combat(g: Game):
     else:
         dmg *= (1.0 - g.cfg.get("block_rate", 0.30))
 
-    # Lifelink, taken as the attacker's power: it pays out whether the damage
-    # lands on a player or on a blocker.
+    # Lifelink: `OPP.combat_lifelink` after the damage below (§0z309), the
+    # damage each attacker DEALT -- to a player or to a blocker alike.
     #
     # The life DEFENDS. This comment used to say "100% of losses are opponent
     # CLOCKS" and "a lifelinking body's defensive value here is nil" -- true
@@ -5925,12 +5925,8 @@ def combat(g: Game):
     # §0z197 D). A lifelink BLOCKER gains its damage too, under A2
     # (`opponents._your_lifelink`, §0z199). What still caps every life row
     # is §0z197 A3: a rolled kill that picks you ignores your life total.
-    # Whip of Erebos: "Creatures you control have lifelink." (§0z85)
-    whip = g.has("Whip of Erebos") and g.cfg.get("whip_text", True)
-    for p in attackers:
-        if p.card.lifelink or whip:
-            g.your_life += g.power_of(p)
-            g.m["lifelinked"] += g.power_of(p)
+    # Whip of Erebos: "Creatures you control have lifelink." (§0z85) --
+    # `OPP.lifelink_of`, which `combat_lifelink` reads by default.
 
     for p in attackers:
         if OPP.taps_to_attack(g, p):       # vigilance, §0z186
@@ -5950,7 +5946,9 @@ def combat(g: Game):
         # derived_blocking=False is the legacy flat-haircut pod. It models no
         # blockers per defender, so there is nothing for the split to plan
         # against; it keeps the single swing, bounded by damage_single.
+        OPP.record_dealt(g, attackers)
         dmg = OPP.damage_single(g, dmg)
+    OPP.combat_lifelink(g, attackers)       # §0z309
     myriad_exile(g)                         # "at end of combat", §0z125
     g.m["damage"] += dmg
     g.damage_by_turn.append(dmg)

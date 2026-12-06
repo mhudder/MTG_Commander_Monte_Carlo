@@ -1651,9 +1651,9 @@ class TrostaniGame(BaseGame):
         self.m["damage"] += dmg
         self.m["combat_damage"] += dmg
         self.damage_by_turn.append(dmg)
-        for p in attackers:
-            if p.card.lifelink and p in self.board:
-                self.gain_life(self.power_of(p))
+        # Lifelink: what each attacker dealt, one that died in this combat
+        # included (510.2); the shared rule, §0z309.
+        OPP.combat_lifelink(self, attackers)
         if self.result is None and self.m["turn_lethal"] == 99 \
                 and not OPP.living(self):
             self.m["turn_lethal"] = self.turn

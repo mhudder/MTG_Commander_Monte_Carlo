@@ -2348,7 +2348,9 @@ def combat(g):
         hits = None
         # Legacy flat-haircut pod: no per-defender blockers to plan against.
         dmg *= (1.0 - g.cfg.get("block_rate", 0.30))
+        OPP.record_dealt(g, attackers)
         dmg = OPP.damage_each(g, dmg / max(1, len(OPP.living(g))))
+    OPP.combat_lifelink(g, attackers)       # §0z309: the shared rule
     if animated:
         cyberdrive_revert(g, animated)
     g.damage_by_turn.append(dmg)

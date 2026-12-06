@@ -2982,6 +2982,7 @@ def combat(g):
     # where the old undivided swing put all of it.
     dmg = OPP.combat_damage(g, attackers,
                             bonus=prowess * g.noncreature_this_turn)
+    OPP.combat_lifelink(g, attackers)       # §0z309: the shared rule
     g.m["damage"] += dmg
     g.m["combat_damage"] += dmg
     g.damage_by_turn.append(dmg)

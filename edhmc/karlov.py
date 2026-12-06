@@ -2637,7 +2637,7 @@ def combat(g):
     OPP.rogues_passage(g, attackers, lambda c: pay_cost(g, c))   # §0z107
     OPP.mother_attack(g, attackers)                              # §0z118
     # One attack at the whole pod; `dmg` comes back bounded at what could have
-    # mattered. Lifelink below still reads `power_of`, not this figure.
+    # mattered. Lifelink below reads what each attacker dealt (§0z309).
     dmg = OPP.combat_damage(g, attackers)
     g.m["damage"] += dmg
     g.m["combat_damage"] += dmg
@@ -2647,10 +2647,13 @@ def combat(g):
     team_lifelink = (g.has("Sorin, Vengeful Bloodlord")
                      or vault_active(g)
                      or g.has("Sorin, Solemn Visitor"))
-    for p in attackers:
-        if (team_lifelink or p.card.lifelink or id(p) in granted
-                or perpetual_lifelink(g, p)):        # Pearl Collector, §0z74
-            gain_life(g, g.power_of(p))
+    # The shared rule (§0z309), with karlov's own test: the team grants, the
+    # card, this combat's Crystal or Heliod grant, Pearl Collector (§0z74).
+    OPP.combat_lifelink(
+        g, attackers,
+        has=lambda p: (team_lifelink or p.card.lifelink or id(p) in granted
+                       or perpetual_lifelink(g, p)),
+        gain=lambda n: gain_life(g, n))
     if g.result is None and g.m["turn_lethal"] == 99 and not OPP.living(g):
         g.m["turn_lethal"] = g.turn
 

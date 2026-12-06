@@ -139,6 +139,9 @@ def run_cases():
     g = fresh()
     attackers = put(g, "Archangel of Thune", "Speaker of the Heavens")
     gained = g.m["life_gained"]
+    # Lifelink reads the damage each attacker DEALT, recorded as combat
+    # deals it (`opponents.record_dealt`, §0z309): the combat's own step.
+    OPP.record_dealt(g, attackers)
     g.combat_lifelink(attackers)
     check("F lifelink at the powers dealt: 3 + 1",
           g.m["life_gained"] - gained, 4)

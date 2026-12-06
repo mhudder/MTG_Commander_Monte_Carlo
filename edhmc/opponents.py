@@ -4003,14 +4003,25 @@ def deathtouch_of(g, perm) -> bool:
     A FLOOR: rendmaw's Wurmcoil Engine makes two tokens both named "Wurm",
     so the deathtouch one cannot be told from the lifelink one and neither
     is read as deathtouch."""
-    from edhmc.decks._evasion import DEATHTOUCH
-    name = perm.card.name
     # Bow of Nylea's first line is Ohran Frostfang's, word for word (§0z151,
     # `bow_deathtouch`; §0z116 found the one read and the other not).
-    return (name in DEATHTOUCH or name == "Phyrexian Wurm token (deathtouch)"
+    return (own_deathtouch(g, perm)
             or g.has("Ohran Frostfang")
             or (g.has("Bow of Nylea") and g.cfg.get("bow_deathtouch", True))
-            or (g.cfg.get("vault_deathtouch", True) and _vault_active(g))
+            or (g.cfg.get("vault_deathtouch", True) and _vault_active(g)))
+
+
+def own_deathtouch(g, perm) -> bool:
+    """The deathtouch a creature of yours has attacking OR blocking: the
+    generated DEATHTOUCH set, trostani's deathtouch Wurm token by name, and
+    The Swarmweaver's Insects and Spiders. `deathtouch_of` adds the grants
+    that reach attackers only (Ohran Frostfang, Bow of Nylea) and the Vault's,
+    which lasts until the end of YOUR turn; `your_blockers` reads this alone,
+    so the two cannot disagree on a creature's own keyword (§0z309: the
+    blocker side had its own copy, which missed the Wurm token)."""
+    from edhmc.decks._evasion import DEATHTOUCH
+    name = perm.card.name
+    return (name in DEATHTOUCH or name == "Phyrexian Wurm token (deathtouch)"
             or _swarmweaver_deathtouch(g, perm))
 
 
@@ -4711,7 +4722,7 @@ def reach_of(g, perm) -> bool:
 def your_blockers(g):
     """Your creatures that can block right now, as `_Blk`s (ref: the
     Permanent): untapped (509.1a), not "can't block" (CANT_BLOCK)."""
-    from edhmc.decks._evasion import CANT_BLOCK, DEATHTOUCH, REACH
+    from edhmc.decks._evasion import CANT_BLOCK
     ask = getattr(g, "counts_as_creature", None)
     out = []
     for p in g.board:
@@ -4723,8 +4734,7 @@ def your_blockers(g):
         out.append(_Blk(p, g.power_of(p), g.toughness_of(p),
                         flying_of(g, p) or reach_of(g, p), your_utility(g, p),
                         threat_of(g, p), first_strike_of(g, p),
-                        is_hardy(g, p),
-                        n in DEATHTOUCH or _swarmweaver_deathtouch(g, p)))
+                        is_hardy(g, p), own_deathtouch(g, p)))
     return out
 
 
@@ -5873,6 +5883,7 @@ def combat_damage(g, attackers: list, scale: float = 1.0,
     meaning every committed table was measured with, and `combat_kills` is
     newly available rather than newly different. No regeneration.
     """
+    record_dealt(g, attackers)            # what lifelink reads (§0z309)
     if not attackers:
         return 0.0
     if not g.cfg.get("combat_split", True):
@@ -5911,6 +5922,7 @@ def combat_damage(g, attackers: list, scale: float = 1.0,
 
     groups, cmdr = _attack_groups(g, attackers, scale, bonus)
     if groups is None:
+        g.combat_dealt = {}               # nobody alive to deal damage to
         return 0.0
 
     before_alive = len(living(g))
@@ -5926,6 +5938,11 @@ def combat_damage(g, attackers: list, scale: float = 1.0,
                                unblocked=through, assign=blocks) * scale
         if trades:
             assigned.append((opp, blocks))
+            for a, blks in blocks:
+                if _blockers_first(a, blks):
+                    # Killed by first-strike blockers before its own
+                    # damage step (510.4): it dealt nothing (§0z309).
+                    g.combat_dealt[id(a.perm)] = (a.perm, 0, False)
         # 104.3j: the commander's unblocked power, from the same blocks
         # (§0z65). Before the `dealt <= 0` skip, though a commander that got
         # through has dealt something.
@@ -5973,6 +5990,64 @@ def combat_damage(g, attackers: list, scale: float = 1.0,
     if cmdr is not None:
         g.m["commander_aimed"] += 1
     return effective
+
+
+def record_dealt(g, attackers) -> None:
+    """`g.combat_dealt`: {id(attacker): (attacker, the combat damage it
+    deals, whether it has lifelink)}, read as the damage is dealt -- its
+    power then (never below 0), twice for a double striker (702.4), and
+    `lifelink_of` then, so a grant that dies in the same combat (Lyra
+    Dawnbringer's) still counts; `combat_damage` zeroes one that
+    first-striking blockers kill before it deals any (510.4). A blocked
+    attacker deals its damage to its blockers, so it counts in full. What
+    `combat_lifelink` gains (§0z309)."""
+    g.combat_dealt = {
+        id(p): (p, max(0, g.power_of(p)) * (2 if double_strike_of(g, p)
+                                            else 1), lifelink_of(g, p))
+        for p in attackers}
+
+
+def combat_lifelink(g, attackers, has=None, gain=None) -> float:
+    """LIFELINK IN COMBAT, ONE RULE FOR EVERY ENGINE (§0z309): each attacker
+    with lifelink gains you the combat damage it DEALT (702.15b), from
+    `g.combat_dealt` (`record_dealt`), so an attacker that died in the same
+    damage step still gains -- combat damage is simultaneous (510.2) -- and
+    one that dealt none gains none. One lifegain event per source, the
+    amounts read before the first gain (Archangel of Thune's counters cannot
+    feed a later one). Call it after `combat_damage`, on the same attackers.
+
+    `has(perm)`: does it have lifelink in THIS combat -- the engine's own
+    rule, one-combat grants included (karlov's Wind Crystal and Heliod);
+    default `lifelink_of`, the pilot's read (an engine's `g.lifelink_of`
+    hook, else the card or Whip of Erebos), as `record_dealt` read it when
+    the damage was dealt. `gain(n)`: the engine's lifegain
+    event; default `g.gain_life`, else a plain gain counted as `lifelinked`.
+    Returns the life gained before replacement effects.
+
+    Until §0z309 each of five engines did this itself, five ways: the
+    shared engine before the damage, the rest after it, reading power after
+    the combat's deaths, and saga and trostani only for attackers still on
+    the battlefield -- so a lifelinker that traded gained nothing there."""
+    dealt = getattr(g, "combat_dealt", {})
+    if has is None:
+        def has(p):
+            got = dealt.get(id(p))
+            return got is not None and got[0] is p and got[2]
+    if gain is None:
+        gain = getattr(g, "gain_life", None)
+        if gain is None:
+            def gain(n):
+                g.your_life += n
+                g.m["lifelinked"] += n
+    events = []
+    for p in attackers:
+        if has(p):
+            got = dealt.get(id(p))
+            if got is not None and got[0] is p and got[1] > 0:
+                events.append(got[1])
+    for n in events:
+        gain(n)
+    return float(sum(events))
 
 
 def your_creatures(g) -> int:

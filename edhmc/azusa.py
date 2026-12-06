@@ -5140,6 +5140,7 @@ class AzusaGame(BaseGame):
         # and in this deck it was 98.5% of the number. `raw_damage` keeps the
         # unbounded total for anyone who wants it.
         dmg = OPP.combat_damage(self, attackers)
+        OPP.combat_lifelink(self, attackers)    # §0z309: the shared rule
         for p in attackers:
             if OPP.taps_to_attack(self, p):     # vigilance, §0z186
                 p.tapped = True
