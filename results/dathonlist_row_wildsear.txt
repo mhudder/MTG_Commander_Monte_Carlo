@@ -1,0 +1,5 @@
+The owner's Dathon list as committed, single rows, N=15000 paired, seeds 5000..19999
+BASELINE: won T10 0.2497, T20 0.5699
+
+card                                      damage T10      damage T20        win rate T20    signal
+Wildsear, Scouring Maw                  +2.45+-0.17      +2.05+-0.18       +0.0323+-0.0048      both   (win T10 +0.0461+-0.0044)

@@ -358,6 +358,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z303](#0z303) | MEASURED | **The rules before the Dathon list's rebuild**: late drop, reserve 10 and a chapter-I cast guard ADOPTED for the Saga engine (+0.0357 on the list); Sylvan's life floor left to the owner as a card call |
 | [0z304](#0z304) | MEASURED | **Four candidates for the Dathon list, in Sylvan Library's slot**: Thought Vessel +0.0259 and Cloud Key +0.0239 (fresh), then Elixir and Nesting Grounds, whose counter move loses (-0.0061) |
 | [0z305](#0z305) | MEASURED | **Nesting Grounds, a smarter rule**: tapped last and moved from spare mana (0.01 moves a game), or off a Saga worth repeating (-0.0017); none beats it as a plain land |
+| [0z306](#0z306) | MEASURED | **Single rows of the Dathon list as committed** (its table held): Wildsear, Scouring Maw +0.0323 at T20, T10 +0.0461 (both); 1.77 free casts a game |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -26320,6 +26321,46 @@ The first row is §0z304's to the digit.
 The defaults stay the owner's rule ("main1", "cheap"): Nesting Grounds is
 not in the list. If it goes in, the measured best is not to move
 (`nesting_when` "off"), with "repeat" inside its bars of it.
+
+<a id="0z306"></a>
+
+## 0z306. MEASURED -- single rows of the Dathon list as committed, while its table waits: Wildsear, Scouring Maw
+
+**The owner, 2026-12-06**: "search, import, and ablate the card 'Wildsear,
+Scouring Maw'". The list's table (§0z297) is SUSPECT and its rebuild held
+(§0z303), so a row the owner asks for is measured on the list AS
+COMMITTED -- §0z302's swaps, §0z303's rules, §0z298's ranked Witness -- by
+`python -m diagnostics.run_dathonlist_rows --cards="A;B"`: the ablation's
+own blank, game loop, pairing and signal (`ablation.blanked`, `play`,
+`paired`, `signal`), N=15,000 paired on the table's seeds, so a row here
+is the row the rebuild would print. Further rows go in this section.
+
+### Wildsear, Scouring Maw
+
+Scryfall, 2026-12-06: {3}{R}{G}, Legendary Creature -- Elemental Wolf, 6/6,
+"Trample / Enchantment spells you cast from your hand have cascade."
+Commander-legal; in the list since §0z290. The engine against the text,
+clause by clause: the 6/6 body; trample and legendary from the generated
+sets (`TRAMPLE`, `LEGENDARY`); cascade (`SagaGame.cascade`) only on an
+enchantment cast FROM HAND (a Roku or Heaven Sent recast does not
+cascade), exiling to the first nonland card of lesser mana value, cast
+free unless the pilot would hold it (`worth_casting`, `hold_answer`), every
+other exiled card -- the uncast hit included -- to the bottom in a random
+order through the CRN stream. Pinned N (test_dathonlist), mutation exact.
+
+Baseline 0.2497 / 0.5699 (T10 / T20), `results/dathonlist_row_wildsear.txt`:
+
+| card | damage T10 | damage T20 | win T10 | win T20 | signal |
+|---|---|---|---|---|---|
+| Wildsear, Scouring Maw | +2.45 +-0.17 | +2.05 +-0.18 | +0.0461 +-0.0044 | +0.0323 +-0.0048 | both |
+
+The stale table read +0.0265 +-0.0054 at T20; the sign and the card's
+place near the top hold (§0z195: compare signs and order, not sizes, across
+lists). The mechanism (2,000 games, seeds 5000..6999): Wildsear is cast in
+52% of games, median turn 8; 2.68 cascades a game and 1.77 free casts,
+3.4 mana value a game cast free (1.9 a hit); the 0.9 cascades a game not
+cast are hits the pilot holds -- the counterspells and Cyclonic Rift the
+census cannot read (`CENSUS_BLIND`) and casts the draw guards refuse.
 
 ## How to read an ablation table
 
