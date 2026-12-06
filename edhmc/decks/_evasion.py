@@ -718,6 +718,7 @@ UNCOUNTERABLE = {
 NO_MAX_HAND_SIZE = {
     'Library of Leng',
     'Reliquary Tower',
+    'Thought Vessel',
 }
 
 # CREATURE SUBTYPES, from the type line's subtype half. Read by
@@ -1249,6 +1250,7 @@ SCANNED = {
     'City of Death',
     'Cliffhaven Vampire',
     'Clifftop Retreat',
+    'Cloud Key',
     'Coat of Arms',
     'Coercive Portal',
     'Command Beacon',
@@ -1319,6 +1321,7 @@ SCANNED = {
     'Elegant Parlor',
     'Elesh Norn, Grand Cenobite',
     'Elfsworn Giant',
+    'Elixir of Immortality',
     'Elspeth Conquers Death',
     "Elspeth, Sun's Champion",
     'Elvish Mystic',
@@ -1537,6 +1540,7 @@ SCANNED = {
     'Necropotence',
     'Needleverge Pathway',
     'Nesting Dovehawk',
+    'Nesting Grounds',
     'Nissa, Resurgent Animist',
     'Nissa, Vastwood Seer // Nissa, Sage Animist',
     'Nissa, Who Shakes the World',
@@ -1793,6 +1797,7 @@ SCANNED = {
     'There and Back Again',
     'Thomil, the Destroyer',
     'Thornwood Falls',
+    'Thought Vessel',
     'Three Blind Mice',
     'Three Visits',
     'Thrill of Possibility',

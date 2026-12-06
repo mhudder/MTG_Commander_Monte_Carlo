@@ -6,7 +6,7 @@ catalog and ledger record (`edhmc.pending.legality_names`).
 NOT_COMMANDER_LEGAL: the ones Scryfall does not call "legal", with its status.
 `pending.validate` refuses a list holding one; the ledger counts it REJECTED.
 """
-CHECKED_ON = '2026-12-04'
+CHECKED_ON = '2026-12-06'
 
 NOT_COMMANDER_LEGAL = {
     'Pearl Collector': 'not_legal',
@@ -138,6 +138,7 @@ CHECKED = frozenset({
     'City of Death',
     'Cliffhaven Vampire',
     'Clifftop Retreat',
+    'Cloud Key',
     'Coat of Arms',
     'Coercive Portal',
     'Command Beacon',
@@ -208,6 +209,7 @@ CHECKED = frozenset({
     'Elegant Parlor',
     'Elesh Norn, Grand Cenobite',
     'Elfsworn Giant',
+    'Elixir of Immortality',
     'Elspeth Conquers Death',
     "Elspeth, Sun's Champion",
     'Elvish Mystic',
@@ -427,6 +429,7 @@ CHECKED = frozenset({
     'Necropotence',
     'Needleverge Pathway',
     'Nesting Dovehawk',
+    'Nesting Grounds',
     'Nissa, Resurgent Animist',
     'Nissa, Vastwood Seer // Nissa, Sage Animist',
     'Nissa, Who Shakes the World',
@@ -684,6 +687,7 @@ CHECKED = frozenset({
     'There and Back Again',
     'Thomil, the Destroyer',
     'Thornwood Falls',
+    'Thought Vessel',
     'Three Blind Mice',
     'Three Visits',
     'Thrill of Possibility',

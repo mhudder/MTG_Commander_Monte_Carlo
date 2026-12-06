@@ -356,6 +356,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z301](#0z301) | MEASURED | **The Dathon list's land drops**: the Saga engine took no late land drop (§0z182), +0.0217 at T20 on fresh seeds; a land kept at cleanup and Tower first move nothing; all off, the owner's call |
 | [0z302](#0z302) | MEASURED | **The Dathon list takes Heaven Sent and Exploration for Verduran and Argothian**: +0.0278 at T20, 0.0181 behind cutting Presence instead; the owner's pick, for a pod the model cannot see |
 | [0z303](#0z303) | MEASURED | **The rules before the Dathon list's rebuild**: late drop, reserve 10 and a chapter-I cast guard ADOPTED for the Saga engine (+0.0357 on the list); Sylvan's life floor left to the owner as a card call |
+| [0z304](#0z304) | MEASURED | **Four candidates for the Dathon list, in Sylvan Library's slot**: Thought Vessel +0.0259 and Cloud Key +0.0239 (fresh), then Elixir and Nesting Grounds, whose counter move loses (-0.0061) |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -26158,6 +26159,100 @@ six. Tests: LL's off leg names `saga_late_land` False; CG now holds Year
 of Hell at eleven cards against the reserve of ten. The list's cache is
 SUSPECT (its baseline moved); its rebuild waits for the owner's next
 changes.
+
+<a id="0z304"></a>
+
+## 0z304. MEASURED -- four candidates for the Dathon list, ranked in Sylvan Library's slot: Thought Vessel and Cloud Key, then Elixir of Immortality and Nesting Grounds, whose move loses
+
+**The owner, 2026-12-05**: "can you look up Cloud Key (choosing
+enchantment), nesting ground (moving counters from cheap sagas onto more
+expensive sagas), thought vessel, and elixir of immortality (to prevent
+decking) and rank them".
+
+### The cards (Scryfall, 2026-12-05; all four Commander-legal, new to the repo)
+
+- **Cloud Key** {3}, Artifact: "As this artifact enters, choose artifact,
+  creature, enchantment, instant, or sorcery. Spells you cast of the chosen
+  type cost {1} less to cast." `SagaGame.cost_of`, the type
+  `cloud_key_type` ("Enchantment", the owner's).
+- **Nesting Grounds**, Land: "{T}: Add {C}. {1}, {T}: Move a counter from
+  target permanent you control onto a second target permanent. Activate
+  only as a sorcery." A move is a removal and a put (122.5), so the
+  receiving Saga's next chapter triggers (714.2b) and the giving one is
+  rewound a chapter. `SagaGame.nesting_step`: the owner's rule, a lore
+  counter from the Saga of least mana value onto the Saga of greatest
+  whose next chapter is live and whose draws pass the guards. Sorcery
+  speed, so no lock (§0z297). As main phase 1 begins (`nesting_when`
+  "main1"): the shared payment taps a colourless land FIRST, so by main
+  phase 2 it is all but always tapped.
+- **Thought Vessel** {2}, Artifact: "You have no maximum hand size. {T}:
+  Add {C}." A {C} rock; the hand-size clause from the generated
+  `NO_MAX_HAND_SIZE` (`tag_flying --write`).
+- **Elixir of Immortality** {1}, Artifact: "{2}, {T}: You gain 5 life.
+  Shuffle this artifact and your graveyard into their owner's library."
+  `SagaGame.elixir_step`, with the sinks, while the library is at most
+  `elixir_library` (20) cards or life at most `elixir_life` (10).
+
+Module constants (`dathonlist_v1.FOUR_CANDIDATES`), PROPOSED in the
+ledger, pinned CK, NG, EL, TV with their mutations (37, exact). One
+expectation was wrong before the run and was corrected after it, said in
+the file: "cost_of returns the printed cost" also fails CK (Cloud Key's
+{1} is in `cost_of`).
+
+### The ranking (`python -m diagnostics.run_dathonlist_four`)
+
+Every card in Sylvan Library's slot of the list as committed (§0z302,
+§0z303's rules), the list's own card and the table's blank as arms, N=15,000
+paired, T20 (T10 in brackets), the swap minus the list:
+
+| card | seeds 5000..19999 | fresh, 20000..34999 | over the blank (fresh) |
+|---|---|---|---|
+| Thought Vessel | +0.0269 +-0.0050 (+0.0158) | +0.0259 +-0.0050 (+0.0146) | +0.0212 +-0.0045 |
+| Cloud Key | +0.0249 +-0.0050 (+0.0280) | +0.0239 +-0.0050 (+0.0291) | +0.0192 +-0.0045 |
+| Elixir of Immortality | +0.0191 +-0.0051 (+0.0063) | +0.0180 +-0.0050 (+0.0037) | +0.0133 +-0.0036 |
+| Nesting Grounds | +0.0138 +-0.0053 (+0.0021) | +0.0167 +-0.0052 (+0.0058) | +0.0121 +-0.0047 |
+| (blank: the cut alone) | +0.0098 +-0.0049 | +0.0047 +-0.0048 | |
+| Nesting Grounds for Karn's Bastion | -0.0069 +-0.0030 | -0.0052 +-0.0032 | |
+
+Card against card on the same seeds (§0e), fresh block, T20: Cloud Key
+minus Thought Vessel -0.0020 +-0.0046 (a set; Cloud Key leads at T10,
++0.0145 +-0.0042); Thought Vessel over Elixir +0.0079, over Nesting Grounds
++0.0091; Cloud Key over Elixir +0.0059, over Nesting Grounds +0.0071;
+Nesting Grounds minus Elixir -0.0013 +-0.0049 (a set). The first block
+reads the same. (`results/dathonlist_four.txt`, `_seed20000.txt`.)
+
+### Where each number comes from (`--split`, §0z66)
+
+Each card against itself with the owner's clause off, the same seeds,
+5000..19999, T20 (T10): **Cloud Key's {1} +0.0234 +-0.0045 (+0.0373)** --
+the whole card; a Key naming a type the list never casts is a dead {3}.
+**Elixir's activation +0.0071 +-0.0015**: 0.064 uses a game, 80% at 20
+cards or fewer, around turn 10 with ~21 in the library -- the decking use
+the owner named (`run_dathonlist_four_mech`). **Thought Vessel's hand size
++0.0038 +-0.0022**: the rest is the {C} -- mana binds, not cards (§0z300,
+and cleanup discards already fell with §0z303). **Nesting Grounds' move
+-0.0061 +-0.0029 (-0.0107 at T10)**: 0.56 moves a game, each {1} and the
+land's own {C} in main phase 1, the turn's best window, and the cheap
+Saga rewound -- the lock's lesson again (§0z297: rewinding a Saga delays
+it). Its "main2" timing moves 0.002 times a game and is a {C} land
+(+0.0000). Its row is a 38th land's.
+
+### What it says
+
+- **Thought Vessel and Cloud Key are the set at the top**: level at T20;
+  Cloud Key is the faster (T10). Both buy MANA, the list's binding limit.
+- **Elixir of Immortality does what the owner bought it for**, rarely, and
+  is worth it; it now matters less because §0z303's reserve already cut
+  decking to 0.3%.
+- **Nesting Grounds' move loses as modelled**: the owner's idea costs two
+  mana at the start of the turn to advance one Saga a chapter and push
+  another back. A rule that moves only from a Saga whose current chapter is
+  worthless, or only with mana spare, is untried.
+- **Every swap includes the cut**: Sylvan Library for a blank is +0.0098 /
+  +0.0047 at T20 on its own.
+
+Recorded SIMULATED in the ledger (-Sylvan Library +each); nothing staged.
+The owner's call.
 
 ## How to read an ablation table
 

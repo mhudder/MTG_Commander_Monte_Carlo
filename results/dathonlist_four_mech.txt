@@ -1,0 +1,3 @@
+nesting main1 minus off: T20 -0.0061 +-0.0029  moves/game 0.563
+nesting main2 minus off: T20 +0.0000 +-0.0003  moves/game 0.002
+elixir, 2000 games: uses 0.064/game; by library 80%, by life 28%; at use: life 19.1, library 20.8, turn 10.3

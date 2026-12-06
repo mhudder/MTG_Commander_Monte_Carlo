@@ -3,7 +3,7 @@
 clauses, on game states built by hand.
 
     python -m tests.test_dathonlist
-    python -m tests.test_dathonlist --mutate   # 33 mutations, exact sets
+    python -m tests.test_dathonlist --mutate   # 37 mutations, exact sets
 
 CASES, one per clause (oracle text quoted in `edhmc/saga.py`):
   A  Year of Hell I: you draw one, take 2, each opponent takes 2
@@ -116,9 +116,21 @@ two off by default):
      (two draws, under this engine's reserve of ten); off, it is cast (one
      counted)
 
+THE FOUR CANDIDATES (§0z304; module constants, not in the list):
+  CK Cloud Key, enchantment chosen: an enchantment costs {1} less, a
+     creature does not
+  NG Nesting Grounds: {1} and its own tap move a lore counter from the
+     cheapest Saga onto the dearest, whose next chapter fires; with one
+     Saga nothing moves; in 12 games in Sylvan Library's slot it moves
+  EL Elixir of Immortality: at 15 cards it gains 5 and shuffles itself and
+     the graveyard back; with a full library and high life it waits
+  TV Thought Vessel: no maximum hand size, and {C}
+
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   Argothian Enchantress is not an enchantress      -> J
-  cost_of returns the printed cost                 -> I, W
+  cost_of returns the printed cost                 -> I, W, CK (CK added
+                                                      after its run: Cloud
+                                                      Key's {1} is in cost_of)
   uncounterable False (cfg)                        -> K
   weaver_copies False (cfg)                        -> L2, AA
   cast_draw_guard False (cfg)                      -> U, CG (CG added after
@@ -154,6 +166,10 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   play_one_land ignores tower_first                -> RT
   land_rank is 0 for every land                    -> RT2
   cast_guard_chapter False (cfg)                   -> CG
+  cloud_key_type "Instant" (cfg)                   -> CK
+  nesting_step does nothing                        -> NG
+  elixir_library 0, elixir_life 0 (cfg)            -> EL
+  Thought Vessel out of NO_MAX_HAND_SIZE           -> TV
 
 UNMUTATED (§0z15): A, B, C, D, E, F, H, R, S, T, V, X, Y and RC pin a chapter's
 or a card's reading, and a mutation of each would be the case restated. AA
@@ -178,6 +194,8 @@ CARD["Mystic Remora"] = DL.MYSTIC_REMORA
 # The cuts of §0z302: out of the list, their rules still pinned (J, HX).
 CARD["Argothian Enchantress"] = DL.ARGOTHIAN_ENCHANTRESS
 CARD["Verduran Enchantress"] = DL.VERDURAN_ENCHANTRESS
+for _c in DL.FOUR_CANDIDATES:                    # §0z304, candidates
+    CARD[_c.name] = _c
 LANDS = [c for c in DECK if c.name in ("Forest", "Island", "Mountain")]
 # The pod never counters these hand-built casts: the cases pin the cards.
 QUIET = {"counter_threshold": 99.0}
@@ -903,6 +921,67 @@ def run_cases():
           "cards left is held; off, it is cast",
           (held[True], held[False]), ((2, False), (1, True)))
 
+    # THE FOUR CANDIDATES (§0z304).
+    g = game()
+    song, witness = CARD["Song of Freyalise"], CARD["Eternal Witness"]
+    before = (g.cost_of(song), g.cost_of(witness))
+    put(g, "Cloud Key")
+    check("CK Cloud Key (enchantment): an enchantment costs {1} less, a "
+          "creature does not",
+          (before, g.cost_of(song), g.cost_of(witness)),
+          (({"gen": 1, "G": 1}, {"gen": 1, "G": 2}), {"gen": 0, "G": 1},
+           {"gen": 1, "G": 2}))
+
+    g = game(lands=2)
+    nest = g.make_permanent(CARD["Nesting Grounds"], sick=False)
+    cheap, dear = put(g, "Song of Freyalise"), put(g, "Maximum Carnage")
+    g.lore[id(cheap)] = g.lore[id(dear)] = 1
+    fired = g.m["chapters_resolved"]
+    g.nesting_step()
+    moved = (S.lore_of(g, cheap), S.lore_of(g, dear), nest.tapped,
+             g.m["chapters_resolved"] - fired, g.m["nesting_moves"])
+    g2 = game(lands=2)
+    g2.make_permanent(CARD["Nesting Grounds"], sick=False)
+    one = put(g2, "Maximum Carnage")
+    g2.lore[id(one)] = 1
+    g2.nesting_step()
+    slot = [CARD["Nesting Grounds"] if c.name == "Sylvan Library" else c
+            for c in DECK]
+    moves = {}
+    for when in ("off", "main1"):
+        moves[when] = sum(SA.simulate(slot, CMD, dict(
+            DEFAULT_CFG, turns=20, **{"nesting_when": when, **CFG}),
+            seed)["nesting_moves"] for seed in range(5000, 5012))
+    check("NG Nesting Grounds: a lore counter from the cheapest Saga onto "
+          "the dearest, whose next chapter fires; one Saga, no move; the "
+          "turn moves",
+          (moved, g2.m["nesting_moves"], moves["off"], moves["main1"] > 0),
+          ((0, 2, True, 1, 1), 0, 0, True))
+
+    got = {}
+    for lib, life in ((15, 30), (60, 30)):
+        g = game(lands=2)
+        put(g, "Elixir of Immortality")
+        g.library = g.library[:lib]
+        g.graveyard = [CARD["Sol Ring"], CARD["Year of Hell"],
+                       CARD["Song of Freyalise"]]
+        g.your_life = life
+        g.elixir_step()
+        got[lib] = (g.your_life - life, len(g.library), len(g.graveyard),
+                    g.has("Elixir of Immortality"), g.m["elixir_uses"])
+    check("EL Elixir: at 15 cards it gains 5 and shuffles itself and the "
+          "graveyard back; with a full library and high life it waits",
+          (got[15], got[60][0], got[60][4]),
+          ((5, 19, 0, False, 1), 0, 0))
+
+    g = game()
+    units = len(g.available_mana())
+    put(g, "Thought Vessel")
+    g.hand = list(SPELLS) + [CARD["Eternal Witness"]]
+    check("TV Thought Vessel: no maximum hand size, and {C}",
+          (g.cleanup(), len(g.hand), len(g.available_mana()) - units),
+          (0, 9, 1))
+
     tot = {k: 0 for k in SMOKE}
     for seed in range(5000, 5040):
         # Weaver copies here so its counter is smoked (False is the
@@ -1011,6 +1090,15 @@ def main():
     def one_drop():
         SA.SagaGame.turn_land_drops = lambda g: 1
 
+    real_nest = SA.SagaGame.nesting_step
+    real_nomax = set(EN.NO_MAX_HAND_SIZE)
+
+    def no_nest():
+        SA.SagaGame.nesting_step = lambda g: None
+
+    def no_vessel():
+        EN.NO_MAX_HAND_SIZE.discard("Thought Vessel")
+
     real_late = SA.SagaGame.late_land
     real_pick = SA.SagaGame.cleanup_pick
     real_one = SA.SagaGame.play_one_land
@@ -1030,7 +1118,8 @@ def main():
 
     muts = [
         ("Argothian is not an enchantress", {"J"}, None, no_argothian),
-        ("cost_of returns the printed cost", {"I", "W"}, None, printed_cost),
+        ("cost_of returns the printed cost", {"I", "W", "CK"}, None,
+         printed_cost),
         ("uncounterable False", {"K"}, {"uncounterable": False}, None),
         ("weaver_copies False", {"L2", "AA"}, {"weaver_copies": False},
          None),
@@ -1069,6 +1158,12 @@ def main():
         ("land_rank is 0 for every land", {"RT2"}, None, flat_rank),
         ("cast_guard_chapter False", {"CG"}, {"cast_guard_chapter": False},
          None),
+        ("cloud_key_type Instant", {"CK"}, {"cloud_key_type": "Instant"},
+         None),
+        ("nesting_step does nothing", {"NG"}, None, no_nest),
+        ("elixir thresholds 0", {"EL"}, {"elixir_library": 0,
+                                         "elixir_life": 0}, None),
+        ("Thought Vessel out of NO_MAX_HAND_SIZE", {"TV"}, None, no_vessel),
     ]
     bad = 0
     for label, want, cfg, patch in muts:
@@ -1101,6 +1196,9 @@ def main():
             SA.CHAPTERS["Heaven Sent"][3] = real_h3
             SA.AURAS["Overgrowth"] = "GG"
             SA.SagaGame.late_land = real_late
+            SA.SagaGame.nesting_step = real_nest
+            EN.NO_MAX_HAND_SIZE.clear()
+            EN.NO_MAX_HAND_SIZE.update(real_nomax)
             SA.SagaGame.cleanup_pick = real_pick
             SA.SagaGame.play_one_land = real_one
             SA.SagaGame.land_rank = real_lrank

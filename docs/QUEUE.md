@@ -585,6 +585,13 @@ cloud container has no scipy), `python -m edhmc.pending`, and
          (+0.0278 at T20; Presence's cut instead measured +0.0181 more,
          and the owner kept Presence for a pod the model cannot see). Step
          9's hold is closed.
+      16. **Four candidates, ranked (§0z304), the owner's call**: in Sylvan
+         Library's slot, Thought Vessel (+0.0259 at T20, fresh) and Cloud
+         Key (+0.0239; the faster) are a set, then Elixir of Immortality
+         (+0.0180) and Nesting Grounds (+0.0167, a 38th land: its counter
+         move loses, -0.0061). SIMULATED in the ledger; a smarter
+         Nesting rule (move only off a spent chapter, or with mana spare)
+         is untried.
       15. **The rules before the rebuild: ADOPTED 2026-12-05 (§0z303)**:
          `saga_late_land` and `cast_guard_chapter` default True,
          `decking_reserve` 10 for the Saga engine (+0.0357 at T20 on the

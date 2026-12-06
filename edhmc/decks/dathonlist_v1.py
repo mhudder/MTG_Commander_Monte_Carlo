@@ -278,6 +278,28 @@ def before_swaps(deck):
     return [back.get(id(c), c) for c in deck]
 
 
+
+# CANDIDATES (§0z304), the owner, 2026-12-05: "can you look up Cloud Key
+# (choosing enchantment), nesting ground (moving counters from cheap sagas
+# onto more expensive sagas), thought vessel, and elixir of immortality (to
+# prevent decking) and rank them". Module constants, not in the list; text,
+# cost and legality from Scryfall, 2026-12-05 (all four Commander-legal).
+# "As this artifact enters, choose artifact, creature, enchantment, instant,
+# or sorcery. Spells you cast of the chosen type cost {1} less to cast."
+CLOUD_KEY = C("Cloud Key", "Artifact", {"gen": 3}, priority=8)
+# "{T}: Add {C}. {1}, {T}: Move a counter from target permanent you control
+# onto a second target permanent. Activate only as a sorcery."
+NESTING_GROUNDS = L("Nesting Grounds", "C")
+# "You have no maximum hand size. {T}: Add {C}."
+THOUGHT_VESSEL = C("Thought Vessel", "Artifact", {"gen": 2}, priority=9,
+                   mana=(1, "C"))
+# "{2}, {T}: You gain 5 life. Shuffle this artifact and your graveyard into
+# their owner's library."
+ELIXIR_OF_IMMORTALITY = C("Elixir of Immortality", "Artifact", {"gen": 1},
+                          priority=6)
+FOUR_CANDIDATES = (CLOUD_KEY, NESTING_GROUNDS, THOUGHT_VESSEL,
+                   ELIXIR_OF_IMMORTALITY)
+
 def with_remora(deck):
     """`deck` with Mystic Remora back in Llanowar Elves's position: the list
     every measurement before §0z296 played (§0z290-§0z295), for the

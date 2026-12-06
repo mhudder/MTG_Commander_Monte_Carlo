@@ -843,13 +843,20 @@ class SagaGame(BaseGame):
 
     def cost_of(self, card):
         """What `card` costs to cast now (§0z290). HERALD OF THE PANTHEON:
-        "Enchantment spells you cast cost {1} less to cast." BLASPHEMOUS
+        "Enchantment spells you cast cost {1} less to cast." CLOUD KEY, the
+        type it was given (§0z304). BLASPHEMOUS
         ACT: "This spell costs {1} less to cast for each creature on the
         battlefield" -- the pod's too, lorehold's rule (`act_pod_count`)."""
         cost = card.cost
         red = 0
         if "Enchantment" in card.types:
             red += self.count("Herald of the Pantheon")
+        # CLOUD KEY (§0z304): "As this artifact enters, choose artifact,
+        # creature, enchantment, instant, or sorcery. Spells you cast of the
+        # chosen type cost {1} less to cast." The choice is the pilot's,
+        # `cloud_key_type` ("Enchantment", the owner's).
+        if self.cfg.get("cloud_key_type", "Enchantment") in card.types:
+            red += self.count("Cloud Key")
         if card.name == "Blasphemous Act":
             theirs = (int(sum(o.creatures for o in OPP.living(self)) + 1e-9)
                       if self.cfg.get("act_pod_count", True) else 3)
@@ -2098,6 +2105,76 @@ class SagaGame(BaseGame):
                     return
                 S.put_lore(self, s, 1)
 
+    def nesting_step(self):
+        """NESTING GROUNDS (§0z304): "{1}, {T}: Move a counter from target
+        permanent you control onto a second target permanent. Activate only
+        as a sorcery." The owner's use: a lore counter from a cheap Saga onto
+        a dearer one. A move is a removal and a put (122.5), so the dearer
+        Saga's next chapter triggers (714.2b) and the cheap one is rewound a
+        chapter, which repeats when its next counter goes on. The target is
+        the Saga of greatest mana value whose next chapter is live (not
+        `_blind`) and whose draws pass the guards (`draws_ok`); the source,
+        the Saga of least mana value with a lore counter, cheaper than the
+        target. `nesting_when`: "main1" (the default) as main phase 1 begins,
+        before a spell taps the land for {C} -- the shared payment taps a
+        colourless land first, so in main phase 2 it is rarely untapped;
+        "main2" with the sinks; "off" never (a {C} land)."""
+        for p in [p for p in self.board if p.card.name == "Nesting Grounds"]:
+            if p.tapped or self.result is not None:
+                continue
+            S.prune(self)
+            sagas = S.sagas(self)
+            targets = [s for s in sagas
+                       if S.lore_of(self, s) < S.final_chapter(s.card)
+                       and CHAPTERS[s.card.name].get(S.lore_of(self, s) + 1)
+                       not in (None, _blind)
+                       and self.draws_ok(self.lore_draws(s))]
+            if not targets:
+                return
+            target = max(targets, key=lambda s: (s.card.mv,
+                                                 S.lore_of(self, s)))
+            sources = [s for s in sagas if s is not target
+                       and S.lore_of(self, s) > 0
+                       and s.card.mv < target.card.mv]
+            if not sources:
+                return
+            source = min(sources, key=lambda s: (s.card.mv,
+                                                 -S.lore_of(self, s)))
+            p.tapped = True                 # its own {T}, not a mana source
+            if not self.pay({"gen": 1}):
+                p.tapped = False
+                return
+            self.m["nesting_moves"] += 1
+            S.remove_lore(self, source, 1)
+            S.put_lore(self, target, 1)
+
+    def elixir_step(self):
+        """ELIXIR OF IMMORTALITY (§0z304): "{2}, {T}: You gain 5 life.
+        Shuffle this artifact and your graveyard into their owner's
+        library." The owner's use: against decking. Activated with the
+        sinks, from spare mana, while the library is at most
+        `elixir_library` (20) cards or life at most `elixir_life` (10). The
+        graveyard goes back with it: Eternal Witness and Rydia lose their
+        targets, and the Sagas in it can be drawn again."""
+        for p in [p for p in self.board
+                  if p.card.name == "Elixir of Immortality"]:
+            if p.tapped or self.result is not None:
+                continue
+            if not (len(self.library) <= self.cfg.get("elixir_library", 20)
+                    or self.your_life <= self.cfg.get("elixir_life", 10)):
+                continue
+            p.tapped = True
+            if not self.pay({"gen": 2}):
+                p.tapped = False
+                continue
+            self.m["elixir_uses"] += 1
+            self.m["elixir_returned"] += len(self.graveyard) + 1
+            self.gain_life(5)
+            self.board.remove(p)
+            self.library += [p.card] + self.graveyard
+            self.graveyard = []
+            crn_shuffle(self, "elixir", self.library)
+
     def dathon_step(self):
         """DATHON: "{2}: Choose a counter on target enchantment you control.
         Put another counter of that kind on it. Activate only as a sorcery."
@@ -2147,12 +2224,16 @@ class SagaGame(BaseGame):
         self.m["garnet_rewinds"] += took
 
     def sinks(self):
-        """Main phase 2: what mana is left. Dathon's counters, O'aka's and
+        """Main phase 2: what mana is left. Elixir of Immortality (§0z304),
+        Dathon's counters, Nesting Grounds under "main2", O'aka's and
         Power Conduit's counter removal, Karn's Bastion ({4}, {T}:
         proliferate), Hall of Heliod's Generosity ({1}{W}, {T}: an
         enchantment card from the graveyard on top), Avatar Roku's Dragons,
         Food ({2}, {T}, sacrifice: gain 3 life)."""
+        self.elixir_step()
         self.dathon_step()
+        if self.cfg.get("nesting_when", "main1") == "main2":
+            self.nesting_step()
         self.counter_removal()
         for p in [p for p in self.board if p.card.name == "Karn's Bastion"]:
             if p.tapped or self.result is not None:
@@ -3390,6 +3471,8 @@ def take_turn(g):
         return
     g.land_step()
     g.satsuki_step()
+    if g.cfg.get("nesting_when", "main1") == "main1":
+        g.nesting_step()           # before a spell taps it, §0z304
     g.main_phase(precombat=True)
     while g.result is None and g.late_land("main1"):   # §0z301
         g.main_phase(precombat=True)

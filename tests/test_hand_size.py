@@ -30,7 +30,8 @@ CASES
   I the generator reads the text: "You have no maximum hand size." is True,
     Ultima's reminder text is not a static, and any other text about the
     maximum RAISES (`tag_flying.no_max_hand_size`) -- and the generated set
-    holds Reliquary Tower and Library of Leng
+    holds Reliquary Tower, Library of Leng and Thought Vessel (a Dathon
+    list candidate, §0z304)
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   hand_size_rule False (cfg)           -> A, B, E, F
@@ -177,7 +178,8 @@ def run_cases():
            no_max_hand_size("U", "End the turn. (The player discards down to "
                                  "their maximum hand size.)"),
            raised, sorted(_evasion.NO_MAX_HAND_SIZE)),
-          (True, False, True, ["Library of Leng", "Reliquary Tower"]))
+          (True, False, True, ["Library of Leng", "Reliquary Tower",
+                               "Thought Vessel"]))   # §0z304, a candidate
     return set(FAIL)
 
 

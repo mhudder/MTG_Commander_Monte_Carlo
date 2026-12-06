@@ -120,6 +120,34 @@ WITHDRAWN: list[Change] = []
 
 SIMULATED: list[Simulated] = [
     Simulated(
+        deck="dathonlist", remove="Sylvan Library", add='Thought Vessel',
+        measured="2026-12-05",
+        result=("REAL SWAP -Sylvan Library +Thought Vessel, N=15,000 paired, seeds "
+                "5000..19999, the list as committed (§0z302) under §0z303's rules: win T10 +0.0158+-0.0045, T20 +0.0269+-0.0050. Fresh seeds 20000..34999: T10 +0.0146+-0.0043, T20 +0.0259+-0.0050. Over the blank in the slot +0.0171 / +0.0212 at T20; its 'no maximum hand size' alone +0.0038+-0.0022 (the rest is the {C})."),
+        source="results/dathonlist_four.txt",
+        notes="§0z304: the owner's four candidates, ranked in one slot."),
+    Simulated(
+        deck="dathonlist", remove="Sylvan Library", add='Cloud Key',
+        measured="2026-12-05",
+        result=("REAL SWAP -Sylvan Library +Cloud Key, N=15,000 paired, seeds "
+                "5000..19999, the list as committed (§0z302) under §0z303's rules: win T10 +0.0280+-0.0046, T20 +0.0249+-0.0050. Fresh seeds 20000..34999: T10 +0.0291+-0.0045, T20 +0.0239+-0.0050. Over the blank +0.0151 / +0.0192 at T20; its {1} off enchantments alone +0.0234+-0.0045 (T10 +0.0373): the whole card."),
+        source="results/dathonlist_four.txt",
+        notes="§0z304: the owner's four candidates, ranked in one slot."),
+    Simulated(
+        deck="dathonlist", remove="Sylvan Library", add='Elixir of Immortality',
+        measured="2026-12-05",
+        result=("REAL SWAP -Sylvan Library +Elixir of Immortality, N=15,000 paired, seeds "
+                "5000..19999, the list as committed (§0z302) under §0z303's rules: win T10 +0.0063+-0.0045, T20 +0.0191+-0.0051. Fresh seeds 20000..34999: T10 +0.0037+-0.0044, T20 +0.0180+-0.0050. Over the blank +0.0093 / +0.0133 at T20; its activation alone +0.0071+-0.0015, 0.064 uses a game, 80% at 20 cards or fewer."),
+        source="results/dathonlist_four.txt",
+        notes="§0z304: the owner's four candidates, ranked in one slot."),
+    Simulated(
+        deck="dathonlist", remove="Sylvan Library", add='Nesting Grounds',
+        measured="2026-12-05",
+        result=("REAL SWAP -Sylvan Library +Nesting Grounds, N=15,000 paired, seeds "
+                "5000..19999, the list as committed (§0z302) under §0z303's rules: win T10 +0.0021+-0.0046, T20 +0.0138+-0.0053. Fresh seeds 20000..34999: T10 +0.0058+-0.0046, T20 +0.0167+-0.0052. Over the blank +0.0040 / +0.0121 at T20 -- a 38th land; its move LOSES, -0.0061+-0.0029 at T20 against the same card as a {C} land, and in Karn's Bastion's slot the swap is -0.0069 / -0.0052."),
+        source="results/dathonlist_four.txt",
+        notes="§0z304: the owner's four candidates, ranked in one slot."),
+    Simulated(
         deck="dathonlist", remove="Enchantress's Presence", add='Heaven Sent',
         measured="2026-12-04",
         result=("REAL SWAP -Enchantress's Presence +Heaven Sent, N=15,000 paired, seeds "
@@ -163,10 +191,64 @@ SIMULATED: list[Simulated] = [
 # Heaven Sent's proposal (§0z299, its verified oracle text and the engine
 # work it needed) was committed in §0z302; the text is quoted in
 # `edhmc/saga.py`'s chapter table.
-PROPOSED: list[Proposal] = []
+PROPOSED: list[Proposal] = [
+    Proposal(
+        deck="dathonlist",
+        card='Cloud Key',
+        cost='{3}',
+        identity="",
+        type_line='Artifact',
+        oracle='As this artifact enters, choose artifact, creature, enchantment, instant, or sorcery.\nSpells you cast of the chosen type cost {1} less to cast.',
+        verified="2026-12-05",
+        rationale="The owner, 2026-12-05: 'can you look up Cloud Key (choosing enchantment), nesting ground (moving counters from cheap sagas onto more expensive sagas), thought vessel, and elixir of immortality (to prevent decking) and rank them'. Every enchantment {1} cheaper, Herald of the Pantheon's effect on an artifact; the list is short of mana, not cards (§0z300).",
+        implement="MODELLED (§0z304): `SagaGame.cost_of` reads the chosen type, `cloud_key_type` ('Enchantment'). Pinned CK.",
+        triage="LIVE",
+        prepared="tests/test_dathonlist.py, 2026-12-05: CK, NG, EL, TV, each with its mutation exact (§0z304).",
+    ),
+    Proposal(
+        deck="dathonlist",
+        card='Nesting Grounds',
+        cost='',
+        identity="",
+        type_line='Land',
+        oracle='{T}: Add {C}.\n{1}, {T}: Move a counter from target permanent you control onto a second target permanent. Activate only as a sorcery.',
+        verified="2026-12-05",
+        rationale="The owner, 2026-12-05: 'can you look up Cloud Key (choosing enchantment), nesting ground (moving counters from cheap sagas onto more expensive sagas), thought vessel, and elixir of immortality (to prevent decking) and rank them'. A colourless land that moves a lore counter from a cheap Saga onto a dear one, advancing its chapters; the cheap one repeats a chapter.",
+        implement='MODELLED (§0z304): `SagaGame.nesting_step`, a lore counter from the cheapest Saga onto the dearest live one (122.5 is a removal and a put; 714.2b fires the chapter), as main phase 1 begins (`nesting_when`). Its other counters (+1/+1, age) are not moved. Pinned NG.',
+        triage="LIVE",
+        prepared="tests/test_dathonlist.py, 2026-12-05: CK, NG, EL, TV, each with its mutation exact (§0z304).",
+    ),
+    Proposal(
+        deck="dathonlist",
+        card='Thought Vessel',
+        cost='{2}',
+        identity="",
+        type_line='Artifact',
+        oracle='You have no maximum hand size.\n{T}: Add {C}.',
+        verified="2026-12-05",
+        rationale="The owner, 2026-12-05: 'can you look up Cloud Key (choosing enchantment), nesting ground (moving counters from cheap sagas onto more expensive sagas), thought vessel, and elixir of immortality (to prevent decking) and rank them'. A mana rock with no maximum hand size: the list discards ~6 cards a game at cleanup under §0z303's rules.",
+        implement='MODELLED (§0z304): a {C} rock; no maximum hand size from the generated NO_MAX_HAND_SIZE. Pinned TV.',
+        triage="LIVE",
+        prepared="tests/test_dathonlist.py, 2026-12-05: CK, NG, EL, TV, each with its mutation exact (§0z304).",
+    ),
+    Proposal(
+        deck="dathonlist",
+        card='Elixir of Immortality',
+        cost='{1}',
+        identity="",
+        type_line='Artifact',
+        oracle="{2}, {T}: You gain 5 life. Shuffle this artifact and your graveyard into their owner's library.",
+        verified="2026-12-05",
+        rationale="The owner, 2026-12-05: 'can you look up Cloud Key (choosing enchantment), nesting ground (moving counters from cheap sagas onto more expensive sagas), thought vessel, and elixir of immortality (to prevent decking) and rank them'. Against decking, and 5 life; it shuffles the graveyard back.",
+        implement='MODELLED (§0z304): `SagaGame.elixir_step` with the sinks, while the library is at most `elixir_library` (20) or life at most `elixir_life` (10). Pinned EL.',
+        triage="LIVE",
+        prepared="tests/test_dathonlist.py, 2026-12-05: CK, NG, EL, TV, each with its mutation exact (§0z304).",
+    ),
+]
 
 
 # RAMP CANDIDATES for Mystic Remora's slot (§0z296), catalogued so a
 # Change can name them.
 CATALOG = (dathonlist_v1, {c.name: c for c in dathonlist_v1.RAMP_CANDIDATES
-                           + (dathonlist_v1.HEAVEN_SENT,)})
+                           + (dathonlist_v1.HEAVEN_SENT,)
+                           + dathonlist_v1.FOUR_CANDIDATES})

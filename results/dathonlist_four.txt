@@ -1,0 +1,24 @@
+Four candidates for the owner's Dathon list (§0z304), each in Sylvan Library's slot, paired, N=15000, seeds 5000..19999, T10 off the same games (* = outside its 95% bar)
+   the list: won T10 0.2497, T20 0.5699
+
+the swap (-Sylvan Library +card), minus the list:
+   (blank)                              T10 +0.0031 +-0.0043    T20 +0.0098 +-0.0049*
+   Cloud Key                            T10 +0.0280 +-0.0046*   T20 +0.0249 +-0.0050*
+   Nesting Grounds                      T10 +0.0021 +-0.0046    T20 +0.0138 +-0.0053*
+   Thought Vessel                       T10 +0.0158 +-0.0045*   T20 +0.0269 +-0.0050*
+   Elixir of Immortality                T10 +0.0063 +-0.0045*   T20 +0.0191 +-0.0051*
+   Nesting Grounds for Karn's Bastion   T10 -0.0079 +-0.0027*   T20 -0.0069 +-0.0030*
+
+the card over the blank in the slot:
+   Cloud Key                            T10 +0.0249 +-0.0042*   T20 +0.0151 +-0.0045*
+   Nesting Grounds                      T10 -0.0009 +-0.0041    T20 +0.0040 +-0.0047 
+   Thought Vessel                       T10 +0.0127 +-0.0041*   T20 +0.0171 +-0.0045*
+   Elixir of Immortality                T10 +0.0033 +-0.0030*   T20 +0.0093 +-0.0036*
+
+card against card, row minus column, the same seeds:
+   Cloud Key vs Nesting Grounds: T10 +0.0259 +-0.0045*   T20 +0.0111 +-0.0049*
+   Cloud Key vs Thought Vessel: T10 +0.0122 +-0.0042*   T20 -0.0020 +-0.0044 
+   Cloud Key vs Elixir of Immortality: T10 +0.0217 +-0.0042*   T20 +0.0058 +-0.0046*
+   Nesting Grounds vs Thought Vessel: T10 -0.0137 +-0.0045*   T20 -0.0131 +-0.0050*
+   Nesting Grounds vs Elixir of Immortality: T10 -0.0042 +-0.0042    T20 -0.0053 +-0.0048*
+   Thought Vessel vs Elixir of Immortality: T10 +0.0095 +-0.0042*   T20 +0.0078 +-0.0046*

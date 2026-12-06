@@ -1,0 +1,5 @@
+Where each candidate's number comes from (§0z304, §0z66): the card in Sylvan Library's slot minus the same card with the owner's clause off, paired, N=15000, seeds 5000..19999
+   Elixir of Immortality    T10 +0.0014 +-0.0008*   T20 +0.0071 +-0.0015*
+   Nesting Grounds          T10 -0.0107 +-0.0027*   T20 -0.0061 +-0.0029*
+   Thought Vessel           T10 +0.0003 +-0.0022    T20 +0.0038 +-0.0022*
+   Cloud Key                T10 +0.0373 +-0.0040*   T20 +0.0234 +-0.0045*
