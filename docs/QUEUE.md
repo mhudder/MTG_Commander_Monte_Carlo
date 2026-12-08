@@ -623,7 +623,15 @@ cloud container has no scipy), `python -m edhmc.pending`, and
          Keeping a land at cleanup (`cleanup_keep_lands`) and Tower first
          (`tower_first`) measured inside their bars on top of it and stay
          off; the turn-1 Tower is what Tower first costs.
-      10. **Weaver of Harmony, a smarter copy rule (OPEN, the owner,
+      19. **Before the rebuild (the owner, 2026-12-08)**: the list PROMOTED
+         out of DRAFT (§0z313: in the census, its three held cards cast,
+         every deck's pod moved, every table to rebuild); Dathon's sink
+         swept and two misplays fixed (§0z314, ADOPTED); the reserve of 10
+         re-checked (§0z315, kept); Weaver's spare rule lost (§0z316, step
+         10 closed). Left: the rebuild of every table, the owner's to
+         schedule, then `tools.return_rank --write`.
+      10. **CLOSED 2026-12-08 (§0z316)**: the spare rule lost to never
+         copying. Weaver of Harmony, a smarter copy rule (OPEN, the owner,
          2026-12-04: "keep the smarter rule as an open item to fix
          later").** §0z297 adopted the lock and never copying: the {G}
          spent as the main phase begins cost more than the copies were

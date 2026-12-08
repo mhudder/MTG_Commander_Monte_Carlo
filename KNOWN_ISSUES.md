@@ -366,7 +366,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z311](#0z311) | MEASURED | **Two swaps at once in the Dathon list**: Sylvan Library and Year of Hell out, Cloud Key and Thought Vessel in, either way round +0.050 at T20 on two blocks (+0.02 at T10); the second rock loses ~0.004 to overlap |
 | [0z312](#0z312) | COMMITTED | **Cloud Key for Sylvan Library, Thought Vessel for Year of Hell** in the Dathon list, the owner's pick of §0z311's two level pairs (+0.051 / +0.050 at T20); every other deck identical on every key; the list's table waits |
 | [0z313](#0z313) | COMMITTED | **The owner's Dathon list promoted out of DRAFT**: in the census, so Arcane Denial, Swan Song and Cyclonic Rift are cast; every deck's pod moved (destroy shares, the pod's library); every table needs a rebuild |
-| [0z314](#0z314) | MEASURED | **Dathon's sink swept on the promoted list**: the sink OFF beat it (+0.0081 at T20), a misplay: it spent a held counterspell's mana and pushed creature and non-flipping Sagas into the last chapter that sacrifices them |
+| [0z314](#0z314) | ADOPTED | **Dathon's sink swept on the promoted list**: the sink OFF beat it, two misplays (a counterspell's mana spent; Sagas pushed into their sacrifice); both fixed, +0.0092 / +0.0149 at T20, level with the sink off |
 | [0z315](#0z315) | MEASURED | **The Dathon list's library reserve after §0z312 and the promotion**: `decking_reserve` 10 holds (5 -0.0162, 7 -0.0043 at T20; 13 and 15 inside their bars); nothing changed |
 | [0z316](#0z316) | MEASURED | **Weaver of Harmony's "spare" copy rule** (copy only when the {G} costs the main phase nothing): -0.0062 at T20 against never copying, which stays; always copying -0.0097 |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
@@ -26941,8 +26941,39 @@ its own knob:
    back face (`BACK_FACE`, the chapter that pays): +0.0073, nearly the
    sink-off's whole +0.0081.
 
-The combinations, against today's pilot AND the sink off on the same
-seeds, are below once measured.
+### Together, and against the sink off (`python -m diagnostics.run_dathon_sink`)
+
+Every arm on the same seeds, N=15,000, two blocks: 5000..19999 and a fresh
+20000..34999 (`results/dathon_sink_s{5000,20000}.txt`). Win rate at T20
+(block 1 / block 2):
+
+| arm | minus the old pilot | minus the sink off |
+|---|---|---|
+| sink off | +0.0081 / +0.0136 | -- |
+| skip "ending" | +0.0073 / +0.0100 | -0.0008 / -0.0036 |
+| keep | +0.0058 / +0.0133 | -0.0023 / -0.0003 |
+| **skip "ending" + keep** | **+0.0092 +-0.0046 / +0.0149 +-0.0047** | +0.0011 / +0.0013 |
+| skip + keep + pick "dear" | +0.0088 / +0.0158 | +0.0007 / +0.0022 |
+
+At T10 skip + keep is +0.0133 / +0.0077 over the old pilot. Every "minus
+the sink off" row is inside its bar (+-0.0040 to +-0.0048) on both
+blocks: **with both misplays fixed, the sink is level with never using
+Dathon's ability** -- it no longer costs games, and it adds none that this
+model can see. The pick order adds nothing over them.
+
+**ADOPTED 2026-12-08, as the owner's pre-rebuild "go ahead and check
+this" asked, on the rule written beforehand (beat its bars on both
+blocks)**: `dathon_skip` "ending" and `dathon_keep` True are the Saga
+engine's defaults; `dathon_pick` stays "near", `dathon_when` "both".
+Pinned by test_dathonlist DS and DK, each with its mutation exact. They
+move only a list with Dathon in it: the Dathon list and the Dathon draft.
+
+What is left open, said rather than chased: why Dathon's ability is worth
+~0 even when played well. The model's Sagas are worth their chapters, and
+a counter moves a chapter earlier, which is tempo the pod's clocks reward
+only if the chapter wins a race; a Saga sacrificed sooner is also an
+enchantment fewer for the payoffs. Either is a reading, not a
+measurement.
 
 <a id="0z315"></a>
 

@@ -42,6 +42,11 @@ CASES, one per clause (oracle text quoted in `edhmc/saga.py`):
   T  Eternal Witness: a card back from the graveyard
   U  the cast guard: an enchantment whose forced draws would deck is not
      cast; with a library, it is; a creature is not asked
+  DS Dathon's sink (§0z314, `dathon_skip` "ending"): with eight mana, a
+     creature Saga and a Saga one counter from its last chapter get none;
+     City of Death goes 1 -> 5, one short of its sixth chapter
+  DK Dathon's sink keeps a held Counterspell's {U}{U} (`dathon_keep`): two
+     Forests and two Islands buy one counter, and {U}{U} is still there
   V  since the promotion (§0z313) the census reads Arcane Denial, Swan Song
      and Cyclonic Rift: none is census-blind; the two counterspells are
      held for a response window and Rift until it has a target
@@ -514,6 +519,29 @@ def run_cases():
           "creature is not asked",
           (big, g.worth_casting(CARD["Song of Freyalise"]),
            g.worth_casting(CARD["Birds of Paradise"])), (True, False, True))
+
+    g = game(dathon=True, lands=8)
+    sk = [put(g, n) for n in ("Summon: Titan", "The Bath Song",
+                              "City of Death")]
+    for p, n in zip(sk, (1, 2, 1)):
+        g.lore[id(p)] = n
+    g.dathon_step()
+    check("DS Dathon's sink skips a creature Saga and one it would end; "
+          "City of Death to one short of its last chapter",
+          ([S.lore_of(g, p) for p in sk], g.m["dathon_lore"],
+           all(p in g.board for p in sk)), ([1, 2, 5], 4, True))
+
+    g = game(dathon=True, lands=2)
+    for _ in range(2):
+        g.board.append(EN.Permanent(card=CARD["Island"], sick=False))
+    g.hand = [CARD["Counterspell"]]
+    city = put(g, "City of Death")
+    g.lore[id(city)] = 1
+    g.dathon_step()
+    check("DK Dathon's sink keeps Counterspell's {U}{U}: one counter, "
+          "kept once, {U}{U} still payable",
+          (g.m["dathon_lore"], g.m["dathon_kept"], g.can_afford({"U": 2})),
+          (1, 1, True))
 
     g = game()
     three = [CARD[n] for n in ("Arcane Denial", "Swan Song", "Cyclonic Rift")]
@@ -1219,6 +1247,8 @@ def main():
                                          "elixir_life": 0}, None),
         ("Thought Vessel out of NO_MAX_HAND_SIZE", {"TV"}, None, no_vessel),
         ("census_blind by name, as a draft", {"V"}, None, blind_by_name),
+        ("dathon_skip none", {"DS"}, {"dathon_skip": "none"}, None),
+        ("dathon_keep False", {"DK"}, {"dathon_keep": False}, None),
         ("nesting_when main1", {"NG", "NG2"}, {"nesting_when": "main1"},
          None),
         ("nesting_source cheap", {"NG3"}, {"nesting_source": "cheap"}, None),

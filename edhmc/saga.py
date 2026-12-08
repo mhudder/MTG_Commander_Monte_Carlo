@@ -2254,7 +2254,10 @@ class SagaGame(BaseGame):
         Put another counter of that kind on it. Activate only as a sorcery."
         A lore counter, while {2} is left (`dathon_sink`).
 
-        The pilot's choices (§0z314, each default the rule before it):
+        The pilot's choices (§0z314). ADOPTED 2026-12-08, on two seed
+        blocks (+0.0092 / +0.0149 at T20 over the rule before, which is
+        `dathon_keep=False, dathon_skip="none"`): keep a response's cost,
+        skip a Saga the counter would end. The rest stay at the old rule:
         `dathon_pick` -- which Saga: "near" the one closest to its last
         chapter, "far" the one with the most chapters left, "dear" the
         highest mana value; a noncreature Saga first in each. `dathon_keep`
@@ -2272,7 +2275,7 @@ class SagaGame(BaseGame):
         if phase == "main1" and self.cfg.get("dathon_when", "both") == "main2":
             return
         how = self.cfg.get("dathon_pick", "near")
-        keep = self.dathon_reserve() if self.cfg.get("dathon_keep", False) \
+        keep = self.dathon_reserve() if self.cfg.get("dathon_keep", True) \
             else None
         for _ in range(int(self.cfg.get("dathon_max", 20))):
             S.prune(self)
@@ -2301,7 +2304,7 @@ class SagaGame(BaseGame):
 
     def dathon_skips(self, saga) -> bool:
         """`dathon_skip` (§0z314): a Saga the sink leaves alone."""
-        skip = self.cfg.get("dathon_skip", "none")
+        skip = self.cfg.get("dathon_skip", "ending")
         if skip == "none":
             return False
         if saga.card.is_creature:

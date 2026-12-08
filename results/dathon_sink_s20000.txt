@@ -1,0 +1,15 @@
+Dathon's sink in the owner's Dathon list (§0z314), paired, N=15000, seeds 20000..34999, T10 off the same games (* = outside its 95% bar)
+   today: won T10 0.2918, T20 0.6448, 4.15 lore a game
+
+each arm minus today's pilot:
+   sink off                     T10 +0.0075 +-0.0050*   T20 +0.0136 +-0.0053*   lore 0.00
+   skip ending                  T10 +0.0044 +-0.0040*   T20 +0.0100 +-0.0041*   lore 2.26
+   keep                         T10 +0.0123 +-0.0036*   T20 +0.0133 +-0.0037*   lore 3.54
+   skip ending + keep           T10 +0.0077 +-0.0045*   T20 +0.0149 +-0.0047*   lore 1.85
+   skip ending + keep + dear    T10 +0.0087 +-0.0045*   T20 +0.0158 +-0.0048*   lore 1.86
+
+each arm minus the sink off:
+   skip ending                  T10 -0.0031 +-0.0045    T20 -0.0036 +-0.0048 
+   keep                         T10 +0.0049 +-0.0044*   T20 -0.0003 +-0.0045 
+   skip ending + keep           T10 +0.0002 +-0.0038    T20 +0.0013 +-0.0040 
+   skip ending + keep + dear    T10 +0.0013 +-0.0038    T20 +0.0022 +-0.0041 
