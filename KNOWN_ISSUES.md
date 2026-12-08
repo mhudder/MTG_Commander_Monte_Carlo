@@ -362,6 +362,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z307](#0z307) | FIXED | **The ablation's runtime**: attacker facts read once per lookahead, azusa's utility lands, three skip leaks, longest card first; azusa's table ~52 -> ~39 min, karlov's -27%; no game moved |
 | [0z308](#0z308) | REBUILT | **Seven tables at f8ec65f, 55 min wall** (was 10 h 57): four byte-identical, karlov and azusa inside their bars, the Dathon list +0.072 on its adopted rules (Eternal Witness flips, traced to §0z298) |
 | [0z309](#0z309) | FIXED | **Combat lifelink is one shared rule** (the damage each attacker dealt, dead ones included) in every engine; blockers read their own deathtouch the attacker's way. Karlov -0.0012 ±0.0008 at T20; three caches SUSPECT |
+| [0z310](#0z310) | MEASURED | **The §0z304 candidates in Year of Hell's and O'aka's slots** (Dathon list): all three beat both cuts at T20 on two blocks; Year of Hell's slot about twice O'aka's (Vessel +0.032, Key +0.028); Key alone keeps its T10 |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -26621,6 +26622,67 @@ the engine's step, as its combat does. BLIND TO: the first-strike zeroing
 A finding on the way, not fixed: `tools/tag_flying.py` writes an EMPTY
 generated set as `{}`, which is a dict (`DOUBLE_STRIKE`). Membership reads
 the same, so nothing is wrong today; a caller that adds to it would fail.
+
+<a id="0z310"></a>
+
+## 0z310. MEASURED -- Cloud Key, Thought Vessel and Elixir in Year of Hell's and O'aka's slots of the Dathon list
+
+**The owner, 2026-12-08**, asked whether the Dathon list had anything else
+to change, then "go ahead and run those head-to-heads": the three §0z304
+candidates that beat Sylvan Library (Cloud Key, Thought Vessel, Elixir of
+Immortality) in the slots of the table's other two negative evaluated rows,
+Year of Hell (-0.0082 +-0.0043 at T20, a CEILING: the cards it gives the
+pod never bring a piece or a land) and O'aka, Traveling Merchant (-0.0076
++-0.0041, under §0z297's lock). §0z304's harness,
+`python -m diagnostics.run_dathonlist_four --slot=CARD --cards="Cloud Key;Thought Vessel;Elixir of Immortality" --seed0=S`
+(the `--cards` option is new: the list, the blank and the named arms, no
+Nesting Grounds), the list as committed under §0z303's rules, each card in
+the SAME slot on the same seeds (§0e), N=15,000 paired, T10 off the same
+games. Two blocks: 5000..19999 (the table's) and 20000..34999 (fresh).
+`results/dathonlist_year_slot_s{5000,20000}.txt`,
+`results/dathonlist_oak_slot_s{5000,20000}.txt`.
+
+**Interpreter**: this container is python 3.11.18; the table was built on
+3.13.18 (§0z308). The list's own arm read 0.5695 at T20 against the
+table's 0.5699 -- §0z119's drift. Every number below is a difference
+inside one run, paired, and does not depend on it; a SIZE quoted beside a
+3.13 table row does, slightly.
+
+The swap minus the list (win rate; block 1 / fresh block 2):
+
+| cut | add | T10 | T20 |
+|---|---|---|---|
+| Year of Hell | (blank) | -0.0201 / -0.0229 | +0.0076 / +0.0031 (second inside) |
+| Year of Hell | Cloud Key | +0.0122 / +0.0085 | +0.0283 / +0.0247 |
+| Year of Hell | Thought Vessel | -0.0045 / -0.0038 (second inside) | +0.0317 / +0.0297 |
+| Year of Hell | Elixir of Immortality | -0.0107 / -0.0111 | +0.0222 / +0.0224 |
+| O'aka | (blank) | +0.0063 / +0.0035 (second inside) | +0.0072 / +0.0027 (second inside) |
+| O'aka | Cloud Key | +0.0274 / +0.0267 | +0.0127 / +0.0117 |
+| O'aka | Thought Vessel | +0.0146 / +0.0120 | +0.0165 / +0.0129 |
+| O'aka | Elixir of Immortality | +0.0064 / +0.0029 (second inside) | +0.0090 / +0.0108 |
+
+Bars +-0.0035 to +-0.0051.
+
+What it says:
+
+- **Every candidate beats both cuts at T20 on both blocks.**
+- **Year of Hell's is a horizon effect**: the card is worth +0.020 at T10
+  and costs -0.003 to -0.008 at T20 -- 2 damage to every player each turn
+  speeds the game up, and the list wins the long game. The table prints the
+  T20 win rate only, so its row showed the cost and not the early value.
+  And it is a ceiling, so the early value is an upper bound. In its slot
+  Cloud Key is the one swap that keeps the T10 wins (+0.0122 / +0.0085);
+  Thought Vessel is level with it at T20 (Key minus Vessel -0.0034 +-0.0044
+  / -0.0049 +-0.0044) and gives back a little at T10.
+- **O'aka's slot gives about half**: +0.012 to +0.017 at T20, Cloud Key
+  again the best at T10. O'aka over its blank is small (-0.0072 / -0.0027,
+  the second inside its bar).
+- **Not measured**: two swaps together. Each row is against the list with
+  Sylvan Library in it; a second rock after a first is the redundancy
+  §0z27 warns about, so a Sylvan swap and a Year of Hell swap do not add
+  without a joint run.
+
+SIMULATED in the ledger, six entries; no decision, the owner's call.
 
 ## How to read an ablation table
 

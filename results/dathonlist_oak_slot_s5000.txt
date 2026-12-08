@@ -1,0 +1,18 @@
+Candidates for the owner's Dathon list (§0z304), each in O'aka, Traveling Merchant's slot, paired, N=15000, seeds 5000..19999, T10 off the same games (* = outside its 95% bar)
+   the list: won T10 0.2498, T20 0.5695
+
+the swap (-O'aka, Traveling Merchant +card), minus the list:
+   (blank)                              T10 +0.0063 +-0.0037*   T20 +0.0072 +-0.0041*
+   Cloud Key                            T10 +0.0274 +-0.0044*   T20 +0.0127 +-0.0048*
+   Thought Vessel                       T10 +0.0146 +-0.0042*   T20 +0.0165 +-0.0048*
+   Elixir of Immortality                T10 +0.0064 +-0.0041*   T20 +0.0090 +-0.0047*
+
+the card over the blank in the slot:
+   Cloud Key                            T10 +0.0211 +-0.0044*   T20 +0.0055 +-0.0047*
+   Thought Vessel                       T10 +0.0083 +-0.0042*   T20 +0.0093 +-0.0048*
+   Elixir of Immortality                T10 +0.0001 +-0.0035    T20 +0.0018 +-0.0041 
+
+card against card, row minus column, the same seeds:
+   Cloud Key vs Thought Vessel: T10 +0.0128 +-0.0043*   T20 -0.0038 +-0.0046 
+   Cloud Key vs Elixir of Immortality: T10 +0.0210 +-0.0045*   T20 +0.0037 +-0.0048 
+   Thought Vessel vs Elixir of Immortality: T10 +0.0082 +-0.0043*   T20 +0.0075 +-0.0047*

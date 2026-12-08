@@ -594,6 +594,12 @@ cloud container has no scipy), `python -m edhmc.pending`, and
          but never moves, off a Saga worth repeating it loses less
          (-0.0017, inside its bars); none beats the plain land, so the
          card is worth a land's +0.0199 there.
+      17. **The same candidates in Year of Hell's and O'aka's slots
+         (§0z310), the owner's call**: every one beats both cuts at T20 on
+         two blocks. Year of Hell's slot is the larger (Thought Vessel
+         +0.032, Cloud Key +0.028), and Year of Hell is worth +0.020 at T10
+         (a horizon effect), which only Cloud Key keeps; O'aka's about
+         half. SIMULATED in the ledger. Two swaps together are unmeasured.
       15. **The rules before the rebuild: ADOPTED 2026-12-05 (§0z303)**:
          `saga_late_land` and `cast_guard_chapter` default True,
          `decking_reserve` 10 for the Saga engine (+0.0357 at T20 on the

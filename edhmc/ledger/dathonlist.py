@@ -148,6 +148,48 @@ SIMULATED: list[Simulated] = [
         source="results/dathonlist_four.txt",
         notes="§0z304: the owner's four candidates, ranked in one slot."),
     Simulated(
+        deck="dathonlist", remove='Year of Hell', add='Cloud Key',
+        measured="2026-12-08",
+        result=("REAL SWAP -Year of Hell +Cloud Key, N=15,000 paired, seeds "
+                "5000..19999, the list as committed under §0z303's rules: win T10 +0.0122+-0.0044, T20 +0.0283+-0.0049. Fresh seeds 20000..34999: T10 +0.0085+-0.0044, T20 +0.0247+-0.0050. Over the blank +0.0207 / +0.0216 at T20; the only one of the three that does not lose T10 games in this slot."),
+        source='results/dathonlist_year_slot_s5000.txt',
+        notes="§0z310: the §0z304 candidates in the slots of the table's two other negative evaluated rows."),
+    Simulated(
+        deck="dathonlist", remove='Year of Hell', add='Thought Vessel',
+        measured="2026-12-08",
+        result=("REAL SWAP -Year of Hell +Thought Vessel, N=15,000 paired, seeds "
+                "5000..19999, the list as committed under §0z303's rules: win T10 -0.0045+-0.0045, T20 +0.0317+-0.0051. Fresh seeds 20000..34999: T10 -0.0038+-0.0045, T20 +0.0297+-0.0051. Over the blank +0.0241 / +0.0265 at T20; level with Cloud Key at T20 (-0.0034 / -0.0049 Key minus Vessel), behind it at T10."),
+        source='results/dathonlist_year_slot_s5000.txt',
+        notes="§0z310: the §0z304 candidates in the slots of the table's two other negative evaluated rows."),
+    Simulated(
+        deck="dathonlist", remove='Year of Hell', add='Elixir of Immortality',
+        measured="2026-12-08",
+        result=("REAL SWAP -Year of Hell +Elixir of Immortality, N=15,000 paired, seeds "
+                "5000..19999, the list as committed under §0z303's rules: win T10 -0.0107+-0.0043, T20 +0.0222+-0.0049. Fresh seeds 20000..34999: T10 -0.0111+-0.0043, T20 +0.0224+-0.0048. Over the blank +0.0146 / +0.0193 at T20."),
+        source='results/dathonlist_year_slot_s5000.txt',
+        notes="§0z310: the §0z304 candidates in the slots of the table's two other negative evaluated rows."),
+    Simulated(
+        deck="dathonlist", remove="O'aka, Traveling Merchant", add='Cloud Key',
+        measured="2026-12-08",
+        result=("REAL SWAP -O'aka, Traveling Merchant +Cloud Key, N=15,000 paired, seeds "
+                "5000..19999, the list as committed under §0z303's rules: win T10 +0.0274+-0.0044, T20 +0.0127+-0.0048. Fresh seeds 20000..34999: T10 +0.0267+-0.0043, T20 +0.0117+-0.0047. Over the blank +0.0055 / +0.0091 at T20."),
+        source='results/dathonlist_oak_slot_s5000.txt',
+        notes="§0z310: the §0z304 candidates in the slots of the table's two other negative evaluated rows."),
+    Simulated(
+        deck="dathonlist", remove="O'aka, Traveling Merchant", add='Thought Vessel',
+        measured="2026-12-08",
+        result=("REAL SWAP -O'aka, Traveling Merchant +Thought Vessel, N=15,000 paired, seeds "
+                "5000..19999, the list as committed under §0z303's rules: win T10 +0.0146+-0.0042, T20 +0.0165+-0.0048. Fresh seeds 20000..34999: T10 +0.0120+-0.0041, T20 +0.0129+-0.0047. Over the blank +0.0093 / +0.0102 at T20."),
+        source='results/dathonlist_oak_slot_s5000.txt',
+        notes="§0z310: the §0z304 candidates in the slots of the table's two other negative evaluated rows."),
+    Simulated(
+        deck="dathonlist", remove="O'aka, Traveling Merchant", add='Elixir of Immortality',
+        measured="2026-12-08",
+        result=("REAL SWAP -O'aka, Traveling Merchant +Elixir of Immortality, N=15,000 paired, seeds "
+                "5000..19999, the list as committed under §0z303's rules: win T10 +0.0064+-0.0041, T20 +0.0090+-0.0047. Fresh seeds 20000..34999: T10 +0.0029+-0.0040, T20 +0.0108+-0.0047. Over the blank +0.0018 / +0.0081 at T20 (the first inside its bar)."),
+        source='results/dathonlist_oak_slot_s5000.txt',
+        notes="§0z310: the §0z304 candidates in the slots of the table's two other negative evaluated rows."),
+    Simulated(
         deck="dathonlist", remove="Enchantress's Presence", add='Heaven Sent',
         measured="2026-12-04",
         result=("REAL SWAP -Enchantress's Presence +Heaven Sent, N=15,000 paired, seeds "

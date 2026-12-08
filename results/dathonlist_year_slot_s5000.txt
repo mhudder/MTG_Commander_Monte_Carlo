@@ -1,0 +1,18 @@
+Candidates for the owner's Dathon list (§0z304), each in Year of Hell's slot, paired, N=15000, seeds 5000..19999, T10 off the same games (* = outside its 95% bar)
+   the list: won T10 0.2498, T20 0.5695
+
+the swap (-Year of Hell +card), minus the list:
+   (blank)                              T10 -0.0201 +-0.0038*   T20 +0.0076 +-0.0043*
+   Cloud Key                            T10 +0.0122 +-0.0044*   T20 +0.0283 +-0.0049*
+   Thought Vessel                       T10 -0.0045 +-0.0045*   T20 +0.0317 +-0.0051*
+   Elixir of Immortality                T10 -0.0107 +-0.0043*   T20 +0.0222 +-0.0049*
+
+the card over the blank in the slot:
+   Cloud Key                            T10 +0.0323 +-0.0040*   T20 +0.0207 +-0.0044*
+   Thought Vessel                       T10 +0.0156 +-0.0041*   T20 +0.0241 +-0.0046*
+   Elixir of Immortality                T10 +0.0095 +-0.0036*   T20 +0.0146 +-0.0042*
+
+card against card, row minus column, the same seeds:
+   Cloud Key vs Thought Vessel: T10 +0.0167 +-0.0041*   T20 -0.0034 +-0.0044 
+   Cloud Key vs Elixir of Immortality: T10 +0.0229 +-0.0043*   T20 +0.0061 +-0.0046*
+   Thought Vessel vs Elixir of Immortality: T10 +0.0061 +-0.0041*   T20 +0.0095 +-0.0046*

@@ -6,7 +6,7 @@
                                               [--cards="A;B;C"] [--out=PATH]
 
 `--cards` runs only those candidates (from `FOUR_CANDIDATES`) in the slot,
-with the list and the blank, and no Nesting Grounds arms.
+with the list and the blank, and no Nesting Grounds arms (§0z310).
 
 The owner, 2026-12-05: "can you look up Cloud Key (choosing enchantment),
 nesting ground (moving counters from cheap sagas onto more expensive
