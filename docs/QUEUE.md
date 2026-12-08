@@ -628,8 +628,9 @@ cloud container has no scipy), `python -m edhmc.pending`, and
          every deck's pod moved, every table to rebuild); Dathon's sink
          swept and two misplays fixed (§0z314, ADOPTED); the reserve of 10
          re-checked (§0z315, kept); Weaver's spare rule lost (§0z316, step
-         10 closed). Left: the rebuild of every table, the owner's to
-         schedule, then `tools.return_rank --write`.
+         10 closed). **REBUILT 2026-12-08 (§0z317)**: every table at
+         318705b, the Dathon list 0.5699 -> 0.6589 at T20;
+         `tools.return_rank --write` done. Step 19 is closed.
       10. **CLOSED 2026-12-08 (§0z316)**: the spare rule lost to never
          copying. Weaver of Harmony, a smarter copy rule (OPEN, the owner,
          2026-12-04: "keep the smarter rule as an open item to fix

@@ -369,6 +369,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z314](#0z314) | ADOPTED | **Dathon's sink swept on the promoted list**: the sink OFF beat it, two misplays (a counterspell's mana spent; Sagas pushed into their sacrifice); both fixed, +0.0092 / +0.0149 at T20, level with the sink off |
 | [0z315](#0z315) | MEASURED | **The Dathon list's library reserve after §0z312 and the promotion**: `decking_reserve` 10 holds (5 -0.0162, 7 -0.0043 at T20; 13 and 15 inside their bars); nothing changed |
 | [0z316](#0z316) | MEASURED | **Weaver of Harmony's "spare" copy rule** (copy only when the {G} costs the main phase nothing): -0.0062 at T20 against never copying, which stays; always copying -0.0097 |
+| [0z317](#0z317) | REBUILT | **Seven tables at 318705b, 1 h 49 min wall**: six decks with no sign flip and 0-5 rows past their bars; the Dathon list 0.5699 -> 0.6589 at T20 on its swap, promotion and sink fix |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -27033,6 +27034,66 @@ chapter loses is NOT traced here: the copy is guarded against decking
 games is the next question if the owner wants Weaver measured further.
 **Never copying stays**; `"spare"` stays as a knob, OFF. Step 10 is
 closed.
+
+<a id="0z317"></a>
+
+## 0z317. REBUILT -- seven tables at 318705b: the Dathon list's first as a deck at the table
+
+**The owner, 2026-12-08**: "yes, launch the parallel rebuild", after the
+pre-rebuild work (§0z312-§0z316). Parallel (`parallel-rebuild`), one cloud
+session per deck, all at `318705b`: the six active decks and the Dathon
+list, ACTIVE since its promotion. Trostani stays SUSPENDED and was not
+launched. Every leg's `Interpreter:` line python 3.13.18, numpy 2.4.6;
+coordinated on the same (§0z119), `/tmp/py313` with the legs' pins:
+`tools.repro_row` IDENTICAL on karlov Suture Priest and dathonlist Eternal
+Witness. `--merge-shards` accepted all seven; every active cache CURRENT;
+under 3.13.18 `check_docs` green on all 21 checks, `python -m tests`
+190/190, `--mutate` 188/188, every deck legal.
+
+**Wall time: 1 h 49 min** (legs launched 20:06 UTC): karlov 20:17,
+shilgengar 20:20, rendmaw 20:21, tivit 20:25, lorehold 20:37, azusa 20:57,
+**dathonlist 21:56** -- 109 minutes, against 55 at §0z308. Its list now
+casts its interaction (§0z313), and its games run longer; it is the
+slowest leg by an hour.
+
+### What moved (`results/rebuild_318705b_table_diff_20261208.txt`, T20)
+
+Since the tables before (`f8ec65f`, §0z308): §0z309's shared combat
+lifelink, §0z313's census, and for the Dathon list §0z312's swap and
+§0z314's sink. This rebuild cannot separate them.
+
+| deck | baseline T20 | rows past the wider bar | sign flips |
+|---|---|---|---|
+| rendmaw | 0.3587 -> 0.3583 | 1 of 64 (Nameless Inversion +0.0037) | none |
+| lorehold | 0.4571 -> 0.4550 | 5 of 65, each by 0.0022-0.0037 | none |
+| karlov | 0.5537 -> 0.5490 | 0 of 64 | none |
+| tivit | 0.5859 -> 0.5809 | 1 of 64 (Brago's Representative, both -> --) | none |
+| shilgengar | 0.4801 -> 0.4802 | 2 of 64 (Grim Haruspex, Anguished Unmaking, up) | none |
+| azusa | 0.5823 -> 0.5797 | 3 of 58 (Kozilek, Greater Good, Terastodon, down) | none |
+| **dathonlist** | **0.5699 -> 0.6589** (T10 0.2496 -> 0.2997) | 12 of 60 (8 up) | none |
+
+Karlov's -0.0047 is §0z309's -0.0012 and the census's (-0.0018 at N=5,000,
+§0z313) and noise; tivit's -0.0050 is §0z313's -0.0046. The Dathon list's
++0.089 is about the sum of §0z311's pair (+0.050), §0z313's promotion
+(+0.033) and §0z314's sink (+0.009 / +0.015).
+
+**The Dathon list's rows**: Cloud Key +0.0168 +-0.0041 and Thought Vessel
++0.0181 +-0.0044 (both), in the cuts' places. The movers: Cyclonic Rift
++0.0075 -> +0.0225 and Swan Song +0.0041 -> +0.0095 (cast now; their rows
+were a dead card against a cast blank before, §0z290); Enchantress's
+Presence -0.0082 -> +0.0011 (--: the owner's kept card is no longer below a
+blank); Destiny Spinner -0.0005 -> +0.0056 (-- -> both); Birds of
+Paradise, Rhystic Study, The Wrath of Khan and Song of Freyalise up;
+Herald of the Pantheon +0.0495 -> +0.0343 (still among the list's top
+rows), Eternal Witness +0.0050 -> -0.0004 (dmg), The Misty Mountains Cold
+and Beast Within down. Only Rift's and Swan Song's are traced (they are
+cast now); the rest are not, and with three changes in one rebuild none
+is attributed here.
+
+`tools.return_rank --write` regenerated `decks/_return_rank.py` from the new
+caches (§0z298, §0z277): azusa and the Dathon list pick returns by rows
+these caches were not measured with -- §0z279's gap, inherent, bounded by
+§0z277's own A/B.
 
 ## How to read an ablation table
 

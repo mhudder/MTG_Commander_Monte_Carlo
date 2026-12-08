@@ -1,0 +1,49 @@
+== rendmaw: baseline T20 0.3587 -> 0.3583 (T10 0.1065 -> 0.1071); floor +-0.0028 -> +-0.0028; rows 64 -> 64
+   moved beyond the wider bar: 1 of 64 (1 up)
+     Nameless Inversion                     +0.0099+-0.0026 -> +0.0136+-0.0027  (+0.0037)  both->both
+   sign flips among rows significant in both: none
+== lorehold: baseline T20 0.4571 -> 0.4550 (T10 0.2740 -> 0.2756); floor +-0.0033 -> +-0.0033; rows 65 -> 65
+   moved beyond the wider bar: 5 of 65 (1 up)
+     Olórin's Searing Light                 +0.0141+-0.0027 -> +0.0104+-0.0027  (-0.0037)  both->both
+     Double Vision                          +0.0067+-0.0034 -> +0.0032+-0.0034  (-0.0035)  both->dmg
+     Dragon's Rage Channeler                -0.0011+-0.0025 -> +0.0023+-0.0025  (+0.0034)  --->dmg
+     Soulfire Eruption                      +0.0038+-0.0027 -> +0.0008+-0.0028  (-0.0030)  both->dmg
+     Goliath Daydreamer                     +0.0045+-0.0021 -> +0.0023+-0.0021  (-0.0022)  both->both
+   sign flips among rows significant in both: none
+== karlov: baseline T20 0.5537 -> 0.5490 (T10 0.2943 -> 0.2929); floor +-0.0025 -> +-0.0026; rows 64 -> 64
+   moved beyond the wider bar: 0 of 64 (0 up)
+   sign flips among rows significant in both: none
+== tivit: baseline T20 0.5859 -> 0.5809 (T10 0.3960 -> 0.3905); floor +-0.0027 -> +-0.0027; rows 64 -> 64
+   moved beyond the wider bar: 1 of 64 (0 up)
+     Brago's Representative                 +0.0053+-0.0027 -> +0.0021+-0.0027  (-0.0032)  both->--
+   sign flips among rows significant in both: none
+== shilgengar: baseline T20 0.4801 -> 0.4802 (T10 0.0718 -> 0.0718); floor +-0.0029 -> +-0.0029; rows 64 -> 64
+   moved beyond the wider bar: 2 of 64 (2 up)
+     Grim Haruspex                          +0.0010+-0.0028 -> +0.0048+-0.0029  (+0.0038)  dmg->both
+     Anguished Unmaking                     +0.0090+-0.0029 -> +0.0125+-0.0029  (+0.0035)  both->both
+   sign flips among rows significant in both: none
+== azusa: baseline T20 0.5823 -> 0.5797 (T10 0.3813 -> 0.3775); floor +-0.0034 -> +-0.0034; rows 58 -> 58
+   moved beyond the wider bar: 3 of 58 (0 up)
+     Kozilek, Butcher of Truth              +0.0207+-0.0030 -> +0.0173+-0.0029  (-0.0034)  both->both
+     Greater Good                           +0.0041+-0.0025 -> +0.0014+-0.0026  (-0.0027)  both->dmg
+     Terastodon                             +0.0104+-0.0023 -> +0.0077+-0.0023  (-0.0027)  both->both
+   sign flips among rows significant in both: none
+== dathonlist: baseline T20 0.5699 -> 0.6589 (T10 0.2496 -> 0.2997); floor +-0.0045 -> +-0.0042; rows 62 -> 62
+   moved beyond the wider bar: 12 of 60 (8 up)
+     Herald of the Pantheon                 +0.0495+-0.0052 -> +0.0343+-0.0046  (-0.0152)  both->both
+     Cyclonic Rift                          +0.0075+-0.0034 -> +0.0225+-0.0039  (+0.0150)  both->both
+     Enchantress's Presence                 -0.0082+-0.0048 -> +0.0011+-0.0045  (+0.0093)  both->--
+     Birds of Paradise                      +0.0055+-0.0045 -> +0.0136+-0.0042  (+0.0081)  both->both
+     The Wrath of Khan                      +0.0209+-0.0043 -> +0.0276+-0.0042  (+0.0067)  both->both
+     Destiny Spinner                        -0.0005+-0.0048 -> +0.0056+-0.0044  (+0.0061)  --->both
+     Rhystic Study                          +0.0064+-0.0050 -> +0.0121+-0.0045  (+0.0057)  both->both
+     Eternal Witness                        +0.0050+-0.0034 -> -0.0004+-0.0033  (-0.0054)  both->dmg
+     Swan Song                              +0.0041+-0.0034 -> +0.0095+-0.0037  (+0.0054)  both->both
+     Song of Freyalise                      +0.0101+-0.0044 -> +0.0150+-0.0042  (+0.0049)  both->both
+     The Misty Mountains Cold               +0.0220+-0.0040 -> +0.0179+-0.0038  (-0.0041)  both->both
+     Beast Within                           +0.0199+-0.0039 -> +0.0159+-0.0037  (-0.0040)  both->both
+   sign flips among rows significant in both: none
+   new row: Cloud Key                          +0.0168+-0.0041  both
+   new row: Thought Vessel                     +0.0181+-0.0044  both
+   gone:    Sylvan Library
+   gone:    Year of Hell
