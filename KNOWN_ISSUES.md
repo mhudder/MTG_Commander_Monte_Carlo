@@ -26862,6 +26862,29 @@ Cyclonic Rift's overload.
 - Every cache's fingerprint moved (the census files are in each): every
   table is rebuilt, the owner's to schedule.
 
+### What it moved (`results/promotion_shift_20261208.txt`)
+
+`diagnostics.run_shared_code_shift`, N=5,000 (seeds 5000..9999), the
+staged lists, a clean worktree at `a85352b` against `511892b`, paired by
+seed. Win rate, new minus old:
+
+| deck | T10 | T20 |
+|---|---|---|
+| **dathonlist** | **+0.0256 [+0.0164, +0.0348]** | **+0.0330 [+0.0220, +0.0440]** |
+| azusa | -0.0020 | +0.0076 [-0.0020, +0.0172] |
+| shilgengar | -0.0018 | -0.0074 [-0.0179, +0.0031] |
+| tivit | -0.0058 | -0.0046 [-0.0141, +0.0049] |
+| karlov | -0.0022 | -0.0018 |
+| lorehold | +0.0006 | -0.0006 |
+| rendmaw | +0.0014 | +0.0002 |
+
+The Dathon list's own three cards, cast at last, are its +0.033. Every
+other deck is inside its bar at this N; each moved 157 to 721 seeds of
+5,000 (the pod's library and shares), and several mechanism counters moved
+beyond theirs (lorehold's and rendmaw's cards drawn and stranded mana value,
+from one more land and land-ramp card in the pod's library). A size under
+a table's N=15,000 floor is not ruled out; the rebuild measures each.
+
 ## How to read an ablation table
 
 Moved to **`docs/READING_TABLES.md`** on 2026-09-09 — it is methodology, not
