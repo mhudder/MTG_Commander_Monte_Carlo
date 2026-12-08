@@ -1427,7 +1427,7 @@ class SagaGame(BaseGame):
         matters to no chapter here). `weaver_copies` False, the default
         since §0z297: never -- the {G} spent as the main phase begins cost
         more than the copies were worth. True is that first-come rule;
-        "spare" (§0z313) copies only when the {G} costs the main phase
+        "spare" (§0z316) copies only when the {G} costs the main phase
         nothing (`weaver_spare`)."""
         fn = CHAPTERS[perm.card.name][n]
         if fn in NO_COPY or not self.cfg.get("weaver_copies", False) \
@@ -1454,7 +1454,7 @@ class SagaGame(BaseGame):
             return
 
     def weaver_spare(self) -> bool:
-        """Is a {G} spare now (`weaver_copies="spare"`, §0z313)? The main
+        """Is a {G} spare now (`weaver_copies="spare"`, §0z316)? The main
         phase's plan from the hand as it stands -- the commander if it is
         not out, then the options the main phase would take (its vetoes),
         by `cast_rank`, each kept while the running total can be paid --
@@ -2254,14 +2254,18 @@ class SagaGame(BaseGame):
         Put another counter of that kind on it. Activate only as a sorcery."
         A lore counter, while {2} is left (`dathon_sink`).
 
-        The pilot's choices (§0z313, each default the rule before it):
+        The pilot's choices (§0z314, each default the rule before it):
         `dathon_pick` -- which Saga: "near" the one closest to its last
         chapter, "far" the one with the most chapters left, "dear" the
         highest mana value; a noncreature Saga first in each. `dathon_keep`
         -- True keeps the cost of the cheapest held response (a counterspell
         or an instant answer, `reserve_holds`' set) untapped. `dathon_when`
         -- "both" sinks in main phase 1 before combat and in main phase 2,
-        "main2" in main phase 2 only."""
+        "main2" in main phase 2 only. `dathon_skip` -- which Sagas it never
+        takes: "none"; "creature", a creature Saga (its last chapter
+        sacrifices the body); "ending", a creature Saga and any Saga one
+        counter from its last chapter that does not flip (`BACK_FACE`),
+        since that chapter ends it."""
         if self.commander_perm(DATHON) is None \
                 or not self.cfg.get("dathon_sink", True):
             return
@@ -2273,7 +2277,8 @@ class SagaGame(BaseGame):
         for _ in range(int(self.cfg.get("dathon_max", 20))):
             S.prune(self)
             pool = [s for s in S.sagas(self) if S.lore_of(self, s) > 0
-                    and self.draws_ok(self.lore_draws(s))]
+                    and self.draws_ok(self.lore_draws(s))
+                    and not self.dathon_skips(s)]
             if not pool or self.result is not None:
                 return
             if how == "far":
@@ -2293,6 +2298,16 @@ class SagaGame(BaseGame):
                 return
             self.m["dathon_lore"] += 1
             S.put_lore(self, pick, 1)
+
+    def dathon_skips(self, saga) -> bool:
+        """`dathon_skip` (§0z314): a Saga the sink leaves alone."""
+        skip = self.cfg.get("dathon_skip", "none")
+        if skip == "none":
+            return False
+        if saga.card.is_creature:
+            return True
+        return (skip == "ending" and saga.card.name not in BACK_FACE
+                and S.lore_of(self, saga) + 1 >= S.final_chapter(saga.card))
 
     def dathon_reserve(self):
         """The cost `dathon_keep` holds back: the cheapest held response in

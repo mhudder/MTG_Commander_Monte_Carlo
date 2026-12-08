@@ -366,6 +366,9 @@ Each row is a headline and its key number, at most 250 characters
 | [0z311](#0z311) | MEASURED | **Two swaps at once in the Dathon list**: Sylvan Library and Year of Hell out, Cloud Key and Thought Vessel in, either way round +0.050 at T20 on two blocks (+0.02 at T10); the second rock loses ~0.004 to overlap |
 | [0z312](#0z312) | COMMITTED | **Cloud Key for Sylvan Library, Thought Vessel for Year of Hell** in the Dathon list, the owner's pick of §0z311's two level pairs (+0.051 / +0.050 at T20); every other deck identical on every key; the list's table waits |
 | [0z313](#0z313) | COMMITTED | **The owner's Dathon list promoted out of DRAFT**: in the census, so Arcane Denial, Swan Song and Cyclonic Rift are cast; every deck's pod moved (destroy shares, the pod's library); every table needs a rebuild |
+| [0z314](#0z314) | MEASURED | **Dathon's sink swept on the promoted list**: the sink OFF beat it (+0.0081 at T20), a misplay: it spent a held counterspell's mana and pushed creature and non-flipping Sagas into the last chapter that sacrifices them |
+| [0z315](#0z315) | MEASURED | **The Dathon list's library reserve after §0z312 and the promotion**: `decking_reserve` 10 holds (5 -0.0162, 7 -0.0043 at T20; 13 and 15 inside their bars); nothing changed |
+| [0z316](#0z316) | MEASURED | **Weaver of Harmony's "spare" copy rule** (copy only when the {G} costs the main phase nothing): -0.0062 at T20 against never copying, which stays; always copying -0.0097 |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -26884,6 +26887,121 @@ other deck is inside its bar at this N; each moved 157 to 721 seeds of
 beyond theirs (lorehold's and rendmaw's cards drawn and stranded mana value,
 from one more land and land-ramp card in the pod's library). A size under
 a table's N=15,000 floor is not ruled out; the rebuild measures each.
+
+<a id="0z314"></a>
+
+## 0z314. MEASURED -- Dathon's sink: switched off it won more, and why
+
+**The owner, 2026-12-08** (before the list's rebuild): "Go ahead and check
+this" -- Dathon's own "{2}: put another counter on target enchantment",
+which §0z290 left unswept. The pilot spends every spare {2} on a lore
+counter, in main phase 1 before combat and again in main phase 2, on the
+Saga closest to its last chapter, a noncreature Saga first.
+
+Three choices added as knobs, each defaulting to that rule (every output
+key identical to the old method over 1,000 seeds on all three Saga
+lists): `dathon_pick` ("near", "far", "dear"), `dathon_keep` (hold the
+cheapest held response's cost, `reserve_holds`' set), `dathon_when`
+("both", "main2"); and, after the first sweep, `dathon_skip` (below).
+
+### One knob at a time (`run_knob_sweep`, N=15,000 paired, seeds 5000..19999, the promoted list)
+
+| knob | value | T10 | T20 | lore a game |
+|---|---|---|---|---|
+| `dathon_pick` | "far" | +0.0044 +-0.0034 | +0.0027 +-0.0034 | 3.96 / 4.15 |
+| | "dear" | +0.0051 +-0.0031 | +0.0025 +-0.0031 | 4.12 |
+| `dathon_keep` | True | +0.0114 +-0.0035 | **+0.0058 +-0.0037** | 1.64 kept |
+| `dathon_when` | "main2" | +0.0038 +-0.0032 | +0.0001 +-0.0030 | 2.43 |
+| `dathon_sink` | **False** | +0.0129 +-0.0050 | **+0.0081 +-0.0053** | 0 |
+| `dathon_skip` | "creature" | +0.0032 +-0.0022 | +0.0034 +-0.0023 | 3.74 |
+| | "ending" | +0.0067 +-0.0040 | **+0.0073 +-0.0041** | 2.27 |
+
+`results/dathonlist_sweep_dathon_{pick,keep,when,sink,skip}.txt`.
+
+### The sink off wins: a misplay, found
+
+The commander's own ability, switched off, wins more -- a rule that only
+takes options away (§0z172). Every output key, sink on against off, 4,000
+seeds: with it off the list casts more responses (+0.156 a game,
+`responses_cast`; +0.081 `protected`) and floats more mana (+2.9);
+with it on it sacrifices 0.89 more Sagas a game (`sagas_sacrificed` 2.77 /
+1.88) for 1.4 more final chapters and 0.29 more flips. Two misplays, each
+its own knob:
+
+1. **It spent the counterspells' mana.** The default reserve is
+   "leftover" (§0z134): a response is paid from what the main phase left.
+   Since §0z313 the list's counterspells are live, and the sink took that
+   mana first. `dathon_keep` holds the cheapest response's cost:
+   +0.0058.
+2. **It pushed Sagas into their own sacrifice.** The Saga closest to its
+   last chapter is the one a counter ENDS: past it, 714.4 sacrifices it --
+   a creature Saga's body with it (a "Summon:", ranked last but taken when
+   it is the only one). `dathon_skip="ending"` never takes a creature Saga,
+   nor a Saga one counter from its last chapter unless it flips into its
+   back face (`BACK_FACE`, the chapter that pays): +0.0073, nearly the
+   sink-off's whole +0.0081.
+
+The combinations, against today's pilot AND the sink off on the same
+seeds, are below once measured.
+
+<a id="0z315"></a>
+
+## 0z315. MEASURED -- the Dathon list's library reserve after the swap and the promotion: 10 holds
+
+**The owner, 2026-12-08** (before the list's rebuild): "Go ahead and check
+this". `decking_reserve` -- the cards a cast that forces draws must leave
+in the library (§0z162) -- is 10 for the Saga engine since §0z303, swept on
+a list that held Sylvan Library and Year of Hell, both draws; §0z312 cut
+both and §0z313 made its counterspells live. A policy tuned on another
+list is a claim about it (§0z5). Re-swept on the list as it stands:
+`python -m diagnostics.run_knob_sweep decking_reserve 10 5,7,13,15
+--decks=dathonlist`, N=15,000 paired, seeds 5000..19999
+(`results/dathonlist_sweep_decking_reserve_promoted.txt`):
+
+| value | T10 | T20 |
+|---|---|---|
+| 5 | -0.0038 +-0.0025 | **-0.0162 +-0.0028** |
+| 7 | +0.0003 +-0.0021 | **-0.0043 +-0.0020** |
+| 13 | -0.0011 +-0.0020 | -0.0005 +-0.0019 |
+| 15 | -0.0037 +-0.0023 | -0.0010 +-0.0021 |
+
+Nothing beats 10; below it loses, above it is level at T20 and gives up a
+little at T10. **Kept at 10**, nothing changed, no fresh block needed (no
+winner to grade, §0z170).
+
+<a id="0z316"></a>
+
+## 0z316. MEASURED -- Weaver of Harmony's "spare" copy rule loses to never copying
+
+**The owner, 2026-12-08**: "Go ahead and check this" -- queue item 57's
+step 10, the smarter copy rule kept open since §0z297 ("keep the smarter
+rule as an open item to fix later"). §0z297 adopted never copying: the {G}
+spent as the main phase begins cost more than the copies were worth.
+
+The rule tried, `weaver_copies="spare"` (`SagaGame.weaver_spare`): copy only
+when the main phase's plan from the hand -- the commander if it is not out,
+then the options the main phase would take, by `cast_rank`, each kept while
+the running total can be paid -- can still be paid with {G} more. It errs
+toward keeping the {G} (the turn's land drop and draws are not counted).
+Default unchanged; the default path's every output key identical to the
+old `weaver_copy` over 1,000 seeds on all three Saga lists.
+
+`python -m diagnostics.run_knob_sweep weaver_copies False spare,True
+--decks=dathonlist`, N=15,000 paired, seeds 5000..19999
+(`results/dathonlist_sweep_weaver_spare.txt`):
+
+| value | T10 | T20 | copies a game |
+|---|---|---|---|
+| "spare" | -0.0119 +-0.0030 | -0.0062 +-0.0030 | 0.84 |
+| True (always) | -0.0155 +-0.0032 | -0.0097 +-0.0034 | 0.96 |
+
+The spare rule refuses some copies (0.84 a game against 0.96) and loses
+less, but still loses, so the {G} is not the whole cost. Why a copied
+chapter loses is NOT traced here: the copy is guarded against decking
+(`draws_ok`) like the chapter itself, and which chapters' copies cost the
+games is the next question if the owner wants Weaver measured further.
+**Never copying stays**; `"spare"` stays as a knob, OFF. Step 10 is
+closed.
 
 ## How to read an ablation table
 
