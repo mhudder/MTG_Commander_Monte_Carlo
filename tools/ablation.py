@@ -902,8 +902,13 @@ SCRIPTED_DATHONLIST = ({n for n in SCRIPTED_DATHON
     # Exploration's extra land drop (`turn_land_drops`, §0z296, pinned RB),
     # in the list since §0z302
     "Exploration",
-    # draw: the pod's taxes (`pod_mana`), the shared Sylvan Library rule
-    "Sylvan Library", "Eternal Witness",
+    # draw: the pod's taxes (`pod_mana`); Eternal Witness's ranked return
+    "Eternal Witness",
+    # (Sylvan Library, the shared rule, was cut for Cloud Key in §0z312.)
+    # §0z312's adds, every clause pinned (§0z304: CK, TV): Cloud Key's {1}
+    # off the chosen type (`cloud_key_type`), Thought Vessel's {C} and no
+    # maximum hand size (the generated NO_MAX_HAND_SIZE)
+    "Cloud Key", "Thought Vessel",
     # (Argothian Enchantress, SCRIPTED for its shroud since §0z291, was cut
     # for Exploration in §0z302.)
     # protection: `opponents.PROTECTION`, held up and spent by
@@ -2464,10 +2469,10 @@ def longest_first(run, todo, reads) -> list:
 KNOWN_BLIND = {
     "dathon": {"Summon: Fenrir"},      # saga's reason, §0z287
     # §0z290: Fenrir as the draft; the three cards the census does not read
-    # are held and never cast (`saga.CENSUS_BLIND`); Year of Hell is live
-    # but a ceiling (BLIND_BUT_LIVE).
+    # are held and never cast (`saga.CENSUS_BLIND`). (Year of Hell, live but
+    # a ceiling, was cut for Thought Vessel in §0z312.)
     "dathonlist": {"Summon: Fenrir", "Arcane Denial", "Swan Song",
-                   "Cyclonic Rift", "Year of Hell"},
+                   "Cyclonic Rift"},
     "saga": {
         # each is BLIND_BUT_LIVE: the engine acts on it, and the row could
         # be a ceiling (§0z78)
@@ -2717,11 +2722,6 @@ _HELD = ("Held in hand and never cast (`saga.CENSUS_BLIND`): the pod's "
 BLIND_BUT_LIVE["dathonlist"] = {
     "Summon: Fenrir": BLIND_BUT_LIVE["saga"]["Summon: Fenrir"],
     "Arcane Denial": _HELD, "Swan Song": _HELD, "Cyclonic Rift": _HELD,
-    "Year of Hell":
-        "Your draw, the 2 damage to every player, and each opponent's card "
-        "as one more roll of its interaction (§0z291) are modelled; those "
-        "cards never bring a route piece or a land, so part of the cost is "
-        "still uncharged -- a CEILING.",
 }
 
 

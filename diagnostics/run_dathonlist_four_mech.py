@@ -24,7 +24,8 @@ def job(a):
     from edhmc.decks import dathonlist_v1 as DL
     import edhmc.saga as SA
     add, cfg = ARMS[label]
-    d, c = build_pending("dathonlist"); d = list(d)
+    d, c = build_pending("dathonlist")
+    d = DL.before_pair(list(d))   # the list up to §0z311 (§0z312)
     i = next(i for i, x in enumerate(d) if x.name == "Sylvan Library")
     d[i] = next(x for x in DL.FOUR_CANDIDATES if x.name == add)
     out, moves = [], 0
@@ -38,7 +39,8 @@ def elixir(r):
     from edhmc.pending import build_pending
     from edhmc.decks import dathonlist_v1 as DL
     import edhmc.saga as SA
-    d, c = build_pending("dathonlist"); d = list(d)
+    d, c = build_pending("dathonlist")
+    d = DL.before_pair(list(d))   # the list up to §0z311 (§0z312)
     i = next(i for i, x in enumerate(d) if x.name == "Sylvan Library")
     d[i] = DL.ELIXIR_OF_IMMORTALITY
     t = Counter(); real = SA.SagaGame.elixir_step

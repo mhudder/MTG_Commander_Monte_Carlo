@@ -48,7 +48,8 @@ DATHON = C("Dathon, His Heart Open", "Creature", {"G": 1, "U": 1, "R": 1},
 COMMANDER = DATHON
 
 # ---------------------------------------------------------------------------
-# Sagas (26). Creature Sagas ("Summon: ...") are Enchantment Creatures.
+# Sagas (25), and in Year of Hell's position Thought Vessel (§0z312). Creature
+# Sagas ("Summon: ...") are Enchantment Creatures.
 # ---------------------------------------------------------------------------
 
 SAGAS = [
@@ -85,7 +86,9 @@ SAGAS = [
     C("Summon: Bahamut", "Creature/Enchantment", {"gen": 9}, 9, 9, priority=4,
       threat=9.0),
     C("The Wrath of Khan", "Enchantment", {"gen": 2, "R": 1}, priority=6),
-    C("Year of Hell", "Enchantment", {"gen": 1, "U": 1, "R": 1}, priority=6),
+    # §0z312: the owner's swap, in Year of Hell's position. "You have no
+    # maximum hand size. {T}: Add {C}." (§0z304's candidate)
+    C("Thought Vessel", "Artifact", {"gen": 2}, priority=9, mana=(1, "C")),
     C("All Good Things...", "Enchantment", {"gen": 3, "G": 1, "U": 1},
       priority=5),
     C("Summon: Valefor", "Creature/Enchantment", {"gen": 4, "U": 1}, 5, 4,
@@ -151,14 +154,17 @@ RAMP = [
 ]
 
 # ---------------------------------------------------------------------------
-# Card draw (3) and, in Mystic Remora's position, Llanowar Elves (§0z296).
+# Card draw (2); in Mystic Remora's position Llanowar Elves (§0z296), and in
+# Sylvan Library's Cloud Key (§0z312).
 # ---------------------------------------------------------------------------
 
 DRAW = [
     C("Rhystic Study", "Enchantment", {"gen": 2, "U": 1}, priority=7.5,
       threat=8.5),
-    C("Sylvan Library", "Enchantment", {"gen": 1, "G": 1}, priority=7,
-      threat=5.5),
+    # §0z312: the owner's swap, in Sylvan Library's position. "As this
+    # artifact enters, choose artifact, creature, enchantment, instant, or
+    # sorcery. Spells you cast of the chosen type cost {1} less to cast."
+    C("Cloud Key", "Artifact", {"gen": 3}, priority=8),
     C("Eternal Witness", "Creature", {"gen": 1, "G": 2}, 2, 1, priority=6,
       threat=4.5),
     # §0z296: Mystic Remora's slot, at the owner's word ("I would recommend
@@ -271,34 +277,50 @@ VERDURAN_ENCHANTRESS = C("Verduran Enchantress", "Creature",
 
 def before_swaps(deck):
     """`deck` with Argothian and Verduran Enchantress back in Exploration's
-    and Heaven Sent's positions: the list every measurement from §0z296 to
-    §0z301 played, for the diagnostics that reproduce them."""
+    and Heaven Sent's positions, and §0z312's cuts back (`before_pair`):
+    the list every measurement from §0z296 to §0z301 played, for the
+    diagnostics that reproduce them."""
     back = {id(EXPLORATION): ARGOTHIAN_ENCHANTRESS,
             id(HEAVEN_SENT): VERDURAN_ENCHANTRESS}
-    return [back.get(id(c), c) for c in deck]
+    return before_pair([back.get(id(c), c) for c in deck])
 
 
 
 # CANDIDATES (§0z304), the owner, 2026-12-05: "can you look up Cloud Key
 # (choosing enchantment), nesting ground (moving counters from cheap sagas
 # onto more expensive sagas), thought vessel, and elixir of immortality (to
-# prevent decking) and rank them". Module constants, not in the list; text,
-# cost and legality from Scryfall, 2026-12-05 (all four Commander-legal).
-# "As this artifact enters, choose artifact, creature, enchantment, instant,
-# or sorcery. Spells you cast of the chosen type cost {1} less to cast."
-CLOUD_KEY = C("Cloud Key", "Artifact", {"gen": 3}, priority=8)
+# prevent decking) and rank them". Text, cost and legality from Scryfall,
+# 2026-12-05 (all four Commander-legal). Cloud Key and Thought Vessel are in
+# the list since §0z312, in Sylvan Library's and Year of Hell's positions.
+CLOUD_KEY = next(c for c in DRAW if c.name == "Cloud Key")
 # "{T}: Add {C}. {1}, {T}: Move a counter from target permanent you control
 # onto a second target permanent. Activate only as a sorcery."
 NESTING_GROUNDS = L("Nesting Grounds", "C")
 # "You have no maximum hand size. {T}: Add {C}."
-THOUGHT_VESSEL = C("Thought Vessel", "Artifact", {"gen": 2}, priority=9,
-                   mana=(1, "C"))
+THOUGHT_VESSEL = next(c for c in SAGAS if c.name == "Thought Vessel")
 # "{2}, {T}: You gain 5 life. Shuffle this artifact and your graveyard into
 # their owner's library."
 ELIXIR_OF_IMMORTALITY = C("Elixir of Immortality", "Artifact", {"gen": 1},
                           priority=6)
 FOUR_CANDIDATES = (CLOUD_KEY, NESTING_GROUNDS, THOUGHT_VESSEL,
                    ELIXIR_OF_IMMORTALITY)
+
+# THE CUTS (§0z312), the owner, 2026-12-08: "commit the Cloud Key for
+# Sylvan, Vessel for Year of Hell pair". Kept, as the cuts before them are,
+# so their rules' tests and the head-to-heads' reference arms still have
+# the cards.
+SYLVAN_LIBRARY = C("Sylvan Library", "Enchantment", {"gen": 1, "G": 1},
+                   priority=7, threat=5.5)
+YEAR_OF_HELL = C("Year of Hell", "Enchantment", {"gen": 1, "U": 1, "R": 1},
+                 priority=6)
+
+
+def before_pair(deck):
+    """`deck` with Sylvan Library and Year of Hell back in Cloud Key's and
+    Thought Vessel's positions: the list every measurement up to §0z311
+    played, for the diagnostics that reproduce them."""
+    back = {id(CLOUD_KEY): SYLVAN_LIBRARY, id(THOUGHT_VESSEL): YEAR_OF_HELL}
+    return [back.get(id(c), c) for c in deck]
 
 def with_remora(deck):
     """`deck` with Mystic Remora back in Llanowar Elves's position: the list

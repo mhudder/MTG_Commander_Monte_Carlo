@@ -207,13 +207,18 @@ CARD["Argothian Enchantress"] = DL.ARGOTHIAN_ENCHANTRESS
 CARD["Verduran Enchantress"] = DL.VERDURAN_ENCHANTRESS
 for _c in DL.FOUR_CANDIDATES:                    # §0z304, candidates
     CARD[_c.name] = _c
+# The cuts of §0z312: out of the list, their rules still pinned (A, YH, CG).
+CARD["Sylvan Library"] = DL.SYLVAN_LIBRARY
+CARD["Year of Hell"] = DL.YEAR_OF_HELL
 LANDS = [c for c in DECK if c.name in ("Forest", "Island", "Mountain")]
 # The pod never counters these hand-built casts: the cases pin the cards.
 QUIET = {"counter_threshold": 99.0}
 
+# The list's own counters, each smoked in its real games (AA).
+# `year_of_hell_damage` left with the card (§0z312); its rule is A and YH.
 SMOKE = ("weaver_copies", "cascade_casts", "conduit_uses", "oaka_draws",
          "rhystic_draws", "auras_attached",
-         "roku_exiled", "year_of_hell_damage", "aesir_returns", "pia_tutors",
+         "roku_exiled", "aesir_returns", "pia_tutors",
          "enchantress_life", "rydia_rummages", "kyoshi_draws")
 
 
@@ -957,7 +962,7 @@ def run_cases():
     g2.lore[id(one)] = 1
     g2.nesting_step()
     slot = [CARD["Nesting Grounds"] if c.name == "Sylvan Library" else c
-            for c in DECK]
+            for c in DL.before_pair(DECK)]       # the list it was pinned on
     moves = {}
     for when in ("off", "main1"):
         moves[when] = sum(SA.simulate(slot, CMD, dict(

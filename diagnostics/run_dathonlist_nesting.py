@@ -44,7 +44,7 @@ def _job(args):
     from edhmc.pending import build_pending
     from edhmc.registry import DECKS
     deck, cmd = build_pending("dathonlist")
-    deck = list(deck)
+    deck = DL.before_pair(list(deck))   # the list up to §0z311 (§0z312)
     i = next(i for i, c in enumerate(deck) if c.name == "Sylvan Library")
     deck[i] = DL.NESTING_GROUNDS
     sim = DECKS["dathonlist"].sim

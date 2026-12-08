@@ -605,6 +605,10 @@ cloud container has no scipy), `python -m edhmc.pending`, and
          either way round +0.050 at T20 on two blocks (+0.02 at T10, where
          Cloud Key for Sylvan alone is +0.028). They nearly add: the second
          rock loses ~0.004. In the ledger on the four single entries.
+         **COMMITTED 2026-12-08 (§0z312)**: Cloud Key for Sylvan Library,
+         Thought Vessel for Year of Hell, the owner's pick. The list's table
+         rebuild is left (its cache SUSPECT), then `tools.return_rank
+         --write`.
       15. **The rules before the rebuild: ADOPTED 2026-12-05 (§0z303)**:
          `saga_late_land` and `cast_guard_chapter` default True,
          `decking_reserve` 10 for the Saga engine (+0.0357 at T20 on the

@@ -906,6 +906,12 @@
         "evidence": "2026-12-06, \u00a70z309 (combat lifelink as one shared rule, opponents.record_dealt / combat_lifelink called by every engine; opponents.own_deathtouch read by your_blockers; tests/test_combat_lifelink.py): against a clean worktree at 07500a6, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics for lorehold, tivit and azusa (--old-at=07500a6; rendmaw, karlov, shilgengar MOVED, by design), and the staged lists (build_pending) over seeds 5000..6999, T20 with the T10 snapshot, identical on every output key of every game on lorehold, tivit, azusa, dathon and dathonlist. python 3.11.18, numpy 2.4.6.",
         "fingerprint": "6575d62456356fa9",
         "utc": "2026-12-06T13:28:44Z"
+      },
+      {
+        "commit": "c47c725",
+        "evidence": "\u00a70z312 (Cloud Key and Thought Vessel into the Dathon list, a DRAFT outside the census): against a clean worktree at c47c725, check_unchanged_decks N=400 BIT-IDENTICAL on all six active decks, and every output key of the staged list identical over seeds 5000..6999 (T20, T10 snapshot) on all six. The cache was VERIFIED at c47c725.",
+        "fingerprint": "b131c1baa07d981e",
+        "utc": "2026-12-08T15:36:04Z"
       }
     ]
   },
@@ -2610,6 +2616,12 @@
         "evidence": "2026-12-06, \u00a70z309 (combat lifelink as one shared rule, opponents.record_dealt / combat_lifelink called by every engine; opponents.own_deathtouch read by your_blockers; tests/test_combat_lifelink.py): against a clean worktree at 07500a6, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics for lorehold, tivit and azusa (--old-at=07500a6; rendmaw, karlov, shilgengar MOVED, by design), and the staged lists (build_pending) over seeds 5000..6999, T20 with the T10 snapshot, identical on every output key of every game on lorehold, tivit, azusa, dathon and dathonlist. python 3.11.18, numpy 2.4.6.",
         "fingerprint": "43cb9f14508e656e",
         "utc": "2026-12-06T13:28:44Z"
+      },
+      {
+        "commit": "c47c725",
+        "evidence": "\u00a70z312 (Cloud Key and Thought Vessel into the Dathon list, a DRAFT outside the census): against a clean worktree at c47c725, check_unchanged_decks N=400 BIT-IDENTICAL on all six active decks, and every output key of the staged list identical over seeds 5000..6999 (T20, T10 snapshot) on all six. The cache was VERIFIED at c47c725.",
+        "fingerprint": "1e2aa26a8acb9e91",
+        "utc": "2026-12-08T15:36:03Z"
       }
     ]
   },
@@ -5211,6 +5223,12 @@
         "evidence": "2026-12-06, \u00a70z309 (combat lifelink as one shared rule, opponents.record_dealt / combat_lifelink called by every engine; opponents.own_deathtouch read by your_blockers; tests/test_combat_lifelink.py): against a clean worktree at 07500a6, check_unchanged_decks N=400 BIT-IDENTICAL on all 8 metrics for lorehold, tivit and azusa (--old-at=07500a6; rendmaw, karlov, shilgengar MOVED, by design), and the staged lists (build_pending) over seeds 5000..6999, T20 with the T10 snapshot, identical on every output key of every game on lorehold, tivit, azusa, dathon and dathonlist. python 3.11.18, numpy 2.4.6.",
         "fingerprint": "b5fde5fcb41ac7e1",
         "utc": "2026-12-06T13:28:44Z"
+      },
+      {
+        "commit": "c47c725",
+        "evidence": "\u00a70z312 (Cloud Key and Thought Vessel into the Dathon list, a DRAFT outside the census): against a clean worktree at c47c725, check_unchanged_decks N=400 BIT-IDENTICAL on all six active decks, and every output key of the staged list identical over seeds 5000..6999 (T20, T10 snapshot) on all six. The cache was VERIFIED at c47c725.",
+        "fingerprint": "f646a8b1ec9e8014",
+        "utc": "2026-12-08T15:36:04Z"
       }
     ]
   },

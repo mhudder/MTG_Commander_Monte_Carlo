@@ -364,6 +364,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z309](#0z309) | FIXED | **Combat lifelink is one shared rule** (the damage each attacker dealt, dead ones included) in every engine; blockers read their own deathtouch the attacker's way. Karlov -0.0012 ±0.0008 at T20; three caches SUSPECT |
 | [0z310](#0z310) | MEASURED | **The §0z304 candidates in Year of Hell's and O'aka's slots** (Dathon list): all three beat both cuts at T20 on two blocks; Year of Hell's slot about twice O'aka's (Vessel +0.032, Key +0.028); Key alone keeps its T10 |
 | [0z311](#0z311) | MEASURED | **Two swaps at once in the Dathon list**: Sylvan Library and Year of Hell out, Cloud Key and Thought Vessel in, either way round +0.050 at T20 on two blocks (+0.02 at T10); the second rock loses ~0.004 to overlap |
+| [0z312](#0z312) | COMMITTED | **Cloud Key for Sylvan Library, Thought Vessel for Year of Hell** in the Dathon list, the owner's pick of §0z311's two level pairs (+0.051 / +0.050 at T20); every other deck identical on every key; the list's table waits |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -26740,6 +26741,56 @@ What it says:
 The four single entries in the ledger carry the pairs (SIMULATED, no
 decision, the owner's call). Unmeasured: Elixir of Immortality in either
 pair, and O'aka's slot in a pair (§0z310: about half Year of Hell's).
+
+<a id="0z312"></a>
+
+## 0z312. COMMITTED -- Cloud Key for Sylvan Library and Thought Vessel for Year of Hell in the Dathon list
+
+**The owner, 2026-12-08**: "commit the Cloud Key for Sylvan, Vessel for
+Year of Hell pair" -- one of §0z311's two assignments, which measured level
+(+0.0509 / +0.0501 at T20 on two blocks against +0.0502 / +0.0495, the
+difference +0.0007 +-0.0052). What the pair gives up is Year of Hell's
+early value: +0.0221 / +0.0229 at T10, against +0.0280 / +0.0291 for
+Cloud Key for Sylvan Library alone (§0z310, §0z311).
+
+Two legs, the list being a DRAFT with no .xlsx:
+
+- **`decks/dathonlist_v1.py`**: each add in its cut's position (Cloud Key
+  in `DRAW` where Sylvan Library was, Thought Vessel in `SAGAS` where Year
+  of Hell was), so the other 97 cards keep their library positions. The
+  cuts are module constants (`SYLVAN_LIBRARY`, `YEAR_OF_HELL`) and
+  `before_pair(deck)` puts them back; `before_swaps` now restores them too.
+  `before_pair` of the new list is the old list field for field, verified
+  against the module at `c47c725`, and `run_dathonlist_pairs` at N=64
+  reprints its pre-commit numbers.
+- **The ledger**: two COMMITTED Changes carrying §0z311's evidence; the
+  two SIMULATED records they came from and the two Proposals closed. The
+  remaining head-to-heads that name either cut or either add read MOOT;
+  -O'aka +Elixir of Immortality stays SIMULATED.
+
+Around them:
+
+- `tools/ablation.py`: Cloud Key and Thought Vessel SCRIPTED (every clause
+  pinned, §0z304's CK and TV); Sylvan Library out of the list's SCRIPTED
+  set, Year of Hell out of its KNOWN_BLIND and BLIND_BUT_LIVE.
+- `tests/test_dathonlist.py`: the cuts stay in its card table, so A, YH,
+  CG and NG3 still pin their rules; NG's twelve games run on
+  `before_pair(DECK)`, the list it was pinned on; `year_of_hell_damage`
+  leaves the smoke (AA), whose question is whether the LIST's counters
+  fire. 59 cases and 39 mutations pass.
+- `run_dathonlist_four`, `_four_mech`, `_nesting` and `_pairs` reproduce
+  §0z304-§0z311, so each builds `before_pair` of the staged list.
+
+**No other deck moved**: against a clean worktree at `c47c725`,
+`check_unchanged_decks` N=400 BIT-IDENTICAL on all six active decks, and
+every output key of each staged list identical over seeds 5000..6999 (T20,
+the T10 snapshot). The list is outside the pod's census (`registry.DRAFT`),
+so nothing it holds reaches another deck. Every fingerprint moved (the
+ledger and `tools/ablation.py` are in each); lorehold, tivit and azusa,
+VERIFIED at `c47c725`, are recorded VERIFIED on that check. Rendmaw,
+karlov and shilgengar stay SUSPECT from §0z309. **The list's own cache is
+SUSPECT and needs a rebuild** -- its baseline moved -- the owner's call;
+`tools.return_rank --write` after it (§0z298).
 
 ## How to read an ablation table
 

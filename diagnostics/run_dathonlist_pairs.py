@@ -4,7 +4,7 @@
     python -m diagnostics.run_dathonlist_pairs [--n=15000] [--seed0=5000]
                                                [--out=PATH]
 
-§0z304 and §0z311 measured Cloud Key and Thought Vessel one slot at a time,
+§0z304 and §0z310 measured Cloud Key and Thought Vessel one slot at a time,
 each against the list with the other two cuts still in it. A second rock
 after a first is §0z27's redundancy, so two singles do not add without a
 joint run. Every arm here is on the same seeds: the list, the four singles
@@ -44,7 +44,7 @@ def _job(args):
     from edhmc.pending import build_pending
     from edhmc.registry import DECKS
     deck, cmd = build_pending("dathonlist")
-    deck = list(deck)
+    deck = DL.before_pair(list(deck))   # the list up to §0z311 (§0z312)
     for cut, add in swaps:
         i = next(i for i, c in enumerate(deck) if c.name == cut)
         deck[i] = next(c for c in DL.FOUR_CANDIDATES if c.name == add)

@@ -79,7 +79,7 @@ def _job(args):
     from edhmc.registry import DECKS
     from tools.ablation import blank_like
     deck, cmd = build_pending("dathonlist")
-    deck = list(deck)
+    deck = DL.before_pair(list(deck))   # the list up to §0z311 (§0z312)
     if slot is not None:
         i = next(i for i, c in enumerate(deck) if c.name == slot)
         deck[i] = (blank_like(deck[i], repl_priority(deck)) if add == "(blank)"
