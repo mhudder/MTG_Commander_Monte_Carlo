@@ -3,7 +3,10 @@
 
     python -m diagnostics.run_dathonlist_four [--n=15000] [--seed0=5000]
                                               [--slot=CARD] [--split]
-                                              [--out=PATH]
+                                              [--cards="A;B;C"] [--out=PATH]
+
+`--cards` runs only those candidates (from `FOUR_CANDIDATES`) in the slot,
+with the list and the blank, and no Nesting Grounds arms.
 
 The owner, 2026-12-05: "can you look up Cloud Key (choosing enchantment),
 nesting ground (moving counters from cheap sagas onto more expensive
@@ -34,7 +37,10 @@ import numpy as np
 CHUNKS = 16
 
 
-def _arms(slot):
+def _arms(slot, cards=None):
+    if cards:                                   # --cards: these, in the slot
+        return ([("(the list)", None, None), ("(blank)", slot, "(blank)")]
+                + [(c, slot, c) for c in cards])
     return [("(the list)", None, None), ("(blank)", slot, "(blank)"),
             ("Cloud Key", slot, "Cloud Key"),
             ("Nesting Grounds", slot, "Nesting Grounds"),
@@ -127,7 +133,8 @@ def main():
     n = int(opts.get("--n", 15000))
     seed0 = int(opts.get("--seed0", 5000))
     slot = opts.get("--slot", "Sylvan Library")
-    arms = _arms(slot)
+    cards = [c for c in opts.get("--cards", "").split(";") if c]
+    arms = _arms(slot, cards)
     bounds = np.linspace(seed0, seed0 + n, CHUNKS + 1).astype(int)
     if "--split" in sys.argv:
         return _split(slot, n, seed0, bounds, opts)
@@ -140,8 +147,9 @@ def main():
     cols = {k: np.concatenate([r for _lo, r in sorted(v, key=lambda x: x[0])])
             for k, v in parts.items()}
     base, blank = cols["(the list)"], cols["(blank)"]
-    four = [a for a, _s, _c in arms[2:6]]
-    lines = [f"Four candidates for the owner's Dathon list (§0z304), each in "
+    four = ([a for a, _s, _c in arms[2:]] if cards
+            else [a for a, _s, _c in arms[2:6]])
+    lines = [f"Candidates for the owner's Dathon list (§0z304), each in "
              f"{slot}'s slot, paired, N={n}, seeds {seed0}..{seed0 + n - 1}, "
              f"T10 off the same games (* = outside its 95% bar)",
              f"   the list: won T10 {base[:, 0].mean():.4f}, "
