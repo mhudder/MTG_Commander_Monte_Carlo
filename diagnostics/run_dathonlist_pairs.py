@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Two swaps at once in the owner's Dathon list (§0z310).
+"""Two swaps at once in the owner's Dathon list (§0z311).
 
     python -m diagnostics.run_dathonlist_pairs [--n=15000] [--seed0=5000]
                                                [--out=PATH]
 
-§0z304 and §0z310 measured Cloud Key and Thought Vessel one slot at a time,
+§0z304 and §0z311 measured Cloud Key and Thought Vessel one slot at a time,
 each against the list with the other two cuts still in it. A second rock
 after a first is §0z27's redundancy, so two singles do not add without a
 joint run. Every arm here is on the same seeds: the list, the four singles
@@ -82,7 +82,7 @@ def main():
     cols = {k: np.concatenate([r for _lo, r in sorted(v, key=lambda x: x[0])])
             for k, v in parts.items()}
     base = cols["(the list)"]
-    lines = [f"Two swaps at once in the owner's Dathon list (§0z310), paired, "
+    lines = [f"Two swaps at once in the owner's Dathon list (§0z311), paired, "
              f"N={n}, seeds {seed0}..{seed0 + n - 1}, T10 off the same games "
              f"(* = outside its 95% bar)",
              f"   the list: won T10 {base[:, 0].mean():.4f}, "

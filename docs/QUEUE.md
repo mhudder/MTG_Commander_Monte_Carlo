@@ -599,7 +599,12 @@ cloud container has no scipy), `python -m edhmc.pending`, and
          two blocks. Year of Hell's slot is the larger (Thought Vessel
          +0.032, Cloud Key +0.028), and Year of Hell is worth +0.020 at T10
          (a horizon effect), which only Cloud Key keeps; O'aka's about
-         half. SIMULATED in the ledger. Two swaps together are unmeasured.
+         half. SIMULATED in the ledger. Two swaps together: step 18.
+      18. **The two swaps together (§0z311), the owner's call**: Sylvan
+         Library and Year of Hell out, Cloud Key and Thought Vessel in,
+         either way round +0.050 at T20 on two blocks (+0.02 at T10, where
+         Cloud Key for Sylvan alone is +0.028). They nearly add: the second
+         rock loses ~0.004. In the ledger on the four single entries.
       15. **The rules before the rebuild: ADOPTED 2026-12-05 (§0z303)**:
          `saga_late_land` and `cast_guard_chapter` default True,
          `decking_reserve` 10 for the Saga engine (+0.0357 at T20 on the

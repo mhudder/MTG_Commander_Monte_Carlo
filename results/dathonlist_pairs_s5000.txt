@@ -1,0 +1,23 @@
+Two swaps at once in the owner's Dathon list (§0z311), paired, N=15000, seeds 5000..19999, T10 off the same games (* = outside its 95% bar)
+   the list: won T10 0.2498, T20 0.5695
+
+each arm minus the list:
+   -Sylvan +Key                   T10 +0.0281 +-0.0046*   T20 +0.0251 +-0.0049*
+   -Sylvan +Vessel                T10 +0.0161 +-0.0045*   T20 +0.0276 +-0.0049*
+   -YoH +Key                      T10 +0.0122 +-0.0044*   T20 +0.0283 +-0.0049*
+   -YoH +Vessel                   T10 -0.0045 +-0.0045*   T20 +0.0317 +-0.0051*
+   -Sylvan +Key, -YoH +Vessel     T10 +0.0221 +-0.0056*   T20 +0.0509 +-0.0062*
+   -Sylvan +Vessel, -YoH +Key     T10 +0.0234 +-0.0055*   T20 +0.0502 +-0.0062*
+
+each pair against its parts:
+   -Sylvan +Key, -YoH +Vessel
+      minus -Sylvan +Key             T10 -0.0059 +-0.0046*   T20 +0.0258 +-0.0049*
+      minus -YoH +Vessel             T10 +0.0267 +-0.0045*   T20 +0.0192 +-0.0046*
+      minus the sum of both  T10 -0.0014 +-0.0043    T20 -0.0059 +-0.0046*
+   -Sylvan +Vessel, -YoH +Key
+      minus -Sylvan +Vessel          T10 +0.0073 +-0.0044*   T20 +0.0226 +-0.0047*
+      minus -YoH +Key                T10 +0.0112 +-0.0044*   T20 +0.0219 +-0.0048*
+      minus the sum of both  T10 -0.0049 +-0.0041*   T20 -0.0057 +-0.0043*
+
+the two pairs against each other:
+   -Sylvan +Key, -YoH +Vessel minus -Sylvan +Vessel, -YoH +Key: T10 -0.0013 +-0.0050    T20 +0.0007 +-0.0052 

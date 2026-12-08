@@ -363,6 +363,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z308](#0z308) | REBUILT | **Seven tables at f8ec65f, 55 min wall** (was 10 h 57): four byte-identical, karlov and azusa inside their bars, the Dathon list +0.072 on its adopted rules (Eternal Witness flips, traced to §0z298) |
 | [0z309](#0z309) | FIXED | **Combat lifelink is one shared rule** (the damage each attacker dealt, dead ones included) in every engine; blockers read their own deathtouch the attacker's way. Karlov -0.0012 ±0.0008 at T20; three caches SUSPECT |
 | [0z310](#0z310) | MEASURED | **The §0z304 candidates in Year of Hell's and O'aka's slots** (Dathon list): all three beat both cuts at T20 on two blocks; Year of Hell's slot about twice O'aka's (Vessel +0.032, Key +0.028); Key alone keeps its T10 |
+| [0z311](#0z311) | MEASURED | **Two swaps at once in the Dathon list**: Sylvan Library and Year of Hell out, Cloud Key and Thought Vessel in, either way round +0.050 at T20 on two blocks (+0.02 at T10); the second rock loses ~0.004 to overlap |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -26683,6 +26684,62 @@ What it says:
   without a joint run.
 
 SIMULATED in the ledger, six entries; no decision, the owner's call.
+
+<a id="0z311"></a>
+
+## 0z311. MEASURED -- two swaps at once in the Dathon list: Sylvan Library and Year of Hell out, Cloud Key and Thought Vessel in
+
+**The owner, 2026-12-08**: "go ahead and run the two-swap combinations",
+after §0z310 left them unmeasured: each single swap was against the list
+with the other cut still in it, and a second rock after a first is §0z27's
+redundancy. `python -m diagnostics.run_dathonlist_pairs --seed0=S`: the
+list, the four singles and the two pairs (Cloud Key in one slot, Thought
+Vessel in the other, both ways), every arm on the same seeds, so a pair
+against either single and against their sum is paired. The list as
+committed under §0z303's rules, N=15,000, T10 off the same games, on the
+table's block (5000..19999) and a fresh one (20000..34999);
+`results/dathonlist_pairs_s{5000,20000}.txt`. Python 3.11.18, as §0z310.
+
+**The singles reproduce**: the Year of Hell arms are §0z310's to the
+digit. The Sylvan Library arms read +0.0251 / +0.0276 at T20 (Key /
+Vessel) against §0z304's +0.0249 / +0.0269, measured 2026-12-05 at the
+table's interpreter, the list then 0.5699 and here 0.5695: §0z119's
+interpreter drift, a few thousandths, inside every bar.
+
+Win rate, minus the list (block 1 / fresh block 2):
+
+| arm | T10 | T20 |
+|---|---|---|
+| -Sylvan +Key | +0.0281 / +0.0289 | +0.0251 / +0.0243 |
+| -Sylvan +Vessel | +0.0161 / +0.0147 | +0.0276 / +0.0262 |
+| -YoH +Key | +0.0122 / +0.0085 | +0.0283 / +0.0247 |
+| -YoH +Vessel | -0.0045 / -0.0038 | +0.0317 / +0.0297 |
+| **-Sylvan +Key, -YoH +Vessel** | +0.0221 / +0.0229 | **+0.0509 / +0.0501** |
+| **-Sylvan +Vessel, -YoH +Key** | +0.0234 / +0.0193 | **+0.0502 / +0.0495** |
+
+Bars +-0.0044 to +-0.0051 for a single, +-0.0055 to +-0.0063 for a pair.
+
+What it says:
+
+- **Both pairs win about 0.050 more games by T20**, on both blocks. They
+  are one result: pair minus pair +0.0007 +-0.0052 / +0.0006 +-0.0053 at
+  T20, -0.0013 / +0.0035 at T10, all inside.
+- **The two swaps nearly add.** The pair minus the sum of its singles is
+  -0.0059 +-0.0046 / -0.0039 +-0.0046 (Key for Sylvan) and -0.0057
+  +-0.0043 / -0.0015 +-0.0045 (Vessel for Sylvan) at T20: the second rock
+  loses about a tenth of its value to the first, significant on one block
+  of each. Each pair beats both its singles by +0.019 to +0.026 at T20,
+  on both blocks.
+- **At T10 the best is one swap, not two**: Sylvan Library for Cloud Key
+  alone, +0.028, against +0.019 to +0.023 for a pair; the Key-for-Sylvan
+  pair is -0.0059 / -0.0060 at T10 against that single, outside its bar
+  on both blocks. Year of Hell's early value (§0z310) is what a pair gives
+  up. Win rate at T20 is the tables' objective; the T10 cost is said so
+  the owner can weigh it.
+
+The four single entries in the ledger carry the pairs (SIMULATED, no
+decision, the owner's call). Unmeasured: Elixir of Immortality in either
+pair, and O'aka's slot in a pair (§0z310: about half Year of Hell's).
 
 ## How to read an ablation table
 

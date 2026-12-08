@@ -123,14 +123,14 @@ SIMULATED: list[Simulated] = [
         deck="dathonlist", remove="Sylvan Library", add='Thought Vessel',
         measured="2026-12-05",
         result=("REAL SWAP -Sylvan Library +Thought Vessel, N=15,000 paired, seeds "
-                "5000..19999, the list as committed (§0z302) under §0z303's rules: win T10 +0.0158+-0.0045, T20 +0.0269+-0.0050. Fresh seeds 20000..34999: T10 +0.0146+-0.0043, T20 +0.0259+-0.0050. Over the blank in the slot +0.0171 / +0.0212 at T20; its 'no maximum hand size' alone +0.0038+-0.0022 (the rest is the {C})."),
+                "5000..19999, the list as committed (§0z302) under §0z303's rules: win T10 +0.0158+-0.0045, T20 +0.0269+-0.0050. Fresh seeds 20000..34999: T10 +0.0146+-0.0043, T20 +0.0259+-0.0050. Over the blank in the slot +0.0171 / +0.0212 at T20; its 'no maximum hand size' alone +0.0038+-0.0022 (the rest is the {C}). With -Year of Hell +Cloud Key as well (§0z311, 2026-12-08): T10 +0.0234+-0.0055 / +0.0193+-0.0055, T20 +0.0502+-0.0062 / +0.0495+-0.0063 on the two blocks (results/dathonlist_pairs_s5000.txt)."),
         source="results/dathonlist_four.txt",
         notes="§0z304: the owner's four candidates, ranked in one slot."),
     Simulated(
         deck="dathonlist", remove="Sylvan Library", add='Cloud Key',
         measured="2026-12-05",
         result=("REAL SWAP -Sylvan Library +Cloud Key, N=15,000 paired, seeds "
-                "5000..19999, the list as committed (§0z302) under §0z303's rules: win T10 +0.0280+-0.0046, T20 +0.0249+-0.0050. Fresh seeds 20000..34999: T10 +0.0291+-0.0045, T20 +0.0239+-0.0050. Over the blank +0.0151 / +0.0192 at T20; its {1} off enchantments alone +0.0234+-0.0045 (T10 +0.0373): the whole card."),
+                "5000..19999, the list as committed (§0z302) under §0z303's rules: win T10 +0.0280+-0.0046, T20 +0.0249+-0.0050. Fresh seeds 20000..34999: T10 +0.0291+-0.0045, T20 +0.0239+-0.0050. Over the blank +0.0151 / +0.0192 at T20; its {1} off enchantments alone +0.0234+-0.0045 (T10 +0.0373): the whole card. With -Year of Hell +Thought Vessel as well (§0z311, 2026-12-08): T10 +0.0221+-0.0056 / +0.0229+-0.0056, T20 +0.0509+-0.0062 / +0.0501+-0.0063 on the two blocks (results/dathonlist_pairs_s5000.txt)."),
         source="results/dathonlist_four.txt",
         notes="§0z304: the owner's four candidates, ranked in one slot."),
     Simulated(
@@ -151,14 +151,14 @@ SIMULATED: list[Simulated] = [
         deck="dathonlist", remove='Year of Hell', add='Cloud Key',
         measured="2026-12-08",
         result=("REAL SWAP -Year of Hell +Cloud Key, N=15,000 paired, seeds "
-                "5000..19999, the list as committed under §0z303's rules: win T10 +0.0122+-0.0044, T20 +0.0283+-0.0049. Fresh seeds 20000..34999: T10 +0.0085+-0.0044, T20 +0.0247+-0.0050. Over the blank +0.0207 / +0.0216 at T20; the only one of the three that does not lose T10 games in this slot."),
+                "5000..19999, the list as committed under §0z303's rules: win T10 +0.0122+-0.0044, T20 +0.0283+-0.0049. Fresh seeds 20000..34999: T10 +0.0085+-0.0044, T20 +0.0247+-0.0050. Over the blank +0.0207 / +0.0216 at T20; the only one of the three that does not lose T10 games in this slot. With -Sylvan Library +Thought Vessel as well: see that entry (§0z311)."),
         source='results/dathonlist_year_slot_s5000.txt',
         notes="§0z310: the §0z304 candidates in the slots of the table's two other negative evaluated rows."),
     Simulated(
         deck="dathonlist", remove='Year of Hell', add='Thought Vessel',
         measured="2026-12-08",
         result=("REAL SWAP -Year of Hell +Thought Vessel, N=15,000 paired, seeds "
-                "5000..19999, the list as committed under §0z303's rules: win T10 -0.0045+-0.0045, T20 +0.0317+-0.0051. Fresh seeds 20000..34999: T10 -0.0038+-0.0045, T20 +0.0297+-0.0051. Over the blank +0.0241 / +0.0265 at T20; level with Cloud Key at T20 (-0.0034 / -0.0049 Key minus Vessel), behind it at T10."),
+                "5000..19999, the list as committed under §0z303's rules: win T10 -0.0045+-0.0045, T20 +0.0317+-0.0051. Fresh seeds 20000..34999: T10 -0.0038+-0.0045, T20 +0.0297+-0.0051. Over the blank +0.0241 / +0.0265 at T20; level with Cloud Key at T20 (-0.0034 / -0.0049 Key minus Vessel), behind it at T10. With -Sylvan Library +Cloud Key as well: see that entry (§0z311)."),
         source='results/dathonlist_year_slot_s5000.txt',
         notes="§0z310: the §0z304 candidates in the slots of the table's two other negative evaluated rows."),
     Simulated(
