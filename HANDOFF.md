@@ -135,8 +135,8 @@ ledger is read by a command and never transcribed.
 
 **Committed** is applied to all three legs at once: the deck module, the
 `.xlsx`, and the ledger's `COMMITTED` list. A change is not considered done
-until all three move together. Azusa has no `.xlsx`, so it is two legs and its
-module is the system of record.
+until all three move together. Azusa and the Dathon list (`dathonlist`) have no
+`.xlsx`, so each is two legs and its module is the system of record.
 
 **Measured does not become staged by being good.** It becomes staged by a
 head-to-head against a specific cut, because everything in `MEASURED` shares

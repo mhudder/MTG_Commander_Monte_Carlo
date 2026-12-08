@@ -365,6 +365,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z310](#0z310) | MEASURED | **The §0z304 candidates in Year of Hell's and O'aka's slots** (Dathon list): all three beat both cuts at T20 on two blocks; Year of Hell's slot about twice O'aka's (Vessel +0.032, Key +0.028); Key alone keeps its T10 |
 | [0z311](#0z311) | MEASURED | **Two swaps at once in the Dathon list**: Sylvan Library and Year of Hell out, Cloud Key and Thought Vessel in, either way round +0.050 at T20 on two blocks (+0.02 at T10); the second rock loses ~0.004 to overlap |
 | [0z312](#0z312) | COMMITTED | **Cloud Key for Sylvan Library, Thought Vessel for Year of Hell** in the Dathon list, the owner's pick of §0z311's two level pairs (+0.051 / +0.050 at T20); every other deck identical on every key; the list's table waits |
+| [0z313](#0z313) | COMMITTED | **The owner's Dathon list promoted out of DRAFT**: in the census, so Arcane Denial, Swan Song and Cyclonic Rift are cast; every deck's pod moved (destroy shares, the pod's library); every table needs a rebuild |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -26791,6 +26792,75 @@ VERIFIED at `c47c725`, are recorded VERIFIED on that check. Rendmaw,
 karlov and shilgengar stay SUSPECT from §0z309. **The list's own cache is
 SUSPECT and needs a rebuild** -- its baseline moved -- the owner's call;
 `tools.return_rank --write` after it (§0z298).
+
+<a id="0z313"></a>
+
+## 0z313. COMMITTED -- the owner's Dathon list promoted out of DRAFT: in the census, its three held cards cast, every deck's pod moved
+
+**The owner, 2026-12-08**, asked what should be fixed before the Dathon
+list's table is rebuilt, and answered: "Yes, promote it out of draft".
+Promoting is deleting its `registry.DRAFT` entry (§0z286), which puts the
+list in `POD_DECKS`, the decks `tools.removal_census` reads, and in
+`ACTIVE`, every review. Said out loud there: it moves every deck's pod.
+
+### The census reads the list
+
+`python -m tools.removal_census --write`, Scryfall 2026-12-08. The ramp
+classifier raises on a card it cannot read (§0q), and the list had two
+shapes no deck at the table had run:
+
+- **A land Aura** ("whenever enchanted land is tapped for mana, its
+  controller adds an additional ..."; Fertile Ground, Wild Growth, Utopia
+  Sprawl): read as a source of one more mana a turn (`LAND_AURA`, a
+  "rock" with the flag "aura"), the amount from the clause (`produced`).
+- **A Saga's mana chapter** (Maximum Carnage II, The Legend of Roku II,
+  The Bath Song, The First Iroan Games' Gold): once, a ritual. The clause
+  is the chapter's own "add {...}"; every Saga's reminder text says "add a
+  lore counter", which the instant-and-sorcery rule would have quoted.
+
+Swan Song ("counter target enchantment, instant, or sorcery spell") is a
+counter kind of its own (`enchantment_instant_sorcery`), and
+`opponents.counter_hits` lets it hit the pod's removal and wraths and an
+Enchantment route piece. Arcane Denial reads as "spell", Cyclonic Rift as
+spot removal (other: a bounce), from the census's existing rules.
+
+What moved in the generated files: `DESTROY_SHARE_SPOT` 0.4510 -> 0.4643,
+`DESTROY_SHARE_WIPE` 0.5714 -> 0.5862, `DESTROY_SHARE_AE` 0.4510 ->
+0.4643; the pod's library `POD_LANDS` 35 -> 36 and `POD_LAND_RAMP` 1 -> 2;
+`WIPE_SPELL_MV` 4.5 -> 5.0; `POD_MANA_CREATURE_SHARE` 0.0618 -> 0.0816.
+Every deck's pod reads these.
+
+### The three cards are cast
+
+`saga.CENSUS_BLIND` held Arcane Denial, Swan Song and Cyclonic Rift by name
+(§0z290). `census_blind` now holds one only while the census has no entry
+for it, so a draft that runs one is still guarded and this list's are not.
+They are held as every engine holds them: the counterspells for a response
+window (`pure_response`), Rift until it has a target (`hold_answer`), in a
+main phase and on a Wildsear cascade alike. Pinned by test_dathonlist V
+(the census reads all three; the counterspells and Rift held; Swan Song's
+kind), mutation exact: `census_blind` by name, the draft's rule, fails V
+alone.
+
+What is NOT charged, said with the labels (`tools/ablation.py`, PARTLY):
+Swan Song's 2/2 flying Bird for the caster -- the pod's bodies take no
+token gifts, as Beast Within's Beast is not charged either -- so on that
+part its row is a ceiling; Arcane Denial's draws, yours and theirs;
+Cyclonic Rift's overload.
+
+### Around it
+
+- The list has no .xlsx: like azusa, its module is the system of record
+  and a commit is two legs (`edhmc/pending.py`'s print, CLAUDE.md,
+  HANDOFF.md, the add-card and session-close skills, `tools/status.py`).
+- `tests/test_suspended.py` A: saga and dathon are the drafts.
+- `tests/test_metrics_and_render.py` C re-renders every non-draft table
+  from its cache, so it reads the Dathon list's now -- and FAILS until the
+  table is rebuilt: the cache was measured on the list before §0z312's
+  swap and does not cover Cloud Key or Thought Vessel. Expected, as the
+  SUSPECT caches are, and gone with the rebuild.
+- Every cache's fingerprint moved (the census files are in each): every
+  table is rebuilt, the owner's to schedule.
 
 ## How to read an ablation table
 

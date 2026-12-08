@@ -2399,6 +2399,8 @@ def counter_hits(card_name, spell: str) -> bool:
         return spell != "Creature"
     if what == "instant_sorcery":
         return spell == "instant_sorcery"
+    if what == "enchantment_instant_sorcery":      # Swan Song, §0z313
+        return spell in ("instant_sorcery", "Enchantment")
     return False
 
 

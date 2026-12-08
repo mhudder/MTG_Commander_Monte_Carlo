@@ -7,10 +7,10 @@ MEANINGFUL: `build_pending` applies CHANGES in this order, and the cache
 fingerprint hashes it. Every entry here must name this deck; the package
 refuses one that does not (`edhmc/ledger/__init__.py`).
 
-The owner's Dathon list, draft 5 (§0z290), a DRAFT (`registry.DRAFT`):
-the list IS the owner's choice, made in `results/dathon_list_draft5.md`,
-not a staged change; nothing is staged against it until it has been
-measured. The first head-to-heads against it: ramp for Mystic Remora's
+The owner's Dathon list, draft 5 (§0z290), a DRAFT (`registry.DRAFT`)
+until the owner promoted it on 2026-12-08 (§0z313): the list IS the owner's
+choice, made in `results/dathon_list_draft5.md`, not a staged change. It
+has no .xlsx, so a commit is two legs, as azusa's is. The first head-to-heads against it: ramp for Mystic Remora's
 slot, which the owner asked for (§0z296).
 """
 

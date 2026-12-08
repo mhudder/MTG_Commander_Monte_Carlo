@@ -42,7 +42,10 @@ CASES, one per clause (oracle text quoted in `edhmc/saga.py`):
   T  Eternal Witness: a card back from the graveyard
   U  the cast guard: an enchantment whose forced draws would deck is not
      cast; with a library, it is; a creature is not asked
-  V  Arcane Denial, Swan Song, Cyclonic Rift are held (`CENSUS_BLIND`)
+  V  since the promotion (§0z313) the census reads Arcane Denial, Swan Song
+     and Cyclonic Rift: none is census-blind; the two counterspells are
+     held for a response window and Rift until it has a target
+     (`hold_answer`), so neither a main phase nor a cascade fires them
   W  Blasphemous Act: {1} less per creature
   X  `chapter_draws` reads the generated text
   Y  Avatar Roku: {8}, a 4/4 flying Dragon
@@ -513,10 +516,14 @@ def run_cases():
            g.worth_casting(CARD["Birds of Paradise"])), (True, False, True))
 
     g = game()
-    check("V the cards the census does not read are held",
-          [g.worth_casting(CARD[n]) for n in ("Arcane Denial", "Swan Song",
-                                               "Cyclonic Rift")],
-          [False, False, False])
+    three = [CARD[n] for n in ("Arcane Denial", "Swan Song", "Cyclonic Rift")]
+    check("V the census reads all three (§0z313); the counterspells wait "
+          "for a response, Rift for a target",
+          ([g.census_blind(c) for c in three],
+           [OPP.hold_answer(g, c) for c in three],
+           [OPP.counter_hits("Swan Song", k)
+            for k in ("instant_sorcery", "Enchantment", "Creature")]),
+          ([False, False, False], [True, True, True], [True, True, False]))
 
     g = game()
     for o in g.opponents:
@@ -1140,6 +1147,12 @@ def main():
     def no_vessel():
         EN.NO_MAX_HAND_SIZE.discard("Thought Vessel")
 
+    real_blind = SA.SagaGame.census_blind
+
+    def blind_by_name():
+        # The draft's rule (§0z290): held by name, whatever the census reads.
+        SA.SagaGame.census_blind = lambda g, card: card.name in SA.CENSUS_BLIND
+
     real_late = SA.SagaGame.late_land
     real_pick = SA.SagaGame.cleanup_pick
     real_one = SA.SagaGame.play_one_land
@@ -1205,6 +1218,7 @@ def main():
         ("elixir thresholds 0", {"EL"}, {"elixir_library": 0,
                                          "elixir_life": 0}, None),
         ("Thought Vessel out of NO_MAX_HAND_SIZE", {"TV"}, None, no_vessel),
+        ("census_blind by name, as a draft", {"V"}, None, blind_by_name),
         ("nesting_when main1", {"NG", "NG2"}, {"nesting_when": "main1"},
          None),
         ("nesting_source cheap", {"NG3"}, {"nesting_source": "cheap"}, None),
@@ -1241,6 +1255,7 @@ def main():
             SA.AURAS["Overgrowth"] = "GG"
             SA.SagaGame.late_land = real_late
             SA.SagaGame.nesting_step = real_nest
+            SA.SagaGame.census_blind = real_blind
             EN.NO_MAX_HAND_SIZE.clear()
             EN.NO_MAX_HAND_SIZE.update(real_nomax)
             SA.SagaGame.cleanup_pick = real_pick

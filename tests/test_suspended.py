@@ -12,8 +12,8 @@ SUSPENDED rather than SUSPECT when the code moves under it, so `check_docs`
 does not demand the rebuild.
 
 CASES
-  A  trostani is SUSPENDED, saga and dathon are DRAFTS (§0z286, §0z287),
-     and ACTIVE is every
+  A  trostani is SUSPENDED, saga and dathon are DRAFTS (§0z286, §0z287;
+     the owner's Dathon list was promoted, §0z313), and ACTIVE is every
      other deck in registry order
   B  a trostani cache whose fingerprint moved reads SUSPENDED
   C  NEIGHBOUR: a karlov cache whose fingerprint moved still reads SUSPECT
@@ -64,12 +64,12 @@ def run_cases():
     FAIL.clear()
     real = CM.load_provenance()
 
-    # A DRAFT deck (§0z286, §0z287, §0z290) is out of review too; ACTIVE is
-    # the rest.
-    check("A trostani is suspended, saga, dathon and dathonlist drafts, the "
-          "others active",
+    # A DRAFT deck (§0z286, §0z287) is out of review too; ACTIVE is the
+    # rest. The owner's Dathon list was a draft until §0z313.
+    check("A trostani is suspended, saga and dathon drafts, the others "
+          "active",
           ("trostani" in R.SUSPENDED, sorted(R.DRAFT), list(R.ACTIVE)),
-          (True, ["dathon", "dathonlist", "saga"],
+          (True, ["dathon", "saga"],
            [d for d in R.DECKS if d != "trostani" and d not in R.DRAFT]))
 
     prov = moved(real, "trostani", "karlov")

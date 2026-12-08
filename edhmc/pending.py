@@ -34,8 +34,8 @@ had structures for two of:
     STAGED     decided, with a cut named, and applied to this ledger only.
                `CHANGES: list[Change]`. `build_pending` applies these.
     COMMITTED  applied to all three legs -- deck module, .xlsx, this ledger --
-               in ONE git commit. `COMMITTED: list[Change]`. Azusa has no
-               .xlsx and is two legs.
+               in ONE git commit. `COMMITTED: list[Change]`. Azusa and the
+               Dathon list have no .xlsx and are two legs.
 
 Measured does NOT become staged by being good. It becomes staged by a
 head-to-head against a specific cut, because everything in MEASURED shares a
@@ -1123,13 +1123,14 @@ def ledger(verbose: bool = True, keep=None) -> None:
 
     committed = [c for c in COMMITTED if keep(c.deck, c.remove, c.add)]
     if committed:
-        # Azusa has NO .xlsx, so for that deck "committed" is two legs -- the
+        # Azusa and the Dathon list have NO .xlsx, so for them "committed" is
+        # two legs -- the
         # module and this ledger -- and the module alone is the system of
         # record. Said in the output rather than only in CLAUDE.md, because
         # this print is what someone checks before believing a change is done.
-        print("\nCOMMITTED (in the deck module AND the .xlsx -- except azusa, "
-              "which has\n           no .xlsx: its module alone is the system "
-              "of record)")
+        print("\nCOMMITTED (in the deck module AND the .xlsx -- except azusa "
+              "and dathonlist,\n           which have no .xlsx: each module "
+              "alone is the system of record)")
         for c in committed:
             print(f"  {c.deck}: -{c.remove} +{c.add} ({c.staged})")
             if verbose and c.reverified:

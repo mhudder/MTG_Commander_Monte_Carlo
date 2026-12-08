@@ -198,6 +198,9 @@ def shares(table, per_deck):
 # a spell counter and is not read.
 COUNTER_RULES = (
     ("instant_sorcery", r"counter target instant or sorcery spell"),
+    # Swan Song (§0z313): an enchantment, an instant or a sorcery.
+    ("enchantment_instant_sorcery",
+     r"counter target enchantment, instant, or sorcery spell"),
     ("noncreature", r"counter target noncreature spell"),
     ("spell", r"counter target spell"),
 )
@@ -329,6 +332,11 @@ LAND_FETCH = re.compile(
     r"battlefield( tapped)?")
 EXTRA_DROP = re.compile(r"you may play an additional land on each of your "
                         r"turns")
+# A LAND AURA (§0z313, the Dathon list's Fertile Ground, Wild Growth, Utopia
+# Sprawl): "whenever enchanted land is tapped for mana, its controller adds an
+# additional ..." -- one more mana each turn its land taps, read as a source.
+LAND_AURA = re.compile(r"whenever enchanted (land|forest) is tapped for "
+                       r"mana, its controller adds an additional ([^.\n]*)")
 WORDS = {"one": 1, "two": 2, "three": 3}
 
 
@@ -391,6 +399,14 @@ def classify_ramp(name: str, type_line: str, text: str, mv: float):
             and re.search(r"\badd\b", low) and not LAND_FETCH.search(low):
         return ("not", "ritual: one-shot mana", re.search(
             r"[^.\n]*\badd\b[^.\n]*", low).group(0).strip()[:120])
+    # A SAGA's chapter that adds mana adds it once (§0z313): a ritual. Its
+    # reminder text "add a lore counter" is not mana, so the clause is the
+    # chapter's own "add {...}" / "add one mana ...".
+    saga_add = re.search(r"[^.\n]*\badd (\{|one |two |three |x )[^.\n]*",
+                         low)
+    if "Saga" in type_line and saga_add and not LAND_FETCH.search(low):
+        return ("not", "ritual: one-shot mana",
+                saga_add.group(0).strip()[:120])
     flags = []
     if not creature and ("Artifact" in type_line or "Enchantment" in type_line):
         nets = [produced(add, name) - generic(cost)
@@ -416,6 +432,10 @@ def classify_ramp(name: str, type_line: str, text: str, mv: float):
         return ("land", cost, n, tuple(flags), m.group(0)[:120])
     if not creature and EXTRA_DROP.search(low):
         return ("drop", float(mv), 1, (), EXTRA_DROP.search(low).group(0))
+    m = LAND_AURA.search(low)
+    if m and not creature:
+        return ("rock", float(mv), produced(m.group(2), name), ("aura",),
+                m.group(0)[:120])
     raise ValueError(f"mana census: {name!r} reads like mana and no rule "
                      f"reads it: {text[:160]!r}")
 

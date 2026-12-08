@@ -10,16 +10,16 @@ ramp only (the owner, 2026-11-20); a creature's mana is queue item 52.
 Read by `opponents.roll_pod_mana` (§0z236, `pod_mana`), and so in every
 cache fingerprint (`tools/cache_manifest`'s shared files)."""
 
-# the list size, the median over 7 decks
+# the list size, the median over 8 decks
 POD_LIBRARY = 99
 # lands in each committed list, and their median: the pod's land count
-LANDS_BY_DECK = {'azusa': 41, 'karlov': 36, 'lorehold': 34, 'rendmaw': 35, 'shilgengar': 35, 'tivit': 35, 'trostani': 38}
-POD_LANDS = 35
+LANDS_BY_DECK = {'azusa': 41, 'dathonlist': 37, 'karlov': 36, 'lorehold': 34, 'rendmaw': 35, 'shilgengar': 35, 'tivit': 35, 'trostani': 38}
+POD_LANDS = 36
 
 # ramp pieces per committed list (rocks / land ramp / extra land drops),
-# per deck in ['rendmaw', 'lorehold', 'karlov', 'tivit', 'shilgengar', 'azusa', 'trostani'] order: [4, 5, 3, 6, 7, 1, 3] / [3, 0, 0, 0, 1, 2, 4] / [0, 0, 0, 0, 0, 1, 0]
+# per deck in ['rendmaw', 'lorehold', 'karlov', 'tivit', 'shilgengar', 'azusa', 'trostani', 'dathonlist'] order: [4, 5, 3, 6, 7, 1, 3, 6] / [3, 0, 0, 0, 1, 2, 4, 2] / [0, 0, 0, 0, 0, 1, 0, 1]
 POD_ROCKS = 4
-POD_LAND_RAMP = 1
+POD_LAND_RAMP = 2
 POD_EXTRA_DROPS = 0
 # medians over every piece, once per deck that runs it
 ROCK_MV = 2.0
@@ -31,11 +31,11 @@ LAND_RAMP_LANDS = 1.0    # lands put onto the battlefield
 # SORCERIES of each kind, once per deck that runs one (SPOT_SPELL_MV's
 # rule, `_removal.py`); X spells left out (Scryfall counts X as 0), an
 # overloaded wipe (Damn) costed at its overload
-# wipe: 20 counted, 0 X left out; ae: 4 counted, 0 X; counter: 4 counted, 0 X
+# wipe: 21 counted, 0 X left out; ae: 4 counted, 0 X; counter: 7 counted, 0 X
 # a kind with fewer than 10 counted takes what contains it, as the shares do:
 # ae (median 2.5 of 4) takes SPOT_SPELL_MV; no kind contains a counterspell,
-# so COUNTER_SPELL_MV is its own 4 -- THIN, said out loud
-WIPE_SPELL_MV = 4.5
+# so COUNTER_SPELL_MV is its own 7 -- THIN, said out loud
+WIPE_SPELL_MV = 5.0
 AE_SPELL_MV = 3.0
 COUNTER_SPELL_MV = 2.0
 
@@ -45,8 +45,8 @@ COUNTER_SPELL_MV = 2.0
 # Endless Web under `rendmaw_pod_casts` (queue item 56, §0z284). A
 # kind with fewer than 10 takes the spot share, as the destroy shares do;
 # a counterspell is its own kind (no kind contains it)
-# spot: 35 of 51; wipe: 20 of 28; ae: 4 of 7; counter: 4 of 4
-POD_SPELL_SHARE = {'spot': 0.6863, 'wipe': 0.7143, 'ae': 0.6863, 'counter': 1.0}
+# spot: 38 of 56; wipe: 21 of 29; ae: 4 of 7; counter: 7 of 7
+POD_SPELL_SHARE = {'spot': 0.6786, 'wipe': 0.7241, 'ae': 0.6786, 'counter': 1.0}
 
 # name -> (kind, cost, amount, flags, the clause that decided it):
 # rock (mv, net mana), land (cost, lands), drop (mv, drops)
@@ -61,6 +61,7 @@ RAMP = {
     'Exploration': ('drop', 1.0, 1, (), 'you may play an additional land on each of your turns'),
     'Farhaven Elf': ('land', 3.0, 1, ('tapped',), 'search your library for a basic land card, put it onto the battlefield tapped'),
     'Fellwar Stone': ('rock', 2.0, 1, (), '{t}: add one mana of any color that a land an opponent controls could produce'),
+    'Fertile Ground': ('rock', 2.0, 1, ('aura',), 'whenever enchanted land is tapped for mana, its controller adds an additional one mana of any color'),
     'Golgari Signet': ('rock', 2.0, 1, (), '{1}, {t}: add {b}{g}'),
     'Hexhaven Invigorator': ('land', 4.0, 1, ('tapped',), 'search your library for up to that many land cards, put them onto the battlefield tapped'),
     "Kodama's Reach": ('land', 3.0, 1, ('tapped',), 'search your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped'),
@@ -72,12 +73,16 @@ RAMP = {
     'Sakura-Tribe Elder': ('land', 2.0, 1, ('tapped',), 'search your library for a basic land card, put that card onto the battlefield tapped'),
     'Sol Ring': ('rock', 1.0, 2, (), '{t}: add {c}{c}'),
     'Solemn Simulacrum': ('land', 4.0, 1, ('tapped',), 'search your library for a basic land card, put that card onto the battlefield tapped'),
+    'Summon: Fenrir': ('land', 3.0, 1, ('tapped',), 'search your library for a basic land card, put it onto the battlefield tapped'),
     'Talisman of Conviction': ('rock', 2.0, 1, (), '{t}: add {c}'),
     'Talisman of Hierarchy': ('rock', 2.0, 1, (), '{t}: add {c}'),
     'Talisman of Unity': ('rock', 2.0, 1, (), '{t}: add {c}'),
     'The Great Henge': ('rock', 9.0, 2, (), '{t}: add {g}{g}'),
+    'Thought Vessel': ('rock', 2.0, 1, (), '{t}: add {c}'),
     'Ulvenwald Hydra': ('land', 6.0, 1, ('tapped',), 'search your library for a land card, put it onto the battlefield tapped'),
+    'Utopia Sprawl': ('rock', 1.0, 1, ('aura',), 'whenever enchanted forest is tapped for mana, its controller adds an additional one mana of the chosen color'),
     "Wayfarer's Bauble": ('land', 3.0, 1, ('tapped',), 'search your library for a basic land card, put that card onto the battlefield tapped'),
+    'Wild Growth': ('rock', 1.0, 1, ('aura',), 'whenever enchanted land is tapped for mana, its controller adds an additional {g}'),
 }
 
 # deck -> its ramp, from the committed list
@@ -89,6 +94,7 @@ RAMP_BY_DECK = {
     'shilgengar': ['Arcane Signet', 'Fellwar Stone', 'Marble Diamond', 'Mind Stone', 'Orzhov Signet', 'Sol Ring', 'Talisman of Hierarchy', "Wayfarer's Bauble"],
     'azusa': ['Cultivate', 'Exploration', "Kodama's Reach", 'Sol Ring'],
     'trostani': ['Arcane Signet', 'Farhaven Elf', 'Sakura-Tribe Elder', 'Sol Ring', 'Solemn Simulacrum', 'Talisman of Unity', 'Ulvenwald Hydra'],
+    'dathonlist': ['Arcane Signet', 'Cultivate', 'Exploration', 'Fertile Ground', 'Sol Ring', 'Summon: Fenrir', 'Thought Vessel', 'Utopia Sprawl', 'Wild Growth'],
 }
 
 # read and NOT the pod's ramp: name -> (reason, clause)
@@ -100,22 +106,28 @@ NOT_RAMP = {
     "Ashnod's Altar": ('sacrifice outlet', 'sacrifice a creature: add'),
     "Assassin's Trophy": ('gift', 'its controller may search their library for a basic land'),
     "Avacyn's Pilgrim": ('on a creature: queue item 52', '{t}: add'),
+    "Azusa's Many Journeys": ('on a creature: queue item 52', 'you may play an additional land'),
     'Big Score': ('treasure', 'treasure tokens'),
     'Birds of Paradise': ('on a creature: queue item 52', '{t}: add'),
     'Black Market Connections': ('treasure', 'treasure token'),
+    'City of Death': ('treasure', 'treasure token'),
     'Copper Myr': ('on a creature: queue item 52', '{t}: add'),
     'Crop Rotation': ('net zero', 'as an additional cost to cast this spell, sacrifice a land'),
     'Culling Ritual': ('ritual: one-shot mana', 'add {b} or {g} for each permanent destroyed this way'),
     'Dryad of the Ilysian Grove': ('on a creature: queue item 52', 'you may play an additional land'),
     'Elvish Mystic': ('on a creature: queue item 52', '{t}: add'),
     'Enduring Vitality': ('on a creature: queue item 52', '"{t}: add'),
+    'Fable of the Mirror-Breaker': ('treasure', 'treasure token'),
     'Giada, Font of Hope': ('on a creature: queue item 52', '{t}: add'),
     'Hall of Gemstone': ('fixing', 'lands tapped for mana produce mana of the chosen color'),
     'Hit the Mother Lode': ('treasure', 'treasure tokens'),
     'Journey of Discovery': ('modal', 'you may play up to two additional lands this turn'),
+    'Jugan Defends the Temple': ('on a creature: queue item 52', '"{t}: add'),
     'Leaden Myr': ('on a creature: queue item 52', '{t}: add'),
+    'Llanowar Elves': ('on a creature: queue item 52', '{t}: add'),
     'Lotus Cobra': ('land trigger', 'whenever a land you control enters, add'),
     'Master of Ceremonies': ('gift', 'you and that player each create a treasure'),
+    'Maximum Carnage': ('ritual: one-shot mana', 'ii — add {r}{r}{r}'),
     "Mirari's Wake": ('land trigger', 'whenever you tap a land for mana, add'),
     'Monologue Tax': ('treasure', 'treasure token'),
     'Monument to Endurance': ('treasure', 'treasure token'),
@@ -127,12 +139,21 @@ NOT_RAMP = {
     'Perilous Forays': ('repeatable outlet', 'sacrifice a creature: search your library for a land card with a basic land'),
     'Pitiless Plunderer': ('treasure', 'treasure token'),
     'Revel in Riches': ('treasure', 'treasure token'),
+    'Sanctum Weaver': ('on a creature: queue item 52', '{t}: add'),
     'Shigeki, Jukai Visionary': ('reveal', 'reveal the top four cards of your library. you may put a land card from among them onto the battlefield'),
     'Smothering Tithe': ('treasure', 'treasure token'),
+    'Song of Eärendil': ('treasure', 'treasure token'),
+    'Song of Freyalise': ('ritual: one-shot mana', 'i, ii — until your next turn, creatures you control gain "{t}: add one mana of any color'),
     'Storm Cauldron': ('symmetric', 'each player may play an additional land'),
     'Storm-Kiln Artist': ('treasure', 'treasure token'),
     'Sylvan Caryatid': ('on a creature: queue item 52', '{t}: add'),
     'Tempting Contract': ('gift', 'each opponent may create a treasure'),
+    'The Bath Song': ('ritual: one-shot mana', 'add {u}{u}'),
+    'The First Iroan Games': ('ritual: one-shot mana', '(it\'s an artifact with "sacrifice this token: add one mana of any color'),
+    'The Legend of Kyoshi': ('on a creature: queue item 52', '{t}: add'),
+    'The Legend of Roku': ('ritual: one-shot mana', 'ii — add one mana of any color'),
+    'The Misty Mountains Cold': ('treasure', 'treasure token'),
+    'There and Back Again': ('treasure', 'treasure tokens'),
     'Tireless Provisioner': ('treasure', 'treasure token'),
     'Twitching Doll': ('on a creature: queue item 52', '{t}: add'),
     'Unexpected Windfall': ('treasure', 'treasure tokens'),
@@ -143,10 +164,10 @@ NOT_RAMP = {
 # list (a land creature not counted). Their pooled ratio is the share
 # of the pod's bodies that are mana creatures, read by
 # `opponents.roll_body_pools` under `pod_mana_creatures`.
-MANA_CREATURES = ["Avacyn's Pilgrim", 'Birds of Paradise', 'Copper Myr', 'Elvish Mystic', 'Enduring Vitality', 'Giada, Font of Hope', 'Leaden Myr', 'Ornithopter of Paradise', 'Palladium Myr', 'Sylvan Caryatid', 'Twitching Doll']
-CREATURES_BY_DECK = {'azusa': 27, 'karlov': 28, 'lorehold': 10, 'rendmaw': 35, 'shilgengar': 34, 'tivit': 18, 'trostani': 26}
-MANA_CREATURES_BY_DECK = {'azusa': 0, 'karlov': 0, 'lorehold': 0, 'rendmaw': 6, 'shilgengar': 1, 'tivit': 0, 'trostani': 4}
-POD_MANA_CREATURE_SHARE = 0.0618
+MANA_CREATURES = ["Avacyn's Pilgrim", 'Birds of Paradise', 'Copper Myr', 'Elvish Mystic', 'Enduring Vitality', 'Giada, Font of Hope', 'Jugan Defends the Temple', 'Leaden Myr', 'Llanowar Elves', 'Ornithopter of Paradise', 'Palladium Myr', 'Sanctum Weaver', 'Sylvan Caryatid', 'The Legend of Kyoshi', 'Twitching Doll']
+CREATURES_BY_DECK = {'azusa': 27, 'dathonlist': 18, 'karlov': 28, 'lorehold': 10, 'rendmaw': 35, 'shilgengar': 34, 'tivit': 18, 'trostani': 26}
+MANA_CREATURES_BY_DECK = {'azusa': 0, 'dathonlist': 5, 'karlov': 0, 'lorehold': 0, 'rendmaw': 6, 'shilgengar': 1, 'tivit': 0, 'trostani': 4}
+POD_MANA_CREATURE_SHARE = 0.0816
 
 # YOUR cards that hand the pod mana -- its controller searches for a
 # land, or makes Treasure, or each opponent who takes it makes one
@@ -169,6 +190,7 @@ MODULE_LISTS = {
     'shilgengar': ["Agadeem's Awakening // Agadeem, the Undercrypt", 'Angel of Despair', 'Angel of Serenity', 'Angel of Suffering', 'Angel of the Ruins', 'Angelic Arbiter', 'Anguished Unmaking', 'Arcane Signet', 'Archangel of Thune', 'Avacyn, Angel of Hope', 'Bishop of Wings', 'Black Market Connections', 'Blood Artist', 'Bloodghast', 'Bloodstained Mire', 'Bojuka Bog', 'Brightclimb Pathway // Grimclimb Pathway', 'Cartel Aristocrat', 'Castle Ardenvale', 'Castle Locthwain', 'Caves of Koilos', 'Command Tower', 'Concealed Courtyard', 'Damn', 'Dark Prophecy', 'Despark', 'Elesh Norn, Grand Cenobite', 'Emeria Shepherd', "Emeria's Call // Emeria, Shattered Skyclave", 'Fellwar Stone', 'Fetid Heath', 'Flawless Maneuver', 'Generous Gift', 'Giada, Font of Hope', 'Godless Shrine', 'Grim Haruspex', 'Herald of War', 'High Market', 'Isolated Chapel', 'Kokusho, the Evening Star', 'Lyra Dawnbringer', 'Malakir Rebirth // Malakir Mire', 'Marble Diamond', 'Marsh Flats', 'Massacre Wurm', 'Midnight Reaper', 'Mind Stone', 'Mortify', 'Orzhov Basilica', 'Orzhov Signet', 'Path to Exile', 'Phyrexian Arena', 'Phyrexian Tower', 'Pitiless Plunderer', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Priest of Fell Rites', 'Reliquary Tower', 'Requiem Angel', 'Resplendent Angel', 'Revel in Riches', 'Reya Dawnbringer', 'Righteous Valkyrie', "Serra's Emissary", 'Shattered Sanctum', 'Shineshadow Snarl', 'Silent Clearing', 'Skullclamp', 'Smothering Tithe', 'Sol Ring', 'Speaker of the Heavens', 'Sun Titan', 'Swamp', 'Swamp', 'Swamp', 'Swamp', 'Swamp', 'Swamp', 'Swamp', 'Swamp', 'Swords to Plowshares', 'Tainted Field', 'Talisman of Hierarchy', "Teferi's Protection", 'Twilight Shepherd', 'Utter End', 'Vampiric Rites', 'Vault of Champions', 'Vault of the Archangel', 'Vindicate', 'Viscera Seer', 'Voldaren Bloodcaster // Bloodbat Summoner', "Wayfarer's Bauble", 'Wrath of God', 'Youthful Valkyrie', 'Zulaport Cutthroat'],
     'azusa': ['Abundance', 'Ancient Greenwarden', "Animist's Awakening", 'Ashaya, Soul of the Wild', 'Augur of Autumn', 'Avenger of Zendikar', 'Bane of Progress', 'Beast Within', 'Buried Ruin', 'Cavern of Souls', 'Chord of Calling', 'Courser of Kruphix', 'Craterhoof Behemoth', 'Crop Rotation', 'Crucible of Worlds', 'Crystal Vein', 'Cultivate', 'Dryad Arbor', 'Dust Bowl', 'Eldrazi Temple', 'Eternal Witness', 'Exploration', 'Eye of Ugin', 'Forest', 'Forest', 'Forest', 'Forest', 'Forest', 'Forest', 'Forest', 'Forest', 'Forest', 'Forest', 'Forest', 'Forest', 'Forest', 'Forest', 'Forest', 'Forest', 'Forest', 'Forest', 'Forest', 'Forest', 'Genesis Wave', 'Ghost Quarter', 'Greater Good', "Green Sun's Zenith", 'Greensleeves, Maro-Sorcerer', 'Hall of Gemstone', 'Harmonize', 'Homeward Path', 'Horn of Greed', 'Journey of Discovery', "Kodama's Reach", 'Kozilek, Butcher of Truth', 'Krosan Grip', 'Lotus Cobra', 'Memory Jar', "Mind's Eye", 'Mole Man, Moloid Master', 'Momentous Fall', 'Mossborn Hydra', 'Nissa, Vastwood Seer // Nissa, Sage Animist', 'Nykthos, Shrine to Nyx', "Nylea's Intervention", 'Oracle of Mul Daya', 'Perilous Forays', 'Petrified Field', 'Quirion Ranger', 'Rampaging Baloths', 'Ramunap Excavator', 'Realms Uncharted', 'Regrowth', 'Reliquary Tower', 'Scavenger Grounds', 'Scene of the Crime', 'Scute Swarm', 'Seek the Horizon', "Seer's Sundial", 'Sol Ring', 'Springheart Nantuko', 'Storm Cauldron', 'Strip Mine', 'Sylvan Awakening', 'Sylvan Library', 'Sylvan Scrying', 'Tectonic Edge', 'Temple of the False God', 'Terastodon', 'Terramorphic Expanse', 'Tireless Provisioner', 'Tireless Tracker', 'Titania, Protector of Argoth', 'Traveling Chocobo', 'Ulamog, the Infinite Gyre', 'Wasteland', 'Windswept Heath', 'Wooded Foothills', 'Woodland Bellower'],
     'trostani': ['Acidic Slime', 'Aetherflux Reservoir', "Alhammarret's Archive", 'Angel of Sanctions', 'Anointed Procession', 'Arcane Signet', "Archon of Valor's Reach", 'Aura Shards', "Avacyn's Pilgrim", 'Beast Within', 'Birds of Paradise', 'Blade of Selves', 'Blossoming Sands', 'Bramble Sovereign', 'Canopy Vista', "Caretaker's Talent", 'Cavern of Souls', 'Chord of Calling', 'Command Tower', 'Congregation at Dawn', 'Dawn of Hope', 'Defense of the Heart', "Eladamri's Call", "Elspeth, Sun's Champion", 'Elvish Mystic', 'Enlightened Tutor', 'Eternal Witness', 'Exotic Orchard', 'Farhaven Elf', 'Flooded Strand', 'Forest', 'Forest', 'Forest', 'Forest', 'Forest', 'Forest', 'Forest', 'Fortified Village', "God-Pharaoh's Gift", 'Greater Good', "Green Sun's Zenith", 'Growing Ranks', 'Karmic Guide', 'King Darien XLVIII', 'Lightning Greaves', 'Luminarch Ascension', 'Marsh Flats', 'Mimic Vat', "Mirari's Wake", 'Misty Rainforest', 'Mondrak, Glory Dominus', 'Mosswort Bridge', 'Nesting Dovehawk', 'Parallel Lives', 'Path to Exile', 'Phyrexian Processor', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Primal Vigor', 'Queen Allenal of Ruadach', 'Radiant Grove', 'Reflecting Pool', 'Sakura-Tribe Elder', 'Scattered Groves', 'Seedborn Muse', 'Selesnya Eulogist', 'Selesnya Sanctuary', 'Selfless Spirit', 'Skyshroud Claim', 'Sol Ring', 'Solemn Simulacrum', 'Soul of Eternity', 'Sun Titan', 'Sundering Growth', 'Sungrass Prairie', 'Sunpetal Grove', 'Swords to Plowshares', 'Sylvan Caryatid', 'Sylvan Library', 'Talisman of Unity', 'Temple Garden', 'Temple of Plenty', 'Timeless Witness', 'Ulvenwald Hydra', 'Verdant Catacombs', 'Windswept Heath', 'Wood Elves', 'Wooded Foothills', 'Worldly Tutor', 'Wrath of God', 'Wurmcoil Engine', 'Yavimaya Hollow'],
+    'dathonlist': ['All Good Things...', 'Arcane Denial', 'Arcane Signet', 'Arid Mesa', "Azusa's Many Journeys", 'Beast Within', 'Birds of Paradise', 'Blasphemous Act', 'Bloodstained Mire', 'Boseiju Reaches Skyward', 'Boseiju, Who Endures', 'Breeding Pool', 'Chaos Warp', 'City of Death', 'Cloud Key', 'Command Tower', 'Counterspell', 'Cultivate', 'Cyclonic Rift', 'Destiny Spinner', 'Eidolon of Blossoms', "Enchantress's Presence", 'Eternal Witness', 'Exotic Orchard', 'Exploration', 'Fable of the Mirror-Breaker', 'Fabled Passage', 'Farseek', 'Fertile Ground', 'Flooded Strand', 'Forest', 'Forest', 'Forest', 'Forest', 'Forest', 'Forest', 'Heaven Sent', 'Herald of the Pantheon', 'Heroic Intervention', 'Hinterland Harbor', 'Island', 'Island', 'Jugan Defends the Temple', "Karn's Bastion", 'Ketria Triome', 'Kiora Bests the Sea God', 'Llanowar Elves', 'Maximum Carnage', 'Misty Rainforest', 'Mountain', 'Mountain', "Nature's Lore", "O'aka, Traveling Merchant", 'Otawara, Soaring City', 'Pia, Aether Ascetic', 'Polluted Delta', 'Power Conduit', 'Prismatic Vista', 'Rejuvenating Springs', 'Reliquary Tower', 'Rhystic Study', 'Rootbound Crag', 'Rydia, Summoner of Mist', 'Sanctum Weaver', 'Scalding Tarn', 'Setessan Champion', 'Sol Ring', 'Song of Eärendil', 'Song of Freyalise', 'Spire Garden', 'Steam Vents', 'Stomping Ground', 'Sulfur Falls', 'Summon: Bahamut', 'Summon: Fenrir', 'Summon: Kujata', 'Summon: Titan', 'Summon: Valefor', 'Swan Song', 'The Aesir Escape Valhalla', 'The Bath Song', 'The First Iroan Games', 'The Legend of Kuruk', 'The Legend of Kyoshi', 'The Legend of Roku', 'The Mending of Dominaria', 'The Misty Mountains Cold', 'The Wrath of Khan', 'There and Back Again', 'Thought Vessel', 'Three Visits', 'Training Center', 'Utopia Sprawl', 'Verdant Catacombs', 'Weaver of Harmony', 'Wild Growth', 'Wildsear, Scouring Maw', 'Windswept Heath', 'Wooded Foothills'],
 }
 
 # every nonland name the cost medians read (`check_docs`)
@@ -180,6 +202,7 @@ SCANNED = {
     "Agadeem's Awakening // Agadeem, the Undercrypt",
     "Ajani's Mantra",
     "Alhammarret's Archive",
+    'All Good Things...',
     "An Offer You Can't Refuse",
     'Ancient Greenwarden',
     'Angel of Despair',
@@ -195,6 +218,7 @@ SCANNED = {
     'Approach of the Second Sun',
     'Arasta of the Endless Web',
     'Arcane Bombardment',
+    'Arcane Denial',
     'Arcane Signet',
     'Archangel of Thune',
     "Archon of Valor's Reach",
@@ -211,6 +235,7 @@ SCANNED = {
     'Avacyn, Angel of Hope',
     'Avenger of Zendikar',
     'Azorius Signet',
+    "Azusa's Many Journeys",
     'Ballot Broker',
     'Bane of Progress',
     'Beast Within',
@@ -235,6 +260,7 @@ SCANNED = {
     'Boros Charm',
     'Boros Signet',
     'Borrowed Knowledge',
+    'Boseiju Reaches Skyward',
     'Bow of Nylea',
     "Brago's Representative",
     'Bramble Sovereign',
@@ -246,7 +272,9 @@ SCANNED = {
     'Cartel Aristocrat',
     'Chaos Warp',
     'Chord of Calling',
+    'City of Death',
     'Cliffhaven Vampire',
+    'Cloud Key',
     'Coat of Arms',
     'Coercive Portal',
     'Congregation at Dawn',
@@ -263,6 +291,7 @@ SCANNED = {
     'Cultivate',
     'Custodi Squire',
     'Cyberdrive Awakener',
+    'Cyclonic Rift',
     'Damn',
     'Damnation',
     'Dark Prophecy',
@@ -275,6 +304,7 @@ SCANNED = {
     'Defense of the Heart',
     'Demonic Tutor',
     'Despark',
+    'Destiny Spinner',
     'Dimir Signet',
     'Disciple of the Vault',
     'Displacer Kitten',
@@ -284,6 +314,7 @@ SCANNED = {
     "Dragon's Rage Channeler",
     "Drana's Emissary",
     'Dryad of the Ilysian Grove',
+    'Eidolon of Blossoms',
     "Eladamri's Call",
     'Elas il-Kor, Sadistic Pilgrim',
     'Elesh Norn, Grand Cenobite',
@@ -292,6 +323,7 @@ SCANNED = {
     'Emeria Shepherd',
     "Emeria's Call",
     "Emeria's Call // Emeria, Shattered Skyclave",
+    "Enchantress's Presence",
     'Enduring Tenacity',
     'Enduring Vitality',
     'Enlightened Tutor',
@@ -303,11 +335,14 @@ SCANNED = {
     'Expropriate',
     'Exquisite Blood',
     "Eyeblight's Ending",
+    'Fable of the Mirror-Breaker',
     'Faithless Looting',
     'Farewell',
     'Farhaven Elf',
+    'Farseek',
     'Felidar Sovereign',
     'Fellwar Stone',
+    'Fertile Ground',
     'Filigree Familiar',
     'Flawless Maneuver',
     'Foundry Inspector',
@@ -336,7 +371,9 @@ SCANNED = {
     'Hall of Gemstone',
     'Harmonize',
     'Haywire Mite',
+    'Heaven Sent',
     'Herald of War',
+    'Herald of the Pantheon',
     'Heroic Intervention',
     'Hexhaven Invigorator',
     'Hexing Squelcher',
@@ -349,12 +386,14 @@ SCANNED = {
     'Improvisation Capstone',
     'Invoke Calamity',
     'Journey of Discovery',
+    'Jugan Defends the Temple',
     'Junk Diver',
     'Kalitas, Traitor of Ghet',
     'Kambal, Consul of Allocation',
     'Kambal, Profiteering Mayor',
     'Karmic Guide',
     'King Darien XLVIII',
+    'Kiora Bests the Sea God',
     "Kodama's Reach",
     'Kokusho, the Evening Star',
     'Kozilek, Butcher of Truth',
@@ -365,6 +404,7 @@ SCANNED = {
     'Lieutenants of the Guard',
     'Lightning Greaves',
     'Lignify',
+    'Llanowar Elves',
     'Longshot, Rebel Bowman',
     'Lotus Cobra',
     'Luminarch Ascension',
@@ -379,6 +419,7 @@ SCANNED = {
     'Marionette Master',
     'Massacre Wurm',
     'Master of Ceremonies',
+    'Maximum Carnage',
     'Mechanized Production',
     'Memory Jar',
     'Messenger Jays',
@@ -404,10 +445,12 @@ SCANNED = {
     'Myr Retriever',
     "Nadier's Nightblade",
     'Nameless Inversion',
+    "Nature's Lore",
     'Necropotence',
     'Nesting Dovehawk',
     'Nissa, Vastwood Seer // Nissa, Sage Animist',
     "Nylea's Intervention",
+    "O'aka, Traveling Merchant",
     'Ohran Frostfang',
     "Olórin's Searing Light",
     'Ondu Inversion',
@@ -426,9 +469,11 @@ SCANNED = {
     'Phyrexian Arena',
     'Phyrexian Processor',
     'Phyrexian Reclamation',
+    'Pia, Aether Ascetic',
     'Pinnacle Monk',
     'Pitiless Plunderer',
     'Plea for Power',
+    'Power Conduit',
     'Priest of Fell Rites',
     'Primal Vigor',
     "Prisoner's Dilemma",
@@ -457,8 +502,10 @@ SCANNED = {
     'Rise of the Eldrazi',
     'Roaming Throne',
     'Ruby Medallion',
+    'Rydia, Summoner of Mist',
     'Sadistic Shell Game',
     'Sakura-Tribe Elder',
+    'Sanctum Weaver',
     'Sanguine Bond',
     'Scrap Trawler',
     'Scroll Rack',
@@ -472,12 +519,15 @@ SCANNED = {
     "Sensei's Divining Top",
     'Serra Ascendant',
     "Serra's Emissary",
+    'Setessan Champion',
     'Shigeki, Jukai Visionary',
     'Skullclamp',
     'Skyshroud Claim',
     'Smothering Tithe',
     'Sol Ring',
     'Solemn Simulacrum',
+    'Song of Eärendil',
+    'Song of Freyalise',
     'Sorin, Solemn Visitor',
     'Sorin, Vengeful Bloodlord',
     'Soul Warden',
@@ -495,11 +545,17 @@ SCANNED = {
     'Storm Cauldron',
     'Storm Herd',
     'Storm-Kiln Artist',
+    'Summon: Bahamut',
+    'Summon: Fenrir',
+    'Summon: Kujata',
+    'Summon: Titan',
+    'Summon: Valefor',
     'Sun Titan',
     "Sunbird's Invocation",
     'Sundering Growth',
     'Sunscorch Regent',
     'Suture Priest',
+    'Swan Song',
     'Swiftfoot Boots',
     'Swords to Plowshares',
     'Sylvan Awakening',
@@ -517,9 +573,21 @@ SCANNED = {
     'Tempting Contract',
     'Tendershoot Dryad',
     'Terastodon',
+    'The Aesir Escape Valhalla',
+    'The Bath Song',
     'The Dawning Archaic',
+    'The First Iroan Games',
     'The Great Henge',
+    'The Legend of Kuruk',
+    'The Legend of Kyoshi',
+    'The Legend of Roku',
     'The Meathook Massacre',
+    'The Mending of Dominaria',
+    'The Misty Mountains Cold',
+    'The Wrath of Khan',
+    'There and Back Again',
+    'Thought Vessel',
+    'Three Visits',
     'Thrill of Possibility',
     'Time Sieve',
     'Timeless Witness',
@@ -539,6 +607,7 @@ SCANNED = {
     'Ulvenwald Hydra',
     "Umezawa's Jitte",
     'Unexpected Windfall',
+    'Utopia Sprawl',
     'Utter End',
     'Vampiric Rites',
     "Vault 11: Voter's Dilemma",
@@ -554,8 +623,11 @@ SCANNED = {
     'Volcanic Vision',
     'Voldaren Bloodcaster // Bloodbat Summoner',
     "Wayfarer's Bauble",
+    'Weaver of Harmony',
     'Well of Lost Dreams',
     'Whip of Erebos',
+    'Wild Growth',
+    'Wildsear, Scouring Maw',
     'Woe Strider',
     'Wood Elves',
     'Woodland Bellower',

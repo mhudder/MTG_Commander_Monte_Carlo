@@ -379,9 +379,10 @@ AURAS = {
 
 # HELD, NEVER CAST (§0z290). The pod's machinery reads a counterspell's and
 # an answer's clause from the census (`_removal.COUNTERS`, `INTERACTION`),
-# and the census reads only `registry.POD_DECKS`; no deck at the table runs
-# these, so a cast would be a blank that spends mana. Promoting the owner's
-# list puts them in the census (Swan Song's counter kind needs a rule).
+# and the census reads only `registry.POD_DECKS`; a card it has not read
+# would be a blank that spends mana. The owner's Dathon list was promoted
+# into the census (§0z313), so its three are read now: each of these is
+# held only while the census has no entry for it (`census_blind`).
 CENSUS_BLIND = frozenset({"Arcane Denial", "Swan Song", "Cyclonic Rift"})
 
 # THE CHANNEL LANDS (§0z291): name -> (the channel cost, the piece types its
@@ -1425,10 +1426,15 @@ class SagaGame(BaseGame):
         the stack in response, so it resolves FIRST in the game; the order
         matters to no chapter here). `weaver_copies` False, the default
         since §0z297: never -- the {G} spent as the main phase begins cost
-        more than the copies were worth. True is that first-come rule."""
+        more than the copies were worth. True is that first-come rule;
+        "spare" (§0z313) copies only when the {G} costs the main phase
+        nothing (`weaver_spare`)."""
         fn = CHAPTERS[perm.card.name][n]
         if fn in NO_COPY or not self.cfg.get("weaver_copies", False) \
                 or not self.draws_ok(chapter_draws(self, perm.card, n)):
+            return
+        if self.cfg.get("weaver_copies") == "spare" and not self.weaver_spare():
+            self.m["weaver_unspared"] += 1
             return
         if self.cfg.get("weaver_copies", False) in ("best", "batch"):
             # §0z297: the batch's best by mana value (`plan_triggers`);
@@ -1446,6 +1452,36 @@ class SagaGame(BaseGame):
             self.m["weaver_copies"] += 1
             fn(self, perm)
             return
+
+    def weaver_spare(self) -> bool:
+        """Is a {G} spare now (`weaver_copies="spare"`, §0z313)? The main
+        phase's plan from the hand as it stands -- the commander if it is
+        not out, then the options the main phase would take (its vetoes),
+        by `cast_rank`, each kept while the running total can be paid --
+        can still be paid with {G} more. The turn's land drop and draws are
+        not counted, so it errs toward keeping the {G}."""
+        units = self.available_mana()
+        plan = {}
+        if not self.commander_cast:
+            c = dict(self.commander.cost)
+            c["gen"] = c.get("gen", 0) + self.commander_tax
+            if can_pay(c, units) is not None:
+                plan = c
+        options = []
+        for c in self.hand + self.playable:
+            if (c.is_land or self.census_blind(c) or not self.has_target(c)
+                    or not self.wipe_ok(c) or not self.cast_safe(c)
+                    or OPP.hold_answer(self, c)):
+                continue
+            m = choose_mode(c, self.cost_of(c), units)
+            if m is not None:
+                options.append((c, m[0]))
+        options.sort(key=lambda it: cast_rank(self, it[0]), reverse=True)
+        for c, cost in options:
+            more = OPP._add_costs(plan, cost)
+            if can_pay(more, units) is not None:
+                plan = more
+        return can_pay(OPP._add_costs(plan, {"G": 1}), units) is not None
 
     def flip(self, perm):
         """"Exile this Saga, then return it to the battlefield transformed
@@ -1745,9 +1781,11 @@ class SagaGame(BaseGame):
     # own site for `tools.deferrals`.
 
     def census_blind(self, card) -> bool:
-        """Held, never cast: the pod's machinery cannot read it
-        (`CENSUS_BLIND`)."""
-        return card.name in CENSUS_BLIND
+        """Held, never cast: one of `CENSUS_BLIND` that the census has not
+        read (no `_removal.COUNTERS` or `INTERACTION` entry, §0z313)."""
+        from edhmc.decks import _removal as RM
+        return (card.name in CENSUS_BLIND and card.name not in RM.COUNTERS
+                and card.name not in RM.INTERACTION)
 
     def has_target(self, card) -> bool:
         """A land Aura needs a land to enchant."""
@@ -2211,26 +2249,60 @@ class SagaGame(BaseGame):
             self.graveyard = []
             crn_shuffle(self, "elixir", self.library)
 
-    def dathon_step(self):
+    def dathon_step(self, phase="main2"):
         """DATHON: "{2}: Choose a counter on target enchantment you control.
         Put another counter of that kind on it. Activate only as a sorcery."
-        A lore counter, while {2} is left (`dathon_sink`)."""
+        A lore counter, while {2} is left (`dathon_sink`).
+
+        The pilot's choices (§0z313, each default the rule before it):
+        `dathon_pick` -- which Saga: "near" the one closest to its last
+        chapter, "far" the one with the most chapters left, "dear" the
+        highest mana value; a noncreature Saga first in each. `dathon_keep`
+        -- True keeps the cost of the cheapest held response (a counterspell
+        or an instant answer, `reserve_holds`' set) untapped. `dathon_when`
+        -- "both" sinks in main phase 1 before combat and in main phase 2,
+        "main2" in main phase 2 only."""
         if self.commander_perm(DATHON) is None \
                 or not self.cfg.get("dathon_sink", True):
             return
+        if phase == "main1" and self.cfg.get("dathon_when", "both") == "main2":
+            return
+        how = self.cfg.get("dathon_pick", "near")
+        keep = self.dathon_reserve() if self.cfg.get("dathon_keep", False) \
+            else None
         for _ in range(int(self.cfg.get("dathon_max", 20))):
             S.prune(self)
             pool = [s for s in S.sagas(self) if S.lore_of(self, s) > 0
                     and self.draws_ok(self.lore_draws(s))]
             if not pool or self.result is not None:
                 return
-            pick = min(pool, key=lambda s: (s.card.is_creature,
-                                            S.final_chapter(s.card)
-                                            - S.lore_of(self, s)))
+            if how == "far":
+                key = (lambda s: (s.card.is_creature,
+                                  S.lore_of(self, s) - S.final_chapter(s.card)))
+            elif how == "dear":
+                key = (lambda s: (s.card.is_creature, -s.card.mv))
+            else:
+                key = (lambda s: (s.card.is_creature,
+                                  S.final_chapter(s.card) - S.lore_of(self, s)))
+            pick = min(pool, key=key)
+            if keep is not None and not self.can_afford(
+                    OPP._add_costs({"gen": 2}, keep)):
+                self.m["dathon_kept"] += 1
+                return
             if not self.pay({"gen": 2}):
                 return
             self.m["dathon_lore"] += 1
             S.put_lore(self, pick, 1)
+
+    def dathon_reserve(self):
+        """The cost `dathon_keep` holds back: the cheapest held response in
+        hand that could be paid now, or None (`OPP.reserve_holds`' set)."""
+        held = [c for c in self.hand if OPP.pure_response(self, c)
+                or ("Instant" in c.types and c.name in OPP.ANSWERS)]
+        if not held:
+            return None
+        keep = OPP._by_cost(held)[0]
+        return dict(keep.cost) if self.can_afford(dict(keep.cost)) else None
 
     def sigurd_boast(self):
         """SIGURD's boast, {1}, once a turn, only if he attacked: a lore
@@ -3517,7 +3589,7 @@ def take_turn(g):
     g.rydia_step()                 # a Saga back, hasty, before the sink
     if g.result is not None:
         return
-    g.dathon_step()                # sorcery speed, before combat
+    g.dathon_step("main1")         # sorcery speed, before combat
     g.kiki_step()                  # a hasty copy, to attack
     if g.result is not None:
         return

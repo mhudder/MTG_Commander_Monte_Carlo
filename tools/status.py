@@ -731,7 +731,7 @@ def render_results() -> str:
         for f in orphans:
             w(f"- `{f}`")
         w("")
-    w("Spreadsheets are the system of record for a deck (azusa has none),")
+    w("Spreadsheets are the system of record for a deck (azusa and dathonlist have none),")
     w("matched to a module by name and version:")
     w("")
     for xlsx, verdict in spreadsheet_modules():

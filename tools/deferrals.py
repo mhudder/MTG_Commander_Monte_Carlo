@@ -200,9 +200,11 @@ CLASSES: dict[str, tuple[str, str]] = {
     "saga.SagaGame.main_phase | c.is_land": (
         "NOT_A_CHOICE", "a land is played by the land step"),
     "saga.SagaGame.main_phase | self.census_blind(c)": (
-        "WASTE_GUARD", "Arcane Denial, Swan Song, Cyclonic Rift: the pod's "
-        "machinery reads a counter or an answer from the census, which a "
-        "DRAFT list is out of, so a cast would do nothing (§0z290)"),
+        "WASTE_GUARD", "Arcane Denial, Swan Song, Cyclonic Rift while the "
+        "census has not read them: the pod's machinery reads a counter or "
+        "an answer from the census, which a DRAFT list is out of, so a cast "
+        "would do nothing (§0z290); none since the list's promotion "
+        "(§0z313)"),
     "saga.SagaGame.main_phase | not self.has_target(c)": (
         "NOT_A_CHOICE", "a land Aura with no land to enchant (§0z290)"),
     "saga.SagaGame.main_phase | not self.wipe_ok(c)": (

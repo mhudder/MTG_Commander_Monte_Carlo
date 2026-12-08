@@ -50,7 +50,7 @@ verifies every citation resolves. Reorganise `KNOWN_ISSUES.md` around its ids;
                     A/B), pending (ledger), registry, decks/
     tools/          entry points          diagnostics/  diag_* / run_*
     tests/          pinned mechanisms     results/      tables, logs; caches/
-    spreadsheets/   .xlsx system of record (azusa has none)
+    spreadsheets/   .xlsx system of record (azusa, dathonlist: none)
     docs/           STATUS/KNOBS (generated), HISTORY, QUEUE, audits, the
                     comprehensive rules, archive/ (provenance, unchecked)
 
@@ -113,8 +113,8 @@ python -m tools.cache_manifest --verified <deck> "what you ran and what it showe
 - **A deck change is committed only when all three legs agree, in ONE git
   commit**: the module in `edhmc/decks/`, the `.xlsx` in `spreadsheets/`, and
   the ledger (`edhmc/ledger/<deck>.py`). `python -m edhmc.pending` must show `100 cards
-  / singleton-legal / commander distinct` on every deck. Azusa has no `.xlsx`:
-  two legs.
+  / singleton-legal / commander distinct` on every deck. Azusa and the Dathon list have no
+  `.xlsx`: two legs.
 - **`python -m tools.check_docs` and `python -m tests` pass before you
   commit.** If a check fails for a reason you accept, say so in the commit
   message and the relevant doc.

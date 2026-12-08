@@ -152,8 +152,8 @@ DRAFT: dict[str, str] = {
              "commanders (§0z286). Not the owner's list; no table."),
     "dathon": ("2026-12-01: the Dathon draft, for the same comparison "
                "(§0z287). Not the owner's list; no table."),
-    "dathonlist": ("2026-12-02: the owner's Dathon list, draft 5 (§0z290), "
-                   "a draft until the owner promotes it; no table."),
+    # dathonlist, the owner's Dathon list, was PROMOTED by the owner on
+    # 2026-12-08 (§0z313): at the table, in the census, every deck's pod moved.
 }
 
 # The decks a review covers, in registry order.

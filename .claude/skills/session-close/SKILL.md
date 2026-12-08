@@ -122,7 +122,7 @@ The row is a headline and its key number, **at most 250 characters**
 ## 5. Commit
 
 All legs of a deck change move in ONE commit: the deck module, the `.xlsx`,
-and the ledger (`edhmc/ledger/<deck>.py`). Azusa has no `.xlsx` and moves in two legs.
+and the ledger (`edhmc/ledger/<deck>.py`). Azusa and dathonlist have no `.xlsx` and move in two legs.
 
 Write the commit message so the next session can tell, without running
 anything, **what moved and what was checked.** Say which decks' numbers

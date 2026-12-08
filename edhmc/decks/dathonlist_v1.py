@@ -1,5 +1,6 @@
 """
-The owner's Dathon list, draft 5 -- a DRAFT deck on the Saga engine (§0z290).
+The owner's Dathon list, draft 5, on the Saga engine (§0z290); at the table
+since the owner promoted it on 2026-12-08 (§0z313).
 
 THE OWNER'S LIST, NOT A SIMULATOR DRAFT. `results/dathon_list_draft5.md` is
 the list as the owner chose it (§0z288, §0z289): 26 Sagas, 14 Saga and
@@ -17,17 +18,14 @@ have lost their generated chapters. Hence its own registry name.
       target enchantment you control. Put another counter of that kind on
       it. Activate only as a sorcery.
 
-A DRAFT (`registry.DRAFT`): simulated, tested, audited and tagged, but out
-of every review and out of the pod's CENSUS (`tools.removal_census` reads
-`POD_DECKS`). That last has a consequence for this list's interaction,
-said out loud: the pod's answer machinery knows a card's clause only from
-the census, so Counterspell, Beast Within, Chaos Warp, Heroic Intervention
-and Blasphemous Act -- which other decks run -- work here exactly as there,
-and Arcane Denial, Swan Song and Cyclonic Rift, which no deck at the table
-runs, are HELD and never cast (`saga.CENSUS_BLIND`). Promoting the list
-puts them in the census, which reads Arcane Denial and Cyclonic Rift's
-clauses on its own; Swan Song's ("enchantment, instant, or sorcery") is a
-counter kind the census has no rule for yet.
+A DRAFT (`registry.DRAFT`) until §0z313: out of every review and out of
+the pod's CENSUS (`tools.removal_census` reads `POD_DECKS`), so Arcane
+Denial, Swan Song and Cyclonic Rift, which no deck at the table ran, were
+HELD and never cast (`saga.CENSUS_BLIND`). PROMOTED by the owner on
+2026-12-08: the census reads this list, all three are cast (Swan Song's
+"enchantment, instant, or sorcery" is its own counter kind), and every
+deck's pod moved with the census. Like azusa, it has no .xlsx: this module
+is the system of record.
 
 Every card's cost, card types and power/toughness were generated from
 Scryfall's data (2026-12-02), not typed. FLYING, INDESTRUCTIBLE, the land

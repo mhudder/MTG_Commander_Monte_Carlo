@@ -269,7 +269,7 @@ Loop it until the table prints (`tools/regen_tables.sh` shows the loop); for
 several decks, the parallel-rebuild skill. Compare the new table with the old
 row by row and write down what moved.
 
-**Commit** only when all three legs agree — module, `.xlsx` (azusa has none)
+**Commit** only when all three legs agree — module, `.xlsx` (azusa and dathonlist have none)
 and the ledger entry moved to `COMMITTED` — in one commit, then the
 session-close skill's checklist (`tag_flying --write` always, for a new card).
 

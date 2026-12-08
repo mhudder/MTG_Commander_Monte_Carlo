@@ -1764,6 +1764,21 @@ PARTLY_MODELLED["dathonlist"] = {
     if n in _DATHONLIST_NAMES}
 PARTLY_MODELLED["dathonlist"].update({
     "Counterspell": PARTLY_MODELLED["tivit"]["Counterspell"],
+    # §0z313: read by the census since the list's promotion, so cast as the
+    # other decks' counterspells and answers are. Arcane Denial's draws (the
+    # caster's one, the opponent's two) are not modelled; Swan Song's kind is
+    # an enchantment, instant or sorcery (`counter_hits`), and the 2/2 flying
+    # Bird it gives the caster is not charged -- as Beast Within's Beast is
+    # not -- so on that part its row is a ceiling; Cyclonic Rift's overload
+    # is never cast.
+    "Arcane Denial": PARTLY_MODELLED["tivit"]["Counterspell"]
+        + " Its draws, yours and theirs, are not modelled.",
+    "Swan Song": PARTLY_MODELLED["tivit"]["Counterspell"]
+        + " It counters an enchantment, instant or sorcery; the 2/2 flying "
+          "Bird its caster gets is NOT charged (nor is Beast Within's "
+          "Beast), so on that part the row is a ceiling.",
+    "Cyclonic Rift": PARTLY_MODELLED["lorehold"]["Chaos Warp"]
+        + " Its overload ({6}{U}, every nonland permanent) is never cast.",
     # The pod casts only what it models (§0z291's ablation): tivit's reason.
     "Rhystic Study": PARTLY_MODELLED["tivit"]["Rhystic Study"],
     # Mystic Remora was PARTLY here until it was cut for Llanowar Elves
@@ -2468,11 +2483,11 @@ def longest_first(run, todo, reads) -> list:
 # the same test.
 KNOWN_BLIND = {
     "dathon": {"Summon: Fenrir"},      # saga's reason, §0z287
-    # §0z290: Fenrir as the draft; the three cards the census does not read
-    # are held and never cast (`saga.CENSUS_BLIND`). (Year of Hell, live but
-    # a ceiling, was cut for Thought Vessel in §0z312.)
-    "dathonlist": {"Summon: Fenrir", "Arcane Denial", "Swan Song",
-                   "Cyclonic Rift"},
+    # §0z290: Fenrir as the draft. (Arcane Denial, Swan Song and Cyclonic
+    # Rift were held and never cast, `saga.CENSUS_BLIND`, until the list's
+    # promotion put them in the census, §0z313; Year of Hell, live but a
+    # ceiling, was cut for Thought Vessel in §0z312.)
+    "dathonlist": {"Summon: Fenrir"},
     "saga": {
         # each is BLIND_BUT_LIVE: the engine acts on it, and the row could
         # be a ceiling (§0z78)
@@ -2715,13 +2730,8 @@ BLIND_BUT_LIVE = {
 BLIND_BUT_LIVE["dathon"]["Summon: Fenrir"] = \
     BLIND_BUT_LIVE["saga"]["Summon: Fenrir"]        # §0z287
 
-_HELD = ("Held in hand and never cast (`saga.CENSUS_BLIND`): the pod's "
-         "machinery knows a counterspell or an answer only by its census "
-         "entry, and a DRAFT list is out of the census. Its matched blank "
-         "is cast; this is not -- a dead card, and nothing about the card.")
 BLIND_BUT_LIVE["dathonlist"] = {
     "Summon: Fenrir": BLIND_BUT_LIVE["saga"]["Summon: Fenrir"],
-    "Arcane Denial": _HELD, "Swan Song": _HELD, "Cyclonic Rift": _HELD,
 }
 
 
