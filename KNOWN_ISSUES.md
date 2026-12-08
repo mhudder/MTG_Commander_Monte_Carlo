@@ -27048,7 +27048,8 @@ coordinated on the same (§0z119), `/tmp/py313` with the legs' pins:
 `tools.repro_row` IDENTICAL on karlov Suture Priest and dathonlist Eternal
 Witness. `--merge-shards` accepted all seven; every active cache CURRENT;
 under 3.13.18 `check_docs` green on all 21 checks, `python -m tests`
-190/190, `--mutate` 188/188, every deck legal.
+190/190, `--mutate` 188/188, every deck legal, `validate` +0.00 on
+every metric of every engine and the RNG sealed on all ten.
 
 **Wall time: 1 h 49 min** (legs launched 20:06 UTC): karlov 20:17,
 shilgengar 20:20, rendmaw 20:21, tivit 20:25, lorehold 20:37, azusa 20:57,
