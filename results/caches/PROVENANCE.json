@@ -2682,9 +2682,9 @@
     ]
   },
   "ablation_cache_rendmaw_10-20_n15000_medblank.json": {
-    "built_at": "7075885b613d09ac",
-    "built_commit": "318705b",
-    "built_utc": "2026-12-08T20:09:07Z",
+    "built_at": "fc762c416aa49b59",
+    "built_commit": "d6c5d6c",
+    "built_utc": "2026-12-09T16:22:42Z",
     "deck": "rendmaw",
     "superseded": [
       {
@@ -3568,6 +3568,13 @@
         "built_at": "1bb3c05de6bc6209",
         "built_commit": "f8ec65f",
         "built_utc": "2026-12-06T04:04:12Z",
+        "deck": "rendmaw",
+        "verified": []
+      },
+      {
+        "built_at": "7075885b613d09ac",
+        "built_commit": "318705b",
+        "built_utc": "2026-12-08T20:09:07Z",
         "deck": "rendmaw",
         "verified": []
       }

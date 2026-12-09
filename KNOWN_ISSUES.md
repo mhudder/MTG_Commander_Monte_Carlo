@@ -27231,7 +27231,18 @@ colours a deck can use would be a solver change in every deck, not made
 here.
 
 **Rendmaw's cache is SUSPECT for a reason no check can clear**: the
-simulation moved, so the table is rebuilt (below).
+simulation moved, so the table was rebuilt at d6c5d6c (the fix's commit),
+`DECKS=rendmaw ./tools/regen_tables.sh`, N=15,000, Python 3.13.18 and numpy
+2.4.6 as at §0z317, 17 min 49 s on 4 cores:
+
+- baseline 0.3583 -> 0.3585 at T20, 0.1071 -> 0.1073 at T10; floor
+  +-0.0028 unchanged; 64 rows both sides.
+- `diagnostics.diff_rebuild_tables`: 0 of 64 rows moved past the wider
+  bar; no sign flip among rows significant in both.
+- The three cards on these branches, win rate at T20 (signal unchanged):
+  Dryad of the Ilysian Grove +0.0023 -> +0.0028 (`dmg`), Enduring Vitality
+  +0.0034 -> +0.0041 (`both`), Overlord of the Hauntwoods +0.0111 ->
+  +0.0107 (`both`), each well inside its +-0.003 bar.
 
 **Not done here, and why.** The Saga engine's `dryad_lands` override (the
 work this was asked to unify with) is not in this repository at 946f4f1 on
