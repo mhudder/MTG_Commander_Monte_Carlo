@@ -232,6 +232,14 @@ COMMANDERS = (NARCI, SIGURD, GARNET, DATHON)
 
 ANY = frozenset("WUBRG")
 
+# CONSTELLATION's draw, "Whenever an enchantment you control enters ... draw
+# a card": Setessan Champion (and a +1/+1 counter), Eidolon of Blossoms
+# ("this creature or another enchantment": itself as well, which the
+# readers add), Entity Tracker's Eerie (§0z319). One tuple, read by `etb`,
+# `cast_draws` and `entry_draws`, so the guard counts what the trigger draws.
+CONSTELLATION_DRAWERS = ("Setessan Champion", "Eidolon of Blossoms",
+                         "Entity Tracker")
+
 
 # ---------------------------------------------------------------------------
 # Tokens and back faces. Module constants, never mutated: a token's CARD is
@@ -289,6 +297,9 @@ ASSASSIN = tok("Assassin token", 1, 1)  # its menace is blind (§4: by name)
 KURUK_SPIRIT = tok("Spirit token (Kuruk)", 1, 1)    # its evasion is blind
 # The owner's Dathon list's (§0z290), each quoting its maker:
 KRAKEN = tok("Kraken token", 8, 8)   # "with hexproof": the pod has no hexproof
+# The Elder Dragon War III (§0z319): "a 4/4 red Dragon creature token with
+# flying".
+WAR_DRAGON = tok("Dragon token (Elder Dragon War)", 4, 4, flying=True)
 ROKU_DRAGON = tok("Dragon token (Roku)", 4, 4, flying=True)  # its firebending
                                                              # is blind
 
@@ -487,6 +498,9 @@ class SagaGame(BaseGame):
         self.remora_pending: dict = {}              # seat -> its own turn's
         self.playable: list = []                    # The Legend of Roku I
         self.playable_until: dict = {}              # id(card) -> last turn
+        # Summon: Esper Valigarmanda I's exiled instants and sorceries, by
+        # the Saga's id (§0z319): castable on its later chapters.
+        self.esper_pile: dict = {}
         self.finality: set = set()                  # id(perm): Rydia's Summon
         # §0z297: the start-of-turn batch's plan (`plan_triggers`).
         self.in_batch = False
@@ -714,7 +728,7 @@ class SagaGame(BaseGame):
         color, where X is the number of enchantments you control"), SONG OF
         FREYALISE I/II ("creatures you control gain '{T}: Add one mana of
         any color'") -- and, only when `sacrificial`, Treasures and Gold."""
-        units = shared_available_mana(self)
+        units = self.dryad_lands(shared_available_mana(self))
         extra, owners, weights = [], [], []
         keep = [i for i, o in enumerate(units.owners)
                 if sacrificial or o is None
@@ -809,6 +823,20 @@ class SagaGame(BaseGame):
                          [(-1, 0, 0)] * k + b_weights + weights,
                          units.legacy, units.surplus)
 
+    def dryad_lands(self, units):
+        """DRYAD OF THE ILYSIAN GROVE (§0z319): "Lands you control are every
+        basic land type in addition to their other types" -- so each has
+        every basic type's intrinsic mana ability (305.6) and taps for any
+        colour. The shared pool's reading of the clause is rendmaw's colours
+        (`engine.available_mana`'s `any_color`, B/G/C), so with Dryad out
+        the lands' units are replaced here with any colour."""
+        if not self.count("Dryad of the Ilysian Grove"):
+            return units
+        return ManaUnits([ANY if o is not None and o.card.is_land else u
+                          for u, o in zip(units, units.owners)],
+                         units.owners, units.weights, units.legacy,
+                         units.surplus)
+
     def one_colour(self):
         """"Any one color" for a source that is not Sanctum Weaver: the
         commander's colour the hand wants most, green on a tie."""
@@ -833,7 +861,8 @@ class SagaGame(BaseGame):
         taken = {id(land) for land in self.enchanted.values()}
         pool = [p for p in self.board if p.card.is_land
                 and not EN.fetch_waits(self, p.card)
-                and (card.name != "Utopia Sprawl" or p.card.name in FOREST)]
+                and (card.name != "Utopia Sprawl" or p.card.name in FOREST
+                     or self.count("Dryad of the Ilysian Grove"))]
         if not pool:
             return None
         return min(pool, key=lambda p: (p.tapped, id(p) in taken,
@@ -855,7 +884,8 @@ class SagaGame(BaseGame):
         "Enchantment spells you cast cost {1} less to cast." CLOUD KEY, the
         type it was given (§0z304). BLASPHEMOUS
         ACT: "This spell costs {1} less to cast for each creature on the
-        battlefield" -- the pod's too, lorehold's rule (`act_pod_count`)."""
+        battlefield" -- the pod's too, lorehold's rule (`act_pod_count`).
+        GEIST OF SAINT THALIA and LONGSHOT, a noncreature spell (§0z319)."""
         cost = card.cost
         red = 0
         if "Enchantment" in card.types:
@@ -866,6 +896,12 @@ class SagaGame(BaseGame):
         # `cloud_key_type` ("Enchantment", the owner's).
         if self.cfg.get("cloud_key_type", "Enchantment") in card.types:
             red += self.count("Cloud Key")
+        # GEIST OF SAINT THALIA and LONGSHOT, REBEL BOWMAN (§0z319):
+        # "Noncreature spells you cast cost {1} less to cast." Lorehold's
+        # Longshot rule (`lorehold.reduce_cost`), the same reading.
+        if not card.is_creature:
+            red += (self.count("Geist of Saint Thalia")
+                    + self.count("Longshot, Rebel Bowman"))
         if card.name == "Blasphemous Act":
             theirs = (int(sum(o.creatures for o in OPP.living(self)) + 1e-9)
                       if self.cfg.get("act_pod_count", True) else 3)
@@ -1045,9 +1081,10 @@ class SagaGame(BaseGame):
             # battlefield" -- untapped.
             self.fetch_land(lambda c: c.name in FOREST, to="battlefield",
                             tapped=False)
-        if card.name == "Exploration":
+        if card.name in ("Exploration", "Dryad of the Ilysian Grove"):
             # It enters in the main phase: this turn's extra drop is open
-            # now (§0z296), as Azusa's Many Journeys I's is.
+            # now (§0z296), as Azusa's Many Journeys I's is. Dryad's is the
+            # same clause (§0z319).
             self.land_drops += 1
             self.land_step(every_drop=False)
         if card.name == "Eternal Witness":
@@ -1076,24 +1113,81 @@ class SagaGame(BaseGame):
             # CONSTELLATION. Setessan Champion: "+1/+1 counter on this
             # creature and draw a card". Eidolon of Blossoms: "this creature
             # or another enchantment" -- itself too.
+            # ENTITY TRACKER (§0z319): "Eerie -- Whenever an enchantment
+            # you control enters ..., draw a card." Not itself: it is no
+            # enchantment.
             for q in [q for q in self.board
-                      if q.card.name in ("Setessan Champion",
-                                         "Eidolon of Blossoms")]:
+                      if q.card.name in CONSTELLATION_DRAWERS]:
                 if q.card.name == "Setessan Champion":
                     self.add_counters(q, 1)
                 self.draw(1)
                 self.m["constellation_draws"] += 1
+            for q in [q for q in self.board
+                      if q.card.name == "Composer of Spring"]:
+                if self.result is not None:
+                    break
+                self.composer(q)
         if S.is_saga(card):
-            chosen = (self.cfg.get("read_ahead_start", 1)
+            chosen = (self.read_ahead_pick(card)
                       if S.read_ahead(card) else None)
             S.enter(self, perm, chosen)
         return perm
+
+    def read_ahead_pick(self, card) -> int:
+        """Read ahead's chapter: `read_ahead_start` (1) for every Saga but
+        THE ELDER DRAGON WAR (§0z319), whose chapter I ("2 damage to each
+        creature and each opponent") kills your own small creatures too. The
+        pilot's rule (`elder_war_start`, "auto"): chapter I when it kills at
+        least as many of the pod's bodies as of your creatures, else II (a
+        rummage, then the Dragon). A number forces that chapter."""
+        start = self.cfg.get("read_ahead_start", 1)
+        if card.name != "The Elder Dragon War":
+            return start
+        rule = self.cfg.get("elder_war_start", "auto")
+        if rule != "auto":
+            return int(rule)
+        mine = len(_war_victims(self))
+        theirs = sum(1 for o in OPP.living(self)
+                     for b in OPP.pod_bodies(self, o) if b.toughness <= 2)
+        return 1 if theirs >= mine else 2
 
     # -- lands ----------------------------------------------------------------
 
     def play_card_trigger(self, card):
         """`engine.play_land`'s hook: nothing here triggers on a play."""
         return None
+
+    def composer(self, q):
+        """COMPOSER OF SPRING (§0z319): "Constellation -- Whenever an
+        enchantment you control enters, you may put a land card from your
+        hand onto the battlefield tapped. If you control six or more
+        enchantments, instead you may put a creature or land card from your
+        hand onto the battlefield tapped."
+
+        The pilot's rule (`composer_creature_mv`, 3): at six enchantments,
+        the dearest creature in hand of at least that mana value (what it
+        saves) whose entering forces no draw past the guard; else a land --
+        but not the only land in hand while this turn's land drop is unused,
+        which would put tapped a land the drop plays untapped."""
+        six = sum(1 for p in self.board if "Enchantment" in p.card.types) >= 6
+        if six:
+            floor = self.cfg.get("composer_creature_mv", 3)
+            pool = [c for c in self.hand if c.is_creature and not c.is_land
+                    and c.mv >= floor and self.draws_ok(self.entry_draws(c))]
+            if pool:
+                card = max(pool, key=lambda c: (c.mv, c.priority))
+                self.take(self.hand, card)
+                self.enter_permanent(card, tapped=True)
+                self.m["composer_creatures"] += 1
+                return
+        lands = [c for c in self.hand if c.is_land]
+        if not lands or (len(lands) == 1
+                         and self.land_drops_used < self.land_drops):
+            return
+        card = max(lands, key=self.land_rank)
+        self.take(self.hand, card)
+        self.put_land(card, tapped=True)
+        self.m["composer_lands"] += 1
 
     def land_step(self, every_drop=True):
         before = {id(p) for p in self.board if p.card.is_land}
@@ -1587,6 +1681,14 @@ class SagaGame(BaseGame):
                     self.deal_pod_damage(2 * OPP.pod_size(self), each=True)
                     self.m["dathon_saga_damage"] += 1
         if not card.is_creature:
+            # LONGSHOT, REBEL BOWMAN (§0z319): "Whenever you cast a
+            # noncreature spell, Longshot deals 2 damage to each opponent."
+            # Lorehold's rule (`lorehold.on_cast_triggers`): 2 a head.
+            n_long = self.count("Longshot, Rebel Bowman")
+            if n_long:
+                self.deal_pod_damage(2 * OPP.pod_size(self) * n_long,
+                                     each=True)
+                self.m["longshot_triggers"] += n_long
             for _ in range(self.mog_copies):
                 self.copy_token(saga_ok=False)
                 self.m["mog_copies"] += 1
@@ -1648,8 +1750,10 @@ class SagaGame(BaseGame):
 
     def turn_land_drops(self) -> int:
         """EXPLORATION (§0z296): "You may play an additional land on each
-        of your turns." One drop, and one more per copy out."""
-        return 1 + self.count("Exploration")
+        of your turns." One drop, and one more per copy out. DRYAD OF THE
+        ILYSIAN GROVE (§0z319), the same clause."""
+        return (1 + self.count("Exploration")
+                + self.count("Dryad of the Ilysian Grove"))
 
     def resolve(self, card):
         name = card.name
@@ -1706,8 +1810,8 @@ class SagaGame(BaseGame):
         n += sum(k * self.count(name)
                  for name, (k, may, _life) in ENCHANTRESS.items()
                  if k and not may)
-        n += (self.count("Setessan Champion") + self.count(
-            "Eidolon of Blossoms") + (card.name == "Eidolon of Blossoms"))
+        n += (sum(self.count(c) for c in CONSTELLATION_DRAWERS)
+              + (card.name == "Eidolon of Blossoms"))
         # A SAGA'S CHAPTER I (§0z303, `cast_guard_chapter`; True since the
         # owner adopted it, 2026-12-05, False the old guard): its lore
         # counter goes on as it enters and the chapter's
@@ -1724,8 +1828,7 @@ class SagaGame(BaseGame):
         is an enchantment, and a Saga's chapter I."""
         n = 0
         if "Enchantment" in card.types:
-            n += (self.count("Setessan Champion")
-                  + self.count("Eidolon of Blossoms")
+            n += (sum(self.count(c) for c in CONSTELLATION_DRAWERS)
                   + (card.name == "Eidolon of Blossoms"))
         return n + chapter_draws(self, card, 1)
 
@@ -2045,11 +2148,14 @@ class SagaGame(BaseGame):
                   if p.card.name == "Rydia, Summoner of Mist"]:
             if r.tapped or r.sick or self.result is not None:
                 continue
+            # Its {X} after Training Grounds (§0z319).
             pool = [c for c in self.graveyard if S.is_saga(c)
-                    and self.can_afford({"gen": c.mv})
+                    and self.can_afford(self.creature_ability_cost(
+                        {"gen": c.mv}))
                     and self.draws_ok(self.entry_draws(c))]
             card = self.best_card(pool)
-            if card is None or not self.pay({"gen": card.mv}):
+            if card is None or not self.pay(self.creature_ability_cost(
+                    {"gen": card.mv})):
                 continue
             r.tapped = True
             self.take(self.graveyard, card)
@@ -2131,7 +2237,9 @@ class SagaGame(BaseGame):
         """AVATAR ROKU: "{8}: Create a 4/4 red Dragon creature token with
         flying and firebending 4." While {8} is left, in main phase 2."""
         for _ in range(self.count(ROKU.name) and 10):
-            if self.result is not None or not self.pay({"gen": 8}):
+            # Avatar Roku is a creature: {8} after Training Grounds.
+            if self.result is not None or not self.pay(
+                    self.creature_ability_cost({"gen": 8})):
                 return
             self.tokens(ROKU_DRAGON, 1)
             self.m["roku_dragons"] += 1
@@ -2294,13 +2402,31 @@ class SagaGame(BaseGame):
                                   S.final_chapter(s.card) - S.lore_of(self, s)))
             pick = min(pool, key=key)
             if keep is not None and not self.can_afford(
-                    OPP._add_costs({"gen": 2}, keep)):
+                    OPP._add_costs(self.dathon_cost(), keep)):
                 self.m["dathon_kept"] += 1
                 return
-            if not self.pay({"gen": 2}):
+            if not self.pay(self.dathon_cost()):
                 return
             self.m["dathon_lore"] += 1
             S.put_lore(self, pick, 1)
+
+    def creature_ability_cost(self, cost):
+        """TRAINING GROUNDS (§0z319): "Activated abilities of creatures you
+        control cost {2} less to activate. This effect can't reduce the mana
+        in that cost to less than one mana." Off the generic part only (a
+        coloured pip is not reduced), and never below one mana in all."""
+        n = self.count("Training Grounds")
+        if not n:
+            return cost
+        gen = cost.get("gen", 0)
+        cut = min(gen, 2 * n, sum(cost.values()) - 1)
+        if cut <= 0:
+            return cost
+        return dict(cost, gen=gen - cut)
+
+    def dathon_cost(self):
+        """Dathon's {2}, after Training Grounds (§0z319)."""
+        return self.creature_ability_cost({"gen": 2})
 
     def dathon_skips(self, saga) -> bool:
         """`dathon_skip` (§0z314): a Saga the sink leaves alone."""
@@ -3408,6 +3534,159 @@ def _aesir_3(g, s):
         g.m["aesir_returns"] += 1
 
 
+# ---------------------------------------------------------------------------
+# The EDHREC candidates' Sagas (§0z319), each quoting its card (Scryfall,
+# 2026-12-09).
+# ---------------------------------------------------------------------------
+
+def _tapped_bodies(g, one=False) -> int:
+    """The pod's tapped creatures, as bodies (`opponents.body_tapped`): each
+    opponent's, summed, or the most one opponent has (`one`, "target
+    opponent"). Stunned bodies are tapped (§0z291); the rest of the pod's
+    tapped state is what its own turns left (A2)."""
+    per = [sum(1 for k in range(len(OPP.pod_bodies(g, o)))
+               if OPP.body_tapped(o, k)) for o in OPP.living(g)]
+    if not per:
+        return 0
+    return max(per) if one else sum(per)
+
+
+def _draw_tapped(one):
+    # "Draw a card for each tapped creature your opponents control" (Summon:
+    # Shiva III); "... target opponent controls" (Scroll of Isildur III).
+    def f(g, s):
+        n = _tapped_bodies(g, one)
+        if n:
+            g.draw(n)
+            g.m["tapped_draws"] += n
+    return f
+
+
+def _stun_two(g, s):
+    # Scroll of Isildur II: "Tap up to two target creatures. Put a stun
+    # counter on each of them."
+    OPP.stun_best_body(g)
+    OPP.stun_best_body(g)
+
+
+def _scroll_1(g, s):
+    # "Gain control of up to one target artifact for as long as you control
+    # this Saga. The Ring tempts you." The artifact leaves its route: a
+    # stated reach (the return when the Saga goes is not modelled, as no
+    # such return is, §4). The Ring's tempting is blind: no Ring-bearer here.
+    g.answer_chapter(s, reach=OPP.Reach(frozenset({"Artifact"}), 1, 99, 0))
+
+
+def _war_victims(g) -> list:
+    """Your creatures The Elder Dragon War I's 2 damage kills: toughness 2
+    or less, not indestructible (damage, so indestructible survives)."""
+    return [p for p in g.creatures() if g.toughness_of(p) <= 2
+            and not OPP.is_hardy(g, p)]
+
+
+def _war_1(g, s):
+    # "This Saga deals 2 damage to each creature and each opponent." Your
+    # creatures of toughness 2 or less die (`_war_victims`), the pod's bodies
+    # of toughness 2 or less die, and the creature route pieces it reaches go
+    # (`wipe_threat_pieces`, "minus_2": toughness 2 or less); 2 to each
+    # opponent.
+    for p in _war_victims(g):
+        OPP.destroy(g, p, destroys=True)
+        g.m["war_own_deaths"] += 1
+    if OPP.pod_bodies_on(g):
+        OPP.wipe_threat_pieces(g, s.card, scope="minus_2")
+        for o in OPP.living(g):
+            g.m["war_pod_deaths"] += OPP.kill_pod_bodies(
+                g, o, lambda b: b.toughness <= 2)
+    g.deal_pod_damage(2 * OPP.pod_size(g), each=True)
+
+
+def _surplus_lands(g) -> list:
+    """Fable's rule for a rummage (`_khan_2`): the lands in hand, once five
+    are out; none before."""
+    if sum(1 for p in g.board if p.card.is_land) < 5:
+        return []
+    return [c for c in g.hand if c.is_land]
+
+
+def _war_2(g, s):
+    # "Discard any number of cards, then draw that many cards." The surplus
+    # lands, under the draw guard.
+    lands = _surplus_lands(g)
+    while lands and not draw_is_safe(g, len(lands)):
+        lands.pop()
+    for c in lands:
+        _discard(g, c)
+    if lands:
+        g.draw(len(lands))
+        g.m["war_rummaged"] += len(lands)
+
+
+def _rummage_one(g, s):
+    # Summon: G.F. Ifrit I, II: "You may discard a card. If you do, draw a
+    # card." A surplus land, under the draw guard.
+    lands = _surplus_lands(g)
+    if lands and draw_is_safe(g, 1):
+        _discard(g, lands[0])
+        g.draw(1)
+        g.m["ifrit_rummages"] += 1
+
+
+def _impulse(turns):
+    # "Exile the top card of your library. You may play that card this turn"
+    # (The Flux II-V; `turns` 0). Summon: Brynhildr I's "During any turn you
+    # put a lore counter on this Saga, you may play that card": its own turn
+    # and II's and III's, the next two (`turns` 2) -- Dathon's sink can add
+    # a counter sooner, which this does not follow.
+    def f(g, s):
+        if not g.library:
+            return
+        c = g.library.pop()
+        g.playable.append(c)
+        g.playable_until[id(c)] = g.turn + turns
+        g.m["impulse_exiled"] += 1
+    return f
+
+
+def _esper_1(g, s):
+    # "Exile an instant or sorcery card from each graveyard." Yours: the
+    # highest-priority one, which its later chapters may cast. The
+    # opponents' graveyards are not objects (§4).
+    pool = [c for c in g.graveyard if "Instant" in c.types
+            or "Sorcery" in c.types]
+    if not pool:
+        return
+    c = max(pool, key=lambda c: (c.priority, c.mv))
+    g.take(g.graveyard, c)
+    g.exile.append(c)
+    g.esper_pile.setdefault(id(s), []).append(c)
+    g.m["esper_exiled"] += 1
+
+
+def _esper_mana(g, s):
+    # II, III, IV: "Add {R} for each lore counter on this Saga. You may cast
+    # an instant or sorcery card exiled with this Saga, and mana of any type
+    # can be spent to cast that spell." The {R} floats; the exiled card is
+    # playable this turn (from exile, `playable`) while it is still there.
+    n = S.lore_of(g, s)
+    if n:
+        g.add_mana("R", n)
+        g.m["esper_mana"] += n
+    for c in g.esper_pile.get(id(s), []):
+        if any(x is c for x in g.exile) and not any(
+                x is c for x in g.playable):
+            g.take(g.exile, c)
+            g.playable.append(c)
+            g.playable_until[id(c)] = g.turn
+
+
+def _haste_next(g, s):
+    # Summon: Brynhildr II, III: "When you next cast a creature spell this
+    # turn, it gains haste until end of turn." Not modelled: blind here, an
+    # understatement.
+    _blind(g, s)
+
+
 CHAPTERS = {
     "Summon: Bahamut": {1: None, 2: None, 3: _draw(2), 4: _bahamut_4},
     "Summon: Knights of Round": {1: _tokens(KNIGHT, 3), 2: _tokens(KNIGHT, 3),
@@ -3542,6 +3821,21 @@ CHAPTERS.update({
     # it": the pod's creatures are not objects (§4).
     "Summon: Valefor": {1: _valefor_1, 2: _stun, 3: _stun, 4: _stun},
     "The Aesir Escape Valhalla": {1: _aesir_1, 2: _aesir_2, 3: _aesir_3},
+})
+
+# The EDHREC candidates (§0z319).
+CHAPTERS.update({
+    "Summon: Shiva": {1: _stun, 2: _stun, 3: _draw_tapped(one=False)},
+    "Scroll of Isildur": {1: _scroll_1, 2: _stun_two,
+                          3: _draw_tapped(one=True)},
+    "The Elder Dragon War": {1: _war_1, 2: _war_2, 3: _tokens(WAR_DRAGON)},
+    "The Flux": {1: _khan_1, 2: _impulse(0), 3: _impulse(0), 4: _impulse(0),
+                 5: _impulse(0), 6: _float("R", 6)},
+    "Summon: G.F. Ifrit": {1: _rummage_one, 2: _rummage_one,
+                           3: _float("R"), 4: _float("R")},
+    "Summon: Esper Valigarmanda": {1: _esper_1, 2: _esper_mana,
+                                   3: _esper_mana, 4: _esper_mana},
+    "Summon: Brynhildr": {1: _impulse(2), 2: _haste_next, 3: _haste_next},
 })
 
 # What Weaver of Harmony does not copy (`weaver_copy`): a flip (the copy

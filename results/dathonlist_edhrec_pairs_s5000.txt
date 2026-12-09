@@ -1,0 +1,19 @@
+Swaps in the owner's Dathon list, together and apart (§0z319), paired, N=15000, seeds 5000..19999, T10 off the same games (* = outside its 95% bar)
+   the list: won T10 0.3007, T20 0.6603
+
+each arm minus the list:
+   -Rydia, Summoner of Mist +Longshot, Rebel Bowman             T10 +0.1119 +-0.0057*   T20 +0.0325 +-0.0047*
+   -O'aka, Traveling Merchant +Geist of Saint Thalia            T10 +0.0388 +-0.0045*   T20 +0.0277 +-0.0043*
+   -O'aka, Traveling Merchant +Composer of Spring               T10 +0.0427 +-0.0048*   T20 +0.0193 +-0.0045*
+   -Rydia, Summoner of Mist +Longshot, Rebel Bowman, -O'aka, Traveling Merchant +Geist of Saint Thalia T10 +0.1438 +-0.0065*   T20 +0.0556 +-0.0057*
+   -Rydia, Summoner of Mist +Longshot, Rebel Bowman, -O'aka, Traveling Merchant +Composer of Spring T10 +0.1438 +-0.0066*   T20 +0.0499 +-0.0056*
+
+each pair against its parts:
+   -Rydia, Summoner of Mist +Longshot, Rebel Bowman, -O'aka, Traveling Merchant +Geist of Saint Thalia
+      minus -Rydia, Summoner of Mist +Longshot, Rebel Bowman T10 +0.0319 +-0.0044*   T20 +0.0231 +-0.0040*
+      minus -O'aka, Traveling Merchant +Geist of Saint Thalia T10 +0.1050 +-0.0057*   T20 +0.0279 +-0.0044*
+      minus the sum of both                             T10 -0.0069 +-0.0044*   T20 -0.0047 +-0.0036*
+   -Rydia, Summoner of Mist +Longshot, Rebel Bowman, -O'aka, Traveling Merchant +Composer of Spring
+      minus -Rydia, Summoner of Mist +Longshot, Rebel Bowman T10 +0.0319 +-0.0045*   T20 +0.0173 +-0.0040*
+      minus -O'aka, Traveling Merchant +Composer of Spring   T10 +0.1011 +-0.0056*   T20 +0.0306 +-0.0044*
+      minus the sum of both                             T10 -0.0109 +-0.0047*   T20 -0.0019 +-0.0038 

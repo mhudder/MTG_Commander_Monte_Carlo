@@ -343,3 +343,96 @@ def build():
                      else set(c.produces) - {"C"}) - set(IDENTITY))
     assert not off, f"outside Dathon's identity: {off}"
     return deck, COMMANDER
+
+
+# ---------------------------------------------------------------------------
+# CANDIDATES (§0z319), the owner, 2026-12-09: "re-scan EDHREC ... the cards
+# on the site that are specifically related to Dathon data pools/existing
+# decks. Any cards you find there would be great to evaluate."
+# `diagnostics/run_edhrec_dathon_decks.py` read every Dathon deck on EDHREC
+# (1,172) in full; these are the most-played cards not in the list that the
+# engine can see, batch 1. Costs, types and power/toughness from Scryfall,
+# 2026-12-09 (every one Commander-legal); flying, the land rules and the
+# Saga chapters are generated (`tools.tag_flying`). Priority is a FIRST
+# GUESS beside the list's cards of the same job, not a measurement.
+# ---------------------------------------------------------------------------
+
+# "Flying. Noncreature spells you cast cost {1} less to cast."
+GEIST_OF_SAINT_THALIA = C("Geist of Saint Thalia", "Creature",
+                          {"gen": 1, "U": 1}, 1, 2, priority=8.5,
+                          threat=4.0)
+# "Reach. Noncreature spells you cast cost {1} less to cast. Whenever you
+# cast a noncreature spell, Longshot deals 2 damage to each opponent."
+# Priority and threat are lorehold's (`lorehold_v17`), the deck that ran it
+# first: one card, one reading (§0z319 measured it at 7.5 / 6.0 first).
+LONGSHOT = C("Longshot, Rebel Bowman", "Creature", {"gen": 3, "R": 1}, 3, 3,
+             priority=8, threat=7.5)
+# "You may play an additional land on each of your turns. Lands you control
+# are every basic land type in addition to their other types."
+# Priority and threat are rendmaw's (`rendmaw_v12`), as Longshot's are
+# lorehold's (§0z319 measured it at 8.5 / 3.0 first).
+DRYAD_OF_THE_ILYSIAN_GROVE = C("Dryad of the Ilysian Grove",
+                               "Creature/Enchantment", {"gen": 2, "G": 1},
+                               2, 4, priority=9, threat=5.5)
+# "Flash. Eerie -- Whenever an enchantment you control enters and whenever
+# you fully unlock a Room, draw a card."
+ENTITY_TRACKER = C("Entity Tracker", "Creature", {"gen": 2, "U": 1}, 2, 3,
+                   priority=8, threat=4.0)
+# "Constellation -- Whenever an enchantment you control enters, you may put
+# a land card from your hand onto the battlefield tapped. If you control six
+# or more enchantments, instead you may put a creature or land card from
+# your hand onto the battlefield tapped."
+COMPOSER_OF_SPRING = C("Composer of Spring", "Creature", {"gen": 1, "G": 1},
+                       1, 3, priority=8.5, threat=3.0)
+# "Activated abilities of creatures you control cost {2} less to activate.
+# This effect can't reduce the mana in that cost to less than one mana."
+TRAINING_GROUNDS = C("Training Grounds", "Enchantment", {"U": 1},
+                     priority=8)
+# Sagas the engine already models (their chapters in `saga.CHAPTERS`, from
+# the drafts saga_v1 and dathon_v1); the same cost and priority as there.
+ROAR_OF_ENDLESS_SONG = C("Roar of Endless Song", "Enchantment",
+                         {"gen": 2, "G": 1, "U": 1, "R": 1}, priority=6)
+SUMMON_MAGUS_SISTERS = C("Summon: Magus Sisters", "Creature/Enchantment",
+                         {"gen": 4, "G": 1}, 5, 5, priority=6, haste=True)
+THE_WEATHERSEED_TREATY = C("The Weatherseed Treaty", "Enchantment",
+                           {"gen": 2, "G": 1}, priority=6)
+BURN_BURN_TREE_AND_FERN = C("Burn, Burn, Tree and Fern", "Enchantment",
+                            {"gen": 3, "R": 1}, priority=6)
+EDHREC_SPELLS = (GEIST_OF_SAINT_THALIA, LONGSHOT, DRYAD_OF_THE_ILYSIAN_GROVE,
+                 ENTITY_TRACKER, COMPOSER_OF_SPRING, TRAINING_GROUNDS,
+                 ROAR_OF_ENDLESS_SONG, SUMMON_MAGUS_SISTERS,
+                 THE_WEATHERSEED_TREATY, BURN_BURN_TREE_AND_FERN)
+
+# Lands. Their entry rules and the painlands' damage are generated from the
+# oracle text (`LAND_RULES`): the slow lands "enter tapped unless you control
+# two or more other lands"; the painlands "{T}: Add {C}. {T}: Add {X} or {Y}.
+# This land deals 1 damage to you."
+ROCKFALL_VALE = L("Rockfall Vale", "RG")
+DREAMROOT_CASCADE = L("Dreamroot Cascade", "GU")
+STORMCARVED_COAST = L("Stormcarved Coast", "UR")
+YAVIMAYA_COAST = L("Yavimaya Coast", "GUC")
+SHIVAN_REEF = L("Shivan Reef", "URC")
+KARPLUSAN_FOREST = L("Karplusan Forest", "RGC")
+EDHREC_LANDS = (ROCKFALL_VALE, DREAMROOT_CASCADE, STORMCARVED_COAST,
+                YAVIMAYA_COAST, SHIVAN_REEF, KARPLUSAN_FOREST)
+
+# Batch 2 (§0z319): the most-played Sagas the engine had no chapters for,
+# each chapter in `saga.CHAPTERS` quoting its text. Costs, types and
+# power/toughness from Scryfall, 2026-12-09; read ahead and flying generated.
+SUMMON_SHIVA = C("Summon: Shiva", "Creature/Enchantment", {"gen": 3, "U": 2},
+                 4, 5, priority=5, threat=5.0)
+SCROLL_OF_ISILDUR = C("Scroll of Isildur", "Enchantment", {"gen": 2, "U": 1},
+                      priority=6)
+THE_ELDER_DRAGON_WAR = C("The Elder Dragon War", "Enchantment",
+                         {"gen": 2, "R": 2}, priority=6)
+THE_FLUX = C("The Flux", "Enchantment", {"gen": 2, "R": 2}, priority=6)
+SUMMON_GF_IFRIT = C("Summon: G.F. Ifrit", "Creature/Enchantment",
+                    {"gen": 2, "R": 1}, 3, 2, priority=6)
+SUMMON_ESPER_VALIGARMANDA = C("Summon: Esper Valigarmanda",
+                              "Creature/Enchantment", {"gen": 3, "R": 1},
+                              3, 3, priority=5, threat=4.0, haste=True)
+SUMMON_BRYNHILDR = C("Summon: Brynhildr", "Creature/Enchantment",
+                     {"gen": 1, "R": 1}, 2, 1, priority=6)
+EDHREC_SAGAS = (SUMMON_SHIVA, SCROLL_OF_ISILDUR, THE_ELDER_DRAGON_WAR,
+                THE_FLUX, SUMMON_GF_IFRIT, SUMMON_ESPER_VALIGARMANDA,
+                SUMMON_BRYNHILDR)

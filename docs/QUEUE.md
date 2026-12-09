@@ -637,6 +637,16 @@ cloud container has no scipy), `python -m edhmc.pending`, and
          Elixir level at T20, behind at T10; Wolfwillow Haven not evidence.
          Both cuts read about a blank. SIMULATED; two swaps together are
          unmeasured.
+      21. **Every Dathon deck on EDHREC (§0z319), the owner's call**: 1,172
+         decks read in full; 30 of their most-played cards built, 23 measured
+         in Rydia's slot (lands in Bloodstained Mire's). **Longshot +0.034 at
+         T20 / +0.11 at T10, Geist of Saint Thalia +0.026**; together, for
+         Rydia and O'aka, +0.056 / +0.14 on two blocks. Composer of Spring
+         +0.021; the Sagas +0.008 to +0.016; Entity Tracker below a blank;
+         painlands lose. SIMULATED. Left: the owner's swaps; sweeping
+         `composer_creature_mv` and `elder_war_start` if those cards are
+         wanted; the other blank-level slots (Weaver, Pia, Setessan
+         Champion); the shared Dryad colours (a suggested task).
       10. **CLOSED 2026-12-08 (§0z316)**: the spare rule lost to never
          copying. Weaver of Harmony, a smarter copy rule (OPEN, the owner,
          2026-12-04: "keep the smarter rule as an open item to fix

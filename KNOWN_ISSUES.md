@@ -371,6 +371,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z316](#0z316) | MEASURED | **Weaver of Harmony's "spare" copy rule** (copy only when the {G} costs the main phase nothing): -0.0062 at T20 against never copying, which stays; always copying -0.0097 |
 | [0z317](#0z317) | REBUILT | **Seven tables at 318705b, 1 h 49 min wall**: six decks with no sign flip and 0-5 rows past their bars; the Dathon list 0.5699 -> 0.6589 at T20 on its swap, promotion and sink fix |
 | [0z318](#0z318) | MEASURED | **Ramp and Elixir in Rydia's and O'aka's slots of the Dathon list**, the table's two negative rows after §0z317: Overgrowth, Wolfwillow Haven, Elixir of Immortality head to head, two seed blocks |
+| [0z319](#0z319) | MEASURED | **Every Dathon deck on EDHREC (1,172), and its most-played cards head to head**: -Rydia +Longshot, -O'aka +Geist +0.056 at T20 (+0.14 at T10) on two blocks; 30 cards built, 17 + 6 lands measured |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -27160,6 +27161,171 @@ What it says:
 SIMULATED in the ledger, six entries (the §0z310 record of -O'aka +Elixir,
 measured on the list before §0z312, replaced by today's). No decision;
 the owner held that swap on 2026-12-08.
+
+<a id="0z319"></a>
+
+## 0z319. MEASURED -- every Dathon deck on EDHREC, and the cards they play that the list does not
+
+**The owner, 2026-12-09**: "go ahead and re-scan EDHREC, also ensure you are
+scanning specifically the cards on the site that are specifically related
+to Dathon data pools/existing decks. Any cards you find there would be
+great to evaluate."
+
+### The scan
+
+§0z289 read Dathon's commander page, which lists its top ~50 cards per
+type, beside seven other Saga commanders. This pass reads **Dathon's own
+decks, every one in full**: EDHREC's deck table for the commander
+(`json.edhrec.com/pages/decks/dathon-his-heart-open.json`, 1,172 decks with
+price, bracket and tags) and each deck's list
+(`edhrec.com/api/deckpreview/<urlhash>`), one request per half second.
+`python -m diagnostics.run_edhrec_dathon_decks` (`--fetch` to re-download);
+the snapshot is `results/edhrec_dathon_decks.json` (2026-12-09), the
+report `results/dathon_edhrec_decks.md`. Inclusion is counted over every
+deck, and over three subsets: the 92 decks whose owners declared bracket
+3-5, the quarter of decks sharing the most nonland cards with the owner's
+list (311, 30+ of 63), and the 40 tagged Sagas. **A price cut was tried
+and rejected**: the top sixth by price is the decks holding original dual
+lands (Tropical Island 92% there, 18% overall), not the decks built to win.
+
+**Popularity, not win rate.** What the scan found missing from the list,
+most played first by the nearest decks: Nesting Grounds 70% (measured,
+§0z304), Rockfall Vale 67%, Dreamroot Cascade 65%, Geist of Saint Thalia
+59%, Summon: Shiva 59%, An Offer You Can't Refuse 59%, Kenrith's
+Transformation 58%, Scroll of Isildur 57%, Curiosity 56%, Summon:
+Brynhildr 56%. The list's least-played cards among Dathon players are its
+off-colour fetchlands (Prismatic Vista 6%, Bloodstained Mire 7%) and The
+Mending of Dominaria (7%) -- the owner's rule keeps the fetchlands.
+
+### What was built (batch 1 and 2)
+
+Thirty cards defined in `decks/dathonlist_v1.py` and catalogued
+(`EDHREC_SPELLS`, `EDHREC_LANDS`, `EDHREC_SAGAS`), text and legality from
+Scryfall; every rule in `edhmc/saga.py`, inert unless its card is out:
+
+- **Geist of Saint Thalia, Longshot**: a noncreature spell costs {1} less
+  (`cost_of`); Longshot's 2 to each opponent per noncreature cast
+  (`on_cast`) -- lorehold's rule, the same reading.
+- **Dryad of the Ilysian Grove**: a second land drop (`turn_land_drops`,
+  and on entering, as Exploration); every land taps for any colour
+  (`dryad_lands`) and Utopia Sprawl may enchant any land. **The shared pool
+  reads Dryad as B/G/C** (`engine.available_mana`'s `any_color`, rendmaw's
+  colours, hard-coded): the Saga engine replaces the land units itself
+  rather than move every fingerprint; a suggested task fixes the shared
+  copy.
+- **Entity Tracker**: constellation's draw, in `CONSTELLATION_DRAWERS`, the
+  one tuple `etb`, `cast_draws` and `entry_draws` read (they were three
+  hand-kept name lists); its flash is not modelled.
+- **Composer of Spring** (`composer`): a land from hand, tapped; at six
+  enchantments a creature of mana value `composer_creature_mv` (3) or
+  more instead; never the only land while the drop is unused.
+- **Training Grounds** (`creature_ability_cost`): Dathon's {2} -> {1},
+  Rydia's {X} and Avatar Roku's {8} {2} less, never under one mana.
+- **Seven Sagas' chapters**: Summon: Shiva (stuns; a card per tapped body,
+  `_tapped_bodies`), Scroll of Isildur (an artifact route answer, two
+  stuns, the one opponent's tapped bodies; the Ring is blind), The Elder
+  Dragon War (I kills **your** toughness-2 creatures too, charged; II a
+  rummage; III a 4/4 flier; read ahead by `elder_war_start` "auto": I only
+  when it kills at least as many of the pod's bodies), The Flux, Summon:
+  G.F. Ifrit, Summon: Esper Valigarmanda (your own instant or sorcery
+  exiled and recast; the opponents' graveyards are blind), Summon:
+  Brynhildr (II and III's haste blind). Four more Sagas were already
+  modelled (Roar of Endless Song, Magus Sisters, Weatherseed Treaty; Burn,
+  Burn, Tree and Fern).
+- **Six lands**: three slow lands and three painlands, whose rules are
+  generated from their text (`LAND_RULES`).
+
+Pinned by `tests/test_dathon_edhrec.py`, 24 cases, 15 mutations. **Two
+mutation sets were corrected after their first run** (§0z11):
+`deal_pod_damage` off was written as {LS2} in batch 1 and also fails EW1
+(the War's damage, a case added in batch 2); `_surplus_lands` off was
+written {EW3, IF} and also fails SM2 (its smoke counts both rummages). Both
+caught more than predicted, not less.
+
+**Priority and threat**: Longshot first ran at a guessed 7.5 / 6.0, Dryad at
+8.5 / 3.0; both were reset to the decks that ran them first (lorehold 8 /
+7.5, rendmaw 9 / 5.5) and re-measured. **Dryad's row halves on its
+threat** (+0.012 -> +0.006 at T20): the pod aims at it. Longshot's barely
+moves (+0.037 -> +0.034).
+
+### The head-to-heads
+
+`run_dathonlist_slot`, the committed list, N=15,000 paired, the table's
+seeds (5000..19999) and a fresh block (20000..34999), python 3.13.18. The
+list's own arm reads 0.6603 at T20 on the first block in every run,
+§0z318's figure exactly: the engine change left the list untouched. In
+Rydia's slot (the table's weakest row), win rate, the swap minus the list,
+T20 then T10, block 1 / block 2 (`results/dathonlist_edhrec_{rydia,sagas,dryad}_s*.txt`; Dryad's own files because a second, superseded copy of the Sagas run, which the session believed cancelled, finished last and rewrote the `sagas` files without its row -- every row the two copies share is identical, and Dryad re-run alone reproduces its numbers exactly):
+
+| add | T20 | T10 |
+|---|---|---|
+| **Longshot, Rebel Bowman** | **+0.0325 / +0.0359** | **+0.1119 / +0.1085** |
+| **Geist of Saint Thalia** | **+0.0247 / +0.0273** | +0.0469 / +0.0457 |
+| Composer of Spring | +0.0202 / +0.0223 | +0.0427 / +0.0450 |
+| Burn, Burn, Tree and Fern | +0.0158 / +0.0206 | +0.0100 / +0.0130 |
+| Summon: Brynhildr | +0.0160 / +0.0139 | +0.0312 / +0.0286 |
+| The Weatherseed Treaty | +0.0139 / +0.0127 | +0.0256 / +0.0253 |
+| The Elder Dragon War | +0.0133 / +0.0129 | +0.0109 / +0.0078 |
+| Roar of Endless Song | +0.0122 / +0.0105 | +0.0312 / +0.0316 |
+| Scroll of Isildur | +0.0111 / +0.0095 | +0.0196 / +0.0191 |
+| Summon: G.F. Ifrit | +0.0099 / +0.0107 | +0.0232 / +0.0244 |
+| Summon: Shiva | +0.0105 / +0.0077 | +0.0175 / +0.0148 |
+| The Flux | +0.0099 / +0.0129 | +0.0094 / +0.0088 |
+| Summon: Esper Valigarmanda | +0.0083 / +0.0091 | +0.0213 / +0.0228 |
+| Overgrowth (§0z318, again) | +0.0080 / +0.0099 | +0.0154 / +0.0155 |
+| Dryad of the Ilysian Grove | +0.0057 / +0.0087 | +0.0163 / +0.0174 |
+| (blank) | +0.0054 / +0.0040 | +0.0061 / +0.0069 |
+| Summon: Magus Sisters | +0.0041 / +0.0035 (inside) | +0.0143 / +0.0130 |
+| Training Grounds | +0.0007 / +0.0016 (inside) | +0.0087 / +0.0097 |
+| Entity Tracker | **-0.0059 / -0.0049** | -0.0121 / -0.0163 |
+
+What it says:
+
+- **Longshot is the largest single swap measured on this list**, and the
+  T10 number (+0.11) is the size of its mechanism, not noise: it is
+  Dathon's Saga trigger (2 to each opponent) on every noncreature spell,
+  about 85% of the list's nonland cards. In 600 games it triggered 3.1
+  times a game (every game, drawn or not), drain damage 47 -> 57, and the
+  pod answered it in 23% of the games it was cast.
+- **Geist beats every Saga and every ramp card head to head on both
+  blocks** (Composer +0.0045 / +0.0051, Burn +0.0089 / +0.0067 at T20); the
+  list is bound by mana (§0z300), and {1} off each of ~55 noncreature
+  spells is mana.
+- **Entity Tracker reads below the blank on both blocks**: a draw engine in
+  a list that throws cards away (§0z300).
+- **Training Grounds works and does not matter**: cast in 63% of games,
+  Dathon's sink 1.79 -> 2.67 lore counters a game, no win rate -- the sink
+  is bound by its skip rules (§0z314) more than by its {2}.
+- **The lands** (Bloodstained Mire's slot, the least-played land Dathon
+  players run): the slow lands are level with the fetchland (Rockfall Vale
+  +0.0071 / +0.0013 at T20), the painlands lose on both blocks (-0.0038 to
+  -0.0081): their life is charged, and life decides games here.
+  `results/dathonlist_edhrec_lands_s*.txt`.
+
+**Two swaps together** (`diagnostics/run_dathonlist_swaps.py`, new: any
+swap set, each pair against its singles and their sum;
+`results/dathonlist_edhrec_pairs_s*.txt`): **-Rydia +Longshot, -O'aka +Geist
++0.0556 / +0.0560 at T20, +0.1438 / +0.1413 at T10**; with Composer for
+O'aka instead +0.0499 / +0.0517. The two cost reducers overlap a little:
+-0.0047 / -0.0053 under the sum of the singles (Composer's -0.0019 /
+-0.0037, inside its bar).
+
+**The pilot rules here are first guesses, unswept**: `composer_creature_mv`
+(3), `elder_war_start` ("auto"), and the priorities of the cards no deck
+ran. Not measured: the other weak slots (Weaver of Harmony, Pia, Setessan
+Champion, Enchantress's Presence read about a blank), and the cards the
+scan found that the engine cannot see -- An Offer You Can't Refuse (a
+counterspell the census would have to read), Kenrith's Transformation and
+Imprisoned in the Moon (removal), Curiosity and Keen Sense (combat
+damage), Estrid's Invocation, As Foretold, Propaganda, Kang Dynasty.
+
+SIMULATED in the ledger (25 entries; the pairs on the Longshot, Geist and
+Composer entries). No decision: the owner's call.
+
+**Caches**: `saga.py`, `_evasion.py` and `_legality.py` moved every deck's
+fingerprint. `check_unchanged_decks` against a clean worktree at 946f4f1,
+N=400 and N=2,000: every deck BIT-IDENTICAL on all 8 metrics; recorded
+`--verified`.
 
 ## How to read an ablation table
 

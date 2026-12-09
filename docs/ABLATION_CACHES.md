@@ -54,7 +54,7 @@ python -m tools.cache_manifest --write
 and only that deck.** `./tools/regen_tables.sh` still deletes every
 cache by default; `--resume` does not.
 
-Generated at `8e0f987`.
+Generated at `946f4f1`.
 
 **8 caches tracked.** Each row below carries the fingerprint it was BUILT at and its state against the live one; the provenance of each is in `results/caches/NOTES.json`.
 
@@ -86,25 +86,32 @@ the fingerprint above mean anything.
 
 | cache | deck | cards | built at | built | state |
 |---|---|---|---|---|---|
-| `ablation_cache_azusa_10-20_n15000_medblank.json` | azusa | 58 | `d6f5c012c9775930` | `318705b` | **CURRENT** |
-| `ablation_cache_dathonlist_10-20_n15000_medblank.json` | dathonlist | 62 | `e35bcf6bd18db670` | `318705b` | **CURRENT** |
-| `ablation_cache_karlov_10-20_n15000_medblank.json` | karlov | 64 | `2da9b0c682a3bdfd` | `318705b` | **CURRENT** |
-| `ablation_cache_lorehold_10-20_n15000_medblank.json` | lorehold | 65 | `7c8b5f34047dec98` | `318705b` | **CURRENT** |
-| `ablation_cache_rendmaw_10-20_n15000_medblank.json` | rendmaw | 64 | `7075885b613d09ac` | `318705b` | **CURRENT** |
-| `ablation_cache_shilgengar_10-20_n15000_medblank.json` | shilgengar | 64 | `c6d61e07bc836786` | `318705b` | **CURRENT** |
-| `ablation_cache_tivit_10-20_n15000_medblank.json` | tivit | 64 | `48cac9545b53f23c` | `318705b` | **CURRENT** |
+| `ablation_cache_azusa_10-20_n15000_medblank.json` | azusa | 58 | `d6f5c012c9775930` | `318705b` | **VERIFIED** |
+| `ablation_cache_dathonlist_10-20_n15000_medblank.json` | dathonlist | 62 | `e35bcf6bd18db670` | `318705b` | **VERIFIED** |
+| `ablation_cache_karlov_10-20_n15000_medblank.json` | karlov | 64 | `2da9b0c682a3bdfd` | `318705b` | **VERIFIED** |
+| `ablation_cache_lorehold_10-20_n15000_medblank.json` | lorehold | 65 | `7c8b5f34047dec98` | `318705b` | **VERIFIED** |
+| `ablation_cache_rendmaw_10-20_n15000_medblank.json` | rendmaw | 64 | `7075885b613d09ac` | `318705b` | **VERIFIED** |
+| `ablation_cache_shilgengar_10-20_n15000_medblank.json` | shilgengar | 64 | `c6d61e07bc836786` | `318705b` | **VERIFIED** |
+| `ablation_cache_tivit_10-20_n15000_medblank.json` | tivit | 64 | `48cac9545b53f23c` | `318705b` | **VERIFIED** |
 | `ablation_cache_trostani_10-20_n15000_medblank.json` | trostani | 61 | `f14c8abaffff896a` | `bd9e7ae` | **SUSPENDED** |
 
 ### State of each cache
 
-- **`ablation_cache_azusa_10-20_n15000_medblank.json`** — CURRENT. built at `d6f5c012c9775930`, which is live.
-- **`ablation_cache_dathonlist_10-20_n15000_medblank.json`** — CURRENT. built at `e35bcf6bd18db670`, which is live.
-- **`ablation_cache_karlov_10-20_n15000_medblank.json`** — CURRENT. built at `2da9b0c682a3bdfd`, which is live.
-- **`ablation_cache_lorehold_10-20_n15000_medblank.json`** — CURRENT. built at `7c8b5f34047dec98`, which is live.
-- **`ablation_cache_rendmaw_10-20_n15000_medblank.json`** — CURRENT. built at `7075885b613d09ac`, which is live.
-- **`ablation_cache_shilgengar_10-20_n15000_medblank.json`** — CURRENT. built at `c6d61e07bc836786`, which is live.
-- **`ablation_cache_tivit_10-20_n15000_medblank.json`** — CURRENT. built at `48cac9545b53f23c`, which is live.
-- **`ablation_cache_trostani_10-20_n15000_medblank.json`** — SUSPENDED. built at `f14c8abaffff896a`, live is `4dd3f30d72048f57`, and the deck is SUSPENDED (`edhmc/registry.py`): the owner, 2026-10-08: out of every review and re-measure for the near future. Table as rebuilt at bd9e7ae (§0z119). Its numbers describe `bd9e7ae`, not HEAD. Unsuspend it before trusting or resuming onto this cache.
+- **`ablation_cache_azusa_10-20_n15000_medblank.json`** — VERIFIED. built at `d6f5c012c9775930`; fingerprint has since moved to `32746954de3c7235` and was CHECKED at `946f4f1` (2026-12-09T16:24:18Z): §0z319: saga.py (the EDHREC candidates' rules, inert unless the card is out), _evasion.py and _legality.py (new names only) moved every fingerprint. check_unchanged_decks --n=2000 against a clean worktree at 946f4f1 (where this cache was CURRENT): BIT-IDENTICAL on all 8 metrics (also at N=400).
+  - verified at `32746954de3c7235` (`946f4f1`, 2026-12-09T16:24:18Z): §0z319: saga.py (the EDHREC candidates' rules, inert unless the card is out), _evasion.py and _legality.py (new names only) moved every fingerprint. check_unchanged_decks --n=2000 against a clean worktree at 946f4f1 (where this cache was CURRENT): BIT-IDENTICAL on all 8 metrics (also at N=400).
+- **`ablation_cache_dathonlist_10-20_n15000_medblank.json`** — VERIFIED. built at `e35bcf6bd18db670`; fingerprint has since moved to `649f65df02c537b6` and was CHECKED at `946f4f1` (2026-12-09T16:24:19Z): §0z319: saga.py (the EDHREC candidates' rules, inert unless the card is out), _evasion.py and _legality.py (new names only) moved every fingerprint. check_unchanged_decks --n=2000 against a clean worktree at 946f4f1 (where this cache was CURRENT): BIT-IDENTICAL on all 8 metrics (also at N=400). The list's own arm in every §0z319 slot run reads 0.6603 at T20 on seeds 5000..19999, N=15,000 -- §0z318's figure exactly.
+  - verified at `649f65df02c537b6` (`946f4f1`, 2026-12-09T16:24:19Z): §0z319: saga.py (the EDHREC candidates' rules, inert unless the card is out), _evasion.py and _legality.py (new names only) moved every fingerprint. check_unchanged_decks --n=2000 against a clean worktree at 946f4f1 (where this cache was CURRENT): BIT-IDENTICAL on all 8 metrics (also at N=400). The list's own arm in every §0z319 slot run reads 0.6603 at T20 on seeds 5000..19999, N=15,000 -- §0z318's figure exactly.
+- **`ablation_cache_karlov_10-20_n15000_medblank.json`** — VERIFIED. built at `2da9b0c682a3bdfd`; fingerprint has since moved to `f2fc4e17968a1d44` and was CHECKED at `946f4f1` (2026-12-09T16:24:19Z): §0z319: saga.py (the EDHREC candidates' rules, inert unless the card is out), _evasion.py and _legality.py (new names only) moved every fingerprint. check_unchanged_decks --n=2000 against a clean worktree at 946f4f1 (where this cache was CURRENT): BIT-IDENTICAL on all 8 metrics (also at N=400).
+  - verified at `f2fc4e17968a1d44` (`946f4f1`, 2026-12-09T16:24:19Z): §0z319: saga.py (the EDHREC candidates' rules, inert unless the card is out), _evasion.py and _legality.py (new names only) moved every fingerprint. check_unchanged_decks --n=2000 against a clean worktree at 946f4f1 (where this cache was CURRENT): BIT-IDENTICAL on all 8 metrics (also at N=400).
+- **`ablation_cache_lorehold_10-20_n15000_medblank.json`** — VERIFIED. built at `7c8b5f34047dec98`; fingerprint has since moved to `a1b630513143e989` and was CHECKED at `946f4f1` (2026-12-09T16:24:19Z): §0z319: saga.py (the EDHREC candidates' rules, inert unless the card is out), _evasion.py and _legality.py (new names only) moved every fingerprint. check_unchanged_decks --n=2000 against a clean worktree at 946f4f1 (where this cache was CURRENT): BIT-IDENTICAL on all 8 metrics (also at N=400).
+  - verified at `a1b630513143e989` (`946f4f1`, 2026-12-09T16:24:19Z): §0z319: saga.py (the EDHREC candidates' rules, inert unless the card is out), _evasion.py and _legality.py (new names only) moved every fingerprint. check_unchanged_decks --n=2000 against a clean worktree at 946f4f1 (where this cache was CURRENT): BIT-IDENTICAL on all 8 metrics (also at N=400).
+- **`ablation_cache_rendmaw_10-20_n15000_medblank.json`** — VERIFIED. built at `7075885b613d09ac`; fingerprint has since moved to `57b3b89528880803` and was CHECKED at `946f4f1` (2026-12-09T16:24:19Z): §0z319: saga.py (the EDHREC candidates' rules, inert unless the card is out), _evasion.py and _legality.py (new names only) moved every fingerprint. check_unchanged_decks --n=2000 against a clean worktree at 946f4f1 (where this cache was CURRENT): BIT-IDENTICAL on all 8 metrics (also at N=400).
+  - verified at `57b3b89528880803` (`946f4f1`, 2026-12-09T16:24:19Z): §0z319: saga.py (the EDHREC candidates' rules, inert unless the card is out), _evasion.py and _legality.py (new names only) moved every fingerprint. check_unchanged_decks --n=2000 against a clean worktree at 946f4f1 (where this cache was CURRENT): BIT-IDENTICAL on all 8 metrics (also at N=400).
+- **`ablation_cache_shilgengar_10-20_n15000_medblank.json`** — VERIFIED. built at `c6d61e07bc836786`; fingerprint has since moved to `da4c7631cc2abff0` and was CHECKED at `946f4f1` (2026-12-09T16:24:19Z): §0z319: saga.py (the EDHREC candidates' rules, inert unless the card is out), _evasion.py and _legality.py (new names only) moved every fingerprint. check_unchanged_decks --n=2000 against a clean worktree at 946f4f1 (where this cache was CURRENT): BIT-IDENTICAL on all 8 metrics (also at N=400).
+  - verified at `da4c7631cc2abff0` (`946f4f1`, 2026-12-09T16:24:19Z): §0z319: saga.py (the EDHREC candidates' rules, inert unless the card is out), _evasion.py and _legality.py (new names only) moved every fingerprint. check_unchanged_decks --n=2000 against a clean worktree at 946f4f1 (where this cache was CURRENT): BIT-IDENTICAL on all 8 metrics (also at N=400).
+- **`ablation_cache_tivit_10-20_n15000_medblank.json`** — VERIFIED. built at `48cac9545b53f23c`; fingerprint has since moved to `0e7fffe35f06efd8` and was CHECKED at `946f4f1` (2026-12-09T16:24:20Z): §0z319: saga.py (the EDHREC candidates' rules, inert unless the card is out), _evasion.py and _legality.py (new names only) moved every fingerprint. check_unchanged_decks --n=2000 against a clean worktree at 946f4f1 (where this cache was CURRENT): BIT-IDENTICAL on all 8 metrics (also at N=400).
+  - verified at `0e7fffe35f06efd8` (`946f4f1`, 2026-12-09T16:24:20Z): §0z319: saga.py (the EDHREC candidates' rules, inert unless the card is out), _evasion.py and _legality.py (new names only) moved every fingerprint. check_unchanged_decks --n=2000 against a clean worktree at 946f4f1 (where this cache was CURRENT): BIT-IDENTICAL on all 8 metrics (also at N=400).
+- **`ablation_cache_trostani_10-20_n15000_medblank.json`** — SUSPENDED. built at `f14c8abaffff896a`, live is `5b612c1b3c1c283a`, and the deck is SUSPENDED (`edhmc/registry.py`): the owner, 2026-10-08: out of every review and re-measure for the near future. Table as rebuilt at bd9e7ae (§0z119). Its numbers describe `bd9e7ae`, not HEAD. Unsuspend it before trusting or resuming onto this cache.
 
 ## What each fingerprint covers
 

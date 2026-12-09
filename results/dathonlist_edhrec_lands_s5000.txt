@@ -1,0 +1,36 @@
+Candidates in Bloodstained Mire's slot of the owner's Dathon list as committed (§0z318), paired, N=15000, seeds 5000..19999, T10 off the same games (* = outside its 95% bar)
+   the list: won T10 0.3007, T20 0.6603
+
+the swap (-Bloodstained Mire +card), minus the list:
+   (blank)                      T10 -0.0143 +-0.0044*   T20 -0.0103 +-0.0045*
+   Rockfall Vale                T10 +0.0021 +-0.0038    T20 +0.0071 +-0.0039*
+   Dreamroot Cascade            T10 +0.0007 +-0.0038    T20 +0.0037 +-0.0040 
+   Stormcarved Coast            T10 -0.0017 +-0.0038    T20 +0.0049 +-0.0040*
+   Yavimaya Coast               T10 +0.0013 +-0.0040    T20 -0.0054 +-0.0042*
+   Shivan Reef                  T10 -0.0034 +-0.0040    T20 -0.0038 +-0.0042 
+   Karplusan Forest             T10 +0.0009 +-0.0040    T20 -0.0042 +-0.0042*
+
+the card over the blank in the slot:
+   Rockfall Vale                T10 +0.0163 +-0.0044*   T20 +0.0174 +-0.0044*
+   Dreamroot Cascade            T10 +0.0149 +-0.0044*   T20 +0.0139 +-0.0045*
+   Stormcarved Coast            T10 +0.0126 +-0.0044*   T20 +0.0151 +-0.0045*
+   Yavimaya Coast               T10 +0.0156 +-0.0045*   T20 +0.0049 +-0.0047*
+   Shivan Reef                  T10 +0.0109 +-0.0045*   T20 +0.0065 +-0.0047*
+   Karplusan Forest             T10 +0.0152 +-0.0044*   T20 +0.0061 +-0.0047*
+
+card against card, row minus column, the same seeds:
+   Rockfall Vale vs Dreamroot Cascade: T10 +0.0014 +-0.0026    T20 +0.0035 +-0.0027*
+   Rockfall Vale vs Stormcarved Coast: T10 +0.0037 +-0.0027*   T20 +0.0023 +-0.0027 
+   Rockfall Vale vs Yavimaya Coast: T10 +0.0007 +-0.0034    T20 +0.0125 +-0.0036*
+   Rockfall Vale vs Shivan Reef: T10 +0.0055 +-0.0033*   T20 +0.0109 +-0.0035*
+   Rockfall Vale vs Karplusan Forest: T10 +0.0011 +-0.0029    T20 +0.0113 +-0.0031*
+   Dreamroot Cascade vs Stormcarved Coast: T10 +0.0023 +-0.0028    T20 -0.0012 +-0.0029 
+   Dreamroot Cascade vs Yavimaya Coast: T10 -0.0007 +-0.0030    T20 +0.0091 +-0.0033*
+   Dreamroot Cascade vs Shivan Reef: T10 +0.0041 +-0.0034*   T20 +0.0075 +-0.0036*
+   Dreamroot Cascade vs Karplusan Forest: T10 -0.0003 +-0.0033    T20 +0.0079 +-0.0036*
+   Stormcarved Coast vs Yavimaya Coast: T10 -0.0030 +-0.0034    T20 +0.0103 +-0.0036*
+   Stormcarved Coast vs Shivan Reef: T10 +0.0017 +-0.0029    T20 +0.0087 +-0.0032*
+   Stormcarved Coast vs Karplusan Forest: T10 -0.0026 +-0.0033    T20 +0.0091 +-0.0036*
+   Yavimaya Coast vs Shivan Reef: T10 +0.0047 +-0.0032*   T20 -0.0016 +-0.0033 
+   Yavimaya Coast vs Karplusan Forest: T10 +0.0004 +-0.0029    T20 -0.0012 +-0.0032 
+   Shivan Reef vs Karplusan Forest: T10 -0.0043 +-0.0032*   T20 +0.0004 +-0.0033 

@@ -3970,3 +3970,30 @@ traced to the return ranking regenerated after the table (§0z318).
 one significant candidate; both cuts read about a blank), the two-swap run
 if both are wanted, and a spreadsheet for the list if one is wanted (it is
 two legs, like azusa).
+
+## 2026-12-09: EVERY DATHON DECK ON EDHREC, AND THE CARDS THEY PLAY
+
+`KNOWN_ISSUES.md` §0z319; queue item 57, step 21. The owner asked for the
+EDHREC pass again, read from Dathon's own decks rather than his commander
+page. EDHREC serves each deck's full list (`api/deckpreview`), so the scan
+read all 1,172 in twenty minutes and counted inclusion over every deck and
+over the quarter nearest the owner's list
+(`diagnostics/run_edhrec_dathon_decks.py`).
+
+**Thirty cards built, twenty-three measured.** The most-played cards the
+engine could see went in as rules in the Saga engine, each inert unless its
+card is out, which `check_unchanged_decks` confirmed at 2,000 seeds a deck.
+Two surprises came out of reading existing code before writing new: the
+shared mana pool reads Dryad of the Ilysian Grove as rendmaw's colours
+(left for a separate task), and constellation's draw was three hand-kept
+name lists, now one tuple.
+
+**Longshot is the finding.** Dathon's own Saga trigger on every noncreature
+spell: +0.034 at T20 and +0.11 at T10 in the weakest slot, the largest
+single swap measured on the list; with Geist of Saint Thalia for O'aka as
+well, +0.056 / +0.14. Its size was checked against its mechanism before it
+was believed, and its threat set to lorehold's before it was quoted. The
+lands, every draw engine and the commander's cost reducer read nothing.
+
+**Left for the owner**: the Longshot and Geist swaps (SIMULATED), the
+pilot rules the new cards rest on (first guesses), and the other weak slots.

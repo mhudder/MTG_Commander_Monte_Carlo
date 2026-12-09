@@ -1,0 +1,11 @@
+Candidates in Rydia, Summoner of Mist's slot of the owner's Dathon list as committed (§0z318), paired, N=15000, seeds 20000..34999, T10 off the same games (* = outside its 95% bar)
+   the list: won T10 0.2997, T20 0.6599
+
+the swap (-Rydia, Summoner of Mist +card), minus the list:
+   (blank)                      T10 +0.0069 +-0.0038*   T20 +0.0040 +-0.0039*
+   Dryad of the Ilysian Grove   T10 +0.0174 +-0.0055*   T20 +0.0087 +-0.0056*
+
+the card over the blank in the slot:
+   Dryad of the Ilysian Grove   T10 +0.0105 +-0.0055*   T20 +0.0047 +-0.0056 
+
+card against card, row minus column, the same seeds:

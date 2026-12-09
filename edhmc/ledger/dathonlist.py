@@ -290,6 +290,156 @@ SIMULATED: list[Simulated] = [
                 "5000..19999, the list as committed after §0z317 (python 3.13.18): win T10 +0.0061+-0.0054, T20 +0.0077+-0.0056. Fresh seeds 20000..34999: T10 +0.0017+-0.0053, T20 +0.0015+-0.0055. Significant on the first block only; behind Overgrowth on the fresh one (-0.0061 at T20)."),
         source='results/dathonlist_oaka_slot_s5000.txt',
         notes="§0z318: the catalogue's mana and Elixir in the slots of the rebuilt table's two negative rows."),
+    Simulated(
+        deck="dathonlist", remove='Rydia, Summoner of Mist', add='Geist of Saint Thalia',
+        measured="2026-12-09",
+        result=('REAL SWAP -Rydia, Summoner of Mist +Geist of Saint Thalia, N=15,000 paired, seeds 5000..19999, the list as committed after §0z317 (python 3.13.18): win T10 +0.0469+-0.0047, T20 +0.0247+-0.0045. Fresh seeds 20000..34999: T10 +0.0457+-0.0045, T20 +0.0273+-0.0045. Over the blank in the slot +0.0193 / +0.0233 at T20, +0.0408 / +0.0388 at T10.'),
+        source='results/dathonlist_edhrec_rydia_s5000.txt',
+        notes="§0z319: the most-played cards in every Dathon deck on EDHREC (results/dathon_edhrec_decks.md), head to head in the table's weakest slot."),
+    Simulated(
+        deck="dathonlist", remove='Rydia, Summoner of Mist', add='Entity Tracker',
+        measured="2026-12-09",
+        result=('REAL SWAP -Rydia, Summoner of Mist +Entity Tracker, N=15,000 paired, seeds 5000..19999, the list as committed after §0z317 (python 3.13.18): win T10 -0.0121+-0.0043, T20 -0.0059+-0.0046. Fresh seeds 20000..34999: T10 -0.0163+-0.0043, T20 -0.0049+-0.0045. Over the blank in the slot -0.0113 / -0.0089 at T20, -0.0181 / -0.0232 at T10. Below the blank on both blocks: a draw engine, and the list is bound by mana, not cards (§0z300). Its flash is not modelled (cast in the main phase): understates a little.'),
+        source='results/dathonlist_edhrec_rydia_s5000.txt',
+        notes="§0z319: the most-played cards in every Dathon deck on EDHREC (results/dathon_edhrec_decks.md), head to head in the table's weakest slot."),
+    Simulated(
+        deck="dathonlist", remove='Rydia, Summoner of Mist', add='Composer of Spring',
+        measured="2026-12-09",
+        result=('REAL SWAP -Rydia, Summoner of Mist +Composer of Spring, N=15,000 paired, seeds 5000..19999, the list as committed after §0z317 (python 3.13.18): win T10 +0.0427+-0.0047, T20 +0.0202+-0.0045. Fresh seeds 20000..34999: T10 +0.0450+-0.0047, T20 +0.0223+-0.0045. Over the blank in the slot +0.0148 / +0.0183 at T20, +0.0366 / +0.0381 at T10.'),
+        source='results/dathonlist_edhrec_rydia_s5000.txt',
+        notes="§0z319: the most-played cards in every Dathon deck on EDHREC (results/dathon_edhrec_decks.md), head to head in the table's weakest slot."),
+    Simulated(
+        deck="dathonlist", remove='Rydia, Summoner of Mist', add='Training Grounds',
+        measured="2026-12-09",
+        result=("REAL SWAP -Rydia, Summoner of Mist +Training Grounds, N=15,000 paired, seeds 5000..19999, the list as committed after §0z317 (python 3.13.18): win T10 +0.0087+-0.0046, T20 +0.0007+-0.0047. Fresh seeds 20000..34999: T10 +0.0097+-0.0046, T20 +0.0016+-0.0047. Over the blank in the slot -0.0047 / -0.0024 at T20, +0.0026 / +0.0029 at T10. Mechanism (400 games): cast in 63% of games, Dathon's sink 1.79 -> 2.67 lore counters a game; the extra counters do not move win rate (the sink is bound by its skip rules more than by mana)."),
+        source='results/dathonlist_edhrec_rydia_s5000.txt',
+        notes="§0z319: the most-played cards in every Dathon deck on EDHREC (results/dathon_edhrec_decks.md), head to head in the table's weakest slot."),
+    Simulated(
+        deck="dathonlist", remove='Rydia, Summoner of Mist', add='Roar of Endless Song',
+        measured="2026-12-09",
+        result=('REAL SWAP -Rydia, Summoner of Mist +Roar of Endless Song, N=15,000 paired, seeds 5000..19999, the list as committed after §0z317 (python 3.13.18): win T10 +0.0312+-0.0046, T20 +0.0122+-0.0045. Fresh seeds 20000..34999: T10 +0.0316+-0.0044, T20 +0.0105+-0.0044. Over the blank in the slot +0.0068 / +0.0065 at T20, +0.0251 / +0.0247 at T10.'),
+        source='results/dathonlist_edhrec_rydia_s5000.txt',
+        notes="§0z319: the most-played cards in every Dathon deck on EDHREC (results/dathon_edhrec_decks.md), head to head in the table's weakest slot."),
+    Simulated(
+        deck="dathonlist", remove='Rydia, Summoner of Mist', add='Summon: Magus Sisters',
+        measured="2026-12-09",
+        result=('REAL SWAP -Rydia, Summoner of Mist +Summon: Magus Sisters, N=15,000 paired, seeds 5000..19999, the list as committed after §0z317 (python 3.13.18): win T10 +0.0143+-0.0044, T20 +0.0041+-0.0045. Fresh seeds 20000..34999: T10 +0.0130+-0.0043, T20 +0.0035+-0.0045. Over the blank in the slot -0.0013 / -0.0005 at T20, +0.0082 / +0.0061 at T10. PARTLY: the shield counter and the fight are not modelled (understates).'),
+        source='results/dathonlist_edhrec_rydia_s5000.txt',
+        notes="§0z319: the most-played cards in every Dathon deck on EDHREC (results/dathon_edhrec_decks.md), head to head in the table's weakest slot."),
+    Simulated(
+        deck="dathonlist", remove='Rydia, Summoner of Mist', add='The Weatherseed Treaty',
+        measured="2026-12-09",
+        result=('REAL SWAP -Rydia, Summoner of Mist +The Weatherseed Treaty, N=15,000 paired, seeds 5000..19999, the list as committed after §0z317 (python 3.13.18): win T10 +0.0256+-0.0044, T20 +0.0139+-0.0044. Fresh seeds 20000..34999: T10 +0.0253+-0.0044, T20 +0.0127+-0.0045. Over the blank in the slot +0.0085 / +0.0087 at T20, +0.0195 / +0.0185 at T10.'),
+        source='results/dathonlist_edhrec_rydia_s5000.txt',
+        notes="§0z319: the most-played cards in every Dathon deck on EDHREC (results/dathon_edhrec_decks.md), head to head in the table's weakest slot."),
+    Simulated(
+        deck="dathonlist", remove='Rydia, Summoner of Mist', add='Burn, Burn, Tree and Fern',
+        measured="2026-12-09",
+        result=('REAL SWAP -Rydia, Summoner of Mist +Burn, Burn, Tree and Fern, N=15,000 paired, seeds 5000..19999, the list as committed after §0z317 (python 3.13.18): win T10 +0.0100+-0.0043, T20 +0.0158+-0.0046. Fresh seeds 20000..34999: T10 +0.0130+-0.0043, T20 +0.0206+-0.0046. Over the blank in the slot +0.0104 / +0.0166 at T20, +0.0039 / +0.0061 at T10.'),
+        source='results/dathonlist_edhrec_rydia_s5000.txt',
+        notes="§0z319: the most-played cards in every Dathon deck on EDHREC (results/dathon_edhrec_decks.md), head to head in the table's weakest slot."),
+    Simulated(
+        deck="dathonlist", remove='Rydia, Summoner of Mist', add='Longshot, Rebel Bowman',
+        measured="2026-12-09",
+        result=("REAL SWAP -Rydia, Summoner of Mist +Longshot, Rebel Bowman, N=15,000 paired, seeds 5000..19999, the list as committed after §0z317 (python 3.13.18): win T10 +0.1119+-0.0057, T20 +0.0325+-0.0047. Fresh seeds 20000..34999: T10 +0.1085+-0.0056, T20 +0.0359+-0.0046. Over the blank in the slot +0.0271 / +0.0319 at T20, +0.1059 / +0.1017 at T10. At lorehold's priority 8 / threat 7.5 (the list's constant). At a first guess of 7.5 / 6.0 (results/dathonlist_edhrec_rydia_s*.txt): T20 +0.0355 / +0.0382, T10 +0.1219 / +0.1169 -- the pod's answer rate moves it a little, not the sign. Mechanism (600 games): 3.1 triggers a game, drain damage 47 -> 57, the pod answers it in 23% of the games it is cast (at threat 6.0). WITH -O'aka +Geist or +Composer as well (results/dathonlist_edhrec_pairs_s*.txt): -Rydia +Longshot, -O'aka +Geist T20 +0.0556+-0.0057 / +0.0560+-0.0056, T10 +0.1438 / +0.1413; -Rydia +Longshot, -O'aka +Composer T20 +0.0499 / +0.0517, T10 +0.1438 / +0.1400. The two cost reducers overlap: Geist's pair is -0.0047 / -0.0053 under the sum of its singles at T20, Composer's -0.0019 / -0.0037 (inside its bar)."),
+        source='results/dathonlist_edhrec_sagas_s5000.txt',
+        notes="§0z319: the most-played cards in every Dathon deck on EDHREC (results/dathon_edhrec_decks.md), head to head in the table's weakest slot."),
+    Simulated(
+        deck="dathonlist", remove='Rydia, Summoner of Mist', add='Dryad of the Ilysian Grove',
+        measured="2026-12-09",
+        result=("REAL SWAP -Rydia, Summoner of Mist +Dryad of the Ilysian Grove, N=15,000 paired, seeds 5000..19999, the list as committed after §0z317 (python 3.13.18): win T10 +0.0163+-0.0056, T20 +0.0057+-0.0056. Fresh seeds 20000..34999: T10 +0.0174+-0.0055, T20 +0.0087+-0.0056. Over the blank in the slot +0.0003 / +0.0047 at T20, +0.0103 / +0.0105 at T10. At rendmaw's priority 9 / threat 5.5 (the list's constant). At a first guess of 8.5 / 3.0 (results/dathonlist_edhrec_rydia_s*.txt): T20 +0.0121 / +0.0117 -- THREAT MATTERS for this card: half its row is how hard the pod aims at it."),
+        source='results/dathonlist_edhrec_dryad_s5000.txt',
+        notes="§0z319: the most-played cards in every Dathon deck on EDHREC (results/dathon_edhrec_decks.md), head to head in the table's weakest slot."),
+    Simulated(
+        deck="dathonlist", remove='Rydia, Summoner of Mist', add='Summon: Shiva',
+        measured="2026-12-09",
+        result=('REAL SWAP -Rydia, Summoner of Mist +Summon: Shiva, N=15,000 paired, seeds 5000..19999, the list as committed after §0z317 (python 3.13.18): win T10 +0.0175+-0.0043, T20 +0.0105+-0.0043. Fresh seeds 20000..34999: T10 +0.0148+-0.0042, T20 +0.0077+-0.0044. Over the blank in the slot +0.0051 / +0.0037 at T20, +0.0114 / +0.0079 at T10.'),
+        source='results/dathonlist_edhrec_sagas_s5000.txt',
+        notes="§0z319: the most-played cards in every Dathon deck on EDHREC (results/dathon_edhrec_decks.md), head to head in the table's weakest slot."),
+    Simulated(
+        deck="dathonlist", remove='Rydia, Summoner of Mist', add='Scroll of Isildur',
+        measured="2026-12-09",
+        result=("REAL SWAP -Rydia, Summoner of Mist +Scroll of Isildur, N=15,000 paired, seeds 5000..19999, the list as committed after §0z317 (python 3.13.18): win T10 +0.0196+-0.0044, T20 +0.0111+-0.0045. Fresh seeds 20000..34999: T10 +0.0191+-0.0043, T20 +0.0095+-0.0046. Over the blank in the slot +0.0057 / +0.0055 at T20, +0.0135 / +0.0123 at T10. PARTLY: I's artifact is a route answer; the Ring's tempting is not modelled."),
+        source='results/dathonlist_edhrec_sagas_s5000.txt',
+        notes="§0z319: the most-played cards in every Dathon deck on EDHREC (results/dathon_edhrec_decks.md), head to head in the table's weakest slot."),
+    Simulated(
+        deck="dathonlist", remove='Rydia, Summoner of Mist', add='The Elder Dragon War',
+        measured="2026-12-09",
+        result=('REAL SWAP -Rydia, Summoner of Mist +The Elder Dragon War, N=15,000 paired, seeds 5000..19999, the list as committed after §0z317 (python 3.13.18): win T10 +0.0109+-0.0044, T20 +0.0133+-0.0046. Fresh seeds 20000..34999: T10 +0.0078+-0.0044, T20 +0.0129+-0.0046. Over the blank in the slot +0.0079 / +0.0089 at T20, +0.0049 / +0.0009 at T10. Read ahead by the pilot\'s rule (`elder_war_start` "auto"): I when it kills at least as many of the pod\'s bodies as of yours, else II; chapter I kills your own toughness-2 creatures (charged).'),
+        source='results/dathonlist_edhrec_sagas_s5000.txt',
+        notes="§0z319: the most-played cards in every Dathon deck on EDHREC (results/dathon_edhrec_decks.md), head to head in the table's weakest slot."),
+    Simulated(
+        deck="dathonlist", remove='Rydia, Summoner of Mist', add='The Flux',
+        measured="2026-12-09",
+        result=('REAL SWAP -Rydia, Summoner of Mist +The Flux, N=15,000 paired, seeds 5000..19999, the list as committed after §0z317 (python 3.13.18): win T10 +0.0094+-0.0044, T20 +0.0099+-0.0046. Fresh seeds 20000..34999: T10 +0.0088+-0.0043, T20 +0.0129+-0.0047. Over the blank in the slot +0.0045 / +0.0089 at T20, +0.0033 / +0.0019 at T10.'),
+        source='results/dathonlist_edhrec_sagas_s5000.txt',
+        notes="§0z319: the most-played cards in every Dathon deck on EDHREC (results/dathon_edhrec_decks.md), head to head in the table's weakest slot."),
+    Simulated(
+        deck="dathonlist", remove='Rydia, Summoner of Mist', add='Summon: G.F. Ifrit',
+        measured="2026-12-09",
+        result=('REAL SWAP -Rydia, Summoner of Mist +Summon: G.F. Ifrit, N=15,000 paired, seeds 5000..19999, the list as committed after §0z317 (python 3.13.18): win T10 +0.0232+-0.0044, T20 +0.0099+-0.0044. Fresh seeds 20000..34999: T10 +0.0244+-0.0043, T20 +0.0107+-0.0044. Over the blank in the slot +0.0045 / +0.0067 at T20, +0.0171 / +0.0175 at T10.'),
+        source='results/dathonlist_edhrec_sagas_s5000.txt',
+        notes="§0z319: the most-played cards in every Dathon deck on EDHREC (results/dathon_edhrec_decks.md), head to head in the table's weakest slot."),
+    Simulated(
+        deck="dathonlist", remove='Rydia, Summoner of Mist', add='Summon: Esper Valigarmanda',
+        measured="2026-12-09",
+        result=("REAL SWAP -Rydia, Summoner of Mist +Summon: Esper Valigarmanda, N=15,000 paired, seeds 5000..19999, the list as committed after §0z317 (python 3.13.18): win T10 +0.0213+-0.0043, T20 +0.0083+-0.0043. Fresh seeds 20000..34999: T10 +0.0228+-0.0043, T20 +0.0091+-0.0043. Over the blank in the slot +0.0029 / +0.0051 at T20, +0.0152 / +0.0159 at T10. PARTLY: the opponents' graveyards are not objects; your own instant or sorcery is exiled and recast."),
+        source='results/dathonlist_edhrec_sagas_s5000.txt',
+        notes="§0z319: the most-played cards in every Dathon deck on EDHREC (results/dathon_edhrec_decks.md), head to head in the table's weakest slot."),
+    Simulated(
+        deck="dathonlist", remove='Rydia, Summoner of Mist', add='Summon: Brynhildr',
+        measured="2026-12-09",
+        result=("REAL SWAP -Rydia, Summoner of Mist +Summon: Brynhildr, N=15,000 paired, seeds 5000..19999, the list as committed after §0z317 (python 3.13.18): win T10 +0.0312+-0.0045, T20 +0.0160+-0.0044. Fresh seeds 20000..34999: T10 +0.0286+-0.0044, T20 +0.0139+-0.0045. Over the blank in the slot +0.0106 / +0.0099 at T20, +0.0251 / +0.0217 at T10. PARTLY: II and III's haste is not modelled (understates)."),
+        source='results/dathonlist_edhrec_sagas_s5000.txt',
+        notes="§0z319: the most-played cards in every Dathon deck on EDHREC (results/dathon_edhrec_decks.md), head to head in the table's weakest slot."),
+    Simulated(
+        deck="dathonlist", remove='Bloodstained Mire', add='Rockfall Vale',
+        measured="2026-12-09",
+        result=('REAL SWAP -Bloodstained Mire +Rockfall Vale, N=15,000 paired, seeds 5000..19999, the list as committed after §0z317 (python 3.13.18): win T10 +0.0021+-0.0038, T20 +0.0071+-0.0039. Fresh seeds 20000..34999: T10 -0.0010+-0.0037, T20 +0.0013+-0.0039. Over the blank in the slot +0.0174 / +0.0094 at T20, +0.0163 / +0.0111 at T10.'),
+        source='results/dathonlist_edhrec_lands_s5000.txt',
+        notes="§0z319: EDHREC's most-played lands not in the list, in the slot of the least-played land Dathon players run (Bloodstained Mire, 7%)."),
+    Simulated(
+        deck="dathonlist", remove='Bloodstained Mire', add='Dreamroot Cascade',
+        measured="2026-12-09",
+        result=('REAL SWAP -Bloodstained Mire +Dreamroot Cascade, N=15,000 paired, seeds 5000..19999, the list as committed after §0z317 (python 3.13.18): win T10 +0.0007+-0.0038, T20 +0.0037+-0.0040. Fresh seeds 20000..34999: T10 -0.0026+-0.0037, T20 +0.0005+-0.0040. Over the blank in the slot +0.0139 / +0.0085 at T20, +0.0149 / +0.0095 at T10.'),
+        source='results/dathonlist_edhrec_lands_s5000.txt',
+        notes="§0z319: EDHREC's most-played lands not in the list, in the slot of the least-played land Dathon players run (Bloodstained Mire, 7%)."),
+    Simulated(
+        deck="dathonlist", remove='Bloodstained Mire', add='Stormcarved Coast',
+        measured="2026-12-09",
+        result=('REAL SWAP -Bloodstained Mire +Stormcarved Coast, N=15,000 paired, seeds 5000..19999, the list as committed after §0z317 (python 3.13.18): win T10 -0.0017+-0.0038, T20 +0.0049+-0.0040. Fresh seeds 20000..34999: T10 -0.0019+-0.0037, T20 -0.0007+-0.0040. Over the blank in the slot +0.0151 / +0.0073 at T20, +0.0126 / +0.0101 at T10.'),
+        source='results/dathonlist_edhrec_lands_s5000.txt',
+        notes="§0z319: EDHREC's most-played lands not in the list, in the slot of the least-played land Dathon players run (Bloodstained Mire, 7%)."),
+    Simulated(
+        deck="dathonlist", remove='Bloodstained Mire', add='Yavimaya Coast',
+        measured="2026-12-09",
+        result=('REAL SWAP -Bloodstained Mire +Yavimaya Coast, N=15,000 paired, seeds 5000..19999, the list as committed after §0z317 (python 3.13.18): win T10 +0.0013+-0.0040, T20 -0.0054+-0.0042. Fresh seeds 20000..34999: T10 -0.0001+-0.0040, T20 -0.0069+-0.0042. Over the blank in the slot +0.0049 / +0.0011 at T20, +0.0156 / +0.0120 at T10.'),
+        source='results/dathonlist_edhrec_lands_s5000.txt',
+        notes="§0z319: EDHREC's most-played lands not in the list, in the slot of the least-played land Dathon players run (Bloodstained Mire, 7%)."),
+    Simulated(
+        deck="dathonlist", remove='Bloodstained Mire', add='Shivan Reef',
+        measured="2026-12-09",
+        result=('REAL SWAP -Bloodstained Mire +Shivan Reef, N=15,000 paired, seeds 5000..19999, the list as committed after §0z317 (python 3.13.18): win T10 -0.0034+-0.0040, T20 -0.0038+-0.0042. Fresh seeds 20000..34999: T10 -0.0031+-0.0038, T20 -0.0074+-0.0042. Over the blank in the slot +0.0065 / +0.0007 at T20, +0.0109 / +0.0090 at T10.'),
+        source='results/dathonlist_edhrec_lands_s5000.txt',
+        notes="§0z319: EDHREC's most-played lands not in the list, in the slot of the least-played land Dathon players run (Bloodstained Mire, 7%)."),
+    Simulated(
+        deck="dathonlist", remove='Bloodstained Mire', add='Karplusan Forest',
+        measured="2026-12-09",
+        result=('REAL SWAP -Bloodstained Mire +Karplusan Forest, N=15,000 paired, seeds 5000..19999, the list as committed after §0z317 (python 3.13.18): win T10 +0.0009+-0.0040, T20 -0.0042+-0.0042. Fresh seeds 20000..34999: T10 -0.0003+-0.0040, T20 -0.0081+-0.0042. Over the blank in the slot +0.0061 / -0.0001 at T20, +0.0152 / +0.0118 at T10.'),
+        source='results/dathonlist_edhrec_lands_s5000.txt',
+        notes="§0z319: EDHREC's most-played lands not in the list, in the slot of the least-played land Dathon players run (Bloodstained Mire, 7%)."),
+    Simulated(
+        deck="dathonlist", remove="O'aka, Traveling Merchant", add='Geist of Saint Thalia',
+        measured="2026-12-09",
+        result=("REAL SWAP -O'aka, Traveling Merchant +Geist of Saint Thalia, N=15,000 paired, seeds 5000..19999, the list as committed after §0z317 (python 3.13.18): win T10 +0.0388+-0.0045, T20 +0.0277+-0.0043. Fresh seeds 20000..34999: T10 +0.0404+-0.0045, T20 +0.0254+-0.0044. WITH -Rydia +Longshot as well (results/dathonlist_edhrec_pairs_s*.txt): -Rydia +Longshot, -O'aka +Geist T20 +0.0556+-0.0057 / +0.0560+-0.0056, T10 +0.1438 / +0.1413; -Rydia +Longshot, -O'aka +Composer T20 +0.0499 / +0.0517, T10 +0.1438 / +0.1400. The two cost reducers overlap: Geist's pair is -0.0047 / -0.0053 under the sum of its singles at T20, Composer's -0.0019 / -0.0037 (inside its bar)."),
+        source='results/dathonlist_edhrec_pairs_s5000.txt',
+        notes="§0z319: the two swaps the EDHREC pass ranks first, together and apart."),
+    Simulated(
+        deck="dathonlist", remove="O'aka, Traveling Merchant", add='Composer of Spring',
+        measured="2026-12-09",
+        result=("REAL SWAP -O'aka, Traveling Merchant +Composer of Spring, N=15,000 paired, seeds 5000..19999, the list as committed after §0z317 (python 3.13.18): win T10 +0.0427+-0.0048, T20 +0.0193+-0.0045. Fresh seeds 20000..34999: T10 +0.0396+-0.0046, T20 +0.0196+-0.0044. WITH -Rydia +Longshot as well (results/dathonlist_edhrec_pairs_s*.txt): -Rydia +Longshot, -O'aka +Geist T20 +0.0556+-0.0057 / +0.0560+-0.0056, T10 +0.1438 / +0.1413; -Rydia +Longshot, -O'aka +Composer T20 +0.0499 / +0.0517, T10 +0.1438 / +0.1400. The two cost reducers overlap: Geist's pair is -0.0047 / -0.0053 under the sum of its singles at T20, Composer's -0.0019 / -0.0037 (inside its bar)."),
+        source='results/dathonlist_edhrec_pairs_s5000.txt',
+        notes="§0z319: the two swaps the EDHREC pass ranks first, together and apart."),
 ]
 
 
@@ -330,4 +480,7 @@ PROPOSED: list[Proposal] = [
 # Change can name them.
 CATALOG = (dathonlist_v1, {c.name: c for c in dathonlist_v1.RAMP_CANDIDATES
                            + (dathonlist_v1.HEAVEN_SENT,)
-                           + dathonlist_v1.FOUR_CANDIDATES})
+                           + dathonlist_v1.FOUR_CANDIDATES
+                           + dathonlist_v1.EDHREC_SPELLS
+                           + dathonlist_v1.EDHREC_LANDS
+                           + dathonlist_v1.EDHREC_SAGAS})

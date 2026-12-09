@@ -920,7 +920,14 @@
         ]
       }
     ],
-    "verified": []
+    "verified": [
+      {
+        "commit": "946f4f1",
+        "evidence": "\u00a70z319: saga.py (the EDHREC candidates' rules, inert unless the card is out), _evasion.py and _legality.py (new names only) moved every fingerprint. check_unchanged_decks --n=2000 against a clean worktree at 946f4f1 (where this cache was CURRENT): BIT-IDENTICAL on all 8 metrics (also at N=400).",
+        "fingerprint": "32746954de3c7235",
+        "utc": "2026-12-09T16:24:18Z"
+      }
+    ]
   },
   "ablation_cache_dathonlist_10-20_n15000_medblank.json": {
     "built_at": "e35bcf6bd18db670",
@@ -990,7 +997,14 @@
         ]
       }
     ],
-    "verified": []
+    "verified": [
+      {
+        "commit": "946f4f1",
+        "evidence": "\u00a70z319: saga.py (the EDHREC candidates' rules, inert unless the card is out), _evasion.py and _legality.py (new names only) moved every fingerprint. check_unchanged_decks --n=2000 against a clean worktree at 946f4f1 (where this cache was CURRENT): BIT-IDENTICAL on all 8 metrics (also at N=400). The list's own arm in every \u00a70z319 slot run reads 0.6603 at T20 on seeds 5000..19999, N=15,000 -- \u00a70z318's figure exactly.",
+        "fingerprint": "649f65df02c537b6",
+        "utc": "2026-12-09T16:24:19Z"
+      }
+    ]
   },
   "ablation_cache_karlov_10-20_n15000_medblank.json": {
     "built_at": "2da9b0c682a3bdfd",
@@ -1802,7 +1816,14 @@
         "verified": []
       }
     ],
-    "verified": []
+    "verified": [
+      {
+        "commit": "946f4f1",
+        "evidence": "\u00a70z319: saga.py (the EDHREC candidates' rules, inert unless the card is out), _evasion.py and _legality.py (new names only) moved every fingerprint. check_unchanged_decks --n=2000 against a clean worktree at 946f4f1 (where this cache was CURRENT): BIT-IDENTICAL on all 8 metrics (also at N=400).",
+        "fingerprint": "f2fc4e17968a1d44",
+        "utc": "2026-12-09T16:24:19Z"
+      }
+    ]
   },
   "ablation_cache_lorehold_10-20_n15000_medblank.json": {
     "built_at": "7c8b5f34047dec98",
@@ -2651,7 +2672,14 @@
         ]
       }
     ],
-    "verified": []
+    "verified": [
+      {
+        "commit": "946f4f1",
+        "evidence": "\u00a70z319: saga.py (the EDHREC candidates' rules, inert unless the card is out), _evasion.py and _legality.py (new names only) moved every fingerprint. check_unchanged_decks --n=2000 against a clean worktree at 946f4f1 (where this cache was CURRENT): BIT-IDENTICAL on all 8 metrics (also at N=400).",
+        "fingerprint": "a1b630513143e989",
+        "utc": "2026-12-09T16:24:19Z"
+      }
+    ]
   },
   "ablation_cache_rendmaw_10-20_n15000_medblank.json": {
     "built_at": "7075885b613d09ac",
@@ -3544,7 +3572,14 @@
         "verified": []
       }
     ],
-    "verified": []
+    "verified": [
+      {
+        "commit": "946f4f1",
+        "evidence": "\u00a70z319: saga.py (the EDHREC candidates' rules, inert unless the card is out), _evasion.py and _legality.py (new names only) moved every fingerprint. check_unchanged_decks --n=2000 against a clean worktree at 946f4f1 (where this cache was CURRENT): BIT-IDENTICAL on all 8 metrics (also at N=400).",
+        "fingerprint": "57b3b89528880803",
+        "utc": "2026-12-09T16:24:19Z"
+      }
+    ]
   },
   "ablation_cache_shilgengar_10-20_n15000_medblank.json": {
     "built_at": "c6d61e07bc836786",
@@ -4383,7 +4418,14 @@
         "verified": []
       }
     ],
-    "verified": []
+    "verified": [
+      {
+        "commit": "946f4f1",
+        "evidence": "\u00a70z319: saga.py (the EDHREC candidates' rules, inert unless the card is out), _evasion.py and _legality.py (new names only) moved every fingerprint. check_unchanged_decks --n=2000 against a clean worktree at 946f4f1 (where this cache was CURRENT): BIT-IDENTICAL on all 8 metrics (also at N=400).",
+        "fingerprint": "da4c7631cc2abff0",
+        "utc": "2026-12-09T16:24:19Z"
+      }
+    ]
   },
   "ablation_cache_tivit_10-20_n15000_medblank.json": {
     "built_at": "48cac9545b53f23c",
@@ -5279,7 +5321,14 @@
         ]
       }
     ],
-    "verified": []
+    "verified": [
+      {
+        "commit": "946f4f1",
+        "evidence": "\u00a70z319: saga.py (the EDHREC candidates' rules, inert unless the card is out), _evasion.py and _legality.py (new names only) moved every fingerprint. check_unchanged_decks --n=2000 against a clean worktree at 946f4f1 (where this cache was CURRENT): BIT-IDENTICAL on all 8 metrics (also at N=400).",
+        "fingerprint": "0e7fffe35f06efd8",
+        "utc": "2026-12-09T16:24:20Z"
+      }
+    ]
   },
   "ablation_cache_trostani_10-20_n15000_medblank.json": {
     "built_at": "f14c8abaffff896a",
