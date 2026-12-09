@@ -27114,9 +27114,52 @@ and Elixir, which beat O'aka on the old list (§0z310).
 the table's blank as arms), N=15,000 paired, T10 off the same games, on
 the table's seeds (5000..19999) and a fresh block (20000..34999), under
 python 3.13.18 / numpy 2.4.6, the tables' interpreter (§0z119), so the
-list's own arm is the table's baseline.
+list's own arm is the table's baseline -- almost: it read 0.6603, the
+table 0.6589. **Traced**: `tools.return_rank --write` (§0z317) ran after
+the table, so the list now picks returns by the new ranking (§0z279's
+gap); in a worktree at HEAD with `_return_rank.py` as at `318705b` the
+same arm reads 0.6589 exactly. Every arm here shares the new ranking, so
+the comparisons are paired as they should be; it is the baseline that
+moved, by +0.0014.
 
-Results below once measured.
+Win rate, the swap minus the list (block 1 / fresh block 2; bars
++-0.0036 to +-0.0056; `results/dathonlist_{rydia,oaka}_slot_s{5000,20000}.txt`):
+
+| slot | add | T10 | T20 |
+|---|---|---|---|
+| Rydia | (blank) | +0.0061 / +0.0069 | +0.0054 / +0.0040 |
+| Rydia | **Overgrowth** | **+0.0154 / +0.0155** | **+0.0080 / +0.0099** |
+| Rydia | Wolfwillow Haven | +0.0055 / +0.0082 | +0.0026 / +0.0047 (inside) |
+| Rydia | Elixir of Immortality | +0.0047 / +0.0059 | +0.0059 / +0.0065 |
+| O'aka | (blank) | +0.0004 / +0.0025 | +0.0042 / +0.0031 |
+| O'aka | **Overgrowth** | **+0.0107 / +0.0111** | **+0.0063 / +0.0076** |
+| O'aka | Wolfwillow Haven | +0.0061 / +0.0017 | +0.0077 / +0.0015 |
+| O'aka | Elixir of Immortality | +0.0001 / +0.0017 | +0.0062 / +0.0086 |
+
+What it says:
+
+- **Both cuts are about a blank**: the blank in Rydia's slot +0.0054 /
+  +0.0040, in O'aka's +0.0042 / +0.0031 -- the rows' own size, so much of
+  any swap here is the cut, not the card.
+- **Overgrowth is the one candidate significant on both blocks at both
+  horizons in both slots.** Over the blank it is +0.0093 / +0.0087 (Rydia)
+  and +0.0103 / +0.0086 (O'aka) at T10, +0.0026 / +0.0059 and +0.0021 /
+  +0.0045 at T20: an early-game card, as ramp is. It beats Wolfwillow
+  Haven on both blocks in Rydia's slot.
+- **Elixir is level with Overgrowth at T20 in both slots** (+0.0021 /
+  +0.0035 and +0.0001 / -0.0010, inside) and behind it at T10 (+0.0096 to
+  +0.0107): it is the slot, not the card -- over the blank it is inside its
+  bar but for O'aka's fresh block (+0.0055).
+- **Wolfwillow Haven is not evidence**: inside its bar, or significant on
+  one block and not the other.
+- **Not measured**: two swaps together (Overgrowth for one, Elixir for the
+  other), which is the next question if the owner wants both cuts made;
+  the earlier pair (§0z311) lost ~0.004 to overlap, and these two cards do
+  different jobs.
+
+SIMULATED in the ledger, six entries (the §0z310 record of -O'aka +Elixir,
+measured on the list before §0z312, replaced by today's). No decision;
+the owner held that swap on 2026-12-08.
 
 ## How to read an ablation table
 

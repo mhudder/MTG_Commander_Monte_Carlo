@@ -1,0 +1,18 @@
+Candidates in O'aka, Traveling Merchant's slot of the owner's Dathon list as committed (§0z318), paired, N=15000, seeds 5000..19999, T10 off the same games (* = outside its 95% bar)
+   the list: won T10 0.3007, T20 0.6603
+
+the swap (-O'aka, Traveling Merchant +card), minus the list:
+   (blank)                      T10 +0.0004 +-0.0036    T20 +0.0042 +-0.0037*
+   Overgrowth                   T10 +0.0107 +-0.0046*   T20 +0.0063 +-0.0047*
+   Wolfwillow Haven             T10 +0.0061 +-0.0054*   T20 +0.0077 +-0.0056*
+   Elixir of Immortality        T10 +0.0001 +-0.0041    T20 +0.0062 +-0.0043*
+
+the card over the blank in the slot:
+   Overgrowth                   T10 +0.0103 +-0.0047*   T20 +0.0021 +-0.0046 
+   Wolfwillow Haven             T10 +0.0057 +-0.0054*   T20 +0.0035 +-0.0055 
+   Elixir of Immortality        T10 -0.0003 +-0.0035    T20 +0.0020 +-0.0038 
+
+card against card, row minus column, the same seeds:
+   Overgrowth vs Wolfwillow Haven: T10 +0.0046 +-0.0050    T20 -0.0015 +-0.0052 
+   Overgrowth vs Elixir of Immortality: T10 +0.0106 +-0.0047*   T20 +0.0001 +-0.0047 
+   Wolfwillow Haven vs Elixir of Immortality: T10 +0.0060 +-0.0054*   T20 +0.0015 +-0.0056 

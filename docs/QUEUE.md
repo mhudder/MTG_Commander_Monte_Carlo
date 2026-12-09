@@ -631,6 +631,12 @@ cloud container has no scipy), `python -m edhmc.pending`, and
          10 closed). **REBUILT 2026-12-08 (§0z317)**: every table at
          318705b, the Dathon list 0.5699 -> 0.6589 at T20;
          `tools.return_rank --write` done. Step 19 is closed.
+      20. **Rydia's and O'aka's slots (§0z318), the owner's call**: Overgrowth
+         the one candidate significant everywhere (+0.008 / +0.010 at T20
+         for Rydia, +0.006 / +0.008 for O'aka; +0.011 to +0.016 at T10);
+         Elixir level at T20, behind at T10; Wolfwillow Haven not evidence.
+         Both cuts read about a blank. SIMULATED; two swaps together are
+         unmeasured.
       10. **CLOSED 2026-12-08 (§0z316)**: the spare rule lost to never
          copying. Weaver of Harmony, a smarter copy rule (OPEN, the owner,
          2026-12-04: "keep the smarter rule as an open item to fix

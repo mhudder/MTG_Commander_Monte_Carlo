@@ -212,11 +212,11 @@ SIMULATED: list[Simulated] = [
         notes="§0z310: the §0z304 candidates in the slots of the table's two other negative evaluated rows."),
     Simulated(
         deck="dathonlist", remove="O'aka, Traveling Merchant", add='Elixir of Immortality',
-        measured="2026-12-08",
+        measured="2026-12-09",
         result=("REAL SWAP -O'aka, Traveling Merchant +Elixir of Immortality, N=15,000 paired, seeds "
-                "5000..19999, the list as committed under §0z303's rules: win T10 +0.0064+-0.0041, T20 +0.0090+-0.0047. Fresh seeds 20000..34999: T10 +0.0029+-0.0040, T20 +0.0108+-0.0047. Over the blank +0.0018 / +0.0081 at T20 (the first inside its bar)."),
-        source='results/dathonlist_oak_slot_s5000.txt',
-        notes="§0z310: the §0z304 candidates in the slots of the table's two other negative evaluated rows."),
+                "5000..19999, the list as committed after §0z317 (python 3.13.18): win T10 +0.0001+-0.0041, T20 +0.0062+-0.0043. Fresh seeds 20000..34999: T10 +0.0017+-0.0041, T20 +0.0086+-0.0042. Over the blank +0.0020 / +0.0055 at T20. (§0z310 measured it on the list before §0z312: T20 +0.0090 / +0.0108.)"),
+        source="results/dathonlist_oaka_slot_s5000.txt",
+        notes="§0z318, replacing §0z310's record of the same swap on the old list. The owner, 2026-12-08: 'do not make this swap yet'."),
     Simulated(
         deck="dathonlist", remove="Enchantress's Presence", add='Heaven Sent',
         measured="2026-12-04",
@@ -255,6 +255,41 @@ SIMULATED: list[Simulated] = [
                 " Fresh seeds 20000..34999: T10 +0.0328+-0.0042, T20 +0.0364+-0.0064."),
         source="results/dathonlist_ramp.txt",
         notes="§0z296: the owner asked for ramp in Remora's slot."),
+    Simulated(
+        deck="dathonlist", remove='Rydia, Summoner of Mist', add='Overgrowth',
+        measured="2026-12-09",
+        result=("REAL SWAP -Rydia, Summoner of Mist +Overgrowth, N=15,000 paired, seeds "
+                "5000..19999, the list as committed after §0z317 (python 3.13.18): win T10 +0.0154+-0.0045, T20 +0.0080+-0.0046. Fresh seeds 20000..34999: T10 +0.0155+-0.0046, T20 +0.0099+-0.0047. Over the blank in the slot +0.0026 / +0.0059 at T20, +0.0093 / +0.0087 at T10. Beats Wolfwillow Haven on both blocks (+0.0054 / +0.0052 at T20); level with Elixir at T20, ahead at T10 (+0.0107 / +0.0096)."),
+        source='results/dathonlist_rydia_slot_s5000.txt',
+        notes="§0z318: the catalogue's mana and Elixir in the slots of the rebuilt table's two negative rows."),
+    Simulated(
+        deck="dathonlist", remove='Rydia, Summoner of Mist', add='Wolfwillow Haven',
+        measured="2026-12-09",
+        result=("REAL SWAP -Rydia, Summoner of Mist +Wolfwillow Haven, N=15,000 paired, seeds "
+                "5000..19999, the list as committed after §0z317 (python 3.13.18): win T10 +0.0055+-0.0053, T20 +0.0026+-0.0056. Fresh seeds 20000..34999: T10 +0.0082+-0.0055, T20 +0.0047+-0.0055. Inside its bar at T20 on both blocks; over the blank -0.0028 / +0.0007."),
+        source='results/dathonlist_rydia_slot_s5000.txt',
+        notes="§0z318: the catalogue's mana and Elixir in the slots of the rebuilt table's two negative rows."),
+    Simulated(
+        deck="dathonlist", remove='Rydia, Summoner of Mist', add='Elixir of Immortality',
+        measured="2026-12-09",
+        result=("REAL SWAP -Rydia, Summoner of Mist +Elixir of Immortality, N=15,000 paired, seeds "
+                "5000..19999, the list as committed after §0z317 (python 3.13.18): win T10 +0.0047+-0.0043, T20 +0.0059+-0.0043. Fresh seeds 20000..34999: T10 +0.0059+-0.0042, T20 +0.0065+-0.0044. Over the blank +0.0005 / +0.0025 at T20: about the blank's own +0.0054 / +0.0040, Rydia's row."),
+        source='results/dathonlist_rydia_slot_s5000.txt',
+        notes="§0z318: the catalogue's mana and Elixir in the slots of the rebuilt table's two negative rows."),
+    Simulated(
+        deck="dathonlist", remove="O'aka, Traveling Merchant", add='Overgrowth',
+        measured="2026-12-09",
+        result=("REAL SWAP -O'aka, Traveling Merchant +Overgrowth, N=15,000 paired, seeds "
+                "5000..19999, the list as committed after §0z317 (python 3.13.18): win T10 +0.0107+-0.0046, T20 +0.0063+-0.0047. Fresh seeds 20000..34999: T10 +0.0111+-0.0045, T20 +0.0076+-0.0046. Over the blank +0.0021 / +0.0045 at T20, +0.0103 / +0.0086 at T10; level with Elixir at T20, ahead at T10."),
+        source='results/dathonlist_oaka_slot_s5000.txt',
+        notes="§0z318: the catalogue's mana and Elixir in the slots of the rebuilt table's two negative rows."),
+    Simulated(
+        deck="dathonlist", remove="O'aka, Traveling Merchant", add='Wolfwillow Haven',
+        measured="2026-12-09",
+        result=("REAL SWAP -O'aka, Traveling Merchant +Wolfwillow Haven, N=15,000 paired, seeds "
+                "5000..19999, the list as committed after §0z317 (python 3.13.18): win T10 +0.0061+-0.0054, T20 +0.0077+-0.0056. Fresh seeds 20000..34999: T10 +0.0017+-0.0053, T20 +0.0015+-0.0055. Significant on the first block only; behind Overgrowth on the fresh one (-0.0061 at T20)."),
+        source='results/dathonlist_oaka_slot_s5000.txt',
+        notes="§0z318: the catalogue's mana and Elixir in the slots of the rebuilt table's two negative rows."),
 ]
 
 

@@ -1,0 +1,18 @@
+Candidates in Rydia, Summoner of Mist's slot of the owner's Dathon list as committed (§0z318), paired, N=15000, seeds 5000..19999, T10 off the same games (* = outside its 95% bar)
+   the list: won T10 0.3007, T20 0.6603
+
+the swap (-Rydia, Summoner of Mist +card), minus the list:
+   (blank)                      T10 +0.0061 +-0.0038*   T20 +0.0054 +-0.0039*
+   Overgrowth                   T10 +0.0154 +-0.0045*   T20 +0.0080 +-0.0046*
+   Wolfwillow Haven             T10 +0.0055 +-0.0053*   T20 +0.0026 +-0.0056 
+   Elixir of Immortality        T10 +0.0047 +-0.0043*   T20 +0.0059 +-0.0043*
+
+the card over the blank in the slot:
+   Overgrowth                   T10 +0.0093 +-0.0045*   T20 +0.0026 +-0.0045 
+   Wolfwillow Haven             T10 -0.0006 +-0.0053    T20 -0.0028 +-0.0055 
+   Elixir of Immortality        T10 -0.0014 +-0.0035    T20 +0.0005 +-0.0036 
+
+card against card, row minus column, the same seeds:
+   Overgrowth vs Wolfwillow Haven: T10 +0.0099 +-0.0049*   T20 +0.0054 +-0.0051*
+   Overgrowth vs Elixir of Immortality: T10 +0.0107 +-0.0046*   T20 +0.0021 +-0.0046 
+   Wolfwillow Haven vs Elixir of Immortality: T10 +0.0008 +-0.0054    T20 -0.0033 +-0.0055 
