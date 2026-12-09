@@ -370,6 +370,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z315](#0z315) | MEASURED | **The Dathon list's library reserve after §0z312 and the promotion**: `decking_reserve` 10 holds (5 -0.0162, 7 -0.0043 at T20; 13 and 15 inside their bars); nothing changed |
 | [0z316](#0z316) | MEASURED | **Weaver of Harmony's "spare" copy rule** (copy only when the {G} costs the main phase nothing): -0.0062 at T20 against never copying, which stays; always copying -0.0097 |
 | [0z317](#0z317) | REBUILT | **Seven tables at 318705b, 1 h 49 min wall**: six decks with no sign flip and 0-5 rows past their bars; the Dathon list 0.5699 -> 0.6589 at T20 on its swap, promotion and sink fix |
+| [0z318](#0z318) | MEASURED | **Ramp and Elixir in Rydia's and O'aka's slots of the Dathon list**, the table's two negative rows after §0z317: Overgrowth, Wolfwillow Haven, Elixir of Immortality head to head, two seed blocks |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -27095,6 +27096,27 @@ is attributed here.
 caches (§0z298, §0z277): azusa and the Dathon list pick returns by rows
 these caches were not measured with -- §0z279's gap, inherent, bounded by
 §0z277's own A/B.
+
+<a id="0z318"></a>
+
+## 0z318. MEASURED -- Overgrowth, Wolfwillow Haven and Elixir in Rydia's and O'aka's slots of the Dathon list
+
+**The owner, 2026-12-09**, asked for any other changes to the list, then
+"go ahead and run those head-to-heads". After §0z317's rebuild two rows
+are below a blank beyond their bars: Rydia, Summoner of Mist -0.0055
++-0.0039 and O'aka, Traveling Merchant -0.0042 +-0.0037 (both). The
+candidates are the catalogue's mana -- the list is short of mana, not
+cards (§0z300), and Cloud Key and Thought Vessel both read significant --
+and Elixir, which beat O'aka on the old list (§0z310).
+
+`python -m diagnostics.run_dathonlist_slot --slot=CARD --cards="..."`
+(new: the committed list, any card in the ledger's CATALOG, the list and
+the table's blank as arms), N=15,000 paired, T10 off the same games, on
+the table's seeds (5000..19999) and a fresh block (20000..34999), under
+python 3.13.18 / numpy 2.4.6, the tables' interpreter (§0z119), so the
+list's own arm is the table's baseline.
+
+Results below once measured.
 
 ## How to read an ablation table
 
