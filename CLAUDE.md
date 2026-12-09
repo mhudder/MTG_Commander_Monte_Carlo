@@ -45,7 +45,8 @@ verifies every citation resolves. Reorganise `KNOWN_ISSUES.md` around its ids;
 
     edhmc/          the simulator: engine.py (Rendmaw + shared primitives),
                     lorehold, karlov, tivit, shilgengar, azusa, trostani,
-                    saga (a DRAFT, §0z286) and sagas (CR 714),
+                    saga (the Saga engine; its two simulator lists
+                    are DRAFTS, §0z286) and sagas (CR 714),
                     voting, opponents (shared pod model), experiment (paired
                     A/B), pending (ledger), registry, decks/
     tools/          entry points          diagnostics/  diag_* / run_*
@@ -199,7 +200,8 @@ Each was expensive to learn. The `§` has the evidence; `docs/archive/CLAUDE_202
   Runes as a shroud (§0z118), a karoo played onto an empty
   battlefield (§0z172), an earthbent land tapped for mana (§0z291), and a
   lore counter rewound off a Saga's middle chapter instead of locking its
-  last (§0z297). None of them showed in an ablation table. **The
+  last (§0z297), and a commander's {2} sink that spent a held counterspell's
+  mana and pushed Sagas into their own sacrifice (§0z314). None of them showed in an ablation table. **The
   tell is a card whose text says it should be central and whose row says it
   is ordinary.** Suspect the engine before the card. Check the MECHANISM
   COUNTERS (`blood_made`, `landfall_triggers`, `opponents_killed`): a

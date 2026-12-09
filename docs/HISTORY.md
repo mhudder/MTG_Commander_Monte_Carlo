@@ -3928,3 +3928,45 @@ Sylvan Library slot (four ranked candidates, SIMULATED), Weaver's smarter
 copy rule. Single rows meanwhile: `diagnostics/run_dathonlist_rows`
 (§0z306, Wildsear).
 
+## 2026-12-07 to 2026-12-09: THE DATHON LIST'S LAST SWAPS, ITS PROMOTION, ITS SINK, AND THE REBUILD
+
+`KNOWN_ISSUES.md` §0z310-§0z318; queue item 57, steps 17-20. The owner
+asked whether the list was good and what else to change, and each answer
+was measured before it was offered.
+
+**Two cuts the table pointed at, and the pair that replaced them.**
+Year of Hell and O'aka were the next rows below a blank after Sylvan
+Library. The three §0z304 candidates beat both in their slots (§0z310);
+Year of Hell turned out to be a horizon effect -- worth +0.020 at T10, a
+cost at T20 -- which the table, printing T20 only, had hidden. Run
+together, Cloud Key and Thought Vessel for Sylvan Library and Year of Hell
+were +0.050 either way round, the second rock losing ~0.004 to the first
+(§0z311), and the owner committed one (§0z312).
+
+**Promotion, and the cards it woke up.** The owner promoted the list out of
+DRAFT (§0z313). Its three held cards -- Arcane Denial, Swan Song, Cyclonic
+Rift -- had been dead in hand since §0z290 because the pod's census could
+not read a draft; in the census they are cast, worth +0.033 to the list,
+and every other deck's pod moved by under 0.008. The census raised on two
+shapes it had never read (a land Aura's mana, a Saga's mana chapter),
+which is what it is for (§0q); Swan Song needed its own counter kind.
+
+**The commander's own ability, switched off, won.** Sweeping Dathon's {2}
+sink before the rebuild, never using it beat using it (§0z314). The rule
+from §0z172 -- an option taken away cannot help unless it hides a misplay --
+sent it to the output keys: the sink spent the mana the newly live
+counterspells needed, and pushed Sagas, creature Sagas among them, into the
+last chapter that sacrifices them. Both fixed and adopted, +0.009 / +0.015;
+the fixed sink only ties never using it, which is left open. The reserve of
+ten held (§0z315); Weaver's spare copy rule lost (§0z316).
+
+**The rebuild** of all seven active tables took 1 h 49 min in parallel, the
+Dathon leg the slowest at 109 minutes; the list went 0.570 -> 0.659 at T20
+with no sign flip anywhere (§0z317). The interpreter was coordinated on the
+legs' (3.13), and the one baseline that did not reproduce afterwards was
+traced to the return ranking regenerated after the table (§0z318).
+
+**Left for the owner**: Rydia's and O'aka's slots (§0z318: Overgrowth the
+one significant candidate; both cuts read about a blank), the two-swap run
+if both are wanted, and a spreadsheet for the list if one is wanted (it is
+two legs, like azusa).
