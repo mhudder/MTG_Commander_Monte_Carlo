@@ -371,6 +371,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z316](#0z316) | MEASURED | **Weaver of Harmony's "spare" copy rule** (copy only when the {G} costs the main phase nothing): -0.0062 at T20 against never copying, which stays; always copying -0.0097 |
 | [0z317](#0z317) | REBUILT | **Seven tables at 318705b, 1 h 49 min wall**: six decks with no sign flip and 0-5 rows past their bars; the Dathon list 0.5699 -> 0.6589 at T20 on its swap, promotion and sink fix |
 | [0z318](#0z318) | MEASURED | **Ramp and Elixir in Rydia's and O'aka's slots of the Dathon list**, the table's two negative rows after §0z317: Overgrowth, Wolfwillow Haven, Elixir of Immortality head to head, two seed blocks |
+| [0z320](#0z320) | FIXED | **"Any colour" in `engine.available_mana` is WUBRG**, not Rendmaw's hard-coded {B, G, C} (Dryad, Enduring Vitality, Everywhere); six decks bit-identical, rendmaw moved on a solver tie-break |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -27160,6 +27161,86 @@ What it says:
 SIMULATED in the ledger, six entries (the §0z310 record of -O'aka +Elixir,
 measured on the list before §0z312, replaced by today's). No decision;
 the owner held that swap on 2026-12-08.
+
+<a id="0z320"></a>
+
+## 0z320. FIXED -- "any colour" in `engine.available_mana` is the five colours, not Rendmaw's identity
+
+**The defect.** `available_mana` spelled "any colour" `frozenset({"B", "G",
+"C"})` -- Rendmaw's colour identity plus colourless, hard-coded -- and used it
+for three cards:
+
+- **Dryad of the Ilysian Grove**: "Lands you control are every basic land
+  type in addition to their other types." CR 305.6 gives each basic land
+  type its intrinsic mana ability, so every land makes W, U, B, R and G; CR
+  305.7's last sentence keeps the land's own rules text, so a land that
+  made {C} still does. The code REPLACED each land's colours with {B, G, C}:
+  a Forest could pay a {C} pip, and no land could make W, U or R.
+- **Enduring Vitality**: "Creatures you control have '{T}: Add one mana of
+  any color.'"
+- **Overlord of the Hauntwoods' Everywhere token**: "a colorless land token
+  named Everywhere that is every basic land type".
+
+Only Rendmaw runs these through this path, so no measured table was wrong
+about a cost it could pay. But another engine reading Dryad through the
+shared primitive would have read a different card (the §0u pattern), and
+the Saga engine's own Dryad work was written around it for that reason.
+
+**The fix.** `engine.ANY_COLOUR = frozenset("WUBRG")`, and under Dryad a
+land's unit is `land_colours(g, c) | ANY_COLOUR`. Not the commander's
+identity: CR 903.4-903.5 limit what a deck may CONTAIN, not what its mana
+abilities make. Pinned by `tests/test_dryad_mana.py` (six cases; two
+mutations -- the old constant breaks A B C E F, dropping the land's own
+colours breaks B D, both written before the run).
+
+**What moved.** `check_unchanged_decks --n=2000` against a worktree at
+946f4f1 (clean): lorehold, karlov, tivit, shilgengar, azusa and dathonlist
+BIT-IDENTICAL on all 8 metrics (they have their own `available_mana` or no
+card that reaches these branches); trostani suspended, not checked.
+**Rendmaw MOVED on 8 of 8**: won 0.35100 -> 0.35300, damage 47.224 ->
+47.200, final_life 9.010 -> 8.932, mana_spent 48.501 -> 48.529.
+
+**Why it moved: the payment solver's tie-break, not a cost newly payable.**
+Rendmaw's costs ask only B, G and generic, so W, U and R add no payment the
+old sets could not make. But `_can_pay` picks each pip's source by
+`(owner_free, len(colour set), tap weight)`: the NUMBER of colours a source
+makes is "flexibility", ahead of tap order, and the surplus rule for
+generic reads it too. A Dryad land, a Vitality creature and the Everywhere
+token went from 3 colours -- level with Arcane Signet, Golgari Signet,
+Ornithopter of Paradise and Twitching Doll, which the deck module spells
+`BGC` -- to 5, so a tie that tap order used to break now goes to the
+narrower source. Traced seed by seed (the new code with `ANY_COLOUR` set
+back to {B, G, C} reproduces the old side exactly, which for Rendmaw is an
+identity: every land's own colours are inside {B, G, C}):
+
+- 484 of 2,000 games tap a different set of permanents at least once; at
+  the first divergence Dryad was out in 186 (+22 with one of the others),
+  Enduring Vitality in 123, the Everywhere token in 140 (+12 with both).
+- 177 games change some output; 10 flip win/loss, 7 to a win and 3 to a
+  loss -- net +4, nowhere near significant.
+- e.g. seed 3017, turn 12, {B}{1}: the old pilot tapped the Everywhere
+  token and Khalni Garden, the new one Golgari Signet and Khalni Garden.
+
+**The commander's identity moves it too.** {B, G} in place of the five
+colours (the other reading offered) moved 467 of 2,000 games, 14 flips.
+Any change to the set's SIZE moves these tie-breaks; only the old {B, G, C}
+keeps Rendmaw bit-identical, and it is the bug. The tie-break counts W, U
+and R as flexibility a B/G deck can never spend -- as it already does for
+Treasure (`TREASURE_UNIT`, five colours). Measuring flexibility over the
+colours a deck can use would be a solver change in every deck, not made
+here.
+
+**Rendmaw's cache is SUSPECT for a reason no check can clear**: the
+simulation moved, so the table is rebuilt (below).
+
+**Not done here, and why.** The Saga engine's `dryad_lands` override (the
+work this was asked to unify with) is not in this repository at 946f4f1 on
+any branch, nor is its test file. `SagaGame.available_mana` starts from
+this primitive (`shared_available_mana`), so that is where it met {B, G, C};
+it now gets each land's own colours plus the Saga engine's own `ANY`
+(W, U, B, R, G), and when that work lands its override can go. No deck
+but Rendmaw lists Dryad, Enduring Vitality or Overlord of the Hauntwoods,
+module or ledger, at 946f4f1.
 
 ## How to read an ablation table
 

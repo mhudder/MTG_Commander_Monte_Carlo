@@ -920,7 +920,14 @@
         ]
       }
     ],
-    "verified": []
+    "verified": [
+      {
+        "commit": "946f4f1",
+        "evidence": "\u00a70z320: engine.available_mana's any-colour set {B,G,C} -> WUBRG (Dryad lands add it to their own colours; Enduring Vitality, Everywhere token). check_unchanged_decks --n=2000 --turns=20, worktree at 946f4f1 (clean) vs the change: BIT-IDENTICAL on all 8 metrics. Rendmaw moved and is rebuilt.",
+        "fingerprint": "933f637a53eeb8d3",
+        "utc": "2026-12-09T15:38:56Z"
+      }
+    ]
   },
   "ablation_cache_dathonlist_10-20_n15000_medblank.json": {
     "built_at": "e35bcf6bd18db670",
@@ -990,7 +997,14 @@
         ]
       }
     ],
-    "verified": []
+    "verified": [
+      {
+        "commit": "946f4f1",
+        "evidence": "\u00a70z320: engine.available_mana's any-colour set {B,G,C} -> WUBRG (Dryad lands add it to their own colours; Enduring Vitality, Everywhere token). check_unchanged_decks --n=2000 --turns=20, worktree at 946f4f1 (clean) vs the change: BIT-IDENTICAL on all 8 metrics. Rendmaw moved and is rebuilt.",
+        "fingerprint": "563013e8dad5c818",
+        "utc": "2026-12-09T15:38:57Z"
+      }
+    ]
   },
   "ablation_cache_karlov_10-20_n15000_medblank.json": {
     "built_at": "2da9b0c682a3bdfd",
@@ -1802,7 +1816,14 @@
         "verified": []
       }
     ],
-    "verified": []
+    "verified": [
+      {
+        "commit": "946f4f1",
+        "evidence": "\u00a70z320: engine.available_mana's any-colour set {B,G,C} -> WUBRG (Dryad lands add it to their own colours; Enduring Vitality, Everywhere token). check_unchanged_decks --n=2000 --turns=20, worktree at 946f4f1 (clean) vs the change: BIT-IDENTICAL on all 8 metrics. Rendmaw moved and is rebuilt.",
+        "fingerprint": "fd579b6b0278b3a1",
+        "utc": "2026-12-09T15:38:55Z"
+      }
+    ]
   },
   "ablation_cache_lorehold_10-20_n15000_medblank.json": {
     "built_at": "7c8b5f34047dec98",
@@ -2651,7 +2672,14 @@
         ]
       }
     ],
-    "verified": []
+    "verified": [
+      {
+        "commit": "946f4f1",
+        "evidence": "\u00a70z320: engine.available_mana's any-colour set {B,G,C} -> WUBRG (Dryad lands add it to their own colours; Enduring Vitality, Everywhere token). check_unchanged_decks --n=2000 --turns=20, worktree at 946f4f1 (clean) vs the change: BIT-IDENTICAL on all 8 metrics. Rendmaw moved and is rebuilt.",
+        "fingerprint": "482cc9a9621eb957",
+        "utc": "2026-12-09T15:38:55Z"
+      }
+    ]
   },
   "ablation_cache_rendmaw_10-20_n15000_medblank.json": {
     "built_at": "7075885b613d09ac",
@@ -4383,7 +4411,14 @@
         "verified": []
       }
     ],
-    "verified": []
+    "verified": [
+      {
+        "commit": "946f4f1",
+        "evidence": "\u00a70z320: engine.available_mana's any-colour set {B,G,C} -> WUBRG (Dryad lands add it to their own colours; Enduring Vitality, Everywhere token). check_unchanged_decks --n=2000 --turns=20, worktree at 946f4f1 (clean) vs the change: BIT-IDENTICAL on all 8 metrics. Rendmaw moved and is rebuilt.",
+        "fingerprint": "c00787987f68548c",
+        "utc": "2026-12-09T15:38:56Z"
+      }
+    ]
   },
   "ablation_cache_tivit_10-20_n15000_medblank.json": {
     "built_at": "48cac9545b53f23c",
@@ -5279,7 +5314,14 @@
         ]
       }
     ],
-    "verified": []
+    "verified": [
+      {
+        "commit": "946f4f1",
+        "evidence": "\u00a70z320: engine.available_mana's any-colour set {B,G,C} -> WUBRG (Dryad lands add it to their own colours; Enduring Vitality, Everywhere token). check_unchanged_decks --n=2000 --turns=20, worktree at 946f4f1 (clean) vs the change: BIT-IDENTICAL on all 8 metrics. Rendmaw moved and is rebuilt.",
+        "fingerprint": "6b9d73e2c33a2373",
+        "utc": "2026-12-09T15:38:56Z"
+      }
+    ]
   },
   "ablation_cache_trostani_10-20_n15000_medblank.json": {
     "built_at": "f14c8abaffff896a",

@@ -3024,6 +3024,16 @@ def named_land_mana(g, p) -> int | None:
     return None
 
 
+# "One mana of any color" and "every basic land type": W, U, B, R and G.
+# Colourless is not a colour, and a basic land type's intrinsic ability
+# (CR 305.6) makes one of the five. Not the deck's identity: CR 903 limits
+# what a deck may CONTAIN, not what its mana abilities make. Before this,
+# `available_mana` spelled it {B, G, C} -- Rendmaw's identity, hard-coded --
+# so any other engine reading Dryad of the Ilysian Grove through it would have
+# read a different card (§0u, §0z320).
+ANY_COLOUR = frozenset("WUBRG")
+
+
 def available_mana(g: Game) -> list[frozenset]:
     """Enumerate one entry per point of mana available this turn.
 
@@ -3040,7 +3050,11 @@ def available_mana(g: Game) -> list[frozenset]:
     units: list[frozenset] = []
     owners: list = []
     weights: list = []
-    any_color = frozenset({"B", "G", "C"})
+    any_color = ANY_COLOUR
+    # Dryad of the Ilysian Grove: "Lands you control are every basic land
+    # type in addition to their other types." IN ADDITION (CR 305.7, last
+    # sentence): a land keeps its own rules text, so it adds the five colours
+    # to what it already makes -- Llanowar Wastes still makes {C}.
     all_lands_any = g.has("Dryad of the Ilysian Grove")
     demand = hand_colour_demand(g)
     wants: dict = {}            # per colour set: twenty Forests ask once
@@ -3066,7 +3080,9 @@ def available_mana(g: Game) -> list[frozenset]:
         if c.is_land:
             if fetch_waits(g, c):
                 continue              # a fetch is a search, not a mana source
-            src = any_color if all_lands_any else land_colours(g, c)
+            src = land_colours(g, c)
+            if all_lands_any:
+                src = src | any_color
             amt = named_land_mana(g, p)
             if amt is None:
                 amt = 2 if "bounce" in c.tags else 1
