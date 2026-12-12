@@ -926,6 +926,12 @@
         "evidence": "\u00a70z319: saga.py (the EDHREC candidates' rules, inert unless the card is out), _evasion.py and _legality.py (new names only) moved every fingerprint. check_unchanged_decks --n=2000 against a clean worktree at 946f4f1 (where this cache was CURRENT): BIT-IDENTICAL on all 8 metrics (also at N=400).",
         "fingerprint": "32746954de3c7235",
         "utc": "2026-12-09T16:24:18Z"
+      },
+      {
+        "commit": "79d2945",
+        "evidence": "\u00a70z320: the Dathon list's committed swap (O'aka out, Geist of Saint Thalia in) moved the census's scanned-name sets (_removal.py, _pod_mana.py: names only, every figure unchanged). check_unchanged_decks --n=2000 against a clean worktree at 79d2945: BIT-IDENTICAL on all 8 metrics (dathonlist MOVED, by design).",
+        "fingerprint": "a6fdcadfa217236f",
+        "utc": "2026-12-12T18:56:26Z"
       }
     ]
   },
@@ -1822,6 +1828,12 @@
         "evidence": "\u00a70z319: saga.py (the EDHREC candidates' rules, inert unless the card is out), _evasion.py and _legality.py (new names only) moved every fingerprint. check_unchanged_decks --n=2000 against a clean worktree at 946f4f1 (where this cache was CURRENT): BIT-IDENTICAL on all 8 metrics (also at N=400).",
         "fingerprint": "f2fc4e17968a1d44",
         "utc": "2026-12-09T16:24:19Z"
+      },
+      {
+        "commit": "79d2945",
+        "evidence": "\u00a70z320: the Dathon list's committed swap (O'aka out, Geist of Saint Thalia in) moved the census's scanned-name sets (_removal.py, _pod_mana.py: names only, every figure unchanged). check_unchanged_decks --n=2000 against a clean worktree at 79d2945: BIT-IDENTICAL on all 8 metrics (dathonlist MOVED, by design).",
+        "fingerprint": "0d592f21d999c7da",
+        "utc": "2026-12-12T18:56:26Z"
       }
     ]
   },
@@ -2678,6 +2690,12 @@
         "evidence": "\u00a70z319: saga.py (the EDHREC candidates' rules, inert unless the card is out), _evasion.py and _legality.py (new names only) moved every fingerprint. check_unchanged_decks --n=2000 against a clean worktree at 946f4f1 (where this cache was CURRENT): BIT-IDENTICAL on all 8 metrics (also at N=400).",
         "fingerprint": "a1b630513143e989",
         "utc": "2026-12-09T16:24:19Z"
+      },
+      {
+        "commit": "79d2945",
+        "evidence": "\u00a70z320: the Dathon list's committed swap (O'aka out, Geist of Saint Thalia in) moved the census's scanned-name sets (_removal.py, _pod_mana.py: names only, every figure unchanged). check_unchanged_decks --n=2000 against a clean worktree at 79d2945: BIT-IDENTICAL on all 8 metrics (dathonlist MOVED, by design).",
+        "fingerprint": "ba614b6185c9bf51",
+        "utc": "2026-12-12T18:56:26Z"
       }
     ]
   },
@@ -3578,6 +3596,12 @@
         "evidence": "\u00a70z319: saga.py (the EDHREC candidates' rules, inert unless the card is out), _evasion.py and _legality.py (new names only) moved every fingerprint. check_unchanged_decks --n=2000 against a clean worktree at 946f4f1 (where this cache was CURRENT): BIT-IDENTICAL on all 8 metrics (also at N=400).",
         "fingerprint": "57b3b89528880803",
         "utc": "2026-12-09T16:24:19Z"
+      },
+      {
+        "commit": "79d2945",
+        "evidence": "\u00a70z320: the Dathon list's committed swap (O'aka out, Geist of Saint Thalia in) moved the census's scanned-name sets (_removal.py, _pod_mana.py: names only, every figure unchanged). check_unchanged_decks --n=2000 against a clean worktree at 79d2945: BIT-IDENTICAL on all 8 metrics (dathonlist MOVED, by design).",
+        "fingerprint": "ac242760cd565ad6",
+        "utc": "2026-12-12T18:56:27Z"
       }
     ]
   },
@@ -4424,6 +4448,12 @@
         "evidence": "\u00a70z319: saga.py (the EDHREC candidates' rules, inert unless the card is out), _evasion.py and _legality.py (new names only) moved every fingerprint. check_unchanged_decks --n=2000 against a clean worktree at 946f4f1 (where this cache was CURRENT): BIT-IDENTICAL on all 8 metrics (also at N=400).",
         "fingerprint": "da4c7631cc2abff0",
         "utc": "2026-12-09T16:24:19Z"
+      },
+      {
+        "commit": "79d2945",
+        "evidence": "\u00a70z320: the Dathon list's committed swap (O'aka out, Geist of Saint Thalia in) moved the census's scanned-name sets (_removal.py, _pod_mana.py: names only, every figure unchanged). check_unchanged_decks --n=2000 against a clean worktree at 79d2945: BIT-IDENTICAL on all 8 metrics (dathonlist MOVED, by design).",
+        "fingerprint": "983d00478745f2bc",
+        "utc": "2026-12-12T18:56:27Z"
       }
     ]
   },
@@ -5327,6 +5357,12 @@
         "evidence": "\u00a70z319: saga.py (the EDHREC candidates' rules, inert unless the card is out), _evasion.py and _legality.py (new names only) moved every fingerprint. check_unchanged_decks --n=2000 against a clean worktree at 946f4f1 (where this cache was CURRENT): BIT-IDENTICAL on all 8 metrics (also at N=400).",
         "fingerprint": "0e7fffe35f06efd8",
         "utc": "2026-12-09T16:24:20Z"
+      },
+      {
+        "commit": "79d2945",
+        "evidence": "\u00a70z320: the Dathon list's committed swap (O'aka out, Geist of Saint Thalia in) moved the census's scanned-name sets (_removal.py, _pod_mana.py: names only, every figure unchanged). check_unchanged_decks --n=2000 against a clean worktree at 79d2945: BIT-IDENTICAL on all 8 metrics (dathonlist MOVED, by design).",
+        "fingerprint": "ebcddd48ee8827d6",
+        "utc": "2026-12-12T18:56:27Z"
       }
     ]
   },

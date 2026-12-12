@@ -4,7 +4,7 @@
 
     python -m diagnostics.run_dathonlist_slot --slot=CARD --cards="A;B;C"
                                               [--n=15000] [--seed0=5000]
-                                              [--out=PATH]
+                                              [--out=PATH] [--as-of=0z319]
 
 A ranking is a head-to-head (§0e): every candidate in the SAME slot of
 `build_pending("dathonlist")`, on the same seeds, beside the list itself and
@@ -14,7 +14,8 @@ Unlike `run_dathonlist_four`, which rebuilds the list before §0z312 to
 reproduce §0z304-§0z311, this plays the committed list. The candidates come
 from the ledger's catalogue for the deck (`edhmc/ledger/dathonlist.py`
 CATALOG), so a name that is not there fails at once. T20, with T10 read off
-the same games.
+the same games. `--as-of=0z319` plays the list as §0z318 and §0z319 measured
+it, O'aka back in Geist of Saint Thalia's position (`before_geist`, §0z320).
 """
 import sys
 from multiprocessing import Pool
@@ -30,13 +31,16 @@ def _catalog():
 
 
 def _job(args):
-    label, slot, add, lo, hi = args
+    label, slot, add, lo, hi, as_of = args
     from edhmc.experiment import DEFAULT_CFG, repl_priority
     from edhmc.pending import build_pending
     from edhmc.registry import DECKS
     from tools.ablation import blank_like
     deck, cmd = build_pending("dathonlist")
     deck = list(deck)
+    if as_of == "0z319":
+        from edhmc.decks.dathonlist_v1 import before_geist
+        deck = before_geist(deck)
     if slot is not None:
         i = next(i for i, c in enumerate(deck) if c.name == slot)
         deck[i] = (blank_like(deck[i], repl_priority(deck)) if add == "(blank)"
@@ -73,7 +77,10 @@ def main():
     arms = ([("(the list)", None, None), ("(blank)", slot, "(blank)")]
             + [(c, slot, c) for c in cards])
     bounds = np.linspace(seed0, seed0 + n, CHUNKS + 1).astype(int)
-    jobs = [(label, s, add, int(lo), int(hi)) for label, s, add in arms
+    as_of = opts.get("--as-of")
+    if as_of not in (None, "0z319"):
+        raise SystemExit(f"--as-of: only 0z319 is known, not {as_of}")
+    jobs = [(label, s, add, int(lo), int(hi), as_of) for label, s, add in arms
             for lo, hi in zip(bounds[:-1], bounds[1:])]
     parts = {}
     with Pool(4) as pool:

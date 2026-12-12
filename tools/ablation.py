@@ -893,8 +893,10 @@ SCRIPTED_DATHONLIST = ({n for n in SCRIPTED_DATHON
     # engines: Herald's cost and life, Wildsear's cascade, the counter
     # removers, Pia's search, Rydia's rummage and Summon
     "Herald of the Pantheon", "Wildsear, Scouring Maw", "Power Conduit",
-    "Pia, Aether Ascetic", "O'aka, Traveling Merchant",
-    "Rydia, Summoner of Mist",
+    "Pia, Aether Ascetic", "Rydia, Summoner of Mist",
+    # Geist of Saint Thalia's {1} off a noncreature spell (`cost_of`, pinned
+    # GT), its body and generated flying; in O'aka's position since §0z320
+    "Geist of Saint Thalia",
     # ramp: Birds, the land Auras; Llanowar Elves, the shared mana-creature
     # rule (§0z296)
     "Birds of Paradise", "Wild Growth", "Utopia Sprawl", "Fertile Ground",

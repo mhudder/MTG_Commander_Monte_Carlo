@@ -372,6 +372,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z317](#0z317) | REBUILT | **Seven tables at 318705b, 1 h 49 min wall**: six decks with no sign flip and 0-5 rows past their bars; the Dathon list 0.5699 -> 0.6589 at T20 on its swap, promotion and sink fix |
 | [0z318](#0z318) | MEASURED | **Ramp and Elixir in Rydia's and O'aka's slots of the Dathon list**, the table's two negative rows after §0z317: Overgrowth, Wolfwillow Haven, Elixir of Immortality head to head, two seed blocks |
 | [0z319](#0z319) | MEASURED | **Every Dathon deck on EDHREC (1,172), and its most-played cards head to head**: -Rydia +Longshot, -O'aka +Geist +0.056 at T20 (+0.14 at T10) on two blocks; 30 cards built, 17 + 6 lands measured |
+| [0z320](#0z320) | COMMITTED | **Geist of Saint Thalia for O'aka** in the Dathon list, the owner's pick of §0z319's pair (+0.028 / +0.025 at T20); Longshot stays SIMULATED; every other deck BIT-IDENTICAL; the list's table waits |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -27326,6 +27327,50 @@ Composer entries). No decision: the owner's call.
 fingerprint. `check_unchanged_decks` against a clean worktree at 946f4f1,
 N=400 and N=2,000: every deck BIT-IDENTICAL on all 8 metrics; recorded
 `--verified`.
+
+<a id="0z320"></a>
+
+## 0z320. COMMITTED -- Geist of Saint Thalia for O'aka, Traveling Merchant (Dathon list)
+
+**The owner, 2026-12-12**: "commit geist for O'Aka, but keep Longshot as
+planned for now."
+
+The swap (§0z319, `results/dathonlist_edhrec_pairs_s*.txt`): -O'aka +Geist
+T20 +0.0277+-0.0043 / +0.0254+-0.0044, T10 +0.0388 / +0.0404 on the table's
+seeds and a fresh block. O'aka's row was -0.0042 at T20 (§0z317's table), a
+card about a blank in its slot (§0z318); Geist's {1} off each noncreature
+spell is mana in a list bound by it (§0z300).
+
+Two legs (the list has no .xlsx): `decks/dathonlist_v1.py`, Geist in
+O'aka's position, O'aka kept as `OAKA`; `before_geist()` restores it and
+`before_pair()` (so `before_swaps()`) now does too -- each checked field for
+field against the module at 79d2945, all 99 positions identical. The ledger:
+one COMMITTED Change, the SIMULATED record it came from closed; every
+other record with O'aka as its cut is MOOT by derivation. `tools/ablation.py`
+labels Geist SCRIPTED. `run_dathonlist_slot` and `run_dathonlist_swaps`
+take `--as-of=0z319` to play the list §0z318 and §0z319 measured.
+`test_dathonlist` keeps O'aka in its card table (case O) and drops
+`oaka_draws` from its smoke; `test_dathon_edhrec`'s smokes use other slots.
+
+**Longshot stays SIMULATED**, at the owner's word. Its worth on top of Geist
+is the pair run's: the pair minus -O'aka +Geist alone, T20 +0.0279 /
++0.0306, T10 +0.1050 / +0.1009 -- read off §0z319's games, not re-run on the
+committed list.
+
+**What moved.** The census's scanned-name sets (`_removal.py`,
+`_pod_mana.py`: names only, every figure unchanged). Against a clean
+worktree at 79d2945, `check_unchanged_decks` N=2,000: rendmaw, lorehold,
+karlov, tivit, shilgengar and azusa BIT-IDENTICAL on all 8 metrics, recorded
+VERIFIED; the Dathon list MOVED by design, won 0.6355 -> 0.6640 on those
+seeds. **Its cache is SUSPECT and needs a rebuild** -- its baseline moved --
+the owner's call; `tools.return_rank --write` after it (§0z298).
+
+**Two checks fail until that rebuild, both accepted**: `check_docs`' cache
+check (the list's cache SUSPECT) and `tests.test_metrics_and_render` case C
+("the cache covers the deck": no row for Geist). Case C skipped the list
+while it was a DRAFT, which is why §0z312's commit did not meet it; since
+the promotion (§0z313) any change to the committed list fails it until the
+table is rebuilt. Every other test and mutation passes; `validate` +0.00.
 
 ## How to read an ablation table
 

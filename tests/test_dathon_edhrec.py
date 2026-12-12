@@ -25,7 +25,8 @@ CASES, one per clause (oracle text quoted at each card's constant in
       {G} unchanged; nothing off without it
   TG2 ... Dathon's sink buys three lore counters with three lands, not one
   SM  smoke: 40 games of the list with Longshot in Rydia's slot and
-      Composer in O'aka's: Longshot triggers and Composer puts lands
+      Composer in Setessan Champion's: Longshot triggers and Composer puts
+      lands
 
 BATCH 2, THE NEW SAGAS' CHAPTERS:
   SV  Summon: Shiva III: a card per tapped body of every opponent
@@ -234,7 +235,7 @@ def run_cases():
 
     deck = [CARD["Longshot, Rebel Bowman"] if c.name == "Rydia, Summoner of Mist"
             else CARD["Composer of Spring"]
-            if c.name == "O'aka, Traveling Merchant" else c for c in DECK]
+            if c.name == "Setessan Champion" else c for c in DECK]
     tot = {"longshot_triggers": 0, "composer_lands": 0}
     for seed in range(5000, 5040):
         r = SA.simulate(deck, CMD, dict(DEFAULT_CFG, turns=20, **CFG), seed)
@@ -354,7 +355,7 @@ def run_sagas():
                    g.playable_until.get(id(top))), (True, g.turn + 2))
 
     swap = {"Rydia, Summoner of Mist": CARD["Summon: Shiva"],
-            "O'aka, Traveling Merchant": CARD["The Flux"],
+            "Enchantress's Presence": CARD["The Flux"],
             "Weaver of Harmony": CARD["Summon: Esper Valigarmanda"],
             "Setessan Champion": CARD["The Elder Dragon War"],
             "Pia, Aether Ascetic": CARD["Summon: G.F. Ifrit"],

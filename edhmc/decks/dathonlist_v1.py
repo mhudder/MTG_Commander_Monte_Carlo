@@ -124,8 +124,10 @@ ENGINES = [
     C("Power Conduit", "Artifact", {"gen": 2}, priority=6),
     C("Pia, Aether Ascetic", "Creature", {"gen": 2, "G": 1}, 2, 2,
       priority=7),
-    C("O'aka, Traveling Merchant", "Creature", {"gen": 1, "U": 1}, 1, 2,
-      priority=7, threat=3.0),
+    # §0z320: the owner's swap, in O'aka, Traveling Merchant's position.
+    # "Flying. Noncreature spells you cast cost {1} less to cast." (§0z319)
+    C("Geist of Saint Thalia", "Creature", {"gen": 1, "U": 1}, 1, 2,
+      priority=8.5, threat=4.0),
     C("Rydia, Summoner of Mist", "Creature", {"R": 1, "G": 1}, 1, 2,
       priority=7, threat=3.0),
 ]
@@ -315,10 +317,11 @@ YEAR_OF_HELL = C("Year of Hell", "Enchantment", {"gen": 1, "U": 1, "R": 1},
 
 def before_pair(deck):
     """`deck` with Sylvan Library and Year of Hell back in Cloud Key's and
-    Thought Vessel's positions: the list every measurement up to §0z311
-    played, for the diagnostics that reproduce them."""
+    Thought Vessel's positions, and §0z320's cut back (`before_geist`): the
+    list every measurement up to §0z311 played, for the diagnostics that
+    reproduce them."""
     back = {id(CLOUD_KEY): SYLVAN_LIBRARY, id(THOUGHT_VESSEL): YEAR_OF_HELL}
-    return [back.get(id(c), c) for c in deck]
+    return [back.get(id(c), c) for c in before_geist(deck)]
 
 def with_remora(deck):
     """`deck` with Mystic Remora back in Llanowar Elves's position: the list
@@ -357,10 +360,10 @@ def build():
 # GUESS beside the list's cards of the same job, not a measurement.
 # ---------------------------------------------------------------------------
 
-# "Flying. Noncreature spells you cast cost {1} less to cast."
-GEIST_OF_SAINT_THALIA = C("Geist of Saint Thalia", "Creature",
-                          {"gen": 1, "U": 1}, 1, 2, priority=8.5,
-                          threat=4.0)
+# "Flying. Noncreature spells you cast cost {1} less to cast." In the list
+# since §0z320, in O'aka's position.
+GEIST_OF_SAINT_THALIA = next(c for c in ENGINES
+                             if c.name == "Geist of Saint Thalia")
 # "Reach. Noncreature spells you cast cost {1} less to cast. Whenever you
 # cast a noncreature spell, Longshot deals 2 damage to each opponent."
 # Priority and threat are lorehold's (`lorehold_v17`), the deck that ran it
@@ -436,3 +439,17 @@ SUMMON_BRYNHILDR = C("Summon: Brynhildr", "Creature/Enchantment",
 EDHREC_SAGAS = (SUMMON_SHIVA, SCROLL_OF_ISILDUR, THE_ELDER_DRAGON_WAR,
                 THE_FLUX, SUMMON_GF_IFRIT, SUMMON_ESPER_VALIGARMANDA,
                 SUMMON_BRYNHILDR)
+
+
+# THE CUT (§0z320), the owner, 2026-12-12: "commit geist for O'Aka, but keep
+# Longshot as planned for now." Kept, as the cuts before it are, so its
+# rule's test and the head-to-heads' reference arms still have the card.
+OAKA = C("O'aka, Traveling Merchant", "Creature", {"gen": 1, "U": 1}, 1, 2,
+         priority=7, threat=3.0)
+
+
+def before_geist(deck):
+    """`deck` with O'aka back in Geist of Saint Thalia's position: the list
+    every measurement from §0z312 to §0z319 played, for the diagnostics that
+    reproduce them (`--as-of=0z319`)."""
+    return [OAKA if c is GEIST_OF_SAINT_THALIA else c for c in deck]

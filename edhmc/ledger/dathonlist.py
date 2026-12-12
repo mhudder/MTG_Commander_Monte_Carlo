@@ -147,6 +147,26 @@ COMMITTED: list[Change] = [
             "The list has no .xlsx (a DRAFT): two legs."
         ),
     ),
+    Change(
+        deck="dathonlist",
+        remove="O'aka, Traveling Merchant",
+        add="Geist of Saint Thalia",
+        staged="2026-12-12",
+        rationale=(
+            "The owner, 2026-12-12: 'commit geist for O'Aka, but keep Longshot as planned for now.' "
+            "O'aka's row was -0.0042+-0.0037 at T20 (both signals) after §0z317's rebuild, about a blank in its slot (§0z318). "
+            "Geist of Saint Thalia, played by 43% of Dathon decks on EDHREC and 59% of those nearest the list (§0z319), "
+            "makes every noncreature spell {1} cheaper in a list bound by mana (§0z300); in Rydia's slot +0.0247 / +0.0273 "
+            "at T20, ahead of every Saga and ramp candidate head to head on both blocks."
+        ),
+        evidence=(
+            "REAL SWAP -O'aka, Traveling Merchant +Geist of Saint Thalia, N=15,000 paired, seeds 5000..19999, the list as committed after §0z317 (python 3.13.18): win T10 +0.0388+-0.0045, T20 +0.0277+-0.0043. Fresh seeds 20000..34999: T10 +0.0404+-0.0045, T20 +0.0254+-0.0044. WITH -Rydia +Longshot as well (results/dathonlist_edhrec_pairs_s*.txt): -Rydia +Longshot, -O'aka +Geist T20 +0.0556+-0.0057 / +0.0560+-0.0056, T10 +0.1438 / +0.1413; -Rydia +Longshot, -O'aka +Composer T20 +0.0499 / +0.0517, T10 +0.1438 / +0.1400. The two cost reducers overlap: Geist's pair is -0.0047 / -0.0053 under the sum of its singles at T20, Composer's -0.0019 / -0.0037 (inside its bar). (results/dathonlist_edhrec_pairs_s5000.txt, results/dathonlist_edhrec_pairs_s20000.txt)."
+        ),
+        notes=(
+            "§0z320. Longshot for Rydia, the other half of the measured pair, stays SIMULATED at the owner's word. "
+            "The list has no .xlsx: two legs."
+        ),
+    ),
 ]
 
 
@@ -341,7 +361,7 @@ SIMULATED: list[Simulated] = [
     Simulated(
         deck="dathonlist", remove='Rydia, Summoner of Mist', add='Longshot, Rebel Bowman',
         measured="2026-12-09",
-        result=("REAL SWAP -Rydia, Summoner of Mist +Longshot, Rebel Bowman, N=15,000 paired, seeds 5000..19999, the list as committed after §0z317 (python 3.13.18): win T10 +0.1119+-0.0057, T20 +0.0325+-0.0047. Fresh seeds 20000..34999: T10 +0.1085+-0.0056, T20 +0.0359+-0.0046. Over the blank in the slot +0.0271 / +0.0319 at T20, +0.1059 / +0.1017 at T10. At lorehold's priority 8 / threat 7.5 (the list's constant). At a first guess of 7.5 / 6.0 (results/dathonlist_edhrec_rydia_s*.txt): T20 +0.0355 / +0.0382, T10 +0.1219 / +0.1169 -- the pod's answer rate moves it a little, not the sign. Mechanism (600 games): 3.1 triggers a game, drain damage 47 -> 57, the pod answers it in 23% of the games it is cast (at threat 6.0). WITH -O'aka +Geist or +Composer as well (results/dathonlist_edhrec_pairs_s*.txt): -Rydia +Longshot, -O'aka +Geist T20 +0.0556+-0.0057 / +0.0560+-0.0056, T10 +0.1438 / +0.1413; -Rydia +Longshot, -O'aka +Composer T20 +0.0499 / +0.0517, T10 +0.1438 / +0.1400. The two cost reducers overlap: Geist's pair is -0.0047 / -0.0053 under the sum of its singles at T20, Composer's -0.0019 / -0.0037 (inside its bar)."),
+        result=("REAL SWAP -Rydia, Summoner of Mist +Longshot, Rebel Bowman, N=15,000 paired, seeds 5000..19999, the list as committed after §0z317 (python 3.13.18): win T10 +0.1119+-0.0057, T20 +0.0325+-0.0047. Fresh seeds 20000..34999: T10 +0.1085+-0.0056, T20 +0.0359+-0.0046. Over the blank in the slot +0.0271 / +0.0319 at T20, +0.1059 / +0.1017 at T10. At lorehold's priority 8 / threat 7.5 (the list's constant). At a first guess of 7.5 / 6.0 (results/dathonlist_edhrec_rydia_s*.txt): T20 +0.0355 / +0.0382, T10 +0.1219 / +0.1169 -- the pod's answer rate moves it a little, not the sign. Mechanism (600 games): 3.1 triggers a game, drain damage 47 -> 57, the pod answers it in 23% of the games it is cast (at threat 6.0). ON THE LIST WITH GEIST (§0z320, committed in O'aka's slot), from the pair run: the pair minus -O'aka +Geist alone, T20 +0.0279+-0.0044 / +0.0306+-0.0044, T10 +0.1050 / +0.1009 -- Longshot's worth on top of Geist, not re-run on the committed list. WITH -O'aka +Geist or +Composer as well (results/dathonlist_edhrec_pairs_s*.txt): -Rydia +Longshot, -O'aka +Geist T20 +0.0556+-0.0057 / +0.0560+-0.0056, T10 +0.1438 / +0.1413; -Rydia +Longshot, -O'aka +Composer T20 +0.0499 / +0.0517, T10 +0.1438 / +0.1400. The two cost reducers overlap: Geist's pair is -0.0047 / -0.0053 under the sum of its singles at T20, Composer's -0.0019 / -0.0037 (inside its bar)."),
         source='results/dathonlist_edhrec_sagas_s5000.txt',
         notes="§0z319: the most-played cards in every Dathon deck on EDHREC (results/dathon_edhrec_decks.md), head to head in the table's weakest slot."),
     Simulated(
@@ -428,12 +448,6 @@ SIMULATED: list[Simulated] = [
         result=('REAL SWAP -Bloodstained Mire +Karplusan Forest, N=15,000 paired, seeds 5000..19999, the list as committed after §0z317 (python 3.13.18): win T10 +0.0009+-0.0040, T20 -0.0042+-0.0042. Fresh seeds 20000..34999: T10 -0.0003+-0.0040, T20 -0.0081+-0.0042. Over the blank in the slot +0.0061 / -0.0001 at T20, +0.0152 / +0.0118 at T10.'),
         source='results/dathonlist_edhrec_lands_s5000.txt',
         notes="§0z319: EDHREC's most-played lands not in the list, in the slot of the least-played land Dathon players run (Bloodstained Mire, 7%)."),
-    Simulated(
-        deck="dathonlist", remove="O'aka, Traveling Merchant", add='Geist of Saint Thalia',
-        measured="2026-12-09",
-        result=("REAL SWAP -O'aka, Traveling Merchant +Geist of Saint Thalia, N=15,000 paired, seeds 5000..19999, the list as committed after §0z317 (python 3.13.18): win T10 +0.0388+-0.0045, T20 +0.0277+-0.0043. Fresh seeds 20000..34999: T10 +0.0404+-0.0045, T20 +0.0254+-0.0044. WITH -Rydia +Longshot as well (results/dathonlist_edhrec_pairs_s*.txt): -Rydia +Longshot, -O'aka +Geist T20 +0.0556+-0.0057 / +0.0560+-0.0056, T10 +0.1438 / +0.1413; -Rydia +Longshot, -O'aka +Composer T20 +0.0499 / +0.0517, T10 +0.1438 / +0.1400. The two cost reducers overlap: Geist's pair is -0.0047 / -0.0053 under the sum of its singles at T20, Composer's -0.0019 / -0.0037 (inside its bar)."),
-        source='results/dathonlist_edhrec_pairs_s5000.txt',
-        notes="§0z319: the two swaps the EDHREC pass ranks first, together and apart."),
     Simulated(
         deck="dathonlist", remove="O'aka, Traveling Merchant", add='Composer of Spring',
         measured="2026-12-09",

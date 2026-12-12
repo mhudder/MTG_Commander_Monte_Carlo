@@ -3,7 +3,7 @@
 
     python -m diagnostics.run_dathonlist_swaps \\
         --arms="CUT>ADD; CUT>ADD; CUT>ADD + CUT>ADD" [--n=15000] [--seed0=5000]
-        [--out=PATH]
+        [--out=PATH] [--as-of=0z319]
 
 `run_dathonlist_pairs` (§0z311) hard-codes its four cards, so it still
 reproduces that section; this is the same measurement for any cards. Each arm
@@ -12,7 +12,9 @@ committed list (`build_pending("dathonlist")`) and a card in the ledger's
 CATALOG. Every arm plays the same seeds beside the list itself, so an arm of
 two swaps whose two singles are also arms is read against each of them and
 against their sum (0 = the two swaps add; below 0 = they overlap, §0z27).
-T20, with T10 read off the same games.
+T20, with T10 read off the same games. `--as-of=0z319` plays the list as
+§0z319 measured it, O'aka back in Geist of Saint Thalia's position
+(`before_geist`, §0z320); a cut is then named against that list.
 """
 import sys
 from multiprocessing import Pool
@@ -35,13 +37,16 @@ def parse(text):
 
 
 def _job(args):
-    label, swaps, lo, hi = args
+    label, swaps, lo, hi, as_of = args
     from edhmc.experiment import DEFAULT_CFG
     from edhmc.ledger import dathonlist as LD
     from edhmc.pending import build_pending
     from edhmc.registry import DECKS
     deck, cmd = build_pending("dathonlist")
     deck = list(deck)
+    if as_of == "0z319":
+        from edhmc.decks.dathonlist_v1 import before_geist
+        deck = before_geist(deck)
     for cut, add in swaps:
         i = next(i for i, c in enumerate(deck) if c.name == cut)
         deck[i] = LD.CATALOG[1][add]
@@ -72,7 +77,14 @@ def main():
     arms = parse(opts["--arms"])
     from edhmc.ledger import dathonlist as LD
     from edhmc.pending import build_pending
-    names = {c.name for c in build_pending("dathonlist")[0]}
+    as_of = opts.get("--as-of")
+    if as_of not in (None, "0z319"):
+        raise SystemExit(f"--as-of: only 0z319 is known, not {as_of}")
+    base_list = build_pending("dathonlist")[0]
+    if as_of == "0z319":
+        from edhmc.decks.dathonlist_v1 import before_geist
+        base_list = before_geist(list(base_list))
+    names = {c.name for c in base_list}
     bad = [s for _l, sw in arms for s in sw
            if s[0] not in names or s[1] not in LD.CATALOG[1]]
     if bad:
@@ -80,7 +92,7 @@ def main():
                          f"{bad}")
     arms = [("(the list)", ())] + arms
     bounds = np.linspace(seed0, seed0 + n, CHUNKS + 1).astype(int)
-    jobs = [(label, swaps, int(lo), int(hi)) for label, swaps in arms
+    jobs = [(label, swaps, int(lo), int(hi), as_of) for label, swaps in arms
             for lo, hi in zip(bounds[:-1], bounds[1:])]
     parts = {}
     with Pool(4) as pool:

@@ -3997,3 +3997,7 @@ lands, every draw engine and the commander's cost reducer read nothing.
 
 **Left for the owner**: the Longshot and Geist swaps (SIMULATED), the
 pilot rules the new cards rest on (first guesses), and the other weak slots.
+
+**Committed, 2026-12-12 (§0z320)**: Geist of Saint Thalia for O'aka, the
+owner's pick of the pair; Longshot stays planned. Every other deck
+bit-identical; the list's table waits for a rebuild.

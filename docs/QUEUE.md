@@ -647,6 +647,11 @@ cloud container has no scipy), `python -m edhmc.pending`, and
          `composer_creature_mv` and `elder_war_start` if those cards are
          wanted; the other blank-level slots (Weaver, Pia, Setessan
          Champion); the shared Dryad colours (a suggested task).
+      22. **Geist of Saint Thalia for O'aka: COMMITTED 2026-12-12 (§0z320)**,
+         the owner's pick; Longshot for Rydia stays SIMULATED ("keep Longshot
+         as planned for now": +0.028 / +0.031 at T20 on top of Geist). The
+         list's table rebuild is left (its cache SUSPECT), then
+         `tools.return_rank --write`.
       10. **CLOSED 2026-12-08 (§0z316)**: the spare rule lost to never
          copying. Weaver of Harmony, a smarter copy rule (OPEN, the owner,
          2026-12-04: "keep the smarter rule as an open item to fix
