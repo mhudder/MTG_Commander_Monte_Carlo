@@ -193,10 +193,12 @@ def case_tivit():
     tok = EN.Permanent(card=body("Citizen token", 1, 1), sick=False,
                        is_token=True)
     g.board.append(tok)
-    g.saga_lore = {id(tok): [saga, 1]}          # the collision, forced
+    # The collision, forced: lore on a token's id. Tivit's bookkeeping is
+    # `edhmc.sagas`' `g.lore` since §0z321; `sagas.prune` drops it.
+    g.lore = {id(tok): 1}
     try:
         T.saga_step(g)
-        outcome = (g.saga_lore, g.m["saga_votes"], tok in g.board)
+        outcome = (g.lore, g.m["saga_votes"], tok in g.board)
     except (KeyError, ValueError) as exc:
         outcome = f"raised {exc!r}"
     check("P a stale lore entry on a reused id is dropped",

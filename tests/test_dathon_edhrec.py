@@ -52,7 +52,7 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   cost_of returns the printed cost                  -> GT, LS1
   deal_pod_damage does nothing                      -> LS2, EW1
   turn_land_drops is 1                              -> DY1
-  dryad_lands returns the pool unchanged            -> DY2
+  dryad_basic_types False (cfg, §0z321)             -> DY2, DY3
   Entity Tracker out of CONSTELLATION_DRAWERS       -> ET1, ET2
   composer does nothing                             -> CS1, CS3, SM
   creature_ability_cost returns the cost            -> TG1, TG2
@@ -68,8 +68,6 @@ predicted. Recorded in §0z319.)
   Brynhildr I's card playable this turn only        -> BR
   Esper Valigarmanda II only floats its mana        -> EV
   elder_war_start 1 (cfg)                           -> EW2
-(DY3 has no mutation: the Forest clause it adds to is the list's own, M in
-`tests/test_dathonlist.py`.)
 """
 import sys
 
@@ -379,7 +377,6 @@ def main():
     real_cost = SA.SagaGame.cost_of
     real_dmg = SA.SagaGame.deal_pod_damage
     real_drops = SA.SagaGame.turn_land_drops
-    real_dryad = SA.SagaGame.dryad_lands
     real_const = SA.CONSTELLATION_DRAWERS
     real_comp = SA.SagaGame.composer
     real_tg = SA.SagaGame.creature_ability_cost
@@ -398,9 +395,6 @@ def main():
 
     def one_drop():
         SA.SagaGame.turn_land_drops = lambda self: 1
-
-    def no_dryad():
-        SA.SagaGame.dryad_lands = lambda self, units: units
 
     def no_tracker():
         SA.CONSTELLATION_DRAWERS = tuple(
@@ -435,7 +429,8 @@ def main():
          printed_cost),
         ("deal_pod_damage does nothing", {"LS2", "EW1"}, None, no_damage),
         ("turn_land_drops is 1", {"DY1"}, None, one_drop),
-        ("dryad_lands returns the pool unchanged", {"DY2"}, None, no_dryad),
+        ("dryad_basic_types False", {"DY2", "DY3"},
+         {"dryad_basic_types": False}, None),
         ("Entity Tracker out of CONSTELLATION_DRAWERS", {"ET1", "ET2"},
          None, no_tracker),
         ("composer does nothing", {"CS1", "CS3", "SM"}, None, no_composer),
@@ -467,7 +462,6 @@ def main():
             SA.SagaGame.cost_of = real_cost
             SA.SagaGame.deal_pod_damage = real_dmg
             SA.SagaGame.turn_land_drops = real_drops
-            SA.SagaGame.dryad_lands = real_dryad
             SA.CONSTELLATION_DRAWERS = real_const
             SA.SagaGame.composer = real_comp
             SA.SagaGame.creature_ability_cost = real_tg

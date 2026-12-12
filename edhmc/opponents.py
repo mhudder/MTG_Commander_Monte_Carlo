@@ -3948,6 +3948,19 @@ def menace_of(g, perm) -> bool:
     return perm.card.name in MENACE
 
 
+def keyword_granted(g, perm, kw: str) -> bool:
+    """A keyword an effect GRANTED this permanent -- "target creature gains
+    trample / first strike / double strike until end of turn" -- through the
+    engine's optional `keyword_granted(perm, kw)` hook (§0z321), as flying's
+    is `flying_granted`. The generated sets hold only a card's own keywords
+    by name, so a grant to one creature was blind. Only the Saga engine
+    implements it; `granted_keywords` False restores the blind reading."""
+    if not g.cfg.get("granted_keywords", True):
+        return False
+    hook = getattr(g, "keyword_granted", None)
+    return bool(hook is not None and hook(perm, kw))
+
+
 def trample_of(g, perm) -> bool:
     """Does this attacker have trample RIGHT NOW? (§0z92)
 
@@ -3970,6 +3983,8 @@ def trample_of(g, perm) -> bool:
     from edhmc.decks._evasion import TRAMPLE
     name = perm.card.name
     if name in TRAMPLE or name == "Lord of the Pit token":
+        return True
+    if keyword_granted(g, perm, "trample"):
         return True
     if getattr(g, "stampede_bonus", 0) > 0:
         return True
@@ -4188,15 +4203,19 @@ def trades_on(g) -> bool:
 
 
 def first_strike_of(g, perm) -> bool:
-    """First strike or double strike RIGHT NOW (510.4): the generated sets."""
+    """First strike or double strike RIGHT NOW (510.4): the generated sets,
+    and a grant (`keyword_granted`, §0z321)."""
     from edhmc.decks import _evasion as EV
     n = perm.card.name
-    return n in EV.FIRST_STRIKE or n in EV.DOUBLE_STRIKE
+    return (n in EV.FIRST_STRIKE or n in EV.DOUBLE_STRIKE
+            or keyword_granted(g, perm, "first strike")
+            or keyword_granted(g, perm, "double strike"))
 
 
 def double_strike_of(g, perm) -> bool:
     from edhmc.decks._evasion import DOUBLE_STRIKE
-    return perm.card.name in DOUBLE_STRIKE
+    return (perm.card.name in DOUBLE_STRIKE
+            or keyword_granted(g, perm, "double strike"))
 
 
 _Atk = namedtuple("_Atk", "k perm power tough fly menace trample dt fs ds "

@@ -332,7 +332,8 @@ ETCHING = Card(name="Etching of Kumano",
                types=frozenset({"Enchantment", "Creature"}), power=2,
                toughness=2, haste=True)   # its exile clause is blind
 # "Flying, trample. This creature gets +1/+1 for each card in your hand."
-# Its trample, on one creature, is blind (`opponents.trample_of`).
+# Its trample is the engine's `keyword_granted` (§0z321): a token is in no
+# generated set by name.
 VISION = Card(name="Vision of the Unspeakable",
               types=frozenset({"Enchantment", "Creature"}), power=0,
               toughness=0, flying=True)
@@ -468,6 +469,9 @@ class SagaGame(BaseGame):
         # Until-end-of-turn effects, ended at the cleanup step (514.2).
         self.eot: dict = {}                         # id(perm) -> [p, t]
         self.flying_eot: set = set()
+        # Trample, first strike, double strike granted until end of turn, by
+        # id (`keyword_granted`, `opponents.keyword_granted`, §0z321).
+        self.keywords_eot: dict = {}
         self.lifelink_eot: set = set()
         self.vigilance_eot: set = set()
         self.indestructible_eot: set = set()
@@ -550,6 +554,20 @@ class SagaGame(BaseGame):
             return True
         return any(t is perm and any(id(q) == s for q in self.board)
                    for s, t in self.tinuviel.items())
+
+    def keyword_granted(self, perm, kw) -> bool:
+        """`opponents.keyword_granted`'s hook (§0z321): a keyword a chapter
+        granted until end of turn, and VISION OF THE UNSPEAKABLE's own
+        trample ("Flying, trample") -- a token, so in no generated set."""
+        if kw in self.keywords_eot.get(id(perm), ()):
+            return True
+        return kw == "trample" and perm.card is VISION
+
+    def grant(self, perm, *kws):
+        """"Target creature gains <keywords> until end of turn"."""
+        if perm is not None:
+            self.keywords_eot.setdefault(id(perm), set()).update(kws)
+            self.m["keywords_granted"] += len(kws)
 
     def grants_vigilance(self, perm) -> bool:
         return id(perm) in self.vigilance_eot
@@ -728,7 +746,7 @@ class SagaGame(BaseGame):
         color, where X is the number of enchantments you control"), SONG OF
         FREYALISE I/II ("creatures you control gain '{T}: Add one mana of
         any color'") -- and, only when `sacrificial`, Treasures and Gold."""
-        units = self.dryad_lands(shared_available_mana(self))
+        units = shared_available_mana(self)
         extra, owners, weights = [], [], []
         keep = [i for i, o in enumerate(units.owners)
                 if sacrificial or o is None
@@ -823,20 +841,6 @@ class SagaGame(BaseGame):
                          [(-1, 0, 0)] * k + b_weights + weights,
                          units.legacy, units.surplus)
 
-    def dryad_lands(self, units):
-        """DRYAD OF THE ILYSIAN GROVE (§0z319): "Lands you control are every
-        basic land type in addition to their other types" -- so each has
-        every basic type's intrinsic mana ability (305.6) and taps for any
-        colour. The shared pool's reading of the clause is rendmaw's colours
-        (`engine.available_mana`'s `any_color`, B/G/C), so with Dryad out
-        the lands' units are replaced here with any colour."""
-        if not self.count("Dryad of the Ilysian Grove"):
-            return units
-        return ManaUnits([ANY if o is not None and o.card.is_land else u
-                          for u, o in zip(units, units.owners)],
-                         units.owners, units.weights, units.legacy,
-                         units.surplus)
-
     def one_colour(self):
         """"Any one color" for a source that is not Sanctum Weaver: the
         commander's colour the hand wants most, green on a tie."""
@@ -861,8 +865,8 @@ class SagaGame(BaseGame):
         taken = {id(land) for land in self.enchanted.values()}
         pool = [p for p in self.board if p.card.is_land
                 and not EN.fetch_waits(self, p.card)
-                and (card.name != "Utopia Sprawl" or p.card.name in FOREST
-                     or self.count("Dryad of the Ilysian Grove"))]
+                and (card.name != "Utopia Sprawl"
+                     or "Forest" in EN.land_types_now(self, p.card))]
         if not pool:
             return None
         return min(pool, key=lambda p: (p.tapped, id(p) in taken,
@@ -1838,6 +1842,13 @@ class SagaGame(BaseGame):
         return sum(chapter_draws(self, saga.card, c)
                    for c in range(have + 1, have + k + 1))
 
+    def trigger_guard(self) -> bool:
+        """`commander_trigger_guard` (§0z321): the commanders' optional
+        abilities that force chapter draws -- Satsuki's tap, Sigurd's boast,
+        Garnet's rewind -- ask `draws_ok`, as Dathon's sink and every other
+        optional activation here does. False is the unguarded pilot."""
+        return self.cfg.get("commander_trigger_guard", True)
+
     def draws_ok(self, n) -> bool:
         """§0z42's guard on an OPTIONAL activation that forces `n` draws
         (`cast_draw_guard`, the same switch as the cast's), and the pacing
@@ -2252,6 +2263,13 @@ class SagaGame(BaseGame):
                   if p.card.name == "Satsuki, the Living Lore"]:
             if p.tapped or p.sick or not S.sagas(self):
                 continue
+            # §0z42's guard on an optional activation (§0z321): not when the
+            # chapters it triggers would draw past the reserve -- the
+            # counter goes on every Saga, so all or none.
+            if self.trigger_guard() and not self.draws_ok(
+                    sum(self.lore_draws(q) for q in S.sagas(self))):
+                self.m["commander_guard_skips"] += 1
+                continue
             p.tapped = True
             self.m["satsuki_taps"] += 1
             for s in list(S.sagas(self)):
@@ -2457,6 +2475,13 @@ class SagaGame(BaseGame):
             return
         S.prune(self)
         pool = S.sagas(self)
+        if self.trigger_guard():
+            # §0z42's guard (§0z321): only a Saga whose next chapter's draws
+            # pass it; none, no boast.
+            safe = [q for q in pool if self.draws_ok(self.lore_draws(q))]
+            if pool and not safe:
+                self.m["commander_guard_skips"] += 1
+            pool = safe
         if not pool or not self.pay({"gen": 1}):
             return
         self.boasted = True
@@ -2471,6 +2496,14 @@ class SagaGame(BaseGame):
         S.prune(self)
         took = 0
         for s in S.sagas(self):
+            # §0z42's guard (§0z321): a rewound chapter triggers again when
+            # the next counter goes on (714.3c) and its draws are not a
+            # choice then, so a Saga whose rewound chapter would draw past
+            # the reserve is not rewound ("any number of Sagas").
+            if self.trigger_guard() and not self.draws_ok(
+                    chapter_draws(self, s.card, S.lore_of(self, s))):
+                self.m["commander_guard_skips"] += 1
+                continue
             took += S.remove_lore(self, s, 1)
         self.add_counters(garnet, took)
         self.m["garnet_rewinds"] += took
@@ -2647,6 +2680,7 @@ class SagaGame(BaseGame):
         """514.2: until-end-of-turn effects end at your cleanup step."""
         self.eot = {}
         self.flying_eot = set()
+        self.keywords_eot = {}
         self.lifelink_eot = set()
         self.vigilance_eot = set()
         self.indestructible_eot = set()
@@ -2806,13 +2840,15 @@ def _weatherseed_1(g, s):
 def _weatherseed_3(g, s):
     # "Target creature you control gets +X/+X and gains trample until end
     # of turn, where X is the number of basic land types among lands you
-    # control." Trample on one creature is blind.
+    # control." The trample by `grant` (§0z321).
     kinds = set()
     for p in g.board:
         if p.card.is_land:
             kinds |= set(LAND_TYPES.get(p.card.name, ()))
     x = len(kinds)
-    g.pump(g.best_creature(), x, x)
+    target = g.best_creature()
+    g.pump(target, x, x)
+    g.grant(target, "trample")                      # §0z321
 
 
 def _iroan_3(g, s):
@@ -2900,8 +2936,11 @@ def _huntsman_2(g, s):
 
 
 def _huntsman_3(g, s):
+    # "Up to two target creatures each get +2/+2 and gain trample until end
+    # of turn." (§0z321: the trample, by `grant`.)
     for p in g.best_creatures(2):
         g.pump(p, 2, 2)
+        g.grant(p, "trample")
 
 
 def _team_trample(g, s):
@@ -2970,8 +3009,18 @@ def _leaves_3(g, s):
         g.draw(1)
 
 
+def _spider_3(g, s):
+    # "Target creature you control gains double strike until end of turn."
+    # (§0z321; blind before.)
+    g.grant(g.best_creature(), "double strike")
+
+
 def _hulk_3(g, s):
-    g.pump(g.best_creature(), 3, 3)
+    # "Target creature you control gets +3/+3 and gains trample until end of
+    # turn." (§0z321: the trample, by `grant`.)
+    target = g.best_creature()
+    g.pump(target, 3, 3)
+    g.grant(target, "trample")
 
 
 def _mountain_1(g, s):
@@ -2997,12 +3046,13 @@ def _mountain_2(g, s):
 
 
 def _gerrard_3(g, s):
-    # "gains flying, first strike, and lifelink until end of turn" -- first
-    # strike is blind.
+    # "gains flying, first strike, and lifelink until end of turn" -- the
+    # first strike by `grant` since §0z321.
     best = g.best_creature()
     if best is not None:
         g.flying_eot.add(id(best))
         g.lifelink_eot.add(id(best))
+        g.grant(best, "first strike")
 
 
 def _impostor_3(g, s):
@@ -3092,7 +3142,9 @@ def _titan_3(g, s):
     # "another target creature you control gains trample and gets +X/+X,
     # where X is the number of lands you control."
     x = sum(1 for p in g.board if p.card.is_land)
-    g.pump(g.best_creature(exclude=s), x, x)
+    target = g.best_creature(exclude=s)
+    g.pump(target, x, x)
+    g.grant(target, "trample")                      # §0z321
 
 
 def _ixion_23(g, s):
@@ -3751,7 +3803,7 @@ CHAPTERS = {
     "Down in the Valley": {1: lambda g, s: g.fetch_land(
         lambda c: c.name in BASIC_LANDS, to="hand"), 2: _valley_2,
         3: _valley_34, 4: _valley_34},
-    "Origin of Spider-Man": {1: _tokens(SPIDER), 2: _spider_2, 3: _blind},
+    "Origin of Spider-Man": {1: _tokens(SPIDER), 2: _spider_2, 3: _spider_3},
     "Kraven's Last Hunt": {1: _kraven_1, 2: _kraven_2, 3: _regrow_creature},
     "The Binding of the Titans": {1: lambda g, s: g.mill(3), 2: _blind,
                                   3: _binding_3},

@@ -64,6 +64,7 @@ from edhmc.engine import (monologue_treasures, cycle_step, cleanup_step, late_la
                           draw_is_safe, is_artifact)
 from edhmc import opponents as OPP
 from edhmc import voting as V
+from edhmc import sagas as S
 
 TOKEN_KINDS = ("Treasure", "Clue", "Food")
 
@@ -121,7 +122,11 @@ class TivitGame(BaseGame):
         self.mech_real_copies = 0       # its copies of a real artifact
         self.venser_return = False      # Tivit is in exile until end step
         self.soldier_tokens = 0         # Lieutenants / Vault 11, real bodies
-        self.saga_lore = {}             # id -> [Saga permanent, lore] (§0z83)
+        # A Saga's lore counters, by id (`edhmc.sagas`' protocol, §0z321):
+        # every Permanent is held for the game (`begin_game`, §0z100), so an
+        # id is identity while it is in here, and `sagas.prune` drops one
+        # that left (§0z83's bug, a freed id handed to a token, cannot recur).
+        self.lore = {}
         self.cast_x = None              # item 45: (card, X) resolving
 
         cfg.setdefault("shroud_sources", ("Lightning Greaves",))
@@ -179,6 +184,19 @@ class TivitGame(BaseGame):
     # 16/16 instead of a 3/2 because a dynamic body went into the wrong set,
     # and every number in that batch had to be restated.
     URZA_CONSTRUCT = "Construct token"
+
+    # -- the Saga protocol (`edhmc/sagas.py`, §0z321) -------------------------
+
+    def resolve_chapter(self, perm, n):
+        TIVIT_CHAPTERS[perm.card.name][n](self, perm)
+
+    def sacrifice(self, perm):
+        """714.4's sacrifice of a Saga: to the graveyard, as tivit's own
+        Saga code always did (§0z83). No sacrifice payoff in tivit's lists
+        reads an enchantment."""
+        if perm in self.board:
+            self.board.remove(perm)
+            self.graveyard.append(perm.card)
 
     def response_pay(self, cost, dry=False, now=False) -> bool:
         """Pay `cost` with the mana you held up through the pod's turn
@@ -1567,12 +1585,12 @@ def resolve(g, card):
         perm.counters += getattr(g, "entering_counters", 0)   # §0z153
         g.entering_counters = 0
         g.board.append(perm)
-        if card.name in SAGA_CHAPTERS and g.cfg.get("saga_chapters", True):
-            # "As this Saga enters ... add a lore counter": chapter I. The
-            # PERMANENT is stored beside its lore, not just its id(): an id is
-            # reused once its object is freed, and a sacrificed Saga's id was
-            # handed to a Citizen token that then "had" lore (§0z83).
-            g.saga_lore[id(perm)] = [perm, 1]
+        if S.is_saga(card) and g.cfg.get("saga_chapters", True):
+            # "As this Saga enters ... add a lore counter": chapter I, by the
+            # shared rule (714.3a, `sagas.enter`). Chapter I of both of
+            # tivit's Sagas does nothing here: Vault 11's is its script at
+            # the cast, Trial of a Time Lord's is blind (`TIVIT_CHAPTERS`).
+            S.enter(g, perm)
         run_etb(g, perm)
     elif not card.is_land:
         g.graveyard.append(card)
@@ -1625,45 +1643,70 @@ def tyrants_choice(g) -> None:
             o.creatures = max(0.0, o.creatures - 1)
 
 
-# SAGAS WITH A VOTE (§0z83): "As this Saga enters and after your draw step,
-# add a lore counter. Sacrifice after <final>." (Scryfall, 2026-09-29.)
-# name -> (the chapters that vote, the final chapter). Only the votes are
-# modelled; each card's other chapters need opposing creatures (§4), and its
-# PARTLY reason in tools/ablation.py names them.
-SAGA_CHAPTERS = {
-    "Vault 11: Voter's Dilemma": ((2, 3), 3),
-    "Trial of a Time Lord": ((4,), 4),
+# SAGAS WITH A VOTE (§0z83), on the shared Saga rules since §0z321
+# (`edhmc/sagas.py`: 714.3a, 714.3c, 714.2b, 714.4, written once). What each
+# chapter DOES, keyed by name; the chapter numbers are the generated ones
+# (`_evasion.SAGA`), and `check_tivit_chapters` raises at import if this
+# table and a Saga in tivit's lists disagree (§0q) -- the hand-kept
+# (votes, final) pairs it replaces were one more name set to drift.
+
+
+def _chapter_by_script(g, perm):
+    """Chapter I of Vault 11 ("for each opponent, create a 1/1 Human
+    Soldier"): done by the card's script as it resolves (`vault11`)."""
+
+
+def _chapter_blind(g, perm):
+    """Trial of a Time Lord I-III: "Exile target nontoken creature an
+    opponent controls until this Saga leaves the battlefield" -- the
+    opponents' creatures are no such objects here (§4); its PARTLY reason
+    in tools/ablation.py names it."""
+
+
+def _chapter_vote(g, perm):
+    """A voting chapter: Vault 11 II and III, Trial of a Time Lord IV."""
+    if perm.card.name in OPP.VOTE_ANSWERS and OPP.vote_answers_on(g):
+        V.dilemma_vault(g, perm.card.name)       # §0z138
+    else:
+        V.council(g)
+    g.m["saga_votes"] += 1
+
+
+TIVIT_CHAPTERS = {
+    "Vault 11: Voter's Dilemma": {1: _chapter_by_script, 2: _chapter_vote,
+                                  3: _chapter_vote},
+    "Trial of a Time Lord": {1: _chapter_blind, 2: _chapter_blind,
+                             3: _chapter_blind, 4: _chapter_vote},
 }
 
 
 def saga_step(g):
-    """After the draw step: a lore counter on each voting Saga, its chapter,
-    and the sacrifice after its last. A Saga that left the battlefield
-    early simply stops -- its id is dropped with it."""
-    # By IDENTITY of the stored permanent, never by key: a key is an id(),
-    # and an id can name a different object once its first is freed (§0z83).
-    for key in [k for k, (p, _) in g.saga_lore.items()
-                if not any(q is p for q in g.board)]:
-        del g.saga_lore[key]
-    for key in list(g.saga_lore):
-        entry = g.saga_lore[key]
-        perm = entry[0]
-        entry[1] += 1
-        chapter = entry[1]
-        votes, final = SAGA_CHAPTERS[perm.card.name]
-        if chapter in votes:
-            if (perm.card.name in OPP.VOTE_ANSWERS
-                    and OPP.vote_answers_on(g)):
-                V.dilemma_vault(g, perm.card.name)       # §0z138
-            else:
-                V.council(g)
-            g.m["saga_votes"] += 1
-            if g.result is not None:
-                return
-        if chapter >= final:
-            g.board.remove(perm)
-            g.graveyard.append(perm.card)
-            del g.saga_lore[key]
+    """After the draw step, as the precombat main phase begins (714.3c): a
+    lore counter on each Saga, its chapter, and the sacrifice after its last
+    (714.4) -- `sagas.precombat_main`."""
+    S.precombat_main(g)
+
+
+def check_tivit_chapters():
+    """Every Saga in tivit's lists (and its module's candidates) has exactly
+    its card's chapters in `TIVIT_CHAPTERS`, and the table names no card the
+    lists do not hold (§0q)."""
+    from edhmc.registry import DECKS
+    names, known = set(), set()
+    for spec in DECKS.values():
+        if spec.engine != "tivit":
+            continue
+        deck, cmd = spec.build()
+        names |= {c.name for c in deck} | {cmd.name}
+        for v in vars(spec.module).values():
+            for c in (v if isinstance(v, (list, tuple)) else (v,)):
+                if isinstance(c, Card):
+                    known.add(c.name)
+    S.check_chapters(TIVIT_CHAPTERS, names | (known & set(TIVIT_CHAPTERS)))
+    stale = set(TIVIT_CHAPTERS) - names - known
+    if stale:
+        raise ImportError(f"edhmc/tivit.py chapters for cards no tivit list "
+                          f"holds: {sorted(stale)} (§0q)")
 
 
 def _tutor(g, pred):
@@ -2775,3 +2818,6 @@ def outputs(g):
     out["final_treasures"] = g.tokens["Treasure"]
     out["final_artifacts"] = g.artifact_count()
     return out
+
+
+check_tivit_chapters()

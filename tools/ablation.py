@@ -857,6 +857,11 @@ SCRIPTED_SAGA = {
     "The Mountain-king's Return", "Down in the Valley",
     "Origin of the Avengers", "Song of Freyalise", "The Birth of Meletis",
     "Tale of Tinúviel",
+    # every chapter modelled since a keyword granted to one creature is
+    # (`opponents.keyword_granted`, §0z321): trample, first strike, double
+    # strike
+    "Summon: Titan", "The Weatherseed Treaty", "Origin of the Hulk",
+    "The Huntsman's Redemption", "Triumph of Gerrard", "Origin of Spider-Man",
     # payoffs: lore counters, enchantment-cast draws, constellation,
     # proliferate
     "Satsuki, the Living Lore", "Sythis, Harvest's Hand",
@@ -1651,26 +1656,16 @@ for _deck, _rows in _POD_V4_PARTLY.items():
 
 # THE SAGA DRAFT (§0z286). Every reason names the missing clause, and each
 # missing clause can only UNDERSTATE the card.
-_SAGA_TRAMPLE = ("PARTLY: every chapter modelled except trample granted to "
-                 "ONE creature, which the pod reads from the generated set by "
-                 "name (`opponents.trample_of`); the pump is modelled and the "
-                 "keyword can only add.")
+# The four `_SAGA_TRAMPLE` Sagas, Triumph of Gerrard and Origin of Spider-Man
+# were PARTLY for a keyword granted to ONE creature, which the pod read from
+# the generated sets by name; `opponents.keyword_granted` (§0z321) models it,
+# and they are SCRIPTED (`SCRIPTED_SAGA`).
 _SAGA_ROUTE = ("PARTLY: its removal chapter is a route answer (`answer_"
                "chapter` -> `opponents.answer_pieces`, the census's reading of "
                "the clause), as every deck's removal is under POD_V4 (see "
                "ROUTE_ANSWER_REASON); a body that is no route piece and the "
                "pod's other permanents are not objects (§4).")
 PARTLY_MODELLED["saga"] = {
-    "Summon: Titan": _SAGA_TRAMPLE,
-    "The Weatherseed Treaty": _SAGA_TRAMPLE,
-    "Origin of the Hulk": _SAGA_TRAMPLE,
-    "The Huntsman's Redemption": _SAGA_TRAMPLE,
-    "Triumph of Gerrard":
-        "PARTLY: III's flying and lifelink are modelled, its FIRST STRIKE is "
-        "not (the pod reads first strike by name). Understates.",
-    "Origin of Spider-Man":
-        "PARTLY: III's DOUBLE STRIKE is not modelled (the pod reads it by "
-        "name, `opponents.double_strike_of`). Understates.",
     "Fall of Gil-galad":
         "PARTLY: I and II modelled; III (a fight that is 'up to one', and a "
         "dies-draw-two grant) is not -- the pod's bodies are not objects to "

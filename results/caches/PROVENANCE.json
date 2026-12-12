@@ -932,6 +932,12 @@
         "evidence": "\u00a70z320: the Dathon list's committed swap (O'aka out, Geist of Saint Thalia in) moved the census's scanned-name sets (_removal.py, _pod_mana.py: names only, every figure unchanged). check_unchanged_decks --n=2000 against a clean worktree at 79d2945: BIT-IDENTICAL on all 8 metrics (dathonlist MOVED, by design).",
         "fingerprint": "a6fdcadfa217236f",
         "utc": "2026-12-12T18:56:26Z"
+      },
+      {
+        "commit": "fc67113",
+        "evidence": "\u00a70z321 (Dryad's basic land types one shared rule in engine.py; opponents.keyword_granted; tivit's Sagas on edhmc/sagas.py; the commanders' trigger guard in saga.py): check_unchanged_decks --n=2000 against a clean worktree at fc67113, BIT-IDENTICAL on all 8 metrics (rendmaw and dathonlist MOVED by design; with dryad_basic_types and granted_keywords off, all seven BIT-IDENTICAL). Tivit identical on every output key over seeds 5000..6999, five Saga counters added.",
+        "fingerprint": "25114cd0ba0724ac",
+        "utc": "2026-12-12T20:58:11Z"
       }
     ]
   },
@@ -1834,6 +1840,12 @@
         "evidence": "\u00a70z320: the Dathon list's committed swap (O'aka out, Geist of Saint Thalia in) moved the census's scanned-name sets (_removal.py, _pod_mana.py: names only, every figure unchanged). check_unchanged_decks --n=2000 against a clean worktree at 79d2945: BIT-IDENTICAL on all 8 metrics (dathonlist MOVED, by design).",
         "fingerprint": "0d592f21d999c7da",
         "utc": "2026-12-12T18:56:26Z"
+      },
+      {
+        "commit": "fc67113",
+        "evidence": "\u00a70z321 (Dryad's basic land types one shared rule in engine.py; opponents.keyword_granted; tivit's Sagas on edhmc/sagas.py; the commanders' trigger guard in saga.py): check_unchanged_decks --n=2000 against a clean worktree at fc67113, BIT-IDENTICAL on all 8 metrics (rendmaw and dathonlist MOVED by design; with dryad_basic_types and granted_keywords off, all seven BIT-IDENTICAL). Tivit identical on every output key over seeds 5000..6999, five Saga counters added.",
+        "fingerprint": "f2afb2d9d548479d",
+        "utc": "2026-12-12T20:58:12Z"
       }
     ]
   },
@@ -2696,6 +2708,12 @@
         "evidence": "\u00a70z320: the Dathon list's committed swap (O'aka out, Geist of Saint Thalia in) moved the census's scanned-name sets (_removal.py, _pod_mana.py: names only, every figure unchanged). check_unchanged_decks --n=2000 against a clean worktree at 79d2945: BIT-IDENTICAL on all 8 metrics (dathonlist MOVED, by design).",
         "fingerprint": "ba614b6185c9bf51",
         "utc": "2026-12-12T18:56:26Z"
+      },
+      {
+        "commit": "fc67113",
+        "evidence": "\u00a70z321 (Dryad's basic land types one shared rule in engine.py; opponents.keyword_granted; tivit's Sagas on edhmc/sagas.py; the commanders' trigger guard in saga.py): check_unchanged_decks --n=2000 against a clean worktree at fc67113, BIT-IDENTICAL on all 8 metrics (rendmaw and dathonlist MOVED by design; with dryad_basic_types and granted_keywords off, all seven BIT-IDENTICAL). Tivit identical on every output key over seeds 5000..6999, five Saga counters added.",
+        "fingerprint": "494b0edb25585749",
+        "utc": "2026-12-12T20:58:12Z"
       }
     ]
   },
@@ -4454,6 +4472,12 @@
         "evidence": "\u00a70z320: the Dathon list's committed swap (O'aka out, Geist of Saint Thalia in) moved the census's scanned-name sets (_removal.py, _pod_mana.py: names only, every figure unchanged). check_unchanged_decks --n=2000 against a clean worktree at 79d2945: BIT-IDENTICAL on all 8 metrics (dathonlist MOVED, by design).",
         "fingerprint": "983d00478745f2bc",
         "utc": "2026-12-12T18:56:27Z"
+      },
+      {
+        "commit": "fc67113",
+        "evidence": "\u00a70z321 (Dryad's basic land types one shared rule in engine.py; opponents.keyword_granted; tivit's Sagas on edhmc/sagas.py; the commanders' trigger guard in saga.py): check_unchanged_decks --n=2000 against a clean worktree at fc67113, BIT-IDENTICAL on all 8 metrics (rendmaw and dathonlist MOVED by design; with dryad_basic_types and granted_keywords off, all seven BIT-IDENTICAL). Tivit identical on every output key over seeds 5000..6999, five Saga counters added.",
+        "fingerprint": "58940063bbaf4e23",
+        "utc": "2026-12-12T20:58:12Z"
       }
     ]
   },
@@ -5363,6 +5387,12 @@
         "evidence": "\u00a70z320: the Dathon list's committed swap (O'aka out, Geist of Saint Thalia in) moved the census's scanned-name sets (_removal.py, _pod_mana.py: names only, every figure unchanged). check_unchanged_decks --n=2000 against a clean worktree at 79d2945: BIT-IDENTICAL on all 8 metrics (dathonlist MOVED, by design).",
         "fingerprint": "ebcddd48ee8827d6",
         "utc": "2026-12-12T18:56:27Z"
+      },
+      {
+        "commit": "fc67113",
+        "evidence": "\u00a70z321 (Dryad's basic land types one shared rule in engine.py; opponents.keyword_granted; tivit's Sagas on edhmc/sagas.py; the commanders' trigger guard in saga.py): check_unchanged_decks --n=2000 against a clean worktree at fc67113, BIT-IDENTICAL on all 8 metrics (rendmaw and dathonlist MOVED by design; with dryad_basic_types and granted_keywords off, all seven BIT-IDENTICAL). Tivit identical on every output key over seeds 5000..6999, five Saga counters added.",
+        "fingerprint": "72a2c7b7bb5509c8",
+        "utc": "2026-12-12T20:58:12Z"
       }
     ]
   },

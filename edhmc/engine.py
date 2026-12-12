@@ -2726,8 +2726,41 @@ def land_types(card) -> tuple:
     return LAND_TYPES.get(card.name, ())
 
 
+# DRYAD OF THE ILYSIAN GROVE: "Lands you control are every basic land type in
+# addition to their other types." 305.7: "If a land gains one or more land
+# types in addition to its own, it keeps its land types and rules text, and it
+# gains the new land types and mana abilities" -- each basic type's intrinsic
+# "{T}: Add [mana symbol]" (305.6). ONE rule for every engine that plays lands
+# through this module (§0z321): the pool read it as rendmaw's colours (B, G,
+# C, hard-coded in `available_mana`) and never as land types, and the Saga
+# engine had to replace the units itself (§0z319). `dryad_basic_types` False
+# restores the old reading. BLIND TO a land you control that is not on the
+# battlefield (none is) and to azusa's and trostani's own land code, which
+# play no Dryad.
+DRYAD = "Dryad of the Ilysian Grove"
+BASIC_TYPES = ("Plains", "Island", "Swamp", "Mountain", "Forest")
+BASIC_COLOURS = frozenset("WUBRG")
+
+
+def dryad_on(g) -> bool:
+    return g.has(DRYAD) and g.cfg.get("dryad_basic_types", True)
+
+
+def is_swamp_now(g, card) -> bool:
+    """Crypt Ghast's "Whenever you tap a Swamp": a land tagged "swamp" in its
+    deck module (karlov's), or any land under Dryad (no list holds both)."""
+    return "swamp" in card.tags or dryad_on(g)
+
+
+def land_types_now(g, card) -> tuple:
+    """The basic land types of a land you CONTROL, now: its own, or every one
+    under Dryad of the Ilysian Grove. A land in a library or a hand has only
+    its own (`land_types`)."""
+    return BASIC_TYPES if dryad_on(g) else land_types(card)
+
+
 def controls_type(g, kind: str, exclude=None) -> bool:
-    return any(p.card.is_land and kind in land_types(p.card)
+    return any(p.card.is_land and kind in land_types_now(g, p.card)
                for p in g.board if p is not exclude)
 
 
@@ -2804,9 +2837,11 @@ def land_enters_tapped(g, card, preview: bool = False) -> bool:
     if kind == "bond":
         return len(OPP.living(g)) < 2
     if kind == "check":
-        return not any(t in land_types(p.card) for p in lands for t in rule[1])
+        return not any(t in land_types_now(g, p.card) for p in lands
+                       for t in rule[1])
     if kind == "count":
-        return sum(1 for p in lands if rule[1] in land_types(p.card)) < rule[2]
+        return sum(1 for p in lands
+                   if rule[1] in land_types_now(g, p.card)) < rule[2]
     if kind == "reveal":
         return not any(c is not card and c.is_land
                        and set(land_types(c)) & set(rule[1])
@@ -3040,8 +3075,11 @@ def available_mana(g: Game) -> list[frozenset]:
     units: list[frozenset] = []
     owners: list = []
     weights: list = []
+    # Dryad of the Ilysian Grove: every land also taps for each basic type's
+    # colour (`land_types_now`, §0z321); off, rendmaw's old B/G/C.
+    all_lands_any = g.has(DRYAD)
+    dryad_rule = all_lands_any and g.cfg.get("dryad_basic_types", True)
     any_color = frozenset({"B", "G", "C"})
-    all_lands_any = g.has("Dryad of the Ilysian Grove")
     demand = hand_colour_demand(g)
     wants: dict = {}            # per colour set: twenty Forests ask once
 
@@ -3066,7 +3104,10 @@ def available_mana(g: Game) -> list[frozenset]:
         if c.is_land:
             if fetch_waits(g, c):
                 continue              # a fetch is a search, not a mana source
-            src = any_color if all_lands_any else land_colours(g, c)
+            if dryad_rule:
+                src = land_colours(g, c) | BASIC_COLOURS
+            else:
+                src = any_color if all_lands_any else land_colours(g, c)
             amt = named_land_mana(g, p)
             if amt is None:
                 amt = 2 if "bounce" in c.tags else 1
@@ -3077,7 +3118,7 @@ def available_mana(g: Game) -> list[frozenset]:
             # the deck module — for Karlov that is the basics plus Godless
             # Shrine, and NOT Tainted Field, Caves of Koilos, Fetid Heath or
             # the rest, which only produce black.
-            if "swamp" in c.tags and g.has("Crypt Ghast"):
+            if is_swamp_now(g, c) and g.has("Crypt Ghast"):
                 add(frozenset({"B"}), 1, p)
         elif c.mana_ability:
             if c.is_creature and p.sick:
@@ -3952,7 +3993,7 @@ def spend(g: Game, pay_idx: list[int], units: list[frozenset]):
             amt = 2 if "bounce" in c.tags else (c.mana_ability[0] if c.mana_ability else 1)
         elif amt == 0:
             continue             # a Cradle with no creatures makes nothing
-        if c.is_land and "swamp" in c.tags and g.has("Crypt Ghast"):
+        if c.is_land and is_swamp_now(g, c) and g.has("Crypt Ghast"):
             amt += 1              # the Swamp really did produce two mana
         # NISSA, WHO SHAKES THE WORLD, the Crypt Ghast rule for Forests
         # (2026-09-10, azusa candidate batch 3). A mana DOUBLER has to be said

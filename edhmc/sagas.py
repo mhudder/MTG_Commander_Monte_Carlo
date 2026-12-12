@@ -4,7 +4,7 @@ edhmc.sagas -- the Saga rules (CR 714), written ONCE as functions (§0z286).
 A rule that lives in a method drifts; a rule that lives in a function does
 not (§0u, §0z30). Tivit had the first Saga code (`tivit.saga_step`, §0z83),
 written for its two voting Sagas only; this module is the general rule, for
-any engine, and tivit keeps its own until it is moved here (queue item 57).
+any engine; tivit's moved here in §0z321 (queue item 57).
 
 WHAT A SAGA IS HERE. The chapter numbers and their text are generated from
 Scryfall (`_evasion.SAGA`, by `tools.tag_flying`), never typed: a Saga is a
@@ -88,15 +88,18 @@ def on_battlefield(g, perm) -> bool:
 
 def prune(g) -> None:
     """Forget the lore of every Saga no longer on the battlefield. A Saga
-    that returns is a new object with no counters (400.7)."""
-    live = {id(p) for p in g.board}
+    that returns is a new object with no counters (400.7). An entry on a
+    permanent that is no Saga is dropped too: §0z83's shape, a freed id
+    handed to a token, which `begin_game`'s hold (§0z100) rules out and
+    tivit's pin forces by hand (§0z321)."""
+    live = {id(p) for p in g.board if is_saga(p.card)}
     for key in [k for k in g.lore if k not in live]:
         del g.lore[key]
 
 
 def sagas(g) -> list:
     """The Sagas you control, in board order."""
-    return [p for p in g.board if id(p) in g.lore]
+    return [p for p in g.board if id(p) in g.lore and is_saga(p.card)]
 
 
 def enter(g, perm, chosen: int | None = None) -> None:

@@ -373,6 +373,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z318](#0z318) | MEASURED | **Ramp and Elixir in Rydia's and O'aka's slots of the Dathon list**, the table's two negative rows after §0z317: Overgrowth, Wolfwillow Haven, Elixir of Immortality head to head, two seed blocks |
 | [0z319](#0z319) | MEASURED | **Every Dathon deck on EDHREC (1,172), and its most-played cards head to head**: -Rydia +Longshot, -O'aka +Geist +0.056 at T20 (+0.14 at T10) on two blocks; 30 cards built, 17 + 6 lands measured |
 | [0z320](#0z320) | COMMITTED | **Geist of Saint Thalia for O'aka** in the Dathon list, the owner's pick of §0z319's pair (+0.028 / +0.025 at T20); Longshot stays SIMULATED; every other deck BIT-IDENTICAL; the list's table waits |
+| [0z321](#0z321) | FIXED | **Four Saga-engine and shared-rule gaps**: Dryad's land types one shared rule (rendmaw a null); granted trample/first strike/double strike read by the pod (Dathon list +0.005 at T10); tivit's Sagas on the shared rules; Garnet's draw guard |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -27371,6 +27372,91 @@ check (the list's cache SUSPECT) and `tests.test_metrics_and_render` case C
 while it was a DRAFT, which is why §0z312's commit did not meet it; since
 the promotion (§0z313) any change to the committed list fails it until the
 table is rebuilt. Every other test and mutation passes; `validate` +0.00.
+
+<a id="0z321"></a>
+
+## 0z321. FIXED -- Dryad's land types, granted keywords, tivit's Sagas and the commanders' draw guard
+
+**The owner, 2026-12-12**: "go ahead with all of item 1 and then all of
+item 2" -- the recommendation after §0z320: the rules read two ways (item
+1), then queue item 57's Saga-engine leftovers (item 2).
+
+### Item 1
+
+**Dryad of the Ilysian Grove's land types, one shared rule.** "Lands you
+control are every basic land type in addition to their other types";
+305.7: such a land "keeps its land types and rules text, and it gains the
+new land types and mana abilities". `engine.available_mana` read it as
+rendmaw's colours (`any_color = {B, G, C}`, hard-coded) and never as land
+types; §0z319's Saga engine replaced the units itself. Now
+`engine.land_types_now` (every basic type under Dryad) feeds
+`controls_type` (Tainted Field's "if you control a Swamp"), the check and
+count land conditions and Crypt Ghast's Swamps (`is_swamp_now`; no list
+holds both), and a land's units are its own colours plus WUBRG. The Saga
+engine's `dryad_lands` is gone; Utopia Sprawl reads `land_types_now`.
+`dryad_basic_types` False restores the old reading exactly. BLIND TO
+azusa's and trostani's own land code, which play no Dryad. Pinned:
+`tests/test_dryad_types.py` (DT1-DT4, 2 mutations), and DY2/DY3 in
+`tests/test_dathon_edhrec.py` (its mutation is now the switch).
+**Rendmaw, ON minus OFF, N=15,000 paired, seeds 5000..19999: T10 -0.0002
++-0.0006, T20 -0.0001 +-0.0011** (67 games of 15,000 differ): a null. The
+correct reading costs rendmaw nothing, and moves its baseline.
+
+**Rendmaw's goaded Birds**: already fixed in §0z225 (`goad_body_blocks`,
+on by default). Queue item 49's bullet still read as open, and this
+session's recommendation repeated it; the bullet is struck.
+
+### Item 2
+
+**Tivit's Sagas on `edhmc/sagas.py`** (714.3a, 714.3c, 714.2b, 714.4,
+written once). `TIVIT_CHAPTERS` says what each chapter does -- Vault 11's I
+is its cast script, Trial of a Time Lord's I-III are blind (§4), the votes
+are the votes -- and `check_tivit_chapters` raises at import if it and a
+Saga in tivit's lists disagree with the generated chapters (§0q); the
+hand-kept (votes, final) pairs are gone. `sagas.prune` and `sagas.sagas`
+read only Sagas, so §0z83's shape (lore on a freed id handed to a token)
+cannot act; `tests/test_floors_batch.py` P forces it on the new
+bookkeeping. **Tivit identical on every output key over seeds 5000..6999**
+against fc67113, five Saga counters added (`sagas_entered`,
+`lore_counters`, `chapters_resolved`, `final_chapters`,
+`sagas_sacrificed`); the Dathon list identical on every key too.
+
+**A keyword granted to one creature, read by the pod.** The generated
+TRAMPLE / FIRST_STRIKE / DOUBLE_STRIKE sets hold a card's own keywords by
+name, so "target creature gains trample until end of turn" was blind.
+`opponents.keyword_granted` asks the engine's optional hook (as
+`flying_granted` does); `trample_of`, `first_strike_of` and
+`double_strike_of` read it. The Saga engine grants by `grant`: Summon:
+Titan III, The Weatherseed Treaty III, Origin of the Hulk III, The
+Huntsman's Redemption III (trample), Triumph of Gerrard III (first
+strike), Origin of Spider-Man III (double strike, blind before), and
+Vision of the Unspeakable's own trample (a token). The six Sagas are
+SCRIPTED now. `granted_keywords` False is the blind reading. Pinned:
+`tests/test_keyword_grants.py` (KG1-KG5, 2 mutations). **The Dathon list
+(Summon: Titan), ON minus OFF, N=15,000 paired: T10 +0.0047 +-0.0012 /
++0.0052 +-0.0012, T20 +0.0013 +-0.0008 / +0.0014 +-0.0009** on seeds
+5000.. and 20000..: Titan's row understated this.
+
+**The commanders' optional triggers ask the draw guard**
+(`commander_trigger_guard`): Satsuki's tap (all Sagas or none), Sigurd's
+boast (only a Saga whose next chapter's draws pass), Garnet's rewind (not a
+Saga whose rewound chapter would draw past the reserve), as Dathon's sink
+does. Pinned: `tests/test_commander_guard.py` (CG1-CG3, 1 mutation). On
+the Saga draft, N=4,000 paired: **Garnet decks in 0.53% of games, not
+0.77%, +0.0025 +-0.0018 at T20**; Sigurd and Narci unmoved. Drafts only:
+no table moves.
+
+**Caches.** `check_unchanged_decks` N=2,000 against a clean worktree at
+fc67113: lorehold, karlov, tivit, shilgengar and azusa BIT-IDENTICAL,
+recorded VERIFIED; rendmaw and the Dathon list MOVED by design, and with
+`dryad_basic_types` and `granted_keywords` off all seven are BIT-IDENTICAL
+-- the two switches are the whole of it. **Rendmaw's and the Dathon list's
+caches are SUSPECT and need rebuilds** (the list's since §0z320 too), the
+owner's call; until then `check_docs`' cache check fails on both, and
+`tests.test_metrics_and_render` case C on the list (no row for Geist,
+§0z320) -- not on rendmaw, whose table still re-renders byte-identical
+from its cache (the render reads the cache, not the engine). Every other
+test module and mutation passes.
 
 ## How to read an ablation table
 

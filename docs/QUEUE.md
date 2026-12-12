@@ -294,10 +294,10 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     **DONE 2026-11-17 (§0z225)** but for the last bullet, which waits on a
     proposal: the goaded Birds fight as bodies, and the nine knobs are
     confirmed dead at 12,000 games and marked in `tools/knobs.py`.
-    - `goad_block_share` is still a count share for rendmaw's goaded
-      Birds although rivals block with bodies since §0z200: the same
-      combat under two rules. Rendmaw only; moves its baseline, so it
-      joins item 47 if a session has room, else it costs a rebuild.
+    - ~~`goad_block_share` is still a count share for rendmaw's goaded
+      Birds~~ -- **DONE in §0z225** (`goad_body_blocks`, on by default; the
+      count share is its OFF leg). Struck 2026-12-12, when a session read
+      this bullet as open (§0z321).
     - Six knobs moved 0 games on both pods at N=300 (`block_rate`,
       `monarch_loss_scale`, `monarch_attack_floor`, `crown_loss_ends_chip`,
       `gingerbrute_keep`, `zuran_keep`) and three were retired by the flip
@@ -664,6 +664,8 @@ cloud container has no scipy), `python -m edhmc.pending`, and
       5. **Next**: the owner's review of §0z290's comparison (it also
          reorders the four commanders: Garnet leads at T20 once nobody
          decks); the same guard on the commanders' own OPTIONAL triggers
+         [§0z321: the guard on the commanders' triggers is DONE --
+         `commander_trigger_guard`; Garnet decks in 0.53% of games, not 0.77%.]
          that force chapter draws -- Garnet's rewinds (2.7% of her games
          still deck), Sigurd's boast, Satsuki's tap; the knobs it
          rests on (`remora_keep`, `counter_remove`, `weaver_copies`); an
@@ -688,9 +690,10 @@ cloud container has no scipy), `python -m edhmc.pending`, and
       `docs/KNOBS.md`: `garnet_rewind` ("all": a pilot picks Saga by Saga),
       `sigurd_boast`, `dathon_sink`'s order, `read_ahead_start`,
       `commander_attacks`.
-    - **Granted trample, first strike and double strike on ONE creature**
-      are read by the pod from generated sets by name; a grant hook beside
-      `flying_granted` would make several chapters' rows evidence.
-    - **Move tivit's `saga_step` onto `edhmc/sagas.py`**, one rule, and
-      check tivit's hand-kept `SAGA_CHAPTERS` against the generated `SAGA`
-      (§0q). Moves tivit's code, not its games: prove it bit-identical.
+    - **Granted trample, first strike and double strike on ONE creature:
+      DONE 2026-12-12 (§0z321)** -- `opponents.keyword_granted`, the Saga
+      engine's hook; six Sagas SCRIPTED; the Dathon list +0.005 at T10,
+      +0.001 at T20 on two blocks (its table to rebuild).
+    - **Move tivit's `saga_step` onto `edhmc/sagas.py`: DONE 2026-12-12
+      (§0z321)** -- `TIVIT_CHAPTERS` checked against the generated chapters
+      at import; tivit identical on every output key over 2,000 seeds.

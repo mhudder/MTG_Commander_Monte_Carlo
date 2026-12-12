@@ -4001,3 +4001,17 @@ pilot rules the new cards rest on (first guesses), and the other weak slots.
 **Committed, 2026-12-12 (§0z320)**: Geist of Saint Thalia for O'aka, the
 owner's pick of the pair; Longshot stays planned. Every other deck
 bit-identical; the list's table waits for a rebuild.
+
+## 2026-12-12: TWO RULES READ TWO WAYS, AND THE SAGA ENGINE'S LEFTOVERS
+
+`KNOWN_ISSUES.md` §0z321; queue items 49 and 57. Asked to work the engine
+items first, the session took the two-rule fixes, then item 57's three
+engine bullets. Dryad of the Ilysian Grove's "every basic land type" is one
+rule now, read as the comprehensive rules read it: worth nothing to
+rendmaw, which is the point -- a correct rule that moves no number is still
+the rule. The goaded Birds' fix turned out to be §0z225's, done a month
+ago; the queue said otherwise and the recommendation trusted the queue.
+Tivit's Sagas run on the shared CR 714 rules, identical on every output
+key. A keyword granted to one creature reaches the pod's combat, and six
+Sagas stop printing PARTLY. Garnet stops rewinding herself into an empty
+library. Rendmaw's and the Dathon list's tables wait for a rebuild.
