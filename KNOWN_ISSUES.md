@@ -375,7 +375,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z320](#0z320) | COMMITTED | **Geist of Saint Thalia for O'aka** in the Dathon list, the owner's pick of §0z319's pair (+0.028 / +0.025 at T20); Longshot stays SIMULATED; every other deck BIT-IDENTICAL; the list's table waits |
 | [0z321](#0z321) | FIXED | **Four Saga-engine and shared-rule gaps**: Dryad's land types one shared rule (rendmaw a null); granted trample/first strike/double strike read by the pod (Dathon list +0.005 at T10); tivit's Sagas on the shared rules; Garnet's draw guard |
 | [0z322](#0z322) | FIXED | **The Dathon list's review, 23 fixes**: Heroic Intervention was a blank; lands' own entry rules; Fenrir, Kujata, legend rule, fetch landfalls. Batch +0.0225 at T10, T20 inside its bars |
-| [0z323](#0z323) | IN PROGRESS | **The Karlov review**: Karlov's counters were power only (+0.027 at both horizons); Sorin, Konrad, Exemplar, Felidar; the shared response and wipe paths |
+| [0z323](#0z323) | FIXED | **The Karlov review, 22 fixes**: Karlov's counters were power only (+0.03); Sorin, Exemplar, Konrad, Felidar; the shared response, Deluge, Farewell paths. Batch +0.035 / +0.040 |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -27661,16 +27661,236 @@ then two things fail, and every other test module and mutation passes:
 
 <a id="0z323"></a>
 
-## 0z323. IN PROGRESS -- the Karlov review: Karlov's toughness, Sorin, Konrad, Exemplar, Felidar, and the shared response and wipe paths
+## 0z323. FIXED -- the Karlov review: Karlov's toughness, Sorin, Konrad, Exemplar, Felidar, and the shared response and wipe paths
 
 **The owner, 2026-12-13**: "this is an excellent finding, perform the same
 analysis on the Karlov engine", then "fix the confirmed bugs using
-subagents conservatively". Two reviewers (Karlov's own machinery; the
-shared paths) and an identity sweep (no card plays as its blank: Swiftfoot
-Boots is closest, 5 of 150 games differing). The fixes in `edhmc/karlov.py`
-are pinned in `tests/test_karlov_review.py` (KR1-KR13, 13 mutations,
-exact). This section is completed with the shared fixes and the
-measurements.
+subagents conservatively".
+
+**How the review was done:**
+- **An identity sweep.** No card plays like its matched blank. Swiftfoot
+  Boots is closest, differing in 5 of 150 games.
+- **A mechanism-counter scan.** Every counter that never fired belongs to
+  a card that is not in the list.
+- **Two reviewers.** One read Karlov's own machinery, the other the
+  shared paths. Every suspected bug was probed. The probes are listed in
+  the session's scratchpad reports.
+
+The fixes in `edhmc/karlov.py` are pinned in `tests/test_karlov_review.py`
+(KR1-KR13, 13 mutations, exact). Those in `edhmc/opponents.py`, made by one
+fixing agent, are pinned in `tests/test_shared_review.py` (SR1-SR10, 7
+mutations, exact). Every fix has a knob whose False is the old engine.
+
+### The largest: Karlov's counters were power only
+
+`KarlovGame.power_of` added `karlov_counters`; `toughness_of` did not, so a
+Karlov with ten counters fought, blocked and was previewed as a 12/2 (KR1,
+`karlov_counters_toughness`). No other engine has the asymmetry: each
+engine's `power_of` and `toughness_of` were checked for the counter
+attributes they read. Fixed alone, at e21bc10's code, N=6,000 paired, seeds
+5000..10999:
+
+| measure | before | after | change |
+|---|---|---|---|
+| T10 win rate | 0.294 | 0.321 | **+0.0263 +-0.0062** |
+| T20 win rate | 0.552 | 0.579 | **+0.0270 +-0.0077** |
+| Karlov's combat deaths a game | 0.053 | 0.001 | |
+| combat damage a game | | | +4.9 |
+
+**Every karlov number measured before this carries the 12/2.**
+
+### Karlov's engine (`edhmc/karlov.py`)
+
+- **The walkers acted only at the start of the turn** (KR2,
+  `walker_after_main`). Sorin, Vengeful Bloodlord and Sorin, Solemn
+  Visitor were activated only as the main phase began. A Sorin cast that
+  turn never acted, though 606.3 allows it: 202 of 202 Bloodlord entries
+  and 282 of 282 Solemn Visitor entries in 2,000 games. `walker_step` now
+  runs again after each main phase, and `walker_ready` keeps it to one
+  activation a turn.
+- **Sorin, Vengeful Bloodlord's +2 gained nothing** (KR3,
+  `sorin_ping_lifelink`). His own static, "During your turn, creatures and
+  planeswalkers you control have lifelink", makes the ping one lifegain
+  event.
+- **Exemplar of Light drew once a ROUND** (KR4, `exemplar_each_turn`). Its
+  "only once each turn" flag reset only on your turn; `pod_upkeep` now
+  resets it on each opponent's.
+- **Karlov's exile read only his own tally** (KR5,
+  `exile_all_counters`). "Remove six +1/+1 counters" counts any of them,
+  including Archangel of Thune's. His own are spent first.
+- **Felidar Sovereign was checked after the upkeep's other gains and
+  losses** (KR6, `felidar_upkeep_first`). 603.4's intervening-if reads the
+  life as the upkeep begins, and the pilot orders the win first.
+- **Syr Konrad's damage gained no life under a Sorin** (KR7,
+  `konrad_lifelink`). Vengeful Bloodlord's static applies on your turn and
+  Solemn Visitor's +1 until your next. `konrad_damage` is now the one
+  Konrad trigger.
+- **The cleanup step's creature discards did not trigger Konrad** (KR8,
+  `konrad_cleanup`, `karlov_cleanup`).
+- **Konrad's mill spent Karlov's exile mana and a held answer's** (KR9,
+  `konrad_keeps_exile`, `konrad_reserve`). In 2,000 games, 54 exiles were
+  refused against 532 made. This is §0z314's lesson again: a sink does not
+  spend held mana.
+- **Win routes:**
+  - Aetherflux's route 4 could never be recorded: the shot had already set
+    the result (KR10).
+  - Combat and drain wins never stamped `turn_won` or a route. They are
+    route 1 now, stamped at the end.
+  - The combat `turn_lethal` stamp was dead code.
+  - `diagnostics/run_citadel_allin.py` and `run_priority_sweep.py` read
+    these keys.
+- **The Blood + Bond / Vito / Tenacity branch dealt its damage before
+  declaring the loop** (KR11, `loop_before_damage`). It recursed through
+  `on_opponent_lost_life`, a RecursionError at 200 life, and the `_depth`
+  guard never saw it. Normally `check_combo` wins first, so no seeded game
+  hit this.
+- **The "may" draws of Well of Lost Dreams and Dawn of Hope** ask the
+  decking guard (KR12, `may_draw_guard`). No game had decked.
+- **A new hook, `KarlovGame.response_cast`** (KR13,
+  `response_cast_triggers`): a spell cast in response fires "whenever you
+  cast a spell" (Aetherflux, extort), counting that turn's spells as
+  `citadel_pod_window` does.
+
+### The shared paths (`edhmc/opponents.py`)
+
+- **A spell cast on the pod's turn skipped its costs and cast triggers**
+  (SR1, `response_costs`). `_cast_response` now charges the spell's own
+  life, so Anguished Unmaking's 3 is paid there (0 of 62 such casts had
+  been). It then calls the engine's `response_cast`. A protection spell's
+  life is not charged twice (SR1b).
+- **Toxic Deluge:**
+  - **The life cap** (SR2, SR3, `deluge_life_cap`): X is never your
+    whole life or more (CR 119.4, 704.5a). 5 karlov games in 3,000 were
+    lost to that payment. The wipe gate refuses a Deluge the cap leaves
+    short of the pod's toughest creature.
+  - **X is the pod's toughest creature** (SR2b, `deluge_x_pod`). This is
+    a POLICY the fixing agent added, from the card ("All creatures get
+    -X/-X", X a choice, cast to kill the pod's creatures). Your tougher
+    creatures survive. The old X, every creature on both sides, would pay
+    30+ life to kill your own Karlov now that his counters are toughness.
+- **Farewell exiles** (SR4, SR5, `farewell_exiles`):
+  - Its victims went through `destroy` and died, firing Blood Artist,
+    Elas, South Wind Avatar, Konrad, Tenacity's return and Kalitas's
+    Zombies.
+  - Now `exile_permanent` removes them with no death event and no
+    graveyard. The commander goes to the command zone, and the pod's
+    bodies leave as `pod_bodies_exiled`.
+- **Kalitas's Zombies died in the wrath that made them** (SR6, SR7,
+  `wipe_zombies_survive`). `resolve_own_wipe` read your victims after the
+  pod's side died: 90 Zombies were made in 8 wipes and none survived. Your
+  victims are now fixed first.
+- **Return to Dust took one target in your main phase** (SR8,
+  `return_to_dust_two`). Its second sentence is now read in
+  `MAIN_PHASE_EXTRA`, which is checked at import. `pod_phase` marks the
+  pod's round with `in_pod_phase`.
+- **Enduring Tenacity was in two zones** (SR9, SR10,
+  `returned_not_graveyard`). `destroy` put the card in the graveyard after
+  its own death trigger had returned it, and Phyrexian Reclamation then
+  made a second one (6 games in 3,000).
+
+### Labels (`tools/ablation.py`), and the tables re-rendered
+
+- **Moved from SCRIPTED to PARTLY**, each naming its missing clause:
+  - Authority of the Consuls and Blind Obedience ("enter tapped");
+  - Vito (team lifelink);
+  - Vizkopa Guildmage (both activations outside the loop);
+  - Dawn of Hope (the Soldier);
+  - Swiftfoot Boots (a free equip; no haste).
+- **Swords to Plowshares' life for its controller is never charged**, in
+  any deck: a route piece has no power. Every Swords row now says it is a
+  ceiling.
+- **Stale notes corrected:**
+  - the Jitte and Slaughter Specialist labels;
+  - the module header's routes;
+  - the Liliana note, Necropotence's "INERT", the "never get here" in
+    `on_opponent_lost_life`, and flying "unmodelled";
+  - the ledger's deathtouch note.
+- **The re-rendered tables.** lorehold, karlov, tivit, shilgengar and
+  trostani were re-rendered from their caches with `render_table`. Label
+  lines moved; no number did.
+
+**Recorded per §0z11:**
+- KR8's first hand was discarded as fillers, not creatures, so the case
+  tested nothing. Its setup was corrected after the first run; the
+  expectation was not changed.
+- SR2 was written for X = 4 before `deluge_x_pod` existed. It now pins the
+  cap with that policy off, and SR2b pins the policy.
+- The checkpoint commit ec69376 said `test_metrics_and_render` case C
+  failed only on the Dathon list. It failed on the five re-rendered tables
+  too, and its next commit corrected the claim.
+
+### What it measured
+
+**The whole batch, the Dathon review's commit e21bc10 against the fixed
+tree**, karlov, N=15,000 paired, seeds 5000..19999, python3.13:
+
+| horizon | change | win rate |
+|---|---|---|
+| T10 | **+0.0347 +-0.0043** | 0.2929 -> 0.3276 |
+| T20 | **+0.0404 +-0.0053** | 0.5490 -> 0.5894 |
+
+**Each switch, ON minus OFF**, N=6,000 paired, seeds 5000..10999. Each is
+its own effect on top of all the others, so they need not sum to the batch.
+Significant rows are in bold:
+
+| switch | T10 | T20 |
+|---|---|---|
+| `karlov_counters_toughness` | **+0.0283 +-0.0063** | **+0.0318 +-0.0077** |
+| `exemplar_each_turn` | **+0.0040 +-0.0022** | **+0.0042 +-0.0020** |
+| `sorin_ping_lifelink` | **+0.0030 +-0.0017** | **+0.0023 +-0.0021** |
+| `walker_after_main` | **+0.0037 +-0.0033** | +0.0022 +-0.0037 |
+| `konrad_keeps_exile` | -0.0007 +-0.0012 | +0.0010 +-0.0014 |
+| `wipe_zombies_survive` | +0.0002 +-0.0007 | +0.0007 +-0.0007 |
+| `deluge_x_pod` | +0.0000 +-0.0023 | +0.0005 +-0.0021 |
+| `konrad_lifelink` | +0.0000 +-0.0005 | +0.0005 +-0.0006 |
+| `response_costs` | -0.0002 +-0.0003 | -0.0008 +-0.0010 |
+| `farewell_exiles` | -0.0003 +-0.0005 | -0.0003 +-0.0008 |
+| `returned_not_graveyard` | -0.0003 +-0.0005 | +0.0000 +-0.0005 |
+| `deluge_life_cap` | +0.0002 +-0.0003 | +0.0000 +-0.0005 |
+| `response_cast_triggers` | +0.0000 +-0.0000 | -0.0002 +-0.0006 |
+| `felidar_upkeep_first` | +0.0000 +-0.0000 | +0.0000 +-0.0000 |
+
+How to read it:
+- **Karlov's toughness is most of the batch.** Exemplar of Light's draw
+  on each turn and Sorin's lifelink ping are small and real.
+- **Everything else is inside its bars**: right by the cards' text, and
+  too rare in karlov's games to move its win rate.
+- **Felidar's timing changed no game in 6,000.** The reviewer saw one
+  missed win in 3,000, so the case exists and is rare.
+- **The other decks' switches are measured by the check below**, not
+  here.
+
+### Caches, and the other decks
+
+`check_unchanged_decks` N=2,000 against a clean worktree at e21bc10:
+- **Moved by design:** karlov (won 0.4945 -> 0.5395, final life +8.6).
+- **Moved by the shared paths, each by a few games in 2,000:**
+  - rendmaw (Toxic Deluge, won +0.0025);
+  - lorehold and tivit (Farewell; lorehold on 3 metrics, without its
+    win rate);
+  - shilgengar (Anguished Unmaking's life, won -0.0005).
+- **BIT-IDENTICAL:**
+  - azusa, recorded VERIFIED;
+  - the Dathon list, still SUSPECT for §0z322's rebuild.
+
+Five tables now wait on the owner's rebuild (karlov, rendmaw, lorehold,
+tivit, shilgengar), with the Dathon list's. Two things fail until then:
+- `check_docs`' cache check, on those caches;
+- `test_metrics_and_render` case C on the Dathon list (§0z320).
+
+### Not fixed (POLICY or IMPROVEMENT), queued as item 57's step 24
+
+- Aetherflux fires at 51 down to ~1 life. Trostani's 15-life floor
+  measured +0.0027 +-0.0033, inside its bar.
+- Austere Command always picks "all creatures".
+- `check_combo` declares Blood + Bond / Vito / Tenacity a win with no
+  lifegain event to start the loop.
+- The missing clauses the labels now name.
+- Jitte's counters on a holder that dies.
+- Temple of Silence's scry, Opal Palace, Shizo, and Cavern of Souls'
+  colours.
+- `protection_cards=()` in karlov is latent: a protection spell staged
+  later would play as a blank.
 
 ## How to read an ablation table
 

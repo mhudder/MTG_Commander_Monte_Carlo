@@ -7,7 +7,7 @@ be renamed without this file changing. That is §0q's rule (a
 hand-maintained name set is a claim, and claims rot) applied to
 configuration.
 
-Derived at `ee94105` from 43 engine sources.
+Derived at `e3afc9c` from 43 engine sources.
 
 **584 knobs, 865 call sites.**
 
@@ -188,9 +188,9 @@ show up first.
 | `decking_loss` | `True` | 2 | `edhmc/engine.py:1588` | §0z42 | yes | yes |
 | `decking_pilot` | `True` | 1 | `edhmc/engine.py:1655` | §0z42 | yes | yes |
 | `decking_reserve` | `5` | 2 | `edhmc/engine.py:1657` | §0z162 | yes | yes |
-| `deluge_life_cap` | `True` | 1 | `edhmc/opponents.py:3953` |  | **no** | yes |
+| `deluge_life_cap` | `True` | 1 | `edhmc/opponents.py:3953` |  | yes | yes |
 | `deluge_pod_toughness` | `4` | 1 | `edhmc/opponents.py:3947` |  | yes | **never** |
-| `deluge_x_pod` | `True` | 1 | `edhmc/opponents.py:3977` | §0z151 | **no** | yes |
+| `deluge_x_pod` | `True` | 1 | `edhmc/opponents.py:3977` | §0z151 | yes | yes |
 | `derived_blocking` | `True` | 2 | `edhmc/engine.py:5954` | §0z153 | yes | yes |
 | `destroy_share` | `0.6` | 1 | `edhmc/opponents.py:3444` | §0z87 | yes | yes |
 | `destroy_share_ae` | `_removal.DESTROY_SHARE_AE` | 1 | `edhmc/opponents.py:3448` | §0z87 | yes | **never** |
@@ -224,8 +224,8 @@ show up first.
 | `eulogist_opp_yard_turn` | `4` | 1 | `edhmc/trostani.py:1326` |  | yes | yes |
 | `everywhere_enters_tapped` | `True` | 1 | `edhmc/engine.py:5854` |  | yes | yes |
 | `everywhere_is_token` | `True` | 1 | `edhmc/engine.py:5855` |  | yes | **never** |
-| `exemplar_each_turn` | `True` | 1 | `edhmc/karlov.py:267` | §0z323 | **no** | yes |
-| `exile_all_counters` | `True` | 1 | `edhmc/karlov.py:768` |  | **no** | yes |
+| `exemplar_each_turn` | `True` | 1 | `edhmc/karlov.py:267` | §0z323 | yes | yes |
+| `exile_all_counters` | `True` | 1 | `edhmc/karlov.py:768` |  | yes | yes |
 | `exiled_lands_first` | `True` | 2 | `edhmc/saga.py:1312` | §0z322 | yes | yes |
 | `exquisite_drain_loop` | `True` | 3 | `edhmc/karlov.py:97` | §0z90 | yes | yes |
 | `exquisite_general` | `True` | 1 | `edhmc/karlov.py:428` | §0z323 | yes | yes |
@@ -238,8 +238,8 @@ show up first.
 | `extra_turns_skip_opponents` | `True` | 1 | `edhmc/tivit.py:2699` | §0z171 | yes | yes |
 | `eye_tutor` | `'on'` | 1 | `edhmc/azusa.py:4687` | §0z114 | yes | yes |
 | `familiar_text` | `True` | 2 | `edhmc/engine.py:1970` | §0z83 | yes | yes |
-| `farewell_exiles` | `True` | 1 | `edhmc/opponents.py:3376` | §0z323 | **no** | yes |
-| `felidar_upkeep_first` | `True` | 1 | `edhmc/karlov.py:1424` | §0z323 | **no** | yes |
+| `farewell_exiles` | `True` | 1 | `edhmc/opponents.py:3376` | §0z323 | yes | yes |
+| `felidar_upkeep_first` | `True` | 1 | `edhmc/karlov.py:1424` | §0z323 | yes | yes |
 | `fenrir_power` | `4` | 1 | `edhmc/saga.py:3361` | §0z200 | yes | **never** |
 | `fenrir_vs_bodies` | `True` | 1 | `edhmc/saga.py:3354` | §0z200 | yes | yes |
 | `fetch_phantom_mana` | `False` | 1 | `edhmc/azusa.py:1291` | §0z135 | yes | yes |
@@ -301,7 +301,7 @@ show up first.
 | `kalitas_text` | `True` | 1 | `edhmc/karlov.py:457` | §0z151 | yes | yes |
 | `kambal_batch` | `True` | 1 | `edhmc/tivit.py:474` | §0z118 | yes | yes |
 | `kambal_copies` | `True` | 1 | `edhmc/tivit.py:445` | §0z267 | yes | yes |
-| `karlov_counters_toughness` | `True` | 1 | `edhmc/karlov.py:357` | §0z323 | **no** | yes |
+| `karlov_counters_toughness` | `True` | 1 | `edhmc/karlov.py:357` | §0z323 | yes | yes |
 | `karlov_exile` | `True` | 2 | `edhmc/karlov.py:756` | §0z155 | yes | yes |
 | `karlov_exile_keep` | `0` | 2 | `edhmc/karlov.py:760` | §0z155 | yes | yes |
 | `karlov_pod_events` | `True` | 1 | `edhmc/karlov.py:1272` | §0z281 | yes | yes |
@@ -312,9 +312,9 @@ show up first.
 | `kill_size` | `40` | 3 | `edhmc/opponents.py:2322` | §0z140 | yes | yes |
 | `known_win_focus` | `0.8` | 1 | `edhmc/opponents.py:2094` | §0z62 | yes | yes |
 | `kokusho_text` | `True` | 1 | `edhmc/shilgengar.py:591` | §0z116 | yes | yes |
-| `konrad_cleanup` | `True` | 1 | `edhmc/karlov.py:3155` | §0z323 | **no** | yes |
-| `konrad_keeps_exile` | `True` | 1 | `edhmc/karlov.py:794` | §0z314 | **no** | yes |
-| `konrad_lifelink` | `True` | 1 | `edhmc/karlov.py:729` | §0z323 | **no** | yes |
+| `konrad_cleanup` | `True` | 1 | `edhmc/karlov.py:3155` | §0z323 | yes | yes |
+| `konrad_keeps_exile` | `True` | 1 | `edhmc/karlov.py:794` | §0z314 | yes | yes |
+| `konrad_lifelink` | `True` | 1 | `edhmc/karlov.py:729` | §0z323 | yes | yes |
 | `konrad_text` | `True` | 3 | `edhmc/karlov.py:712` | §0z153 | yes | yes |
 | `kozilek_cast_draw` | `True` | 2 | `edhmc/azusa.py:3959` | §0z115 | yes | yes |
 | `land_animation` | `'full'` | 3 | `edhmc/azusa.py:746` | §0z158 | yes | yes |
@@ -341,7 +341,7 @@ show up first.
 | `locthwain` | `True` | 1 | `edhmc/engine.py:3018` | §0z85 | **no** | yes |
 | `locthwain_life_floor` | `15` | 1 | `edhmc/engine.py:3022` | §0z85 | **no** | **never** |
 | `locthwain_max_loss` | `2` | 1 | `edhmc/engine.py:3021` | §0z85 | **no** | **never** |
-| `loop_before_damage` | `True` | 1 | `edhmc/karlov.py:1087` | §0z323 | **no** | yes |
+| `loop_before_damage` | `True` | 1 | `edhmc/karlov.py:1087` | §0z323 | yes | yes |
 | `lorehold_pool_empties` | `True` | 1 | `edhmc/lorehold.py:3196` | §0z178 | yes | yes |
 | `lorehold_recursion` | `True` | 5 | `edhmc/lorehold.py:2402` | §0z54 | yes | **never** |
 | `lorehold_seat_upkeeps` | `True` | 1 | `edhmc/lorehold.py:3428` | §0z179 | yes | yes |
@@ -356,7 +356,7 @@ show up first.
 | `mana_colour_legacy` | `False` | 3 | `edhmc/azusa.py:1391` | §0z177 | yes | yes |
 | `mana_surplus` | `True` | 2 | `edhmc/azusa.py:1392` | §0z177 | yes | yes |
 | `max_hand_size` | `7` | 1 | `edhmc/engine.py:4943` | §0z171 | yes | yes |
-| `may_draw_guard` | `True` | 2 | `edhmc/karlov.py:1110` | §0z323 | **no** | yes |
+| `may_draw_guard` | `True` | 2 | `edhmc/karlov.py:1110` | §0z323 | yes | yes |
 | `mdfc_land_floor` | `5` | 2 | `edhmc/engine.py:3163` | §0z118 | yes | **never** |
 | `meathook_x` | `True` | 1 | `edhmc/engine.py:3619` | §0z248 | yes | yes |
 | `mech_text` | `True` | 1 | `edhmc/tivit.py:1729` |  | yes | yes |
@@ -495,14 +495,14 @@ show up first.
 | `reservoir_floor` | `15` | 1 | `edhmc/trostani.py:1453` |  | yes | **never** |
 | `resplendent_each_end` | `True` | 1 | `edhmc/shilgengar.py:1973` | §0z185 | yes | yes |
 | `resplendent_pump` | `True` | 1 | `edhmc/shilgengar.py:935` |  | yes | yes |
-| `response_cast_triggers` | `True` | 1 | `edhmc/karlov.py:318` | §0z323 | **no** | yes |
-| `response_costs` | `True` | 1 | `edhmc/opponents.py:2528` | §0z323 | **no** | yes |
+| `response_cast_triggers` | `True` | 1 | `edhmc/karlov.py:318` | §0z323 | yes | yes |
+| `response_costs` | `True` | 1 | `edhmc/opponents.py:2528` | §0z323 | yes | yes |
 | `response_pieces` | `'going_off'` | 1 | `edhmc/opponents.py:2590` | §0z179 | yes | yes |
 | `response_reserve` | `'leftover'` | 1 | `edhmc/opponents.py:2673` |  | yes | yes |
 | `response_threat` | `4.0` | 1 | `edhmc/opponents.py:2559` |  | yes | **never** |
 | `return_by_row` | `True` | 2 | `edhmc/azusa.py:2555` | §0z277 | yes | yes |
-| `return_to_dust_two` | `True` | 1 | `edhmc/opponents.py:1731` | §0z323 | **no** | yes |
-| `returned_not_graveyard` | `True` | 1 | `edhmc/opponents.py:3524` | §0z98 | **no** | yes |
+| `return_to_dust_two` | `True` | 1 | `edhmc/opponents.py:1731` | §0z323 | yes | yes |
+| `returned_not_graveyard` | `True` | 1 | `edhmc/opponents.py:3524` | §0z98 | yes | yes |
 | `revel_at_upkeep` | `True` | 2 | `edhmc/shilgengar.py:1844` | §0z153 | yes | yes |
 | `rhystic_from_pod` | `True` | 3 | `edhmc/opponents.py:1321` | §0z246 | yes | yes |
 | `rhystic_rate` | `1` | 2 | `edhmc/saga.py:2242` | §0z246 | yes | **never** |
@@ -543,7 +543,7 @@ show up first.
 | `snapshot_rounds` | `()` | 1 | `edhmc/engine.py:1710` | §0z93 | yes | yes |
 | `solemn_text` | `True` | 3 | `edhmc/engine.py:1978` | §0z133 | yes | yes |
 | `sorin_loyalty` | `True` | 2 | `edhmc/karlov.py:875` |  | yes | yes |
-| `sorin_ping_lifelink` | `True` | 1 | `edhmc/karlov.py:901` | §0z323 | **no** | yes |
+| `sorin_ping_lifelink` | `True` | 1 | `edhmc/karlov.py:901` | §0z323 | yes | yes |
 | `sorin_power` | `True` | 1 | `edhmc/karlov.py:346` | §0z151 | yes | yes |
 | `soulherder_counters` | `True` | 1 | `edhmc/tivit.py:850` | §0z269 | yes | yes |
 | `soulmender_tap` | `True` | 2 | `edhmc/karlov.py:2841` |  | yes | yes |
@@ -602,7 +602,7 @@ show up first.
 | `vault_paid` | `True` | 1 | `edhmc/engine.py:2984` | §0z206 | **no** | yes |
 | `vigor_counters` | `True` | 1 | `edhmc/engine.py:2415` | §0z118 | yes | yes |
 | `vote_answers` | `True` | 1 | `edhmc/opponents.py:1680` |  | yes | yes |
-| `walker_after_main` | `True` | 2 | `edhmc/karlov.py:3065` | §0z160 | **no** | yes |
+| `walker_after_main` | `True` | 2 | `edhmc/karlov.py:3065` | §0z160 | yes | yes |
 | `want_land_target` | `7` | 1 | `edhmc/engine.py:4843` |  | yes | **never** |
 | `ward_pay_rule` | `'mana'` | 1 | `edhmc/opponents.py:2737` | §0z224 | yes | yes |
 | `ward_pay_share` | `0.5` | 1 | `edhmc/opponents.py:2739` | §0z224 | yes | yes |
@@ -624,7 +624,7 @@ show up first.
 | `wipe_gate_refund` | `True` | 1 | `edhmc/opponents.py:7611` | §4 | yes | yes |
 | `wipe_response` | `True` | 1 | `edhmc/trostani.py:372` |  | **no** | **never** |
 | `wipe_threshold` | `1.4` | 1 | `edhmc/opponents.py:7590` | §0z138 | yes | yes |
-| `wipe_zombies_survive` | `True` | 1 | `edhmc/opponents.py:7675` | §0z323 | **no** | yes |
+| `wipe_zombies_survive` | `True` | 1 | `edhmc/opponents.py:7675` | §0z323 | yes | yes |
 | `woe_strider_escape` | `True` | 1 | `edhmc/engine.py:5692` | §0z227 | yes | yes |
 | `woe_strider_outlet` | `True` | 1 | `edhmc/engine.py:5667` | §0z233 | yes | yes |
 | `wurm_kill_share` | `0.35` | 1 | `edhmc/shilgengar.py:1544` | §0z254 | yes | **never** |
@@ -695,12 +695,12 @@ passes the liveness run (§0z126).
 
 ## The knobs no document mentions
 
-**74 of 584.** Not an error — most knobs are
+**55 of 584.** Not an error — most knobs are
 ordinary internals — but this is exactly the set the "say the knob out
 loud" rule cannot currently be applied to, because nobody reading the
 docs knows they exist.
 
-`altar_mana`, `angel_of_suffering`, `avacyn_text`, `castle_ardenvale`, `citadel_allin_life`, `citadel_allin_outs`, `clamp_cap`, `collective_text`, `combat_defender`, `crusher_text`, `crystal_vein`, `dathon_max`, `dawn_draws_per_turn`, `deluge_life_cap`, `deluge_x_pod`, `destroy_share_wipe`, `draw_lands`, `eldrazi_temple`, `elspeth_ult`, `elspeth_ult_creatures`, `exemplar_each_turn`, `exile_all_counters`, `extra_turn_cap`, `farewell_exiles`, `felidar_upkeep_first`, `furygale_reduction`, `hand_cap`, `high_market`, `invoke_mv_cap`, `karlov_counters_toughness`, `konrad_cleanup`, `konrad_keeps_exile`, `konrad_lifelink`, `land_only_if`, `land_outlets`, `library_clock_mult`, `library_clock_rounds`, `locthwain`, `locthwain_life_floor`, `locthwain_max_loss`, `loop_before_damage`, `magistrate_token_cap`, `may_draw_guard`, `monument_order`, `nykthos_devotion`, `on_the_draw`, `opp_vote_selfish_agree`, `painland_life`, `pearl_lifelink_cap`, `petrified_field`, `protect_min`, `queen_soldier`, `realms_late_lands`, `response_cast_triggers`, `response_costs`, `return_to_dust_two`, `returned_not_graveyard`, `selenia_curse_target`, `shigeki_min_library`, `shilgengar_sac_policy`, `sorin_ping_lifelink`, `spock_text`, `starting_life`, `storm_cauldron`, `surveil_land_floor`, `thomil_lord_fodder`, `tutor_targets`, `vault_paid`, `walker_after_main`, `welcome_mana`, `wildspeaker_mode`, `wipe_response`, `wipe_zombies_survive`, `zuran_max_sacs`
+`altar_mana`, `angel_of_suffering`, `avacyn_text`, `castle_ardenvale`, `citadel_allin_life`, `citadel_allin_outs`, `clamp_cap`, `collective_text`, `combat_defender`, `crusher_text`, `crystal_vein`, `dathon_max`, `dawn_draws_per_turn`, `destroy_share_wipe`, `draw_lands`, `eldrazi_temple`, `elspeth_ult`, `elspeth_ult_creatures`, `extra_turn_cap`, `furygale_reduction`, `hand_cap`, `high_market`, `invoke_mv_cap`, `land_only_if`, `land_outlets`, `library_clock_mult`, `library_clock_rounds`, `locthwain`, `locthwain_life_floor`, `locthwain_max_loss`, `magistrate_token_cap`, `monument_order`, `nykthos_devotion`, `on_the_draw`, `opp_vote_selfish_agree`, `painland_life`, `pearl_lifelink_cap`, `petrified_field`, `protect_min`, `queen_soldier`, `realms_late_lands`, `selenia_curse_target`, `shigeki_min_library`, `shilgengar_sac_policy`, `spock_text`, `starting_life`, `storm_cauldron`, `surveil_land_floor`, `thomil_lord_fodder`, `tutor_targets`, `vault_paid`, `welcome_mana`, `wildspeaker_mode`, `wipe_response`, `zuran_max_sacs`
 
 ## The knobs nothing has ever set
 

@@ -667,6 +667,22 @@ cloud container has no scipy), `python -m edhmc.pending`, and
            destroy, City of Death on Smaug, Song III's late entrants,
            Kiora III with no piece out, and `casts_declined_decking`;
          - the table rebuild, the owner's call.
+      24. **The Karlov review: 22 bugs FIXED 2026-12-13 (§0z323)**, the
+         owner's call. The largest: Karlov's +1/+1 counters were power only, a
+         12/2 at ten counters (+0.03 at both horizons alone). The batch is
+         +0.035 at T10 and +0.040 at T20. Shared paths moved rendmaw
+         (Deluge), lorehold and tivit (Farewell) and shilgengar (Anguished
+         Unmaking) by a few games in 2,000. Left, OPEN:
+         - five tables to rebuild (karlov, rendmaw, lorehold, tivit,
+           shilgengar), the owner's call, then karlov's three staged swaps
+           re-measured on the new baseline;
+         - the POLICY items: Aetherflux's floor, Austere Command's modes,
+           `check_combo` declaring Blood + Bond with no starting lifegain;
+         - the clauses the labels now name (Authority's and Blind
+           Obedience's "enter tapped", Vito, Vizkopa, Dawn of Hope, the
+           Boots' equip and haste, Jitte's -1/-1), Temple of Silence's scry,
+           Opal Palace, Shizo, Cavern of Souls' colours;
+         - karlov's `protection_cards=()`, latent.
       10. **CLOSED 2026-12-08 (§0z316)**: the spare rule lost to never
          copying. Weaver of Harmony, a smarter copy rule (OPEN, the owner,
          2026-12-04: "keep the smarter rule as an open item to fix

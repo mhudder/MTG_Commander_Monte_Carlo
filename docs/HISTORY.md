@@ -4035,3 +4035,21 @@ Two faithful corrections, Fenrir's comparison and a back face entering,
 cost a little, and that cost is left open as a misplay to find. The
 list's table waits for the owner's rebuild.
 
+## 2026-12-13: THE KARLOV REVIEW, AND A COMMANDER WHO WAS A 12/2
+
+`KNOWN_ISSUES.md` §0z323; queue item 57, step 24. The same review as the
+Dathon list's, at the owner's request, with two reviewers, not three.
+- **No card played as a blank.** The largest bug was in the commander:
+  his +1/+1 counters counted for power and not for toughness, so the deck
+  attacked and blocked with a 12/2 for three months of tables. Correcting
+  it was worth three points of win rate on its own.
+- **The rest were rules read too narrowly or too broadly.** A walker that
+  could not act on the turn it arrived; Exemplar's draw once a round; a
+  mill that spent the commander's exile mana. On the shared side: Farewell
+  treated as a death; Kalitas's Zombies dying in the wrath that made
+  them; Toxic Deluge paying more life than the pilot had.
+- **Each fix was committed as it landed.** Halfway through, the owner's
+  usage window closed, and the work resumed from those checkpoints.
+
+Five tables wait for the owner's rebuild.
+
