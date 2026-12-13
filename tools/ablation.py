@@ -445,21 +445,24 @@ SCRIPTED_KARLOV = {
     "Bolas's Citadel",
     # lifegain engines
     "Soul Warden", "Soul's Attendant", "Suture Priest", "Auriok Champion",
-    "Daxos, Blessed by the Sun", "Authority of the Consuls",
+    "Daxos, Blessed by the Sun",
     "Ajani's Mantra", "Fountain of Renewal", "Drana's Emissary",
-    "Blind Obedience", "Kambal, Consul of Allocation", "Sunscorch Regent",
+    "Kambal, Consul of Allocation", "Sunscorch Regent",
     "Elas il-Kor, Sadistic Pilgrim", "Radiant Fountain",
     # lifegain payoffs
     "Voice of the Blessed", "Archangel of Thune", "Cliffhaven Vampire",
-    "Marauding Blight-Priest", "Sanguine Bond", "Vito, Thorn of the Dusk Rose",
-    "Vizkopa Guildmage", "Exquisite Blood", "Felidar Sovereign",
+    "Marauding Blight-Priest", "Sanguine Bond",
+    "Exquisite Blood", "Felidar Sovereign",
     "Aetherflux Reservoir", "Well of Lost Dreams", "Cosmos Elixir",
-    "Dawn of Hope", "Blood Artist", "Syr Konrad, the Grim",
+    "Blood Artist", "Syr Konrad, the Grim",
     "Debt to the Deathless", "Serra Ascendant",
     # other
     "Sol Ring", "Orzhov Signet", "Pristine Talisman", "Land Tax",
     "Phyrexian Arena", "Mother of Runes",
-    "Swiftfoot Boots", "Sorin, Vengeful Bloodlord",
+    "Sorin, Vengeful Bloodlord",
+    # (Authority of the Consuls, Blind Obedience, Vito, Vizkopa Guildmage,
+    # Dawn of Hope and Swiftfoot Boots left 2026-12-13 for PARTLY_MODELLED,
+    # §0z323: each was listed here with a clause the engine does not run.)
     "Sorin, Solemn Visitor",
     # (Kalitas left 2026-10-22 for PARTLY_MODELLED, §0z151: SCRIPTED while no
     # code read its name, §0z116.)
@@ -468,9 +471,8 @@ SCRIPTED_KARLOV = {
     # token copy, Enduring Tenacity's Sanguine Bond trigger AND its
     # return-as-an-enchantment death trigger (it is also in COMBO_LOOP), and
     # Exemplar of Light's counter-per-lifegain-event with the once-a-turn
-    # draw. Their FLYING is unmodelled, but flying is unmodelled for every
-    # creature in the engine — a global gap, not a per-card approximation, and
-    # the same one Serra Ascendant already carries in this set.
+    # draw. Their flying is read by the pod's blocks (`_evasion.FLYING`;
+    # this note called it unmodelled until §0z323).
     "Starscape Cleric", "Enduring Tenacity", "Exemplar of Light",
     # Its ETB tutor since §0z51 (it was "draw 2"): karlov.ranger_of_eos_etb.
     "Ranger of Eos",
@@ -1041,8 +1043,10 @@ PARTLY_MODELLED = {
             "deals combat damage to a player or to the pod's chump blocker), "
             "and every counter spent at once on 'you gain 2 life', one "
             "lifegain EVENT each. NOT: the +2/+2 mode (a policy choice -- an "
-            "event is worth more here) and the -1/-1 mode, whose targets are "
-            "the pod's creatures, a count (§4). A floor.",
+            "event is worth more here) and the -1/-1 mode at one of the pod's "
+            "bodies (they are modelled bodies now; the mode is unbuilt, "
+            "§0z323); and counters are lost with a holder that dies in the "
+            "same combat damage. A floor.",
         "Ginger, Queen of Sweets":
             "Two clauses of three are modelled and the third is a POLICY "
             "omission rather than a gap. MODELLED: the ETB crown "
@@ -1068,10 +1072,37 @@ PARTLY_MODELLED = {
         "Slaughter Specialist":
             "MODELLED: the 3/3, and 'each opponent creates a 1/1' on entering "
             "-- +1 to each opponent's creature count and three opponent "
-            "creatures entering for the soul sisters. NOT: 'whenever a "
+            "creatures entering for the soul sisters, and 'whenever a "
             "creature an opponent controls dies, put a +1/+1 counter on this "
-            "creature', because the pod's creatures are a count that a wipe "
-            "zeroes and nothing kills one at a time (§4). A floor by that.",
+            "creature' (`on_pod_creature_deaths`, under the pod's bodies; "
+            "this label called it unmodelled until §0z323).",
+        # §0z323: listed as SCRIPTED with a clause the engine does not run.
+        "Authority of the Consuls":
+            "MODELLED: 'whenever a creature an opponent controls enters, you "
+            "gain 1 life'. NOT: 'creatures your opponents control enter "
+            "tapped' -- the pod's bodies enter untapped and may block that "
+            "turn. A floor.",
+        "Blind Obedience":
+            "MODELLED: extort. NOT: 'artifacts and creatures your opponents "
+            "control enter tapped' (see Authority of the Consuls). A floor.",
+        "Vito, Thorn of the Dusk Rose":
+            "MODELLED: 'whenever you gain life, target opponent loses that "
+            "much life' and the Exquisite Blood loop. NOT: '{3}{B}{B}: "
+            "creatures you control gain lifelink until end of turn'. A floor.",
+        "Vizkopa Guildmage":
+            "MODELLED: as the Exquisite Blood loop's other half. NOT, outside "
+            "the loop: either {1}{W}{B} ability (lifelink to a creature; "
+            "'whenever you gain life this turn, each opponent loses that "
+            "much'). A naive pilot measured -0.0007 +-0.0028 (§0z323). A floor.",
+        "Dawn of Hope":
+            "MODELLED: 'whenever you gain life, you may pay {2}; if you do, "
+            "draw a card' (with the decking guard, §0z323). NOT: '{3}{W}: "
+            "create a 1/1 white Soldier creature token with lifelink'. A floor.",
+        "Swiftfoot Boots":
+            "PARTLY: shroud for your best creature while the Boots are on the "
+            "battlefield. NOT: the equip {1} (free here) and haste (never "
+            "given). Bounded both ways: a free equip is a ceiling, no haste a "
+            "floor.",
         # LEFT KNOWN_BLIND 2026-09-29 (§0z78).
     },
     "rendmaw": {
@@ -1658,6 +1689,15 @@ _POD_V4_PARTLY = {
 for _deck, _rows in _POD_V4_PARTLY.items():
     assert not set(_rows) & set(PARTLY_MODELLED.get(_deck, {})), _deck
     PARTLY_MODELLED.setdefault(_deck, {}).update(_rows)
+# SWORDS TO PLOWSHARES' DRAWBACK IS NOT CHARGED (§0z323): "Its controller
+# gains life equal to its power." A route piece has no power, so nothing is
+# given, on any path, in any deck: every Swords row is a CEILING by that.
+for _rows in PARTLY_MODELLED.values():
+    if "Swords to Plowshares" in _rows:
+        _rows["Swords to Plowshares"] = (
+            _rows["Swords to Plowshares"] + " NOT CHARGED: the life its "
+            "controller gains (a route piece has no power) -- a ceiling "
+            "(§0z323).")
 
 
 # THE SAGA DRAFT (§0z286). Every reason names the missing clause, and each

@@ -25,13 +25,17 @@ So a large share of this deck's engine is driven by the opponents' board and
 spell development, which `opponents.py` already models — opponent creature
 growth per turn becomes a direct input rather than background detail.
 
-WIN CONDITIONS (four, and they are the deck's identity)
--------------------------------------------------------
-  1. Combat and incremental drain (the slow default).
-  2. Exquisite Blood + any of Sanguine Bond / Vito / Vizkopa Guildmage — an
-     infinite loop. Modelled as an immediate win when both halves are out.
-  3. Aetherflux Reservoir — pay 50 life, deal 50 to a player.
-  4. Felidar Sovereign — win at upkeep with 40 or more life.
+WIN CONDITIONS (five, and they are the deck's identity), by `win_route`
+-----------------------------------------------------------------------
+  1. Combat and incremental drain (the slow default; stamped at the end of
+     the game when nothing else claimed the win, §0z323).
+  2. Exquisite Blood + any of Sanguine Bond / Vito / Vizkopa Guildmage /
+     Enduring Tenacity / Bloodthirsty Conqueror -- an infinite loop.
+     Modelled as an immediate win when both halves are out (`check_combo`).
+  3. Felidar Sovereign — win at upkeep with 40 or more life.
+  4. Aetherflux Reservoir — pay 50 life, deal 50 to a player.
+  5. Exquisite Blood + a "whenever you gain life, each opponent loses"
+     card, set off by a lifegain event (`win_by_drain_loop`, §0z90).
 """
 
 from __future__ import annotations
@@ -255,7 +259,13 @@ class KarlovGame(BaseGame):
         """Opponent `i`'s upkeep (§0z179): Ginger, Queen of Sweets' "at the
         beginning of EACH upkeep, if you're the monarch" -- one token, while
         you still hold the crown, where the old round made three before the
-        pod could take it."""
+        pod could take it.
+
+        EXEMPLAR OF LIGHT's draw "triggers only once each turn" -- each
+        opponent's turn is a turn (§0z323): its flag was reset only on yours,
+        so one draw a ROUND. `exemplar_each_turn` False is the old round."""
+        if self.cfg.get("exemplar_each_turn", True):
+            self.exemplar_drew_this_turn = False
         if seat_pod(self):
             gingerbrute_tokens(self, 1)
 
@@ -298,6 +308,28 @@ class KarlovGame(BaseGame):
             return can_pay(cost, available_mana(self)) is not None
         return pay_cost(self, cost)
 
+    def response_cast(self, card) -> None:
+        """`opponents._cast_response`'s hook (§0z323): an instant you cast
+        as a response -- on the pod's turn, or on yours to an event -- is a
+        spell you CAST, so "whenever you cast a spell" fires: Aetherflux
+        Reservoir's life (counting the spells of THAT turn, as
+        `citadel_pod_window` counts its own) and extort. They never did.
+        `response_cast_triggers` False is the old silence."""
+        if not self.cfg.get("response_cast_triggers", True) \
+                or self.result is not None:
+            return
+        if getattr(self, "my_turn", False):
+            self.spells_this_turn += 1
+            cast_triggers(self, card)
+            return
+        own = self.spells_this_turn
+        self.pod_spells += 1
+        self.spells_this_turn = self.pod_spells
+        try:
+            cast_triggers(self, card)
+        finally:
+            self.spells_this_turn = own
+
     def power_of(self, perm):
         base = perm.card.power + perm.counters
         if perm.card is self.commander:
@@ -317,6 +349,13 @@ class KarlovGame(BaseGame):
 
     def toughness_of(self, perm):
         base = perm.card.toughness + perm.counters
+        # KARLOV's "+1/+1 counters" are +1/+1 (122.1a), held in
+        # `karlov_counters`; power_of added them and this did not, so a
+        # Karlov with ten counters fought, blocked and was previewed as a
+        # 12/2 (§0z323). `karlov_counters_toughness` False is the old 12/2.
+        if perm.card is self.commander \
+                and self.cfg.get("karlov_counters_toughness", True):
+            base += self.karlov_counters
         if perm.card.name == "Serra Ascendant" and self.your_life >= 30:
             base += 5
         if perm.card.name == "Daxos, Blessed by the Sun":
@@ -381,9 +420,10 @@ class KarlovGame(BaseGame):
         The optional protocol hook `opponents.lost_life` calls once per
         opponent per event (§0z90). Each copy of the text is its own trigger,
         so two of them gain twice, as two EVENTS -- which is what every
-        lifegain payoff in this deck counts. The loop cases never get here
-        with the game still running: a loop partner on the battlefield wins
-        inside `gain_life` first.
+        lifegain payoff in this deck counts. A loop partner on the
+        battlefield normally wins inside `gain_life` first; until §0z323 the
+        COMBO_LOOP branch dealt its damage before declaring the loop, so the
+        loop DID get here, recursing (`loop_before_damage`).
         """
         if not self.cfg.get("exquisite_general", True):
             return
@@ -423,7 +463,7 @@ class KarlovGame(BaseGame):
                 drain(self, 1)
                 self.m["artist_pod_drains"] += 1
             for _ in range(self.count("Syr Konrad, the Grim")):
-                self.m["damage"] += OPP.damage_each(self, 1)
+                konrad_damage(self)
                 self.m["konrad_pod_triggers"] += 1
         for p in self.board:
             if p.card.name == "Slaughter Specialist":
@@ -501,7 +541,7 @@ class KarlovGame(BaseGame):
                             another=True):
                 gain_life(self, 1)
             if OPP.watching(self, "Syr Konrad, the Grim", perm, another=True):
-                self.m["damage"] += OPP.damage_each(self, 1)
+                konrad_damage(self)
 
 
 
@@ -672,8 +712,27 @@ def konrad_card(g, card) -> None:
     if not card.is_creature or not g.cfg.get("konrad_text", True):
         return
     for _ in range(g.count("Syr Konrad, the Grim")):
-        g.m["damage"] += OPP.damage_each(g, 1)
+        konrad_damage(g)
         g.m["konrad_card_triggers"] += 1
+
+
+def konrad_damage(g) -> float:
+    """One Syr Konrad trigger: "Syr Konrad deals 1 damage to each opponent"
+    -- one damage event, so with LIFELINK one lifegain event of what it
+    dealt (§0z323, `konrad_lifelink`): Sorin, Vengeful Bloodlord gives it
+    during YOUR turn ("During your turn, creatures ... you control have
+    lifelink"), Sorin, Solemn Visitor's +1 until your next turn (read as
+    used every turn, as `combat` reads it). It gained nothing before."""
+    dealt = OPP.damage_each(g, 1)
+    g.m["damage"] += dealt
+    if (dealt > 0 and g.result is None
+            and g.cfg.get("konrad_lifelink", True)
+            and ((g.has("Sorin, Vengeful Bloodlord")
+                  and getattr(g, "my_turn", True))
+                 or g.has("Sorin, Solemn Visitor"))):
+        gain_life(g, dealt)
+        g.m["konrad_lifelink_gains"] += 1
+    return dealt
 
 
 KARLOV_EXILE = OPP.answer_reach("exile target creature")
@@ -688,8 +747,8 @@ def karlov_exile_step(g) -> int:
     targets last. `karlov_exile_keep` (0) is a counter reserve kept for
     combat, a knob so it can be swept.
 
-    The cost is charged: six counters are six power `power_of` no longer
-    adds. What it is blind to: the pod's blockers (`bodies`) are never its
+    The cost is charged: six counters are six power and toughness
+    `power_of` and `toughness_of` no longer add. What it is blind to: the pod's blockers (`bodies`) are never its
     target, and the mana is what the turn LEFT -- Syr Konrad's mill and the
     other end-of-turn sinks spend theirs first, and nothing holds {W}{B}
     back for it. MODEL-BLIND under `pod_threats=False`, where there is no
@@ -699,16 +758,55 @@ def karlov_exile_step(g) -> int:
             or not g.has("Karlov of the Ghost Council")):
         return 0
     keep = g.cfg.get("karlov_exile_keep", 0)
+    # "Remove six +1/+1 counters from Karlov" -- ANY six (§0z323): the ones
+    # Archangel of Thune or another card put on his permanent count too.
+    # Karlov's own are spent first; `exile_all_counters` False reads his own
+    # tally only, as before.
+    me = next((p for p in g.board if p.card is g.commander), None)
+    def held():
+        extra = (me.counters if me is not None
+                 and g.cfg.get("exile_all_counters", True) else 0)
+        return g.karlov_counters + max(0, extra)
     n = 0
-    while g.karlov_counters >= 6 + keep:
+    while held() >= 6 + keep:
         pick = OPP.end_step_target(g, KARLOV_EXILE)
         if pick is None or not pay_cost(g, {"W": 1, "B": 1}):
             break
-        g.karlov_counters -= 6
+        own = min(6, g.karlov_counters)
+        g.karlov_counters -= own
+        if own < 6:
+            me.counters -= 6 - own
+            g.m["exile_other_counters"] += 6 - own
         OPP.remove_threat_piece(g, *pick)
         g.m["karlov_exiles"] += 1
         n += 1
     return n
+
+
+def konrad_reserve(g) -> dict:
+    """What Syr Konrad's mill leaves untapped (§0z323, `konrad_keeps_exile`):
+    Karlov's exile's {W}{B} when six counters are on him (the exile runs at
+    the end of the pod's round, on the mana YOUR turn left -- the mill spent
+    it first: 54 exiles refused against 532 made in 2,000 games), and the
+    cheapest instant answer in hand that the pod's round could cast
+    (`opponents.end_step_answers`' cards). The same lesson as §0z314: a sink
+    does not spend a held answer's mana. False: the old mill, all of it."""
+    if not g.cfg.get("konrad_keeps_exile", True):
+        return {}
+    keep: dict = {}
+    me = next((p for p in g.board if p.card is g.commander), None)
+    if (me is not None and g.cfg.get("karlov_exile", True)
+            and OPP.pod_threats_on(g)
+            and g.karlov_counters + max(0, me.counters)
+            >= 6 + g.cfg.get("karlov_exile_keep", 0)):
+        keep = {"W": 1, "B": 1}
+    held = [c for c in g.hand if "Instant" in c.types
+            and c.name in OPP.ANSWERS and "wipe" not in c.tags]
+    if held:
+        c = min(held, key=lambda c: (c.mv, c.name))
+        for k, v in c.cost.items():
+            keep[k] = keep.get(k, 0) + v
+    return keep
 
 
 def konrad_mill(g) -> None:
@@ -723,7 +821,17 @@ def konrad_mill(g) -> None:
     and one CRN draw (`konrad_mill`)."""
     if not g.cfg.get("konrad_text", True) or not g.has("Syr Konrad, the Grim"):
         return
-    while draw_is_safe(g, 1) and pay_cost(g, {"gen": 1, "B": 1}):
+    keep = konrad_reserve(g)
+    while draw_is_safe(g, 1):
+        if keep:
+            need = dict(keep)
+            need["gen"] = need.get("gen", 0) + 1
+            need["B"] = need.get("B", 0) + 1
+            if can_pay(need, available_mana(g)) is None:
+                g.m["konrad_mill_held"] += 1
+                break
+        if not pay_cost(g, {"gen": 1, "B": 1}):
+            break
         konrad_mill_one(g)
         if g.result is not None:
             return
@@ -732,6 +840,23 @@ def konrad_mill(g) -> None:
 # The pod's milled creature card: what `konrad_card` reads of it.
 KONRAD_POD_CREATURE = Card(name="(a pod creature card)",
                            types=frozenset({"Creature"}))
+
+
+def walker_step(g, late=False) -> None:
+    """Each walker's loyalty ability for the turn, at sorcery speed. Run as
+    the main phase begins and, since §0z323 (`walker_after_main`), again
+    after each main phase: a walker CAST in a main phase may activate that
+    turn (606.3 limits a walker to one loyalty ability a turn, not to the
+    turn after it enters). `walker_ready` keeps it to one a turn. Sorin,
+    Solemn Visitor's +1 is read as a static (`static_walker_plus`), which
+    has no once-a-turn guard, so a late pass gives his FIRST +1 only (a
+    walker with no loyalty yet: the one cast this turn)."""
+    sorin_bloodlord_step(g)
+    for perm in [p for p in g.board                       # A5, §0z221
+                 if p.card.name == "Sorin, Solemn Visitor"]:
+        if late and perm.counters > 0:
+            continue
+        static_walker_plus(g, perm, 4)
 
 
 def sorin_bloodlord_step(g) -> None:
@@ -768,6 +893,14 @@ def sorin_bloodlord_step(g) -> None:
             perm.counters += 2
             dealt = OPP.damage_single(g, 1)
             g.m["damage"] += dealt
+            # "During your turn, creatures and planeswalkers you control have
+            # lifelink" -- his own static covers his own +2 (§0z323): the
+            # damage is one lifegain event. `sorin_ping_lifelink` False is
+            # the old ping that gained nothing.
+            if dealt > 0 and g.result is None \
+                    and g.cfg.get("sorin_ping_lifelink", True):
+                gain_life(g, dealt)
+                g.m["sorin_ping_gains"] += 1
             g.m["sorin_pings"] += 1
         if g.result is not None:
             return
@@ -824,8 +957,12 @@ def aetherflux_fire(g):
     if g.has("Aetherflux Reservoir") and g.your_life >= 51 and g.result is None:
         g.your_life -= 50
         g.m["damage"] += OPP.damage_single(g, 50)
-        if g.result is None and len(OPP.living(g)) == 0:
+        # The shot that kills the last opponent has already set the result
+        # (`damage_single`), so `g.result is None` here was never true and
+        # route 4 was never recorded (§0z323).
+        if len(OPP.living(g)) == 0 and g.m["win_route"] == 0:
             g.m["win_route"] = 4
+            g.m["turn_won"] = g.turn
 
 
 def _gain_life(g, amount, _depth=0):
@@ -940,8 +1077,19 @@ def _lifegain_triggers(g, amount) -> bool:
                 g.exemplar_drew_this_turn = True
                 g.draw(1)
         elif n in COMBO_LOOP:
+            # Exquisite Blood sees the loss and gains it back: a loop, so it
+            # is declared BEFORE the damage (§0z323). Damage first recursed
+            # through `on_opponent_lost_life` -> `gain_life` -> here, and the
+            # `_depth` guard never saw it (each re-entry starts at 0): a
+            # RecursionError with opponents at 200 life, a win with no route
+            # at 40. `loop_before_damage` False is the old order.
+            if (has_combo_a(g) and g.result is None
+                    and g.cfg.get("loop_before_damage", True)):
+                g.result = "win"
+                g.m["turn_won"] = g.turn
+                g.m["win_route"] = 2
+                return True
             g.m["damage"] += OPP.damage_single(g, amount)
-            # Exquisite Blood sees that loss of life and gains it back: loop.
             if has_combo_a(g) and g.result is None:
                 g.result = "win"
                 g.m["turn_won"] = g.turn
@@ -956,11 +1104,18 @@ def _lifegain_triggers(g, amount) -> bool:
     # why they rank so highly on the ablation table.
     if g.has("Well of Lost Dreams"):
         # "you may pay {X} ... draw X cards", X <= life gained.
-        n = pay_generic(g, min(2, int(amount)))
+        k = min(2, int(amount))
+        # A "may" draw asks the decking guard (§0z42) as every optional draw
+        # does (§0z323, `may_draw_guard`): it was the one that did not.
+        if g.cfg.get("may_draw_guard", True):
+            while k > 0 and not draw_is_safe(g, k):
+                k -= 1
+        n = pay_generic(g, k)
         g.draw(n)
     if g.has("Dawn of Hope"):
         # "you may pay {2}. If you do, draw a card."
-        if pay_generic(g, 2) == 2:
+        if (not g.cfg.get("may_draw_guard", True) or draw_is_safe(g, 1)) \
+                and pay_generic(g, 2) == 2:
             g.draw(1)
     return False
 
@@ -1051,12 +1206,11 @@ def creature_entered(g, mine=True, entering=None, opp=None):
     # 1 life." Same shape as Daxos above -- YOUR side only, and ANOTHER, so
     # `others()` is what reads the clause rather than `count()`.
     #
-    # THE PLANESWALKER HALF IS DEAD IN THIS DECK, said out loud rather than
-    # left as a silent floor: this engine has no loyalty at all (azusa is the
-    # engine that does), so karlov's two Sorins -- modelled by name as
-    # statics, `pending.WALKERS_WITHOUT_LOYALTY` -- never "enter" as
-    # planeswalkers here. (This note used to say the list held none; §0z116.)
-    # If loyalty ever comes to this engine, this line has to learn about it.
+    # THE PLANESWALKER HALF: karlov's two Sorins have loyalty now (Vengeful
+    # Bloodlord's abilities, §0z153; Solemn Visitor's as a static, §0z221),
+    # but they enter through `enter_permanent`, not this creature hook, so a
+    # walker entering does not reach this line -- a floor for the card, which
+    # is not in the list (§0z323: this note said the engine had no loyalty).
     #
     # Its second ability -- "{1}, {T}, Discard a card: another target creature
     # or planeswalker you control gains hexproof until end of turn" -- is NOT
@@ -1253,7 +1407,25 @@ def seat_activity(g, i) -> None:
                   (k + 1) * spells // n - k * spells // n)
 
 
+def felidar_win(g) -> None:
+    g.result = "win"
+    g.m["turn_won"] = g.turn
+    g.m["win_route"] = 3
+
+
 def upkeep(g):
+    # FELIDAR SOVEREIGN, "At the beginning of your upkeep, IF you have 40 or
+    # more life, you win the game" -- an intervening-if (603.4): it triggers
+    # only on the life as the upkeep BEGINS, and you order your upkeep
+    # triggers so it resolves first (before Phyrexian Arena's 1). It was
+    # checked after the other upkeep gains and losses (§0z323): a 38 that
+    # Ajani's Mantra and Fountain made 40 won, a 40 that Arena made 39 did
+    # not. `felidar_upkeep_first` False is the old check, at the end.
+    felidar_first = g.cfg.get("felidar_upkeep_first", True)
+    if (felidar_first and g.has("Felidar Sovereign")
+            and g.your_life >= 40 and g.result is None):
+        felidar_win(g)
+        return
     # Dark Confidant: "reveal the top card of your library and put that card
     # into your hand. You lose life equal to its mana value." The life is a
     # real cost here — this engine loses games on `your_life` — and it is NOT
@@ -1311,10 +1483,9 @@ def upkeep(g):
                 remove_card(g.library, b)
                 g.hand.append(b)
     # Felidar Sovereign: win at upkeep with 40+ life
-    if g.has("Felidar Sovereign") and g.your_life >= 40 and g.result is None:
-        g.result = "win"
-        g.m["turn_won"] = g.turn
-        g.m["win_route"] = 3
+    if (not felidar_first and g.has("Felidar Sovereign")
+            and g.your_life >= 40 and g.result is None):
+        felidar_win(g)
     # Aetherflux Reservoir: 50 life, deal 50 (and at every lifegain since
     # §0z153; this upkeep check is the old timing and a backstop).
     aetherflux_fire(g)
@@ -1386,8 +1557,9 @@ def necropotence_step(g):
     `necropotence_cards`. Paying life is a COST, charged whatever
     `charge_life_costs` says, as Bolas's Citadel's is. The cards are not
     DRAWN, so Alhammarret's Archive does not double them and `cards_drawn`
-    does not count them. The discard clause is INERT here: this engine has
-    no maximum hand size and no discard outlet.
+    does not count them. The discard clause is live since §0z171: the
+    cleanup step discards to seven, and `engine.put_discarded` exiles each
+    card (§0z323 corrected this docstring, which said INERT).
     """
     if not g.has("Necropotence"):
         return
@@ -2654,7 +2826,8 @@ def combat(g):
         has=lambda p: (team_lifelink or p.card.lifelink or id(p) in granted
                        or perpetual_lifelink(g, p)),
         gain=lambda n: gain_life(g, n))
-    if g.result is None and g.m["turn_lethal"] == 99 and not OPP.living(g):
+    # Dead code until §0z323: the last opponent's death has set the result.
+    if g.m["turn_lethal"] == 99 and not OPP.living(g):
         g.m["turn_lethal"] = g.turn
 
 
@@ -2841,6 +3014,7 @@ def has_lifelink(g, p) -> bool:
 
 def take_turn(g):
     g.turn += 1
+    g.my_turn = True               # read by `konrad_damage` (§0z323)
     g.spells_this_turn = 0
     g.creature_died_this_turn = False
     g.exemplar_drew_this_turn = False
@@ -2873,10 +3047,7 @@ def take_turn(g):
     # rather than left there blocking the dig. No-ops without the Citadel.
     citadel_land_step(g)
     play_land(g)
-    sorin_bloodlord_step(g)        # loyalty, sorcery speed (§0z153)
-    for perm in [p for p in g.board                       # A5, §0z221
-                 if p.card.name == "Sorin, Solemn Visitor"]:
-        static_walker_plus(g, perm, 4)
+    walker_step(g)                 # loyalty, sorcery speed (§0z153)
     if g.result is not None:
         return
     main_phase(g)
@@ -2891,6 +3062,8 @@ def take_turn(g):
     if late_land_drop(g):
         main_phase(g)
         citadel_main(g)
+    if g.cfg.get("walker_after_main", True):
+        walker_step(g, late=True)  # a walker cast in main 1 (§0z323)
     if g.result is not None:
         return
     jitte_equip(g)                 # sorcery speed: the end of main phase 1
@@ -2914,6 +3087,10 @@ def take_turn(g):
         main_phase(g)
         if g.cfg.get("citadel_main2", True):
             citadel_main(g)
+        if g.result is not None:
+            return
+    if g.cfg.get("walker_after_main", True):
+        walker_step(g, late=True)  # a walker cast in main 2 (§0z323)
         if g.result is not None:
             return
     # Pearl Collector's lifelink sink, on mana the second main did not want.
@@ -2955,7 +3132,8 @@ def take_turn(g):
     orchard_idle_tap(g)
     if g.result is not None:
         return
-    cleanup_step(g)                # discard to seven, CR 514.1, §0z171
+    karlov_cleanup(g)              # discard to seven, CR 514.1, §0z171
+    g.my_turn = False              # the pod's round: Sorin's "your turn" ends
 
     if g.cfg.get("opponents", True):
         # One order for six engines (§0z30): damage, clocks, THEN removal.
@@ -2965,6 +3143,20 @@ def take_turn(g):
                       else opponent_activity)
         karlov_exile_step(g)       # the end of the pod's round (§0z155)
         citadel_pod_window(g, "end")   # instants off the top (§0z160)
+
+
+def karlov_cleanup(g) -> None:
+    """The cleanup step's discard to seven (CR 514.1, §0z171). SYR KONRAD: a
+    creature card discarded is "put into a graveyard from anywhere other
+    than the battlefield" (§0z323, `konrad_cleanup`) -- under Necropotence
+    too, which exiles it only after it arrives. It never triggered."""
+    hand = list(g.hand)
+    cleanup_step(g)
+    if g.cfg.get("konrad_cleanup", True) and g.has("Syr Konrad, the Grim"):
+        kept = {id(c) for c in g.hand}
+        for c in hand:
+            if id(c) not in kept and g.result is None:
+                konrad_card(g, c)
 
 
 def simulate(deck, commander, cfg, seed):
@@ -2979,4 +3171,12 @@ def simulate(deck, commander, cfg, seed):
         if g.result is not None:
             break
         snaps.after_round(g, i + 1, finish)
+    if g.result == "win":
+        # Combat and the incremental drains never stamped their win (§0z323):
+        # `turn_won` read 99 and `win_route` 0 in every such game, and
+        # diagnostics/run_citadel_allin.py and run_priority_sweep.py read both.
+        if g.m["turn_won"] == 99:
+            g.m["turn_won"] = g.turn
+        if g.m["win_route"] == 0:
+            g.m["win_route"] = 1
     return snaps.attach(g, finish(g))

@@ -375,6 +375,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z320](#0z320) | COMMITTED | **Geist of Saint Thalia for O'aka** in the Dathon list, the owner's pick of §0z319's pair (+0.028 / +0.025 at T20); Longshot stays SIMULATED; every other deck BIT-IDENTICAL; the list's table waits |
 | [0z321](#0z321) | FIXED | **Four Saga-engine and shared-rule gaps**: Dryad's land types one shared rule (rendmaw a null); granted trample/first strike/double strike read by the pod (Dathon list +0.005 at T10); tivit's Sagas on the shared rules; Garnet's draw guard |
 | [0z322](#0z322) | FIXED | **The Dathon list's review, 23 fixes**: Heroic Intervention was a blank; lands' own entry rules; Fenrir, Kujata, legend rule, fetch landfalls. Batch +0.0225 at T10, T20 inside its bars |
+| [0z323](#0z323) | IN PROGRESS | **The Karlov review**: Karlov's counters were power only (+0.027 at both horizons); Sorin, Konrad, Exemplar, Felidar; the shared response and wipe paths |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -27657,6 +27658,19 @@ Both tables still wait on the owner's rebuild ("dont rebuild yet"). Until
 then two things fail, and every other test module and mutation passes:
 - `check_docs`' cache check, on those two caches.
 - `tests.test_metrics_and_render` case C on the list (§0z320).
+
+<a id="0z323"></a>
+
+## 0z323. IN PROGRESS -- the Karlov review: Karlov's toughness, Sorin, Konrad, Exemplar, Felidar, and the shared response and wipe paths
+
+**The owner, 2026-12-13**: "this is an excellent finding, perform the same
+analysis on the Karlov engine", then "fix the confirmed bugs using
+subagents conservatively". Two reviewers (Karlov's own machinery; the
+shared paths) and an identity sweep (no card plays as its blank: Swiftfoot
+Boots is closest, 5 of 150 games differing). The fixes in `edhmc/karlov.py`
+are pinned in `tests/test_karlov_review.py` (KR1-KR13, 13 mutations,
+exact). This section is completed with the shared fixes and the
+measurements.
 
 ## How to read an ablation table
 
