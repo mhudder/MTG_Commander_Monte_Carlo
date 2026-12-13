@@ -172,7 +172,8 @@ Swords to Plowshares                  +0.12+-0.07         +0.06+-0.09        -0.
       is out. NOT: a creature body that is no route piece, nor the pod's
       noncreature permanents beyond its routes, which are not objects (§4). The
       delay is `threat_rebuild_max` (3), a judgement with no data that moves every
-      answer's row by about a third either way.
+      answer's row by about a third either way. NOT CHARGED: the life its
+      controller gains (a route piece has no power) -- a ceiling (§0z323).
 
 ====================================================================================
 MODEL-BLIND — a low score is evidence about the MODEL, not the card

@@ -53,7 +53,6 @@ Soul Warden                           +1.58+-0.15         +1.58+-0.18        +0.
       moves it +0.0065 (T20 win rate, N=15,000 paired).
 South Wind Avatar                     +1.44+-0.13         +1.10+-0.14        +0.0143+-0.0027      both
 Benevolent Offering                   +0.82+-0.10         +1.21+-0.14        +0.0139+-0.0027      both
-Authority of the Consuls              +1.10+-0.12         +1.15+-0.15        +0.0139+-0.0029      both
 Exemplar of Light                     +0.76+-0.11         +0.68+-0.13        +0.0133+-0.0028      both
 Sorin, Solemn Visitor                 +0.49+-0.11         +0.64+-0.13        +0.0129+-0.0029      both
 Enduring Tenacity                     +0.60+-0.12         +0.18+-0.15        +0.0121+-0.0029      both
@@ -67,7 +66,6 @@ Pristine Talisman                     +0.45+-0.08         +0.57+-0.11        +0.
 Starscape Cleric                      +1.88+-0.16         +1.39+-0.17        +0.0091+-0.0030      both
 Voice of the Blessed                  +0.62+-0.08         +0.75+-0.10        +0.0091+-0.0022      both
 Auriok Champion                       +0.91+-0.12         +0.87+-0.14        +0.0089+-0.0027      both
-Vito, Thorn of the Dusk Rose          +0.51+-0.13         +0.20+-0.15        +0.0085+-0.0029      both
 Kambal, Consul of Allocation          +0.89+-0.09         +0.92+-0.11        +0.0083+-0.0024      both
 Marauding Blight-Priest               +1.04+-0.11         +0.64+-0.13        +0.0069+-0.0026      both
 Lurrus of the Dream-Den               +0.44+-0.08         +0.58+-0.11        +0.0069+-0.0024      both
@@ -84,10 +82,6 @@ Necropotence                          -0.05+-0.11         -0.47+-0.14        +0.
       threat, which is how the table sees it, not the pilot's choice. 8 -> 11
       moves it +0.0035 (T20 win rate, N=15,000 paired).
 Suture Priest                         +1.20+-0.11         +1.12+-0.13        +0.0037+-0.0027      both
-Blind Obedience                       +0.94+-0.10         +1.04+-0.12        +0.0037+-0.0026      both
-      THREAT-SENSITIVE (§0z194): this row rests partly on the card's hand-typed
-      threat, which is how the table sees it, not the pilot's choice. 6 -> 9 moves
-      it +0.0029 (T20 win rate, N=15,000 paired).
 Well of Lost Dreams                   -0.06+-0.08         -0.10+-0.11        +0.0035+-0.0025       win
       THREAT-SENSITIVE (§0z194): this row rests partly on the card's hand-typed
       threat, which is how the table sees it, not the pilot's choice. 7.5 -> 10.5
@@ -98,13 +92,6 @@ Drana's Emissary                      +0.83+-0.08         +0.77+-0.10        +0.
 Ajani's Mantra                        +0.34+-0.07         +0.38+-0.09        +0.0023+-0.0021      both
 Elas il-Kor, Sadistic Pilgrim         +0.57+-0.10         +0.58+-0.12        +0.0015+-0.0025       dmg
 Syr Konrad, the Grim                  +0.62+-0.08         +0.61+-0.10        +0.0004+-0.0021       dmg
-Swiftfoot Boots                       +0.06+-0.08         +0.13+-0.11        -0.0010+-0.0022       dmg
-Dawn of Hope                          -0.15+-0.08         -0.33+-0.11        -0.0013+-0.0025       dmg
-      THREAT-SENSITIVE (§0z194): this row rests partly on the card's hand-typed
-      threat, which is how the table sees it, not the pilot's choice. 6 -> 9 moves
-      it +0.0047 (T20 win rate, N=15,000 paired). The move could carry it across
-      zero.
-Vizkopa Guildmage                     -0.35+-0.09         -0.58+-0.12        -0.0021+-0.0025       dmg
 
 ====================================================================================
 PARTLY MODELLED — a HIGH score is evidence; a LOW score is NOT.
@@ -116,6 +103,10 @@ Enlightened Tutor                     -1.05+-0.17         -1.59+-0.21        +0.
       pick -- the missing half of the Exquisite Blood loop first, else priority.
       NOT: the answer a pilot fetches for the TABLE, whose permanents are a count
       (§4). A floor.
+Authority of the Consuls              +1.10+-0.12         +1.15+-0.15        +0.0139+-0.0029      both
+      MODELLED: 'whenever a creature an opponent controls enters, you gain 1
+      life'. NOT: 'creatures your opponents control enter tapped' -- the pod's
+      bodies enter untapped and may block that turn. A floor.
 Damn                                  +0.24+-0.07         +0.57+-0.11        +0.0098+-0.0025      both
       SYMMETRIC WIPE, and since POD_V4 is the default (§0z138, §0z140) a SPOT
       ANSWER: priced at {B}{B} against a creature route piece when the wipe gate
@@ -140,7 +131,12 @@ Swords to Plowshares                  +0.15+-0.08         +0.40+-0.11        +0.
       is out. NOT: a creature body that is no route piece, nor the pod's
       noncreature permanents beyond its routes, which are not objects (§4). The
       delay is `threat_rebuild_max` (3), a judgement with no data that moves every
-      answer's row by about a third either way.
+      answer's row by about a third either way. NOT CHARGED: the life its
+      controller gains (a route piece has no power) -- a ceiling (§0z323).
+Vito, Thorn of the Dusk Rose          +0.51+-0.13         +0.20+-0.15        +0.0085+-0.0029      both
+      MODELLED: 'whenever you gain life, target opponent loses that much life' and
+      the Exquisite Blood loop. NOT: '{3}{B}{B}: creatures you control gain
+      lifelink until end of turn'. A floor.
 Damnation                             +0.35+-0.08         +0.54+-0.11        +0.0081+-0.0025      both
       SYMMETRIC WIPE. Your half is faithful (destroyed through destroy(),
       honouring indestructible from this card's oracle text, §0z10); the
@@ -202,16 +198,40 @@ Kalitas, Traitor of Ghet              +0.41+-0.06         +0.45+-0.08        +0.
       death triggers do not hear it (every pod body read as nontoken, an
       overstatement). NOT: '{2}{B}, sacrifice another Vampire or Zombie: two +1/+1
       counters'. A floor on that half.
+Blind Obedience                       +0.94+-0.10         +1.04+-0.12        +0.0037+-0.0026      both
+      MODELLED: extort. NOT: 'artifacts and creatures your opponents control enter
+      tapped' (see Authority of the Consuls). A floor.
+      THREAT-SENSITIVE (§0z194): this row rests partly on the card's hand-typed
+      threat, which is how the table sees it, not the pilot's choice. 6 -> 9 moves
+      it +0.0029 (T20 win rate, N=15,000 paired).
 Umezawa's Jitte                       +0.27+-0.07         +0.30+-0.10        +0.0037+-0.0022      both
       MODELLED (item 24): equip {2} at the end of the first main phase, two charge
       counters whenever the holder attacks (it deals combat damage to a player or
       to the pod's chump blocker), and every counter spent at once on 'you gain 2
       life', one lifegain EVENT each. NOT: the +2/+2 mode (a policy choice -- an
-      event is worth more here) and the -1/-1 mode, whose targets are the pod's
-      creatures, a count (§4). A floor.
+      event is worth more here) and the -1/-1 mode at one of the pod's bodies
+      (they are modelled bodies now; the mode is unbuilt, §0z323); and counters
+      are lost with a holder that dies in the same combat damage. A floor.
 Sensei's Divining Top                 -0.18+-0.12         -0.31+-0.15        +0.0028+-0.0030       dmg
       MODELLED: '{1}: look at the top three, put them back in any order' ONCE A
       TURN before the draw (the owner's policy), paid from mana left up through
       the pod's turn or else in the upkeep, in the shared want order (the missing
       combo half first). NOT: '{T}: draw a card, then put this on top', and no
       second spin after a shuffle. A floor.
+Swiftfoot Boots                       +0.06+-0.08         +0.13+-0.11        -0.0010+-0.0022       dmg
+      PARTLY: shroud for your best creature while the Boots are on the
+      battlefield. NOT: the equip {1} (free here) and haste (never given). Bounded
+      both ways: a free equip is a ceiling, no haste a floor.
+Dawn of Hope                          -0.15+-0.08         -0.33+-0.11        -0.0013+-0.0025       dmg
+      MODELLED: 'whenever you gain life, you may pay {2}; if you do, draw a card'
+      (with the decking guard, §0z323). NOT: '{3}{W}: create a 1/1 white Soldier
+      creature token with lifelink'. A floor.
+      THREAT-SENSITIVE (§0z194): this row rests partly on the card's hand-typed
+      threat, which is how the table sees it, not the pilot's choice. 6 -> 9 moves
+      it +0.0047 (T20 win rate, N=15,000 paired). The move could carry it across
+      zero.
+Vizkopa Guildmage                     -0.35+-0.09         -0.58+-0.12        -0.0021+-0.0025       dmg
+      MODELLED: as the Exquisite Blood loop's other half. NOT, outside the loop:
+      either {1}{W}{B} ability (lifelink to a creature; 'whenever you gain life
+      this turn, each opponent loses that much'). A naive pilot measured -0.0007
+      +-0.0028 (§0z323). A floor.
