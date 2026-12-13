@@ -857,11 +857,17 @@ SCRIPTED_SAGA = {
     "The Mountain-king's Return", "Down in the Valley",
     "Origin of the Avengers", "Song of Freyalise", "The Birth of Meletis",
     "Tale of Tinúviel",
+    # Branch of Boseiju's reach through `reach_granted` (§0z322), its last
+    # gap
+    "Boseiju Reaches Skyward",
     # every chapter modelled since a keyword granted to one creature is
     # (`opponents.keyword_granted`, §0z321): trample, first strike, double
     # strike
     "Summon: Titan", "The Weatherseed Treaty", "Origin of the Hulk",
     "The Huntsman's Redemption", "Triumph of Gerrard", "Origin of Spider-Man",
+    # §0z322: III's "the creature with the greatest power" against the pod's
+    # bodies' power (`_fenrir_3`); I and II were modelled
+    "Summon: Fenrir",
     # payoffs: lore counters, enchantment-cast draws, constellation,
     # proliferate
     "Satsuki, the Living Lore", "Sythis, Harvest's Hand",
@@ -1684,13 +1690,9 @@ PARTLY_MODELLED["saga"] = {
         "PARTLY: the mill and the regrowth are modelled; II's exile from "
         "graveyards and its life are not. Understates.",
     "Jugan Defends the Temple":
-        "PARTLY: the chapters and the back face's body, flying and +5/+5 are "
-        "modelled; Remnant of the Rising Star's 'you may pay {X}' is always "
-        "declined. Understates.",
-    "Boseiju Reaches Skyward":
-        "PARTLY: the chapters and Branch of Boseiju's +1/+1 per land are "
-        "modelled; its REACH is not (a back face is in no generated set). "
-        "Understates.",
+        "PARTLY: the chapters and the back face's body, flying, +5/+5 and "
+        "trample (§0z322) are modelled; Remnant of the Rising Star's 'you "
+        "may pay {X}' is always declined. Understates.",
     "Azusa's Many Journeys":
         "PARTLY: the chapters and Likeness of the Seeker's 3/3 body are "
         "modelled; its 'becomes blocked, untap up to three lands' is not. "
@@ -1746,9 +1748,10 @@ PARTLY_MODELLED["dathon"].update({
     "Behold the Unspeakable":
         "PARTLY: II's draw and the Vision's flying body are modelled; I's "
         "-2/-0 and the Vision's trample are not.",
-    "Summon: Kujata":
-        "PARTLY: the 7/5 trample haste body and III's draw and damage are "
-        "modelled; I's damage to creatures and II's can't-block are not.",
+    "Summon: Kujata": _SAGA_ROUTE + " I is that route answer, up to two "
+        "creature pieces of toughness 3 or less (§0z322); II's can't-block "
+        "takes the pod's three biggest untapped bodies; the 7/5 trample "
+        "haste body and III's draw and damage are modelled.",
     "Burn, Burn, Tree and Fern": _SAGA_ROUTE + " III and IV's {R} float.",
 })
 
@@ -1780,8 +1783,13 @@ PARTLY_MODELLED["dathonlist"].update({
     "Rhystic Study": PARTLY_MODELLED["tivit"]["Rhystic Study"],
     # Mystic Remora was PARTLY here until it was cut for Llanowar Elves
     # (§0z296); its reason is the ledger Change's `cut_unmeasured`.
-    "Beast Within": PARTLY_MODELLED["rendmaw"]["Beast Within"],
-    "Chaos Warp": PARTLY_MODELLED["lorehold"]["Chaos Warp"],
+    # §0z322: what each GIVES the opponent is not charged, so each row is a
+    # ceiling by that much (Swan Song's Bird already said so).
+    "Beast Within": PARTLY_MODELLED["rendmaw"]["Beast Within"]
+        + " The 3/3 Beast its controller gets is NOT charged: a ceiling.",
+    "Chaos Warp": PARTLY_MODELLED["lorehold"]["Chaos Warp"]
+        + " The permanent the revealed card may put onto the battlefield is "
+          "NOT charged: a ceiling.",
     "The Legend of Kyoshi":
         "PARTLY: I's draws, II's earthbend (a land creature the pod's "
         "wraths and removal see, §0z291), Avatar Kyoshi's body, X mana and "
@@ -2479,17 +2487,19 @@ def longest_first(run, todo, reads) -> list:
 # introduced one of them describes the old pod; the ones still here passed
 # the same test.
 KNOWN_BLIND = {
-    "dathon": {"Summon: Fenrir"},      # saga's reason, §0z287
+    # Summon: Fenrir left the three Saga lists' sets for SCRIPTED in §0z322:
+    # its III reads the pod's bodies' power (`_fenrir_3`).
+    "dathon": set(),
+    "dathonlist": set(),
     # §0z290: Fenrir as the draft. (Arcane Denial, Swan Song and Cyclonic
     # Rift were held and never cast, `saga.CENSUS_BLIND`, until the list's
     # promotion put them in the census, §0z313; Year of Hell, live but a
     # ceiling, was cut for Thought Vessel in §0z312.)
-    "dathonlist": {"Summon: Fenrir"},
     "saga": {
         # each is BLIND_BUT_LIVE: the engine acts on it, and the row could
         # be a ceiling (§0z78)
         "Summon: Ixion", "Battle at the Helvault",
-        "Love Song of Night and Day", "Summon: Fenrir",
+        "Love Song of Night and Day",
     },
     "trostani": {
         # removal -- the pod's permanents are a count (§4)
@@ -2691,10 +2701,6 @@ BLIND_BUT_LIVE = {
         "Love Song of Night and Day":
             "I's 'you and target opponent each draw two' draws yours and not "
             "theirs, an uncharged cost -- a CEILING.",
-        "Summon: Fenrir":
-            "III's 'the creature with the greatest power or tied' is read as "
-            "a creature of power 4 or more (`fenrir_power`): the pod's bodies "
-            "have no power (§4), so it errs both ways.",
     },
     # The Dathon draft shares Fenrir; its reason is saga's, set below.
     "dathon": {},
@@ -2724,12 +2730,7 @@ BLIND_BUT_LIVE = {
     # §0z135: its text is modelled now.)
 }
 
-BLIND_BUT_LIVE["dathon"]["Summon: Fenrir"] = \
-    BLIND_BUT_LIVE["saga"]["Summon: Fenrir"]        # §0z287
-
-BLIND_BUT_LIVE["dathonlist"] = {
-    "Summon: Fenrir": BLIND_BUT_LIVE["saga"]["Summon: Fenrir"],
-}
+BLIND_BUT_LIVE["dathonlist"] = {}         # Fenrir left in §0z322
 
 
 def known_names(deck_name, deck):

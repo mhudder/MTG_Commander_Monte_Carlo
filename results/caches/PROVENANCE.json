@@ -938,6 +938,12 @@
         "evidence": "\u00a70z321 (Dryad's basic land types one shared rule in engine.py; opponents.keyword_granted; tivit's Sagas on edhmc/sagas.py; the commanders' trigger guard in saga.py): check_unchanged_decks --n=2000 against a clean worktree at fc67113, BIT-IDENTICAL on all 8 metrics (rendmaw and dathonlist MOVED by design; with dryad_basic_types and granted_keywords off, all seven BIT-IDENTICAL). Tivit identical on every output key over seeds 5000..6999, five Saga counters added.",
         "fingerprint": "25114cd0ba0724ac",
         "utc": "2026-12-12T20:58:11Z"
+      },
+      {
+        "commit": "b4069f6",
+        "evidence": "\u00a70z322: check_unchanged_decks N=2000 turns=20, clean worktree at b4069f6 vs b4069f6 + the Dathon review fixes (saga.py, opponents.py cant_block_bodies / response_cost / cant_block hooks, tag_flying own_keyword, _evasion.py +Summon: Titan TRAMPLE): BIT-IDENTICAL on all 8 metrics. The new opponents.py hooks are optional getattr hooks only the Saga engine defines; only the Dathon list moved.",
+        "fingerprint": "8175af5640212227",
+        "utc": "2026-12-13T00:00:40Z"
       }
     ]
   },
@@ -1846,6 +1852,12 @@
         "evidence": "\u00a70z321 (Dryad's basic land types one shared rule in engine.py; opponents.keyword_granted; tivit's Sagas on edhmc/sagas.py; the commanders' trigger guard in saga.py): check_unchanged_decks --n=2000 against a clean worktree at fc67113, BIT-IDENTICAL on all 8 metrics (rendmaw and dathonlist MOVED by design; with dryad_basic_types and granted_keywords off, all seven BIT-IDENTICAL). Tivit identical on every output key over seeds 5000..6999, five Saga counters added.",
         "fingerprint": "f2afb2d9d548479d",
         "utc": "2026-12-12T20:58:12Z"
+      },
+      {
+        "commit": "b4069f6",
+        "evidence": "\u00a70z322: check_unchanged_decks N=2000 turns=20, clean worktree at b4069f6 vs b4069f6 + the Dathon review fixes (saga.py, opponents.py cant_block_bodies / response_cost / cant_block hooks, tag_flying own_keyword, _evasion.py +Summon: Titan TRAMPLE): BIT-IDENTICAL on all 8 metrics. The new opponents.py hooks are optional getattr hooks only the Saga engine defines; only the Dathon list moved.",
+        "fingerprint": "3893b6a80f56849a",
+        "utc": "2026-12-13T00:00:40Z"
       }
     ]
   },
@@ -2714,6 +2726,12 @@
         "evidence": "\u00a70z321 (Dryad's basic land types one shared rule in engine.py; opponents.keyword_granted; tivit's Sagas on edhmc/sagas.py; the commanders' trigger guard in saga.py): check_unchanged_decks --n=2000 against a clean worktree at fc67113, BIT-IDENTICAL on all 8 metrics (rendmaw and dathonlist MOVED by design; with dryad_basic_types and granted_keywords off, all seven BIT-IDENTICAL). Tivit identical on every output key over seeds 5000..6999, five Saga counters added.",
         "fingerprint": "494b0edb25585749",
         "utc": "2026-12-12T20:58:12Z"
+      },
+      {
+        "commit": "b4069f6",
+        "evidence": "\u00a70z322: check_unchanged_decks N=2000 turns=20, clean worktree at b4069f6 vs b4069f6 + the Dathon review fixes (saga.py, opponents.py cant_block_bodies / response_cost / cant_block hooks, tag_flying own_keyword, _evasion.py +Summon: Titan TRAMPLE): BIT-IDENTICAL on all 8 metrics. The new opponents.py hooks are optional getattr hooks only the Saga engine defines; only the Dathon list moved.",
+        "fingerprint": "aadf19e67b2c371b",
+        "utc": "2026-12-13T00:00:39Z"
       }
     ]
   },
@@ -4478,6 +4496,12 @@
         "evidence": "\u00a70z321 (Dryad's basic land types one shared rule in engine.py; opponents.keyword_granted; tivit's Sagas on edhmc/sagas.py; the commanders' trigger guard in saga.py): check_unchanged_decks --n=2000 against a clean worktree at fc67113, BIT-IDENTICAL on all 8 metrics (rendmaw and dathonlist MOVED by design; with dryad_basic_types and granted_keywords off, all seven BIT-IDENTICAL). Tivit identical on every output key over seeds 5000..6999, five Saga counters added.",
         "fingerprint": "58940063bbaf4e23",
         "utc": "2026-12-12T20:58:12Z"
+      },
+      {
+        "commit": "b4069f6",
+        "evidence": "\u00a70z322: check_unchanged_decks N=2000 turns=20, clean worktree at b4069f6 vs b4069f6 + the Dathon review fixes (saga.py, opponents.py cant_block_bodies / response_cost / cant_block hooks, tag_flying own_keyword, _evasion.py +Summon: Titan TRAMPLE): BIT-IDENTICAL on all 8 metrics. The new opponents.py hooks are optional getattr hooks only the Saga engine defines; only the Dathon list moved.",
+        "fingerprint": "e36b0998f50a7e2f",
+        "utc": "2026-12-13T00:00:40Z"
       }
     ]
   },
@@ -5393,6 +5417,12 @@
         "evidence": "\u00a70z321 (Dryad's basic land types one shared rule in engine.py; opponents.keyword_granted; tivit's Sagas on edhmc/sagas.py; the commanders' trigger guard in saga.py): check_unchanged_decks --n=2000 against a clean worktree at fc67113, BIT-IDENTICAL on all 8 metrics (rendmaw and dathonlist MOVED by design; with dryad_basic_types and granted_keywords off, all seven BIT-IDENTICAL). Tivit identical on every output key over seeds 5000..6999, five Saga counters added.",
         "fingerprint": "72a2c7b7bb5509c8",
         "utc": "2026-12-12T20:58:12Z"
+      },
+      {
+        "commit": "b4069f6",
+        "evidence": "\u00a70z322: check_unchanged_decks N=2000 turns=20, clean worktree at b4069f6 vs b4069f6 + the Dathon review fixes (saga.py, opponents.py cant_block_bodies / response_cost / cant_block hooks, tag_flying own_keyword, _evasion.py +Summon: Titan TRAMPLE): BIT-IDENTICAL on all 8 metrics. The new opponents.py hooks are optional getattr hooks only the Saga engine defines; only the Dathon list moved.",
+        "fingerprint": "1c226f863648a3a0",
+        "utc": "2026-12-13T00:00:40Z"
       }
     ]
   },

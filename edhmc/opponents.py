@@ -2427,7 +2427,14 @@ def _cast_response(g, card, kind) -> bool:
     """Pay for `card` from held mana and put it in the graveyard (or exile).
     False, and nothing moves, if the mana is not there."""
     pay = getattr(g, "response_pay", None)
-    cost = dict(card.cost)
+    # The engine's optional `response_cost(card)` hook (§0z322): what the
+    # card costs to cast NOW, its reductions applied -- the Saga engine's
+    # Geist of Saint Thalia ("Noncreature spells you cast cost {1} less")
+    # reduced only main-phase casts, so every instant cast on the pod's turn
+    # paid the printed cost. An engine without the hook pays the printed
+    # cost, as every engine always did.
+    rc = getattr(g, "response_cost", None)
+    cost = dict(rc(card)) if rc is not None else dict(card.cost)
     free = free_with_commander(g, card)
     if free:
         cost = {}
@@ -4692,6 +4699,33 @@ def stun_body(g, o, k) -> bool:
     return True
 
 
+def cant_block_bodies(g, k: int) -> int:
+    """"Up to k target creatures can't block this turn" (Summon: Kujata II,
+    §0z322): the pod's untapped bodies of greatest power, the ones that would
+    block, are marked tapped for this turn -- `available_blockers` skips a
+    tapped body -- and untap at their controller's next untap step as any
+    tapped body does (`untap_bodies`; not a stun). Under A2 (`you_block_on`)
+    only; off, nothing and counted. BLIND TO what else reads a tapped body
+    on your turn (no card in a list that runs this). Returns how many."""
+    if not you_block_on(g):
+        g.m["cant_block_blind"] += 1
+        return 0
+    pool = []
+    for o in living(g):
+        for i, b in enumerate(pod_bodies(g, o)):
+            if not body_tapped(o, i):
+                pool.append((b.power, b.toughness, o, i))
+    pool.sort(key=lambda t: (t[0], t[1]), reverse=True)
+    for _p, _t, o, i in pool[:k]:
+        n = len(pod_bodies(g, o))
+        if len(o.body_tapped) < n:
+            o.body_tapped += [False] * (n - len(o.body_tapped))
+        o.body_tapped[i] = True
+    done = min(k, len(pool))
+    g.m["bodies_cant_block"] += done
+    return done
+
+
 def stun_best_body(g) -> bool:
     """"Tap up to one target creature and put a stun counter on it": the
     pod's body with the greatest power, an untapped one first (it would
@@ -4745,12 +4779,16 @@ def your_blockers(g):
     Permanent): untapped (509.1a), not "can't block" (CANT_BLOCK)."""
     from edhmc.decks._evasion import CANT_BLOCK
     ask = getattr(g, "counts_as_creature", None)
+    # The engine's optional `cant_block(perm)` hook (§0z322): a "can't
+    # block" a name cannot carry -- the Saga engine's Avatar Kuruk Spirit
+    # tokens ("can't block ... non-Spirit creatures"). Without it, untouched.
+    cant = getattr(g, "cant_block", None)
     out = []
     for p in g.board:
         if not (ask(p) if ask is not None else is_creature_now(g, p)):
             continue
         n = p.card.name
-        if p.tapped or n in CANT_BLOCK:
+        if p.tapped or n in CANT_BLOCK or (cant is not None and cant(p)):
             continue
         out.append(_Blk(p, g.power_of(p), g.toughness_of(p),
                         flying_of(g, p) or reach_of(g, p), your_utility(g, p),

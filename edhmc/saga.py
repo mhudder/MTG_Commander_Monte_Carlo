@@ -57,16 +57,22 @@ POLICIES, SAID OUT LOUD -- every one is a knob in docs/KNOBS.md
     looping is a judgement this engine does not yet make.
   * `sigurd_boast` "add": the boast puts a counter on the Saga with the
     highest mana value. "off" never boasts.
-  * `dathon_sink` True: after main phase 1's spells, Dathon's {2} puts lore
-    counters, one at a time, on the non-creature Saga closest to its final
-    chapter, while mana is left. Creature Sagas last: finishing one
-    sacrifices a body.
+  * `dathon_sink` True: after main phase 1's spells (and again in main
+    phase 2), Dathon's {2} puts lore counters, one at a time, on the Saga
+    closest to its final chapter, while mana is left beyond a held
+    response's (`dathon_keep`). Under `dathon_skip` "ending" (§0z314) it
+    never takes a creature Saga or a non-flip Saga one counter from its end;
+    the creature-last order is read only under "none". What the chapters it
+    fires make or draw is spent and cast in the same main phase
+    (`sink_then_cast`, §0z322).
   * `commander_attacks`: Narci and Dathon stay home (their value is their
     triggers, and a 3/3 dies to the pod's blocks); Garnet and Sigurd attack,
     because their abilities need it.
   * `read_ahead_start` (1): a read-ahead Saga starts at chapter I.
-  * `proliferate_sagas` True: proliferate puts a lore counter on every Saga
-    (and a +1/+1 counter on every creature that has one).
+  * `proliferate_sagas` True: proliferate puts a lore counter on the Sagas
+    it chooses -- Dathon's sink's choices and the draw guard
+    (`proliferate_takes`, §0z322) -- and a +1/+1 counter on every creature
+    that has one.
   * Every "+1/+1 counter on target creature" goes on the creature with the
     greatest power, the commander first on a tie (`best_creature`).
   * Treasures and Gold are spent only when lands and rocks cannot pay.
@@ -195,14 +201,14 @@ WHAT IS MODEL-BLIND OR PARTLY MODELLED (§4)
     death-draw grant), Amok Time I and Magus Sisters' fight (fights), Kraven's
     Last Hunt I's damage, the Binding of the Titans II's exile, Love Song's
     and Fall of the First's opponent's draws: the pod has no such object.
-  * Granted DOUBLE STRIKE and FIRST STRIKE (Origin of Spider-Man III, Triumph
-    of Gerrard III): the pod reads those from the generated sets by name.
-    A single creature's granted TRAMPLE likewise; a TEAM's is read
-    (`stampede_bonus`, `opponents.trample_of`).
+  * Granted TRAMPLE, FIRST STRIKE and DOUBLE STRIKE reach the pod's combat
+    through `keyword_granted` (§0z321); a TEAM's trample is `stampede_bonus`
+    (`opponents.trample_of`).
   * A shield counter (Magus Sisters) is not modelled; its 3 life is.
   * Remnant of the Rising Star's "you may pay {X}" is declined.
-  * Sanctum Weaver's X mana is ONE colour, the one the hand wants more of
-    (green on a tie); what the payment that taps it does not spend is lost,
+  * Sanctum Weaver's X mana is ONE colour, the commander's colour the hand
+    wants most (green on a tie, `one_colour`, §0z322; it was W or G only);
+    what the payment that taps it does not spend is lost,
     where a pilot would float it for the next spell (understates).
 """
 
@@ -296,7 +302,9 @@ ORC_ARMY = tok("Orc Army token", 0, 0, tags=("army",))
 ASSASSIN = tok("Assassin token", 1, 1)  # its menace is blind (§4: by name)
 KURUK_SPIRIT = tok("Spirit token (Kuruk)", 1, 1)    # its evasion is blind
 # The owner's Dathon list's (§0z290), each quoting its maker:
-KRAKEN = tok("Kraken token", 8, 8)   # "with hexproof": the pod has no hexproof
+# "with hexproof": not tagged, and not needed -- the pod's spot removal never
+# targets a token (`opponents.untargetable` reads a card's own hexproof).
+KRAKEN = tok("Kraken token", 8, 8)
 # The Elder Dragon War III (§0z319): "a 4/4 red Dragon creature token with
 # flying".
 WAR_DRAGON = tok("Dragon token (Elder Dragon War)", 4, 4, flying=True)
@@ -422,9 +430,12 @@ def subtypes(card) -> frozenset:
 # UPPER bound ("if you do" and "may" are counted, a conditional is counted as
 # met), which only makes the pilot's guard more cautious. "Draw cards equal
 # to the greatest power among ..." is read as your creatures' greatest power.
-_DRAW_N = {"a": 1, "one": 1, "two": 2, "three": 3, "four": 4,
-           "that many": 2}
-_DRAW_RE = re.compile(r"\bdraws? (a|one|two|three|four|that many) cards?\b")
+# §0z322: five to seven too -- Heaven Sent III's "draw seven cards" read as
+# none, so the guards never saw a mandatory seven.
+_DRAW_N = {"a": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
+           "six": 6, "seven": 7, "that many": 2}
+_DRAW_RE = re.compile(r"\bdraws? (a|one|two|three|four|five|six|seven|"
+                      r"that many) cards?\b")
 
 
 def chapter_draws(g, card, n) -> int:
@@ -502,6 +513,13 @@ class SagaGame(BaseGame):
         self.remora_pending: dict = {}              # seat -> its own turn's
         self.playable: list = []                    # The Legend of Roku I
         self.playable_until: dict = {}              # id(card) -> last turn
+        # id(card) -> what put it there, for the cast counters (§0z322:
+        # every cast from exile was counted as Roku's).
+        self.playable_src: dict = {}
+        # Every land entry, in order (`engine.enter_land` appends here when
+        # an engine has it, shilgengar's §0z215): a fetchland is TWO entries,
+        # itself and the land it finds, and each is a landfall (§0z322).
+        self.land_entry_log: list = []
         # Summon: Esper Valigarmanda I's exiled instants and sorceries, by
         # the Saga's id (§0z319): castable on its later chapters.
         self.esper_pile: dict = {}
@@ -518,7 +536,11 @@ class SagaGame(BaseGame):
         self.precombat = False                      # main phase 1 to combat
 
         cfg.setdefault("shroud_sources", ())
-        cfg.setdefault("protection_cards", ())
+        # PROTECTION (§0z322): no `protection_cards` default here, so the
+        # shared one stands (Heroic Intervention, `opponents.try_protect`).
+        # The draft this engine was written for held no protection and set
+        # it to (), which the owner's list inherited: its Heroic
+        # Intervention played seed for seed as a blank.
         self.opponents, self.opp_rolls, self.counter_rolls = \
             OPP.make_pod(cfg, seed)
         OPP.init_life(self)
@@ -539,6 +561,12 @@ class SagaGame(BaseGame):
         self.damage_by_turn = []
 
     # -- the protocol hooks opponents.py asks for ---------------------------
+
+    def response_cost(self, card):
+        """`opponents._cast_response`'s hook (§0z322): a response cast on the
+        pod's turn costs what `cost_of` says -- Geist of Saint Thalia's {1}
+        off a noncreature spell holds there too."""
+        return self.cost_of(card)
 
     def response_pay(self, cost, dry=False, now=False) -> bool:
         """Pay `cost` with mana held up through the pod's turn (§0z134).
@@ -561,7 +589,28 @@ class SagaGame(BaseGame):
         trample ("Flying, trample") -- a token, so in no generated set."""
         if kw in self.keywords_eot.get(id(perm), ()):
             return True
+        if kw == "trample" and perm.card is REMNANT and self.remnant_on():
+            # "As long as you control five or more modified creatures, ...
+            # gets +5/+5 and has trample" -- the +5/+5 was `bonus`'s, the
+            # trample nobody's (§0z322).
+            return True
         return kw == "trample" and perm.card is VISION
+
+    def remnant_on(self) -> bool:
+        """REMNANT OF THE RISING STAR's "five or more modified creatures"
+        (one reading for its +5/+5 and its trample, §0z322)."""
+        return sum(1 for q in self.creatures() if q.counters > 0) >= 5
+
+    def cant_block(self, perm) -> bool:
+        """`opponents.your_blockers`' hook (§0z322): AVATAR KURUK's Spirits,
+        "This token can't block or be blocked by non-Spirit creatures" --
+        no body of the pod is a Spirit, so they never block."""
+        return perm.card is KURUK_SPIRIT
+
+    def reach_granted(self, perm) -> bool:
+        """`opponents.reach_of`'s hook (§0z322): BRANCH OF BOSEIJU's
+        "Reach", a back face, in no generated set by name."""
+        return perm.card is BRANCH
 
     def grant(self, perm, *kws):
         """"Target creature gains <keywords> until end of turn"."""
@@ -654,8 +703,7 @@ class SagaGame(BaseGame):
 
     def bonus(self, perm):
         p, t = self.eot.get(id(perm), (0, 0))
-        if perm.card is REMNANT and sum(
-                1 for q in self.creatures() if q.counters > 0) >= 5:
+        if perm.card is REMNANT and self.remnant_on():
             p, t = p + 5, t + 5          # "five or more modified creatures"
         if "Enchantment" in perm.card.types and perm.card.is_creature:
             # WEAVER OF HARMONY: "Other enchantment creatures you control get
@@ -757,9 +805,17 @@ class SagaGame(BaseGame):
         n_ench = sum(1 for p in self.board
                      if "Enchantment" in p.card.types)
         song = self.freyalise_until > self.turn
-        # "any ONE color": the colour the hand wants more of, green on a tie.
-        want = EN.hand_colour_demand(self)
-        weave = frozenset("W" if want.get("W", 0) > want.get("G", 0) else "G")
+        # "any ONE color": the commander's colour the hand wants most, green
+        # on a tie (`one_colour`, Avatar Kyoshi's rule). §0z322: it was W or
+        # G only -- the green-white draft's -- so in the Dathon list the
+        # Weaver never paid a {U} or an {R}. `weaver_colour_legacy` True
+        # restores it.
+        if self.cfg.get("weaver_colour_legacy", False):
+            want = EN.hand_colour_demand(self)
+            weave = frozenset("W" if want.get("W", 0) > want.get("G", 0)
+                              else "G")
+        else:
+            weave = self.one_colour()
         for p in self.board:
             if p.tapped or p.sick or not OPP.is_creature_now(self, p):
                 continue
@@ -842,8 +898,9 @@ class SagaGame(BaseGame):
                          units.legacy, units.surplus)
 
     def one_colour(self):
-        """"Any one color" for a source that is not Sanctum Weaver: the
-        commander's colour the hand wants most, green on a tie."""
+        """"Any one color": the commander's colour the hand wants most,
+        green on a tie -- Avatar Kyoshi's and, since §0z322, Sanctum
+        Weaver's."""
         want = EN.hand_colour_demand(self)
         cols = sorted(set(self.commander.cost) - {"gen"}) or ["G"]
         return frozenset(max(cols, key=lambda c: (want.get(c, 0), c == "G")))
@@ -969,10 +1026,23 @@ class SagaGame(BaseGame):
         its ETB, constellation, a Saga's lore (`etb`)."""
         made = []
         for _ in range(int(n)):
+            old = None
             if "legendary" in card.tags and self.has(card.name):
-                break                              # the legend rule, 704.5j
+                if not self.cfg.get("legend_rule_dies", True):
+                    break                          # the old reading
+                # THE LEGEND RULE, 704.5j (§0z322): the token IS created,
+                # then one of the two goes to the graveyard -- a death, so
+                # Smaug's "When Smaug dies, create fourteen Treasure tokens"
+                # triggers. It was never made. The new one is kept (no
+                # damage on it, haste for this turn's attack).
+                old = next(p for p in self.board if p.card.name == card.name)
             perm = self.make_permanent(card, sick=True, tapped=tapped,
                                        is_token=True)
+            if old is not None:
+                self.board.remove(old)
+                self.m["legend_rule_deaths"] += 1
+                if old.card.is_creature:
+                    self.on_creature_death(1, old)
             made.append(perm)
             self.m["tokens_made"] += 1
             if hasty:
@@ -990,8 +1060,11 @@ class SagaGame(BaseGame):
                 and (saga_ok or not S.is_saga(p.card))]
         if not pool:
             return []
+        # By what the COPY gets -- the copiable size (`base_pt`), not the
+        # counters and pumps on the original (§0z322: a 1/1 with three
+        # counters was copied over a 2/2, and the copy came out 1/1).
         best = max(pool, key=lambda p: (p.card.is_creature,
-                                        self.power_of(p) + self.toughness_of(p),
+                                        sum(self.base_pt(p)),
                                         "treasure" in p.card.tags))
         self.m["tokens_copied"] += 1
         return self.tokens(best.card, 1)
@@ -1053,8 +1126,19 @@ class SagaGame(BaseGame):
             for s in S.sagas(self):
                 if self.result is not None:
                     return
-                if S.lore_of(self, s) > 0:
+                if S.lore_of(self, s) > 0 and self.proliferate_takes(s):
                     S.put_lore(self, s, 1)
+
+    def proliferate_takes(self, saga) -> bool:
+        """"Choose any number": a Saga proliferate grows (§0z322). Dathon's
+        sink's choices (`dathon_skips`: not a creature Saga, nor one the
+        counter would end, under `dathon_skip`) and §0z42's guard on the
+        draws its chapter forces. `proliferate_choose` False is the old
+        rule, every Saga with a lore counter."""
+        if not self.cfg.get("proliferate_choose", True):
+            return True
+        return (not self.dathon_skips(saga)
+                and self.draws_ok(self.lore_draws(saga)))
 
     # -- entering -----------------------------------------------------------
 
@@ -1082,9 +1166,9 @@ class SagaGame(BaseGame):
                 self.proliferate()
         if card.name == "Wood Elves":
             # "search your library for a Forest card, put that card onto the
-            # battlefield" -- untapped.
+            # battlefield" -- untapped by the land's own rule (§0z322).
             self.fetch_land(lambda c: c.name in FOREST, to="battlefield",
-                            tapped=False)
+                            tapped=None)
         if card.name in ("Exploration", "Dryad of the Ilysian Grove"):
             # It enters in the main phase: this turn's extra drop is open
             # now (§0z296), as Azusa's Many Journeys I's is. Dryad's is the
@@ -1193,12 +1277,56 @@ class SagaGame(BaseGame):
         self.put_land(card, tapped=True)
         self.m["composer_lands"] += 1
 
+    def landfalls(self, before, mark):
+        """A landfall for each land that entered since `mark` in the entry
+        log -- a fetchland and the land it found, two (§0z322) -- or, under
+        `fetch_two_landfalls` False, the old reading: each land on the
+        battlefield now that was not in `before`, so a cracked fetch none."""
+        new = self.land_entry_log[mark:]
+        del self.land_entry_log[mark:]
+        if self.cfg.get("fetch_two_landfalls", True):
+            # And a land that entered without `enter_land` (a modal card's
+            # land face, `engine.play_land`), which the log never saw.
+            seen = {id(p) for p in new}
+            new += [p for p in self.board if p.card.is_land
+                    and id(p) not in before and id(p) not in seen]
+            for p in new:
+                self.landfall(p)
+            return
+        for p in [p for p in self.board if p.card.is_land
+                  and id(p) not in before]:
+            self.landfall(p)
+
     def land_step(self, every_drop=True):
         before = {id(p) for p in self.board if p.card.is_land}
+        mark = len(self.land_entry_log)
         # THE LEGEND OF ROKU I's lands may be played (§0z290): offered to the
         # one land rule with the hand's, and taken back if not played.
         extra = [c for c in self.playable if c.is_land]
-        self.hand += extra
+        # §0z322: an exiled land is played BEFORE a hand land -- it is gone
+        # when its window closes, a hand land waits. The shared `play_land`
+        # ranks by colour and tapped only, and passed over an exiled land
+        # that expired that turn (8 in 40 games, 19 hand lands left). So
+        # the first drop is offered the exiled lands alone.
+        # `exiled_lands_first` False is the old single offer.
+        if extra and self.cfg.get("exiled_lands_first", True) \
+                and self.land_drops_used < self.land_drops:
+            held = [c for c in self.hand if c.is_land]
+            for c in held:
+                self.take(self.hand, c)
+            self.hand += extra
+            used = self.land_drops_used
+            self.play_one_land()
+            self.hand += held
+            if self.land_drops_used > used and not every_drop:
+                for c in extra:
+                    if not self.take(self.hand, c):
+                        self.take(self.playable, c)
+                        self.m["roku_lands"] += 1
+                self.landfalls(before, mark)
+                return
+        else:
+            self.hand += extra
         # Every drop the turn has (Exploration, §0z296): `play_land` plays
         # one a call and returns at once when they are used. An effect that
         # grants ONE drop mid-turn plays one (`every_drop=False`): Azusa's
@@ -1214,9 +1342,7 @@ class SagaGame(BaseGame):
             if not self.take(self.hand, c):
                 self.take(self.playable, c)
                 self.m["roku_lands"] += 1
-        for p in [p for p in self.board if p.card.is_land
-                  and id(p) not in before]:
-            self.landfall(p)
+        self.landfalls(before, mark)
 
     def play_one_land(self):
         """One land drop through the shared `play_land`. TOWER FIRST
@@ -1289,15 +1415,37 @@ class SagaGame(BaseGame):
         and the shared `late_land_drop` still turns it off."""
         if not self.cfg.get("saga_late_land", True):
             return False
+        # §0z322: an exiled land (The Legend of Roku I) is a land to play
+        # late too; the shared gate looks at the hand only, so with no land
+        # in hand and the drop unused it never asked.
+        if (self.cfg.get("exiled_lands_first", True)
+                and self.cfg.get("late_land_drop", True)
+                and self.result is None
+                and self.land_drops_used < self.land_drops
+                and not any(c.is_land or c.land_face for c in self.hand)
+                and any(c.is_land for c in self.playable)):
+            before = self.land_drops_used
+            self.land_step(every_drop=False)
+            if self.land_drops_used > before:
+                self.m["late_land_drops"] += 1
+                self.m["late_land_" + step] += 1
+                return True
+            return False
         played = EN.late_land_drop(self, SagaGame.land_step)
         if played:
             self.m["late_land_" + step] += 1
         return played
 
     def put_land(self, card, tapped=None):
+        before = {id(p) for p in self.board if p.card.is_land}
+        mark = len(self.land_entry_log)
         perm = enter_land(self, card, tapped=tapped)
         after_land_enters(self, perm)
-        self.landfall(perm)
+        if self.cfg.get("fetch_two_landfalls", True):
+            self.landfalls(before, mark)    # it, and what a fetch finds
+        else:
+            del self.land_entry_log[mark:]
+            self.landfall(perm)
         return perm
 
     def landfall(self, perm):
@@ -1310,9 +1458,12 @@ class SagaGame(BaseGame):
             # RYDIA: "Landfall -- Whenever a land you control enters, you may
             # discard a card. If you do, draw a card." Fable's rule: a
             # surplus land, once five are out.
+            # `draws_ok` (§0z322): the guard AND the pacing pilot, as every
+            # other optional draw here asks; `draw_is_safe` alone skipped
+            # the pacing.
             lands = [c for c in self.hand if c.is_land]
             if (lands and sum(1 for p in self.board if p.card.is_land) >= 5
-                    and draw_is_safe(self, 1)):
+                    and self.draws_ok(1)):
                 _discard(self, lands[0])
                 self.draw(1)
                 self.m["rydia_rummages"] += 1
@@ -1324,7 +1475,10 @@ class SagaGame(BaseGame):
 
     def fetch_land(self, pred, to="battlefield", tapped=True, n=1):
         """Search for up to `n` lands matching `pred`; the colour the
-        battlefield has fewest sources of first. Shuffles."""
+        battlefield has fewest sources of first. Shuffles. `tapped` True is
+        "onto the battlefield tapped"; None is "onto the battlefield", by
+        the land's own entry rule (§0z322) -- never False, which would put a
+        shock or a Triome in untapped for free."""
         got = 0
         for _ in range(n):
             pool = [c for c in self.library if c.is_land and pred(c)]
@@ -1589,7 +1743,16 @@ class SagaGame(BaseGame):
         self.board.remove(perm)
         self.lore.pop(id(perm), None)
         back = self.make_permanent(BACK_FACE[perm.card.name], sick=True)
-        self.creature_entered(back)
+        # §0z322: it ENTERS (712.14a, 603.6a), so everything an entering
+        # permanent does -- constellation for an enchantment-creature back
+        # face (Reflection of Kiki-Jiki, Likeness of the Seeker, Remnant of
+        # the Rising Star, Branch of Boseiju), `creature_entered` -- not
+        # `creature_entered` alone, which Eidolon of Blossoms and Setessan
+        # Champion never heard. `flip_etb` False is the old entry.
+        if self.cfg.get("flip_etb", True):
+            self.etb(back)
+        else:
+            self.creature_entered(back)
         self.m["sagas_flipped"] += 1
         return back
 
@@ -1764,7 +1927,10 @@ class SagaGame(BaseGame):
         if name == "Rampant Growth":
             self.fetch_land(lambda c: c.name in BASIC_LANDS)
         elif name in ("Nature's Lore", "Three Visits"):
-            self.fetch_land(lambda c: c.name in FOREST, tapped=False)
+            # "put that card onto the battlefield": untapped unless the land
+            # itself says otherwise -- a shock pays 2 or enters tapped
+            # (`tapped=None`, the land's own rule, §0z322).
+            self.fetch_land(lambda c: c.name in FOREST, tapped=None)
         elif name == "Farseek":
             self.fetch_land(lambda c: bool(set(LAND_TYPES.get(c.name, ()))
                                            & {"Plains", "Island", "Swamp",
@@ -1837,10 +2003,17 @@ class SagaGame(BaseGame):
         return n + chapter_draws(self, card, 1)
 
     def lore_draws(self, saga, k=1) -> int:
-        """The draws `k` more lore counters on `saga` force."""
+        """The draws `k` more lore counters on `saga` force -- and a flip
+        chapter's back face entering (constellation, §0z322)."""
         have = S.lore_of(self, saga)
-        return sum(chapter_draws(self, saga.card, c)
-                   for c in range(have + 1, have + k + 1))
+        n = sum(chapter_draws(self, saga.card, c)
+                for c in range(have + 1, have + k + 1))
+        name = saga.card.name
+        if name in BACK_FACE and self.cfg.get("flip_etb", True):
+            n += sum(self.entry_draws(BACK_FACE[name])
+                     for c in range(have + 1, have + k + 1)
+                     if CHAPTERS.get(name, {}).get(c) is _flip)
+        return n
 
     def trigger_guard(self) -> bool:
         """`commander_trigger_guard` (§0z321): the commanders' optional
@@ -1883,8 +2056,9 @@ class SagaGame(BaseGame):
     def cast_wins(self, card) -> bool:
         """"Or simply win": a Saga cast with Dathon out deals 2 to each
         opponent, so it is lethal when every living opponent is at 2 or
-        less -- the pacing pilot casts it whatever its draws (the hard
-        guard, `draw_is_safe`, still asks)."""
+        less -- the pacing pilot casts it whatever its draws, and since
+        §0z322 the hard guard does too while the library covers them
+        (`cast_safe`, `win_beats_reserve`)."""
         if not S.is_saga(card) or self.commander_perm(DATHON) is None:
             return False
         alive = OPP.living(self)
@@ -1914,6 +2088,14 @@ class SagaGame(BaseGame):
         draws it forces would leave fewer than `decking_reserve` cards.
         `cast_draw_guard` False is the naive pilot (§0z290)."""
         n = self.cast_draws(card)
+        # §0z322: a cast that wins the game is made whenever the library
+        # covers the draws it forces -- the reserve is for the draws AFTER,
+        # and a won game has none. It was declined at ten cards or fewer
+        # (the reserve) with every opponent dead to it. `win_beats_reserve`
+        # False is the old order.
+        if (n and self.cfg.get("win_beats_reserve", True)
+                and len(self.library) >= n and self.cast_wins(card)):
+            return True
         if n and self.cfg.get("cast_draw_guard", True) \
                 and not draw_is_safe(self, n):
             self.m["casts_declined_decking"] += 1
@@ -2023,8 +2205,10 @@ class SagaGame(BaseGame):
             from_hand = self.take(self.hand, card)
             if not from_hand:
                 self.take(self.playable, card)  # The Legend of Roku I
-                self.m["heaven_recasts" if card.name == "Heaven Sent"
-                       else "roku_casts"] += 1   # or Heaven Sent III
+                src = self.playable_src.get(id(card), "roku")
+                self.m[{"heaven": "heaven_recasts", "roku": "roku_casts",
+                        "impulse": "impulse_casts",
+                        "esper": "esper_casts"}[src]] += 1
             self.cast_and_resolve(card, from_hand=from_hand)
 
     # -- activated abilities ------------------------------------------------
@@ -2401,9 +2585,12 @@ class SagaGame(BaseGame):
         if phase == "main1" and self.cfg.get("dathon_when", "both") == "main2":
             return
         how = self.cfg.get("dathon_pick", "near")
-        keep = self.dathon_reserve() if self.cfg.get("dathon_keep", True) \
-            else None
         for _ in range(int(self.cfg.get("dathon_max", 20))):
+            # The held response, read each step (§0z322, §0z19): a chapter
+            # this sink fires can draw one (Kuruk II drew a Counterspell and
+            # the next step spent its {U}{U}).
+            keep = (self.dathon_reserve()
+                    if self.cfg.get("dathon_keep", True) else None)
             S.prune(self)
             pool = [s for s in S.sagas(self) if S.lore_of(self, s) > 0
                     and self.draws_ok(self.lore_draws(s))
@@ -2464,7 +2651,10 @@ class SagaGame(BaseGame):
         if not held:
             return None
         keep = OPP._by_cost(held)[0]
-        return dict(keep.cost) if self.can_afford(dict(keep.cost)) else None
+        # What it will cost when cast (`cost_of`, §0z322: Geist's {1} off
+        # it), not its printed cost.
+        cost = dict(self.cost_of(keep))
+        return cost if self.can_afford(cost) else None
 
     def sigurd_boast(self):
         """SIGURD's boast, {1}, once a turn, only if he attacked: a lore
@@ -2525,6 +2715,21 @@ class SagaGame(BaseGame):
                 continue
             if not S.sagas(self) and not any(q.counters for q in self.board):
                 continue
+            # §0z322: Dathon's sink's guards (§0z314), which this identical
+            # sink lacked -- nothing to grow (`proliferate_takes`, creatures
+            # with counters), and the held response's mana kept
+            # (`dathon_reserve`, under `dathon_keep`).
+            if self.cfg.get("proliferate_choose", True):
+                grows = (any(q.counters > 0 for q in self.creatures())
+                         or any(S.lore_of(self, q) > 0
+                                and self.proliferate_takes(q)
+                                for q in S.sagas(self)))
+                keep = (self.dathon_reserve()
+                        if self.cfg.get("dathon_keep", True) else None)
+                if not grows or (keep is not None and not self.can_afford(
+                        OPP._add_costs({"gen": 4}, keep))):
+                    self.m["bastion_held"] += 1
+                    continue
             p.tapped = True                 # its own {T}, not a mana source
             if not self.pay({"gen": 4}):
                 p.tapped = False
@@ -2662,7 +2867,10 @@ class SagaGame(BaseGame):
                     and p.card.name not in LEGENDARY
                     and not p.card.is_land
                     and "legendary" not in p.card.tags]
-            best = self.best_creature(among=pool)
+            # The copiable size (`base_pt`, §0z322), not counters or pumps.
+            best = max(pool, key=lambda p: (self.base_pt(p)[0],
+                                            p.card is self.commander),
+                       default=None)
             if best is None or not self.draws_ok(self.entry_draws(best.card)) \
                     or not self.pay({"gen": 1}):
                 continue
@@ -2744,7 +2952,9 @@ def _blind(g, s):
 def _bahamut_4(g, s):
     # "deals damage equal to the total mana value of other permanents you
     # control to each opponent"
-    x = sum(p.card.mv for p in g.board if p is not s and not p.is_token)
+    # Every other permanent: a token copy of a card has that card's mana
+    # value (707.2); a plain token's is 0 (§0z322: tokens were left out).
+    x = sum(p.card.mv for p in g.board if p is not s)
     g.deal_pod_damage(x * OPP.pod_size(g), each=True)
     g.m["bahamut_damage"] += x
 
@@ -2777,7 +2987,7 @@ def _mending_3(g, s):
     # shuffle your graveyard into your library."
     for c in [c for c in g.graveyard if c.is_land]:
         g.take(g.graveyard, c)
-        g.put_land(c, tapped=False)
+        g.put_land(c, tapped=None)      # the land's own rule (§0z322)
     g.library.extend(g.graveyard)
     g.graveyard.clear()
     crn_shuffle(g, "mending", g.library)
@@ -2864,7 +3074,16 @@ def _boseiju_1(g, s):
 
 def _land_to_top(g, s):
     # "Put up to one target land card from your graveyard on top of your
-    # library."
+    # library." UP TO ONE: it replaces the next draw with a land, so the
+    # pilot takes it only while land-light (§0z322, `boseiju_top`): fewer
+    # than `boseiju_top_lands` (6) lands out and none in hand. "always" is
+    # the old rule, which did it every time.
+    if g.cfg.get("boseiju_top", "light") != "always":
+        out = sum(1 for p in g.board if p.card.is_land)
+        if (out >= g.cfg.get("boseiju_top_lands", 6)
+                or any(c.is_land for c in g.hand)):
+            g.m["boseiju_top_declined"] += 1
+            return
     c = next((c for c in g.graveyard if c.is_land), None)
     if c is not None:
         g.take(g.graveyard, c)
@@ -3124,11 +3343,24 @@ def _fenrir_2(g, s):
 
 def _fenrir_3(g, s):
     # "Draw a card if you control the creature with the greatest power or
-    # tied for the greatest power." The pod's bodies have no power (§4):
-    # read as a creature of power 4 or more.
-    if any(g.power_of(p) >= g.cfg.get("fenrir_power", 4)
-           for p in g.creatures()):
+    # tied for the greatest power." §0z322: against the pod's BODIES, which
+    # carry power since §0z200 -- the old reading ("the pod's bodies have no
+    # power", a creature of power `fenrir_power` 4 or more) is
+    # `fenrir_vs_bodies` False, and the fallback off `pod_bodies`. BLIND TO
+    # a creature route piece, which carries toughness and no power.
+    mine = max((g.power_of(p) for p in g.creatures()), default=None)
+    if mine is None:
+        return
+    if g.cfg.get("fenrir_vs_bodies", True) and OPP.pod_bodies_on(g):
+        theirs = max((b.power for o in OPP.living(g)
+                      for b in OPP.pod_bodies(g, o)), default=None)
+        if theirs is None or mine >= theirs:
+            g.draw(1)
+            g.m["fenrir_draws"] += 1
+        return
+    if mine >= g.cfg.get("fenrir_power", 4):
         g.draw(1)
+        g.m["fenrir_draws"] += 1
 
 
 def _titan_2(g, s):
@@ -3162,14 +3394,39 @@ def _love_song_1(g, s):
 # ---------------------------------------------------------------------------
 
 def _worst(g):
-    """The card a pilot discards: a land once five are out, else the
-    lowest priority, then the cheapest."""
+    """The card a pilot discards (Pia, The Bath Song I/II, All Good
+    Things...'s exile): a land once five are out; below that, the nonland
+    worth least -- the lowest T20 row in the list's table
+    (`decks/_return_rank.py`, Eternal Witness's measure, §0z298; a card with
+    no row reads the median), or the lowest priority for a list with no
+    table -- and a land only when the hand holds nothing else.
+
+    §0z322: the old key `(not c.is_land, priority, mv)` put a land first AT
+    ANY LAND COUNT, against this docstring, and among nonlands took the
+    lowest `priority` -- the interaction, which sits at 2 to be cast LAST,
+    not because it is worth least. `discard_rule` "legacy" restores it."""
+    if not g.hand:
+        return None
+    if g.cfg.get("discard_rule", "row") == "legacy":
+        lands_out = sum(1 for p in g.board if p.card.is_land)
+        lands = [c for c in g.hand if c.is_land]
+        if lands and lands_out >= 5:
+            return lands[0]
+        return min(g.hand, key=lambda c: (not c.is_land, c.priority, c.mv))
     lands_out = sum(1 for p in g.board if p.card.is_land)
     lands = [c for c in g.hand if c.is_land]
     if lands and lands_out >= 5:
         return lands[0]
-    return min(g.hand, key=lambda c: (not c.is_land, c.priority, c.mv),
-               default=None)
+    spells = [c for c in g.hand if not c.is_land]
+    if not spells:
+        return lands[0]
+    from edhmc.decks._return_rank import RANK
+    rank = RANK.get(g.cfg.get("rank_deck", "dathonlist"), {})
+    if rank:
+        rows = sorted(rank.values())
+        median = rows[len(rows) // 2]
+        return min(spells, key=lambda c: (rank.get(c.name, median), c.mv))
+    return min(spells, key=lambda c: (c.priority, c.mv))
 
 
 def _discard(g, card):
@@ -3193,8 +3450,9 @@ def _fable_2(g, s):
 
 def _mountain_to_battlefield(g, s):
     # "Search your library for a Mountain card, put it onto the battlefield"
+    # Untapped by the land's own rule (§0z322).
     g.fetch_land(lambda c: "Mountain" in LAND_TYPES.get(c.name, ()),
-                 tapped=False)
+                 tapped=None)
 
 
 def _song_1(g, s):
@@ -3310,6 +3568,7 @@ def _heaven_3(g, s):
         S.prune(g)
         g.playable.append(s.card)
         g.playable_until[id(s.card)] = g.turn
+        g.playable_src[id(s.card)] = "heaven"
         g.m["heaven_exiled"] += 1
 
 
@@ -3401,6 +3660,22 @@ def _behold_2(g, s):
         g.draw(2)
 
 
+def _kujata_1(g, s):
+    # "Lightning -- This creature deals 3 damage to each of up to two target
+    # creatures." §0z322: a route answer, as Burn, Burn, Tree and Fern I, The
+    # Wrath of Khan I and The Flux I are -- up to two creature pieces of
+    # toughness 3 or less (a stated reach). It was `_blind`. A body that is
+    # no route piece is not its target here, as it is not theirs.
+    g.answer_chapter(s, reach=OPP.Reach(frozenset({"Creature"}), 2, 3, 0))
+
+
+def _kujata_2(g, s):
+    # "Ice -- Up to three target creatures can't block this turn." §0z322:
+    # the pod's three biggest untapped bodies (`opponents.cant_block_bodies`),
+    # in main phase 1, before Kujata's own haste attack. It was `_blind`.
+    OPP.cant_block_bodies(g, 3)
+
+
 def _kujata_3(g, s):
     # "Discard a card, then draw two cards. When you discard a card this
     # way, this creature deals damage equal to that card's mana value to
@@ -3450,6 +3725,7 @@ def _roku_1(g, s):
         c = g.library.pop()
         g.playable.append(c)
         g.playable_until[id(c)] = g.turn + 1
+        g.playable_src[id(c)] = "roku"
         g.m["roku_exiled"] += 1
 
 
@@ -3696,6 +3972,7 @@ def _impulse(turns):
         c = g.library.pop()
         g.playable.append(c)
         g.playable_until[id(c)] = g.turn + turns
+        g.playable_src[id(c)] = "impulse"
         g.m["impulse_exiled"] += 1
     return f
 
@@ -3730,6 +4007,7 @@ def _esper_mana(g, s):
             g.take(g.exile, c)
             g.playable.append(c)
             g.playable_until[id(c)] = g.turn
+            g.playable_src[id(c)] = "esper"
 
 
 def _haste_next(g, s):
@@ -3847,30 +4125,33 @@ CHAPTERS.update({
     "Vault 87: Forced Evolution": {1: _blind, 2: _vault87_2, 3: _vault87_3},
     "The Apprentice's Folly": {1: _folly_12, 2: _folly_12, 3: _folly_3},
     "Behold the Unspeakable": {1: _blind, 2: _behold_2, 3: _flip},
-    "Summon: Kujata": {1: _blind, 2: _blind, 3: _kujata_3},
+    "Summon: Kujata": {1: _kujata_1, 2: _kujata_2, 3: _kujata_3},
     "Burn, Burn, Tree and Fern": {1: _burn_1, 2: None, 3: _float("R"),
                                   4: _float("R")},
 })
 # The owner's Dathon list's (§0z290).
 CHAPTERS.update({
-    # II: "Earthbend X ... That land becomes an Island": a land creature,
-    # which this engine has no object for.
+    # II: "Earthbend X ... That land becomes an Island": `earthbend`, a land
+    # creature (§0z291); the Island's {U} is not modelled.
     "The Legend of Kyoshi": {1: _kyoshi_1, 2: _kyoshi_2, 3: _flip},
     "The Legend of Roku": {1: _roku_1, 2: _float(ANY), 3: _flip},
     # II: "Tap all nonland permanents target opponent controls. They don't
-    # untap": the pod's permanents are not objects (§4).
+    # untap": its bodies stunned (`opponents.stun_opponent`, §0z291); its
+    # rocks' mana is not modelled.
     "Kiora Bests the Sea God": {1: _tokens(KRAKEN),
                                 2: lambda g, s: OPP.stun_opponent(g),
                                 3: _kiora_3},
     # III: "Each opponent sacrifices a nontoken permanent of their choice":
-    # an edict, which the pod's routes never lose (`ANSWER_NOT_MODELLED`).
+    # read as the land each opponent can best spare (`opponents.pod_edict`,
+    # §0z291); its routes never lose a piece to it (`ANSWER_NOT_MODELLED`).
     "The Wrath of Khan": {1: _khan_1, 2: _khan_2,
                           3: lambda g, s: OPP.pod_edict(g)},
     "Year of Hell": {1: _year_of_hell, 2: _year_of_hell, 3: _year_of_hell},
     "All Good Things...": {1: _agt_123, 2: _agt_123, 3: _agt_123,
                            4: _agt_4},
     # II, III, IV: "Tap up to one target creature and put a stun counter on
-    # it": the pod's creatures are not objects (§4).
+    # it": the pod's biggest body stunned (`opponents.stun_best_body`,
+    # §0z291).
     "Summon: Valefor": {1: _valefor_1, 2: _stun, 3: _stun, 4: _stun},
     "The Aesir Escape Valhalla": {1: _aesir_1, 2: _aesir_2, 3: _aesir_3},
 })
@@ -3954,6 +4235,12 @@ def take_turn(g):
     if g.result is not None:
         return
     g.dathon_step("main1")         # sorcery speed, before combat
+    if g.result is None and g.cfg.get("sink_then_cast", True):
+        # §0z322: the chapters the sink fired may float mana (Maximum
+        # Carnage II's {R}{R}{R}, Roku II) or draw cards; main phase 1 is
+        # still on, so they are spent and cast before the pool empties.
+        # `sink_then_cast` False strands them, the old turn.
+        g.main_phase(precombat=True)
     g.kiki_step()                  # a hasty copy, to attack
     if g.result is not None:
         return
@@ -3971,6 +4258,14 @@ def take_turn(g):
     g.sinks()
     if g.result is not None:
         return
+    if g.cfg.get("sink_then_cast", True):
+        # §0z322: what the sinks' chapters made or drew, cast in the main
+        # phase they resolved in, then the sinks once more on what is left.
+        g.main_phase(precombat=False)
+        if g.result is None:
+            g.sinks()
+        if g.result is not None:
+            return
     while g.result is None and g.late_land("sinks"):   # the sinks' draws
         g.main_phase(precombat=False)
         if g.result is None:

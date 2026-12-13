@@ -209,16 +209,22 @@ LANDS = [
     L("Karn's Bastion", "C"),
     L("Boseiju, Who Endures", "G"),
     L("Otawara, Soaring City", "U"),
-    L("Misty Rainforest", "GU"),        # Forest or Island
-    L("Wooded Foothills", "RG"),        # Mountain or Forest
-    L("Scalding Tarn", "UR"),           # Island or Mountain
+    # §0z322: each fetch's colours are what it can FIND in this list, which
+    # for every one is green, blue and red -- Ketria Triome is a Forest
+    # Island Mountain, and each finds a shock or a basic of a third colour.
+    # They were typed as the fetch's own two land types' colours, or one
+    # (Polluted Delta "U"), so `play_land`'s colour ranking undervalued them
+    # as fixers. `check_fetch_colours` (in `build`) recomputes it.
+    L("Misty Rainforest", IDENTITY),    # Forest or Island
+    L("Wooded Foothills", IDENTITY),    # Mountain or Forest
+    L("Scalding Tarn", IDENTITY),       # Island or Mountain
     L("Fabled Passage", IDENTITY),      # a basic land
-    L("Polluted Delta", "U"),           # Island or Swamp
-    L("Flooded Strand", "U"),           # Plains or Island
-    L("Bloodstained Mire", "R"),        # Swamp or Mountain
-    L("Windswept Heath", "G"),          # Forest or Plains
-    L("Verdant Catacombs", "G"),        # Swamp or Forest
-    L("Arid Mesa", "R"),                # Mountain or Plains
+    L("Polluted Delta", IDENTITY),      # Island or Swamp
+    L("Flooded Strand", IDENTITY),      # Plains or Island
+    L("Bloodstained Mire", IDENTITY),   # Swamp or Mountain
+    L("Windswept Heath", IDENTITY),     # Forest or Plains
+    L("Verdant Catacombs", IDENTITY),   # Swamp or Forest
+    L("Arid Mesa", IDENTITY),           # Mountain or Plains
     L("Prismatic Vista", IDENTITY),     # a basic land
     L("Breeding Pool", "GU"),
     L("Steam Vents", "UR"),
@@ -345,7 +351,32 @@ def build():
                  if (set(c.cost) - {"gen"} if not c.is_land
                      else set(c.produces) - {"C"}) - set(IDENTITY))
     assert not off, f"outside Dathon's identity: {off}"
+    check_fetch_colours(deck)
     return deck, COMMANDER
+
+
+def check_fetch_colours(deck):
+    """Each fetchland's `produces` is the colours of the lands it can find
+    in `deck` (§0z322): the module's own rule, typed once and checked here,
+    since a typed colour set is a claim (§0q). From the generated land
+    rules and types, so a land added that a fetch can reach moves it."""
+    from edhmc.decks._evasion import LAND_RULES, LAND_TYPES
+    basics = {"Forest", "Island", "Mountain", "Plains", "Swamp"}
+    bad = []
+    for c in deck:
+        rule = LAND_RULES.get(c.name, {}).get("fetch")
+        if not c.is_land or not rule:
+            continue
+        types = set(rule[1])
+        found = [x for x in deck if x.is_land and x is not c and (
+            set(LAND_TYPES.get(x.name, ())) & types if types
+            else x.name in basics)]
+        want = frozenset().union(*[x.produces for x in found]) - {"C"}
+        if found and frozenset(c.produces) != want:
+            bad.append(f"{c.name}: {''.join(sorted(c.produces))}, finds "
+                       f"{''.join(sorted(want))}")
+    assert not bad, "a fetchland's colours are not what it finds: " + \
+        "; ".join(bad)
 
 
 # ---------------------------------------------------------------------------

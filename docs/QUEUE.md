@@ -652,6 +652,21 @@ cloud container has no scipy), `python -m edhmc.pending`, and
          as planned for now": +0.028 / +0.031 at T20 on top of Geist). The
          list's table rebuild is left (its cache SUSPECT), then
          `tools.return_rank --write`.
+      23. **The list's review: 23 bugs FIXED 2026-12-13 (§0z322)**, the
+         owner's call ("fix the confirmed bugs"): Heroic Intervention was a
+         blank; lands put onto the battlefield keep their own entry rule;
+         Fenrir III, Kujata I and II, the legend rule, fetch landfalls, and
+         more. The whole batch is +0.0225 at T10, inside its bars at T20.
+         Left, OPEN:
+         - why `fenrir_vs_bodies` and `flip_etb` read slightly negative, as
+           faithful rules (a misplay elsewhere?);
+         - the reviewers' unbuilt improvements, listed under §0z322: the
+           sink's exemptions, Dathon's {2} on counters, Maximum Carnage I as
+           goad, There and Back Again I, earthbent blockers, the Rift's
+           overload, Arcane Denial's draws, counter wars, bounce against
+           destroy, City of Death on Smaug, Song III's late entrants,
+           Kiora III with no piece out, and `casts_declined_decking`;
+         - the table rebuild, the owner's call.
       10. **CLOSED 2026-12-08 (§0z316)**: the spare rule lost to never
          copying. Weaver of Harmony, a smarter copy rule (OPEN, the owner,
          2026-12-04: "keep the smarter rule as an open item to fix

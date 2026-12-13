@@ -174,6 +174,34 @@ def subtypes(card):
     return out
 
 
+def own_keyword(card, *kws) -> bool:
+    """True if one of `kws` is on one of the card's OWN keyword lines (§0z322).
+
+    A keyword line is a line of a face's oracle text, reminder text stripped,
+    that is nothing but comma-separated keywords from the card's `keywords`
+    array: "Flying, trample", "Reach, trample", "Trample", "Ward {2}". It is
+    ANY line, not only the first -- a Saga creature prints its reminder and
+    chapters first and its keywords last (Summon: Titan ends "Reach,
+    trample"). The keyword must be a whole item, so "Hexproof from black" is
+    not "Hexproof". A grant ("another target creature you control gains
+    trample") is a sentence, never a keyword line, so it is not read here.
+    """
+    known = [k.lower() for k in card.get("keywords", [])]
+    want = {k.lower() for k in kws}
+    faces = card.get("card_faces") or [card]
+    for face in faces:
+        text = re.sub(r"\([^)]*\)", "", face.get("oracle_text") or "")
+        for line in text.split("\n"):
+            items = [i.strip().rstrip(".").lower() for i in line.split(",")]
+            if not items or not all(
+                    any(i == k or i.startswith(k + " ") or i.startswith(k + "—")
+                        for k in known) for i in items):
+                continue
+            if want & set(items):
+                return True
+    return False
+
+
 ROMAN = {"I": 1, "V": 5, "X": 10}
 
 
@@ -412,16 +440,29 @@ def main():
     # conditional, so it is not a tag.
     menace = {n for n, c in cards.items()
               if n in creatures and "Menace" in c.get("keywords", [])
-              and "gains menace" not in (c.get("oracle_text") or "").lower()}
+              and (own_keyword(c, "Menace")
+                   or "gains menace" not in (c.get("oracle_text") or "").lower())}
     # TRAMPLE, 2026-09-30 (§0z92): a blocked trampler assigns the damage its
     # blockers cannot absorb to the player. Creatures only and unconditional
     # only, for menace's reason: the keywords array also carries GRANTS
     # ("creatures you control gain trample") and conditions ("has trample as
     # long as"), and neither is a fact about the permanent.
+    # §0z322: the grant regex alone dropped every card that has the keyword
+    # printed on ITSELF and ALSO grants it -- Summon: Titan's own "Reach,
+    # trample" line was lost to chapter III's "another target creature you
+    # control gains trample", so `trample_of` read the 7/7 as no trampler.
+    # A keyword on the card's own keyword line (`own_keyword`) is now kept
+    # whatever else the text grants; the grant regex still drops a card
+    # whose only mention is a grant. The same override is on every set
+    # below that excludes grants this way (deathtouch, vigilance, hexproof/
+    # shroud, first strike, reach, double strike) and on menace above.
+    # Not on defender: "loses defender" is a condition on the card's own
+    # keyword, which is what that exclusion exists to catch.
     trample = {n for n, c in cards.items()
                if n in creatures and "Trample" in c.get("keywords", [])
-               and not re.search(r"(gains?|have|has) trample",
-                                 (c.get("oracle_text") or "").lower())}
+               and (own_keyword(c, "Trample")
+                    or not re.search(r"(gains?|have|has) trample",
+                                     (c.get("oracle_text") or "").lower()))}
     # DEATHTOUCH, 2026-10-13 (item 24, §0z132): under `pod_bodies` a blocker
     # an attacker with deathtouch damages dies, whatever its toughness.
     # Trample's rule exactly: creatures, unconditional, grants excluded
@@ -429,8 +470,9 @@ def main():
     # read by name in `opponents.deathtouch_of`, not tagged).
     deathtouch = {n for n, c in cards.items()
                   if n in creatures and "Deathtouch" in c.get("keywords", [])
-                  and not re.search(r"(gains?|have|has) deathtouch",
-                                    (c.get("oracle_text") or "").lower())}
+                  and (own_keyword(c, "Deathtouch")
+                       or not re.search(r"(gains?|have|has) deathtouch",
+                                        (c.get("oracle_text") or "").lower()))}
     indestructible = {n for n, c in cards.items()
                       if "Indestructible" in c.get("keywords", [])
                       and n in everything and everything[n].is_permanent}
@@ -538,8 +580,9 @@ def main():
     # long as ... it has flying and vigilance" are read by their engines.
     vigilance = {n for n, c in cards.items()
                  if n in creatures and "Vigilance" in c.get("keywords", [])
-                 and not re.search(r"(gains?|have|has)[^.]*vigilance",
-                                   (c.get("oracle_text") or "").lower())}
+                 and (own_keyword(c, "Vigilance")
+                      or not re.search(r"(gains?|have|has)[^.]*vigilance",
+                                       (c.get("oracle_text") or "").lower()))}
     # HEXPROOF AND SHROUD, 2026-12-02 (§0z291): "can't be the target of
     # spells or abilities your opponents control" (702.11b) / "of spells or
     # abilities" (702.18a). Read by the pod's spot and artifact-enchantment
@@ -551,8 +594,9 @@ def main():
     hexproof = {n for n, c in cards.items()
                 if n in everything
                 and {"Hexproof", "Shroud"} & set(c.get("keywords", []))
-                and not re.search(r"(gains?|have|has)[^.]*(hexproof|shroud)",
-                                  (c.get("oracle_text") or "").lower())}
+                and (own_keyword(c, "Hexproof", "Shroud")
+                     or not re.search(r"(gains?|have|has)[^.]*(hexproof|shroud)",
+                                      (c.get("oracle_text") or "").lower()))}
     # FIRST STRIKE AND DOUBLE STRIKE, 2026-11-13 (§0z198, queue item 44
     # A1): once your attacker can die to a blocker (`attacker_deaths`), a
     # first striker that kills its blocker takes no damage back (510.4).
@@ -562,8 +606,9 @@ def main():
     first_strike = {n for n, c in cards.items()
                     if n in creatures
                     and "First strike" in c.get("keywords", [])
-                    and not re.search(r"(gains?|have|has)[^.]*first strike",
-                                      (c.get("oracle_text") or "").lower())}
+                    and (own_keyword(c, "First strike")
+                         or not re.search(r"(gains?|have|has)[^.]*first strike",
+                                          (c.get("oracle_text") or "").lower()))}
     # REACH AND "CAN'T BLOCK", 2026-11-13 (§0z199, queue item 44 A2): once
     # you block the pod's attacks (`you_block`), a creature with reach blocks
     # a flier (702.17b) and one that "can't block" does not (Bloodghast).
@@ -572,8 +617,9 @@ def main():
     # can't block" or the card's own name, never "this turn" or "as long as".
     reach = {n for n, c in cards.items()
              if n in creatures and "Reach" in c.get("keywords", [])
-             and not re.search(r"(gains?|have|has)[^.]*reach",
-                               (c.get("oracle_text") or "").lower())}
+             and (own_keyword(c, "Reach")
+                  or not re.search(r"(gains?|have|has)[^.]*reach",
+                                   (c.get("oracle_text") or "").lower()))}
     cant_block = set()
     for n, c in cards.items():
         if n not in creatures:
@@ -587,8 +633,9 @@ def main():
     double_strike = {n for n, c in cards.items()
                      if n in creatures
                      and "Double strike" in c.get("keywords", [])
-                     and not re.search(r"(gains?|have|has)[^.]*double strike",
-                                       (c.get("oracle_text") or "").lower())}
+                     and (own_keyword(c, "Double strike")
+                          or not re.search(r"(gains?|have|has)[^.]*double strike",
+                                           (c.get("oracle_text") or "").lower()))}
 
     # ATTACK TAXES, 2026-10-14 (§0z138): "Creatures can't attack you unless
     # their controller pays {N} for each creature they control that's

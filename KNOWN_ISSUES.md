@@ -374,6 +374,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z319](#0z319) | MEASURED | **Every Dathon deck on EDHREC (1,172), and its most-played cards head to head**: -Rydia +Longshot, -O'aka +Geist +0.056 at T20 (+0.14 at T10) on two blocks; 30 cards built, 17 + 6 lands measured |
 | [0z320](#0z320) | COMMITTED | **Geist of Saint Thalia for O'aka** in the Dathon list, the owner's pick of §0z319's pair (+0.028 / +0.025 at T20); Longshot stays SIMULATED; every other deck BIT-IDENTICAL; the list's table waits |
 | [0z321](#0z321) | FIXED | **Four Saga-engine and shared-rule gaps**: Dryad's land types one shared rule (rendmaw a null); granted trample/first strike/double strike read by the pod (Dathon list +0.005 at T10); tivit's Sagas on the shared rules; Garnet's draw guard |
+| [0z322](#0z322) | FIXED | **The Dathon list's review, 23 fixes**: Heroic Intervention was a blank; lands' own entry rules; Fenrir, Kujata, legend rule, fetch landfalls. Batch +0.0225 at T10, T20 inside its bars |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -27457,6 +27458,205 @@ owner's call; until then `check_docs`' cache check fails on both, and
 §0z320) -- not on rendmaw, whose table still re-renders byte-identical
 from its cache (the render reads the cache, not the engine). Every other
 test module and mutation passes.
+
+<a id="0z322"></a>
+
+## 0z322. FIXED -- the Dathon list's review: Heroic Intervention, the lands' entry rules, Fenrir, Kujata and twenty more
+
+**The owner, 2026-12-12**: "dont rebuild yet, do a thorough review of
+Dathon card interactions and implementations, and report any bugs,
+inconsistencies, or improvements to be fixed", then "fix the confirmed
+bugs, using subagents as required, do not exceed one per task". Three
+reviewers read the list's 100 cards against their oracle text and the
+code (Dathon and the cast and enter paths; the 25 Sagas' chapters; the
+engines, ramp, draw, interaction and lands). Each suspected bug was
+probed before it was called confirmed. All the fixes are in
+`edhmc/saga.py` unless named, and each is pinned in
+`tests/test_dathon_review.py` (RV1-RV23, 20 mutations, exact sets).
+
+**Found by the identity sweep, before the reviewers.** Heroic
+Intervention was the only card of the list that played seed for seed
+like its matched blank (0 of 150 games differing).
+
+### The fixes
+
+- **Heroic Intervention was a blank** (RV1). The Saga engine set
+  `protection_cards` to `()`, so the shared wipe response never saw it.
+  The default now holds; it protected the board 96 times in 300 games.
+  Knob: `protection_cards`.
+- **Sanctum Weaver** tapped for W or G only. It taps for the commander's
+  colour the hand wants (`one_colour`, Avatar Kyoshi's rule) (RV2). Knob:
+  `weaver_colour_legacy`.
+- **Lands put onto the battlefield came in untapped and free** (RV3). The
+  Mending of Dominaria III, Nature's Lore, Three Visits, Wood Elves and
+  the Mountain fetch now pass `tapped=None`, the land's own rule. Ketria
+  Triome enters tapped, and a shock land pays 2 life or enters tapped.
+- **Summon: Fenrir III** ("if you control the creature with the greatest
+  power or tied") compared against nothing the pod has (RV4). It reads the
+  pod's bodies' power now. Knob: `fenrir_vs_bodies`; metric
+  `fenrir_draws`. Its row moves from KNOWN_BLIND to SCRIPTED.
+- **Summon: Kujata I and II were blind** (RV5, RV6). I is a route answer:
+  up to two creature pieces of toughness 3 or less (`Reach`). II marks
+  the pod's three biggest untapped bodies as unable to block this turn
+  (`opponents.cant_block_bodies`, under A2 only). Metrics
+  `bodies_cant_block` and `cant_block_blind`.
+- **`chapter_draws` stopped at four** (RV7). Heaven Sent III's "draw
+  seven cards" read as no draws, so the draw guard waved it through.
+- **Summon: Bahamut IV** left tokens out of its mana-value count; a copy
+  carries one (707.2) (RV8).
+- **Boseiju Reaches Skyward II** put a land on top every time. Now only
+  while land-light: fewer than 6 lands out (knob `boseiju_top`, "light";
+  "always" is the old rule; `boseiju_top_lands`; metric
+  `boseiju_top_declined`) (RV9). The pilot's rule is a null: light against
+  always, N=15,000 paired, T10 +0.0003 +-0.0028, T20 +0.0001 +-0.0027.
+  Its PARTLY label is gone.
+
+**From the three reviewers.**
+- **A flip Saga's back face did not enter**: no constellation, no ETB
+  (712.14a, 603.6a). `flip` calls `etb` now, and `lore_draws` counts the
+  back face's entry draws (RV10). Knob: `flip_etb`.
+- **Geist of Saint Thalia's {1} off** reached only main-phase casts. A
+  response on the pod's turn paid the printed cost, through
+  `opponents._cast_response`'s new optional `response_cost` hook (RV11).
+  `dathon_reserve` holds `cost_of(keep)` too.
+- **Proliferate grew every Saga**, past the draw guard, and **Karn's
+  Bastion** spent a held counterspell's mana (§0z314's lesson again). Now
+  proliferate takes a Saga only if Dathon's sink would and its draws pass
+  (`proliferate_takes`; knob `proliferate_choose`). The Bastion keeps
+  `dathon_reserve` and fires only if it grows something (metric
+  `bastion_held`) (RV12).
+- **The cleanup discard** ranked by priority, which put a land first at
+  any land count. `_worst` discards a land only with 5+ lands out;
+  otherwise the nonland whose `RANK["dathonlist"]` row is lowest (median
+  for an unranked card; knob `rank_deck`); priority last (RV13). Knob:
+  `discard_rule`.
+- **A fetchland was one landfall**; it is two, itself and the land it
+  finds (`land_entry_log`, `landfalls`) (RV14). Knob:
+  `fetch_two_landfalls`.
+- **Granted keywords the generator dropped**:
+  - `tools.tag_flying`'s grant exclusions threw out a card's OWN keyword
+    when its text also grants one. `own_keyword` overrides that, which
+    put Summon: Titan in TRAMPLE, the only change to `_evasion.py` (RV15,
+    no mutation: generated data).
+  - Remnant of the Rising Star's trample now rides with its +5/+5
+    (`remnant_on`) (RV18).
+  - Avatar Kuruk's Spirits cannot block, through `your_blockers`' new
+    `cant_block` hook (RV16).
+  - Branch of Boseiju has reach (RV17).
+- **The legend rule** (704.5j) cancelled a second Smaug token. Now the new
+  token is made and the old one dies, so Smaug gives 14 Treasures (RV19).
+  Knob: `legend_rule_dies`; metric `legend_rule_deaths`.
+- **A copy chose by its counters and pumps**, which are not copiable
+  (707.2). `copy_token` and `kiki_step` rank by `base_pt` now (RV20; no
+  switch, since the old key is gone).
+- **The reserve refused a winning cast.** `cast_safe` lets through a cast
+  that wins the game while the library covers its draws (`cast_wins`)
+  (RV21). Knob: `win_beats_reserve`.
+- **An exiled land (The Legend of Roku I) was played after the hand's.**
+  It is gone at end of turn, so it comes first, and `late_land` plays it
+  when the hand has none (RV22). Knob: `exiled_lands_first`.
+- **The nine fetchlands in `decks/dathonlist_v1.py` produced their own
+  two colours.** They produce the commander's identity now, and
+  `check_fetch_colours` is called in `build()`. It was proven to catch
+  Polluted Delta as "U" (RV23, no mutation: the module's own check).
+- **Smaller fixes, not pinned on their own:**
+  - Dathon's step recomputes its reserve on each step (it was taken
+    once).
+  - Rydia's landfall rummage asks `draws_ok(1)`.
+  - `sink_then_cast` gets a main phase after the sinks: their chapters'
+    mana and draws were stranded when main phase 1 ended.
+  - New cast counters: `roku_casts`, `heaven_recasts`, `impulse_casts`
+    and `esper_casts`.
+- **`tools/ablation.py` labels:**
+  - Kujata is a route answer now.
+  - Jugan's label names its trample.
+  - The list's Beast Within and Chaos Warp say "NOT charged: a ceiling":
+    the token or permanent they give the pod costs nothing.
+- **Stale comments** fixed: KRAKEN, and the module docstring's granted
+  keywords, Sanctum Weaver, `dathon_sink` and `proliferate_sagas`.
+
+**Recorded per §0z11:**
+- RV13's first expectation was wrong, and was corrected after its first
+  run. It had the discard keep a Counterspell over Song of Freyalise, but
+  Counterspell's row (+0.0079) is below Song's (+0.0150), so discarding
+  the Counterspell there is the rule working. The case now sets
+  Counterspell against Power Conduit (+0.0032).
+- The 20 mutation targets were written before the run and hold exactly.
+
+### What it measured
+
+**The whole batch**, b4069f6 against the fixed tree, the Dathon list,
+N=15,000 paired, seeds 5000..19999, python3.13:
+
+| horizon | fixed minus b4069f6 | win rate |
+|---|---|---|
+| T10 | **+0.0225 +-0.0078** (significant) | 0.3443 -> 0.3668 |
+| T20 | +0.0031 +-0.0075 (inside its bars) | 0.6894 -> 0.6925 |
+
+**Each switch, ON minus OFF**, N=6,000 paired, seeds 5000..10999. These
+are each switch's own effect on top of all the others, so they need not
+sum to the batch:
+
+| switch | T10 | T20 |
+|---|---|---|
+| `protection_cards` (Heroic Intervention) | **+0.0083 +-0.0044** | **+0.0063 +-0.0046** |
+| `win_beats_reserve` | **+0.0038 +-0.0016** | +0.0007 +-0.0007 |
+| `discard_rule` | +0.0018 +-0.0039 | +0.0042 +-0.0042 |
+| `weaver_colour_legacy` | +0.0002 +-0.0018 | +0.0005 +-0.0017 |
+| `exiled_lands_first` | -0.0015 +-0.0030 | +0.0000 +-0.0031 |
+| `proliferate_choose` | -0.0012 +-0.0014 | +0.0000 +-0.0017 |
+| `sink_then_cast` | +0.0000 +-0.0014 | +0.0000 +-0.0013 |
+| `fetch_two_landfalls` | -0.0027 +-0.0030 | -0.0018 +-0.0024 |
+| `flip_etb` | -0.0013 +-0.0041 | -0.0035 +-0.0036 |
+| `fenrir_vs_bodies` | **-0.0025 +-0.0018** | -0.0017 +-0.0018 |
+
+How to read the table:
+- **Heroic Intervention is the batch's largest single piece**: a card that
+  was a blank now plays.
+- **`sink_then_cast` is +0.0000, but it is live.** Over 400 seeds, 264
+  games differ in some counter. Most are evaluation counters
+  (`dathon_kept`, `casts_declined_decking`). About 18 differ in play
+  (`mana_spent`, damage, board power), too few to move win rate.
+- **Two faithful rules read slightly negative**: `fenrir_vs_bodies`,
+  significant at T10 only, and `flip_etb`, inside its bars. Both are what
+  the cards say, so by CLAUDE.md's rule the loss is a misplay somewhere
+  else that the old reading hid. They are left on and left OPEN:
+  - Fenrir: does drawing on chapter III deck the list, or crowd out a
+    better cast?
+  - `flip_etb`: an Eidolon draw on a back face entering is a mandatory
+    draw the guard now counts, so the guard holds other Sagas back.
+
+### Not fixed: reviewer improvements, queued as item 57's step 23
+
+- Dathon's sink exempts Heaven Sent's and the Aesir's final chapters.
+- Dathon's {2} for a +1/+1 counter.
+- Maximum Carnage I as goad.
+- There and Back Again I's can't-block.
+- Earthbent lands as blockers (the `counts_as_creature` hook).
+- Cyclonic Rift's overload.
+- Arcane Denial's draws for the pod.
+- A counter war over your own spells.
+- Bounce against destroy as rebuild delay.
+- City of Death copying Smaug.
+- Song of Freyalise III's team trample for creatures that enter later.
+- Kiora III taking a body when no route piece is out.
+- `casts_declined_decking` counts evaluations, not casts.
+
+### Caches
+
+`check_unchanged_decks` N=2,000 against a clean worktree at b4069f6:
+- **Lorehold, karlov, tivit, shilgengar and azusa: BIT-IDENTICAL**,
+  recorded VERIFIED. The `opponents.py` hooks are optional, and only the
+  Saga engine defines them.
+- **Rendmaw: BIT-IDENTICAL**, but it stays SUSPECT: its baseline moved at
+  §0z321.
+- **The Dathon list: MOVED, by design.** At N=2,000: won 0.6645 ->
+  0.6795, cards drawn +1.29, mana spent -0.66.
+
+Both tables still wait on the owner's rebuild ("dont rebuild yet"). Until
+then two things fail, and every other test module and mutation passes:
+- `check_docs`' cache check, on those two caches.
+- `tests.test_metrics_and_render` case C on the list (§0z320).
 
 ## How to read an ablation table
 

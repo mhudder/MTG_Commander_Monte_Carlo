@@ -4015,3 +4015,23 @@ Tivit's Sagas run on the shared CR 714 rules, identical on every output
 key. A keyword granted to one creature reaches the pod's combat, and six
 Sagas stop printing PARTLY. Garnet stops rewinding herself into an empty
 library. Rendmaw's and the Dathon list's tables wait for a rebuild.
+
+## 2026-12-12 to 2026-12-13: THE DATHON LIST'S REVIEW, AND TWENTY-THREE FIXES
+
+`KNOWN_ISSUES.md` §0z322; queue item 57, step 23. Asked for a review
+before any rebuild, three reviewers read the list's hundred cards against
+their text and the code. An identity sweep had already found the plainest
+bug: Heroic Intervention played seed for seed like a blank, because the
+Saga engine had switched off the shared protection response. That card
+alone is worth more than half a point. Most of the rest were rules read too
+generously:
+- lands came onto the battlefield untapped and free;
+- proliferate grew every Saga past the draw guard;
+- the Bastion spent the counterspell's mana;
+- the legend rule cancelled a token instead of killing one.
+
+Correcting them took options away and the list still won more at T10.
+Two faithful corrections, Fenrir's comparison and a back face entering,
+cost a little, and that cost is left open as a misplay to find. The
+list's table waits for the owner's rebuild.
+

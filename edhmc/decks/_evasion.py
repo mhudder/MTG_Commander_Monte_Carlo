@@ -85,6 +85,7 @@ TRAMPLE = {
     'Rampaging Baloths',
     'Sigurd, Jarl of Ravensthorpe',
     'Summon: Kujata',
+    'Summon: Titan',
     'Verdurous Gearhulk',
     'Wildsear, Scouring Maw',
 }
