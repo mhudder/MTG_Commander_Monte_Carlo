@@ -944,6 +944,12 @@
         "evidence": "\u00a70z322: check_unchanged_decks N=2000 turns=20, clean worktree at b4069f6 vs b4069f6 + the Dathon review fixes (saga.py, opponents.py cant_block_bodies / response_cost / cant_block hooks, tag_flying own_keyword, _evasion.py +Summon: Titan TRAMPLE): BIT-IDENTICAL on all 8 metrics. The new opponents.py hooks are optional getattr hooks only the Saga engine defines; only the Dathon list moved.",
         "fingerprint": "8175af5640212227",
         "utc": "2026-12-13T00:00:40Z"
+      },
+      {
+        "commit": "82eeac4",
+        "evidence": "\u00a70z323: check_unchanged_decks N=2000 turns=20, clean worktree at e21bc10 vs 82eeac4 (the Karlov review: karlov.py, opponents.py response_costs / Deluge / Farewell / wipe tokens / Return to Dust / returned cards, ablation labels): BIT-IDENTICAL on all 8 metrics. Moved by design: karlov, rendmaw, lorehold, tivit, shilgengar.",
+        "fingerprint": "053d3b2d1aab2f74",
+        "utc": "2026-12-13T05:09:43Z"
       }
     ]
   },
