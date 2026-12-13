@@ -27818,6 +27818,19 @@ attributes they read. Fixed alone, at e21bc10's code, N=6,000 paired, seeds
 - The checkpoint commit ec69376 said `test_metrics_and_render` case C
   failed only on the Dathon list. It failed on the five re-rendered tables
   too, and its next commit corrected the claim.
+- The full suite's run found four older tests the fixes had moved. All
+  four were corrected after that run:
+  - `test_pod_damage_and_wipes` ("Toxic Deluge kills Heliod anyway") and
+    `test_oracle_remainder` L cast Deluge on a board with no pod
+    creatures. Under `deluge_x_pod` X is 0 there, so both now set the
+    every-creature X their case is about.
+  - `test_pod_bodies`' mutation stand-in `silent_kill` copied
+    `kill_pod_bodies`' old signature (§0z141) and now passes `exiled`
+    through.
+  - `test_malakir`'s mutation "its life cost dropped" now breaks nothing,
+    where it broke C. The response path charges the spell's own life when
+    the PROTECTION entry carries none, so the 2 life is still paid. The
+    mutation after it still pins C.
 
 ### What it measured
 

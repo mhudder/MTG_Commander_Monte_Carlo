@@ -177,8 +177,12 @@ def test_own_wipe_that_gets_around_it():
     print("\n...and against the three sweepers whose text gets around it")
     board = [creature("Bear"), creature("Heliod, Sun-Crowned",
                                         indestructible=True)]
+    # §0z323: X is the pod's toughest by default (`deluge_x_pod`), and this
+    # board has no pod creatures, so X would be 0. The case is about -X/-X
+    # ignoring indestructible, so it pays the every-creature X it was
+    # written for (corrected after a run).
     check("Toxic Deluge (-X/-X) kills Heliod anyway",
-          wipe_board("Toxic Deluge", board), [])
+          wipe_board("Toxic Deluge", board, {"deluge_x_pod": False}), [])
     check("Farewell (EXILE all creatures) kills Heliod anyway",
           wipe_board("Farewell", board), [])
     # Each player KEEPS ONE (§0z118): the vow goes on the bigger Bear, and

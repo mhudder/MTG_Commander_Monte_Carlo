@@ -456,11 +456,11 @@ def main() -> int:
     real_kill = OPP.kill_pod_bodies
     real_vision = L.volcanic_vision
 
-    def silent_kill(g, o, dies=None):
+    def silent_kill(g, o, dies=None, **kw):
         hook = getattr(g, "on_pod_creature_deaths", None)
         g.on_pod_creature_deaths = None
         try:
-            return real_kill(g, o, dies)
+            return real_kill(g, o, dies, **kw)
         finally:
             if hook is not None:
                 g.on_pod_creature_deaths = hook

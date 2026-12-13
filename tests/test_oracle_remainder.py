@@ -238,7 +238,9 @@ def run_cases():
     g = fresh("karlov")
     OPP.countered(g, card("karlov", "Anguished Unmaking"), 0)
     check("K Anguished Unmaking: 3 life on resolution", g.your_life, 37.0)
-    g = fresh("karlov", board=[body("Wall", 3)])
+    # §0z323: the every-creature X (`deluge_x_pod` False); by default X is
+    # the pod's toughest, 0 on this pod-less board (corrected after a run).
+    g = fresh("karlov", board=[body("Wall", 3)], deluge_x_pod=False)
     OPP.resolve_own_wipe(g, card=card("karlov", "Toxic Deluge"))
     check("L Toxic Deluge: X life, X the toughest creature it kills",
           (g.your_life, g.m["deluge_life_paid"]), (37.0, 3))

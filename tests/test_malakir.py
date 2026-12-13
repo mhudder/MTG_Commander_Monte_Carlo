@@ -26,7 +26,11 @@ CASES
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   PROTECTION without Malakir's entry          -> A, C, F
   its "creature" flag dropped                 -> D
-  its life cost dropped                       -> C
+  its life cost dropped                       -> (none; was C -- CORRECTED
+      AFTER A RUN, §0z323: the response path now charges a spell's own life,
+      `spell_life_loss`, when its PROTECTION entry carries none, so dropping
+      the entry's life still charges 2. Two derivations of one cost agree;
+      the next mutation still pins C)
   protection_life charges nothing             -> C
 
 UNMUTATED (§0z15): B and G are the switch's neighbour; E is the absent
@@ -138,7 +142,7 @@ def main() -> int:
             {**OPP.PROTECTION, S.MALAKIR: {k: v for k, v in entry.items()
                                            if k != "creature"}}),
         "its life cost dropped": (
-            {"C"}, OPP.PROTECTION,
+            set(), OPP.PROTECTION,
             {**OPP.PROTECTION, S.MALAKIR: {k: v for k, v in entry.items()
                                            if k != "life"}}),
         "protection_life charges nothing": ({"C"}, None, None),
