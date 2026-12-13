@@ -22,6 +22,7 @@ only *respond* differently.
 from __future__ import annotations
 
 import bisect
+import math
 import random
 import re
 from contextlib import contextmanager
@@ -624,12 +625,44 @@ def bounce_greatest_mv(g, o) -> str:
     return ""
 
 
-def kill_pod_bodies(g, o, dies=None) -> int:
+def exile_permanent(g, perm) -> bool:
+    """Your permanent is EXILED from the battlefield by your own sweeper
+    (§0z323, Farewell, `wipe_exiles`): it leaves without dying -- no
+    `g.dying`, no `on_creature_death`, no graveyard, none of `destroy`'s
+    after-death hooks; indestructible does not save it. The commander goes
+    to the command zone by `destroy`'s rule (CR 903.9a, tax +2); a nontoken
+    card goes to the engine's exile pile if it keeps one (`g.exile`, the
+    Saga engine's), else leaves the game's zones. The engine's optional
+    `on_creature_exiled(n)` hook is told, as `piece_exiled` tells it."""
+    if perm not in g.board:
+        return False
+    creature = is_creature_now(g, perm)
+    g.board.remove(perm)
+    g.m["own_exiled"] += 1
+    if perm.card is g.commander:
+        g.commander_cast = False          # back to the command zone
+        g.commander_tax += 2
+    elif not perm.is_token:
+        pile = getattr(g, "exile", None)
+        if isinstance(pile, list):
+            pile.append(perm.card)
+    hook = getattr(g, "on_creature_exiled", None)
+    if creature and hook is not None:
+        hook(1)
+    return True
+
+
+def kill_pod_bodies(g, o, dies=None, exiled=False) -> int:
     """Kill this opponent's bodies that `dies(body)` names -- every one when
     `dies` is None, and then the count goes to 0 exactly, as every sweeper
     always set it. Each death is an event: the engine's optional
     `on_pod_creature_deaths(o, n)` hook is told (Massacre Wurm, Blood Artist,
-    Revel in Riches...). Returns how many died."""
+    Revel in Riches...). Returns how many died.
+
+    `exiled` (§0z323, Farewell's "Exile all creatures"): the bodies leave
+    the battlefield WITHOUT dying -- removed and counted alike, but no death
+    event, so no Blood Artist and no Kalitas replacement (it replaces dying);
+    counted under `pod_bodies_exiled`, not `pod_bodies_killed`."""
     bodies = pod_bodies(g, o)
     if dies is None:
         n = len(bodies)
@@ -643,7 +676,9 @@ def kill_pod_bodies(g, o, dies=None) -> int:
         o.body_tapped = [t for t, f in zip(o.body_tapped, flags) if not f]
         o.bodies = keep
         o.creatures = max(0.0, o.creatures - n)
-    if n:
+    if n and exiled:
+        g.m["pod_bodies_exiled"] += n
+    elif n:
         g.m["pod_bodies_killed"] += n
         hook = getattr(g, "on_pod_creature_deaths", None)
         if hook is not None:
@@ -1669,6 +1704,35 @@ def answer_target(g, reach: Reach):
     return best
 
 
+# §0z323: SPOT ANSWERS WITH A MAIN-PHASE RIDER, and the targets the rider
+# adds. The census keeps a clause's first sentence, so `answer_reach` cannot
+# see a second one; each entry quotes it (Scryfall). Checked at import: a
+# name here must be a census answer `answer_reach` reads (else it raises).
+MAIN_PHASE_EXTRA = {
+    "Return to Dust": (1, "If you cast this spell during your main phase, "
+                          "you may exile up to one other target artifact or "
+                          "enchantment."),
+}
+_stale = set(MAIN_PHASE_EXTRA) - set(ANSWERS)
+if _stale:
+    raise SystemExit(f"\nMAIN_PHASE_EXTRA names cards `ANSWERS` does not "
+                     f"read: {sorted(_stale)}")
+
+
+def main_phase_reach(g, name, reach):
+    """`reach` with its main-phase rider's extra targets when the card is
+    cast on YOUR turn (§0z323, `return_to_dust_two`): Return to Dust takes
+    two pieces there, one on the pod's turn. Your own casts on your own turn are
+    your main phases' in every engine; `pod_phase` marks the pod's round,
+    and the pod-turn paths (`respond_to_pieces`, `end_step_answers`) read
+    `ANSWERS` directly, one target. False: one target always, as before."""
+    extra = MAIN_PHASE_EXTRA.get(name)
+    if (reach is None or extra is None or getattr(g, "in_pod_phase", False)
+            or not g.cfg.get("return_to_dust_two", True)):
+        return reach
+    return reach._replace(n=reach.n + extra[0])
+
+
 def answer_pod_threat(g, card) -> int:
     """A spot answer resolves under `pod_threats`: it removes up to its `n`
     pieces. Called from `countered`, the one place every engine reports a
@@ -1686,7 +1750,7 @@ def answer_pod_threat(g, card) -> int:
         g.single_mode, g.single_cast = None, card
         g.m["single_target_casts"] += 1
     else:
-        reach = ANSWERS.get(card.name)
+        reach = main_phase_reach(g, card.name, ANSWERS.get(card.name))
     if reach is None:
         return 0
     done = answer_pieces(g, card.name, reach)
@@ -2450,6 +2514,23 @@ def _cast_response(g, card, kind) -> bool:
         g.graveyard.append(card)
     g.m["responses_cast"] += 1
     g.m[f"responses_{kind}"] += 1
+    # §0z323 `response_costs`: a spell cast HERE, on the pod's turn, is a
+    # spell cast like any other. It used to skip the two things the main
+    # phase's cast report (`countered`) does: the spell's own "You lose N
+    # life." (Anguished Unmaking's 3 went uncharged on this path, 0 of 62)
+    # and the engine's cast triggers (Aetherflux Reservoir, extort). Every
+    # pod-turn cast in this module comes through here (`teferi_saves`,
+    # `respond_to_event`, `respond_to_pieces`, `end_step_answers`). A
+    # protection spell's life is `protection_life`'s, already paid above, so
+    # it is not charged twice (Malakir Rebirth is in both tables). The
+    # engine's `response_cast(card)` hook is optional: an engine without
+    # one has no cast triggers to fire here. False: the old path, neither.
+    if g.cfg.get("response_costs", True):
+        if not PROTECTION.get(card.name, {}).get("life"):
+            spell_life_loss(g, card)
+        hook = getattr(g, "response_cast", None)
+        if hook is not None:
+            hook(card)
     return True
 
 
@@ -3105,9 +3186,17 @@ def own_wipe_scope(g, card):
     return OWN_WIPE_SCOPE.get(card.name)
 
 
-def own_wipe_victims(g, card) -> list:
+def own_wipe_victims(g, card, deluge_at=None) -> list:
     """YOUR permanents this sweeper would take, before indestructible --
-    the one list `resolve_own_wipe` destroys and the wipe gate prices."""
+    the one list `resolve_own_wipe` destroys and the wipe gate prices.
+    Toxic Deluge paid below the kill-everything X (§0z323, `deluge_paid`)
+    spares your creatures tougher than the X paid; `deluge_at` is the X the
+    resolution paid (read before the life left), None for the gate's."""
+    if card is not None and card.name == "Toxic Deluge":
+        x = deluge_paid(g) if deluge_at is None else deluge_at
+        if x < deluge_x(g):
+            return [p for p in own_wipe_victims(g, None)
+                    if int(g.toughness_of(p)) <= x]
     scope = own_wipe_scope(g, card)
     if scope == "nonland":
         return [p for p in g.board if not p.card.is_land]
@@ -3213,15 +3302,16 @@ def own_wipe_pod_kill(g, card, o) -> float:
     how many of their creatures died."""
     before = o.creatures
     rule = own_wipe_body_rule(g, card)
+    exiled = wipe_exiles(g, card)                  # §0z323
     if rule == "keep_one":
         bodies = pod_bodies(g, o)
         if bodies:
             best = max(range(len(bodies)), key=lambda i: bodies[i].toughness)
             flags = iter([i != best for i in range(len(bodies))])
-            kill_pod_bodies(g, o, lambda b: next(flags))
+            kill_pod_bodies(g, o, lambda b: next(flags), exiled=exiled)
         o.creatures = min(o.creatures, 1.0)
     else:
-        kill_pod_bodies(g, o, rule)
+        kill_pod_bodies(g, o, rule, exiled=exiled)
     return before - o.creatures
 
 
@@ -3272,6 +3362,20 @@ def wipe_destroys(card) -> bool:
     if card is None:
         return True
     return card.name not in WIPE_IGNORES_INDESTRUCTIBLE
+
+
+def wipe_exiles(g, card) -> bool:
+    """Does this sweeper EXILE its creatures (§0z323, `farewell_exiles`)?
+    Read from the clause WIPE_IGNORES_INDESTRUCTIBLE already quotes, which
+    `check_wipe_coverage` holds to every wipe in every list, so no second
+    name set: "Exile all creatures" is Farewell's. An exiled creature does
+    not die -- no death trigger, no Kalitas replacement, no graveyard -- and
+    the commander goes to the command zone as from `destroy`. False: every
+    sweeper's victims die, as before (Farewell fired Blood Artist, Elas,
+    South Wind Avatar, Enduring Tenacity's return and Kalitas's Zombies)."""
+    return (card is not None and g.cfg.get("farewell_exiles", True)
+            and "exile all creatures" in
+            WIPE_IGNORES_INDESTRUCTIBLE.get(card.name, "").lower())
 
 
 @contextmanager
@@ -3405,11 +3509,34 @@ def destroy(g, perm, roll=None, destroys=None, kind=None):
         return True
     if getattr(g, "dying", None) is not None:
         g.dying.append(perm)          # one simultaneous event (§0z76)
+    returned = False
     if is_creature_now(g, perm) and hasattr(g, "on_creature_death"):
+        # §0z323 `returned_not_graveyard`: a death trigger that puts the
+        # card straight back (Enduring Tenacity: "return it to the
+        # battlefield ... It's an enchantment") has moved it; it does not
+        # ALSO go to the graveyard -- one card in two zones, and Phyrexian
+        # Reclamation made a second Tenacity from the copy. Read as: a
+        # NONTOKEN permanent the hook put onto the battlefield that is this
+        # card, or carries its name (karlov builds the returned enchantment
+        # as a new Card). The board before the hook is HELD while its ids
+        # are compared (§0z98). False: the graveyard copy, as before.
+        check = (not perm.is_token and perm.card is not g.commander
+                 and g.cfg.get("returned_not_graveyard", True))
+        held = list(g.board) if check else None
         g.on_creature_death(1, perm)
+        if check:
+            seen = {id(q) for q in held}
+            returned = any(
+                id(q) not in seen and not q.is_token
+                and (q.card is perm.card or q.card.name == perm.card.name)
+                for q in g.board)
+            if returned:
+                g.m["returned_not_graveyard"] += 1
     if perm.card is g.commander:
         g.commander_cast = False          # back to the command zone
         g.commander_tax += 2
+    elif returned:
+        pass
     elif not perm.is_token:
         g.graveyard.append(perm.card)
         # ARTIFACT RECURSION (§7 / §0z19). Discovered by `hasattr`, exactly as
@@ -3795,11 +3922,22 @@ def deluge_x(g) -> int:
     big creature of their own, and the wipe gate does not price the life.
     Under `pod_bodies` the pod's side is its bodies' toughness and its
     creature route pieces'; without, its creatures have no toughness and
-    `deluge_pod_toughness` (4) stands in -- A JUDGEMENT, NOT A CENSUS."""
+    `deluge_pod_toughness` (4) stands in -- A JUDGEMENT, NOT A CENSUS.
+
+    THIS IS THE KILL-EVERYTHING X, no longer the X paid (§0z323): the X
+    paid is `deluge_paid`'s, the pod's toughest by default.
+    """
     x = 0
     for p in g.board:
         if is_creature_now(g, p):
             x = max(x, int(g.toughness_of(p)))
+    return max(x, deluge_pod_x(g))
+
+
+def deluge_pod_x(g) -> int:
+    """The X Toxic Deluge needs to kill every creature on the POD's side:
+    `deluge_x`'s pod half, the X the wipe gate casts it for."""
+    x = 0
     for o in living(g):
         if pod_bodies_on(g):
             x = max([x] + [b.toughness for b in pod_bodies(g, o)])
@@ -3808,6 +3946,47 @@ def deluge_x(g) -> int:
         elif o.creatures >= 1:
             x = max(x, int(g.cfg.get("deluge_pod_toughness", 4)))
     return x
+
+
+def deluge_cap_on(g) -> bool:
+    return bool(g.cfg.get("spell_life_costs", True)
+                and g.cfg.get("deluge_life_cap", True))
+
+
+def deluge_paid(g) -> int:
+    """The X a pilot pays for Toxic Deluge (§0z323). Two rules, two knobs.
+
+    `deluge_x_pod` (a POLICY, decided from the card): "All creatures get
+    -X/-X" -- X is a choice, and the pilot casts Deluge (the wipe gate's
+    reason) to kill the POD's creatures, so X is the pod's toughest
+    (`deluge_pod_x`). Your creatures tougher than X survive it
+    (`own_wipe_victims`, which the gate prices too); their -X/-X until end
+    of turn is not modelled. False: X is `deluge_x`, every creature on both
+    sides -- the rule since §0z151, which once Karlov's counters count as
+    toughness paid 30 to 92 life to kill your own commander.
+
+    `deluge_life_cap` (the rules): CR 119.4, "a player can pay life only if
+    their life total is greater than or equal to the payment", and paying
+    all of it puts you at 0 and loses the game (CR 704.5a). The pilot pays
+    at most your life rounded up, less one. Where the X above is more than
+    that, X falls to the pod's toughest (what the gate cast it for); where
+    THAT is more, the gate refuses the card (`deluge_short`) and a cast that
+    reaches the resolution anyway pays the capped X. False: X uncapped, as
+    before (5 karlov games in 3,000 were lost to it)."""
+    pod = deluge_pod_x(g)
+    x = pod if g.cfg.get("deluge_x_pod", True) else deluge_x(g)
+    if not deluge_cap_on(g):
+        return x
+    top = max(0, int(math.ceil(g.your_life)) - 1)
+    if x <= top:
+        return x
+    return pod if pod <= top else top
+
+
+def deluge_short(g) -> bool:
+    """The life cap leaves Toxic Deluge short of the pod's toughest
+    creature: it would not do what the wipe gate casts it for."""
+    return deluge_cap_on(g) and deluge_paid(g) < deluge_pod_x(g)
 
 
 def _countered(g, card, spell_index: int) -> bool:
@@ -6355,7 +6534,11 @@ def pod_phase(g, before_act=None):
         held_answer_window(g, "end")
         if g.result is not None:
             return
-    _pod_phase(g, before_act)
+    g.in_pod_phase = True                   # §0z323, `return_to_dust_two`
+    try:
+        _pod_phase(g, before_act)
+    finally:
+        g.in_pod_phase = False
     if held_answers_on(g):
         g.held_seen = {id(p) for p in g.board}
 
@@ -7373,6 +7556,9 @@ def should_cast_own_wipe(g, card=None) -> bool:
     `card` is the sweeper; without it the cost measure assumes a symmetric
     destroy, which is the conservative branch.
     """
+    if card is not None and card.name == "Toxic Deluge" and deluge_short(g):
+        g.m["deluge_life_short"] += 1        # §0z323, `deluge_life_cap`
+        return False
     measure = g.cfg.get("wipe_gate_measure", "cost")
     if measure == "count":
         mine = sum(1 for p in g.board if is_creature_now(g, p))
@@ -7471,12 +7657,23 @@ def resolve_own_wipe(g, spare_own=False, card=None):
     if card is not None and getattr(g, "single_cast", None) is card:
         g.single_cast = None         # §0z138: cast as "destroy target creature"
         return
+    paid = None
     if (card is not None and card.name == "Toxic Deluge"
             and g.cfg.get("spell_life_costs", True)):
-        x = deluge_x(g)                          # paid as it is cast, §0z151
+        # paid as it is cast, §0z151; never your whole life (§0z323,
+        # `deluge_life_cap`: `deluge_paid`)
+        x = paid = deluge_paid(g)
         g.your_life -= x
         g.m["life_lost_to_own_cards"] += x
         g.m["deluge_life_paid"] += x
+    # §0z323 `wipe_zombies_survive`: the sweeper's objects are fixed as it
+    # resolves, so YOUR victims are read BEFORE the pod's side dies. Read
+    # after, they took the creatures the pod's deaths made -- Kalitas's
+    # Zombies, created by its replacement as the pod's creatures go, died in
+    # the same wrath (90 made in 8 wipes, none survived) and fed Blood
+    # Artist. False: read after, as before.
+    early = g.cfg.get("wipe_zombies_survive", True)
+    victims = own_wipe_victims(g, card, paid) if early else None
     wipe_threat_pieces(g, card)                  # item 24, change 2
     pod_killed = 0.0
     for o in living(g):
@@ -7490,9 +7687,17 @@ def resolve_own_wipe(g, spare_own=False, card=None):
         return
     destroys = wipe_destroys(card)
     honour = g.cfg.get("own_wipe_indestructible", True)
+    exiles = wipe_exiles(g, card)                # §0z323, Farewell
     killed = own_wipe_treasures(g, card)
+    if victims is None:
+        victims = own_wipe_victims(g, card, paid)
     with simultaneous(g):
-        for p in own_wipe_victims(g, card):
+        for p in victims:
+            if early and not any(p is q for q in g.board):
+                continue                 # left as the pod's side resolved
+            if exiles:
+                killed += exile_permanent(g, p)
+                continue
             # FIXED 2026-09-04. Your own sweeper used to remove the commander from
             # the battlefield WITHOUT returning it to the command zone, so
             # `commander_cast` stayed True and it was never recast again.
