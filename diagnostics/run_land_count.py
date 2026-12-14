@@ -33,7 +33,10 @@ RAMP = [("sol",1),("signet",2),("dork",1),("dork",1),
 KITS = {"draft4": RAMP,
         "draft5": [("sol",1),("signet",2),("dork",1),("aura",1),("aura",1),("aura",2),
                    ("lore_untapped",2),("lore_untapped",2),("search_tapped",2),
-                   ("cultivate",3)]}
+                   ("cultivate",3)],
+        # Mr. House draft 1 (§0z324): Sol Ring, Arcane Signet, three
+        # Talismans; its Treasures (Smothering Tithe, the commander) uncounted
+        "house1": [("sol",1)] + [("signet",2)]*4}
 def game(L, rng, turns=6, ramp=RAMP):
     deck = ["L"]*L + [r for r in ramp] + ["X"]*(99-L-len(ramp))
     rng.shuffle(deck)

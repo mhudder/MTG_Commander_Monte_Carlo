@@ -376,6 +376,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z321](#0z321) | FIXED | **Four Saga-engine and shared-rule gaps**: Dryad's land types one shared rule (rendmaw a null); granted trample/first strike/double strike read by the pod (Dathon list +0.005 at T10); tivit's Sagas on the shared rules; Garnet's draw guard |
 | [0z322](#0z322) | FIXED | **The Dathon list's review, 23 fixes**: Heroic Intervention was a blank; lands' own entry rules; Fenrir, Kujata, legend rule, fetch landfalls. Batch +0.0225 at T10, T20 inside its bars |
 | [0z323](#0z323) | FIXED | **The Karlov review, 22 fixes**: Karlov's counters were power only (+0.03); Sorin, Exemplar, Konrad, Felidar; the shared response, Deluge, Farewell paths. Batch +0.035 / +0.040 |
+| [0z324](#0z324) | MEASURED | **A Mr. House, President and CEO list, draft 1** (`results/`, not a deck module): the Dathon method on a dice deck; EDHREC 23,822 decks plus every Mardu card that rolls; 36 lands by the goldfish; 42 cards no engine knows, no die-roll engine |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -27904,6 +27905,39 @@ tivit, shilgengar), with the Dathon list's. Two things fail until then:
   colours.
 - `protection_cards=()` in karlov is latent: a protection spell staged
   later would play as a blank.
+
+## 0z324. MEASURED -- a Mr. House, President and CEO list, draft 1: how it was picked, 36 lands, and what is not done
+
+**The owner, 2026-12-14**: "create a commander deck with Mr. House, President
+and CEO as the commander. The deck should place a heavy focus on die rolls,
+and any cards/methods that synergize with die rolls. You may use the same
+methodology that was used for the Dathon deck."
+
+**The list**: `results/house_list_draft1.md`, each card's mana value, EDHREC
+inclusion on Mr. House's page and a reason read from its oracle text. Like
+§0z288's draft it is a real deck for the owner to play, NOT a deck module.
+
+**The method** is §0z288 and §0z289's. `python -m diagnostics.run_house_pool`
+(`--fetch` to re-download) reads EDHREC's pages for Mr. House (23,822 decks)
+and three die-roll commanders (Vrondiss 3,067, Farideh 1,037, Wyll 49) and
+Scryfall's every Commander-legal card in white-black-red whose text rolls a
+die (Scryfall's `o:die` also matches "dies", so the script re-reads the text);
+the second list because a rank under-counts new cards (§0z288). Frozen in
+`results/house_edhrec_snapshot.json` (2026-12-14); the table is
+`results/house_edhrec_pool.md`. EDHREC has no dice theme page (`tags/dice`
+and four spellings 403). The owner's Dathon rules were carried over: game
+changers and fetchlands are fine, every appropriate fetch is in, and the
+most expensive cards are held (the original duals, The One Ring, Jeska's
+Will, Demonic and Vampiric Tutor).
+
+**Lands**: `python -m diagnostics.run_land_count --kit=house1`, the Dathon
+goldfish with this list's five rocks. 4 mana by T4 84.3% at 36, 85.8% at 37;
+every Treasure uncounted, so a floor. 36 chosen for the Treasures; 37 is the
+owner's Dathon count and the alternative.
+
+**Not done**: no engine rolls dice. 42 of the 63 nonland cards are named
+nowhere in `edhmc/` (every die card); the other 21 are known to some engine.
+Queue item 58 holds the engine.
 
 ## How to read an ablation table
 

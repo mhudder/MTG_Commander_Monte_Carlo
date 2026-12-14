@@ -728,3 +728,14 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     - **Move tivit's `saga_step` onto `edhmc/sagas.py`: DONE 2026-12-12
       (§0z321)** -- `TIVIT_CHAPTERS` checked against the generated chapters
       at import; tivit identical on every output key over 2,000 seeds.
+
+58. **THE MR. HOUSE DICE DECK (the owner, 2026-12-14; §0z324).** Draft 1
+    is `results/house_list_draft1.md`, a real 100-card list picked by the
+    Dathon method, NOT a deck module. Left, in order:
+    - **The owner's review** of draft 1 (36 lands or 37; the held cards).
+    - **A die-roll engine**: every roll through `crn_randrange` (§0z17), each
+      die a separate roll for Mr. House's trigger, and the replacements on a
+      roll (Barbarian Class, Wyll, Night Shift) as ONE shared rule, since
+      two cards on one hook are one indentation apart (§0z28).
+    - **The 42 cards no engine names**, through the add-card skill; then a
+      deck module, ledger and `.xlsx`, and the first ablation table.
