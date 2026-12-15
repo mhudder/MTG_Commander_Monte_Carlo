@@ -25,7 +25,8 @@ CASES
      leaves trostani out
 
 MUTATION, WRITTEN BEFORE THE RUN, exact set:
-  cache_manifest forgets the suspension (its SUSPENDED is empty)  -> B, D
+  cache_manifest forgets the suspension (its SUSPENDED is empty), with the
+  rebuild freeze cleared (the freeze would mask it)               -> B, D
 
 UNMUTATED (§0z15): A, E and F read the registry itself, which the mutation
 does not touch; C is the neighbour and must hold either way.
@@ -75,8 +76,15 @@ def run_cases():
     prov = moved(real, "trostani", "karlov")
     check("B a moved trostani cache reads SUSPENDED",
           CM.status_of(CACHE.format("trostani"), prov)[0], "SUSPENDED")
-    check("C NEIGHBOUR: a moved karlov cache reads SUSPECT",
-          CM.status_of(CACHE.format("karlov"), prov)[0], "SUSPECT")
+    # Asked with the REBUILD FREEZE cleared (tests/test_rebuild_freeze.py
+    # pins the freeze): this case is about suspension, and under the freeze
+    # a moved karlov cache reads FROZEN, not SUSPECT.
+    keep, CM.REBUILD_FREEZE = CM.REBUILD_FREEZE, ""
+    try:
+        check("C NEIGHBOUR: a moved karlov cache reads SUSPECT",
+              CM.status_of(CACHE.format("karlov"), prov)[0], "SUSPECT")
+    finally:
+        CM.REBUILD_FREEZE = keep
 
     # ONLY TROSTANI'S CACHE IS ASKED ABOUT. This case ran the whole check
     # until 2026-10-09, so its answer was also the state of every OTHER
@@ -112,12 +120,15 @@ def main() -> int:
         return 1 if FAIL else 0
     print("MUTATION RUN -- exact set\n")
     want = {"B", "D"}
-    saved = CM.SUSPENDED
-    CM.SUSPENDED = {}
+    # In an UNFROZEN world: under the rebuild freeze a forgotten suspension
+    # reads FROZEN, which check_docs also passes, so the freeze would mask
+    # exactly what this mutation is for. The freeze has its own test.
+    saved, frozen = CM.SUSPENDED, CM.REBUILD_FREEZE
+    CM.SUSPENDED, CM.REBUILD_FREEZE = {}, ""
     try:
         broke = run_cases()
     finally:
-        CM.SUSPENDED = saved
+        CM.SUSPENDED, CM.REBUILD_FREEZE = saved, frozen
     ok = broke == want
     print(f"   broke {sorted(broke) or 'nothing'}  expected {sorted(want)}  "
           f"{'OK' if ok else '!!! UNEXPECTED'}\n")

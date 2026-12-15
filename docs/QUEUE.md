@@ -22,6 +22,11 @@ What is closed and where it went:
 
 ## Order of work
 
+**ITEM 59 FIRST: THE ENGINE REFACTOR, AND THE REBUILD FREEZE** (the owner,
+2026-12-15). `docs/ENGINE_REFACTOR.md` is the plan and its log. Until it is
+done, **no table is rebuilt and no rebuild is offered or reminded**
+(`registry.REBUILD_FREEZE`): every "then rebuild" in the items below waits.
+
 **Start here.** Set on 2026-11-15, when the owner asked for both reviews
 (§0z192, §0z197) to be checked against the work since and the rest put in
 priority order. It replaces "item 44 first" (the owner, 2026-11-12): item
@@ -748,3 +753,14 @@ cloud container has no scipy), `python -m edhmc.pending`, and
       a swap, not a row (§0e).
     - **Promotion** (deleting the DRAFT entry) puts its removal in the census
       and moves every deck's pod: the owner's call, and a rebuild.
+
+59. **THE ENGINE REFACTOR (the owner, 2026-12-15; §0z328).** "Since we're
+    now up to many decks at this point, it makes more sense to centralize
+    everything for future expansion." One turn, one combat, one cast loop
+    and one mana pool on `engine.BaseGame`, every engine a set of hooks on
+    them, as `HouseGame(SagaGame)` already is. **The plan, its rules, its
+    stages and its log are `docs/ENGINE_REFACTOR.md`**; continue from its
+    first open box. With it, the owner's **REBUILD FREEZE**: "no tables are
+    to be rebuilt and no reminders about rebuilding are to be sent until the
+    engine work is done" (`edhmc/registry.py`'s `REBUILD_FREEZE`, pinned by
+    `tests/test_rebuild_freeze.py`). Stage 0 DONE 2026-12-15 (§0z328).

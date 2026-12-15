@@ -55,6 +55,7 @@ import random
 import sys
 
 import edhmc.engine as EN
+import edhmc.rendmaw as RM_
 import edhmc.opponents as OPP
 from edhmc.decks import rendmaw_v12 as RM
 from edhmc.experiment import DEFAULT_CFG, POD_PRE_V4
@@ -86,7 +87,7 @@ def commander():
 
 
 def game(lives=(30, 40, 40), cmdr=(0, 0, 0), blockers=(0, 0, 0), **cfg):
-    g = EN.Game(list(DECK), CMD, dict(DEFAULT_CFG, block_share=1.0,
+    g = RM_.Game(list(DECK), CMD, dict(DEFAULT_CFG, block_share=1.0,
                                       flier_block_share=0.3, **cfg),
                 random.Random(1), seed_for_pod=1)
     g.board = EN.Board()

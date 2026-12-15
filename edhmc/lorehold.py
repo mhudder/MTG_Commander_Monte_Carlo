@@ -29,13 +29,16 @@ from __future__ import annotations
 
 import random
 
-from edhmc.engine import (cleanup_step, late_land_drop, begin_game, Snapshots, BaseGame, finish, drew_from_empty, draw_is_safe, lookahead_pick, cast_rank, Metrics, london_mulligan, Board, Card, Permanent, can_pay, available_mana,
-                          spend, play_land, coloured_tap_life, enter_land, after_land_enters,
-                          engine_cfg, choose_mode_cost, lazy_pay_of,
-                          CRNStreams, crn_random, crn_randrange,
-                          crn_shuffle, make_rng, seal_rng, tutor_take, remove_card,
-                          land_tax, tithe_treasures, monologue_treasures, turn_knob,
-                          spell_mastery)
+from edhmc.engine import (cleanup_step, late_land_drop, BaseGame, finish,
+                          drew_from_empty, draw_is_safe, lookahead_pick,
+                          cast_rank, Metrics, london_mulligan, Board, Card,
+                          Permanent, can_pay, available_mana, spend,
+                          play_land, coloured_tap_life, enter_land,
+                          after_land_enters, engine_cfg, choose_mode_cost,
+                          lazy_pay_of, CRNStreams, crn_random, crn_randrange,
+                          crn_shuffle, make_rng, tutor_take, remove_card,
+                          land_tax, tithe_treasures, monologue_treasures,
+                          turn_knob, spell_mastery, run_game)
 from edhmc import opponents as OPP
 from edhmc.decks._evasion import FLASHBACK, REBOUND
 
@@ -3487,18 +3490,8 @@ def take_turn(g):
 
 
 def simulate(deck, commander, cfg, seed):
-    begin_game()                           # §0z100
-    g = LoreholdGame(deck, commander, cfg, seed)
-    g.opening_hand()
-    # From here the game RNG must never be touched again. §0z17.
-    seal_rng(g)
-    snaps = Snapshots(cfg)                 # §0z93
-    for i in range(cfg.get("turns", 10)):
-        take_turn(g)
-        if g.result is not None:
-            break
-        snaps.after_round(g, i + 1, outputs)
-    return snaps.attach(g, outputs(g))
+    return run_game(lambda: LoreholdGame(deck, commander, cfg, seed),   # §0z328
+                    take_turn, cfg, outputs)
 
 
 def outputs(g):

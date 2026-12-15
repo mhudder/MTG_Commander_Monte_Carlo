@@ -8,7 +8,7 @@ evidence `pending.py` wants.
 """
 import sys
 
-from edhmc.engine import simulate as rendmaw_sim
+from edhmc.rendmaw import (simulate as rendmaw_sim)
 from edhmc.lorehold import simulate as lorehold_sim
 from edhmc.karlov import simulate as karlov_sim
 from edhmc.pending import build_pending

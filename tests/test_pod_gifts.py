@@ -56,6 +56,7 @@ import random
 import sys
 
 import edhmc.engine as EN
+import edhmc.rendmaw as RM
 import edhmc.opponents as O
 import edhmc.tivit as TI
 import edhmc.voting as V
@@ -75,7 +76,7 @@ def check(label, got, want):
 
 def game(on=True, seat=0, **cfg):
     deck, cmd = TV.build()
-    g = EN.Game(list(deck), cmd,
+    g = RM.Game(list(deck), cmd,
                 {**DEFAULT_CFG, "pod_mana": True, "pod_gifts": on, **cfg},
                 random.Random(1), seed_for_pod=1)
     g.board = EN.Board()

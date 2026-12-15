@@ -56,6 +56,7 @@ import random
 import sys
 
 import edhmc.engine as EN
+import edhmc.rendmaw as RM_
 from edhmc.decks import rendmaw_v12 as RM
 from edhmc.experiment import DEFAULT_CFG
 
@@ -88,7 +89,7 @@ def token():
 
 
 def game(*perms, hand=(), treasures=0, **cfg):
-    g = EN.Game(list(DECK), CMD, dict(DEFAULT_CFG, turns=20, **cfg),
+    g = RM_.Game(list(DECK), CMD, dict(DEFAULT_CFG, turns=20, **cfg),
                 random.Random(1), seed_for_pod=1)
     g.board = EN.Board()
     g.hand, g.graveyard = list(hand), []
@@ -103,8 +104,8 @@ def game(*perms, hand=(), treasures=0, **cfg):
 
 
 def turn(g):
-    EN.activations(g)
-    EN.end_step_outlets(g)
+    RM_.activations(g)
+    RM_.end_step_outlets(g)
 
 
 def lands_tapped(g, name):
@@ -158,18 +159,18 @@ def run_cases():
     check("H knob off: free Rites off a Forest, no Backwoods",
           (rites in g.hand, g2.m["backwoods_activations"]), (False, 0))
     g = game(land("Swamp", "B"), token(), hand=[rites])
-    EN.activations(g)
+    RM_.activations(g)
     early = rites in g.hand
-    EN.end_step_outlets(g)
+    RM_.end_step_outlets(g)
     check("I default timing: not in activations, cast at the end step",
           (early, rites in g.graveyard), (True, True))
     g = game(land("Swamp", "B"), token(), hand=[rites],
              sac_outlets_timing="main")
-    EN.activations(g)
+    RM_.activations(g)
     check("J timing main: cast inside activations", rites in g.graveyard, True)
     g = game(land("Swamp", "B"), hand=[rites])
     g.commander_cast = True
-    EN.main_phase(g)
+    RM_.main_phase(g)
     check("K main_phase does not cast Village Rites", rites in g.hand, True)
     return set(FAIL)
 
@@ -182,8 +183,11 @@ def main() -> int:
         return 1 if FAIL else 0
 
     print("MUTATION RUN -- exact sets\n")
-    real = {n: getattr(EN, n) for n in ("pay_from", "backwoods_pool",
-                                        "outlets_early", "main_phase_may_cast")}
+    # Which module holds each name: `backwoods_pool` is shared (engine.py),
+    # the rest moved to rendmaw.py with Rendmaw's engine (§0z328).
+    mod = {"pay_from": RM_, "backwoods_pool": EN, "outlets_early": RM_,
+           "main_phase_may_cast": RM_}
+    real = {n: getattr(m, n) for n, m in mod.items()}
     muts = {
         "pay_from ignores the cost":
             ({"A", "B", "C", "D", "E", "F", "G"}, "pay_from",
@@ -198,11 +202,11 @@ def main() -> int:
     bad = 0
     for label, (want, name, fn) in muts.items():
         print(f"-- {label}")
-        setattr(EN, name, fn)
+        setattr(mod[name], name, fn)
         try:
             broke = run_cases()
         finally:
-            setattr(EN, name, real[name])
+            setattr(mod[name], name, real[name])
         ok = broke == want
         bad += (not ok)
         print(f"   broke {sorted(broke) or 'nothing'}  expected "

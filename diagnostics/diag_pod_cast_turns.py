@@ -26,15 +26,16 @@ from multiprocessing import Pool
 
 def _play(seeds):
     import edhmc.engine as EN
+    import edhmc.rendmaw as RM
     import edhmc.opponents as OPP
     from edhmc.experiment import DEFAULT_CFG
     from edhmc.pending import build_pending
     from edhmc.registry import DECKS
     every, heard = Counter(), Counter()
-    real = EN.pod_cast_heard
+    real = RM.pod_cast_heard
 
     def spy(g, o, what):
-        if EN.rendmaw_pod_casts_on(g):
+        if RM.rendmaw_pod_casts_on(g):
             seat = g.pod_seat
             where = ("own" if OPP.on_own_turn(g, o) else
                      "rival" if seat is not None else "outside")
@@ -43,7 +44,7 @@ def _play(seeds):
                 heard[(what, where)] += 1
         return real(g, o, what)
 
-    EN.pod_cast_heard = spy
+    RM.pod_cast_heard = spy
     deck, cmd = build_pending("rendmaw")
     sim = DECKS["rendmaw"].sim
     cfg = dict(DEFAULT_CFG, turns=20, rendmaw_pod_casts=True)

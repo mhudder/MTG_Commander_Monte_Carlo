@@ -52,6 +52,7 @@ import random
 import sys
 
 import edhmc.engine as EN
+import edhmc.rendmaw as RM
 import edhmc.opponents as O
 from edhmc.decks import tivit_v1 as TV
 from edhmc.experiment import DEFAULT_CFG
@@ -69,7 +70,7 @@ def check(label, got, want):
 
 def game(**cfg):
     deck, cmd = TV.build()
-    g = EN.Game(list(deck), cmd,
+    g = RM.Game(list(deck), cmd,
                 # pod_body_mv_cap off (§0z264): F and G pin the gate on
                 # bodies at their OWN mana values; the cap is
                 # tests/test_pod_cost_cap.py's.

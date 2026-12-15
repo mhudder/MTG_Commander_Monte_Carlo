@@ -42,18 +42,21 @@ from __future__ import annotations
 
 import random
 
-from edhmc.engine import (cycle_step, static_walker_plus, cleanup_step, late_land_drop, remove_card, begin_game, Snapshots, BaseGame, finish, drew_from_empty, lookahead_pick, cast_rank, Metrics, london_mulligan, Board, Card, Permanent, can_pay, available_mana,
-                          spend, play_land, run_etb, engine_cfg, choose_mode_cost, lazy_pay_of,
-                          largest_x, x_cost,
-                          devotion as EN_devotion,
-                          CRNStreams, crn_random, crn_randrange,
-                          crn_shuffle, make_rng, seal_rng,
-                          pearl_collector_trigger, pearl_collector_lifelink,
-                          perpetual_lifelink, enter_land, after_land_enters,
+from edhmc.engine import (cycle_step, static_walker_plus, cleanup_step,
+                          late_land_drop, remove_card, BaseGame,
+                          drew_from_empty, lookahead_pick, cast_rank, Metrics,
+                          london_mulligan, Board, Card, Permanent, can_pay,
+                          available_mana, spend, play_land, run_etb,
+                          engine_cfg, choose_mode_cost, lazy_pay_of,
+                          largest_x, x_cost, devotion as EN_devotion,
+                          CRNStreams, crn_random, crn_randrange, crn_shuffle,
+                          make_rng, pearl_collector_trigger,
+                          pearl_collector_lifelink, perpetual_lifelink,
+                          enter_land, after_land_enters,
                           vault_of_the_archangel, vault_active,
                           sun_titan_pick, stack_top, tutor_take, land_tax,
                           walker_ready, draw_is_safe, enter_loyalty,
-                          want_order, turn_knob)
+                          want_order, turn_knob, run_game)
 from edhmc import opponents as OPP
 
 # "Whenever an opponent loses life, you gain that much life." TWO cards carry
@@ -3160,17 +3163,12 @@ def karlov_cleanup(g) -> None:
 
 
 def simulate(deck, commander, cfg, seed):
-    begin_game()                           # §0z100
-    g = KarlovGame(deck, commander, cfg, seed)
-    g.opening_hand()
-    # From here the game RNG must never be touched again. §0z17.
-    seal_rng(g)
-    snaps = Snapshots(cfg)                 # §0z93
-    for i in range(cfg.get("turns", 20)):
-        take_turn(g)
-        if g.result is not None:
-            break
-        snaps.after_round(g, i + 1, finish)
+    return run_game(lambda: KarlovGame(deck, commander, cfg, seed),  # §0z328
+                    take_turn, cfg, after_game=stamp_win)
+
+
+def stamp_win(g):
+    """After the last round, before the output is read (`run_game`)."""
     if g.result == "win":
         # Combat and the incremental drains never stamped their win (§0z323):
         # `turn_won` read 99 and `win_route` 0 in every such game, and
@@ -3179,4 +3177,3 @@ def simulate(deck, commander, cfg, seed):
             g.m["turn_won"] = g.turn
         if g.m["win_route"] == 0:
             g.m["win_route"] = 1
-    return snaps.attach(g, finish(g))

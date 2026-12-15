@@ -40,6 +40,7 @@ import random
 import sys
 
 import edhmc.engine as EN
+import edhmc.rendmaw as RM_
 import edhmc.lorehold as L
 import edhmc.opponents as OPP
 from edhmc.decks import lorehold_v17 as LM
@@ -88,7 +89,7 @@ def removal(g):
 
 
 def rgame(*cards, **cfg):
-    g = EN.Game(list(RDECK), RCMD, dict(DEFAULT_CFG, **cfg),
+    g = RM_.Game(list(RDECK), RCMD, dict(DEFAULT_CFG, **cfg),
                 random.Random(1), seed_for_pod=1)
     g.board = EN.Board()
     g.treasures = 0
@@ -102,7 +103,7 @@ def rcard(name):
 
 
 def vault_in_pool(g):
-    units = EN.rendmaw_mana(g)
+    units = RM_.rendmaw_mana(g)
     return any(getattr(o, "card", None) is not None
                and o.card.name == "Treasure Vault" for o in units.owners)
 
@@ -132,7 +133,7 @@ def run_cases():
     swamp = EN.Card(name="Swamp", types=frozenset({"Land"}), is_land=True,
                     produces=frozenset({"B"}))
     g = rgame(vault, vigor, *[swamp] * 4)
-    EN.treasure_vault(g)
+    RM_.treasure_vault(g)
     check("H a held Vault still cracks: 4 Treasures", g.treasures, 4)
     return set(FAIL)
 
@@ -146,7 +147,7 @@ def main() -> int:
 
     print("MUTATION RUN -- exact sets\n")
     real_target = L.LoreholdGame.on_targeted
-    real_held = EN.vault_held
+    real_held = RM_.vault_held
 
     def doubler_always(g):
         if g.cfg.get("vault_hold", "never") == "doubler":
@@ -161,9 +162,9 @@ def main() -> int:
         "the targeting hook does nothing":
             ({"A"}, (L.LoreholdGame, "on_targeted", lambda self, p: None)),
         "the Vault is never held":
-            ({"D", "F"}, (EN, "vault_held", lambda g: None)),
+            ({"D", "F"}, (RM_, "vault_held", lambda g: None)),
         "doubler holds without a doubler":
-            ({"E"}, (EN, "vault_held", doubler_always)),
+            ({"E"}, (RM_, "vault_held", doubler_always)),
     }
     reals = {"on_targeted": real_target, "vault_held": real_held}
     bad = 0

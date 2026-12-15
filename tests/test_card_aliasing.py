@@ -28,6 +28,7 @@ import random
 import sys
 
 import edhmc.engine as EN
+import edhmc.rendmaw as RM_
 import edhmc.trostani as T
 from edhmc.decks import rendmaw_v12 as RM
 from edhmc.decks import trostani_v1 as TM
@@ -95,7 +96,7 @@ def run_cases():
     check("B NEIGHBOUR: validate refuses an aliased list", raised, True)
 
     shig = next(c for c in RDECK if c.name == "Shigeki, Jukai Visionary")
-    g = EN.Game(list(RDECK), RCMD, dict(DEFAULT_CFG), random.Random(1),
+    g = RM_.Game(list(RDECK), RCMD, dict(DEFAULT_CFG), random.Random(1),
                 seed_for_pod=1)
     g.board, g.hand, g.graveyard = EN.Board(), [], []
     g.turn = 6
@@ -106,7 +107,7 @@ def run_cases():
             produces=frozenset({col})), sick=False))
     g.library = ([body(f"L{i}") for i in range(20)] + [body("x1")]
                  + copies(forest, 2) + [body("x2")])
-    EN.shigeki(g)
+    RM_.shigeki(g)
     check("C Shigeki puts ONE of two revealed Forests onto the battlefield",
           (sum(p.card.name == "Forest" for p in g.board),
            sum(c.name == "Forest" for c in g.graveyard)), (1, 1))

@@ -71,6 +71,7 @@ import sys
 
 import edhmc.azusa as AZ
 import edhmc.engine as EN
+import edhmc.rendmaw as RM
 import edhmc.karlov as KA
 import edhmc.lorehold as LO
 import edhmc.shilgengar as SH
@@ -119,7 +120,7 @@ def cfg(**kw):
 def fresh(deck, board=(), hand=(), library=None, **kw):
     d, cmd = LISTS[deck]
     if deck == "rendmaw":
-        g = EN.Game(list(d), cmd, cfg(**kw), random.Random(1), seed_for_pod=1)
+        g = RM.Game(list(d), cmd, cfg(**kw), random.Random(1), seed_for_pod=1)
     elif deck == "karlov":
         g = KA.KarlovGame(list(d), cmd, cfg(**kw), 4242)
     elif deck == "lorehold":
@@ -346,7 +347,7 @@ def run_cases():
     g = fresh("rendmaw", board=[castle, card("rendmaw", "Swamp"),
                                 card("rendmaw", "Swamp"),
                                 plain_land("X1", "B")])
-    EN.castle_locthwain(g, lambda c: EN.pay_from(g, EN.rendmaw_mana(g), c))
+    EN.castle_locthwain(g, lambda c: RM.pay_from(g, RM.rendmaw_mana(g), c))
     check("U Castle Locthwain draws, then life equal to the hand",
           (len(g.hand), 40 - g.your_life), (1, 1))
 
@@ -364,7 +365,7 @@ def run_cases():
     g = fresh("rendmaw", board=[card("rendmaw", "High Market"),
                                 card("rendmaw", "Blood Artist")])
     g.board.append(token)
-    EN.high_market(g)
+    RM.high_market(g)
     # 2 life: the Market's 1, and Blood Artist's drain on the death.
     check("W High Market sacrifices a token for 1 life",
           (token in g.board, g.m["high_market_sacs"], g.your_life - 40),

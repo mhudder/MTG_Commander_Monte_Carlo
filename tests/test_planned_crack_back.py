@@ -42,6 +42,7 @@ mutation leaves I standing: `combat` still calls the hold-back, with nobody.
 import sys
 
 import edhmc.engine as E
+import edhmc.rendmaw as RM
 import edhmc.karlov as K
 import edhmc.opponents as OPP
 from edhmc.engine import Card, Permanent
@@ -154,7 +155,7 @@ def run_cases():
     check("G untapped_blockers=False: no planned attack",
           OPP.planned_attack(game(body(), untapped_blockers=False)), None)
     lst, cmd = REND
-    rg = E.Game(list(lst), cmd, cfg(), E.make_rng(3, cfg()), seed_for_pod=3)
+    rg = RM.Game(list(lst), cmd, cfg(), E.make_rng(3, cfg()), seed_for_pod=3)
     rg.opening_hand()
     rg.board = E.Board([body()])
     check("H no hook (rendmaw): no planned attack",

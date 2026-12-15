@@ -103,6 +103,7 @@ import random
 import sys
 
 import edhmc.engine as EN
+import edhmc.rendmaw as RM_
 import edhmc.karlov as K
 import edhmc.lorehold as L
 import edhmc.opponents as OPP
@@ -171,7 +172,7 @@ def eager_pool(cfg, seed, i):
 
 def rgame(**cfg):
     deck, cmd = RM.build()
-    return ready(EN.Game(list(deck), cmd, dict(PRE_COMBAT_CFG,
+    return ready(RM_.Game(list(deck), cmd, dict(PRE_COMBAT_CFG,
                                                **dict(dict(pod_bodies=True),
                                                       **cfg)),
                          random.Random(1), seed_for_pod=1))
@@ -322,7 +323,7 @@ def run_cases():
 
     g = rgame()
     o = g.opponents[0]
-    EN.resolve_wipe_spell(g, wurm)           # the Wurm is NOT on g.board
+    RM_.resolve_wipe_spell(g, wurm)           # the Wurm is NOT on g.board
     check("O a Wurm cast from hand drains for its own -2/-2",
           ([b.toughness for b in o.bodies], o.life), ([3, 4], 36.0))
 
@@ -389,7 +390,7 @@ def run_cases():
     o = g.opponents[0]
     g.deaths_mark = g.table_deaths
     OPP.kill_pod_bodies(g, o, lambda b: b.toughness == 1)
-    EN.deathreap_end_step(g)                  # yours: a pod body died
+    RM_.deathreap_end_step(g)                  # yours: a pod body died
     mine = g.m["deathreap_draws"]
     g.pod_end_step(1)                         # nothing died since
     quiet = g.m["deathreap_draws"]
@@ -399,7 +400,7 @@ def run_cases():
     g2 = rgame(pod_bodies=False)
     put(g2, reap)
     g2.table_deaths += 1
-    EN.deathreap_end_step(g2)
+    RM_.deathreap_end_step(g2)
     check("U Deathreap at every end step under bodies; off, nothing",
           (mine, quiet, theirs, g2.m["deathreap_draws"]), (1, 1, 2, 0))
 
@@ -499,7 +500,7 @@ def main() -> int:
             g.cfg = cfg
 
     real_blockers = OPP.pod_blocker_deaths
-    real_pod_deaths = EN.Game.on_pod_creature_deaths
+    real_pod_deaths = RM_.Game.on_pod_creature_deaths
 
     def birdless(g, o, blocked):
         birds = o.goaded_birds
@@ -556,7 +557,7 @@ def main() -> int:
         "Volcanic Vision's damage half is gone":
             ({"M"}, L, "volcanic_vision", vision_no_damage),
         "the entering source is not named":
-            ({"O"}, EN, "resolve_wipe_spell",
+            ({"O"}, RM_, "resolve_wipe_spell",
              lambda g, card: OPP.resolve_own_wipe(
                  g, spare_own="onesided" in card.tags, card=card)),
         "an edict leaves the fraction":
@@ -571,9 +572,9 @@ def main() -> int:
         "goaded Birds do not block first":
             ({"T"}, OPP, "pod_blocker_deaths", birdless),
         "opponents' end steps are unheard":
-            ({"U"}, EN.Game, "pod_end_step", lambda self, i: None),
+            ({"U"}, RM_.Game, "pod_end_step", lambda self, i: None),
         "a pod death is not a death at the table":
-            ({"U"}, EN.Game, "on_pod_creature_deaths", uncounted),
+            ({"U"}, RM_.Game, "on_pod_creature_deaths", uncounted),
         "Pygmy Kavu counts every body":
             ({"V"}, EN, "pygmy_kavu", every_kavu),
         "the lazy pool rolls mana value before toughness":

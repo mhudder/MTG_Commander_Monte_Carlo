@@ -380,6 +380,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z325](#0z325) | BUILT | **A dice engine for Mr. House** (`dice.py`, CR 706; `house.py` subclasses the Saga engine); draft 1, 37 lands, a DRAFT; won 0.512 ±0.011 at T20; Delina + Mondrak needed a token cap; other decks BIT-IDENTICAL |
 | [0z326](#0z326) | MEASURED | **Mr. House's first table and its pilot swept**: baseline 0.502 at T20; Vexing Puzzlebox +0.037 heads it; 60 of 62 cards beat a blank; nine policies swept, none moved on fresh seeds |
 | [0z327](#0z327) | MEASURED | **The owner's three questions on Mr. House's table**: Wyll's Reversal MODEL-BLIND; Brazen Dwarf's row is roll EVENTS (3.8 with it out); Jan Jansen's Treasures modelled, no measurable synergy with Manufactor or Xorn: they rarely meet |
+| [0z328](#0z328) | BUILT | **The engine refactor, Stage 0, and the rebuild freeze**: Rendmaw out of engine.py, one game loop, the hooks declared; every key of every game of every deck ALL IDENTICAL; rebuilds frozen |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -28173,6 +28174,137 @@ interpreter). **No row of the 62 moved beyond its old bar.** Jan Jansen
 Wyll's Reversal now prints under MODEL-BLIND, +0.0046 as before. azusa's
 cache moved only by `tools/ablation.py`'s house classification and
 re-rendered BYTE-IDENTICAL from its cache (`--verified`).
+
+## 0z328. BUILT -- the engine refactor's Stage 0 (Rendmaw out of engine.py, one game loop, the hooks declared) and the owner's rebuild freeze
+
+**The owner, 2026-12-15**: "Since we're now up to many decks at this point,
+it makes more sense to centralize everything for future expansion." A
+review of how the engines share their phases was asked for, a plan was
+accepted, and with it: "no tables are to be rebuilt and no reminders about
+rebuilding are to be sent until the engine work is done." The plan, its
+rules and its log are `docs/ENGINE_REFACTOR.md` (queue item 59).
+
+### The review: what is copied, and what the copies cost
+
+Every engine writes its own turn. Summed over the engines at `73a674d`:
+`main_phase` 8 engines / 936 lines, `take_turn` 9 / 670, `combat` 9 / 648,
+`resolve` 7 / 535, `upkeep` 7 / 368, `available_mana` and the `pay*`
+family ~550, `simulate` 9 / 127. A matrix of the shared calls each engine
+makes (`held_answer_window`, `hold_back`, `taps_to_attack`,
+`late_land_drop`, `cleanup_step`, `cycle_step`, ...) shows where they
+drift:
+
+- **§0z301 is this shape's price**: the Saga engine, written after
+  §0z182, never took the late land drop -- +0.0217 win rate at T20.
+- **Trostani lacks three shared rules today**: the hold-back (§0z186),
+  the held-answer window at the beginning of combat (§0z221) and the late
+  land drop (§0z182). Nothing records them as decisions. Stage 1.3 of the
+  plan measures each behind a knob; the owner decides.
+- **Two "until end of turn" mechanisms**: `engine.EOT_EFFECTS`, a shared
+  tuple naming azusa's, rendmaw's and shilgengar's attributes, and saga's
+  own `end_turn()`.
+- **`engine.py` was 72% Rendmaw**: 5,420 lines in definitions, Rendmaw's
+  engine interleaved with the shared primitives to the end of the file.
+  It is in every deck's fingerprint, so a Rendmaw edit made every cache
+  SUSPECT.
+- **The protocol** was 46 optional hooks read by `getattr`/`hasattr`,
+  written down only in docs/ARCHITECTURE.md's table.
+- The precedent that works: `HouseGame(SagaGame)`, 52 KB of hooks on
+  another engine's turn, against 110-300 KB for an engine with its own.
+
+### Stage 0, what was built
+
+- **0.1 `edhmc/rendmaw.py`.** A name stays in `engine.py` if any other
+  module in `edhmc/` uses it, or a staying name does (annotations ignored:
+  the file has `from __future__ import annotations`). 140 names stay; 76
+  move (2,247 lines). Three the usage graph called Rendmaw's were kept as
+  the shared rules they are: `want_key` (the want order's definition, read
+  by a test), `creature_types`, `STACK_ONLY_CREATURES`. **Rendmaw calls
+  every shared FUNCTION as `EN.f(...)`** (94 call sites, 41 functions), not
+  by imported name: while its code lived in engine.py, a test that patched
+  `edhmc.engine.f` reached Rendmaw's calls, and the mutation tests rely on
+  it -- `test_crn_streams` audits Rendmaw's randomness by patching
+  `EN.crn_random`. The references in ~80 tests, tools and diagnostics
+  were rewritten from the syntax tree; the string-keyed patch tables (`(EN, "vault_held", stub)`) by hand,
+  since `setattr` on the wrong module creates a dead attribute and a
+  mutation that bites nothing.
+- **0.2 `engine.run_game`**, the one game loop: nine `simulate()` bodies
+  become one call each. The three real differences are its parameters
+  (`outputs`, `after_game` for karlov's win stamp, `play_round` for tivit's
+  extra turns). The turn count for a cfg that names none was 10 in
+  rendmaw and lorehold and 20 in seven: it is `engine.DEFAULT_TURNS`, 10,
+  `experiment.DEFAULT_CFG`'s, now. Checked, not argued: the whole test suite
+  run with a trace in `run_game` that logged every game whose cfg named no
+  `turns` logged none (the trace proved live on a cfg without one, then
+  removed); every harness builds on `DEFAULT_CFG` or passes `turns`.
+- **0.3 the hooks declared**: 46 optional hooks are class attributes, None,
+  on `engine.BaseGame`. Every read site already defaulted to None or False;
+  the two `hasattr` reads (`on_creature_death`, `artifact_died`) became
+  `getattr(...) is not None`, and dice.py's `die_gates` lambda default an
+  `or`. `tests/test_hook_protocol.py` fails on an engine method shaped like
+  a hook that is not declared, on a `hasattr` of a declared hook, and on a
+  declared hook nothing reads (3 mutations, exact sets).
+- **`tools/check_refactor.py`**: every registered deck (drafts and
+  suspended included), the staged list and the module's, 1,000 games, T20
+  with the T10 snapshot, every key of every game hashed and every numeric
+  key summed. `check_unchanged_decks` averages eight metrics over the
+  active decks only, and is not a refactor's proof.
+
+### The evidence
+
+- **`check_refactor` against a clean worktree at `73a674d`**: ALL
+  IDENTICAL after 0.1, after 0.2, and on the finished tree at N=1,000 and
+  N=2,000 -- 22 deck/list pairs, every output key of every game. Run
+  against itself first, the tool is deterministic (ALL IDENTICAL).
+- **`tools.validate`**: `+0.00` on every metric of every engine; the game
+  RNG sealed after the opening hand on all eleven decks.
+- **The suite**: `python -m tests`, 200 modules, one failure, the
+  pre-existing `test_blind_labels` (below). `python -m tests --mutate`:
+  `test_blind_labels` again (each mutation also breaks the Wyll's
+  Reversal case, exactly as at `73a674d`) and ONE REAL CATCH,
+  `test_rendmaw_multitype`'s "defender is ignored", which patched
+  `EN.DEFENDER` -- a name engine.py RE-IMPORTS from `_evasion` and
+  rendmaw.py now imports from there itself, so the patch bit nothing. It
+  patches `RM_.DEFENDER` now; 10 mutations exact. The scan for this trap
+  had covered engine.py's own names and not its imports: **a mutation
+  patches a name where the code under test LOOKS IT UP**, and moving code
+  moves that place. `python -m tools.check_docs`: 21 checks pass;
+  `--mutate`: 16 mutations exact.
+- **Caches**: azusa (VERIFIED at `73a674d`) and house (CURRENT) recorded
+  `--verified` with the N=2,000 proof; the six already SUSPECT read FROZEN;
+  trostani SUSPENDED.
+- **Tests that read the old layout**, re-pointed: `test_where` G
+  (`main_phase` is in rendmaw.py), `test_march_elephant` E (the hook's
+  class is `edhmc.rendmaw.Game`, asked with `getattr`), `test_deferrals`
+  A (its classes keyed `rendmaw.main_phase`), `test_extra_turn_order` G
+  (tivit hands `play_round` to `run_game`, which is read too),
+  `test_sac_outlets` and `test_modes_and_altar` (save and restore each
+  name on the module that holds it), `test_rendmaw_multitype` (above).
+
+### The rebuild freeze
+
+`edhmc/registry.py`'s `REBUILD_FREEZE`: a moved, unchecked cache reads
+**FROZEN** (not SUSPECT, so `check_docs` passes it); `python -m
+tools.ablation`, `regen_tables.sh` and `rebuild_deck.sh` exit 3 (override
+`EDHMC_OWNER_LIFTS_FREEZE=1`, the owner's ask only). Pinned by
+`tests/test_rebuild_freeze.py` (1 mutation, exact set). Six caches were
+already SUSPECT at `73a674d` (dathonlist, karlov, lorehold, rendmaw,
+shilgengar, tivit: staged swaps and earlier shared changes); they read
+FROZEN now, and nothing here clears them -- a staging-induced SUSPECT is
+never cleared with `--verified` (§0z27). Two tests that assumed no freeze
+were made aware of it: `test_suspended`'s mutation runs unfrozen (the
+freeze would mask it), and `test_metrics_and_render` C passes the
+dathonlist cache that misses Geist of Saint Thalia, saying so, while the
+freeze holds. **What the freeze makes the checks blind to**: a stage that
+moved a deck's numbers -- its table describes `built_commit`. Lifting it
+is the owner's call, the plan's Stage 4.
+
+### Found on the way, not fixed here
+
+- **`test_blind_labels` fails at `73a674d`**: house's Wyll's Reversal is
+  KNOWN_BLIND (§0z327) but the engine acts on it (damage 45.0 against 58.0
+  on seed 5006) and `BLIND_BUT_LIVE` has no reason. A card-model question
+  for the owner, not a refactor's to answer.
 
 ## How to read an ablation table
 

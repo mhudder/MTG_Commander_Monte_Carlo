@@ -29,8 +29,9 @@ creatures, so a dork can attack (`tap_reluctance`).
 import random
 import sys
 
-from edhmc.engine import (Game, Card, Permanent, can_pay, available_mana,
-                          spend, ManaUnits)
+from edhmc.engine import (Card, Permanent, can_pay, available_mana, spend,
+    ManaUnits)
+from edhmc.rendmaw import (Game)
 from edhmc.experiment import DEFAULT_CFG
 import edhmc.engine as EN
 

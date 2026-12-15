@@ -968,6 +968,12 @@
         "evidence": "\u00a70z327: only tools/ablation.py's house classification and house's own files moved since the last verification; azusa's table re-rendered from its cache (python -m tools.ablation azusa 15000 10,20) BYTE-IDENTICAL to results/ablation_azusa.txt; no simulation file of azusa's changed.",
         "fingerprint": "1570ceeaadc113a9",
         "utc": "2026-12-15T18:13:47Z"
+      },
+      {
+        "commit": "73a674d",
+        "evidence": "\u00a70z328 (the engine refactor's Stage 0: Rendmaw out of engine.py into rendmaw.py, engine.run_game, the hooks declared on BaseGame; the rebuild freeze): tools/check_refactor.py --n=2000 against a clean worktree at 73a674d -- every output key of every game, the staged list and the module's, every registered deck, T20 with the T10 snapshot: ALL IDENTICAL. tools.validate +0.00 everywhere.",
+        "fingerprint": "adc02b38465a98a9",
+        "utc": "2026-12-15T21:47:59Z"
       }
     ]
   },
@@ -1062,7 +1068,14 @@
         "verified": []
       }
     ],
-    "verified": []
+    "verified": [
+      {
+        "commit": "73a674d",
+        "evidence": "\u00a70z328 (the engine refactor's Stage 0: Rendmaw out of engine.py into rendmaw.py, engine.run_game, the hooks declared on BaseGame; the rebuild freeze): tools/check_refactor.py --n=2000 against a clean worktree at 73a674d -- every output key of every game, the staged list and the module's, every registered deck, T20 with the T10 snapshot: ALL IDENTICAL. tools.validate +0.00 everywhere.",
+        "fingerprint": "e441ac5c237ad6bd",
+        "utc": "2026-12-15T21:48:00Z"
+      }
+    ]
   },
   "ablation_cache_karlov_10-20_n15000_medblank.json": {
     "built_at": "2da9b0c682a3bdfd",

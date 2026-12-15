@@ -75,6 +75,7 @@ import sys
 
 import edhmc.azusa as AZ
 import edhmc.engine as EN
+import edhmc.rendmaw as RM
 import edhmc.karlov as KA
 import edhmc.lorehold as LO
 import edhmc.opponents as OPP
@@ -173,19 +174,19 @@ def run_cases():
           perm(g, "Flier").counters, 4)
     g = fresh("rendmaw", board=[card("rendmaw", "Ophiomancer"),
                                 card("rendmaw", "Sakura-Tribe Elder")])
-    EN.upkeep(g)
+    RM.upkeep(g)
     check("I rendmaw: no Snake token while Sakura-Tribe Elder is out",
           sum(1 for p in g.board if p.card.name == "Snake token"), 0)
     g = fresh("rendmaw", board=lands("rendmaw", "Swamp", "Forest", "Swamp",
                                      "Forest", "Swamp")
               + [card("rendmaw", "Roaming Throne")])
-    EN.main_phase(g)
+    RM.main_phase(g)
     check("J rendmaw: Roaming Throne doubles Rendmaw's ETB",
           sum(1 for p in g.board if p.card.name == "Bird token"), 2)
     asc = card("rendmaw", "Beastmaster Ascension")
     g = fresh("rendmaw", board=[asc, body("Bear"), body("Wolf")])
     perm(g, "Beastmaster Ascension").quest = 5
-    EN.combat(g)
+    RM.combat(g)
     check("K rendmaw: quest counters carry over, seven with two attackers",
           g.beast_active, True)
     zombies = []
@@ -198,14 +199,14 @@ def run_cases():
         g = fresh("rendmaw", board=extra)
         for z in zombies:
             g.board.append(dataclasses.replace(z))
-        EN.combat(g)
+        RM.combat(g)
         dealt.append(g.m["damage"])
     check("L rendmaw: Coat of Arms pumps two Zombies by one each",
           dealt[1] - dealt[0], 2.0)
     fang = card("rendmaw", "Ohran Frostfang")
     g = fresh("rendmaw", board=[fang] + [body(f"Bear {i}") for i in range(6)],
               sick=(fang,))
-    EN.combat(g)
+    RM.combat(g)
     check("M rendmaw: Frostfang draws one per connecting attacker",
           len(g.hand), 6)
 

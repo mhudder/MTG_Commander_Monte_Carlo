@@ -67,6 +67,7 @@ import sys
 
 import edhmc.azusa as AZ
 import edhmc.engine as EN
+import edhmc.rendmaw as RM
 import edhmc.karlov as K
 import edhmc.opponents as OPP
 import edhmc.shilgengar as S
@@ -216,7 +217,7 @@ def run_cases():
 
     def rendmaw(**cfg):
         deck, cmd = DECKS["rendmaw"]
-        g = EN.Game(list(deck), cmd, cfg_of(cfg), __import__("random").Random(1),
+        g = RM.Game(list(deck), cmd, cfg_of(cfg), __import__("random").Random(1),
                     seed_for_pod=1)
         g.board = EN.Board()
         g.board.extend(lands([("Swamp", "B", 6)]))
@@ -236,7 +237,7 @@ def run_cases():
             o.bodies = [OPP.PodBody(1, 1), OPP.PodBody(2, 2), OPP.PodBody(3, 3)]
             o.body_tapped = [False] * 3
             o.creatures = 3.0
-        EN.main_phase(g)
+        RM.main_phase(g)
         return g, bear, bird
 
     g, bear, bird = rendmaw()
@@ -329,7 +330,7 @@ def main() -> int:
             ({"D", "F", "G", "H", "J", "K", "M", "O"}, [],
              {k: False for k in ALL_ON}),
         "meathook_x_ok refuses nothing":
-            ({"M"}, [(EN, "meathook_x_ok", lambda g, x: True)], {}),
+            ({"M"}, [(RM, "meathook_x_ok", lambda g, x: True)], {}),
         "agadeem_return takes the lowest priority":
             ({"O"}, [(S.ShilgengarGame, "agadeem_return", _lowest_priority)],
              {}),

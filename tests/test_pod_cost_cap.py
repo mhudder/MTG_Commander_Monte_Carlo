@@ -32,6 +32,7 @@ import random
 import sys
 
 import edhmc.engine as EN
+import edhmc.rendmaw as RM_
 import edhmc.opponents as O
 from edhmc.decks import rendmaw_v12 as RM
 from edhmc.experiment import DEFAULT_CFG
@@ -50,7 +51,7 @@ def check(label, got, want):
 
 def game(sources, **cfg):
     deck, cmd = RM.build()
-    g = EN.Game(list(deck), cmd,
+    g = RM_.Game(list(deck), cmd,
                 {**DEFAULT_CFG, "pod_mana": True, "pod_mana_creatures": False,
                  **EXTRA_CFG, **cfg},
                 random.Random(1), seed_for_pod=1)

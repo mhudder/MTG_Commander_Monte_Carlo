@@ -51,6 +51,7 @@ import random
 import sys
 
 import edhmc.engine as EN
+import edhmc.rendmaw as RM_
 import edhmc.opponents as OPP
 from edhmc.decks import rendmaw_v12 as RM
 from edhmc.experiment import DEFAULT_CFG, POD_PRE_V4
@@ -85,7 +86,7 @@ def commander():
 def game(blockers=0, **cfg):
     """Three opponents on 40 with `blockers` creatures each; opponent 0 on
     30, so every plan and every single swing reaches them first."""
-    g = EN.Game(list(DECK), CMD, dict(DEFAULT_CFG, block_share=1.0,
+    g = RM_.Game(list(DECK), CMD, dict(DEFAULT_CFG, block_share=1.0,
                                       flier_block_share=0.3, **cfg),
                 random.Random(1), seed_for_pod=1)
     g.board = EN.Board()

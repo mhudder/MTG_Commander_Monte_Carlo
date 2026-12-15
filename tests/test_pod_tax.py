@@ -53,6 +53,7 @@ import random
 import sys
 
 import edhmc.engine as EN
+import edhmc.rendmaw as RM
 import edhmc.opponents as O
 from edhmc.decks import tivit_v1 as TV
 from edhmc.experiment import DEFAULT_CFG
@@ -79,7 +80,7 @@ class G:
 
 def tivit_game(mana, rivals=True):
     deck, cmd = TV.build()
-    g = EN.Game(list(deck), cmd,
+    g = RM.Game(list(deck), cmd,
                 {**DEFAULT_CFG, "pod_mana": True, "pod_tax_mana": True,
                  **EXTRA_CFG}, random.Random(1), seed_for_pod=1)
     g.board = EN.Board()
@@ -106,7 +107,7 @@ def run_cases():
     big = O._Atk(0, ("x", 0), 6, 6, False, False, True, False, False, False,
                  False, 4.0, False)
     plain = big._replace(trample=False)
-    g0 = EN.Game(list(TV.build()[0]), TV.build()[1], dict(DEFAULT_CFG),
+    g0 = RM.Game(list(TV.build()[0]), TV.build()[1], dict(DEFAULT_CFG),
                  random.Random(1), seed_for_pod=1)
     wall = next(c for c in g0.library if c.is_creature and c.toughness == 2)
     small = EN.Permanent(card=wall, sick=False)

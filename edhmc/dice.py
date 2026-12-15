@@ -95,7 +95,8 @@ def nudge(g, results: list, gates=()) -> list:
         return results
     key = nudge_key(g)
     used = g.nudges.get(key, 0)
-    gate = set(gates) | set(getattr(g, "die_gates", lambda: ())())
+    gate = set(gates) | set((getattr(g, "die_gates", None)
+                             or (lambda: ()))())
     out = list(results)
     for i, r in enumerate(out):
         if used >= k:

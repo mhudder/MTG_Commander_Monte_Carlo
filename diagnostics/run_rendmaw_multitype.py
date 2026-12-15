@@ -30,7 +30,7 @@ from multiprocessing import Pool
 import numpy as np
 
 from edhmc.decks import rendmaw_v12 as MOD
-from edhmc.engine import simulate as sim
+from edhmc.rendmaw import (simulate as sim)
 from edhmc.experiment import DEFAULT_CFG, _swap_many, repl_priority
 from edhmc.pending import build_pending
 from tools.candidates import blank_like

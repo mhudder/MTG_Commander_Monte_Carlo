@@ -45,6 +45,7 @@ import random
 import sys
 
 import edhmc.engine as EN
+import edhmc.rendmaw as RM_
 from edhmc.decks import rendmaw_v12 as RM
 from edhmc.engine import Card, ManaUnits, Permanent
 from edhmc.experiment import DEFAULT_CFG
@@ -145,7 +146,7 @@ def run_cases():
         # the {W} card, so the live engine does not strand it and there is
         # nothing to rescue -- which is itself the finding, and is measured
         # rather than asserted here. This case pins the WIRING.
-        g = EN.Game(deck, cmd, dict(DEFAULT_CFG, turns=20,
+        g = RM_.Game(deck, cmd, dict(DEFAULT_CFG, turns=20,
                                     cast_lookahead=on, mana_surplus=False),
                     random.Random(3), 1234)
         g.commander_cast = True
@@ -158,7 +159,7 @@ def run_cases():
         g.board.append(Permanent(card=rock, sick=False))
         g.hand = [card("generic one", {"gen": 1}, 9),
                   card("white one", {"W": 1}, 5)]
-        EN.main_phase(g)
+        RM_.main_phase(g)
         got.append(sorted(c.name for c in g.hand))
     check("H rendmaw main_phase: off strands the {W} card, on casts both",
           got, [["white one"], []])

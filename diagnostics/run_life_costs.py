@@ -30,6 +30,7 @@ import sys
 import numpy as np
 
 from edhmc import engine, karlov
+from edhmc import rendmaw as RM
 from edhmc.experiment import DEFAULT_CFG, analyse, report
 from edhmc.pending import build_pending
 
@@ -37,7 +38,7 @@ N = int(sys.argv[1]) if len(sys.argv) > 1 else 6000
 TURNS = 20
 
 DECKS = {
-    "rendmaw (Bitterblossom)": (engine.simulate, "rendmaw"),
+    "rendmaw (Bitterblossom)": (RM.simulate, "rendmaw"),
     "karlov (Phyrexian Arena)": (karlov.simulate, "karlov"),
 }
 

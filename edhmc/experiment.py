@@ -24,7 +24,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from edhmc.engine import simulate
+from edhmc.rendmaw import simulate     # the default sim: rendmaw
 
 # See repl_priority(). "median" (the default since 2026-09-06) casts an
 # ablation blank at the deck's own median nonland priority; "dead" restores the

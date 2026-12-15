@@ -55,13 +55,15 @@ from __future__ import annotations
 
 import random
 
-from edhmc.engine import (monologue_treasures, cycle_step, cleanup_step, late_land_drop, remove_card, begin_game, Snapshots, BaseGame, finish, lookahead_pick, cast_rank, Metrics, london_mulligan, Board, Card, Permanent, can_pay, play_land,
+from edhmc.engine import (monologue_treasures, cycle_step, cleanup_step,
+                          late_land_drop, remove_card, BaseGame, finish,
+                          lookahead_pick, cast_rank, Metrics, london_mulligan,
+                          Board, Card, Permanent, can_pay, play_land,
                           engine_cfg, choose_mode_cost, lazy_pay_of,
-                          can_afford, largest_x, x_cost,
-                          CRNStreams, crn_random, crn_randrange,
-                          crn_shuffle, make_rng, seal_rng,
+                          can_afford, largest_x, x_cost, CRNStreams,
+                          crn_random, crn_randrange, crn_shuffle, make_rng,
                           enter_loyalty, walker_ready, walker_dies_at_zero,
-                          draw_is_safe, is_artifact)
+                          draw_is_safe, is_artifact, run_game)
 from edhmc import opponents as OPP
 from edhmc import voting as V
 from edhmc import sagas as S
@@ -2794,21 +2796,8 @@ def take_extra_turns(g, played, budget):
 
 
 def simulate(deck, commander, cfg, seed):
-    begin_game()                           # §0z100
-    g = TivitGame(deck, commander, cfg, seed)
-    g.opening_hand()
-    # From here the game RNG must never be touched again. §0z17.
-    seal_rng(g)
-    budget = cfg.get("turns", 20)
-    played = 0
-    snaps = Snapshots(cfg)                 # §0z93
-    while played < budget and g.result is None:
-        played = play_round(g, played, budget)
-        # A round ends after its extra turns. Under the legacy horizon
-        # (`horizon_counts="turns"`) `played` can jump past a snapshot
-        # round, and `attach` then raises rather than guess.
-        snaps.after_round(g, played, outputs)
-    return snaps.attach(g, outputs(g))
+    return run_game(lambda: TivitGame(deck, commander, cfg, seed),   # §0z328
+                    None, cfg, outputs, play_round=play_round)
 
 
 def outputs(g):

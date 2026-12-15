@@ -55,7 +55,7 @@ from multiprocessing import Pool
 
 import numpy as np
 
-from edhmc.engine import simulate as rendmaw_sim
+from edhmc.rendmaw import (simulate as rendmaw_sim)
 from edhmc.decks import rendmaw_v12
 
 DECK, CMD = rendmaw_v12.build()

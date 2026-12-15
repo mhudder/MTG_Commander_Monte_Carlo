@@ -45,6 +45,7 @@ import random
 import sys
 
 import edhmc.engine as EN
+import edhmc.rendmaw as RM_
 from edhmc.decks import rendmaw_v12 as RM
 from edhmc.experiment import DEFAULT_CFG
 
@@ -70,7 +71,7 @@ def game(**cfg):
     deck, cmd = RM.build()
     # the outlet is set on explicitly (its default was False until §0z233),
     # and a mutation's cfg still wins over a case's
-    g = EN.Game(list(deck), cmd,
+    g = RM_.Game(list(deck), cmd,
                 {**DEFAULT_CFG, "woe_strider_outlet": True,
                  # the death step's old rule, which case A pins the outlet
                  # under (the default is "lethal" since §0z233; set after
@@ -123,17 +124,17 @@ def run_cases():
 
     g = outlet_game(True)
     before = goats(g)
-    EN.activations(g)
+    RM_.activations(g)
     check("A Woe Strider and Blood Artist: two Goats sacrificed",
           (before - goats(g), g.m["woe_strider_sacs"]), (2, 2))
 
     g = outlet_game(False)
     before = goats(g)
-    EN.activations(g)
+    RM_.activations(g)
     check("B NEIGHBOUR: no outlet: nothing sacrificed", before - goats(g), 0)
 
     g = escape_game(4)
-    EN.main_phase(g)
+    RM_.main_phase(g)
     woe = [p for p in g.board if p.card.name == "Woe Strider"]
     check("C escaped: two counters, a Goat, the graveyard empty",
           (len(woe), woe[0].counters if woe else None, goats(g),
@@ -141,16 +142,16 @@ def run_cases():
           (1, 2, 1, 0, 1))
 
     g = escape_game(3)
-    EN.main_phase(g)
+    RM_.main_phase(g)
     check("D three other cards: no escape", g.m["woe_strider_escapes"], 0)
 
     g = escape_game(5, proft=True)
-    EN.main_phase(g)
+    RM_.main_phase(g)
     check("E Proft in hand, six cards: no escape",
           g.m["woe_strider_escapes"], 0)
 
     g = escape_game(4, woe_strider_escape=False)
-    EN.main_phase(g)
+    RM_.main_phase(g)
     check("F NEIGHBOUR: woe_strider_escape False: no escape",
           g.m["woe_strider_escapes"], 0)
     return set(FAIL)
@@ -169,7 +170,7 @@ def main() -> int:
         "woe_strider_outlet=False": ({"A"}, {"woe_strider_outlet": False}, []),
         "woe_strider_escape=False": ({"C"}, {"woe_strider_escape": False}, []),
         "the Proft guard removed": ({"E"}, {}, [
-            (EN, "woe_spares_proft", lambda g: False)]),
+            (RM_, "woe_spares_proft", lambda g: False)]),
     }
     bad = 0
     for label, (want, cfg, patches) in muts.items():

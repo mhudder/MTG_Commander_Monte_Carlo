@@ -66,6 +66,7 @@ import sys
 from edhmc.experiment import DEFAULT_CFG
 from edhmc.engine import Card, Permanent
 import edhmc.engine as EN
+import edhmc.rendmaw as RM_
 import edhmc.lorehold as LH
 import edhmc.tivit as TV
 import edhmc.shilgengar as SH
@@ -93,7 +94,7 @@ def rendmaw_game():
     # take the seed. Passing 1234 here raised inside the constructor's shuffle.
     deck, cmd = RM.build()
     cfg = dict(DEFAULT_CFG, turns=20)
-    return EN.Game(deck, cmd, cfg, EN.make_rng(1234, cfg), seed_for_pod=1234)
+    return RM_.Game(deck, cmd, cfg, EN.make_rng(1234, cfg), seed_for_pod=1234)
 
 
 def lorehold_game():
@@ -130,7 +131,7 @@ def run_cases():
                 name="Swamp", types=frozenset({"Land"}), is_land=True,
                 produces=frozenset({"B"})), sick=False))
         before = g.m["proft_gated"]
-        EN.main_phase(g)
+        RM_.main_phase(g)
         cast = not any(c.name == "Proft, Sinister Mastermind" for c in g.hand)
         gated = g.m["proft_gated"] - before
         if n_yard == 6:
@@ -234,7 +235,7 @@ def main() -> int:
     for label in expected:
         print(f"-- {label}")
         if label == "the Threshold gate is removed":
-            EN.PROFT_THRESHOLD = 0
+            RM_.PROFT_THRESHOLD = 0
         elif label == "Stingcaster's cap is lifted to 6":
             LH.past_in_flames = (lambda g, self_card=None, cap=None:
                                  real_flames(g, self_card=self_card, cap=6))
@@ -249,7 +250,7 @@ def main() -> int:
         try:
             broke = run_cases()
         finally:
-            EN.PROFT_THRESHOLD = 7
+            RM_.PROFT_THRESHOLD = 7
             LH.exile_flashback = real_exile
             LH.past_in_flames = real_flames
             TV.TivitGame.make_tokens = real_tokens

@@ -26,7 +26,7 @@ import os
 import subprocess
 import sys
 
-from edhmc.registry import DECKS, SUSPENDED
+from edhmc.registry import DECKS, SUSPENDED, REBUILD_FREEZE
 
 OUT = "docs/ABLATION_CACHES.md"
 CACHE_DIR = os.path.join("results", "caches")
@@ -64,8 +64,9 @@ MOVED = {"ablation.py": os.path.join("tools", "ablation.py")}
 # version (`karlov_v3.py`) changes its fingerprint by construction, which is
 # right: the cache was measured on the list the old module built.
 PER_DECK = {name: spec.fingerprint_files for name, spec in DECKS.items()}
-# engine.py is Rendmaw's engine AND the shared primitives, so it is in SHARED
-# and does not repeat under rendmaw.
+# engine.py is the shared primitives, in SHARED. Rendmaw's engine was its
+# second half until Stage 0.1 of the engine refactor (§0z328) moved it to
+# edhmc/rendmaw.py, which is in rendmaw's PER_DECK alone.
 
 # The notes -- how each cache was produced -- are DATA, in
 # results/caches/NOTES.json beside PROVENANCE.json, keyed by cache file name.
@@ -350,6 +351,15 @@ def status_of(cache_name: str, prov: dict) -> tuple[str, str]:
             f"{SUSPENDED[entry['deck']]} Its numbers describe "
             f"`{entry['built_commit']}`, not HEAD. Unsuspend it before "
             f"trusting or resuming onto this cache.")
+    if REBUILD_FREEZE:
+        # Not SUSPECT: the owner has frozen rebuilds for the engine refactor
+        # (`registry.REBUILD_FREEZE`). The question is DEFERRED, not answered:
+        # lifting the freeze turns this back into SUSPECT.
+        return "FROZEN", (
+            f"built at `{entry['built_at']}`, live is `{live}`, unchecked, "
+            f"and rebuilds are FROZEN ({REBUILD_FREEZE}) Its numbers describe "
+            f"`{entry['built_commit']}`, not HEAD. Do not rebuild and do not "
+            f"ask to; a bit-identical stage may still record `--verified`.")
     return "SUSPECT", (
         f"built at `{entry['built_at']}`, live is `{live}`. The fingerprint "
         f"moved and nothing has checked whether the NUMBERS did. Run "
@@ -483,6 +493,11 @@ def main():
         "| **SUSPENDED** | they differ, and the deck is suspended in "
         "`edhmc/registry.py` | the table describes its build commit; "
         "unsuspend before resuming |",
+        "| **FROZEN** | they differ, nothing has checked, and rebuilds are "
+        "frozen (`registry.REBUILD_FREEZE`) for the engine refactor | the "
+        "table describes its build commit; **do not rebuild and do not ask "
+        "to** until the owner lifts the freeze, which turns it back into "
+        "SUSPECT |",
         "| **UNRECORDED** | no provenance at all | do not resume onto it |",
         "",
         "**The old rule was \"if the fingerprint differs, DELETE the cache\",",

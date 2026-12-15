@@ -187,7 +187,7 @@ def main() -> int:
         return real["minus_two_pod"](g, card, static=False)
 
     def force_unshifted(g, opp, size):
-        hook = g.pod_static_pt if hasattr(g, "pod_static_pt") else None
+        hook = getattr(g, "pod_static_pt", None)
         try:
             if hook is not None:
                 g.pod_static_pt = lambda: OPP.NO_SHIFT

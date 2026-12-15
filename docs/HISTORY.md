@@ -4080,3 +4080,28 @@ the way the Dathon list was.
 The deck is a DRAFT; promoting it moves every deck's pod and is the owner's
 call.
 
+
+## 2026-12-15: THE ENGINE REFACTOR BEGINS, AND THE REBUILDS STOP
+
+`KNOWN_ISSUES.md` §0z328; queue item 59; `docs/ENGINE_REFACTOR.md`. With
+eleven decks on nine engines, the owner asked whether the phases and
+mechanics every engine shares could be centralised for the decks still to
+come.
+- **The review** counted what each engine writes for itself: its own turn,
+  combat, main phase, upkeep and mana, nine times over, with the deck's
+  rules spliced in by hand. The copies drift, and the drift has cost real
+  numbers before (§0z301's late land drop, two points of win rate) and
+  still does (trostani misses three shared rules). Mr. House's engine,
+  built as hooks on the Saga engine's turn, showed the shape that works.
+- **The plan** puts one turn, one combat, one cast loop and one mana pool
+  on the base class and makes every engine a set of hooks, one engine per
+  commit, each proved identical game for game, with every shared rule an
+  engine gains on the way behind a knob for the owner to decide.
+- **The owner froze rebuilds** until it is done: a table rebuilt halfway
+  through would be rebuilt again. The freeze is enforced, not only written:
+  the table builders refuse, and a moved cache reads FROZEN.
+- **Stage 0 landed the same day**: Rendmaw's engine moved out of the shared
+  file (so a Rendmaw change no longer touches every deck's cache), the nine
+  game loops became one, and the hooks the pod asks of an engine are
+  declared in the code. A new tool plays every deck's every game before and
+  after and compares every number: nothing moved.

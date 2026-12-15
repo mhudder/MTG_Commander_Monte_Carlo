@@ -54,7 +54,8 @@ from multiprocessing import Pool, cpu_count
 
 import numpy as np
 
-from edhmc.engine import Card, simulate as rendmaw_sim
+from edhmc.engine import (Card)
+from edhmc.rendmaw import (simulate as rendmaw_sim)
 from edhmc.lorehold import simulate as lh_sim
 from edhmc.karlov import simulate as karlov_sim
 from edhmc.tivit import simulate as tivit_sim

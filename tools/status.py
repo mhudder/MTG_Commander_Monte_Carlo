@@ -35,7 +35,7 @@ import re
 import subprocess
 import sys
 
-from edhmc.registry import DECKS as REGISTRY, SUSPENDED
+from edhmc.registry import DECKS as REGISTRY, SUSPENDED, REBUILD_FREEZE
 from tools._generated import comparable, head, implements_mutate
 
 OUT = os.path.join("docs", "STATUS.md")
@@ -321,6 +321,13 @@ def render() -> str:
     tot = sum(t.total for t in tables.values() if t.exists)
     w(f"**{tot} rows across {n_word} tables.**")
     w("")
+    if REBUILD_FREEZE:
+        # Read off edhmc/registry.py: the owner froze rebuilds for the engine
+        # refactor. Said first, so no session reads the tables below as owed.
+        w("**REBUILDS ARE FROZEN** — " + REBUILD_FREEZE + " A moved cache")
+        w("reads FROZEN, not SUSPECT: do not rebuild a table and do not")
+        w("remind the owner that one is owed. Progress: `docs/ENGINE_REFACTOR.md`.")
+        w("")
     if SUSPENDED:
         # Read off edhmc/registry.py. A suspended deck's table is still here,
         # and still the one its cache was built at -- it is just out of review.

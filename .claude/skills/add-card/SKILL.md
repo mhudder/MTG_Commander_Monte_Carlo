@@ -154,7 +154,7 @@ the `CATALOG` in `edhmc/ledger/<deck>.py` (so a `Change` can name it).
 
 | engine | a spell's effect | a permanent entering | a trigger |
 |---|---|---|---|
-| `engine.py` (rendmaw) | `main_phase`, by `card.script` | `run_etb` | `make_tokens`, `on_creature_death`, `upkeep`, `activations`, `attack_triggers` |
+| `rendmaw.py` | `main_phase`, by `card.script` | `run_etb` | `make_tokens`, `on_creature_death`, `upkeep`, `activations`, `attack_triggers` |
 | `lorehold.py` | `apply_spell_effects` | `resolve_spell` | the miracle/top-deck loop, `upkeep` |
 | `karlov.py` | `resolve` | `creature_entered` | `gain_life` (every lifegain EVENT), `upkeep`, `end_step` |
 | `tivit.py` | `resolve` | `run_etb` | `on_tokens_created`, both token paths |
@@ -254,6 +254,9 @@ the package as a group (§0z27).
 ---
 
 ## 7. Stage, rebuild, commit, write down
+
+**While `REBUILD_FREEZE` is set** (`edhmc/registry.py`, the engine
+refactor): stage and commit, but leave the rebuild, and do not ask for it.
 
 **Stage**: a `Change(deck, remove, add, staged, rationale, evidence, notes)`
 in `CHANGES`, with the head-to-head as `evidence`. Staging moves the list

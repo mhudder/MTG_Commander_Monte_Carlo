@@ -87,6 +87,9 @@
 # read "A STALE CACHE IS THE HAZARD" in CLAUDE.md before running this whole.
 
 set -e
+# THE REBUILD FREEZE (edhmc/registry.py, REBUILD_FREEZE): the owner froze
+# table rebuilds for the engine refactor, docs/ENGINE_REFACTOR.md.
+python -m edhmc.registry --refuse-if-frozen tools/regen_tables.sh || exit 3
 RESUME=""
 [ "$1" = "--resume" ] && RESUME=1
 N=15000

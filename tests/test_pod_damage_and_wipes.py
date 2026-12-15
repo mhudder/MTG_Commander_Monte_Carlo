@@ -51,7 +51,8 @@ import random
 import sys
 
 from edhmc import opponents as OPP
-from edhmc.engine import Game, Card, Permanent
+from edhmc.engine import (Card, Permanent)
+from edhmc.rendmaw import (Game)
 from edhmc.decks import discover_current_decks
 from edhmc.experiment import DEFAULT_CFG
 
@@ -255,7 +256,7 @@ def test_wipe_coverage():
 def test_wipe_reads_the_battlefield_not_the_type_line():
     """`opponents.py` asked `card.is_creature` — the type line AS PLAYED."""
     print("\na sweeper and the three cards that are not creatures on the board")
-    from edhmc.engine import NEVER
+    from edhmc.rendmaw import (NEVER)
     from edhmc.decks.rendmaw_v12 import build as rendmaw_build
     rdeck, _ = rendmaw_build()
     by = {c.name: c for c in rdeck}

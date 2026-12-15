@@ -3513,7 +3513,8 @@ def destroy(g, perm, roll=None, destroys=None, kind=None):
     if getattr(g, "dying", None) is not None:
         g.dying.append(perm)          # one simultaneous event (§0z76)
     returned = False
-    if is_creature_now(g, perm) and hasattr(g, "on_creature_death"):
+    if (is_creature_now(g, perm)
+            and getattr(g, "on_creature_death", None) is not None):
         # §0z323 `returned_not_graveyard`: a death trigger that puts the
         # card straight back (Enduring Tenacity: "return it to the
         # battlefield ... It's an enchantment") has moved it; it does not
@@ -3548,7 +3549,7 @@ def destroy(g, perm, roll=None, destroys=None, kind=None):
         # Called AFTER the card reaches the graveyard, because Scrap Trawler
         # compares mana values against the artifact that just died and the
         # returned card must not be that card.
-        if hasattr(g, "artifact_died"):
+        if getattr(g, "artifact_died", None) is not None:
             g.artifact_died(perm.card)
         # Optional protocol hook (§0z84): the card is in the graveyard NOW --
         # `on_creature_death` ran before it got there. Persist lives in this

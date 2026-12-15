@@ -39,6 +39,7 @@ import random
 import sys
 
 import edhmc.engine as EN
+import edhmc.rendmaw as RM_
 import edhmc.opponents as OPP
 from edhmc.decks import rendmaw_v12 as RM
 from edhmc.experiment import DEFAULT_CFG
@@ -64,7 +65,7 @@ def take(zone, name):
 def game(mode, drain="Blood Artist", life=40.0, rivals=(40.0, 40.0, 40.0),
          tap_last=False):
     deck, cmd = RM.build()
-    g = EN.Game(list(deck), cmd,
+    g = RM_.Game(list(deck), cmd,
                 {**DEFAULT_CFG, "altar_death_step": mode, **EXTRA_CFG},
                 random.Random(1), seed_for_pod=1)
     g.board = EN.Board()
@@ -95,43 +96,43 @@ def run_cases():
     FAIL.clear()
 
     g, goats = game("two")
-    EN.activations(g)
+    RM_.activations(g)
     check("A two: two sacrificed", (len(died(g, goats)),
                                     g.m["death_step_sacs"]), (2, 2))
 
     g, goats = game("none")
-    EN.activations(g)
+    RM_.activations(g)
     check("B none: nothing sacrificed", len(died(g, goats)), 0)
 
     g, goats = game("lethal", drain="The Meathook Massacre",
                     rivals=(40.0, 40.0, 3.0))
-    EN.activations(g)
+    RM_.activations(g)
     check("C lethal, a rival on 3: three sacrificed, that rival dead",
           (len(died(g, goats)), g.opponents[2].alive), (3, False))
 
     g, goats = game("lethal", drain="The Meathook Massacre")
-    EN.activations(g)
+    RM_.activations(g)
     check("D lethal, rivals on 40: nothing sacrificed",
           len(died(g, goats)), 0)
 
     g, goats = game("safe", life=1000.0, tap_last=True)
-    EN.activations(g)
+    RM_.activations(g)
     gone = died(g, goats)
     check("E safe, life 1000: two sacrificed, the tapped one among them",
           (len(gone), any(p is goats[-1] for p in gone)), (2, True))
 
     g, goats = game("safe", life=5.0)
-    EN.activations(g)
+    RM_.activations(g)
     check("F safe, life 5: nothing sacrificed", len(died(g, goats)), 0)
 
     g, goats = game("safe", drain="The Meathook Massacre", life=5.0,
                     rivals=(40.0, 40.0, 2.0))
-    EN.activations(g)
+    RM_.activations(g)
     check("G safe, life 5, a rival on 2: two sacrificed, that rival dead",
           (len(died(g, goats)), g.opponents[2].alive), (2, False))
 
     g, goats = game("two", drain=None)
-    EN.activations(g)
+    RM_.activations(g)
     check("H NEIGHBOUR: no drain card: nothing sacrificed",
           len(died(g, goats)), 0)
     return set(FAIL)
@@ -150,11 +151,11 @@ def main() -> int:
                              if p.is_token and p.card.is_creature]
     muts = {
         "death_step_lethal returns []": ({"C", "G"}, {}, [
-            (EN, "death_step_lethal", lambda g, pool: [])]),
+            (RM_, "death_step_lethal", lambda g, pool: [])]),
         "predicted_chip reads -1e9": ({"F"}, {}, [
             (OPP, "predicted_chip", lambda g, rounds=1: -1e9)]),
         "death_step_tokens in board order": ({"E"}, {}, [
-            (EN, "death_step_tokens", board_order)]),
+            (RM_, "death_step_tokens", board_order)]),
         'altar_death_step="two" in every case': (
             {"B", "C", "D", "E", "F"}, {"altar_death_step": "two"}, []),
     }

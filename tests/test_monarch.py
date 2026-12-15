@@ -69,6 +69,7 @@ import random
 import sys
 
 import edhmc.engine as EN
+import edhmc.rendmaw as RM
 import edhmc.opponents as OPP
 from edhmc.decks import rendmaw_v12 as M
 from edhmc.experiment import DEFAULT_CFG
@@ -87,7 +88,7 @@ def check(label, got, want):
 def fresh(creatures=0.0, turn=8, **cfg):
     """A real game with a controlled pod, so `your_share` has a board to read."""
     deck, cmd = M.build()
-    g = EN.Game(deck, cmd, dict(DEFAULT_CFG, turns=20, **cfg),
+    g = RM.Game(deck, cmd, dict(DEFAULT_CFG, turns=20, **cfg),
                 random.Random(99), 1234)
     g.turn = turn
     g.opponents = [OPP.Opponent(bracket=3, has_blue=False,

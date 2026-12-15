@@ -55,6 +55,7 @@ from pathlib import Path
 
 import edhmc.azusa as AZ
 import edhmc.engine as E
+import edhmc.rendmaw as RM
 import edhmc.tivit as T
 from edhmc.engine import Card, Permanent
 from edhmc.experiment import DEFAULT_CFG
@@ -97,7 +98,7 @@ def named(deck, name):
 def rendmaw(**kw):
     lst, cmd = REND
     c = cfg(**kw)
-    g = E.Game(list(lst), cmd, c, E.make_rng(3, c), seed_for_pod=3)
+    g = RM.Game(list(lst), cmd, c, E.make_rng(3, c), seed_for_pod=3)
     g.opening_hand()
     g.board = E.Board()
     g.turn = 4
@@ -156,7 +157,7 @@ def rendmaw_main2_land(**kw):
         gg.hand.append(forest_card())
     E.thomil_step = thomil
     try:
-        E.take_turn(g)
+        RM.take_turn(g)
     finally:
         E.thomil_step = real
     return (g.m["late_land_drops"], sum(1 for c in g.hand if c.is_land))
@@ -279,7 +280,7 @@ def main() -> int:
         'EOT_EFFECTS without "eot_pt"':
             ({"C"}, (E, "EOT_EFFECTS", no_pt), {}),
         "Game.beast_on reads the old flag":
-            ({"F"}, (E.Game, "beast_on",
+            ({"F"}, (RM.Game, "beast_on",
                      lambda self: (self.has("Beastmaster Ascension")
                                    and self.beast_active)), {}),
         "cleanup skips the discard":

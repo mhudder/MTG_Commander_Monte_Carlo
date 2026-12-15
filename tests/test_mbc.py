@@ -78,6 +78,7 @@ import random
 import sys
 
 from edhmc import engine as EN
+from edhmc import rendmaw as RM
 from edhmc import opponents as OPP
 from edhmc import shilgengar as SH
 from edhmc import karlov as KA
@@ -204,7 +205,7 @@ def seluma_cases():
 
 def rendmaw_game(**k):
     deck, cmd = rendmaw_v12.build()
-    g = EN.Game(list(deck), cmd, cfg(**k), random.Random(1), seed_for_pod=1)
+    g = RM.Game(list(deck), cmd, cfg(**k), random.Random(1), seed_for_pod=1)
     g.board = EN.Board()
     g.hand, g.graveyard = [], []
     g.library = [EN.Card(name=f"F{i}", types=frozenset({"Sorcery"}),
@@ -222,7 +223,7 @@ def thomil(g, loyalty):
 
 def step(g):
     EN.thomil_step(g, make_zombie=lambda: g.make_tokens(1, 2, 2, "Zombie"),
-                   make_lord=lambda: EN.rendmaw_token(g,
+                   make_lord=lambda: RM.rendmaw_token(g,
                                                       EN.lord_of_the_pit_card))
 
 
@@ -257,12 +258,12 @@ def thomil_cases():
     big = perm(body("Zombie token", 2, 2), is_token=True)
     for p in (lord, cmdr, small, big):
         g.board.append(p)
-    EN.lord_of_the_pit_upkeep(g, lambda p: EN.rendmaw_sacrifice(g, p))
+    EN.lord_of_the_pit_upkeep(g, lambda p: RM.rendmaw_sacrifice(g, p))
     kept = [p.card.name for p in g.board]
     g2 = rendmaw_game()
     g2.board.append(perm(EN.lord_of_the_pit_card(), is_token=True))
     life = g2.your_life
-    EN.lord_of_the_pit_upkeep(g2, lambda p: EN.rendmaw_sacrifice(g2, p))
+    EN.lord_of_the_pit_upkeep(g2, lambda p: RM.rendmaw_sacrifice(g2, p))
     check("L the Saproling goes, not the commander; alone -> 7 to you",
           ("Saproling token" in kept, g.commander.name in kept,
            life - g2.your_life), (False, True, 7))
@@ -385,17 +386,17 @@ def davvol_cases():
     g = rendmaw_game()
     g.board.append(perm(rendmaw_v12.DAVVOL_EVINCAR_OF_RATH))
     life = g.your_life
-    base = len(EN.rendmaw_mana(g))
+    base = len(RM.rendmaw_mana(g))
     g.make_tokens(2, 1, 1, "Saproling")
     d2 = perm(rendmaw_v12.DAVVOL_EVINCAR_OF_RATH)
-    EN.davvol_trigger(g, d2)                   # his own entry: nothing
+    RM.davvol_trigger(g, d2)                   # his own entry: nothing
     check("U two tokens: -2 life, {B}{B} floating; Davvol himself nothing",
           (life - g.your_life, g.davvol_float,
-           len(EN.rendmaw_mana(g)) - base), (2, 2, 2))
+           len(RM.rendmaw_mana(g)) - base), (2, 2, 2))
 
     g = rendmaw_game()
     g.davvol_float = 3
-    EN.empty_mana_pool(g)
+    RM.empty_mana_pool(g)
     check("V the pool empties, counted as lost",
           (g.davvol_float, g.m["davvol_mana_lost"]), (0, 3))
 
@@ -472,7 +473,7 @@ def main() -> int:
         ("Willow's land-creature test always false", {"T"},
          AZ.AzusaGame, "is_land_creature_now", lambda self, p: False),
         ("davvol_trigger does nothing", {"U"},
-         EN, "davvol_trigger", lambda g, p: None),
+         RM, "davvol_trigger", lambda g, p: None),
         ("become_monarch does nothing", {"W"},
          OPP, "become_monarch", lambda g: None),
     ]

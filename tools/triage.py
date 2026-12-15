@@ -80,8 +80,7 @@ def engine_files(deck_name: str) -> list[pathlib.Path]:
     spec = REG[deck_name]
     names = [f for f in SHARED + spec.fingerprint_files
              if f.startswith("edhmc/") and "/decks/" not in f]
-    if spec.engine == "engine":
-        names.append("edhmc/engine.py")
+    # engine.py is in SHARED; every deck has its own engine file (§0z328).
     return sorted({pathlib.Path(f) for f in names if pathlib.Path(f).exists()})
 
 # Effect fields: a value off the default is a claim that the engine reads it.

@@ -52,6 +52,7 @@ import sys
 import types
 
 import edhmc.engine as EN
+import edhmc.rendmaw as RM_
 import edhmc.karlov as K
 import edhmc.opponents as OPP
 import edhmc.tivit as T
@@ -177,7 +178,7 @@ TRAMPLER = next(n for n in ("Rampaging Baloths", "Verdurous Gearhulk",
 
 
 def rgame(**cfg):
-    g = EN.Game(list(RDECK), RCMD, {**DEFAULT_CFG, **EXTRA_CFG, **cfg},
+    g = RM_.Game(list(RDECK), RCMD, {**DEFAULT_CFG, **EXTRA_CFG, **cfg},
                 random.Random(1), seed_for_pod=1)
     g.board = EN.Board()
     g.turn = 6

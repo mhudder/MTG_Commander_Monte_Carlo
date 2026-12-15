@@ -83,22 +83,22 @@ CATEGORIES = {
 # key: "module.qualname | condition" (ast.unparse spelling).
 # value: (category, reason with its §).
 CLASSES: dict[str, tuple[str, str]] = {
-    # --- engine.main_phase (rendmaw) --------------------------------------
-    "engine.main_phase | c.is_land": (
+    # --- rendmaw.main_phase (rendmaw.py) ----------------------------------
+    "rendmaw.main_phase | c.is_land": (
         "NOT_A_CHOICE", "a land is played by the land step"),
-    "engine.main_phase | precombat and 'pump' not in c.tags": (
+    "rendmaw.main_phase | precombat and 'pump' not in c.tags": (
         "SAME_TURN", "precombat casts only pumps; the rest waits for the "
         "main phase after combat"),
-    "engine.main_phase | 'wipe' in c.tags and (not OPP.should_cast_own_wipe(g, c))": (
+    "rendmaw.main_phase | 'wipe' in c.tags and (not OPP.should_cast_own_wipe(g, c))": (
         "JUDGEMENT", "the wipe gate: do not wrath a board you are winning "
         "(§0z104, §0z106)"),
-    "engine.main_phase | OPP.hold_answer(g, c)": (
+    "rendmaw.main_phase | OPP.hold_answer(g, c)": (
         "WASTE_GUARD", "a pure answer with nothing to hit, or a pure response "
         "kept for the pod's turn (§0z131, §0z134)"),
-    "engine.main_phase | c.name == 'Proft, Sinister Mastermind' and len(g.graveyard) < PROFT_THRESHOLD": (
+    "rendmaw.main_phase | c.name == 'Proft, Sinister Mastermind' and len(g.graveyard) < PROFT_THRESHOLD": (
         "NOT_A_CHOICE", "Proft's threshold: \"you can't cast this spell "
         "unless\" (CR 601.3)"),
-    "engine.main_phase | not main_phase_may_cast(g, c)": (
+    "rendmaw.main_phase | not main_phase_may_cast(g, c)": (
         "ROUTED", "Village Rites is cast by its sacrifice outlet, which pays "
         "its creature (§0z73)"),
     # --- karlov -------------------------------------------------------------

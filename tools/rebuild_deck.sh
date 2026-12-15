@@ -41,6 +41,10 @@ if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
     exit 1
 fi
 
+# THE REBUILD FREEZE (edhmc/registry.py, REBUILD_FREEZE), asked of the
+# checked-out commit: the owner froze rebuilds for the engine refactor.
+python -m edhmc.registry --refuse-if-frozen tools/rebuild_deck.sh || exit 3
+
 # DEPENDENCIES, then PROVE THEY IMPORT -- before regen_tables.sh deletes the
 # old cache, so a broken environment costs nothing.
 python -m pip install -q -r requirements.txt

@@ -55,14 +55,13 @@ class DeckSpec:
 
     @property
     def fingerprint_files(self) -> list[str]:
-        """The per-deck half of the cache fingerprint: the engine file (unless
-        it is engine.py, which is SHARED), any extra engine files, and the
+        """The per-deck half of the cache fingerprint: the engine file (every
+        deck has its own since Stage 0.1 moved Rendmaw out of engine.py,
+        which is SHARED), any extra engine files, and the
         deck module. Paths are repo-relative with forward slashes, exactly as
         `cache_manifest.PER_DECK` spelt them, so no fingerprint moved when
         the lists were derived instead of typed."""
-        files = []
-        if self.engine != "engine":
-            files.append(f"edhmc/{self.engine}.py")
+        files = [f"edhmc/{self.engine}.py"]     # engine.py itself is SHARED
         files.extend(self.extra_files)
         rel = os.path.relpath(self.module.__file__, os.getcwd())
         files.append(rel.replace(os.sep, "/"))
@@ -71,7 +70,7 @@ class DeckSpec:
 
 DECKS: dict[str, DeckSpec] = {
     "rendmaw": DeckSpec(
-        "rendmaw", "engine", frozenset("BG"),
+        "rendmaw", "rendmaw", frozenset("BG"),
         ("damage", "cards_drawn", "tokens_made", "rendmaw_triggers", "won")),
     "lorehold": DeckSpec(
         "lorehold", "lorehold", frozenset("RW"),
@@ -168,6 +167,41 @@ DRAFT: dict[str, str] = {
     # 2026-12-08 (§0z313): at the table, in the census, every deck's pod moved.
 }
 
+# THE REBUILD FREEZE (the owner, 2026-12-15): "no tables are to be rebuilt
+# and no reminders about rebuilding are to be sent until the engine work is
+# done. There is no point doing this in the middle of a large code base
+# reconstruction." The engine work is docs/ENGINE_REFACTOR.md. While this is
+# non-empty a moved, unchecked cache reads FROZEN rather than SUSPECT (so
+# `check_docs` does not demand a rebuild), and `ablation.py`,
+# `regen_tables.sh` and `rebuild_deck.sh` refuse to build a table. A
+# bit-identical refactor stage still records `--verified`: that is evidence,
+# not a rebuild. What the freeze makes the checks blind to: a stage that
+# MOVED a deck's numbers -- its table describes `built_commit`, not HEAD,
+# and the state's text says so. Lifting it is the owner's call, the last
+# step of the refactor plan: empty this string, and every frozen cache reads
+# SUSPECT again, for the one rebuild the plan ends with.
+REBUILD_FREEZE: str = (
+    "the owner, 2026-12-15: no table rebuilds and no rebuild reminders "
+    "until the engine refactor (docs/ENGINE_REFACTOR.md) is done.")
+
+# The override is for the OWNER's explicit ask only, never a session's own
+# judgment: setting it is a rebuild the owner said not to run.
+FREEZE_OVERRIDE_ENV = "EDHMC_OWNER_LIFTS_FREEZE"
+
+
+def refuse_if_frozen(what: str) -> None:
+    """Exit 3 if rebuilds are frozen. Called by every TABLE BUILDER --
+    `python -m tools.ablation`, `regen_tables.sh`, `rebuild_deck.sh` -- and
+    by nothing that only measures (`run_ab`, the diagnostics, the tests)."""
+    import os
+    import sys
+    if REBUILD_FREEZE and os.environ.get(FREEZE_OVERRIDE_ENV) != "1":
+        print(f"REFUSED: {what} builds a table, and {REBUILD_FREEZE} "
+              f"Do not rebuild, and do not remind the owner that a rebuild "
+              f"is owed (edhmc/registry.py, REBUILD_FREEZE).", file=sys.stderr)
+        sys.exit(3)
+
+
 # The decks a review covers, in registry order.
 ACTIVE: tuple[str, ...] = tuple(d for d in DECKS
                                 if d not in SUSPENDED and d not in DRAFT)
@@ -204,4 +238,7 @@ if __name__ == "__main__":
     # `python -m edhmc.registry --active` prints the decks a review covers, for
     # shell scripts: `regen_tables.sh` reads its default list from here.
     import sys
+    if "--refuse-if-frozen" in sys.argv[1:]:
+        refuse_if_frozen(sys.argv[-1] if len(sys.argv) > 2 else "this script")
+        sys.exit(0)
     print(" ".join(ACTIVE if "--active" in sys.argv[1:] else DECKS))

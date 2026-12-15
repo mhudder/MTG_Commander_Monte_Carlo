@@ -1,0 +1,171 @@
+# The engine refactor: one turn, one combat, one cast loop
+
+**Queue item 59. The owner, 2026-12-15**: "Since we're now up to many decks
+at this point, it makes more sense to centralize everything for future
+expansion." The plan below was proposed and accepted that day, and its
+evidence is §0z328. **This file is the plan AND the progress log**: a session
+that continues the work reads it top to bottom, picks up the first open box,
+and appends to the log at the bottom when it stops.
+
+## The rebuild freeze
+
+**No table is rebuilt, and no session reminds the owner that a rebuild is
+owed, until this plan is done** (the owner: "There is no point doing this in
+the middle of a large code base reconstruction"). It is enforced, not just
+written down: `edhmc/registry.py`'s `REBUILD_FREEZE` makes a moved,
+unchecked cache read **FROZEN** (not SUSPECT, so `check_docs` passes it),
+and `python -m tools.ablation`, `tools/regen_tables.sh` and
+`tools/rebuild_deck.sh` refuse with exit 3 (`tests/test_rebuild_freeze.py`).
+A queue item or skill that says "then rebuild" waits. Measuring is not
+rebuilding: `run_ab`, the diagnostics and `check_refactor` are fine.
+
+Lifting the freeze is the owner's call and the plan's last step (Stage 4).
+
+## Why: the evidence (§0z328)
+
+Every engine writes its own turn. The phases are the same nine times, each
+with deck hooks spliced in by hand, and the copies drift:
+
+- **§0z301**: the Saga engine was written after §0z182's late land drop and
+  never took it: **+0.0217 win rate at T20**, an engine gap.
+- **§0z184**: the turn of every engine, read against CR 500-514 by hand,
+  found tivit never tapped its attackers, "until end of turn" outlasting
+  the cleanup step, and end-step hooks skipped.
+- **Trostani still lacks three shared rules**: the hold-back (§0z186), the
+  held-answer window at the beginning of combat (§0z221), the late land drop
+  (§0z182). Nothing records that as a decision.
+- **Two "until end of turn" mechanisms**: `engine.EOT_EFFECTS` (a shared
+  tuple naming azusa's and rendmaw's attributes) and saga's `end_turn()`.
+- **`engine.py` was 72% Rendmaw's engine** (Stage 0.1 moved it out), and it
+  is in every deck's fingerprint, so a Rendmaw edit made every cache SUSPECT.
+- The **pod protocol** was 46 optional hooks read by `getattr`/`hasattr`,
+  documented only in a table in `docs/ARCHITECTURE.md`; a misspelt hook
+  never fires, silently.
+
+What is copied, per engine, at the start (lines, summed over engines):
+`main_phase` 8 engines / 936, `take_turn` 9 / 670, `combat` 9 / 648,
+`resolve` 7 / 535, `upkeep` 7 / 368, `available_mana`/`pay*` ~550,
+`simulate` 9 / 127. The precedent that works is `HouseGame(SagaGame)`:
+52 KB that overrides hooks on another engine's turn, against 110-300 KB for
+an engine that writes its own.
+
+## The rules for every stage
+
+1. **A stage is a refactor until every output key says otherwise.** Prove it
+   with `tools/check_refactor.py`: every registered deck (drafts and
+   suspended included), the staged list and the module's list, 1,000 games,
+   T20 with the T10 snapshot, every key of every game hashed:
+
+   ```bash
+   git worktree add ../edhmc_base_<short> <ref>     # a NEW directory (§0z137)
+   (cd ../edhmc_base_<short> && PYTHONPATH=. python $OLDPWD/tools/check_refactor.py \
+       --out=$OLDPWD/old.json)
+   python -m tools.check_refactor --out=new.json
+   python -m tools.check_refactor --diff old.json new.json --old-at=<ref>
+   ```
+
+   `ALL IDENTICAL` is the pass. `check_unchanged_decks` is not enough here:
+   it averages eight metrics over the active decks only.
+2. **A shared rule an engine gains on the way is a behaviour change**, and
+   goes behind a knob whose OLD value reproduces the old code
+   (`check_refactor --cfg=knob=False` against the old tree: ALL IDENTICAL).
+   The new value is measured with `diagnostics/run_knob_ab.py` at N=15,000,
+   written up under its own `§`, and **flipped only by the owner**.
+3. **`python -m tools.validate` prints `+0.00` everywhere**, and `python -m
+   tests` and `--mutate` pass, before every commit.
+4. **A bit-identical stage records its evidence on the caches**:
+   `python -m tools.cache_manifest --verified <cache> "check_refactor at
+   <ref>: ALL IDENTICAL, ..."` for each moved cache, then `--write`. A stage
+   that moved numbers leaves its caches FROZEN.
+5. **Port one engine per commit**, so a failure names its engine. Order:
+   shilgengar, trostani, saga (house follows it), karlov, azusa, tivit,
+   rendmaw, lorehold last (miracle windows and its float are a different
+   turn shape).
+6. **Hooks sit at the comprehensive rules' step boundaries** (CR 500-514),
+   never mid-step. A skeleton with a hook for every line is no easier to
+   read than nine copies. An engine keeps full freedom INSIDE a step.
+7. **A patch reaches only the place a name is LOOKED UP** (§0z328). Moving
+   code moves that place: a test that patched `engine.f` for an engine whose
+   code now imports `f` by name patches nothing, and its mutation bites
+   nothing. Rendmaw calls shared functions as `EN.f(...)` for this reason;
+   a port to `BaseGame` methods changes lookups again (`g.f` on the class).
+   `python -m tests --mutate` is the run that catches it -- run it on every
+   stage, never only `python -m tests`.
+8. **Append to the log below** when you stop: what moved, the evidence, what
+   is next.
+
+## The stages
+
+### Stage 0: mechanical, zero behaviour
+
+- [x] **0.1 Rendmaw out of `engine.py`** into `edhmc/rendmaw.py`. `engine.py`
+  is the shared library only; the registry's `rendmaw` spec names the
+  `rendmaw` engine, so `rendmaw.py` is in Rendmaw's fingerprint alone.
+- [x] **0.2 One game loop**: `engine.run_game` replaces nine `simulate()`
+  bodies. Tivit's round of extra turns and karlov's win stamp are its hooks;
+  every engine's `turns` default is one constant.
+- [x] **0.3 The hook protocol declared**: every optional hook shared code
+  reads is a class attribute, None, on `engine.BaseGame`, read with
+  `getattr(g, name, None)`. `tests/test_hook_protocol.py` fails on an
+  engine method shaped like a hook (`on_*`, `pod_*`, `*_granted`) that is
+  not declared (a misspelt hook), on a `hasattr` of a declared hook, and on
+  a declared hook nothing reads.
+
+### Stage 1: one turn
+
+- [ ] **1.1 `BaseGame.take_turn()`**, CR 500-514 once: `begin_turn` (turn,
+  untap, land drops, the class's declared `TURN_STATE` reset) -> `upkeep`
+  -> `draw_step` -> main 1 (+ the late land drop) -> `combat` -> main 2 (+
+  the late land drop) -> `end_step` -> the end-of-turn metrics -> cleanup
+  (+ the class's declared `EOT_STATE`, replacing `engine.EOT_EFFECTS` and
+  saga's `end_turn`) -> extra turns -> `pod_phase`. The `g.result` checks
+  belong to the skeleton.
+- [ ] **1.2 Port the engines**, in rule 5's order, each bit-identical. A
+  module-level `take_turn` disappears with its port; a structural test
+  fails if any engine defines one again, or calls `pod_phase` or
+  `cleanup_step` itself (as `test_mulligan_and_pod_order` does for the pod).
+- [ ] **1.3 What the ports expose**, each behind a knob, measured, the
+  owner's call: trostani's hold-back, held-answer window and late land drop
+  (known); whatever else a port finds.
+
+### Stage 2: one combat, one cast loop, one mana pool
+
+- [ ] **2.1 `BaseGame.combat()`**: the held-answer window -> `attackers()`
+  -> `hold_back` -> attack triggers -> tap (`taps_to_attack`) ->
+  `combat_hits` -> `combat_damage` -> `combat_lifelink` -> damage,
+  `damage_by_turn`, `turn_lethal`, `win_route` -> `after_combat()`.
+- [ ] **2.2 `BaseGame.main_phase()`**: the commander cast (tax, countered)
+  -> options through the shared filters (`own_wipe_castable`,
+  `hold_answer`, mode cost, reserve) -> `lookahead_pick` / `cast_rank` ->
+  pay -> ONE cast record (`spells_this_turn`, `countered`, the test-card
+  counters) -> `resolve()`, the engine's hook.
+- [ ] **2.3 Mana**: every engine on trostani's and saga's pattern,
+  `shared_available_mana()` plus its own sources, paid through one
+  `g.pay(cost)`.
+
+### Stage 3: keep it centralised
+
+- [ ] **3.1** A structural test: no engine defines `take_turn`, `simulate`,
+  `combat` or `main_phase` outside the base's hooks.
+- [ ] **3.2** `docs/ARCHITECTURE.md` rewritten around the base class (the
+  protocol table becomes the base's docstrings), and the add-card skill's
+  "where a card's behaviour can live" with it.
+- [ ] **3.3** A new-deck template: the minimal subclass, as House is.
+
+### Stage 4: lift the freeze (the owner's call)
+
+- [ ] Every stage's knobs decided by the owner; `REBUILD_FREEZE` emptied
+  (`tests/test_rebuild_freeze.py` deleted with it); every FROZEN cache reads
+  SUSPECT; one `parallel-rebuild` of every deck.
+
+## Log
+
+**2026-12-15, Stage 0** (§0z328). `tools/check_refactor.py` written; the
+freeze built and pinned (`tests/test_rebuild_freeze.py`); 0.1, 0.2 and 0.3
+done. Evidence: `check_refactor` against `73a674d` ALL IDENTICAL at N=2,000
+(22 deck/list pairs, every key of every game); `validate` +0.00 everywhere;
+`tests` and `--mutate` pass but for `test_blind_labels`, which fails
+identically at `73a674d` (Wyll's Reversal, a card-model question for the
+owner). azusa and house recorded VERIFIED; six caches FROZEN (already
+SUSPECT at `73a674d`); trostani SUSPENDED. Next: Stage 1.1, the turn
+skeleton on `BaseGame`, then shilgengar's port (rule 5's order).

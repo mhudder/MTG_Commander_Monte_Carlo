@@ -37,6 +37,7 @@ import random
 import sys
 
 import edhmc.engine as EN
+import edhmc.rendmaw as RM_
 import edhmc.karlov as K
 from edhmc.decks import karlov_v2 as KM
 from edhmc.decks import rendmaw_v12 as RM
@@ -87,7 +88,7 @@ def run_cases():
     check("D a token adds nothing: 2", daxos_t(tok), 2)
     g = kgame(kc("Lurrus of the Dream-Den"))
     check("E devotion to black with Lurrus: 2", EN.devotion(g, "B"), 2)
-    rg = EN.Game(list(RDECK), RCMD, dict(DEFAULT_CFG), random.Random(1),
+    rg = RM_.Game(list(RDECK), RCMD, dict(DEFAULT_CFG), random.Random(1),
                  seed_for_pod=1)
     rg.board = EN.Board()
     for n in ("Erebos, Bleak-Hearted", "Blood Artist"):

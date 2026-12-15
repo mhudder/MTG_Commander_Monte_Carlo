@@ -83,7 +83,7 @@ Each of the first four decks, Shilgengar and Trostani, is a `.xlsx` in `spreadsh
 (the human-readable system of
 record for the card list) plus a matching `edhmc/decks/<name>_v<N>.py`
 module (the hand-authored, Scryfall-verified costs the simulator actually
-reads) plus its own simulation engine — `edhmc/engine.py` (Rendmaw),
+reads) plus its own simulation engine — `edhmc/rendmaw.py` (Rendmaw; `edhmc/engine.py` is the shared library),
 `edhmc/lorehold.py`, `edhmc/karlov.py`, `edhmc/tivit.py`,
 `edhmc/shilgengar.py`, `edhmc/azusa.py`, `edhmc/trostani.py`. Azusa was submitted as a plain table
 rather than a spreadsheet, so its module is the only system of record until

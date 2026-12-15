@@ -130,18 +130,16 @@ from __future__ import annotations
 
 import dataclasses
 
-from edhmc.engine import (cleanup_step, begin_game, BaseGame, Board, Card, Permanent, Metrics,
-                          sun_titan_pick,
-                          Snapshots, finish, lookahead_pick, cast_rank, can_pay,
-                          available_mana as shared_available_mana, spend,
-                          engine_cfg, choose_mode, CRNStreams, crn_shuffle,
-                          crn_random,
-                          make_rng, seal_rng, enter_loyalty, walker_ready,
-                          walker_dies_at_zero, fetch_basics,
+from edhmc.engine import (cleanup_step, BaseGame, Board, Card, Permanent,
+                          Metrics, sun_titan_pick, lookahead_pick, cast_rank,
+                          can_pay, available_mana as shared_available_mana,
+                          spend, engine_cfg, choose_mode, CRNStreams,
+                          crn_shuffle, crn_random, make_rng, enter_loyalty,
+                          walker_ready, walker_dies_at_zero, fetch_basics,
                           sakura_tribe_elder, coloured_tap_life, draw_is_safe,
-                          drew_from_empty, ManaUnits, BASIC_LANDS,
-                          colours_of, convoke_pool as shared_convoke_pool,
-                          x_plan as shared_x_plan)
+                          drew_from_empty, ManaUnits, BASIC_LANDS, colours_of,
+                          convoke_pool as shared_convoke_pool,
+                          x_plan as shared_x_plan, run_game)
 from edhmc import opponents as OPP
 from edhmc import engine as EN       # §0z271: the one scry rule
 from edhmc.decks._evasion import FOREST, PLAINS, LEGENDARY
@@ -1818,18 +1816,8 @@ def take_turn(g):
 
 
 def simulate(deck, commander, cfg, seed):
-    begin_game()                           # §0z100
-    g = TrostaniGame(deck, commander, cfg, seed)
-    g.opening_hand()
-    # From here the game RNG must never be touched again. §0z17.
-    seal_rng(g)
-    snaps = Snapshots(cfg)                 # §0z93
-    for i in range(cfg.get("turns", 20)):
-        take_turn(g)
-        if g.result is not None:
-            break
-        snaps.after_round(g, i + 1, finish)
-    return snaps.attach(g, finish(g))
+    return run_game(lambda: TrostaniGame(deck, commander, cfg, seed),   # §0z328
+                    take_turn, cfg)
 
 
 def check_name_tables():

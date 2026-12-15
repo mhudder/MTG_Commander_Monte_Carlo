@@ -63,6 +63,7 @@ import sys
 
 import edhmc.azusa as AZ
 import edhmc.engine as EN
+import edhmc.rendmaw as RM_
 import edhmc.karlov as KA
 import edhmc.lorehold as LO
 import edhmc.opponents as OPP
@@ -110,7 +111,7 @@ def cfg(**kw):
 
 
 def rgame(*cards, **kw):
-    g = EN.Game(list(RDECK), RCMD, cfg(**kw), random.Random(1),
+    g = RM_.Game(list(RDECK), RCMD, cfg(**kw), random.Random(1),
                 seed_for_pod=1)
     g.board, g.hand, g.graveyard = EN.Board(), [], []
     for c in cards:

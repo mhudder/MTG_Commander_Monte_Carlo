@@ -26,6 +26,7 @@ import random
 import sys
 
 import edhmc.engine as EN
+import edhmc.rendmaw as RM
 from edhmc.experiment import DEFAULT_CFG
 from edhmc.pending import build_pending
 
@@ -50,7 +51,7 @@ def land(name, produces):
 
 
 def game(board, dryad, **kw):
-    g = EN.Game(list(DECK), CMD, dict(DEFAULT_CFG, turns=20,
+    g = RM.Game(list(DECK), CMD, dict(DEFAULT_CFG, turns=20,
                                       **{**kw, **CFG}),
                 random.Random(1), seed_for_pod=1)
     g.board = EN.Board()

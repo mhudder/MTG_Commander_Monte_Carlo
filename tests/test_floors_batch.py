@@ -63,6 +63,7 @@ import random
 import sys
 
 import edhmc.engine as EN
+import edhmc.rendmaw as RM_
 import edhmc.lorehold as L
 import edhmc.opponents as OPP
 import edhmc.shilgengar as SH
@@ -237,7 +238,7 @@ def case_lorehold():
 
 # ------------------------------------------------------------------- rendmaw
 def rgame(*cards, **cfg):
-    g = EN.Game(list(RDECK), RCMD, dict(DEFAULT_CFG, **cfg),
+    g = RM_.Game(list(RDECK), RCMD, dict(DEFAULT_CFG, **cfg),
                 random.Random(1), seed_for_pod=1)
     g.board = EN.Board()
     g.hand, g.graveyard = [], []
@@ -328,7 +329,7 @@ def main() -> int:
         "fetch_basics fetches nothing":
             ({"I", "J", "K"}, EN, "fetch_basics", lambda g, n: 0),
         "rendmaw's Gloomshrieker is never exiled":
-            ({"L"}, EN.Game, "exiled_instead_of_dying", lambda self, p: False),
+            ({"L"}, RM_.Game, "exiled_instead_of_dying", lambda self, p: False),
     }
     bad = 0
     for label, (want, owner, name, fn) in muts.items():

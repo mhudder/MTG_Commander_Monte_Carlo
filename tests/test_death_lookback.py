@@ -45,6 +45,7 @@ import random
 import sys
 
 import edhmc.engine as EN
+import edhmc.rendmaw as RM_
 import edhmc.karlov as K
 import edhmc.opponents as OPP
 import edhmc.shilgengar as SH
@@ -99,7 +100,7 @@ def setup(g, *cards):
 
 def rgame(*cards, **cfg):
     deck, cmd = RM.build()
-    return setup(EN.Game(list(deck), cmd, dict(DEFAULT_CFG, **cfg),
+    return setup(RM_.Game(list(deck), cmd, dict(DEFAULT_CFG, **cfg),
                          random.Random(1), seed_for_pod=1), *cards)
 
 

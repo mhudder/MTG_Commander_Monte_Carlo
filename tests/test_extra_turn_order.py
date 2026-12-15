@@ -126,11 +126,17 @@ def run_cases():
     log, _seen, _g = drive(n_extra=2, win=True)
     check("F a game won on your turn: no pod round", log, ["turn"])
 
+    # tivit.simulate hands `play_round` to `engine.run_game`, the one game
+    # loop (§0z328), which makes the call: so the loop is read too, and a
+    # driver that hands `play_round=` over counts as calling it.
+    import edhmc.engine as EN
     copies = []
     for name, src in (("tivit.simulate", inspect.getsource(T.simulate)),
+                      ("engine.run_game", inspect.getsource(EN.run_game)),
                       ("test_time_sieve.drive", inspect.getsource(SIEVE.drive)),
                       ("diag_time_sieve", inspect.getsource(DIAG))):
-        if "play_round(" not in src or "take_extra_turns(" in src:
+        calls = "play_round(" in src or "play_round=play_round" in src
+        if not calls or "take_extra_turns(" in src:
             copies.append(name)
     check("G every driver calls play_round, none copies it", copies, [])
     return set(FAIL)

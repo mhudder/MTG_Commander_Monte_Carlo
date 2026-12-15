@@ -73,6 +73,7 @@ import random
 import sys
 
 import edhmc.engine as EN
+import edhmc.rendmaw as RM_
 import edhmc.opponents as OPP
 from edhmc.decks import _evasion as EV
 from edhmc.decks import rendmaw_v12 as RM
@@ -94,7 +95,7 @@ def game(life=40.0, pool=(), **cfg):
     deck, cmd = RM.build()
     base = dict(DEFAULT_CFG, pod_bodies=True, attacker_deaths=True,
                 you_block=True, pod_attack_rate=1.0, block_share=1.0)
-    g = EN.Game(list(deck), cmd, dict(base, **cfg), random.Random(1),
+    g = RM_.Game(list(deck), cmd, dict(base, **cfg), random.Random(1),
                 seed_for_pod=1)
     g.board = EN.Board()
     g.hand, g.graveyard = [], []

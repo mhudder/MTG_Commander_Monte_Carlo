@@ -80,8 +80,7 @@ from edhmc import dice as D
 from edhmc import engine as EN
 from edhmc import opponents as OPP
 from edhmc import saga as SG
-from edhmc.engine import (Card, ManaUnits, begin_game, can_pay, crn_randrange,
-                          seal_rng, Snapshots, finish)
+from edhmc.engine import (Card, ManaUnits, can_pay, crn_randrange, run_game)
 from edhmc.saga import SagaGame, tok, TREASURE, CLUE, FOOD, ANY
 
 HOUSE = "Mr. House, President and CEO"
@@ -1129,14 +1128,5 @@ def take_turn(g):
 
 
 def simulate(deck, commander, cfg, seed):
-    begin_game()                           # §0z100
-    g = HouseGame(deck, commander, cfg, seed)
-    g.opening_hand()
-    seal_rng(g)                            # §0z17
-    snaps = Snapshots(cfg)                 # §0z93
-    for i in range(cfg.get("turns", 20)):
-        take_turn(g)
-        if g.result is not None:
-            break
-        snaps.after_round(g, i + 1, finish)
-    return snaps.attach(g, finish(g))
+    return run_game(lambda: HouseGame(deck, commander, cfg, seed),   # §0z328
+                    take_turn, cfg)

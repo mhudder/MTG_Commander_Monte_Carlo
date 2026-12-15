@@ -32,6 +32,7 @@ import sys
 
 import edhmc.azusa as AZ
 import edhmc.engine as EN
+import edhmc.rendmaw as RM_
 import edhmc.opponents as OPP
 from edhmc.decks import azusa_v1 as AM
 from edhmc.decks import rendmaw_v12 as RM
@@ -97,7 +98,7 @@ def run_cases():
           (True, True))
 
     deck, cmd = RM.build()
-    r = EN.Game(list(deck), cmd, dict(DEFAULT_CFG, **EXTRA_CFG),
+    r = RM_.Game(list(deck), cmd, dict(DEFAULT_CFG, **EXTRA_CFG),
                 random.Random(1), seed_for_pod=1)
     r.board = EN.Board()
     r.board.append(EN.Permanent(card=RM.THE_SWARMWEAVER, sick=False))

@@ -25,6 +25,7 @@ time (the engine modules are ~200 KB; don't `sed -n` through them):
 |---|---|
 | `docs/STATUS.md` | what is true now: tables, noise floors, caches, ledger, open findings. GENERATED (`python -m tools.status --write`), never hand-edited. Read it first. |
 | `docs/COMMANDS.md`, `docs/RESULTS.md` | every tool, test and diagnostic; every `results/` file by citer and spreadsheet by module. GENERATED with STATUS.md. Look things up; don't read them through. |
+| `docs/ENGINE_REFACTOR.md` | **the engine refactor in progress** (item 59): one turn, combat and cast loop for every engine. The plan, its rules and its log. **Read it before changing an engine**; continue from its first open box. |
 | `docs/QUEUE.md` | the open queued work, by item number. Hand-kept. |
 | `KNOWN_ISSUES.md` | numbered findings and their evidence, `§0a` onward. Large: **use `tools.issue`, never read it whole.** |
 | `docs/HISTORY.md` | the dated narrative. Search it; do not read it. |
@@ -43,7 +44,7 @@ verifies every citation resolves. Reorganise `KNOWN_ISSUES.md` around its ids;
 
 ## Layout
 
-    edhmc/          the simulator: engine.py (Rendmaw + shared primitives),
+    edhmc/          the simulator: engine.py (shared primitives), rendmaw,
                     lorehold, karlov, tivit, shilgengar, azusa, trostani,
                     saga (the Saga engine; its two simulator lists
                     are DRAFTS, §0z286) and sagas (CR 714), house
@@ -78,7 +79,7 @@ python -m tools.audit_cards                # every card vs Scryfall; expect 0 ER
                                            # DECKS="a b" for some
 ```
 
-**Rebuilding more than one deck: use the parallel-rebuild skill** — one cloud
+**Frozen while `REBUILD_FREEZE` is set.** **Rebuilding more than one deck: use the parallel-rebuild skill** — one cloud
 session per deck, so the wall time is the slowest deck's, not the sum (§0z94).
 `regen_tables.sh` in series is the fallback when sessions are unavailable, and
 it says so when given several decks (§0z126).
@@ -109,6 +110,13 @@ python -m tools.cache_manifest --verified <deck> "what you ran and what it showe
 ---
 
 ## Non-negotiable checkpoints
+
+- **THE REBUILD FREEZE: while `edhmc/registry.py`'s `REBUILD_FREEZE` is
+  set, rebuild no table and never remind the owner that one is owed** --
+  not in a reply, a commit message, a queue item or a handoff. Rebuilding
+  in the middle of the engine refactor is wasted work. A moved cache reads
+  FROZEN, and the table builders refuse. Lifting it is the owner's call,
+  the refactor's last step (§0z328).
 
 - **`python -m tools.validate` prints exactly `+0.00` on every metric of every
   engine**, before and after any engine change. Anything else means randomness
@@ -328,6 +336,9 @@ Each was expensive to learn. The `§` has the evidence; `docs/archive/CLAUDE_202
 - **A check that reads or patches one engine module is blind to an engine
   that inherits its turn** (§0z325): derive the modules from the MRO
   (`pending.engine_modules`).
+- **A patch reaches only the place a name is LOOKED UP** (§0z328). Moving
+  code moves that place, and a mutation patched at the old one bites
+  nothing: run `tests --mutate` after any move, not only `tests`.
 
 ### Caches
 

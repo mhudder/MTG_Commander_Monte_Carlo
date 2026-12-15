@@ -34,6 +34,7 @@ import random
 import sys
 
 import edhmc.engine as EN
+import edhmc.rendmaw as RM_
 import edhmc.opponents as O
 from edhmc.decks import _pod_mana as M
 from edhmc.decks import _removal as R
@@ -53,7 +54,7 @@ def check(label, got, want):
 
 def game(mana, on=True, put=()):
     deck, cmd = RM.build()
-    g = EN.Game(list(deck), cmd,
+    g = RM_.Game(list(deck), cmd,
                 {**DEFAULT_CFG, "pod_mana": True, "pod_removal_mana": on,
                  "held_answers": False}, random.Random(1), seed_for_pod=1)
     g.board = EN.Board()

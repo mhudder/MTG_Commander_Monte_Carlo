@@ -60,6 +60,7 @@ import random
 import sys
 
 import edhmc.engine as EN
+import edhmc.rendmaw as RM
 import edhmc.karlov as KA
 import edhmc.lorehold as LO
 import edhmc.opponents as OPP
@@ -113,7 +114,7 @@ def fresh(deck, board=(), hand=(), sick=(), **kw):
     d, cmd = LISTS[deck]
     c = cfg(**kw)
     if deck == "rendmaw":
-        g = EN.Game(list(d), cmd, c, random.Random(1), seed_for_pod=1)
+        g = RM.Game(list(d), cmd, c, random.Random(1), seed_for_pod=1)
     elif deck == "karlov":
         g = KA.KarlovGame(list(d), cmd, c, 4242)
     elif deck == "lorehold":
@@ -202,7 +203,7 @@ def run_cases():
               hand=[filler(1, ("Artifact", "Creature"))])
     g.commander_cast = True
     force_counters(g)
-    EN.main_phase(g)
+    RM.main_phase(g)
     check("F rendmaw: a countered two-type card still makes the Birds",
           (g.m["countered"], g.m["rendmaw_triggers"]), (1, 1))
     g = fresh("lorehold", board=lands("lorehold", "Mountain")

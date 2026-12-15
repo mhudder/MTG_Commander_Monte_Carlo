@@ -216,14 +216,14 @@ from __future__ import annotations
 
 import re
 
-from edhmc.engine import (BaseGame, Board, Card, Permanent, Metrics,
-                          Snapshots, finish, begin_game, cleanup_step,
-                          lookahead_pick, cast_rank, can_pay, choose_mode,
+from edhmc.engine import (BaseGame, Board, Card, Permanent, Metrics, finish,
+                          cleanup_step, lookahead_pick, cast_rank, can_pay,
+                          choose_mode,
                           available_mana as shared_available_mana, spend,
                           engine_cfg, CRNStreams, crn_shuffle, crn_randrange,
-                          make_rng, seal_rng, draw_is_safe, ManaUnits,
-                          play_land, enter_land, after_land_enters,
-                          coloured_tap_life, BASIC_LANDS)
+                          make_rng, draw_is_safe, ManaUnits, play_land,
+                          enter_land, after_land_enters, coloured_tap_life,
+                          BASIC_LANDS, run_game)
 from edhmc import engine as EN
 from edhmc import opponents as OPP
 from edhmc import sagas as S
@@ -4288,17 +4288,8 @@ def outputs(g):
 
 
 def simulate(deck, commander, cfg, seed):
-    begin_game()                           # §0z100
-    g = SagaGame(deck, commander, cfg, seed)
-    g.opening_hand()
-    seal_rng(g)                            # §0z17
-    snaps = Snapshots(cfg)                 # §0z93
-    for i in range(cfg.get("turns", 20)):
-        take_turn(g)
-        if g.result is not None:
-            break
-        snaps.after_round(g, i + 1, outputs)
-    return snaps.attach(g, outputs(g))
+    return run_game(lambda: SagaGame(deck, commander, cfg, seed),   # §0z328
+                    take_turn, cfg, outputs)
 
 
 def check_tables():

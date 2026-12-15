@@ -74,6 +74,7 @@ import random
 import sys
 
 import edhmc.engine as EN
+import edhmc.rendmaw as RM_
 import edhmc.opponents as OPP
 import edhmc.tivit as T
 from edhmc.decks import rendmaw_v12 as RM
@@ -137,7 +138,7 @@ def ready(g):
 
 def rgame(**cfg):
     deck, cmd = RM.build()
-    return ready(EN.Game(list(deck), cmd,
+    return ready(RM_.Game(list(deck), cmd,
                          dict(DEFAULT_CFG, **dict(dict(pod_threats=True),
                                                   **cfg)),
                          random.Random(1), seed_for_pod=1))
@@ -316,12 +317,12 @@ def run_cases():
     g.hand = [bw]
     o = g.opponents[0]
     route(o, (P("Creature", 3, 3, 2),), (6,), 8)     # lands on THIS pod turn
-    EN.main_phase(g)
+    RM_.main_phase(g)
     held = bw in g.hand
     g.turn = 7
     for p in g.board:
         p.tapped = False
-    EN.main_phase(g)
+    RM_.main_phase(g)
     check("L rendmaw holds Beast Within, then casts it at the piece",
           (held, bw in g.hand, o.kill_turn > 8),
           (True, False, True))

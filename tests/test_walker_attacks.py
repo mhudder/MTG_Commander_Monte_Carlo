@@ -30,6 +30,7 @@ UNMUTATED (§0z15): C and F read the same under both rules.
 import sys
 
 import edhmc.engine as EN
+import edhmc.rendmaw as RM_
 import edhmc.karlov as KV
 import edhmc.opponents as OPP
 from edhmc.decks import karlov_v2 as KM
@@ -109,14 +110,14 @@ def run_cases():
           (w in g.board, w.counters, g.your_life), (True, 4, 40.0))
 
     deck, cmd = RM.build()
-    from edhmc.engine import Game
+    from edhmc.rendmaw import (Game)
     import random
     rg = Game(list(deck), cmd, dict(DEFAULT_CFG, **EXTRA_CFG),
               random.Random(1), 1)
     rg.board = EN.Board()
     grist = EN.Permanent(card=card(RM, "Grist, the Hunger Tide"), sick=False)
     rg.board.append(grist)
-    EN.upkeep(rg)
+    RM_.upkeep(rg)
     check("E Grist's first +1 with the switch on: loyalty 4", grist.counters, 4)
 
     g, opp, bodies, w = game(40)

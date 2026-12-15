@@ -29,6 +29,7 @@ import random
 import sys
 
 import edhmc.engine as EN
+import edhmc.rendmaw as RM_
 import edhmc.opponents as OPP
 from edhmc.decks import rendmaw_v12 as RM
 from edhmc.experiment import DEFAULT_CFG
@@ -47,7 +48,7 @@ def check(label, got, want):
 
 def game(bodies=(), **cfg):
     deck, cmd = RM.build()
-    g = EN.Game(list(deck), cmd, dict(DEFAULT_CFG, **{**EXTRA_CFG, **cfg}),
+    g = RM_.Game(list(deck), cmd, dict(DEFAULT_CFG, **{**EXTRA_CFG, **cfg}),
                 random.Random(1), seed_for_pod=1)
     a, v, other = g.opponents
     for o, life in ((a, 40.0), (v, 40.0), (other, 50.0)):

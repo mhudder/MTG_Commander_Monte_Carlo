@@ -34,6 +34,7 @@ import sys
 
 import edhmc.lorehold as L
 import edhmc.engine as E
+import edhmc.rendmaw as RM
 from edhmc.engine import Card, Permanent
 from edhmc.decks.lorehold_v17 import build
 from edhmc.decks.rendmaw_v12 import build as rw_build
@@ -149,7 +150,7 @@ def main():
     rd, rc = rw_build()
 
     def rgame():
-        return E.Game(list(rd), rc, dict(DEFAULT_CFG, turns=20),
+        return RM.Game(list(rd), rc, dict(DEFAULT_CFG, turns=20),
                       __import__("random").Random(1), seed_for_pod=1)
 
     def art(name, mv):
@@ -240,12 +241,12 @@ def _goliath_off():
 
 def _trawler_allows_equal():
     """<= instead of <, the loop the LESSER clause exists to prevent."""
-    orig = E.Game.artifact_died
+    orig = RM.Game.artifact_died
     def patched(self, dead):
         real_mv = type(dead).mv
         orig(self, dead)
     # simpler: patch by widening the comparison through a stand-in card
-    E.Game.artifact_died = _equal_variant
+    RM.Game.artifact_died = _equal_variant
 
 
 def _equal_variant(self, dead):
@@ -266,7 +267,7 @@ def _equal_variant(self, dead):
 
 
 def _artifact_recursion_off():
-    E.Game.artifact_died = lambda self, dead: None
+    RM.Game.artifact_died = lambda self, dead: None
 
 
 MUTATIONS = [
@@ -290,14 +291,14 @@ MUTATIONS = [
 def run_mutations():
     import copy
     saved = (L.invoke_calamity, set(L.SELF_EXILING), L.LoreholdGame.has)
-    saved_art = E.Game.artifact_died
+    saved_art = RM.Game.artifact_died
     L._HAS = L.LoreholdGame.has
     ok = True
     bad = 0
     for label, patch, want in MUTATIONS:
         L.invoke_calamity, L.SELF_EXILING, L.LoreholdGame.has = \
             saved[0], set(saved[1]), saved[2]
-        E.Game.artifact_died = saved_art
+        RM.Game.artifact_died = saved_art
         PASS.clear(); FAIL.clear()
         patch()
         print(f"=== MUTATION: {label}")
@@ -311,7 +312,7 @@ def run_mutations():
             print(f"    !!! UNEXPECTED - got {sorted(got)}")
     L.invoke_calamity, L.SELF_EXILING, L.LoreholdGame.has = \
         saved[0], set(saved[1]), saved[2]
-    E.Game.artifact_died = saved_art
+    RM.Game.artifact_died = saved_art
     # The closing tally `python -m tests --mutate` reads (§0z141): it takes a
     # module's LAST "N passed, M failed" line, and without this one it read
     # the mutated run's own failures and called the exit code dishonest.

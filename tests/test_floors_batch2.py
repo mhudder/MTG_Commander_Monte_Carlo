@@ -64,6 +64,7 @@ import random
 import sys
 
 import edhmc.engine as EN
+import edhmc.rendmaw as RM_
 import edhmc.karlov as K
 import edhmc.opponents as OPP
 import edhmc.shilgengar as SH
@@ -116,7 +117,7 @@ def perm(c, **kw):
 
 # --------------------------------------------------------------- rendmaw
 def rgame(*cards, lands=(), **cfg):
-    g = EN.Game(list(RDECK), RCMD, dict(DEFAULT_CFG, **cfg),
+    g = RM_.Game(list(RDECK), RCMD, dict(DEFAULT_CFG, **cfg),
                 random.Random(1), seed_for_pod=1)
     g.board = EN.Board()
     g.hand, g.graveyard = [], []
@@ -136,12 +137,12 @@ def case_rendmaw():
     artist, hart = R_["Blood Artist"], R_["Burnished Hart"]
     three = [land(f"Wastes{i}", "C") for i in range(3)]
     g = rgame(artist, hart, lands=three)
-    EN.burnished_hart(g)
+    RM_.burnished_hart(g)
     check("A Hart: sacrificed, drains, two basics",
           (any(p.card is hart for p in g.board), g.m["drain_damage"],
            g.m["basics_fetched"]), (False, 1.0, 2))
     g = rgame(hart)
-    EN.burnished_hart(g)
+    RM_.burnished_hart(g)
     check("B Hart without mana stays", any(p.card is hart for p in g.board),
           True)
     fam = R_["Filigree Familiar"]
@@ -157,24 +158,24 @@ def case_rendmaw():
     whip = R_["Whip of Erebos"]
     g = rgame(whip, body("Bear", 3, 3))
     life = g.your_life
-    EN.combat(g)
+    RM_.combat(g)
     check("D Whip: a 3/3 attacker gains 3", g.your_life - life, 3)
     titan = R_["Grave Titan"]
     four = [land("SwampA", "B"), land("SwampB", "B"),
             land("WastesA", "C"), land("WastesB", "C")]
     g = rgame(whip, lands=four)
     g.graveyard = [titan]
-    EN.whip_of_erebos(g)
+    RM_.whip_of_erebos(g)
     back = next((p for p in g.board if p.card is titan), None)
     zombies = sum(1 for p in g.board if p.card.name == "Zombie token")
-    EN.whip_end_step(g)
+    RM_.whip_end_step(g)
     check("E Whip: hasty Titan, Zombies made, exiled at the end step",
           (back is not None and not back.sick, zombies,
            any(p.card is titan for p in g.board), titan in g.graveyard),
           (True, 2, False, False))
     g = rgame(whip, artist, lands=four)
     g.graveyard = [titan]
-    EN.whip_of_erebos(g)
+    RM_.whip_of_erebos(g)
     back = next(p for p in g.board if p.card is titan)
     OPP.destroy(g, back, destroys=True)
     check("F a Whip creature destroyed: exiled, no drain",
@@ -183,13 +184,13 @@ def case_rendmaw():
     g = rgame(shig, lands=[land("ForestA", "G"), land("WastesC", "C")])
     g.library = [body(f"L{i}") for i in range(20)] + [
         body("x1"), land("Forest", "G"), body("x2"), body("x3")]
-    EN.shigeki(g)
+    RM_.shigeki(g)
     lands_now = [p for p in g.board if p.card.name == "Forest"]
     check("G Shigeki: a land tapped, three to the yard, back in hand",
           (len(lands_now), lands_now[0].tapped if lands_now else None,
            len(g.graveyard), shig in g.hand), (1, True, 3, True))
     g = rgame(shig)
-    check("H Shigeki stays home", EN.shigeki_stays_home(g, g.board[0]), True)
+    check("H Shigeki stays home", RM_.shigeki_stays_home(g, g.board[0]), True)
 
 
 # ------------------------------------------------------------ shilgengar
@@ -293,7 +294,7 @@ def main() -> int:
         return 1 if FAIL else 0
 
     print("MUTATION RUN -- exact sets\n")
-    real_exiled = EN.Game.exiled_instead_of_dying
+    real_exiled = RM_.Game.exiled_instead_of_dying
 
     def no_whip_exile(self, p):
         saved = self.__dict__.pop("whip_returned", None)
@@ -307,7 +308,7 @@ def main() -> int:
         "fetch_basics fetches nothing":
             ({"A"}, EN, "fetch_basics", lambda g, n: 0),
         "a Whip creature is not exiled on death":
-            ({"F"}, EN.Game, "exiled_instead_of_dying", no_whip_exile),
+            ({"F"}, RM_.Game, "exiled_instead_of_dying", no_whip_exile),
         "protected_from_creatures is always False":
             ({"M"}, OPP, "protected_from_creatures", lambda g: False),
         "persist does nothing":

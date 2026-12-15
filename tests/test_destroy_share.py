@@ -44,6 +44,7 @@ import re
 import sys
 
 import edhmc.engine as EN
+import edhmc.rendmaw as RM_
 import edhmc.opponents as OPP
 import tools.removal_census as RC
 from edhmc.decks import _removal
@@ -91,7 +92,7 @@ def check(label, got, want):
 def game(**cfg):
     # held_answers off (§0z222): these cases pin each event's KIND, and
     # A6 would hold the spot removal against a weak target instead.
-    g = EN.Game(list(RDECK), RCMD,
+    g = RM_.Game(list(RDECK), RCMD,
                 dict(DEFAULT_CFG, **dict(dict(held_answers=False), **cfg)),
                 random.Random(1), seed_for_pod=1)
     g.board = EN.Board()

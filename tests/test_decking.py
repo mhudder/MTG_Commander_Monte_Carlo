@@ -57,6 +57,7 @@ import random
 import sys
 
 import edhmc.engine as EN
+import edhmc.rendmaw as RM_
 import edhmc.lorehold as LH
 from edhmc.azusa import AzusaGame
 from edhmc.karlov import KarlovGame
@@ -82,7 +83,7 @@ def cfg(**kw):
 
 def rendmaw(**kw):
     deck, cmd = RM.build()
-    return EN.Game(deck, cmd, cfg(**kw), random.Random(7), 1234)
+    return RM_.Game(deck, cmd, cfg(**kw), random.Random(7), 1234)
 
 
 def card_named(module, name):

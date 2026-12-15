@@ -35,6 +35,7 @@ import random
 import sys
 
 import edhmc.engine as EN
+import edhmc.rendmaw as RM
 import edhmc.lorehold as LO
 import edhmc.opponents as OPP
 import edhmc.shilgengar as SH
@@ -77,7 +78,7 @@ def cfg(**kw):
 def fresh(deck, board=(), hand=()):
     d, cmd = LISTS[deck]
     if deck == "rendmaw":
-        g = EN.Game(list(d), cmd, cfg(), random.Random(1), seed_for_pod=1)
+        g = RM.Game(list(d), cmd, cfg(), random.Random(1), seed_for_pod=1)
     elif deck == "lorehold":
         g = LO.LoreholdGame(list(d), cmd, cfg(), 1)
     elif deck == "shilgengar":
@@ -119,9 +120,9 @@ def run_cases():
           (True, False))
     g = fresh("rendmaw", board=[bio, card("rendmaw", "Foundry Inspector")])
     check("D ... Foundry Inspector discounts a creature spell",
-          EN.cost_after_reduction(g, bear)["gen"], 2)
+          RM.cost_after_reduction(g, bear)["gen"], 2)
     g = fresh("rendmaw", board=[bio])
-    EN.biotransference_cast(g, bear)
+    RM.biotransference_cast(g, bear)
     check("E ... a creature spell costs 1 life and makes a Necron",
           (40 - g.your_life, sum(p.card.name.startswith("Necron")
                                  or "Necron" in p.card.name
@@ -133,7 +134,7 @@ def run_cases():
           g.m["rendmaw_triggers"], 1)
     g = fresh("rendmaw", board=[bio, card("rendmaw", "Steel Overseer"),
                                 bear])
-    EN.steel_overseer(g)
+    RM.steel_overseer(g)
     check("G ... Steel Overseer counts a non-artifact creature",
           next(p for p in g.board if p.card is bear).counters, 1)
 

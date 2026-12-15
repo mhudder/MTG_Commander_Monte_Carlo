@@ -48,6 +48,7 @@ import random
 import sys
 
 import edhmc.engine as EN
+import edhmc.rendmaw as RM
 import edhmc.opponents as OPP
 from edhmc.decks import rendmaw_v12 as M
 from edhmc.experiment import DEFAULT_CFG
@@ -80,7 +81,7 @@ def check(label, got, want):
 
 
 def game(*cards, counter=True):
-    g = EN.Game(list(DECK), CMD, dict(DEFAULT_CFG, turns=20),
+    g = RM.Game(list(DECK), CMD, dict(DEFAULT_CFG, turns=20),
                 random.Random(1), seed_for_pod=1)
     g.board = EN.Board()
     for c in cards:
@@ -123,8 +124,9 @@ def run_cases():
                if isinstance(v, type) and issubclass(v, EN.BaseGame)]
     check("E only rendmaw's Game defines the hook",
           sorted(c.__module__ + "." + c.__name__ for c in classes
-                 if hasattr(c, "opponent_cast_on_your_turn")),
-          ["edhmc.engine.Game"])
+                 if getattr(c, "opponent_cast_on_your_turn", None)
+                 is not None),
+          ["edhmc.rendmaw.Game"])
     g = game(MARCH)
     left = sum(o.counters_left for o in g.opponents)
     got = OPP.countered(g, SPELL, 0)
@@ -156,8 +158,8 @@ def main() -> int:
         return 1 if FAIL else 0
 
     print("MUTATION RUN -- exact sets\n")
-    real = EN.march_elephant
-    real_arasta = EN.arasta_spider
+    real = RM.march_elephant
+    real_arasta = RM.arasta_spider
     expected = {
         "march_elephant does nothing": {"A", "D"},
         "the Elephant is made without March on board": {"B"},
@@ -177,14 +179,14 @@ def main() -> int:
     for label, fn in muts.items():
         print(f"-- {label}")
         if fn is None:
-            EN.arasta_spider = lambda g: None
+            RM.arasta_spider = lambda g: None
         else:
-            EN.march_elephant = fn
+            RM.march_elephant = fn
         try:
             broke = run_cases()
         finally:
-            EN.march_elephant = real
-            EN.arasta_spider = real_arasta
+            RM.march_elephant = real
+            RM.arasta_spider = real_arasta
         ok = broke == expected[label]
         bad += (not ok)
         print(f"   broke {sorted(broke) or 'nothing'}  expected "

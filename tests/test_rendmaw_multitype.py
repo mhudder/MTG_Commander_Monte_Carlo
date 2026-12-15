@@ -70,6 +70,7 @@ import random
 import sys
 
 import edhmc.engine as EN
+import edhmc.rendmaw as RM_
 import edhmc.opponents as OPP
 from edhmc.decks import rendmaw_v12 as RM
 from edhmc.experiment import DEFAULT_CFG
@@ -105,7 +106,7 @@ def card(name):
 
 
 def game(*cards, life=40.0):
-    g = EN.Game(list(DECK), CMD, dict(DEFAULT_CFG, turns=20),
+    g = RM_.Game(list(DECK), CMD, dict(DEFAULT_CFG, turns=20),
                 random.Random(1), seed_for_pod=1)
     g.board = EN.Board()
     g.hand, g.graveyard = [], []
@@ -133,7 +134,7 @@ def surveil(flag, top):
     g = game(*[land("Swamp", "B") for _ in range(6)], HERBIE)
     g.noncreature_cast_this_turn = flag
     g.library.append(top)
-    EN.herbie_surveil(g)
+    RM_.herbie_surveil(g)
     return (g.m["herbie_surveils"], g.m["herbie_binned"],
             g.library[-1] is top)
 
@@ -166,7 +167,7 @@ def run_cases():
     for c in (CHARM, BEAR):
         g = game(land("Swamp", "B"))
         g.hand = [c]
-        EN.main_phase(g)
+        RM_.main_phase(g)
         flags.append(g.noncreature_cast_this_turn)
     check("E the noncreature flag: an enchantment yes, a creature no",
           tuple(flags), (True, False))
@@ -195,24 +196,24 @@ def run_cases():
     check("J delirium, no Swarmweaver: the Insect is 1",
           g.power_of(token(g, "Insect")), 1)
     g = wicker()
-    EN.main_phase(g)
+    RM_.main_phase(g)
     check("K Wickerfolk from the graveyard: cast, 2 life, a token, a trigger",
           (any(p.card is WICKER for p in g.board), WICKER in g.graveyard,
            g.your_life, g.m["wickerfolk_gy_casts"], g.m["rendmaw_triggers"]),
           (True, False, 38.0, 1, 1))
     g = wicker(bird=False)
-    EN.main_phase(g)
+    RM_.main_phase(g)
     check("L no token to sacrifice: not cast", WICKER in g.graveyard, True)
     g = wicker(life=11.0)
-    EN.main_phase(g)
+    RM_.main_phase(g)
     check("M life 11: under the floor, not cast", WICKER in g.graveyard, True)
     g = wicker(card("Blood Artist"))
     before = pod_life(g)
-    EN.main_phase(g)
+    RM_.main_phase(g)
     check("N the sacrifice is a death: Blood Artist drains 1",
           before - pod_life(g), 1.0)
     g = game(TREB, BEAR)
-    EN.combat(g)
+    RM_.combat(g)
     t = next(p for p in g.board if p.card is TREB)
     b = next(p for p in g.board if p.card is BEAR)
     check("O defender: the Trebuchet stays home, the Bear attacks",
@@ -223,33 +224,33 @@ def run_cases():
            all(p.tapped and p.card.flying and "Artifact" in p.card.types
                for p in boulders)), (1, 1, True))
     g = game(TREB, BEAR, card("Blood Artist"))
-    EN.combat(g)
+    RM_.combat(g)
     before = pod_life(g)
-    EN.boulder_end_step(g)
+    RM_.boulder_end_step(g)
     check("Q the end step sacrifices it: a death, Blood Artist drains 1",
           (g.m["boulders_sacrificed"],
            any(p.card.name == "Ballistic Boulder" for p in g.board),
            before - pod_life(g)), (1, False, 1.0))
     g = game(TREB)
-    EN.combat(g)
+    RM_.combat(g)
     check("R no attack: no Boulder", g.m["boulders_made"], 0)
     g = game(DALEK)
-    EN.combat(g)
+    RM_.combat(g)
     check("S myriad, three alive: two copies, none left, the Squadron stays",
           (g.m["myriad_copies"],
            sum(1 for p in g.board if p.card.name == "Dalek Squadron")),
           (2, 1))
     g = game(DALEK, card("Primal Vigor"))
-    EN.combat(g)
+    RM_.combat(g)
     check("T Primal Vigor: four copies", g.m["myriad_copies"], 4)
     g = game(DALEK)
-    EN.combat(g)
+    RM_.combat(g)
     check("U the copies are exiled: nothing died, none on the battlefield",
           (g.creature_died_this_turn,
            sum(1 for p in g.board if p.is_token)), (False, 0))
     g = game(DALEK)
     att = [next(p for p in g.board if p.card is DALEK)]
-    EN.enters_attacking(g, att)
+    RM_.enters_attacking(g, att)
     check("V copies are attackers: 3/3 menace tokens",
           (len(att), all(p.is_token and g.power_of(p) == 3
                          and OPP.menace_of(g, p) for p in att[1:])),
@@ -267,7 +268,7 @@ def main() -> int:
         return 1 if FAIL else 0
 
     print("MUTATION RUN -- exact sets\n")
-    real_make = EN.Game.make_tokens
+    real_make = RM_.Game.make_tokens
 
     def no_flying_override(self, n, p, t, subtype="", tapped=False,
                            flying=None, artifact=False, name=None):
@@ -278,7 +279,7 @@ def main() -> int:
                    and (perm.card.name in EN.INSECT_SPIDER
                         or perm.card.name in EN.INSECT_SPIDER_TOKENS))
 
-    real_costs = EN.wickerfolk_additional_costs
+    real_costs = RM_.wickerfolk_additional_costs
 
     def no_life(g, c):
         life = g.your_life
@@ -287,25 +288,26 @@ def main() -> int:
 
     muts = {
         "make_tokens ignores the flying override":
-            ({"F", "P"}, EN.Game, "make_tokens", no_flying_override),
+            ({"F", "P"}, RM_.Game, "make_tokens", no_flying_override),
         "no delirium pump":
             ({"H"}, EN, "swarmweaver_bonus", lambda g, perm: 0),
         "the pump ignores delirium":
             ({"I"}, EN, "swarmweaver_bonus", always_pumped),
         "H.E.R.B.I.E.'s surveil never fires":
-            ({"B", "D"}, EN, "herbie_surveil", lambda g: None),
+            ({"B", "D"}, RM_, "herbie_surveil", lambda g: None),
         "the graveyard cast is never offered":
-            ({"K", "N"}, EN, "wickerfolk_option", lambda g, units: None),
+            ({"K", "N"}, RM_, "wickerfolk_option", lambda g, units: None),
         "the graveyard cast pays no life":
-            ({"K"}, EN, "wickerfolk_additional_costs", no_life),
+            ({"K"}, RM_, "wickerfolk_additional_costs", no_life),
         "defender is ignored":
-            ({"O", "R"}, EN, "DEFENDER", frozenset()),
+            # rendmaw.py reads DEFENDER from decks._evasion itself (§0z328)
+            ({"O", "R"}, RM_, "DEFENDER", frozenset()),
         "the Boulder is never sacrificed":
-            ({"Q"}, EN, "boulder_end_step", lambda g: None),
+            ({"Q"}, RM_, "boulder_end_step", lambda g: None),
         "the myriad copies are never exiled":
-            ({"S", "U"}, EN, "myriad_exile", lambda g: None),
+            ({"S", "U"}, RM_, "myriad_exile", lambda g: None),
         "token doubling ignored":
-            ({"T"}, EN, "token_doublings", lambda g: 1),
+            ({"T"}, RM_, "token_doublings", lambda g: 1),
     }
     bad = 0
     for label, (want, mod, name, fn) in muts.items():
@@ -321,7 +323,7 @@ def main() -> int:
         bad += (not ok)
         print(f"   broke {sorted(broke) or 'nothing'}  expected "
               f"{sorted(want)}  {'OK' if ok else '!!! UNEXPECTED'}\n")
-    assert EN.Game.make_tokens is real_make
+    assert RM_.Game.make_tokens is real_make
     print(f"{len(muts) - bad} passed, {bad} failed "
           f"({len(muts)} mutations, exact sets)")
     return 1 if bad else 0

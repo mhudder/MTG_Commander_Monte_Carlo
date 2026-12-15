@@ -138,15 +138,16 @@ import inspect
 import random
 import re
 
-from edhmc.engine import (cleanup_step, late_land_main2, backwoods_pool, begin_game, Snapshots, BaseGame, finish, draw_is_safe, lookahead_pick, cast_rank, Metrics, london_mulligan, Board, Card, Permanent, can_pay, available_mana,
-                          spend, devotion, ManaUnits, tap_reluctance,
-                          hand_colour_demand, engine_cfg, choose_mode,
-                          choose_mode_cost, can_afford,
-                          CRNStreams, crn_random, crn_randrange,
-                          crn_shuffle, make_rng, seal_rng,
-                          tutor_take, sylvan_library, abundance_draw,
-                          remove_card, spell_mastery, convoke_pool,
-                          x_plan, x_cost, largest_x)
+from edhmc.engine import (cleanup_step, late_land_main2, backwoods_pool,
+                          BaseGame, draw_is_safe, lookahead_pick, cast_rank,
+                          Metrics, london_mulligan, Board, Card, Permanent,
+                          can_pay, available_mana, spend, devotion, ManaUnits,
+                          tap_reluctance, hand_colour_demand, engine_cfg,
+                          choose_mode, choose_mode_cost, can_afford,
+                          CRNStreams, crn_random, crn_randrange, crn_shuffle,
+                          make_rng, tutor_take, sylvan_library,
+                          abundance_draw, remove_card, spell_mastery,
+                          convoke_pool, x_plan, x_cost, largest_x, run_game)
 from edhmc.decks._evasion import ELF_ELEMENTAL, FOREST, HUMAN, PLANT, LAND_RULES
 from edhmc import opponents as OPP
 
@@ -5351,18 +5352,8 @@ def take_turn(g):
 
 
 def simulate(deck, commander, cfg, seed):
-    begin_game()                           # §0z100
-    g = AzusaGame(deck, commander, cfg, seed)
-    g.opening_hand()
-    # From here the game RNG must never be touched again. §0z17.
-    seal_rng(g)
-    snaps = Snapshots(cfg)                 # §0z93
-    for i in range(cfg.get("turns", 20)):
-        take_turn(g)
-        if g.result is not None:
-            break
-        snaps.after_round(g, i + 1, finish)
-    return snaps.attach(g, finish(g))
+    return run_game(lambda: AzusaGame(deck, commander, cfg, seed),   # §0z328
+                    take_turn, cfg)
 
 
 # ---------------------------------------------------------------------------

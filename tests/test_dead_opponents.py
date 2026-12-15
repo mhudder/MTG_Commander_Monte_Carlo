@@ -43,6 +43,7 @@ import random
 import sys
 
 import edhmc.engine as EN
+import edhmc.rendmaw as RM_
 import edhmc.opponents as OPP
 from edhmc.decks import rendmaw_v12 as RM
 from edhmc.experiment import DEFAULT_CFG, POD_PRE_V4
@@ -75,7 +76,7 @@ def check(label, got, want):
 
 def game(old):
     deck, cmd = RM.build()
-    g = EN.Game(list(deck), cmd, dict(DEFAULT_CFG, dead_opponents_act=old),
+    g = RM_.Game(list(deck), cmd, dict(DEFAULT_CFG, dead_opponents_act=old),
                 random.Random(1), seed_for_pod=1)
     g.board = EN.Board()
     g.hand, g.graveyard = [], []

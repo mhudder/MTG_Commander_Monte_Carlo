@@ -26,7 +26,7 @@ import sys
 
 import numpy as np
 
-from edhmc.engine import simulate as rendmaw_sim
+from edhmc.rendmaw import (simulate as rendmaw_sim)
 from edhmc.karlov import simulate as karlov_sim
 from edhmc.decks import rendmaw_v12, karlov_v2
 from edhmc.experiment import DEFAULT_CFG, analyse

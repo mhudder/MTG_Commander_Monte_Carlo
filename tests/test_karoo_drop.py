@@ -27,6 +27,7 @@ import random
 import sys
 
 import edhmc.engine as EN
+import edhmc.rendmaw as RM
 from edhmc.experiment import DEFAULT_CFG
 from edhmc.pending import build_pending
 
@@ -46,7 +47,7 @@ def check(label, got, want):
 
 
 def game(hand, board=(), **kw):
-    g = EN.Game(list(DECK), CMD, dict(DEFAULT_CFG, **{**kw, **CFG}),
+    g = RM.Game(list(DECK), CMD, dict(DEFAULT_CFG, **{**kw, **CFG}),
                 random.Random(1), seed_for_pod=1)
     g.board, g.hand, g.graveyard = EN.Board(), list(hand), []
     for c in board:

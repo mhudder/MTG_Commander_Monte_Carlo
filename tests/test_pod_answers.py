@@ -38,6 +38,7 @@ import random
 import sys
 
 import edhmc.engine as EN
+import edhmc.rendmaw as RM_
 import edhmc.opponents as O
 from edhmc.decks import _pod_mana as M
 from edhmc.decks import _removal as R
@@ -57,7 +58,7 @@ def check(label, got, want):
 
 def game(mana, turn=6, on=True, **cfg):
     deck, cmd = RM.build()
-    g = EN.Game(list(deck), cmd,
+    g = RM_.Game(list(deck), cmd,
                 # pod_develop_gated off (§0z266): F and G pin the reserve
                 # as the floor of the CHARGED body (§0z239); under the gate
                 # it is tests/test_pod_development.py's H and J.

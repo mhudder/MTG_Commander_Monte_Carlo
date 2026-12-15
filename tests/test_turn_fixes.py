@@ -45,6 +45,7 @@ the count -- so a count that stopped counting would show in H alone.
 import sys
 
 import edhmc.engine as E
+import edhmc.rendmaw as RM
 import edhmc.lorehold as L
 import edhmc.opponents as OPP
 from edhmc.engine import Permanent
@@ -71,7 +72,7 @@ def cfg(**kw):
 
 def rendmaw(turn=1, **kw):
     lst, cmd = REND
-    g = E.Game(list(lst), cmd, cfg(**kw), E.make_rng(3, cfg(**kw)),
+    g = RM.Game(list(lst), cmd, cfg(**kw), E.make_rng(3, cfg(**kw)),
                seed_for_pod=3)
     g.opening_hand()
     g.board = E.Board()
@@ -89,12 +90,12 @@ def end_steps(turn, **kw):
     """The seats whose end step ran in one pod round at `turn`."""
     g = rendmaw(turn=turn, **kw)
     seen = []
-    real = E.Game.pod_end_step
-    E.Game.pod_end_step = lambda self, i: seen.append(i)
+    real = RM.Game.pod_end_step
+    RM.Game.pod_end_step = lambda self, i: seen.append(i)
     try:
         OPP.pod_phase(g)
     finally:
-        E.Game.pod_end_step = real
+        RM.Game.pod_end_step = real
     return seen
 
 
@@ -133,7 +134,7 @@ def run_cases():
 
     g = rendmaw(turn=4)
     g.board.append(Permanent(card=card(REND, "Tendershoot Dryad"), sick=False))
-    E.upkeep(g)
+    RM.upkeep(g)
     own = saprolings(g)
     for i in range(3):
         g.pod_upkeep(i)
@@ -142,7 +143,7 @@ def run_cases():
 
     g = rendmaw(turn=4, rendmaw_seat_upkeeps=False)
     g.board.append(Permanent(card=card(REND, "Tendershoot Dryad"), sick=False))
-    E.upkeep(g)
+    RM.upkeep(g)
     own = saprolings(g)
     for i in range(3):
         g.pod_upkeep(i)
@@ -202,7 +203,7 @@ def main() -> int:
         "cross_turn_untaps=False everywhere":
             ({"H", "I"}, None, {"cross_turn_untaps": False}),
         "Game.pod_upkeep is a no-op":
-            ({"E", "G"}, (E.Game, "pod_upkeep", lambda self, i: None), {}),
+            ({"E", "G"}, (RM.Game, "pod_upkeep", lambda self, i: None), {}),
         "lorehold.cross_turn_count returns 0":
             ({"H"}, (L, "cross_turn_count", lambda g: 0), {}),
     }

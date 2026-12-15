@@ -44,7 +44,7 @@ import numpy as np
 
 from edhmc.pending import build_pending
 from edhmc.experiment import DEFAULT_CFG
-from edhmc.engine import simulate as rendmaw_sim
+from edhmc.rendmaw import (simulate as rendmaw_sim)
 from edhmc.lorehold import simulate as lorehold_sim
 from edhmc.karlov import simulate as karlov_sim
 

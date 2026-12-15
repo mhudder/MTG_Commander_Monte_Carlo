@@ -5,6 +5,11 @@ description: Rebuild the ablation tables of several EDH Monte Carlo decks at onc
 
 # Rebuilding several decks in parallel
 
+**FROZEN while `edhmc/registry.py`'s `REBUILD_FREEZE` is set** (the owner,
+during the engine refactor, `docs/ENGINE_REFACTOR.md`): do not start a
+rebuild and do not offer one. `rebuild_deck.sh` and `regen_tables.sh` refuse
+with exit 3. Lifting the freeze is the owner's call, that plan's Stage 4.
+
 **THIS IS THE PROTOCOL FOR A MULTI-DECK REBUILD** (§0z94). One machine has
 four cores and each deck's ablation already uses all four, so running decks
 side by side on it gains ~3%. Six SESSIONS are six machines: the wall time

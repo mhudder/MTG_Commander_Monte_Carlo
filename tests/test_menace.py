@@ -38,6 +38,7 @@ import random
 import sys
 
 import edhmc.engine as EN
+import edhmc.rendmaw as RM_
 import edhmc.opponents as OPP
 from edhmc.decks import rendmaw_v12 as RM
 from edhmc.experiment import DEFAULT_CFG, POD_PRE_V4
@@ -67,7 +68,7 @@ def creature(name, power, flying=False):
 def game(blockers, fshare=0.0):
     """A defender with exactly `blockers` blockers, `fshare` of them able to
     catch a flier."""
-    g = EN.Game(list(DECK), CMD, dict(DEFAULT_CFG, block_share=1.0,
+    g = RM_.Game(list(DECK), CMD, dict(DEFAULT_CFG, block_share=1.0,
                                       flier_block_share=fshare),
                 random.Random(1), seed_for_pod=1)
     g.board = EN.Board()

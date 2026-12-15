@@ -19,6 +19,7 @@ Read this before changing code: what else a change touches.
    ─ candidates.py        value-over-a-blank for ADDITIONS, batches keyed by name
    ─ validate.py          A/A control + CRN audit; must print +0.00 everywhere
    ─ check_unchanged_decks.py  did a shared-code change move a deck's baseline?
+   ─ check_refactor.py    a refactor's proof: every key of every game, every deck (§0z328)
    ─ repro_row.py         recompute ONE cached ablation row, compare to the last bit
                           -- does this interpreter reproduce the tables? (§0z119)
    ─ check_docs.py        do the docs still describe the repo? (runs the generators)
@@ -73,7 +74,7 @@ Read this before changing code: what else a change touches.
             │  sim=<engine>.simulate(deck, commander, cfg, seed) -> dict of metrics
             ▼
    ┌──────────────────────────────── the engines ────────────────────────────────────┐
-   │ engine.py    Rendmaw's engine AND the shared primitives every other engine imports   │
+   │ engine.py    the SHARED primitives and BaseGame; rendmaw.py is Rendmaw's engine     │
    │ lorehold.py  miracles / top-of-library      karlov.py   lifegain triggers / drain    │
    │ tivit.py     votes / artifact tokens (+ voting.py)   shilgengar.py  Blood / reanimate │
    │ azusa.py     landfall / extra land drops / animated lands                            │
@@ -81,7 +82,7 @@ Read this before changing code: what else a change touches.
    │ saga.py      Sagas, four commanders, two DRAFT lists; CR 714's rules are sagas.py   │
    │ house.py     dice: Mr. House (DRAFT), a SagaGame subclass; CR 706 is dice.py        │
    └───────────────────────────────────────────────────────────────────────────────────┘
-            │ each one owns a <Name>Game class and a module-level take_turn() + simulate()
+            │ each owns a <Name>Game(BaseGame) and a take_turn(); simulate() is engine.run_game
             │ each one imports from engine.py: Card, Permanent, Board, ManaUnits, can_pay,
             │   available_mana, spend, play_land, run_etb, choose_mode, engine_cfg,
             │   CRNStreams, crn_random/crn_randrange/crn_shuffle, make_rng, seal_rng
@@ -91,7 +92,7 @@ Read this before changing code: what else a change touches.
                           targeting, blocking, combat_damage (one attack split across defenders),
                           incidental damage, the opponents' clocks, your own wipes
                           — imports engine.py LAZILY (engine imports it first); talks to an
-                          engine only through g.* attributes and hasattr() (see "the protocol")
+                          engine only through g.* attributes and BaseGame's hooks (the protocol)
 
    edhmc/decks/           one module per commander, "<name>_v<N>.py", built by C()/L() factories.
                           discover_current_decks() picks the highest N per name — an old version
@@ -138,13 +139,14 @@ Read this before changing code: what else a change touches.
 ## The protocol between opponents.py and an engine
 
 `opponents.py` never imports an engine class. It reads these attributes off
-the game object and discovers optional behaviour with `hasattr`:
+the game object and reads each optional hook with `getattr(g, name, None)`:
+every one is DECLARED, None, on `engine.BaseGame` (§0z328):
 
 | it reads / calls | meaning |
 |---|---|
 | `g.board`, `g.hand`, `g.graveyard`, `g.commander`, `g.commander_cast`, `g.commander_tax` | zones and the command-zone state. `g.commander` is also how commander damage finds its attacker -- by IDENTITY, `perm.card is g.commander` (§0z65) -- so an engine that rebuilds the commander's `Card` loses the rule silently |
 | `g.turn`, `g.cfg`, `g.m`, `g.opponents`, `g.opp_rolls`, `g.counter_rolls`, `g.your_life`, `g.result` | turn, knobs, metrics, the pod, the pre-rolled grid, the race |
-| `make_pod`'s grid, `engine.Snapshots` | the grid has `max(turns, pod_grid_rounds) + 2` rows, so a T10 game is exactly the first ten rounds of the T20 game on its seed; every engine's simulate loop calls `Snapshots.after_round` after each completed round and `attach` at the end, so one run reports every horizon (`snapshot_rounds`, §0z93). A new engine loop that skips either call breaks `tests/test_horizon_prefix.py` |
+| `make_pod`'s grid, `engine.Snapshots` | the grid has `max(turns, pod_grid_rounds) + 2` rows, so a T10 game is exactly the first ten rounds of the T20 game on its seed; `engine.run_game`, every engine's one loop, calls `Snapshots.after_round` after each round and `attach` at the end, so one run reports every horizon (`snapshot_rounds`, §0z93); `tests/test_horizon_prefix.py` |
 | `pod_turn(g)` | THE POD'S CLOCK: `g.turn` minus `g.m["extra_turns_taken"]` (§0z86). Every opponent-facing timer reads it -- kill clocks and their re-arm, the grid's row, when wipes, attacks and counters start, threat growth. An engine whose extra turns advance `g.turn` MUST count them in `extra_turns_taken`, or each one brings every kill a round closer; one that does not advance `g.turn` (lorehold) needs nothing |
 | `g.has(name)`, `g.power_of(perm)` | the two hot helpers every engine defines |
 | `g.on_creature_death(n, perm)` (optional) | aristocrats triggers when the pod kills a creature |
@@ -171,32 +173,29 @@ the game object and discovers optional behaviour with `hasattr`:
 | `g.indestructible_granted(perm)`, `g.flying_granted(perm)` (optional) | a GRANT, read by `indestructible_of` and `flying_of` beside the generated sets: the until-end-of-turn indestructible `before_wipe` buys, and Elspeth's emblem. Only trostani defines them; a grant that lives anywhere else is a second read site, which `indestructible_of`'s docstring forbids |
 | `g.dying`, `simultaneous(g)`, `watching(g, name, perm, another)` | ONE removal event, and the look-back reader (§0z76, CR 603.10a). Both wipe paths open `simultaneous`; `destroy` appends each casualty to `g.dying`; a death trigger asks `watching` how many of its source were on the battlefield just before the event -- the dying ones and, unless `another=True`, the creature dying itself. Every engine's death handler reads its payoffs so: a Blood Artist removed third in a wipe sees all of it. `death_lookback=False` restores the live-board count |
 
-If you add an engine, this table is the contract. If you add a method to one
-engine that `opponents.py` will call, it must be optional (`hasattr`) or added
-to all of them.
+If you add an engine, this table is the contract. A new optional hook is
+declared on `BaseGame` and read with `getattr(g, name, None)`;
+`tests/test_hook_protocol.py` fails on an undeclared hook-shaped method.
 
 ## Three structural facts
 
-**1. Many engines, one thin base class.** The shared code is module-level FUNCTIONS in
-`engine.py` that take the game as an argument (`can_pay`, `spend`,
-`play_land`, …). Anything written as a METHOD on a `<Name>Game` class has one
-copy per engine. **Since §0z32 there is a base class**, `engine.BaseGame`, and the
-methods whose six copies were identical or differed only by omission live on
-it once: `has`, `count`, `draw` (karlov overrides for Alhammarret's
-Archive, azusa for Abundance), `deal_pod_damage`, `opening_hand`; and `engine.finish(g)` is the
-tail of `simulate()` that assembled the output dict six times. What is still
-per engine and meant to be: `__init__`, `power_of`/`toughness_of`,
-`on_creature_death`, `make_permanent`, `gain_life`, and `take_turn`. **A rule that lives in a method drifts; a rule that lives in a function
-does not** (§0u, §0z30). The mulligan (`engine.london_mulligan`) and the pod
-order (`opponents.pod_phase`) were per-engine copies that disagreed and are one
-function each now. So is **which card a pilot wants next** (§0z139):
-selection and tutors call `engine.want_order` / `want_best` (`stack_top`,
-`tutor_take`, `sylvan_library`, `abundance_draw`), and an engine says what
-it knows only through three `BaseGame` hooks -- `want_tier` (karlov: the
-missing combo half), `lands_wanted` and `land_rank` (azusa). Lorehold's
-miracle orders and trostani's tutors predate it and keep their own rules. **Known drift today**: the `turns` default when no cfg
-supplies one is 10 in three places and 20 in four (`simulate`, `make_pod`);
-every harness passes it explicitly, and `docs/KNOBS.md` says so.
+**1. Many engines, one base class, being thickened.** The shared code is
+FUNCTIONS in `engine.py` that take the game (`can_pay`, `spend`,
+`play_land`, ...); a METHOD on a `<Name>Game` has one copy per engine. Since
+§0z32, `engine.BaseGame` holds what the copies agreed on: `has`, `count`,
+`draw` (karlov and azusa override), `deal_pod_damage`, `opening_hand`;
+`engine.finish(g)` is the output dict. Since §0z328, `engine.run_game` is the
+one game loop and the optional hooks are declared on `BaseGame`. **The
+engine refactor (`docs/ENGINE_REFACTOR.md`) moves the turn, combat and cast
+loop onto the base next**; until it lands, `take_turn`, `main_phase` and
+`combat` are still per engine. **A rule that lives in a method drifts; a
+rule that lives in a function does not** (§0u, §0z30): the mulligan
+(`engine.london_mulligan`) and the pod order (`opponents.pod_phase`) were
+copies that disagreed. So was **which card a pilot wants next** (§0z139):
+selection and tutors call `engine.want_order` / `want_best`, and an engine
+says what it knows through three `BaseGame` hooks -- `want_tier`,
+`lands_wanted`, `land_rank`. Lorehold's miracle orders and trostani's
+tutors predate it and keep their own rules.
 
 The per-game metrics dict is an `engine.Metrics` (§0z31): it reads 0 for a
 name nothing has written, so a `+=` on a metric missing from an engine's

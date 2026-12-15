@@ -57,6 +57,7 @@ import sys
 
 import edhmc.azusa as AZ
 import edhmc.engine as EN
+import edhmc.rendmaw as RM
 import edhmc.karlov as KA
 import edhmc.lorehold as LO
 import edhmc.opponents as OPP
@@ -113,7 +114,7 @@ def cfg(**kw):
 def fresh(deck, board=(), hand=(), sick=()):
     d, cmd = LISTS[deck]
     if deck == "rendmaw":
-        g = EN.Game(list(d), cmd, cfg(), random.Random(1), seed_for_pod=1)
+        g = RM.Game(list(d), cmd, cfg(), random.Random(1), seed_for_pod=1)
     elif deck == "karlov":
         g = KA.KarlovGame(list(d), cmd, cfg(), 4242)
     elif deck == "lorehold":
@@ -241,8 +242,8 @@ def run_cases():
     # `overseer_taps` is set: I pins Vigor, not the tap (the first run of
     # this mutation list expected I to hold under `overseer_taps=False`; it
     # broke, because only `steel_overseer` was called).
-    EN.steel_overseer(g)
-    EN.activations(g)
+    RM.steel_overseer(g)
+    RM.activations(g)
     check("I Primal Vigor doubles Steel Overseer's counter",
           perm(g, "Myr").counters, 2)
     bear = body("Bear")
@@ -266,7 +267,7 @@ def run_cases():
     OPP.resolve_own_wipe(g, card=card("rendmaw", "Culling Ritual"))
     check("K Culling Ritual: MV 2 or less, and {B}/{G} for each",
           (sorted(p.card.name for p in g.board), g.ritual_float,
-           sum(u == frozenset({"B", "G"}) for u in EN.rendmaw_mana(g))),
+           sum(u == frozenset({"B", "G"}) for u in RM.rendmaw_mana(g))),
           (["Forest", "Rendmaw, Creaking Nest"], 2, 2))
 
     ench = EN.Card(name="An Enchantment", types=frozenset({"Enchantment"}),
@@ -321,12 +322,12 @@ def run_cases():
     got = []
     for sick in (False, True):
         g = fresh("rendmaw", board=[over, myr], sick=(over,) if sick else ())
-        EN.steel_overseer(g)
+        RM.steel_overseer(g)
         got += [perm(g, "Steel Overseer").tapped, perm(g, "Myr").counters]
     check("Q Steel Overseer taps to activate; a sick one cannot", got,
           [True, 1, False, 0])
     g = fresh("rendmaw", board=[over, myr])
-    EN.activations(g)
+    RM.activations(g)
     check("R ... and does not activate free after combat",
           perm(g, "Myr").counters, 0)
 

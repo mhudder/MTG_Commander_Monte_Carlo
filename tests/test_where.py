@@ -139,7 +139,7 @@ def run_cases():
 
     found = {(d.path, d.qualname) for d in W.lookup("main_phase", W.index())}
     check("G main_phase finds the function and the method",
-          {(os.path.join("edhmc", "engine.py"), "main_phase"),
+          {(os.path.join("edhmc", "rendmaw.py"), "main_phase"),
            (os.path.join("edhmc", "azusa.py"), "AzusaGame.main_phase")}
           <= found, True)
     return set(FAIL)

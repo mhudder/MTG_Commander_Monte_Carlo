@@ -62,6 +62,7 @@ import random
 import sys
 
 import edhmc.engine as EN
+import edhmc.rendmaw as RM_
 import edhmc.karlov as K
 import edhmc.opponents as OPP
 from edhmc.decks import karlov_v2 as KM
@@ -121,7 +122,7 @@ def offering(*cards):
 
 
 def rgame(*cards, **cfg):
-    g = EN.Game(list(RDECK), RCMD, dict(DEFAULT_CFG, turns=20, **cfg),
+    g = RM_.Game(list(RDECK), RCMD, dict(DEFAULT_CFG, turns=20, **cfg),
                 random.Random(1), seed_for_pod=1)
     g.board = EN.Board()
     for o in g.opponents:
@@ -174,19 +175,19 @@ def run_cases():
     EN.spend(g, idx, units)
     check("J a mana tap puts a nest counter on the Doll", doll_of(g).nest, 1)
     g = rgame(rcard("Twitching Doll"))
-    EN.twitching_doll_nest(g)
+    RM_.twitching_doll_nest(g)
     check("K the end-of-turn tap nests, and the Doll stays home",
-          (doll_of(g).nest, EN.doll_stays_home(g, doll_of(g))), (1, True))
+          (doll_of(g).nest, RM_.doll_stays_home(g, doll_of(g))), (1, True))
     g = rgame(rcard("Twitching Doll"), rcard("Blood Artist"))
     doll_of(g).nest = 3
-    EN.twitching_doll_sacrifice(g)
+    RM_.twitching_doll_sacrifice(g)
     spiders = [p for p in g.board if p.card.name == "Spider token"]
     check("L 3 counters: 3 Spiders, graveyard, a death Blood Artist sees",
           (len(spiders), rcard("Twitching Doll") in g.graveyard,
            g.m["damage"] > 0), (3, True, True))
     g = rgame(rcard("Twitching Doll"))
     doll_of(g).nest = 2
-    EN.twitching_doll_sacrifice(g)
+    RM_.twitching_doll_sacrifice(g)
     check("M 2 counters: no sacrifice", g.m["doll_sacrifices"], 0)
     return set(FAIL)
 
@@ -241,9 +242,9 @@ def main() -> int:
         "a mana tap adds no nest counter":
             ({"J", "K"}, EN, "on_mana_tap", lambda g, p: None),
         "the sacrifice ignores its threshold":
-            ({"M"}, EN, "twitching_doll_sacrifice", sac_any),
+            ({"M"}, RM_, "twitching_doll_sacrifice", sac_any),
         "the sacrifice skips the death route":
-            ({"L"}, EN, "twitching_doll_sacrifice", sac_quiet),
+            ({"L"}, RM_, "twitching_doll_sacrifice", sac_quiet),
     }
     bad = 0
     for label, (want, mod, name, fn) in muts.items():

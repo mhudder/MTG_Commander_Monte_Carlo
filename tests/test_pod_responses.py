@@ -61,6 +61,7 @@ import random
 import sys
 
 import edhmc.engine as EN
+import edhmc.rendmaw as RM_
 import edhmc.opponents as OPP
 import edhmc.tivit as T
 from edhmc.decks import karlov_v2 as KM
@@ -112,7 +113,7 @@ def ready(g):
 
 def rgame(**cfg):
     deck, cmd = RM.build()
-    return ready(EN.Game(list(deck), cmd,
+    return ready(RM_.Game(list(deck), cmd,
                          dict(DEFAULT_CFG, **dict(dict(pod_responses=True),
                                                   **cfg)),
                          random.Random(1), seed_for_pod=1))

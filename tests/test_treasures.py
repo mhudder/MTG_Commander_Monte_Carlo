@@ -63,6 +63,7 @@ import random
 import sys
 
 import edhmc.engine as EN
+import edhmc.rendmaw as RM_
 from edhmc.decks import rendmaw_v12 as RM
 from edhmc.experiment import DEFAULT_CFG
 
@@ -94,7 +95,7 @@ def card(name):
 
 
 def game(*cards, treasures=0):
-    g = EN.Game(list(DECK), CMD, dict(DEFAULT_CFG, turns=20),
+    g = RM_.Game(list(DECK), CMD, dict(DEFAULT_CFG, turns=20),
                 random.Random(1), seed_for_pod=1)
     g.board = EN.Board()
     g.hand, g.graveyard = [], []
@@ -119,7 +120,7 @@ def dies(g, name="Bear"):
 def paid(cost, *cards, treasures=1):
     """Pay `cost` through can_pay/spend; return (paid?, Treasures left)."""
     g = game(*cards, treasures=treasures)
-    units = EN.rendmaw_mana(g)
+    units = RM_.rendmaw_mana(g)
     idx = EN.can_pay(cost, units)
     if idx is not None:
         EN.spend(g, idx, units)
@@ -133,7 +134,7 @@ def run_cases():
     pool = [c for c in DECK if c.is_land or c.mana_ability]
     for _ in range(200):
         g = game(*rnd.sample(pool, rnd.randint(0, 10)))
-        a, b = EN.rendmaw_mana(g), EN.available_mana(g)
+        a, b = RM_.rendmaw_mana(g), EN.available_mana(g)
         same &= (list(a) == list(b) and a.weights == b.weights
                  and [id(o) for o in a.owners] == [id(o) for o in b.owners])
     check("A no Treasures: rendmaw_mana is available_mana, 200 boards",
@@ -158,7 +159,7 @@ def run_cases():
           paid({"B": 1}, land("Forest", "G"))[:2], (True, 0))
     g = game(land("Forest", "G"), treasures=1)
     g.hand = [BEAR]
-    EN.main_phase(g)
+    RM_.main_phase(g)
     check("H main_phase casts a {1}{B} card with the Treasure",
           (any(p.card is BEAR for p in g.board), g.treasures), (True, 0))
     g = game(RM.SKULLCLAMP, treasures=1)
@@ -166,7 +167,7 @@ def run_cases():
                                              types=frozenset({"Creature"}),
                                              power=1, toughness=1),
                                 sick=False, is_token=True))
-    EN.activations(g)
+    RM_.activations(g)
     check("I Skullclamp paid with a Treasure spends it",
           (g.m["clamp_activations"], g.treasures), (1, 0))
     g = game()
@@ -180,7 +181,7 @@ def run_cases():
         g = game(card("Treasure Vault"), *extra,
                  *[land("Swamp", "B") for _ in range(swamps)],
                  treasures=treasures)
-        EN.treasure_vault(g)
+        RM_.treasure_vault(g)
         v = next((p for p in g.board if p.card.name == "Treasure Vault"), None)
         return g, v
     g, v = vault(8)
@@ -208,29 +209,29 @@ def main() -> int:
         return 1 if FAIL else 0
 
     print("MUTATION RUN -- exact sets\n")
-    real_setter = EN.TreasureMana.tapped
+    real_setter = RM_.TreasureMana.tapped
 
     def not_a_token(self, n):
-        n *= EN.token_doublings(self)
+        n *= RM_.token_doublings(self)
         self.treasures += n
         self.m["treasures_made"] += n
 
     muts = {
         "the Plunderer does not trigger":
-            ({"B", "D"}, EN, "plunderer_count", lambda g, perm=None: 0),
+            ({"B", "D"}, RM_, "plunderer_count", lambda g, perm=None: 0),
         "Treasures are not mana":
-            ({"F", "G", "H", "I"}, EN, "rendmaw_mana", EN.available_mana),
+            ({"F", "G", "H", "I"}, RM_, "rendmaw_mana", EN.available_mana),
         "tapping a Treasure does not sacrifice it":
-            ({"F", "G", "H", "I"}, EN.TreasureMana, "tapped",
+            ({"F", "G", "H", "I"}, RM_.TreasureMana, "tapped",
              property(lambda self: self.used, lambda self, v: None)),
         "token doubling ignored":
-            ({"D", "K", "N"}, EN, "token_doublings", lambda g: 1),
+            ({"D", "K", "N"}, RM_, "token_doublings", lambda g: 1),
         "the Vault never fires":
-            ({"L", "N"}, EN, "treasure_vault", lambda g: None),
+            ({"L", "N"}, RM_, "treasure_vault", lambda g: None),
         "Skullclamp does not spend its Treasure":
-            ({"I"}, EN, "tap_treasures", lambda units, pay: None),
+            ({"I"}, RM_, "tap_treasures", lambda units, pay: None),
         "a Treasure is not a token":
-            ({"J"}, EN.Game, "make_treasures", not_a_token),
+            ({"J"}, RM_.Game, "make_treasures", not_a_token),
     }
     bad = 0
     for label, (want, mod, name, fn) in muts.items():
@@ -246,7 +247,7 @@ def main() -> int:
         bad += (not ok)
         print(f"   broke {sorted(broke) or 'nothing'}  expected "
               f"{sorted(want)}  {'OK' if ok else '!!! UNEXPECTED'}\n")
-    assert EN.TreasureMana.tapped is real_setter
+    assert RM_.TreasureMana.tapped is real_setter
     print(f"{len(muts) - bad} passed, {bad} failed "
           f"({len(muts)} mutations, exact sets)")
     return 1 if bad else 0

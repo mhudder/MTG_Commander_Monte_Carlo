@@ -3226,4 +3226,6 @@ def threat_note(deck_name, card_name):
 
 
 if __name__ == "__main__":
+    from edhmc.registry import refuse_if_frozen
+    refuse_if_frozen("python -m tools.ablation")    # the rebuild freeze
     main()

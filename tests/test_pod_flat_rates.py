@@ -90,6 +90,7 @@ import sys
 
 import edhmc.decks._pod_mana as PM
 import edhmc.engine as EN
+import edhmc.rendmaw as RM_
 import edhmc.karlov as K
 import edhmc.lorehold as L
 import edhmc.opponents as OPP
@@ -131,7 +132,7 @@ SPELL = EN.Card(name="Big Spell", types=frozenset({"Sorcery"}),
 # rendmaw: Arasta and March
 # ---------------------------------------------------------------------------
 def rgame(*cards, on=True, **cfg):
-    g = EN.Game(list(RDECK), RCMD,
+    g = RM_.Game(list(RDECK), RCMD,
                 dict(DEFAULT_CFG, turns=20, rendmaw_pod_casts=on, **cfg),
                 random.Random(1), seed_for_pod=1)
     g.board = EN.Board()
@@ -266,7 +267,7 @@ def run_cases():
     for on in (False, True):
         g = rgame(ARASTA, on=on)
         g.hand, g.library = [], list(RDECK)
-        EN.upkeep(g)
+        RM_.upkeep(g)
         used.append((g.crn.used.get("arasta", 0),
                      g.m["arasta_rolls_replaced"]))
     check("G upkeep: OFF rolls once; ON replaces the roll", used,
@@ -275,7 +276,7 @@ def run_cases():
     g = rgame(MARCH, ARASTA, pod_mana=False)
     OPP.countered(g, SPELL, 0)
     g.hand, g.library = [], list(RDECK)
-    EN.upkeep(g)
+    RM_.upkeep(g)
     check("H ON, mana model off: the flat stand-ins run",
           (tokens(g, "Elephant"), g.crn.used.get("arasta", 0)), (1, 1))
 
@@ -371,8 +372,8 @@ def main() -> int:
     real_kill = OPP.kill_pod_bodies
 
     def old_hook(self, opp_index):
-        EN.march_elephant(self)
-        EN.arasta_spider(self)
+        RM_.march_elephant(self)
+        RM_.arasta_spider(self)
 
     def no_gift(g, o, t):
         o_gift, o.gift_lands = o.gift_lands, 0.0
@@ -403,16 +404,16 @@ def main() -> int:
     on = lambda g: True                                        # noqa: E731
     muts = {
         "pod_cast_heard does nothing":
-            ({"B", "D", "E", "F"}, [(EN, "pod_cast_heard",
+            ({"B", "D", "E", "F"}, [(RM_, "pod_cast_heard",
                                      lambda g, o, what: None)]),
         "March ignores whose turn it is":
             ({"C"}, [(OPP, "on_own_turn", lambda g, o: False)]),
         "Arasta hears every kind":
             ({"C", "E"}, [(PM, "POD_SPELL_SHARE", every)]),
         "the counterspell hook is not silenced under ON":
-            ({"F"}, [(EN.Game, "opponent_cast_on_your_turn", old_hook)]),
+            ({"F"}, [(RM_.Game, "opponent_cast_on_your_turn", old_hook)]),
         "rendmaw_pod_casts ignores the mana model":
-            ({"H"}, [(EN, "rendmaw_pod_casts_on",
+            ({"H"}, [(RM_, "rendmaw_pod_casts_on",
                       lambda g: bool(g.cfg.get("rendmaw_pod_casts")))]),
         "pod_lands ignores the lands your removal gave":
             ({"J"}, [(OPP, "pod_lands", no_gift)]),
@@ -431,7 +432,7 @@ def main() -> int:
                                 lambda g: False)]),
         "every switch always on":
             ({"A", "G", "H", "I", "O", "S"},
-             [(EN, "rendmaw_pod_casts_on", on),
+             [(RM_, "rendmaw_pod_casts_on", on),
               (OPP, "pod_land_counts_on", on),
               (L, "searing_light_bodies_on", on)]),
     }

@@ -30,6 +30,7 @@ cost and none of the benefit.
 import sys
 
 import edhmc.engine as E
+import edhmc.rendmaw as RM
 from edhmc.engine import Card, Permanent, ManaUnits, choose_mode, castable_modes
 from edhmc.decks.rendmaw_v12 import build as rw_build
 from edhmc.experiment import DEFAULT_CFG
@@ -53,7 +54,7 @@ def pool(*colours):
 
 def rgame(**cfg):
     import random
-    return E.Game(list(RD), RC, dict(DEFAULT_CFG, turns=20, **cfg),
+    return RM.Game(list(RD), RC, dict(DEFAULT_CFG, turns=20, **cfg),
                   random.Random(1), seed_for_pod=1)
 
 
@@ -109,7 +110,7 @@ def main():
     token(g, 4)
     g.hand[:] = [Card(name="Two Drop", types=frozenset({"Artifact"}),
                       cost={"gen": 2}, priority=9.0)]
-    E.main_phase(g)
+    RM.main_phase(g)
     check("7  §3 the Altar's mana is spendable during the main phase",
           (g.m.get("altar_sacrifices", 0), len(g.hand)), (1, 0))
 
@@ -124,7 +125,7 @@ def main():
                              sick=False))
     g.hand[:] = [Card(name="Two Drop", types=frozenset({"Artifact"}),
                       cost={"gen": 2}, priority=9.0)]
-    E.main_phase(g)
+    RM.main_phase(g)
     check("8  it eats nothing when the spell was already castable",
           (g.m.get("altar_sacrifices", 0), len(g.hand)), (0, 0))
 
@@ -144,7 +145,7 @@ def main():
         p.tapped, p.sick = False, False
     units = E.available_mana(g)
     owners = {id(o) for o in getattr(units, "owners", []) if o is not None}
-    fodder = E.altar_fodder(g, units)
+    fodder = RM.altar_fodder(g, units)
     check("9  a creature owning a unit in the pool is not fodder",
           (len(owners) > 0, [p for p in fodder if id(p) in owners]),
           (True, []))
@@ -171,11 +172,11 @@ def _alt_always_wins():
 
 
 def _altar_mana_off():
-    E.altar_enable = lambda g, units, precombat: None
+    RM.altar_enable = lambda g, units, precombat: None
 
 
 def _altar_eats_anything():
-    E.altar_fodder = lambda g, units=None: [
+    RM.altar_fodder = lambda g, units=None: [
         p for p in g.board if p.is_token and p.card.is_creature]
 
 
@@ -193,13 +194,16 @@ MUTATIONS = [
 
 
 def run_mutations():
-    saved = {n: getattr(E, n) for n in
-             ("castable_modes", "altar_enable", "altar_fodder")}
+    # (module, name): `castable_modes` is shared (engine.py); the altar's
+    # two moved to rendmaw.py with Rendmaw's engine (§0z328).
+    saved = {(m, n): getattr(m, n) for m, n in
+             ((E, "castable_modes"), (RM, "altar_enable"),
+              (RM, "altar_fodder"))}
     ok = True
     bad = 0
     for label, patch, want in MUTATIONS:
-        for n, f in saved.items():
-            setattr(E, n, f)
+        for (m, n), f in saved.items():
+            setattr(m, n, f)
         PASS.clear(); FAIL.clear()
         patch()
         print(f"=== MUTATION: {label}")
@@ -211,8 +215,8 @@ def run_mutations():
             ok = False
             bad += 1
             print(f"    !!! UNEXPECTED - got {sorted(got)}")
-    for n, f in saved.items():
-        setattr(E, n, f)
+    for (m, n), f in saved.items():
+        setattr(m, n, f)
     # The closing tally `python -m tests --mutate` reads (§0z141): it takes a
     # module's LAST "N passed, M failed" line, and without this one it read
     # the mutated run's own failures and called the exit code dishonest.

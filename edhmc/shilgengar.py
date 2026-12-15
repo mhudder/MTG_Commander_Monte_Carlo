@@ -142,17 +142,21 @@ from __future__ import annotations
 
 import random
 
-from edhmc.engine import (cycle_step, cleanup_step, late_land_drop, remove_card, charge_coloured_pain, vault_of_the_archangel,
-                          damage_you, midnight_reaper, sun_titan_pick,
-                          vault_active, castle_locthwain, begin_game, Snapshots, BaseGame, finish, lookahead_pick, cast_rank, Metrics, london_mulligan, Board, Card, Permanent, can_pay, available_mana,
-                          spend, play_land, engine_cfg, choose_mode_cost, tithe_treasures, land_types,
+from edhmc.engine import (cycle_step, cleanup_step, late_land_drop,
+                          remove_card, charge_coloured_pain,
+                          vault_of_the_archangel, damage_you, midnight_reaper,
+                          sun_titan_pick, vault_active, castle_locthwain,
+                          BaseGame, lookahead_pick, cast_rank, Metrics,
+                          london_mulligan, Board, Card, Permanent, can_pay,
+                          available_mana, spend, play_land, engine_cfg,
+                          choose_mode_cost, tithe_treasures, land_types,
                           lazy_pay_of, can_afford as afford, draw_is_safe,
-                          CRNStreams, crn_random, crn_randrange,
-                          crn_shuffle, make_rng, seal_rng,
-                          enter_loyalty, thomil_step, lord_of_the_pit_card,
-                          lord_of_the_pit_upkeep, pearl_collector_trigger,
-                          pearl_collector_lifelink, perpetual_lifelink,
-                          counts_as_land_in_hand, largest_x, x_cost)
+                          CRNStreams, crn_random, crn_randrange, crn_shuffle,
+                          make_rng, enter_loyalty, thomil_step,
+                          lord_of_the_pit_card, lord_of_the_pit_upkeep,
+                          pearl_collector_trigger, pearl_collector_lifelink,
+                          perpetual_lifelink, counts_as_land_in_hand,
+                          largest_x, x_cost, run_game)
 from edhmc import opponents as OPP
 from edhmc import engine as EN       # §0z271: the one scry rule
 from edhmc.decks._evasion import HUMAN   # Herald of War (§0z84)
@@ -564,7 +568,7 @@ class ShilgengarGame(BaseGame):
     def on_creature_death(self, n=1, perm=None):
         """Fired for EVERY creature death — combat, removal, wipes (via
         `opponents.destroy` / `resolve_own_wipe`, which both check
-        `hasattr(g, "on_creature_death")`) and voluntary sacrifice (via
+        `getattr(g, "on_creature_death")`) and voluntary sacrifice (via
         `sacrifice()` below). `perm` is the permanent that died, when known."""
         # SELENIA, THE CURSED HEART (§0z74): "When Selenia dies, create ...
         # Selenia's Curse attached to target opponent." Once per permanent,
@@ -2186,15 +2190,5 @@ def take_turn(g):
 
 
 def simulate(deck, commander, cfg, seed):
-    begin_game()                           # §0z100
-    g = ShilgengarGame(deck, commander, cfg, seed)
-    g.opening_hand()
-    # From here the game RNG must never be touched again. §0z17.
-    seal_rng(g)
-    snaps = Snapshots(cfg)                 # §0z93
-    for i in range(cfg.get("turns", 20)):
-        take_turn(g)
-        if g.result is not None:
-            break
-        snaps.after_round(g, i + 1, finish)
-    return snaps.attach(g, finish(g))
+    return run_game(lambda: ShilgengarGame(deck, commander, cfg, seed),   # §0z328
+                    take_turn, cfg)
