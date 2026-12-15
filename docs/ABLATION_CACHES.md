@@ -54,7 +54,7 @@ python -m tools.cache_manifest --write
 and only that deck.** `./tools/regen_tables.sh` still deletes every
 cache by default; `--resume` does not.
 
-Generated at `6af7140`.
+Generated at `c9134c4`.
 
 **9 caches tracked.** Each row below carries the fingerprint it was BUILT at and its state against the live one; the provenance of each is in `results/caches/NOTES.json`.
 
@@ -88,7 +88,7 @@ the fingerprint above mean anything.
 |---|---|---|---|---|---|
 | `ablation_cache_azusa_10-20_n15000_medblank.json` | azusa | 58 | `d6f5c012c9775930` | `318705b` | **VERIFIED** |
 | `ablation_cache_dathonlist_10-20_n15000_medblank.json` | dathonlist | 62 | `e35bcf6bd18db670` | `318705b` | **SUSPECT** |
-| `ablation_cache_house_10-20_n15000_medblank.json` | house | 62 | `6859a9aacc931e02` | `886ec57` | **SUSPECT** |
+| `ablation_cache_house_10-20_n15000_medblank.json` | house | 62 | `1758703d4f24fd70` | `defb759` | **CURRENT** |
 | `ablation_cache_karlov_10-20_n15000_medblank.json` | karlov | 64 | `2da9b0c682a3bdfd` | `318705b` | **SUSPECT** |
 | `ablation_cache_lorehold_10-20_n15000_medblank.json` | lorehold | 65 | `7c8b5f34047dec98` | `318705b` | **SUSPECT** |
 | `ablation_cache_rendmaw_10-20_n15000_medblank.json` | rendmaw | 64 | `7075885b613d09ac` | `318705b` | **SUSPECT** |
@@ -109,7 +109,7 @@ the fingerprint above mean anything.
   - verified at `1570ceeaadc113a9` (`6af7140`, 2026-12-15T18:13:47Z): §0z327: only tools/ablation.py's house classification and house's own files moved since the last verification; azusa's table re-rendered from its cache (python -m tools.ablation azusa 15000 10,20) BYTE-IDENTICAL to results/ablation_azusa.txt; no simulation file of azusa's changed.
 - **`ablation_cache_dathonlist_10-20_n15000_medblank.json`** — SUSPECT. built at `e35bcf6bd18db670`, live is `e5ed72be4e4113d0`. The fingerprint moved and nothing has checked whether the NUMBERS did. Run `tools/check_unchanged_decks.py` against a worktree at `318705b`; if bit-identical, record it with `python -m tools.cache_manifest --verified ablation_cache_dathonlist_10-20_n15000_medblank.json "..."`. Only regenerate if the baseline actually moved.
   - verified at `649f65df02c537b6` (`946f4f1`, 2026-12-09T16:24:19Z): §0z319: saga.py (the EDHREC candidates' rules, inert unless the card is out), _evasion.py and _legality.py (new names only) moved every fingerprint. check_unchanged_decks --n=2000 against a clean worktree at 946f4f1 (where this cache was CURRENT): BIT-IDENTICAL on all 8 metrics (also at N=400). The list's own arm in every §0z319 slot run reads 0.6603 at T20 on seeds 5000..19999, N=15,000 -- §0z318's figure exactly.
-- **`ablation_cache_house_10-20_n15000_medblank.json`** — SUSPECT. built at `6859a9aacc931e02`, live is `1758703d4f24fd70`. The fingerprint moved and nothing has checked whether the NUMBERS did. Run `tools/check_unchanged_decks.py` against a worktree at `886ec57`; if bit-identical, record it with `python -m tools.cache_manifest --verified ablation_cache_house_10-20_n15000_medblank.json "..."`. Only regenerate if the baseline actually moved.
+- **`ablation_cache_house_10-20_n15000_medblank.json`** — CURRENT. built at `1758703d4f24fd70`, which is live.
 - **`ablation_cache_karlov_10-20_n15000_medblank.json`** — SUSPECT. built at `2da9b0c682a3bdfd`, live is `41f944db14fceff9`. The fingerprint moved and nothing has checked whether the NUMBERS did. Run `tools/check_unchanged_decks.py` against a worktree at `318705b`; if bit-identical, record it with `python -m tools.cache_manifest --verified ablation_cache_karlov_10-20_n15000_medblank.json "..."`. Only regenerate if the baseline actually moved.
   - verified at `f2fc4e17968a1d44` (`946f4f1`, 2026-12-09T16:24:19Z): §0z319: saga.py (the EDHREC candidates' rules, inert unless the card is out), _evasion.py and _legality.py (new names only) moved every fingerprint. check_unchanged_decks --n=2000 against a clean worktree at 946f4f1 (where this cache was CURRENT): BIT-IDENTICAL on all 8 metrics (also at N=400).
   - verified at `0d592f21d999c7da` (`79d2945`, 2026-12-12T18:56:26Z): §0z320: the Dathon list's committed swap (O'aka out, Geist of Saint Thalia in) moved the census's scanned-name sets (_removal.py, _pod_mana.py: names only, every figure unchanged). check_unchanged_decks --n=2000 against a clean worktree at 79d2945: BIT-IDENTICAL on all 8 metrics (dathonlist MOVED, by design).

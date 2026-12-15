@@ -28166,10 +28166,13 @@ copies of the effect).
 
 ### The table
 
-`house.py` moved (Jan), so the house cache is SUSPECT and is rebuilt by a
-parallel-rebuild leg; azusa's cache moved only by `tools/ablation.py`'s
-house classification and re-rendered BYTE-IDENTICAL from its cache
-(`--verified`).
+Rebuilt at `defb759` by one parallel-rebuild leg (python 3.13.18;
+`repro_row` IDENTICAL on Jan Jansen and Vexing Puzzlebox under the same
+interpreter). **No row of the 62 moved beyond its old bar.** Jan Jansen
+-0.0022 ±0.0021 -> **-0.0007 ±0.0026** (inside its bars; damage +0.38);
+Wyll's Reversal now prints under MODEL-BLIND, +0.0046 as before. azusa's
+cache moved only by `tools/ablation.py`'s house classification and
+re-rendered BYTE-IDENTICAL from its cache (`--verified`).
 
 ## How to read an ablation table
 

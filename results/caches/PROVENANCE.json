@@ -1049,10 +1049,19 @@
     ]
   },
   "ablation_cache_house_10-20_n15000_medblank.json": {
-    "built_at": "6859a9aacc931e02",
-    "built_commit": "886ec57",
-    "built_utc": "2026-12-15T02:55:41Z",
+    "built_at": "1758703d4f24fd70",
+    "built_commit": "defb759",
+    "built_utc": "2026-12-15T18:19:25Z",
     "deck": "house",
+    "superseded": [
+      {
+        "built_at": "6859a9aacc931e02",
+        "built_commit": "886ec57",
+        "built_utc": "2026-12-15T02:55:41Z",
+        "deck": "house",
+        "verified": []
+      }
+    ],
     "verified": []
   },
   "ablation_cache_karlov_10-20_n15000_medblank.json": {
