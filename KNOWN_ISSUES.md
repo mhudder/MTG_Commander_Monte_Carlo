@@ -378,6 +378,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z323](#0z323) | FIXED | **The Karlov review, 22 fixes**: Karlov's counters were power only (+0.03); Sorin, Exemplar, Konrad, Felidar; the shared response, Deluge, Farewell paths. Batch +0.035 / +0.040 |
 | [0z324](#0z324) | MEASURED | **A Mr. House, President and CEO list, draft 1** (`results/`, not a deck module): the Dathon method on a dice deck; EDHREC 23,822 decks plus every Mardu card that rolls; 36 lands by the goldfish; 42 cards no engine knows, no die-roll engine |
 | [0z325](#0z325) | BUILT | **A dice engine for Mr. House** (`dice.py`, CR 706; `house.py` subclasses the Saga engine); draft 1, 37 lands, a DRAFT; won 0.512 ±0.011 at T20; Delina + Mondrak needed a token cap; other decks BIT-IDENTICAL |
+| [0z326](#0z326) | MEASURED | **Mr. House's first table and its pilot swept**: baseline 0.502 at T20; Vexing Puzzlebox +0.037 heads it; 60 of 62 cards beat a blank; nine policies swept, none moved on fresh seeds |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -28039,6 +28040,67 @@ CRN audit (Barbarian Class) draws nothing from the game RNG after the
 opening hand. `tests/test_house.py`: 8 cases, 5 mutations, exact sets (one
 expectation written wrong before the run and corrected with its reason in
 the test's docstring). Queue item 58 is what is left: the first table.
+
+## 0z326. MEASURED -- Mr. House's first ablation table, and the pilot's nine policies swept
+
+**The owner, 2026-12-15**: "go ahead with the ablation table using
+parallel sessions, along with the piloting choice evaluations."
+
+### The table (`results/ablation_house.txt`)
+
+One deck, so one parallel-rebuild leg (an ablation cannot split a deck
+across machines; it already uses every core): `rebuild_deck.sh house
+886ec57`, **21 minutes wall**, python 3.13.18. The coordinator (3.11.18)
+moved onto the leg's interpreter with the same pins (§0z119): `repro_row`
+IDENTICAL on Brazen Dwarf and Barbarian Class. N=15,000, seeds
+5000..19999, noise floor ±0.0030.
+
+**Baseline 0.2159 at T10, 0.5019 at T20.** A first run of the ablation
+found the engine's T10 snapshot missing `dice_rolled` (a counter first
+written after turn 10); the counters are now written at the start of the
+game, as every engine's literal is (886ec57).
+
+- **Every card but three beats a blank at T20**, most by more than twice
+  the floor. Heads (T20 win rate): Vexing Puzzlebox +0.0367 (PARTLY: its
+  counters from several dice are an assumption), Ruinous Ultimatum +0.0291,
+  Ancient Gold Dragon +0.0252, Comet +0.0246 (a ceiling: never attacked),
+  Component Pouch +0.0222, Sol Ring +0.0218. The rollers that tap or attack
+  every turn are the top of the deck; Mr. House's own activation is 1.4 a
+  game (§0z325).
+- **Inside its bars**: Academy Manufactor -0.0009, Xorn +0.0019, Brazen
+  Dwarf +0.0014 (significant on damage). Manufactor was probed, not
+  assumed (CLAUDE.md, "a card whose text says it should be central"): its
+  Clues and Food fire (0.36 cracked, 0.06 eaten, +0.34 cards a game against
+  a blank, N=3,000), and each costs {2} the list spends on rollers and Mr.
+  House. A fact about this list's mana, not a blind engine.
+- **Jan Jansen -0.0022 ±0.0021** (both): its Food/Clue ability fires 0.045
+  times a game (`jan_food` off: -0.0004, inside its bars), so the row is the
+  card's cost against what it does; its Robot-for-two-Treasures ability is
+  not modelled, a floor.
+- **Wyll's Reversal +0.0046** is never cast: a dead card beating a
+  median-priority blank (§0z66), not evidence. Sword of Hours and Lightning
+  Greaves are MODEL-BLIND at ±0.000 on win rate.
+
+### The pilot (`results/house_sweep_*.txt`)
+
+`run_knob_sweep`, the staged list, N=15,000, seeds 5000.., each value
+paired against the current one. **The current policy holds on every
+knob:**
+
+| knob (current) | what the sweep said at T20 |
+|---|---|
+| `house_treasure_dice` (on) | off **-0.0520 ±0.0050**: every Treasure is a die |
+| `deck_max_hand` (2) | 0 -0.0079*, 1 -0.0018*; 3, 4, 7 inside bars |
+| `bmc_floor` (20) | 10 and 15 inside bars at T20 (10 +0.0057* at T10); 30, 99 worse |
+| `night_shift_floor` (10) | 5 inside bars; 20 -0.0031*, never -0.0049* |
+| `endeavor_gate` (on) | off -0.0051* |
+| `x_min` (2) | 4 +0.0036*, 5 +0.0043* -- **on fresh seeds (40000..) +0.0017 ±0.0029 and +0.0004 ±0.0032**: the seeds that picked them (§0z170) |
+| `x_cap` (8) | 4 -0.0030*; 6, 12 inside bars |
+| `squad_max` (3) | 0 -0.0031*, 1, 2 worse; 5 identical (three is all the mana allows) |
+| `jan_food` (on) | off inside bars |
+
+The one knob that matters by a wide margin is spending the Treasures on
+Mr. House's dice. Nothing was changed.
 
 ## How to read an ablation table
 

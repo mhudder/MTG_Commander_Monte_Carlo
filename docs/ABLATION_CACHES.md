@@ -54,7 +54,7 @@ python -m tools.cache_manifest --write
 and only that deck.** `./tools/regen_tables.sh` still deletes every
 cache by default; `--resume` does not.
 
-Generated at `c35fe5f`.
+Generated at `cc9a267`.
 
 **9 caches tracked.** Each row below carries the fingerprint it was BUILT at and its state against the live one; the provenance of each is in `results/caches/NOTES.json`.
 
@@ -171,7 +171,7 @@ CURRENT TABLE. Regenerated from an empty cache 2026-09-07 after the LAND-ANIMATI
 
 ### `ablation_cache_house_10-20_n15000_medblank.json`
 
-_no note recorded_
+First table (§0z326): built at 886ec57 by one parallel-rebuild leg, python 3.13.18 / numpy 2.4.6, 21 min wall, N=15,000, seeds 5000..19999; repro_row IDENTICAL on Brazen Dwarf and Barbarian Class under the coordinator's 3.13.18 venv.
 
 ### `ablation_cache_karlov_10-20_n15000_medblank.json`
 

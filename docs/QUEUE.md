@@ -736,13 +736,8 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     (`edhmc/house.py`), the list as a DRAFT deck (`decks/house_v1.py`, out of
     the pod's census), its ledger, A/A and CRN audit, `tests/test_house.py`.
     Left, in order:
-    - **The first ablation table** (`python -m tools.ablation house`, or the
-      parallel-rebuild skill): ~62 cards x 2 x 15,000 games at ~0.015 s a
-      game is about eight hours in series.
-    - **The policies to sweep before reading it** (each a knob, §0z325):
-      `house_treasure_dice` (spend every Treasure on dice), the sink order,
-      `deck_max_hand`, `bmc_floor`, `night_shift_floor`, `endeavor_gate`,
-      `x_min`, `squad_max`.
+    - **The first table and nine policy sweeps: DONE (§0z326).** Baseline
+      0.502 at T20; every policy held. Not swept: the sink ORDER (no knob).
     - **What the model leaves out**, each a line in `tools/ablation.py`'s
       PARTLY_MODELLED["house"]: Wand of Wonder's casts, Wyll's Reversal (no
       stack: never cast), the equipment, Losheel's prevention.
