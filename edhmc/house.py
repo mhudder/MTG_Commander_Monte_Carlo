@@ -114,6 +114,14 @@ class HouseGame(SagaGame):
 
     def __init__(self, deck, commander, cfg, seed):
         super().__init__(deck, commander, cfg, seed)
+        # The documented counters, written up front as every engine's
+        # literal is: a horizon snapshot copies `g.m` as it stands, so a
+        # counter first written after turn 10 would be missing from it.
+        for k in ("dice_rolled", "dice_thrown", "dice_ignored",
+                  "roll_events", "house_triggers", "robots_made",
+                  "house_treasures", "treasures_made", "house_activations",
+                  "house_treasure_dice", "tokens_capped"):
+            self.m.setdefault(k, 0)
         self.nudges = {}                 # Night Shift, per turn
         self.level = {}                  # id(Barbarian Class) -> level
         self.charge = {}                 # id(Vexing Puzzlebox) -> counters

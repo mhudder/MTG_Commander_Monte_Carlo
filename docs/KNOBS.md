@@ -7,7 +7,7 @@ be renamed without this file changing. That is §0q's rule (a
 hand-maintained name set is a claim, and claims rot) applied to
 configuration.
 
-Derived at `932fdca` from 47 engine sources.
+Derived at `0587bc0` from 47 engine sources.
 
 **596 knobs, 881 call sites.**
 
@@ -31,7 +31,7 @@ costs a written justification.
 - **`turns`**  — *acknowledged*
   - `20` at `edhmc/azusa.py:5360` in `simulate()`
   - `10` at `edhmc/engine.py:6128` in `simulate()`
-  - `20` at `edhmc/house.py:1099` in `simulate()`
+  - `20` at `edhmc/house.py:1107` in `simulate()`
   - `20` at `edhmc/karlov.py:3169` in `simulate()`
   - `10` at `edhmc/lorehold.py:3496` in `simulate()`
   - `10` at `edhmc/opponents.py:261` in `make_pod()`
@@ -93,7 +93,7 @@ show up first.
 | `blocker_toughness` | `2` | 1 | `edhmc/opponents.py:5599` | §0z92 | yes | yes |
 | `bloodbat` | `True` | 1 | `edhmc/shilgengar.py:1008` | §0z229 | yes | yes |
 | `bloodghast_fodder` | `True` | 1 | `edhmc/shilgengar.py:2110` |  | yes | yes |
-| `bmc_floor` | `20` | 1 | `edhmc/house.py:646` |  | yes | **never** |
+| `bmc_floor` | `20` | 1 | `edhmc/house.py:654` |  | yes | **never** |
 | `bmc_life_floor` | `20` | 1 | `edhmc/shilgengar.py:875` |  | yes | yes |
 | `bmc_main1` | `True` | 2 | `edhmc/shilgengar.py:1864` | §0z151 | yes | yes |
 | `bmc_modes` | `True` | 1 | `edhmc/shilgengar.py:1923` | §0z184 | yes | yes |
@@ -187,11 +187,11 @@ show up first.
 | `deadeye_breakeven_loops` | `True` | 1 | `edhmc/tivit.py:989` | §0z217 | yes | yes |
 | `death_lookback` | `True` | 1 | `edhmc/opponents.py:3416` | §0z76 | yes | yes |
 | `debt_x` | `True` | 1 | `edhmc/karlov.py:1899` | §0z248 | yes | yes |
-| `deck_max_hand` | `2` | 1 | `edhmc/house.py:894` |  | yes | yes |
+| `deck_max_hand` | `2` | 1 | `edhmc/house.py:902` |  | yes | yes |
 | `decking_loss` | `True` | 2 | `edhmc/engine.py:1588` | §0z42 | yes | yes |
 | `decking_pilot` | `True` | 1 | `edhmc/engine.py:1655` | §0z42 | yes | yes |
 | `decking_reserve` | `5` | 2 | `edhmc/engine.py:1657` | §0z162 | yes | yes |
-| `delina_rolls` | `5` | 1 | `edhmc/house.py:781` |  | **no** | **never** |
+| `delina_rolls` | `5` | 1 | `edhmc/house.py:789` |  | **no** | **never** |
 | `deluge_life_cap` | `True` | 1 | `edhmc/opponents.py:3956` |  | yes | yes |
 | `deluge_pod_toughness` | `4` | 1 | `edhmc/opponents.py:3950` |  | yes | **never** |
 | `deluge_x_pod` | `True` | 1 | `edhmc/opponents.py:3980` | §0z151 | yes | yes |
@@ -223,7 +223,7 @@ show up first.
 | `elspeth_ult` | `True` | 1 | `edhmc/trostani.py:1433` |  | **no** | **never** |
 | `elspeth_ult_creatures` | `5` | 1 | `edhmc/trostani.py:1434` |  | **no** | **never** |
 | `emissary_type` | `'Creature'` | 1 | `edhmc/opponents.py:4085` | §4 | yes | yes |
-| `endeavor_gate` | `True` | 1 | `edhmc/house.py:441` |  | yes | **never** |
+| `endeavor_gate` | `True` | 1 | `edhmc/house.py:449` |  | yes | **never** |
 | `eot_at_cleanup` | `True` | 1 | `edhmc/engine.py:4985` | §0z187 | yes | yes |
 | `erebos_death_draw` | `True` | 2 | `edhmc/engine.py:2018` | §0i | yes | yes |
 | `erebos_life_floor` | `10` | 1 | `edhmc/engine.py:2021` | §0i | yes | yes |
@@ -297,10 +297,10 @@ show up first.
 | `hold_up_rate` | `0.6` | 1 | `edhmc/opponents.py:2374` | §0z134 | yes | yes |
 | `horizon_counts` | `'rounds'` | 1 | `edhmc/tivit.py:2773` | §0z86 | yes | yes |
 | `horn_doubled_legacy` | `False` | 2 | `edhmc/azusa.py:1439` | §0z41 | yes | yes |
-| `house_treasure_dice` | `True` | 1 | `edhmc/house.py:996` |  | yes | yes |
+| `house_treasure_dice` | `True` | 1 | `edhmc/house.py:1004` |  | yes | yes |
 | `incidental_rate` | `0.45` | 4 | `edhmc/opponents.py:4997` | §0z138 | yes | yes |
 | `invoke_mv_cap` | `6` | 1 | `edhmc/lorehold.py:2511` |  | **no** | yes |
-| `jan_food` | `True` | 1 | `edhmc/house.py:1029` |  | **no** | yes |
+| `jan_food` | `True` | 1 | `edhmc/house.py:1037` |  | **no** | yes |
 | `jays_discard` | `True` | 1 | `edhmc/tivit.py:1530` | §0z153 | yes | yes |
 | `jitte_stale_holder` | `False` | 1 | `edhmc/karlov.py:2926` | §0z136 | yes | **never** |
 | `journal_tutor` | `True` | 1 | `edhmc/tivit.py:2144` | §0z207 | yes | yes |
@@ -562,7 +562,7 @@ show up first.
 | `split_blockers` | `'formula'` | 1 | `edhmc/opponents.py:5953` | §0z205 | yes | yes |
 | `spock_text` | `True` | 2 | `edhmc/tivit.py:242` | §0z42 | **no** | yes |
 | `springheart_hosts` | `<none>` | 1 | `edhmc/azusa.py:1850` |  | yes | yes |
-| `squad_max` | `3` | 1 | `edhmc/house.py:587` |  | yes | **never** |
+| `squad_max` | `3` | 1 | `edhmc/house.py:595` |  | yes | **never** |
 | `starting_life` | `40` | 4 | `edhmc/karlov.py:1775` |  | **no** | yes |
 | `storm_cauldron` | `True` | 1 | `edhmc/azusa.py:2378` | §4 | **no** | yes |
 | `storm_herd_x` | `<none>` | 1 | `edhmc/lorehold.py:1330` | §0z49 | yes | yes |
@@ -587,7 +587,7 @@ show up first.
 | `tivit_sick_mana` | `True` | 1 | `edhmc/tivit.py:665` | §0z187 | yes | yes |
 | `tivit_sweepers` | `True` | 3 | `edhmc/tivit.py:1436` | §4 | yes | **never** |
 | `tivit_trigger_connects` | `True` | 1 | `edhmc/tivit.py:2384` | §0z91 | yes | yes |
-| `token_cap` | `200` | 2 | `edhmc/house.py:223` |  | yes | yes |
+| `token_cap` | `200` | 2 | `edhmc/house.py:231` |  | yes | yes |
 | `token_copy_own_card` | `True` | 2 | `edhmc/azusa.py:1887` | §0z175 | yes | yes |
 | `torment_x` | `True` | 1 | `edhmc/tivit.py:1181` | §0z248 | yes | yes |
 | `tower_first` | `False` | 2 | `edhmc/saga.py:1357` | §0z301 | yes | yes |
@@ -640,8 +640,8 @@ show up first.
 | `woe_strider_outlet` | `True` | 1 | `edhmc/engine.py:5669` | §0z233 | yes | yes |
 | `wurm_kill_share` | `0.35` | 1 | `edhmc/shilgengar.py:1544` | §0z254 | yes | **never** |
 | `wurm_route_pieces` | `True` | 2 | `edhmc/shilgengar.py:1550` | §0z151 | yes | yes |
-| `x_cap` | `8` | 1 | `edhmc/house.py:391` |  | **no** | **never** |
-| `x_min` | `X_MIN[card.name]` | 1 | `edhmc/house.py:392` |  | yes | yes |
+| `x_cap` | `8` | 1 | `edhmc/house.py:399` |  | **no** | **never** |
+| `x_min` | `X_MIN[card.name]` | 1 | `edhmc/house.py:400` |  | yes | yes |
 | `you_block` | `True` | 2 | `edhmc/opponents.py:569` | §0z198 | yes | yes |
 | `your_chump_floor` | `10` | 5 | `edhmc/opponents.py:5330` | §0z170 | yes | **never** |
 | `zuran_keep` | `6` | 1 | `edhmc/azusa.py:3819` |  | yes | yes |
