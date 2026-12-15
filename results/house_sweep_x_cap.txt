@@ -1,0 +1,12 @@
+x_cap: each value minus x_cap=8, paired, the staged lists, N=15,000 a deck, seeds 5000..19999, T20 (T10 off the same game), python 3.11.18 / numpy 2.4.6
+95% CI; * = excludes 0; reach `clown_robots` a game, value leg / base leg
+
+house
+  x_cap=4       T10 -0.0021 +-0.0011*  T20 -0.0030 +-0.0017*  clown_robots 0.288 / 0.377  turns +0.011
+  x_cap=6       T10 +0.0003 +-0.0006   T20 +0.0003 +-0.0009   clown_robots 0.344 / 0.377  turns +0.003
+  x_cap=12      T10 +0.0001 +-0.0002   T20 +0.0005 +-0.0006   clown_robots 0.397 / 0.377  turns -0.000
+
+MEAN OVER 1 DECKS (each deck's paired difference, averaged; variances add)
+  x_cap=4       T10 -0.0021 +-0.0011*  T20 -0.0030 +-0.0017*
+  x_cap=6       T10 +0.0003 +-0.0006   T20 +0.0003 +-0.0009 
+  x_cap=12      T10 +0.0001 +-0.0002   T20 +0.0005 +-0.0006 
