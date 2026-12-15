@@ -1,0 +1,16 @@
+bmc_floor: each value minus bmc_floor=20, paired, the staged lists, N=15,000 a deck, seeds 5000..19999, T20 (T10 off the same game), python 3.11.18 / numpy 2.4.6
+95% CI; * = excludes 0; reach `bmc_treasures` a game, value leg / base leg
+
+house
+  bmc_floor=10      T10 +0.0057 +-0.0018*  T20 -0.0003 +-0.0027   bmc_treasures 0.362 / 0.194  turns -0.064
+  bmc_floor=15      T10 +0.0035 +-0.0015*  T20 +0.0021 +-0.0022   bmc_treasures 0.270 / 0.194  turns -0.018
+  bmc_floor=25      T10 -0.0029 +-0.0015*  T20 -0.0017 +-0.0021   bmc_treasures 0.122 / 0.194  turns +0.016
+  bmc_floor=30      T10 -0.0057 +-0.0016*  T20 -0.0048 +-0.0024*  bmc_treasures 0.064 / 0.194  turns +0.029
+  bmc_floor=99      T10 -0.0088 +-0.0019*  T20 -0.0051 +-0.0027*  bmc_treasures 0.000 / 0.194  turns +0.046
+
+MEAN OVER 1 DECKS (each deck's paired difference, averaged; variances add)
+  bmc_floor=10      T10 +0.0057 +-0.0018*  T20 -0.0003 +-0.0027 
+  bmc_floor=15      T10 +0.0035 +-0.0015*  T20 +0.0021 +-0.0022 
+  bmc_floor=25      T10 -0.0029 +-0.0015*  T20 -0.0017 +-0.0021 
+  bmc_floor=30      T10 -0.0057 +-0.0016*  T20 -0.0048 +-0.0024*
+  bmc_floor=99      T10 -0.0088 +-0.0019*  T20 -0.0051 +-0.0027*

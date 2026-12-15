@@ -1,0 +1,16 @@
+deck_max_hand: each value minus deck_max_hand=2, paired, the staged lists, N=15,000 a deck, seeds 5000..19999, T20 (T10 off the same game), python 3.11.18 / numpy 2.4.6
+95% CI; * = excludes 0; reach `deck_activations` a game, value leg / base leg
+
+house
+  deck_max_hand=0       T10 -0.0042 +-0.0013*  T20 -0.0079 +-0.0021*  deck_activations 0.099 / 0.264  turns +0.019
+  deck_max_hand=1       T10 -0.0020 +-0.0009*  T20 -0.0018 +-0.0015*  deck_activations 0.201 / 0.264  turns +0.006
+  deck_max_hand=3       T10 +0.0005 +-0.0006   T20 +0.0003 +-0.0011   deck_activations 0.299 / 0.264  turns -0.000
+  deck_max_hand=4       T10 +0.0007 +-0.0007*  T20 +0.0002 +-0.0012   deck_activations 0.311 / 0.264  turns -0.005
+  deck_max_hand=7       T10 +0.0010 +-0.0007*  T20 +0.0003 +-0.0012   deck_activations 0.320 / 0.264  turns -0.006
+
+MEAN OVER 1 DECKS (each deck's paired difference, averaged; variances add)
+  deck_max_hand=0       T10 -0.0042 +-0.0013*  T20 -0.0079 +-0.0021*
+  deck_max_hand=1       T10 -0.0020 +-0.0009*  T20 -0.0018 +-0.0015*
+  deck_max_hand=3       T10 +0.0005 +-0.0006   T20 +0.0003 +-0.0011 
+  deck_max_hand=4       T10 +0.0007 +-0.0007*  T20 +0.0002 +-0.0012 
+  deck_max_hand=7       T10 +0.0010 +-0.0007*  T20 +0.0003 +-0.0012 
