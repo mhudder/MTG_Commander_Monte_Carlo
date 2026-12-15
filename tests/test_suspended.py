@@ -69,7 +69,7 @@ def run_cases():
     check("A trostani is suspended, saga and dathon drafts, the others "
           "active",
           ("trostani" in R.SUSPENDED, sorted(R.DRAFT), list(R.ACTIVE)),
-          (True, ["dathon", "saga"],
+          (True, ["dathon", "house", "saga"],
            [d for d in R.DECKS if d != "trostani" and d not in R.DRAFT]))
 
     prov = moved(real, "trostani", "karlov")

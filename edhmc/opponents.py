@@ -3077,6 +3077,8 @@ WIPE_DESTROYS = {
                        "or greater.",
     "Ultima": "Destroy all artifacts and creatures. End the turn.",
     "Ondu Inversion": "Destroy all nonland permanents.",
+    "Ruinous Ultimatum": "Destroy all nonland permanents your opponents "
+                         "control.",                            # §0z325
     "Culling Ritual": "Destroy each nonland permanent with mana value 2 or "
                       "less.",
     # DAMAGE, not destruction -- and indestructible survives damage just as it
@@ -3167,6 +3169,7 @@ def check_wipe_coverage(decks):
 OWN_WIPE_SCOPE = {
     "Culling Ritual": "mv2",
     "Ondu Inversion": "nonland",
+    "Ruinous Ultimatum": "nonland",                 # one-sided, §0z325
     "Ultima": "artifacts_creatures",
     "Promise of Loyalty": "keep_one",
     # X damage, X = instants and sorceries in YOUR graveyard (2026-10-09).

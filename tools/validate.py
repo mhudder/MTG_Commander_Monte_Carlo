@@ -112,6 +112,17 @@ def main() -> int:
                                         "damage")):
         print("  ", r.line("A", "A"))
 
+    print("\nDice engine, the Mr. House list (§0z325) — A/A control")
+    from edhmc.decks.house_v1 import build as ho_build
+    from edhmc.house import simulate as ho_sim
+    hod, hoc = ho_build()
+    same = [x for x in hod if x.name == "Brazen Dwarf"][0]
+    hoa, hob, _ = run_ab(hod, hoc, "Brazen Dwarf", same, n=3000,
+                         cfg={"turns": 14}, sim=ho_sim)
+    for r in analyse(hoa, hob, metrics=("dice_rolled", "robots_made",
+                                        "damage")):
+        print("  ", r.line("A", "A"))
+
     # ---------------------------------------------------------------------------
     # THE CRN AUDIT — the check the A/A control structurally cannot perform
     # ---------------------------------------------------------------------------
@@ -181,6 +192,9 @@ def main() -> int:
         # The owner's Dathon list (§0z290): Wildsear's cascade shuffles the
         # exiled cards to the bottom (`crn_shuffle`), as Pia's search does.
         "dathonlist": "Wildsear, Scouring Maw",
+        # The Mr. House list (§0z325): Barbarian Class's extra dice come from
+        # their own addressed stream (`dice.throw`), every other die too.
+        "house": "Barbarian Class",
     }
     missing = sorted(set(REGISTRY) - set(CRN_CASES))
     if missing:

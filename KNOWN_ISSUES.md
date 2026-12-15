@@ -377,6 +377,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z322](#0z322) | FIXED | **The Dathon list's review, 23 fixes**: Heroic Intervention was a blank; lands' own entry rules; Fenrir, Kujata, legend rule, fetch landfalls. Batch +0.0225 at T10, T20 inside its bars |
 | [0z323](#0z323) | FIXED | **The Karlov review, 22 fixes**: Karlov's counters were power only (+0.03); Sorin, Exemplar, Konrad, Felidar; the shared response, Deluge, Farewell paths. Batch +0.035 / +0.040 |
 | [0z324](#0z324) | MEASURED | **A Mr. House, President and CEO list, draft 1** (`results/`, not a deck module): the Dathon method on a dice deck; EDHREC 23,822 decks plus every Mardu card that rolls; 36 lands by the goldfish; 42 cards no engine knows, no die-roll engine |
+| [0z325](#0z325) | BUILT | **A dice engine for Mr. House** (`dice.py`, CR 706; `house.py` subclasses the Saga engine); draft 1, 37 lands, a DRAFT; won 0.512 ±0.011 at T20; Delina + Mondrak needed a token cap; other decks BIT-IDENTICAL |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -27938,6 +27939,106 @@ owner's Dathon count and the alternative.
 **Not done**: no engine rolls dice. 42 of the 63 nonland cards are named
 nowhere in `edhmc/` (every die card); the other 21 are known to some engine.
 Queue item 58 holds the engine.
+
+## 0z325. BUILT -- a dice engine for Mr. House: CR 706 once, the Saga engine subclassed, and the list as a DRAFT deck
+
+**The owner, 2026-12-15**: "37 lands is good, keep holding back the cards
+you listed in the .md, and go ahead with the dice engine." Pitiless
+Plunderer is out and a fourth Mountain in (red has 30 of the 69 coloured
+pips); `results/house_list_draft1.md` says so.
+
+### What is built
+
+- **`edhmc/dice.py`, the rules once** (CR 706), as `sagas.py` is 714's: a
+  roll's natural results, the card's MODIFIER (706.2: The Deck of Many
+  Things' "subtract the number of cards in your hand" is one, so Mr. House
+  reads the modified result), NIGHT SHIFT's optional +1 for 1 life (706.2a;
+  the pilot raises a result only across a gate -- a row of the card's own
+  table, or Mr. House's 4 and 6), and 706.6: BARBARIAN CLASS and WYLL add a
+  die each and the lowest are IGNORED, and an ignored roll never happened,
+  so they raise each kept die and never add a trigger. "Ignore all but the
+  highest" (Iron Mastiff) and "the lower roll" (Berserker's Frenzy) are the
+  same rule (`keep`). **CRN**: every die from a stream addressed by its
+  source; a replacement's extra dice from a second stream, so a branch with
+  Barbarian Class throws the same base dice as one without
+  (`test_house` D).
+- **`edhmc/house.py`, `HouseGame(SagaGame)`**: the Saga engine's turn,
+  mana, Treasures, casting, combat pilot and draw guards, reviewed for the
+  Dathon list (§0z322), with this deck's cards in the methods it already
+  calls. Every "whenever you roll" trigger is in one method
+  (`on_dice_rolled`); every token in one path (`tokens`), with the
+  replacements in the pilot's order (616.1): Xorn, then Academy
+  Manufactor, then the doublers. The policies are knobs, listed in the
+  module docstring; the clauses not modelled are each card's line in
+  `tools/ablation.py` (PARTLY_MODELLED["house"]).
+- **`decks/house_v1.py`**, a DRAFT (`registry.DRAFT`): out of every review
+  and out of the pod's census, so no other deck's pod moves.
+  `removal_census --write` rewrote `_removal.py` and `_pod_mana.py`
+  byte-identical. Its removal the census does not read is answered by the
+  engine (`creature_answer`); Swords, Path, Chaos Warp, Anguished Unmaking
+  and Generous Gift are in other lists and the census reads them already.
+
+### What the first runs found
+
+- **Delina copying Mondrak** ("except it's not legendary") doubles the
+  Mondraks each roll -- every copy is a token, doubled by every Mondrak out
+  -- and a Treasure trigger then asked for 2**70 tokens: the first A/A run
+  was killed for memory. The rules are right; the simulator needs a guard.
+  `token_cap` (200, trostani's) now holds for Treasures, Clues and Food as
+  for creatures, and the doubling exponent is capped at 16. Tokens past the
+  cap are `tokens_capped`: 3 games in 2,000, all won.
+- **Celebr-8000 was generated as a permanent flier, menace, vigilance and
+  indestructible creature**: Scryfall's `keywords` lists every keyword its
+  text names, and it gains each only on a d6, until end of turn.
+  `tools/tag_flying.ROLLED_KEYWORDS` strips them before any set is built
+  (with its §0q stale check), and `audit_cards` reads the same set.
+- **Five checks read or patch only an engine module itself** -- three in
+  `pending.py` (alt costs, loyalty, cycling), `test_mulligan_and_pod_order`
+  G (who calls `pod_phase`) and `test_hand_size` H (who calls
+  `cleanup_step`) -- so a subclass whose turn is its base's failed them.
+  `pending.engine_modules` (the module and every edhmc module its classes
+  inherit from, by the MRO) and `engine_source` serve all five.
+- **Ruinous Ultimatum** ("Destroy all nonland permanents your opponents
+  control") is classified in `opponents.WIPE_DESTROYS` (the wipe check
+  refuses a `wipe` card in neither table) and scoped "nonland" in
+  `OWN_WIPE_SCOPE`, Ondu Inversion's scope, so it reaches every route piece.
+- **Sword of Hours and Lightning Greaves** play seed for seed as their
+  matched blanks (`test_triage` A): KNOWN_BLIND, not PARTLY.
+- **Talisman of Indulgence and Hierarchy** are charged their pain in this
+  engine (`TALISMAN_PAIN`), not in `engine.PAIN_ON_COLOURED_TAP`, which
+  shilgengar reads: shilgengar plays Talisman of Hierarchy UNCHARGED today,
+  a ceiling its table carries (not this change's to fix).
+
+### Measured (N=2,000, T20, seeds 1234..3233; not a table)
+
+| won | damage | dice rolled (kept) | thrown | House triggers | Robots | Treasures made | activations | Treasure dice |
+|---|---|---|---|---|---|---|---|---|
+| 0.512 ±0.011 | 55.5 | 13.9 | 16.6 | 8.06 | 9.93 | 13.3 | 1.42 | 3.48 |
+
+Almost every House trigger is also a Treasure (7.86 of 8.06): most of the
+list's dice are d20s, where a 4 or higher is a 6 or higher 88% of the
+time. Mr. House's own activation is 1.42 a game; the rollers do the rest.
+**Win rates across decks are not comparable** (§0z195); this is the list's
+own baseline.
+
+### What moved elsewhere, and the evidence nothing did
+
+`engine.py` (Comet's loyalty, in `PLANESWALKER_LOYALTY` and
+`WALKER_READERS`), `opponents.py` (Ruinous Ultimatum's two table entries),
+`_evasion.py` and `_legality.py` (the new names, additive
+only, plus each header's date and deck count) and `tools/ablation.py` (the
+classification) are in every cache fingerprint. **Checked against a
+worktree at `932fdca`**: `check_unchanged_decks` (N=400, T20)
+BIT-IDENTICAL on all 8 metrics of every active deck; azusa's staged list,
+the one VERIFIED cache, IDENTICAL on every output key over seeds
+5000..6999, recorded with `cache_manifest --verified`. The six caches
+already SUSPECT at `932fdca` (§0z323) are left as they were.
+
+The checkpoints: `validate`'s A/A prints +0.00 for this engine, and its
+CRN audit (Barbarian Class) draws nothing from the game RNG after the
+opening hand. `tests/test_house.py`: 8 cases, 5 mutations, exact sets (one
+expectation written wrong before the run and corrected with its reason in
+the test's docstring). Queue item 58 is what is left: the first table.
 
 ## How to read an ablation table
 

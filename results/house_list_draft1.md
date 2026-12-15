@@ -1,12 +1,12 @@
 # Mr. House, President and CEO -- draft list 1 (for the owner's review)
 
-Prepared 2026-12-14 (§0z324). **A preliminary list, not measured: the simulator has no die-roll engine yet.** 100 cards: Mr. House + 99.
+Prepared 2026-12-14 (§0z324); 37 lands on the owner's word, 2026-12-15, and simulated since on the dice engine (`edhmc/house.py`, `edhmc/decks/house_v1.py`, §0z325). 100 cards: Mr. House + 99.
 
 **The commander** ({R}{W}{B}, legendary artifact creature): *whenever you roll a 4 or higher, create a 3/3 Robot artifact token; on a 6 or higher, that and a Treasure. {4}, {T}: roll a d6, plus a d6 for each mana from Treasures spent.* Every die is a trigger, so the list wants (1) many rolls -- cards that roll, and cards that roll several dice (Clown Car, Attempted Murder, Luck Bobblehead); (2) higher rolls -- Barbarian Class and Wyll (roll one more die, drop the lowest; note a d20 roll of 4+ is 85%), Night Shift (+1 to a roll); (3) payoffs for every roll (Brazen Dwarf, Vexing Puzzlebox) and for the Robots and Treasures (doublers, Xorn, Academy Manufactor, sacrifice outlets).
 
 **How it was picked** -- the Dathon list's method (§0z288, §0z289): EDHREC inclusion on Mr. House's page (23,822 decks) and the other die-roll commanders' (Vrondiss 3,067, Farideh 1,037, Wyll 49), against every Commander-legal Mardu card whose text rolls a die (Scryfall), because a rank under-counts new cards. `python -m diagnostics.run_house_pool` writes `results/house_edhrec_pool.md` from the frozen snapshot `results/house_edhrec_snapshot.json`. Within each role the most-played cards on Mr. House's page were taken, leaning to rolls. EDHREC has no dice theme page. **Popularity, not win rate.**
 
-**The owner's Dathon rules, carried over**: game changers and fetchlands are fine (Smothering Tithe and Teferi's Protection are Game Changers); every appropriate fetchland is in (the nine pay-1-life fetches that find a Plains, Swamp or Mountain, and Prismatic Vista); the most expensive cards are HELD: the original duals (Plateau, Badlands, Scrubland), The One Ring, Jeska's Will, Demonic and Vampiric Tutor.
+**The owner's Dathon rules, carried over**: game changers and fetchlands are fine (Smothering Tithe and Teferi's Protection are Game Changers); every appropriate fetchland is in (the nine pay-1-life fetches that find a Plains, Swamp or Mountain, and Prismatic Vista); the most expensive cards are HELD: the original duals (Plateau, Badlands, Scrubland), The One Ring, Jeska's Will, Demonic and Vampiric Tutor. **The owner, 2026-12-15: "keep holding back the cards you listed in the .md"** -- still held.
 
 Every card checked on Scryfall: Commander-legal, inside white-black-red, its oracle text read for the reason given. Average nonland mana value 3.11.
 
@@ -22,7 +22,7 @@ The Dathon goldfish (§0z288) with this list's five rocks (Sol Ring, Arcane Sign
 | 37 | 95.2% | 85.8% | 72.7% | 58.4% | 2.8% | 1.2% |
 | 38 | 95.7% | 87.1% | 74.9% | 61.1% | 2.4% | 1.5% |
 
-**36 chosen**, one below Dathon's 37: the Treasures the goldfish cannot see. 37 (cut Pitiless Plunderer) is the alternative if the owner prefers Dathon's count.
+**37, the owner's choice (2026-12-15)**: "37 lands is good". Draft 1 had 36 for the Treasures the goldfish cannot see; Pitiless Plunderer is out and a fourth Mountain in (red holds 30 of the 69 coloured pips).
 
 
 ## Dice: rollers, re-rollers and roll payoffs (32) -- every roll of 4+ is a 3/3 Robot, 6+ adds a Treasure
@@ -62,7 +62,7 @@ The Dathon goldfish (§0z288) with this list's five rocks (Sol Ring, Arcane Sign
 | Ancient Gold Dragon | 7 | 41% | 2200 | rolls d20 on combat damage: that many 1/1 Faerie Dragons |
 | Berserker's Frenzy | 3 | 47% | 7388 | instant: rolls two d20 for combat tricks |
 
-## Robots, Treasures and artifact payoffs (14)
+## Robots, Treasures and artifact payoffs (13)
 
 | card | mv | House inclusion | EDHREC rank | why |
 |---|---|---|---|---|
@@ -79,7 +79,6 @@ The Dathon goldfish (§0z288) with this list's five rocks (Sol Ring, Arcane Sign
 | Anointed Procession | 4 | 31% | 365 | doubles Robots and Treasures |
 | Smothering Tithe | 4 | 35% | 69 | Treasures off every opposing draw (Game Changer) |
 | Idol of Oblivion | 2 | 42% | 191 | draws once a token was made this turn |
-| Pitiless Plunderer | 4 | 26% | 226 | Treasure each time a creature of yours dies |
 
 ## Ramp (5)
 
@@ -144,15 +143,14 @@ The Dathon goldfish (§0z288) with this list's five rocks (Sol Ring, Arcane Sign
 | Verdant Catacombs | 0 | -- | 49 |  |
 | Prismatic Vista | 0 | -- | 190 |  |
 
-## Basic lands (10)
+## Basic lands (11)
 
 | card | mv | House inclusion | EDHREC rank | why |
 |---|---|---|---|---|
 | 4 Plains | 0 | -- | -- | |
 | 3 Swamp | 0 | -- | -- | |
-| 3 Mountain | 0 | -- | -- | |
+| 4 Mountain | 0 | -- | -- | |
 
 ## Not done
 
-- **Nothing here is simulated.** No engine rolls dice; Mr. House needs one (the way Dathon needed the Saga engine), with CRN-addressed rolls (`crn_randrange`, §0z17) and every replacement on a roll (Barbarian Class, Wyll, Night Shift) as a shared rule. Queue item 58.
-- 42 of the 63 nonland cards are named nowhere in `edhmc/` (every die card among them); the other 21 (rocks, removal, Treasure and token doublers) are known to some engine.
+- **Simulated since 2026-12-15 (§0z325)**: the dice rules are `edhmc/dice.py` (CR 706), the engine `edhmc/house.py`; what each card's model leaves out is its line in `tools/ablation.py`. Still to do: queue item 58.

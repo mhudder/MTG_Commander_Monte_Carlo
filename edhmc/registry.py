@@ -121,6 +121,15 @@ DECKS: dict[str, DeckSpec] = {
         ("damage", "chapters_resolved", "final_chapters", "cards_drawn",
          "won"),
         extra_files=("edhmc/sagas.py", "edhmc/decks/saga_v1.py")),
+    # §0z325: the dice engine subclasses the Saga engine's game, so both
+    # Saga files and the factories' module are in its fingerprint; the
+    # fetchland check is dathonlist's function.
+    "house": DeckSpec(
+        "house", "house", frozenset("BRW"),
+        ("damage", "dice_rolled", "robots_made", "treasures_made", "won"),
+        extra_files=("edhmc/dice.py", "edhmc/saga.py", "edhmc/sagas.py",
+                     "edhmc/decks/saga_v1.py",
+                     "edhmc/decks/dathonlist_v1.py")),
 }
 
 
@@ -152,6 +161,9 @@ DRAFT: dict[str, str] = {
              "commanders (§0z286). Not the owner's list; no table."),
     "dathon": ("2026-12-01: the Dathon draft, for the same comparison "
                "(§0z287). Not the owner's list; no table."),
+    "house": ("2026-12-15: the owner's Mr. House list, draft 1, on the new "
+              "dice engine (§0z325). Out of the pod's census until the "
+              "owner promotes it."),
     # dathonlist, the owner's Dathon list, was PROMOTED by the owner on
     # 2026-12-08 (§0z313): at the table, in the census, every deck's pod moved.
 }

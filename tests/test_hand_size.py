@@ -51,7 +51,7 @@ import edhmc.karlov as KA
 import edhmc.lorehold as LO
 from edhmc.decks import _evasion
 from edhmc.experiment import DEFAULT_CFG
-from edhmc.pending import build_pending
+from edhmc.pending import build_pending, engine_modules
 from edhmc.registry import DECKS
 from tools.tag_flying import no_max_hand_size
 
@@ -142,7 +142,9 @@ def run_cases():
 
     calls = {}
     for deck, spec in DECKS.items():
-        mod = spec.engine_module
+        # the module whose game calls it: a subclass's base (§0z325)
+        mod = next(m for m in engine_modules(spec.engine_module)
+                   if hasattr(m, "cleanup_step"))
         real = mod.cleanup_step
 
         def counting(g, *a, _d=deck, _r=real, **k):

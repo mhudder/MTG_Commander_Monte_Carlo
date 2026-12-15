@@ -4413,6 +4413,7 @@ PLANESWALKER_LOYALTY = {
     "Dyfed, the Guiding Hand": 4,
     "Elspeth, Sun's Champion": 4,          # trostani, 2026-10-01
     "Sorin, Vengeful Bloodlord": 4,        # karlov, §0z153
+    "Comet, Stellar Pup": 5,               # house, §0z325 (Scryfall)
 }
 
 # WHAT A DECK'S ENGINE MUST CONTAIN for a walker above to be ACTIVATED there,
@@ -4427,6 +4428,7 @@ WALKER_READERS = {
     "Dyfed, the Guiding Hand": '"Dyfed, the Guiding Hand"',
     "Elspeth, Sun's Champion": '"Elspeth, Sun\'s Champion"',
     "Sorin, Vengeful Bloodlord": "sorin_bloodlord_step(",
+    "Comet, Stellar Pup": "comet_step(",
 }
 
 

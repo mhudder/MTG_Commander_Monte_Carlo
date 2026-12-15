@@ -422,6 +422,11 @@ def check(deck, c, sc):
 
     # --- flying -----------------------------------------------------------
     kw = set(sc.get("keywords", []))
+    # Keywords gained only on a die roll are not the card's (§0z325): the
+    # generator strips them by the same set, so the audit reads it too.
+    from tools.tag_flying import ROLLED_KEYWORDS
+    if c.name in ROLLED_KEYWORDS:
+        kw = set()
     # A CREATURE's, the generator's own rule (`tag_flying`: FLYING holds
     # creatures only). Scryfall's `keywords` is the whole card's, both faces:
     # Jugan Defends the Temple is an enchantment whose BACK face flies

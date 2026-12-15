@@ -633,6 +633,32 @@ def check_withdrawn_are_explained():
                 f"to every baseline and says it is in none. Delete one.")
 
 
+def engine_modules(mod) -> list:
+    """`mod`, then every edhmc module one of its classes inherits from
+    (§0z325: house's `HouseGame(SagaGame)`), from the MRO."""
+    import inspect
+    mods = [mod]
+    for v in vars(mod).values():
+        if inspect.isclass(v) and v.__module__ == mod.__name__:
+            for b in v.__mro__[1:]:
+                m = sys.modules.get(b.__module__)
+                if m is not None and m.__name__.startswith("edhmc.") \
+                        and m not in mods:
+                    mods.append(m)
+    return mods
+
+
+def engine_source(mod) -> str:
+    """The source an engine's coverage checks read: its module's, and every
+    edhmc module one of its classes INHERITS from (§0z325: house's
+    `HouseGame(SagaGame)` casts, cycles and walks through the Saga engine's
+    methods, and `house.take_turn` is `saga.take_turn`). Derived from the
+    MRO, not a claim; an engine with no edhmc base reads its own source
+    only, as every check did before."""
+    import inspect
+    return "\n".join(inspect.getsource(m) for m in engine_modules(mod))
+
+
 def check_alt_cost_coverage():
     """Every card with a second cost sits in a deck whose engine reads them.
 
@@ -656,8 +682,7 @@ def check_alt_cost_coverage():
     # `choose_mode_cost` is the same choice without the payment (§0z147),
     # and reads `alt_costs` through the same `castable_modes`.
     readers = {name for name, mod in engines.items()
-               if re.search(r"\bchoose_mode(_cost)?\(",
-                            inspect.getsource(mod))}
+               if re.search(r"\bchoose_mode(_cost)?\(", engine_source(mod))}
     missing = set(engines) - readers
     if missing:
         raise AssertionError(
@@ -721,7 +746,7 @@ def check_loyalty_coverage():
             "edhmc/engine.py: PLANESWALKER_LOYALTY and WALKER_READERS name "
             f"different walkers: {sorted(set(PLANESWALKER_LOYALTY) ^ set(WALKER_READERS))}.")
     # DERIVED from the registry (2026-10-01), as check_alt_cost_coverage is.
-    sources = {name: inspect.getsource(spec.engine_module)
+    sources = {name: engine_source(spec.engine_module)
                for name, spec in REGISTRY.items() if name != "azusa"}
     seen = set()
     for deck_name, (module, catalog) in DECKS.items():
@@ -806,7 +831,7 @@ def check_cycling_coverage():
     and in §0z226, to be unified when the deck returns."""
     import inspect
     from edhmc.decks._evasion import CYCLING
-    sources = {name: inspect.getsource(spec.engine_module)
+    sources = {name: engine_source(spec.engine_module)
                for name, spec in REGISTRY.items()}
     for deck_name, (module, catalog) in DECKS.items():
         if deck_name == "trostani":

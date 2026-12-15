@@ -103,6 +103,17 @@ CONDITIONAL = {
     "Dragon's Rage Channeler": "flies only with delirium (4+ card types in yard)",
 }
 
+# Creatures whose every keyword is GAINED ON A DIE ROLL, until end of turn
+# (§0z325). Scryfall's `keywords` lists each keyword the text names, so the
+# sets below would tag them as the card's own; they are stripped from these
+# cards before any set is built, and `audit_cards` reads the same names. Each
+# is modelled where it is rolled. A name here no list holds raises (§0q).
+ROLLED_KEYWORDS = {
+    "Celebr-8000": "flying, menace, vigilance, lifelink, indestructible and "
+                   "double strike, each until end of turn on a d6 at combat "
+                   "(`house.HouseGame.begin_combat`)",
+}
+
 # Token subtypes made by the Tivit list that do NOT fly, listed so the absence
 # is deliberate rather than forgotten: Soldier (Lieutenants, Vault 11), Rabbit
 # (Tempt with Bunnies), Citizen (Master of Ceremonies), Servo (Marionette
@@ -423,6 +434,13 @@ def main():
     creatures, everything = current_cards(decks)
 
     cards = scryfall_collection(sorted(everything))
+    stale = set(ROLLED_KEYWORDS) - set(everything)
+    if stale:
+        raise SystemExit(f"tools/tag_flying.py: ROLLED_KEYWORDS names "
+                         f"{sorted(stale)}, in no list (§0q).")
+    for n in ROLLED_KEYWORDS:
+        if n in cards:
+            cards[n] = dict(cards[n], keywords=[])
     flying = {n for n, c in cards.items()
               if n in creatures and "Flying" in c.get("keywords", [])}
     # Restricted to PERMANENTS, for the same reason `flying` is restricted to

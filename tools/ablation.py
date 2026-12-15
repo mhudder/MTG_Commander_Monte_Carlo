@@ -1858,6 +1858,116 @@ PARTLY_MODELLED["dathonlist"].update({
         "Remora's triggers are never taken.",
 })
 
+
+# THE MR. HOUSE LIST (§0z325), on the dice engine (`edhmc/house.py`, a
+# subclass of the Saga engine). SCRIPTED: every clause of the card's text
+# the model can carry is in `house.py`, each roll through `dice.roll`.
+SCRIPTED_HOUSE = {
+    # rollers whose whole table is modelled
+    "Wyll, Blade of Frontiers", "Hoarding Ogre", "Myrkul's Edict",
+    "Iron Mastiff", "Attempted Murder", "Treasure Chest", "Six-Sided Die",
+    "Night Shift of the Living Dead", "Reckless Endeavor",
+    "Ancient Copper Dragon", "Ancient Gold Dragon", "Delina, Wild Mage",
+    "Luck Bobblehead", "Component Pouch", "Brazen Dwarf", "Maddening Hex",
+    # Robots, Treasures, the token path
+    "Academy Manufactor", "Xorn", "Mirkwood Bats", "Reckless Fireweaver",
+    "Securitron Squadron", "Goldspan Dragon", "Anointed Procession",
+    "Smothering Tithe",
+    # ramp, draw
+    "Sol Ring", "Arcane Signet", "Talisman of Conviction",
+    "Talisman of Indulgence", "Talisman of Hierarchy", "Deadly Dispute",
+    "Big Score", "Black Market Connections", "Dispatch",
+}
+_TP = next(r["Teferi's Protection"] for r in PARTLY_MODELLED.values()
+           if "Teferi's Protection" in r)
+PARTLY_MODELLED["house"] = {
+    "Barbarian Class":
+        "MODELLED: the extra die and the lowest ignored (706.6), level 2's "
+        "+2/+0 on the best creature at each roll, level 3's haste; the "
+        "levels bought from main phase 2's spare mana. NOT: level 2's menace.",
+    "Vexing Puzzlebox":
+        "MODELLED: a mana rock that rolls a d20 whenever it is tapped (at "
+        "your end step if no payment tapped it), its charge counters, and "
+        "the 100-counter search. ASSUMED: several dice put counters equal "
+        "to the kept results' total -- no ruling covers it.",
+    "Contraband Livestock":
+        "MODELLED: the exile and the roll. NOT CHARGED: the token the pod "
+        "gets -- a ceiling.",
+    "Generous Gift": PARTLY_MODELLED["lorehold"]["Generous Gift"]
+        + " The 3/3 Elephant its controller gets is NOT charged: a ceiling.",
+    "Swords to Plowshares": PARTLY_MODELLED["lorehold"]["Swords to Plowshares"],
+    "Path to Exile": PARTLY_MODELLED["lorehold"]["Path to Exile"],
+    "Chaos Warp": PARTLY_MODELLED["lorehold"]["Chaos Warp"]
+        + " The permanent the revealed card may put onto the battlefield is "
+          "NOT charged: a ceiling.",
+    "Anguished Unmaking": PARTLY_MODELLED["karlov"]["Anguished Unmaking"],
+    "Teferi's Protection": _TP,
+    "Ruinous Ultimatum":
+        "A one-sided wipe of nonland permanents (`resolve_own_wipe`, "
+        "spare_own; scope 'nonland'): the pod's bodies and every route piece "
+        "out. NOT: the pod's mana rocks and enchantments as such -- the pod "
+        "has no permanents beyond its bodies and pieces.",
+    "Wyll's Reversal":
+        "NEVER CAST: 'Choose target spell or ability with one or more "
+        "targets' -- the engine has no stack for it to answer. A dead card.",
+    "Berserker's Frenzy":
+        "MODELLED: cast before combat for its roll (two d20, the lower "
+        "ignored: one result). NOT: the blocks it dictates.",
+    "Lightfoot Rogue":
+        "MODELLED: the body and its attack roll. NOT: the deathtouch, power "
+        "and first strike the roll grants.",
+    "Chaos Dragon":
+        "MODELLED: a 4/4 flying haste attacker, your d20 each combat. NOT: "
+        "the opponents' rolls and the players it then cannot attack -- a "
+        "ceiling.",
+    "Celebr-8000":
+        "MODELLED: two d6 at each combat; +1/+1, vigilance, lifelink, flying "
+        "and indestructible until end of turn; doubles read as its power "
+        "again (double strike, a ceiling). NOT: menace.",
+    "Chaos Channeler":
+        "MODELLED: the roll on attack and the cards exiled, playable this "
+        "turn (the Saga engine's `playable`). NOT: a land among them, which "
+        "is not played.",
+    "Wand of Wonder":
+        "MODELLED: {4}, {T}: the d20. NOT: the opponents' instants and "
+        "sorceries it casts -- a floor.",
+    "The Deck of Many Things":
+        "MODELLED: {2}, {T} with two cards or fewer in hand (`deck_max_hand`)"
+        ", the hand subtracted (a modifier, 706.2), every row. NOT: the "
+        "pod's creature at 20, nor its loss clause -- yours only.",
+    "Comet, Stellar Pup":
+        "MODELLED: a 0 each turn (main phase 1, or main 2 the turn it is "
+        "cast), every row, a 6's two more, loyalty to 0. NOT: the pod "
+        "attacking or burning him -- a ceiling.",
+    "Clown Car":
+        "MODELLED: X d6 for every land and rock left (`x_min` 2), a Clown "
+        "Robot per odd, a counter per even. NOT: crewing it -- a floor.",
+    "Danse Macabre":
+        "MODELLED: your smallest nontoken creature sacrificed and returned, "
+        "each opponent's body killed, the roll. NOT: taking the pod's "
+        "creatures (bodies, not cards) -- a floor.",
+    "Revivify":
+        "MODELLED: cast in your main phase when a creature of yours died "
+        "this turn; the roll plus that count; hand or battlefield. NOT: "
+        "after the pod's wrath on its own turn (no instant window).",
+    "Losheel, Clockwork Scholar":
+        "MODELLED: a card when artifact creatures enter, once a turn. NOT: "
+        "the prevention of combat damage to your attacking artifact "
+        "creatures -- a floor.",
+    "Professional Face-Breaker":
+        "MODELLED: menace body, a Treasure when your creatures connect. NOT: "
+        "'Sacrifice a Treasure: exile the top card, play it this turn'.",
+    "Jan Jansen, Chaos Crafter":
+        "MODELLED: a Food or Clue into two Constructs (`jan_food`). NOT: an "
+        "artifact creature into two Treasures.",
+    "Mondrak, Glory Dominus":
+        "MODELLED: the token doubling (Delina copies it too: the cap guards "
+        "the simulator, `token_cap`). NOT: its indestructible counter.",
+    "Idol of Oblivion":
+        "MODELLED: {T}: a card when you made a token this turn. NOT: the "
+        "{8} 10/10.",
+}
+
 # DAMN was never blind -- it is a symmetric wipe, derived -- but its
 # single-target mode is read only under routes (§0z138), so it carries its
 # own reason now that routes are the default; a hand-written entry wins over
@@ -1943,7 +2053,8 @@ SCRIPTED_BY_DECK = {"lorehold": SCRIPTED_LOREHOLD, "rendmaw": SCRIPTED_RENDMAW,
                     "shilgengar": SCRIPTED_SHILGENGAR, "azusa": SCRIPTED_AZUSA,
                     "trostani": SCRIPTED_TROSTANI, "saga": SCRIPTED_SAGA,
                     "dathon": SCRIPTED_DATHON,
-                    "dathonlist": SCRIPTED_DATHONLIST}
+                    "dathonlist": SCRIPTED_DATHONLIST,
+                    "house": SCRIPTED_HOUSE}
 
 
 def blank_like(card, priority, keep_types=False):
@@ -2531,6 +2642,9 @@ KNOWN_BLIND = {
     # its III reads the pod's bodies' power (`_fenrir_3`).
     "dathon": set(),
     "dathonlist": set(),
+    # §0z325: artifacts only here (equip is not modelled); `test_triage`
+    # finds each plays seed for seed as its matched blank.
+    "house": {"Sword of Hours", "Lightning Greaves"},
     # §0z290: Fenrir as the draft. (Arcane Denial, Swan Song and Cyclonic
     # Rift were held and never cast, `saga.CENSUS_BLIND`, until the list's
     # promotion put them in the census, §0z313; Year of Hell, live but a
@@ -2771,6 +2885,7 @@ BLIND_BUT_LIVE = {
 }
 
 BLIND_BUT_LIVE["dathonlist"] = {}         # Fenrir left in §0z322
+BLIND_BUT_LIVE["house"] = {}
 
 
 def known_names(deck_name, deck):

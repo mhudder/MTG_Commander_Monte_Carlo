@@ -60,6 +60,8 @@ D and G are not mutated: D is the check on the test's own reach, and G reads
 the source, which a mutation in-process cannot alter.
 """
 import inspect
+
+from edhmc.pending import engine_source
 import sys
 
 import edhmc.engine as ENG
@@ -282,7 +284,7 @@ def run_cases(mulligan_fn, keep_fn, pod_fn):
     # G: written once. No engine calls the three pod functions itself.
     callers = []
     for name, mod in ENGINES.items():
-        src = inspect.getsource(mod)
+        src = engine_source(mod)        # a subclass's base too, §0z325
         for fn in ("OPP.incidental_damage(", "OPP.resolve_clocks(",
                    "OPP.opponents_act("):
             if fn in src:

@@ -63,8 +63,7 @@ Read this before changing code: what else a change touches.
                           Candidate, Simulated, Proposal) and one module per deck --
                           rendmaw.py, lorehold.py, karlov.py, tivit.py, shilgengar.py,
                           azusa.py, trostani.py, saga.py, dathon.py,
-                          dathonlist.py -- holding that deck's
-                          six lists and its
+                          dathonlist.py, house.py -- holding that deck's six lists and its
                           swap-in CATALOG. An entry filed under the wrong deck refuses
                           to import
             │
@@ -80,6 +79,7 @@ Read this before changing code: what else a change touches.
    │ azusa.py     landfall / extra land drops / animated lands                            │
    │ trostani.py  tokens / populate / Trostani's lifegain off what enters                │
    │ saga.py      Sagas, four commanders, two DRAFT lists; CR 714's rules are sagas.py   │
+   │ house.py     dice: Mr. House (DRAFT), a SagaGame subclass; CR 706 is dice.py        │
    └───────────────────────────────────────────────────────────────────────────────────┘
             │ each one owns a <Name>Game class and a module-level take_turn() + simulate()
             │ each one imports from engine.py: Card, Permanent, Board, ManaUnits, can_pay,

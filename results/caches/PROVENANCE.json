@@ -950,6 +950,18 @@
         "evidence": "\u00a70z323: check_unchanged_decks N=2000 turns=20, clean worktree at e21bc10 vs 82eeac4 (the Karlov review: karlov.py, opponents.py response_costs / Deluge / Farewell / wipe tokens / Return to Dust / returned cards, ablation labels): BIT-IDENTICAL on all 8 metrics. Moved by design: karlov, rendmaw, lorehold, tivit, shilgengar.",
         "fingerprint": "053d3b2d1aab2f74",
         "utc": "2026-12-13T05:09:43Z"
+      },
+      {
+        "commit": "932fdca",
+        "evidence": "\u00a70z325 (the Mr. House dice engine; engine.py's loyalty table gains Comet, _evasion.py and _legality.py gain the new list's names, tools/ablation.py its classification): check_unchanged_decks 932fdca vs the working tree, N=400 T20, BIT-IDENTICAL on all 8 metrics for every active deck; azusa's staged list (build_pending), seeds 5000-6999, T20, every output key IDENTICAL (cmp). Verified at 932fdca before, so nothing moved since.",
+        "fingerprint": "c8785c3e6ca55837",
+        "utc": "2026-12-15T01:58:52Z"
+      },
+      {
+        "commit": "932fdca",
+        "evidence": "\u00a70z325 (the Mr. House dice engine; engine.py gains Comet's loyalty, opponents.py Ruinous Ultimatum's wipe-table entries, _evasion.py and _legality.py the new list's names, tools/ablation.py its classification): check_unchanged_decks 932fdca vs the working tree, N=400 T20, BIT-IDENTICAL on all 8 metrics for every active deck; azusa's staged list (build_pending), seeds 5000-6999, T20, every output key IDENTICAL (cmp). Verified at 932fdca before.",
+        "fingerprint": "28aec23c8e0985a1",
+        "utc": "2026-12-15T02:24:35Z"
       }
     ]
   },
