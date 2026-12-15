@@ -379,6 +379,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z324](#0z324) | MEASURED | **A Mr. House, President and CEO list, draft 1** (`results/`, not a deck module): the Dathon method on a dice deck; EDHREC 23,822 decks plus every Mardu card that rolls; 36 lands by the goldfish; 42 cards no engine knows, no die-roll engine |
 | [0z325](#0z325) | BUILT | **A dice engine for Mr. House** (`dice.py`, CR 706; `house.py` subclasses the Saga engine); draft 1, 37 lands, a DRAFT; won 0.512 ±0.011 at T20; Delina + Mondrak needed a token cap; other decks BIT-IDENTICAL |
 | [0z326](#0z326) | MEASURED | **Mr. House's first table and its pilot swept**: baseline 0.502 at T20; Vexing Puzzlebox +0.037 heads it; 60 of 62 cards beat a blank; nine policies swept, none moved on fresh seeds |
+| [0z327](#0z327) | MEASURED | **The owner's three questions on Mr. House's table**: Wyll's Reversal MODEL-BLIND; Brazen Dwarf's row is roll EVENTS (3.8 with it out); Jan Jansen's Treasures modelled, no measurable synergy with Manufactor or Xorn: they rarely meet |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -28101,6 +28102,74 @@ knob:**
 
 The one knob that matters by a wide margin is spending the Treasures on
 Mr. House's dice. Nothing was changed.
+
+## 0z327. MEASURED -- the owner's three questions on Mr. House's table: Wyll's Reversal, Brazen Dwarf, Jan Jansen with Manufactor and Xorn
+
+**The owner, 2026-12-15**: "I suspect Wyll's Reversal is model blind in
+this case, since there's really nothing to cast from the opponents. Im
+curious why the brazen dwarf winrate is so low, any ideas? Jan Jensen will
+need that ability modelled, as that is the whole point of the card. Was it
+not modeled because it requires a piloting choice? Jan Jensen and Academy
+Manufactor scale extremely well with each other. Same with Xorn."
+
+### Wyll's Reversal: MODEL-BLIND
+
+Agreed. Its targets are the pod's spells and abilities, which are not
+objects in this model, so it is never cast; its +0.0046 (§0z326) was a
+dead card beating a median-priority blank (§0z66). It is in
+`KNOWN_BLIND["house"]`; `test_triage` accepts the label.
+
+### Brazen Dwarf: its trigger counts roll EVENTS, and there are few
+
+"Whenever you roll one or more dice" fires once per roll however many dice
+it throws. The list makes **8.8 roll events a game**, most of them late;
+with the Dwarf on the battlefield, **3.8** (seeds 5000..7999: it fired in
+482 of 3,000 games, 11.4 damage when it did, across three opponents at 40).
+Reckless Fireweaver triggers on every ARTIFACT entering -- every Robot,
+Treasure, Clue and Food -- and dealt 27.1 when it fired. The row is that
+arithmetic, not a gap: its damage is significant (+0.58 at T20) and its win
+rate is inside its bars.
+
+### Jan Jansen: both abilities, the trade a knob
+
+It was left out because it is a choice -- a 3/3 Robot for two Treasures --
+and no rule for it had been written; that was the card's point, so it is
+modelled now (`HouseGame.jan_jansen`): one {T} a turn, in main phase 2
+BEFORE Mr. House's activation so its Treasures are dice that turn,
+`jan_mode` "treasures" (the smallest artifact creature token for two
+Treasures, else a Food or Clue for two Constructs), "constructs" (the
+reverse) or "off", and `jan_robots` (a Robot of power 3 may go). Pinned:
+`test_house` I (Xorn and Manufactor make one sacrifice three Treasures,
+three Clues, three Food), with a mutation.
+
+Swept (`results/house_sweep_jan_*.txt`, N=15,000, seeds 5000..):
+"constructs" +0.0000 ±0.0006 against "treasures"; "off" -0.0020 ±0.0020
+(-0.0040 at T10); `jan_robots` off -0.0017 ±0.0019 (-0.0035 at T10, the
+Treasures from 0.52 activations a game to 0.07: the 1/1s are rarely there).
+**The defaults stand.**
+
+### The synergy: real per activation, too rare to read in a table
+
+`python -m diagnostics.run_house_packages` plays Jan, Manufactor, Xorn,
+each pair and all three against matched blanks on the same seeds; the
+synergy is the package's row minus its members', game by game
+(`results/house_packages.txt`). **Every synergy is zero within ±0.0014
+(±0.0023 for the three)**; Jan alone -0.0006 ±0.0026.
+
+Why: they rarely meet. Jan activated in 338 games of 3,000 (605
+activations); Manufactor was out for 69 of them, Xorn for 80, **both for
+one**. Each is 1 card in 99, so the per-activation scaling -- two Treasures
+become three of each kind, doubled again by a doubler -- reaches a few
+percent of games and averages away. A table measures the list as built;
+the interaction pays only in a list that finds the pieces (tutors, more
+copies of the effect).
+
+### The table
+
+`house.py` moved (Jan), so the house cache is SUSPECT and is rebuilt by a
+parallel-rebuild leg; azusa's cache moved only by `tools/ablation.py`'s
+house classification and re-rendered BYTE-IDENTICAL from its cache
+(`--verified`).
 
 ## How to read an ablation table
 

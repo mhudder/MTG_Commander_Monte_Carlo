@@ -2,7 +2,7 @@
 """The dice rules (`edhmc/dice.py`, CR 706) and Mr. House's engine (§0z325).
 
     python -m tests.test_house
-    python -m tests.test_house --mutate   # 5 mutations, exact sets
+    python -m tests.test_house --mutate   # 6 mutations, exact sets
 
 CASES
   A  Barbarian Class: one more die thrown, the lowest ignored (706.6)
@@ -15,6 +15,8 @@ CASES
      Procession -- one Treasure is four of each; one Clue is 4/2/2
   G  Mr. House's activation: one die plus one per Treasure spent
   H  the token cap holds for Treasures as for creatures (Delina + Mondrak)
+  I  Jan Jansen sacrifices the smallest artifact creature token for two
+     Treasures; Xorn and Academy Manufactor make that three of each (§0z327)
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   the replacement adds no die (`extra_dice` 0)            -> A, D
@@ -25,6 +27,7 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
     3 is no longer worth raising. The expectation was wrong, not the code.)
   Night Shift is not once a turn                          -> E
   the activation spends no Treasure (`house_treasure_dice` off) -> G
+  Jan Jansen never activates (`jan_mode` "off")            -> I
 
 UNMUTATED (§0z15): F and H pin `HouseGame.tokens`, which no mutation here
 touches; F's order is its own assertion (4/4/4 and 4/2/2 differ from every
@@ -134,6 +137,14 @@ def run_cases():
     g.tokens(H.ROBOT, 50)
     check("H 10 Treasures and 10 Robots under a cap of 10",
           (count(g, TREASURE), robots(g)), (10, 10))
+
+    g = game("Jan Jansen, Chaos Crafter", "Xorn", "Academy Manufactor")
+    g.tokens(H.ROBOT, 1)
+    g.tokens(H.CONSTRUCT, 1)
+    g.jan_jansen()
+    check("I Jan: the Construct, not the Robot, for 3 Treasures, Clues, Food",
+          (count(g, H.CONSTRUCT), robots(g), count(g, TREASURE),
+           count(g, CLUE), count(g, FOOD)), (0, 1, 3, 3, 3))
     return set(FAIL)
 
 
@@ -165,7 +176,9 @@ MUTATIONS = {
     "Mr. House triggers on 5 or higher": (H, "ROBOT_AT", 5, {"C", "E"}),
     "Night Shift is not once a turn": (D, "nudge_key", lambda g: object(),
                                        {"E"}),
-    "the activation spends no Treasure": (DEFAULT_CFG, None, None, {"G"}),
+    "the activation spends no Treasure": (DEFAULT_CFG, "house_treasure_dice",
+                                          False, {"G"}),
+    "Jan Jansen never activates": (DEFAULT_CFG, "jan_mode", "off", {"I"}),
 }
 
 
@@ -179,11 +192,11 @@ def main() -> int:
     good = 0
     for label, (obj, attr, value, want) in MUTATIONS.items():
         if obj is DEFAULT_CFG:
-            DEFAULT_CFG["house_treasure_dice"] = False
+            DEFAULT_CFG[attr] = value
             try:
                 broke = run_cases()
             finally:
-                del DEFAULT_CFG["house_treasure_dice"]
+                del DEFAULT_CFG[attr]
         else:
             with Patch(obj, attr, value):
                 broke = run_cases()

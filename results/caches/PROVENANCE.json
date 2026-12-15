@@ -962,6 +962,12 @@
         "evidence": "\u00a70z325 (the Mr. House dice engine; engine.py gains Comet's loyalty, opponents.py Ruinous Ultimatum's wipe-table entries, _evasion.py and _legality.py the new list's names, tools/ablation.py its classification): check_unchanged_decks 932fdca vs the working tree, N=400 T20, BIT-IDENTICAL on all 8 metrics for every active deck; azusa's staged list (build_pending), seeds 5000-6999, T20, every output key IDENTICAL (cmp). Verified at 932fdca before.",
         "fingerprint": "28aec23c8e0985a1",
         "utc": "2026-12-15T02:24:35Z"
+      },
+      {
+        "commit": "6af7140",
+        "evidence": "\u00a70z327: only tools/ablation.py's house classification and house's own files moved since the last verification; azusa's table re-rendered from its cache (python -m tools.ablation azusa 15000 10,20) BYTE-IDENTICAL to results/ablation_azusa.txt; no simulation file of azusa's changed.",
+        "fingerprint": "1570ceeaadc113a9",
+        "utc": "2026-12-15T18:13:47Z"
       }
     ]
   },

@@ -1877,6 +1877,8 @@ SCRIPTED_HOUSE = {
     "Sol Ring", "Arcane Signet", "Talisman of Conviction",
     "Talisman of Indulgence", "Talisman of Hierarchy", "Deadly Dispute",
     "Big Score", "Black Market Connections", "Dispatch",
+    # both abilities since §0z327, the trade a knob (`jan_mode`)
+    "Jan Jansen, Chaos Crafter",
 }
 _TP = next(r["Teferi's Protection"] for r in PARTLY_MODELLED.values()
            if "Teferi's Protection" in r)
@@ -1907,9 +1909,6 @@ PARTLY_MODELLED["house"] = {
         "spare_own; scope 'nonland'): the pod's bodies and every route piece "
         "out. NOT: the pod's mana rocks and enchantments as such -- the pod "
         "has no permanents beyond its bodies and pieces.",
-    "Wyll's Reversal":
-        "NEVER CAST: 'Choose target spell or ability with one or more "
-        "targets' -- the engine has no stack for it to answer. A dead card.",
     "Berserker's Frenzy":
         "MODELLED: cast before combat for its roll (two d20, the lower "
         "ignored: one result). NOT: the blocks it dictates.",
@@ -1957,9 +1956,6 @@ PARTLY_MODELLED["house"] = {
     "Professional Face-Breaker":
         "MODELLED: menace body, a Treasure when your creatures connect. NOT: "
         "'Sacrifice a Treasure: exile the top card, play it this turn'.",
-    "Jan Jansen, Chaos Crafter":
-        "MODELLED: a Food or Clue into two Constructs (`jan_food`). NOT: an "
-        "artifact creature into two Treasures.",
     "Mondrak, Glory Dominus":
         "MODELLED: the token doubling (Delina copies it too: the cap guards "
         "the simulator, `token_cap`). NOT: its indestructible counter.",
@@ -2643,8 +2639,11 @@ KNOWN_BLIND = {
     "dathon": set(),
     "dathonlist": set(),
     # §0z325: artifacts only here (equip is not modelled); `test_triage`
-    # finds each plays seed for seed as its matched blank.
-    "house": {"Sword of Hours", "Lightning Greaves"},
+    # finds each plays seed for seed as its matched blank. §0z327: Wyll's
+    # Reversal is never cast -- its targets are the pod's spells and
+    # abilities, which are not objects here -- so its row (+0.0046 at T20,
+    # §0z326) is a dead card beating a median-priority blank (§0z66).
+    "house": {"Sword of Hours", "Lightning Greaves", "Wyll's Reversal"},
     # §0z290: Fenrir as the draft. (Arcane Denial, Swan Song and Cyclonic
     # Rift were held and never cast, `saga.CENSUS_BLIND`, until the list's
     # promotion put them in the census, §0z313; Year of Hell, live but a

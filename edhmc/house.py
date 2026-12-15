@@ -47,8 +47,9 @@ POLICIES, SAID OUT LOUD -- each a knob in docs/KNOBS.md
     the casts and the cheaper rollers.
   * The sinks, in order: Luck Bobblehead {1}, The Deck of Many Things {2}
     (only with `deck_max_hand` (2) or fewer cards in hand), Wand of Wonder
-    {4}, Treasure Chest {4}, Mr. House {4}, Jan Jansen, Barbarian Class's
-    levels, Idol of Oblivion; then the Saga engine's own (Clues, Food).
+    {4}, Treasure Chest {4}, Jan Jansen (`jan_mode`, before Mr. House so its
+    Treasures are dice), Mr. House {4}, Barbarian Class's levels, Idol of
+    Oblivion; then the Saga engine's own (Clues, Food).
   * Vexing Puzzlebox and Component Pouch are tapped at your end step if no
     payment tapped them: one roll each a turn.
   * Night Shift adds 1 when that crosses a gate (`dice.nudge`).
@@ -917,8 +918,8 @@ class HouseGame(SagaGame):
                 p.tapped = True
                 self.charge[id(p)] -= 100
                 self.tutor_artifact()
+        self.jan_jansen()                  # its Treasures are dice, §0z327
         self.house_activation()
-        self.jan_jansen()
         self.class_levels()
         for p in [p for p in self.board if p.card.name == "Idol of Oblivion"]:
             if self.made_token_this_turn and not p.tapped and self.draws_ok(1):
@@ -1026,20 +1027,49 @@ class HouseGame(SagaGame):
         self.roll(6, 1 + k, "house")
 
     def jan_jansen(self):
-        """JAN JANSEN, CHAOS CRAFTER: "{T}, Sacrifice a noncreature artifact:
-        Create two 1/1 colorless Construct artifact creature tokens." A Food
-        or Clue (`jan_food`); never a Treasure, which is a die for Mr. House.
-        Its other ability (a Robot into two Treasures) is not used."""
+        """JAN JANSEN, CHAOS CRAFTER: "{T}, Sacrifice an artifact creature:
+        Create two Treasure tokens. {T}, Sacrifice a noncreature artifact:
+        Create two 1/1 colorless Construct artifact creature tokens." One
+        {T}, so one of the two a turn, in main phase 2 BEFORE Mr. House's
+        activation, so its Treasures are dice the same turn (§0z327).
+
+        THE PILOT'S TRADE, a knob (`jan_mode`): "treasures" (the default)
+        sacrifices the smallest artifact creature TOKEN for two Treasures,
+        and falls back to a Food or Clue for two Constructs; "constructs"
+        prefers the Constructs and falls back to the Treasures; "off" never
+        activates. `jan_robots` (on) lets the Treasures cost a Robot of 3
+        power or more; off, only a token of power 1 or less is sacrificed
+        (a Construct, a Clown Robot). A Treasure is never sacrificed for
+        Constructs: it is a die for Mr. House. Xorn, Academy Manufactor and
+        the doublers all see the Treasures, through `tokens`."""
+        mode = self.cfg.get("jan_mode", "treasures")
+        if mode == "off":
+            return
         for p in [p for p in self.board
                   if p.card.name == "Jan Jansen, Chaos Crafter"]:
-            f = next((q for q in self.board if q.is_token
-                      and q.card in (FOOD, CLUE)), None)
-            if f is None or p.tapped or not self.cfg.get("jan_food", True):
+            if p.tapped or self.result is not None:
                 continue
-            p.tapped = True
-            self.board.remove(f)
-            self.token_sacrificed(1)
-            self.m["jan_constructs"] += len(self.tokens(CONSTRUCT, 2))
+            big = self.cfg.get("jan_robots", True)
+            creatures = [q for q in self.board if q.is_token
+                         and q.card.is_creature
+                         and "Artifact" in q.card.types
+                         and (big or self.power_of(q) <= 1)]
+            junk = [q for q in self.board if q.is_token
+                    and q.card in (FOOD, CLUE)]
+            order = (("t", "c") if mode == "treasures" else ("c", "t"))
+            for kind in order:
+                if kind == "t" and creatures:
+                    p.tapped = True
+                    self.sacrifice(min(creatures, key=lambda q: (
+                        self.power_of(q), self.toughness_of(q))))
+                    self.m["jan_treasures"] += len(self.tokens(TREASURE, 2))
+                    break
+                if kind == "c" and junk:
+                    p.tapped = True
+                    self.board.remove(junk[0])
+                    self.token_sacrificed(1)
+                    self.m["jan_constructs"] += len(self.tokens(CONSTRUCT, 2))
+                    break
 
     def class_levels(self):
         """Barbarian Class: "{1}{R}: Level 2", "{2}{R}: Level 3", sorcery
