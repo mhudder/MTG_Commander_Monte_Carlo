@@ -1148,14 +1148,15 @@ def ledger(verbose: bool = True, keep=None) -> None:
 
     committed = [c for c in COMMITTED if keep(c.deck, c.remove, c.add)]
     if committed:
-        # Azusa and the Dathon list have NO .xlsx, so for them "committed" is
+        # Azusa, the Dathon list and Mr. House have NO .xlsx, so for them
+        # "committed" is
         # two legs -- the
         # module and this ledger -- and the module alone is the system of
         # record. Said in the output rather than only in CLAUDE.md, because
         # this print is what someone checks before believing a change is done.
-        print("\nCOMMITTED (in the deck module AND the .xlsx -- except azusa "
-              "and dathonlist,\n           which have no .xlsx: each module "
-              "alone is the system of record)")
+        print("\nCOMMITTED (in the deck module AND the .xlsx -- except azusa, "
+              "dathonlist and house,\n           which have no .xlsx: each "
+              "module alone is the system of record)")
         for c in committed:
             print(f"  {c.deck}: -{c.remove} +{c.add} ({c.staged})")
             if verbose and c.reverified:

@@ -729,17 +729,22 @@ cloud container has no scipy), `python -m edhmc.pending`, and
       (§0z321)** -- `TIVIT_CHAPTERS` checked against the generated chapters
       at import; tivit identical on every output key over 2,000 seeds.
 
-58. **THE MR. HOUSE DICE DECK (the owner, 2026-12-14; §0z324, §0z325).**
+58. **THE MR. HOUSE DICE DECK (the owner, 2026-12-14; §0z324-§0z327).**
     Draft 1 is `results/house_list_draft1.md`; the owner took 37 lands and
     kept the held cards (2026-12-15). BUILT (§0z325): the CR 706 rules once
     (`edhmc/dice.py`), an engine that subclasses the Saga engine's game
     (`edhmc/house.py`), the list as a DRAFT deck (`decks/house_v1.py`, out of
     the pod's census), its ledger, A/A and CRN audit, `tests/test_house.py`.
-    Left, in order:
-    - **The first table and nine policy sweeps: DONE (§0z326).** Baseline
-      0.502 at T20; every policy held. Not swept: the sink ORDER (no knob).
+    DONE: the first table and nine policy sweeps (§0z326, every policy
+    held); Wyll's Reversal MODEL-BLIND, Jan Jansen's Treasures modelled and
+    swept, the Jan-Manufactor-Xorn packages measured, the table rebuilt
+    (§0z327, no row past its bar). Left, in order:
+    - **The sink ORDER** (main phase 2's rollers and Mr. House; no knob yet).
     - **What the model leaves out**, each a line in `tools/ablation.py`'s
-      PARTLY_MODELLED["house"]: Wand of Wonder's casts, Wyll's Reversal (no
-      stack: never cast), the equipment, Losheel's prevention.
+      PARTLY_MODELLED["house"]: Wand of Wonder's casts, the equipment,
+      Losheel's prevention, Comet never attacked.
+    - **Swaps for the owner's review**: the table's bottom (Academy
+      Manufactor, Xorn, Brazen Dwarf, Jan Jansen inside their bars), each as
+      a swap, not a row (§0e).
     - **Promotion** (deleting the DRAFT entry) puts its removal in the census
       and moves every deck's pod: the owner's call, and a rebuild.

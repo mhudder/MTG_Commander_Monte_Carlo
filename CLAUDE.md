@@ -46,12 +46,14 @@ verifies every citation resolves. Reorganise `KNOWN_ISSUES.md` around its ids;
     edhmc/          the simulator: engine.py (Rendmaw + shared primitives),
                     lorehold, karlov, tivit, shilgengar, azusa, trostani,
                     saga (the Saga engine; its two simulator lists
-                    are DRAFTS, §0z286) and sagas (CR 714),
+                    are DRAFTS, §0z286) and sagas (CR 714), house
+                    (Mr. House, a DRAFT, its game a SagaGame
+                    subclass, §0z325) and dice (CR 706),
                     voting, opponents (shared pod model), experiment (paired
                     A/B), pending (ledger), registry, decks/
     tools/          entry points          diagnostics/  diag_* / run_*
     tests/          pinned mechanisms     results/      tables, logs; caches/
-    spreadsheets/   .xlsx system of record (azusa, dathonlist: none)
+    spreadsheets/   .xlsx system of record (azusa, dathonlist, house: none)
     docs/           STATUS/KNOBS (generated), HISTORY, QUEUE, audits, the
                     comprehensive rules, archive/ (provenance, unchecked)
 
@@ -114,8 +116,8 @@ python -m tools.cache_manifest --verified <deck> "what you ran and what it showe
 - **A deck change is committed only when all three legs agree, in ONE git
   commit**: the module in `edhmc/decks/`, the `.xlsx` in `spreadsheets/`, and
   the ledger (`edhmc/ledger/<deck>.py`). `python -m edhmc.pending` must show `100 cards
-  / singleton-legal / commander distinct` on every deck. Azusa and the Dathon list have no
-  `.xlsx`: two legs.
+  / singleton-legal / commander distinct` on every deck. Azusa, the Dathon list and Mr. House
+  have no `.xlsx`: two legs.
 - **`python -m tools.check_docs` and `python -m tests` pass before you
   commit.** If a check fails for a reason you accept, say so in the commit
   message and the relevant doc.
@@ -186,6 +188,10 @@ Each was expensive to learn. The `§` has the evidence; `docs/archive/CLAUDE_202
 - **The interpreter is part of a table's identity too** (§0z119). A tool that
   must reproduce a cached number exactly runs on the interpreter that built it.
   `tools.repro_row` is the check.
+
+- **A combo is worth how often it assembles** (§0z327). Two cards that
+  multiply each other but rarely meet in 99 show no synergy in a table:
+  measure the package, and count how often its pieces are out together.
 
 ### Where the big errors came from
 
@@ -273,6 +279,10 @@ Each was expensive to learn. The `§` has the evidence; `docs/archive/CLAUDE_202
   `crn_random` / `crn_randrange` / `crn_shuffle`, and `test_crn_streams`
   catches you if not. That fix shipped as correctness, not precision.
 
+- **Scryfall's `keywords` names a keyword the card only GAINS** -- on a
+  roll, until end of turn (§0z325). Strip it before tagging
+  (`tag_flying.ROLLED_KEYWORDS`), or a creature flies forever.
+
 ### Checks, derivation and the docs
 
 - **A hand-maintained name set is a claim, and claims rot** (§0q). The fix is
@@ -314,6 +324,10 @@ Each was expensive to learn. The `§` has the evidence; `docs/archive/CLAUDE_202
 - **A job count is not progress; a hung run looks slow** (§0z37). Check
   `ps -o etimes=,times=`: a hung worker's CPU time EQUALS its elapsed time. Give
   any sweep that fans out a per-job timeout.
+
+- **A check that reads or patches one engine module is blind to an engine
+  that inherits its turn** (§0z325): derive the modules from the MRO
+  (`pending.engine_modules`).
 
 ### Caches
 

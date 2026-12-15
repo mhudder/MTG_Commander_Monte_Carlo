@@ -4053,3 +4053,30 @@ Dathon list's, at the owner's request, with two reviewers, not three.
 
 Five tables wait for the owner's rebuild.
 
+## 2026-12-14 to 2026-12-15: MR. HOUSE, A DICE DECK, FROM A LIST TO A TABLE
+
+`KNOWN_ISSUES.md` §0z324-§0z327; queue item 58. The owner asked for a
+Mr. House, President and CEO list with a heavy focus on die rolls, built
+the way the Dathon list was.
+- **The list** came from EDHREC (Mr. House's page and three die-roll
+  commanders') and every Mardu card on Scryfall that rolls a die. The owner
+  took 37 lands and kept the expensive cards held back.
+- **The engine** is two files: the rules of a roll once (`dice.py`, CR
+  706), and the cards on top of the Saga engine's game (`house.py`, a
+  subclass), so the turn, the mana and the combat pilot were reused, not
+  rewritten. The first runs found a real combo the simulator could not
+  survive -- Delina copying Mondrak asked for 2**70 Treasures -- and a
+  creature generated as a permanent flier because Scryfall lists the
+  keywords it gains on a roll.
+- **The first table** was built by one cloud session in 21 minutes while
+  nine piloting choices were swept here. Every choice the engine had made
+  held; spending Treasures on Mr. House's dice was worth five points.
+- **The owner's questions** moved Wyll's Reversal to model-blind, explained
+  Brazen Dwarf (it counts roll events, not dice), and got Jan Jansen's
+  Treasure ability modelled. The Jan-Manufactor-Xorn synergy is real per
+  activation and invisible in a table: the three were out together once in
+  605 activations.
+
+The deck is a DRAFT; promoting it moves every deck's pod and is the owner's
+call.
+
