@@ -2119,74 +2119,69 @@ class ShilgengarGame(BaseGame):
                 and not p.is_token and not p.sick]
 
 
+    # ---- the turn's phases (BaseGame.take_turn, §0z328) ---------------
+    # A decided game stops after the upkeep and after each main phase.
+    TURN_GATES = frozenset({"upkeep", "main1", "main2"})
+    TURN_STATE = {"resplendent_pump": dict,          # §0z261, if the cleanup did not
+                  "life_gained_this_turn": 0.0}
+
+    def before_untap(self):
+        self.to_yard_this_turn.clear()           # Twilight Shepherd's "this turn"
+
+    def turn_main1(self):
+        self.black_market_step()                 # first main phase begins, §0z215
+        self.land_step()
+        self.main_phase(reserve=self.ult_reserve())
+        if late_land_drop(self, ShilgengarGame.land_step):   # drawn in main 1, §0z182
+            self.main_phase(reserve=self.ult_reserve())
+
+    def turn_combat(self):
+        self.walker_step()
+        self.combat()
+
+    def turn_main2(self):
+        # "At the beginning of your SECOND MAIN PHASE" -- Pearl Collector (§0z74),
+        # and THEN the sorcery-speed activations (Priest of Fell Rites, the
+        # equips, the aristocrats step), which are main-phase actions: they ran
+        # before the trigger, in combat, so their life counted toward Pearl's 4
+        # (§0z215, §0z184 finding 7). `main2_order=False` is the old order.
+        if self.cfg.get("main2_order", True):
+            pearl_collector_trigger(self, self.life_gained_this_turn)
+            self.activations()
+        else:
+            self.activations()
+            pearl_collector_trigger(self, self.life_gained_this_turn)
+        late_land_drop(self, ShilgengarGame.land_step)       # main 2 begins
+        self.main_phase()
+        if late_land_drop(self, ShilgengarGame.land_step):   # drawn in main 2
+            self.main_phase()
+
+    def turn_end(self):
+        self.walker_step()
+        self.speaker_step()                      # sorcery speed, §0z153
+        self.pearl_sink()
+        self.avacyn_feed()                       # a policy, `avacyn_feed`
+        self.end_step()
+        # Revel in Riches — its OWN Treasure generation is model-blind (needs
+        # opponents' creatures to die as discrete events), but Treasures from
+        # every other source still count toward the alternate win. "At the
+        # beginning of your UPKEEP" since §0z153 (`revel_at_upkeep`, in `upkeep`).
+        if (self.has("Revel in Riches") and self.treasures >= 10
+                and self.result is None
+                and not self.cfg.get("revel_at_upkeep", True)):
+            self.result = "win"
+            self.m["turn_won"] = self.turn
+            self.m["win_route"] = 2
+        # CYCLING on the mana the turn left (§0z226): Angel of the Ruins'
+        # plainscycling.
+        if self.result is None:
+            cycle_step(self, lambda c: self.pay(c))
+
+
 def take_turn(g):
-    g.turn += 1
-    g.spells_this_turn = 0
-    g.to_yard_this_turn.clear()          # Twilight Shepherd's "this turn"
-    g.resplendent_pump = {}              # §0z261, if the cleanup did not
-    g.life_gained_this_turn = 0.0
-    for p in g.board:
-        p.tapped = False
-        p.sick = False
-    g.land_drops = 1
-    g.land_drops_used = 0
-
-    g.upkeep()
-    if g.result is not None:
-        return
-    g.draw(1)
-    g.black_market_step()                # first main phase begins, §0z215
-    g.land_step()
-    g.main_phase(reserve=g.ult_reserve())
-    if late_land_drop(g, ShilgengarGame.land_step):   # drawn in main 1, §0z182
-        g.main_phase(reserve=g.ult_reserve())
-    if g.result is not None:
-        return
-    g.walker_step()
-    g.combat()
-    # "At the beginning of your SECOND MAIN PHASE" -- Pearl Collector (§0z74),
-    # and THEN the sorcery-speed activations (Priest of Fell Rites, the
-    # equips, the aristocrats step), which are main-phase actions: they ran
-    # before the trigger, in combat, so their life counted toward Pearl's 4
-    # (§0z215, §0z184 finding 7). `main2_order=False` is the old order.
-    if g.cfg.get("main2_order", True):
-        pearl_collector_trigger(g, g.life_gained_this_turn)
-        g.activations()
-    else:
-        g.activations()
-        pearl_collector_trigger(g, g.life_gained_this_turn)
-    late_land_drop(g, ShilgengarGame.land_step)       # main 2 begins
-    g.main_phase()
-    if late_land_drop(g, ShilgengarGame.land_step):   # drawn in main 2
-        g.main_phase()
-    if g.result is not None:
-        return
-    g.walker_step()
-    g.speaker_step()                     # sorcery speed, §0z153
-    g.pearl_sink()
-    g.avacyn_feed()                      # a policy, `avacyn_feed`
-    g.end_step()
-
-    # Revel in Riches — its OWN Treasure generation is model-blind (needs
-    # opponents' creatures to die as discrete events), but Treasures from
-    # every other source still count toward the alternate win. "At the
-    # beginning of your UPKEEP" since §0z153 (`revel_at_upkeep`, in `upkeep`).
-    if (g.has("Revel in Riches") and g.treasures >= 10 and g.result is None
-            and not g.cfg.get("revel_at_upkeep", True)):
-        g.result = "win"
-        g.m["turn_won"] = g.turn
-        g.m["win_route"] = 2
-    # CYCLING on the mana the turn left (§0z226): Angel of the Ruins'
-    # plainscycling.
-    if g.result is None:
-        cycle_step(g, lambda c: g.pay(c))
-
-    g.m["mana_floated"] += len(available_mana(g))
-    g.m["stranded_mv"] += sum(c.mv for c in g.hand if not c.is_land)
-    cleanup_step(g)                # discard to seven, CR 514.1, §0z171
-
-    if g.cfg.get("opponents", True):
-        OPP.pod_phase(g)           # one order for six engines, §0z30
+    """The module's entry point, kept for its callers: the turn itself is
+    `engine.BaseGame.take_turn` (§0z328)."""
+    g.take_turn()
 
 
 def simulate(deck, commander, cfg, seed):

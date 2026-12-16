@@ -71,8 +71,12 @@ an engine that writes its own.
    (`check_refactor --cfg=knob=False` against the old tree: ALL IDENTICAL).
    The new value is measured with `diagnostics/run_knob_ab.py` at N=15,000,
    written up under its own `§`, and **flipped only by the owner**.
-3. **`python -m tools.validate` prints `+0.00` everywhere**, and `python -m
-   tests` and `--mutate` pass, before every commit.
+3. **Every commit**: `check_refactor` ALL IDENTICAL, and every test module
+   that names the ported engine passes, plain and `--mutate`. **Before every
+   push**: `python -m tools.validate` prints `+0.00` everywhere, and the
+   whole `python -m tests` and `--mutate` pass. (The whole suite and its
+   mutations take ~30 minutes; per commit they would gate eight ports for
+   four hours, and the push is what leaves the session.)
 4. **A bit-identical stage records its evidence on the caches**:
    `python -m tools.cache_manifest --verified <cache> "check_refactor at
    <ref>: ALL IDENTICAL, ..."` for each moved cache, then `--write`. A stage

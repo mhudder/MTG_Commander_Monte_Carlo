@@ -1626,6 +1626,119 @@ class BaseGame:
         if self.result == "win" and self.m["turn_lethal"] == 99:
             self.m["turn_lethal"] = self.turn
 
+    # ------------------------------------------------------------------
+    # THE TURN, ONCE (the engine refactor's Stage 1, §0z328, docs/
+    # ENGINE_REFACTOR.md). CR 500-514 in one place: every engine's turn is
+    # these phases in this order, and an engine says what it does INSIDE a
+    # phase by overriding the phase's hook, never by writing the order
+    # again. Nine `take_turn` functions each wrote it, and the copies
+    # drifted: §0z301 (a late land drop one engine never took), §0z184
+    # (attackers never tapped, "until end of turn" outliving the cleanup).
+    #
+    # WHERE A DECIDED GAME STOPS THE TURN is the one thing the copies
+    # differed in that is not a card's rule, so it is DATA: `TURN_GATES`
+    # names the phases after which a turn ends once `result` is set. An
+    # engine that stops mid-phase returns from its hook AND names the phase.
+    # The engines disagree today (rendmaw never stops; karlov stops almost
+    # everywhere); the declared sets make that visible, and unifying them is
+    # a measured behaviour change, not a refactor (the plan's Stage 1.3).
+    #
+    #   begin    turn += 1, spells_this_turn, TURN_STATE, untap (502.3),
+    #            the land drops (305.2) -- `before_untap` / `after_untap`
+    #   upkeep   503        draw     504
+    #   main1    505 (precombat), the late land drop (§0z182) inside it
+    #   combat   506-511    main2    505 (postcombat)
+    #   end      513: the end step's triggers and the turn's last sinks
+    #   -- the turn's leftover mana and hand, counted (`floated_mana`) --
+    #   after_float  what must not count as spent, before the cleanup
+    #   cleanup  514 (`engine.cleanup_step`), then `after_cleanup`
+    #   pod      the pod's round, `opponents.pod_phase` (§0z30)
+    TURN_PHASES = ("upkeep", "draw", "main1", "combat", "main2", "end")
+    TURN_GATES: frozenset = frozenset()
+    # Attributes reset at the start of each of your turns: name -> value, or
+    # a type (`dict`, `set`, `list`) for a fresh empty one each turn.
+    TURN_STATE: dict = {}
+
+    def take_turn(self, extra: bool = False):
+        """One turn of yours and, unless `turn_pod` says otherwise, the
+        pod's round after it. `extra` is an extra turn (CR 500.7)."""
+        gates = self.TURN_GATES
+        self.turn_begin(extra)
+        if "begin" in gates and self.result is not None:
+            return
+        for phase in self.TURN_PHASES:
+            getattr(self, "turn_" + phase)()
+            if phase in gates and self.result is not None:
+                return
+        self.m["mana_floated"] += self.floated_mana()
+        self.m["stranded_mv"] += sum(c.mv for c in self.hand if not c.is_land)
+        self.after_float()
+        if "float" in gates and self.result is not None:
+            return
+        self.turn_cleanup()
+        self.after_cleanup()
+        if "cleanup" in gates and self.result is not None:
+            return
+        self.turn_pod(extra)
+
+    def turn_begin(self, extra: bool = False):
+        self.turn += 1
+        self.spells_this_turn = 0
+        for name, v in self.TURN_STATE.items():
+            setattr(self, name, v() if isinstance(v, type) else v)
+        self.before_untap()
+        for p in self.board:
+            p.tapped = False
+            p.sick = False
+        self.land_drops = self.turn_land_drops()
+        self.land_drops_used = 0
+        self.after_untap()
+
+    def before_untap(self):
+        """Your turn's own resets that must run before the untap."""
+
+    def after_untap(self):
+        """Anything read off the untapped board before the upkeep."""
+
+    def turn_land_drops(self) -> int:
+        """305.2: one land a turn, unless something says more."""
+        return 1
+
+    def turn_upkeep(self):
+        self.upkeep()
+
+    def turn_draw(self):
+        self.draw(1)
+
+    def turn_main1(self):
+        raise NotImplementedError("an engine fills its precombat main phase")
+
+    def turn_combat(self):
+        self.combat()
+
+    def turn_main2(self):
+        raise NotImplementedError("an engine fills its postcombat main phase")
+
+    def turn_end(self):
+        """The end step (513), and the sinks a pilot takes on what is left."""
+
+    def floated_mana(self) -> int:
+        """The mana left unspent as the turn ends, for `mana_floated`."""
+        return len(available_mana(self))
+
+    def after_float(self):
+        """After the leftover mana is counted: a tap that is not spending."""
+
+    def turn_cleanup(self):
+        cleanup_step(self)                 # discard to seven, CR 514.1, §0z171
+
+    def after_cleanup(self):
+        """After 514, before the pod's round."""
+
+    def turn_pod(self, extra: bool = False):
+        if self.cfg.get("opponents", True):
+            OPP.pod_phase(self)            # one order for every engine, §0z30
+
 
 def drew_from_empty(g) -> None:
     """A draw was attempted from an EMPTY library: you lose (704.5b, 104.3c).
