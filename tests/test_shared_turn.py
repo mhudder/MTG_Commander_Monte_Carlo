@@ -2,7 +2,7 @@
 """Every engine's turn is BaseGame's turn: the order is written once.
 
     python -m tests.test_shared_turn
-    python -m tests.test_shared_turn --mutate   # 4 mutations, exact sets
+    python -m tests.test_shared_turn --mutate   # 6 mutations, exact sets
 
 Stage 1 of the engine refactor (docs/ENGINE_REFACTOR.md, §0z328). Nine
 `take_turn` functions each wrote CR 500-514's order, and the copies drifted
@@ -22,12 +22,17 @@ CASES
   E  in the engine modules, `OPP.pod_phase` is called only from a
      `turn_pod` hook, tivit's `pod_round` (its extra-turn round, §0z176) and
      engine.py's own default -- the pod's round has one place per engine
+  F  no engine's Game class overrides `combat` (Stage 2.1: CR 506-511 is
+     BaseGame's; an engine fills its hooks)
+  G  every engine module's module-level `combat` is a shim
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   a module's take_turn grows a body again                    -> B
   karlov's gates name "main_1"                               -> D
   a Game class overrides take_turn                           -> A
   a module calls OPP.pod_phase from a plain function         -> E
+  a Game class overrides combat                              -> F
+  a module's combat grows a body again                       -> G
 
 UNMUTATED (§0z15): C reads the classes, which no mutation touches. What
 this cannot see: WHERE inside a phase an engine puts a step -- that is the
@@ -62,7 +67,7 @@ def engines():
     return out
 
 
-def is_shim(fn: ast.FunctionDef) -> bool:
+def is_shim(fn: ast.FunctionDef, attrs=("take_turn", "play_your_turn")) -> bool:
     body = [b for b in fn.body if not (isinstance(b, ast.Expr)
                                        and isinstance(b.value, ast.Constant))]
     if not body or len(body) > 2:
@@ -70,7 +75,7 @@ def is_shim(fn: ast.FunctionDef) -> bool:
     first = body[0]
     call = first.value if isinstance(first, ast.Expr) else None
     ok = (isinstance(call, ast.Call) and isinstance(call.func, ast.Attribute)
-          and call.func.attr in ("take_turn", "play_your_turn"))
+          and call.func.attr in attrs)
     if len(body) == 2:          # lorehold's your_turn: the call, then `return`
         ok = ok and isinstance(body[1], ast.Return)
     return ok
@@ -133,6 +138,17 @@ def run_cases(sources=None, extra_classes=()):
         visit(ast.parse(src), "<module>", name)
     check("E pod_phase is called only from turn_pod / pod_round",
           sorted(set(stray)), [])
+
+    check("F no Game class overrides combat",
+          sorted(c.__name__ for c in classes if "combat" in vars(c)), [])
+
+    bad = []
+    for name, src in srcs.items():
+        for n in ast.parse(src).body:
+            if (isinstance(n, ast.FunctionDef) and n.name == "combat"
+                    and not is_shim(n, ("combat",))):
+                bad.append(f"{name}.combat")
+    check("G every module combat is a shim", sorted(bad), [])
     return set(FAIL)
 
 
@@ -156,6 +172,16 @@ def main() -> int:
         def turn_main2(self):
             pass
 
+    class Brawler(EN.BaseGame):
+        def combat(self):
+            pass
+
+        def turn_main1(self):
+            pass
+
+        def turn_main2(self):
+            pass
+
     muts = [
         ("a module's take_turn grows a body again", {"B"},
          lambda: run_cases(sources=dict(base, **{"mutant": (
@@ -166,6 +192,11 @@ def main() -> int:
         ("a module calls OPP.pod_phase from a plain function", {"E"},
          lambda: run_cases(sources=dict(base, **{"mutant": (
              "def round(g):\n    OPP.pod_phase(g)\n")}))),
+        ("a Game class overrides combat", {"F"},
+         lambda: run_cases(extra_classes=[Brawler])),
+        ("a module's combat grows a body again", {"G"},
+         lambda: run_cases(sources=dict(base, **{"mutant": (
+             "def combat(g):\n    g.m['x'] += 1\n    g.combat()\n")}))),
     ]
     bad = 0
     for label, want, fn in muts:
