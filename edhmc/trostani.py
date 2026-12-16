@@ -1616,17 +1616,23 @@ class TrostaniGame(BaseGame):
             out.append(p)
         return out
 
-    def combat(self):
+    # ---- combat (BaseGame.combat, §0z328 Stage 2.1) --------------------
+    def held_window_on(self):
         # §0z328, Stage 1.3: the engine refactor found this engine without
         # the held-answer window every other engine opens at the beginning
         # of combat (§0z221, A6). OFF reproduces the old engine; measured
-        # under §0z328, the owner's call.
-        if self.cfg.get("trostani_held_window", False):
-            OPP.held_answer_window(self, "combat")
+        # under §0z328 (nothing measurable), the owner's call.
+        return self.cfg.get("trostani_held_window", False)
+
+    def combat_begins(self):
         self.beginning_of_combat()
-        if self.result is not None:
-            return
-        attackers = self.attackers()
+        return self.result is not None
+
+    def attack_candidates(self):
+        return self.attackers()
+
+    def choose_attackers(self):
+        attackers = self.attack_candidates()
         # §0z328, Stage 1.3: and without the pilot's hold-back (§0z186,
         # §0z191): blockers kept home when the pod's next round would put you
         # at `hold_back_pad` or below -- and, first, §0z198's safe attackers
@@ -1635,9 +1641,9 @@ class TrostaniGame(BaseGame):
         # trostani_hold_back"); False is the old engine.
         if self.cfg.get("trostani_hold_back", True):
             attackers = OPP.hold_back(self, attackers)
-        if not attackers:
-            self.damage_by_turn.append(0.0)
-            return
+        return attackers
+
+    def declare_attackers(self, attackers):
         # BLADE OF SELVES: myriad -- "for each opponent other than defending
         # player, you may create a token copy that's tapped and attacking
         # that player ... Exile the tokens at end of combat." The copies are
@@ -1650,26 +1656,22 @@ class TrostaniGame(BaseGame):
                 myriad = self.create_tokens(self.blade_on.card, n, sick=False,
                                             tapped=True)
                 self.m["myriad_tokens"] += len(myriad)
+        self.myriad_now = myriad
         if any(p.card.name == "Sun Titan" for p in attackers):
             for _ in range(sum(1 for p in attackers
                                if p.card.name == "Sun Titan")):
                 self.sun_titan()
         for p in attackers:
             p.tapped = True
-        attackers = attackers + [p for p in myriad if p in self.board]
-        self.combat_hits = []
-        dmg = OPP.combat_damage(self, attackers)
-        self.combat_hits = None
-        self.m["damage"] += dmg
-        self.m["combat_damage"] += dmg
-        self.damage_by_turn.append(dmg)
+        return attackers + [p for p in myriad if p in self.board]
+
+    def end_of_combat(self, attackers, dmg):
+        self.record_combat(dmg)
         # Lifelink: what each attacker dealt, one that died in this combat
         # included (510.2); the shared rule, §0z309.
         OPP.combat_lifelink(self, attackers)
-        if self.result is None and self.m["turn_lethal"] == 99 \
-                and not OPP.living(self):
-            self.m["turn_lethal"] = self.turn
-        for p in myriad:                       # "at end of combat"
+        self.stamp_combat_lethal()
+        for p in self.myriad_now:              # "at end of combat"
             if p in self.board:
                 self.board.remove(p)
 
