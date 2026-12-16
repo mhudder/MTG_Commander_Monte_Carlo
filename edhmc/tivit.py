@@ -422,6 +422,129 @@ class TivitGame(BaseGame):
                 pod_round(self)   # the legacy rule: an extra turn bought a pod round
         elif not self.cfg.get("extra_turns_before_pod", True):
             pod_round(self)       # the legacy order: the pod, THEN your extra turns
+    # ---- combat (BaseGame.combat, §0z328 Stage 2.1) --------------------
+
+    def choose_attackers(self):
+        attackers = OPP.hold_back(self, self.attack_candidates())    # blockers for the pod, §0z186
+        animated = []
+        if cyberdrive_now(self):
+            self.m["cyberdrive_seen"] += 1             # the reach, either rule
+            if self.cfg.get("cyberdrive_text", True):
+                animated = cyberdrive_animate(self)    # §0z273
+                attackers = attackers + animated
+        self.animated_now = animated
+        return attackers
+
+    def declare_attackers(self, attackers):
+        # DECLARED ATTACKERS TAP (508.1f). This engine never tapped them, which
+        # nothing read until a tapped creature stopped blocking (§0z186).
+        if OPP.untapped_blockers(self):
+            for p in attackers:
+                if OPP.taps_to_attack(self, p):
+                    p.tapped = True
+        # MEMNARCH'S ATTACK TRIGGER: "Whenever Memnarch attacks, draw a card for
+        # each artifact you control." It triggers on DECLARATION, not on damage, so
+        # it fires here -- before `combat_damage` and regardless of what gets
+        # through, which is the difference between this and the commander's own
+        # "deals combat damage to a player" trigger at the bottom of this function.
+        #
+        # `artifact_count()` is the one place that question is answered, so the
+        # draw counts token piles, artifact permanents and the three artifact lands
+        # exactly as Time Sieve does. In a deck that makes 51-67 artifacts a game
+        # this is a large number of cards. Until 2026-09-22 the draw was A CEILING
+        # because `draw()` stopped at an empty library and recorded no loss;
+        # it is a loss now (queued item 17, §0z42), and this draw is unguarded --
+        # the trigger is not modelled as a choice, so a Memnarch that draws more
+        # than the library holds decks you here exactly as it would at a table.
+        for p in attackers:
+            if p.card.name == "Memnarch, the Warden":
+                n = self.artifact_count()
+                self.draw(n)
+                self.m["memnarch_draws"] += n
+        raw = sum(self.power_of(p) for p in attackers)
+        # Cyberdrive Awakener: "WHEN THIS CREATURE ENTERS, each noncreature
+        # artifact you control becomes a 4/4 artifact creature until end of turn."
+        #
+        # THAT IS AN ETB TRIGGER, NOT A STATIC ABILITY, and it fires ONCE. This
+        # read `self.has("Cyberdrive Awakener")` and applied the whole pile's worth
+        # of power on EVERY combat for the rest of the game, which made it the
+        # highest-scoring card in the first Tivit table (+0.0335 win) on an
+        # effect the card does not have. `cyberdrive_turn` is the turn it entered.
+        #
+        # Still approximated, and in the generous direction: tokens created THIS
+        # TURN have not been under your control since the turn began, so they are
+        # summoning sick and cannot attack. Counting the whole pile overstates the
+        # burst by however much of it Tivit made this turn -- which, on the turn
+        # you would want to do this, is most of it. Treat the number as a ceiling.
+        # §0z273: that was the old rule; under `cyberdrive_text` the burst is the
+        # attackers `cyberdrive_animate` adds, and this lump is not used.
+        # §0z273 (`cyberdrive_text`): the burst is real attackers now
+        # (`cyberdrive_animate`), so this is the old rule only.
+        bonus = 0
+        if cyberdrive_now(self) and not self.cfg.get("cyberdrive_text", True):
+            bonus = 4 * sum(self.tokens.values())
+        dmg = raw + bonus
+        self.raw_now, self.bonus_now, self.dmg_now = raw, bonus, dmg
+        return attackers
+
+    def combat_damage_step(self, attackers):
+        raw, bonus, dmg = self.raw_now, self.bonus_now, self.dmg_now
+        if self.cfg.get("derived_blocking", True):
+            # One attack at the whole pod. This REPLACES an even `damage_each`
+            # spread: dividing the swing equally is a split, but a naive one --
+            # it cannot finish anybody, because the player on 3 life and the
+            # player on 40 each got a third. `dmg` comes back bounded at what
+            # could have mattered.
+            # WHICH ATTACKERS CONNECTED: opt in to the pod's report, the same
+            # hook shilgengar's Seluma reads (§0z74) -- Tivit's own trigger
+            # needs Tivit to connect (§0z91).
+            if self.cfg.get("tivit_trigger_connects", True):
+                self.combat_hits = []
+            OPP.rogues_passage(self, attackers, lambda c: pay(self, c))     # §0z107
+            dmg = OPP.combat_damage(self, attackers,
+                                    scale=(raw + bonus) / max(1e-9, raw))
+            hits, self.combat_hits = getattr(self, "combat_hits", None), None
+        else:
+            hits = None
+            # Legacy flat-haircut pod: no per-defender blockers to plan against.
+            dmg *= (1.0 - self.cfg.get("block_rate", 0.30))
+            OPP.record_dealt(self, attackers)
+            dmg = OPP.damage_each(self, dmg / max(1, len(OPP.living(self))))
+        self.tivit_hits = hits
+        self.hits_now = hits or []
+        return dmg
+
+    def end_of_combat(self, attackers, dmg):
+        hits, animated = self.tivit_hits, self.animated_now
+        OPP.combat_lifelink(self, attackers)       # §0z309: the shared rule
+        if animated:
+            cyberdrive_revert(self, animated)
+        self.damage_by_turn.append(dmg)
+        self.m["damage"] += dmg
+        self.m["combat_damage"] += dmg
+        if self.result == "win":
+            if self.m["win_route"] == 0:
+                self.m["win_route"] = ROUTE_COMBAT
+                self.m["turn_lethal"] = self.turn
+            return
+
+        # "...OR DEALS COMBAT DAMAGE TO A PLAYER." The second half of the
+        # commander's trigger, and the reason Lightning Greaves is in this deck:
+        # haste is a whole extra dilemma on the turn Tivit lands.
+        #
+        # TIVIT ITSELF HAS TO CONNECT (§0z91). This read `dmg > 0 and Tivit
+        # attacked`, which fired the trigger when Tivit was chump-blocked and
+        # something else got through. `hits` is the pod's list of attackers that
+        # dealt combat damage to a player; the legacy flat-haircut pod has no
+        # blocks to ask, so it keeps the old reading, as does
+        # `tivit_trigger_connects=False`.
+        if hits is not None:
+            connected = any(p.card is self.commander for p in hits)
+        else:
+            connected = dmg > 0 and any(p.card is self.commander for p in attackers)
+        if connected:
+            self.m["tivit_combat_triggers"] += 1
+            tivit_dilemma(self)
 
 
 # WIN_ROUTE codes, so a table can say HOW the deck won and not just that it did.
@@ -2382,117 +2505,9 @@ def cyberdrive_revert(g, animated) -> None:
 
 
 def combat(g):
-    OPP.held_answer_window(g, "combat")   # A6, §0z221: beginning of combat
-    attackers = [p for p in g.board
-                 if p.card.is_creature and not p.tapped and not p.sick]
-    attackers = OPP.hold_back(g, attackers)    # blockers for the pod, §0z186
-    animated = []
-    if cyberdrive_now(g):
-        g.m["cyberdrive_seen"] += 1             # the reach, either rule
-        if g.cfg.get("cyberdrive_text", True):
-            animated = cyberdrive_animate(g)    # §0z273
-            attackers = attackers + animated
-    if not attackers:
-        g.damage_by_turn.append(0.0)
-        return
-    # DECLARED ATTACKERS TAP (508.1f). This engine never tapped them, which
-    # nothing read until a tapped creature stopped blocking (§0z186).
-    if OPP.untapped_blockers(g):
-        for p in attackers:
-            if OPP.taps_to_attack(g, p):
-                p.tapped = True
-    # MEMNARCH'S ATTACK TRIGGER: "Whenever Memnarch attacks, draw a card for
-    # each artifact you control." It triggers on DECLARATION, not on damage, so
-    # it fires here -- before `combat_damage` and regardless of what gets
-    # through, which is the difference between this and the commander's own
-    # "deals combat damage to a player" trigger at the bottom of this function.
-    #
-    # `artifact_count()` is the one place that question is answered, so the
-    # draw counts token piles, artifact permanents and the three artifact lands
-    # exactly as Time Sieve does. In a deck that makes 51-67 artifacts a game
-    # this is a large number of cards. Until 2026-09-22 the draw was A CEILING
-    # because `draw()` stopped at an empty library and recorded no loss;
-    # it is a loss now (queued item 17, §0z42), and this draw is unguarded --
-    # the trigger is not modelled as a choice, so a Memnarch that draws more
-    # than the library holds decks you here exactly as it would at a table.
-    for p in attackers:
-        if p.card.name == "Memnarch, the Warden":
-            n = g.artifact_count()
-            g.draw(n)
-            g.m["memnarch_draws"] += n
-    raw = sum(g.power_of(p) for p in attackers)
-    # Cyberdrive Awakener: "WHEN THIS CREATURE ENTERS, each noncreature
-    # artifact you control becomes a 4/4 artifact creature until end of turn."
-    #
-    # THAT IS AN ETB TRIGGER, NOT A STATIC ABILITY, and it fires ONCE. This
-    # read `g.has("Cyberdrive Awakener")` and applied the whole pile's worth
-    # of power on EVERY combat for the rest of the game, which made it the
-    # highest-scoring card in the first Tivit table (+0.0335 win) on an
-    # effect the card does not have. `cyberdrive_turn` is the turn it entered.
-    #
-    # Still approximated, and in the generous direction: tokens created THIS
-    # TURN have not been under your control since the turn began, so they are
-    # summoning sick and cannot attack. Counting the whole pile overstates the
-    # burst by however much of it Tivit made this turn -- which, on the turn
-    # you would want to do this, is most of it. Treat the number as a ceiling.
-    # §0z273: that was the old rule; under `cyberdrive_text` the burst is the
-    # attackers `cyberdrive_animate` adds, and this lump is not used.
-    # §0z273 (`cyberdrive_text`): the burst is real attackers now
-    # (`cyberdrive_animate`), so this is the old rule only.
-    bonus = 0
-    if cyberdrive_now(g) and not g.cfg.get("cyberdrive_text", True):
-        bonus = 4 * sum(g.tokens.values())
-    dmg = raw + bonus
-    if g.cfg.get("derived_blocking", True):
-        # One attack at the whole pod. This REPLACES an even `damage_each`
-        # spread: dividing the swing equally is a split, but a naive one --
-        # it cannot finish anybody, because the player on 3 life and the
-        # player on 40 each got a third. `dmg` comes back bounded at what
-        # could have mattered.
-        # WHICH ATTACKERS CONNECTED: opt in to the pod's report, the same
-        # hook shilgengar's Seluma reads (§0z74) -- Tivit's own trigger
-        # needs Tivit to connect (§0z91).
-        if g.cfg.get("tivit_trigger_connects", True):
-            g.combat_hits = []
-        OPP.rogues_passage(g, attackers, lambda c: pay(g, c))     # §0z107
-        dmg = OPP.combat_damage(g, attackers,
-                                scale=(raw + bonus) / max(1e-9, raw))
-        hits, g.combat_hits = getattr(g, "combat_hits", None), None
-    else:
-        hits = None
-        # Legacy flat-haircut pod: no per-defender blockers to plan against.
-        dmg *= (1.0 - g.cfg.get("block_rate", 0.30))
-        OPP.record_dealt(g, attackers)
-        dmg = OPP.damage_each(g, dmg / max(1, len(OPP.living(g))))
-    OPP.combat_lifelink(g, attackers)       # §0z309: the shared rule
-    if animated:
-        cyberdrive_revert(g, animated)
-    g.damage_by_turn.append(dmg)
-    g.m["damage"] += dmg
-    g.m["combat_damage"] += dmg
-    if g.result == "win":
-        if g.m["win_route"] == 0:
-            g.m["win_route"] = ROUTE_COMBAT
-            g.m["turn_lethal"] = g.turn
-        return
-
-    # "...OR DEALS COMBAT DAMAGE TO A PLAYER." The second half of the
-    # commander's trigger, and the reason Lightning Greaves is in this deck:
-    # haste is a whole extra dilemma on the turn Tivit lands.
-    #
-    # TIVIT ITSELF HAS TO CONNECT (§0z91). This read `dmg > 0 and Tivit
-    # attacked`, which fired the trigger when Tivit was chump-blocked and
-    # something else got through. `hits` is the pod's list of attackers that
-    # dealt combat damage to a player; the legacy flat-haircut pod has no
-    # blocks to ask, so it keeps the old reading, as does
-    # `tivit_trigger_connects=False`.
-    if hits is not None:
-        connected = any(p.card is g.commander for p in hits)
-    else:
-        connected = dmg > 0 and any(p.card is g.commander for p in attackers)
-    if connected:
-        g.m["tivit_combat_triggers"] += 1
-        tivit_dilemma(g)
+    """The module's entry point, kept for its callers: combat is
+    `engine.BaseGame.combat` through this engine's hooks (§0z328)."""
+    g.combat()
 
 
 def activations(g):
