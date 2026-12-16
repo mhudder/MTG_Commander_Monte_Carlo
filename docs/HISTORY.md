@@ -4105,3 +4105,25 @@ come.
   game loops became one, and the hooks the pod asks of an engine are
   declared in the code. A new tool plays every deck's every game before and
   after and compares every number: nothing moved.
+
+## 2026-12-16: ONE TURN FOR EVERY ENGINE
+
+`KNOWN_ISSUES.md` §0z328 (Stage 1); queue item 59; `docs/ENGINE_REFACTOR.md`.
+The owner relabelled Wyll's Reversal partly modelled and said to go ahead
+with Stage 1.
+- **The turn moved onto the base class.** Every engine had written CR
+  500-514's order itself; now the base runs the phases and each engine fills
+  them in. All eight engine modules were ported one at a time, and each was
+  proved to play every game of every deck exactly as before. The proof at
+  1,000 games passed every port; the proof at 2,000 found one tivit game in
+  which the new turn stopped a few steps early after a win, because a phase
+  had been treated as a unit where the old code stopped on a line. Three
+  such phases were fixed, and 5,000 games now agree.
+- **What the move exposed.** Trostani had never been given the rule that
+  stops creatures attacking into blockers that kill them, which every other
+  engine got in November: switching it on is worth about twelve points of
+  win rate at twenty turns, measured twice. It is off until the owner
+  decides. Two other shared rules trostani lacked are worth nothing
+  measurable. A handful of games that looked like wins turned into losses
+  were traced and are correct: the player hit zero life before their death
+  triggers could resolve.

@@ -380,7 +380,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z325](#0z325) | BUILT | **A dice engine for Mr. House** (`dice.py`, CR 706; `house.py` subclasses the Saga engine); draft 1, 37 lands, a DRAFT; won 0.512 ±0.011 at T20; Delina + Mondrak needed a token cap; other decks BIT-IDENTICAL |
 | [0z326](#0z326) | MEASURED | **Mr. House's first table and its pilot swept**: baseline 0.502 at T20; Vexing Puzzlebox +0.037 heads it; 60 of 62 cards beat a blank; nine policies swept, none moved on fresh seeds |
 | [0z327](#0z327) | MEASURED | **The owner's three questions on Mr. House's table**: Wyll's Reversal MODEL-BLIND; Brazen Dwarf's row is roll EVENTS (3.8 with it out); Jan Jansen's Treasures modelled, no measurable synergy with Manufactor or Xorn: they rarely meet |
-| [0z328](#0z328) | BUILT | **The engine refactor, Stage 0, and the rebuild freeze**: Rendmaw out of engine.py, one game loop, the hooks declared; every key of every game of every deck ALL IDENTICAL; rebuilds frozen |
+| [0z328](#0z328) | BUILT | **The engine refactor, Stages 0-1, and the rebuild freeze**: one game loop, the hooks declared, ONE TURN for every engine, ALL IDENTICAL at N=5,000; trostani's safe attackers +0.12 (OFF) |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -28298,6 +28298,76 @@ dathonlist cache that misses Geist of Saint Thalia, saying so, while the
 freeze holds. **What the freeze makes the checks blind to**: a stage that
 moved a deck's numbers -- its table describes `built_commit`. Lifting it
 is the owner's call, the plan's Stage 4.
+
+### Stage 1: the turn, once (2026-12-16; the owner: "go ahead with stage 1")
+
+**Built.** `BaseGame.take_turn` = `play_your_turn` (untap to cleanup, the
+phases in CR 500-514's order) then `turn_pod`; every engine's turn is
+phase hooks on it, one port a commit, a one-line module `take_turn` shim
+kept for callers. Where a decided game stops is `TURN_GATES` (after a
+phase) or a hook returning True (mid-phase, where the old turn returned).
+Per-turn resets are `TURN_STATE`; "until end of turn" is each class's
+`EOT_STATE`, replacing the shared `engine.EOT_EFFECTS` (karlov and the Saga
+engine have a `stampede_bonus` the shared tuple was ending, so they declare
+it). `tests/test_shared_turn.py`: no Game overrides the turn, every module
+`take_turn` is a shim, every gate is a real one, `pod_phase` only from a
+`turn_pod` (4 mutations exact).
+
+**The evidence.** `check_refactor` against a clean worktree at `536bd01`:
+ALL IDENTICAL at N=2,000 and at N=5,000 (`--no-module`). Each port was
+proved at N=1,000 as it was made, and **1,000 was not enough**: the
+2,000-game run found one tivit game whose turn ended at a gate before the
+old turn would have -- a cycle paid with a Treasure fired tivit's
+artifact-leaves drain and won, and the old turn still counted that turn's
+float (`stranded_mv` -33, `won` unchanged). A gate stops at a phase's END;
+the old turns returned at LINES, and three phases ran on unchecked after
+their last check (tivit's and karlov's end steps, azusa's main 2). Those
+return True at the old lines now. (§0z126's lesson, met again: identity at
+N games is evidence about N games.)
+
+**Tests the move broke, by where a name is looked up**: `test_hand_size` H
+patched `cleanup_step` in the first module of an engine's chain, and the
+shared turn looks it up in engine.py -- it patches every module now; it was
+missed by the two commits whose gate ran only the modules naming the
+engine, so the per-commit gate is the whole plain suite since.
+`test_lorehold_seat_upkeeps` stubbed the module `your_turn`; the stub is on
+`LoreholdGame.play_your_turn` now. `test_extra_turn_order` G reads
+`run_game` for tivit's `play_round`.
+
+**Stage 1.3, what the ports exposed** (N=15,000 paired, the staged list,
+seeds 5000.., T20 with T10; `diagnostics/run_knob_ab.py`; the owner's call
+for each, every one OFF):
+
+- **`trostani_hold_back`**: **+0.1285 +- 0.0069 at T20** (+0.0333 at T10);
+  on fresh seeds 20000..34999 **+0.1234 +- 0.0069** (§0z170). It is TWO
+  shared rules trostani never had: `opponents.hold_back` first applies
+  §0z198's `safe_attackers` (do not send a creature into blockers that
+  kill it), then the hold-back proper. Identity with both reaches
+  (`held_back`, `attack_kept_safe`): 0 of 2,180 games differ. **The safe
+  attackers alone** (`--cfg=hold_back=none` both legs): **+0.1189 +-
+  0.0067**; the hold-back proper adds the rest, ~+0.01. The mechanism, per
+  game: attackers that died 2.90 -> 1.19, the commander dead in combat
+  0.52 -> 0.01, combat damage 32.8 -> 38.9, opponents killed 1.37 -> 1.69.
+  Trostani's tokens and Trostani herself were attacking into blockers that
+  killed them, which every other engine stopped doing at §0z198.
+- **`trostani_late_land`** (§0z182): +0.0004 +- 0.0011 at T20, inside its
+  bars; it plays a land in 3.5% of games; identity 0 of 14,473.
+- **`trostani_held_window`** (§0z221): -0.0001 +- 0.0002, nothing; it
+  spends a held answer at combat in 1.2% of games. Identity needs both
+  reaches (`answers_spent_combat`, `answers_held_unpaid`: the window also
+  consumes an answer its opponent tapped too low to pay for): 0 of 14,341.
+- **The gate sets** (rendmaw and lorehold never stop a decided turn):
+  every overwritten result was traced, 2,000 games a deck. Three games
+  (rendmaw 2, karlov 1), each WIN -> LOSS inside one kill route: the route
+  takes you to -17 to -21 life, then destroys your creatures, whose death
+  triggers (Rendmaw's drains, Syr Konrad) set "win"; the route's own
+  `your_life <= 0` then sets "loss". **The loss is right**: state-based
+  actions (704.5a) remove you at 0 life before those triggers resolve. No
+  switch: unifying the gates would move counters after a decided game, not
+  a result, and is left for Stage 2.
+
+**Trostani is SUSPENDED** (`registry.SUSPENDED`, the owner, 2026-10-08):
+nothing here touched its table or cache, and the switches are off.
 
 ### Found on the way: Wyll's Reversal's label
 

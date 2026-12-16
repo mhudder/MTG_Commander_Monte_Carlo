@@ -980,6 +980,12 @@
         "evidence": "\u00a70z328: tools/ablation.py's house classification only (Wyll's Reversal KNOWN_BLIND -> PARTLY_MODELLED, the owner); no simulation code moved. azusa's table re-renders BYTE-IDENTICAL from its cache; house's re-rendered, Wyll's row moved from MODEL-BLIND to PARTLY MODELLED with the same numbers, nothing else.",
         "fingerprint": "a3012bb9c5a7b157",
         "utc": "2026-12-16T01:12:34Z"
+      },
+      {
+        "commit": "00910d2",
+        "evidence": "\u00a70z328 Stage 1 (the turn on BaseGame, every engine ported, EOT_STATE, trostani's switches OFF): tools/check_refactor.py --n=5000 --no-module (the staged list, the one the cache measured) against a clean worktree at 536bd01 -- every output key of every game, every registered deck, T20 with the T10 snapshot: ALL IDENTICAL; also at N=2,000 with the module lists.",
+        "fingerprint": "8d670a03677117a3",
+        "utc": "2026-12-16T03:08:57Z"
       }
     ]
   },
@@ -1086,6 +1092,12 @@
         "evidence": "\u00a70z328: tools/ablation.py's house classification only (Wyll's Reversal KNOWN_BLIND -> PARTLY_MODELLED, the owner); no simulation code moved. azusa's table re-renders BYTE-IDENTICAL from its cache; house's re-rendered, Wyll's row moved from MODEL-BLIND to PARTLY MODELLED with the same numbers, nothing else.",
         "fingerprint": "ea8afc58ecfb14c0",
         "utc": "2026-12-16T01:12:34Z"
+      },
+      {
+        "commit": "00910d2",
+        "evidence": "\u00a70z328 Stage 1 (the turn on BaseGame, every engine ported, EOT_STATE, trostani's switches OFF): tools/check_refactor.py --n=5000 --no-module (the staged list, the one the cache measured) against a clean worktree at 536bd01 -- every output key of every game, every registered deck, T20 with the T10 snapshot: ALL IDENTICAL; also at N=2,000 with the module lists.",
+        "fingerprint": "ed41e0a22f8cf5eb",
+        "utc": "2026-12-16T03:08:57Z"
       }
     ]
   },

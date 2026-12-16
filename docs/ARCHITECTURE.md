@@ -82,7 +82,7 @@ Read this before changing code: what else a change touches.
    │ saga.py      Sagas, four commanders, two DRAFT lists; CR 714's rules are sagas.py   │
    │ house.py     dice: Mr. House (DRAFT), a SagaGame subclass; CR 706 is dice.py        │
    └───────────────────────────────────────────────────────────────────────────────────┘
-            │ each owns a <Name>Game(BaseGame) and a take_turn(); simulate() is engine.run_game
+            │ each owns a <Name>Game(BaseGame) filling BaseGame.take_turn's phase hooks
             │ each one imports from engine.py: Card, Permanent, Board, ManaUnits, can_pay,
             │   available_mana, spend, play_land, run_etb, choose_mode, engine_cfg,
             │   CRNStreams, crn_random/crn_randrange/crn_shuffle, make_rng, seal_rng
@@ -127,7 +127,9 @@ Read this before changing code: what else a change touches.
    every mid-game roll goes through `CRNStreams` (one addressed stream per
    named effect). The pod's rolls were pre-generated in `make_pod` from a
    separate stream seeded identically for both branches.
-4. `take_turn` runs the engine's own phase order; at the end of your turn
+4. `BaseGame.take_turn` runs the phases in one order, each engine filling
+   them through hooks and declaring where a decided game stops
+   (`TURN_GATES`, §0z328); at the end of your turn
    `opponents.pod_phase` runs, ONCE for every engine (§0z30): each opponent
    takes its turn whole, in seat order (§0z179) -- upkeep, main 1
    (pieces, kill, removal), combat (its bodies, §0z204), main 2, end.
@@ -185,10 +187,11 @@ FUNCTIONS in `engine.py` that take the game (`can_pay`, `spend`,
 §0z32, `engine.BaseGame` holds what the copies agreed on: `has`, `count`,
 `draw` (karlov and azusa override), `deal_pod_damage`, `opening_hand`;
 `engine.finish(g)` is the output dict. Since §0z328, `engine.run_game` is the
-one game loop and the optional hooks are declared on `BaseGame`. **The
-engine refactor (`docs/ENGINE_REFACTOR.md`) moves the turn, combat and cast
-loop onto the base next**; until it lands, `take_turn`, `main_phase` and
-`combat` are still per engine. **A rule that lives in a method drifts; a
+one game loop, the optional hooks are declared on `BaseGame`, and
+`BaseGame.take_turn` is the one turn (CR 500-514): an engine overrides
+phase hooks, never the order (`tests/test_shared_turn.py`). **The engine
+refactor (`docs/ENGINE_REFACTOR.md`) moves combat and the cast loop next**;
+until then `main_phase` and `combat` are per engine. **A rule that lives in a method drifts; a
 rule that lives in a function does not** (§0u, §0z30): the mulligan
 (`engine.london_mulligan`) and the pod order (`opponents.pod_phase`) were
 copies that disagreed. So was **which card a pilot wants next** (§0z139):
@@ -262,7 +265,7 @@ The traps specific to the code; the general ones are in `CLAUDE.md`.
   mandatory draw must NOT ask. Popping the library without drawing (exile,
   mill, reveal, "put it into your hand") is not a draw and does not lose.
 - **Each of your turns ends in `engine.cleanup_step`** (discard to seven,
-  §0z171): a new turn path must call it.
+  §0z171), from `BaseGame.turn_cleanup`: an override must call it.
 - **A mana unit that is POPPED rather than passed to `spend` is never
   tapped.** Rendmaw's Treasures (§0z64) are units whose owner, a
   `TreasureMana`, sacrifices the token when `spend` taps it; Skullclamp's

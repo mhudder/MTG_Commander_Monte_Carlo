@@ -117,20 +117,37 @@ an engine that writes its own.
 
 ### Stage 1: one turn
 
-- [ ] **1.1 `BaseGame.take_turn()`**, CR 500-514 once: `begin_turn` (turn,
-  untap, land drops, the class's declared `TURN_STATE` reset) -> `upkeep`
-  -> `draw_step` -> main 1 (+ the late land drop) -> `combat` -> main 2 (+
-  the late land drop) -> `end_step` -> the end-of-turn metrics -> cleanup
-  (+ the class's declared `EOT_STATE`, replacing `engine.EOT_EFFECTS` and
-  saga's `end_turn`) -> extra turns -> `pod_phase`. The `g.result` checks
-  belong to the skeleton.
-- [ ] **1.2 Port the engines**, in rule 5's order, each bit-identical. A
-  module-level `take_turn` disappears with its port; a structural test
-  fails if any engine defines one again, or calls `pod_phase` or
-  `cleanup_step` itself (as `test_mulligan_and_pod_order` does for the pod).
-- [ ] **1.3 What the ports expose**, each behind a knob, measured, the
-  owner's call: trostani's hold-back, held-answer window and late land drop
-  (known); whatever else a port finds.
+- [x] **1.1 `BaseGame.take_turn()`**, CR 500-514 once (§0z328):
+  `play_your_turn` runs `turn_begin` (turn, `TURN_STATE`, `before_untap`,
+  untap, `turn_land_drops`, `after_untap`) -> `turn_upkeep` -> `turn_draw`
+  -> `turn_main1` -> `turn_combat` -> `turn_main2` -> `turn_end` -> the
+  float metric (`floated_mana`) -> `after_float` -> `turn_cleanup` ->
+  `after_cleanup`; `take_turn` is that, then `turn_pod`. "Until end of
+  turn" state is each class's `EOT_STATE` (`engine.EOT_EFFECTS` is gone).
+  **Where a decided game stops**: `TURN_GATES` names the phases after which
+  it stops; a hook that must stop MID-phase returns True at that line. A
+  gate is only exact where the old turn's check was the phase's last
+  statement -- three phases were not (tivit's and karlov's end steps,
+  azusa's main 2), and the 2,000-game proof found the first.
+- [x] **1.2 Port the engines**, every one, each ALL IDENTICAL. Each
+  module keeps a one-line `take_turn` shim for its callers (lorehold's
+  `your_turn` too); `tests/test_shared_turn.py` fails if one grows a body,
+  if a Game overrides `take_turn`, if a gate is misspelt, or if
+  `OPP.pod_phase` is called outside a `turn_pod` hook or tivit's
+  `pod_round`.
+- [x] **1.3 What the ports expose**, measured (§0z328), each the owner's
+  call:
+  - trostani's three missing shared rules, switches OFF:
+    `trostani_hold_back` (it brings §0z198's safe attackers too),
+    `trostani_held_window`, `trostani_late_land`. Numbers in §0z328.
+  - the gate sets differ by engine (rendmaw and lorehold never stop a
+    decided turn). Traced: 3 of 2,000 games per deck had a result
+    OVERWRITTEN (rendmaw 2, karlov 1), all win -> loss inside one kill
+    route, and all correct under CR 704.5a. Unifying the gates would move
+    only counters after a decided game. Not a switch; written down.
+  - left for Stage 2: unifying `TURN_GATES` to "stop at the end of any
+    phase once decided" for every engine, a counters-only change, done when
+    combat and the cast loop move and the gates move with them.
 
 ### Stage 2: one combat, one cast loop, one mana pool
 
@@ -173,3 +190,13 @@ identically at `73a674d` (Wyll's Reversal, a card-model question for the
 owner). azusa and house recorded VERIFIED; six caches FROZEN (already
 SUSPECT at `73a674d`); trostani SUSPENDED. Next: Stage 1.1, the turn
 skeleton on `BaseGame`, then shilgengar's port (rule 5's order).
+
+**2026-12-16, Stage 1** (§0z328). Wyll's Reversal relabelled (the owner).
+The turn on `BaseGame`, every engine ported one commit each, `EOT_STATE`,
+`tests/test_shared_turn.py`; trostani's switches measured; the overwritten
+results traced. Evidence: `check_refactor` against a clean worktree at
+`536bd01` ALL IDENTICAL at N=2,000 and N=5,000 (the 2,000 run caught a
+gate that was not exact; 1,000 had not); `validate`, the whole suite and
+`--mutate` before the push. The per-commit gate ran only the modules that
+name an engine and missed a registry-wide test (`test_hand_size` H); it is
+the whole plain suite since. Next: Stage 2.1, combat on `BaseGame`.
