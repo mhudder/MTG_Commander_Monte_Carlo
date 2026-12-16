@@ -683,6 +683,99 @@ class KarlovGame(BaseGame):
                           else opponent_activity)
             karlov_exile_step(self)         # the end of the pod's round (§0z155)
             citadel_pod_window(self, "end")  # instants off the top (§0z160)
+    # ---- combat (BaseGame.combat, §0z328 Stage 2.1) --------------------
+
+    def combat_begins(self):
+        self.combat_declared = True           # main 1's planned read ends, §0z189
+        if self.has("Heliod, Sun-Crowned") and devotion_white(self) >= 5:
+            self.m["heliod_animated"] += 1
+
+    def choose_attackers(self):
+        return OPP.hold_back(self, self.planned_attackers())   # blockers for the pod, §0z186
+
+    def declare_attackers(self, attackers):
+        # SUN TITAN: "whenever this creature enters OR ATTACKS" -- the attack
+        # half, resolved before damage; what it returns is not attacking.
+        for p in attackers:
+            if p.card.name == "Sun Titan":
+                sun_titan(self)
+
+        # Guide of Souls: "Whenever you attack, you may pay {E}{E}{E}. When you do,
+        # put two +1/+1 counters and a flying counter on target attacking creature."
+        # The flying counter is not modelled -- `opponents.flying_of` reads the
+        # card's tag and named conditions, not a counter -- so this is the
+        # counters only, and a floor. (It used to say "nothing in damage_through
+        # reads evasion", which `flying_of` ended 2026-09-04; §0z197 D. Latent:
+        # the card is not in the list.)
+        if self.has("Guide of Souls") and self.energy >= 3:
+            self.energy -= 3
+            max(attackers, key=self.power_of).counters += 2
+            self.m["guide_pumps"] += 1
+
+        # The Wind Crystal: "{4}{W}{W}, {T}: Creatures you control gain flying and
+        # lifelink until end of turn." Six mana at instant speed after the main
+        # phase has already deployed, so it fires rarely — but when it does, every
+        # attacker becomes a Karlov trigger.
+        granted = set()
+        if self.has("The Wind Crystal") and not self.wind_crystal_used:
+            units = available_mana(self)
+            idx = can_pay({"gen": 4, "W": 2}, units)
+            if idx is not None:
+                spend_lg(self, idx, units)
+                self.m["mana_spent"] += 6
+                self.wind_crystal_used = True
+                self.m["crystal_activations"] += 1
+                granted = {id(p) for p in attackers}
+
+        # Heliod, Sun-Crowned: "{1}{W}: Another target creature gains lifelink until
+        # end of turn." One activation per pass off whatever mana survived the main
+        # phase; "another" excludes Heliod himself.
+        if self.has("Heliod, Sun-Crowned") and not granted:
+            others = [p for p in attackers if p.card.name != "Heliod, Sun-Crowned"]
+            if others:
+                units = available_mana(self)
+                idx = can_pay({"gen": 1, "W": 1}, units)
+                if idx is not None:
+                    spend_lg(self, idx, units)
+                    self.m["mana_spent"] += 2
+                    granted = {id(max(others, key=self.power_of))}
+                    self.m["lifelink_grants"] += 1
+
+        # VAULT OF THE ARCHANGEL is an ACTIVATION, {2}{W}{B} and a tap, before
+        # damage -- it was read as free, permanent team lifelink (§0z115).
+        vault_of_the_archangel(self, attackers, lambda c: pay_cost(self, c))
+        for p in attackers:
+            if OPP.taps_to_attack(self, p):       # vigilance, §0z186
+                p.tapped = True
+        OPP.rogues_passage(self, attackers, lambda c: pay_cost(self, c))   # §0z107
+        OPP.mother_attack(self, attackers)                              # §0z118
+        self.granted_now = granted
+        return attackers
+
+    def combat_damage_step(self, attackers):
+        # One attack at the whole pod; `dmg` comes back bounded at what could have
+        # mattered. Lifelink below reads what each attacker dealt (§0z309).
+        self.hits_now = []
+        return OPP.combat_damage(self, attackers)
+
+    def end_of_combat(self, attackers, dmg):
+        granted = self.granted_now
+        self.record_combat(dmg)
+        jitte_combat(self, attackers)
+        # Lifelink: Karlov triggers scale with the number of lifelinking bodies
+        team_lifelink = (self.has("Sorin, Vengeful Bloodlord")
+                         or vault_active(self)
+                         or self.has("Sorin, Solemn Visitor"))
+        # The shared rule (§0z309), with karlov's own test: the team grants, the
+        # card, this combat's Crystal or Heliod grant, Pearl Collector (§0z74).
+        OPP.combat_lifelink(
+            self, attackers,
+            has=lambda p: (team_lifelink or p.card.lifelink or id(p) in granted
+                           or perpetual_lifelink(self, p)),
+            gain=lambda n: gain_life(self, n))
+        # Dead code until §0z323: the last opponent's death has set the result.
+        if self.m["turn_lethal"] == 99 and not OPP.living(self):
+            self.m["turn_lethal"] = self.turn
 
 
 
@@ -2885,91 +2978,9 @@ def sun_titan(g):
 
 
 def combat(g):
-    OPP.held_answer_window(g, "combat")   # A6, §0z221: beginning of combat
-    g.combat_declared = True           # main 1's planned read ends, §0z189
-    if g.has("Heliod, Sun-Crowned") and devotion_white(g) >= 5:
-        g.m["heliod_animated"] += 1
-    attackers = g.planned_attackers()
-    attackers = OPP.hold_back(g, attackers)    # blockers for the pod, §0z186
-    if not attackers:
-        g.damage_by_turn.append(0.0)
-        return
-    # SUN TITAN: "whenever this creature enters OR ATTACKS" -- the attack
-    # half, resolved before damage; what it returns is not attacking.
-    for p in attackers:
-        if p.card.name == "Sun Titan":
-            sun_titan(g)
-
-    # Guide of Souls: "Whenever you attack, you may pay {E}{E}{E}. When you do,
-    # put two +1/+1 counters and a flying counter on target attacking creature."
-    # The flying counter is not modelled -- `opponents.flying_of` reads the
-    # card's tag and named conditions, not a counter -- so this is the
-    # counters only, and a floor. (It used to say "nothing in damage_through
-    # reads evasion", which `flying_of` ended 2026-09-04; §0z197 D. Latent:
-    # the card is not in the list.)
-    if g.has("Guide of Souls") and g.energy >= 3:
-        g.energy -= 3
-        max(attackers, key=g.power_of).counters += 2
-        g.m["guide_pumps"] += 1
-
-    # The Wind Crystal: "{4}{W}{W}, {T}: Creatures you control gain flying and
-    # lifelink until end of turn." Six mana at instant speed after the main
-    # phase has already deployed, so it fires rarely — but when it does, every
-    # attacker becomes a Karlov trigger.
-    granted = set()
-    if g.has("The Wind Crystal") and not g.wind_crystal_used:
-        units = available_mana(g)
-        idx = can_pay({"gen": 4, "W": 2}, units)
-        if idx is not None:
-            spend_lg(g, idx, units)
-            g.m["mana_spent"] += 6
-            g.wind_crystal_used = True
-            g.m["crystal_activations"] += 1
-            granted = {id(p) for p in attackers}
-
-    # Heliod, Sun-Crowned: "{1}{W}: Another target creature gains lifelink until
-    # end of turn." One activation per pass off whatever mana survived the main
-    # phase; "another" excludes Heliod himself.
-    if g.has("Heliod, Sun-Crowned") and not granted:
-        others = [p for p in attackers if p.card.name != "Heliod, Sun-Crowned"]
-        if others:
-            units = available_mana(g)
-            idx = can_pay({"gen": 1, "W": 1}, units)
-            if idx is not None:
-                spend_lg(g, idx, units)
-                g.m["mana_spent"] += 2
-                granted = {id(max(others, key=g.power_of))}
-                g.m["lifelink_grants"] += 1
-
-    # VAULT OF THE ARCHANGEL is an ACTIVATION, {2}{W}{B} and a tap, before
-    # damage -- it was read as free, permanent team lifelink (§0z115).
-    vault_of_the_archangel(g, attackers, lambda c: pay_cost(g, c))
-    for p in attackers:
-        if OPP.taps_to_attack(g, p):       # vigilance, §0z186
-            p.tapped = True
-    OPP.rogues_passage(g, attackers, lambda c: pay_cost(g, c))   # §0z107
-    OPP.mother_attack(g, attackers)                              # §0z118
-    # One attack at the whole pod; `dmg` comes back bounded at what could have
-    # mattered. Lifelink below reads what each attacker dealt (§0z309).
-    dmg = OPP.combat_damage(g, attackers)
-    g.m["damage"] += dmg
-    g.m["combat_damage"] += dmg
-    g.damage_by_turn.append(dmg)
-    jitte_combat(g, attackers)
-    # Lifelink: Karlov triggers scale with the number of lifelinking bodies
-    team_lifelink = (g.has("Sorin, Vengeful Bloodlord")
-                     or vault_active(g)
-                     or g.has("Sorin, Solemn Visitor"))
-    # The shared rule (§0z309), with karlov's own test: the team grants, the
-    # card, this combat's Crystal or Heliod grant, Pearl Collector (§0z74).
-    OPP.combat_lifelink(
-        g, attackers,
-        has=lambda p: (team_lifelink or p.card.lifelink or id(p) in granted
-                       or perpetual_lifelink(g, p)),
-        gain=lambda n: gain_life(g, n))
-    # Dead code until §0z323: the last opponent's death has set the result.
-    if g.m["turn_lethal"] == 99 and not OPP.living(g):
-        g.m["turn_lethal"] = g.turn
+    """The module's entry point, kept for its callers: combat is
+    `engine.BaseGame.combat` through this engine's hooks (§0z328)."""
+    g.combat()
 
 
 def may_attack(g, p) -> bool:
