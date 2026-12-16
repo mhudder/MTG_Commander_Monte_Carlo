@@ -1268,7 +1268,7 @@ def altar_enable(g: Game, units, precombat: bool):
             continue
         if precombat and "pump" not in c.tags:
             continue
-        if "wipe" in c.tags and not OPP.should_cast_own_wipe(g, c):
+        if not OPP.own_wipe_castable(g, c):
             continue
         cost = cost_after_reduction(g, c)
         for k in range(1, len(fodder) + 1):
@@ -1330,8 +1330,7 @@ def main_phase(g: Game, precombat: bool = False):
                 idx = g.spells_this_turn
                 g.spells_this_turn += 1
                 if OPP.countered(g, g.commander, idx):
-                    g.m["countered"] += 1
-                    g.commander_tax += 2
+                    g.commander_countered()
                     continue
                 perm = Permanent(card=g.commander, sick=True)
                 g.board.append(perm)
@@ -1357,7 +1356,7 @@ def main_phase(g: Game, precombat: bool = False):
             if precombat and "pump" not in c.tags:
                 continue
             # do not wrath your own winning board
-            if "wipe" in c.tags and not OPP.should_cast_own_wipe(g, c):
+            if not OPP.own_wipe_castable(g, c):
                 continue
             if OPP.hold_answer(g, c):      # item 24, change 2
                 continue
@@ -1460,11 +1459,7 @@ def main_phase(g: Game, precombat: bool = False):
             g.noncreature_cast_this_turn = True     # H.E.R.B.I.E., §0z125
         biotransference_cast(g, card)        # a CAST trigger, §0z117
         if OPP.countered(g, card, idx):
-            g.m["countered"] += 1
-            g.graveyard.append(card)
-            if card.name in g.cfg.get("watch", ()):
-                g.m["test_card_answered"] += 1
-                g.m["test_card_countered"] += 1
+            g.spell_countered(card)
             # "Whenever you PLAY a card": casting it is playing it, so the
             # Bird comes whether or not the spell resolves (§0z151).
             if g.cfg.get("cast_triggers_countered", True):

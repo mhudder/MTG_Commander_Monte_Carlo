@@ -1035,8 +1035,7 @@ class TrostaniGame(BaseGame):
                     self.pay_from(ccost, units, idx)
                     i = self.on_cast(self.commander)
                     if OPP.countered(self, self.commander, i):
-                        self.m["countered"] += 1
-                        self.commander_tax += 2
+                        self.commander_countered()
                         continue
                     self.commander_cast = True
                     perm = self.make_permanent(self.commander, sick=True)
@@ -1053,7 +1052,7 @@ class TrostaniGame(BaseGame):
             for c in self.hand:
                 if c.is_land:
                     continue
-                if "wipe" in c.tags and not OPP.should_cast_own_wipe(self, c):
+                if not OPP.own_wipe_castable(self, c):
                     continue
                 if OPP.hold_answer(self, c):      # item 24, change 2
                     continue
@@ -1083,11 +1082,7 @@ class TrostaniGame(BaseGame):
             self.take(self.hand, card)
             i = self.on_cast(card)
             if OPP.countered(self, card, i):
-                self.m["countered"] += 1
-                self.graveyard.append(card)
-                if card.name in self.cfg.get("watch", ()):
-                    self.m["test_card_answered"] += 1
-                    self.m["test_card_countered"] += 1
+                self.spell_countered(card)
                 continue
             self.resolve(card, plans.get(id(card)))
             self.reservoir()
@@ -1365,8 +1360,7 @@ class TrostaniGame(BaseGame):
             else:
                 i = self.on_cast(card)
                 if OPP.countered(self, card, i):
-                    self.m["countered"] += 1
-                    self.graveyard.append(card)
+                    self.spell_countered(card)   # §0z328: the watch counters it lacked
                 else:
                     self.resolve(card, self.free_plan(card))
         # ENCORE {7}{W}{W}: "For each opponent, create a token copy that

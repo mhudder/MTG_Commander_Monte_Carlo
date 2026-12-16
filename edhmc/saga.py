@@ -2081,7 +2081,7 @@ class SagaGame(BaseGame):
 
     def wipe_ok(self, card) -> bool:
         """The wipe gate every engine's own sweeper asks."""
-        return "wipe" not in card.tags or OPP.should_cast_own_wipe(self, card)
+        return OPP.own_wipe_castable(self, card)     # §0z138, one gate (§0z328)
 
     def cast_safe(self, card) -> bool:
         """§0z42's rule for a spell the pilot need not cast: not when the
@@ -2121,11 +2121,7 @@ class SagaGame(BaseGame):
                 and self.has("Wildsear, Scouring Maw")):
             self.cascade(card)
         if OPP.countered(self, card, i):
-            self.m["countered"] += 1
-            self.graveyard.append(card)
-            if card.name in self.cfg.get("watch", ()):
-                self.m["test_card_answered"] += 1
-                self.m["test_card_countered"] += 1
+            self.spell_countered(card)
             return False
         self.resolve(card)
         return True
@@ -2164,8 +2160,7 @@ class SagaGame(BaseGame):
         self.pay_from(ccost, units, idx)
         i = self.on_cast(self.commander)
         if OPP.countered(self, self.commander, i):
-            self.m["countered"] += 1
-            self.commander_tax += 2
+            self.commander_countered()
             return True
         self.commander_cast = True
         self.enter_permanent(self.commander)

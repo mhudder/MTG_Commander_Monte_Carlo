@@ -1208,11 +1208,7 @@ def miracle_window(g, off_turn=False):
     else:
         paid = pay(g, mcost, units)
     if OPP.countered(g, card, idx):
-        g.m["countered"] += 1
-        g.graveyard.append(card)
-        if card.name in g.cfg.get("watch", ()):
-            g.m["test_card_countered"] += 1
-            g.m["test_card_answered"] += 1
+        g.spell_countered(card)
         countered_cast_triggers(g, card)
         return card, False
 
@@ -3111,8 +3107,7 @@ def command_beacon(g) -> bool:
     pay(g, cost, units)
     g.commander_tax -= 2
     if OPP.countered(g, g.commander, idx):
-        g.m["countered"] += 1
-        g.commander_tax += 2
+        g.commander_countered()
         return True
     g.board.append(Permanent(card=g.commander, sick=False))
     g.commander_cast = True
@@ -3152,8 +3147,7 @@ def _main_phase(g, reserve=0):
                 g.spells_this_turn += 1
                 pay(g, ccost, units)
                 if OPP.countered(g, g.commander, idx):
-                    g.m["countered"] += 1
-                    g.commander_tax += 2
+                    g.commander_countered()
                     continue
                 g.board.append(Permanent(card=g.commander, sick=False))
                 g.commander_cast = True
@@ -3169,7 +3163,7 @@ def _main_phase(g, reserve=0):
             # Hold an MDFC for its land face while the mana base is short.
             if c.land_face and n_lands < g.cfg.get("mdfc_land_floor", 5):
                 continue
-            if "wipe" in c.tags and not OPP.should_cast_own_wipe(g, c):
+            if not OPP.own_wipe_castable(g, c):
                 continue
             if OPP.hold_answer(g, c):      # item 24, change 2
                 continue
@@ -3228,11 +3222,7 @@ def _main_phase(g, reserve=0):
             continue
         remove_card(g.hand, card)
         if OPP.countered(g, card, idx):
-            g.m["countered"] += 1
-            g.graveyard.append(card)
-            if card.name in g.cfg.get("watch", ()):
-                g.m["test_card_countered"] += 1
-                g.m["test_card_answered"] += 1
+            g.spell_countered(card)
             countered_cast_triggers(g, card)
             continue
         resolve_spell(g, card, paid)

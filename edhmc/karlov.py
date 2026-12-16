@@ -2103,8 +2103,7 @@ def main_phase(g):
                 g.m["mana_spent"] += sum(ccost.values())
                 cmd_triggers = g.cfg.get("commander_cast_triggers", True)
                 if OPP.countered(g, g.commander, idx):
-                    g.m["countered"] += 1
-                    g.commander_tax += 2
+                    g.commander_countered()
                     if cmd_triggers:
                         countered_cast_triggers(g, g.commander)
                     continue
@@ -2175,11 +2174,7 @@ def main_phase(g):
         idx = g.spells_this_turn
         g.spells_this_turn += 1
         if OPP.countered(g, card, idx):
-            g.m["countered"] += 1
-            g.graveyard.append(card)
-            if card.name in g.cfg.get("watch", ()):
-                g.m["test_card_countered"] += 1
-                g.m["test_card_answered"] += 1
+            g.spell_countered(card)
             countered_cast_triggers(g, card)
             konrad_card(g, card)     # from the stack, §0z153
             continue
@@ -2461,8 +2456,7 @@ def citadel_skip(g, floor: float) -> bool:
         g.spells_this_turn += 1
         g.m["citadel_skips_tutor"] += 1
         if OPP.countered(g, tutor, idx):
-            g.m["countered"] += 1
-            g.graveyard.append(tutor)
+            g.spell_countered(tutor)     # §0z328: the watch counters it lacked
             countered_cast_triggers(g, tutor)
             konrad_card(g, tutor)
             return True
@@ -2520,11 +2514,7 @@ def citadel_cast(g, top, cost: float, idx=None) -> None:
         idx = g.spells_this_turn
         g.spells_this_turn += 1
     if OPP.countered(g, top, idx):
-        g.m["countered"] += 1
-        g.graveyard.append(top)
-        if top.name in g.cfg.get("watch", ()):
-            g.m["test_card_countered"] += 1
-            g.m["test_card_answered"] += 1
+        g.spell_countered(top)
         countered_cast_triggers(g, top)
         konrad_card(g, top)      # from the stack, §0z153
         return

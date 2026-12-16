@@ -1598,8 +1598,7 @@ class ShilgengarGame(BaseGame):
                     idx = self.spells_this_turn
                     self.spells_this_turn += 1
                     if OPP.countered(self, self.commander, idx):
-                        self.m["countered"] += 1
-                        self.commander_tax += 2
+                        self.commander_countered()
                         continue
                     self.make_permanent(self.commander, sick=True)
                     self.commander_cast = True
@@ -1674,11 +1673,7 @@ class ShilgengarGame(BaseGame):
             idx = self.spells_this_turn
             self.spells_this_turn += 1
             if OPP.countered(self, card, idx):
-                self.m["countered"] += 1
-                self.graveyard.append(card)
-                if card.name in self.cfg.get("watch", ()):
-                    self.m["test_card_answered"] += 1
-                    self.m["test_card_countered"] += 1
+                self.spell_countered(card)
                 continue
             if id(card) in xs:
                 self.agadeem_return(xs[id(card)])

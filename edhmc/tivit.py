@@ -1400,8 +1400,7 @@ def main_phase(g):
                 idx = g.spells_this_turn
                 g.spells_this_turn += 1
                 if OPP.countered(g, g.commander, idx):
-                    g.m["countered"] += 1
-                    g.commander_tax += 2
+                    g.commander_countered()
                     continue
                 if greaves_rule(g):
                     # §0z216: Greaves is equipped as Tivit lands only if
@@ -1499,8 +1498,7 @@ def main_phase(g):
         idx = g.spells_this_turn
         g.spells_this_turn += 1
         if OPP.countered(g, card, idx):
-            g.m["countered"] += 1
-            g.graveyard.append(card)
+            g.spell_countered(card)      # §0z328: the watch counters it lacked
             # Displacer Kitten's trigger is on CAST (§0z151): a countered
             # noncreature spell still blinks Tivit.
             if (g.cfg.get("cast_triggers_countered", True)

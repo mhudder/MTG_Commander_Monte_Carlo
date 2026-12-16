@@ -89,7 +89,7 @@ CLASSES: dict[str, tuple[str, str]] = {
     "rendmaw.main_phase | precombat and 'pump' not in c.tags": (
         "SAME_TURN", "precombat casts only pumps; the rest waits for the "
         "main phase after combat"),
-    "rendmaw.main_phase | 'wipe' in c.tags and (not OPP.should_cast_own_wipe(g, c))": (
+    "rendmaw.main_phase | not OPP.own_wipe_castable(g, c)": (
         "JUDGEMENT", "the wipe gate: do not wrath a board you are winning "
         "(§0z104, §0z106)"),
     "rendmaw.main_phase | OPP.hold_answer(g, c)": (
@@ -133,7 +133,7 @@ CLASSES: dict[str, tuple[str, str]] = {
         "SPECULATIVE", "an MDFC is kept for its land face while under "
         "`mdfc_land_floor` (5) lands, even with the land drop used; "
         "unmeasured"),
-    "lorehold._main_phase | 'wipe' in c.tags and (not OPP.should_cast_own_wipe(g, c))": (
+    "lorehold._main_phase | not OPP.own_wipe_castable(g, c)": (
         "JUDGEMENT", "the wipe gate (§0z104, §0z106)"),
     "lorehold._main_phase | OPP.hold_answer(g, c)": (
         "WASTE_GUARD", "a pure answer with nothing to hit (§0z131, §0z134)"),
@@ -175,7 +175,7 @@ CLASSES: dict[str, tuple[str, str]] = {
         "SAME_TURN", "the pre-land phase casts only land enablers, and "
         "Journey of Discovery (§0z253, `journey_pre_land`); the rest is "
         "cast after the lands this turn"),
-    "azusa.AzusaGame.main_phase | 'wipe' in c.tags and (not OPP.should_cast_own_wipe(self, c))": (
+    "azusa.AzusaGame.main_phase | not OPP.own_wipe_castable(self, c)": (
         "JUDGEMENT", "the wipe gate (§0z104, §0z106)"),
     "azusa.AzusaGame.main_phase | OPP.hold_answer(self, c)": (
         "WASTE_GUARD", "a pure answer with nothing to hit (§0z131, §0z134)"),
@@ -184,7 +184,7 @@ CLASSES: dict[str, tuple[str, str]] = {
     # --- trostani (SUSPENDED, scanned all the same) ------------------------
     "trostani.TrostaniGame.main_phase | c.is_land": (
         "NOT_A_CHOICE", "a land is played by the land step"),
-    "trostani.TrostaniGame.main_phase | 'wipe' in c.tags and (not OPP.should_cast_own_wipe(self, c))": (
+    "trostani.TrostaniGame.main_phase | not OPP.own_wipe_castable(self, c)": (
         "JUDGEMENT", "the wipe gate (§0z104, §0z106)"),
     "trostani.TrostaniGame.main_phase | OPP.hold_answer(self, c)": (
         "WASTE_GUARD", "a pure answer with nothing to hit (§0z131, §0z134)"),

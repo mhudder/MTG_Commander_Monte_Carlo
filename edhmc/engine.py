@@ -1754,6 +1754,30 @@ class BaseGame:
             OPP.pod_phase(self)            # one order for every engine, §0z30
 
     # ------------------------------------------------------------------
+    # THE CAST LOOP'S SHARED PIECES (the engine refactor's Stage 2.2,
+    # §0z328). Every main phase wrote these lines itself; they are one rule
+    # each, so they are one method each.
+    def commander_cost(self) -> dict:
+        """The commander's cost with its tax (903.8)."""
+        ccost = dict(self.commander.cost)
+        ccost["gen"] = ccost.get("gen", 0) + self.commander_tax
+        return ccost
+
+    def commander_countered(self):
+        """The commander was countered: back to the command zone, +2 tax."""
+        self.m["countered"] += 1
+        self.commander_tax += 2
+
+    def spell_countered(self, card):
+        """A spell was countered: to the graveyard, and counted -- for the
+        watched card, as answered and as countered (`cfg["watch"]`)."""
+        self.m["countered"] += 1
+        self.graveyard.append(card)
+        if card.name in self.cfg.get("watch", ()):
+            self.m["test_card_answered"] += 1
+            self.m["test_card_countered"] += 1
+
+    # ------------------------------------------------------------------
     # COMBAT, ONCE (the engine refactor's Stage 2.1, §0z328). CR 506-511 in
     # one order; an engine fills the steps through hooks. What every engine
     # had to remember to call -- the held-answer window (§0z221), the

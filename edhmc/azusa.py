@@ -4134,8 +4134,7 @@ class AzusaGame(BaseGame):
                     self.spells_this_turn += 1
                     self.creature_spell_cast(self.commander)
                     if OPP.countered(self, self.commander, idx):
-                        self.m["countered"] += 1
-                        self.commander_tax += 2
+                        self.commander_countered()
                         continue
                     self.make_permanent(self.commander, sick=True)
                     self.commander_cast = True
@@ -4202,7 +4201,7 @@ class AzusaGame(BaseGame):
                         and not (c.script == "journey_of_discovery"
                                  and journey_pre_land(self))):
                     continue
-                if "wipe" in c.tags and not OPP.should_cast_own_wipe(self, c):
+                if not OPP.own_wipe_castable(self, c):
                     continue
                 if OPP.hold_answer(self, c):      # item 24, change 2
                     continue
@@ -4291,11 +4290,7 @@ class AzusaGame(BaseGame):
                 idx = self.spells_this_turn
                 self.spells_this_turn += 1
                 if OPP.countered(self, card, idx):
-                    self.m["countered"] += 1
-                    self.graveyard.append(card)
-                    if card.name in self.cfg.get("watch", ()):
-                        self.m["test_card_answered"] += 1
-                        self.m["test_card_countered"] += 1
+                    self.spell_countered(card)
                     continue
                 self.chord_plan = plans[id(card)]
                 self.resolve(card)
@@ -4311,11 +4306,7 @@ class AzusaGame(BaseGame):
                 idx = self.spells_this_turn
                 self.spells_this_turn += 1
                 if OPP.countered(self, card, idx):
-                    self.m["countered"] += 1
-                    self.graveyard.append(card)
-                    if card.name in self.cfg.get("watch", ()):
-                        self.m["test_card_answered"] += 1
-                        self.m["test_card_countered"] += 1
+                    self.spell_countered(card)
                     continue
                 self.gsz_plan = gsz_plans[id(card)]
                 self.resolve(card)
@@ -4350,11 +4341,7 @@ class AzusaGame(BaseGame):
             if card.is_creature:
                 self.creature_spell_cast(card)
             if OPP.countered(self, card, idx):
-                self.m["countered"] += 1
-                self.graveyard.append(card)
-                if card.name in self.cfg.get("watch", ()):
-                    self.m["test_card_answered"] += 1
-                    self.m["test_card_countered"] += 1
+                self.spell_countered(card)
                 continue
             self.cast_x = (card, xs[id(card)]) if id(card) in xs else None
             self.resolve(card)
