@@ -2907,6 +2907,98 @@ class SagaGame(BaseGame):
             self.m["heaven_expired" if c.name == "Heaven Sent"
                    else "roku_expired"] += 1
 
+    # ---- the turn's phases (BaseGame.take_turn, §0z328) ---------------
+    # A decided game stops after every phase up to main 2 (and mid-phase,
+    # where a hook returns), and before the pod's round.
+    TURN_GATES = frozenset({"upkeep", "draw", "main1", "combat", "main2",
+                            "cleanup"})
+    TURN_STATE = {"attacked": False, "boasted": False}
+
+    def before_untap(self):
+        self.earthbend_returns()       # 701.66a: died on the pod's turns
+
+    def after_untap(self):
+        self.pace_lib0 = len(self.library)   # §0z295: this turn's draw budget
+
+    def turn_upkeep(self):
+        self.upkeep()                  # Mystic Remora, the pod's taxes owed
+
+    def turn_draw(self):
+        self.draw_step()
+
+    def turn_main1(self):
+        self.precombat = True          # §0z291: earthbent lands kept to attack
+        self.plan_triggers()           # §0z297: the batch read whole
+        self.in_batch = True
+        S.precombat_main(self)         # 714.3c: lore as main phase 1 begins
+        self.in_batch = False
+        if self.result is not None:
+            return
+        self.channel_step()            # a channel land as an answer, §0z291
+        if self.result is not None:
+            return
+        self.land_step()
+        self.satsuki_step()
+        if self.cfg.get("nesting_when", "main1") == "main1":
+            self.nesting_step()        # before a spell taps it, §0z304
+        self.main_phase(precombat=True)
+        while self.result is None and self.late_land("main1"):   # §0z301
+            self.main_phase(precombat=True)
+        if self.result is not None:
+            return
+        self.rydia_step()              # a Saga back, hasty, before the sink
+        if self.result is not None:
+            return
+        self.dathon_step("main1")      # sorcery speed, before combat
+        if self.result is None and self.cfg.get("sink_then_cast", True):
+            # §0z322: the chapters the sink fired may float mana (Maximum
+            # Carnage II's {R}{R}{R}, Roku II) or draw cards; main phase 1 is
+            # still on, so they are spent and cast before the pool empties.
+            # `sink_then_cast` False strands them, the old turn.
+            self.main_phase(precombat=True)
+        self.kiki_step()               # a hasty copy, to attack
+
+    def turn_combat(self):
+        self.empty_pool()              # main phase 1 ends (106.4)
+        self.combat()
+        self.precombat = False
+
+    def turn_main2(self):
+        self.empty_pool()              # combat ends
+        self.earthbend_returns()       # 701.66a: died blocked
+        self.late_land("main2")        # main 2 begins: combat's draws, §0z301
+        self.main_phase(precombat=False)
+        if self.result is not None:
+            return
+        self.sinks()
+        if self.result is not None:
+            return
+        if self.cfg.get("sink_then_cast", True):
+            # §0z322: what the sinks' chapters made or drew, cast in the main
+            # phase they resolved in, then the sinks once more on what is left.
+            self.main_phase(precombat=False)
+            if self.result is None:
+                self.sinks()
+            if self.result is not None:
+                return
+        while self.result is None and self.late_land("sinks"):   # the sinks' draws
+            self.main_phase(precombat=False)
+            if self.result is None:
+                self.sinks()
+
+    def turn_end(self):
+        EN.cycle_step(self, self.pay)  # Scattered Groves, §0z226: the turn's mana
+        self.end_step()                # Kiki-Jiki's copies are sacrificed
+
+    def floated_mana(self) -> int:
+        return len(self.available_mana(sacrificial=False))
+
+    def turn_cleanup(self):
+        self.cleanup()                 # discard to seven, CR 514.1, §0z171
+
+    def after_cleanup(self):
+        self.end_turn()                # 514.2
+
 
 # ---------------------------------------------------------------------------
 # CHAPTERS: what each chapter does, by name. The chapter NUMBERS are checked
@@ -4193,94 +4285,11 @@ for _name, _ns in (("Summon: Bahamut", (1, 2)),
 # The turn
 # ---------------------------------------------------------------------------
 
+
 def take_turn(g):
-    g.turn += 1
-    g.earthbend_returns()          # 701.66a: died on the pod's turns
-    g.spells_this_turn = 0
-    g.attacked = False
-    g.boasted = False
-    for p in g.board:
-        p.tapped = False
-        p.sick = False
-    g.land_drops = g.turn_land_drops()
-    g.land_drops_used = 0
-
-    g.pace_lib0 = len(g.library)   # §0z295: this turn's draw budget
-    g.upkeep()                     # Mystic Remora, the pod's taxes owed
-    if g.result is not None:
-        return
-    g.draw_step()
-    if g.result is not None:
-        return
-    g.precombat = True             # §0z291: earthbent lands kept to attack
-    g.plan_triggers()              # §0z297: the batch read whole
-    g.in_batch = True
-    S.precombat_main(g)            # 714.3c: lore as main phase 1 begins
-    g.in_batch = False
-    if g.result is not None:
-        return
-    g.channel_step()               # a channel land as an answer, §0z291
-    if g.result is not None:
-        return
-    g.land_step()
-    g.satsuki_step()
-    if g.cfg.get("nesting_when", "main1") == "main1":
-        g.nesting_step()           # before a spell taps it, §0z304
-    g.main_phase(precombat=True)
-    while g.result is None and g.late_land("main1"):   # §0z301
-        g.main_phase(precombat=True)
-    if g.result is not None:
-        return
-    g.rydia_step()                 # a Saga back, hasty, before the sink
-    if g.result is not None:
-        return
-    g.dathon_step("main1")         # sorcery speed, before combat
-    if g.result is None and g.cfg.get("sink_then_cast", True):
-        # §0z322: the chapters the sink fired may float mana (Maximum
-        # Carnage II's {R}{R}{R}, Roku II) or draw cards; main phase 1 is
-        # still on, so they are spent and cast before the pool empties.
-        # `sink_then_cast` False strands them, the old turn.
-        g.main_phase(precombat=True)
-    g.kiki_step()                  # a hasty copy, to attack
-    if g.result is not None:
-        return
-    g.empty_pool()                 # main phase 1 ends (106.4)
-    g.combat()
-    g.precombat = False
-    if g.result is not None:
-        return
-    g.empty_pool()                 # combat ends
-    g.earthbend_returns()          # 701.66a: died blocked
-    g.late_land("main2")           # main 2 begins: combat's draws, §0z301
-    g.main_phase(precombat=False)
-    if g.result is not None:
-        return
-    g.sinks()
-    if g.result is not None:
-        return
-    if g.cfg.get("sink_then_cast", True):
-        # §0z322: what the sinks' chapters made or drew, cast in the main
-        # phase they resolved in, then the sinks once more on what is left.
-        g.main_phase(precombat=False)
-        if g.result is None:
-            g.sinks()
-        if g.result is not None:
-            return
-    while g.result is None and g.late_land("sinks"):   # the sinks' draws
-        g.main_phase(precombat=False)
-        if g.result is None:
-            g.sinks()
-    if g.result is not None:
-        return
-    EN.cycle_step(g, g.pay)        # Scattered Groves, §0z226: the turn's mana
-    g.end_step()                   # Kiki-Jiki's copies are sacrificed
-
-    g.m["mana_floated"] += len(g.available_mana(sacrificial=False))
-    g.m["stranded_mv"] += sum(c.mv for c in g.hand if not c.is_land)
-    g.cleanup()                    # discard to seven, CR 514.1, §0z171
-    g.end_turn()                   # 514.2
-    if g.result is None and g.cfg.get("opponents", True):
-        OPP.pod_phase(g)           # one order for every engine, §0z30
+    """The module's entry point, kept for its callers: the turn itself is
+    `engine.BaseGame.take_turn` (§0z328)."""
+    g.take_turn()
 
 
 def outputs(g):

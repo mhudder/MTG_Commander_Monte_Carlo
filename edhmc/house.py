@@ -1124,7 +1124,9 @@ class HouseGame(SagaGame):
 
 
 def take_turn(g):
-    SG.take_turn(g)
+    """The module's entry point: the turn is `engine.BaseGame.take_turn`,
+    through the Saga engine's phase hooks (§0z328)."""
+    g.take_turn()
 
 
 def simulate(deck, commander, cfg, seed):
