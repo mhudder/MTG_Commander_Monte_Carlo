@@ -544,6 +544,7 @@ class Game(BaseGame):
             o.goaded_birds += n
 
     # ---- the turn's phases (BaseGame.take_turn, §0z328) ---------------
+    EOT_STATE = ("stampede_bonus",)    # Overwhelming Stampede
     # No gates: a decided game plays its turn out, as this engine always did.
     TURN_GATES = frozenset()
     TURN_STATE = {"made_token_this_turn": False, "beast_active": False,

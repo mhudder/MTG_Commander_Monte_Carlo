@@ -547,6 +547,7 @@ class KarlovGame(BaseGame):
                 konrad_damage(self)
 
     # ---- the turn's phases (BaseGame.take_turn, §0z328) ---------------
+    EOT_STATE = ("stampede_bonus",)    # Overwhelming Stampede
     # A decided game stops after the upkeep, the mains, the end step and the
     # float -- and, as each hook returns early, at the same places it did.
     # NOT after the draw or combat: the turn ran on into main 2 there.

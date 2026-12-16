@@ -2965,7 +2965,7 @@ class AzusaGame(BaseGame):
             # the creatures you control AS IT RESOLVES, not one that enters
             # later this turn. Recorded per permanent (held, so the id cannot
             # be reused, §0z98); `craterhoof_bonus` stays the live flag the
-            # cleanup ends (`engine.EOT_EFFECTS`). The count above is the
+            # cleanup ends (`AzusaGame.EOT_STATE`). The count above is the
             # one the old rule used, unchanged.
             for p in self.board:
                 if p.card.is_creature:
@@ -5152,6 +5152,11 @@ class AzusaGame(BaseGame):
             self.m["turn_lethal"] = self.turn
 
     # ---- the turn's phases (BaseGame.take_turn, §0z328) ---------------
+    EOT_STATE = ("craterhoof_bonus",   # Craterhoof Behemoth
+                 "wildspeaker_bonus",  # Return of the Wildspeaker
+                 "eot_pt",             # Glacier Godmaw, Racetrack Bird
+                 "eot_haste",          # Glacier Godmaw
+                 "eot_vigilance")      # Glacier Godmaw (§0z186)
     # A decided game stops after each main phase only.
     TURN_GATES = frozenset({"main1", "main2"})
     TURN_STATE = {"craterhoof_bonus": 0,

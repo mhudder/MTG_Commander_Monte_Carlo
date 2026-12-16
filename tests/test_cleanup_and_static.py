@@ -26,8 +26,8 @@ CASES
   F  Ascension at 7 counters, the flag off (as after your untap): +5/+5
   G  NEIGHBOUR: at 6 counters: no bonus
   H  NEIGHBOUR: `beast_static=False`: the old flag, off, so no bonus
-  I  every name in `EOT_EFFECTS` is an attribute some engine sets (§0q:
-     a renamed pump leaves no stale entry)
+  I  every name an engine's `EOT_STATE` declares is an attribute that
+     engine's module sets (§0q: a renamed pump leaves no stale entry)
   J  rendmaw: a land put in hand during main 2 is played at its end
   K  NEIGHBOUR: `late_land_main2=False`: it stays in hand
   L  azusa: the same, through azusa's own land step
@@ -42,7 +42,7 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   late_land_main2=False everywhere          -> J, L
   tivit_sick_mana=False everywhere          -> N
   engine.end_turn_effects is a no-op        -> A, C
-  EOT_EFFECTS without "eot_pt"              -> C
+  azusa's EOT_STATE without "eot_pt"        -> C
   Game.beast_on reads the old flag          -> F
   cleanup skips the discard                 -> E
 
@@ -231,11 +231,20 @@ def run_cases():
         g.beast_active = False             # as every untap step left it
         check(label, (g.power_of(b), g.toughness_of(b)), want)
 
-    src = "".join(p.read_text(encoding="utf-8")
-                  for p in Path(E.__file__).parent.glob("*.py"))
-    missing = [n for n in E.EOT_EFFECTS
-               if f"self.{n} =" not in src and f"self.{n}: " not in src]
-    check("I every EOT_EFFECTS name is an engine's attribute", missing, [])
+    import inspect
+    from edhmc.pending import engine_modules
+    from edhmc.registry import DECKS as _REG
+    missing = []
+    for spec in _REG.values():
+        mod = spec.engine_module
+        cls = next(v for v in vars(mod).values() if isinstance(v, type)
+                   and issubclass(v, E.BaseGame) and v.__module__ == mod.__name__)
+        src = "".join(inspect.getsource(m) for m in engine_modules(mod))
+        missing += [f"{cls.__name__}.{n}" for n in cls.EOT_STATE
+                    if f"self.{n} =" not in src and f"self.{n}: " not in src
+                    and f"g.{n} =" not in src]
+    check("I every EOT_STATE name is its engine's attribute",
+          sorted(set(missing)), [])
 
     check("J rendmaw: a land drawn in main 2 is played at its end",
           rendmaw_main2_land(), (1, 0))
@@ -265,7 +274,8 @@ def main() -> int:
         return 1 if FAIL else 0
 
     print("MUTATION RUN -- exact sets\n")
-    no_pt = tuple(n for n in E.EOT_EFFECTS if n != "eot_pt")
+    import edhmc.azusa as AZ
+    no_pt = tuple(n for n in AZ.AzusaGame.EOT_STATE if n != "eot_pt")
     muts = {
         "eot_at_cleanup=False everywhere":
             ({"A", "C"}, None, {"eot_at_cleanup": False}),
@@ -277,8 +287,8 @@ def main() -> int:
             ({"N"}, None, {"tivit_sick_mana": False}),
         "engine.end_turn_effects is a no-op":
             ({"A", "C"}, (E, "end_turn_effects", lambda g: None), {}),
-        'EOT_EFFECTS without "eot_pt"':
-            ({"C"}, (E, "EOT_EFFECTS", no_pt), {}),
+        'azusa\'s EOT_STATE without "eot_pt"':
+            ({"C"}, (AZ.AzusaGame, "EOT_STATE", no_pt), {}),
         "Game.beast_on reads the old flag":
             ({"F"}, (RM.Game, "beast_on",
                      lambda self: (self.has("Beastmaster Ascension")

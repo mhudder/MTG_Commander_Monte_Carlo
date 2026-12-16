@@ -2908,6 +2908,7 @@ class SagaGame(BaseGame):
                    else "roku_expired"] += 1
 
     # ---- the turn's phases (BaseGame.take_turn, §0z328) ---------------
+    EOT_STATE = ("stampede_bonus",)    # Overwhelming Stampede
     # A decided game stops after every phase up to main 2 (and mid-phase,
     # where a hook returns), and before the pod's round.
     TURN_GATES = frozenset({"upkeep", "draw", "main1", "combat", "main2",

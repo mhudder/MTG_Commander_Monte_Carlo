@@ -1658,6 +1658,10 @@ class BaseGame:
     # Attributes reset at the start of each of your turns: name -> value, or
     # a type (`dict`, `set`, `list`) for a fresh empty one each turn.
     TURN_STATE: dict = {}
+    # Attributes "until end of turn" (CR 514.2), ended in YOUR cleanup step
+    # by `engine.end_turn_effects` (§0z187): a dict empties, a number goes
+    # to 0. Each engine names its own.
+    EOT_STATE: tuple = ()
 
     def take_turn(self, extra: bool = False):
         """One turn of yours and, unless a gate stopped it or `turn_pod` says
@@ -3525,18 +3529,15 @@ def put_discarded(g, card) -> None:
 # start of your NEXT turn, so they lasted through the pod's round, where
 # `power_of` -- and `board_threat`, the pod's removal aim -- read them. The
 # names are a hand-kept set (§0q), so `tests/test_cleanup_and_static.py` case I
-# checks each is an attribute some engine sets: a renamed pump leaves no stale
-# entry. It is BLIND to a NEW until-end-of-turn pump that is not entered here;
-# whoever implements one adds its name, and the azusa/rendmaw cases show how.
-EOT_EFFECTS = (
-    "stampede_bonus",       # rendmaw: Overwhelming Stampede
-    "craterhoof_bonus",     # azusa: Craterhoof Behemoth
-    "wildspeaker_bonus",    # azusa: Return of the Wildspeaker
-    "eot_pt",               # azusa: Glacier Godmaw, Racetrack Bird
-    "eot_haste",            # azusa: Glacier Godmaw
-    "eot_vigilance",        # azusa: Glacier Godmaw (§0z186)
-    "resplendent_pump",     # shilgengar: Resplendent Angel (§0z261)
-)
+# checks each is an attribute its engine sets: a renamed pump leaves no stale
+# entry. It is BLIND to a NEW until-end-of-turn pump that is not declared;
+# whoever implements one adds its name to that engine's `EOT_STATE`.
+# "Until end of turn" state is DECLARED BY EACH ENGINE, `EOT_STATE` on its
+# Game class (§0z328): this file named three engines' attributes in a shared
+# tuple until the engine refactor, and every game was asked about all of
+# them. The declarations reproduce that exactly -- each engine names every
+# one of those attributes its games carry (karlov and the Saga engine have a
+# `stampede_bonus` too, which the shared tuple ended for them).
 
 
 def end_turn_effects(g) -> None:
@@ -3547,7 +3548,7 @@ def end_turn_effects(g) -> None:
     cleanup is played identically by the old engine."""
     if not g.cfg.get("eot_at_cleanup", True):                    # §0z187
         return
-    for name in EOT_EFFECTS:
+    for name in getattr(g, "EOT_STATE", ()):
         v = getattr(g, name, None)
         if not v:
             continue

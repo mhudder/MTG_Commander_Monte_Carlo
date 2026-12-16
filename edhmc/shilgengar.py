@@ -2120,6 +2120,7 @@ class ShilgengarGame(BaseGame):
 
 
     # ---- the turn's phases (BaseGame.take_turn, §0z328) ---------------
+    EOT_STATE = ("resplendent_pump",)  # Resplendent Angel (§0z261)
     # A decided game stops after the upkeep and after each main phase.
     TURN_GATES = frozenset({"upkeep", "main1", "main2"})
     TURN_STATE = {"resplendent_pump": dict,          # §0z261, if the cleanup did not
