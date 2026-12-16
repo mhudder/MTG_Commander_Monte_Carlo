@@ -354,6 +354,74 @@ class TivitGame(BaseGame):
             self.m["turn_won"] = self.turn
             self.m["win_route"] = route
 
+    # ---- the turn's phases (BaseGame.take_turn, §0z328) ---------------
+    # A decided game stops after the upkeep, the draw step's Sagas, each main
+    # phase and the end step -- not after combat, which ran on into main 2.
+    TURN_GATES = frozenset({"upkeep", "draw", "main1", "main2", "end"})
+    TURN_STATE = {"illusion_active": False,
+                  "powerstones_tapped": 0,       # the Powerstone pile untaps (§0z74)
+                  "treasures_tapped": 0,         # and Kambal's copies (§0z267)
+                  "clues_sacrificed_turn": 0}    # Havengul's "this turn" (§0z274)
+
+    def turn_begin(self, extra=False):
+        if extra:
+            self.m["extra_turns_taken"] += 1
+        super().turn_begin(extra)
+
+    def after_untap(self):
+        self.tokens_at_start = dict(self.tokens)  # under your control since (§0z273)
+
+    def turn_upkeep(self):
+        upkeep(self)
+
+    def turn_draw(self):
+        self.draw(1)
+        saga_step(self)
+
+    def turn_main1(self):
+        play_land(self)
+        main_phase(self)
+        if late_land_drop(self):              # a land drawn in main 1, §0z182
+            main_phase(self)
+
+    def turn_combat(self):
+        combat(self)
+
+    def turn_main2(self):
+        late_land_drop(self)                  # main 2 begins: combat's draws
+        main_phase(self)
+        if late_land_drop(self):              # a land drawn in main 2
+            main_phase(self)
+        if self.result is not None:
+            return
+        activations(self)
+        if late_land_drop(self):              # a Clue's land, still main 2
+            main_phase(self)
+
+    def turn_end(self):
+        end_step(self)
+        if self.result is not None:
+            return
+        # CYCLING on the mana the turn left (§0z226): Raffine's Tower.
+        cycle_step(self, lambda c: pay(self, c, powerstones=True))
+
+    def floated_mana(self) -> int:
+        return len(mana_units(self))
+
+    def turn_pod(self, extra=False):
+        # AN EXTRA TURN IS YOUR TURN, NOT A ROUND. `pod_round` is the three
+        # opponents' whole turn cycle; running it at the end of an EXTRA turn
+        # hands the pod a free round for every extra turn you take, which made
+        # Time Sieve, Plea for Power and Expropriate liabilities. Every pod
+        # timer reads `opponents.pod_turn(g)`, your turns minus the extra ones
+        # (§0z86). Normally the pod's round comes after the whole chain, in
+        # `play_round` (§0z176); the two legacy orders are here.
+        if extra:
+            if not self.cfg.get("extra_turns_skip_opponents", True):
+                pod_round(self)   # the legacy rule: an extra turn bought a pod round
+        elif not self.cfg.get("extra_turns_before_pod", True):
+            pod_round(self)       # the legacy order: the pod, THEN your extra turns
+
 
 # WIN_ROUTE codes, so a table can say HOW the deck won and not just that it did.
 ROUTE_COMBAT = 1
@@ -2629,79 +2697,9 @@ def time_sieve(g):
 
 
 def take_turn(g, extra=False):
-    g.turn += 1
-    if extra:
-        g.m["extra_turns_taken"] += 1
-    g.spells_this_turn = 0
-    g.illusion_active = False
-    for p in g.board:
-        p.tapped = False
-        p.sick = False
-    g.powerstones_tapped = 0            # the Powerstone pile untaps (§0z74)
-    g.treasures_tapped = 0              # and Kambal's copies (§0z267)
-    g.tokens_at_start = dict(g.tokens)  # under your control since (§0z273)
-    g.clues_sacrificed_turn = 0         # Havengul's "this turn" (§0z274)
-    g.land_drops = 1
-    g.land_drops_used = 0
-
-    upkeep(g)
-    if g.result is not None:
-        return
-    g.draw(1)
-    saga_step(g)
-    if g.result is not None:
-        return
-    play_land(g)
-    main_phase(g)
-    if late_land_drop(g):              # a land drawn in main 1, §0z182
-        main_phase(g)
-    if g.result is not None:
-        return
-    combat(g)
-    late_land_drop(g)                  # main 2 begins: combat's draws
-    main_phase(g)
-    if late_land_drop(g):              # a land drawn in main 2
-        main_phase(g)
-    if g.result is not None:
-        return
-    activations(g)
-    if late_land_drop(g):              # a Clue's land, still main 2
-        main_phase(g)
-    if g.result is not None:
-        return
-    end_step(g)
-    if g.result is not None:
-        return
-    # CYCLING on the mana the turn left (§0z226): Raffine's Tower.
-    cycle_step(g, lambda c: pay(g, c, powerstones=True))
-
-    g.m["mana_floated"] += len(mana_units(g))
-    g.m["stranded_mv"] += sum(c.mv for c in g.hand if not c.is_land)
-
-    # AN EXTRA TURN IS YOUR TURN, NOT A ROUND. This block is the three
-    # opponents' whole turn cycle -- they develop a board, cast removal, chip
-    # you for incidental damage and check their kill clocks. Running it at the
-    # end of an EXTRA turn hands the pod a free extra round for every extra turn
-    # you take, which is the opposite of what an extra turn does, and it made
-    # every extra-turn card in the deck a liability: Time Sieve, Plea for Power
-    # and Expropriate all paid a pod round for each turn they bought.
-    #
-    # `lorehold.take_turn` already had this right -- its extra turns run
-    # untap/miracle/main/combat with no opponent block at all -- so the two
-    # engines modelled the same concept in opposite directions.
-    #
-    # THE SENTENCE THAT STOOD HERE WAS WRONG (§0z86). It said the pod's grid
-    # and clocks read `g.turn`, "so an opponent's clock is DELAYED by the turns
-    # you took". The clock compared `g.turn` with its kill turn, and `g.turn`
-    # advances on an extra turn -- so each extra turn brought every kill one
-    # pod round CLOSER. Every pod timer now reads `opponents.pod_turn(g)`,
-    # your turns minus these extra ones (`pod_clock_rounds`).
-    cleanup_step(g)        # discard to seven, CR 514.1, §0z171: every turn
-    if extra:
-        if not g.cfg.get("extra_turns_skip_opponents", True):
-            pod_round(g)   # the legacy rule: an extra turn bought a pod round
-    elif not g.cfg.get("extra_turns_before_pod", True):
-        pod_round(g)       # the legacy order: the pod, THEN your extra turns
+    """The module's entry point, kept for its callers: the turn itself is
+    `engine.BaseGame.take_turn` (§0z328)."""
+    g.take_turn(extra)
 
 
 def pod_round(g):
