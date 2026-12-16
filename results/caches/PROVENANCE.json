@@ -974,6 +974,12 @@
         "evidence": "\u00a70z328 (the engine refactor's Stage 0: Rendmaw out of engine.py into rendmaw.py, engine.run_game, the hooks declared on BaseGame; the rebuild freeze): tools/check_refactor.py --n=2000 against a clean worktree at 73a674d -- every output key of every game, the staged list and the module's, every registered deck, T20 with the T10 snapshot: ALL IDENTICAL. tools.validate +0.00 everywhere.",
         "fingerprint": "adc02b38465a98a9",
         "utc": "2026-12-15T21:47:59Z"
+      },
+      {
+        "commit": "107b0dc",
+        "evidence": "\u00a70z328: tools/ablation.py's house classification only (Wyll's Reversal KNOWN_BLIND -> PARTLY_MODELLED, the owner); no simulation code moved. azusa's table re-renders BYTE-IDENTICAL from its cache; house's re-rendered, Wyll's row moved from MODEL-BLIND to PARTLY MODELLED with the same numbers, nothing else.",
+        "fingerprint": "a3012bb9c5a7b157",
+        "utc": "2026-12-16T01:12:34Z"
       }
     ]
   },
@@ -1074,6 +1080,12 @@
         "evidence": "\u00a70z328 (the engine refactor's Stage 0: Rendmaw out of engine.py into rendmaw.py, engine.run_game, the hooks declared on BaseGame; the rebuild freeze): tools/check_refactor.py --n=2000 against a clean worktree at 73a674d -- every output key of every game, the staged list and the module's, every registered deck, T20 with the T10 snapshot: ALL IDENTICAL. tools.validate +0.00 everywhere.",
         "fingerprint": "e441ac5c237ad6bd",
         "utc": "2026-12-15T21:48:00Z"
+      },
+      {
+        "commit": "107b0dc",
+        "evidence": "\u00a70z328: tools/ablation.py's house classification only (Wyll's Reversal KNOWN_BLIND -> PARTLY_MODELLED, the owner); no simulation code moved. azusa's table re-renders BYTE-IDENTICAL from its cache; house's re-rendered, Wyll's row moved from MODEL-BLIND to PARTLY MODELLED with the same numbers, nothing else.",
+        "fingerprint": "ea8afc58ecfb14c0",
+        "utc": "2026-12-16T01:12:34Z"
       }
     ]
   },

@@ -28299,12 +28299,18 @@ freeze holds. **What the freeze makes the checks blind to**: a stage that
 moved a deck's numbers -- its table describes `built_commit`. Lifting it
 is the owner's call, the plan's Stage 4.
 
-### Found on the way, not fixed here
+### Found on the way: Wyll's Reversal's label
 
-- **`test_blind_labels` fails at `73a674d`**: house's Wyll's Reversal is
+- **`test_blind_labels` failed at `73a674d`**: house's Wyll's Reversal was
   KNOWN_BLIND (§0z327) but the engine acts on it (damage 45.0 against 58.0
-  on seed 5006) and `BLIND_BUT_LIVE` has no reason. A card-model question
-  for the owner, not a refactor's to answer.
+  on seed 5006): `house.HELD` keeps it in hand, never cast, and a held card
+  is not its cast blank. **The owner, 2026-12-16: "the label should change
+  to partly modelled."** It is PARTLY_MODELLED["house"] now, its line saying
+  what is modelled (a dead card: a hand slot, a cleanup discard, The Deck of
+  Many Things' cards-in-hand modifier) and what is not (its effect). House's
+  table re-rendered from its cache: the row moved section, same numbers
+  (+0.0046 +- 0.0028 at T20); `test_blind_labels` passes, 3 mutations
+  exact.
 
 ## How to read an ablation table
 

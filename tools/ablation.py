@@ -1883,6 +1883,15 @@ SCRIPTED_HOUSE = {
 _TP = next(r["Teferi's Protection"] for r in PARTLY_MODELLED.values()
            if "Teferi's Protection" in r)
 PARTLY_MODELLED["house"] = {
+    # §0z328 (the owner, 2026-12-16: "the label should change to partly
+    # modelled"): it fails `test_blind_labels` as KNOWN_BLIND -- the engine
+    # holds it (`house.HELD`), and a held card is not its blank.
+    "Wyll's Reversal":
+        "MODELLED: held in hand, never cast -- a dead card that takes a hand "
+        "slot, can be discarded by cleanup, and counts for The Deck of Many "
+        "Things' cards-in-hand modifier. NOT: its effect, whose targets are "
+        "the pod's spells and abilities, which are not objects here. Its row "
+        "is a held card against a cast blank (§0z66), not the card's value.",
     "Barbarian Class":
         "MODELLED: the extra die and the lowest ignored (706.6), level 2's "
         "+2/+0 on the best creature at each roll, level 3's haste; the "
@@ -2639,11 +2648,10 @@ KNOWN_BLIND = {
     "dathon": set(),
     "dathonlist": set(),
     # §0z325: artifacts only here (equip is not modelled); `test_triage`
-    # finds each plays seed for seed as its matched blank. §0z327: Wyll's
-    # Reversal is never cast -- its targets are the pod's spells and
-    # abilities, which are not objects here -- so its row (+0.0046 at T20,
-    # §0z326) is a dead card beating a median-priority blank (§0z66).
-    "house": {"Sword of Hours", "Lightning Greaves", "Wyll's Reversal"},
+    # finds each plays seed for seed as its matched blank. Wyll's Reversal
+    # was here (§0z327) and is PARTLY_MODELLED since §0z328: held, it is a
+    # card in hand the blank is not, so it does not play as its blank.
+    "house": {"Sword of Hours", "Lightning Greaves"},
     # §0z290: Fenrir as the draft. (Arcane Denial, Swan Song and Cyclonic
     # Rift were held and never cast, `saga.CENSUS_BLIND`, until the list's
     # promotion put them in the census, §0z313; Year of Hell, live but a
