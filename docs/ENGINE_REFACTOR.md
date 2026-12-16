@@ -137,9 +137,10 @@ an engine that writes its own.
   `pod_round`.
 - [x] **1.3 What the ports expose**, measured (§0z328), each the owner's
   call:
-  - trostani's three missing shared rules, switches OFF:
-    `trostani_hold_back` (it brings §0z198's safe attackers too),
-    `trostani_held_window`, `trostani_late_land`. Numbers in §0z328.
+  - trostani's three missing shared rules: `trostani_hold_back` (it
+    brings §0z198's safe attackers too) FLIPPED ON by the owner;
+    `trostani_held_window`, `trostani_late_land` OFF (nothing
+    measurable). Numbers in §0z328.
   - the gate sets differ by engine (rendmaw and lorehold never stop a
     decided turn). Traced: 3 of 2,000 games per deck had a result
     OVERWRITTEN (rendmaw 2, karlov 1), all win -> loss inside one kill

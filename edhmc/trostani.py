@@ -1629,8 +1629,11 @@ class TrostaniGame(BaseGame):
         attackers = self.attackers()
         # §0z328, Stage 1.3: and without the pilot's hold-back (§0z186,
         # §0z191): blockers kept home when the pod's next round would put you
-        # at `hold_back_pad` or below. OFF reproduces the old engine.
-        if self.cfg.get("trostani_hold_back", False):
+        # at `hold_back_pad` or below -- and, first, §0z198's safe attackers
+        # (no creature sent into blockers that kill it), nearly all of its
+        # +0.12 at T20. ON since the owner, 2026-12-16 ("turn on
+        # trostani_hold_back"); False is the old engine.
+        if self.cfg.get("trostani_hold_back", True):
             attackers = OPP.hold_back(self, attackers)
         if not attackers:
             self.damage_by_turn.append(0.0)

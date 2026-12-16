@@ -7,7 +7,7 @@ be renamed without this file changing. That is §0q's rule (a
 hand-maintained name set is a claim, and claims rot) applied to
 configuration.
 
-Derived at `00910d2` from 48 engine sources.
+Derived at `0e80a5b` from 48 engine sources.
 
 **600 knobs, 875 call sites.**
 
@@ -349,7 +349,7 @@ show up first.
 | `lorehold_top_cost` | `1` | 1 | `edhmc/lorehold.py:1038` | §0z164 | yes | yes |
 | `lorehold_top_order` | `'value'` | 1 | `edhmc/lorehold.py:1061` | §0z164 | yes | yes |
 | `lorehold_top_spin` | `'every'` | 1 | `edhmc/lorehold.py:1034` | §0z164 | yes | yes |
-| `luminarch_per_opponent` | `True` | 1 | `edhmc/trostani.py:1732` | §0z17 | yes | **never** |
+| `luminarch_per_opponent` | `True` | 1 | `edhmc/trostani.py:1735` | §0z17 | yes | **never** |
 | `lurrus_recast` | `True` | 1 | `edhmc/karlov.py:1992` | §0z84 | yes | yes |
 | `magistrate_token_cap` | `512` | 1 | `edhmc/lorehold.py:1266` |  | **no** | **never** |
 | `main2_order` | `True` | 1 | `edhmc/shilgengar.py:2149` | §0z184 | yes | yes |
@@ -465,7 +465,7 @@ show up first.
 | `pod_threats` | `True` | 2 | `edhmc/opponents.py:268` | §0z131 | yes | yes |
 | `pod_utility_power_max` | `2` | 1 | `edhmc/opponents.py:403` | §0z199 | yes | **never** |
 | `pod_utility_share` | `0.3` | 1 | `edhmc/opponents.py:402` | §0z199 | yes | **never** |
-| `populate_soul_first` | `True` | 1 | `edhmc/trostani.py:1766` | §0t | yes | **never** |
+| `populate_soul_first` | `True` | 1 | `edhmc/trostani.py:1769` | §0t | yes | **never** |
 | `portal_text` | `True` | 1 | `edhmc/tivit.py:2042` | §0z117 | yes | yes |
 | `predict_from_bodies` | `True` | 1 | `edhmc/opponents.py:7104` | §0z203 | yes | yes |
 | `priest_unearth` | `True` | 1 | `edhmc/shilgengar.py:854` |  | yes | yes |
@@ -589,8 +589,8 @@ show up first.
 | `treasures_as_mana` | `True` | 1 | `edhmc/shilgengar.py:1249` |  | yes | yes |
 | `trostani_attacks` | `False` | 1 | `edhmc/trostani.py:1613` |  | yes | **never** |
 | `trostani_held_window` | `False` | 1 | `edhmc/trostani.py:1624` | §0z328 | yes | **never** |
-| `trostani_hold_back` | `False` | 1 | `edhmc/trostani.py:1633` | §0z191 | yes | **never** |
-| `trostani_late_land` | `False` | 2 | `edhmc/trostani.py:1800` | §0z182 | yes | **never** |
+| `trostani_hold_back` | `True` | 1 | `edhmc/trostani.py:1636` | §0z198 | yes | **never** |
+| `trostani_late_land` | `False` | 2 | `edhmc/trostani.py:1803` | §0z182 | yes | **never** |
 | `turn_cfg` | `<none>` | 1 | `edhmc/engine.py:3700` | §0z163 | yes | yes |
 | `turns` | **conflicts** | 2 | `edhmc/engine.py:1961` | §0z93 | yes | yes |
 | `tutor_etb` | `True` | 4 | `edhmc/azusa.py:3332` | §0z212 | yes | yes |

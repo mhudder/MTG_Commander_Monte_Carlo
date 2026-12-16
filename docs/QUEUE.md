@@ -764,7 +764,7 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     to be rebuilt and no reminders about rebuilding are to be sent until the
     engine work is done" (`edhmc/registry.py`'s `REBUILD_FREEZE`, pinned by
     `tests/test_rebuild_freeze.py`). Stage 0 DONE 2026-12-15, Stage 1 (one
-    turn for every engine) DONE 2026-12-16 (§0z328). **The owner's calls
-    waiting**: trostani's three switches (`trostani_hold_back`, +0.12 at
-    T20, nearly all of it §0z198's safe attackers; `trostani_late_land`
-    and `trostani_held_window`, nothing measurable). Next: Stage 2.
+    turn for every engine) DONE 2026-12-16 (§0z328). `trostani_hold_back`
+    FLIPPED ON by the owner (+0.12 at T20, nearly all of it §0z198's safe
+    attackers); `trostani_late_land` and `trostani_held_window` stay off
+    (nothing measurable). Stage 2 under way.

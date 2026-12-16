@@ -28367,7 +28367,15 @@ for each, every one OFF):
   a result, and is left for Stage 2.
 
 **Trostani is SUSPENDED** (`registry.SUSPENDED`, the owner, 2026-10-08):
-nothing here touched its table or cache, and the switches are off.
+nothing here touched its table or cache.
+
+**`trostani_hold_back` FLIPPED ON** (the owner, 2026-12-16: "turn on
+trostani_hold_back"). `check_refactor` against `536bd01`, N=2,000: with
+`--cfg=trostani_hold_back=False` ALL IDENTICAL (the old value is the old
+engine); at the new default trostani alone moves (1,691 of 2,000 games,
+staged and module lists), every other deck identical. The whole plain suite
+and trostani's 16 modules (plain and `--mutate`) pass. The other two
+switches stay OFF.
 
 ### Found on the way: Wyll's Reversal's label
 

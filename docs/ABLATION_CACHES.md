@@ -55,7 +55,7 @@ python -m tools.cache_manifest --write
 and only that deck.** `./tools/regen_tables.sh` still deletes every
 cache by default; `--resume` does not.
 
-Generated at `00910d2`.
+Generated at `0e80a5b`.
 
 **9 caches tracked.** Each row below carries the fingerprint it was BUILT at and its state against the live one; the provenance of each is in `results/caches/NOTES.json`.
 
@@ -140,7 +140,7 @@ the fingerprint above mean anything.
   - verified at `ebcddd48ee8827d6` (`79d2945`, 2026-12-12T18:56:27Z): §0z320: the Dathon list's committed swap (O'aka out, Geist of Saint Thalia in) moved the census's scanned-name sets (_removal.py, _pod_mana.py: names only, every figure unchanged). check_unchanged_decks --n=2000 against a clean worktree at 79d2945: BIT-IDENTICAL on all 8 metrics (dathonlist MOVED, by design).
   - verified at `72a2c7b7bb5509c8` (`fc67113`, 2026-12-12T20:58:12Z): §0z321 (Dryad's basic land types one shared rule in engine.py; opponents.keyword_granted; tivit's Sagas on edhmc/sagas.py; the commanders' trigger guard in saga.py): check_unchanged_decks --n=2000 against a clean worktree at fc67113, BIT-IDENTICAL on all 8 metrics (rendmaw and dathonlist MOVED by design; with dryad_basic_types and granted_keywords off, all seven BIT-IDENTICAL). Tivit identical on every output key over seeds 5000..6999, five Saga counters added.
   - verified at `1c226f863648a3a0` (`b4069f6`, 2026-12-13T00:00:40Z): §0z322: check_unchanged_decks N=2000 turns=20, clean worktree at b4069f6 vs b4069f6 + the Dathon review fixes (saga.py, opponents.py cant_block_bodies / response_cost / cant_block hooks, tag_flying own_keyword, _evasion.py +Summon: Titan TRAMPLE): BIT-IDENTICAL on all 8 metrics. The new opponents.py hooks are optional getattr hooks only the Saga engine defines; only the Dathon list moved.
-- **`ablation_cache_trostani_10-20_n15000_medblank.json`** — SUSPENDED. built at `f14c8abaffff896a`, live is `c809f62bfb0e6f5f`, and the deck is SUSPENDED (`edhmc/registry.py`): the owner, 2026-10-08: out of every review and re-measure for the near future. Table as rebuilt at bd9e7ae (§0z119). Its numbers describe `bd9e7ae`, not HEAD. Unsuspend it before trusting or resuming onto this cache.
+- **`ablation_cache_trostani_10-20_n15000_medblank.json`** — SUSPENDED. built at `f14c8abaffff896a`, live is `d80e7b8c6274b0de`, and the deck is SUSPENDED (`edhmc/registry.py`): the owner, 2026-10-08: out of every review and re-measure for the near future. Table as rebuilt at bd9e7ae (§0z119). Its numbers describe `bd9e7ae`, not HEAD. Unsuspend it before trusting or resuming onto this cache.
 
 ## What each fingerprint covers
 
