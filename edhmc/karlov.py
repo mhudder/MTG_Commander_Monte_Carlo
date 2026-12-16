@@ -546,6 +546,142 @@ class KarlovGame(BaseGame):
             if OPP.watching(self, "Syr Konrad, the Grim", perm, another=True):
                 konrad_damage(self)
 
+    # ---- the turn's phases (BaseGame.take_turn, §0z328) ---------------
+    # A decided game stops after the upkeep, the mains, the end step and the
+    # float -- and, as each hook returns early, at the same places it did.
+    # NOT after the draw or combat: the turn ran on into main 2 there.
+    TURN_GATES = frozenset({"upkeep", "main1", "main2", "end", "float"})
+    TURN_STATE = {"my_turn": True,          # read by `konrad_damage` (§0z323)
+                  "creature_died_this_turn": False,
+                  "exemplar_drew_this_turn": False,
+                  "in_draw_step": False,
+                  "wind_crystal_used": False,
+                  "life_gained_this_turn": 0.0,
+                  "combat_declared": False}  # your combat is still to come, §0z189
+
+    def before_untap(self):
+        self.turn_life = self.your_life     # the Citadel's all-in policy reads it
+        top_spin(self, "left_up")           # the pod's end step: mana left up
+
+    def turn_upkeep(self):
+        top_spin(self, "upkeep")            # else this turn's mana, before Confidant
+        upkeep(self)
+
+    def turn_draw(self):
+        # THE ONE DRAW THAT IS THE DRAW STEP. Alhammarret's Archive explicitly
+        # exempts it, so it is marked rather than inferred. NECROPOTENCE: "Skip
+        # your draw step." (§0z57)
+        if self.has("Necropotence"):
+            self.m["draw_steps_skipped"] += 1
+        else:
+            self.in_draw_step = True
+            self.draw(1)
+            self.in_draw_step = False
+
+    def turn_main1(self):
+        # BEFORE the hand's land drop, so a land on top is played off the top
+        # rather than left there blocking the dig. No-ops without the Citadel.
+        citadel_land_step(self)
+        play_land(self)
+        walker_step(self)                   # loyalty, sorcery speed (§0z153)
+        if self.result is not None:
+            return
+        main_phase(self)
+        # AFTER the free casts and BEFORE combat: you spend mana first because
+        # it costs no life, then dig with the Citadel, then attack with
+        # whatever the dig put on the board. `main_phase` runs again only when
+        # the dig did something, so a game without the Citadel takes exactly
+        # the calls it always did and reproduces to the digit.
+        citadel_main(self)
+        # A LAND DRAWN IN MAIN 1 (§0z182), after the dig: the Citadel plays a
+        # land off the top with the same drop, so the hand's waits for it.
+        if late_land_drop(self):
+            main_phase(self)
+            citadel_main(self)
+        if self.cfg.get("walker_after_main", True):
+            walker_step(self, late=True)    # a walker cast in main 1 (§0z323)
+
+    def turn_combat(self):
+        jitte_equip(self)                   # sorcery speed: the end of main phase 1
+        combat(self)
+
+    def turn_main2(self):
+        # "At the beginning of your SECOND MAIN PHASE" -- Pearl Collector (§0z74).
+        pearl_collector_trigger(self, self.life_gained_this_turn)
+        reclamation_step(self, recast=True)
+        if not self.has("Bolas's Citadel"):
+            late_land_drop(self)            # main 2 begins: combat's draws, §0z182
+        main_phase(self)
+        if self.result is not None:
+            return
+        # THE SECOND MAIN PHASE DIGS TOO (§0z160, condition 1): combat's
+        # lifelink and Karlov's triggers are life the first dig did not have.
+        # No-op without the Citadel; `citadel_main2=False` is one dig a turn.
+        if self.cfg.get("citadel_main2", True):
+            citadel_main(self)
+            if self.result is not None:
+                return
+        if late_land_drop(self):            # a land drawn in main 2, after the dig
+            main_phase(self)
+            if self.cfg.get("citadel_main2", True):
+                citadel_main(self)
+            if self.result is not None:
+                return
+        if self.cfg.get("walker_after_main", True):
+            walker_step(self, late=True)    # a walker cast in main 2 (§0z323)
+
+    def turn_end(self):
+        # Pearl Collector's lifelink sink, on mana the second main did not want.
+        pearl_collector_lifelink(self, lambda c: pay_cost(self, c),
+                                 lambda p: has_lifelink(self, p))
+        necropotence_step(self)
+        konrad_mill(self)                   # the mana the turn left (§0z153)
+        if self.result is not None:
+            return
+        end_step(self)
+        if self.result is not None:
+            return
+        soulmender_step(self)
+        if self.result is not None:
+            return
+        # Spare mana: a card back (Reclamation) before 3 life (Gingerbrute).
+        reclamation_step(self, recast=False)
+        # GINGER: spare Gingerbrutes become life with mana nothing else wanted.
+        # Before the floated-mana metric, because that metric measures what
+        # was LEFT unspent and this is a real use for it.
+        gingerbrute_sacrifices(self)
+        if self.result is not None:
+            return
+        # CYCLING on the mana the turn left (§0z226): Barren Moor, Secluded
+        # Steppe.
+        cycle_step(self, lambda c: pay_cost(self, c))
+        # GINGER: the pod's three upkeeps. Taken here, where the pod's round
+        # is, and BEFORE pod_phase can take the crown -- see gingerbrute_tokens
+        # for why that makes the count a ceiling.
+        if not seat_pod(self):
+            gingerbrute_tokens(self, 3)     # each opponent's own, under §0z179
+
+    def after_float(self):
+        # After the metric, so an Orchard tapped for its trigger alone is not
+        # counted as mana spent. No-ops without the card.
+        orchard_idle_tap(self)
+
+    def turn_cleanup(self):
+        karlov_cleanup(self)                # discard to seven, CR 514.1, §0z171
+
+    def after_cleanup(self):
+        self.my_turn = False                # the pod's round: Sorin's "your turn" ends
+
+    def turn_pod(self, extra=False):
+        if self.cfg.get("opponents", True):
+            # One order for six engines (§0z30): damage, clocks, THEN removal.
+            # This engine ran removal first until 2026-09-17.
+            self.pod_spells = 0
+            OPP.pod_phase(self, before_act=None if seat_pod(self)
+                          else opponent_activity)
+            karlov_exile_step(self)         # the end of the pod's round (§0z155)
+            citadel_pod_window(self, "end")  # instants off the top (§0z160)
+
 
 
 # ---------------------------------------------------------------------------
@@ -3016,136 +3152,9 @@ def has_lifelink(g, p) -> bool:
 
 
 def take_turn(g):
-    g.turn += 1
-    g.my_turn = True               # read by `konrad_damage` (§0z323)
-    g.spells_this_turn = 0
-    g.creature_died_this_turn = False
-    g.exemplar_drew_this_turn = False
-    g.in_draw_step = False
-    g.wind_crystal_used = False
-    g.life_gained_this_turn = 0.0
-    g.turn_life = g.your_life      # the Citadel's all-in policy reads it
-    g.combat_declared = False      # your combat is still to come, §0z189
-    top_spin(g, "left_up")         # the pod's end step: mana left up
-    for p in g.board:
-        p.tapped = False
-        p.sick = False
-    g.land_drops = 1
-    g.land_drops_used = 0
-
-    top_spin(g, "upkeep")          # else this turn's mana, before Confidant
-    upkeep(g)
-    if g.result is not None:
-        return
-    # THE ONE DRAW THAT IS THE DRAW STEP. Alhammarret's Archive explicitly
-    # exempts it, so it is marked rather than inferred. NECROPOTENCE: "Skip
-    # your draw step." (§0z57)
-    if g.has("Necropotence"):
-        g.m["draw_steps_skipped"] += 1
-    else:
-        g.in_draw_step = True
-        g.draw(1)
-        g.in_draw_step = False
-    # BEFORE the hand's land drop, so a land on top is played off the top
-    # rather than left there blocking the dig. No-ops without the Citadel.
-    citadel_land_step(g)
-    play_land(g)
-    walker_step(g)                 # loyalty, sorcery speed (§0z153)
-    if g.result is not None:
-        return
-    main_phase(g)
-    # AFTER the free casts and BEFORE combat: you spend mana first because it
-    # costs no life, then dig with the Citadel, then attack with whatever the
-    # dig put on the board. `main_phase` runs again only when the dig did
-    # something, so a game without the Citadel takes exactly the calls it
-    # always did and reproduces to the digit.
-    citadel_main(g)
-    # A LAND DRAWN IN MAIN 1 (§0z182), after the dig: the Citadel plays a land
-    # off the top with the same drop, so the hand's waits for it.
-    if late_land_drop(g):
-        main_phase(g)
-        citadel_main(g)
-    if g.cfg.get("walker_after_main", True):
-        walker_step(g, late=True)  # a walker cast in main 1 (§0z323)
-    if g.result is not None:
-        return
-    jitte_equip(g)                 # sorcery speed: the end of main phase 1
-    combat(g)
-    # "At the beginning of your SECOND MAIN PHASE" -- Pearl Collector (§0z74).
-    pearl_collector_trigger(g, g.life_gained_this_turn)
-    reclamation_step(g, recast=True)
-    if not g.has("Bolas's Citadel"):
-        late_land_drop(g)          # main 2 begins: combat's draws, §0z182
-    main_phase(g)
-    if g.result is not None:
-        return
-    # THE SECOND MAIN PHASE DIGS TOO (§0z160, condition 1): combat's lifelink
-    # and Karlov's triggers are life the first dig did not have. No-op
-    # without the Citadel; `citadel_main2=False` is the one dig a turn.
-    if g.cfg.get("citadel_main2", True):
-        citadel_main(g)
-        if g.result is not None:
-            return
-    if late_land_drop(g):          # a land drawn in main 2, after the dig
-        main_phase(g)
-        if g.cfg.get("citadel_main2", True):
-            citadel_main(g)
-        if g.result is not None:
-            return
-    if g.cfg.get("walker_after_main", True):
-        walker_step(g, late=True)  # a walker cast in main 2 (§0z323)
-        if g.result is not None:
-            return
-    # Pearl Collector's lifelink sink, on mana the second main did not want.
-    pearl_collector_lifelink(g, lambda c: pay_cost(g, c),
-                             lambda p: has_lifelink(g, p))
-
-    necropotence_step(g)
-    konrad_mill(g)                 # the mana the turn left (§0z153)
-    if g.result is not None:
-        return
-    end_step(g)
-    if g.result is not None:
-        return
-    soulmender_step(g)
-    if g.result is not None:
-        return
-    # Spare mana: a card back (Reclamation) before 3 life (Gingerbrute).
-    reclamation_step(g, recast=False)
-
-    # GINGER: spare Gingerbrutes become life with mana nothing else wanted.
-    # Before the floated-mana metric, because that metric measures what was
-    # LEFT unspent and this is a real use for it.
-    gingerbrute_sacrifices(g)
-    if g.result is not None:
-        return
-    # CYCLING on the mana the turn left (§0z226): Barren Moor, Secluded
-    # Steppe.
-    cycle_step(g, lambda c: pay_cost(g, c))
-    # GINGER: the pod's three upkeeps. Taken here, where the pod's round is,
-    # and BEFORE pod_phase can take the crown -- see gingerbrute_tokens for
-    # why that makes the count a ceiling.
-    if not seat_pod(g):
-        gingerbrute_tokens(g, 3)       # each opponent's own, under §0z179
-
-    g.m["mana_floated"] += len(available_mana(g))
-    g.m["stranded_mv"] += sum(c.mv for c in g.hand if not c.is_land)
-    # After the metric above, so an Orchard tapped for its trigger alone is
-    # not counted as mana spent. No-ops without the card.
-    orchard_idle_tap(g)
-    if g.result is not None:
-        return
-    karlov_cleanup(g)              # discard to seven, CR 514.1, §0z171
-    g.my_turn = False              # the pod's round: Sorin's "your turn" ends
-
-    if g.cfg.get("opponents", True):
-        # One order for six engines (§0z30): damage, clocks, THEN removal.
-        # This engine ran removal first until 2026-09-17.
-        g.pod_spells = 0
-        OPP.pod_phase(g, before_act=None if seat_pod(g)
-                      else opponent_activity)
-        karlov_exile_step(g)       # the end of the pod's round (§0z155)
-        citadel_pod_window(g, "end")   # instants off the top (§0z160)
+    """The module's entry point, kept for its callers: the turn itself is
+    `engine.BaseGame.take_turn` (§0z328)."""
+    g.take_turn()
 
 
 def karlov_cleanup(g) -> None:
