@@ -608,6 +608,124 @@ class Game(BaseGame):
     def after_float(self):
         twitching_doll_nest(self)       # after the float metric: it is not spent
         deathreap_end_step(self)        # your end step, under pod_bodies
+    # ---- combat (BaseGame.combat, §0z328 Stage 2.1) --------------------
+
+    def combat_begins(self):
+        herbie_surveil(self)        # "at the beginning of combat on your turn", §0z125
+
+    def attack_candidates(self):
+        # DEFENDER (702.3b) is the generated `_evasion.DEFENDER` (§0z125). No card
+        # in the committed list has it, so the filter is the identity there.
+        attackers = [p for p in self.board
+                     if EN.is_battlefield_creature(self, p) and not p.tapped and not p.sick
+                     and p.card.name not in DEFENDER
+                     and not doll_stays_home(self, p) and not shigeki_stays_home(self, p)]
+        return attackers
+
+    def declare_attackers(self, attackers):
+        if self.cfg.get("beast_quest", True):
+            # "Whenever a creature you control attacks, you may put a quest
+            # counter" -- the counters STAY (§0z153); the old rule wanted seven
+            # attackers in one combat.
+            for p in self.board:
+                if p.card.name == "Beastmaster Ascension":
+                    p.quest = getattr(p, "quest", 0) + len(attackers)
+            self.beast_active = any(getattr(p, "quest", 0) >= 7 for p in self.board
+                                 if p.card.name == "Beastmaster Ascension")
+            # The reach of §0z188's static reading: before an Ascension's seventh
+            # counter the flag and the counters agree, so a game that never gets
+            # here plays identically with `beast_static` on or off.
+            if self.beast_active:
+                self.m["beast_armed_combats"] += 1
+        else:
+            self.beast_active = (self.has("Beastmaster Ascension")
+                              and len(attackers) >= 7)
+
+        attack_triggers(self, attackers)
+        enters_attacking(self, attackers)          # Boulder, myriad: §0z125
+        if self.has("The Swarmweaver"):
+            self.m["swarmweaver_pumped"] += sum(EN.swarmweaver_bonus(self, p)
+                                             for p in attackers)
+
+        dmg = sum(self.power_of(p) for p in attackers)
+
+        # Coat of Arms: "+1/+1 for each other creature ON THE BATTLEFIELD that
+        # shares a type" — the opponents' Rendmaw Birds count too, so each of your
+        # Birds is pumped by (your other Birds + every Bird they were handed).
+        # Note this is symmetric: their Birds get the same bonus, which
+        # goaded_combat does not currently price in.
+        if self.has("Coat of Arms") and self.cfg.get("coat_types", True):
+            dmg += sum(coat_bonus(self, p) for p in attackers) * self.count("Coat of Arms")
+        elif self.has("Coat of Arms"):
+            birds = sum(1 for p in attackers if "Bird" in p.card.name)
+            opp_birds = sum(o.goaded_birds for o in OPP.living(self))
+            dmg += birds * max(0, birds - 1 + opp_birds)
+
+        # Ohran Frostfang: draw on connect. Since §0z153 (`frostfang_connect`)
+        # one card per attacker that DEALT combat damage to a player, read off
+        # `combat_hits` below; it drew per attacker, capped at five, before blocks.
+        frostfang_hits = (self.has("Ohran Frostfang")
+                          and self.cfg.get("frostfang_connect", True))
+        if self.has("Ohran Frostfang") and not frostfang_hits:
+            self.draw(min(len(attackers), 5))
+
+        # opponents block: chump the biggest attackers first. `scale` carries the
+        # Coat of Arms term above into opponents.combat_damage, which applies it
+        # per attacker so its assignment plan and its resolution agree.
+        combat_scale = None
+        if self.cfg.get("derived_blocking", True):
+            combat_scale = dmg / max(1e-9, sum(self.power_of(p) for p in attackers))
+        else:
+            dmg *= (1.0 - self.cfg.get("block_rate", 0.30))
+
+        # Lifelink: `OPP.combat_lifelink` after the damage below (§0z309), the
+        # damage each attacker DEALT -- to a player or to a blocker alike.
+        #
+        # The life DEFENDS. This comment used to say "100% of losses are opponent
+        # CLOCKS" and "a lifelinking body's defensive value here is nil" -- true
+        # of the pod measured 2026-09-04, superseded by pod v3, under which the
+        # pod's combat takes life and 12-36% of losses are by life (§0z192;
+        # §0z197 D). A lifelink BLOCKER gains its damage too, under A2
+        # (`opponents._your_lifelink`, §0z199). What still caps every life row
+        # is §0z197 A3: a rolled kill that picks you ignores your life total.
+        # Whip of Erebos: "Creatures you control have lifelink." (§0z85) --
+        # `OPP.lifelink_of`, which `combat_lifelink` reads by default.
+
+        for p in attackers:
+            if OPP.taps_to_attack(self, p):       # vigilance, §0z186
+                p.tapped = True
+        self.dmg_now, self.scale_now, self.frostfang_now = dmg, combat_scale, frostfang_hits
+        return attackers
+
+    def combat_damage_step(self, attackers):
+        dmg, combat_scale, frostfang_hits = self.dmg_now, self.scale_now, self.frostfang_now
+        # One attack at the whole pod; `dmg` comes back BOUNDED at what could have
+        # mattered. When derived_blocking is off there is no blocking model to
+        # divide, so the flat haircut above is passed through as a lump.
+        if combat_scale is not None:
+            if frostfang_hits:
+                self.combat_hits = []
+            dmg = OPP.combat_damage(self, attackers, scale=combat_scale)
+            if frostfang_hits:
+                self.draw(len(self.combat_hits) * self.count("Ohran Frostfang"))
+                self.m["frostfang_draws"] += len(self.combat_hits)
+                self.combat_hits = None
+        else:
+            # derived_blocking=False is the legacy flat-haircut pod. It models no
+            # blockers per defender, so there is nothing for the split to plan
+            # against; it keeps the single swing, bounded by damage_single.
+            OPP.record_dealt(self, attackers)
+            dmg = OPP.damage_single(self, dmg)
+        self.hits_now = []
+        return dmg
+
+    def end_of_combat(self, attackers, dmg):
+        OPP.combat_lifelink(self, attackers)       # §0z309
+        myriad_exile(self)                         # "at end of combat", §0z125
+        self.m["damage"] += dmg
+        self.damage_by_turn.append(dmg)
+        if self.result == "win" and self.m["turn_lethal"] == 99:
+            self.m["turn_lethal"] = self.turn
 
 
 # ----------------------------------------------------------------------------
@@ -2255,113 +2373,10 @@ def coat_bonus(g, perm) -> int:
     return n
 
 
-def combat(g: Game):
-    OPP.held_answer_window(g, "combat")   # A6, §0z221: beginning of combat
-    herbie_surveil(g)        # "at the beginning of combat on your turn", §0z125
-    # DEFENDER (702.3b) is the generated `_evasion.DEFENDER` (§0z125). No card
-    # in the committed list has it, so the filter is the identity there.
-    attackers = [p for p in g.board
-                 if EN.is_battlefield_creature(g, p) and not p.tapped and not p.sick
-                 and p.card.name not in DEFENDER
-                 and not doll_stays_home(g, p) and not shigeki_stays_home(g, p)]
-    attackers = OPP.hold_back(g, attackers)   # blockers for the pod, §0z186
-    if not attackers:
-        g.damage_by_turn.append(0.0)
-        return
-    if g.cfg.get("beast_quest", True):
-        # "Whenever a creature you control attacks, you may put a quest
-        # counter" -- the counters STAY (§0z153); the old rule wanted seven
-        # attackers in one combat.
-        for p in g.board:
-            if p.card.name == "Beastmaster Ascension":
-                p.quest = getattr(p, "quest", 0) + len(attackers)
-        g.beast_active = any(getattr(p, "quest", 0) >= 7 for p in g.board
-                             if p.card.name == "Beastmaster Ascension")
-        # The reach of §0z188's static reading: before an Ascension's seventh
-        # counter the flag and the counters agree, so a game that never gets
-        # here plays identically with `beast_static` on or off.
-        if g.beast_active:
-            g.m["beast_armed_combats"] += 1
-    else:
-        g.beast_active = (g.has("Beastmaster Ascension")
-                          and len(attackers) >= 7)
-
-    attack_triggers(g, attackers)
-    enters_attacking(g, attackers)          # Boulder, myriad: §0z125
-    if g.has("The Swarmweaver"):
-        g.m["swarmweaver_pumped"] += sum(EN.swarmweaver_bonus(g, p)
-                                         for p in attackers)
-
-    dmg = sum(g.power_of(p) for p in attackers)
-
-    # Coat of Arms: "+1/+1 for each other creature ON THE BATTLEFIELD that
-    # shares a type" — the opponents' Rendmaw Birds count too, so each of your
-    # Birds is pumped by (your other Birds + every Bird they were handed).
-    # Note this is symmetric: their Birds get the same bonus, which
-    # goaded_combat does not currently price in.
-    if g.has("Coat of Arms") and g.cfg.get("coat_types", True):
-        dmg += sum(coat_bonus(g, p) for p in attackers) * g.count("Coat of Arms")
-    elif g.has("Coat of Arms"):
-        birds = sum(1 for p in attackers if "Bird" in p.card.name)
-        opp_birds = sum(o.goaded_birds for o in OPP.living(g))
-        dmg += birds * max(0, birds - 1 + opp_birds)
-
-    # Ohran Frostfang: draw on connect. Since §0z153 (`frostfang_connect`)
-    # one card per attacker that DEALT combat damage to a player, read off
-    # `combat_hits` below; it drew per attacker, capped at five, before blocks.
-    frostfang_hits = (g.has("Ohran Frostfang")
-                      and g.cfg.get("frostfang_connect", True))
-    if g.has("Ohran Frostfang") and not frostfang_hits:
-        g.draw(min(len(attackers), 5))
-
-    # opponents block: chump the biggest attackers first. `scale` carries the
-    # Coat of Arms term above into opponents.combat_damage, which applies it
-    # per attacker so its assignment plan and its resolution agree.
-    combat_scale = None
-    if g.cfg.get("derived_blocking", True):
-        combat_scale = dmg / max(1e-9, sum(g.power_of(p) for p in attackers))
-    else:
-        dmg *= (1.0 - g.cfg.get("block_rate", 0.30))
-
-    # Lifelink: `OPP.combat_lifelink` after the damage below (§0z309), the
-    # damage each attacker DEALT -- to a player or to a blocker alike.
-    #
-    # The life DEFENDS. This comment used to say "100% of losses are opponent
-    # CLOCKS" and "a lifelinking body's defensive value here is nil" -- true
-    # of the pod measured 2026-09-04, superseded by pod v3, under which the
-    # pod's combat takes life and 12-36% of losses are by life (§0z192;
-    # §0z197 D). A lifelink BLOCKER gains its damage too, under A2
-    # (`opponents._your_lifelink`, §0z199). What still caps every life row
-    # is §0z197 A3: a rolled kill that picks you ignores your life total.
-    # Whip of Erebos: "Creatures you control have lifelink." (§0z85) --
-    # `OPP.lifelink_of`, which `combat_lifelink` reads by default.
-
-    for p in attackers:
-        if OPP.taps_to_attack(g, p):       # vigilance, §0z186
-            p.tapped = True
-    # One attack at the whole pod; `dmg` comes back BOUNDED at what could have
-    # mattered. When derived_blocking is off there is no blocking model to
-    # divide, so the flat haircut above is passed through as a lump.
-    if combat_scale is not None:
-        if frostfang_hits:
-            g.combat_hits = []
-        dmg = OPP.combat_damage(g, attackers, scale=combat_scale)
-        if frostfang_hits:
-            g.draw(len(g.combat_hits) * g.count("Ohran Frostfang"))
-            g.m["frostfang_draws"] += len(g.combat_hits)
-            g.combat_hits = None
-    else:
-        # derived_blocking=False is the legacy flat-haircut pod. It models no
-        # blockers per defender, so there is nothing for the split to plan
-        # against; it keeps the single swing, bounded by damage_single.
-        OPP.record_dealt(g, attackers)
-        dmg = OPP.damage_single(g, dmg)
-    OPP.combat_lifelink(g, attackers)       # §0z309
-    myriad_exile(g)                         # "at end of combat", §0z125
-    g.m["damage"] += dmg
-    g.damage_by_turn.append(dmg)
-    if g.result == "win" and g.m["turn_lethal"] == 99:
-        g.m["turn_lethal"] = g.turn
+def combat(g):
+    """The module's entry point, kept for its callers: combat is
+    `engine.BaseGame.combat` through this engine's hooks (§0z328)."""
+    g.combat()
 
 
 def take_turn(g):
