@@ -573,6 +573,51 @@ class LoreholdGame(BaseGame):
                 g.m["reserve_wasted"] += held
             if not g.commander_cast:
                 g.m["reserve_lost_commander"] += 1
+    # ---- combat (BaseGame.combat, §0z328 Stage 2.1) --------------------
+
+    def attack_candidates(self):
+        return [p for p in self.board
+                if p.card.is_creature and not p.tapped and not p.sick
+                and not OPP.holds_back(self, p)]
+
+    def choose_attackers(self):
+        attackers = OPP.hold_back(self, self.attack_candidates())  # blockers for the pod, §0z186
+        # The Dawning Archaic: on attack, cast a free instant/sorcery from the yard
+        if any(p.card.name == "The Dawning Archaic" for p in attackers):
+            dawning_archaic_attack(self)
+
+        if any(p.card.name == "Goliath Daydreamer" for p in attackers):
+            goliath_attack(self)
+
+        return attackers
+
+    def declare_attackers(self, attackers):
+        if any(p.card.name == "Goldspan Dragon" for p in attackers):
+            self.treasures += 1
+            self.m["treasures_made"] += 1
+        prowess = sum(1 for p in attackers
+                      if p.card.name in ("Monastery Mentor", "Monk token"))
+        for p in attackers:
+            if OPP.taps_to_attack(self, p):         # vigilance, §0z186
+                p.tapped = True
+        OPP.mother_attack(self, attackers)          # `mother_use="attack"`, §0z118
+        self.prowess_now = prowess
+        return attackers
+
+    def combat_damage_step(self, attackers):
+        # One attack at the whole pod; `dmg` comes back bounded at what could have
+        # mattered. Prowess is a flat lump on the swing rather than per-attacker
+        # power, so it is passed as `bonus` and credited to the first defender --
+        # where the old undivided swing put all of it.
+        self.hits_now = []
+        return OPP.combat_damage(self, attackers,
+                                 bonus=self.prowess_now * self.noncreature_this_turn)
+
+    def end_of_combat(self, attackers, dmg):
+        OPP.combat_lifelink(self, attackers)       # §0z309: the shared rule
+        self.record_combat(dmg)
+        if self.result == "win" and self.m["turn_lethal"] == 99:
+            self.m["turn_lethal"] = self.turn
 
 
 # ---------------------------------------------------------------------------
@@ -3198,43 +3243,9 @@ def _main_phase(g, reserve=0):
 # ---------------------------------------------------------------------------
 
 def combat(g):
-    OPP.held_answer_window(g, "combat")   # A6, §0z221: beginning of combat
-    attackers = [p for p in g.board
-                 if p.card.is_creature and not p.tapped and not p.sick
-                 and not OPP.holds_back(g, p)]
-    attackers = OPP.hold_back(g, attackers)  # blockers for the pod, §0z186
-
-    # The Dawning Archaic: on attack, cast a free instant/sorcery from the yard
-    if any(p.card.name == "The Dawning Archaic" for p in attackers):
-        dawning_archaic_attack(g)
-
-    if any(p.card.name == "Goliath Daydreamer" for p in attackers):
-        goliath_attack(g)
-
-    if not attackers:
-        g.damage_by_turn.append(0.0)
-        return
-    if any(p.card.name == "Goldspan Dragon" for p in attackers):
-        g.treasures += 1
-        g.m["treasures_made"] += 1
-    prowess = sum(1 for p in attackers
-                  if p.card.name in ("Monastery Mentor", "Monk token"))
-    for p in attackers:
-        if OPP.taps_to_attack(g, p):         # vigilance, §0z186
-            p.tapped = True
-    OPP.mother_attack(g, attackers)          # `mother_use="attack"`, §0z118
-    # One attack at the whole pod; `dmg` comes back bounded at what could have
-    # mattered. Prowess is a flat lump on the swing rather than per-attacker
-    # power, so it is passed as `bonus` and credited to the first defender --
-    # where the old undivided swing put all of it.
-    dmg = OPP.combat_damage(g, attackers,
-                            bonus=prowess * g.noncreature_this_turn)
-    OPP.combat_lifelink(g, attackers)       # §0z309: the shared rule
-    g.m["damage"] += dmg
-    g.m["combat_damage"] += dmg
-    g.damage_by_turn.append(dmg)
-    if g.result == "win" and g.m["turn_lethal"] == 99:
-        g.m["turn_lethal"] = g.turn
+    """The module's entry point, kept for its callers: combat is
+    `engine.BaseGame.combat` through this engine's hooks (§0z328)."""
+    g.combat()
 
 
 # ---------------------------------------------------------------------------
