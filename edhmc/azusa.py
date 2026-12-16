@@ -5151,6 +5151,144 @@ class AzusaGame(BaseGame):
         if self.result is None and self.m["turn_lethal"] == 99 and not OPP.living(self):
             self.m["turn_lethal"] = self.turn
 
+    # ---- the turn's phases (BaseGame.take_turn, §0z328) ---------------
+    # A decided game stops after each main phase only.
+    TURN_GATES = frozenset({"main1", "main2"})
+    TURN_STATE = {"craterhoof_bonus": 0,
+                  "craterhoof_pumped": dict,        # §0z258: "until end of turn"
+                  "wildspeaker_bonus": 0,
+                  "eot_pt": dict,                   # Godmaw / Racetrack Bird pumps
+                  "eot_haste": dict,                # Godmaw's haste, §0z101
+                  "eot_vigilance": dict,            # Godmaw's vigilance, §0z186
+                  # Castle Garenbrig's pool empties with the turn.
+                  "creature_mana": list,
+                  # "the second time this ability has resolved THIS TURN"
+                  # (Nissa, Resurgent Animist): a per-turn counter.
+                  "animist_resolutions": 0,
+                  "pw_used": dict,
+                  "legacy_animation": False,
+                  "journey_drops": 0}               # §0z253: "this turn" ends here
+
+    def before_untap(self):
+        # Floating mana empties with the turn; an unspent Treasure stays (§0z153).
+        self.bonus_mana = [f for f in self.bonus_mana
+                           if isinstance(f, TreasureMana) and not f.tapped]
+        # "Until your next turn" ends HERE, at the start of it -- which is what
+        # gave Sylvan Awakening's lands the pod's whole round as blockers.
+        self.expire_animations()
+
+    def turn_upkeep(self):
+        # UPKEEP, which is a real step and only matters for one card so far.
+        # Verdant Kraken triggers "at the beginning of each player's upkeep",
+        # and YOURS is the one that happens here -- after the untap (so the
+        # token that arrives is sick, 302.6) and before the draw. The pod's
+        # three are taken where the pod's round is (`after_float`).
+        self.verdant_kraken_tokens(1)
+
+    def turn_draw(self):
+        before = len(self.hand)
+        self.draw(1)
+        # SYLVAN LIBRARY (item 24 change 4; was KNOWN_BLIND): the draw step's
+        # two more, the shared rule. No-ops without the card.
+        sylvan_library(self, before)
+        memory_jar_crack(self)              # §0z228: before the land drops
+
+    def turn_main1(self):
+        # ENABLERS BEFORE DROPS. Azusa's own +2, Exploration, Oracle, and
+        # every landfall payoff have to be on the battlefield before the land
+        # drops are spent, or they contribute nothing on the turn they arrive.
+        self.main_phase(enablers_only=True)
+        self.land_step()
+        # Sorcery speed, before the main phase, so an untap mode feeds it.
+        self.planeswalker_step()
+        self.main_phase()
+
+    def turn_combat(self):
+        # Again, so a walker CAST this main phase still activates the turn she
+        # lands. `pw_used` makes this a no-op for one that already has.
+        self.planeswalker_step()
+        self.precombat_step()               # Landers, Bristly Bill (§0z101)
+        self.empty_mana_pool("main1")       # the end of main phase 1, §0z177
+        self.combat()
+        self.empty_mana_pool("combat")      # the end of combat
+
+    def turn_main2(self):
+        self.activations()
+        # A SECOND LAND STEP, mirroring rendmaw's two `play_land` calls: drops
+        # granted or unlocked by something cast after the first one (a Wayward
+        # Swordtooth that only just Ascended, an Oracle cast postcombat) are
+        # still usable, and `land_drops_for_turn()` is re-read here.
+        self.land_step()
+        self.main_phase()
+        if self.result is not None:
+            return
+        # A LAND DRAWN IN MAIN 2 (§0z187, `late_land_main2`): the land step
+        # above ran as main 2 began. Azusa's land step reads its own zones
+        # (hand, the library's top, the graveyard), so it is asked directly
+        # rather than through `late_land_drop`'s hand-only gate -- but ONLY
+        # when a drop is left and a land is playable, so this call plays a
+        # land or does nothing: with none, `land_step` would ask Quirion
+        # Ranger for a bounce, a new play rather than a land drawn in main 2.
+        # The main phase re-runs only when a land was played. Not
+        # bit-identical when it plays nothing (§0z187): two COUNTERS can move
+        # -- `reroll_fetches`, counted when `choose_land` picks a fetch that
+        # Horn of Greed's check then declines, and `animated_blocker_turns`,
+        # when `playable_lands` flushes Storm Cauldron's returns before that
+        # end-of-turn count instead of after.
+        if (late_land_main2(self) and self.cfg.get("late_land_drop", True)
+                and self.land_drops_used < self.land_drops_for_turn()
+                and self.playable_lands()):
+            before = self.land_drops_used
+            self.land_step()
+            if self.land_drops_used > before:
+                self.m["late_land_drops"] += 1
+                self.main_phase()
+                if self.result is not None:
+                    return
+        self.empty_mana_pool("main2")       # the end of main phase 2: none for the pod
+
+    def turn_end(self):
+        # THE GREAT HENGE's second half: "{T}: Add {G}{G}. You gain 2 life."
+        # The mana is a `mana_ability` and needs no code. The LIFE is taken
+        # HERE, at the end of the turn and after the last main phase, because
+        # that is when a pilot takes it: tapping the Henge earlier would hand
+        # it two mana the casting might have wanted. Two life a turn is small
+        # and it is not nothing -- life decides games since pod v3 (§0i).
+        for p in self.board:
+            if p.card.name == "The Great Henge" and not p.tapped:
+                p.tapped = True
+                self.gain_life(2)
+                self.m["henge_life"] += 2
+
+    def floated_mana(self) -> int:
+        return len(self.available_mana())
+
+    def after_float(self):
+        # "To solve -- you control seven or more lands. (If unsolved, solve at
+        # the BEGINNING OF YOUR END STEP.)" Checked here rather than
+        # continuously, because the card says so: a Case that reaches seven
+        # lands mid-turn does not give you top access until the next turn.
+        # Once solved it stays solved -- there is no unsolve.
+        if not self.hothouse_solved and self.has("Case of the Locked Hothouse"):
+            if sum(1 for p in self.board if p.card.is_land) >= 7:
+                self.hothouse_solved = True
+                self.m["hothouse_solved_turn"] = self.turn
+        memory_jar_return(self)             # "at the beginning of the next end step"
+        # END OF TURN. Rude Awakening's mode and Nissa's +1 stop here; Sylvan
+        # Awakening's does not, which is the only reason its lands ever block.
+        self.expire_animations(end_of_turn=True)
+        self.m["animated_blocker_turns"] += sum(
+            1 for p in self.board if not p.card.is_creature
+            and self.animation_of(p) is not None)
+        # THE POD'S THREE UPKEEPS. `pod_phase` is one block standing for the
+        # whole round (§0z30), so the three opponents' upkeep triggers are
+        # taken here, BEFORE it: the tokens exist while the pod acts, which
+        # means they are bodies in `board_threat` drawing removal and clocks
+        # at you. A real cost of the card, and the model sees it.
+        if not azusa_seat_upkeeps(self):
+            self.verdant_kraken_tokens(3)   # each opponent's own, under §0z179
+        self.cauldron_flush()               # §0z135: before the pod's turn
+
 
 def azusa_seat_upkeeps(g) -> bool:
     """Do the pod's upkeep triggers (Verdant Kraken) run AT each opponent's
@@ -5210,145 +5348,9 @@ def memory_jar_return(g) -> None:
 
 
 def take_turn(g):
-    g.turn += 1
-    g.spells_this_turn = 0
-    g.craterhoof_bonus = 0
-    g.craterhoof_pumped = {}            # §0z258: "until end of turn"
-    g.wildspeaker_bonus = 0
-    g.eot_pt = {}                       # Godmaw / Racetrack Bird pumps
-    g.eot_haste = {}                    # Godmaw's haste, §0z101
-    g.eot_vigilance = {}                # Godmaw's vigilance, §0z186
-    # Castle Garenbrig's pool empties with the turn, like any unspent mana.
-    g.creature_mana = []
-    # Floating mana empties with the turn; an unspent Treasure stays (§0z153).
-    g.bonus_mana = [f for f in g.bonus_mana if isinstance(f, TreasureMana)
-                    and not f.tapped]
-    # "the second time this ability has resolved THIS TURN" (Nissa, Resurgent
-    # Animist). A per-turn counter, so it resets with the turn.
-    g.animist_resolutions = 0
-    g.pw_used = {}
-    g.legacy_animation = False
-    # "Until your next turn" ends HERE, at the start of it -- which is what
-    # gave Sylvan Awakening's lands the pod's whole round as blockers.
-    g.expire_animations()
-    for p in g.board:
-        p.tapped = False
-        p.sick = False
-    g.land_drops = 1
-    g.land_drops_used = 0
-    g.journey_drops = 0                 # §0z253: "this turn" ends here
-
-    # UPKEEP, which is a real step and only matters for one card so far.
-    # Verdant Kraken triggers "at the beginning of each player's upkeep", and
-    # YOURS is the one that happens here -- after the untap (so the token that
-    # arrives is sick, 302.6) and before the draw. The pod's three are taken
-    # where the pod's round is, at the bottom of this function.
-    g.verdant_kraken_tokens(1)
-
-    before = len(g.hand)
-    g.draw(1)
-    # SYLVAN LIBRARY (item 24 change 4; was KNOWN_BLIND): the draw step's
-    # two more, the shared rule. No-ops without the card.
-    sylvan_library(g, before)
-    memory_jar_crack(g)                 # §0z228: before the land drops
-    # ENABLERS BEFORE DROPS. Azusa's own +2, Exploration, Oracle, and every
-    # landfall payoff have to be on the battlefield before the land drops are
-    # spent, or they contribute nothing on the turn they arrive.
-    g.main_phase(enablers_only=True)
-    g.land_step()
-    # Sorcery speed, before the main phase, so an untap mode feeds it.
-    g.planeswalker_step()
-    g.main_phase()
-    if g.result is not None:
-        return
-    # Again, so a walker CAST this main phase still activates the turn she
-    # lands. `pw_used` makes this a no-op for one that already has.
-    g.planeswalker_step()
-    g.precombat_step()                  # Landers, Bristly Bill (§0z101)
-    g.empty_mana_pool("main1")          # the end of main phase 1, §0z177
-    g.combat()
-    g.empty_mana_pool("combat")         # the end of combat
-    g.activations()
-    # A SECOND LAND STEP, mirroring engine.py's two `play_land` calls: drops
-    # granted or unlocked by something cast after the first one (a Wayward
-    # Swordtooth that only just Ascended, an Oracle cast postcombat) are still
-    # usable, and `land_drops_for_turn()` is re-read here rather than cached.
-    g.land_step()
-    g.main_phase()
-    if g.result is not None:
-        return
-    # A LAND DRAWN IN MAIN 2 (§0z187, `late_land_main2`): the land step above
-    # ran as main 2 began. Azusa's land step reads its own zones (hand, the
-    # library's top, the graveyard), so it is asked directly rather than
-    # through `late_land_drop`'s hand-only gate -- but ONLY when a drop is left
-    # and a land is playable, so this call plays a land or does nothing: with
-    # none, `land_step` would ask Quirion Ranger for a bounce, a new play
-    # rather than a land drawn in main 2. The main phase re-runs only when a
-    # land was played. Not bit-identical when it plays nothing (§0z187): two
-    # COUNTERS can move -- `reroll_fetches`, counted when `choose_land` picks
-    # a fetch that Horn of Greed's check then declines, and
-    # `animated_blocker_turns`, when `playable_lands` flushes Storm
-    # Cauldron's returns before that end-of-turn count instead of after.
-    if (late_land_main2(g) and g.cfg.get("late_land_drop", True)
-            and g.land_drops_used < g.land_drops_for_turn()
-            and g.playable_lands()):
-        before = g.land_drops_used
-        g.land_step()
-        if g.land_drops_used > before:
-            g.m["late_land_drops"] += 1
-            g.main_phase()
-            if g.result is not None:
-                return
-    g.empty_mana_pool("main2")     # the end of main phase 2: none for the pod
-
-    # THE GREAT HENGE's second half: "{T}: Add {G}{G}. You gain 2 life."
-    # The mana is a `mana_ability` and needs no code. The LIFE is taken HERE,
-    # at the end of the turn and after the last main phase, because that is
-    # when a pilot takes it: tapping the Henge earlier would hand it two mana
-    # the casting might have wanted, and tapping it later than this is not a
-    # thing you can do. Two life a turn is small and it is not nothing -- life
-    # decides a third of this project's losses since pod v3 (§0i, §6b).
-    for p in g.board:
-        if p.card.name == "The Great Henge" and not p.tapped:
-            p.tapped = True
-            g.gain_life(2)
-            g.m["henge_life"] += 2
-
-    g.m["mana_floated"] += len(g.available_mana())
-    g.m["stranded_mv"] += sum(c.mv for c in g.hand if not c.is_land)
-
-    # "To solve -- you control seven or more lands. (If unsolved, solve at the
-    # BEGINNING OF YOUR END STEP.)" Checked here rather than continuously,
-    # because the card says so and because it matters: a Case that reaches
-    # seven lands mid-turn does not give you top access until the next turn.
-    # Once solved it stays solved -- there is no unsolve.
-    if not g.hothouse_solved and g.has("Case of the Locked Hothouse"):
-        if sum(1 for p in g.board if p.card.is_land) >= 7:
-            g.hothouse_solved = True
-            g.m["hothouse_solved_turn"] = g.turn
-
-    memory_jar_return(g)           # "at the beginning of the next end step"
-
-    # END OF TURN. Rude Awakening's mode and Nissa's +1 stop here; Sylvan
-    # Awakening's does not, which is the only reason its lands ever block.
-    g.expire_animations(end_of_turn=True)
-    g.m["animated_blocker_turns"] += sum(
-        1 for p in g.board if not p.card.is_creature
-        and g.animation_of(p) is not None)
-
-    # THE POD'S THREE UPKEEPS. `pod_phase` is one block standing for the whole
-    # round (§0z30), so the three opponents' upkeep triggers are taken here,
-    # BEFORE it: the tokens exist while the pod acts, which means they are
-    # bodies in `board_threat` drawing removal and clocks at you. That is a
-    # real cost of the card and the model does see it; putting them after
-    # `pod_phase` would have made three 3/3s a round free.
-    if not azusa_seat_upkeeps(g):
-        g.verdant_kraken_tokens(3)     # each opponent's own, under §0z179
-
-    g.cauldron_flush()             # §0z135: before the pod's turn
-    cleanup_step(g)                # discard to seven, CR 514.1, §0z171
-    if g.cfg.get("opponents", True):
-        OPP.pod_phase(g)           # one order for six engines, §0z30
+    """The module's entry point, kept for its callers: the turn itself is
+    `engine.BaseGame.take_turn` (§0z328)."""
+    g.take_turn()
 
 
 def simulate(deck, commander, cfg, seed):
