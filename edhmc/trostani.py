@@ -130,8 +130,8 @@ from __future__ import annotations
 
 import dataclasses
 
-from edhmc.engine import (cleanup_step, BaseGame, Board, Card, Permanent,
-                          Metrics, sun_titan_pick, lookahead_pick, cast_rank,
+from edhmc.engine import (cleanup_step, late_land_drop, BaseGame, Board,
+                          Card, Permanent, Metrics, sun_titan_pick, lookahead_pick, cast_rank,
                           can_pay, available_mana as shared_available_mana,
                           spend, engine_cfg, choose_mode, CRNStreams,
                           crn_shuffle, crn_random, make_rng, enter_loyalty,
@@ -1617,10 +1617,21 @@ class TrostaniGame(BaseGame):
         return out
 
     def combat(self):
+        # §0z328, Stage 1.3: the engine refactor found this engine without
+        # the held-answer window every other engine opens at the beginning
+        # of combat (§0z221, A6). OFF reproduces the old engine; measured
+        # under §0z328, the owner's call.
+        if self.cfg.get("trostani_held_window", False):
+            OPP.held_answer_window(self, "combat")
         self.beginning_of_combat()
         if self.result is not None:
             return
         attackers = self.attackers()
+        # §0z328, Stage 1.3: and without the pilot's hold-back (§0z186,
+        # §0z191): blockers kept home when the pod's next round would put you
+        # at `hold_back_pad` or below. OFF reproduces the old engine.
+        if self.cfg.get("trostani_hold_back", False):
+            attackers = OPP.hold_back(self, attackers)
         if not attackers:
             self.damage_by_turn.append(0.0)
             return
@@ -1783,13 +1794,24 @@ class TrostaniGame(BaseGame):
         self.land_step()
         self.precombat_actions()
         self.main_phase(precombat=True)
+        # §0z328, Stage 1.3: and without the late land drop (§0z182) -- a land
+        # drawn after the land step waited a turn. OFF reproduces the old
+        # engine.
+        if (self.cfg.get("trostani_late_land", False)
+                and late_land_drop(self, TrostaniGame.land_step)):
+            self.main_phase(precombat=True)
 
     def turn_combat(self):
         self.elspeth_step()       # a walker cast this phase activates this turn
         self.combat()
 
     def turn_main2(self):
+        late = self.cfg.get("trostani_late_land", False)
+        if late:
+            late_land_drop(self, TrostaniGame.land_step)   # main 2 begins
         self.main_phase(precombat=False)
+        if late and late_land_drop(self, TrostaniGame.land_step):
+            self.main_phase(precombat=False)               # drawn in main 2
 
     def turn_end(self):
         self.elspeth_step()
