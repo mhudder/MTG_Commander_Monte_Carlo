@@ -1637,8 +1637,11 @@ class BaseGame:
     #
     # WHERE A DECIDED GAME STOPS THE TURN is the one thing the copies
     # differed in that is not a card's rule, so it is DATA: `TURN_GATES`
-    # names the phases after which a turn ends once `result` is set. An
-    # engine that stops mid-phase returns from its hook AND names the phase.
+    # names the phases after which a turn ends once `result` is set. A
+    # phase hook that must stop the turn MID-phase -- where the old turn
+    # returned and later steps of the same phase ran unchecked -- returns
+    # True there instead (tivit's and karlov's end steps: a cycle paid with
+    # a Treasure can win, §0z328, and the old turn still counted its float).
     # The engines disagree today (rendmaw never stops; karlov stops almost
     # everywhere); the declared sets make that visible, and unifying them is
     # a measured behaviour change, not a refactor (the plan's Stage 1.3).
@@ -1679,7 +1682,8 @@ class BaseGame:
         if "begin" in gates and self.result is not None:
             return True
         for phase in self.TURN_PHASES:
-            getattr(self, "turn_" + phase)()
+            if getattr(self, "turn_" + phase)() is True:
+                return True                # the hook stopped the turn
             if phase in gates and self.result is not None:
                 return True
         self.m["mana_floated"] += self.floated_mana()

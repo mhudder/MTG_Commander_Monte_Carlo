@@ -548,10 +548,11 @@ class KarlovGame(BaseGame):
 
     # ---- the turn's phases (BaseGame.take_turn, §0z328) ---------------
     EOT_STATE = ("stampede_bonus",)    # Overwhelming Stampede
-    # A decided game stops after the upkeep, the mains, the end step and the
-    # float -- and, as each hook returns early, at the same places it did.
-    # NOT after the draw or combat: the turn ran on into main 2 there.
-    TURN_GATES = frozenset({"upkeep", "main1", "main2", "end", "float"})
+    # A decided game stops after the upkeep, the mains and the float, and
+    # where `turn_end` returns True. NOT after the draw or combat (the turn
+    # ran on into main 2), nor after the end step's last check: cycling and
+    # the Gingerbrute tokens ran on unchecked to the float.
+    TURN_GATES = frozenset({"upkeep", "main1", "main2", "float"})
     TURN_STATE = {"my_turn": True,          # read by `konrad_damage` (§0z323)
                   "creature_died_this_turn": False,
                   "exemplar_drew_this_turn": False,
@@ -638,13 +639,13 @@ class KarlovGame(BaseGame):
         necropotence_step(self)
         konrad_mill(self)                   # the mana the turn left (§0z153)
         if self.result is not None:
-            return
+            return True
         end_step(self)
         if self.result is not None:
-            return
+            return True
         soulmender_step(self)
         if self.result is not None:
-            return
+            return True
         # Spare mana: a card back (Reclamation) before 3 life (Gingerbrute).
         reclamation_step(self, recast=False)
         # GINGER: spare Gingerbrutes become life with mana nothing else wanted.
@@ -652,7 +653,7 @@ class KarlovGame(BaseGame):
         # was LEFT unspent and this is a real use for it.
         gingerbrute_sacrifices(self)
         if self.result is not None:
-            return
+            return True
         # CYCLING on the mana the turn left (§0z226): Barren Moor, Secluded
         # Steppe.
         cycle_step(self, lambda c: pay_cost(self, c))

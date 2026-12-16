@@ -357,7 +357,7 @@ class TivitGame(BaseGame):
     # ---- the turn's phases (BaseGame.take_turn, §0z328) ---------------
     # A decided game stops after the upkeep, the draw step's Sagas, each main
     # phase and the end step -- not after combat, which ran on into main 2.
-    TURN_GATES = frozenset({"upkeep", "draw", "main1", "main2", "end"})
+    TURN_GATES = frozenset({"upkeep", "draw", "main1", "main2"})
     TURN_STATE = {"illusion_active": False,
                   "powerstones_tapped": 0,       # the Powerstone pile untaps (§0z74)
                   "treasures_tapped": 0,         # and Kambal's copies (§0z267)
@@ -401,8 +401,9 @@ class TivitGame(BaseGame):
     def turn_end(self):
         end_step(self)
         if self.result is not None:
-            return
-        # CYCLING on the mana the turn left (§0z226): Raffine's Tower.
+            return True           # decided in the end step: the turn stops here
+        # CYCLING on the mana the turn left (§0z226): Raffine's Tower. A cycle
+        # paid with a Treasure can win (its drain); the turn still runs on.
         cycle_step(self, lambda c: pay(self, c, powerstones=True))
 
     def floated_mana(self) -> int:

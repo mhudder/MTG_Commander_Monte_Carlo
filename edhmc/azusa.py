@@ -5157,8 +5157,9 @@ class AzusaGame(BaseGame):
                  "eot_pt",             # Glacier Godmaw, Racetrack Bird
                  "eot_haste",          # Glacier Godmaw
                  "eot_vigilance")      # Glacier Godmaw (§0z186)
-    # A decided game stops after each main phase only.
-    TURN_GATES = frozenset({"main1", "main2"})
+    # A decided game stops after main 1, and where `turn_main2` returns True
+    # (not at its end: its pool emptied after the last check).
+    TURN_GATES = frozenset({"main1"})
     TURN_STATE = {"craterhoof_bonus": 0,
                   "craterhoof_pumped": dict,        # §0z258: "until end of turn"
                   "wildspeaker_bonus": 0,
@@ -5226,7 +5227,7 @@ class AzusaGame(BaseGame):
         self.land_step()
         self.main_phase()
         if self.result is not None:
-            return
+            return True
         # A LAND DRAWN IN MAIN 2 (§0z187, `late_land_main2`): the land step
         # above ran as main 2 began. Azusa's land step reads its own zones
         # (hand, the library's top, the graveyard), so it is asked directly
@@ -5249,7 +5250,7 @@ class AzusaGame(BaseGame):
                 self.m["late_land_drops"] += 1
                 self.main_phase()
                 if self.result is not None:
-                    return
+                    return True
         self.empty_mana_pool("main2")       # the end of main phase 2: none for the pod
 
     def turn_end(self):
