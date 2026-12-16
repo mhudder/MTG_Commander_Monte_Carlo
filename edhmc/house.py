@@ -808,40 +808,32 @@ class HouseGame(SagaGame):
             self.playable_src[id(c)] = "impulse"
             self.m["channeler_exiled"] += 1
 
-    def combat(self):
-        """The Saga engine's combat (§0z186, §0z198) with this deck's
-        triggers; its Saga commanders' steps are left out, inert here."""
-        OPP.held_answer_window(self, "combat")      # A6, §0z221
+    # ---- combat (BaseGame.combat, §0z328 Stage 2.1) --------------------
+    # The Saga engine's combat (§0z186, §0z198) with this deck's triggers;
+    # its Saga commanders' steps are left out, inert here.
+    def combat_begins(self):
         self.begin_combat()
-        if self.result is not None:
-            return
-        attackers = OPP.hold_back(self, self.attackers())
-        if not attackers:
-            self.damage_by_turn.append(0.0)
-            return
+        return self.result is not None
+
+    def declare_attackers(self, attackers):
         for p in attackers:
             if OPP.taps_to_attack(self, p):
                 p.tapped = True
         attackers = attackers + self.attack_triggers(attackers)
         attackers = [p for p in attackers if p in self.board]
         if self.result is not None:
-            return
-        self.combat_hits = []
-        dmg = OPP.combat_damage(self, attackers)
-        hits = self.combat_hits or []
-        self.combat_hits = None
-        self.m["damage"] += dmg
-        self.m["combat_damage"] += dmg
-        self.damage_by_turn.append(dmg)
+            return None
+        return attackers
+
+    def end_of_combat(self, attackers, dmg):
+        self.record_combat(dmg)
         OPP.combat_lifelink(self, attackers)
-        self.damage_triggers(hits)
+        self.damage_triggers(self.hits_now)
         for p in self.delina_copies:                  # "At end of combat"
             if p in self.board:
                 self.board.remove(p)
         self.delina_copies = []
-        if self.result is None and self.m["turn_lethal"] == 99 \
-                and not OPP.living(self):
-            self.m["turn_lethal"] = self.turn
+        self.stamp_combat_lethal()
 
     def damage_triggers(self, hits):
         """"Whenever this creature deals combat damage to a player"."""

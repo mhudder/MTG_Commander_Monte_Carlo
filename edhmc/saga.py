@@ -2786,15 +2786,11 @@ class SagaGame(BaseGame):
             out.append(p)
         return out
 
-    def combat(self):
-        OPP.held_answer_window(self, "combat")      # A6, §0z221
-        # The pilot's rules every current engine applies: keep home what the
-        # pod would kill for nothing (§0z198) and the blockers the pod's
-        # next round needs (§0z186).
-        attackers = OPP.hold_back(self, self.attackers())
-        if not attackers:
-            self.damage_by_turn.append(0.0)
-            return
+    # ---- combat (BaseGame.combat, §0z328 Stage 2.1) --------------------
+    def attack_candidates(self):
+        return self.attackers()
+
+    def declare_attackers(self, attackers):
         self.attacked = any(p.card is self.commander for p in attackers)
         for p in attackers:
             if OPP.taps_to_attack(self, p):
@@ -2816,23 +2812,15 @@ class SagaGame(BaseGame):
             n = sum(1 for p in attackers if p.card is ASSASSIN)
             attackers = attackers + self.tokens(ASSASSIN, n, tapped=True)
         self.sigurd_boast()
-        attackers = [p for p in attackers if p in self.board]
-        self.combat_hits = []
-        dmg = OPP.combat_damage(self, attackers)
-        hits = self.combat_hits or []
-        self.combat_hits = None
-        self.m["damage"] += dmg
-        self.m["combat_damage"] += dmg
-        self.damage_by_turn.append(dmg)
-        # Lifelink: what each attacker dealt, one that died in this combat
-        # included (510.2); the shared rule, §0z309.
+        return [p for p in attackers if p in self.board]
+
+    def end_of_combat(self, attackers, dmg):
+        self.record_combat(dmg)
         OPP.combat_lifelink(self, attackers)
-        for p in hits:
+        for p in self.hits_now:
             if p.card.name in ("Grateful Apparition", "Thrummingbird"):
                 self.proliferate()
-        if self.result is None and self.m["turn_lethal"] == 99 \
-                and not OPP.living(self):
-            self.m["turn_lethal"] = self.turn
+        self.stamp_combat_lethal()
 
     def chong_and_lily(self, attackers):
         """CHONG AND LILY, NOMADS: "Whenever one or more Bards you control

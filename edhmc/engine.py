@@ -1753,6 +1753,82 @@ class BaseGame:
         if self.cfg.get("opponents", True):
             OPP.pod_phase(self)            # one order for every engine, §0z30
 
+    # ------------------------------------------------------------------
+    # COMBAT, ONCE (the engine refactor's Stage 2.1, §0z328). CR 506-511 in
+    # one order; an engine fills the steps through hooks. What every engine
+    # had to remember to call -- the held-answer window (§0z221), the
+    # hold-back and safe attackers (§0z186, §0z198), the tap with vigilance
+    # (§0z186), the "who connected" capture (§0z74), lifelink (§0z309), the
+    # lethal turn -- is the DEFAULT, so an engine that writes nothing gets
+    # all of it. Trostani, written before some of them, had none of the
+    # first three until §0z328 measured it: twelve points of win rate.
+    #
+    #   held_window_on()       507: your beginning of combat, A6's window
+    #   combat_begins()        507: the engine's own beginning-of-combat
+    #                          triggers; True stops combat
+    #   choose_attackers()     508.1a: candidates, then the hold-back
+    #   (no attackers: the turn's damage is 0, and combat ends)
+    #   declare_attackers(a)   508.1f the tap, 508.2 the attack triggers;
+    #                          the attackers that go on, or None to stop
+    #   combat_damage_step(a)  510: `opponents.combat_damage`; `hits_now`
+    #                          holds the attackers that connected
+    #   end_of_combat(a, dmg)  the damage recorded, lifelink, 511's
+    #                          triggers, the lethal turn
+    def combat(self):
+        if self.held_window_on():
+            OPP.held_answer_window(self, "combat")   # A6, §0z221
+        if self.combat_begins() is True:
+            return
+        attackers = self.choose_attackers()
+        if not attackers:
+            self.damage_by_turn.append(0.0)
+            return
+        attackers = self.declare_attackers(attackers)
+        if attackers is None:
+            return
+        dmg = self.combat_damage_step(attackers)
+        self.end_of_combat(attackers, dmg)
+
+    def held_window_on(self) -> bool:
+        return True
+
+    def combat_begins(self):
+        """507: the engine's beginning-of-combat triggers."""
+
+    def attack_candidates(self) -> list:
+        return [p for p in self.board
+                if p.card.is_creature and not p.tapped and not p.sick]
+
+    def choose_attackers(self) -> list:
+        return OPP.hold_back(self, self.attack_candidates())   # §0z186, §0z198
+
+    def declare_attackers(self, attackers):
+        for p in attackers:
+            if OPP.taps_to_attack(self, p):          # vigilance, §0z186
+                p.tapped = True
+        return attackers
+
+    def combat_damage_step(self, attackers) -> float:
+        self.combat_hits = []
+        dmg = OPP.combat_damage(self, attackers)
+        self.hits_now, self.combat_hits = self.combat_hits or [], None
+        return dmg
+
+    def record_combat(self, dmg: float):
+        self.m["damage"] += dmg
+        self.m["combat_damage"] += dmg
+        self.damage_by_turn.append(dmg)
+
+    def stamp_combat_lethal(self):
+        if (self.result is None and self.m["turn_lethal"] == 99
+                and not OPP.living(self)):
+            self.m["turn_lethal"] = self.turn
+
+    def end_of_combat(self, attackers, dmg: float):
+        self.record_combat(dmg)
+        OPP.combat_lifelink(self, attackers)         # §0z309
+        self.stamp_combat_lethal()
+
 
 def drew_from_empty(g) -> None:
     """A draw was attempted from an EMPTY library: you lose (704.5b, 104.3c).
