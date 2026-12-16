@@ -5038,9 +5038,14 @@ class AzusaGame(BaseGame):
         vigilance ... until end of turn" this turn (§0z186)."""
         return id(perm) in self.eot_vigilance
 
-    def combat(self):
-        OPP.held_answer_window(self, "combat")   # A6, §0z221: beginning of combat
+    # ---- combat (BaseGame.combat, §0z328 Stage 2.1) --------------------
+    # THIS ENGINE TAPS ITS ATTACKERS AFTER COMBAT DAMAGE, not as they are
+    # declared (508.1f), and never asks which connected: kept exact here,
+    # and written down under §0z328 as a difference to measure.
+    def combat_begins(self):
         self.combat_turn = self.turn                         # §0z213
+
+    def choose_attackers(self):
         # GLACIER GODMAW's haste (§0z101): a creature that was sick when one of
         # its triggers resolved this turn may attack. `eot_haste` holds only
         # those; nothing else grants a creature haste in this engine.
@@ -5133,23 +5138,26 @@ class AzusaGame(BaseGame):
             self.m["moloid_mills"] += 1
             if c.is_land:
                 self.m["moloid_mill_lands"] += 1
-        if not attackers:
-            self.damage_by_turn.append(0.0)
-            return
+        return attackers
+
+    def declare_attackers(self, attackers):
+        return attackers                    # tapped in end_of_combat, see above
+
+    def combat_damage_step(self, attackers):
         # ONE attack at the whole pod, not at one player, and `dmg` is the
         # BOUNDED figure -- damage past a player's life total is meaningless
         # and in this deck it was 98.5% of the number. `raw_damage` keeps the
         # unbounded total for anyone who wants it.
-        dmg = OPP.combat_damage(self, attackers)
+        self.hits_now = []
+        return OPP.combat_damage(self, attackers)
+
+    def end_of_combat(self, attackers, dmg):
         OPP.combat_lifelink(self, attackers)    # §0z309: the shared rule
         for p in attackers:
             if OPP.taps_to_attack(self, p):     # vigilance, §0z186
                 p.tapped = True
-        self.m["damage"] += dmg
-        self.m["combat_damage"] += dmg
-        self.damage_by_turn.append(dmg)
-        if self.result is None and self.m["turn_lethal"] == 99 and not OPP.living(self):
-            self.m["turn_lethal"] = self.turn
+        self.record_combat(dmg)
+        self.stamp_combat_lethal()
 
     # ---- the turn's phases (BaseGame.take_turn, §0z328) ---------------
     EOT_STATE = ("craterhoof_bonus",   # Craterhoof Behemoth
