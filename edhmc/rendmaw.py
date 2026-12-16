@@ -543,6 +543,71 @@ class Game(BaseGame):
         for o in OPP.living(self):
             o.goaded_birds += n
 
+    # ---- the turn's phases (BaseGame.take_turn, §0z328) ---------------
+    # No gates: a decided game plays its turn out, as this engine always did.
+    TURN_GATES = frozenset()
+    TURN_STATE = {"made_token_this_turn": False, "beast_active": False,
+                  "stampede_bonus": 0, "creature_died_this_turn": False,
+                  "noncreature_cast_this_turn": False}
+
+    def turn_land_drops(self) -> int:
+        return 1 + (1 if self.has("Dryad of the Ilysian Grove") else 0)
+
+    def after_untap(self):
+        # Diagnostic only: how many of Erebos's turns on the battlefield it is
+        # actually a creature for. The whole point of the devotion clause is
+        # that this is well below the number of turns it is out.
+        for p in self.board:
+            if p.card.name in DEVOTION_CONDITIONAL_CREATURES \
+                    and EN.is_battlefield_creature(self, p):
+                self.m["erebos_creature_turns"] += 1
+
+    def turn_upkeep(self):
+        upkeep(self)
+        empty_mana_pool(self)           # Davvol's {B} does not survive a step
+
+    def turn_draw(self):
+        if self.turn > 1 or self.cfg.get("on_the_draw", True):
+            self.draw(1)
+
+    def turn_main1(self):
+        EN.play_land(self)
+        twitching_doll_sacrifice(self)  # sorcery speed, before anything taps it
+        main_phase(self, precombat=True)  # anthems / pump only
+        whip_of_erebos(self)            # sorcery speed, before the swing, §0z85
+        steel_overseer(self)            # its tap, before the swing, §0z118
+
+    def turn_combat(self):
+        empty_mana_pool(self)
+        combat(self)
+        empty_mana_pool(self)
+
+    def turn_main2(self):
+        activations(self)               # Skullclamp, Idol, sac outlets
+        EN.play_land(self)              # second drop (Dryad) once we know our needs
+        main_phase(self)                # deploy the rest postcombat
+        EN.thomil_step(                 # Thomil, sorcery speed (§0z74)
+            self, make_zombie=lambda: self.make_tokens(1, 2, 2, "Zombie"),
+            make_lord=lambda: rendmaw_token(self, EN.lord_of_the_pit_card))
+        if EN.late_land_main2(self) and EN.late_land_drop(self):  # drawn in main 2, §0z187
+            main_phase(self)
+
+    def turn_end(self):
+        empty_mana_pool(self)
+        end_step_outlets(self)          # draw outlets on leftover mana, §0z73
+        boulder_end_step(self)          # Ballistic Boulder is sacrificed, §0z125
+        EN.castle_locthwain(self, lambda c: pay_from(self, rendmaw_mana(self), c))  # §0z115
+        high_market(self)               # a free outlet, once a turn, §0z115
+        EN.sakura_tribe_elder(self)     # its sacrifice, at the end step, §0z83
+        burnished_hart(self)            # {3}, sacrifice: two basics, §0z85
+        shigeki(self)                   # {1}{G}, tap, bounce: dig four, §0z85
+        whip_end_step(self)             # the Whip's creature is exiled, §0z85
+        treasure_vault(self)            # spare mana into Treasures, §0z68
+
+    def after_float(self):
+        twitching_doll_nest(self)       # after the float metric: it is not spent
+        deathreap_end_step(self)        # your end step, under pod_bodies
+
 
 # ----------------------------------------------------------------------------
 # Turn loop
@@ -2298,69 +2363,10 @@ def combat(g: Game):
         g.m["turn_lethal"] = g.turn
 
 
-def take_turn(g: Game):
-    g.turn += 1
-    g.spells_this_turn = 0
-    g.made_token_this_turn = False
-    g.beast_active = False
-    g.stampede_bonus = 0
-    g.creature_died_this_turn = False
-    g.noncreature_cast_this_turn = False
-    for p in g.board:
-        p.tapped = False
-        p.sick = False
-    g.land_drops = 1 + (1 if g.has("Dryad of the Ilysian Grove") else 0)
-    g.land_drops_used = 0
-
-    # Diagnostic only: how many of Erebos's turns on the battlefield it is
-    # actually a creature for. The whole point of the devotion clause is that
-    # this is well below the number of turns it is out.
-    for p in g.board:
-        if p.card.name in DEVOTION_CONDITIONAL_CREATURES \
-                and EN.is_battlefield_creature(g, p):
-            g.m["erebos_creature_turns"] += 1
-
-    upkeep(g)
-    empty_mana_pool(g)              # Davvol's {B} does not survive a step
-    if g.turn > 1 or g.cfg.get("on_the_draw", True):
-        g.draw(1)
-
-    EN.play_land(g)
-    twitching_doll_sacrifice(g)     # sorcery speed, before anything taps it
-    main_phase(g, precombat=True)   # anthems / pump only
-    whip_of_erebos(g)               # sorcery speed, before the swing, §0z85
-    steel_overseer(g)               # its tap, before the swing, §0z118
-    empty_mana_pool(g)
-    combat(g)
-    empty_mana_pool(g)
-    activations(g)                  # Skullclamp, Idol, sac outlets
-    EN.play_land(g)                    # second drop (Dryad) once we know our needs
-    main_phase(g)                   # deploy the rest postcombat
-    EN.thomil_step(                    # Thomil, sorcery speed (§0z74)
-        g, make_zombie=lambda: g.make_tokens(1, 2, 2, "Zombie"),
-        make_lord=lambda: rendmaw_token(g, EN.lord_of_the_pit_card))
-    if EN.late_land_main2(g) and EN.late_land_drop(g):   # drawn in main 2, §0z187
-        main_phase(g)
-    empty_mana_pool(g)
-    end_step_outlets(g)             # draw outlets on leftover mana, §0z73
-    boulder_end_step(g)             # Ballistic Boulder is sacrificed, §0z125
-    EN.castle_locthwain(g, lambda c: pay_from(g, rendmaw_mana(g), c))  # §0z115
-    high_market(g)                  # a free outlet, once a turn, §0z115
-    EN.sakura_tribe_elder(g)           # its sacrifice, at the end step, §0z83
-    burnished_hart(g)               # {3}, sacrifice: two basics, §0z85
-    shigeki(g)                      # {1}{G}, tap, bounce: dig four, §0z85
-    whip_end_step(g)                # the Whip's creature is exiled, §0z85
-    treasure_vault(g)               # spare mana into Treasures, §0z68
-
-    g.m["mana_floated"] += len(EN.available_mana(g))
-    g.m["stranded_mv"] += sum(c.mv for c in g.hand if not c.is_land)
-    twitching_doll_nest(g)          # after the float metric: it is not spent
-
-    deathreap_end_step(g)           # your end step, under pod_bodies
-    EN.cleanup_step(g)                 # discard to seven, CR 514.1, §0z171
-
-    if g.cfg.get("opponents", True):
-        OPP.pod_phase(g)           # one order for six engines, §0z30
+def take_turn(g):
+    """The module's entry point, kept for its callers: the turn itself is
+    `engine.BaseGame.take_turn` (§0z328)."""
+    g.take_turn()
 
 
 def deathreap_end_step(g, opp_index=None) -> None:
