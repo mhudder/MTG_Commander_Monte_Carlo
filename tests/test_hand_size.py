@@ -142,20 +142,25 @@ def run_cases():
 
     calls = {}
     for deck, spec in DECKS.items():
-        # the module whose game calls it: a subclass's base (§0z325)
-        mod = next(m for m in engine_modules(spec.engine_module)
-                   if hasattr(m, "cleanup_step"))
-        real = mod.cleanup_step
+        # EVERY module whose code the game runs -- a subclass's base
+        # (§0z325) and engine.py, whose BaseGame.take_turn calls it for the
+        # engines on the shared turn (§0z328): a patch reaches only the
+        # place a name is looked up, so it is patched in each.
+        mods = [m for m in engine_modules(spec.engine_module)
+                if hasattr(m, "cleanup_step")]
+        reals = [m.cleanup_step for m in mods]
 
-        def counting(g, *a, _d=deck, _r=real, **k):
+        def counting(g, *a, _d=deck, _r=EN.cleanup_step, **k):
             calls[_d] = calls.get(_d, 0) + 1
             return _r(g, *a, **k)
-        mod.cleanup_step = counting
+        for m in mods:
+            m.cleanup_step = counting
         try:
             d, c = build_pending(deck)
             spec.sim(d, c, dict(DEFAULT_CFG, turns=6), 5000)
         finally:
-            mod.cleanup_step = real
+            for m, r in zip(mods, reals):
+                m.cleanup_step = r
     check("H every engine calls cleanup_step in a played game",
           sorted(d for d in DECKS if calls.get(d, 0) > 0), sorted(DECKS))
 
