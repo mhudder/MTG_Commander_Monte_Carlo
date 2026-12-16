@@ -380,7 +380,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z325](#0z325) | BUILT | **A dice engine for Mr. House** (`dice.py`, CR 706; `house.py` subclasses the Saga engine); draft 1, 37 lands, a DRAFT; won 0.512 ±0.011 at T20; Delina + Mondrak needed a token cap; other decks BIT-IDENTICAL |
 | [0z326](#0z326) | MEASURED | **Mr. House's first table and its pilot swept**: baseline 0.502 at T20; Vexing Puzzlebox +0.037 heads it; 60 of 62 cards beat a blank; nine policies swept, none moved on fresh seeds |
 | [0z327](#0z327) | MEASURED | **The owner's three questions on Mr. House's table**: Wyll's Reversal MODEL-BLIND; Brazen Dwarf's row is roll EVENTS (3.8 with it out); Jan Jansen's Treasures modelled, no measurable synergy with Manufactor or Xorn: they rarely meet |
-| [0z328](#0z328) | BUILT | **The engine refactor, Stages 0-1, and the rebuild freeze**: one game loop, the hooks declared, ONE TURN for every engine, ALL IDENTICAL at N=5,000; trostani's safe attackers +0.12 (OFF) |
+| [0z328](#0z328) | BUILT | **The engine refactor, Stages 0-2, and the rebuild freeze**: one game loop, one turn, one combat for every engine, ALL IDENTICAL at N=5,000; trostani's safe attackers +0.12, ON |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -28376,6 +28376,51 @@ engine); at the new default trostani alone moves (1,691 of 2,000 games,
 staged and module lists), every other deck identical. The whole plain suite
 and trostani's 16 modules (plain and `--mutate`) pass. The other two
 switches stay OFF.
+
+### Stage 2: combat once; the cast loop's shared pieces (2026-12-16; the owner: "go ahead with stage 2")
+
+**2.1, combat on `BaseGame`** (CR 506-511): `held_window_on` -> the
+held-answer window -> `combat_begins` -> `choose_attackers` (the
+hold-back and safe attackers) -> no attackers, 0 and out ->
+`declare_attackers` (the tap, the attack triggers) -> `combat_damage_step`
+(`hits_now`) -> `end_of_combat` (`record_combat`, lifelink,
+`stamp_combat_lethal`). The defaults are the rules every engine had to
+remember, so the next engine gets the held window, the hold-back, safe
+attackers and the hit capture for nothing -- trostani's missing three were
+worth twelve points. All nine engines ported, one commit each, each ALL
+IDENTICAL against a clean worktree at `9964663` at N=2,000;
+`test_shared_turn` F/G (no Game overrides `combat`, every module `combat`
+a shim). **Kept exact and written down, to measure**: azusa taps its
+attackers AFTER combat damage (508.1f taps on declaration) and captures no
+hits; rendmaw records no `combat_damage` metric; the lethal-turn stamp is
+keyed three ways (result None, any, win).
+
+**2.2, first part.** `commander_cost`, `commander_countered` and
+`spell_countered` replace 20 copies. Three sites wrote the countered record
+without the watched-card counters (karlov's Citadel tutor, tivit's main
+phase, trostani's free casts): a watched card countered there read as never
+answered. Fixed through the helper -- counters only, only with
+`cfg["watch"]`: tivit's watched spells' `test_card_countered`, always 0,
+reads 7, 15 and 9 over 1,000 games. **One wipe gate**: five engines asked
+`should_cast_own_wipe`, three `own_wipe_castable` (§0z138's single-target
+mode). Only Damn has that mode and only the second three run it, so all on
+`own_wipe_castable` changes nothing today and closes the gap. ALL IDENTICAL
+at N=2,000 after each.
+
+**The rest of 2.2, the loop skeleton, is the owner's call.** The survey:
+each main phase is 39 (saga) to 251 (azusa) lines, and once the shared
+pieces above and the already-shared `cast_rank`, `lookahead_pick`,
+`hold_answer` and wipe gate are taken out, what is left -- the pool, the
+options, the payment, the resolve -- is each deck's own. A skeleton would
+re-wrap that in hooks: eight bit-identical ports for a loop of about ten
+shared lines. Recommended against, in favour of Stage 2.3 (mana, where the
+older engines' pools genuinely duplicate `shared_available_mana`).
+
+**The evidence for the push** (`4360b2b`): `check_refactor` against a clean
+worktree at `9964663`, N=5,000 (`--no-module`), every deck: ALL IDENTICAL
+(and N=2,000 with the module lists after every commit); the whole
+`python -m tests` and `--mutate` pass; `tools.validate` +0.00 on every
+metric, sealed on every engine, corr(A,B) 0.9132 as before.
 
 ### Found on the way: Wyll's Reversal's label
 

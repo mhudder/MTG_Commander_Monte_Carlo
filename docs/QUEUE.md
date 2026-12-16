@@ -767,4 +767,6 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     turn for every engine) DONE 2026-12-16 (§0z328). `trostani_hold_back`
     FLIPPED ON by the owner (+0.12 at T20, nearly all of it §0z198's safe
     attackers); `trostani_late_land` and `trostani_held_window` stay off
-    (nothing measurable). Stage 2 under way.
+    (nothing measurable). Stage 2.1 (combat) DONE, 2.2's shared pieces
+    DONE; **the owner's call**: 2.2's loop skeleton (recommended against,
+    §0z328), then 2.3.

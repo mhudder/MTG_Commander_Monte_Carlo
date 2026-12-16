@@ -189,9 +189,9 @@ FUNCTIONS in `engine.py` that take the game (`can_pay`, `spend`,
 `engine.finish(g)` is the output dict. Since §0z328, `engine.run_game` is the
 one game loop, the optional hooks are declared on `BaseGame`, and
 `BaseGame.take_turn` is the one turn (CR 500-514): an engine overrides
-phase hooks, never the order (`tests/test_shared_turn.py`). **The engine
-refactor (`docs/ENGINE_REFACTOR.md`) moves combat and the cast loop next**;
-until then `main_phase` and `combat` are per engine. **A rule that lives in a method drifts; a
+phase hooks, never the order (`tests/test_shared_turn.py`); `combat`
+is BaseGame's the same way. **The cast loop is next**
+(`docs/ENGINE_REFACTOR.md`); `main_phase` is per engine until then. **A rule that lives in a method drifts; a
 rule that lives in a function does not** (§0u, §0z30): the mulligan
 (`engine.london_mulligan`) and the pod order (`opponents.pod_phase`) were
 copies that disagreed. So was **which card a pilot wants next** (§0z139):

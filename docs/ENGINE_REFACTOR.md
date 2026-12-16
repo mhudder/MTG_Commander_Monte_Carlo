@@ -152,15 +152,30 @@ an engine that writes its own.
 
 ### Stage 2: one combat, one cast loop, one mana pool
 
-- [ ] **2.1 `BaseGame.combat()`**: the held-answer window -> `attackers()`
-  -> `hold_back` -> attack triggers -> tap (`taps_to_attack`) ->
-  `combat_hits` -> `combat_damage` -> `combat_lifelink` -> damage,
-  `damage_by_turn`, `turn_lethal`, `win_route` -> `after_combat()`.
-- [ ] **2.2 `BaseGame.main_phase()`**: the commander cast (tax, countered)
-  -> options through the shared filters (`own_wipe_castable`,
-  `hold_answer`, mode cost, reserve) -> `lookahead_pick` / `cast_rank` ->
-  pay -> ONE cast record (`spells_this_turn`, `countered`, the test-card
-  counters) -> `resolve()`, the engine's hook.
+- [x] **2.1 `BaseGame.combat()`**, CR 506-511 once (§0z328):
+  `held_window_on` -> the held-answer window; `combat_begins` (True
+  stops); `choose_attackers` (`attack_candidates`, then the hold-back and
+  safe attackers); no attackers -> 0 and out; `declare_attackers` (the tap,
+  the attack triggers; None stops); `combat_damage_step` (`hits_now`);
+  `end_of_combat` (`record_combat`, lifelink, `stamp_combat_lethal`). The
+  defaults are what every engine had to remember, so a new engine gets the
+  held window, the hold-back, safe attackers and the hit capture by writing
+  nothing. All nine ported, each ALL IDENTICAL at N=2,000;
+  `test_shared_turn` F/G. **Differences kept exact, to measure later**:
+  azusa taps its attackers AFTER combat damage and never captures hits;
+  rendmaw records no `combat_damage` metric; the lethal-turn stamp is keyed
+  three ways (result None / any / win).
+- [ ] **2.2 The cast loop.** DONE (§0z328): the shared PIECES --
+  `commander_cost`, `commander_countered`, `spell_countered` (20 copies;
+  three sites lacked the watched-card counters, fixed) -- and ONE wipe
+  gate, `own_wipe_castable`, for every engine. **Open, the owner's call:
+  the loop skeleton** (`cast_pool`, `try_commander`, `cast_options`,
+  `pick_cast`, `cast_picked`). Recommended AGAINST: with the pieces above
+  and the already-shared `cast_rank`, `lookahead_pick`, `hold_answer` and
+  wipe gate out, what each main phase has left (pool, options, payment,
+  resolve; 39 to 251 lines) is its deck's own, and a skeleton would be
+  eight bit-identical ports to share about ten lines. If the owner agrees,
+  tick this box as done-by-decision and go to 2.3.
 - [ ] **2.3 Mana**: every engine on trostani's and saga's pattern,
   `shared_available_mana()` plus its own sources, paid through one
   `g.pay(cost)`.
@@ -201,3 +216,10 @@ gate that was not exact; 1,000 had not); `validate`, the whole suite and
 `--mutate` before the push. The per-commit gate ran only the modules that
 name an engine and missed a registry-wide test (`test_hand_size` H); it is
 the whole plain suite since. Next: Stage 2.1, combat on `BaseGame`.
+
+**2026-12-16, Stage 2 (part)** (§0z328). `trostani_hold_back` flipped ON
+(the owner). 2.1 done: combat on `BaseGame`, all nine engines, each ALL
+IDENTICAL at N=2,000 against `9964663`; `test_shared_turn` F/G. 2.2's
+shared pieces and one wipe gate done; the loop skeleton is the owner's
+call, recommended against (above). Next: the owner's answer on 2.2, then
+2.3 (mana).

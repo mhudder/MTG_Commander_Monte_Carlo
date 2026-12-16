@@ -986,6 +986,12 @@
         "evidence": "\u00a70z328 Stage 1 (the turn on BaseGame, every engine ported, EOT_STATE, trostani's switches OFF): tools/check_refactor.py --n=5000 --no-module (the staged list, the one the cache measured) against a clean worktree at 536bd01 -- every output key of every game, every registered deck, T20 with the T10 snapshot: ALL IDENTICAL; also at N=2,000 with the module lists.",
         "fingerprint": "8d670a03677117a3",
         "utc": "2026-12-16T03:08:57Z"
+      },
+      {
+        "commit": "4360b2b",
+        "evidence": "\u00a70z328 Stage 2 (combat on BaseGame, every engine; the cast loop's shared pieces; one wipe gate; trostani_hold_back ON moves trostani only): tools/check_refactor.py --n=5000 --no-module (the staged list the cache measured) against a clean worktree at 9964663 -- every output key of every game, every registered deck: ALL IDENTICAL; N=2,000 with the module lists after every commit.",
+        "fingerprint": "67a61c179ba84e0d",
+        "utc": "2026-12-16T05:45:06Z"
       }
     ]
   },
@@ -1098,6 +1104,12 @@
         "evidence": "\u00a70z328 Stage 1 (the turn on BaseGame, every engine ported, EOT_STATE, trostani's switches OFF): tools/check_refactor.py --n=5000 --no-module (the staged list, the one the cache measured) against a clean worktree at 536bd01 -- every output key of every game, every registered deck, T20 with the T10 snapshot: ALL IDENTICAL; also at N=2,000 with the module lists.",
         "fingerprint": "ed41e0a22f8cf5eb",
         "utc": "2026-12-16T03:08:57Z"
+      },
+      {
+        "commit": "4360b2b",
+        "evidence": "\u00a70z328 Stage 2 (combat on BaseGame, every engine; the cast loop's shared pieces; one wipe gate; trostani_hold_back ON moves trostani only): tools/check_refactor.py --n=5000 --no-module (the staged list the cache measured) against a clean worktree at 9964663 -- every output key of every game, every registered deck: ALL IDENTICAL; N=2,000 with the module lists after every commit.",
+        "fingerprint": "a94710e3fa84e0d8",
+        "utc": "2026-12-16T05:45:06Z"
       }
     ]
   },

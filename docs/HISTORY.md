@@ -4127,3 +4127,19 @@ with Stage 1.
   measurable. A handful of games that looked like wins turned into losses
   were traced and are correct: the player hit zero life before their death
   triggers could resolve.
+
+## 2026-12-16: COMBAT ONCE, AND TROSTANI'S SAFE ATTACKERS ON
+
+`KNOWN_ISSUES.md` §0z328 (Stage 2); queue item 59. The owner turned on the
+rule that stops trostani's creatures attacking into blockers that kill them
+and said to go ahead with Stage 2.
+- **Combat moved onto the base class**, every engine, each proved identical
+  game for game. Its defaults are the rules every engine had to remember
+  for itself, so the next engine written gets them without writing them --
+  the twelve points trostani lost by missing three of them is the reason.
+- **The cast loop's common lines became shared helpers**, which turned up
+  three places that never counted a countered card for the card being
+  tested, and one wipe rule that five engines asked in its older form.
+- **The rest of the cast loop was stopped at a decision**: what is left in
+  each deck's main phase is that deck's own logic, and wrapping it in a
+  shared loop would cost much and share little. The owner decides.
