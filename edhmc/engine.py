@@ -1660,26 +1660,32 @@ class BaseGame:
     TURN_STATE: dict = {}
 
     def take_turn(self, extra: bool = False):
-        """One turn of yours and, unless `turn_pod` says otherwise, the
-        pod's round after it. `extra` is an extra turn (CR 500.7)."""
+        """One turn of yours and, unless a gate stopped it or `turn_pod` says
+        otherwise, the pod's round after it. `extra` is an extra turn (CR
+        500.7)."""
+        if self.play_your_turn(extra):
+            return
+        self.turn_pod(extra)
+
+    def play_your_turn(self, extra: bool = False) -> bool:
+        """Your turn, untap to cleanup. True when a gate stopped it (the
+        game is decided, and the pod's round does not follow)."""
         gates = self.TURN_GATES
         self.turn_begin(extra)
         if "begin" in gates and self.result is not None:
-            return
+            return True
         for phase in self.TURN_PHASES:
             getattr(self, "turn_" + phase)()
             if phase in gates and self.result is not None:
-                return
+                return True
         self.m["mana_floated"] += self.floated_mana()
         self.m["stranded_mv"] += sum(c.mv for c in self.hand if not c.is_land)
         self.after_float()
         if "float" in gates and self.result is not None:
-            return
+            return True
         self.turn_cleanup()
         self.after_cleanup()
-        if "cleanup" in gates and self.result is not None:
-            return
-        self.turn_pod(extra)
+        return "cleanup" in gates and self.result is not None
 
     def turn_begin(self, extra: bool = False):
         self.turn += 1

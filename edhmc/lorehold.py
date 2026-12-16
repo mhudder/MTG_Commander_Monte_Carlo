@@ -330,6 +330,250 @@ class LoreholdGame(BaseGame):
         self.m["cards_drawn"] += 1
         return c
 
+    # ---- the turn's phases (BaseGame.take_turn, §0z328) ---------------
+    # No result gates: an Ultima ends the turn (`turn_ended`, §0z118) and
+    # each phase asks it, as `your_turn` did. `reserve_now` is the mana held
+    # for the miracle windows, which `your_turn` returned.
+    TURN_GATES = frozenset()
+    TURN_STATE = {"turn_ended": False,            # Ultima, §0z118
+                  "precombat": True,
+                  "before_draw_step": True,       # read by artist_rummage
+                  "noncreature_this_turn": 0,
+                  "bombardment_fired_this_turn": False,
+                  "dv_fired_this_turn": False,
+                  "monument_used": set,
+                  # Apex's mana is "until end of turn".
+                  "apex_mana": 0,
+                  "reserve_now": 0}
+
+    def turn_begin(self, extra=False):
+        self.extra_turn_now = extra
+        super().turn_begin(extra)
+
+    def after_untap(self):
+        # The Treasures Hit the Mother Lode made entered TAPPED and become
+        # real mana on this untap step.
+        if self.tapped_treasures:
+            self.treasures += self.tapped_treasures
+            self.tapped_treasures = 0
+
+    def turn_upkeep(self):
+        g, extra = self, self.extra_turn_now
+        # Land Tax: if an opponent controls more lands, fetch up to three basic
+        # Plains to hand. Two effects, both of which matter here: it fixes land
+        # drops, and it fills the hand -- and an empty hand is what starves
+        # Lorehold's rummage, which supplies three of the four miracle windows.
+        if g.cfg.get("land_tax_shared", True):
+            land_tax(g)                                  # §0z151
+        elif g.has("Land Tax"):
+            my_lands = sum(1 for p in g.board if p.card.is_land)
+            if my_lands < min(g.turn, 10):
+                basics = [x for x in g.library
+                          if x.is_land and x.name == "Plains"][:3]
+                for b in basics:
+                    remove_card(g.library, b)
+                    g.hand.append(b)
+                g.m["land_tax_fetches"] += len(basics)
+        # Smothering Tithe / Monologue Tax upkeep value -- the POD's draws and
+        # spells over a round, so not on an extra turn, which has no round.
+        if extra:
+            pass
+        elif g.cfg.get("tithe_shared", True):
+            n = tithe_treasures(g)                       # §0z151
+            g.treasures += n
+            g.m["treasures_made"] += n
+        elif g.has("Smothering Tithe"):
+            g.treasures += 2
+            g.m["treasures_made"] += 2
+        n = 0 if extra else monologue_treasures(g)   # §0z246, one rule
+        if n:
+            g.treasures += n
+            g.m["treasures_made"] += n
+        # Chief Magistrate of Mercadia's upkeep trigger (§0z74).
+        magistrate_upkeep(g)
+        # Rebound (702.88a): each card exiled by it is cast free now.
+        if g.rebound_exile:
+            rebound_upkeep(g)
+        # INSTANT-SPEED SETUP, RESOLVED BEFORE THE UPKEEP TRIGGERS. Penance,
+        # Hidden Retreat, Scroll Rack and Sensei's Divining Top are activated
+        # abilities usable at instant speed, so a pilot uses them in the
+        # opponent's end step -- before their own upkeep -- and the card set
+        # up is the card Galvanoth sees. Only GALVANOTH interacts with this
+        # (Radiant Scrollwielder reads the graveyard), so `st_card not in
+        # g.library` in the draw step still means Galvanoth took it.
+        g.st_card = set_top(g, upkeep_free=g.has("Galvanoth"))
+        sort_top_three(g)
+        # GALVANOTH reads the LIBRARY: "you may look at the top card of your
+        # library. You may cast it without paying its mana cost if it's an
+        # instant or sorcery." So it competes with the top-setters for the
+        # same card, which is why set_top above knows about it.
+        if g.has("Galvanoth") and g.library:
+            top = g.library[-1]
+            if (("Instant" in top.types or "Sorcery" in top.types)
+                    and (not g.cfg.get("wipe_gate_all_casts", True)
+                         or pilot_may_cast(g, top))):      # "you MAY cast it"
+                g.library.pop()
+                g.m["upkeep_free_casts"] += 1
+                # `mv_cheated` was added here AND again inside resolve_spell --
+                # a double count in this deck's primary proxy until §0z54.
+                cast_free(g, top)
+        radiant_scrollwielder(g)
+        empty_pool(g, "upkeep")            # §0z178: a free Apex's ten end here
+
+    def turn_draw(self):
+        g, st_card = self, self.st_card
+        g.before_draw_step = False
+        if g.turn_ended:
+            pass                                 # an upkeep Ultima, §0z118
+        elif st_card is not None and st_card not in g.library:
+            _drawn, _cast = miracle_window(g)    # the draw step still happens
+            # Galvanoth cast it off the top -- the best outcome, and better
+            # than the miracle it was otherwise set up for.
+            g.m["settop_drawn"] += 1
+            g.m["settop_miracled"] += 1
+            g.m["settop_free_cast"] += 1
+        else:
+            drawn, cast = miracle_window(g)      # your draw step
+            if st_card is not None:
+                g.m["settop_drawn"] += (drawn is st_card)
+                g.m["settop_miracled"] += (drawn is st_card and cast)
+        empty_pool(g, "draw")              # the end of the draw step
+
+    def turn_main1(self):
+        g = self
+        if not g.turn_ended:
+            paradigm_step(g)               # "each of your first main phases"
+        if not g.turn_ended:
+            play_land(g)
+            held = g.reserve_now = reserve_for(g)
+            if held:
+                g.m["reserve_turns"] += 1
+                g.m["reserve_held"] += held
+                g.m["reserve_overheld"] += max(0, held - miracle_need(g))
+            main_phase(g, reserve=held)
+            if late_land_drop(g):          # a land drawn in main 1, §0z182
+                main_phase(g, reserve=reserve_for(g))
+        empty_pool(g, "main1")             # the end of main phase 1
+
+    def turn_combat(self):
+        g = self
+        if not g.turn_ended:
+            combat(g)
+        empty_pool(g, "combat")            # the end of combat
+        g.precombat = False
+
+    def turn_main2(self):
+        g = self
+        if not g.turn_ended:
+            late_land_drop(g)              # main 2 begins: combat's draws
+        # Re-read rather than cached: the precombat phase can deploy the very
+        # cards that change the miracle cost (Artist's Talent, Molecule Man).
+        main_phase(g, reserve=reserve_for(g))
+        # Spare mana into Artist's Talent's levels, then look again: level 2
+        # can make a spell affordable that was not a moment ago.
+        if not g.turn_ended and artist_level_up(g, reserve=reserve_for(g)):
+            main_phase(g, reserve=reserve_for(g))
+        if not g.turn_ended and late_land_drop(g):    # a land drawn in main 2
+            main_phase(g, reserve=reserve_for(g))
+        underworld_breach(g)
+        if not g.turn_ended:
+            late_land_drop(g)              # the Breach's draws: mana held up
+        empty_pool(g, "main2")             # the end of main phase 2
+
+    def turn_end(self):
+        g = self
+        # "At the beginning of the end step, sacrifice this enchantment." Note
+        # this is EACH end step, so a Breach that resolves on your turn is gone
+        # before the opponents' miracle windows ever open.
+        for p in [p for p in g.board if p.card.name == "Underworld Breach"]:
+            g.board.remove(p)
+            g.graveyard.append(p.card)
+        # purely diagnostic: when did the watched card first reach hand?
+        _w = g.cfg.get("watch", ())
+        if _w and g.m["test_card_drawn_turn"] == 99 and \
+                any(c.name in _w for c in g.hand):
+            g.m["test_card_drawn_turn"] = g.turn
+
+    def floated_mana(self) -> int:
+        self.float_mana = end_of_turn_float(self)
+        # The draw lands left untapped are counted in that float; they untap
+        # on your untap step, so each is one activation a round (§0z115).
+        self.draw_lands_ready = [p for p in self.board if not p.tapped
+                                 and p.card.name in DRAW_LANDS]
+        return self.float_mana
+
+    def turn_cleanup(self):
+        # Discard to seven (CR 514.1, §0z171), every turn of yours, extra
+        # turns included: the rummage's pick (ONE discard policy, §0z166),
+        # Monument to Endurance firing on each card. Library of Leng lifts
+        # the maximum.
+        cleanup_step(self, pick=rummage_discard_choice, after=discard_triggers)
+
+    def turn_pod(self, extra=False):
+        """The rest of the ROUND after your turn: the extra turns it bought,
+        the pod's round, the miracle windows on the pod's turns, and whether
+        the reserve held for them was worth holding. An extra turn's own
+        `turn_pod` does nothing: the chain is run from here."""
+        if extra:
+            return
+        g = self
+        held = g.reserve_now
+        if g.cfg.get("extra_turn_full", True):
+            # CR 500.7: an extra turn is added DIRECTLY AFTER the turn that
+            # made it -- before the pod's round -- and it is a whole turn. It
+            # used to come after the pod acted, with no upkeep, draw step or
+            # land drop (the loop below, `extra_turn_full=False`); tivit always
+            # took it this way (§0z116). `g.turn` advances, so
+            # `extra_turns_taken` keeps the pod's clock in rounds (`pod_turn`,
+            # §0z86).
+            while g.m["extra_turns"] > 0 and g.result is None:
+                g.m["extra_turns"] -= 1
+                g.m["extra_turns_taken"] += 1
+                g.play_your_turn(extra=True)
+                held = g.reserve_now
+        # THE WINDOWS OPEN ON EACH OPPONENT'S UPKEEP (§0z179): under the seat
+        # order they run inside the pod's round (`LoreholdGame.pod_upkeep`),
+        # before that opponent's kill and removal, and the reserve check below
+        # counts from here.
+        seat_up = seat_upkeeps(g)
+        if seat_up:
+            _before = g.m["miracles_cast"]
+        if g.cfg.get("opponents", True):
+            OPP.pod_phase(g)           # one order for six engines, §0z30
+            if g.result is not None:
+                return
+
+        while g.m["extra_turns"] > 0:            # extra_turn_full=False only
+            g.m["extra_turns"] -= 1
+            for p in g.board:
+                p.tapped = False
+                p.sick = False
+            g.spells_this_turn = 0
+            g.turn_ended = False
+            g.precombat = True
+            miracle_window(g)
+            paradigm_step(g)
+            main_phase(g)
+            if not g.turn_ended:
+                combat(g)
+            g.precombat = False
+
+        # WAS THE RESERVE WORTH HOLDING? The windows it is held for open AFTER
+        # `opponents_act`, so a Lorehold answered in between takes them with it and
+        # the mana was declined for nothing. Counted rather than argued.
+        if not seat_up:
+            _before = g.m["miracles_cast"]
+            opponent_upkeep_windows(g)
+            draw_land_windows(g)
+        elif g.commander_cast:
+            draw_land_windows(g)          # its plain draws, after the round
+        if held:
+            if g.m["miracles_cast"] == _before:
+                g.m["reserve_unused_turns"] += 1
+                g.m["reserve_wasted"] += held
+            if not g.commander_cast:
+                g.m["reserve_lost_commander"] += 1
+
 
 # ---------------------------------------------------------------------------
 # Mana (treasures count as sources)
@@ -3205,178 +3449,11 @@ def empty_pool(g, where: str) -> None:
 
 
 def your_turn(g, extra=False):
-    """Your turn, untap to end step -- everything `take_turn` does before the
-    pod's round. An EXTRA turn (§0z153) is this whole turn again: untap,
-    upkeep, draw, land drop. What is skipped on one is what stands in for the
-    POD'S round rather than your upkeep: Smothering Tithe's and Monologue
-    Tax's per-round Treasures. Returns the mana held for the windows."""
-    g.turn += 1
-    g.turn_ended = False               # Ultima, §0z118
-    g.precombat = True
-    g.before_draw_step = True          # read by artist_rummage
-    g.spells_this_turn = 0
-    g.noncreature_this_turn = 0
-    g.bombardment_fired_this_turn = False
-    g.dv_fired_this_turn = False
-    g.monument_used = set()
-    for p in g.board:
-        p.tapped = False
-        p.sick = False
-    # Apex's mana is "until end of turn"; the Treasures Hit the Mother Lode
-    # made entered TAPPED and become real mana on this untap step.
-    g.apex_mana = 0
-    if g.tapped_treasures:
-        g.treasures += g.tapped_treasures
-        g.tapped_treasures = 0
-    g.land_drops = 1
-    g.land_drops_used = 0
-
-    # Land Tax: if an opponent controls more lands, fetch up to three basic
-    # Plains to hand. Two effects, both of which matter here: it fixes land
-    # drops, and it fills the hand -- and an empty hand is what starves
-    # Lorehold's rummage, which supplies three of the four miracle windows.
-    if g.cfg.get("land_tax_shared", True):
-        land_tax(g)                                  # §0z151
-    elif g.has("Land Tax"):
-        my_lands = sum(1 for p in g.board if p.card.is_land)
-        if my_lands < min(g.turn, 10):
-            basics = [x for x in g.library
-                      if x.is_land and x.name == "Plains"][:3]
-            for b in basics:
-                remove_card(g.library, b)
-                g.hand.append(b)
-            g.m["land_tax_fetches"] += len(basics)
-
-    # Smothering Tithe / Monologue Tax upkeep value -- the POD's draws and
-    # spells over a round, so not on an extra turn, which has no round.
-    if extra:
-        pass
-    elif g.cfg.get("tithe_shared", True):
-        n = tithe_treasures(g)                       # §0z151
-        g.treasures += n
-        g.m["treasures_made"] += n
-    elif g.has("Smothering Tithe"):
-        g.treasures += 2
-        g.m["treasures_made"] += 2
-    n = 0 if extra else monologue_treasures(g)   # §0z246, one rule
-    if n:
-        g.treasures += n
-        g.m["treasures_made"] += n
-    # Chief Magistrate of Mercadia's upkeep trigger (§0z74).
-    magistrate_upkeep(g)
-    # Rebound (702.88a): each card exiled by it is cast free now.
-    if g.rebound_exile:
-        rebound_upkeep(g)
-
-    # INSTANT-SPEED SETUP, RESOLVED BEFORE THE UPKEEP TRIGGERS.
-    #
-    # Penance, Hidden Retreat, Scroll Rack and Sensei's Divining Top are all
-    # activated abilities usable at instant speed, so a pilot uses them in the
-    # opponent's end step — before their own upkeep. This block used to run
-    # AFTER Galvanoth had already looked at the top card, so the card you
-    # deliberately set up was never the card it saw; it fired on whatever
-    # happened to be there. Setting up a free cast is the single best thing a
-    # top-setter can do in this deck and the engine could not express it.
-    #
-    # Only GALVANOTH interacts with this. Radiant Scrollwielder reads the
-    # GRAVEYARD (corrected 2026-09-05) and never touches the top of the
-    # library, so `st_card not in g.library` below still means Galvanoth took
-    # it and nothing else.
-    st_card = set_top(g, upkeep_free=g.has("Galvanoth"))
-    sort_top_three(g)
-
-    # GALVANOTH reads the LIBRARY: "you may look at the top card of your
-    # library. You may cast it without paying its mana cost if it's an instant
-    # or sorcery." So it competes with the top-setters for the same card, which
-    # is why set_top above knows about it.
-    if g.has("Galvanoth") and g.library:
-        top = g.library[-1]
-        if (("Instant" in top.types or "Sorcery" in top.types)
-                and (not g.cfg.get("wipe_gate_all_casts", True)
-                     or pilot_may_cast(g, top))):      # "you MAY cast it"
-            g.library.pop()
-            g.m["upkeep_free_casts"] += 1
-            # `mv_cheated` was added here AND again inside resolve_spell --
-            # a double count in this deck's primary proxy until §0z54.
-            cast_free(g, top)
-
-    radiant_scrollwielder(g)
-    empty_pool(g, "upkeep")            # §0z178: a free Apex's ten end here
-
-    g.before_draw_step = False
-    if g.turn_ended:
-        pass                                 # an upkeep Ultima, §0z118
-    elif st_card is not None and st_card not in g.library:
-        _drawn, _cast = miracle_window(g)    # the draw step still happens
-        # Galvanoth cast it off the top — the best outcome, and better than
-        # the miracle it was otherwise set up for.
-        g.m["settop_drawn"] += 1
-        g.m["settop_miracled"] += 1
-        g.m["settop_free_cast"] += 1
-    else:
-        drawn, cast = miracle_window(g)      # your draw step
-        if st_card is not None:
-            g.m["settop_drawn"] += (drawn is st_card)
-            g.m["settop_miracled"] += (drawn is st_card and cast)
-    empty_pool(g, "draw")              # the end of the draw step
-    held = 0
-    if not g.turn_ended:
-        paradigm_step(g)               # "each of your first main phases"
-    if not g.turn_ended:
-        play_land(g)
-        held = reserve_for(g)
-        if held:
-            g.m["reserve_turns"] += 1
-            g.m["reserve_held"] += held
-            g.m["reserve_overheld"] += max(0, held - miracle_need(g))
-        main_phase(g, reserve=held)
-        if late_land_drop(g):          # a land drawn in main 1, §0z182
-            main_phase(g, reserve=reserve_for(g))
-    empty_pool(g, "main1")             # the end of main phase 1
-    if not g.turn_ended:
-        combat(g)
-    empty_pool(g, "combat")            # the end of combat
-    g.precombat = False
-    if not g.turn_ended:
-        late_land_drop(g)              # main 2 begins: combat's draws
-    # Re-read rather than cached: the precombat phase can deploy the very
-    # cards that change the miracle cost (Artist's Talent, Molecule Man).
-    main_phase(g, reserve=reserve_for(g))
-    # Spare mana into Artist's Talent's levels, then look again: level 2 can
-    # make a spell affordable that was not a moment ago.
-    if not g.turn_ended and artist_level_up(g, reserve=reserve_for(g)):
-        main_phase(g, reserve=reserve_for(g))
-    if not g.turn_ended and late_land_drop(g):    # a land drawn in main 2
-        main_phase(g, reserve=reserve_for(g))
-
-    underworld_breach(g)
-    if not g.turn_ended:
-        late_land_drop(g)              # the Breach's draws: mana held up
-    empty_pool(g, "main2")             # the end of main phase 2
-    # "At the beginning of the end step, sacrifice this enchantment." Note this
-    # is EACH end step, so a Breach that resolves on your turn is gone before
-    # the opponents' miracle windows ever open.
-    for p in [p for p in g.board if p.card.name == "Underworld Breach"]:
-        g.board.remove(p)
-        g.graveyard.append(p.card)
-
-    # purely diagnostic: when did the watched card first reach hand?
-    _w = g.cfg.get("watch", ())
-    if _w and g.m["test_card_drawn_turn"] == 99 and             any(c.name in _w for c in g.hand):
-        g.m["test_card_drawn_turn"] = g.turn
-
-    g.float_mana = end_of_turn_float(g)
-    # The draw lands left untapped are counted in that float; they untap on
-    # your untap step, so each is one activation a round (§0z115).
-    g.draw_lands_ready = [p for p in g.board if not p.tapped
-                          and p.card.name in DRAW_LANDS]
-    g.m["mana_floated"] += g.float_mana
-    g.m["stranded_mv"] += sum(c.mv for c in g.hand if not c.is_land)
-    # Discard to seven (CR 514.1, §0z171), every turn of yours, extra turns
-    # included: the rummage's pick (ONE discard policy, §0z166), Monument to
-    # Endurance firing on each card. Library of Leng lifts the maximum.
-    cleanup_step(g, pick=rummage_discard_choice, after=discard_triggers)
-    return held
+    """Your turn, untap to cleanup -- `engine.BaseGame.play_your_turn`
+    through this engine's phase hooks (§0z328). Returns the mana held for the
+    miracle windows (`reserve_now`), as it always did."""
+    g.play_your_turn(extra)
+    return g.reserve_now
 
 
 def end_of_turn_float(g) -> int:
@@ -3432,61 +3509,10 @@ def seat_upkeeps(g) -> bool:
 
 
 def take_turn(g):
-    held = your_turn(g)
-    if g.cfg.get("extra_turn_full", True):
-        # CR 500.7: an extra turn is added DIRECTLY AFTER the turn that made
-        # it -- before the pod's round -- and it is a whole turn. It used to
-        # come after the pod acted, with no upkeep, draw step or land drop
-        # (the loop below, `extra_turn_full=False`); tivit always took it this
-        # way (§0z116). `g.turn` advances, so `extra_turns_taken` keeps the
-        # pod's clock in rounds (`pod_turn`, §0z86).
-        while g.m["extra_turns"] > 0 and g.result is None:
-            g.m["extra_turns"] -= 1
-            g.m["extra_turns_taken"] += 1
-            held = your_turn(g, extra=True)
-
-    # THE WINDOWS OPEN ON EACH OPPONENT'S UPKEEP (§0z179): under the seat
-    # order they run inside the pod's round (`LoreholdGame.pod_upkeep`),
-    # before that opponent's kill and removal, and the reserve check below
-    # counts from here.
-    seat_up = seat_upkeeps(g)
-    if seat_up:
-        _before = g.m["miracles_cast"]
-    if g.cfg.get("opponents", True):
-        OPP.pod_phase(g)           # one order for six engines, §0z30
-        if g.result is not None:
-            return
-
-    while g.m["extra_turns"] > 0:            # extra_turn_full=False only
-        g.m["extra_turns"] -= 1
-        for p in g.board:
-            p.tapped = False
-            p.sick = False
-        g.spells_this_turn = 0
-        g.turn_ended = False
-        g.precombat = True
-        miracle_window(g)
-        paradigm_step(g)
-        main_phase(g)
-        if not g.turn_ended:
-            combat(g)
-        g.precombat = False
-
-    # WAS THE RESERVE WORTH HOLDING? The windows it is held for open AFTER
-    # `opponents_act`, so a Lorehold answered in between takes them with it and
-    # the mana was declined for nothing. Counted rather than argued.
-    if not seat_up:
-        _before = g.m["miracles_cast"]
-        opponent_upkeep_windows(g)
-        draw_land_windows(g)
-    elif g.commander_cast:
-        draw_land_windows(g)          # its plain draws, after the round
-    if held:
-        if g.m["miracles_cast"] == _before:
-            g.m["reserve_unused_turns"] += 1
-            g.m["reserve_wasted"] += held
-        if not g.commander_cast:
-            g.m["reserve_lost_commander"] += 1
+    """The module's entry point, kept for its callers: the turn itself is
+    `engine.BaseGame.take_turn` (§0z328); the round after it is
+    `LoreholdGame.turn_pod`."""
+    g.take_turn()
 
 
 def simulate(deck, commander, cfg, seed):

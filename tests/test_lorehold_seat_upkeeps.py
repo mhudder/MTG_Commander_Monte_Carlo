@@ -70,11 +70,14 @@ def game(commander=True, **cfg):
 
 
 def play(g):
-    """`take_turn` with `your_turn` stubbed; returns the log of windows (as
-    "window <seat>" / "land <seat>") and of each seat's pieces step."""
+    """`take_turn` with your turn stubbed; returns the log of windows (as
+    "window <seat>" / "land <seat>") and of each seat's pieces step. Your
+    turn is `play_your_turn` on the game's class since §0z328 -- where it is
+    LOOKED UP -- so the stub goes there; it holds no reserve, as the module
+    `your_turn` stub returned 0."""
     log = []
-    real = (L.your_turn, L.rummage_window, L.draw_land_window,
-            OPP.respond_to_pieces)
+    real = (L.LoreholdGame.play_your_turn, L.rummage_window,
+            L.draw_land_window, OPP.respond_to_pieces)
 
     def rw(gg, cross_turn):
         log.append(f"window {getattr(gg, 'pod_seat', None)}")
@@ -90,14 +93,18 @@ def play(g):
         log.append(f"pieces {seat}")
         return real[3](gg, seat=seat)
 
-    L.your_turn = lambda gg, extra=False: 0
+    def no_turn(gg, extra=False):
+        gg.reserve_now = 0
+        return False
+
+    L.LoreholdGame.play_your_turn = no_turn
     L.rummage_window, L.draw_land_window = rw, dl
     OPP.respond_to_pieces = pieces
     try:
         L.take_turn(g)
     finally:
-        L.your_turn, L.rummage_window, L.draw_land_window, \
-            OPP.respond_to_pieces = real
+        L.LoreholdGame.play_your_turn, L.rummage_window, \
+            L.draw_land_window, OPP.respond_to_pieces = real
     return log
 
 
