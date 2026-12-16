@@ -1758,8 +1758,8 @@ class ShilgengarGame(BaseGame):
                 power=2, toughness=2)),
             make_lord=lambda: self.make_creature_token(lord_of_the_pit_card()))
 
-    def combat(self):
-        OPP.held_answer_window(self, "combat")   # A6, §0z221: beginning of combat
+    # ---- combat (BaseGame.combat, §0z328 Stage 2.1) --------------------
+    def combat_begins(self):
         self.bloodbat_combat()                   # §0z229
         # BLOODGHAST's haste, read as combat begins (item 24).
         if self.bloodghast_hasty():
@@ -1767,13 +1767,13 @@ class ShilgengarGame(BaseGame):
                 if p.card.name == "Bloodghast" and p.sick:
                     p.sick = False
                     self.m["bloodghast_hasty"] += 1
-        attackers = [p for p in self.board if p.card.is_creature
-                    and not p.tapped and not p.sick]
-        attackers = OPP.hold_back(self, attackers)   # for the pod, §0z186
-        self.resplendent_step(attackers)             # §0z261
-        if not attackers:
-            self.damage_by_turn.append(0.0)
-            return
+
+    def choose_attackers(self):
+        attackers = super().choose_attackers()   # the hold-back, §0z186
+        self.resplendent_step(attackers)         # §0z261
+        return attackers
+
+    def declare_attackers(self, attackers):
         # Sun Titan: "whenever this creature enters OR ATTACKS" -- the attack
         # half. The ETB half fires in resolve()/sun_titan below.
         if any(p.card.name == "Sun Titan" for p in attackers):
@@ -1798,25 +1798,18 @@ class ShilgengarGame(BaseGame):
             if p.card.name == "Herald of War" and self.cfg.get("herald_text", True):
                 p.counters += 1
                 self.m["herald_counters"] += 1
-        # One attack at the whole pod; `dmg` comes back bounded at what could
-        # have mattered. Lifelink below still reads `power_of`, not this.
-        # `combat_hits` asks the pod which attackers CONNECTED (§0z74), for
-        # Seluma's "deals combat damage to a player" below.
-        self.combat_hits = []
-        dmg = OPP.combat_damage(self, attackers)
-        hits, self.combat_hits = self.combat_hits, None
-        self.m["damage"] += dmg
-        self.m["combat_damage"] += dmg
-        self.damage_by_turn.append(dmg)
+        return attackers
+
+    def end_of_combat(self, attackers, dmg):
+        self.record_combat(dmg)
         self.combat_lifelink(attackers)
-        if self.result is None and self.m["turn_lethal"] == 99 and not OPP.living(self):
-            self.m["turn_lethal"] = self.turn
+        self.stamp_combat_lethal()
         # SELUMA, LIGHT OF AYSEN (§0z74): "Whenever Seluma deals combat damage
         # to a player, return target Angel creature card from your graveyard
         # to the battlefield." Once per Seluma that CONNECTED -- a chump-blocked
-        # Seluma triggers nothing, which is why this reads `hits` and not
+        # Seluma triggers nothing, which is why this reads `hits_now` and not
         # `attackers`. The pool is recomputed per trigger (§0z19).
-        for p in hits:
+        for p in self.hits_now:
             if p.card.name != "Seluma, Light of Aysen" or self.result is not None:
                 continue
             pool = [c for c in self.yard_creatures() if "angel" in c.tags]
