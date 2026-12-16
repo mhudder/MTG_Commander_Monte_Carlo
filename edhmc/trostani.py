@@ -1765,54 +1765,58 @@ class TrostaniGame(BaseGame):
                 return
 
 
+    # ---- the turn's phases (BaseGame.take_turn, §0z328) ---------------
+    # A decided game stops after every phase up to main 2, and before the
+    # pod's round.
+    TURN_GATES = frozenset({"upkeep", "draw", "main1", "combat", "main2",
+                            "cleanup"})
+    TURN_STATE = {"dawn_paid_turn": 0, "hasty": set,
+                  "team_indestructible": False, "tokens_indestructible": False}
+
+    def before_untap(self):
+        self.turn_key = (self.turn, 0)
+
+    def turn_draw(self):
+        self.draw_step()
+
+    def turn_main1(self):
+        self.land_step()
+        self.precombat_actions()
+        self.main_phase(precombat=True)
+
+    def turn_combat(self):
+        self.elspeth_step()       # a walker cast this phase activates this turn
+        self.combat()
+
+    def turn_main2(self):
+        self.main_phase(precombat=False)
+
+    def turn_end(self):
+        self.elspeth_step()
+        self.sinks(sorcery=True)
+        self.greater_good()
+        self.end_step()
+
+    def floated_mana(self) -> int:
+        return len(self.available_mana())
+
+    def after_cleanup(self):
+        if self.result is None:
+            self.seedborn_turns()
+
+    def turn_pod(self, extra=False):
+        if self.cfg.get("opponents", True):
+            rolls = self.luminarch_rolls()
+            life = self.your_life
+            OPP.pod_phase(self)        # one order for every engine, §0z30
+            if self.result is None:
+                self.luminarch_counters(rolls, self.your_life < life)
+
+
 def take_turn(g):
-    g.turn += 1
-    g.turn_key = (g.turn, 0)
-    g.spells_this_turn = 0
-    g.dawn_paid_turn = 0
-    g.hasty = set()
-    g.team_indestructible = False
-    g.tokens_indestructible = False
-    for p in g.board:
-        p.tapped = False
-        p.sick = False
-    g.land_drops_used = 0
-
-    g.upkeep()
-    if g.result is not None:
-        return
-    g.draw_step()
-    if g.result is not None:
-        return
-    g.land_step()
-    g.precombat_actions()
-    g.main_phase(precombat=True)
-    if g.result is not None:
-        return
-    g.elspeth_step()          # a walker cast this phase activates this turn
-    g.combat()
-    if g.result is not None:
-        return
-    g.main_phase(precombat=False)
-    if g.result is not None:
-        return
-    g.elspeth_step()
-    g.sinks(sorcery=True)
-    g.greater_good()
-    g.end_step()
-
-    g.m["mana_floated"] += len(g.available_mana())
-    g.m["stranded_mv"] += sum(c.mv for c in g.hand if not c.is_land)
-
-    cleanup_step(g)                # discard to seven, CR 514.1, §0z171
-    if g.result is None:
-        g.seedborn_turns()
-    if g.result is None and g.cfg.get("opponents", True):
-        rolls = g.luminarch_rolls()
-        life = g.your_life
-        OPP.pod_phase(g)           # one order for every engine, §0z30
-        if g.result is None:
-            g.luminarch_counters(rolls, g.your_life < life)
+    """The module's entry point, kept for its callers: the turn itself is
+    `engine.BaseGame.take_turn` (§0z328)."""
+    g.take_turn()
 
 
 def simulate(deck, commander, cfg, seed):
