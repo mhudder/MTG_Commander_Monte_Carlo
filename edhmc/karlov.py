@@ -46,7 +46,7 @@ from edhmc.engine import (cycle_step, static_walker_plus, cleanup_step,
                           late_land_drop, remove_card, BaseGame,
                           drew_from_empty, lookahead_pick, cast_rank, Metrics,
                           london_mulligan, Board, Card, Permanent, can_pay,
-                          available_mana, spend, play_land, run_etb,
+                          spend, play_land, run_etb,
                           engine_cfg, choose_mode_cost, lazy_pay_of,
                           largest_x, x_cost, devotion as EN_devotion,
                           CRNStreams, crn_random, crn_randrange, crn_shuffle,
@@ -303,13 +303,17 @@ class KarlovGame(BaseGame):
         (§0z160, `citadel_pod_window`). No-op without the Citadel."""
         citadel_pod_window(self, "pieces")
 
+    def pay_from(self, cost, units, idx):
+        """`spend`, through `spend_lg`: a Pristine Talisman tapped for the
+        payment gains its life, a Forbidden Orchard gives its Spirit
+        (`BaseGame.pay`, Stage 2.3, §0z328)."""
+        spend_lg(self, idx, units)
+
     def response_pay(self, cost, dry=False, now=False) -> bool:
         """Pay `cost` with the mana you held up through the pod's turn
         (item 24 change 3, §0z134; `opponents.respond`). `dry` only asks
         whether it could be paid. ONLY called under `pod_responses`."""
-        if dry:
-            return can_pay(cost, available_mana(self)) is not None
-        return pay_cost(self, cost)
+        return self.can_afford(cost) if dry else pay_cost(self, cost)
 
     def response_cast(self, card) -> None:
         """`opponents._cast_response`'s hook (§0z323): an instant you cast
@@ -718,11 +722,8 @@ class KarlovGame(BaseGame):
         # attacker becomes a Karlov trigger.
         granted = set()
         if self.has("The Wind Crystal") and not self.wind_crystal_used:
-            units = available_mana(self)
-            idx = can_pay({"gen": 4, "W": 2}, units)
-            if idx is not None:
-                spend_lg(self, idx, units)
-                self.m["mana_spent"] += 6
+            if self.pay({"gen": 4, "W": 2}):
+                self.m["mana_spent"] += 6         # counted twice, as ever
                 self.wind_crystal_used = True
                 self.m["crystal_activations"] += 1
                 granted = {id(p) for p in attackers}
@@ -733,11 +734,8 @@ class KarlovGame(BaseGame):
         if self.has("Heliod, Sun-Crowned") and not granted:
             others = [p for p in attackers if p.card.name != "Heliod, Sun-Crowned"]
             if others:
-                units = available_mana(self)
-                idx = can_pay({"gen": 1, "W": 1}, units)
-                if idx is not None:
-                    spend_lg(self, idx, units)
-                    self.m["mana_spent"] += 2
+                if self.pay({"gen": 1, "W": 1}):
+                    self.m["mana_spent"] += 2     # counted twice, as ever
                     granted = {id(max(others, key=self.power_of))}
                     self.m["lifelink_grants"] += 1
 
@@ -908,11 +906,8 @@ def pay_generic(g, want):
     """
     paid = 0
     for _ in range(int(want)):
-        units = available_mana(g)
-        idx = can_pay({"gen": 1}, units)
-        if idx is None:
+        if not g.pay({"gen": 1}):
             break
-        spend_lg(g, idx, units)
         paid += 1
     return paid
 
@@ -923,13 +918,7 @@ def pay_extort(g) -> bool:
     generic. A hybrid pip is its colours as alternatives (CR 107.4e)."""
     if not g.cfg.get("extort_hybrid", True):
         return pay_generic(g, 1) == 1
-    for col in ("W", "B"):
-        units = available_mana(g)
-        idx = can_pay({col: 1}, units)
-        if idx is not None:
-            spend_lg(g, idx, units)
-            return True
-    return False
+    return any(g.pay({col: 1}) for col in ("W", "B"))
 
 
 def konrad_card(g, card) -> None:
@@ -1059,7 +1048,7 @@ def konrad_mill(g) -> None:
             need = dict(keep)
             need["gen"] = need.get("gen", 0) + 1
             need["B"] = need.get("B", 0) + 1
-            if can_pay(need, available_mana(g)) is None:
+            if not g.can_afford(need):
                 g.m["konrad_mill_held"] += 1
                 break
         if not pay_cost(g, {"gen": 1, "B": 1}):
@@ -1977,12 +1966,9 @@ def gingerbrute_sacrifices(g):
                   if p.card.name == "Gingerbrute token" and not p.tapped]
         if len(brutes) <= keep:
             return
-        units = available_mana(g)
-        idx = can_pay({"gen": 2}, units)
-        if idx is None:
+        if not g.pay({"gen": 2}):
             return
-        spend_lg(g, idx, units)
-        g.m["mana_spent"] += 2
+        g.m["mana_spent"] += 2                # counted twice, as ever
         victim = brutes[0]
         if victim in g.board:
             g.board.remove(victim)
@@ -2039,8 +2025,7 @@ def check_combo(g):
     # so it only assembles the loop if that mana is actually available.
     partner = any(g.has(x) for x in COMBO_LOOP)
     if not partner and g.has("Vizkopa Guildmage"):
-        units = available_mana(g)
-        if can_pay({"gen": 1, "W": 1, "B": 1}, units) is not None:
+        if g.can_afford({"gen": 1, "W": 1, "B": 1}):
             partner = True
     if partner and OPP.held_answers_on(g):
         # A6 (§0z221): the loop needs its first trigger, and a held answer
@@ -2090,15 +2075,14 @@ def lurrus_pool(g):
 
 def main_phase(g):
     while True:
-        units = available_mana(g)
+        units = g.available_mana()
         if not g.commander_cast:
-            ccost = dict(g.commander.cost)
-            ccost["gen"] = ccost.get("gen", 0) + g.commander_tax
+            ccost = g.commander_cost()
             if can_pay(ccost, units) is not None:
                 idx = g.spells_this_turn
                 g.spells_this_turn += 1
-                spend_lg(g, can_pay(ccost, units), units)
-                g.m["mana_spent"] += sum(ccost.values())
+                g.pay_from(ccost, units, can_pay(ccost, units))
+                g.m["mana_spent"] += sum(ccost.values())   # twice, as ever
                 cmd_triggers = g.cfg.get("commander_cast_triggers", True)
                 if OPP.countered(g, g.commander, idx):
                     g.commander_countered()
@@ -2157,8 +2141,8 @@ def main_phase(g):
             g, options, units, lambda it: cast_rank(g, it[0]),   # item 42
             cost_of=lambda it: mode_cost[id(it[0])], pay_of=pay_of)
         card, pay = pick[0], pay_of(pick)
-        spend_lg(g, pay, units)
-        g.m["mana_spent"] += len(pay)
+        g.pay_from(mode_cost[id(card)], units, pay)
+        g.m["mana_spent"] += len(pay)         # counted twice, as ever
         if id(card) in xs:
             g.m["x_spells_paid"] += 1        # item 45: paid, countered or not
         if any(c is card for c in g.hand):
@@ -2858,11 +2842,8 @@ def resolve(g, card, x0=False, x=None):
         # 1/1 token copy on ETB. The copy has the same lifegain trigger, so it
         # carries the same name here and gain_life() counts both.
         if card.name == "Starscape Cleric":
-            units = available_mana(g)
-            idx = can_pay({"gen": 2, "B": 1}, units)
-            if idx is not None:
-                spend_lg(g, idx, units)
-                g.m["mana_spent"] += 3
+            if g.pay({"gen": 2, "B": 1}):
+                g.m["mana_spent"] += 3            # counted twice, as ever
                 tok = Card(name="Starscape Cleric",
                            types=frozenset({"Creature"}), power=1, toughness=1,
                            flying=True)   # a token COPY, so it flies
@@ -3029,7 +3010,7 @@ def reclamation_step(g, recast: bool):
             need = dict(reduce_cost(g, card))
             need["gen"] = need.get("gen", 0) + 1
             need["B"] = need.get("B", 0) + 1
-        if can_pay(need, available_mana(g)) is None:
+        if not g.can_afford(need):
             return
         if not pay_cost(g, {"gen": 1, "B": 1}):
             return
@@ -3131,14 +3112,13 @@ def jitte_combat(g, attackers):
 
 
 def pay_cost(g, cost) -> bool:
-    """Pay a fixed cost from the current pool, through `spend_lg` so a
+    """Pay a fixed cost: `g.pay`, whose `pay_from` is `spend_lg`, so a
     Pristine Talisman tapped for it still gains its life. True if paid."""
-    units = available_mana(g)
-    idx = can_pay(cost, units)
-    if idx is None:
+    if not g.pay(cost):
         return False
-    spend_lg(g, idx, units)
-    g.m["mana_spent"] += len(idx)
+    # `mana_spent` counted twice -- once by `spend`, once here -- as it
+    # always was in this engine (Stage 2.3 kept it, for bit-identity).
+    g.m["mana_spent"] += sum(cost.values())
     return True
 
 
