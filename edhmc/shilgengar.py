@@ -147,10 +147,10 @@ from edhmc.engine import (cycle_step, cleanup_step, late_land_drop,
                           vault_of_the_archangel, damage_you, midnight_reaper,
                           sun_titan_pick, vault_active, castle_locthwain,
                           BaseGame, lookahead_pick, cast_rank, Metrics,
-                          london_mulligan, Board, Card, Permanent, can_pay,
+                          london_mulligan, Board, Card, Permanent,
                           available_mana, spend, play_land, engine_cfg,
                           choose_mode_cost, tithe_treasures, land_types,
-                          lazy_pay_of, can_afford as afford, draw_is_safe,
+                          lazy_pay_of, draw_is_safe,
                           CRNStreams, crn_random, crn_randrange, crn_shuffle,
                           make_rng, enter_loyalty, thomil_step,
                           lord_of_the_pit_card, lord_of_the_pit_upkeep,
@@ -323,11 +323,7 @@ class ShilgengarGame(BaseGame):
         """Pay `cost` with the mana you held up through the pod's turn
         (item 24 change 3, §0z134; `opponents.respond`). `dry` only asks
         whether it could be paid. ONLY called under `pod_responses`."""
-        if dry:
-            pool = (available_mana(self)
-                    + [self.ANY] * self.spendable_treasures())
-            return can_pay(cost, pool) is not None
-        return self.pay(cost)
+        return self.can_afford(cost) if dry else self.pay(cost)
 
     def is_angel(self, perm):
         return "angel" in perm.card.tags
@@ -989,7 +985,7 @@ class ShilgengarGame(BaseGame):
             for p in leftover[:2]:
                 # Treasures pay for this too -- queued item 13. A Treasure is
                 # any colour, so it covers the {B} pip as well as the {1}.
-                if not self.pay({"gen": 1, "B": 1}, count_mana_spent=2):
+                if not self.pay({"gen": 1, "B": 1}):
                     break
                 self.trigger_gain(1)
                 self.draw(1)
@@ -1253,40 +1249,36 @@ class ShilgengarGame(BaseGame):
             return 0
         return self.treasures
 
-    def pay(self, cost, count_mana_spent=None):
-        """Pay `cost` from the battlefield, then from Treasures.
+    def available_mana(self):
+        """The shared pool, then the Treasures the pilot will spend
+        (`spendable_treasures`): any colour, OWNERLESS, appended AFTER the
+        real mana.
 
-        Returns True if it was paid. REAL MANA FIRST and Treasures only for
-        what is left: a Treasure is a one-shot resource and a land is not, so
-        spending the land first is strictly better and is what a pilot does.
-        `can_pay` walks the pool in order and prefers the least flexible
-        source, so appending the any-colour Treasures at the END gets this for
-        free rather than by a special case.
+        REAL MANA FIRST and Treasures only for what is left: a Treasure is a
+        one-shot resource and a land is not, so spending the land first is
+        strictly better and is what a pilot does. `can_pay` walks the pool in
+        order and prefers the least flexible source, so appending the
+        any-colour Treasures at the END gets this for free rather than by a
+        special case. (`BaseGame.pay`, Stage 2.3, §0z328.)
         """
-        units = available_mana(self)
-        n_real = len(units)
-        n_treasure = self.spendable_treasures()
-        pool = units + [self.ANY] * n_treasure
-        idx = can_pay(cost, pool)
-        if idx is None:
-            return False
-        real = [i for i in idx if i < n_real]
+        return available_mana(self) + [self.ANY] * self.spendable_treasures()
+
+    def pay_from(self, cost, units, idx):
+        """Tap the real sources `can_pay` chose and crack the Treasures.
+
+        A Treasure's unit has no owner (`available_mana`), so the split is
+        read off the owners. `real` is a filtered copy, so `spend` cannot see
+        the cost: the painlands are charged here from the whole Payment
+        (§0z115). `mana_spent` is counted twice for the real half -- once by
+        `spend`, once here -- as it always was in this engine."""
+        real = [i for i in idx if units.owners[i] is not None]
         used = len(idx) - len(real)
         spend(self, real, units)
-        # `real` is a filtered copy, so `spend` cannot see the cost: the
-        # painlands are charged here from the whole Payment (§0z115).
         charge_coloured_pain(self, idx, units)
         if used:
             self.treasures -= used
             self.m["treasures_spent"] += used
-        self.m["mana_spent"] += (len(idx) if count_mana_spent is None
-                                 else count_mana_spent)
-        return True
-
-    def can_afford(self, cost):
-        """Affordability INCLUDING Treasures, without spending anything."""
-        units = available_mana(self)
-        return afford(cost, units + [self.ANY] * self.spendable_treasures())
+        self.m["mana_spent"] += len(idx)
 
     def ult_reserve(self):
         """Mana to hold back through the main phase for the ultimate.
@@ -1349,7 +1341,7 @@ class ShilgengarGame(BaseGame):
         if not pool:
             return
         # Treasures may pay for this -- see pay() and queued item 13.
-        if not self.pay({"gen": 3}, count_mana_spent=3):
+        if not self.pay({"gen": 3}):
             return
         plain = min(6, self.blood)
         self.blood -= plain
@@ -1583,18 +1575,12 @@ class ShilgengarGame(BaseGame):
         is the safe direction: it can only ever fail to take the ultimate.
         """
         while True:
-            units = available_mana(self)
-            # TREASURES ARE PART OF THE POOL (queued item 13). Appended after
-            # the real mana so `can_pay` reaches for a land first and a
-            # Treasure only for what the lands cannot cover, and so the index
-            # split below can tell which was which.
-            n_real = len(units)
-            n_treasure = self.spendable_treasures()
-            pool = units + [self.ANY] * n_treasure
+            # TREASURES ARE PART OF THE POOL (queued item 13): appended after
+            # the real mana, so `can_pay` reaches for a land first and a
+            # Treasure only for what the lands cannot cover.
+            pool = self.available_mana()
             if not self.commander_cast:
-                ccost = dict(self.commander.cost)
-                ccost["gen"] = ccost.get("gen", 0) + self.commander_tax
-                if self.pay(ccost, count_mana_spent=sum(ccost.values())):
+                if self.pay(self.commander_cost()):
                     idx = self.spells_this_turn
                     self.spells_this_turn += 1
                     if OPP.countered(self, self.commander, idx):
@@ -1650,14 +1636,7 @@ class ShilgengarGame(BaseGame):
                 self, options, pool, lambda it: cast_rank(self, it[0]),  # item 42
                 cost_of=lambda it: mode_cost[id(it[0])], pay_of=pay_of)
             card, pay = pick[0], pay_of(pick)
-            real = [i for i in pay if i < n_real]
-            used = len(pay) - len(real)
-            spend(self, real, units)
-            charge_coloured_pain(self, pay, units)       # §0z115, as in pay()
-            if used:
-                self.treasures -= used
-                self.m["treasures_spent"] += used
-            self.m["mana_spent"] += len(pay)
+            self.pay_from(mode_cost[id(card)], pool, pay)
             if id(card) in xs:
                 self.m["x_spells_paid"] += 1     # item 45: paid, countered or not
             elif card.name == AGADEEM:
@@ -1680,13 +1659,12 @@ class ShilgengarGame(BaseGame):
             self.resolve(card)
 
     def activations(self):
-        units = available_mana(self)
         # Skullclamp — restricted to TOKEN fodder; see the module docstring.
         if self.has("Skullclamp"):
             for _ in range(3):
                 fodder = [p for p in self.board if p.is_token
                          and p.card.is_creature and self.toughness_of(p) == 1]
-                if not fodder or not self.pay({"gen": 1}, count_mana_spent=1):
+                if not fodder or not self.pay({"gen": 1}):
                     break
                 self.sacrifice(fodder[0], to_shilgengar=False)
                 self.draw(2)
@@ -1721,8 +1699,7 @@ class ShilgengarGame(BaseGame):
                       if c.is_land and c.name in ("Swamp", "Plains")]
             bauble = next((p for p in self.board
                           if p.card.name == "Wayfarer's Bauble"), None)
-            if basics and bauble is not None and self.pay({"gen": 2},
-                                                          count_mana_spent=2):
+            if basics and bauble is not None and self.pay({"gen": 2}):
                 self.board.remove(bauble)
                 land = basics[0]
                 remove_card(self.library, land)
@@ -1740,8 +1717,7 @@ class ShilgengarGame(BaseGame):
         """Pearl Collector's lifelink sink, run after the postcombat main
         phase so it spends only what nothing else wanted (§0z74)."""
         pearl_collector_lifelink(
-            self, lambda c: self.pay(c, count_mana_spent=sum(c.values())),
-            self.lifelink_of)
+            self, self.pay, self.lifelink_of)
 
     def walker_step(self):
         """Thomil (§0z74). Sorcery speed, once per walker per turn; called
@@ -1775,7 +1751,7 @@ class ShilgengarGame(BaseGame):
             self._sun_titan_reanimate()
         # VAULT OF THE ARCHANGEL (§0z115), karlov's rule, now shared: it was
         # not modelled here at all.
-        vault_of_the_archangel(self, attackers, lambda c: self.pay(c))
+        vault_of_the_archangel(self, attackers, self.pay)
 
         for p in attackers:
             # VIGILANCE (§0z186): every vigilant attacker stays untapped, and
@@ -1932,7 +1908,7 @@ class ShilgengarGame(BaseGame):
                 and not self.cfg.get("speaker_taps", True)):
             self.make_angel_tokens(1)
         # THE LANDS' END-STEP ABILITIES, on the mana the turn left (§0z115).
-        castle_locthwain(self, lambda c: self.pay(c))
+        castle_locthwain(self, self.pay)
         self.castle_ardenvale()
 
     def speaker_step(self):
@@ -2164,7 +2140,7 @@ class ShilgengarGame(BaseGame):
         # CYCLING on the mana the turn left (§0z226): Angel of the Ruins'
         # plainscycling.
         if self.result is None:
-            cycle_step(self, lambda c: self.pay(c))
+            cycle_step(self, self.pay)
 
 
 def take_turn(g):

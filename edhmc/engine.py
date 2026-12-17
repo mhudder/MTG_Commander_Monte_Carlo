@@ -1778,6 +1778,44 @@ class BaseGame:
             self.m["test_card_countered"] += 1
 
     # ------------------------------------------------------------------
+    # MANA: ONE POOL, ONE PAYMENT (the engine refactor's Stage 2.3, §0z328).
+    # Trostani's and the Saga engine's pattern, made the default: the pool is
+    # the shared `available_mana` plus whatever the engine's own sources add
+    # (Treasures, doublers, floating mana), and every cost is paid through
+    # `pay(cost)` -- `can_pay` proves the payment, `pay_from` makes it. An
+    # engine overrides `available_mana` to add sources and `pay_from` for
+    # what spending them does (a Treasure sacrificed, a painful Talisman);
+    # `pay` only to choose BETWEEN pools (the Saga engine tries one without
+    # its sacrificial tokens first). Shared code that needs a payer calls
+    # `g.pay`.
+    #
+    #   available_mana()           the pool, a `ManaUnits` (owners, weights)
+    #   pay_from(cost, units, idx) tap/spend what `can_pay` chose from `units`
+    #   pay(cost) -> bool          prove, then pay; False and nothing spent
+    #   can_afford(cost) -> bool   `pay`'s answer, spending nothing
+    def available_mana(self):
+        """The pool: the shared sources (lands, rocks, dorks, 106)."""
+        return available_mana(self)
+
+    def pay_from(self, cost, units, idx):
+        """Make the payment `can_pay` proved: tap the units' owners."""
+        spend(self, idx, units)
+
+    def pay(self, cost) -> bool:
+        """Pay `cost` from `available_mana()` (601.2g-h). False if it cannot
+        be paid, and then nothing is spent."""
+        units = self.available_mana()
+        idx = can_pay(cost, units)
+        if idx is None:
+            return False
+        self.pay_from(cost, units, idx)
+        return True
+
+    def can_afford(self, cost) -> bool:
+        """Could `pay(cost)` pay it? Nothing is spent."""
+        return can_afford(cost, self.available_mana())
+
+    # ------------------------------------------------------------------
     # COMBAT, ONCE (the engine refactor's Stage 2.1, §0z328). CR 506-511 in
     # one order; an engine fills the steps through hooks. What every engine
     # had to remember to call -- the held-answer window (§0z221), the

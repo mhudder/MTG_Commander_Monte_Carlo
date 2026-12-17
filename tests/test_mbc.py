@@ -288,7 +288,7 @@ def pearl_cases():
               perm(land("Swamp", "B"))):
         g.board.append(p)
     EN.pearl_collector_lifelink(
-        g, lambda c: g.pay(c, count_mana_spent=3),
+        g, g.pay,
         lambda p: bool(p.card.lifelink or EN.perpetual_lifelink(g, p)))
     check("N one grant, to the 5/5, which now has lifelink",
           (g.m["pearl_lifelink_grants"], EN.perpetual_lifelink(g, big),
