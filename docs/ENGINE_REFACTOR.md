@@ -177,7 +177,30 @@ an engine that writes its own.
   stamp, counter fixes.
 - [ ] **2.3 Mana**: every engine on trostani's and saga's pattern,
   `shared_available_mana()` plus its own sources, paid through one
-  `g.pay(cost)`.
+  `g.pay(cost)`. **In progress.** `BaseGame` has the four methods:
+  `available_mana()` (the shared pool), `pay_from(cost, units, idx)`
+  (spend what `can_pay` chose), `pay(cost)`, `can_afford(cost)`. An
+  engine overrides `available_mana` to add sources and `pay_from` for
+  what spending them does; `pay` only to choose between pools (saga).
+  Done, each ALL IDENTICAL: shilgengar, trostani, karlov; saga and house
+  were already on it. Left: azusa, tivit, rendmaw, lorehold. **What the
+  remaining ports expose** (the owner's calls, before they are made):
+  - `mana_spent` is counted TWICE in the older engines (`spend` counts
+    it, then the engine's own payer counts it again): shilgengar's real
+    half, karlov's `pay_cost` and hand-rolled sites, lorehold's board
+    half, azusa's sites; once in trostani, saga, house, rendmaw, tivit. A
+    write-only metric (nothing decides on it): a counters-only fix,
+    kept bit-identical until the owner says (each kept line says
+    "counted twice, as ever").
+  - **tivit pays from its own pool** (`tivit.mana_units`): no
+    `ManaUnits`, so no tap order (lands before rocks), no hand-demand
+    tie-break, no `on_mana_tap`, and it taps by board position. On the
+    shared pool its payments change: a behaviour change, behind a knob
+    whose old value is the old pool, measured, the owner's to flip.
+  - **azusa's pool is a full copy** of `engine.available_mana` with its
+    own rules spliced in (Nissa, Autumn Willow, Ashaya, floating mana,
+    the empty fetch). Whether "shared + azusa's own" is bit-identical on
+    its lists is a `check_refactor` question to ask before assuming.
 
 ### Stage 3: keep it centralised
 
@@ -239,3 +262,15 @@ correcting switches noted as 3.4. The CLAUDE.md rule waits on the owner's
 approval of the revised wording (§0z329). Next: 2.3 (mana).
 The owner approved the rules rule's revised wording: it is a
 non-negotiable checkpoint in CLAUDE.md (a rules correction gets no switch).
+
+**2026-12-17, Stage 2.3 (part)** (§0z328). The mana methods on
+`BaseGame`; shilgengar (`b3739b6`), trostani (`6e59009`) and karlov ported,
+one commit each (karlov `9eb720d`). Evidence: `check_refactor` against a clean worktree at
+`39664e5`, N=2,000, staged and module lists, every deck: ALL IDENTICAL
+after each; the modules naming each engine pass, plain and `--mutate`.
+Found on the way: the double-counted `mana_spent` and tivit's own pool
+(both under 2.3 above, for the owner). Generated docs and the caches'
+`--verified` evidence wait for the stage's close, as in 2.1 and 2.2.
+Next: the owner on `mana_spent`; then azusa (first: is its pool
+"shared + its own" bit-identically?), rendmaw, lorehold, and tivit
+behind its knob.
