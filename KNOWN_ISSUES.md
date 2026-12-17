@@ -381,7 +381,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z326](#0z326) | MEASURED | **Mr. House's first table and its pilot swept**: baseline 0.502 at T20; Vexing Puzzlebox +0.037 heads it; 60 of 62 cards beat a blank; nine policies swept, none moved on fresh seeds |
 | [0z327](#0z327) | MEASURED | **The owner's three questions on Mr. House's table**: Wyll's Reversal MODEL-BLIND; Brazen Dwarf's row is roll EVENTS (3.8 with it out); Jan Jansen's Treasures modelled, no measurable synergy with Manufactor or Xorn: they rarely meet |
 | [0z328](#0z328) | BUILT | **The engine refactor, Stages 0-2, and the rebuild freeze**: one game loop, one turn, one combat for every engine, ALL IDENTICAL at N=5,000; trostani's safe attackers +0.12, ON |
-| [0z329](#0z329) | MEASURED | **The three differences Stage 2.1 kept**: azusa tapped attackers after combat damage and paid landfall costs with them (+0.0006 ±0.0010, a switch, OFF); rendmaw's missing `combat_damage` counter; a dead `turn_lethal` stamp |
+| [0z329](#0z329) | FIXED | **The three differences Stage 2.1 kept**: azusa tapped attackers after combat damage and paid landfall costs with them (+0.0006 ±0.0010), now the shared tap, NO switch; rendmaw's `combat_damage`; the lethal stamp |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -28436,7 +28436,7 @@ metric, sealed on every engine, corr(A,B) 0.9132 as before.
   (+0.0046 +- 0.0028 at T20); `test_blind_labels` passes, 3 mutations
   exact.
 
-## 0z329. MEASURED -- the three differences Stage 2.1 kept exact: azusa's late tap (a rules violation), rendmaw's missing counter, a dead lethal stamp
+## 0z329. FIXED -- the three differences Stage 2.1 kept exact: azusa's late tap (a rules violation), rendmaw's missing counter, a dead lethal stamp
 
 **The owner, 2026-12-16**, on §0z328's three kept differences: "Why does
 Azusa tap creatures differently? And why does Rendmaw not count combat
@@ -28463,16 +28463,31 @@ cannot make (Springheart Nantuko's copies, chiefly). The other reader,
 nothing.
 
 `azusa_tap_on_declare` (OFF: the old engine, proved ALL IDENTICAL to
-`4d3cb78` at N=2,000, every deck): ON taps in `declare_attackers` (the
-shared default) and not after. `diagnostics/run_knob_ab.py azusa
+`4d3cb78` at N=2,000, every deck) was added to measure it: ON tapped in
+`declare_attackers` (the shared default) and not after. `diagnostics/run_knob_ab.py azusa
 azusa_tap_on_declare landfall_triggers --n=15000 --no-identity` (no
 counter reaches "an attacker made mana", so the identity is not claimed;
 python 3.13 / numpy 2.5.3; `results/knob_ab_azusa_azusa_tap_on_declare.txt`):
 **won T20 +0.0006 +- 0.0010, T10 -0.0002 +- 0.0008: nothing**. Per game,
 Springheart copies -0.01, `floating_mana_lost` -0.29, `tapped_not_blocking`
 -1.0. At N=2,000, 490 of 2,000 staged games play differently, azusa only.
-The rules-correct order costs nothing measurable. **The owner's call**;
-recommended ON.
+The rules-correct order costs nothing measurable.
+
+**FIXED, WITH NO SWITCH** (the owner, 2026-12-17: "remove the option for
+azusa to even have a switch at all. It should not be conditional if the
+deck behaves like all the others, it should always run via the shared
+engine. I do not want this to be changed back in the future
+accidentally."). `azusa_tap_on_declare` is gone; azusa's
+`declare_attackers`, `combat_damage_step` and `end_of_combat` overrides are
+deleted, so it runs the shared tap, damage step and end of combat, keeping
+only its own `combat_begins` and `choose_attackers`. Proved in two steps at
+N=2,000, every deck: the tap alone is ALL IDENTICAL to the measured switch
+ON (so the +0.0006 above is its size); dropping the other two overrides
+(the hit capture, lifelink after the record) is ALL IDENTICAL to that.
+**Kept fixed by `tests/test_attackers_tap.py`**: in every engine, every
+attacker that taps to attack is tapped when `combat_damage` is called (60
+games a deck, 2,686 combats); its mutation, azusa's old late tap, breaks
+azusa and only azusa.
 
 ### 2. Rendmaw recorded no `combat_damage` counter -- an omission
 
@@ -28481,7 +28496,9 @@ counter came with the later engines, and its metrics never got the key.
 Its total `damage`, which includes combat, is recorded; only the combat
 share reads 0 (`Metrics`). Nothing reads it for rendmaw (its readers are
 other decks' diagnostics, `test_rogues_passage`, `test_cyberdrive`).
-Recording it through `BaseGame.record_combat` moves that one counter.
+**FIXED** (the owner): rendmaw records through `BaseGame.record_combat`;
+`combat_damage` appears in its output (85,955 over 2,000 games), and no
+other key moves.
 
 ### 3. The shared lethal-turn stamp is dead code -- a counter bug
 
@@ -28490,8 +28507,28 @@ opponent alive", but the last opponent's death sets the result to "win"
 first (`_check_eliminations`), so it never fires: shilgengar, azusa,
 trostani, the Saga engine and house never stamp a combat win's turn;
 karlov (no result test), lorehold and rendmaw (a win) and tivit (its win
-route) do. Counter only (`diagnostics/run_combat_split.py` reads it); the
-fix keys the stamp on a win.
+route) do. Counter only (`diagnostics/run_combat_split.py` reads it).
+**FIXED** (the owner): the stamp is keyed on the win, and rendmaw, lorehold
+and karlov use it instead of their own copies. At N=2,000 only
+`turn_lethal` moves: azusa, shilgengar and house read 198,000 before --
+99 x 2,000, never stamped once -- and the Saga lists and trostani likewise
+now stamp their combat wins; karlov moves in 61 (module) and 105 (staged)
+games, wins its lifelink drains finished while opponents still lived,
+which the old "no opponent alive" test missed. Lorehold and tivit do not
+move; nothing else does, `won` included. Neither counter is a table metric.
+
+### The rules rule, and the switches it would remove
+
+The owner turned down a CLAUDE.md rule that kept a rules violation's old
+behaviour as a switch's other value: "it should not have a switch as it is
+a fundamental rule according to the MTG official rulebook. A switch is
+encouraged if it is a behaviour change that is deck specific, or will be
+used for optimization in the future." A revised wording is the owner's
+to approve. **Noted for later** (the owner: "make a note that this needs to
+be fixed"): switches that still restore a rules violation as their other
+value -- `eot_at_cleanup` (§0z187), `untapped_blockers` (§0z186) and
+others of that kind -- are to be audited and removed, as azusa's was;
+docs/ENGINE_REFACTOR.md 3.4.
 
 ## How to read an ablation table
 

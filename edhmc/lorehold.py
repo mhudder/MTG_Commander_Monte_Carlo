@@ -616,8 +616,7 @@ class LoreholdGame(BaseGame):
     def end_of_combat(self, attackers, dmg):
         OPP.combat_lifelink(self, attackers)       # §0z309: the shared rule
         self.record_combat(dmg)
-        if self.result == "win" and self.m["turn_lethal"] == 99:
-            self.m["turn_lethal"] = self.turn
+        self.stamp_combat_lethal()
 
 
 # ---------------------------------------------------------------------------

@@ -722,10 +722,8 @@ class Game(BaseGame):
     def end_of_combat(self, attackers, dmg):
         OPP.combat_lifelink(self, attackers)       # §0z309
         myriad_exile(self)                         # "at end of combat", §0z125
-        self.m["damage"] += dmg
-        self.damage_by_turn.append(dmg)
-        if self.result == "win" and self.m["turn_lethal"] == 99:
-            self.m["turn_lethal"] = self.turn
+        self.record_combat(dmg)        # with `combat_damage`, which it lacked (§0z329)
+        self.stamp_combat_lethal()
 
 
 # ----------------------------------------------------------------------------

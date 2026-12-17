@@ -773,9 +773,7 @@ class KarlovGame(BaseGame):
             has=lambda p: (team_lifelink or p.card.lifelink or id(p) in granted
                            or perpetual_lifelink(self, p)),
             gain=lambda n: gain_life(self, n))
-        # Dead code until §0z323: the last opponent's death has set the result.
-        if self.m["turn_lethal"] == 99 and not OPP.living(self):
-            self.m["turn_lethal"] = self.turn
+        self.stamp_combat_lethal()     # the shared stamp, keyed on the win (§0z329)
 
 
 

@@ -5026,9 +5026,16 @@ class AzusaGame(BaseGame):
         return id(perm) in self.eot_vigilance
 
     # ---- combat (BaseGame.combat, §0z328 Stage 2.1) --------------------
-    # THIS ENGINE TAPS ITS ATTACKERS AFTER COMBAT DAMAGE, not as they are
-    # declared (508.1f), and never asks which connected: kept exact here,
-    # and written down under §0z328 as a difference to measure.
+    # Attackers tap as they are DECLARED (508.1f), through the shared
+    # `BaseGame.declare_attackers`, as in every engine; the damage step and
+    # the end of combat are the shared ones too. ONE attack at the whole pod,
+    # and `dmg` is the BOUNDED figure -- damage past a player's life total is
+    # meaningless and in this deck it was 98.5% of the number; `raw_damage`
+    # keeps the unbounded total. This engine tapped
+    # them after combat damage until §0z329, so an attacking land or mana
+    # creature could still pay a landfall cost mid-combat. There is no
+    # switch back: it was a rules violation, not a choice
+    # (`tests/test_attackers_tap.py`).
     def combat_begins(self):
         self.combat_turn = self.turn                         # §0z213
 
@@ -5127,27 +5134,7 @@ class AzusaGame(BaseGame):
                 self.m["moloid_mill_lands"] += 1
         return attackers
 
-    def declare_attackers(self, attackers):
-        if self.cfg.get("azusa_tap_on_declare", False):        # §0z329
-            return super().declare_attackers(attackers)  # 508.1f: as declared
-        return attackers                    # tapped in end_of_combat, see above
 
-    def combat_damage_step(self, attackers):
-        # ONE attack at the whole pod, not at one player, and `dmg` is the
-        # BOUNDED figure -- damage past a player's life total is meaningless
-        # and in this deck it was 98.5% of the number. `raw_damage` keeps the
-        # unbounded total for anyone who wants it.
-        self.hits_now = []
-        return OPP.combat_damage(self, attackers)
-
-    def end_of_combat(self, attackers, dmg):
-        OPP.combat_lifelink(self, attackers)    # §0z309: the shared rule
-        if not self.cfg.get("azusa_tap_on_declare", False):    # §0z329
-            for p in attackers:
-                if OPP.taps_to_attack(self, p):     # vigilance, §0z186
-                    p.tapped = True
-        self.record_combat(dmg)
-        self.stamp_combat_lethal()
 
     # ---- the turn's phases (BaseGame.take_turn, §0z328) ---------------
     EOT_STATE = ("craterhoof_bonus",   # Craterhoof Behemoth

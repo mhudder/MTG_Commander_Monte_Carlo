@@ -172,9 +172,9 @@ an engine that writes its own.
   SKIPPED by the owner's decision** (2026-12-16: "Skip the casting loop
   skeleton"): with the pieces above out, what each main phase has left is
   its deck's own. Combat's three kept differences were evaluated instead
-  (§0z329): azusa's late tap was a rules violation, behind
-  `azusa_tap_on_declare`; rendmaw's missing counter and the dead lethal
-  stamp are counter fixes. Each waits on the owner's answer.
+  (§0z329) and FIXED: azusa's late tap was a rules violation, now the
+  shared tap with no switch; rendmaw's missing counter and the dead lethal
+  stamp, counter fixes.
 - [ ] **2.3 Mana**: every engine on trostani's and saga's pattern,
   `shared_available_mana()` plus its own sources, paid through one
   `g.pay(cost)`.
@@ -187,6 +187,13 @@ an engine that writes its own.
   protocol table becomes the base's docstrings), and the add-card skill's
   "where a card's behaviour can live" with it.
 - [ ] **3.3** A new-deck template: the minimal subclass, as House is.
+- [ ] **3.4 No switch restores a rules violation** (the owner, §0z329).
+  Audit `docs/KNOBS.md` for every switch whose other value is the old,
+  rules-incorrect engine -- `eot_at_cleanup` (§0z187), `untapped_blockers`
+  (§0z186) and the like -- and remove each as azusa's late tap was removed:
+  the rules' behaviour always, the old one only in git history and its
+  `§`, a test pinning the rule where one is cheap. Switches stay for
+  deck-specific behaviour and for policies that may be tuned.
 
 ### Stage 4: lift the freeze (the owner's call)
 
@@ -225,6 +232,8 @@ call, recommended against (above). Next: the owner's answer on 2.2, then
 
 **2026-12-17** (§0z329). The owner skipped 2.2's skeleton and asked about
 combat's three kept differences: measured and written up. `azusa_tap_on_declare`
-added, OFF (ALL IDENTICAL to `4d3cb78`). Waiting on the owner: azusa's
-default, the two counter fixes, and a CLAUDE.md rule that the
-Comprehensive Rules are king. Then 2.3 (mana).
+added, OFF (ALL IDENTICAL to `4d3cb78`). Then the owner: azusa's tap
+FIXED with NO switch (the shared tap, `tests/test_attackers_tap.py` keeps
+it), rendmaw's `combat_damage` and the lethal stamp FIXED, the rules-
+correcting switches noted as 3.4. The CLAUDE.md rule waits on the owner's
+approval of the revised wording (§0z329). Next: 2.3 (mana).

@@ -1844,8 +1844,11 @@ class BaseGame:
         self.damage_by_turn.append(dmg)
 
     def stamp_combat_lethal(self):
-        if (self.result is None and self.m["turn_lethal"] == 99
-                and not OPP.living(self)):
+        """The turn the game was won, if combat won it. Keyed on the WIN:
+        it asked "no result and no opponent alive" until §0z329, which never
+        held -- the last opponent's death sets the result first -- so five
+        engines never stamped a combat win."""
+        if self.result == "win" and self.m["turn_lethal"] == 99:
             self.m["turn_lethal"] = self.turn
 
     def end_of_combat(self, attackers, dmg: float):

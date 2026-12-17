@@ -1116,6 +1116,12 @@
         "evidence": "\u00a70z328 Stage 2 (combat on BaseGame, every engine; the cast loop's shared pieces; one wipe gate; trostani_hold_back ON moves trostani only): tools/check_refactor.py --n=5000 --no-module (the staged list the cache measured) against a clean worktree at 9964663 -- every output key of every game, every registered deck: ALL IDENTICAL; N=2,000 with the module lists after every commit.",
         "fingerprint": "a94710e3fa84e0d8",
         "utc": "2026-12-16T05:45:06Z"
+      },
+      {
+        "commit": "1165812",
+        "evidence": "\u00a70z329: the shared lethal stamp keyed on the win; tools/check_refactor.py --n=2000 (staged and module lists) against the tree it was verified at: house moves ONLY turn_lethal (not a table metric; 822 of 2,000 games), every other key identical.",
+        "fingerprint": "f9958d1e3b914b6e",
+        "utc": "2026-12-17T14:40:26Z"
       }
     ]
   },
