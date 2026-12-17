@@ -501,17 +501,6 @@ class TrostaniGame(BaseGame):
             self.lose_life(lost)
             self.m["talisman_life"] += lost
 
-    def pay(self, cost) -> bool:
-        units = self.available_mana()
-        idx = can_pay(cost, units)
-        if idx is None:
-            return False
-        self.pay_from(cost, units, idx)
-        return True
-
-    def can_afford(self, cost) -> bool:
-        return can_pay(cost, self.available_mana()) is not None
-
     def convoke_pool(self, units, precombat):
         """Chord of Calling's convoke: `engine.convoke_pool`, shared with
         azusa since §0z213 (moved, not changed)."""
