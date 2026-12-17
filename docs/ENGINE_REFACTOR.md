@@ -165,17 +165,16 @@ an engine that writes its own.
   azusa taps its attackers AFTER combat damage and never captures hits;
   rendmaw records no `combat_damage` metric; the lethal-turn stamp is keyed
   three ways (result None / any / win).
-- [ ] **2.2 The cast loop.** DONE (§0z328): the shared PIECES --
+- [x] **2.2 The cast loop.** DONE (§0z328): the shared PIECES --
   `commander_cost`, `commander_countered`, `spell_countered` (20 copies;
   three sites lacked the watched-card counters, fixed) -- and ONE wipe
-  gate, `own_wipe_castable`, for every engine. **Open, the owner's call:
-  the loop skeleton** (`cast_pool`, `try_commander`, `cast_options`,
-  `pick_cast`, `cast_picked`). Recommended AGAINST: with the pieces above
-  and the already-shared `cast_rank`, `lookahead_pick`, `hold_answer` and
-  wipe gate out, what each main phase has left (pool, options, payment,
-  resolve; 39 to 251 lines) is its deck's own, and a skeleton would be
-  eight bit-identical ports to share about ten lines. If the owner agrees,
-  tick this box as done-by-decision and go to 2.3.
+  gate, `own_wipe_castable`, for every engine. **The loop skeleton is
+  SKIPPED by the owner's decision** (2026-12-16: "Skip the casting loop
+  skeleton"): with the pieces above out, what each main phase has left is
+  its deck's own. Combat's three kept differences were evaluated instead
+  (§0z329): azusa's late tap was a rules violation, behind
+  `azusa_tap_on_declare`; rendmaw's missing counter and the dead lethal
+  stamp are counter fixes. Each waits on the owner's answer.
 - [ ] **2.3 Mana**: every engine on trostani's and saga's pattern,
   `shared_available_mana()` plus its own sources, paid through one
   `g.pay(cost)`.
@@ -223,3 +222,9 @@ IDENTICAL at N=2,000 against `9964663`; `test_shared_turn` F/G. 2.2's
 shared pieces and one wipe gate done; the loop skeleton is the owner's
 call, recommended against (above). Next: the owner's answer on 2.2, then
 2.3 (mana).
+
+**2026-12-17** (§0z329). The owner skipped 2.2's skeleton and asked about
+combat's three kept differences: measured and written up. `azusa_tap_on_declare`
+added, OFF (ALL IDENTICAL to `4d3cb78`). Waiting on the owner: azusa's
+default, the two counter fixes, and a CLAUDE.md rule that the
+Comprehensive Rules are king. Then 2.3 (mana).

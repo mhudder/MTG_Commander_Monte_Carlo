@@ -5128,6 +5128,8 @@ class AzusaGame(BaseGame):
         return attackers
 
     def declare_attackers(self, attackers):
+        if self.cfg.get("azusa_tap_on_declare", False):        # §0z329
+            return super().declare_attackers(attackers)  # 508.1f: as declared
         return attackers                    # tapped in end_of_combat, see above
 
     def combat_damage_step(self, attackers):
@@ -5140,9 +5142,10 @@ class AzusaGame(BaseGame):
 
     def end_of_combat(self, attackers, dmg):
         OPP.combat_lifelink(self, attackers)    # §0z309: the shared rule
-        for p in attackers:
-            if OPP.taps_to_attack(self, p):     # vigilance, §0z186
-                p.tapped = True
+        if not self.cfg.get("azusa_tap_on_declare", False):    # §0z329
+            for p in attackers:
+                if OPP.taps_to_attack(self, p):     # vigilance, §0z186
+                    p.tapped = True
         self.record_combat(dmg)
         self.stamp_combat_lethal()
 

@@ -768,5 +768,6 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     FLIPPED ON by the owner (+0.12 at T20, nearly all of it §0z198's safe
     attackers); `trostani_late_land` and `trostani_held_window` stay off
     (nothing measurable). Stage 2.1 (combat) DONE, 2.2's shared pieces
-    DONE; **the owner's call**: 2.2's loop skeleton (recommended against,
-    §0z328), then 2.3.
+    DONE; 2.2's loop skeleton SKIPPED (the owner). **The owner's call**
+    (§0z329): azusa_tap_on_declare ON, the two counter fixes, the rules
+    rule for CLAUDE.md; then 2.3.

@@ -381,6 +381,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z326](#0z326) | MEASURED | **Mr. House's first table and its pilot swept**: baseline 0.502 at T20; Vexing Puzzlebox +0.037 heads it; 60 of 62 cards beat a blank; nine policies swept, none moved on fresh seeds |
 | [0z327](#0z327) | MEASURED | **The owner's three questions on Mr. House's table**: Wyll's Reversal MODEL-BLIND; Brazen Dwarf's row is roll EVENTS (3.8 with it out); Jan Jansen's Treasures modelled, no measurable synergy with Manufactor or Xorn: they rarely meet |
 | [0z328](#0z328) | BUILT | **The engine refactor, Stages 0-2, and the rebuild freeze**: one game loop, one turn, one combat for every engine, ALL IDENTICAL at N=5,000; trostani's safe attackers +0.12, ON |
+| [0z329](#0z329) | MEASURED | **The three differences Stage 2.1 kept**: azusa tapped attackers after combat damage and paid landfall costs with them (+0.0006 ±0.0010, a switch, OFF); rendmaw's missing `combat_damage` counter; a dead `turn_lethal` stamp |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -28434,6 +28435,63 @@ metric, sealed on every engine, corr(A,B) 0.9132 as before.
   table re-rendered from its cache: the row moved section, same numbers
   (+0.0046 +- 0.0028 at T20); `test_blind_labels` passes, 3 mutations
   exact.
+
+## 0z329. MEASURED -- the three differences Stage 2.1 kept exact: azusa's late tap (a rules violation), rendmaw's missing counter, a dead lethal stamp
+
+**The owner, 2026-12-16**, on §0z328's three kept differences: "Why does
+Azusa tap creatures differently? And why does Rendmaw not count combat
+damage? ... the Azusa engine, as stated, is objectively playing the game
+incorrectly, which, especially as we're going towards standardizing all of
+the engines, should be something to avoid in the future." And: consider a
+rule that the official rules documentation is king. The owner also skipped
+Stage 2.2's loop skeleton (docs/ENGINE_REFACTOR.md).
+
+### 1. Azusa tapped its attackers after combat damage -- a rules violation
+
+CR 508.1f taps an attacker (without vigilance) as attackers are declared.
+Azusa tapped them after `combat_damage` and lifelink. The tap was written
+so an animated land that attacks really spends itself and cannot pay for
+main phase 2 -- for that, any point before main 2 served -- and §0z186
+put vigilance into the same line. **What the late tap did**, traced by
+every read of an attacker's `tapped` between declaration and the tap
+(`Permanent.__getattribute__`, 300 games): when one of your creatures is
+damaged in combat a land can enter, and the landfall payoffs pay from
+`available_mana`, which still held the UNTAPPED attackers -- animated lands
+and mana creatures tapped for mana mid-combat, mana a tapped attacker
+cannot make (Springheart Nantuko's copies, chiefly). The other reader,
+`Board.remove`'s equality check, finds by identity first and decides
+nothing.
+
+`azusa_tap_on_declare` (OFF: the old engine, proved ALL IDENTICAL to
+`4d3cb78` at N=2,000, every deck): ON taps in `declare_attackers` (the
+shared default) and not after. `diagnostics/run_knob_ab.py azusa
+azusa_tap_on_declare landfall_triggers --n=15000 --no-identity` (no
+counter reaches "an attacker made mana", so the identity is not claimed;
+python 3.13 / numpy 2.5.3; `results/knob_ab_azusa_azusa_tap_on_declare.txt`):
+**won T20 +0.0006 +- 0.0010, T10 -0.0002 +- 0.0008: nothing**. Per game,
+Springheart copies -0.01, `floating_mana_lost` -0.29, `tapped_not_blocking`
+-1.0. At N=2,000, 490 of 2,000 staged games play differently, azusa only.
+The rules-correct order costs nothing measurable. **The owner's call**;
+recommended ON.
+
+### 2. Rendmaw recorded no `combat_damage` counter -- an omission
+
+Not an engine-specific evaluation: rendmaw is the oldest engine, the
+counter came with the later engines, and its metrics never got the key.
+Its total `damage`, which includes combat, is recorded; only the combat
+share reads 0 (`Metrics`). Nothing reads it for rendmaw (its readers are
+other decks' diagnostics, `test_rogues_passage`, `test_cyberdrive`).
+Recording it through `BaseGame.record_combat` moves that one counter.
+
+### 3. The shared lethal-turn stamp is dead code -- a counter bug
+
+`BaseGame.stamp_combat_lethal` stamps `turn_lethal` when "no result and no
+opponent alive", but the last opponent's death sets the result to "win"
+first (`_check_eliminations`), so it never fires: shilgengar, azusa,
+trostani, the Saga engine and house never stamp a combat win's turn;
+karlov (no result test), lorehold and rendmaw (a win) and tivit (its win
+route) do. Counter only (`diagnostics/run_combat_split.py` reads it); the
+fix keys the stamp on a win.
 
 ## How to read an ablation table
 

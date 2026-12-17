@@ -992,6 +992,12 @@
         "evidence": "\u00a70z328 Stage 2 (combat on BaseGame, every engine; the cast loop's shared pieces; one wipe gate; trostani_hold_back ON moves trostani only): tools/check_refactor.py --n=5000 --no-module (the staged list the cache measured) against a clean worktree at 9964663 -- every output key of every game, every registered deck: ALL IDENTICAL; N=2,000 with the module lists after every commit.",
         "fingerprint": "67a61c179ba84e0d",
         "utc": "2026-12-16T05:45:06Z"
+      },
+      {
+        "commit": "4d3cb78",
+        "evidence": "\u00a70z329: azusa_tap_on_declare added, OFF. tools/check_refactor.py --n=2000 (staged and module lists, every deck) against a clean worktree at 4d3cb78: ALL IDENTICAL.",
+        "fingerprint": "d7a22051a79237cf",
+        "utc": "2026-12-17T13:50:28Z"
       }
     ]
   },
