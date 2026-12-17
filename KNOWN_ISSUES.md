@@ -28523,8 +28523,11 @@ The owner turned down a CLAUDE.md rule that kept a rules violation's old
 behaviour as a switch's other value: "it should not have a switch as it is
 a fundamental rule according to the MTG official rulebook. A switch is
 encouraged if it is a behaviour change that is deck specific, or will be
-used for optimization in the future." A revised wording is the owner's
-to approve. **Noted for later** (the owner: "make a note that this needs to
+used for optimization in the future." The revised wording -- a rules
+correction gets NO switch; switches are for deck-specific behaviour and
+tunable policies; the only other departure is a stated abstraction -- was
+approved by the owner (2026-12-17) and is a non-negotiable checkpoint in
+CLAUDE.md. **Noted for later** (the owner: "make a note that this needs to
 be fixed"): switches that still restore a rules violation as their other
 value -- `eot_at_cleanup` (§0z187), `untapped_blockers` (§0z186) and
 others of that kind -- are to be audited and removed, as azusa's was;

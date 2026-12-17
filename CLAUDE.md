@@ -118,6 +118,19 @@ python -m tools.cache_manifest --verified <deck> "what you ran and what it showe
   FROZEN, and the table builders refuse. Lifting it is the owner's call,
   the refactor's last step (§0z328).
 
+- **The Comprehensive Rules are the authority on how the game is played.**
+  Where an engine models something the rules define -- a step's order, when
+  a permanent taps, when a trigger resolves, what a state-based action
+  does -- it does what the rules say, and the shared engine's defaults are
+  the rules'. A rules correction gets **no switch**: the old behaviour is
+  not kept in the code, only in git history and its measurement under its
+  `§`, so it cannot come back by accident. **Switches are for choices, not
+  rules**: a deck-specific behaviour, or a pilot's policy that may be tuned
+  later. The one other departure allowed is a stated abstraction (the
+  pod's boards as bodies, §0z140), written down with what it leaves out
+  (§0z329: azusa tapped attackers after combat damage and paid landfall
+  costs with them).
+
 - **`python -m tools.validate` prints exactly `+0.00` on every metric of every
   engine**, before and after any engine change. Anything else means randomness
   leaks between branches and every result is suspect.

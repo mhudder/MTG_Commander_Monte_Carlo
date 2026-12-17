@@ -771,5 +771,5 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     DONE; 2.2's loop skeleton SKIPPED (the owner). §0z329 FIXED: azusa
     taps on declaration with NO switch, rendmaw's combat_damage, the lethal
     stamp. **Noted (the owner)**: remove the switches that restore a rules
-    violation (ENGINE_REFACTOR 3.4). The CLAUDE.md rules rule waits on the
-    owner's approval of its revised wording. Next: 2.3.
+    violation (ENGINE_REFACTOR 3.4). The rules rule is in CLAUDE.md (the
+    owner approved it). Next: 2.3.

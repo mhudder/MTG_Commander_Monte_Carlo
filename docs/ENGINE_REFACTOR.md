@@ -237,3 +237,5 @@ FIXED with NO switch (the shared tap, `tests/test_attackers_tap.py` keeps
 it), rendmaw's `combat_damage` and the lethal stamp FIXED, the rules-
 correcting switches noted as 3.4. The CLAUDE.md rule waits on the owner's
 approval of the revised wording (§0z329). Next: 2.3 (mana).
+The owner approved the rules rule's revised wording: it is a
+non-negotiable checkpoint in CLAUDE.md (a rules correction gets no switch).
