@@ -207,8 +207,19 @@ an engine that writes its own.
 
 ### Stage 3: keep it centralised
 
-- [ ] **3.1** A structural test: no engine defines `take_turn`, `simulate`,
-  `combat` or `main_phase` outside the base's hooks.
+- [x] **3.1** A structural test: no engine defines `take_turn`, `simulate`,
+  `combat` or `main_phase` outside the base's hooks. **DONE**, in
+  `tests/test_shared_turn.py`: A, B (`take_turn`) and F, G (`combat`) were
+  there from Stages 1-2; H (every `simulate` is one `return
+  run_game(...)`, no Game class defines it) and I/J are new. I reads each
+  engine module's call graph BY NAME: `main_phase` is reached only from
+  `turn_main1`/`turn_main2`, `combat` only from `turn_combat`, directly or
+  through helpers only those hooks call (karlov's `citadel_main`,
+  azusa's `land_step`, tivit's pile dig). **One path is outside them**:
+  lorehold's `turn_pod` plays an extra turn as a bare main phase and
+  combat under `extra_turn_full=False` (§0z153) -- a switch that restores
+  a rules violation, so 3.4's. It is the test's one named exemption
+  (`OFF_HOOK`), and J fails when the code and the exemption disagree.
 - [ ] **3.2** `docs/ARCHITECTURE.md` rewritten around the base class (the
   protocol table becomes the base's docstrings), and the add-card skill's
   "where a card's behaviour can live" with it.
@@ -302,3 +313,12 @@ rules-restoring switches. Azusa's pool is the shared one with two hooks
 rendmaw moved, entirely by 302.6 on its Dryad Arbor (the same run with
 the rule at its old reach is ALL IDENTICAL). Next: Stage 3.1, the
 structural test.
+
+**2026-12-18, Stage 3.1 DONE.** `tests/test_shared_turn.py` gained H, I
+and J (above); plain 10 of 10, `--mutate` 12 of 12, each new set written
+before its run. The call graph found one turn written outside the base's
+hooks, lorehold's `extra_turn_full=False` loop, named as the one
+exemption for 3.4 to remove. Also today: the owner flipped
+`treasure_demand` ON (§0z334, queue item 60 closed). Next: 3.2
+(ARCHITECTURE.md around the base class), 3.3 (a new-deck template),
+3.4 (the rules-restoring switches, `extra_turn_full` among them).

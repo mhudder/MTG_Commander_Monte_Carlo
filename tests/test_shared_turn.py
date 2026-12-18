@@ -2,7 +2,7 @@
 """Every engine's turn is BaseGame's turn: the order is written once.
 
     python -m tests.test_shared_turn
-    python -m tests.test_shared_turn --mutate   # 6 mutations, exact sets
+    python -m tests.test_shared_turn --mutate   # 12 mutations, exact sets
 
 Stage 1 of the engine refactor (docs/ENGINE_REFACTOR.md, §0z328). Nine
 `take_turn` functions each wrote CR 500-514's order, and the copies drifted
@@ -25,6 +25,16 @@ CASES
   F  no engine's Game class overrides `combat` (Stage 2.1: CR 506-511 is
      BaseGame's; an engine fills its hooks)
   G  every engine module's module-level `combat` is a shim
+  H  Stage 3.1: every engine module's `simulate` is one `return
+     run_game(...)` (the one game loop, Stage 0.2), and no Game class
+     defines `simulate` or `run_game`
+  I  Stage 3.1: in every engine module's call graph, `main_phase` is
+     reached only from `turn_main1` / `turn_main2` and `combat` only from
+     `turn_combat` -- directly, or through helpers those hooks alone call
+     (karlov's `citadel_main`, azusa's `land_step`, tivit's pile dig) --
+     save the exemptions in `OFF_HOOK`
+  J  every `OFF_HOOK` exemption is still a path the graph finds: one the
+     code no longer has is stale (§0q) and fails
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   a module's take_turn grows a body again                    -> B
@@ -33,11 +43,23 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   a module calls OPP.pod_phase from a plain function         -> E
   a Game class overrides combat                              -> F
   a module's combat grows a body again                       -> G
+  (Stage 3.1, written before its run:)
+  a module's simulate grows a body                           -> H
+  a Game class defines simulate                              -> H
+  a module calls main_phase from a plain function            -> I
+  a module calls combat from a turn_end hook                 -> I
+  OFF_HOOK forgets lorehold's turn_pod                       -> I
+  OFF_HOOK names a path the code does not have               -> J
 
 UNMUTATED (§0z15): C reads the classes, which no mutation touches. What
 this cannot see: WHERE inside a phase an engine puts a step -- that is the
 engine's, by design -- nor whether a hook calls the right shared rule
-(check_refactor proves a port changed nothing; this test does not).
+(check_refactor proves a port changed nothing; this test does not). I's
+call graph is BY NAME, within one module: a call through a variable, a
+`getattr`, or another module's function is not an edge, and two functions
+of one name are one node. A cycle that never reaches a root is not
+reported. It reads the engine modules `engines()` lists, not engine.py,
+whose `turn_combat` is the root itself.
 """
 import ast
 import importlib
@@ -51,6 +73,21 @@ MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
 GATES = set(EN.BaseGame.TURN_PHASES) | {"begin", "float", "cleanup"}
 POD_CALLERS = {"turn_pod", "pod_round"}
+
+# Case I: the base's hooks a phase's body may be reached from.
+ROOTS = {"main_phase": {"turn_main1", "turn_main2"},
+         "combat": {"turn_combat"}}
+# The paths I allows anyway: (module, called name, outermost caller). Each
+# is a turn written outside the base's, and each says why it is still here.
+OFF_HOOK = {
+    # `extra_turn_full=False` (§0z153): an extra turn played as a bare main
+    # phase and combat AFTER the pod's round, with no untap rules, upkeep,
+    # draw step or land drop -- the old engine, against CR 500.7. A switch
+    # that restores a rules violation: Stage 3.4 removes it, and this entry
+    # with it (J fails if one goes without the other).
+    ("edhmc.lorehold", "main_phase", "LoreholdGame.turn_pod"),
+    ("edhmc.lorehold", "combat", "LoreholdGame.turn_pod"),
+}
 
 
 def engines():
@@ -81,6 +118,50 @@ def is_shim(fn: ast.FunctionDef, attrs=("take_turn", "play_your_turn")) -> bool:
     return ok
 
 
+def call_graph(src: str) -> dict:
+    """{called name: {(caller's qualified name, caller's bare name)}}, every
+    call in the module by NAME (`f(...)`, `x.f(...)`) to the function or
+    method that contains it."""
+    calls: dict = {}
+
+    def walk(node, stack):
+        for ch in ast.iter_child_nodes(node):
+            if isinstance(ch, (ast.FunctionDef, ast.AsyncFunctionDef,
+                               ast.ClassDef)):
+                walk(ch, stack + [ch])
+                continue
+            if isinstance(ch, ast.Call):
+                f = ch.func
+                name = (f.attr if isinstance(f, ast.Attribute)
+                        else f.id if isinstance(f, ast.Name) else None)
+                fns = [x for x in stack if not isinstance(x, ast.ClassDef)]
+                if name and fns:
+                    calls.setdefault(name, set()).add(
+                        (".".join(x.name for x in stack), fns[-1].name))
+            walk(ch, stack)
+
+    walk(ast.parse(src), [])
+    return calls
+
+
+def off_hook(calls: dict, target: str, roots: set) -> set:
+    """The outermost callers from which `target` is reached WITHOUT passing
+    through a root: each a function nothing in the module calls."""
+    found: set = set()
+
+    def up(name, seen):
+        for qual, bare in calls.get(name, ()):
+            if bare in roots or bare in seen or bare == target:
+                continue
+            if bare in calls:
+                up(bare, seen | {bare})
+            else:
+                found.add(qual)
+
+    up(target, {target})
+    return found
+
+
 def check(label, got, want):
     ok = got == want
     (PASS if ok else FAIL).append(label.split(" ")[0])
@@ -88,7 +169,7 @@ def check(label, got, want):
           + ("" if ok else f"   got {got!r}, want {want!r}"))
 
 
-def run_cases(sources=None, extra_classes=()):
+def run_cases(sources=None, extra_classes=(), off_hook_ok=None):
     PASS.clear()
     FAIL.clear()
     eng = engines()
@@ -149,6 +230,35 @@ def run_cases(sources=None, extra_classes=()):
                     and not is_shim(n, ("combat",))):
                 bad.append(f"{name}.combat")
     check("G every module combat is a shim", sorted(bad), [])
+
+    bad = sorted(f"{c.__name__}.{n}" for c in classes
+                 for n in ("simulate", "run_game") if n in vars(c))
+    for name, src in srcs.items():
+        for n in ast.parse(src).body:
+            if isinstance(n, ast.FunctionDef) and n.name == "simulate":
+                body = [b for b in n.body
+                        if not (isinstance(b, ast.Expr)
+                                and isinstance(b.value, ast.Constant))]
+                call = (body[0].value if len(body) == 1
+                        and isinstance(body[0], ast.Return) else None)
+                f = call.func if isinstance(call, ast.Call) else None
+                if not ((isinstance(f, ast.Name) and f.id == "run_game")
+                        or (isinstance(f, ast.Attribute)
+                            and f.attr == "run_game")):
+                    bad.append(f"{name}.simulate")
+    check("H every simulate is one return run_game(...)", sorted(bad), [])
+
+    allowed = OFF_HOOK if off_hook_ok is None else off_hook_ok
+    found = set()
+    for name, src in srcs.items():
+        calls = call_graph(src)
+        for target, roots in ROOTS.items():
+            for qual in off_hook(calls, target, roots):
+                found.add((name, target, qual))
+    check("I main_phase / combat reached only from the base's hooks",
+          sorted(found - allowed), [])
+    check("J every OFF_HOOK exemption is still in the code",
+          sorted(allowed - found), [])
     return set(FAIL)
 
 
@@ -164,6 +274,16 @@ def main() -> int:
 
     class Rogue(EN.BaseGame):
         def take_turn(self, extra=False):
+            pass
+
+        def turn_main1(self):
+            pass
+
+        def turn_main2(self):
+            pass
+
+    class Runner(EN.BaseGame):
+        def simulate(self):
             pass
 
         def turn_main1(self):
@@ -197,6 +317,24 @@ def main() -> int:
         ("a module's combat grows a body again", {"G"},
          lambda: run_cases(sources=dict(base, **{"mutant": (
              "def combat(g):\n    g.m['x'] += 1\n    g.combat()\n")}))),
+        ("a module's simulate grows a body", {"H"},
+         lambda: run_cases(sources=dict(base, **{"mutant": (
+             "def simulate(deck, commander, cfg, seed):\n"
+             "    cfg = dict(cfg)\n"
+             "    return run_game(lambda: None, None, cfg)\n")}))),
+        ("a Game class defines simulate", {"H"},
+         lambda: run_cases(extra_classes=[Runner])),
+        ("a module calls main_phase from a plain function", {"I"},
+         lambda: run_cases(sources=dict(base, **{"mutant": (
+             "def bonus_turn(g):\n    main_phase(g)\n")}))),
+        ("a module calls combat from a turn_end hook", {"I"},
+         lambda: run_cases(sources=dict(base, **{"mutant": (
+             "class X:\n    def turn_end(self):\n        combat(self)\n")}))),
+        ("OFF_HOOK forgets lorehold's turn_pod", {"I"},
+         lambda: run_cases(off_hook_ok=set())),
+        ("OFF_HOOK names a path the code does not have", {"J"},
+         lambda: run_cases(off_hook_ok=OFF_HOOK | {
+             ("edhmc.karlov", "combat", "KarlovGame.turn_end")})),
     ]
     bad = 0
     for label, want, fn in muts:

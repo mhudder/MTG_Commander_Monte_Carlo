@@ -30,9 +30,9 @@ done, **no table is rebuilt and no rebuild is offered or reminded**
 **NEXT, IN THIS ORDER** (the owner, 2026-12-18): the review of the checks
 and tests is DONE (§0z333: the gate parallelised, the CRN factor dropped);
 **item 60** is CLOSED (§0z334: `treasure_demand` FLIPPED ON by the
-owner); then
-**Stage 3.1** of `docs/ENGINE_REFACTOR.md` (the structural test that no
-engine defines its own turn, combat or main phase).
+owner); **Stage 3.1** of `docs/ENGINE_REFACTOR.md` is DONE (the
+structural test; its one exemption, lorehold's `extra_turn_full=False`,
+is Stage 3.4's). Next: Stage 3.2.
 
 **Start here.** Set on 2026-11-15, when the owner asked for both reviews
 (§0z192, §0z197) to be checked against the work since and the rest put in
