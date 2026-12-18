@@ -38,6 +38,7 @@ from edhmc.experiment import DEFAULT_CFG
 from edhmc.decks import azusa_v1 as M
 from edhmc.engine import Card
 from edhmc import opponents as OPP
+from edhmc import engine as EN
 import edhmc.azusa as AZ
 
 MUTATE = "--mutate" in sys.argv
@@ -88,8 +89,10 @@ def _land_entered_pre_chocobo(self, card, played=False):
 def main():
     if MUTATE:
         # (a) 302.6 for land creatures -- Awaken's tokens and Dryad Arbor tap
-        #     for mana the turn they arrive again.
-        CFG_EXTRA["land_creature_sick"] = False
+        #     for mana the turn they arrive again. The rule, not a switch
+        #     (§0z332): `engine.land_taps_now`, which the shared pool and
+        #     azusa's `land_mana_live` both ask.
+        EN.land_taps_now = lambda g, perm: True
         # (b) Traveling Chocobo's doubler, leaving Greenwarden's alone, so the
         #     STACKING case and the solo case are distinguished.
         AZ.AzusaGame.land_entered = _land_entered_pre_chocobo

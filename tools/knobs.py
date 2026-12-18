@@ -99,7 +99,6 @@ LEGACY = {
     "copy_legend_rule": "legendary copies kept alongside the original",
     "crn_streams": "mid-game randomness read in order from the game RNG (pre-§0z17)",
     "land_animation": "the pre-2026-09-10 land-animation policy (\"legacy\")",
-    "land_creature_sick": "animated lands attacking the turn they entered",
     "mana_colour_legacy": "count-based colour payment (pre-§0z8)",
     "own_wipe_commander_returns": "a commander lost to its owner's wipe",
     "own_wipe_indestructible": "indestructible creatures dying to their owner's wipe",

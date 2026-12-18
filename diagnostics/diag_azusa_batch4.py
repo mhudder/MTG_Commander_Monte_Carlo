@@ -197,42 +197,13 @@ def sweeps():
 
 
 def dryad_arbor():
-    """THE REGRESSION THIS BATCH TURNED UP, measured on its own.
-
-    Awaken the Woods cannot be implemented without answering "does a land
-    creature tap for mana the turn it arrives", and the answer turned out to
-    be that this engine already got it wrong for a card that has been in the
-    list since 2026-09-07: DRYAD ARBOR, a Land Creature -- Forest Dryad, whose
-    {G} was available on the turn it was played for the life of the project.
-    302.6 says otherwise and the card is no different from any other creature.
-
-    This is an ENGINE change, not a candidate, so it is measured the way every
-    other engine change here is: the same deck, the same seeds, the knob on and
-    off, so the only thing that differs is the rule. `land_creature_sick=False`
-    reproduces every azusa number published before 2026-09-13.
-    """
-    deck, cmd = build_pending("azusa")
-    print(f"DRYAD ARBOR / 302.6 -- land creatures are summoning sick for their "
-          f"own mana ability\n{N:,} paired games, the staged azusa list, same "
-          f"seeds, knob off vs on\n")
-    for turns in (10, 20):
-        cfg_old = dict(DEFAULT_CFG, turns=turns, land_creature_sick=False)
-        cfg_new = dict(DEFAULT_CFG, turns=turns, land_creature_sick=True)
-        ra = [azusa_sim(deck, cmd, cfg_old, 80000 + j) for j in range(N)]
-        rb = [azusa_sim(deck, cmd, cfg_new, 80000 + j) for j in range(N)]
-        ident = sum(1 for i in range(N)
-                    if all(ra[i].get(k) == rb[i].get(k)
-                           for k in ("won", "damage", "lands_played",
-                                     "landfall_triggers")))
-        print(f"  T{turns}")
-        for key in ("won", "damage", "mana_spent", "lands_played",
-                    "landfall_triggers", "turns_played"):
-            d, hw = paired(ra, rb, key)
-            star = " *" if abs(d) > hw else ""
-            print(f"      {key:<20}{mean(ra, key):>10.4f} -> "
-                  f"{mean(rb, key):>10.4f}   {d:>+9.4f} +-{hw:<8.4f}{star}")
-        print(f"      games identical on all four headline metrics: "
-              f"{ident}/{N} ({ident / N:.1%})\n")
+    """DRYAD ARBOR / 302.6, measured 2026-09-13 with `land_creature_sick`
+    off and on (§0z135): a land creature is summoning sick for its own mana
+    ability. THE SWITCH IS GONE (§0z332, the owner: a rules correction keeps
+    no switch), so this comparison cannot be re-run on the current engine;
+    its numbers are §0z135's, and the old engine is in git history."""
+    print("--dryad: land_creature_sick was removed (§0z332); 302.6 is the "
+          "shared pool's rule. The measurement is §0z135's.")
 
 
 def main():

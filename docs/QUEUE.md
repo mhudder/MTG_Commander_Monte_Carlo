@@ -772,7 +772,9 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     taps on declaration with NO switch, rendmaw's combat_damage, the lethal
     stamp. **Noted (the owner)**: remove the switches that restore a rules
     violation (ENGINE_REFACTOR 3.4). The rules rule is in CLAUDE.md (the
-    owner approved it). Next: 2.3.
+    owner approved it). Stage 2.3 (mana) DONE 2026-12-18 (§0z330-§0z332):
+    `tivit_shared_mana` FLIPPED ON, azusa's three rules-restoring
+    switches REMOVED (the owner). Next: Stage 3.
 
 60. **A TREASURE APPENDED TO A POOL CARRIES NO HAND DEMAND (§0z331).**
     `ManaUnits.FOREIGN = (9, 0, 0)`: an appended unit's demand is 0, and

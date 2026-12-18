@@ -30,7 +30,7 @@ CASES
   M  rendmaw's Golgari Rot Farm returns a land to hand
   N  Tainted Field makes {C} only without a Swamp, {W}/{B} with one
   O  Temple of the False God makes nothing below five lands, {C}{C} at five
-  P  ... and so in azusa's own mana code
+  P  ... and so in azusa's pool, the shared one since §0z332
   Q  azusa's Windswept Heath pays 1 life when cracked
   R  Nykthos at devotion 5 floats five {G} when that unlocks a card
   S  Eldrazi Temple takes {1} off Kozilek while it is untapped

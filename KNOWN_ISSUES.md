@@ -384,6 +384,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z329](#0z329) | FIXED | **The three differences Stage 2.1 kept**: azusa tapped attackers after combat damage and paid landfall costs with them (+0.0006 ±0.0010), now the shared tap, NO switch; rendmaw's `combat_damage`; the lethal stamp |
 | [0z330](#0z330) | FIXED | **`mana_spent` was counted twice** in azusa, karlov, lorehold and shilgengar (`spend` counted it, then the engine's own payer again); now once, every engine. Only that counter moved |
 | [0z331](#0z331) | FLIPPED | **tivit on the shared mana pool** (`tivit_shared_mana`, ON, the owner): -0.0007 ±0.0020 at T20; -0.0083 while its Treasures carried no hand demand, spent before demanded lands (item 60) |
+| [0z332](#0z332) | FIXED | **Azusa's pool on the shared one; its three rules-restoring switches removed** (the owner). The shared pool gains 302.6: rendmaw's Dryad Arbor tapped the turn it entered (-0.0028 ±0.0014 at T10, T20 noise) |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -28636,6 +28637,78 @@ Treasures and Apex mana (`units.extend`) and azusa's `TreasureMana`
 floating units (weight `(9, 0, 0)`) all carry demand 0 the same way.
 Whether each spends Treasures before demanded lands, and what it costs,
 is unmeasured; each is a behaviour change, a switch, the owner's call.
+
+## 0z332. FIXED -- azusa's three switches that restored a rules-incorrect mana pool, removed
+
+**The owner, 2026-12-18**: "remove the azusa switches", ahead of moving
+azusa's mana pool onto the shared one (the engine refactor's Stage 2.3,
+docs/ENGINE_REFACTOR.md) and in line with CLAUDE.md's rule that a rules
+correction keeps no switch (§0z329; Stage 3.4's audit, done early for
+these three). Each one's other value was the old engine's mistake:
+
+| switch | its other value restored | rule |
+|---|---|---|
+| `land_creature_sick` | a summoning-sick land creature (Dryad Arbor, Awaken the Woods' Forest Dryads) tapping for mana | 302.6 (§0z135) |
+| `fetch_phantom_mana` | a land with no mana ability (a fetchland left on the battlefield, Eye of Ugin) offering a unit that paid generic | §0z135 |
+| azusa's reading of `land_only_if` | Temple of the False God making {C} below five lands | the card's "Activate only if" (§0z115) |
+
+**What changed.** 302.6 for lands is one shared function,
+`engine.land_taps_now(g, perm)`, which azusa's `land_mana_live` asks (and
+which the shared pool will ask once azusa's pool is on it); a land that
+makes no mana offers none, always; Temple makes {C}{C} at five lands and
+nothing below. `land_only_if` itself stays a shared switch (the shared
+Temple, Tainted Field's colours) for Stage 3.4's audit; only azusa's own
+reading of it is gone. `tools/knobs.py` no longer lists
+`land_creature_sick` as a legacy switch; `diagnostics/diag_azusa_batch4
+--dryad` (the switch's off/on comparison) now says it cannot be re-run
+and points here and to §0z135, whose numbers it produced.
+
+**The tests.** `tests/test_azusa_batch4.py` mutation (a) now breaks the
+rule itself (`engine.land_taps_now` always True) instead of setting the
+switch; `tests/test_change0_finish.py` check I asks only that a
+fetchland pays nothing, and its mutation adds the old empty unit to
+azusa's pool.
+
+**Evidence for the removal alone.** Defaults unchanged, so nothing
+moves: `check_refactor --n=2000` against a clean worktree at `dfc877b`,
+staged and module lists, every deck: ALL IDENTICAL.
+
+### Azusa's pool on the shared one, and the rule rendmaw lacked
+
+Azusa's `available_mana` was a full copy of `engine.available_mana` with
+its own rules spliced in. It is now the shared pool, then its floating
+mana (`bonus_mana`), and the shared pool gained what azusa knew:
+
+- **302.6 for lands**: `engine.land_taps_now` -- a summoning-sick land
+  creature does not tap for mana.
+- **a source that makes no mana offers none** (Eye of Ugin; a fetch is
+  skipped before it, `fetch_waits`).
+- **two optional hooks**, declared on `BaseGame`: `land_mana_live(perm)`
+  (azusa: a token Storm Cauldron would return offers nothing, §0z135)
+  and `extra_mana(perm)` (azusa: Nissa, Who Shakes the World; Autumn
+  Willow, Harmony; Ashaya's Forests), whose units follow that
+  permanent's own on the same owner -- the order azusa's loop had, so
+  `can_pay` sees the same pool.
+
+Temple of the False God is now the shared `named_land_mana` in azusa too,
+which reads the shared `land_only_if` (Stage 3.4's audit); with it OFF
+azusa's Temple makes one {C} at any count, as every other engine's
+does. `tests/test_land_rules.py` P, which pins azusa's Temple, is bitten
+by that mutation again.
+
+**Azusa: IDENTICAL. Rendmaw: MOVED.** `check_refactor --n=2000` against
+`dfc877b`: azusa, and every deck but rendmaw, ALL IDENTICAL; rendmaw
+moved in 441 of 2,000 games (staged and module lists). The cause is
+**Dryad Arbor**, in rendmaw's list: the shared pool had no 302.6, so
+rendmaw tapped it for {G} the turn it entered, which azusa (the only
+other list with it) never did. The same run with `land_taps_now`
+restored to its old reach -- azusa only -- is ALL IDENTICAL, every deck,
+so the Arbor is the whole movement. A rules correction, so no switch
+(CLAUDE.md); measured with a scratch patch that restores the old pool on
+one leg (`results/arbor_302_6_rendmaw.txt`, rendmaw's staged list,
+N=15,000 paired): **-0.0028 ±0.0014 at T10, -0.0009 ±0.0024 at T20**
+(noise), mana spent -0.15 a game. One {G} fewer on the turn the Arbor
+lands. Rendmaw's cache is FROZEN (the rebuild freeze) and moved by this.
 
 ## How to read an ablation table
 

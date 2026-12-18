@@ -29,8 +29,8 @@ CASES
      over a higher mana value (its own rule took the mana value)
   H  shilgengar's Midnight Reaper with the Angel out: a draw, no life lost
   I  azusa's fetchlands make no mana: a lone Terramorphic Expanse pays
-     nothing (it paid a generic before §0z135); `fetch_phantom_mana=True`
-     restores the old unit
+     nothing (it paid a generic before §0z135; the switch that restored
+     the old unit is gone, §0z332)
   J  Cauldron's return is a TRIGGER: a land tapped for mana and then
      sacrificed as part of the same cost is gone when it resolves -- nothing
      returns, nothing raises
@@ -198,13 +198,10 @@ def run_cases():
     check("H Midnight Reaper with the Angel out: a draw, no life lost",
           (len(g.hand) - hand, g.your_life), (1, 30.0))
 
-    out = []
-    for phantom in (False, True):
-        g = agame(fetch_phantom_mana=phantom)
-        put(g, find(AM, "Terramorphic Expanse"))
-        out.append(g.response_pay({"gen": 1}, dry=True))
-    check("I a fetchland pays nothing; the old phantom unit on request",
-          out, [False, True])
+    g = agame()
+    put(g, find(AM, "Terramorphic Expanse"))
+    check("I a fetchland pays nothing",
+          g.response_pay({"gen": 1}, dry=True), False)
 
     g = agame()
     put(g, cauldron)
@@ -252,12 +249,14 @@ def main() -> int:
     real_mana = AZ.AzusaGame.available_mana
 
     def phantom_mana(self):
-        cfg = self.cfg
-        self.cfg = dict(cfg, fetch_phantom_mana=True)
-        try:
-            return real_mana(self)
-        finally:
-            self.cfg = cfg
+        # The pre-§0z135 pool: a land that makes no mana offers an empty
+        # unit, which `can_pay` spends on generic.
+        units = real_mana(self)
+        for p in self.board:
+            if p.card.is_land and not p.tapped and not p.card.produces:
+                units.append(frozenset())
+                units.owners[-1] = p
+        return units
 
     muts = {
         "Storm Cauldron is never live":

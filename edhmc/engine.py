@@ -1570,6 +1570,8 @@ class BaseGame:
     #   paying, responding, gaining
     response_pay = None               # (cost, dry, now): mana held up (§0z134)
     response_cost = None              # (card): what a response costs this engine
+    land_mana_live = None             # (perm): may this land tap for mana now (§0z332)
+    extra_mana = None                 # (perm): [(colours, n)] an engine's doublers add (§0z332)
     response_cast = None              # (card): an instant cast in response (§0z323)
     add_ritual_mana = None            # (n, colours): a ritual's floating mana
     land_tapped_for_mana = None       # (perm): on_mana_tap's report (§0z135)
@@ -2273,6 +2275,14 @@ def land_colours(g, card) -> frozenset:
     return card.produces
 
 
+def land_taps_now(g, perm) -> bool:
+    """302.6: a land that is also a CREATURE is summoning sick for its own
+    {T} mana ability -- Dryad Arbor, a Forest Dryad token -- as any creature
+    is; a plain land is not. The rule, with no switch (§0z332): azusa's
+    `land_creature_sick` restored the old pool and was removed."""
+    return not (perm.card.is_creature and perm.sick)
+
+
 def fetch_waits(g, card) -> bool:
     """A fetchland on the battlefield is one that found nothing to fetch
     (they are cracked as they are played): it makes no mana."""
@@ -2582,6 +2592,10 @@ def available_mana(g: BaseGame) -> list[frozenset]:
     wants: dict = {}            # per colour set: twenty Forests ask once
 
     def add(src, n, owner):
+        # A SOURCE THAT MAKES NO MANA OFFERS NONE (§0z135, §0z332): an empty
+        # unit paid GENERIC in `can_pay` -- Eye of Ugin's, a fetch's.
+        if not src:
+            return
         # (tap order, how badly the hand wants this source's colours, power).
         # Tap order stays PRIMARY -- a land is still spent before a mana
         # creature -- and the hand's demand breaks ties inside a tier, so the
@@ -2595,6 +2609,12 @@ def available_mana(g: BaseGame) -> list[frozenset]:
         owners.extend([owner] * n)
         weights.extend([(rank, want, power)] * n)
 
+    # An engine's own gate on a land and its doublers (azusa: a token Storm
+    # Cauldron would return; Nissa, Autumn Willow, Ashaya), declared on
+    # `BaseGame` (§0z332). A doubler's units carry the SAME owner and follow
+    # that permanent's own, so one tap covers both.
+    live = getattr(g, "land_mana_live", None)
+    extra = getattr(g, "extra_mana", None)
     for p in g.board:
         if p.tapped:
             continue
@@ -2602,6 +2622,10 @@ def available_mana(g: BaseGame) -> list[frozenset]:
         if c.is_land:
             if fetch_waits(g, c):
                 continue              # a fetch is a search, not a mana source
+            if not land_taps_now(g, p):
+                continue              # 302.6: a summoning-sick land creature
+            if live is not None and not live(p):
+                continue
             if dryad_rule:
                 src = land_colours(g, c) | BASIC_COLOURS
             else:
@@ -2625,6 +2649,9 @@ def available_mana(g: BaseGame) -> list[frozenset]:
             add(colors, amt, p)
         elif c.name == "Everywhere token":
             add(any_color, 1, p)
+        if extra is not None:
+            for src, n in extra(p):
+                add(src, n, p)
 
     # Enduring Vitality: creatures tap for mana of any colour
     if g.has("Enduring Vitality"):

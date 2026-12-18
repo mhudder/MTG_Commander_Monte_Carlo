@@ -175,41 +175,34 @@ an engine that writes its own.
   (§0z329) and FIXED: azusa's late tap was a rules violation, now the
   shared tap with no switch; rendmaw's missing counter and the dead lethal
   stamp, counter fixes.
-- [ ] **2.3 Mana**: every engine on trostani's and saga's pattern,
+- [x] **2.3 Mana**: every engine on trostani's and saga's pattern,
   `shared_available_mana()` plus its own sources, paid through one
-  `g.pay(cost)`. **In progress.** `BaseGame` has the four methods:
-  `available_mana()` (the shared pool), `pay_from(cost, units, idx)`
-  (spend what `can_pay` chose), `pay(cost)`, `can_afford(cost)`. An
-  engine overrides `available_mana` to add sources and `pay_from` for
-  what spending them does; `pay` only to choose between pools (saga).
-  Done, each ALL IDENTICAL: shilgengar, trostani, karlov, azusa's
-  payments, rendmaw, lorehold; saga and house were already on it; tivit
-  behind its switch. Left: azusa's POOL (step 2, below). **What the
-  remaining ports expose**:
-  - ~~`mana_spent` counted TWICE in the older engines~~ FIXED by the
-    owner's call (§0z330): `spend` counts it, an engine counts only what
-    `spend` never sees. Only that counter moved, only in azusa, karlov,
-    lorehold and shilgengar.
-  - **tivit pays from its own pool** (`tivit.mana_units`): no owners,
-    no tap order, no hand-demand tie-break, no `on_mana_tap`, tapped by
-    board position. **BUILT behind `tivit_shared_mana` (OFF; ALL
-    IDENTICAL off) and MEASURED (§0z331)**: -0.0007 +-0.0020 at T20 on the
-    shared pool, once its Treasures carry an any-colour source's hand
-    demand (as `FOREIGN` units they carried none and cost -0.0083).
-    **FLIPPED ON by the owner** (2026-12-18). The same zero-demand Treasure is in shilgengar,
-    rendmaw, lorehold and azusa: queue item 60.
-  - **azusa's pool is a full copy** of `engine.available_mana` with its
-    own rules spliced in (Nissa, Autumn Willow, Ashaya, floating mana,
-    the empty fetch). Its payments are on `pay`/`pay_from` (step 1,
-    ALL IDENTICAL). Step 2, the pool, needs two RULES in the shared pool
-    that only azusa has -- a summoning-sick land creature does not tap
-    (302.6: Dryad Arbor), a land with no mana ability offers none (Eye of
-    Ugin, a fetch) -- and a per-permanent hook so the doublers keep their
-    place in the pool. Three azusa switches restore the old, rules-
-    incorrect pool and cannot follow it cleanly: `land_creature_sick`,
-    `fetch_phantom_mana`, and azusa's reading of `land_only_if` (Temple of
-    the False God tapping for one below five lands). **The owner's call**:
-    remove them here, as 3.4 would.
+  `g.pay(cost)`. **DONE (§0z330-§0z332).** `BaseGame` has the four
+  methods: `available_mana()` (the shared pool), `pay_from(cost, units,
+  idx)` (spend what `can_pay` chose), `pay(cost)`, `can_afford(cost)`. An
+  engine overrides `available_mana` to add its own sources (Treasures,
+  floating mana, Apex of Power, Havengul Mystery) and `pay_from` for what
+  spending them does; `pay` only to choose between pools (saga). The
+  shared pool has two optional hooks, `land_mana_live(perm)` and
+  `extra_mana(perm)` (azusa's Cauldron gate and doublers). Every engine is
+  on it: shilgengar, trostani, karlov, azusa, rendmaw, lorehold ALL
+  IDENTICAL; saga and house already were. What it moved, each the
+  owner's call or a rules correction:
+  - `mana_spent` was counted twice in four engines: FIXED (§0z330), that
+    counter only.
+  - tivit paid from its own pool: `tivit_shared_mana`, measured -0.0007
+    +-0.0020 at T20 once its Treasures carry hand demand, FLIPPED ON by
+    the owner (§0z331). Its old pool is still reachable with the switch
+    off. The zero-demand Treasure in the other engines is queue item 60.
+  - azusa's three switches that restored a rules-incorrect pool
+    (`land_creature_sick`, `fetch_phantom_mana`, its `land_only_if`):
+    REMOVED by the owner (§0z332). The shared pool took 302.6 for lands
+    from azusa, and that corrected rendmaw's Dryad Arbor, which tapped
+    the turn it entered: -0.0028 +-0.0014 at T10, T20 noise (§0z332).
+  - Left as each engine's own payer, now a thin layer over `g.pay` /
+    `g.pay_from` (tests patch them by name): karlov's `pay_cost`,
+    lorehold's `pay(g, cost, units)` for a priced pool, rendmaw's
+    `pay_from(g, units, cost)` for its pop-what-you-spent activations.
 
 ### Stage 3: keep it centralised
 
@@ -299,3 +292,12 @@ ALL IDENTICAL) and measured at N=15,000: -0.0007 +-0.0020 at T20, after
 the first build lost -0.0083 to a Treasure that carried no hand demand
 (queue item 60 for the other engines). Next: the owner on flipping
 `tivit_shared_mana` and on azusa's three switches; then azusa's pool.
+
+**2026-12-18, Stage 2.3 DONE** (§0z331, §0z332). The owner flipped
+`tivit_shared_mana` ON (`dfc877b`: tivit moves, every other deck
+identical, OFF reproduces the old engine) and removed azusa's three
+rules-restoring switches. Azusa's pool is the shared one with two hooks
+(`land_mana_live`, `extra_mana`): azusa ALL IDENTICAL against `dfc877b`;
+rendmaw moved, entirely by 302.6 on its Dryad Arbor (the same run with
+the rule at its old reach is ALL IDENTICAL). Next: Stage 3.1, the
+structural test.

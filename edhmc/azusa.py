@@ -150,6 +150,7 @@ from edhmc.engine import (cleanup_step, late_land_main2, backwoods_pool,
                           convoke_pool, x_plan, x_cost, largest_x, run_game)
 from edhmc.decks._evasion import ELF_ELEMENTAL, FOREST, HUMAN, PLANT, LAND_RULES
 from edhmc import opponents as OPP
+from edhmc import engine as EN
 
 # TOKENS ARE NOT CARDS, so they are not in the generated FOREST set and cannot
 # be: `tag_flying.py` reads Scryfall, and Scryfall has no entry for "the token
@@ -884,16 +885,12 @@ class AzusaGame(BaseGame):
         both of those grant HASTE, which under 702.10b lets it tap anyway, so
         the only unmodelled case is Rude Awakening's hasteless animate mode on
         a land played the same turn. All three of those cards are cut from the
-        list as of 2026-09-10. `land_creature_sick=False` restores the old
-        behaviour exactly.
+        list as of 2026-09-10. The 302.6 half is `engine.land_taps_now`, a
+        rule with no switch (§0z332: `land_creature_sick` was removed).
         """
         if perm.is_token and self.cauldron_live():
             return False          # it would cease to exist (§0z135)
-        if not perm.card.is_creature:
-            return True
-        if not self.cfg.get("land_creature_sick", True):
-            return True
-        return not perm.sick
+        return EN.land_taps_now(self, perm)       # 302.6, shared (§0z332)
 
     def creature_lands(self):
         """The permanents Ashaya's clause turns into lands.
@@ -1258,110 +1255,23 @@ class AzusaGame(BaseGame):
         return made
 
     def available_mana(self):
-        # Returns a ManaUnits, like engine.available_mana: it carries the
-        # owner of every unit so `spend` taps what `can_pay` actually chose
-        # rather than a same-sized set picked by board order (§0z8). This
-        # engine overrides the shared function for Temple of the False God,
-        # Eye of Ugin and Nissa's Forest doubler, so it has to carry the
-        # bookkeeping itself.
-        units: list[frozenset] = []
-        owners: list = []
-        weights: list = []
-
-        demand = hand_colour_demand(self)
-
-        # `want` depends only on the colour set and on `demand`, which is fixed
-        # for this call -- and a mono-green board is twenty sources sharing one
-        # frozenset. Memoised for the same reason `can_pay` memoises its
-        # rarest-colour scan.
-        want_of: dict = {}
-
-        def add(src, n, owner):
-            # A LAND THAT MAKES NO MANA OFFERS NONE (§0z135). Every fetchland
-            # here (Evolving Wilds, Fabled Passage, Terramorphic Expanse,
-            # Windswept Heath, Wooded Foothills) has `produces` empty, and an
-            # empty unit paid GENERIC in `can_pay`: about 1.3 phantom mana a
-            # game from fetches left on the battlefield, found when Storm
-            # Cauldron tried to return one to hand. `fetch_phantom_mana=True`
-            # restores it, for reproducing tables before §0z135.
-            if not src and not self.cfg.get("fetch_phantom_mana", False):
-                return
-            rank, power = tap_reluctance(self, owner)
-            want = want_of.get(src)
-            if want is None:
-                want = want_of[src] = max((demand.get(c, 0) for c in src),
-                                          default=0)
-            units.extend([src] * n)
-            owners.extend([owner] * n)
-            weights.extend([(rank, want, power)] * n)
-
-        # Counted only for Temple of the False God, its one reader, and once.
-        n_lands = None
-        # NISSA, WHO SHAKES THE WORLD: "Whenever you tap a Forest for mana, add
-        # an additional {G}." A STATIC ability, not a loyalty one, so it is
-        # live from the moment she resolves and has nothing to do with
-        # planeswalker_step(). In this list it doubles 20 basic Forests plus
-        # Dryad Arbor -- the single largest mana effect any card in this
-        # project applies, which is why it is worth the matching change in
-        # engine.spend() that makes one Forest cover two units rather than
-        # tapping two Forests to produce them.
-        nissa = self.has("Nissa, Who Shakes the World")
-        # A GUARD, NOT A SECOND COPY OF THE RULE. `creature_land_mana` is still
-        # the only place the Ashaya mana rule is written (§0u) and it asks this
-        # same question first; hoisting it only skips the call when the answer
-        # cannot be yes. Ashaya is on the battlefield in a small minority of
-        # games, and this loop runs over every permanent on every payment
-        # decision -- 800,962 calls to `ashaya_lands` in 120 games before this.
-        ashaya = self.ashaya_lands()
-        # AUTUMN WILLOW, HARMONY (§0z74): "Whenever you tap a LAND CREATURE for
-        # mana, add an additional {G}." A doubler, so the extra unit carries
-        # the SAME owner and one tap covers both -- the Nissa pattern above.
-        # Said at all three places a land creature can tap: as a land, as a
-        # dork Ashaya has made a land, and as an Ashaya Forest.
-        willow = self.has("Autumn Willow, Harmony")
-        for p in self.board:
-            if p.tapped:
-                continue
-            c = p.card
-            if c.is_land and self.land_mana_live(p):
-                if c.name == "Temple of the False God":
-                    # "Activate only if you control five or more lands" --
-                    # it made one {C} below five here, which the card cannot
-                    # (§0z115). `land_only_if` restores that.
-                    below = 0 if self.cfg.get("land_only_if", True) else 1
-                    if n_lands is None:
-                        n_lands = sum(1 for q in self.board if q.card.is_land)
-                    add(frozenset({"C"}), 2 if n_lands >= 5 else below, p)
-                elif c.name == "Eye of Ugin":
-                    pass   # no mana ability on the current oracle text
-                else:
-                    add(c.produces, 1, p)
-                # `is_forest`, not `c.name in FOREST`: Awaken the Woods makes
-                # Forest tokens, and a token is not in the generated set
-                # because Scryfall has no entry for one. One predicate, so the
-                # doubler and Sapling Nursery's affinity cannot disagree.
-                if nissa and is_forest(c):
-                    add(frozenset({"G"}), 1, p)
-                if willow and self.is_land_creature_now(p):
-                    add(frozenset({"G"}), 1, p)
-            elif c.mana_ability:
-                if c.is_creature and p.sick:
-                    continue
-                amt, colors = c.mana_ability
-                add(colors, amt, p)
-                if willow and ashaya and self.is_creature_land(p):
-                    add(frozenset({"G"}), 1, p)
-            # NOT an `elif`, and that is the point. As an `elif` the chain
-            # above answered the one-{T} question by short-circuiting, so the
-            # SAME RULE lived both here and in `creature_land_mana` -- §0u's
-            # shape, and a mutation of the predicate could not reach it, which
-            # is how it was found. The predicate is now the only place the
-            # rule is written; it returns False for a card with its own mana
-            # ability, so a dork still taps once.
-            if ashaya and self.creature_land_mana(p):
-                add(frozenset({"G"}), 1, p)
-                if willow:
-                    add(frozenset({"G"}), 1, p)
+        """The shared pool (`engine.available_mana`: lands, rocks, dorks, the
+        302.6 rule, a land that makes no mana offering none, Temple of the
+        False God's "five or more lands"), with azusa's own sources on it
+        through two hooks -- `land_mana_live` (a Cauldron-returned token
+        offers nothing) and `extra_mana` (the doublers, each on its own
+        permanent) -- then the floating mana. Stage 2.3 (§0z332): this was a
+        full copy of the shared pool with azusa's rules spliced in."""
+        # Read once per pool, not once per permanent: `extra_mana` asks them
+        # of every permanent, and this loop runs on every payment decision --
+        # 800,962 calls to `ashaya_lands` in 120 games when it was not hoisted.
+        self._pool_flags = (self.has("Nissa, Who Shakes the World"),
+                            self.has("Autumn Willow, Harmony"),
+                            self.ashaya_lands())
+        try:
+            units = super().available_mana()
+        finally:
+            self._pool_flags = None
         # Lotus Cobra's, Tireless Provisioner's and Nissa, Resurgent Animist's
         # floating mana. Its owner is a FloatingMana rather than a permanent,
         # so `spend` consumes it by the same tap it uses for a land (§0z37),
@@ -1376,16 +1286,60 @@ class AzusaGame(BaseGame):
         # False is the old order, in which floating mana was spent LAST.
         first = (self.cfg.get("azusa_floating_first", True)
                  and self.cfg.get("azusa_pool_empties", True))
+        extra, owners, weights = [], [], []
         for f in self.bonus_mana:
             if f.tapped:
                 continue
-            units.append(f.colours)
+            extra.append(f.colours)
             owners.append(f)
             weights.append((-1, 0, 0) if first and not isinstance(f, TreasureMana)
                            else (9, 0, 0))
-        return ManaUnits(units, owners, weights,
-                         legacy=self.cfg.get('mana_colour_legacy', False),
-                         surplus=self.cfg.get('mana_surplus', True))
+        if not extra:
+            return units
+        return ManaUnits(list(units) + extra, units.owners + owners,
+                         units.weights + weights, units.legacy, units.surplus)
+
+    def extra_mana(self, perm):
+        """`engine.available_mana`'s hook: what this deck's doublers add on
+        `perm`, after its own units and on the same owner, so one tap covers
+        both (§0z4's Nissa pattern; `spend` taps each owner once).
+
+          NISSA, WHO SHAKES THE WORLD  "Whenever you tap a Forest for mana,
+              add an additional {G}." A static ability, live from the moment
+              she resolves. `is_forest`, not `c.name in FOREST`: Awaken the
+              Woods' tokens are Forests the generated set cannot name.
+          AUTUMN WILLOW, HARMONY (§0z74)  "Whenever you tap a LAND CREATURE
+              for mana, add an additional {G}" -- as a land, as a dork Ashaya
+              has made a land, and as an Ashaya Forest.
+          ASHAYA, SOUL OF THE WILD  nontoken creatures are Forest lands:
+              `creature_land_mana` is the whole rule, asked of every
+              permanent (NOT an `elif`: §0u's shape, the rule in one place),
+              and False for a card with its own mana ability, so a dork
+              still taps once.
+        """
+        flags = self._pool_flags
+        if flags is None:                  # asked outside `available_mana`
+            flags = (self.has("Nissa, Who Shakes the World"),
+                     self.has("Autumn Willow, Harmony"), self.ashaya_lands())
+        nissa, willow, ashaya = flags
+        c = perm.card
+        out = []
+        if c.is_land:
+            if nissa and is_forest(c):
+                out.append((self.G_UNIT, 1))
+            if willow and self.is_land_creature_now(perm):
+                out.append((self.G_UNIT, 1))
+        elif c.mana_ability:
+            if willow and ashaya and self.is_creature_land(perm):
+                out.append((self.G_UNIT, 1))
+        if ashaya and self.creature_land_mana(perm):
+            out.append((self.G_UNIT, 1))
+            if willow:
+                out.append((self.G_UNIT, 1))
+        return out
+
+    G_UNIT = frozenset({"G"})
+    _pool_flags = None
 
     # -- landfall --------------------------------------------------------
 
