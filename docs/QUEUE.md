@@ -14,7 +14,7 @@ edhmc.pending` is the ledger, and `docs/STATUS.md` prints it.
 What is closed and where it went:
 
 - 19, 15, 1b/3, 9, 10, 13, 14, 14-old, 14b, 16, 16b, 17-old, 11, 12, 8,
-  8-old, 17, 21, 2, 4, 8b, 0b-i, 23, 0c, 25, 26, 27, 20b, 24, 31, 35, 36, 38, 39, 40, 41, 42, 43, 37, 44, 46, 47, 48, 51, 53 and 55 are closed, each in
+  8-old, 17, 21, 2, 4, 8b, 0b-i, 23, 0c, 25, 26, 27, 20b, 24, 31, 35, 36, 38, 39, 40, 41, 42, 43, 37, 44, 46, 47, 48, 51, 53, 55 and 60 are closed, each in
   `docs/HISTORY.md` under "Queued items closed …".
 - 20, 20-old, 20-old2, 22, 7 and 8c were answered or superseded, and are in
   `docs/HISTORY.md` under "Queued items answered or superseded, moved
@@ -29,9 +29,8 @@ done, **no table is rebuilt and no rebuild is offered or reminded**
 
 **NEXT, IN THIS ORDER** (the owner, 2026-12-18): the review of the checks
 and tests is DONE (§0z333: the gate parallelised, the CRN factor dropped);
-then **item 60** (a Treasure's hand demand in
-shilgengar, rendmaw, lorehold and azusa: MEASURED, §0z334, the owner's
-flip); then
+**item 60** is CLOSED (§0z334: `treasure_demand` FLIPPED ON by the
+owner); then
 **Stage 3.1** of `docs/ENGINE_REFACTOR.md` (the structural test that no
 engine defines its own turn, combat or main phase).
 
@@ -784,18 +783,3 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     `tivit_shared_mana` FLIPPED ON, azusa's three rules-restoring
     switches REMOVED (the owner). Next: Stage 3.
 
-60. **A TREASURE APPENDED TO A POOL CARRIES NO HAND DEMAND (§0z331).**
-    **MEASURED 2026-12-18 (§0z334): `treasure_demand`, OFF; shilgengar and
-    lorehold gain at T20 on two seed blocks, rendmaw and azusa do not move.
-    The owner flips.** The text below is the item as queued.
-    `ManaUnits.FOREIGN = (9, 0, 0)`: an appended unit's demand is 0, and
-    `can_pay`'s surplus rule subtracts demand from supply, so a land whose
-    colour the hand wants is kept and the any-colour Treasure is spent
-    first. In tivit's shared pool it cost -0.0083 ±0.0035 at T20 until the
-    Treasure carried an any-colour source's demand (then -0.0007 ±0.0020).
-    The same append is in shilgengar (`available_mana`), rendmaw
-    (`rendmaw_mana`'s `TreasureMana`), lorehold (`mana_units`: Treasures
-    and Apex) and azusa (`TreasureMana` in `bonus_mana`). Measure each
-    with the Treasure weighted as tivit's is, behind a switch; the owner
-    flips. A shared helper that appends a weighted unit would make it one
-    rule (`ManaUnits` has no game to read demand from).

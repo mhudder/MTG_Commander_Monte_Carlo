@@ -386,7 +386,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z331](#0z331) | FLIPPED | **tivit on the shared mana pool** (`tivit_shared_mana`, ON, the owner): -0.0007 ±0.0020 at T20; -0.0083 while its Treasures carried no hand demand, spent before demanded lands (item 60) |
 | [0z332](#0z332) | FIXED | **Azusa's pool on the shared one; its three rules-restoring switches removed** (the owner). The shared pool gains 302.6: rendmaw's Dryad Arbor tapped the turn it entered (-0.0028 ±0.0014 at T10, T20 noise) |
 | [0z333](#0z333) | DONE | **The checks reviewed; the test runner and `validate` run in parallel; the CRN factor dropped** (the owner): the pre-push gate 37 min -> 14 on four CPUs, every assertion kept, output identical |
-| [0z334](#0z334) | MEASURED | **A Treasure's unit given the hand's demand in four more engines** (item 60, `treasure_demand`, OFF): shilgengar +0.0035 and +0.0063, lorehold +0.0044 and +0.0051 at T20 on two blocks; rendmaw and azusa noise; the owner flips |
+| [0z334](#0z334) | FLIPPED | **A Treasure's unit given the hand's demand in four more engines** (item 60, `treasure_demand`, ON): shilgengar +0.0035 and +0.0063, lorehold +0.0044 and +0.0051 at T20 on two blocks; rendmaw and azusa noise; flipped by the owner |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -28779,7 +28779,7 @@ module ran about twice as slow with four at once (the plain suite's
 module times summed to 332 s against 161 s serial), and `ablation_skip
 --mutate` alone took 260 s, which bounds that run.
 
-## 0z334. MEASURED -- a Treasure's unit carries the hand's demand, in shilgengar, rendmaw, lorehold and azusa
+## 0z334. FLIPPED -- a Treasure's unit carries the hand's demand, in shilgengar, rendmaw, lorehold and azusa
 
 **What it is** (item 60, after §0z331). `can_pay` pays generic from the
 biggest SURPLUS first: a unit's rarest-colour supply minus the hand's
@@ -28853,6 +28853,17 @@ already) costs nothing measured. **The owner flips `treasure_demand`**;
 flipped, it could then leave the code as tivit's rule did, a payment
 policy no deck measured prefers the other way. The caches of shilgengar
 and lorehold would move (FROZEN, the rebuild freeze).
+
+**FLIPPED ON by the owner** (2026-12-18: "yes, turn on the switch"):
+`treasure_demand` defaults to True. `check_refactor --n=2000` against the
+clean `12b2888`: shilgengar (721 and 724 of 2,000 games, module and
+staged lists), lorehold (1,097 and 1,124), azusa (514 and 531) and
+rendmaw (57 and 57) move -- a game counts as moved where the new
+`treasure_demand_weighted` key appears -- and every other deck is
+IDENTICAL; with `--cfg=treasure_demand=False`, ALL IDENTICAL. The caches
+of those four decks are FROZEN (the rebuild freeze) and moved by this.
+The OFF branch stays reachable until the owner removes it. Queue item 60
+is closed (`docs/HISTORY.md`).
 
 ## How to read an ablation table
 

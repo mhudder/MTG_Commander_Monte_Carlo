@@ -3595,6 +3595,29 @@ owner ("adopt 0.78"), held out of sample. Moved verbatim:
       batch rebuild once all the engine work is done". The tables stay
       SUSPECT until then; item 35 is that batch.
 
+## Queued items closed 2026-12-18 — moved from `docs/QUEUE.md`
+
+Closed by §0z334: `treasure_demand` (a Treasure's unit carries the hand's
+demand, one shared rule with tivit's) measured on shilgengar, rendmaw,
+lorehold and azusa on two seed blocks, and FLIPPED ON by the owner
+("yes, turn on the switch").
+
+60. **A TREASURE APPENDED TO A POOL CARRIES NO HAND DEMAND (§0z331).**
+    **MEASURED 2026-12-18 (§0z334): `treasure_demand`, OFF; shilgengar and
+    lorehold gain at T20 on two seed blocks, rendmaw and azusa do not move.
+    The owner flips.** The text below is the item as queued.
+    `ManaUnits.FOREIGN = (9, 0, 0)`: an appended unit's demand is 0, and
+    `can_pay`'s surplus rule subtracts demand from supply, so a land whose
+    colour the hand wants is kept and the any-colour Treasure is spent
+    first. In tivit's shared pool it cost -0.0083 ±0.0035 at T20 until the
+    Treasure carried an any-colour source's demand (then -0.0007 ±0.0020).
+    The same append is in shilgengar (`available_mana`), rendmaw
+    (`rendmaw_mana`'s `TreasureMana`), lorehold (`mana_units`: Treasures
+    and Apex) and azusa (`TreasureMana` in `bonus_mana`). Measure each
+    with the Treasure weighted as tivit's is, behind a switch; the owner
+    flips. A shared helper that appends a weighted unit would make it one
+    rule (`ManaUnits` has no game to read demand from).
+
 ## Queued items closed 2026-11-05 — moved from `docs/QUEUE.md`
 
 Closed by §0z175: a token copy now has its own Card in azusa's Springheart

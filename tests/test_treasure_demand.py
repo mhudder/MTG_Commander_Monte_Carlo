@@ -12,7 +12,8 @@ hand a Plains (surplus 2 - 2 = 0) was kept and the Treasure (rarest colour
 1 - 0 = 1) spent on a {1} -- the one-shot source gone, the land that comes
 back next turn kept. `engine.treasure_weight` gives the Treasure the demand
 an any-colour land gets; tivit's pool does so always, and the other four
-engines that append Treasures do it under `treasure_demand` (OFF).
+engines that append Treasures do it under `treasure_demand` (ON since the
+owner flipped it, 2026-12-18; every case below sets it explicitly).
 
 THE BOARD, in every case: one untapped Plains and one Treasure, a {W}{W}
 sorcery in hand, and the question "which unit pays {1}?".
@@ -167,7 +168,7 @@ def main() -> int:
         return (EN.ManaUnits.FOREIGN[0], 0, 0)
 
     def counts_all(g, src, demand=None):
-        if not g.cfg.get("treasure_demand", False):
+        if not g.cfg.get("treasure_demand", True):
             return EN.ManaUnits.FOREIGN
         g.m["treasure_demand_weighted"] += 1
         return real_weight(g, src, demand)

@@ -193,7 +193,8 @@ an engine that writes its own.
   - tivit paid from its own pool: `tivit_shared_mana`, measured -0.0007
     +-0.0020 at T20 once its Treasures carry hand demand, FLIPPED ON by
     the owner (§0z331). Its old pool is still reachable with the switch
-    off. The zero-demand Treasure in the other engines is queue item 60.
+    off. The zero-demand Treasure in the other engines was queue item
+    60: `treasure_demand`, measured and FLIPPED ON by the owner (§0z334).
   - azusa's three switches that restored a rules-incorrect pool
     (`land_creature_sick`, `fetch_phantom_mana`, its `land_only_if`):
     REMOVED by the owner (§0z332). The shared pool took 302.6 for lands

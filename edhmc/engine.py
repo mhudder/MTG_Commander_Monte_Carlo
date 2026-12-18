@@ -2194,16 +2194,17 @@ def treasure_weight(g: BaseGame, src, demand=None) -> tuple:
 
 def treasure_unit_weight(g: BaseGame, src, demand=None) -> tuple:
     """A Treasure unit's weight in shilgengar's, rendmaw's, lorehold's and
-    azusa's pools: `treasure_weight` under `treasure_demand`, else
-    `ManaUnits.FOREIGN` (OFF, the old weight; item 60, the owner flips).
+    azusa's pools: `treasure_weight` under `treasure_demand` (ON, FLIPPED
+    by the owner 2026-12-18, item 60), else `ManaUnits.FOREIGN` (the old
+    weight, demand 0).
 
     `treasure_demand_weighted` counts the units it weighted with a demand
     above 0 -- the only ones whose weight differs from FOREIGN -- so a game
     where it reads 0 paid every payment as the OFF game did. Written only
-    ON: a key the default game never writes is not in its output (§0z333).
+    ON: a key the OFF game never writes is not in its output (§0z333).
     Measured on the four decks under §0z334.
     """
-    if not g.cfg.get("treasure_demand", False):
+    if not g.cfg.get("treasure_demand", True):
         return ManaUnits.FOREIGN
     w = treasure_weight(g, src, demand)
     if w[1]:
