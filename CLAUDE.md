@@ -67,7 +67,7 @@ pip install -r requirements.txt
 python -m tools.status                     # what is true now, derived
 python -m edhmc.pending                    # legality + staged cuts; --summary,
                                            # --card NAME / --deck D / --full
-python -m tools.validate                   # A/A control + CRN measurement
+python -m tools.validate                   # A/A control + CRN audit; -j N
 python -m tools.check_docs                 # do the docs still describe the repo?
 python -m tests                            # every pinned mechanism test
 python -m tests --mutate                   # every test's mutation mode
@@ -441,7 +441,7 @@ belongs under its `§`.
 
 - **Common random numbers.** Decks A and B are the same list with slots
   swapped, shuffled on the same seed, so nearly all variance cancels in the
-  difference. `tools.validate` prints the factor.
+  difference (§0z333 has the factor's last reading).
 - **Opponents have a win condition.** Three opponents each draw a kill turn
   from a bracket-calibrated range, built from route pieces your answers can
   delay (§0z140), and targeting is threat-weighted, so being ahead draws the

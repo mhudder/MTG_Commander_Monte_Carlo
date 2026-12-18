@@ -3,6 +3,7 @@
     python -m tests            # every tests/test_*.py, plain mode
     python -m tests --mutate   # the mutation mode of every module that has one
     python -m tests -k henge   # only modules whose name contains the substring
+    python -m tests -j 1       # one module at a time (default: one per CPU)
 
 WHY THIS EXISTS. Each test module was runnable on its own and honest about its
 exit code, and nothing ran them: no runner, no CI, no line in the closing
@@ -21,19 +22,51 @@ failed" line each module prints is read as well, and a module that prints
 failures and exits 0 is reported as a failure OF THE MODULE: an exit code that
 disagrees with the module's own tally is the one way this runner could be
 fooled, so it refuses to be.
+
+PARALLEL, AND THE OUTPUT IS STILL IN ORDER. The modules are independent
+processes, so `-j N` runs N at once (default: one per CPU; `-j 1` is the old
+serial run). Results print in the same sorted order as ever, each as soon as
+it and every module before it have finished. The slowest modules are STARTED
+first, by their last recorded wall time (`tests/.timings.json`, untracked;
+a module with no record counts as slowest), because the run takes as long as
+its longest tail. The schedule decides only when a module starts, never
+whether it runs or what it reports. A module that reads wall time, or shares
+a file outside a temporary directory with another, would make this unsafe;
+none does (§0z333).
 """
 from __future__ import annotations
 
 import os
 import re
+import json
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 from tools._generated import implements_mutate
 
 TALLY = re.compile(r"(\d+) passed, (\d+) failed")
 HERE = os.path.dirname(os.path.abspath(__file__))
+TIMINGS = os.path.join(HERE, ".timings.json")
+
+
+def load_timings() -> dict:
+    """{mode: {module: seconds}} from the last runs; {} if none or unreadable."""
+    try:
+        with open(TIMINGS, encoding="utf-8") as fh:
+            data = json.load(fh)
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def save_timings(data: dict) -> None:
+    try:
+        with open(TIMINGS, "w", encoding="utf-8") as fh:
+            json.dump(data, fh, indent=1, sort_keys=True)
+    except OSError:
+        pass                                  # a speed hint, never a verdict
 
 
 def modules(substr: str = "") -> list[str]:
@@ -44,8 +77,8 @@ def modules(substr: str = "") -> list[str]:
     return out
 
 
-def run(module: str, mutate: bool) -> tuple[bool, str]:
-    """(ok, one-line summary). Prints the module's own output on failure."""
+def run(module: str, mutate: bool) -> tuple[bool, str, str, float]:
+    """(ok, one-line summary, the module's output if it failed, seconds)."""
     args = [sys.executable, "-m", module] + (["--mutate"] if mutate else [])
     t0 = time.time()
     proc = subprocess.run(args, capture_output=True, text=True,
@@ -60,9 +93,8 @@ def run(module: str, mutate: bool) -> tuple[bool, str]:
     ok = proc.returncode == 0 and not printed_fail
     if proc.returncode == 0 and printed_fail:
         tally += "  ** printed failures but exited 0 -- the module's exit code is dishonest **"
-    if not ok:
-        sys.stdout.write(text if text.endswith("\n") else text + "\n")
-    return ok, f"{tally}  ({secs:.0f}s, exit {proc.returncode})"
+    shown = "" if ok else (text if text.endswith("\n") else text + "\n")
+    return ok, f"{tally}  ({secs:.0f}s, exit {proc.returncode})", shown, secs
 
 
 def main() -> int:
@@ -71,6 +103,9 @@ def main() -> int:
     substr = ""
     if "-k" in args:
         substr = args[args.index("-k") + 1]
+    jobs = os.cpu_count() or 1
+    if "-j" in args:
+        jobs = max(1, int(args[args.index("-j") + 1]))
     mods = modules(substr)
     if mutate:
         # Only the modules that implement --mutate; the others would run their
@@ -80,14 +115,29 @@ def main() -> int:
     if not mods:
         print("no test modules matched")
         return 2
-    print(f"running {len(mods)} test module(s){' in --mutate mode' if mutate else ''}\n")
+    jobs = min(jobs, len(mods))
+    print(f"running {len(mods)} test module(s)"
+          f"{' in --mutate mode' if mutate else ''}, {jobs} at a time\n")
+    mode = "mutate" if mutate else "plain"
+    timings = load_timings()
+    past = timings.get(mode, {})
+    # Longest first; a module never timed is treated as the longest.
+    start = sorted(mods, key=lambda m: -past.get(m, float("inf")))
+    t0 = time.time()
     failed = []
-    for mod in mods:
-        ok, summary = run(mod, mutate)
-        print(f"  [{'ok  ' if ok else 'FAIL'}] {mod:<36} {summary}")
-        if not ok:
-            failed.append(mod)
-    print()
+    with ThreadPoolExecutor(max_workers=jobs) as pool:
+        futures = {m: pool.submit(run, m, mutate) for m in start}
+        for mod in mods:                      # report in sorted order
+            ok, summary, shown, secs = futures[mod].result()
+            sys.stdout.write(shown)
+            print(f"  [{'ok  ' if ok else 'FAIL'}] {mod:<36} {summary}",
+                  flush=True)
+            past[mod] = round(secs, 1)
+            if not ok:
+                failed.append(mod)
+    timings[mode] = past
+    save_timings(timings)
+    print(f"\nwall time {time.time() - t0:.0f}s\n")
     if failed:
         print(f"{len(failed)} of {len(mods)} test module(s) FAILED: "
               + ", ".join(failed))

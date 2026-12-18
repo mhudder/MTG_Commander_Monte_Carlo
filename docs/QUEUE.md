@@ -27,9 +27,9 @@ What is closed and where it went:
 done, **no table is rebuilt and no rebuild is offered or reminded**
 (`registry.REBUILD_FREEZE`): every "then rebuild" in the items below waits.
 
-**NEXT, IN THIS ORDER** (the owner, 2026-12-18): first the review of the
-checks and tests the owner asked for that day (what is obsolete, and what
-costs much for little); then **item 60** (a Treasure's hand demand in
+**NEXT, IN THIS ORDER** (the owner, 2026-12-18): the review of the checks
+and tests is DONE (§0z333: the gate parallelised, the CRN factor dropped);
+then **item 60** (a Treasure's hand demand in
 shilgengar, rendmaw, lorehold and azusa, behind switches, measured); then
 **Stage 3.1** of `docs/ENGINE_REFACTOR.md` (the structural test that no
 engine defines its own turn, combat or main phase).

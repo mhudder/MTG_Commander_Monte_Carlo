@@ -84,3 +84,7 @@ results/.threat_*.log
 # `*.txt` namespace so tools.status does not count it and a commit cannot pick
 # up half a table (§0z101). Renamed back to its .txt name when the run ends.
 results/.*.partial
+
+# python -m tests: each module's last wall time, used only to start the
+# slowest first (tests/__main__.py). A speed hint, not a result.
+tests/.timings.json

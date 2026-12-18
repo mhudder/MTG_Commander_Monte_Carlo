@@ -385,6 +385,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z330](#0z330) | FIXED | **`mana_spent` was counted twice** in azusa, karlov, lorehold and shilgengar (`spend` counted it, then the engine's own payer again); now once, every engine. Only that counter moved |
 | [0z331](#0z331) | FLIPPED | **tivit on the shared mana pool** (`tivit_shared_mana`, ON, the owner): -0.0007 ±0.0020 at T20; -0.0083 while its Treasures carried no hand demand, spent before demanded lands (item 60) |
 | [0z332](#0z332) | FIXED | **Azusa's pool on the shared one; its three rules-restoring switches removed** (the owner). The shared pool gains 302.6: rendmaw's Dryad Arbor tapped the turn it entered (-0.0028 ±0.0014 at T10, T20 noise) |
+| [0z333](#0z333) | DONE | **The checks reviewed; the test runner and `validate` run in parallel; the CRN factor dropped** (the owner): the pre-push gate 37 min -> 14 on four CPUs, every assertion kept, output identical |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -28709,6 +28710,73 @@ one leg (`results/arbor_302_6_rendmaw.txt`, rendmaw's staged list,
 N=15,000 paired): **-0.0028 ±0.0014 at T10, -0.0009 ±0.0024 at T20**
 (noise), mana spent -0.15 a game. One {G} fewer on the turn the Arbor
 lands. Rendmaw's cache is FROZEN (the rebuild freeze) and moved by this.
+
+## 0z333. DONE -- the checks reviewed; the test runner and validate run in parallel; the CRN factor dropped
+
+**The owner, 2026-12-18**: review the checks and tests for any that are
+obsolete, or that cost much and show little -- "reasonable but thorough",
+standing by any test that matters. Then: "parallelize the test runner and
+validate, and drop the CRN factor".
+
+**What the gate cost, serial, at `d2d7ff0`** (four CPUs, one used):
+`tools.validate` 1,399 s (62%), `python -m tests --mutate` 680 s,
+`python -m tests` 161 s, `check_docs` (and `--mutate`) and `edhmc.pending`
+12 s: about 37 minutes. 191 of the 202 test modules take 2 s or less; six
+mutation modules (`ablation_skip`, `mulligan_and_pod_order`, `dathonlist`,
+`triage`, `model_floors`, `saga_engine`) are 77% of the mutation run.
+`validate`'s A/A control is ~85% of its own time: eleven engines,
+3,000-5,000 paired games each.
+
+**What the review found.** No test is obsolete today. Every config key a
+test sets is read by the code; every card a test names that is in no list
+is a ledger entry with live engine code; the slow modules each pin
+something no other check does. Found and NOT acted on (the owner chose the
+three changes below):
+
+- `validate`'s CRN audit and `tests/test_crn_streams.py`'s plain mode
+  assert the same invariant the same way; the test's deck set is typed by
+  hand (7 of 11 decks), `validate`'s is the registry's. One copy would do;
+  the test's mutation mode is the part only it has.
+- `test_crn_streams --mutate` still runs a case for lorehold's gated-setter
+  draw, a call site no list reaches (Hidden Retreat left the deck); and
+  `test_mulligan_and_pod_order`'s pod-order mutation replays 42,000 turn-0
+  games the pod phase cannot reach (~20 s).
+- Gaps: `test_horizon_prefix` covers 7 of 11 decks (none on the Saga
+  engine); `validate`'s A/A control plays the committed lists, not the
+  staged ones the tables measure.
+- Stage 3.4 will touch ~38 test files that show the old behaviour by
+  switching a rules-restoring switch off; each is re-pointed at the rule
+  when its switch goes (as `test_azusa_batch4` was, §0z332), not deleted.
+
+**What changed.**
+
+- `python -m tests` runs `-j N` modules at once (default one per CPU;
+  `-j 1` is the old serial run). Each module was already its own process;
+  none reads wall time, and the ones that write files write to temporary
+  directories. Results still print in sorted order, the exit code and
+  tally cross-check are unchanged (a module that prints a failure and
+  exits 0 is still a failure, checked with three throwaway modules), and
+  the slowest modules START first, by their last wall time in
+  `tests/.timings.json` (untracked; a module with no record counts as the
+  slowest). The schedule changes when a module starts, never whether.
+- `tools.validate` runs each engine's A/A control and each deck's CRN
+  audit as one task in a process pool (`-j N`; `-j 1` runs in-process).
+  An A/A's two legs stay in one process, which is what it checks. Its
+  output is identical to the serial run's, line for line (the same 33
+  metrics at +0.00, the same leak and draw counts on all eleven decks);
+  `-j 1` and `-j 4` print the same at small n.
+- **The CRN variance-reduction factor is gone** from `validate`: 16,000
+  rendmaw games that asserted nothing. Its last reading, serial at
+  `d2d7ff0` (rendmaw, March of the World Ooze for Skullclamp, N=8,000,
+  damage): corr(A,B) 0.9161, paired SE 0.1139, independent SE 0.3906 --
+  **CRN is worth ~12x the games**. Earlier readings: ~9-11x (HISTORY).
+
+**After, on the same machine.** `validate` 428 s; `python -m tests` 90 s;
+`--mutate` 303 s (419 s on the first run, before any timings were
+recorded). About 14 minutes. Not the 4x the CPU count promises: each
+module ran about twice as slow with four at once (the plain suite's
+module times summed to 332 s against 161 s serial), and `ablation_skip
+--mutate` alone took 260 s, which bounds that run.
 
 ## How to read an ablation table
 
