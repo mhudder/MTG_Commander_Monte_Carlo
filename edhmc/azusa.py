@@ -1286,14 +1286,21 @@ class AzusaGame(BaseGame):
         # False is the old order, in which floating mana was spent LAST.
         first = (self.cfg.get("azusa_floating_first", True)
                  and self.cfg.get("azusa_pool_empties", True))
+        # A Treasure's weight is FOREIGN's, or under `treasure_demand` the
+        # hand's demand for its colours (item 60, §0z334).
         extra, owners, weights = [], [], []
+        demand = None
         for f in self.bonus_mana:
             if f.tapped:
                 continue
             extra.append(f.colours)
             owners.append(f)
-            weights.append((-1, 0, 0) if first and not isinstance(f, TreasureMana)
-                           else (9, 0, 0))
+            if isinstance(f, TreasureMana):
+                if demand is None:
+                    demand = EN.hand_colour_demand(self)
+                weights.append(EN.treasure_unit_weight(self, f.colours, demand))
+            else:
+                weights.append((-1, 0, 0) if first else (9, 0, 0))
         if not extra:
             return units
         return ManaUnits(list(units) + extra, units.owners + owners,

@@ -1260,8 +1260,17 @@ class ShilgengarGame(BaseGame):
         order and prefers the least flexible source, so appending the
         any-colour Treasures at the END gets this for free rather than by a
         special case. (`BaseGame.pay`, Stage 2.3, §0z328.)
+
+        THE TREASURE'S WEIGHT: `ManaUnits.FOREIGN` (demand 0), or under
+        `treasure_demand` the hand's demand for its colours
+        (`engine.treasure_unit_weight`, item 60, §0z334).
         """
-        return available_mana(self) + [self.ANY] * self.spendable_treasures()
+        n = self.spendable_treasures()
+        units = available_mana(self) + [self.ANY] * n
+        if n:
+            w = EN.treasure_unit_weight(self, self.ANY)
+            units.weights[-n:] = [w] * n
+        return units
 
     def pay_from(self, cost, units, idx):
         """Tap the real sources `can_pay` chose and crack the Treasures.

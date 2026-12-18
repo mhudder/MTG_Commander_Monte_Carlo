@@ -980,13 +980,15 @@ def shared_pool(g, powerstones: bool = False):
     # one of those colours, was spent first -- -0.0083 +-0.0035 at T20, +1.16
     # Treasures spent a game. With the demand an any-colour source gets in
     # `engine.available_mana`, the shared pool is -0.0007 +-0.0020.
+    # `engine.treasure_weight` is that rule, shared with the other engines'
+    # switch (`treasure_demand`, item 60).
     n_t = untapped_treasures(g)
     if n_t:
-        demand = EN.hand_colour_demand(g)
-        want = max(demand.get(c, 0) for c in ("W", "U", "B", "C"))
-        units.extend([frozenset({"W", "U", "B", "C"})] * n_t)
+        src = frozenset({"W", "U", "B", "C"})
+        w = EN.treasure_weight(g, src)
+        units.extend([src] * n_t)
         for i in range(len(units) - n_t, len(units)):
-            units.weights[i] = (ManaUnits.FOREIGN[0], want, 0)
+            units.weights[i] = w
     return units
 
 

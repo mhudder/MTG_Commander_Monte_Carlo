@@ -386,6 +386,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z331](#0z331) | FLIPPED | **tivit on the shared mana pool** (`tivit_shared_mana`, ON, the owner): -0.0007 ±0.0020 at T20; -0.0083 while its Treasures carried no hand demand, spent before demanded lands (item 60) |
 | [0z332](#0z332) | FIXED | **Azusa's pool on the shared one; its three rules-restoring switches removed** (the owner). The shared pool gains 302.6: rendmaw's Dryad Arbor tapped the turn it entered (-0.0028 ±0.0014 at T10, T20 noise) |
 | [0z333](#0z333) | DONE | **The checks reviewed; the test runner and `validate` run in parallel; the CRN factor dropped** (the owner): the pre-push gate 37 min -> 14 on four CPUs, every assertion kept, output identical |
+| [0z334](#0z334) | MEASURED | **A Treasure's unit given the hand's demand in four more engines** (item 60, `treasure_demand`, OFF): shilgengar +0.0035 and +0.0063, lorehold +0.0044 and +0.0051 at T20 on two blocks; rendmaw and azusa noise; the owner flips |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -28777,6 +28778,81 @@ recorded). About 14 minutes. Not the 4x the CPU count promises: each
 module ran about twice as slow with four at once (the plain suite's
 module times summed to 332 s against 161 s serial), and `ablation_skip
 --mutate` alone took 260 s, which bounds that run.
+
+## 0z334. MEASURED -- a Treasure's unit carries the hand's demand, in shilgengar, rendmaw, lorehold and azusa
+
+**What it is** (item 60, after §0z331). `can_pay` pays generic from the
+biggest SURPLUS first: a unit's rarest-colour supply minus the hand's
+demand for its colours, read off the unit's weight. Every unit the shared
+pool builds carries that demand; a unit APPENDED to a pool gets
+`ManaUnits.FOREIGN = (9, 0, 0)`, demand 0. So with a {W}{W} card in hand,
+a Plains (surplus 2 - 2 = 0) is kept and a Treasure (1 - 0 = 1) is spent
+on a {1}: the one-shot source gone, the land that untaps next turn kept.
+In tivit's pool that cost -0.0083 ±0.0035 at T20 until the Treasure
+carried an any-colour land's demand (§0z331). The same append is in four
+more engines.
+
+**What changed.** One rule, in `engine.py`: `treasure_weight(g, src)` is
+`(FOREIGN's rank, the largest demand over src's colours, 0)`, which tivit's
+pool now calls (it computed the same tuple inline); `treasure_unit_weight`
+is the switch, **`treasure_demand`, OFF** (FOREIGN), read at the four
+sites: shilgengar's `available_mana` (its Treasures), rendmaw's
+`rendmaw_mana` (`TreasureMana`), lorehold's `mana_units` (its Treasures,
+two each under Goldspan Dragon) and azusa's `available_mana`
+(`TreasureMana` in `bonus_mana`). ON, it counts
+`treasure_demand_weighted`: the units it gave a demand above 0, the only
+ones whose weight differs from FOREIGN, written only ON (a key the OFF
+game never writes is not in its output, §0z333).
+
+**Left at FOREIGN on purpose: FLOATING mana.** Lorehold's Apex of Power
+mana, rendmaw's Davvol and Culling Ritual {B}s and azusa's other floating
+units empty at the end of the step or phase, so spending them FIRST is
+right (azusa gives its own rank -1 for that, §0z177), and demand 0 spends
+them earlier, not later. Item 60 named lorehold's Apex; it is not a
+Treasure.
+
+**OFF is the old engine.** `check_refactor --n=2000` against a clean
+`12b2888`: every deck, staged and module lists, ALL IDENTICAL (tivit's
+pool on the shared helper included). `tests/test_treasure_demand.py`
+pins each site on one Plains and one Treasure with a {W}{W} card in hand
+(OFF: the Treasure pays {1}; ON: the Plains pays), tivit, the counter
+and its absence; `--mutate` 3 of 3, every set as written before the run.
+
+**Measured.** `python -m diagnostics.run_knob_ab DECK treasure_demand
+treasure_demand_weighted --n=15000`, staged lists, A ON minus B OFF, then
+again with `--seed0=20000` (§0z170). The identity is claimed and held:
+on every deck and block, 0 of the games the counter never reached
+differ.
+
+| deck | seeds | reached | won T10 | won T20 | Treasures spent | mana floated | mana spent |
+|---|---|---|---|---|---|---|---|
+| shilgengar | 5000.. | 37.8% | +0.0021 ±0.0012 | **+0.0035 ±0.0026** | -0.107 | -0.45 | +0.29 |
+| shilgengar | 20000.. | 37.0% | +0.0022 ±0.0013 | **+0.0063 ±0.0027** | -0.117 | -0.43 | +0.33 |
+| lorehold | 5000.. | 55.2% | +0.0044 ±0.0020 | **+0.0044 ±0.0025** | -- | -0.64 | +0.34 |
+| lorehold | 20000.. | 55.3% | +0.0047 ±0.0021 | **+0.0051 ±0.0027** | -- | -0.64 | +0.29 |
+| rendmaw | 5000.. | 3.0% | +0.0000 ±0.0000 | +0.0000 ±0.0000 | -0.013 | -0.02 | +0.01 |
+| rendmaw | 20000.. | 2.7% | +0.0000 ±0.0000 | +0.0001 ±0.0003 | -0.010 | -0.02 | +0.00 |
+| azusa | 5000.. | 26.0% | +0.0010 ±0.0010 | +0.0005 ±0.0012 | -- | +0.02 | +0.14 |
+| azusa | 20000.. | 26.1% | +0.0004 ±0.0010 | +0.0002 ±0.0012 | -- | +0.09 | +0.13 |
+
+(`results/knob_treasure_demand_<deck>.txt` and `..._<deck>_fresh.txt`;
+lorehold and azusa count no Treasures spent.)
+
+**The mechanism** is the one §0z331 found in tivit, seen in the counters:
+the land is tapped now and the Treasure kept, so the turn's land mana is
+spent instead of left in the pool (mana floated -0.43 to -0.64 a game in
+shilgengar and lorehold) and the Treasure pays on a later turn (mana spent
++0.29 to +0.34). Shilgengar spends 0.11 fewer Treasures a game. Rendmaw
+makes 0.27 Treasures a game and the switch reaches 3% of its games;
+azusa is the land deck, whose demand rarely binds a payment. Neither
+moves.
+
+**What it means.** Both decks that move gain, on two blocks, and the two
+that do not move do not lose: one rule for all five engines (tivit's
+already) costs nothing measured. **The owner flips `treasure_demand`**;
+flipped, it could then leave the code as tivit's rule did, a payment
+policy no deck measured prefers the other way. The caches of shilgengar
+and lorehold would move (FROZEN, the rebuild freeze).
 
 ## How to read an ablation table
 

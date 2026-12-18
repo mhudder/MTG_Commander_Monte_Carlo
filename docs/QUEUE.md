@@ -30,7 +30,8 @@ done, **no table is rebuilt and no rebuild is offered or reminded**
 **NEXT, IN THIS ORDER** (the owner, 2026-12-18): the review of the checks
 and tests is DONE (§0z333: the gate parallelised, the CRN factor dropped);
 then **item 60** (a Treasure's hand demand in
-shilgengar, rendmaw, lorehold and azusa, behind switches, measured); then
+shilgengar, rendmaw, lorehold and azusa: MEASURED, §0z334, the owner's
+flip); then
 **Stage 3.1** of `docs/ENGINE_REFACTOR.md` (the structural test that no
 engine defines its own turn, combat or main phase).
 
@@ -784,6 +785,9 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     switches REMOVED (the owner). Next: Stage 3.
 
 60. **A TREASURE APPENDED TO A POOL CARRIES NO HAND DEMAND (§0z331).**
+    **MEASURED 2026-12-18 (§0z334): `treasure_demand`, OFF; shilgengar and
+    lorehold gain at T20 on two seed blocks, rendmaw and azusa do not move.
+    The owner flips.** The text below is the item as queued.
     `ManaUnits.FOREIGN = (9, 0, 0)`: an appended unit's demand is 0, and
     `can_pay`'s surplus rule subtracts demand from supply, so a land whose
     colour the hand wants is kept and the any-colour Treasure is spent

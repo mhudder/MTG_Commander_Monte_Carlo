@@ -2174,6 +2174,43 @@ def hand_colour_demand(g: BaseGame) -> dict:
     return demand
 
 
+def treasure_weight(g: BaseGame, src, demand=None) -> tuple:
+    """The weight of a Treasure's unit appended to a pool (§0z331, item 60).
+
+    `ManaUnits.FOREIGN`'s rank -- the most reluctant tier -- and the hand's
+    demand for the unit's colours, the largest over them, which is what
+    `available_mana` gives an any-colour land. FOREIGN's own demand is 0,
+    and `can_pay` pays generic from the biggest SURPLUS first (a colour's
+    supply minus that demand): so a land whose colour the hand wants was
+    kept and the Treasure -- which makes that colour too, and is gone once
+    spent -- was spent before it. Tivit's pool weights its Treasures so
+    always (§0z331); `treasure_unit_weight` is the other engines' switch.
+    """
+    if demand is None:
+        demand = hand_colour_demand(g)
+    return (ManaUnits.FOREIGN[0],
+            max((demand.get(c, 0) for c in src), default=0), 0)
+
+
+def treasure_unit_weight(g: BaseGame, src, demand=None) -> tuple:
+    """A Treasure unit's weight in shilgengar's, rendmaw's, lorehold's and
+    azusa's pools: `treasure_weight` under `treasure_demand`, else
+    `ManaUnits.FOREIGN` (OFF, the old weight; item 60, the owner flips).
+
+    `treasure_demand_weighted` counts the units it weighted with a demand
+    above 0 -- the only ones whose weight differs from FOREIGN -- so a game
+    where it reads 0 paid every payment as the OFF game did. Written only
+    ON: a key the default game never writes is not in its output (§0z333).
+    Measured on the four decks under §0z334.
+    """
+    if not g.cfg.get("treasure_demand", False):
+        return ManaUnits.FOREIGN
+    w = treasure_weight(g, src, demand)
+    if w[1]:
+        g.m["treasure_demand_weighted"] += 1
+    return w
+
+
 def plus_counters(g, n: int) -> int:
     """How many +1/+1 counters are put when an effect says `n` (§0z118).
     Primal Vigor's second clause: "If one or more +1/+1 counters would be

@@ -39,6 +39,7 @@ from edhmc.engine import (cleanup_step, late_land_drop, BaseGame, finish,
                           crn_shuffle, make_rng, tutor_take, remove_card,
                           land_tax, tithe_treasures, monologue_treasures,
                           turn_knob, spell_mastery, run_game)
+from edhmc import engine as EN
 from edhmc import opponents as OPP
 from edhmc.decks._evasion import FLASHBACK, REBOUND
 
@@ -642,7 +643,14 @@ def mana_units(g):
     per = 2 if g.has("Goldspan Dragon") else 1     # Treasures tap for two
     if g.apex_mana:
         units.extend([frozenset({g.apex_color})] * g.apex_mana)
-    units.extend([frozenset({"R", "W", "C"})] * (g.treasures * per))
+    # The Treasure's weight: FOREIGN, or the hand's demand for its colours
+    # under `treasure_demand` (item 60, §0z334). Apex's ten are FLOATING
+    # mana, spent before it empties, so FOREIGN's demand 0 is right for them.
+    n_t = g.treasures * per
+    if n_t:
+        src = frozenset({"R", "W", "C"})
+        units.extend([src] * n_t)
+        units.weights[-n_t:] = [EN.treasure_unit_weight(g, src)] * n_t
     return units
 
 

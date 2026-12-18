@@ -995,9 +995,14 @@ def rendmaw_mana(g) -> "ManaUnits":
         for i in range(len(units) - 1, -1, -1):
             if units.owners[i] is held:
                 units.pop(i)
-    for _ in range(getattr(g, "treasures", 0)):
+    # The Treasure's weight: FOREIGN, or the hand's demand for its colours
+    # under `treasure_demand` (item 60, §0z334).
+    n_t = getattr(g, "treasures", 0)
+    w = EN.treasure_unit_weight(g, TREASURE_UNIT) if n_t else None
+    for _ in range(n_t):
         units.append(TREASURE_UNIT)
         units.owners[-1] = TreasureMana(g)
+        units.weights[-1] = w
     # Davvol's floating {B} (§0z74), after the Treasures. Zero without him.
     for _ in range(getattr(g, "davvol_float", 0)):
         units.append(frozenset({"B"}))
