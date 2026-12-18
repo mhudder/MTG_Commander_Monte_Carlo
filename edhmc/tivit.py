@@ -211,9 +211,9 @@ class TivitGame(BaseGame):
     # -- mana (BaseGame.pay, Stage 2.3, §0z328) ----------------------------
 
     def available_mana(self, powerstones: bool = False):
-        """`tivit_shared_mana` (OFF): the shared pool (`shared_pool`), or
-        tivit's own `mana_units` as it always was."""
-        if self.cfg.get("tivit_shared_mana", False):
+        """`tivit_shared_mana` (ON, the owner, §0z331): the shared pool
+        (`shared_pool`); OFF, tivit's own `mana_units` as it always was."""
+        if self.cfg.get("tivit_shared_mana", True):
             return shared_pool(self, powerstones)
         return mana_units(self, powerstones)
 
@@ -891,7 +891,7 @@ def pay(g, cost, powerstones: bool = False) -> bool:
     sacrifice fires the artifact-leaves payoffs. `powerstones` lets Dyfed's
     restricted mana pay too (an artifact spell or an ability, §0z74).
     Under `tivit_shared_mana`, `g.available_mana` and `g.pay_from`."""
-    if g.cfg.get("tivit_shared_mana", False):
+    if g.cfg.get("tivit_shared_mana", True):
         units = g.available_mana(powerstones)
         idx = can_pay(cost, units)
         if idx is None:
@@ -943,8 +943,8 @@ def affordable(g, cost, powerstones: bool = False) -> bool:
     return can_afford(cost, g.available_mana(powerstones))
 
 
-# THE SHARED POOL, behind `tivit_shared_mana` (OFF; the engine refactor's
-# Stage 2.3, §0z331). `mana_units` above is tivit's own pool, written before
+# THE SHARED POOL, `tivit_shared_mana` (ON, flipped by the owner; the
+# engine refactor's Stage 2.3, §0z331). `mana_units` above is tivit's own pool, written before
 # the shared one carried owners (§0z8): a plain list in board order, so
 # `can_pay` has no tap order (lands before rocks), no hand-demand tie-break,
 # and the payment is tapped by board POSITION; no `on_mana_tap`, no

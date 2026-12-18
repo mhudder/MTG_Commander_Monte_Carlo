@@ -195,8 +195,8 @@ an engine that writes its own.
     board position. **BUILT behind `tivit_shared_mana` (OFF; ALL
     IDENTICAL off) and MEASURED (§0z331)**: -0.0007 +-0.0020 at T20 on the
     shared pool, once its Treasures carry an any-colour source's hand
-    demand (as `FOREIGN` units they carried none and cost -0.0083). The
-    owner's to flip. The same zero-demand Treasure is in shilgengar,
+    demand (as `FOREIGN` units they carried none and cost -0.0083).
+    **FLIPPED ON by the owner** (2026-12-18). The same zero-demand Treasure is in shilgengar,
     rendmaw, lorehold and azusa: queue item 60.
   - **azusa's pool is a full copy** of `engine.available_mana` with its
     own rules spliced in (Nissa, Autumn Willow, Ashaya, floating mana,

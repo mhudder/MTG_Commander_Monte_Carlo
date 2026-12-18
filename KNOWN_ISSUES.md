@@ -383,7 +383,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z328](#0z328) | BUILT | **The engine refactor, Stages 0-2, and the rebuild freeze**: one game loop, one turn, one combat for every engine, ALL IDENTICAL at N=5,000; trostani's safe attackers +0.12, ON |
 | [0z329](#0z329) | FIXED | **The three differences Stage 2.1 kept**: azusa tapped attackers after combat damage and paid landfall costs with them (+0.0006 ±0.0010), now the shared tap, NO switch; rendmaw's `combat_damage`; the lethal stamp |
 | [0z330](#0z330) | FIXED | **`mana_spent` was counted twice** in azusa, karlov, lorehold and shilgengar (`spend` counted it, then the engine's own payer again); now once, every engine. Only that counter moved |
-| [0z331](#0z331) | MEASURED | **tivit on the shared mana pool** (`tivit_shared_mana`, OFF): -0.0007 ±0.0020 at T20; -0.0083 while its Treasures carried no hand demand, spent before demanded lands (item 60) |
+| [0z331](#0z331) | FLIPPED | **tivit on the shared mana pool** (`tivit_shared_mana`, ON, the owner): -0.0007 ±0.0020 at T20; -0.0083 while its Treasures carried no hand demand, spent before demanded lands (item 60) |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -28571,7 +28571,7 @@ across this commit sees it move in those four decks (the caches are FROZEN
 under the rebuild freeze). Numbers quoted for it before this date, in
 this file or `docs/HISTORY.md`, are the doubled count in those engines.
 
-## 0z331. MEASURED -- tivit on the shared mana pool, and the Treasure that carried no demand
+## 0z331. FLIPPED -- tivit on the shared mana pool, and the Treasure that carried no demand
 
 **What it is.** The engine refactor's Stage 2.3 (docs/ENGINE_REFACTOR.md,
 §0z328) puts every engine's mana on `BaseGame`: the shared pool
@@ -28622,7 +28622,13 @@ which is why spending one early costs games here.
 **What it means for the switch.** ON is -0.0007 ±0.0020 at T20: no
 measurable difference from tivit's own pool, with the shared rules
 (owners, tap order, `on_mana_tap`, painlands) that a future tivit card
-would otherwise have to re-implement. **The owner's to flip.**
+would otherwise have to re-implement. **FLIPPED ON by the owner
+(2026-12-18: "yes, turn the tivit switch on")**. `check_refactor
+--n=2000` against `4b945d9`: tivit moves (342 of 2,000 games, staged and
+module lists), every other deck IDENTICAL; with
+`--cfg=tivit_shared_mana=False`, ALL IDENTICAL. Tivit's cache is FROZEN
+(the rebuild freeze) and moved by this. The old pool stays reachable
+with the switch off until the owner removes it.
 
 **What it means beyond tivit (item 60).** Shilgengar's Treasures
 (`units + [ANY] * n`), rendmaw's (`TreasureMana`, appended), lorehold's
