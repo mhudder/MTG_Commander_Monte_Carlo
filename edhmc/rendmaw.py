@@ -136,16 +136,18 @@ class Game(BaseGame):
 
     # -- tokens --------------------------------------------------------------
 
+    def available_mana(self):
+        """`rendmaw_mana`: the shared pool, less a held Treasure Vault, plus
+        the Treasures and the floating mana (`BaseGame.pay`, Stage 2.3,
+        §0z328). Looked up in this module, so a test that patches
+        `rendmaw.rendmaw_mana` reaches every payment."""
+        return rendmaw_mana(self)
+
     def response_pay(self, cost, dry=False, now=False) -> bool:
         """Pay `cost` with the mana you held up through the pod's turn
         (item 24 change 3, §0z134; `opponents.respond`). `dry` only asks
         whether it could be paid. ONLY called under `pod_responses`."""
-        units = rendmaw_mana(self)
-        idx = EN.can_pay(cost, units)
-        if idx is None or dry:
-            return idx is not None
-        EN.spend(self, idx, units)
-        return True
+        return self.can_afford(cost) if dry else self.pay(cost)
 
     def add_ritual_mana(self, n: int) -> None:
         """Culling Ritual's "{B} or {G} for each permanent destroyed this
@@ -597,7 +599,7 @@ class Game(BaseGame):
         empty_mana_pool(self)
         end_step_outlets(self)          # draw outlets on leftover mana, §0z73
         boulder_end_step(self)          # Ballistic Boulder is sacrificed, §0z125
-        EN.castle_locthwain(self, lambda c: pay_from(self, rendmaw_mana(self), c))  # §0z115
+        EN.castle_locthwain(self, lambda c: pay_from(self, self.available_mana(), c))  # §0z115
         high_market(self)               # a free outlet, once a turn, §0z115
         EN.sakura_tribe_elder(self)     # its sacrifice, at the end step, §0z83
         burnished_hart(self)            # {3}, sacrifice: two basics, §0z85
@@ -1065,7 +1067,7 @@ def treasure_vault(g) -> None:
     if pay is None:
         vault.tapped = False
         return
-    EN.spend(g, pay, units)
+    g.pay_from({"gen": 2 * x}, units, pay)
     g.board.remove(vault)
     g.graveyard.append(vault.card)
     g.artifact_died(vault.card)
@@ -1088,7 +1090,7 @@ def pay_from(g, units, cost) -> bool:
     pay = EN.can_pay(cost, units)
     if pay is None:
         return False
-    EN.spend(g, pay, units)
+    g.pay_from(cost, units, pay)
     for i in sorted(pay, reverse=True):
         units.pop(i)
     return True
@@ -1317,14 +1319,13 @@ def main_phase(g: Game, precombat: bool = False):
     to deploy a body before combat.
     """
     while True:
-        units = rendmaw_mana(g)
+        units = g.available_mana()
         # commander first once affordable
         if not g.commander_cast and not precombat:
-            ccost = dict(g.commander.cost)
-            ccost["gen"] = ccost.get("gen", 0) + g.commander_tax
+            ccost = g.commander_cost()
             pay = EN.can_pay(ccost, units)
             if pay is not None:
-                EN.spend(g, pay, units)
+                g.pay_from(ccost, units, pay)
                 idx = g.spells_this_turn
                 g.spells_this_turn += 1
                 if OPP.countered(g, g.commander, idx):
@@ -1441,7 +1442,7 @@ def main_phase(g: Game, precombat: bool = False):
         else:
             pick = max(options, key=rank)
         card, alt_tag, pay = pick[0], pick[2], pay_of(pick)
-        EN.spend(g, pay, units)
+        g.pay_from(pay.cost, units, pay)
         if id(card) in xs:
             g.m["x_spells_paid"] += 1       # item 45: paid, countered or not
         if alt_tag == "graveyard":
@@ -1733,7 +1734,7 @@ def upkeep(g: Game):
 
 def activations(g: Game):
     """Post-main engine activations that consume leftover mana."""
-    units = rendmaw_mana(g)
+    units = g.available_mana()
 
     # Skullclamp: {1} equip a 1-toughness creature -> it dies -> draw 2.
     if g.has("Skullclamp"):
@@ -1755,7 +1756,7 @@ def activations(g: Game):
             g.board.remove(victim)
             g.on_creature_death(1)
             g.draw(2)
-            EN.spend(g, [0], [frozenset({"C"})])
+            g.pay_from({"gen": 1}, [frozenset({"C"})], [0])
 
     # Idol of Oblivion: tap to draw if you made a token
     if g.has("Idol of Oblivion") and g.made_token_this_turn:
@@ -1806,7 +1807,7 @@ def activations(g: Game):
         if pool and fodder:
             pay = EN.can_pay({"gen": 1, "B": 1, "G": 1}, units)
             if pay is not None:
-                EN.spend(g, pay, units)
+                g.pay_from({"gen": 1, "B": 1, "G": 1}, units, pay)
                 for i in sorted(pay, reverse=True):
                     units.pop(i)
                 victim = min(fodder, key=lambda p: g.power_of(p))
@@ -1911,7 +1912,7 @@ def burnished_hart(g) -> None:
     for p in [p for p in g.board if p.card.name == "Burnished Hart"]:
         if not any(c.is_land and c.name in BASIC_LANDS for c in g.library):
             return
-        units = rendmaw_mana(g)
+        units = g.available_mana()
         if not pay_from(g, units, {"gen": 3}):
             return
         rendmaw_sacrifice(g, p)      # aristocrats, graveyard, recursion
@@ -1938,7 +1939,7 @@ def shigeki(g) -> None:
             continue                 # a Whip creature would be exiled instead
         if len(g.library) <= g.cfg.get("shigeki_min_library", 15):
             return
-        units = rendmaw_mana(g)
+        units = g.available_mana()
         if not pay_from(g, units, {"gen": 1, "G": 1}):
             return
         g.board.remove(p)
@@ -1976,7 +1977,7 @@ def whip_of_erebos(g) -> None:
     pool = [c for c in g.graveyard if c.is_creature]
     if whip is None or not pool:
         return
-    units = rendmaw_mana(g)
+    units = g.available_mana()
     if not pay_from(g, units, {"gen": 2, "B": 2}):
         return
     whip.tapped = True
@@ -2047,7 +2048,7 @@ def end_step_outlets(g) -> None:
     """The sacrifice outlets on the mana the main phase left (§0z73)."""
     if outlets_early(g):
         return
-    units = rendmaw_mana(g)
+    units = g.available_mana()
     village_rites(g, units)
     chef_and_backwoods(g, units)
 
