@@ -722,12 +722,7 @@ class AzusaGame(BaseGame):
         """Pay `cost` with the mana you held up through the pod's turn
         (item 24 change 3, §0z134; `opponents.respond`). `dry` only asks
         whether it could be paid. ONLY called under `pod_responses`."""
-        units = self.available_mana()
-        idx = can_pay(cost, units)
-        if idx is None or dry:
-            return idx is not None
-        spend(self, idx, units)
-        return True
+        return self.can_afford(cost) if dry else self.pay(cost)
 
     def animate_lands(self, power, toughness, *, targets, haste=False,
                       trample=False, indestructible=False, reach=False,
@@ -1726,10 +1721,7 @@ class AzusaGame(BaseGame):
             # (engine.draw_is_safe, queued item 17).
             if not draw_is_safe(self, 1):
                 break
-            units = self.available_mana()
-            pay = can_pay({"gen": 2}, units)
-            if pay is not None:
-                spend(self, pay, units)
+            if self.pay({"gen": 2}):
                 self.draw(1)
 
     def animist_reveal(self):
@@ -1873,10 +1865,7 @@ class AzusaGame(BaseGame):
             host = self.springheart_host = None     # it died; Springheart is
                                                     # a creature again
         if host is not None:
-            units = self.available_mana()
-            pay = can_pay({"gen": 1, "G": 1}, units)
-            if pay is not None:
-                spend(self, pay, units)
+            if self.pay({"gen": 1, "G": 1}):
                 # THE TOKEN'S OWN CARD (§0z175): `host.card` itself made the
                 # token share the host's Card OBJECT, so when the host died its
                 # card went to the graveyard while the token still held it --
@@ -2283,7 +2272,7 @@ class AzusaGame(BaseGame):
         if not self.cfg.get("land_pays_own_activation", False):
             backwoods_pool(units, pm)
         pay = can_pay(cost, units)
-        spend(self, pay, units)
+        self.pay_from(cost, units, pay)
 
     def ghost_quarter_own(self) -> None:
         """Ghost Quarter at your own basic: it dies, and you may search for a
@@ -3155,11 +3144,8 @@ class AzusaGame(BaseGame):
                 if p.card.is_land:                # untap, and nothing else
                     p.tapped = False
             return
-        units = self.available_mana()
-        pay = can_pay({"gen": 2, "G": 1}, units)
-        both = pay is not None
+        both = self.pay({"gen": 2, "G": 1})
         if both:
-            spend(self, pay, units)
             self.m["entwines"] += 1
 
         # Which single mode, when the entwine is unaffordable. Untapping is
@@ -3211,11 +3197,8 @@ class AzusaGame(BaseGame):
         The extra drops are read by `land_drops_for_turn`, so a land step
         already running, the second one after combat and main 2's late drop
         all see them."""
-        units = self.available_mana()
-        pay = can_pay({"gen": 2, "G": 1}, units)
-        both = pay is not None
+        both = self.pay({"gen": 2, "G": 1})
         if both:
-            spend(self, pay, units)
             self.m["entwines"] += 1
             self.m["journey_entwined"] += 1
             drops = True
@@ -3594,11 +3577,8 @@ class AzusaGame(BaseGame):
         self.m["minds_eye_triggers"] += 1
         if not draw_is_safe(self, 1):
             return
-        units = self.available_mana()
-        pay = can_pay({"gen": 1}, units)
-        if pay is None:
+        if not self.pay({"gen": 1}):
             return
-        spend(self, pay, units)
         self.draw(1)
         self.m["minds_eye_draws"] += 1
 
@@ -3759,7 +3739,7 @@ class AzusaGame(BaseGame):
                               None)
             if target is None:
                 continue
-            spend(self, pay, units)
+            self.pay_from({"gen": 2}, units, pay)
             self.board.remove(pm)
             self.graveyard.append(pm.card)
             remove_card(self.library, target)
@@ -4035,7 +4015,7 @@ class AzusaGame(BaseGame):
             for c in self.hand)
         if not unlocks:
             return False
-        spend(self, pay, units)
+        self.pay_from(cost, units, pay)
         castle.tapped = True
         self.creature_mana = list(extra)
         self.m["castle_activations"] += 1
@@ -4090,7 +4070,7 @@ class AzusaGame(BaseGame):
             for c in self.hand)
         if not unlocks:
             return False
-        spend(self, pay, rest)
+        self.pay_from({"gen": 2}, rest, pay)
         nyk.tapped = True
         self.bonus_mana.extend(FloatingMana(frozenset({"G"}))
                                for _ in range(d))
@@ -4116,11 +4096,10 @@ class AzusaGame(BaseGame):
         while True:
             units = self.available_mana()
             if not self.commander_cast:
-                ccost = dict(self.commander.cost)
-                ccost["gen"] = ccost.get("gen", 0) + self.commander_tax
+                ccost = self.commander_cost()
                 pay = can_pay(ccost, units)
                 if pay is not None:
-                    spend(self, pay, units)
+                    self.pay_from(ccost, units, pay)
                     idx = self.spells_this_turn
                     self.spells_this_turn += 1
                     self.creature_spell_cast(self.commander)
@@ -4273,7 +4252,7 @@ class AzusaGame(BaseGame):
             if id(card) in plans:
                 # Chord's payment is from the convoke pool: the real units
                 # first, the creatures after them (`spend` taps each owner).
-                spend(self, pay, cpool)
+                self.pay_from(mode_cost[id(card)], cpool, pay)
                 self.m["chord_convoked"] += sum(1 for i in pay
                                                 if i >= n_real)
                 remove_card(self.hand, card)
@@ -4289,7 +4268,7 @@ class AzusaGame(BaseGame):
             if id(card) in gsz_plans:
                 # Item 45: Green Sun's Zenith at the X its target needs, paid
                 # from the real units (no convoke on this card).
-                spend(self, pay, units)
+                self.pay_from(mode_cost[id(card)], units, pay)
                 self.m["x_spells_paid"] += 1
                 remove_card(self.hand, card)
                 idx = self.spells_this_turn
@@ -4308,7 +4287,7 @@ class AzusaGame(BaseGame):
             # with no benefit.
             real = [i for i in pay if i < n_real]
             from_castle = len(pay) - len(real)
-            spend(self, real, units)
+            self.pay_from(mode_cost[id(card)], units, real)
             if from_castle:
                 del self.creature_mana[:from_castle]
                 self.m["castle_mana_spent"] += from_castle
@@ -4682,7 +4661,7 @@ class AzusaGame(BaseGame):
         if pay is None:
             eye.tapped = False
             return
-        spend(self, pay, units)
+        self.pay_from({"gen": 7}, units, pay)
         pick = min(targets, key=lambda c: (c.mv, c.name))
         remove_card(self.library, pick)
         self.hand.append(pick)
@@ -4707,7 +4686,7 @@ class AzusaGame(BaseGame):
             pay = can_pay({"gen": 2}, units)
             if pay is None:
                 break
-            spend(self, pay, units)
+            self.pay_from({"gen": 2}, units, pay)
             if once:
                 # §0z259: `spend` taps what it paid with and leaves it in
                 # `units`, and `can_pay` does not read `tapped` -- so the
@@ -4787,7 +4766,7 @@ class AzusaGame(BaseGame):
             pay = can_pay(cost, units)
             if pay is None:
                 continue
-            spend(self, pay, units)
+            self.pay_from(cost, units, pay)
             self.board.remove(pm)
             self.land_died(pm.card)
             self.draw(1)
@@ -4813,11 +4792,8 @@ class AzusaGame(BaseGame):
                 continue
             if not draw_is_safe(self, 1):
                 continue            # an activation the pilot may decline
-            units = self.available_mana()
-            pay = can_pay({"gen": 3}, units)
-            if pay is None:
+            if not self.pay({"gen": 3}):
                 continue
-            spend(self, pay, units)
             pm.tapped = True
             self.your_life -= 1
             self.draw(1)
@@ -4836,12 +4812,9 @@ class AzusaGame(BaseGame):
             fodder = [p for p in self.board if p.is_token and p.card.is_creature
                      and not p.sick]
             for p in fodder[:2]:
-                units = self.available_mana()
-                pay = can_pay({"gen": 1}, units)
                 land = next((c for c in self.library if c.is_land and c.name == "Forest"), None)
-                if pay is None or land is None:
+                if land is None or not self.pay({"gen": 1}):
                     break
-                spend(self, pay, units)
                 self.board.remove(p)
                 self.m["creatures_sacrificed"] += 1
                 self.on_creature_death(1, p)
@@ -4920,12 +4893,9 @@ class AzusaGame(BaseGame):
             if not any(c.is_land and c.name == "Forest" for c in self.library):
                 return
             pm.tapped = True                 # {T} is in the cost
-            units = self.available_mana()
-            pay = can_pay({"gen": 2}, units)
-            if pay is None:
+            if not self.pay({"gen": 2}):
                 pm.tapped = False
                 return
-            spend(self, pay, units)
             self.board.remove(pm)
             self.land_died(pm.card)
             found = []
@@ -4971,11 +4941,8 @@ class AzusaGame(BaseGame):
             forest = next((c for c in self.library if c.is_land and c.name == "Forest"), None)
             if forest is None:
                 break
-            units = self.available_mana()
-            pay = can_pay({"gen": 2}, units)
-            if pay is None:
+            if not self.pay({"gen": 2}):
                 break
-            spend(self, pay, units)
             self.board.remove(pm)
             remove_card(self.library, forest)
             self.make_permanent(forest, tapped=True)
@@ -4992,11 +4959,8 @@ class AzusaGame(BaseGame):
             total = sum(p.counters for p in mine)
             if total < floor:
                 break
-            units = self.available_mana()
-            pay = can_pay({"gen": 3, "G": 2}, units)
-            if pay is None:
+            if not self.pay({"gen": 3, "G": 2}):
                 break
-            spend(self, pay, units)
             for p in mine:
                 p.counters = min(COUNTER_CAP, p.counters * 2)
             self.m["bristly_activations"] += 1
