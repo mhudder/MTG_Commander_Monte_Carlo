@@ -1269,8 +1269,8 @@ class ShilgengarGame(BaseGame):
         A Treasure's unit has no owner (`available_mana`), so the split is
         read off the owners. `real` is a filtered copy, so `spend` cannot see
         the cost: the painlands are charged here from the whole Payment
-        (§0z115). `mana_spent` is counted twice for the real half -- once by
-        `spend`, once here -- as it always was in this engine."""
+        (§0z115). `spend` counts the real half's `mana_spent`; the Treasures
+        are counted here (§0z330)."""
         real = [i for i in idx if units.owners[i] is not None]
         used = len(idx) - len(real)
         spend(self, real, units)
@@ -1278,7 +1278,7 @@ class ShilgengarGame(BaseGame):
         if used:
             self.treasures -= used
             self.m["treasures_spent"] += used
-        self.m["mana_spent"] += len(idx)
+            self.m["mana_spent"] += used
 
     def ult_reserve(self):
         """Mana to hold back through the main phase for the ultimate.

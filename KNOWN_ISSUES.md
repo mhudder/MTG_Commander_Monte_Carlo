@@ -382,6 +382,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z327](#0z327) | MEASURED | **The owner's three questions on Mr. House's table**: Wyll's Reversal MODEL-BLIND; Brazen Dwarf's row is roll EVENTS (3.8 with it out); Jan Jansen's Treasures modelled, no measurable synergy with Manufactor or Xorn: they rarely meet |
 | [0z328](#0z328) | BUILT | **The engine refactor, Stages 0-2, and the rebuild freeze**: one game loop, one turn, one combat for every engine, ALL IDENTICAL at N=5,000; trostani's safe attackers +0.12, ON |
 | [0z329](#0z329) | FIXED | **The three differences Stage 2.1 kept**: azusa tapped attackers after combat damage and paid landfall costs with them (+0.0006 ±0.0010), now the shared tap, NO switch; rendmaw's `combat_damage`; the lethal stamp |
+| [0z330](#0z330) | FIXED | **`mana_spent` was counted twice** in azusa, karlov, lorehold and shilgengar (`spend` counted it, then the engine's own payer again); now once, every engine. Only that counter moved |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -28532,6 +28533,42 @@ be fixed"): switches that still restore a rules violation as their other
 value -- `eot_at_cleanup` (§0z187), `untapped_blockers` (§0z186) and
 others of that kind -- are to be audited and removed, as azusa's was;
 docs/ENGINE_REFACTOR.md 3.4.
+
+## 0z330. FIXED -- `mana_spent` was counted twice in four engines
+
+**The owner, 2026-12-18**: "fix the mana_spent double count first", ahead
+of the rest of the engine refactor's Stage 2.3 (mana on `BaseGame`,
+docs/ENGINE_REFACTOR.md). Found while porting shilgengar's and karlov's
+payments (§0z328).
+
+**What it was.** `engine.spend` counts `mana_spent` once per unit it is
+handed. The older engines also counted it themselves after calling it:
+azusa at 19 sites (its whole payment, or, at Castle Garenbrig's split,
+the real half again), karlov at 8 (`pay_cost`'s own count, each
+hand-rolled activation's, the main phase's -- and Enlightened Tutor's
+cast THREE times: `pay_cost` counted twice and the site once more),
+lorehold's `pay` (the board half again) and shilgengar's `pay_from` (the
+real half again). Trostani, saga, house, rendmaw and tivit counted once
+(tivit never calls `spend`). So the counter meant different things in
+different decks.
+
+**The fix.** `spend` keeps its count; each engine counts only what `spend`
+never sees -- shilgengar's Treasures, lorehold's Apex and Treasure mana,
+azusa's Castle Garenbrig mana -- and the rest of the doubles are deleted.
+No switch: a counter that counted twice was a bug, not a choice.
+
+**Evidence.** `check_refactor --n=2000` against a clean worktree at
+`43b731a`, staged and module lists, every deck: ONLY `mana_spent` moved,
+ONLY in the four engines' decks (summed over 2,000 games, staged list):
+azusa 296,452 -> 148,352, karlov 144,904 -> 74,313, lorehold 166,081 ->
+89,455, shilgengar 197,601 -> 100,210 (each about half; lorehold a little
+more, its float and Treasures were always counted once). Every other key
+of every game identical, and dathon, dathonlist, house, rendmaw, saga,
+tivit and trostani IDENTICAL. `mana_spent` is not a table metric and no
+decision reads it; `check_unchanged_decks` averages it, so a cache check
+across this commit sees it move in those four decks (the caches are FROZEN
+under the rebuild freeze). Numbers quoted for it before this date, in
+this file or `docs/HISTORY.md`, are the doubled count in those engines.
 
 ## How to read an ablation table
 

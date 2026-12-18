@@ -184,14 +184,11 @@ an engine that writes its own.
   what spending them does; `pay` only to choose between pools (saga).
   Done, each ALL IDENTICAL: shilgengar, trostani, karlov; saga and house
   were already on it. Left: azusa, tivit, rendmaw, lorehold. **What the
-  remaining ports expose** (the owner's calls, before they are made):
-  - `mana_spent` is counted TWICE in the older engines (`spend` counts
-    it, then the engine's own payer counts it again): shilgengar's real
-    half, karlov's `pay_cost` and hand-rolled sites, lorehold's board
-    half, azusa's sites; once in trostani, saga, house, rendmaw, tivit. A
-    write-only metric (nothing decides on it): a counters-only fix,
-    kept bit-identical until the owner says (each kept line says
-    "counted twice, as ever").
+  remaining ports expose**:
+  - ~~`mana_spent` counted TWICE in the older engines~~ FIXED by the
+    owner's call (§0z330): `spend` counts it, an engine counts only what
+    `spend` never sees. Only that counter moved, only in azusa, karlov,
+    lorehold and shilgengar.
   - **tivit pays from its own pool** (`tivit.mana_units`): no
     `ManaUnits`, so no tap order (lands before rocks), no hand-demand
     tie-break, no `on_mana_tap`, and it taps by board position. On the
@@ -274,3 +271,10 @@ Found on the way: the double-counted `mana_spent` and tivit's own pool
 Next: the owner on `mana_spent`; then azusa (first: is its pool
 "shared + its own" bit-identically?), rendmaw, lorehold, and tivit
 behind its knob.
+
+**2026-12-18** (§0z330). The owner: fix the `mana_spent` double count
+first. Done as one counters-only commit: `check_refactor` against
+`43b731a`, N=2,000: only `mana_spent` moved, only in azusa, karlov,
+lorehold and shilgengar (each about half); every other deck and key
+identical. Next: azusa (first: is "shared + its own" bit-identical on
+its lists?), rendmaw, lorehold, and tivit behind its knob.

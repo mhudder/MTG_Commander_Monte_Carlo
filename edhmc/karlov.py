@@ -723,7 +723,6 @@ class KarlovGame(BaseGame):
         granted = set()
         if self.has("The Wind Crystal") and not self.wind_crystal_used:
             if self.pay({"gen": 4, "W": 2}):
-                self.m["mana_spent"] += 6         # counted twice, as ever
                 self.wind_crystal_used = True
                 self.m["crystal_activations"] += 1
                 granted = {id(p) for p in attackers}
@@ -735,7 +734,6 @@ class KarlovGame(BaseGame):
             others = [p for p in attackers if p.card.name != "Heliod, Sun-Crowned"]
             if others:
                 if self.pay({"gen": 1, "W": 1}):
-                    self.m["mana_spent"] += 2     # counted twice, as ever
                     granted = {id(max(others, key=self.power_of))}
                     self.m["lifelink_grants"] += 1
 
@@ -1968,7 +1966,6 @@ def gingerbrute_sacrifices(g):
             return
         if not g.pay({"gen": 2}):
             return
-        g.m["mana_spent"] += 2                # counted twice, as ever
         victim = brutes[0]
         if victim in g.board:
             g.board.remove(victim)
@@ -2082,7 +2079,6 @@ def main_phase(g):
                 idx = g.spells_this_turn
                 g.spells_this_turn += 1
                 g.pay_from(ccost, units, can_pay(ccost, units))
-                g.m["mana_spent"] += sum(ccost.values())   # twice, as ever
                 cmd_triggers = g.cfg.get("commander_cast_triggers", True)
                 if OPP.countered(g, g.commander, idx):
                     g.commander_countered()
@@ -2142,7 +2138,6 @@ def main_phase(g):
             cost_of=lambda it: mode_cost[id(it[0])], pay_of=pay_of)
         card, pay = pick[0], pay_of(pick)
         g.pay_from(mode_cost[id(card)], units, pay)
-        g.m["mana_spent"] += len(pay)         # counted twice, as ever
         if id(card) in xs:
             g.m["x_spells_paid"] += 1        # item 45: paid, countered or not
         if any(c is card for c in g.hand):
@@ -2433,7 +2428,6 @@ def citadel_skip(g, floor: float) -> bool:
         # (`KarlovGame.want_tier`). Cast from hand, so it is a spell like any
         # other: counterable, and a cast trigger.
         remove_card(g.hand, tutor)
-        g.m["mana_spent"] += sum(reduce_cost(g, tutor).values())
         idx = g.spells_this_turn
         g.spells_this_turn += 1
         g.m["citadel_skips_tutor"] += 1
@@ -2843,7 +2837,6 @@ def resolve(g, card, x0=False, x=None):
         # carries the same name here and gain_life() counts both.
         if card.name == "Starscape Cleric":
             if g.pay({"gen": 2, "B": 1}):
-                g.m["mana_spent"] += 3            # counted twice, as ever
                 tok = Card(name="Starscape Cleric",
                            types=frozenset({"Creature"}), power=1, toughness=1,
                            flying=True)   # a token COPY, so it flies
@@ -3114,12 +3107,7 @@ def jitte_combat(g, attackers):
 def pay_cost(g, cost) -> bool:
     """Pay a fixed cost: `g.pay`, whose `pay_from` is `spend_lg`, so a
     Pristine Talisman tapped for it still gains its life. True if paid."""
-    if not g.pay(cost):
-        return False
-    # `mana_spent` counted twice -- once by `spend`, once here -- as it
-    # always was in this engine (Stage 2.3 kept it, for bit-identity).
-    g.m["mana_spent"] += sum(cost.values())
-    return True
+    return g.pay(cost)
 
 
 def has_lifelink(g, p) -> bool:

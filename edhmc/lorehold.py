@@ -667,7 +667,7 @@ def pay(g, cost, units):
     g.apex_mana -= apex_used
     g.treasures -= -(-treasure_used // per)  # ceil: each Treasure gives `per`
     g.m["apex_mana_spent"] += apex_used
-    g.m["mana_spent"] += n
+    g.m["mana_spent"] += n - len(real)   # the board half: `spend` (§0z330)
 
     # TALISMAN OF CONVICTION, and §0i's last live free drawback. "{T}: Add
     # {C}. {T}: Add {R} or {W}. This artifact deals 1 damage to you." -- so it

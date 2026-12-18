@@ -1730,7 +1730,6 @@ class AzusaGame(BaseGame):
             pay = can_pay({"gen": 2}, units)
             if pay is not None:
                 spend(self, pay, units)
-                self.m["mana_spent"] += 2
                 self.draw(1)
 
     def animist_reveal(self):
@@ -1878,7 +1877,6 @@ class AzusaGame(BaseGame):
             pay = can_pay({"gen": 1, "G": 1}, units)
             if pay is not None:
                 spend(self, pay, units)
-                self.m["mana_spent"] += 2
                 # THE TOKEN'S OWN CARD (§0z175): `host.card` itself made the
                 # token share the host's Card OBJECT, so when the host died its
                 # card went to the graveyard while the token still held it --
@@ -2286,7 +2284,6 @@ class AzusaGame(BaseGame):
             backwoods_pool(units, pm)
         pay = can_pay(cost, units)
         spend(self, pay, units)
-        self.m["mana_spent"] += sum(cost.values())
 
     def ghost_quarter_own(self) -> None:
         """Ghost Quarter at your own basic: it dies, and you may search for a
@@ -3163,7 +3160,6 @@ class AzusaGame(BaseGame):
         both = pay is not None
         if both:
             spend(self, pay, units)
-            self.m["mana_spent"] += 3
             self.m["entwines"] += 1
 
         # Which single mode, when the entwine is unaffordable. Untapping is
@@ -3220,7 +3216,6 @@ class AzusaGame(BaseGame):
         both = pay is not None
         if both:
             spend(self, pay, units)
-            self.m["mana_spent"] += 3
             self.m["entwines"] += 1
             self.m["journey_entwined"] += 1
             drops = True
@@ -3604,7 +3599,6 @@ class AzusaGame(BaseGame):
         if pay is None:
             return
         spend(self, pay, units)
-        self.m["mana_spent"] += 1
         self.draw(1)
         self.m["minds_eye_draws"] += 1
 
@@ -3766,7 +3760,6 @@ class AzusaGame(BaseGame):
             if target is None:
                 continue
             spend(self, pay, units)
-            self.m["mana_spent"] += 2
             self.board.remove(pm)
             self.graveyard.append(pm.card)
             remove_card(self.library, target)
@@ -4098,7 +4091,6 @@ class AzusaGame(BaseGame):
         if not unlocks:
             return False
         spend(self, pay, rest)
-        self.m["mana_spent"] += 2
         nyk.tapped = True
         self.bonus_mana.extend(FloatingMana(frozenset({"G"}))
                                for _ in range(d))
@@ -4129,7 +4121,6 @@ class AzusaGame(BaseGame):
                 pay = can_pay(ccost, units)
                 if pay is not None:
                     spend(self, pay, units)
-                    self.m["mana_spent"] += sum(ccost.values())
                     idx = self.spells_this_turn
                     self.spells_this_turn += 1
                     self.creature_spell_cast(self.commander)
@@ -4283,7 +4274,6 @@ class AzusaGame(BaseGame):
                 # Chord's payment is from the convoke pool: the real units
                 # first, the creatures after them (`spend` taps each owner).
                 spend(self, pay, cpool)
-                self.m["mana_spent"] += len(pay)
                 self.m["chord_convoked"] += sum(1 for i in pay
                                                 if i >= n_real)
                 remove_card(self.hand, card)
@@ -4300,7 +4290,6 @@ class AzusaGame(BaseGame):
                 # Item 45: Green Sun's Zenith at the X its target needs, paid
                 # from the real units (no convoke on this card).
                 spend(self, pay, units)
-                self.m["mana_spent"] += len(pay)
                 self.m["x_spells_paid"] += 1
                 remove_card(self.hand, card)
                 idx = self.spells_this_turn
@@ -4323,7 +4312,7 @@ class AzusaGame(BaseGame):
             if from_castle:
                 del self.creature_mana[:from_castle]
                 self.m["castle_mana_spent"] += from_castle
-            self.m["mana_spent"] += len(pay)
+            self.m["mana_spent"] += from_castle   # `spend` counted the real half (§0z330)
             if id(card) in xs:
                 self.m["x_spells_paid"] += 1     # item 45: paid, countered or not
             from_top = bool(self.library) and card is self.library[-1]
@@ -4694,7 +4683,6 @@ class AzusaGame(BaseGame):
             eye.tapped = False
             return
         spend(self, pay, units)
-        self.m["mana_spent"] += 7
         pick = min(targets, key=lambda c: (c.mv, c.name))
         remove_card(self.library, pick)
         self.hand.append(pick)
@@ -4730,7 +4718,6 @@ class AzusaGame(BaseGame):
                 # the old free crack.
                 for i in sorted(pay, reverse=True):
                     del units[i]
-            self.m["mana_spent"] += 2
             self.draw(1)
             clues -= 1
             if where is not None:
@@ -4801,7 +4788,6 @@ class AzusaGame(BaseGame):
             if pay is None:
                 continue
             spend(self, pay, units)
-            self.m["mana_spent"] += sum(cost.values())
             self.board.remove(pm)
             self.land_died(pm.card)
             self.draw(1)
@@ -4856,7 +4842,6 @@ class AzusaGame(BaseGame):
                 if pay is None or land is None:
                     break
                 spend(self, pay, units)
-                self.m["mana_spent"] += 1
                 self.board.remove(p)
                 self.m["creatures_sacrificed"] += 1
                 self.on_creature_death(1, p)
@@ -4941,7 +4926,6 @@ class AzusaGame(BaseGame):
                 pm.tapped = False
                 return
             spend(self, pay, units)
-            self.m["mana_spent"] += 2
             self.board.remove(pm)
             self.land_died(pm.card)
             found = []
@@ -4992,7 +4976,6 @@ class AzusaGame(BaseGame):
             if pay is None:
                 break
             spend(self, pay, units)
-            self.m["mana_spent"] += 2
             self.board.remove(pm)
             remove_card(self.library, forest)
             self.make_permanent(forest, tapped=True)
@@ -5014,7 +4997,6 @@ class AzusaGame(BaseGame):
             if pay is None:
                 break
             spend(self, pay, units)
-            self.m["mana_spent"] += 5
             for p in mine:
                 p.counters = min(COUNTER_CAP, p.counters * 2)
             self.m["bristly_activations"] += 1
