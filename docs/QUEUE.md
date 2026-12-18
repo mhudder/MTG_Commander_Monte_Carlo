@@ -27,6 +27,13 @@ What is closed and where it went:
 done, **no table is rebuilt and no rebuild is offered or reminded**
 (`registry.REBUILD_FREEZE`): every "then rebuild" in the items below waits.
 
+**NEXT, IN THIS ORDER** (the owner, 2026-12-18): first the review of the
+checks and tests the owner asked for that day (what is obsolete, and what
+costs much for little); then **item 60** (a Treasure's hand demand in
+shilgengar, rendmaw, lorehold and azusa, behind switches, measured); then
+**Stage 3.1** of `docs/ENGINE_REFACTOR.md` (the structural test that no
+engine defines its own turn, combat or main phase).
+
 **Start here.** Set on 2026-11-15, when the owner asked for both reviews
 (§0z192, §0z197) to be checked against the work since and the rest put in
 priority order. It replaces "item 44 first" (the owner, 2026-11-12): item
