@@ -102,6 +102,14 @@ class LoreholdGame(BaseGame):
                 self.draw_lands_ready = [p for p in self.draw_lands_ready
                                          if p is not land]
 
+    def available_mana(self):
+        """`mana_units`: the shared pool, then Apex of Power's mana, then the
+        Treasures (`BaseGame.pay`, Stage 2.3, §0z328)."""
+        return mana_units(self)
+
+    def pay_from(self, cost, units, idx):
+        pay_units(self, cost, units, idx)
+
     def response_pay(self, cost, dry=False, now=False) -> bool:
         """Pay `cost` with the mana you held up through the pod's turn
         (item 24 change 3, §0z134; `opponents.respond`). `dry` only asks
@@ -110,7 +118,7 @@ class LoreholdGame(BaseGame):
         # and this pays the way they do (`miracle_window`'s off-turn branch):
         # float first, then Treasures, each unit any of R, W or C.
         if now:                    # in YOUR main phase: the live pool
-            return can_pay(cost, mana_units(self)) is not None
+            return self.can_afford(cost)
         units = [frozenset({"R", "W", "C"})] * (self.float_mana + self.treasures)
         if can_pay(cost, units) is None:
             return False
@@ -639,9 +647,19 @@ def mana_units(g):
 
 
 def pay(g, cost, units):
+    """Pay `cost` from `units` -- a `mana_units` pool, or one a caller built
+    from it -- through `g.pay_from`. The mana paid, or None if it cannot be
+    paid (and then nothing is spent)."""
     idx = can_pay(cost, units)
     if idx is None:
         return None
+    g.pay_from(cost, units, idx)
+    return len(idx)
+
+
+def pay_units(g, cost, units, idx):
+    """`LoreholdGame.pay_from`: make the payment `can_pay` proved from a
+    three-block pool (`mana_units`)."""
     n = len(idx)
     per = 2 if g.has("Goldspan Dragon") else 1
     # WHICH units were chosen, not how many. This used to hand `spend` the
@@ -683,7 +701,6 @@ def pay(g, cost, units):
         g.your_life -= pain
         g.m["life_lost_to_own_cards"] += pain
         g.m["coloured_taps_paid"] += 1
-    return n
 
 
 # ---------------------------------------------------------------------------
@@ -744,7 +761,7 @@ def artist_level_up(g, reserve=0) -> bool:
     cap = g.cfg.get("artist_max_level", 3)
     bought = False
     while perm.level < cap:
-        units = mana_units(g)
+        units = g.available_mana()
         idx = can_pay(ARTIST_LEVEL_COST, units)
         if idx is None or len(units) - len(idx) < reserve:
             break
@@ -980,7 +997,7 @@ def set_top(g, pool=None, upkeep_free=False):
     Sensei's Divining Top only reorders the top three, so it is modelled
     separately from the hand-to-top effects.
     """
-    units = mana_units(g)
+    units = g.available_mana()
     if pool is None:
         pool = len(units) + g.treasures
     # `upkeep_free`: Galvanoth casts the top card WITHOUT PAYING ITS MANA COST
@@ -1091,7 +1108,7 @@ def sort_top_three(g, off_turn=False):
                 return
             g.float_mana -= cost
         else:
-            units = mana_units(g)
+            units = g.available_mana()
             if g.float_mana + len(units) < need:
                 g.m["top_unpaid"] += 1
                 return
@@ -1106,7 +1123,7 @@ def sort_top_three(g, off_turn=False):
         # The pool THIS window pays from, after the spin: the pod's windows
         # pay from float and Treasures, yours from the board as well.
         pool = (g.float_mana + g.treasures if off_turn
-                else g.float_mana + len(mana_units(g)) + g.treasures)
+                else g.float_mana + len(g.available_mana()) + g.treasures)
         ok = [c for c in top3 if miracle_value(g, c) > 0
               and miracle_need(g, c) <= pool]
         first = (max(ok, key=lambda c: miracle_value(g, c)) if ok
@@ -1190,7 +1207,7 @@ def miracle_window(g, off_turn=False):
             return card, False
         units = [frozenset({"R", "W", "C"})] * (g.float_mana + g.treasures)
     else:
-        units = mana_units(g)
+        units = g.available_mana()
         if can_pay(mcost, units) is None:
             g.hand.append(card)
             g.m["miracle_no_mana"] += 1
@@ -1592,7 +1609,7 @@ def radiant_scrollwielder(g):
     remove_card(g.graveyard, picked)               # exiled, cast or not
     g.m["scrollwielder_exiles"] += 1
 
-    units = mana_units(g)
+    units = g.available_mana()
     cost = reduce_cost(g, picked)
     if can_pay(cost, units) is None:
         return
@@ -2128,7 +2145,7 @@ def apex_of_power(g, is_copy=False, from_hand=True):
             pool = [c for c in pool if pilot_may_cast(g, c)]
             if not pool:
                 break
-        units = mana_units(g)
+        units = g.available_mana()
         best = next((c for c in sorted(pool, key=lambda c: (-c.priority, -c.mv))
                      if can_pay(reduce_cost(g, c), units) is not None), None)
         if best is None:
@@ -2174,7 +2191,7 @@ def jeskas_will(g):
             pool = [c for c in pool if pilot_may_cast(g, c)]
             if not pool:
                 break
-        units = mana_units(g)
+        units = g.available_mana()
         best = next((c for c in sorted(pool, key=lambda c: (-c.priority, -c.mv))
                      if can_pay(reduce_cost(g, c), units) is not None), None)
         if best is None:
@@ -2441,7 +2458,7 @@ def past_in_flames(g, self_card=None, cap=None):
     # single instant or sorcery in the yard, which is this loop with cap=1.
     cap = g.cfg.get("flashback_cap", 6) if cap is None else cap
     for _ in range(cap):
-        units = mana_units(g)
+        units = g.available_mana()
         pool = [c for c in g.graveyard
                 if c is not self_card
                 and ("Instant" in c.types or "Sorcery" in c.types)]
@@ -2976,7 +2993,7 @@ def underworld_breach(g):
         pool = [c for c in g.graveyard if not c.is_land]
         if len(pool) < 4:                 # the card itself plus three to exile
             return
-        units = mana_units(g)
+        units = g.available_mana()
         options = []
         for c in pool:
             cost = reduce_cost(g, c)
@@ -3092,7 +3109,7 @@ def command_beacon(g) -> bool:
     if beacon is None:
         return False
     beacon.tapped = True              # its mana is not available: it is the cost
-    units = mana_units(g)
+    units = g.available_mana()
     cost = dict(g.commander.cost)
     if can_pay(cost, units) is None:
         beacon.tapped = False
@@ -3134,7 +3151,7 @@ def _main_phase(g, reserve=0):
     while True:
         if g.turn_ended:
             break                     # Ultima ended the turn (§0z118)
-        units = mana_units(g)
+        units = g.available_mana()
 
         if not g.commander_cast and command_beacon(g):
             continue
@@ -3479,7 +3496,7 @@ def end_of_turn_float(g) -> int:
                 g.m["cross_turn_float_excluded"] += len(units) - kept
             return kept
         return len(units)
-    return len(mana_units(g))
+    return len(g.available_mana())
 
 
 def cross_turn_count(g) -> int:
