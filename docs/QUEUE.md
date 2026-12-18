@@ -773,3 +773,16 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     stamp. **Noted (the owner)**: remove the switches that restore a rules
     violation (ENGINE_REFACTOR 3.4). The rules rule is in CLAUDE.md (the
     owner approved it). Next: 2.3.
+
+60. **A TREASURE APPENDED TO A POOL CARRIES NO HAND DEMAND (§0z331).**
+    `ManaUnits.FOREIGN = (9, 0, 0)`: an appended unit's demand is 0, and
+    `can_pay`'s surplus rule subtracts demand from supply, so a land whose
+    colour the hand wants is kept and the any-colour Treasure is spent
+    first. In tivit's shared pool it cost -0.0083 ±0.0035 at T20 until the
+    Treasure carried an any-colour source's demand (then -0.0007 ±0.0020).
+    The same append is in shilgengar (`available_mana`), rendmaw
+    (`rendmaw_mana`'s `TreasureMana`), lorehold (`mana_units`: Treasures
+    and Apex) and azusa (`TreasureMana` in `bonus_mana`). Measure each
+    with the Treasure weighted as tivit's is, behind a switch; the owner
+    flips. A shared helper that appends a weighted unit would make it one
+    rule (`ManaUnits` has no game to read demand from).

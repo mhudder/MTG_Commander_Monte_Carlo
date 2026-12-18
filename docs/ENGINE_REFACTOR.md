@@ -182,22 +182,34 @@ an engine that writes its own.
   (spend what `can_pay` chose), `pay(cost)`, `can_afford(cost)`. An
   engine overrides `available_mana` to add sources and `pay_from` for
   what spending them does; `pay` only to choose between pools (saga).
-  Done, each ALL IDENTICAL: shilgengar, trostani, karlov; saga and house
-  were already on it. Left: azusa, tivit, rendmaw, lorehold. **What the
+  Done, each ALL IDENTICAL: shilgengar, trostani, karlov, azusa's
+  payments, rendmaw, lorehold; saga and house were already on it; tivit
+  behind its switch. Left: azusa's POOL (step 2, below). **What the
   remaining ports expose**:
   - ~~`mana_spent` counted TWICE in the older engines~~ FIXED by the
     owner's call (§0z330): `spend` counts it, an engine counts only what
     `spend` never sees. Only that counter moved, only in azusa, karlov,
     lorehold and shilgengar.
-  - **tivit pays from its own pool** (`tivit.mana_units`): no
-    `ManaUnits`, so no tap order (lands before rocks), no hand-demand
-    tie-break, no `on_mana_tap`, and it taps by board position. On the
-    shared pool its payments change: a behaviour change, behind a knob
-    whose old value is the old pool, measured, the owner's to flip.
+  - **tivit pays from its own pool** (`tivit.mana_units`): no owners,
+    no tap order, no hand-demand tie-break, no `on_mana_tap`, tapped by
+    board position. **BUILT behind `tivit_shared_mana` (OFF; ALL
+    IDENTICAL off) and MEASURED (§0z331)**: -0.0007 +-0.0020 at T20 on the
+    shared pool, once its Treasures carry an any-colour source's hand
+    demand (as `FOREIGN` units they carried none and cost -0.0083). The
+    owner's to flip. The same zero-demand Treasure is in shilgengar,
+    rendmaw, lorehold and azusa: queue item 60.
   - **azusa's pool is a full copy** of `engine.available_mana` with its
     own rules spliced in (Nissa, Autumn Willow, Ashaya, floating mana,
-    the empty fetch). Whether "shared + azusa's own" is bit-identical on
-    its lists is a `check_refactor` question to ask before assuming.
+    the empty fetch). Its payments are on `pay`/`pay_from` (step 1,
+    ALL IDENTICAL). Step 2, the pool, needs two RULES in the shared pool
+    that only azusa has -- a summoning-sick land creature does not tap
+    (302.6: Dryad Arbor), a land with no mana ability offers none (Eye of
+    Ugin, a fetch) -- and a per-permanent hook so the doublers keep their
+    place in the pool. Three azusa switches restore the old, rules-
+    incorrect pool and cannot follow it cleanly: `land_creature_sick`,
+    `fetch_phantom_mana`, and azusa's reading of `land_only_if` (Temple of
+    the False God tapping for one below five lands). **The owner's call**:
+    remove them here, as 3.4 would.
 
 ### Stage 3: keep it centralised
 
@@ -278,3 +290,12 @@ first. Done as one counters-only commit: `check_refactor` against
 lorehold and shilgengar (each about half); every other deck and key
 identical. Next: azusa (first: is "shared + its own" bit-identical on
 its lists?), rendmaw, lorehold, and tivit behind its knob.
+
+**2026-12-18, later** (§0z331). Azusa's payments (`2d5f954`), rendmaw
+(`6f7c5ee`) and lorehold (`86238a3`) on `pay`/`pay_from`, each ALL
+IDENTICAL against `4b945d9` at N=2,000, their modules plain and
+`--mutate`. Tivit's shared pool built behind `tivit_shared_mana` (OFF,
+ALL IDENTICAL) and measured at N=15,000: -0.0007 +-0.0020 at T20, after
+the first build lost -0.0083 to a Treasure that carried no hand demand
+(queue item 60 for the other engines). Next: the owner on flipping
+`tivit_shared_mana` and on azusa's three switches; then azusa's pool.

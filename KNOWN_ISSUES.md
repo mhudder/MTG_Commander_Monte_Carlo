@@ -383,6 +383,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z328](#0z328) | BUILT | **The engine refactor, Stages 0-2, and the rebuild freeze**: one game loop, one turn, one combat for every engine, ALL IDENTICAL at N=5,000; trostani's safe attackers +0.12, ON |
 | [0z329](#0z329) | FIXED | **The three differences Stage 2.1 kept**: azusa tapped attackers after combat damage and paid landfall costs with them (+0.0006 ±0.0010), now the shared tap, NO switch; rendmaw's `combat_damage`; the lethal stamp |
 | [0z330](#0z330) | FIXED | **`mana_spent` was counted twice** in azusa, karlov, lorehold and shilgengar (`spend` counted it, then the engine's own payer again); now once, every engine. Only that counter moved |
+| [0z331](#0z331) | MEASURED | **tivit on the shared mana pool** (`tivit_shared_mana`, OFF): -0.0007 ±0.0020 at T20; -0.0083 while its Treasures carried no hand demand, spent before demanded lands (item 60) |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -28569,6 +28570,66 @@ decision reads it; `check_unchanged_decks` averages it, so a cache check
 across this commit sees it move in those four decks (the caches are FROZEN
 under the rebuild freeze). Numbers quoted for it before this date, in
 this file or `docs/HISTORY.md`, are the doubled count in those engines.
+
+## 0z331. MEASURED -- tivit on the shared mana pool, and the Treasure that carried no demand
+
+**What it is.** The engine refactor's Stage 2.3 (docs/ENGINE_REFACTOR.md,
+§0z328) puts every engine's mana on `BaseGame`: the shared pool
+(`engine.available_mana`) plus the engine's own sources, paid through
+`pay_from`. Tivit alone pays from its own pool, `tivit.mana_units`,
+written before the shared pool carried owners (§0z8): a plain list in
+board order, so `can_pay` has no tap order (lands before rocks), no
+hand-demand weight, and the payment is tapped by board POSITION; no
+`on_mana_tap`, no painland charge, no `land_colours`. Moving it is a
+behaviour change, so it is a switch (the plan's rule 2):
+**`tivit_shared_mana`, OFF**. ON, the pool is `tivit.shared_pool` -- the
+shared pool with Havengul Mystery's {B} on its land (§0z274), then the
+Powerstones when the payment may take them (§0z74), then the Treasures --
+paid by `tivit.shared_pay_from`. OFF is the old engine: `check_refactor
+--n=2000` against `4b945d9`, every deck, ALL IDENTICAL.
+
+Tivit's lands take nothing from the shared pool's land rules (no
+painland, karoo, fetch, `only_if` land or Cradle in the staged list), so
+the pools hold the same units: what differs is WHICH source pays.
+
+**The first build lost, and the mechanism is the Treasure's weight.**
+`python -m diagnostics.run_knob_ab tivit tivit_shared_mana mana_spent
+--n=15000 --no-identity` (payment order changes games without a reach
+counter, as in §0z177), the staged list, seeds 5000..19999:
+
+| build | won T10 | won T20 | Treasures spent/game |
+|---|---|---|---|
+| Treasures appended as `ManaUnits.FOREIGN` | -0.0081 ±0.0032 | **-0.0083 ±0.0035** | +1.16 |
+| every unit's hand demand zeroed (diagnostic) | -0.0001 ±0.0013 | +0.0005 ±0.0013 | -0.25 |
+| Treasures given an any-colour source's demand (THE SWITCH) | -0.0013 ±0.0018 | **-0.0007 ±0.0020** | -0.35 |
+
+(`results/knob_tivit_shared_mana_foreign_want.txt`,
+`results/knob_tivit_shared_mana_zero_want.txt`,
+`results/knob_tivit_shared_mana.txt`.)
+
+`can_pay` pays generic from the biggest SURPLUS first: the supply of a
+unit's rarest colour MINUS the hand's demand for its colours, read off
+the unit's weight. Every land in the shared pool carries its demand; a
+unit appended to a `ManaUnits` gets `FOREIGN = (9, 0, 0)`, demand 0. So a
+land whose colour the hand wants was protected and the Treasure -- which
+makes every one of those colours, and is gone once spent -- was spent
+first. Zeroing every demand removes the loss; giving the Treasure the
+demand `engine.available_mana` gives any any-colour source (the largest
+over its colours) removes it too, and that is the switch as built. In
+tivit a Treasure is also an artifact whose sacrifice its payoffs hear,
+which is why spending one early costs games here.
+
+**What it means for the switch.** ON is -0.0007 ±0.0020 at T20: no
+measurable difference from tivit's own pool, with the shared rules
+(owners, tap order, `on_mana_tap`, painlands) that a future tivit card
+would otherwise have to re-implement. **The owner's to flip.**
+
+**What it means beyond tivit (item 60).** Shilgengar's Treasures
+(`units + [ANY] * n`), rendmaw's (`TreasureMana`, appended), lorehold's
+Treasures and Apex mana (`units.extend`) and azusa's `TreasureMana`
+floating units (weight `(9, 0, 0)`) all carry demand 0 the same way.
+Whether each spends Treasures before demanded lands, and what it costs,
+is unmeasured; each is a behaviour change, a switch, the owner's call.
 
 ## How to read an ablation table
 

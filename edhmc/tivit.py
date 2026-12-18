@@ -63,7 +63,9 @@ from edhmc.engine import (monologue_treasures, cycle_step, cleanup_step,
                           can_afford, largest_x, x_cost, CRNStreams,
                           crn_random, crn_randrange, crn_shuffle, make_rng,
                           enter_loyalty, walker_ready, walker_dies_at_zero,
-                          draw_is_safe, is_artifact, run_game)
+                          draw_is_safe, is_artifact, run_game, spend,
+                          charge_coloured_pain, ManaUnits)
+from edhmc import engine as EN
 from edhmc import opponents as OPP
 from edhmc import voting as V
 from edhmc import sagas as S
@@ -204,9 +206,21 @@ class TivitGame(BaseGame):
         """Pay `cost` with the mana you held up through the pod's turn
         (item 24 change 3, §0z134; `opponents.respond`). `dry` only asks
         whether it could be paid. ONLY called under `pod_responses`."""
-        if dry:
-            return can_pay(cost, mana_units(self)) is not None
-        return pay(self, cost)
+        return affordable(self, cost) if dry else pay(self, cost)
+
+    # -- mana (BaseGame.pay, Stage 2.3, §0z328) ----------------------------
+
+    def available_mana(self, powerstones: bool = False):
+        """`tivit_shared_mana` (OFF): the shared pool (`shared_pool`), or
+        tivit's own `mana_units` as it always was."""
+        if self.cfg.get("tivit_shared_mana", False):
+            return shared_pool(self, powerstones)
+        return mana_units(self, powerstones)
+
+    def pay_from(self, cost, units, idx):
+        """The shared pool's payment (`shared_pay_from`). Under the old pool
+        a payment is made by `pay` itself and never reaches here."""
+        shared_pay_from(self, cost, units, idx)
 
     def flying_granted(self, perm) -> bool:
         """CYBERDRIVE AWAKENER (§0z273): "Other artifact creatures you
@@ -407,7 +421,7 @@ class TivitGame(BaseGame):
         cycle_step(self, lambda c: pay(self, c, powerstones=True))
 
     def floated_mana(self) -> int:
-        return len(mana_units(self))
+        return len(self.available_mana())
 
     def turn_pod(self, extra=False):
         # AN EXTRA TURN IS YOUR TURN, NOT A ROUND. `pod_round` is the three
@@ -875,7 +889,15 @@ def mana_units(g, powerstones: bool = False) -> list[frozenset]:
 def pay(g, cost, powerstones: bool = False) -> bool:
     """Spend `cost` if affordable. Treasures are consumed last and their
     sacrifice fires the artifact-leaves payoffs. `powerstones` lets Dyfed's
-    restricted mana pay too (an artifact spell or an ability, §0z74)."""
+    restricted mana pay too (an artifact spell or an ability, §0z74).
+    Under `tivit_shared_mana`, `g.available_mana` and `g.pay_from`."""
+    if g.cfg.get("tivit_shared_mana", False):
+        units = g.available_mana(powerstones)
+        idx = can_pay(cost, units)
+        if idx is None:
+            return False
+        g.pay_from(cost, units, idx)
+        return True
     units = mana_units(g, powerstones)
     idx = can_pay(cost, units)
     if idx is None:
@@ -918,7 +940,80 @@ def pay(g, cost, powerstones: bool = False) -> bool:
 
 
 def affordable(g, cost, powerstones: bool = False) -> bool:
-    return can_afford(cost, mana_units(g, powerstones))
+    return can_afford(cost, g.available_mana(powerstones))
+
+
+# THE SHARED POOL, behind `tivit_shared_mana` (OFF; the engine refactor's
+# Stage 2.3, §0z331). `mana_units` above is tivit's own pool, written before
+# the shared one carried owners (§0z8): a plain list in board order, so
+# `can_pay` has no tap order (lands before rocks), no hand-demand tie-break,
+# and the payment is tapped by board POSITION; no `on_mana_tap`, no
+# painland charge, no `land_colours`. The shared pool has all of it; tivit
+# adds its own sources AFTER it, ownerless, in `mana_units`' order:
+# Powerstones (only when the payment may take them), then Treasures.
+
+def shared_pool(g, powerstones: bool = False):
+    """`engine.available_mana`, with Havengul Mystery's {B} (§0z274) on
+    its land, then the Powerstones (if `powerstones`), then the Treasures."""
+    units = EN.available_mana(g)
+    mystery = havengul_sync(g)
+    if mystery is not None:
+        want_b = EN.hand_colour_demand(g).get("B", 0)
+        for i, o in enumerate(units.owners):
+            if o is mystery:
+                units[i] = MYSTERY_MANA
+                rank, _want, power = units.weights[i]
+                units.weights[i] = (rank, want_b, power)   # the hand's {B}
+    if g.cfg.get("tivit_sick_mana", True):
+        # The shared pool skips a summoning-sick creature's {T} (302.6), as
+        # `mana_units` does; counted the same way.
+        for p in g.board:
+            if (not p.tapped and not p.card.is_land and p.card.mana_ability
+                    and p.sick and p.card.is_creature):
+                g.m["sick_mana_skipped"] += 1
+    if powerstones:
+        units.extend([frozenset({"C"})] * untapped_powerstones(g))
+    # A TREASURE IS WEIGHTED AS THE ANY-COLOUR SOURCE IT IS (§0z331). An
+    # appended unit gets `ManaUnits.FOREIGN`, whose hand demand is 0, and
+    # `can_pay`'s surplus rule subtracts demand from supply: every land whose
+    # colour the hand wants was protected and the Treasure, which makes every
+    # one of those colours, was spent first -- -0.0083 +-0.0035 at T20, +1.16
+    # Treasures spent a game. With the demand an any-colour source gets in
+    # `engine.available_mana`, the shared pool is -0.0007 +-0.0020.
+    n_t = untapped_treasures(g)
+    if n_t:
+        demand = EN.hand_colour_demand(g)
+        want = max(demand.get(c, 0) for c in ("W", "U", "B", "C"))
+        units.extend([frozenset({"W", "U", "B", "C"})] * n_t)
+        for i in range(len(units) - n_t, len(units)):
+            units.weights[i] = (ManaUnits.FOREIGN[0], want, 0)
+    return units
+
+
+def shared_pay_from(g, cost, units, idx) -> None:
+    """Make the payment `can_pay` proved from `shared_pool`: the real units
+    through `spend` (tap their owners, `on_mana_tap`), the painlands from
+    the whole Payment, Havengul Mystery's 1 life, then the Powerstones and
+    Treasures off the end -- what `pay` does for `mana_units`."""
+    first_treasure = len(units) - untapped_treasures(g)
+    real = [i for i in idx if units.owners[i] is not None]
+    stones = sum(1 for i in idx
+                 if units.owners[i] is None and i < first_treasure)
+    used_treasures = sum(1 for i in idx if i >= first_treasure)
+    if stones:
+        g.powerstones_tapped += stones
+        g.m["powerstone_mana"] += stones
+    mystery = havengul_sync(g)
+    mystery_was = mystery.tapped if mystery is not None else True
+    spend(g, real, units)
+    charge_coloured_pain(g, idx, units)
+    if mystery is not None and not mystery_was and mystery.tapped:
+        g.your_life -= 1                     # "{T}, Pay 1 life: Add {B}."
+        g.m["mystery_life_paid"] += 1
+    g.m["mana_spent"] += stones + used_treasures   # `spend` counted the rest
+    if used_treasures:
+        sacrifice_tokens(g, "Treasure", used_treasures, tapped_first=False)
+        g.m["treasures_spent"] += used_treasures
 
 
 # ---------------------------------------------------------------------------
@@ -1427,7 +1522,7 @@ def main_phase(g):
         pools = {}
         mode_cost = {}
         xs = {}                  # item 45: the X each option pays
-        units = mana_units(g)
+        units = g.available_mana()
         for c in g.hand:
             if c.is_land:
                 continue
@@ -1456,7 +1551,7 @@ def main_phase(g):
             # that one CAN, and check_alt_cost_coverage enforces it.
             # An ARTIFACT spell may also spend Powerstone mana (§0z74); the
             # pool is only different when a Powerstone is untapped.
-            pool = (mana_units(g, True) if "Artifact" in c.types
+            pool = (g.available_mana(True) if "Artifact" in c.types
                     and untapped_powerstones(g) else units)
             # Only the lookahead reads an option's payment (§0z149).
             if torment_x_rule(g, c):
@@ -2284,7 +2379,7 @@ def treasure_vault(g) -> None:
     held = g.tokens["Treasure"]
     g.tokens["Treasure"] = 0                # Treasures may not pay
     try:
-        x = len(mana_units(g, True)) // 2
+        x = len(g.available_mana(True)) // 2
         per = 2 if g.has("Anointed Procession") else 1
         if x <= 0 or x * per < g.cfg.get("vault_min_treasures", 4):
             vault.tapped = False
