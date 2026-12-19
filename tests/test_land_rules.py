@@ -56,7 +56,8 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   locthwain=False           -> U
   castle_ardenvale=False    -> V
   high_market=False         -> W
-  draw_lands=False          -> X
+  the draw lands blank (`_draw_lands_ready` empty;
+  `draw_lands`' stand-in since Stage 3.4)         -> X
   petrified_field=False     -> Y
   crystal_vein=False        -> Z
 
@@ -434,7 +435,7 @@ def main() -> int:
         ({"locthwain": False}, {"U"}),
         ({"castle_ardenvale": False}, {"V"}),
         ({"high_market": False}, {"W"}),
-        ({"draw_lands": False}, {"X"}),
+        ({}, {"X"}, [(LO, "_draw_lands_ready", lambda g: [])]),
         ({"petrified_field": False}, {"Y"}),
         ({"crystal_vein": False}, {"Z"}),
     ]

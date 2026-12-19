@@ -20,7 +20,8 @@ out (`vault_hold="doubler"`). That mode MEASURED WORSE than spending the
 CASES
   A  the pod's spot removal targets Goldspan: one Treasure
   B  it targets a bigger threat instead: no Treasure
-  C  `goldspan_targeted=False`: no Treasure (the old Goldspan)
+  (C, `goldspan_targeted=False`, went with the switch in Stage 3.4,
+     §0z335; "the targeting hook does nothing" is the old Goldspan)
   D  hold "doubler", Primal Vigor out: the Vault's {C} is not in the pool
   E  hold "doubler", no doubler: it is
   F  hold "always", no doubler: it is not
@@ -33,7 +34,7 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   the Vault is never held                    -> D, F
   "doubler" holds without a doubler          -> E
 
-UNMUTATED (§0z15): B, C and G are the neighbours and the knob; H is the
+UNMUTATED (§0z15): B and G are the neighbours and the knob; H is the
 §0z68 behaviour the hold must not break.
 """
 import random
@@ -118,9 +119,6 @@ def run_cases():
     g = lgame(gold, LM.MOLECULE_MAN)
     removal(g)
     check("B a bigger threat is targeted: no Treasure", g.treasures, 0)
-    g = lgame(gold, goldspan_targeted=False)
-    removal(g)
-    check("C goldspan_targeted off: no Treasure", g.treasures, 0)
     vault, vigor = rcard("Treasure Vault"), rcard("Primal Vigor")
     check("D doubler out: the Vault is held",
           vault_in_pool(rgame(vault, vigor, vault_hold="doubler")), False)

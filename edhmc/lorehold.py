@@ -66,11 +66,9 @@ class LoreholdGame(BaseGame):
     def on_targeted(self, perm):
         """Goldspan Dragon: "Whenever Goldspan Dragon attacks OR BECOMES THE
         TARGET OF A SPELL, create a Treasure token." (Scryfall, verified
-        2026-09-26.) The pod's spot removal targets it (§0z77);
-        `goldspan_targeted=False` restores the attack-only Goldspan that
-        every table before §0z77 was measured with."""
-        if perm.card.name == "Goldspan Dragon" \
-                and self.cfg.get("goldspan_targeted", True):
+        2026-09-26.) The pod's spot removal targets it (§0z77); every table
+        before §0z77 was measured with the attack-only Goldspan."""
+        if perm.card.name == "Goldspan Dragon":
             self.treasures += 1
             self.m["treasures_made"] += 1
             self.m["goldspan_target_treasures"] += 1
@@ -96,12 +94,11 @@ class LoreholdGame(BaseGame):
             if n:
                 self.float_mana += n
                 self.m["cross_turn_mana_no_lorehold"] += n
-        if self.cfg.get("draw_lands", True):
-            ready = _draw_lands_ready(self)
-            land = ready[0] if ready else None
-            if draw_land_window(self, ready):   # it taps `land`, once a round
-                self.draw_lands_ready = [p for p in self.draw_lands_ready
-                                         if p is not land]
+        ready = _draw_lands_ready(self)
+        land = ready[0] if ready else None
+        if draw_land_window(self, ready):       # it taps `land`, once a round
+            self.draw_lands_ready = [p for p in self.draw_lands_ready
+                                     if p is not land]
 
     def available_mana(self):
         """`mana_units`: the shared pool, then Apex of Power's mana, then the
@@ -322,11 +319,10 @@ class LoreholdGame(BaseGame):
         more card types among cards in your graveyard, this creature gets
         +2/+2, has flying, and attacks each combat if able." (Scryfall,
         2026-09-29.) The flying was modelled; the +2/+2 was not (§0z83).
-        `drc_delirium_pt=False` restores that. "Attacks each combat if able"
+        "Attacks each combat if able"
         is still not modelled -- a drawback the engine's attack policy mostly
         agrees with anyway."""
         if (perm.card.name == "Dragon's Rage Channeler"
-                and self.cfg.get("drc_delirium_pt", True)
                 and OPP.delirium(self)):
             return 2
         return 0
@@ -385,15 +381,10 @@ class LoreholdGame(BaseGame):
                 g.m["land_tax_fetches"] += len(basics)
         # Smothering Tithe / Monologue Tax upkeep value -- the POD's draws and
         # spells over a round, so not on an extra turn, which has no round.
-        if extra:
-            pass
-        elif g.cfg.get("tithe_shared", True):
+        if not extra:
             n = tithe_treasures(g)                       # §0z151
             g.treasures += n
             g.m["treasures_made"] += n
-        elif g.has("Smothering Tithe"):
-            g.treasures += 2
-            g.m["treasures_made"] += 2
         n = 0 if extra else monologue_treasures(g)   # §0z246, one rule
         if n:
             g.treasures += n
@@ -856,10 +847,8 @@ def self_reduction(g, card) -> int:
 
     FURYGALE FLOCKING (Scryfall, 2026-10-09): "This spell costs {1} less to
     cast for each instant and sorcery card in your graveyard." Generic only,
-    so with two in the yard the miracle is free. `furygale_reduction=False`
-    prices it at the printed cost, for the mutation check."""
-    if (card.script == "furygale"
-            and g.cfg.get("furygale_reduction", True)):
+    so with two in the yard the miracle is free."""
+    if card.script == "furygale":
         return sum(1 for c in g.graveyard
                    if "Instant" in c.types or "Sorcery" in c.types)
     return 0
@@ -894,11 +883,10 @@ def reduce_cost(g, card, miracle=False, flashback=False):
                    if "Instant" in c.types or "Sorcery" in c.types)
     if card.name == "Blasphemous Act":
         # "{1} less for each creature on the battlefield" -- the pod's too.
-        # Their creatures were a flat 3; since §0z153 (`act_pod_count`) they
-        # are counted: the pod's creatures are a number in every pod.
-        theirs = (int(sum(o.creatures for o in OPP.living(g)) + 1e-9)
-                  if g.cfg.get("act_pod_count", True) else 3)
-        red += min(9, sum(1 for p in g.board if p.card.is_creature) + theirs)
+        # Their creatures were a flat 3; since §0z153 they are counted: the
+        # pod's creatures are a number in every pod.
+        red += min(9, sum(1 for p in g.board if p.card.is_creature)
+                   + OPP.pod_creatures(g))
     red += self_reduction(g, card)
     cost["gen"] = max(0, cost.get("gen", 0) - red)
     return cost
@@ -1361,10 +1349,7 @@ def join_the_collective(g, before):
     rule Culling Ritual's mana uses. A CEILING on the pod's half: their
     creatures are a count with no types (§4), so every one is taken as
     nonartifact. The Borgs are 1/1 creature tokens; their artifact type is
-    read by nothing in this engine. `collective_text=False` is a plain
-    wrath."""
-    if not g.cfg.get("collective_text", True):
-        return
+    read by nothing in this engine."""
     mine, pod_before = before
     on_board = {id(p) for p in g.board}
     x = sum(1 for p in mine if id(p) not in on_board)
@@ -1791,7 +1776,7 @@ def apply_spell_effects(g, card, is_copy=False, was_cast=True,
     # item 3). Both used to fire Monument to Endurance and remove no card,
     # so the hand grew by two where the text grows it by one (or none). A
     # copy pays no additional cost, but it does resolve Looting's discard.
-    n_disc = card.discards if g.cfg.get("discard_text", True) else 0
+    n_disc = card.discards
     after = card.name in DISCARD_AFTER_DRAW
     if n_disc and not after and not is_copy:
         discard_cards(g, n_disc)
@@ -2037,8 +2022,6 @@ def apply_spell_effects(g, card, is_copy=False, was_cast=True,
     # `pod_damage` is a single-target DAMAGE spell's number (Boros Charm is
     # the only card carrying one; tests/test_artists_talent.py pins that).
     deal_pod_damage(g, card.pod_damage, hits=1, spell=True)
-    if card.discards and not is_copy and not g.cfg.get("discard_text", True):
-        discard_triggers(g, card.discards)      # the pre-§0z117 stand-in
     if is_copy and was_cast:
         on_cast_triggers(g, card, is_copy=True)
 
@@ -2117,7 +2100,7 @@ def apex_of_power(g, is_copy=False, from_hand=True):
     "If this spell was cast from your hand" is why `is_copy` is read: an
     Arcane Bombardment or Mizzix's Mastery copy exiles the seven and gets NO
     mana, which is most of why copying this card is worse than casting it.
-    AND WHY `from_hand` IS (§0z178, `apex_from_hand`; Scryfall 2026-11-07):
+    AND WHY `from_hand` IS (§0z178; Scryfall 2026-11-07):
     a cast from anywhere else -- Galvanoth's upkeep cast off the top, an
     attack trigger's (The Dawning Archaic, Goliath Daydreamer), discover,
     Sunbird's Invocation, Paradigm, rebound, Past in Flames, Underworld
@@ -2134,8 +2117,7 @@ def apex_of_power(g, is_copy=False, from_hand=True):
     exiled = [g.library.pop() for _ in range(min(7, len(g.library)))]
     g.m["apex_exiled"] += len(exiled)
 
-    hand_rule = g.cfg.get("apex_from_hand", True)              # §0z178
-    if not is_copy and (from_hand or not hand_rule):
+    if not is_copy and from_hand:                              # §0z178
         want = {c: sum(x.cost.get(c, 0) for x in exiled) for c in ("R", "W")}
         g.apex_color = max(("R", "W"), key=lambda c: want[c])
         g.apex_mana += 10
@@ -2658,9 +2640,8 @@ def enters_battlefield(g, card):
     # PINNACLE MONK (§0z83): "When this creature enters, return target
     # instant or sorcery card from your graveyard to your hand." (Scryfall,
     # 2026-09-29.) Its prowess is still unmodelled, a floor its PARTLY
-    # reason names. `pinnacle_monk_etb=False` restores the body alone.
+    # reason names.
     if (card.name == "Pinnacle Monk"
-            and g.cfg.get("pinnacle_monk_etb", True)
             and regrow_best_spell(g) is not None):
         g.m["monk_returns"] += 1
     # STINGCASTER MAGE (Reality Fracture, preview text 2026-09-21):
@@ -2709,12 +2690,11 @@ def resolve_spell(g, card, paid, from_hand=True, exile=False, cheated=None):
         enters_battlefield(g, card)
     elif card.script in PARADIGM:
         pass                 # "Then exile this spell" (a copy: nothing)
-    elif card.script in SELF_EXILING and g.cfg.get("lorehold_recursion", True):
+    elif card.script in SELF_EXILING:
         pass                       # "Exile <self>." Not in the graveyard.
     elif card.script == "approach":
         pass        # it placed itself in the library, or the game is over
-    elif (from_hand and card.name in REBOUND
-          and g.cfg.get("rebound", True)):
+    elif from_hand and card.name in REBOUND:
         # REBOUND (702.88a): "If you cast this spell from your hand, exile it
         # as it resolves. At the beginning of your next upkeep, you may cast
         # this card from exile without paying its mana cost." A miracle is
@@ -2725,8 +2705,7 @@ def resolve_spell(g, card, paid, from_hand=True, exile=False, cheated=None):
         g.m["rebound_exiled"] += 1
     elif exile and ("Instant" in card.types or "Sorcery" in card.types):
         g.m["free_cast_exiled"] += 1   # "... exile it instead" (cast_free)
-    elif (from_hand and g.cfg.get("lorehold_recursion", True)
-          and g.has("Goliath Daydreamer")
+    elif (from_hand and g.has("Goliath Daydreamer")
           and ("Instant" in card.types or "Sorcery" in card.types)):
         # GOLIATH DAYDREAMER, FIRST ABILITY -- AND IT IS A DRAWBACK HERE.
         #
@@ -2816,8 +2795,6 @@ def invoke_calamity(g, self_card=None):
     A FLOOR, said out loud: Invoke Calamity is an INSTANT and this engine casts
     at sorcery speed, so the "hold it up and respond" line does not exist here.
     """
-    if not g.cfg.get("lorehold_recursion", True):
-        return
     cap = g.cfg.get("invoke_mv_cap", 6)
 
     # INVOKE CALAMITY IS NOT A LEGAL TARGET FOR ITSELF. It is on the stack
@@ -2889,8 +2866,6 @@ def volcanic_vision(g):
     which is also what makes the unmodelled damage biggest. Both halves scale
     with the same choice, so this row is a FLOOR in the ordinary direction.
     """
-    if not g.cfg.get("lorehold_recursion", True):
-        return
     best = regrow_best_spell(g)
     if best is None:
         return
@@ -2964,7 +2939,7 @@ def goliath_attack(g):
     nowhere afterwards. Cast from exile, not from hand, so Goliath's own
     first ability does not re-exile it; it goes to the graveyard.
     """
-    if not g.cfg.get("lorehold_recursion", True) or not g.dream_exile:
+    if not g.dream_exile:
         return
     # "You may cast a spell from among cards you own in exile with dream
     # counters": a choice (§0z104), so a gated card stays in exile.
@@ -3289,7 +3264,7 @@ def draw_land_windows(g):
     a draw on an OPPONENT'S turn -- and the first card drawn on a turn is a
     miracle. Neither was modelled: both were colourless lands.
 
-    THE POLICY, said out loud (`draw_lands`, default on), paid from the mana
+    THE POLICY, said out loud, paid from the mana
     held over your turn (`float_mana`, which counts the land's own {C} --
     so each activation costs 3 of it):
       Lorehold NOT on the battlefield: her rummage opens no windows, so the
@@ -3301,7 +3276,7 @@ def draw_land_windows(g):
     The opponents' draws are blind (§4). The Sanitarium's discard is the
     rummage's pick, to the graveyard (Artist's Talent's rule)."""
     ready = _draw_lands_ready(g)
-    if not ready or not g.cfg.get("draw_lands", True) or g.result is not None:
+    if not ready or g.result is not None:
         return
     if not g.commander_cast:
         for _ in OPP.acting(g):          # each opponent's TURN, §0z133

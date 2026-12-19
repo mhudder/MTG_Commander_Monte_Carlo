@@ -5751,6 +5751,13 @@ def living(g):
     return [o for o in g.opponents if o.alive and o.life > 0]
 
 
+def pod_creatures(g) -> int:
+    """The pod's creatures as a whole number: what a "for each creature
+    on the battlefield" reads of the opponents (Blasphemous Act, lorehold's
+    and the Saga engine's, §0z153). They were a flat 3 before."""
+    return int(sum(o.creatures for o in living(g)) + 1e-9)
+
+
 def life_loss(o, n: float) -> float:
     """How much life opponent `o` actually loses when an effect says `n`.
 

@@ -25,7 +25,11 @@ CASES
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   kokusho_text=False          -> A, B
   biotransference_text=False  -> C, D, E, F, G
-  discard_text=False          -> H, I
+  the old discards: triggers fired, no card removed
+                              -> H, I   (was `discard_text=False`, Stage 3.4;
+                                         a copy of Looting now fires its
+                                         triggers, which the old code did
+                                         not -- no case reads that)
   the Portal wipes creatures only -> M   (was `portal_text=False`, Stage 3.4)
 
 UNMUTATED (§0z15): J is the copy rule, which holds with the fix off too (the
@@ -189,12 +193,18 @@ def main() -> int:
         TI.coercive_carnage = lambda g: OPP.resolve_own_wipe(g)
         return lambda: setattr(TI, "coercive_carnage", real)
 
+    def old_discards():
+        # the pre-§0z117 discard: Monument's triggers, no card removed
+        real = LO.discard_cards
+        LO.discard_cards = lambda g, n: LO.discard_triggers(g, n) and 0
+        return lambda: setattr(LO, "discard_cards", real)
+
     # (cfg overrides, expected set[, patch]): a patch mutates a rule whose
     # switch Stage 3.4 removed and returns its undo.
     mutations = [
         ({"kokusho_text": False}, {"A", "B"}),
         ({"biotransference_text": False}, {"C", "D", "E", "F", "G"}),
-        ({"discard_text": False}, {"H", "I"}),
+        ({}, {"H", "I"}, old_discards),
         ({}, {"M"}, old_portal),
     ]
     print("MUTATION RUN -- exact sets\n")

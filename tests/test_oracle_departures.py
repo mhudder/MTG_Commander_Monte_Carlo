@@ -54,7 +54,7 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   beast_quest=False            -> K
   coat_types=False             -> L
   frostfang_connect=False      -> M
-  act_pod_count=False          -> N
+  the pod's creatures a flat 3  -> N   (was `act_pod_count=False`, Stage 3.4)
   tithe_forced_draws=False     -> O
   alt_win_at_upkeep=False      -> P
   dilemma_counters=False       -> R
@@ -330,6 +330,11 @@ def main() -> int:
         LO.LoreholdGame.turn_pod = no_extra_turns
         return lambda: setattr(LO.LoreholdGame, "turn_pod", real_turn_pod)
 
+    def flat_three():
+        real = OPP.pod_creatures
+        OPP.pod_creatures = lambda g: 3
+        return lambda: setattr(OPP, "pod_creatures", real)
+
     # (cfg overrides, expected set[, patch]): a patch installs a mutation of
     # the rule itself and returns its undo -- for a rule whose switch Stage
     # 3.4 removed (§0z335).
@@ -345,7 +350,7 @@ def main() -> int:
         ({"beast_quest": False}, {"K"}),
         ({"coat_types": False}, {"L"}),
         ({"frostfang_connect": False}, {"M"}),
-        ({"act_pod_count": False}, {"N"}),
+        ({}, {"N"}, flat_three),
         ({"tithe_forced_draws": False}, {"O"}),
         ({"alt_win_at_upkeep": False}, {"P"}),
         ({"dilemma_counters": False}, {"R"}),

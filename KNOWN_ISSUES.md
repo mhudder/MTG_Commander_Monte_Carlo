@@ -29059,6 +29059,25 @@ so they go too.
   loses T1 and T3, which "ETB_ANSWER_KNOBS empty" already breaks.
   `diag_azusa_animation` compares three flags, not four; `run_land_fidelity`
   and `run_pod_taxes` drop the removed knobs (Mind's Eye has no off arm).
+- (e4) lorehold: `apex_from_hand`, `collective_text`, `discard_text`,
+  `draw_lands` (the lands' activations are card text; when to use them is
+  the policy their docstring states), `lorehold_recursion`, `rebound`,
+  `goldspan_targeted`, `pinnacle_monk_etb`, `drc_delirium_pt`,
+  `furygale_reduction`, `act_pod_count` (lorehold and the Saga engine, now
+  one function, `opponents.pod_creatures`), and `tithe_shared` (lorehold's
+  flat 2 Treasures). Two neighbour cases gone (`test_lorehold_apex_pool` F,
+  `test_target_and_vault` C, whose "the targeting hook does nothing" is the
+  old Goldspan). Stand-ins, each expected set written before its run:
+  `test_lorehold_apex_pool` (every non-copy Apex cast from the hand),
+  `test_oracle_remainder` (the flat 2), `test_oracle_departures` (the pod's
+  creatures a flat 3), `test_land_rules` (no draw land ready),
+  `test_top_five` (the discard fires Monument and removes no card; a copy
+  of Looting fires it too, which the old code did not and no case reads).
+  No test set `collective_text`, `lorehold_recursion`, `rebound`,
+  `pinnacle_monk_etb`, `drc_delirium_pt` or `furygale_reduction`.
+  `run_lookback_finality` and `run_floors_batch` drop an arm on a removed
+  switch and report it as removed; `run_land_fidelity` keeps each group's
+  live knobs.
 
 ## How to read an ablation table
 

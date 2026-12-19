@@ -45,7 +45,7 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   modal_land_face=False          -> J
   spell_life_costs=False         -> K, L
   land_tax_shared=False          -> M
-  tithe_shared=False             -> N
+  lorehold's old Tithe (a flat 2) -> N   (was `tithe_shared=False`, Stage 3.4)
   wurm_route_pieces=False        -> O
   has() blind to Elesh Norn      -> P, Q   (was `norn_text=False`, Stage 3.4)
   kalitas_text=False             -> R
@@ -323,6 +323,11 @@ def main() -> int:
                                                     and real(self, name))
         return lambda: setattr(SG.ShilgengarGame, "has", real)
 
+    def old_tithe():
+        real = LO.tithe_treasures
+        LO.tithe_treasures = lambda g: 2 if g.has("Smothering Tithe") else 0
+        return lambda: setattr(LO, "tithe_treasures", real)
+
     # (cfg overrides, expected set[, patch]): a patch mutates a rule whose
     # switch Stage 3.4 removed (§0z335) and returns its undo.
     mutations = [
@@ -332,7 +337,7 @@ def main() -> int:
         ({"modal_land_face": False}, {"J"}),
         ({"spell_life_costs": False}, {"K", "L"}),
         ({"land_tax_shared": False}, {"M"}),
-        ({"tithe_shared": False}, {"N"}),
+        ({}, {"N"}, old_tithe),
         ({"wurm_route_pieces": False}, {"O"}),
         ({}, {"P", "Q"}, no_norn),
         ({"kalitas_text": False}, {"R"}),

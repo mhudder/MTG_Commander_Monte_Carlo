@@ -2282,6 +2282,18 @@ REMOVED_SWITCHES = {
     "horn_doubled_legacy": "§0z41 (card text: Horn of Greed draws once a land drop)",
     "land_fetch": "§0z115 (card text: a fetchland searches when played)",
     "terastodon_etb_returns": "§0z257 (card text: Terastodon's ETB on every entry)",
+    "apex_from_hand": "§0z178 (card text: Apex of Power's ten only from the hand)",
+    "collective_text": "§0z157 (card text: Join the Collective's Borgs)",
+    "discard_text": "§0z117 (card text: a discard as cost or after the draw)",
+    "draw_lands": "§0z185 (card text: the draw lands' activations)",
+    "lorehold_recursion": "§0z54 (card text: lorehold's recursion and self-exile)",
+    "rebound": "§0z335 (card text: rebound)",
+    "goldspan_targeted": "§0z77 (card text: Goldspan Dragon's Treasure when targeted)",
+    "pinnacle_monk_etb": "§0z83 (card text: Pinnacle Monk's ETB)",
+    "drc_delirium_pt": "§0z83 (card text: Dragon's Rage Channeler's delirium +2/+2)",
+    "furygale_reduction": "§0z124 (card text: Furygale Flocking's cost reduction)",
+    "act_pod_count": "§0z153 (card text: Blasphemous Act counts the pod's creatures)",
+    "tithe_shared": "§0z151 (card text: Smothering Tithe's shared rule)",
 }
 
 
@@ -3736,8 +3748,8 @@ def land_tax(g) -> int:
 
 
 def tithe_treasures(g) -> int:
-    """SMOTHERING TITHE, one rule for lorehold and shilgengar (§0z151,
-    `tithe_shared`): "Whenever an opponent draws a card, that player may pay
+    """SMOTHERING TITHE, one rule for lorehold and shilgengar (§0z151):
+    "Whenever an opponent draws a card, that player may pay
     {2}. If the player doesn't, you create a Treasure token." Since item 52
     (§0z246, `tithe_from_pod`, with `pod_mana`): each opponent's draw step,
     unpaid from what it had left over, since your last upkeep. Off, the old

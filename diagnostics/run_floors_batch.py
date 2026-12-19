@@ -44,6 +44,11 @@ ARMS = {
     "R_old": ("rendmaw", {"elder_fetch": False, "solemn_text": False,
                           "gloomshrieker_text": False}),
 }
+# Stage 3.4 (§0z335) removed the switches that restored a misread card, and
+# `run_game` refuses one, so an arm that sets one is dropped; its row is
+# under its own section.
+from edhmc.engine import REMOVED_SWITCHES as _GONE        # noqa: E402
+ARMS = {k: v for k, v in ARMS.items() if not set(v[1]) & set(_GONE)}
 
 
 def job(a):
@@ -64,6 +69,9 @@ def col(outdir, arm, t, m):
 
 def report(outdir):
     def row(label, a, b, m="won"):
+        if not {a, b} <= set(ARMS):       # an arm on a removed switch
+            print(f"  {label:<44}(arm's switch removed, §0z335)")
+            return
         cells = []
         for t in (10, 20):
             d = col(outdir, a, t, m) - col(outdir, b, t, m)
@@ -72,7 +80,7 @@ def report(outdir):
         print(f"  {label:<44}" + "   ".join(cells))
 
     def means(arms, keys):
-        for a in arms:
+        for a in (a for a in arms if a in ARMS):
             print(f"  {a:<11} T20 a game: " + ", ".join(
                 f"{k} {col(outdir, a, 20, k).mean():.3f}" for k in keys))
 

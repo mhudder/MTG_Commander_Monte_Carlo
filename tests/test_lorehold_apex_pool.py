@@ -12,7 +12,7 @@ spell was cast from your hand, add ten mana of any one color." Two defects:
     the library, graveyard or exile -- Galvanoth, The Dawning Archaic's and
     Goliath Daydreamer's attack triggers, discover, Sunbird's Invocation,
     Paradigm, rebound, Past in Flames, Underworld Breach -- made ten
-    (`apex_from_hand`).
+    (`apex_from_hand`, removed in Stage 3.4, §0z335).
   - THE POOL (`g.apex_mana`, Explosive Welcome's {R}{R}{R} too) lasted the
     turn; CR 106.4 empties it at the end of each step and phase
     (`lorehold.empty_pool`, `lorehold_pool_empties`).
@@ -25,7 +25,7 @@ CASES
   D  Apex cast from the hand: ten mana, and the seven exiled
   E  Apex cast NOT from the hand: no mana, the seven still exiled, and
      counted (`apex_not_from_hand`)
-  F  NEIGHBOUR: `apex_from_hand=False` gives the non-hand cast its ten
+  (F, `apex_from_hand=False` as a neighbour, went with the switch, §0z335)
   G  a COPY makes nothing and is not counted as a non-hand cast
   H  THE RESOLVE PATH carries the zone: `resolve_spell(..., from_hand=False)`
      makes no mana, and `from_hand=True` makes ten
@@ -33,9 +33,10 @@ CASES
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   lorehold_pool_empties=False everywhere   -> A
-  apex_from_hand=False everywhere          -> E, H
+  the old hand rule (every non-copy cast is
+  from the hand)                           -> E, H
 
-UNMUTATED (§0z15): B and F are the knobs' own neighbours; C records the
+UNMUTATED (§0z15): B is the knob's own neighbour; C records the
 calls `your_turn` makes, so neither knob reaches it -- it fails if a
 boundary's call is removed or moved; D and G hold under both knobs (a hand
 cast always makes ten, a copy never does); I holds because the Treasures are
@@ -121,11 +122,6 @@ def run_cases():
           (g.apex_mana, g.m["apex_exiled"], g.m["apex_not_from_hand"]),
           (0, 7, 1))
 
-    g = fresh(apex_from_hand=False)
-    L.apex_of_power(g, from_hand=False)
-    check("F apex_from_hand=False: the non-hand cast makes ten",
-          g.apex_mana, 10)
-
     g = fresh()
     L.apex_of_power(g, is_copy=True, from_hand=True)
     check("G a copy makes nothing, and is not a non-hand cast",
@@ -155,20 +151,27 @@ def main() -> int:
         return 1 if FAIL else 0
 
     print("MUTATION RUN -- exact sets\n")
+    real_apex = L.apex_of_power
+
+    def old_hand_rule(g, *a, from_hand=False, **kw):
+        return real_apex(g, *a, from_hand=True, **kw)
     muts = {
         "lorehold_pool_empties=False everywhere":
             ({"A"}, {"lorehold_pool_empties": False}),
-        "apex_from_hand=False everywhere":
-            ({"E", "H"}, {"apex_from_hand": False}),
+        "the old hand rule: every non-copy cast is from the hand":
+            ({"E", "H"}, {}, old_hand_rule),
     }
     bad = 0
-    for label, (want, cfg) in muts.items():
+    for label, (want, cfg, *apex) in muts.items():
         print(f"-- {label}")
         EXTRA_CFG = cfg
+        if apex:
+            L.apex_of_power = apex[0]
         try:
             broke = run_cases()
         finally:
             EXTRA_CFG = {}
+            L.apex_of_power = real_apex
         ok = broke == want
         bad += (not ok)
         print(f"   broke {sorted(broke) or 'nothing'}  expected "

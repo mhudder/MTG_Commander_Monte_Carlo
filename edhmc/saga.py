@@ -119,7 +119,7 @@ THE OWNER'S DATHON LIST (§0z290, `decks/dathonlist_v1.py`)
     `prune_auras`).
   * COSTS (`cost_of`): Herald of the Pantheon, {1} less per Herald for an
     enchantment spell; Blasphemous Act, {1} less per creature on the
-    battlefield, the pod's counted (lorehold's rule, `act_pod_count`).
+    battlefield, the pod's counted (lorehold's rule, §0z153).
   * DESTINY SPINNER's "can't be countered" is `opponents.uncounterable`'s.
   * WILDSEAR: an enchantment spell cast FROM HAND cascades (`cascade`):
     the first nonland card with lesser mana value is cast free unless the
@@ -945,7 +945,7 @@ class SagaGame(BaseGame):
         "Enchantment spells you cast cost {1} less to cast." CLOUD KEY, the
         type it was given (§0z304). BLASPHEMOUS
         ACT: "This spell costs {1} less to cast for each creature on the
-        battlefield" -- the pod's too, lorehold's rule (`act_pod_count`).
+        battlefield" -- the pod's too, lorehold's rule (§0z153).
         GEIST OF SAINT THALIA and LONGSHOT, a noncreature spell (§0z319)."""
         cost = card.cost
         red = 0
@@ -964,9 +964,7 @@ class SagaGame(BaseGame):
             red += (self.count("Geist of Saint Thalia")
                     + self.count("Longshot, Rebel Bowman"))
         if card.name == "Blasphemous Act":
-            theirs = (int(sum(o.creatures for o in OPP.living(self)) + 1e-9)
-                      if self.cfg.get("act_pod_count", True) else 3)
-            red += min(9, len(self.creatures()) + theirs)
+            red += min(9, len(self.creatures()) + OPP.pod_creatures(self))
         if red and cost.get("gen", 0):
             cost = dict(cost)
             cost["gen"] = max(0, cost["gen"] - red)

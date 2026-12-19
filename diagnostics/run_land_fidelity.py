@@ -47,6 +47,11 @@ G2 = {"land_etb_rules": False, "painland_life": False,
 G3 = {"draw_lands": False, "locthwain": False, "castle_ardenvale": False,
       "high_market": False, "land_outlets": False, "petrified_field": False,
       "crystal_vein": False}
+# Stage 3.4 (§0z335) removed the switches that restored a misread card, and
+# `run_game` refuses one: each group keeps only its live knobs.
+from edhmc.engine import REMOVED_SWITCHES as _GONE        # noqa: E402
+G1, G2, G3 = ({k: v for k, v in grp.items() if k not in _GONE}
+              for grp in (G1, G2, G3))
 ARMS = {"all off": {**G1, **G2, **G3}, "G1 off": G1, "G2 off": G2,
         "G3 off": G3, "shock needed": {"shock_pay": "needed"}}
 COUNTERS = ("shock_life", "painland_life", "fetch_life", "karoo_bounces",
