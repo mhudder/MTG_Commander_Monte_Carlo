@@ -17,7 +17,7 @@ CASES
   A  Storm Cauldron: one more land drop; none without it
   B  ... a Forest tapped for mana returns to hand once the payment is done;
      a token land is not tapped for mana under it
-  C  `storm_cauldron=False`: the Forest stays, tapped
+  (C, `storm_cauldron=False`, went with the switch in Stage 3.4, §0z335)
   D  `damage_you`: without the Angel the damage passes; with it nothing
      does and twice it is milled, fractions carried (0.6 + 0.6 mills 2)
   E  the pod's chip damage with the Angel out: life untouched, cards milled
@@ -50,7 +50,7 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   the trigger returns lands that left             -> J
   a land pays its own activation                  -> K
 
-UNMUTATED (§0z15): C is the off switch, read by the plain run.
+UNMUTATED (§0z15): none since C went.
 """
 import random
 import sys
@@ -130,14 +130,6 @@ def run_cases():
           (paid, [c.name for c in g.hand], tok in g.board and not tok.tapped,
            g.land_mana_live(tok)),
           (True, ["Forest"], True, False))
-
-    g = agame(storm_cauldron=False)
-    put(g, cauldron)
-    land = put(g, forest)
-    g.response_pay({"G": 1})
-    g.cauldron_flush()
-    check("C storm_cauldron=False: the Forest stays, tapped",
-          (g.hand, land.tapped), ([], True))
 
     angel = find(SM, "Angel of Suffering")
     g = sgame()

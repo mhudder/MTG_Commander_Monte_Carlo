@@ -84,7 +84,7 @@ them are load-bearing and none of the four was true before:
      hold the mana back instead of casting the spell.
 
 INDESTRUCTIBLE AND REACH ARE READ SINCE §0z231 (`indestructible_granted`,
-`reach_granted`; `animated_land_text=False` is the old rule). WHAT FOLLOWS
+`reach_granted`; the old rule's switch is removed, §0z335). WHAT FOLLOWS
 IS THE OLD STATE, kept for its reasoning. INDESTRUCTIBLE AND REACH ARE
 CARRIED BUT NOT READ, AND SINCE THE COMBAT FLIP
 THEY CAN MATTER (§0z204; item 46, §0z197 D). `spot_removal` and `board_wipe`
@@ -335,10 +335,11 @@ SAC_DRAW_LANDS = {
     "The Hunter Maze":     ({"gen": 1, "G": 1},  True,  0),
 }
 
-# §0z257: this list's ETB answer creatures (`OPP.ETB_ANSWERS`), each with the
-# switch for its ETB on an entry that is NOT its cast (a tutor, Genesis Wave)
-# or is a COPY (Springheart): the cast's ETB `OPP.countered` resolves. False
-# is the cast-only rule. Checked against the census at import
+# §0z257: this list's ETB answer creatures (`OPP.ETB_ANSWERS`), whose ETB
+# fires on an entry that is NOT its cast (a tutor, Genesis Wave) or is a COPY
+# (Springheart): the cast's ETB `OPP.countered` resolves. Each value is the
+# switch that restored the cast-only rule, removed in Stage 3.4 (§0z335) and
+# refused by `run_game`. Checked against the census at import
 # (`check_etb_answer_knobs`), as shilgengar's is.
 ETB_ANSWER_KNOBS = {"Terastodon": "terastodon_etb_returns"}
 
@@ -356,8 +357,7 @@ def journey_pre_land(g) -> bool:
     the first land step. Off, it waits for the main phase like any sorcery,
     after the drops -- the old timing. A sorcery, so not in LAND_ENABLERS,
     which `check_land_enabler_coverage` derives from `has()` reads."""
-    return bool(g.cfg.get("journey_text", True)
-                and g.cfg.get("journey_pre_land", True))
+    return bool(g.cfg.get("journey_pre_land", True))
 
 
 LAND_ENABLERS = frozenset({
@@ -538,7 +538,6 @@ class AzusaGame(BaseGame):
         cfg.setdefault("land_animation", "full")     # "full"|"legacy"|"off"
         cfg.setdefault("animated_lands_block", True)
         cfg.setdefault("rude_awakening_modes", True)
-        cfg.setdefault("planeswalker_abilities", True)
 
         # 2026-09-08: ONE ATTACK AT THE WHOLE POD, not at one player, and the
         # damage metric bounded at what could actually have mattered. Lives in
@@ -777,10 +776,7 @@ class AzusaGame(BaseGame):
         3): an animated land's "indestructible" (Sylvan Awakening), and
         Nissa, Who Shakes the World's emblem, "Lands you control have
         indestructible" -- which matters in combat, where an animated land
-        can die, and nowhere else (the pod's removal excludes lands).
-        `animated_land_text=False` is the old rule."""
-        if not self.cfg.get("animated_land_text", True):
-            return False
+        can die, and nowhere else (the pod's removal excludes lands)."""
         if self.nissa_emblem and perm.card.is_land:
             return True
         anim = self.animation_of(perm)
@@ -790,10 +786,7 @@ class AzusaGame(BaseGame):
         """`opponents.reach_of`'s hook (§0z231, §0z206 floors 2 and 4): an
         animated land's "reach" (Sylvan Awakening) and Sapling Nursery's
         "3/4 green Treefolk creature token with reach". Under A2 a reach
-        blocker can take a flier. `animated_land_text=False` is the old
-        rule."""
-        if not self.cfg.get("animated_land_text", True):
-            return False
+        blocker can take a flier."""
         if id(perm) in self.reach_tokens:
             return True
         anim = self.animation_of(perm)
@@ -1393,8 +1386,7 @@ class AzusaGame(BaseGame):
         # fix the draw sat inside `_landfall_payoffs`, so with both doublers
         # out one land drop drew THREE cards -- and in a deck whose measured
         # constraint is cards, that inflated both doublers' rows.
-        if played and not self.cfg.get("horn_doubled_legacy", False):
-            self.draw(self.count("Horn of Greed"))
+        self.horn_of_greed(played)
         # WHO HAS A TRIGGER, read BEFORE any of them resolves (§0z101). A
         # landfall ability triggers when the land enters, so a Racetrack Bird,
         # a Mossborn Hydra or a Godmaw made BY one of this land's own triggers
@@ -1503,6 +1495,14 @@ class AzusaGame(BaseGame):
         self.make_permanent(tok, sick=False, is_token=True)
         self.m["landers_made"] += 1
 
+    def horn_of_greed(self, played) -> None:
+        """Horn of Greed: "Whenever a player plays a land, that player
+        draws a card." Once a land PLAYED, outside the doubled loop
+        (`land_entered`, §0z41). A method so a test can put the old rule
+        back without a switch (§0z335)."""
+        if played:
+            self.draw(self.count("Horn of Greed"))
+
     def _landfall_payoffs(self, card, played=False, birds=()):
         """The payoffs themselves, split out so Ancient Greenwarden can run
         them twice. Everything here is a triggered ability of a permanent you
@@ -1526,10 +1526,7 @@ class AzusaGame(BaseGame):
         project today -- checked, not argued, with check_unchanged_decks.py.
         """
         # Horn of Greed used to draw HERE, once per doubled rep -- the bug
-        # §0z41 fixed. `horn_doubled_legacy=True` restores it, so the size of
-        # the correction can be measured on the same seeds.
-        if played and self.cfg.get("horn_doubled_legacy", False):
-            self.draw(self.count("Horn of Greed"))
+        # §0z41 fixed (its switch removed, §0z335).
         # Zabu, Ka-Zar's token: "Landfall -- whenever a land you control
         # enters, put a +1/+1 counter on Zabu." Legendary, so at most one, and
         # it is a TOKEN, so it grows rather than multiplying -- the opposite
@@ -1875,8 +1872,6 @@ class AzusaGame(BaseGame):
         is a swap rather than a retype -- and she is not summoning sick,
         because a Planeswalker never is: she can activate the same turn.
         """
-        if not self.cfg.get("planeswalker_abilities", True):
-            return
         perm = next((p for p in self.board
                      if p.card.name
                      == "Nissa, Vastwood Seer // Nissa, Sage Animist"), None)
@@ -1932,10 +1927,9 @@ class AzusaGame(BaseGame):
         "unmodelled" until §0z209 item 13)."""
         # A TRUE FETCH PAYS 1 LIFE (§0z115): "{T}, Pay 1 life, Sacrifice this
         # land" -- the number from its oracle text (`LAND_RULES`), behind
-        # `land_fetch` and `charge_life_costs`. Never the last life point.
+        # `charge_life_costs`. Never the last life point.
         life = LAND_RULES.get(fetchland_card.name, {}).get("fetch", (0,))[0]
-        if not (life and self.cfg.get("land_fetch", True)
-                and self.cfg.get("charge_life_costs", True)):
+        if not (life and self.cfg.get("charge_life_costs", True)):
             life = 0
         if life and self.your_life <= life:
             return
@@ -2315,10 +2309,9 @@ class AzusaGame(BaseGame):
         them, so this is a floor. Two pilot rules, said out loud: a TOKEN land
         is not tapped for mana under it (it would cease to exist), nor is an
         Ashaya creature-land (the creature would go back to hand), in
-        `land_mana_live` and `creature_land_mana`. `storm_cauldron=False` is
-        the old blank."""
-        return (self.cfg.get("storm_cauldron", True)
-                and self.has("Storm Cauldron"))
+        `land_mana_live` and `creature_land_mana`. The old blank's switch is
+        removed (§0z335)."""
+        return self.has("Storm Cauldron")
 
     def land_tapped_for_mana(self, p) -> None:
         """`engine.on_mana_tap`'s hook: queue a LAND for Storm Cauldron."""
@@ -2455,9 +2448,8 @@ class AzusaGame(BaseGame):
         has no creature with a {T} ability that pays. Untapping an attacker
         to block on the pod's turn is not used, a floor since A2 lets your
         untapped creatures block (§0z199; item 46 corrected "your creatures
-        never block"). `quirion_bounce=False` is the old blank."""
-        if (not self.cfg.get("quirion_bounce", True)
-                or not self.has("Quirion Ranger")
+        never block"). The old blank's switch is removed (§0z335)."""
+        if (not self.has("Quirion Ranger")
                 or getattr(self, "quirion_turn", None) == self.quirion_key()):
             return False
         pool = [p for p in self.board
@@ -2741,16 +2733,12 @@ class AzusaGame(BaseGame):
         elif (script == "realms_uncharted"
               and self.cfg.get("realms_text", True)):
             self.realms_uncharted()
-        elif (script == "journey_of_discovery"
-              and self.cfg.get("journey_text", True)):
-            self.m["journey_resolved"] += 1      # either rule: the reach
+        elif script == "journey_of_discovery":
+            self.m["journey_resolved"] += 1
             self.journey_of_discovery()
-        elif script in ("cultivate", "seek_horizon", "journey_of_discovery",
-                        "realms_uncharted"):
-            if script == "journey_of_discovery":
-                self.m["journey_resolved"] += 1  # either rule: the reach
+        elif script in ("cultivate", "seek_horizon", "realms_uncharted"):
             n = {"cultivate": 2, "seek_horizon": 3,
-                "journey_of_discovery": 2, "realms_uncharted": 2}[script]
+                 "realms_uncharted": 2}[script]
             to_battlefield = 1 if script == "cultivate" else 0
             for _ in range(to_battlefield):
                 land = next((c for c in self.library if c.is_land and c.name == "Forest"), None)
@@ -2793,18 +2781,12 @@ class AzusaGame(BaseGame):
         elif script == "animist":
             self.wave(self.x_paid(card, "animist_x"), lands_only=True)
         elif script == "nylea_land":
-            # "Search your library for up to X LAND cards" (§0z256,
-            # `nylea_any_land`): any land, the best by `land_rank` (a fetch,
-            # then green, then untapped) -- it took Forests only, the old
-            # rule. Recomputed per pick, so the X picks are X distinct cards.
-            any_land = self.cfg.get("nylea_any_land", True)
+            # "Search your library for up to X LAND cards" (§0z256): any
+            # land, the best by `land_rank` (a fetch, then green, then
+            # untapped) -- it took Forests only, the old rule (§0z335).
+            # Recomputed per pick, so the X picks are X distinct cards.
             for _ in range(self.x_paid(card, "nylea_x")):
-                if any_land:
-                    pool = [c for c in self.library if c.is_land]
-                    land = (max(pool, key=self.land_rank) if pool else None)
-                else:
-                    land = next((c for c in self.library
-                                 if c.is_land and c.name == "Forest"), None)
+                land = self.nylea_pick()
                 if land is None:
                     break
                 remove_card(self.library, land)
@@ -2891,10 +2873,8 @@ class AzusaGame(BaseGame):
         """
         if card.name in ETB_ANSWER_KNOBS and (not cast or is_copy):
             # §0z257: put in, or a copy -- the cast's ETB is `countered`'s.
-            # Counted in both legs, the switch's reach.
             self.m["etb_answer_returns"] += 1
-            if self.cfg.get(ETB_ANSWER_KNOBS[card.name], True):
-                OPP.answer_on_entry(self, card)
+            OPP.answer_on_entry(self, card)
         if card.name == "Avenger of Zendikar":
             n = sum(1 for p in self.board if p.card.is_land)
             self.make_tokens(n, 0, 1, "Plant")
@@ -3126,6 +3106,12 @@ class AzusaGame(BaseGame):
             self.animate_lands(2, 2, targets=self.your_lands(),
                                source="Rude Awakening")
 
+    def nylea_pick(self):
+        """Nylea's Intervention's next land (§0z256): any land in the
+        library, the best by `land_rank`; None when none is left."""
+        pool = [c for c in self.library if c.is_land]
+        return max(pool, key=self.land_rank) if pool else None
+
     def journey_of_discovery(self):
         """JOURNEY OF DISCOVERY {2}{G}, Sorcery (Scryfall, 2026-11-25):
 
@@ -3135,8 +3121,8 @@ class AzusaGame(BaseGame):
             * You may play up to two additional lands this turn.
             Entwine {2}{G} (Choose both if you pay the entwine cost.)
 
-        §0z253. Only the first mode existed (`journey_text=False` is that
-        rule). Entwine is paid here, on resolution, as Rude Awakening's is
+        §0z253. Only the first mode existed (that rule's switch is removed,
+        §0z335). Entwine is paid here, on resolution, as Rude Awakening's is
         (the cost model is one cost a card, item 1b).
 
         THE PILOT'S RULES, said out loud:
@@ -3291,18 +3277,7 @@ class AzusaGame(BaseGame):
         if not lands_only:
             self.m["wave_casts"] += 1
         if lands_only:
-            if self.cfg.get("animist_reveal", True):          # §0z211
-                self.awakening_reveal(x)
-                return
-            put = 0
-            for _ in range(x):
-                land = next((c for c in self.library if c.is_land), None)
-                if land is None:
-                    break
-                remove_card(self.library, land)
-                self.make_permanent(land, sick=False, tapped=True)
-                self.land_entered(land, played=False)
-                put += 1
+            self.awakening_reveal(x)                          # §0z211
             return
         if self.cfg.get("genesis_wave_reveal", True):      # §0z210
             revealed = [self.library.pop()
@@ -3347,7 +3322,7 @@ class AzusaGame(BaseGame):
         and/or sorcery cards in your graveyard, untap those lands."
 
         The lands AMONG the top X, not the first X lands anywhere -- the old
-        rule (`animist_reveal=False`) took `next(c for c in self.library if
+        rule (its switch removed, §0z335) took `next(c for c in self.library if
         c.is_land)` four times, and index 0 is the library's BOTTOM, so it
         took the four deepest lands (§0z209 item 2). The rest go under the
         library on their own addressed stream (§0z17), in place, so no
@@ -3523,10 +3498,9 @@ class AzusaGame(BaseGame):
         (103.8c) -- and you pay from what you left untapped on your own turn
         (502.3: it stays untapped through theirs), a Treasure included, when
         the draw is safe (§0z42). One draw an opponent turn: the pod casts
-        no draw spells. `minds_eye_from_pod` off, or `pod_mana` off, is the
-        old engine, where the card did nothing."""
-        on = self.cfg.get("minds_eye_from_pod", True)        # §0z246
-        if not (self.has("Mind's Eye") and OPP.pod_tax_on(self, on)
+        no draw spells. `pod_mana` off is the old engine, where the card did
+        nothing (its own switch is removed, §0z335)."""
+        if not (self.has("Mind's Eye") and OPP.pod_mana_on(self)
                 and self.opponents[i].alive):
             return
         self.m["minds_eye_triggers"] += 1
@@ -4296,16 +4270,13 @@ class AzusaGame(BaseGame):
         ANIMIST'S AWAKENING: no more than the library holds -- a bigger X
           reveals nothing more.
         NYLEA'S INTERVENTION: no more than the lands left -- "up to X land
-          cards", so mana past them finds nothing. The Forests left, under
-          the old pick (`nylea_any_land=False`, §0z256)."""
+          cards", so mana past them finds nothing (§0z256)."""
         if card.script == "genesis_wave":
             return lambda x: draw_is_safe(self, x)
         if card.script == "animist":
             return lambda x: x <= max(card.x_pips, len(self.library))
         if card.script == "nylea_land":
-            any_land = self.cfg.get("nylea_any_land", True)
-            lands = sum(1 for c in self.library
-                        if c.is_land and (any_land or c.name == "Forest"))
+            lands = sum(1 for c in self.library if c.is_land)
             return lambda x: x <= max(card.x_pips, lands)
         return None
 
@@ -4359,8 +4330,6 @@ class AzusaGame(BaseGame):
         activates the turn she lands, which is the actual rule. `pw_used`
         makes the second call a no-op for a walker the first one already used.
         """
-        if not self.cfg.get("planeswalker_abilities", True):
-            return
         for perm in list(self.board):
             if perm.card.name not in PLANESWALKERS or id(perm) in self.pw_used:
                 continue
@@ -5211,9 +5180,8 @@ def memory_jar_crack(g) -> None:
 
     NOT MODELLED: the pod's half -- each opponent's seven for your turn,
     with their instants in it. The pod holds no hand (§4), so the row is a
-    CEILING by that half. `memory_jar=False` is the old rule (the card
-    blank)."""
-    if not g.cfg.get("memory_jar", True) or g.jar_exiled is not None:
+    CEILING by that half. The old rule was the card blank (§0z335)."""
+    if g.jar_exiled is not None:
         return
     jar = next((p for p in g.board if p.card.name == MEMORY_JAR
                 and not p.tapped), None)

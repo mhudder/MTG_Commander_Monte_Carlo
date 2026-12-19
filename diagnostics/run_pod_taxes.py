@@ -28,14 +28,14 @@ from edhmc.experiment import DEFAULT_CFG
 from edhmc.pending import build_pending
 
 N, HORIZONS = 15000, (10, 20)
-KNOBS = ("rhystic_from_pod", "tithe_from_pod", "monologue_from_pod",
-         "minds_eye_from_pod")
+# `minds_eye_from_pod` was the fourth; removed in Stage 3.4 (§0z335), so
+# Mind's Eye has no off arm and azusa is not measured here.
+KNOBS = ("rhystic_from_pod", "tithe_from_pod", "monologue_from_pod")
 RULES = {"off": dict(DEFAULT_CFG, **{k: False for k in KNOBS}),
          "on": dict(DEFAULT_CFG, **{k: True for k in KNOBS})}
 CARDS = {"tivit": ["Rhystic Study", "Monologue Tax"],
          "lorehold": ["Smothering Tithe"],
-         "shilgengar": ["Smothering Tithe"],
-         "azusa": ["Mind's Eye"]}
+         "shilgengar": ["Smothering Tithe"]}
 
 
 def job(args):

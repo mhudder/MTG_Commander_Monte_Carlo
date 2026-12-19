@@ -42,8 +42,8 @@ HORIZONS = (10, 20)
 DECKS = ("rendmaw", "lorehold", "karlov", "tivit", "shilgengar", "azusa")
 G1 = {"land_only_if": False, "nykthos_devotion": False,
       "eldrazi_temple": False, "vault_paid": False}
-G2 = {"land_etb_rules": False, "painland_life": False, "land_fetch": False,
-      "karoo_bounce": False}
+G2 = {"land_etb_rules": False, "painland_life": False,
+      "karoo_bounce": False}      # land_fetch: removed, Stage 3.4 (§0z335)
 G3 = {"draw_lands": False, "locthwain": False, "castle_ardenvale": False,
       "high_market": False, "land_outlets": False, "petrified_field": False,
       "crystal_vein": False}

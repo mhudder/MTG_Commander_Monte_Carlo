@@ -4,7 +4,7 @@ target creature once a turn for no modelled payoff" -- but in this deck the
 COST is the payoff.
 
     python -m tests.test_azusa_quirion
-    python -m tests.test_azusa_quirion --mutate   # 5 mutations, exact sets
+    python -m tests.test_azusa_quirion --mutate   # 4 mutations, exact sets
 
     Quirion Ranger {G} 1/1   (Scryfall, verified 2026-10-13)
     Return a Forest you control to its owner's hand: Untap target creature.
@@ -18,14 +18,14 @@ CASES
   D  a token Forest is never returned (it would cease to exist)
   E  no Ranger, no bounce
   F  a tapped Forest is returned before an untapped one (the mana line)
-  G  `quirion_bounce=False`: no bounce
+  (G, `quirion_bounce=False`, went with the switch in Stage 3.4, §0z335,
+     and its mutation "the knob is ignored" with it)
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   quirion_ranger_bounce never bounces          -> A, C, F
   the once-a-turn guard is gone                -> C
   a token Forest may be returned               -> D
   an untapped Forest is preferred              -> F
-  the knob is ignored                          -> G
 
 The first run of "an untapped Forest is preferred" broke A instead of F:
 that mutant flipped every Forest's tapped state around the call, which
@@ -128,10 +128,6 @@ def run_cases():
     g.land_step()
     check("F the tapped Forest first", g.m["quirion_tapped_bounces"], 1)
 
-    g = game(land(tapped=True), quirion_bounce=False)
-    g.land_step()
-    check("G the knob off: no bounce", g.m["quirion_bounces"], 0)
-
     return set(FAIL)
 
 
@@ -161,8 +157,7 @@ def main() -> int:
 
     def untapped_first(self):
         # The engine's own body with the preference key reversed.
-        if (not self.cfg.get("quirion_bounce", True)
-                or not self.has("Quirion Ranger")
+        if (not self.has("Quirion Ranger")
                 or getattr(self, "quirion_turn", None) == self.turn):
             return False
         pool = [p for p in self.board
@@ -178,10 +173,6 @@ def main() -> int:
         self.m["quirion_tapped_bounces"] += int(pick.tapped)
         return True
 
-    def ignore_knob(self):
-        self.cfg = dict(self.cfg, quirion_bounce=True)
-        return real(self)
-
     muts = {
         "quirion_ranger_bounce never bounces":
             ({"A", "C", "F"}, AzusaGame, "quirion_ranger_bounce",
@@ -192,8 +183,6 @@ def main() -> int:
             ({"D"}, AzusaGame, "quirion_ranger_bounce", tokens_ok),
         "an untapped Forest is preferred":
             ({"F"}, AzusaGame, "quirion_ranger_bounce", untapped_first),
-        "the knob is ignored":
-            ({"G"}, AzusaGame, "quirion_ranger_bounce", ignore_knob),
     }
     bad = 0
     for label, (want, mod, name, fn) in muts.items():

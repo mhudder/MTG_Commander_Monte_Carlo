@@ -46,7 +46,8 @@ CASES
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   land_etb_rules=False      -> D, E, F, G
   painland_life=False       -> H, I, J
-  land_fetch=False          -> K, L, Q
+  the old fetch rule (no crack, no fetch life;
+  `land_fetch`'s stand-in since Stage 3.4, §0z335) -> K, L, Q
   karoo_bounce=False        -> M
   land_only_if=False        -> N, O, P
   nykthos_devotion=False    -> R
@@ -398,6 +399,23 @@ def run_cases():
     return set(FAIL)
 
 
+def _old_azusa_crack(self, card):
+    """azusa's fetch under the old rule: cracked, but its life not
+    charged (the switch zeroed it, as `charge_life_costs=False` does)."""
+    keep = self.cfg.get("charge_life_costs", True)
+    self.cfg["charge_life_costs"] = False
+    try:
+        REAL_CRACK(self, card)
+    finally:
+        self.cfg["charge_life_costs"] = keep
+
+
+REAL_CRACK = AZ.AzusaGame.crack_fetch
+OLD_FETCH = [(EN, "crack_land_fetch", lambda g, perm, rule: None),
+             (AZ.AzusaGame, "crack_fetch", _old_azusa_crack),
+             (EN, "fetch_waits", lambda g, card: False)]
+
+
 def main() -> int:
     if not MUTATE:
         print("Land rules (§0z115)\n")
@@ -407,7 +425,7 @@ def main() -> int:
     mutations = [
         ({"land_etb_rules": False}, {"D", "E", "F", "G"}),
         ({"painland_life": False}, {"H", "I", "J"}),
-        ({"land_fetch": False}, {"K", "L", "Q"}),
+        ({}, {"K", "L", "Q"}, OLD_FETCH),
         ({"karoo_bounce": False}, {"M"}),
         ({"land_only_if": False}, {"N", "O", "P"}),
         ({"nykthos_devotion": False}, {"R"}),
@@ -422,15 +440,22 @@ def main() -> int:
     ]
     print("MUTATION RUN -- exact sets\n")
     bad = 0
-    for over, want in mutations:
+    for over, want, *patch in mutations:
         CFG.update(over)
+        patch = patch[0] if patch else ()
+        real = [(o, a, getattr(o, a)) for o, a, _ in patch]
+        for o, a, v in patch:
+            setattr(o, a, v)
         try:
             broke = run_cases()
         finally:
             CFG.clear()
+            for o, a, v in real:
+                setattr(o, a, v)
         ok = broke == want
         bad += not ok
-        print(f"   {over}: broke {sorted(broke) or 'nothing'}  expected "
+        label = over or [a for _, a, _ in patch]
+        print(f"   {label}: broke {sorted(broke) or 'nothing'}  expected "
               f"{sorted(want)}  {'OK' if ok else '!!! UNEXPECTED'}\n")
     print(f"{len(mutations) - bad} passed, {bad} failed "
           f"({len(mutations)} mutations, exact sets)")

@@ -29033,7 +29033,32 @@ so they go too.
   tokens, which has no seam and is now unmutated; Nightblade's life; the
   old pile), `test_oracle_batch` (the old per-token Kambal drain),
   `test_top_five` (the Portal's old creature-only wipe).
-  `run_top_five` drops an arm on a removed switch.
+  `run_top_five` drops an arm on a removed switch. `check_refactor
+  --n=2000` against a clean `e9d146a`: ALL IDENTICAL.
+- (e3) azusa: `animated_land_text`, `animist_reveal`, `journey_text`
+  (`journey_pre_land`, a pilot's timing, stays), `memory_jar`,
+  `minds_eye_from_pod`, `nylea_any_land`, `planeswalker_abilities`,
+  `storm_cauldron`, `quirion_bounce`, `horn_doubled_legacy`, `land_fetch`
+  (azusa's fetch life and the engine's `fetch_waits` and crack), and the
+  dictionary-read `terastodon_etb_returns` (`ETB_ANSWER_KNOBS` stays a
+  census-checked name set: a new ETB answer left out of it would not fire
+  on a non-cast entry). Two seams so a test can write an old rule out:
+  `AzusaGame.horn_of_greed` (the draw `land_entered` makes, once a land
+  played) and `AzusaGame.nylea_pick`. Ten neighbour cases gone
+  (`test_genesis_wave` H, `test_animist_awakening` I, `test_journey` E,
+  `test_azusa_ceilings` T4, `test_nylea` B, `test_azusa_quirion` G with its
+  "the knob is ignored" mutation, `test_memory_jar` E, `test_change0_finish`
+  C, `test_granted_keywords` F, `test_decking` H); `test_journey` J now reads
+  the default. Stand-ins, each expected set written before its run:
+  `test_animist_awakening` (the bottom lands, tapped), `test_journey`
+  (Forests to hand, no drops, no pre-land cast), `test_nylea` (Forests only,
+  pick and limit), `test_memory_jar` (the crack a no-op),
+  `test_granted_keywords` (azusa grants neither), `test_land_rules` (no
+  crack, no fetch life, `fetch_waits` False), `test_decking` (Horn's draw
+  back inside each doubled rep). `test_azusa_ceilings`' "every switch off"
+  loses T1 and T3, which "ETB_ANSWER_KNOBS empty" already breaks.
+  `diag_azusa_animation` compares three flags, not four; `run_land_fidelity`
+  and `run_pod_taxes` drop the removed knobs (Mind's Eye has no off arm).
 
 ## How to read an ablation table
 

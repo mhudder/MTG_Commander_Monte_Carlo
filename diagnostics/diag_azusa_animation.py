@@ -104,10 +104,12 @@ if _missing:
 # Awakening as an attack-only flag, Rude Awakening as its untap mode, no
 # loyalty abilities. See the note under CASES about the one correction that
 # has no flag.
+# `planeswalker_abilities` was the fourth flag; it was removed in Stage 3.4
+# (§0z335), so the loyalty abilities are in both columns now.
 OLD = {"land_animation": "legacy", "animated_lands_block": False,
-       "rude_awakening_modes": False, "planeswalker_abilities": False}
+       "rude_awakening_modes": False}
 NEW = {"land_animation": "full", "animated_lands_block": True,
-       "rude_awakening_modes": True, "planeswalker_abilities": True}
+       "rude_awakening_modes": True}
 
 
 # ---------------------------------------------------------------------------
@@ -321,7 +323,7 @@ def part_b(n, procs, turns=20):
     print()
 
 
-# Cumulative, so the four deltas add up to ALL FOUR.
+# Cumulative, so the three deltas add up to ALL THREE.
 #
 # ONE CORRECTION IN THIS SET HAS NO FLAG and is present in both columns: lands
 # now enter summoning sick (`make_permanent`), which they always should have.
@@ -337,10 +339,8 @@ CASES_C = [
      dict(OLD, land_animation="full", animated_lands_block=True)),
     ("rude_awakening_modes  (the animate mode and the entwine did not exist)",
      dict(OLD, land_animation="full", animated_lands_block=True),
-     dict(NEW, planeswalker_abilities=False)),
-    ("planeswalker_abilities  (both Nissas were inert permanents)",
-     dict(NEW, planeswalker_abilities=False), dict(NEW)),
-    ("ALL FOUR", dict(OLD), dict(NEW)),
+     dict(NEW)),
+    ("ALL THREE", dict(OLD), dict(NEW)),
 ]
 
 
@@ -350,7 +350,7 @@ def part_c(n, procs, turns=20):
     print("=" * 78)
     print("  Same deck, same seeds, flag off vs on, so common random numbers")
     print("  are intact and nothing but the flag differs. Applied")
-    print("  CUMULATIVELY, so the four deltas add up to ALL FOUR.")
+    print("  CUMULATIVELY, so the three deltas add up to ALL THREE.")
     print("  NOTE: this deck's damage column is unusable -- Scute Swarm's")
     print("  doubling gives it a tail with CIs of the same order as the point")
     print("  estimates. Read the win-rate row. (ablation_azusa.txt says so in")

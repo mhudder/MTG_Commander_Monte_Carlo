@@ -33,7 +33,8 @@ CASES
   E  lorehold: `draw_card` from an empty library loses
   F  `draw_is_safe` arithmetic, and the knob that switches the caution off
   G  azusa: Horn of Greed draws ONCE with Greenwarden and Chocobo out
-  H  azusa: `horn_doubled_legacy=True` reproduces the old triple draw
+  (H read `horn_doubled_legacy=True`, the old triple draw; it went with
+  the switch in Stage 3.4, §0z335.)
   I  azusa: a land drop under Horn is declined one card from empty, and
      taken from a full library
   J  azusa: `draws_on_resolve` reads Momentous Fall off the creature it will
@@ -50,7 +51,10 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   SPELL_DRAWS forgets the wheel                   -> K, L
   a later empty draw overwrites an existing win   -> C
 
-WHAT HAS NO MUTATION (§0z15). H is its knob's own contract; J is
+The Horn mutation is the old rule written out since Stage 3.4: no draw
+outside the loop (`horn_of_greed` a no-op) and one inside each rep.
+
+WHAT HAS NO MUTATION (§0z15). J is
 the fodder arithmetic, which no guard mutation reaches because J reads the
 count and not the decision. Each is a regression case with nothing behind it.
 """
@@ -160,11 +164,9 @@ def run_cases():
           "off, and the default reserve is 5",
           got, (True, False, True, True, True, False))
 
-    # ---- G / H: Horn of Greed is not doubled ----------------------------
-    for tag, legacy, want in (("G", False, 1), ("H", True, 3)):
-        # G takes the DEFAULT, never passes the knob -- passing False here
-        # would override the mutation that reverts the default.
-        g = azusa(horn_doubled_legacy=True) if legacy else azusa()
+    # ---- G: Horn of Greed is not doubled ---------------------------------
+    for tag, want in (("G", 1),):
+        g = azusa()
         for name in ("Horn of Greed", "Ancient Greenwarden"):
             g.make_permanent(card_named(AZM, name), sick=False)
         g.make_permanent(AZM.TRAVELING_CHOCOBO, sick=False)
@@ -172,8 +174,8 @@ def run_cases():
         g.library.remove(forest)
         before = g.m["cards_drawn"]
         g.land_entered(forest, played=True)
-        check(f"{tag} Horn of Greed with Greenwarden + Chocobo, legacy="
-              f"{legacy}: draws {want}", g.m["cards_drawn"] - before, want)
+        check(f"{tag} Horn of Greed with Greenwarden + Chocobo: draws {want}",
+              g.m["cards_drawn"] - before, want)
 
     # ---- I: a land drop under Horn, declined at the edge ---------------
     got = []
@@ -256,6 +258,8 @@ def main() -> int:
     real_safe = EN.draw_is_safe
     real_cfg = dict(DEFAULT_CFG)
     real_table = dict(LH.SPELL_DRAWS)
+    real_horn = AzusaGame.horn_of_greed
+    real_payoffs = AzusaGame._landfall_payoffs
     expected = {
         "an empty draw does not lose (count only)": {"A", "D", "E"},
         "the pilot never holds back": {"F", "I", "K"},
@@ -285,9 +289,14 @@ def main() -> int:
         elif label == "the pilot never holds back":
             install("draw_is_safe", lambda g, n: True, holders_safe)
         elif label == "Horn of Greed back inside the doubled loop":
-            # the legacy branch IS the pre-fix code, so forcing it on for
-            # every game is the revert. H already sets it and still passes.
-            DEFAULT_CFG["horn_doubled_legacy"] = True
+            # the pre-fix code, written out: no draw outside the loop, one
+            # in each doubled rep (the legacy switch went in Stage 3.4)
+            def in_loop(self, card, played=False, birds=()):
+                if played:
+                    self.draw(self.count("Horn of Greed"))
+                real_payoffs(self, card, played, birds)
+            AzusaGame.horn_of_greed = lambda self, played: None
+            AzusaGame._landfall_payoffs = in_loop
         elif label == "SPELL_DRAWS forgets the wheel":
             del LH.SPELL_DRAWS["wheel"]
         else:
@@ -306,6 +315,8 @@ def main() -> int:
         finally:
             install("drew_from_empty", real_dfe, holders_dfe)
             install("draw_is_safe", real_safe, holders_safe)
+            AzusaGame.horn_of_greed = real_horn
+            AzusaGame._landfall_payoffs = real_payoffs
             DEFAULT_CFG.clear()
             DEFAULT_CFG.update(real_cfg)
             LH.SPELL_DRAWS.clear()

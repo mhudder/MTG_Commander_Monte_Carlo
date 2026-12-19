@@ -10,7 +10,7 @@ them, by its text, where it used to take the first X lands anywhere.
     library in a random order. Spell mastery -- If there are two or more
     instant and/or sorcery cards in your graveyard, untap those lands."
 
-The old rule (`animist_reveal=False`) took `next(c for c in self.library if
+The old rule (its switch `animist_reveal` removed in Stage 3.4, §0z335) took `next(c for c in self.library if
 c.is_land)` four times -- the four DEEPEST lands, since index 0 is the
 bottom -- and always tapped (§0z209 item 2). The new rule, the default,
 reveals the top four at the fixed X (`x_pips` 4), puts the lands among them
@@ -31,18 +31,18 @@ third Forest is the fifth card.
      `awakening_mastery` 0
   H  a three-card library (Sol Ring, Forest, Harmonize): three revealed,
      the Forest in, the two others the whole library, no crash
-  I  NEIGHBOUR: `animist_reveal=False` is the old rule -- four lands, all
-     tapped, the library four shorter
+  (I, the old rule as a neighbour, went with its switch, §0z335)
   J  the bottom's random order does not touch `g.rng` (§0z17)
   K  `spell_mastery` itself: a sorcery and an artifact, False; two
      sorceries, True
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
-  animist_reveal=False everywhere                -> A, B, D, F, G, H
+  the old rule (`awakening_reveal` takes the first
+  X lands from the library's bottom, tapped)      -> A, B, D, F, G, H
   spell_mastery reads ONE instant or sorcery     -> E, K
   the bottom shuffled on g.rng, not the stream   -> J
 
-UNMUTATED (§0z15): C, I and K's False half are the neighbours. C is the
+UNMUTATED (§0z15): C and K's False half are the neighbours. C is the
 tapped default, which the old rule shares, so no mutation here reaches it;
 it pins that mastery is not read as always-on. C and E read only whether
 every land is tapped: the first mutation run had them compare the whole
@@ -155,13 +155,6 @@ def run_cases():
            sorted(c.name for c in g.library)),
           (3, ["Forest"], ["Harmonize", "Sol Ring"]))
 
-    g, awaken, _ = stacked(animist_reveal=False)
-    lib = len(g.library)
-    g.resolve(awaken)
-    check("I animist_reveal=False: four lands, tapped, four shorter",
-          (len(lands_tapped(g)), all(lands_tapped(g)), lib - len(g.library)),
-          (4, True, 4))
-
     g = fresh()
     g.graveyard[:] = [take(g, "Harmonize"), take(g, "Sol Ring")]
     one = EN.spell_mastery(g)
@@ -180,6 +173,18 @@ def _rng_shuffle(g, name, seq):
     g.rng.shuffle(seq)
 
 
+def _old_reveal(self, x):
+    """The old rule, written out: the first X lands from the library's
+    BOTTOM (index 0), each tapped, each its own landfall."""
+    for _ in range(x):
+        land = next((c for c in self.library if c.is_land), None)
+        if land is None:
+            break
+        AZ.remove_card(self.library, land)
+        self.make_permanent(land, sick=False, tapped=True)
+        self.land_entered(land, played=False)
+
+
 def main() -> int:
     global EXTRA_CFG
     if not MUTATE:
@@ -190,8 +195,8 @@ def main() -> int:
 
     print("MUTATION RUN -- exact sets\n")
     muts = {
-        "animist_reveal=False everywhere":
-            ({"A", "B", "D", "F", "G", "H"}, {}, {"animist_reveal": False}),
+        "the old rule (awakening_reveal takes the bottom lands)":
+            ({"A", "B", "D", "F", "G", "H"}, {"reveal": _old_reveal}, {}),
         "spell_mastery reads one instant or sorcery":
             ({"E", "K"}, {"mastery": _one_spell}, {}),
         "the bottom shuffled on g.rng":
@@ -202,6 +207,9 @@ def main() -> int:
         print(f"-- {label}")
         EXTRA_CFG = cfg
         real = (AZ.spell_mastery, EN.spell_mastery, AZ.crn_shuffle)
+        real_reveal = AzusaGame.awakening_reveal
+        if "reveal" in patch:
+            AzusaGame.awakening_reveal = patch["reveal"]
         if "mastery" in patch:
             AZ.spell_mastery = EN.spell_mastery = patch["mastery"]
         if "shuffle" in patch:
@@ -211,6 +219,7 @@ def main() -> int:
         finally:
             EXTRA_CFG = {}
             AZ.spell_mastery, EN.spell_mastery, AZ.crn_shuffle = real
+            AzusaGame.awakening_reveal = real_reveal
         ok = broke == want
         bad += (not ok)
         print(f"   broke {sorted(broke)}, want {sorted(want)}: "

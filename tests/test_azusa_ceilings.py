@@ -19,8 +19,9 @@ CASES (your turn 3; opponent 0 holds the pieces, out since round 0)
   T1 Terastodon PUT in (`etb(cast=False)`), an artifact piece out: it leaves
   T2 Terastodon CAST (`etb(cast=True)`): no entry answer -- `countered`'s
   T3 a COPY (`is_copy=True`): it answers
-  T4 NEIGHBOUR: terastodon_etb_returns=False -- T1's entry, nothing leaves
-  K  `check_etb_answer_knobs`: the real set passes; a missing switch raises
+  (T4, `terastodon_etb_returns=False` as a neighbour, went with the switch
+     in Stage 3.4, §0z335; "ETB_ANSWER_KNOBS empty" is the old rule now)
+  K  `check_etb_answer_knobs`: the real set passes; a missing name raises
   C1 Craterhoof: a creature present gets +X; a token made after gets 0
   C2 ... the present one tramples, the token made after does not
   C3 NEIGHBOUR: craterhoof_snapshot=False -- the later token gets +X too
@@ -35,14 +36,15 @@ CASES (your turn 3; opponent 0 holds the pieces, out since round 0)
      every Clue for the same {2}
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
-  every switch off                               -> T1, T3, C1, C2, B1, B2, B3, B4
+  every switch off                               -> C1, C2, B1, B2, B3, B4
+    (T1 and T3 left this set with `terastodon_etb_returns`, §0z335)
   bane_respond does nothing                      -> B2, B3
   wipe_threat_pieces does nothing                -> B1
   craterhoof_reaches always True                 -> C2
   ETB_ANSWER_KNOBS empty                         -> T1, T3, K
   clue_pay_once=False everywhere                 -> B3, Q
 
-UNMUTATED (§0z15): T2, T4, C3 and B5 are neighbours.
+UNMUTATED (§0z15): T2, C3 and B5 are neighbours.
 """
 import sys
 
@@ -56,8 +58,7 @@ from edhmc.pending import build_pending
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
 EXTRA_CFG = {}
-OFF = {"terastodon_etb_returns": False, "craterhoof_snapshot": False,
-       "bane_text": False}
+OFF = {"craterhoof_snapshot": False, "bane_text": False}
 DECK, CMD = build_pending("azusa")
 CREATURE = OPP.ThreatPiece("Creature", 3, 3, 1)
 ARTIFACT = OPP.ThreatPiece("Artifact", 0, 3, 1)
@@ -146,11 +147,6 @@ def run_cases():
     g = game((ARTIFACT,))
     enter(g, "Terastodon", is_copy=True)
     check("T3 a copy answers", out(g), ())
-
-    g = game((ARTIFACT,), terastodon_etb_returns=False)
-    enter(g, "Terastodon", cast=False)
-    check("T4 terastodon_etb_returns=False: nothing leaves",
-          out(g), ("Artifact",))
 
     check("K the switch set is checked against the census",
           (not raises(AZ.check_etb_answer_knobs),
@@ -256,7 +252,7 @@ def main() -> int:
 
     muts = {
         "every switch off": (
-            {"T1", "T3", "C1", "C2", "B1", "B2", "B3", "B4"}, set_cfg, OFF, {}),
+            {"C1", "C2", "B1", "B2", "B3", "B4"}, set_cfg, OFF, {}),
         "bane_respond does nothing": (
             {"B2", "B3"}, set_respond, lambda self: None, real_respond),
         "wipe_threat_pieces does nothing": (

@@ -15,14 +15,16 @@ CASES
   C  a hand of three: kept (`memory_jar_hand` 2)
   D  a library of eight: kept (the seven would leave fewer than the
      decking reserve)
-  E  NEIGHBOUR: `memory_jar` False, A's setup: kept
+  (E, `memory_jar` False as a neighbour, went with the switch in Stage
+     3.4, §0z335)
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
-  memory_jar=False              -> A, B
+  the old rule (the Jar blank:
+  `memory_jar_crack` a no-op)   -> A, B
   memory_jar_hand=9             -> C
   the draw is always safe       -> D
 
-UNMUTATED (§0z15): E keeps the Jar under every rule here.
+UNMUTATED (§0z15): none since E went.
 """
 import sys
 
@@ -82,10 +84,6 @@ def run_cases():
     g = game(2, library=8)
     AZ.memory_jar_crack(g)
     check("D a library of eight: kept", g.m["memory_jar_cracks"], 0)
-
-    g = game(2, memory_jar=False)
-    AZ.memory_jar_crack(g)
-    check("E NEIGHBOUR: memory_jar False: kept", g.m["memory_jar_cracks"], 0)
     return set(FAIL)
 
 
@@ -99,7 +97,8 @@ def main() -> int:
 
     print("MUTATION RUN -- exact sets\n")
     muts = {
-        "memory_jar=False": ({"A", "B"}, {"memory_jar": False}, []),
+        "the old rule: the Jar blank": ({"A", "B"}, {}, [
+            (AZ, "memory_jar_crack", lambda g: None)]),
         "memory_jar_hand=9": ({"C"}, {"memory_jar_hand": 9}, []),
         "the draw is always safe": ({"D"}, {}, [
             (AZ, "draw_is_safe", lambda g, n=1: True)]),

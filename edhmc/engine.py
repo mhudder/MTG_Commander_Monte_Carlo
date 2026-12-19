@@ -2270,6 +2270,18 @@ REMOVED_SWITCHES = {
     "sieve_taps": "§0z335 (card text: Time Sieve's {T})",
     "portal_text": "§0z117 (card text: Coercive Portal's wipe)",
     "tivit_sweepers": "§4 (card text: tivit's wipes)",
+    "animated_land_text": "§0z231 (card text: an animated land's indestructible and reach)",
+    "animist_reveal": "§0z211 (card text: Animist's Awakening reveals the top X)",
+    "journey_text": "§0z253 (card text: Journey of Discovery's drops mode and entwine)",
+    "memory_jar": "§0z228 (card text: Memory Jar)",
+    "minds_eye_from_pod": "§0z246 (card text: Mind's Eye on the pod's draws)",
+    "nylea_any_land": "§0z256 (card text: Nylea's Intervention finds any land)",
+    "planeswalker_abilities": "§0z335 (card text: the planeswalkers' loyalty abilities)",
+    "storm_cauldron": "§0z135 (card text: Storm Cauldron)",
+    "quirion_bounce": "§0z199 (card text: Quirion Ranger)",
+    "horn_doubled_legacy": "§0z41 (card text: Horn of Greed draws once a land drop)",
+    "land_fetch": "§0z115 (card text: a fetchland searches when played)",
+    "terastodon_etb_returns": "§0z257 (card text: Terastodon's ETB on every entry)",
 }
 
 
@@ -2448,7 +2460,8 @@ def backwoods_pool(units, land):
 # trostani has its own copy, which `tests/test_land_rules.py` checks agrees.
 # Each rule has a switch that restores the pre-§0z115 behaviour:
 #   land_etb_rules   the enters-tapped conditions and the shocklands' 2 life
-#   land_fetch       a fetchland searches (and pays its life) when played
+#   (land_fetch, a fetchland searching when played, has no switch since
+#    Stage 3.4, §0z335)
 #   karoo_bounce     a karoo returns a land to hand
 #   land_only_if     Tainted Field's Swamp, Temple of the False God's five
 #   painland_life    (above) the painlands' and horizon lands' life
@@ -2524,8 +2537,7 @@ def land_taps_now(g, perm) -> bool:
 def fetch_waits(g, card) -> bool:
     """A fetchland on the battlefield is one that found nothing to fetch
     (they are cracked as they are played): it makes no mana."""
-    return ("fetch" in LAND_RULES.get(card.name, {})
-            and g.cfg.get("land_fetch", True))
+    return "fetch" in LAND_RULES.get(card.name, {})
 
 
 def land_enters_tapped(g, card, preview: bool = False) -> bool:
@@ -2647,7 +2659,7 @@ def after_land_enters(g, perm) -> None:
     rule = LAND_RULES.get(perm.card.name, {})
     if rule.get("karoo") and g.cfg.get("karoo_bounce", True):
         karoo_bounce(g, perm)
-    if "fetch" in rule and g.cfg.get("land_fetch", True) and perm in g.board:
+    if "fetch" in rule and perm in g.board:
         crack_land_fetch(g, perm, rule["fetch"])
 
 

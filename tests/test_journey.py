@@ -20,22 +20,24 @@ CASES
   C  two untapped, three lands in hand (two spare): the drops mode, no
      search (hand and library unchanged)
   D  two untapped, two lands in hand (one spare): the basics mode
-  E  NEIGHBOUR: journey_text=False, A's setup -- the old rule, two Forests,
-     nothing tapped, no drops
+  (E, the old rule as a neighbour, went with `journey_text` in Stage 3.4,
+     §0z335)
   F  after C, a land step plays three lands, not one
   G  the extra drops end with the turn: `take_turn` resets them
   H  cast in the pre-land main phase (`journey_pre_land`)
   I  NEIGHBOUR: journey_pre_land=False -- not cast before the drops
-  J  `journey_resolved`, the A/B's reach, counts under the old rule too
+  J  `journey_resolved`, the A/B's reach, counts a resolution (it read the
+     old rule until its switch went, §0z335)
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
-  journey_text=False everywhere                     -> A, C, F, H
+  the old rule (two Forests to hand, no drops, and
+  no pre-land cast)                                 -> A, C, F, H
   land_drops_for_turn ignores the Journey drops     -> A, F
   JOURNEY_SPARE 1, not 2                            -> D
   journey_pre_land always False                     -> H
 
-UNMUTATED (§0z15): B and D's basics are what the old rule also does; E, I
-and J are neighbours. G's reset is one line in `take_turn`; no switch
+UNMUTATED (§0z15): B and D's basics are what the old rule also does; I
+is a neighbour, and J's count sits outside the stand-in. G's reset is one line in `take_turn`; no switch
 reaches it, so it is pinned and not mutated. H and I put the commander on
 the battlefield: the first run had her uncast, and the pre-land phase spent
 the three Forests on Azusa (caught then; the expected sets unchanged).
@@ -135,12 +137,6 @@ def run_cases():
     check("D one spare land: the basics",
           (lands(g.hand), g.journey_drops), (4, 0))
 
-    g, j = game(3, 0, journey_text=False)
-    resolved(g, j)
-    check("E journey_text=False: the old rule",
-          (tapped(g), lands(g.hand), g.journey_drops,
-           g.m["journey_resolved"]), (0, 2, 0, 1))
-
     g, j = game(2, 3)
     g.journey_drops = 2
     AZ.take_turn(g)
@@ -157,9 +153,9 @@ def run_cases():
     check("I journey_pre_land=False: not cast before the drops",
           j in g.hand, True)
 
-    g, j = game(2, 0, journey_text=False)
+    g, j = game(2, 0)
     resolved(g, j)
-    check("J the reach counts under the old rule",
+    check("J the reach counts a resolution",
           g.m["journey_resolved"], 1)
     return set(FAIL)
 
@@ -178,9 +174,23 @@ def main() -> int:
     def no_journey(self):
         return real_drops(self) - self.journey_drops
 
-    def set_cfg(v):
-        EXTRA_CFG.clear()
-        EXTRA_CFG.update(v)
+    real_journey = AzusaGame.journey_of_discovery
+
+    def old_journey(self):
+        """The old rule, written out: Cultivate's search without its
+        battlefield half -- two Forests to hand, then shuffle."""
+        for _ in range(2):
+            land = next((c for c in self.library
+                         if c.is_land and c.name == "Forest"), None)
+            if land is None:
+                break
+            AZ.remove_card(self.library, land)
+            self.hand.append(land)
+        self.searched()
+
+    def set_old(v):
+        AzusaGame.journey_of_discovery = v[0]
+        AZ.journey_pre_land = v[1]
 
     def set_drops(v):
         AzusaGame.land_drops_for_turn = v
@@ -192,8 +202,9 @@ def main() -> int:
         AZ.journey_pre_land = v
 
     muts = {
-        "journey_text=False everywhere": (
-            {"A", "C", "F", "H"}, set_cfg, {"journey_text": False}, {}),
+        "the old rule (Forests to hand, no drops, no pre-land cast)": (
+            {"A", "C", "F", "H"}, set_old, (old_journey, lambda g: False),
+            (real_journey, real_pre)),
         "land_drops_for_turn ignores the Journey drops": (
             {"A", "F"}, set_drops, no_journey, real_drops),
         "JOURNEY_SPARE 1, not 2": ({"D"}, set_spare, 1, 2),

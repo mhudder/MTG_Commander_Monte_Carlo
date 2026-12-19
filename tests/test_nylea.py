@@ -17,16 +17,18 @@ CASES -- the library is set whole: three Forests, Evolving Wilds, Fabled
 Passage, Strip Mine, and filler.
   A  any land, by `land_rank`: Evolving Wilds, Fabled Passage (fetches),
      then a Forest (green) -- not Strip Mine
-  B  NEIGHBOUR: nylea_any_land=False -- three Forests, the old rule
+  (B, `nylea_any_land=False` as a neighbour, went with the switch in Stage
+     3.4, §0z335)
   C  `x_limit` counts every land (6), not the Forests (3)
   D  a library whose only land is Strip Mine: it is taken; no crash
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
-  nylea_any_land=False everywhere            -> A, C, D
+  the old rule (`nylea_pick` and `x_limit` see
+  Forests only)                              -> A, C, D
   land_rank ranks every land alike           -> A
   x_limit counts the Forests only            -> C
 
-UNMUTATED (§0z15): B is the switch's neighbour.
+UNMUTATED (§0z15): none since B went.
 """
 import sys
 
@@ -89,11 +91,6 @@ def run_cases():
           sorted(c.name for c in g.hand),
           ["Evolving Wilds", "Fabled Passage", "Forest"])
 
-    g, nylea = game(nylea_any_land=False)
-    g.resolve(nylea)
-    check("B nylea_any_land=False: three Forests",
-          sorted(c.name for c in g.hand), ["Forest", "Forest", "Forest"])
-
     g, nylea = game()
     lim = g.x_limit(nylea)
     check("C x_limit counts every land", (lim(6), lim(7)), (True, False))
@@ -122,9 +119,14 @@ def main() -> int:
         n = sum(1 for c in self.library if c.is_land and c.name == "Forest")
         return lambda x: x <= max(card.x_pips, n)
 
-    def set_cfg(v):
-        EXTRA_CFG.clear()
-        EXTRA_CFG.update(v)
+    real_pick = AzusaGame.nylea_pick
+
+    def forest_pick(self):
+        return next((c for c in self.library
+                     if c.is_land and c.name == "Forest"), None)
+
+    def set_old(v):
+        AzusaGame.nylea_pick, AzusaGame.x_limit = v
 
     def set_rank(v):
         AzusaGame.land_rank = v
@@ -133,8 +135,9 @@ def main() -> int:
         AzusaGame.x_limit = v
 
     muts = {
-        "nylea_any_land=False everywhere": (
-            {"A", "C", "D"}, set_cfg, {"nylea_any_land": False}, {}),
+        "the old rule: Forests only": (
+            {"A", "C", "D"}, set_old, (forest_pick, forests_limit),
+            (real_pick, real_limit)),
         "land_rank ranks every land alike": (
             {"A"}, set_rank, lambda self, card: 0.0, real_rank),
         "x_limit counts the Forests only": (

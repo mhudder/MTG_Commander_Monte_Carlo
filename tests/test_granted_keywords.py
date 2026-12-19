@@ -18,14 +18,16 @@ CASES
   D  Sapling Nursery's landfall makes a 3/4 Treefolk: reach
   E  rendmaw, The Swarmweaver out, delirium, an Insect token: deathtouch
      attacking (`deathtouch_of`) and blocking (`your_blockers`)
-  F  NEIGHBOUR: `animated_land_text` False, A's setup: neither
+  (F, `animated_land_text` False as a neighbour, went with the switch in
+     Stage 3.4, §0z335)
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
-  animated_land_text=False                -> A, C, D
+  the old rule (azusa's `indestructible_granted`
+  and `reach_granted` False)              -> A, C, D
   swarmweaver_deathtouch=False            -> E
   reach_of reads the name only            -> A, D
 
-UNMUTATED (§0z15): B and F are the old reading under every rule here.
+UNMUTATED (§0z15): B is the old reading under every rule here.
 """
 import random
 import sys
@@ -111,13 +113,6 @@ def run_cases():
     check("E The Swarmweaver: an Insect has deathtouch both ways",
           (OPP.deathtouch_of(r, bug), bool(blk) and blk[0].dt),
           (True, True))
-
-    g, f = azusa(animated_land_text=False)
-    g.animate_lands(2, 2, targets=[f], haste=True, reach=True,
-                    indestructible=True, through_pod_round=True,
-                    source="Sylvan Awakening")
-    check("F NEIGHBOUR: animated_land_text False: neither",
-          (OPP.is_hardy(g, f), OPP.reach_of(g, f)), (False, False))
     return set(FAIL)
 
 
@@ -136,8 +131,9 @@ def main() -> int:
         return perm.card.name in REACH
 
     muts = {
-        "animated_land_text=False": ({"A", "C", "D"},
-                                     {"animated_land_text": False}, []),
+        "the old rule: azusa grants neither": ({"A", "C", "D"}, {}, [
+            (AZ.AzusaGame, "indestructible_granted", lambda g, perm: False),
+            (AZ.AzusaGame, "reach_granted", lambda g, perm: False)]),
         "swarmweaver_deathtouch=False": ({"E"},
                                          {"swarmweaver_deathtouch": False}, []),
         "reach_of reads the name only": ({"A", "D"}, {}, [
