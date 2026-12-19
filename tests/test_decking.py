@@ -26,11 +26,12 @@ whenever you play a land won't trigger an additional time."
 
 CASES
   A  rendmaw: a draw from an empty library is a loss, loss_route 3
-  B  `decking_loss=False`: the same draw is counted and nothing is lost
+  (B read `decking_loss=False`, the old engine; it went with the switch in
+  Stage 3.4, §0z335.)
   C  a game already WON is not turned into a loss by a later empty draw
   D  karlov: Archive's SECOND draw off a one-card library loses too
   E  lorehold: `draw_card` from an empty library loses
-  F  `draw_is_safe` arithmetic, and both knobs that switch it off
+  F  `draw_is_safe` arithmetic, and the knob that switches the caution off
   G  azusa: Horn of Greed draws ONCE with Greenwarden and Chocobo out
   H  azusa: `horn_doubled_legacy=True` reproduces the old triple draw
   I  azusa: a land drop under Horn is declined one card from empty, and
@@ -49,7 +50,7 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   SPELL_DRAWS forgets the wheel                   -> K, L
   a later empty draw overwrites an existing win   -> C
 
-WHAT HAS NO MUTATION (§0z15). B and H are the knobs' own contracts; J is
+WHAT HAS NO MUTATION (§0z15). H is its knob's own contract; J is
 the fodder arithmetic, which no guard mutation reaches because J reads the
 count and not the decision. Each is a regression case with nothing behind it.
 """
@@ -118,13 +119,6 @@ def run_cases():
           (g.result, g.m["loss_route"], g.m["drew_from_empty"]),
           ("loss", 3, 1))
 
-    # ---- B: the knob that turns it off -------------------------------------
-    g = rendmaw(decking_loss=False)
-    g.library = []
-    g.draw(2)
-    check("B decking_loss=False: counted, not lost",
-          (g.result, g.m["drew_from_empty"]), (None, 1))
-
     # ---- C: first result wins ------------------------------------------
     g = rendmaw()
     g.library = []
@@ -159,14 +153,12 @@ def run_cases():
     g.cfg["decking_pilot"] = False
     got += (EN.draw_is_safe(g, 50),)
     g.cfg["decking_pilot"] = True
-    g.cfg["decking_loss"] = False
-    got += (EN.draw_is_safe(g, 50),)
     # the DEFAULT reserve is 5: from six cards one draw is safe, two are not
     got += (EN.draw_is_safe(_short(rendmaw(), 6), 1),
             EN.draw_is_safe(_short(rendmaw(), 6), 2))
-    check("F draw_is_safe: reserve 1 arithmetic, both knobs switch it off, "
-          "and the default reserve is 5",
-          got, (True, False, True, True, True, True, False))
+    check("F draw_is_safe: reserve 1 arithmetic, decking_pilot switches it "
+          "off, and the default reserve is 5",
+          got, (True, False, True, True, True, False))
 
     # ---- G / H: Horn of Greed is not doubled ----------------------------
     for tag, legacy, want in (("G", False, 1), ("H", True, 3)):
@@ -302,12 +294,12 @@ def main() -> int:
             # ONLY the first-result guard is dropped. The first version of
             # this mutation dropped the `decking_loss` gate with it and broke
             # B as well as C -- two rules mutated, one reported (the same
-            # slip test_monarch records). The expected set was right.
+            # slip test_monarch records). The expected set was right. (The
+            # gate and B went with the switch in Stage 3.4.)
             def overwrites(g):
                 g.m["drew_from_empty"] += 1
-                if g.cfg.get("decking_loss", True):
-                    g.result = "loss"
-                    g.m["loss_route"] = 3
+                g.result = "loss"
+                g.m["loss_route"] = 3
             install("drew_from_empty", overwrites, holders_dfe)
         try:
             broke = run_cases()

@@ -31,7 +31,9 @@ otherwise left out of both the measurement and the diff.
 behind a knob claims the knob's OLD value reproduces the old code; running
 the new tree with `--cfg=<old values>` against a worktree at the old commit
 is that claim checked (2026-09-22: `decking_loss=False,
-horn_doubled_legacy=True` against the commit before queued item 17).
+horn_doubled_legacy=True` against the commit before queued item 17; the
+first switch was removed in Stage 3.4, §0z335, and `run_game` now refuses
+it).
 
 Prints a per-metric diff. BIT-IDENTICAL is the pass condition for a deck the
 change was not meant to touch; anything else means its table needs

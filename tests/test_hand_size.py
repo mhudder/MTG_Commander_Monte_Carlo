@@ -21,7 +21,8 @@ CASES
   F lorehold with Monument to Endurance, nine in hand: two go by the
     rummage's pick, Monument draws on the first (its first mode), the hand is
     eight again, and CR 514.3a's second cleanup step discards one more
-  G `hand_size_rule=False` restores the old games: nothing is discarded
+  (G read `hand_size_rule=False`, the old engine; it went with the switch in
+  Stage 3.4, §0z335.)
   H every engine calls `cleanup_step` in a played game (each module's own
     reference, counted)
   J two EQUAL cards in hand (two Swamps, distinct objects): the one discarded
@@ -34,13 +35,15 @@ CASES
     list candidate, §0z304)
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
-  hand_size_rule False (cfg)           -> A, B, E, F
+  the discard to hand size does nothing -> A, B, E, F
+  (was "hand_size_rule False (cfg)" until Stage 3.4 removed the switch; the
+  rule itself is now what is mutated, and the set is the same)
   NO_MAX_HAND_SIZE emptied             -> C, D
   put_discarded ignores Necropotence   -> E
   cleanup_repeat_max 1 (cfg)           -> F
   remove_exact is remove_card          -> J
 
-UNMUTATED (§0z15): G is the switch itself. H is blind to WHERE in the turn the
+UNMUTATED (§0z15): H is blind to WHERE in the turn the
 call sits -- that it follows the end step and precedes the pod's round is read
 off the source, not tested -- and I is a pure function of text.
 """
@@ -132,14 +135,6 @@ def run_cases():
           (n, len(g.hand), g.m["monument_triggers"],
            sorted(g.monument_used)), (3, 7, 3, ["drain", "draw", "treasure"]))
 
-    CFG_SAVED = dict(CFG)
-    CFG["hand_size_rule"] = False
-    g = karlov()
-    check("G hand_size_rule=False: nothing discarded",
-          (EN.cleanup_step(g), len(g.hand)), (0, 10))
-    CFG.clear()
-    CFG.update(CFG_SAVED)
-
     calls = {}
     for deck, spec in DECKS.items():
         # EVERY module whose code the game runs -- a subclass's base
@@ -205,8 +200,10 @@ def main():
 
     real_set = EN.NO_MAX_HAND_SIZE
     real_exact = EN.remove_exact
-    muts = [("hand_size_rule False", {"A", "B", "E", "F"},
-             {"hand_size_rule": False}, None),
+    real_discard = EN._discard_to_hand_size
+    muts = [("the discard to hand size does nothing", {"A", "B", "E", "F"},
+             {}, ("_discard_to_hand_size",
+                  lambda g, pick=None, after=None: 0)),
             ("NO_MAX_HAND_SIZE emptied", {"C", "D"}, {},
              ("NO_MAX_HAND_SIZE", frozenset())),
             ("put_discarded ignores Necropotence", {"E"}, {},
@@ -228,6 +225,7 @@ def main():
             EN.put_discarded = real_put
             EN.NO_MAX_HAND_SIZE = real_set
             EN.remove_exact = real_exact
+            EN._discard_to_hand_size = real_discard
         ok = broke == want
         bad += (not ok)
         print(f"   broke {sorted(broke) or 'nothing'}  expected "

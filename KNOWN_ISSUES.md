@@ -387,6 +387,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z332](#0z332) | FIXED | **Azusa's pool on the shared one; its three rules-restoring switches removed** (the owner). The shared pool gains 302.6: rendmaw's Dryad Arbor tapped the turn it entered (-0.0028 ±0.0014 at T10, T20 noise) |
 | [0z333](#0z333) | DONE | **The checks reviewed; the test runner and `validate` run in parallel; the CRN factor dropped** (the owner): the pre-push gate 37 min -> 14 on four CPUs, every assertion kept, output identical |
 | [0z334](#0z334) | FLIPPED | **A Treasure's unit given the hand's demand in four more engines** (item 60, `treasure_demand`, ON): shilgengar +0.0035 and +0.0063, lorehold +0.0044 and +0.0051 at T20 on two blocks; rendmaw and azusa noise; flipped by the owner |
+| [0z335](#0z335) | IN PROGRESS | **Stage 3.4: the switches that restore old, incorrect behaviour, audited**: ~27 restore a Comprehensive Rules violation (removed, no switch); 91 a misread card text (the owner's call); policies and pod versions kept |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -28864,6 +28865,68 @@ IDENTICAL; with `--cfg=treasure_demand=False`, ALL IDENTICAL. The caches
 of those four decks are FROZEN (the rebuild freeze) and moved by this.
 The OFF branch stays reachable until the owner removes it. Queue item 60
 is closed (`docs/HISTORY.md`).
+
+## 0z335. IN PROGRESS -- Stage 3.4: the switches that restore old, incorrect behaviour
+
+**The plan's Stage 3.4** (docs/ENGINE_REFACTOR.md; the owner's rule,
+§0z329, now CLAUDE.md's): "No switch restores a rules violation" -- the
+rules' behaviour always, the old one only in git history and its `§`.
+
+**The audit.** Every boolean knob (361 of 600) was read at its site, with
+the comment beside it; about 200 say their other value is the old engine.
+They are not one kind:
+
+- **R, a Comprehensive Rules violation** (REMOVED, no switch). Each names
+  its rule: `eot_at_cleanup` (514.2), `hand_size_rule` (514.1),
+  `decking_loss` (704.5b); `untapped_blockers` (509.1a: a tapped creature
+  does not block), `commander_damage` (704.6c), `trample` (702.19),
+  `granted_keywords` (613), `hexproof_text` (702.11b),
+  `own_wipe_indestructible` (702.12b), `own_wipe_commander_returns`
+  (903.9a); the extra turn as a whole turn, directly after (500.7):
+  `extra_turn_full`, `extra_turns_skip_opponents`, `extra_turns_before_pod`,
+  `extra_turns_chain`; copies and the legend rule (707.2, 704.5j):
+  `copy_etb`, `copy_legend_rule`, `legend_rule_dies`, `token_copy_own_card`;
+  `tivit_sick_mana` (302.6), `lifelink_snapshot` (510.2),
+  `karlov_counters_toughness` (122.1a), `felidar_upkeep_first` (603.4),
+  `extort_hybrid` (107.4e), `response_cast_triggers` (601.2),
+  `flip_etb` (712.14a), `fetch_two_landfalls` (603.2),
+  `proliferate_choose` (701.34a). The two azusa switches §0z332 removed
+  are listed with them.
+- **T, a misread of a card's text** (91; FOR THE OWNER): the card did the
+  wrong thing or nothing until a fix, and the switch restores that --
+  `*_text` (19 of them), `sieve_taps`, `kambal_batch`, `norn_shrink`,
+  `vault_deathtouch`, `horn_doubled_legacy`, `tivit_sweepers`, the land
+  texts (`land_etb_rules`, `land_fetch`, `land_only_if`, `karoo_bounce`),
+  and the rest. A card's text is how the game is played too, so CLAUDE.md's
+  rule reads on them; they are kept until the owner says so.
+- **P, a pilot's policy** (KEPT): `decking_pilot`, `late_land_drop`,
+  `bloodghast_fodder`, `attack_safety`, `cast_draw_guard`, `pace_casts`,
+  `trostani_hold_back` ... A choice a pilot makes, which may be tuned.
+- **M, a model or a measurement** (KEPT): the pod's versions
+  (`pod_bodies`, `pod_mana`, `attacker_deaths`, `pod_blocker_deaths`, the
+  `POD_PRE_*` presets reproduce older pods' tables), the deliberate
+  CEILINGS (`charge_life_costs`, `spell_life_costs`, `painland_life`,
+  `talisman_coloured_tap`: a card's number without its life cost, §0i),
+  and the harness's own legacies (`crn_streams`, `mana_colour_legacy`,
+  `mana_surplus`).
+
+**How R goes.** The OFF branch is deleted and the knob no longer read; the
+default was always the rule, so the default game cannot move
+(`check_refactor` ALL IDENTICAL against the commit before, every batch). A
+test that used the switch as its mutation now mutates the rule itself; a
+case that only showed the switch off goes with it; a diagnostic whose arm
+set it says so and stops. `engine.REMOVED_SWITCHES` names each removed
+switch and its section, and `engine.run_game` REFUSES a cfg that still
+sets one -- a removed key would otherwise be ignored, and an old
+diagnostic's "rule off" arm would measure the rule twice
+(`tests/test_removed_switches.py`).
+
+**Batches.**
+- (a) `eot_at_cleanup`, `hand_size_rule`, `decking_loss` (engine.py): done.
+  `test_cleanup_and_static` (B, D gone; the existing `end_turn_effects`
+  mutation pins 514.2), `test_decking` (B gone), `test_hand_size` (G gone;
+  its mutation now no-ops the discard, same set);
+  `run_hand_size keys` and `run_dathonlist_decking` exit with a pointer.
 
 ## How to read an ablation table
 

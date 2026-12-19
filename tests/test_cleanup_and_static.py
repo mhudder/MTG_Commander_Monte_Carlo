@@ -3,10 +3,10 @@
 main 2, tivit's sick mana creatures, and Beastmaster Ascension's static.
 
     python -m tests.test_cleanup_and_static
-    python -m tests.test_cleanup_and_static --mutate   # 8 mutations, exact sets
+    python -m tests.test_cleanup_and_static --mutate   # 7 mutations, exact sets
 
   §0z187 1. CR 514.2: "until end of turn" effects end in YOUR cleanup step
-            (`engine.end_turn_effects`, `eot_at_cleanup`), not at the start
+            (`engine.end_turn_effects`; no switch since Stage 3.4), not at the start
             of your next turn, so the pod's round does not read them.
   §0z187 2. Rendmaw and azusa take a land drop at the END of main phase 2
             (`late_land_main2`), as the other four have since §0z182.
@@ -18,10 +18,11 @@ main 2, tivit's sick mana creatures, and Beastmaster Ascension's static.
 
 CASES
   A  rendmaw: cleanup ends Overwhelming Stampede's +X/+X
-  B  NEIGHBOUR: `eot_at_cleanup=False`: it survives cleanup
   C  azusa: cleanup ends Craterhoof's, Wildspeaker's and Godmaw's pumps,
      haste and vigilance
-  D  NEIGHBOUR: `eot_at_cleanup=False`: all of them survive cleanup
+  (B and D read `eot_at_cleanup=False`, the old engine; they went with the
+  switch in Stage 3.4, §0z335. `end_turn_effects is a no-op` below is the
+  rule's mutation and breaks A and C.)
   E  NEIGHBOUR: cleanup still discards to seven (514.1) before 514.2
   F  Ascension at 7 counters, the flag off (as after your untap): +5/+5
   G  NEIGHBOUR: at 6 counters: no bonus
@@ -37,7 +38,6 @@ CASES
   P  NEIGHBOUR: a sick ARTIFACT's mana ability is offered (302.6 is creatures')
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
-  eot_at_cleanup=False everywhere           -> A, C
   beast_static=False everywhere             -> F
   late_land_main2=False everywhere          -> J, L
   tivit_sick_mana=False everywhere          -> N
@@ -46,7 +46,7 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   Game.beast_on reads the old flag          -> F
   cleanup skips the discard                 -> E
 
-UNMUTATED (§0z15): B, D, G, H, K, M, O and P are the neighbours, each
+UNMUTATED (§0z15): G, H, K, M, O and P are the neighbours, each
 already on the side its mutation would push it to; I is the set's own check
 and no mutation here renames an attribute.
 """
@@ -197,9 +197,7 @@ def run_cases():
     FAIL.clear()
 
     for label, kw, want in (
-            ("A rendmaw: cleanup ends Stampede's +X/+X", {}, (6, 2, 0)),
-            ("B eot_at_cleanup=False: it survives cleanup",
-             {"eot_at_cleanup": False}, (6, 6, 4))):
+            ("A rendmaw: cleanup ends Stampede's +X/+X", {}, (6, 2, 0)),):
         g = rendmaw(**kw)
         b = bear()
         g.board.append(b)
@@ -211,8 +209,6 @@ def run_cases():
 
     check("C azusa: cleanup ends every until-end-of-turn pump",
           pumped_azusa(), (0, 0, 0, 0, 0))
-    check("D eot_at_cleanup=False: they all survive cleanup",
-          pumped_azusa(eot_at_cleanup=False), (3, 3, 1, 1, 1))
 
     g = rendmaw()
     g.hand = [c for c in REND[0] if not c.is_land][:9]
@@ -277,8 +273,6 @@ def main() -> int:
     import edhmc.azusa as AZ
     no_pt = tuple(n for n in AZ.AzusaGame.EOT_STATE if n != "eot_pt")
     muts = {
-        "eot_at_cleanup=False everywhere":
-            ({"A", "C"}, None, {"eot_at_cleanup": False}),
         "beast_static=False everywhere":
             ({"F"}, None, {"beast_static": False}),
         "late_land_main2=False everywhere":

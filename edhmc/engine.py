@@ -2037,13 +2037,13 @@ def drew_from_empty(g) -> None:
     this project records; the case needs an empty library and a lethal in one
     resolution, and it is written down rather than modelled.
 
-    `decking_loss=False` restores the old behaviour -- the draw stops, nothing
-    is lost -- so what the rule is worth can be measured on the same seeds.
-    `drew_from_empty` counts every attempt either way; `loss_route` 3 is a
-    game this rule ended.
+    No switch (Stage 3.4, §0z335): the old engine, where the draw stopped
+    and nothing was lost, is in git history and §0z42's measurement.
+    `drew_from_empty` counts every attempt; `loss_route` 3 is a game this
+    rule ended.
     """
     g.m["drew_from_empty"] += 1
-    if g.cfg.get("decking_loss", True) and g.result is None:     # §0z42
+    if g.result is None:                                         # §0z42
         g.result = "loss"
         g.m["loss_route"] = 3          # decked: drew from an empty library
 
@@ -2102,15 +2102,12 @@ def draw_is_safe(g, n) -> bool:
     1/3/5/8, significant from 3 on. One card is too few because the draws
     that come AFTER a declined optional one -- Horn of Greed, the draw step,
     a mandatory copy -- are not the pilot's to decline. 5 sits on the
-    plateau in both decks; with `decking_loss=False` there is no rule and so
-    no reason to hold back, and this returns True unconditionally -- which
-    is what makes that knob restore the old behaviour exactly. with `decking_loss=False` there is no rule and so no
-    `decking_pilot=False` keeps the rule and removes the caution: the naive
+    plateau in both decks.
+    `decking_pilot=False` removes the caution (the rule stays): the naive
     pilot, so what the guard is worth can be measured apart from the rule.
     """
-    # §0z42: both knobs off-switch the caution; the reserve is a judgement.
-    if not (g.cfg.get("decking_loss", True)
-            and g.cfg.get("decking_pilot", True)):
+    # §0z42: the knob off-switches the caution; the reserve is a judgement.
+    if not g.cfg.get("decking_pilot", True):
         return True
     return len(g.library) - n >= g.cfg.get("decking_reserve", 5)
 
@@ -2203,6 +2200,31 @@ class Snapshots:
 DEFAULT_TURNS = 10
 
 
+# SWITCHES THAT RESTORED A RULES VIOLATION, REMOVED (the engine refactor's
+# Stage 3.4, §0z335; CLAUDE.md: a rules correction gets no switch). The
+# rules' behaviour is the only one; the old one is in git history and its
+# measurement under its section. A cfg that still sets one is REFUSED by
+# `run_game`: a removed key would otherwise be ignored, and an old
+# diagnostic's arm would silently measure the same game twice.
+REMOVED_SWITCHES = {
+    "land_creature_sick": "§0z332 (302.6: a sick land creature taps for nothing)",
+    "fetch_phantom_mana": "§0z332 (a land with no mana ability offers none)",
+    "eot_at_cleanup": "§0z187 (514.2: until-end-of-turn effects end in your cleanup)",
+    "hand_size_rule": "§0z171 (514.1: discard to the maximum hand size)",
+    "decking_loss": "§0z42 (704.5b: a draw from an empty library loses)",
+}
+
+
+def refuse_removed(cfg) -> None:
+    """Raise if `cfg` sets a switch Stage 3.4 removed (`REMOVED_SWITCHES`)."""
+    hit = sorted(k for k in cfg if k in REMOVED_SWITCHES)
+    if hit:
+        raise ValueError(
+            "removed switches (the rules' behaviour is the only one; Stage "
+            "3.4, §0z335): " + "; ".join(f"{k} -- {REMOVED_SWITCHES[k]}"
+                                         for k in hit))
+
+
 def run_game(make_game, take_turn, cfg, outputs=None, *, play_round=None,
              after_game=None):
     """Play one game to its end and return its output dict.
@@ -2213,6 +2235,7 @@ def run_game(make_game, take_turn, cfg, outputs=None, *, play_round=None,
     the engine adds keys); `play_round(g, played, budget)` replaces
     `take_turn` where one round can be several turns; `after_game(g)` runs
     once the last round is played, before the output is read."""
+    refuse_removed(cfg)                    # Stage 3.4, §0z335
     begin_game()                           # §0z100
     g = make_game()
     g.opening_hand()
@@ -3871,12 +3894,9 @@ def put_discarded(g, card) -> None:
 
 def end_turn_effects(g) -> None:
     """CR 514.2: "all 'until end of turn' and 'this turn' effects end" -- in
-    YOUR cleanup step, before the pod's turns. `eot_at_cleanup=False` is the
-    old engine, which ended them at the start of your next turn. Counted when
-    one was live (`eot_ended_at_cleanup`): a game that never has one at
-    cleanup is played identically by the old engine."""
-    if not g.cfg.get("eot_at_cleanup", True):                    # §0z187
-        return
+    YOUR cleanup step, before the pod's turns (§0z187). No switch (Stage
+    3.4, §0z335): the old engine ended them at the start of your next turn.
+    Counted when one was live (`eot_ended_at_cleanup`)."""
     for name in getattr(g, "EOT_STATE", ()):
         v = getattr(g, name, None)
         if not v:
@@ -3903,9 +3923,8 @@ def _discard_to_hand_size(g, pick=None, after=None) -> int:
     `after(g, n)` fires the engine's "whenever you discard" triggers
     (Monument to Endurance). CR 514.3a: if anything triggered, there is
     another cleanup step -- so a trigger that DRAWS can put the hand over
-    again, and the loop asks again, `cleanup_repeat_max` times at most."""
-    if not g.cfg.get("hand_size_rule", True):         # §0z171
-        return 0
+    again, and the loop asks again, `cleanup_repeat_max` times at most.
+    No switch (Stage 3.4, §0z335): the old engine discarded nothing (§0z171)."""
     total = 0
     for _ in range(int(g.cfg.get("cleanup_repeat_max", 8))):   # §0z171
         if g.result is not None:

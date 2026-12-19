@@ -11,7 +11,10 @@ discards Necropotence exiled, and the cards discarded most often by name --
 counted by wrapping `engine.put_discarded` in each worker, the one place every
 cleanup discard lands (installed in the worker's initializer, §0u).
 
-`keys`: the same seeds, rule on minus rule off, paired, for EVERY numeric
+`keys` NO LONGER RUNS: its "rule off" arm was `hand_size_rule=False`, a
+switch Stage 3.4 removed (§0z335: a rules correction keeps no switch). Its
+numbers are under §0z171. What it did: the same seeds, rule on minus rule
+off, paired, for EVERY numeric
 output key: which mechanisms the discards reach. A card discarded to the
 graveyard is where reanimation, regrowth, flashback, delirium and every
 "cards in your graveyard" count look, so this is where the synergy shows
@@ -50,7 +53,7 @@ def _init(deck):
 def _job(args):
     lo, hi, rule = args
     from edhmc.experiment import DEFAULT_CFG
-    cfg = dict(DEFAULT_CFG, turns=20, hand_size_rule=rule)
+    cfg = dict(DEFAULT_CFG, turns=20)      # the rule, always (Stage 3.4)
     _D["names"].clear()
     rows = [dict(_D["sim"](_D["deck"], _D["cmd"], dict(cfg), s))
             for s in range(lo, hi)]
@@ -116,6 +119,10 @@ def keys(n, decks):
 
 def main(argv):
     mode, n, out = argv[0], int(argv[1]), argv[2]
+    if mode == "keys":
+        raise SystemExit("`keys` compared the rule with `hand_size_rule=False`, "
+                         "a switch Stage 3.4 removed (§0z335); its numbers are "
+                         "under §0z171. `census` still runs.")
     decks = tuple(argv[3:]) or ACTIVE
     lines = census(n, decks) if mode == "census" else keys(n, decks)
     text = "\n".join(lines) + "\n"

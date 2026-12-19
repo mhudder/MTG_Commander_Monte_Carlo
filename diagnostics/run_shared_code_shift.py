@@ -23,7 +23,7 @@ left by an earlier session is not replaced by `git worktree add`.
 
 `--n=` (default 15000) and `--decks=a,b` narrow it. `--cfg=k=v,k=v` sets
 knobs on this leg only, so a change that ships behind a knob can be
-measured with BOTH legs in one tree -- `--cfg=decking_loss=False` against
+measured with BOTH legs in one tree -- `--cfg=<knob>=<old value>` against
 the default is the knob's worth, on the same seeds, with no worktree
 (values are read as Python literals: False, 3, "legacy"). The baseline is
 `build_pending(deck)` -- the STAGED list, which is what every current

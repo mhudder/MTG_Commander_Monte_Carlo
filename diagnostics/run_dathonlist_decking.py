@@ -4,6 +4,10 @@
 
     python -m diagnostics.run_dathonlist_decking [N]     # default 3000
 
+NO LONGER RUNS: its "no decking" arm was `decking_loss=False`, a switch
+Stage 3.4 removed (§0z335: a rules correction keeps no switch). Its numbers
+are under §0z292. What it did, as it ran:
+
 Each card against the ablation's own blank (`ablation.blank_like` at the
 deck's median priority), paired on seeds 5000.., T20, in two pods: the
 table's, and one with no decking rule (`decking_loss` and the pilot's
@@ -50,6 +54,8 @@ def job(args):
 
 
 if __name__ == "__main__":
+    raise SystemExit("the 'no decking' arm set `decking_loss=False`, a switch "
+                     "Stage 3.4 removed (§0z335); the numbers are under §0z292")
     with Pool(4) as p:
         for card, arm, m, ci, decked, held in p.map(
                 job, [(c, a) for c in CARDS for a in ARMS]):
