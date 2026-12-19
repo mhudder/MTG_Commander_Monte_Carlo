@@ -180,9 +180,13 @@ DRAFT: dict[str, str] = {
 # and the state's text says so. Lifting it is the owner's call, the last
 # step of the refactor plan: empty this string, and every frozen cache reads
 # SUSPECT again, for the one rebuild the plan ends with.
-REBUILD_FREEZE: str = (
-    "the owner, 2026-12-15: no table rebuilds and no rebuild reminders "
-    "until the engine refactor (docs/ENGINE_REFACTOR.md) is done.")
+#
+# LIFTED by the owner, 2026-12-19 (the refactor's Stage 4): empty. The
+# mechanism stays for a future freeze; its test, tests/test_rebuild_freeze.py,
+# was deleted with the freeze (it pinned the freeze ON), so while this is
+# empty the FROZEN state and `refuse_if_frozen`'s refusal are untested --
+# restore that test from git history (it is in 553563a) with the next freeze.
+REBUILD_FREEZE: str = ""
 
 # The override is for the OWNER's explicit ask only, never a session's own
 # judgment: setting it is a rebuild the owner said not to run.

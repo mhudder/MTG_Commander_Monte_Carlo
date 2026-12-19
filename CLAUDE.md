@@ -79,7 +79,7 @@ python -m tools.audit_cards                # every card vs Scryfall; expect 0 ER
                                            # DECKS="a b" for some
 ```
 
-**Frozen while `REBUILD_FREEZE` is set.** **Rebuilding more than one deck: use the parallel-rebuild skill** — one cloud
+**Rebuilding more than one deck: use the parallel-rebuild skill** — one cloud
 session per deck, so the wall time is the slowest deck's, not the sum (§0z94).
 `regen_tables.sh` in series is the fallback when sessions are unavailable, and
 it says so when given several decks (§0z126).
@@ -110,13 +110,6 @@ python -m tools.cache_manifest --verified <deck> "what you ran and what it showe
 ---
 
 ## Non-negotiable checkpoints
-
-- **THE REBUILD FREEZE: while `edhmc/registry.py`'s `REBUILD_FREEZE` is
-  set, rebuild no table and never remind the owner that one is owed** --
-  not in a reply, a commit message, a queue item or a handoff. Rebuilding
-  in the middle of the engine refactor is wasted work. A moved cache reads
-  FROZEN, and the table builders refuse. Lifting it is the owner's call,
-  the refactor's last step (§0z328).
 
 - **The Comprehensive Rules are the authority on how the game is played.**
   Where an engine models something the rules define -- a step's order, when

@@ -9,8 +9,9 @@ and appends to the log at the bottom when it stops.
 
 ## The rebuild freeze
 
-**No table is rebuilt, and no session reminds the owner that a rebuild is
-owed, until this plan is done** (the owner: "There is no point doing this in
+**LIFTED by the owner, 2026-12-19 (Stage 4).** What it was: **no table is
+rebuilt, and no session reminds the owner that a rebuild is owed, until
+this plan is done** (the owner: "There is no point doing this in
 the middle of a large code base reconstruction"). It is enforced, not just
 written down: `edhmc/registry.py`'s `REBUILD_FREEZE` makes a moved,
 unchecked cache read **FROZEN** (not SUSPECT, so `check_docs` passes it),
@@ -265,9 +266,20 @@ an engine that writes its own.
 
 ### Stage 4: lift the freeze (the owner's call)
 
-- [ ] Every stage's knobs decided by the owner; `REBUILD_FREEZE` emptied
-  (`tests/test_rebuild_freeze.py` deleted with it); every FROZEN cache reads
-  SUSPECT; one `parallel-rebuild` of every deck.
+**Called by the owner, 2026-12-19** ("next step is stage 4").
+
+- [x] **4.1** Every stage's knobs decided by the owner: the flips
+  (`trostani_hold_back`, `tivit_shared_mana`, `treasure_demand`), the
+  removals (3.4), and `trostani_late_land`, `trostani_held_window` left
+  OFF (nothing measurable, trostani SUSPENDED). None waits.
+- [x] **4.2** `REBUILD_FREEZE` emptied (`tests/test_rebuild_freeze.py`
+  deleted with it; the mechanism stays, untested while empty, and the
+  registry's comment says where the test is to restore it). Every FROZEN
+  cache reads SUSPECT: rendmaw, lorehold, karlov, tivit, shilgengar,
+  azusa, dathonlist and house; trostani SUSPENDED.
+- [ ] **4.3** One `parallel-rebuild` of every deck with a cache: the seven
+  active and house (a DRAFT, but tabled since 2026-12-16). Then the
+  rebuild's close-out (the skill's step 4), and the plan is done.
 
 ## Log
 
@@ -394,3 +406,11 @@ added for that (§0z335). Six switches the audit filed as card text are
 pilot policies and stay. `test_removed_switches` gained case C (every
 knob read names its knob literally). Stage 3 is complete. Next: Stage 4,
 the owner's.
+
+**2026-12-19, Stage 4 (the owner: "next step is stage 4").** 4.1: no knob
+waits on the owner. 4.2: `REBUILD_FREEZE` emptied, its test deleted, the
+CLAUDE.md checkpoint removed; the eight frozen caches read SUSPECT, so
+`check_docs` and `test_metrics_and_render` C fail on them until the
+rebuild, as expected. Zero simulation code moved (the registry's string
+is read only by the cache states and the table builders). Next: 4.3, the
+parallel rebuild.

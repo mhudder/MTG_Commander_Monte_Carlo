@@ -76,9 +76,9 @@ def run_cases():
     prov = moved(real, "trostani", "karlov")
     check("B a moved trostani cache reads SUSPENDED",
           CM.status_of(CACHE.format("trostani"), prov)[0], "SUSPENDED")
-    # Asked with the REBUILD FREEZE cleared (tests/test_rebuild_freeze.py
-    # pins the freeze): this case is about suspension, and under the freeze
-    # a moved karlov cache reads FROZEN, not SUSPECT.
+    # Asked with the REBUILD FREEZE cleared (registry.REBUILD_FREEZE, empty
+    # since the owner lifted it, 2026-12-19): this case is about suspension,
+    # and under a freeze a moved karlov cache reads FROZEN, not SUSPECT.
     keep, CM.REBUILD_FREEZE = CM.REBUILD_FREEZE, ""
     try:
         check("C NEIGHBOUR: a moved karlov cache reads SUSPECT",
@@ -122,7 +122,7 @@ def main() -> int:
     want = {"B", "D"}
     # In an UNFROZEN world: under the rebuild freeze a forgotten suspension
     # reads FROZEN, which check_docs also passes, so the freeze would mask
-    # exactly what this mutation is for. The freeze has its own test.
+    # exactly what this mutation is for.
     saved, frozen = CM.SUSPENDED, CM.REBUILD_FREEZE
     CM.SUSPENDED, CM.REBUILD_FREEZE = {}, ""
     try:

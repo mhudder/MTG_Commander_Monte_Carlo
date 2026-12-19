@@ -22,10 +22,10 @@ What is closed and where it went:
 
 ## Order of work
 
-**ITEM 59 FIRST: THE ENGINE REFACTOR, AND THE REBUILD FREEZE** (the owner,
-2026-12-15). `docs/ENGINE_REFACTOR.md` is the plan and its log. Until it is
-done, **no table is rebuilt and no rebuild is offered or reminded**
-(`registry.REBUILD_FREEZE`): every "then rebuild" in the items below waits.
+**ITEM 59 FIRST: THE ENGINE REFACTOR** (the owner, 2026-12-15).
+`docs/ENGINE_REFACTOR.md` is the plan and its log. **The rebuild freeze is
+LIFTED** (the owner, 2026-12-19, Stage 4: `registry.REBUILD_FREEZE` is
+empty); its one parallel rebuild of every deck is the plan's last box.
 
 **NEXT, IN THIS ORDER** (the owner, 2026-12-18): the review of the checks
 and tests is DONE (§0z333: the gate parallelised, the CRN factor dropped);
@@ -36,7 +36,9 @@ is Stage 3.4's); **Stage 3.2** is DONE (the contract is `engine.BaseGame`);
 **Stage 3.3** is DONE (`edhmc/deck_template.py`); **Stage 3.4** is DONE
 (§0z335: 27 rules switches and 91 card-text switches removed, the second
 group on the owner's word; six pilot policies kept). Stage 3 is complete.
-Next: Stage 4, the owner's.
+**Stage 4 called by the owner 2026-12-19**: the freeze lifted, the
+parallel rebuild of every deck with a cache (trostani SUSPENDED, saga and
+dathon have none) is the last box.
 
 **Start here.** Set on 2026-11-15, when the owner asked for both reviews
 (§0z192, §0z197) to be checked against the work since and the rest put in
@@ -773,8 +775,8 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     stages and its log are `docs/ENGINE_REFACTOR.md`**; continue from its
     first open box. With it, the owner's **REBUILD FREEZE**: "no tables are
     to be rebuilt and no reminders about rebuilding are to be sent until the
-    engine work is done" (`edhmc/registry.py`'s `REBUILD_FREEZE`, pinned by
-    `tests/test_rebuild_freeze.py`). Stage 0 DONE 2026-12-15, Stage 1 (one
+    engine work is done" (`edhmc/registry.py`'s `REBUILD_FREEZE`; LIFTED
+    by the owner 2026-12-19, Stage 4, and its test deleted with it). Stage 0 DONE 2026-12-15, Stage 1 (one
     turn for every engine) DONE 2026-12-16 (§0z328). `trostani_hold_back`
     FLIPPED ON by the owner (+0.12 at T20, nearly all of it §0z198's safe
     attackers); `trostani_late_land` and `trostani_held_window` stay off
@@ -788,5 +790,6 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     switches REMOVED (the owner). Stage 3 DONE 2026-12-19 (§0z333-§0z335):
     the structural test, the contract in `BaseGame`, the new-deck
     template, and every switch that restored a rules violation or a
-    misread card text removed. Next: Stage 4, the owner's.
+    misread card text removed. Stage 4 called by the owner 2026-12-19:
+    the freeze lifted; the parallel rebuild is the last box.
 
