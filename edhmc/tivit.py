@@ -862,9 +862,8 @@ def mana_units(g, powerstones: bool = False) -> list[frozenset]:
             # CR 302.6: a CREATURE's {T} ability waits until you have
             # controlled it since your most recent turn began (§0z184 finding
             # 10, §0z187). Latent: no creature in tivit's list has a mana
-            # ability, so `tivit_sick_mana=False` plays every game the same.
-            if (p.sick and c.is_creature
-                    and g.cfg.get("tivit_sick_mana", True)):
+            # ability. No switch since Stage 3.4 (§0z335).
+            if p.sick and c.is_creature:
                 g.m["sick_mana_skipped"] += 1
                 continue
             amt, colors = c.mana_ability
@@ -958,13 +957,12 @@ def shared_pool(g, powerstones: bool = False):
                 units[i] = MYSTERY_MANA
                 rank, _want, power = units.weights[i]
                 units.weights[i] = (rank, want_b, power)   # the hand's {B}
-    if g.cfg.get("tivit_sick_mana", True):
-        # The shared pool skips a summoning-sick creature's {T} (302.6), as
-        # `mana_units` does; counted the same way.
-        for p in g.board:
-            if (not p.tapped and not p.card.is_land and p.card.mana_ability
-                    and p.sick and p.card.is_creature):
-                g.m["sick_mana_skipped"] += 1
+    # The shared pool skips a summoning-sick creature's {T} (302.6), as
+    # `mana_units` does; counted the same way.
+    for p in g.board:
+        if (not p.tapped and not p.card.is_land and p.card.mana_ability
+                and p.sick and p.card.is_creature):
+            g.m["sick_mana_skipped"] += 1
     if powerstones:
         units.extend([frozenset({"C"})] * untapped_powerstones(g))
     # A TREASURE IS WEIGHTED AS THE ANY-COLOUR SOURCE IT IS (§0z331). An

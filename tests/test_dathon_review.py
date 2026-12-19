@@ -46,7 +46,9 @@ FROM THE THREE REVIEWERS:
   RV22 an exiled land (Roku I) is played before a hand land
   RV23 each fetchland's colours are what it finds; a wrong one is caught
 
-MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
+MUTATIONS, WRITTEN BEFORE THE RUN (RV10, RV12, RV14 and RV19 set a switch
+until Stage 3.4 removed it, §0z335; each now writes the old rule out, with
+the same set), exact sets:
   protection_cards () (cfg)                      -> RV1
   weaver_colour_legacy True (cfg)                -> RV2
   put_land forces an untapped entry              -> RV3
@@ -56,15 +58,15 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   the draw regex without five to seven           -> RV7
   Bahamut IV leaves tokens out again             -> RV8
   boseiju_top "always" (cfg)                     -> RV9
-  flip_etb False (cfg)                           -> RV10
+  the flipped back face only "creature enters"    -> RV10
   response_cost pays the printed cost            -> RV11
-  proliferate_choose False (cfg)                 -> RV12
+  proliferate takes every Saga                   -> RV12
   discard_rule "legacy" (cfg)                    -> RV13
-  fetch_two_landfalls False (cfg)                -> RV14
+  landfall by board difference (a fetch is one)  -> RV14
   cant_block answers False                       -> RV16
   reach_granted answers False                    -> RV17
   remnant_on is always False                     -> RV18
-  legend_rule_dies False (cfg)                   -> RV19
+  no token copy of a legend already out          -> RV19
   win_beats_reserve False (cfg)                  -> RV21
   exiled_lands_first False (cfg)                 -> RV22
 UNMUTATED (§0z15): RV15 and RV23 read generated data and the module's own
@@ -383,6 +385,35 @@ def main():
         SA.SagaGame.put_land = lambda self, card, tapped=None: real_put(
             self, card, tapped=False if tapped is None else tapped)
 
+    real_flip = SA.SagaGame.flip
+    real_takes = SA.SagaGame.proliferate_takes
+    real_landfalls = SA.SagaGame.landfalls
+    real_tokens = SA.SagaGame.tokens
+
+    def old_flip():
+        def flip(self, perm):
+            self.etb = self.creature_entered     # the old entry
+            try:
+                return real_flip(self, perm)
+            finally:
+                del self.etb
+        SA.SagaGame.flip = flip
+
+    def old_landfalls():
+        def landfalls(self, before, mark):
+            del self.land_entry_log[mark:]
+            for p in [p for p in self.board if p.card.is_land
+                      and id(p) not in before]:
+                self.landfall(p)
+        SA.SagaGame.landfalls = landfalls
+
+    def old_legend():
+        def tokens(self, card, n=1, tapped=False, hasty=False):
+            if "legendary" in card.tags and self.has(card.name):
+                return []
+            return real_tokens(self, card, n, tapped, hasty)
+        SA.SagaGame.tokens = tokens
+
     muts = [
         ("protection_cards ()", {"RV1"}, {"protection_cards": ()}, None),
         ("weaver_colour_legacy True", {"RV2"},
@@ -401,15 +432,16 @@ def main():
          lambda: SA.CHAPTERS["Summon: Bahamut"].__setitem__(
              4, _bahamut_4_old)),
         ("boseiju_top always", {"RV9"}, {"boseiju_top": "always"}, None),
-        ("flip_etb False", {"RV10"}, {"flip_etb": False}, None),
+        ("the flipped back face only creature-enters", {"RV10"}, None,
+         old_flip),
         ("response_cost pays the printed cost", {"RV11"}, None,
          lambda: setattr(SA.SagaGame, "response_cost",
                          lambda self, card: dict(card.cost))),
-        ("proliferate_choose False", {"RV12"}, {"proliferate_choose": False},
-         None),
+        ("proliferate takes every Saga", {"RV12"}, None,
+         lambda: setattr(SA.SagaGame, "proliferate_takes",
+                         lambda self, saga: True)),
         ("discard_rule legacy", {"RV13"}, {"discard_rule": "legacy"}, None),
-        ("fetch_two_landfalls False", {"RV14"},
-         {"fetch_two_landfalls": False}, None),
+        ("landfall by board difference", {"RV14"}, None, old_landfalls),
         ("cant_block answers False", {"RV16"}, None,
          lambda: setattr(SA.SagaGame, "cant_block", lambda self, p: False)),
         ("reach_granted answers False", {"RV17"}, None,
@@ -417,8 +449,8 @@ def main():
                          lambda self, p: False)),
         ("remnant_on is always False", {"RV18"}, None,
          lambda: setattr(SA.SagaGame, "remnant_on", lambda self: False)),
-        ("legend_rule_dies False", {"RV19"}, {"legend_rule_dies": False},
-         None),
+        ("no token copy of a legend already out", {"RV19"}, None,
+         old_legend),
         ("win_beats_reserve False", {"RV21"}, {"win_beats_reserve": False},
          None),
         ("exiled_lands_first False", {"RV22"},
@@ -443,6 +475,10 @@ def main():
             SA.SagaGame.cant_block = real_cb
             SA.SagaGame.reach_granted = real_rg
             SA.SagaGame.remnant_on = real_ro
+            SA.SagaGame.flip = real_flip
+            SA.SagaGame.proliferate_takes = real_takes
+            SA.SagaGame.landfalls = real_landfalls
+            SA.SagaGame.tokens = real_tokens
             CFG.clear()
         ok = got == want
         bad += not ok

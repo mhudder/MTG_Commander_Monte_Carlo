@@ -1831,10 +1831,8 @@ class AzusaGame(BaseGame):
                 # token share the host's Card OBJECT, so when the host died its
                 # card went to the graveyard while the token still held it --
                 # one object in two zones. A copy has the copiable values
-                # (707.2), not the object. `token_copy_own_card=False` shares.
-                card = (dataclasses.replace(host.card)
-                        if self.cfg.get("token_copy_own_card", True)
-                        else host.card)
+                # (707.2), not the object. No switch since Stage 3.4 (§0z335).
+                card = dataclasses.replace(host.card)
                 tok = self.make_permanent(card, sick=True, is_token=True)
                 self.m["springheart_copies"] += 1
                 # THE COPY'S ETB FIRES. Queued item 16: `make_permanent` does
@@ -1858,17 +1856,13 @@ class AzusaGame(BaseGame):
                 # payoffs then doubled (the §0z1 change is what made that
                 # visible); she is no longer an eligible host.
                 #
-                # TWO KNOBS, NOT ONE, because the two halves push in OPPOSITE
-                # directions and a single switch would report their sum as if
-                # it were one finding: the ETB adds value to every copy, the
-                # legend rule takes a body off the legendary ones.
-                # `copy_etb=False` with `copy_legend_rule=False` reproduces
-                # every azusa number published before 2026-09-10.
-                if self.cfg.get("copy_etb", True):
-                    self.etb(host.card, tok, is_copy=True)
-                    self.m["springheart_etbs"] += 1
-                if (self.cfg.get("copy_legend_rule", True)
-                        and "Legendary" in host.card.tags and tok in self.board):
+                # Both halves are rules (603.6a: the copy's ETB triggers;
+                # 704.5j: the legend rule), so neither keeps a switch since
+                # Stage 3.4 (§0z335). The two switches that turned them off
+                # reproduced every azusa number published before 2026-09-10.
+                self.etb(host.card, tok, is_copy=True)
+                self.m["springheart_etbs"] += 1
+                if "Legendary" in host.card.tags and tok in self.board:
                     self.board.remove(tok)
                     self.m["springheart_legend_dies"] += 1
                 return

@@ -574,9 +574,8 @@ class TrostaniGame(BaseGame):
         # THE TOKEN'S OWN CARD (§0z175): Bramble Sovereign's copy shared the
         # entering creature's Card OBJECT, so when that creature died or was
         # bounced its card sat in the graveyard (or hand) while the token held
-        # it. `token_copy_own_card=False` restores the sharing.
-        if self.cfg.get("token_copy_own_card", True):
-            card = dataclasses.replace(card)
+        # it (707.2). No switch since Stage 3.4 (§0z335).
+        card = dataclasses.replace(card)
         return self.create_tokens(card, n, **kw)
 
     def token_value(self, perm) -> float:

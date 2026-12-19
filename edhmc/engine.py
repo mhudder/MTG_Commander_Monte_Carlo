@@ -2224,6 +2224,19 @@ REMOVED_SWITCHES = {
     "extra_turns_before_pod": "§0z176 (500.7: the extra turns come before the pod)",
     "extra_turns_chain": "§0z86 (502.3: an extra turn untaps, so the chain goes on)",
     "extra_turn_cap": "§0z86 (read only by extra_turns_chain's old path)",
+    "copy_etb": "§0z1 (603.6a: a token copy's ETB triggers)",
+    "copy_legend_rule": "§0z1 (704.5j: the legend rule)",
+    "legend_rule_dies": "§0z322 (704.5j: the legend rule's copy dies)",
+    "token_copy_own_card": "§0z175 (707.2: a copy is not the copied object)",
+    "tivit_sick_mana": "§0z187 (302.6: a sick creature's {T} waits)",
+    "lifelink_snapshot": "§0z309 (510.2: combat damage is dealt at once)",
+    "karlov_counters_toughness": "§0z323 (122.1a: a +1/+1 counter is toughness too)",
+    "felidar_upkeep_first": "§0z323 (603.4: an intervening-if checks as the upkeep begins)",
+    "extort_hybrid": "§0z153 (107.4e: a hybrid pip is its colours)",
+    "response_cast_triggers": "§0z323 (601.2: a response is a spell you cast)",
+    "flip_etb": "§0z322 (712.14a: a transformed permanent enters)",
+    "fetch_two_landfalls": "§0z322 (603.2: each land entering triggers landfall)",
+    "proliferate_choose": "§0z322 (701.34a: proliferate chooses any number)",
 }
 
 

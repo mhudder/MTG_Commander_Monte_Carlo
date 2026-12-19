@@ -28,19 +28,22 @@ CASES:
        Aetherflux Reservoir gains 1 (`response_cast`)
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
-  karlov_counters_toughness False   -> KR1
+  toughness_of leaves out Karlov's counters (patched)   -> KR1
   walker_after_main False           -> KR2
   sorin_ping_lifelink False         -> KR3
   exemplar_each_turn False          -> KR4
   exile_all_counters False          -> KR5
-  felidar_upkeep_first False        -> KR6
+  Felidar checked at the upkeep's end (patched)         -> KR6
   konrad_lifelink False             -> KR7
   konrad_cleanup False              -> KR8
   konrad_keeps_exile False          -> KR9
   aetherflux keeps the old route check (patched)   -> KR10
   loop_before_damage False          -> KR11
   may_draw_guard False              -> KR12
-  response_cast_triggers False      -> KR13
+  response_cast does nothing (patched)                  -> KR13
+  (The three patched ones were switches -- karlov_counters_toughness,
+  felidar_upkeep_first, response_cast_triggers -- until Stage 3.4 removed
+  them, §0z335; each now writes the old rule out, with the same set.)
 """
 import sys
 
@@ -240,9 +243,28 @@ def main():
             g.m["damage"] += OPP.damage_single(g, 50)
             if g.result is None and len(OPP.living(g)) == 0:
                 g.m["win_route"] = 4
+    real_tough = K.KarlovGame.toughness_of
+    real_upkeep = K.upkeep
+    real_response = K.KarlovGame.response_cast
+
+    def old_tough(self, perm):
+        extra = self.karlov_counters if perm.card is self.commander else 0
+        return real_tough(self, perm) - extra
+
+    def old_felidar(g):
+        has = g.has
+        g.has = lambda name: name != "Felidar Sovereign" and has(name)
+        try:
+            real_upkeep(g)
+        finally:
+            del g.has
+        if (g.has("Felidar Sovereign") and g.your_life >= 40
+                and g.result is None):
+            K.felidar_win(g)
+
     muts = [
-        ("karlov_counters_toughness False", {"KR1"},
-         {"karlov_counters_toughness": False}, None),
+        ("toughness_of leaves out Karlov's counters", {"KR1"}, None,
+         lambda: setattr(K.KarlovGame, "toughness_of", old_tough)),
         ("walker_after_main False", {"KR2"}, {"walker_after_main": False},
          None),
         ("sorin_ping_lifelink False", {"KR3"}, {"sorin_ping_lifelink": False},
@@ -251,8 +273,8 @@ def main():
          None),
         ("exile_all_counters False", {"KR5"}, {"exile_all_counters": False},
          None),
-        ("felidar_upkeep_first False", {"KR6"},
-         {"felidar_upkeep_first": False}, None),
+        ("Felidar checked at the upkeep's end", {"KR6"}, None,
+         lambda: setattr(K, "upkeep", old_felidar)),
         ("konrad_lifelink False", {"KR7"}, {"konrad_lifelink": False}, None),
         ("konrad_cleanup False", {"KR8"}, {"konrad_cleanup": False}, None),
         ("konrad_keeps_exile False", {"KR9"}, {"konrad_keeps_exile": False},
@@ -262,8 +284,9 @@ def main():
         ("loop_before_damage False", {"KR11"}, {"loop_before_damage": False},
          None),
         ("may_draw_guard False", {"KR12"}, {"may_draw_guard": False}, None),
-        ("response_cast_triggers False", {"KR13"},
-         {"response_cast_triggers": False}, None),
+        ("response_cast does nothing", {"KR13"}, None,
+         lambda: setattr(K.KarlovGame, "response_cast",
+                         lambda self, card: None)),
     ]
     bad = 0
     for label, want, cfg, patch in muts:
@@ -276,6 +299,9 @@ def main():
             got = run_cases()
         finally:
             K.aetherflux_fire = real_fire
+            K.KarlovGame.toughness_of = real_tough
+            K.upkeep = real_upkeep
+            K.KarlovGame.response_cast = real_response
             CFG.clear()
         ok = got == want
         bad += not ok

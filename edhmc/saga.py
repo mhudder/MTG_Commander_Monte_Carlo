@@ -1028,13 +1028,12 @@ class SagaGame(BaseGame):
         for _ in range(int(n)):
             old = None
             if "legendary" in card.tags and self.has(card.name):
-                if not self.cfg.get("legend_rule_dies", True):
-                    break                          # the old reading
                 # THE LEGEND RULE, 704.5j (§0z322): the token IS created,
                 # then one of the two goes to the graveyard -- a death, so
                 # Smaug's "When Smaug dies, create fourteen Treasure tokens"
-                # triggers. It was never made. The new one is kept (no
-                # damage on it, haste for this turn's attack).
+                # triggers. It was never made (no switch since Stage 3.4,
+                # §0z335). The new one is kept (no damage on it, haste for
+                # this turn's attack).
                 old = next(p for p in self.board if p.card.name == card.name)
             perm = self.make_permanent(card, sick=True, tapped=tapped,
                                        is_token=True)
@@ -1133,10 +1132,8 @@ class SagaGame(BaseGame):
         """"Choose any number": a Saga proliferate grows (§0z322). Dathon's
         sink's choices (`dathon_skips`: not a creature Saga, nor one the
         counter would end, under `dathon_skip`) and §0z42's guard on the
-        draws its chapter forces. `proliferate_choose` False is the old
-        rule, every Saga with a lore counter."""
-        if not self.cfg.get("proliferate_choose", True):
-            return True
+        draws its chapter forces (701.34a: "choose any number"). No switch
+        since Stage 3.4 (§0z335)."""
         return (not self.dathon_skips(saga)
                 and self.draws_ok(self.lore_draws(saga)))
 
@@ -1281,20 +1278,16 @@ class SagaGame(BaseGame):
         """A landfall for each land that entered since `mark` in the entry
         log -- a fetchland and the land it found, two (§0z322) -- or, under
         `fetch_two_landfalls` False, the old reading: each land on the
-        battlefield now that was not in `before`, so a cracked fetch none."""
+        battlefield now that was not in `before`, so a cracked fetch none (no
+        switch since Stage 3.4, §0z335: 603.2, each land entering triggers)."""
         new = self.land_entry_log[mark:]
         del self.land_entry_log[mark:]
-        if self.cfg.get("fetch_two_landfalls", True):
-            # And a land that entered without `enter_land` (a modal card's
-            # land face, `engine.play_land`), which the log never saw.
-            seen = {id(p) for p in new}
-            new += [p for p in self.board if p.card.is_land
-                    and id(p) not in before and id(p) not in seen]
-            for p in new:
-                self.landfall(p)
-            return
-        for p in [p for p in self.board if p.card.is_land
-                  and id(p) not in before]:
+        # And a land that entered without `enter_land` (a modal card's land
+        # face, `engine.play_land`), which the log never saw.
+        seen = {id(p) for p in new}
+        new += [p for p in self.board if p.card.is_land
+                and id(p) not in before and id(p) not in seen]
+        for p in new:
             self.landfall(p)
 
     def land_step(self, every_drop=True):
@@ -1441,11 +1434,7 @@ class SagaGame(BaseGame):
         mark = len(self.land_entry_log)
         perm = enter_land(self, card, tapped=tapped)
         after_land_enters(self, perm)
-        if self.cfg.get("fetch_two_landfalls", True):
-            self.landfalls(before, mark)    # it, and what a fetch finds
-        else:
-            del self.land_entry_log[mark:]
-            self.landfall(perm)
+        self.landfalls(before, mark)        # it, and what a fetch finds
         return perm
 
     def landfall(self, perm):
@@ -1748,11 +1737,8 @@ class SagaGame(BaseGame):
         # face (Reflection of Kiki-Jiki, Likeness of the Seeker, Remnant of
         # the Rising Star, Branch of Boseiju), `creature_entered` -- not
         # `creature_entered` alone, which Eidolon of Blossoms and Setessan
-        # Champion never heard. `flip_etb` False is the old entry.
-        if self.cfg.get("flip_etb", True):
-            self.etb(back)
-        else:
-            self.creature_entered(back)
+        # Champion never heard. No switch since Stage 3.4 (§0z335).
+        self.etb(back)
         self.m["sagas_flipped"] += 1
         return back
 
@@ -2009,7 +1995,7 @@ class SagaGame(BaseGame):
         n = sum(chapter_draws(self, saga.card, c)
                 for c in range(have + 1, have + k + 1))
         name = saga.card.name
-        if name in BACK_FACE and self.cfg.get("flip_etb", True):
+        if name in BACK_FACE:
             n += sum(self.entry_draws(BACK_FACE[name])
                      for c in range(have + 1, have + k + 1)
                      if CHAPTERS.get(name, {}).get(c) is _flip)
@@ -2714,17 +2700,16 @@ class SagaGame(BaseGame):
             # sink lacked -- nothing to grow (`proliferate_takes`, creatures
             # with counters), and the held response's mana kept
             # (`dathon_reserve`, under `dathon_keep`).
-            if self.cfg.get("proliferate_choose", True):
-                grows = (any(q.counters > 0 for q in self.creatures())
-                         or any(S.lore_of(self, q) > 0
-                                and self.proliferate_takes(q)
-                                for q in S.sagas(self)))
-                keep = (self.dathon_reserve()
-                        if self.cfg.get("dathon_keep", True) else None)
-                if not grows or (keep is not None and not self.can_afford(
-                        OPP._add_costs({"gen": 4}, keep))):
-                    self.m["bastion_held"] += 1
-                    continue
+            grows = (any(q.counters > 0 for q in self.creatures())
+                     or any(S.lore_of(self, q) > 0
+                            and self.proliferate_takes(q)
+                            for q in S.sagas(self)))
+            keep = (self.dathon_reserve()
+                    if self.cfg.get("dathon_keep", True) else None)
+            if not grows or (keep is not None and not self.can_afford(
+                    OPP._add_costs({"gen": 4}, keep))):
+                self.m["bastion_held"] += 1
+                continue
             p.tapped = True                 # its own {T}, not a mana source
             if not self.pay({"gen": 4}):
                 p.tapped = False

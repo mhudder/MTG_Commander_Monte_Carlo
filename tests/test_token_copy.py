@@ -18,12 +18,16 @@ CASES
     and no permanent on the battlefield holds that object
   C trostani: `copy_token` of a nontoken creature gives the token a card
     equal to, and not the same object as, the creature's
-  D `token_copy_own_card=False` restores the sharing, in both engines
+  (D read `token_copy_own_card=False`, the old sharing; it went with the
+  switch in Stage 3.4, §0z335.)
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
-  token_copy_own_card False (cfg)   -> A, B, C
+  a bare copy shares the object (both engines' dataclasses.replace)
+                                    -> A, B, C
+  (was "token_copy_own_card False (cfg)", the switch, until Stage 3.4;
+  707.2 itself is mutated now, with the same set)
 
-UNMUTATED (§0z15): D is the switch itself. Blind to a copy made by any other
+UNMUTATED (§0z15): none. Blind to a copy made by any other
 path: the census, not this test, is what reads every zone of every game.
 """
 import sys
@@ -96,13 +100,6 @@ def run_cases():
           (len(made), made[0].card == wurm if made else None,
            made[0].card is wurm if made else None), (1, True, False))
 
-    g, host = azusa(token_copy_own_card=False)
-    g.springheart_landfall()
-    toks = copies_of(g, host)
-    made = trostani(token_copy_own_card=False).copy_token(wurm)
-    check("D token_copy_own_card=False shares the object, in both engines",
-          (toks[0].card is host.card if toks else None,
-           made[0].card is wurm if made else None), (True, True))
     return set(FAIL)
 
 
@@ -113,17 +110,24 @@ def main():
         print(f"\n{len(PASS)} passed, {len(FAIL)} failed")
         return 1 if FAIL else 0
     print("MUTATION RUN -- exact sets\n")
-    muts = [("token_copy_own_card False", {"A", "B", "C"},
-             {"token_copy_own_card": False})]
+    import dataclasses
+    import types
+    import edhmc.azusa as AZ
+    import edhmc.trostani as TR
+    real_replace = dataclasses.replace
+    shim = types.SimpleNamespace(**{
+        k: getattr(dataclasses, k) for k in dir(dataclasses)
+        if not k.startswith("_")})
+    shim.replace = lambda obj, **kw: real_replace(obj, **kw) if kw else obj
+    muts = [("a bare copy shares the object", {"A", "B", "C"})]
     bad = 0
-    for label, want, cfg in muts:
+    for label, want in muts:
         print(f"-- {label}")
-        CFG.clear()
-        CFG.update(cfg)
+        AZ.dataclasses = TR.dataclasses = shim
         try:
             broke = run_cases()
         finally:
-            CFG.clear()
+            AZ.dataclasses = TR.dataclasses = dataclasses
         ok = broke == want
         bad += (not ok)
         print(f"   broke {sorted(broke) or 'nothing'}  expected "

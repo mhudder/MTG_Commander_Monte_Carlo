@@ -1874,16 +1874,12 @@ class ShilgengarGame(BaseGame):
         lifelinker gains the damage it DEALT, read before the first gain puts
         Archangel of Thune's and Lyra's counters on. One event each, as
         Thune's ruling has it: `OPP.combat_lifelink`, the shared rule since
-        §0z309. `lifelink_snapshot=False` reads each power after the earlier
-        gains, as it did."""
+        §0z309 (510.2: combat damage is dealt at once). No switch since
+        Stage 3.4 (§0z335): the old reading of each power after the earlier
+        gains went with it."""
         if sum(1 for p in attackers if self.lifelink_of(p)) >= 2:
-            self.m["lifelink_combats"] += 1           # either rule: reach
-        if self.cfg.get("lifelink_snapshot", True):
-            OPP.combat_lifelink(self, attackers)       # §0z309
-        else:
-            for p in attackers:
-                if self.lifelink_of(p):
-                    self.gain_life(self.power_of(p))
+            self.m["lifelink_combats"] += 1           # the reach
+        OPP.combat_lifelink(self, attackers)           # §0z309
 
     def black_market_step(self):
         """BLACK MARKET CONNECTIONS: "At the beginning of your FIRST MAIN

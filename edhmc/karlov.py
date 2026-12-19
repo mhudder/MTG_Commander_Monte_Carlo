@@ -320,10 +320,9 @@ class KarlovGame(BaseGame):
         as a response -- on the pod's turn, or on yours to an event -- is a
         spell you CAST, so "whenever you cast a spell" fires: Aetherflux
         Reservoir's life (counting the spells of THAT turn, as
-        `citadel_pod_window` counts its own) and extort. They never did.
-        `response_cast_triggers` False is the old silence."""
-        if not self.cfg.get("response_cast_triggers", True) \
-                or self.result is not None:
+        `citadel_pod_window` counts its own) and extort. They never did; no
+        switch since Stage 3.4 (§0z335, 601.2)."""
+        if self.result is not None:
             return
         if getattr(self, "my_turn", False):
             self.spells_this_turn += 1
@@ -359,9 +358,8 @@ class KarlovGame(BaseGame):
         # KARLOV's "+1/+1 counters" are +1/+1 (122.1a), held in
         # `karlov_counters`; power_of added them and this did not, so a
         # Karlov with ten counters fought, blocked and was previewed as a
-        # 12/2 (§0z323). `karlov_counters_toughness` False is the old 12/2.
-        if perm.card is self.commander \
-                and self.cfg.get("karlov_counters_toughness", True):
+        # 12/2 (§0z323; no switch since Stage 3.4, §0z335).
+        if perm.card is self.commander:
             base += self.karlov_counters
         if perm.card.name == "Serra Ascendant" and self.your_life >= 30:
             base += 5
@@ -913,9 +911,8 @@ def pay_generic(g, want):
 def pay_extort(g) -> bool:
     """EXTORT's {W/B}: one white OR one black mana (§0z153, `extort_hybrid`).
     It was paid from any source -- Sol Ring, a Treasure's colourless -- as
-    generic. A hybrid pip is its colours as alternatives (CR 107.4e)."""
-    if not g.cfg.get("extort_hybrid", True):
-        return pay_generic(g, 1) == 1
+    generic. A hybrid pip is its colours as alternatives (CR 107.4e). No
+    switch since Stage 3.4 (§0z335)."""
     return any(g.pay({col: 1}) for col in ("W", "B"))
 
 
@@ -1639,9 +1636,9 @@ def upkeep(g):
     # triggers so it resolves first (before Phyrexian Arena's 1). It was
     # checked after the other upkeep gains and losses (§0z323): a 38 that
     # Ajani's Mantra and Fountain made 40 won, a 40 that Arena made 39 did
-    # not. `felidar_upkeep_first` False is the old check, at the end.
-    felidar_first = g.cfg.get("felidar_upkeep_first", True)
-    if (felidar_first and g.has("Felidar Sovereign")
+    # not. No switch since Stage 3.4 (§0z335): the old check, at the end of
+    # the upkeep, went with it.
+    if (g.has("Felidar Sovereign")
             and g.your_life >= 40 and g.result is None):
         felidar_win(g)
         return
@@ -1701,10 +1698,6 @@ def upkeep(g):
             for b in basics:
                 remove_card(g.library, b)
                 g.hand.append(b)
-    # Felidar Sovereign: win at upkeep with 40+ life
-    if (not felidar_first and g.has("Felidar Sovereign")
-            and g.your_life >= 40 and g.result is None):
-        felidar_win(g)
     # Aetherflux Reservoir: 50 life, deal 50 (and at every lifegain since
     # §0z153; this upkeep check is the old timing and a backstop).
     aetherflux_fire(g)

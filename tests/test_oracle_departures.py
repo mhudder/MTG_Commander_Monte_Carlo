@@ -45,7 +45,7 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   (was "extra_turn_full=False", the switch, until Stage 3.4, §0z335; the
   rule is mutated now, with the same set)
   reservoir_any_time=False     -> B
-  extort_hybrid=False          -> C
+  extort paid as generic (karlov) -> C   (was `extort_hybrid=False`, Stage 3.4)
   konrad_text=False            -> E, F
   sorin_loyalty=False          -> G
   gearhulk_best=False          -> H
@@ -314,6 +314,12 @@ def main() -> int:
         self.m["extra_turns"] = 0                  # the chain is never taken
         return real_turn_pod(self, extra)
 
+    real_extort = KA.pay_extort
+
+    def old_extort():
+        KA.pay_extort = lambda g: KA.pay_generic(g, 1) == 1
+        return lambda: setattr(KA, "pay_extort", real_extort)
+
     def skip_extra():
         LO.LoreholdGame.turn_pod = no_extra_turns
         return lambda: setattr(LO.LoreholdGame, "turn_pod", real_turn_pod)
@@ -324,7 +330,7 @@ def main() -> int:
     mutations = [
         ({}, {"A"}, skip_extra),
         ({"reservoir_any_time": False}, {"B"}),
-        ({"extort_hybrid": False}, {"C"}),
+        ({}, {"C"}, old_extort),
         ({"konrad_text": False}, {"E", "F"}),
         ({"sorin_loyalty": False}, {"G"}),
         ({"gearhulk_best": False}, {"H"}),

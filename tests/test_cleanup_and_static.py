@@ -11,7 +11,7 @@ main 2, tivit's sick mana creatures, and Beastmaster Ascension's static.
   §0z187 2. Rendmaw and azusa take a land drop at the END of main phase 2
             (`late_land_main2`), as the other four have since §0z182.
   §0z187 3. CR 302.6: tivit's `mana_units` leaves out a summoning-sick
-            creature's mana ability (`tivit_sick_mana`). Latent.
+            creature's mana ability (no switch since Stage 3.4). Latent.
   §0z188    CR 611.3a: Beastmaster Ascension's +5/+5 is on whenever it has
             seven quest counters (`Game.beast_on`, `beast_static`), not only
             from the declare-attackers step to your next untap.
@@ -34,19 +34,22 @@ CASES
   L  azusa: the same, through azusa's own land step
   M  NEIGHBOUR: `late_land_main2=False`: it stays in hand
   N  tivit: a sick creature's mana ability is not offered; once not sick, it is
-  O  NEIGHBOUR: `tivit_sick_mana=False`: offered while sick
+  (O read `tivit_sick_mana=False`; it went with the switch in Stage 3.4,
+  §0z335.)
   P  NEIGHBOUR: a sick ARTIFACT's mana ability is offered (302.6 is creatures')
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   beast_static=False everywhere             -> F
   late_land_main2=False everywhere          -> J, L
-  tivit_sick_mana=False everywhere          -> N
+  mana_units reads every creature as unsick -> N
+  (was "tivit_sick_mana=False everywhere", the switch, until Stage 3.4;
+  302.6 itself is mutated now, with the same set)
   engine.end_turn_effects is a no-op        -> A, C
   azusa's EOT_STATE without "eot_pt"        -> C
   Game.beast_on reads the old flag          -> F
   cleanup skips the discard                 -> E
 
-UNMUTATED (§0z15): G, H, K, M, O and P are the neighbours, each
+UNMUTATED (§0z15): G, H, K, M and P are the neighbours, each
 already on the side its mutation would push it to; I is the set's own check
 and no mutation here renames an attribute.
 """
@@ -192,6 +195,21 @@ def sick_units(sick, artifact=False, **kw):
     return len(T.mana_units(g))
 
 
+_REAL_MANA_UNITS = T.mana_units
+
+
+def _sick_blind(g, powerstones=False):
+    """302.6 ignored: `mana_units` with every permanent read as unsick."""
+    saved = [(p, p.sick) for p in g.board]
+    for p in g.board:
+        p.sick = False
+    try:
+        return _REAL_MANA_UNITS(g, powerstones)
+    finally:
+        for p, was in saved:
+            p.sick = was
+
+
 def run_cases():
     PASS.clear()
     FAIL.clear()
@@ -253,8 +271,6 @@ def run_cases():
 
     check("N tivit: a sick creature's mana is not offered; unsick, it is",
           (sick_units(True), sick_units(False)), (0, 1))
-    check("O tivit_sick_mana=False: offered while sick",
-          sick_units(True, tivit_sick_mana=False), 1)
     check("P a sick artifact's mana is offered",
           sick_units(True, artifact=True), 1)
     return set(FAIL)
@@ -277,8 +293,8 @@ def main() -> int:
             ({"F"}, None, {"beast_static": False}),
         "late_land_main2=False everywhere":
             ({"J", "L"}, None, {"late_land_main2": False}),
-        "tivit_sick_mana=False everywhere":
-            ({"N"}, None, {"tivit_sick_mana": False}),
+        "mana_units reads every creature as unsick":
+            ({"N"}, (T, "mana_units", _sick_blind), {}),
         "engine.end_turn_effects is a no-op":
             ({"A", "C"}, (E, "end_turn_effects", lambda g: None), {}),
         'azusa\'s EOT_STATE without "eot_pt"':

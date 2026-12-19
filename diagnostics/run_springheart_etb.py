@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """What is queued item 16 worth? Token copies that re-trigger the host's ETB.
 
+NO LONGER RUNS: its arms set `copy_etb` and `copy_legend_rule`, switches
+Stage 3.4 removed (§0z335: 603.6a and 704.5j keep no switch), and
+`run_game` refuses them. The numbers are §0z1's.
+
     python -m diagnostics.run_springheart_etb [n_games]
 
 THREE CHANGES SHIP TOGETHER AND THEY DO NOT POINT THE SAME WAY, so they are
@@ -113,4 +117,5 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit("`copy_etb` and `copy_legend_rule` were removed in "
+                     "Stage 3.4 (§0z335); the numbers are under §0z1")

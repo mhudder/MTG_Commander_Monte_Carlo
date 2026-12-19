@@ -12,7 +12,7 @@ Each fix is behind its own switch, and each switch False is the old rule:
   landfall_each      every land that enters is a landfall: Emeria Shepherd
                      once per land (a cracked fetch is two), and Wayfarer's
                      Bauble's basic fires it
-  lifelink_snapshot  combat lifelink at the power each attacker dealt, read
+  lifelink_snapshot  (no switch since Stage 3.4) combat lifelink at the power each attacker dealt, read
                      before the first gain's counters
   bmc_main1          Black Market Connections at the first main phase,
                      after the draw, not in the upkeep
@@ -38,7 +38,9 @@ CASES
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   requiem_subtypes=False                         -> A, C
   landfall_each=False                            -> D, E
-  lifelink_snapshot=False                        -> F
+  lifelink read after each earlier gain          -> F
+  (was "lifelink_snapshot=False", the switch, until Stage 3.4, §0z335;
+  510.2 itself is mutated now, with the same set)
   bmc_main1=False                                -> G
   main2_order=False                              -> H
   Emeria once per land STEP, not per land        -> D
@@ -189,6 +191,14 @@ def _emeria_once(self, lands):
         self.emeria_return("Plains" in EN.land_types(lands[-1].card))
 
 
+def _lifelink_one_by_one(g, attackers):
+    """The old reading: each lifelinker's power read after the gains before
+    it (`lifelink_snapshot=False` until Stage 3.4)."""
+    for p in attackers:
+        if g.lifelink_of(p):
+            g.gain_life(g.power_of(p))
+
+
 def main() -> int:
     global EXTRA_CFG
     if not MUTATE:
@@ -202,8 +212,7 @@ def main() -> int:
         "requiem_subtypes=False": ({"A", "C"}, None,
                                    {"requiem_subtypes": False}),
         "landfall_each=False": ({"D", "E"}, None, {"landfall_each": False}),
-        "lifelink_snapshot=False": ({"F"}, None,
-                                    {"lifelink_snapshot": False}),
+        "lifelink read after each earlier gain": ({"F"}, "lifelink", {}),
         "bmc_main1=False": ({"G"}, None, {"bmc_main1": False}),
         "main2_order=False": ({"H"}, None, {"main2_order": False}),
         "Emeria once per land step": ({"D"}, _emeria_once, {}),
@@ -213,13 +222,17 @@ def main() -> int:
         print(f"-- {label}")
         EXTRA_CFG = cfg
         real = ShilgengarGame.landfall
-        if fn is not None:
+        real_lifelink = OPP.combat_lifelink
+        if fn == "lifelink":
+            OPP.combat_lifelink = _lifelink_one_by_one
+        elif fn is not None:
             ShilgengarGame.landfall = fn
         try:
             broke = run_cases()
         finally:
             EXTRA_CFG = {}
             ShilgengarGame.landfall = real
+            OPP.combat_lifelink = real_lifelink
         ok = broke == want
         bad += (not ok)
         print(f"   broke {sorted(broke)}, want {sorted(want)}: "

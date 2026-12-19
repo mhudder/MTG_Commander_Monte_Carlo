@@ -95,8 +95,6 @@ LEGACY = {
     "another_creature_clause": "karlov's lifegain triggers firing on the commander's own entry",
     "ashaya_lands": "azusa lands not counting as creatures under Ashaya (pre-§0z18)",
     "combat_split": "the whole attack at one defender (pre-§0v)",
-    "copy_etb": "token copies not re-triggering ETBs (pre-§0z5)",
-    "copy_legend_rule": "legendary copies kept alongside the original",
     "crn_streams": "mid-game randomness read in order from the game RNG (pre-§0z17)",
     "land_animation": "the pre-2026-09-10 land-animation policy (\"legacy\")",
     "mana_colour_legacy": "count-based colour payment (pre-§0z8)",

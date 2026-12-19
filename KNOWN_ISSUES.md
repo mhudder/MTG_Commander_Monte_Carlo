@@ -28958,7 +28958,24 @@ diagnostic's "rule off" arm would measure the rule twice
   contrast gone), `test_oracle_departures` (A's mutation drops the extra
   turns, same set). `run_tivit_extra_order` and `diag_time_sieve` exit
   with a pointer; `run_oracle_remainder` drops every removed switch from
-  its batches.
+  its batches. **NOT bit-identical**: `check_refactor` against `af029f6`
+  moved lorehold in 142 of 2,000 games (both lists). The legacy loop also
+  took the extra turns made DURING the pod's round (a miracle cast on an
+  opponent's upkeep), as a bare main phase and combat after the round;
+  without it they waited until after your next turn. Corrected in the
+  next commit, measured below.
+- (d) copies and the legend rule (`copy_etb`, `copy_legend_rule`,
+  `legend_rule_dies`, `token_copy_own_card`), `tivit_sick_mana`,
+  `lifelink_snapshot`, karlov's `karlov_counters_toughness`,
+  `felidar_upkeep_first`, `extort_hybrid`, `response_cast_triggers`, the
+  Saga engine's `flip_etb`, `fetch_two_landfalls`, `proliferate_choose`:
+  done. Every test that mutated one of them now writes the old rule out
+  as a stand-in, with the same set: `test_karlov_review` (KR1, KR6,
+  KR13), `test_oracle_departures` (C), `test_dathon_review` (RV10, RV12,
+  RV14, RV19), `test_shilgengar_text` (F), `test_token_copy` (a bare
+  `dataclasses.replace` returns the card; D gone),
+  `test_cleanup_and_static` (`mana_units` reads every creature unsick; O
+  gone). `run_springheart_etb` exits with a pointer.
 
 ## How to read an ablation table
 
