@@ -88,7 +88,7 @@ POLICIES, SAID OUT LOUD -- every one is a knob in docs/KNOBS.md
     sink.
   * Bramble Sovereign pays {1}{G} for every copy it can, mid-phase.
   * Luminarch Ascension rolls each opponent's turn against the share of its
-    attack aimed at you (`luminarch_per_opponent`, see `luminarch_rolls`).
+    attack aimed at you (see `luminarch_rolls`).
   * Dawn of Hope: "whenever you gain life, you may pay {2}". Triggers are
     banked as `dawn_pending` and paid from what mana is left at the next sink
     step, at most `dawn_draws_per_turn` (4) a turn. A pilot pays at the
@@ -1712,12 +1712,11 @@ class TrostaniGame(BaseGame):
         with probability `attack_share`, the very share the chip damage is
         weighted by. So each opponent's turn is rolled against that share
         (`crn_random`, one addressed stream per seat, §0z17), and only while a
-        Luminarch is out. `luminarch_per_opponent=False` restores the
-        round-level rule: any loss in the round, no counters at all."""
+        Luminarch is out. The round-level rule it replaced -- any loss in
+        the round, no counters at all -- lost its switch in Stage 3.4
+        (§0z335)."""
         if not self.has("Luminarch Ascension"):
             return None
-        if not self.cfg.get("luminarch_per_opponent", True):
-            return [(o, None) for o in self.opponents if o.alive]
         attacks = (OPP.pod_turn(self) >= self.cfg.get("first_attack_turn", 3)
                    and not OPP.protected_from_creatures(self))
         out = []

@@ -27,7 +27,9 @@ CASES (shilgengar; {2}{W} untapped unless said)
   T9 the round live: the pod's chip damage leaves your life unchanged
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
-  teferi_full=False everywhere               -> T2, T3, T5
+  the old rule: Teferi's Protection an ordinary
+  protection card (`OPP.TEFERI` matching nothing;
+  was `teferi_full=False`, Stage 3.4)        -> T2, T3, T5
   teferi_wipe_min at 1                       -> T1, T3
   phased_out always False                    -> T3, T4, T5, T8, T9
   lethality ignored (kill_size 999)          -> T6
@@ -55,6 +57,9 @@ def check(label, got, want):
           + ("" if ok else f"   got {got!r}, want {want!r}"))
 
 
+TEFERI = OPP.TEFERI      # the card's name, fixed before any mutation
+
+
 def card(name):
     return B.card("shilgengar", name)
 
@@ -72,7 +77,7 @@ def game(n_creatures=0, mana=True, commander=False, **cfg):
                 **{"pod_mana": False, **EXTRA_CFG, **cfg})
     for i in range(n_creatures):
         g.board.append(creature(f"Body {i}"))
-    g.hand = [card(OPP.TEFERI)]
+    g.hand = [card(TEFERI)]
     return g
 
 
@@ -168,6 +173,9 @@ def main() -> int:
         EXTRA_CFG.clear()
         EXTRA_CFG.update(v)
 
+    def set_teferi(v):
+        OPP.TEFERI = v
+
     def set_phased(v):
         OPP.phased_out = v
 
@@ -180,8 +188,8 @@ def main() -> int:
         return real_saves(g, opp)
 
     muts = {
-        "teferi_full=False everywhere": (
-            {"T2", "T3", "T5"}, set_cfg, {"teferi_full": False}, {}),
+        "the old rule: an ordinary protection card": (
+            {"T2", "T3", "T5"}, set_teferi, "(no card)", OPP.TEFERI),
         "teferi_wipe_min at 1": (
             {"T1", "T3"}, set_cfg, {"teferi_wipe_min": 1}, {}),
         "phased_out always False": (

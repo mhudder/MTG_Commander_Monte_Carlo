@@ -2319,6 +2319,13 @@ REMOVED_SWITCHES = {
     "snake_types": "§0z153 (card text: Ophiomancer counts any Snake)",
     "beast_static": "§0z188 (card text: Beastmaster Ascension's static +5/+5)",
     "beast_quest": "§0z153 (card text: Beastmaster Ascension's quest counters)",
+    "teferi_full": "§0z262 (card text: Teferi's Protection by its text)",
+    "ward_text": "§0z224 (card text: ward)",
+    "bow_deathtouch": "§0z151 (card text: Bow of Nylea's deathtouch)",
+    "vault_deathtouch": "§0z230 (card text: Vault of the Archangel's deathtouch)",
+    "rogues_passage": "§0z107 (card text: Rogue's Passage)",
+    "dice_replacements": "§0z325 (card text: Barbarian Class and Wyll add a die)",
+    "luminarch_per_opponent": "§0z96 (card text: Luminarch Ascension per opponent's turn)",
 }
 
 
@@ -2766,8 +2773,7 @@ def vault_of_the_archangel(g, attackers, pay) -> bool:
     is worth less than the four mana. Sets `vault_turn`, which the engines'
     lifelink tests read, and since §0z230 `opponents.deathtouch_of` too: a
     Vault turn's attackers kill what blocks them whatever its toughness
-    (`vault_deathtouch=False` is the old rule, where they killed only by
-    power -- §0z206's floor 1)."""
+    (they killed only by power before -- §0z206's floor 1)."""
     vault = next((p for p in g.board if p.card.name == "Vault of the Archangel"
                   and not p.tapped), None)
     if vault is None or not attackers:

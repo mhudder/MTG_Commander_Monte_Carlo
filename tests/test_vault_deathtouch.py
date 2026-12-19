@@ -12,13 +12,14 @@ CASES
   A  a Vault turn: the 2/2 has deathtouch, and the defender's view of it
      (`attack_facts`) says so
   B  NEIGHBOUR: the Vault activated LAST turn: no deathtouch
-  C  NEIGHBOUR: `vault_deathtouch` False on a Vault turn: none (the old rule)
+  (C, `vault_deathtouch` False as a neighbour, went with the switch in
+     Stage 3.4, §0z335)
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
-  vault_deathtouch=False           -> A
+  deathtouch_of blind to the Vault  -> A   (was `vault_deathtouch=False`)
   the Vault is always active       -> B
 
-UNMUTATED (§0z15): C is the old rule under every reading.
+UNMUTATED (§0z15): none since C went.
 """
 import sys
 
@@ -65,10 +66,6 @@ def run_cases():
     g, p = game(4)
     check("B NEIGHBOUR: last turn's Vault: none", OPP.deathtouch_of(g, p),
           False)
-
-    g, p = game(5, vault_deathtouch=False)
-    check("C NEIGHBOUR: vault_deathtouch False: none",
-          OPP.deathtouch_of(g, p), False)
     return set(FAIL)
 
 
@@ -82,7 +79,8 @@ def main() -> int:
 
     print("MUTATION RUN -- exact sets\n")
     muts = {
-        "vault_deathtouch=False": ({"A"}, {"vault_deathtouch": False}, []),
+        "deathtouch_of blind to the Vault": ({"A"}, {}, [
+            (OPP, "_vault_active", lambda g: False)]),
         "the Vault is always active": ({"B"}, {}, [
             (EN, "vault_active", lambda g: True)]),
     }

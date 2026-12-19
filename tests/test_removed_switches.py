@@ -3,7 +3,7 @@
 quietly (the engine refactor's Stage 3.4, §0z335).
 
     python -m tests.test_removed_switches
-    python -m tests.test_removed_switches --mutate   # 2 mutations, exact sets
+    python -m tests.test_removed_switches --mutate   # 3 mutations, exact sets
 
 CLAUDE.md: a rules correction gets no switch -- the old behaviour lives only
 in git history and its measurement, so it cannot come back by accident.
@@ -16,15 +16,24 @@ CASES
   B  no engine reads a removed switch: none is a knob in `tools.knobs`'s
      scan of every `cfg.get` (a removed switch read again is the old
      behaviour back)
+  C  every knob read in `edhmc/` names its knob LITERALLY -- `cfg.get`,
+     `turn_knob` and `pod_knob` -- outside those two helpers' own bodies.
+     B is blind to a read keyed through a dict (`cfg.get(KNOBS[name])`):
+     five switches hid that way from the first audit (§0z335), and the
+     scan cannot see a knob it cannot name. Added with the card-text
+     batches, its mutation written before its run.
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   `run_game` no longer refuses a removed switch   -> A
   an engine reads `decking_loss` again            -> B
+  a module reads `cfg.get(KNOBS[card.name], True)` -> C
 
 UNMUTATED (§0z15): none. What this cannot see: a game built without
 `run_game` (a test that constructs a Game by hand) is not refused -- the
 cfg key is simply never read, which B holds.
 """
+import ast
+import pathlib
 import sys
 
 import edhmc.engine as EN
@@ -54,7 +63,50 @@ def refused(name) -> bool:
     return False
 
 
-def run_cases(scan=None):
+HELPERS = {"turn_knob": 1, "pod_knob": 1}      # name -> the knob's argument
+HELPER_BODIES = {("engine.py", "turn_knob"), ("opponents.py", "pod_knob")}
+
+
+def dynamic_reads(sources) -> list:
+    """Every knob read whose name is not a string literal, as
+    "file:line", outside the helpers' own bodies. `sources` is
+    [(file name, source text)]."""
+    out = []
+    for fname, text in sources:
+        tree = ast.parse(text)
+        skip = set()
+        for fn in ast.walk(tree):
+            if (isinstance(fn, ast.FunctionDef)
+                    and (fname, fn.name) in HELPER_BODIES):
+                skip |= {id(n) for n in ast.walk(fn)}
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Call) or id(node) in skip:
+                continue
+            f = node.func
+            name = getattr(f, "attr", None) or getattr(f, "id", None)
+            if (name == "get" and isinstance(f, ast.Attribute)
+                    and (getattr(f.value, "attr", None) == "cfg"
+                         or getattr(f.value, "id", None) == "cfg")):
+                at = 0
+            elif name in HELPERS:
+                at = HELPERS[name]
+            else:
+                continue
+            if len(node.args) <= at:
+                continue
+            arg = node.args[at]
+            if not (isinstance(arg, ast.Constant) and isinstance(arg.value,
+                                                                 str)):
+                out.append(f"{fname}:{node.lineno}")
+    return out
+
+
+def edhmc_sources():
+    root = pathlib.Path(EN.__file__).parent
+    return [(p.name, p.read_text()) for p in sorted(root.rglob("*.py"))]
+
+
+def run_cases(scan=None, sources=None):
     PASS.clear()
     FAIL.clear()
     check("A run_game refuses every removed switch, by name",
@@ -62,6 +114,8 @@ def run_cases(scan=None):
     reads = set((scan or K.scan)())
     check("B no engine reads a removed switch",
           sorted(reads & set(EN.REMOVED_SWITCHES)), [])
+    check("C every knob read names its knob literally",
+          dynamic_reads(sources or edhmc_sources()), [])
     return set(FAIL)
 
 
@@ -80,17 +134,23 @@ def main() -> int:
         out["decking_loss"] = []
         return out
 
+    keyed = edhmc_sources() + [("planted.py", (
+        "def f(g, card):\n"
+        "    return g.cfg.get(KNOBS[card.name], True)\n"))]
     muts = [("run_game no longer refuses a removed switch", {"A"},
              ("guard", lambda cfg: None)),
             ("an engine reads decking_loss again", {"B"},
-             ("scan", reads_decking))]
+             ("scan", reads_decking)),
+            ("a module reads cfg.get(KNOBS[card.name], True)", {"C"},
+             ("sources", keyed))]
     bad = 0
     for label, want, (kind, fn) in muts:
         print(f"-- {label}")
         if kind == "guard":
             EN.refuse_removed = fn
         try:
-            broke = run_cases(scan=fn if kind == "scan" else None)
+            broke = run_cases(scan=fn if kind == "scan" else None,
+                              sources=fn if kind == "sources" else None)
         finally:
             EN.refuse_removed = real
         ok = broke == want

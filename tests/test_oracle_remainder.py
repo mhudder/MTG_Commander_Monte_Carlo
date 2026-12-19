@@ -50,7 +50,7 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   has() blind to Elesh Norn      -> P, Q   (was `norn_text=False`, Stage 3.4)
   kalitas_text=False             -> R
   sorin_power=False              -> S
-  bow_deathtouch=False           -> T
+  Bow of Nylea grants no deathtouch -> T   (was `bow_deathtouch=False`)
 
 UNMUTATED (§0z15): D is the positive control C is measured against -- a
 creature of another type is countered whether or not Cavern is read.
@@ -323,6 +323,13 @@ def main() -> int:
                                                     and real(self, name))
         return lambda: setattr(SG.ShilgengarGame, "has", real)
 
+    def no_bow():
+        real = OPP.deathtouch_of
+        OPP.deathtouch_of = lambda g, perm: (
+            OPP.own_deathtouch(g, perm) or g.has("Ohran Frostfang")
+            or OPP._vault_active(g))
+        return lambda: setattr(OPP, "deathtouch_of", real)
+
     def old_tithe():
         real = LO.tithe_treasures
         LO.tithe_treasures = lambda g: 2 if g.has("Smothering Tithe") else 0
@@ -342,7 +349,7 @@ def main() -> int:
         ({}, {"P", "Q"}, no_norn),
         ({"kalitas_text": False}, {"R"}),
         ({"sorin_power": False}, {"S"}),
-        ({"bow_deathtouch": False}, {"T"}),
+        ({}, {"T"}, no_bow),
     ]
     print("MUTATION RUN -- exact sets\n")
     bad = 0

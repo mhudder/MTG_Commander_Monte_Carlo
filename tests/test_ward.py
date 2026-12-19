@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""§0z224: ward against the pod's spot removal (`ward_text`).
+"""§0z224: ward against the pod's spot removal.
 
     python -m tests.test_ward
     python -m tests.test_ward --mutate   # 3 mutations, exact sets
@@ -19,7 +19,8 @@ CASES
   E  Hexing Squelcher and a lesser ARTIFACT, the opponent at 2: paying would
      kill it, so it re-aims -- the artifact dies (a creature would be warded
      by the Squelcher's grant, G)
-  F  NEIGHBOUR: `ward_text` False, share 0: Tivit dies, the old rule
+  (F, `ward_text` False as a neighbour, went with the switch in Stage 3.4,
+     §0z335)
   G  Squelcher's GRANT: another creature of yours, the top threat, has
      "Ward--Pay 2 life": the opponent pays 2 (38) and it dies
   H  THE DEFAULT RULE, the pod's mana by its turn: pod turn 5, the removal
@@ -29,7 +30,8 @@ CASES
   (A-C pin the first build's roll, `ward_pay_rule` "share".)
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
-  ward_text=False                              -> B, C, D, E, G, H
+  no ward read (`ward_of` None; was `ward_text=False`, Stage 3.4)
+                                               -> B, C, D, E, G, H
   (G added with the grant, before its run. H CORRECTED AFTER ITS RUN, said
   so: left out of this set by mistake -- with no ward Tivit dies at turn 5.)
   an unpaid ward counters instead of re-aiming -> B, E, H
@@ -37,7 +39,7 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   (H, I and the last mutation added with the mana rule, 2026-11-17, before
   their run; B, E's set gains H for the same reason.)
 
-UNMUTATED (§0z15): A and F are Tivit dying under both rules; I is the
+UNMUTATED (§0z15): A is Tivit dying under both rules; I is the
 ward paid, which no mutation stops.
 """
 import sys
@@ -170,10 +172,6 @@ def run_cases():
                "re-aimed" if turn == 5 else
                "I pod turn 6 (3 + 3): the ward is paid, Tivit dies"),
               (t in g.board, low in g.board), want)
-
-    g, opp, rolls, t = tivit(0.0, ward_text=False)
-    fire(g, opp, rolls)
-    check("F NEIGHBOUR: ward_text False: Tivit dies", t in g.board, False)
     return set(FAIL)
 
 
@@ -193,9 +191,8 @@ def main() -> int:
         return None if got is not victim else got
 
     muts = {
-        "ward_text=False": ({"B", "C", "D", "E", "G", "H"},
-                            {"ward_text": False},
-                            []),
+        "no ward read": ({"B", "C", "D", "E", "G", "H"}, {}, [
+            (OPP, "ward_of", lambda g, perm: None)]),
         "an unpaid ward counters instead of re-aiming": ({"B", "E", "H"}, {}, [
             (OPP, "ward_choice", counter_not_reaim)]),
         "the removal spell costs nothing": ({"H"}, {}, [

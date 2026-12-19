@@ -29,7 +29,8 @@ CASES
      four spare lands deals his power to the pod
 
 MUTATION, WRITTEN BEFORE THE RUN, exact set:
-  rogues_passage=False (the card as a plain land)   -> C, F, G
+  the card as a plain land (`opponents.rogues_passage` never fires; was
+  `rogues_passage=False` until Stage 3.4, §0z335)  -> C, F, G
 
 UNMUTATED (§0z15): A and B drive `damage_through` directly, and D and E are
 the cases where the step correctly does nothing.
@@ -154,11 +155,12 @@ def main() -> int:
         return 1 if FAIL else 0
     print("MUTATION RUN -- exact set\n")
     want = {"C", "F", "G"}
-    EXTRA = {"rogues_passage": False}
+    real = OPP.rogues_passage
+    OPP.rogues_passage = lambda g, attackers, pay: False
     try:
         broke = run_cases()
     finally:
-        EXTRA = {}
+        OPP.rogues_passage = real
     ok = broke == want
     print(f"   broke {sorted(broke) or 'nothing'}  expected {sorted(want)}  "
           f"{'OK' if ok else '!!! UNEXPECTED'}\n")

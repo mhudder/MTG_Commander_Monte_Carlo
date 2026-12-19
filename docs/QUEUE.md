@@ -33,9 +33,10 @@ and tests is DONE (§0z333: the gate parallelised, the CRN factor dropped);
 owner); **Stage 3.1** of `docs/ENGINE_REFACTOR.md` is DONE (the
 structural test; its one exemption, lorehold's `extra_turn_full=False`,
 is Stage 3.4's); **Stage 3.2** is DONE (the contract is `engine.BaseGame`);
-**Stage 3.3** is DONE (`edhmc/deck_template.py`); **Stage 3.4**'s rules
-group is DONE (§0z335: 27 switches removed). Next: the owner on the 91
-card-text switches (§0z335's group T).
+**Stage 3.3** is DONE (`edhmc/deck_template.py`); **Stage 3.4** is DONE
+(§0z335: 27 rules switches and 91 card-text switches removed, the second
+group on the owner's word; six pilot policies kept). Stage 3 is complete.
+Next: Stage 4, the owner's.
 
 **Start here.** Set on 2026-11-15, when the owner asked for both reviews
 (§0z192, §0z197) to be checked against the work since and the rest put in
@@ -784,5 +785,8 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     violation (ENGINE_REFACTOR 3.4). The rules rule is in CLAUDE.md (the
     owner approved it). Stage 2.3 (mana) DONE 2026-12-18 (§0z330-§0z332):
     `tivit_shared_mana` FLIPPED ON, azusa's three rules-restoring
-    switches REMOVED (the owner). Next: Stage 3.
+    switches REMOVED (the owner). Stage 3 DONE 2026-12-19 (§0z333-§0z335):
+    the structural test, the contract in `BaseGame`, the new-deck
+    template, and every switch that restored a rules violation or a
+    misread card text removed. Next: Stage 4, the owner's.
 

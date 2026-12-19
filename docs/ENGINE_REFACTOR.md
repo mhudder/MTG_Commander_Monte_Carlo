@@ -245,7 +245,7 @@ an engine that writes its own.
   (default none), `make_tokens`, `lose_life`, `resolve_chapter`,
   `sacrifice` (raise, naming the caller, until an engine that reaches them
   defines them).
-- [ ] **3.4 No switch restores a rules violation** (the owner, §0z329).
+- [x] **3.4 No switch restores a rules violation** (the owner, §0z329).
   Audit `docs/KNOBS.md` for every switch whose other value is the old,
   rules-incorrect engine -- `eot_at_cleanup` (§0z187), `untapped_blockers`
   (§0z186) and the like -- and remove each as azusa's late tap was removed:
@@ -257,8 +257,11 @@ an engine that writes its own.
   now mutating the rule; `engine.REMOVED_SWITCHES` and `run_game`'s
   refusal keep them out. Bit-identical but for one rules correction
   found on the way (lorehold's pod-round extra turns, measured, no
-  switch). **Open, the owner's call**: the 91 switches that restore a
-  misread card text (§0z335's group T).
+  switch). **The card-text group is DONE too** (the owner, 2026-12-19):
+  91 switches that restored a misread card text, removed in eight
+  batches by engine, each ALL IDENTICAL; six that are pilot policies
+  stay. `test_removed_switches` C keeps every knob read literal, so a
+  dictionary-keyed switch cannot hide from the scan again.
 
 ### Stage 4: lift the freeze (the owner's call)
 
@@ -378,3 +381,16 @@ during the pod's round -- corrected in `5a3cf82` (a whole turn after the
 round) and measured: +0.0004 ±0.0013 at T20, +0.0018 ±0.0014 at T10.
 `test_shared_turn`'s one exemption is gone. Next: the owner on group T;
 then Stage 4 (the owner's).
+
+**2026-12-19, Stage 3.4, the card-text group (the owner: "Yes, go ahead
+with card switch removal").** 91 switches, by engine: shilgengar (e1,
+`e9d146a`), tivit (e2, `a3a3c27`), azusa (e3, `9028584`), lorehold (e4,
+`82fa55b`), the shared engine (e5, `594ecd5`), karlov (e6, `758cab3`),
+rendmaw (e7, `f9c84e7`), and opponents, dice and trostani (e8). Each
+checked by `check_refactor --n=2000` against the one before: ALL
+IDENTICAL, all eight. Every test that mutated one now writes the old rule
+out as a stand-in, its set written before its run; six small seams were
+added for that (§0z335). Six switches the audit filed as card text are
+pilot policies and stay. `test_removed_switches` gained case C (every
+knob read names its knob literally). Stage 3 is complete. Next: Stage 4,
+the owner's.

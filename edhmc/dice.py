@@ -54,10 +54,7 @@ NIGHT_SHIFT = "Night Shift of the Living Dead"
 
 def extra_dice(g) -> int:
     """How many dice a roll adds and then ignores (706.6): one per
-    Barbarian Class and per Wyll on the battlefield. `dice_replacements`
-    False rolls only what the effect asked for."""
-    if not g.cfg.get("dice_replacements", True):
-        return 0
+    Barbarian Class and per Wyll on the battlefield."""
     return sum(g.count(n) for n in REPLACERS)
 
 

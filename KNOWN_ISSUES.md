@@ -387,7 +387,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z332](#0z332) | FIXED | **Azusa's pool on the shared one; its three rules-restoring switches removed** (the owner). The shared pool gains 302.6: rendmaw's Dryad Arbor tapped the turn it entered (-0.0028 ±0.0014 at T10, T20 noise) |
 | [0z333](#0z333) | DONE | **The checks reviewed; the test runner and `validate` run in parallel; the CRN factor dropped** (the owner): the pre-push gate 37 min -> 14 on four CPUs, every assertion kept, output identical |
 | [0z334](#0z334) | FLIPPED | **A Treasure's unit given the hand's demand in four more engines** (item 60, `treasure_demand`, ON): shilgengar +0.0035 and +0.0063, lorehold +0.0044 and +0.0051 at T20 on two blocks; rendmaw and azusa noise; flipped by the owner |
-| [0z335](#0z335) | PARTLY DONE | **Stage 3.4: the switches that restore old, incorrect behaviour, audited**: 27 restore a Comprehensive Rules violation (removed, no switch); 91 a misread card text (the owner's call); policies and pod versions kept |
+| [0z335](#0z335) | DONE | **Stage 3.4: the switches that restore old, incorrect behaviour, removed**: 27 Comprehensive Rules violations and 91 misread card texts (the owner's call), each batch ALL IDENTICAL; six policies kept |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -28866,7 +28866,7 @@ of those four decks are FROZEN (the rebuild freeze) and moved by this.
 The OFF branch stays reachable until the owner removes it. Queue item 60
 is closed (`docs/HISTORY.md`).
 
-## 0z335. PARTLY DONE -- Stage 3.4: the switches that restore old, incorrect behaviour
+## 0z335. DONE -- Stage 3.4: the switches that restore old, incorrect behaviour
 
 **The plan's Stage 3.4** (docs/ENGINE_REFACTOR.md; the owner's rule,
 §0z329, now CLAUDE.md's): "No switch restores a rules violation" -- the
@@ -28898,7 +28898,7 @@ They are not one kind:
   `vault_deathtouch`, `horn_doubled_legacy`, `tivit_sweepers`, the land
   texts (`land_etb_rules`, `land_fetch`, `land_only_if`, `karoo_bounce`),
   and the rest. A card's text is how the game is played too, so CLAUDE.md's
-  rule reads on them; they are kept until the owner says so.
+  rule reads on them; the owner said so, and they went (Group T, below).
 - **P, a pilot's policy** (KEPT): `decking_pilot`, `late_land_drop`,
   `bloodghast_fodder`, `attack_safety`, `cast_draw_guard`, `pace_casts`,
   `trostani_hold_back` ... A choice a pilot makes, which may be tuned.
@@ -29125,6 +29125,37 @@ so they go too.
   old rule left out, is not written out and no case reads it),
   `test_oracle_batch` (the old Overseer, free and untapped after combat),
   `test_woe_strider` (no escape option).
+- (e8) opponents, dice and trostani: `teferi_full`, `ward_text`,
+  `bow_deathtouch`, `vault_deathtouch`, `rogues_passage`,
+  `dice_replacements` and `luminarch_per_opponent`. `night_shift` STAYS:
+  its docstring calls it the pilot's rule, a "may" ability used at the
+  gates, as `woe_strider_outlet` stays. Neighbour cases gone: `test_ward`
+  F, `test_vault_deathtouch` C. Stand-ins, each expected set written
+  before its run: `test_ward` (`ward_of` None), `test_oracle_remainder`
+  (`deathtouch_of` without the Bow), `test_vault_deathtouch`
+  (`_vault_active` False), `test_rogues_passage` (the Passage never
+  fires), `test_teferi` (`OPP.TEFERI` matching no card, so Teferi's
+  Protection is an ordinary protection card -- the test pins the card's
+  name before any mutation). `run_rogues_passage` makes its off arm by
+  that patch, inside each worker. No test set `dice_replacements` or
+  `luminarch_per_opponent`.
+
+**Group T is done**: 91 switches removed (85 of the audit's list and six
+read through a dictionary), each batch `check_refactor --n=2000` ALL
+IDENTICAL against the one before (e1 against `0d9b95f`; e8 against e7),
+and six kept as pilot policies (`karlov_exile`, `konrad_keeps_exile`,
+`deadeye_breakeven_loops`, `finality_aware_ult`, `woe_strider_outlet`,
+`night_shift`). `engine.REMOVED_SWITCHES` holds 121 names.
+`tests/test_removed_switches.py` gained case C: every knob read in
+`edhmc/` names its knob literally (`cfg.get`, `turn_knob`, `pod_knob`),
+so a dictionary-keyed read -- the family the first audit missed -- fails
+a test. Six seams were added so a test can write an old rule out
+(`AzusaGame.horn_of_greed`, `AzusaGame.nylea_pick`,
+`opponents.pod_creatures`, `opponents.wipe_phased_out`,
+`Game.beast_quest_counters`, and `available_mana` reading `dryad_on`). The
+generated ablation tables' printed notes (`tools/ablation.py`) still name
+a few removed switches in their prose; they are left, under the freeze, as
+the text those tables were rendered with.
 
 ## How to read an ablation table
 

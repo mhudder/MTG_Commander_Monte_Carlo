@@ -4,8 +4,10 @@
     python -m diagnostics.run_rogues_passage 15000 > results/rogues_passage_20261005.txt
 
 "{4}, {T}: Target creature can't be blocked this turn." Until §0z107 it
-was a colourless land in both lists that run it; `rogues_passage=False`
-restores that. Each deck's staged list, both arms on the same seeds
+was a colourless land in both lists that run it; the OFF arm restores that
+by making `opponents.rogues_passage` fire never (the switch
+`rogues_passage` went in Stage 3.4, §0z335; the patch is made in the job,
+inside each worker, §0u). Each deck's staged list, both arms on the same seeds
 (5000..), one T20 game per seed with T10 read off it (§0z93). ON minus OFF.
 
 `tivit_combat_triggers` is the commander's "deals combat damage to a player"
@@ -16,11 +18,13 @@ from multiprocessing import Pool
 
 import numpy as np
 
+import edhmc.opponents as OPP
 from edhmc.experiment import DEFAULT_CFG
 from edhmc.pending import build_pending
 from edhmc.registry import DECKS
 
 DECKS_HERE = ("karlov", "tivit")
+REAL_PASSAGE = OPP.rogues_passage
 KEYS = ("won", "damage", "passage_activations", "combat_damage",
         "tivit_combat_triggers")
 CHUNKS = 4
@@ -29,8 +33,9 @@ CHUNKS = 4
 def job(task):
     deck, on, lo, hi = task
     cards, cmd = build_pending(deck)
-    cfg = dict(DEFAULT_CFG, turns=20, snapshot_rounds=(10,),
-               rogues_passage=on)
+    OPP.rogues_passage = (REAL_PASSAGE if on
+                          else (lambda g, attackers, pay: False))
+    cfg = dict(DEFAULT_CFG, turns=20, snapshot_rounds=(10,))
     rows = []
     for s in range(lo, hi):
         r = DECKS[deck].sim(list(cards), cmd, cfg, 5000 + s)

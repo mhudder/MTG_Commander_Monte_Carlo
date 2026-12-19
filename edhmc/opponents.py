@@ -2263,13 +2263,9 @@ def protection_life(g, card) -> None:
 # with just a single meaningless creature" -- cast at a pod wrath that would
 # kill `teferi_wipe_min` (2) of your nontoken creatures or your commander,
 # or at an opponent's drain or combat kill aimed at you that would be lethal;
-# never at one spot removal. `teferi_full=False` is the old rule: one event
-# of any kind blanked, nothing after it.
+# never at one spot removal. The old rule, one event of any kind blanked and
+# nothing after it, lost its switch in Stage 3.4 (§0z335).
 TEFERI = "Teferi's Protection"
-
-
-def teferi_full(g) -> bool:
-    return bool(g.cfg.get("teferi_full", True))
 
 
 def phased_out(g) -> bool:
@@ -2304,9 +2300,8 @@ def teferi_saves(g, opp) -> bool:
     from held mana. A saved kill re-arms its clock a round on, as one you
     survive does (`route_kill`)."""
     if any(c.name == TEFERI for c in g.hand):
-        g.m["teferi_seen"] += 1              # §0z262, either rule: the reach
-    if not teferi_full(g) or getattr(opp, "route", None) not in (
-            "drain", "combat"):
+        g.m["teferi_seen"] += 1              # §0z262: the reach
+    if getattr(opp, "route", None) not in ("drain", "combat"):
         return False
     if not phased_out(g):
         card = next((c for c in g.hand if c.name == TEFERI), None)
@@ -2341,11 +2336,11 @@ def try_protect(g, roll: float, event=None, victim=None):
             return "blank"
         rule = PROTECTION.get(c.name, {})
         if c.name == TEFERI:
-            g.m["teferi_seen"] += 1          # §0z262, either rule: the reach
+            g.m["teferi_seen"] += 1          # §0z262: the reach
         how = rule.get(event)
         if how is None:
             return None
-        if c.name == TEFERI and teferi_full(g):
+        if c.name == TEFERI:
             if event != "wipe":
                 return None                   # §0z262: never one removal
             g.m["teferi_wipe_offered"] += 1
@@ -2369,7 +2364,7 @@ def try_protect(g, roll: float, event=None, victim=None):
     # A blank before an indestructible grant: it answers more.
     hi, how = min(held, key=lambda ch: ch[1] != "blank")
     g.hand.remove(hi)
-    if hi.name == TEFERI and teferi_full(g):
+    if hi.name == TEFERI:
         start_teferi(g)                       # §0z262
     protection_life(g, hi)                    # §0z251
     if not (keyed and PROTECTION.get(hi.name, {}).get("exile")):
@@ -2499,7 +2494,7 @@ def _cast_response(g, card, kind) -> bool:
         return False
     if free:
         g.m["free_with_commander"] += 1
-    if card.name == TEFERI and teferi_full(g):
+    if card.name == TEFERI:
         start_teferi(g)                       # §0z262
     g.hand.remove(card)
     protection_life(g, card)                  # §0z251
@@ -2697,10 +2692,8 @@ def spot_removal(g, opp, others, rolls):
 
 def ward_of(g, perm):
     """A permanent's own ward (§0z224, `_evasion.WARD`, generated): N for
-    "Ward {N}", ("life", N) for "Ward--Pay N life", None without. `ward_text`
-    False is the old rule: the pod's removal paid no ward."""
-    if not g.cfg.get("ward_text", True):
-        return None
+    "Ward {N}", ("life", N) for "Ward--Pay N life", None without. The pod's
+    removal paid no ward before §0z224."""
     from edhmc.decks._evasion import WARD
     own = WARD.get(perm.card.name)
     if own is not None:
@@ -4200,17 +4193,17 @@ def deathtouch_of(g, perm) -> bool:
       * Vault of the Archangel: "Creatures you control gain deathtouch and
         lifelink until end of turn", on a turn it was activated
         (`engine.vault_active`, the lifelink tests' own reading; §0z206
-        floor 1, §0z230). `vault_deathtouch=False` is the old rule.
+        floor 1, §0z230).
 
     A FLOOR: rendmaw's Wurmcoil Engine makes two tokens both named "Wurm",
     so the deathtouch one cannot be told from the lifelink one and neither
     is read as deathtouch."""
-    # Bow of Nylea's first line is Ohran Frostfang's, word for word (§0z151,
-    # `bow_deathtouch`; §0z116 found the one read and the other not).
+    # Bow of Nylea's first line is Ohran Frostfang's, word for word (§0z151;
+    # §0z116 found the one read and the other not).
     return (own_deathtouch(g, perm)
             or g.has("Ohran Frostfang")
-            or (g.has("Bow of Nylea") and g.cfg.get("bow_deathtouch", True))
-            or (g.cfg.get("vault_deathtouch", True) and _vault_active(g)))
+            or g.has("Bow of Nylea")
+            or _vault_active(g))
 
 
 def own_deathtouch(g, perm) -> bool:
@@ -5487,11 +5480,9 @@ def rogues_passage(g, attackers: list, pay) -> bool:
     PAID FROM WHAT THE MAIN PHASE LEFT. `pay(cost) -> bool` is the engine's
     own payment; the Passage is tapped FIRST so it cannot pay for itself.
     Nothing holds mana back for it, so it fires only on turns the main phase
-    did not spend down: a floor on the card, said out loud.
-
-    `rogues_passage=False` restores the card as a plain colourless land,
-    which is what every table before §0z107 measured."""
-    if not attackers or not g.cfg.get("rogues_passage", True):
+    did not spend down: a floor on the card, said out loud. Every table
+    before §0z107 measured it as a plain colourless land."""
+    if not attackers:
         return False
     passage = next((p for p in g.board if p.card.name == "Rogue's Passage"
                     and not p.tapped), None)
