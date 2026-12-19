@@ -1,0 +1,9 @@
+lorehold: an extra turn made during the pod's round, a whole turn after the round (A, Stage 3.4)
+against the old bare main phase and combat after the round (B, af029f6's turn_pod exec'd into
+the same tree). Staged list, N=15000 paired, seeds 5000..19999, T20 with T10 read off the same
+game, python 3.13.18. Script: the scratch lh_extra.py of the session (§0z335).
+
+won T20: A 0.4592  B 0.4588  A-B +0.0004 +-0.0013
+won T10: A 0.2816  B 0.2798  A-B +0.0018 +-0.0014
+extra_turns_taken a game: A 0.184  B 0.107
+games that differ: 943 of 15000

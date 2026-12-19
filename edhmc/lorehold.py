@@ -549,6 +549,21 @@ class LoreholdGame(BaseGame):
             OPP.pod_phase(g)           # one order for six engines, §0z30
             if g.result is not None:
                 return
+        # AN EXTRA TURN MADE DURING THE POD'S ROUND -- a miracle cast in an
+        # opponent's upkeep window (Temporal Mastery) -- is a whole turn too
+        # (500.7), taken after the round. The old engine played it here as a
+        # bare main phase and combat, with no untap step, upkeep, draw or land
+        # drop (`extra_turn_full=False`'s loop, which also ran under the
+        # default; Stage 3.4, §0z335). THE APPROXIMATION, STATED: CR puts it
+        # directly after the opponent's turn that made it, so "after the
+        # round" is exact when that was the last seat, and lets the later
+        # seats act first otherwise. Taking your turn in the middle of the
+        # pod's round would cut across its state (`pod_seat`, the held
+        # answers), which no engine does.
+        while g.m["extra_turns"] > 0 and g.result is None:
+            g.m["extra_turns"] -= 1
+            g.m["extra_turns_taken"] += 1
+            g.play_your_turn(extra=True)
 
         # WAS THE RESERVE WORTH HOLDING? The windows it is held for open AFTER
         # `opponents_act`, so a Lorehold answered in between takes them with it and

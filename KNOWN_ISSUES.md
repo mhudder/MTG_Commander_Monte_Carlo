@@ -28962,8 +28962,19 @@ diagnostic's "rule off" arm would measure the rule twice
   moved lorehold in 142 of 2,000 games (both lists). The legacy loop also
   took the extra turns made DURING the pod's round (a miracle cast on an
   opponent's upkeep), as a bare main phase and combat after the round;
-  without it they waited until after your next turn. Corrected in the
-  next commit, measured below.
+  without it they waited until after your next turn. **Corrected**: such
+  an extra turn is a whole turn (untap, upkeep, draw, land drop), taken
+  after the pod's round, where the old engine took its bare one. THE
+  APPROXIMATION, STATED: CR 500.7 puts it directly after the opponent's
+  turn that made it, so "after the round" is exact when that was the last
+  seat, and lets the later seats act first otherwise; taking your turn in
+  the middle of the pod's round would cut across its state (`pod_seat`,
+  the held answers). Measured against the old bare turn
+  (`results/lorehold_pod_round_extra_turns.txt`, the staged list, N=15,000
+  paired): **+0.0004 ±0.0013 at T20 (noise), +0.0018 ±0.0014 at T10**;
+  943 of 15,000 games differ; extra turns taken 0.107 -> 0.184 a game (the
+  bare turn advanced no turn and was not counted). A rules correction, so
+  no switch. Lorehold's cache is FROZEN and moved by this.
 - (d) copies and the legend rule (`copy_etb`, `copy_legend_rule`,
   `legend_rule_dies`, `token_copy_own_card`), `tivit_sick_mana`,
   `lifelink_snapshot`, karlov's `karlov_counters_toughness`,
