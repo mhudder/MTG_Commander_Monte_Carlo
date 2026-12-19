@@ -18,12 +18,14 @@ CASES, on the owner's Dathon list's engine:
       double strike
   KG3 Origin of Spider-Man III: double strike, which is first strike too
   KG4 Vision of the Unspeakable (a token) has its own trample
-  KG5 `granted_keywords` False: none of it (the blind reading)
+  (KG5 read `granted_keywords` False, the old blind engine; it went with the
+  switch in Stage 3.4, §0z335.)
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
-  granted_keywords False (cfg)            -> KG1, KG2, KG3, KG4
+  opponents.keyword_granted answers False -> KG1, KG2, KG3, KG4
   the engine's hook answers False         -> KG1, KG2, KG3, KG4
-(KG5 sets the switch itself, so neither reaches it.)
+(The first was "granted_keywords False (cfg)", the switch, until Stage 3.4;
+the rule's function is mutated now, with the same set.)
 """
 import sys
 
@@ -109,14 +111,6 @@ def run_cases(cfg=None):
 
 def run_all():
     run_cases()
-    held = list(PASS), list(FAIL)
-    QUIET.append(1)                 # the blind leg: its failures are KG5's
-    run_cases({"granted_keywords": False})
-    QUIET.clear()
-    blind = not any(lab in PASS for lab in ("KG1", "KG2", "KG3", "KG4"))
-    PASS[:], FAIL[:] = held
-    check("KG5 granted_keywords False: no granted keyword is read", blind,
-          True)
     print(f"{len(PASS)} passed, {len(FAIL)} failed")
     return set(FAIL)
 
@@ -125,9 +119,11 @@ def main():
     if not MUTATE:
         return 1 if run_all() else 0
     real = SA.SagaGame.keyword_granted
+    real_opp = OPP.keyword_granted
     muts = [
-        ("granted_keywords False", {"KG1", "KG2", "KG3", "KG4"},
-         {"granted_keywords": False}, None),
+        ("opponents.keyword_granted answers False",
+         {"KG1", "KG2", "KG3", "KG4"}, None,
+         lambda: setattr(OPP, "keyword_granted", lambda g, perm, kw: False)),
         ("the engine's hook answers False", {"KG1", "KG2", "KG3", "KG4"},
          None, lambda: setattr(SA.SagaGame, "keyword_granted",
                                lambda self, perm, kw: False)),
@@ -143,6 +139,7 @@ def main():
             got = run_all()
         finally:
             SA.SagaGame.keyword_granted = real
+            OPP.keyword_granted = real_opp
             CFG.clear()
         ok = got == want
         bad += not ok

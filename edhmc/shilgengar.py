@@ -1764,14 +1764,10 @@ class ShilgengarGame(BaseGame):
 
         for p in attackers:
             # VIGILANCE (§0z186): every vigilant attacker stays untapped, and
-            # an untapped creature blocks on the pod's turns. Before it, only
-            # Speaker of the Heavens' was read, by name, for its {T} (§0z153,
-            # `speaker_taps`), and that is still the old engine's rule.
-            if OPP.untapped_blockers(self):
-                if OPP.taps_to_attack(self, p):
-                    p.tapped = True
-            elif not (p.card.name == "Speaker of the Heavens"
-                      and self.cfg.get("speaker_taps", True)):
+            # an untapped creature blocks on the pod's turns (509.1a). Before
+            # it, only Speaker of the Heavens' was read, by name, for its {T}
+            # (§0z153); that old engine went with its switch (Stage 3.4).
+            if OPP.taps_to_attack(self, p):
                 p.tapped = True
             # Herald of War: "Whenever this creature attacks, put a +1/+1
             # counter on it." (§0z84)

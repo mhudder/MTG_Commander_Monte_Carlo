@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
 """Treasures and Pitiless Plunderer (§0z64), commander damage (§0z65), measured.
 
+NO LONGER MEASURES: the `_off` arms set `commander_damage=False`, a switch
+Stage 3.4 removed (§0z335: 704.6c keeps no switch), and `run_game` refuses
+it. `--report` still reads a finished OUTDIR; the numbers are under §0z64
+and §0z65.
+
     python -m diagnostics.run_treasures_cmdr 15000 OUTDIR [ARM ...]
     python -m diagnostics.run_treasures_cmdr --report OUTDIR
 
@@ -118,6 +123,8 @@ if __name__ == "__main__":
     if sys.argv[1] == "--report":
         report(sys.argv[2])
         sys.exit(0)
+    raise SystemExit("the `_off` arms set `commander_damage=False`, a switch "
+                     "Stage 3.4 removed (§0z335); the numbers are under §0z65")
     n, outdir = int(sys.argv[1]), sys.argv[2]
     arms = sys.argv[3:] or list(ARMS)
     os.makedirs(outdir, exist_ok=True)

@@ -159,7 +159,9 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   prune_auras does nothing                         -> M
   cascade does nothing                             -> N, AA
   finality is ignored                              -> P
-  hexproof_text False (cfg)                        -> HX
+  opponents.untargetable answers False             -> HX
+  (was "hexproof_text False (cfg)", the switch, until Stage 3.4, §0z335;
+  the rule's function is mutated now, with the same set)
   earthbend_attacks False (cfg)                    -> EB2
   untap_bodies ignores a stun                      -> ST, KI
   edict_takes "off" (cfg)                          -> ED
@@ -1112,6 +1114,10 @@ def main():
 
     real_untap = OPP.untap_bodies
     real_bounce = OPP.bounce_greatest_mv
+    real_untargetable = OPP.untargetable
+
+    def targetable():
+        OPP.untargetable = lambda g, perm: False
 
     def untap_all():
         def untap(o, n):
@@ -1216,7 +1222,7 @@ def main():
         ("prune_auras does nothing", {"M"}, None, no_prune),
         ("cascade does nothing", {"N", "AA"}, None, no_cascade),
         ("finality is ignored", {"P"}, None, no_finality),
-        ("hexproof_text False", {"HX"}, {"hexproof_text": False}, None),
+        ("opponents.untargetable answers False", {"HX"}, None, targetable),
         ("earthbend_attacks False", {"EB2"}, {"earthbend_attacks": False},
          None),
         ("untap_bodies ignores a stun", {"ST", "KI"}, None, untap_all),
@@ -1274,6 +1280,7 @@ def main():
             SA.SagaGame.exiled_instead_of_dying = real_final
             OPP.untap_bodies = real_untap
             OPP.bounce_greatest_mv = real_bounce
+            OPP.untargetable = real_untargetable
             SA.SagaGame.animated_lands = real_anim
             SA.SagaGame.paced = real_paced
             SA.SagaGame.turn_land_drops = real_drops

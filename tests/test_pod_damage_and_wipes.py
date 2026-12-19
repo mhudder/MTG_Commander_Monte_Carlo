@@ -66,8 +66,14 @@ PASS, FAIL = [], []
 # at ETB, so it does nothing to a case like the ones below that set `impending`
 # directly, and nothing to the devotion clause either. Reusing it would have
 # produced a mutation run that passed while claiming to restore the old rule.
-MUT = {"pod_damage_full_pod": False, "own_wipe_indestructible": False,
+MUT = {"pod_damage_full_pod": False,
        "pod_reads_battlefield_creatures": False}
+# The own-wipe fix's switch, `own_wipe_indestructible`, went in Stage 3.4
+# (§0z335: 702.12b keeps no switch). Its old rule is restored instead by
+# `wipe_destroys` answering False, which is what the switch did on both
+# own-wipe paths (the cost and the resolution); nothing else calls it.
+if MUTATE:
+    OPP.wipe_destroys = lambda card: False
 
 
 def check(label, got, want):
@@ -302,7 +308,7 @@ def main():
     print(__doc__.split("\n\n")[0])
     if MUTATE:
         print("\nMUTATION RUN: pod_damage_full_pod=False, "
-              "own_wipe_indestructible=False\n")
+              "pod_reads_battlefield_creatures=False, wipe_destroys False\n")
     test_pod_total_is_per_opponent()
     test_tivit_call_sites_agree()
     test_single_target_is_untouched()

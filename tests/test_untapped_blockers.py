@@ -15,12 +15,12 @@ tivit or shilgengar game with an empty battlefield and the pod set.
 CASES
   A  your blockers are your untapped creatures: three, two tapped -> one,
      and the two are counted (`tapped_not_blocking`)
-  B  NEIGHBOUR: `untapped_blockers=False` counts all three
   C  vigilance: Sun Titan (the generated set) yes, a vanilla body no, a token
      made with it yes, Voice of the Blessed at four counters yes and three no
-  D  a vigilant attacker does not tap; under the switch off it does
+  D  a vigilant attacker does not tap; a vanilla one does
   E  tivit's attackers tap
-  F  NEIGHBOUR: tivit with the switch off leaves them untapped, as it did
+  (B and F read `untapped_blockers=False`, the old engine; they went with the
+  switch in Stage 3.4, §0z335, and D's second half became the vanilla body.)
   G  hold-back: with a crack-back that kills, the weakest attackers stay home
      -- the fewest that save you, and no fewer
   H  hold-back sends everything when the crack-back does not kill
@@ -38,7 +38,10 @@ between pad 0's thresholds), so `lethal_game` pins it; L alone reads the
 default.
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
-  untapped_blockers=False everywhere            -> A, D, E, G, K, L
+  taps_to_attack never taps                     -> D, E
+  (Stage 3.4, written before its run: it replaced "untapped_blockers=False
+  everywhere", the switch; the blocker half of the rule is the fourth
+  mutation's, the tapping half this one's.)
   vigilant() is always False                    -> C, D
   hold_back=False everywhere                    -> G, K, L
   your_creatures counts tapped ones too         -> A, G, K, L  (K added
@@ -49,7 +52,8 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
 
 L AND THE SIXTH MUTATION WERE ADDED WITH §0z191 (2026-11-09), their sets
 written before that run: L breaks under every mutation that stops the
-hold-back firing (the first, third and fourth), under the fifth because its
+hold-back firing (the third and fourth; the first did too while it was the
+switch), under the fifth because its
 stand-in reads pad 0 as §0z186's did, and under the sixth by construction.
 
 THE FIRST RUN FAILED I, AND THE TEST WAS WRONG: its opponents held seven
@@ -66,7 +70,7 @@ check and its win guard, so it broke I and J for reasons that are not the
 order (§0z141's shape). The stand-in keeps both now and its set is as first
 written.
 
-UNMUTATED (§0z15): B, F, H, I and J are the neighbours. K breaks under the
+UNMUTATED (§0z15): H, I and J are the neighbours. K breaks under the
 first and third because a hold-back that never fires writes no
 `held_back` -- K asserts the count it expects as well as the restore.
 The fourth breaks G as well as A: with tapped attackers still counted as
@@ -169,11 +173,6 @@ def run_cases():
     check("A blockers are the untapped: one of three, two counted",
           (OPP.your_creatures(g), g.m["tapped_not_blocking"]), (1, 2))
 
-    g = game(untapped_blockers=False)
-    g.board.extend([body(), body(tapped=True), body(tapped=True)])
-    check("B untapped_blockers=False counts all three",
-          OPP.your_creatures(g), 3)
-
     g = game()
     titan = Permanent(card=named(KARLOV, "Sun Titan"), sick=False)
     voice = Permanent(card=named(KARLOV, "Voice of the Blessed"), sick=False)
@@ -186,9 +185,8 @@ def run_cases():
           [True, False, True, True, False])
 
     g = game()
-    off = game(untapped_blockers=False)
-    check("D a vigilant attacker does not tap; off, it does",
-          (OPP.taps_to_attack(g, titan), OPP.taps_to_attack(off, titan)),
+    check("D a vigilant attacker does not tap; a vanilla one does",
+          (OPP.taps_to_attack(g, titan), OPP.taps_to_attack(g, body())),
           (False, True))
 
     g = game(cls=T.TivitGame, deck=TIVIT, hold_back=False)
@@ -196,13 +194,6 @@ def run_cases():
     g.board.append(bear)
     T.combat(g)
     check("E tivit's attackers tap", bear.tapped, True)
-
-    g = game(cls=T.TivitGame, deck=TIVIT, untapped_blockers=False)
-    bear = body()
-    g.board.append(bear)
-    T.combat(g)
-    check("F untapped_blockers=False: tivit leaves them untapped",
-          bear.tapped, False)
 
     g, bodies = lethal_game()
     sent = OPP.hold_back(g, list(bodies))
@@ -260,7 +251,7 @@ def _strongest_first(g, attackers):
     guard of the real one is kept (the first stand-in dropped two)."""
     mode = g.cfg.get("hold_back", "lethal")
     mode = {True: "lethal", False: "none"}.get(mode, mode)
-    if (mode == "none" or not OPP.untapped_blockers(g) or not attackers
+    if (mode == "none" or not attackers
             or not g.cfg.get("opponents", True) or g.result is not None):
         return attackers
     living_life = sum(o.life for o in OPP.living(g))
@@ -291,9 +282,8 @@ def main() -> int:
 
     print("MUTATION RUN -- exact sets\n")
     muts = {
-        "untapped_blockers=False everywhere":
-            ({"A", "D", "E", "G", "K", "L"}, None,
-             {"untapped_blockers": False}),
+        "taps_to_attack never taps":
+            ({"D", "E"}, (OPP, "taps_to_attack", lambda g, p: False), {}),
         "vigilant() is always False":
             ({"C", "D"}, (OPP, "vigilant", lambda g, p: False), {}),
         "hold_back=False everywhere":

@@ -23,7 +23,8 @@ CASES
   F  the planned attack is the hold-back's: with a lethal crack-back the
      weakest attacker stays home and is not tapped for the read (at
      `hold_back_pad=0`, whose thresholds its life total sits between)
-  G  NEIGHBOUR: `untapped_blockers=False`: no planned attack
+  (G read `untapped_blockers=False`, the old engine; it went with the switch
+  in Stage 3.4, §0z335.)
   H  NEIGHBOUR: an engine with no hook (rendmaw): no planned attack
   I  karlov's combat sets `combat_declared` before its hold-back
   J  karlov's untap step clears it
@@ -35,7 +36,7 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   OPP.hold_back sends every attacker           -> F
   OPP.vigilant is always False                 -> C
 
-UNMUTATED (§0z15): D, G and H are neighbours already on the old side; J's
+UNMUTATED (§0z15): D and H are neighbours already on the old side; J's
 flag is written by take_turn, which no mutation here touches. The second
 mutation leaves I standing: `combat` still calls the hold-back, with nobody.
 """
@@ -152,8 +153,6 @@ def run_cases():
     check("F the hold-back's attack: the weakest stays home",
           [p.card.name for p in send or ()], ["Five"])
 
-    check("G untapped_blockers=False: no planned attack",
-          OPP.planned_attack(game(body(), untapped_blockers=False)), None)
     lst, cmd = REND
     rg = RM.Game(list(lst), cmd, cfg(), E.make_rng(3, cfg()), seed_for_pod=3)
     rg.opening_hand()

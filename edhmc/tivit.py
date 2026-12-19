@@ -452,10 +452,9 @@ class TivitGame(BaseGame):
     def declare_attackers(self, attackers):
         # DECLARED ATTACKERS TAP (508.1f). This engine never tapped them, which
         # nothing read until a tapped creature stopped blocking (§0z186).
-        if OPP.untapped_blockers(self):
-            for p in attackers:
-                if OPP.taps_to_attack(self, p):
-                    p.tapped = True
+        for p in attackers:
+            if OPP.taps_to_attack(self, p):
+                p.tapped = True
         # MEMNARCH'S ATTACK TRIGGER: "Whenever Memnarch attacks, draw a card for
         # each artifact you control." It triggers on DECLARATION, not on damage, so
         # it fires here -- before `combat_damage` and regardless of what gets

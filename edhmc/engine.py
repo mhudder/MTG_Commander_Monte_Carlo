@@ -2212,6 +2212,13 @@ REMOVED_SWITCHES = {
     "eot_at_cleanup": "§0z187 (514.2: until-end-of-turn effects end in your cleanup)",
     "hand_size_rule": "§0z171 (514.1: discard to the maximum hand size)",
     "decking_loss": "§0z42 (704.5b: a draw from an empty library loses)",
+    "untapped_blockers": "§0z186 (509.1a: a tapped creature does not block)",
+    "commander_damage": "§0z65 (704.6c: 21 combat damage from one commander)",
+    "trample": "§0z92 (702.19: trample assigns past a blocker)",
+    "granted_keywords": "§0z321 (613: a granted keyword applies)",
+    "hexproof_text": "§0z291 (702.11b: hexproof is not the pod's target)",
+    "own_wipe_indestructible": "§0z10 (702.12b: indestructible is not destroyed)",
+    "own_wipe_commander_returns": "docs/HISTORY.md, 2026-09-04 (903.9a: a commander may go to the command zone)",
 }
 
 

@@ -6,7 +6,9 @@
                                        [--seed0=5000]
 
 e.g. `python -m diagnostics.fit_pod_knob incidental_rate 0.6,0.8,1.0
---target=untapped_blockers=False` (§0z186). `fit_threat_clock` is the same
+--target=untapped_blockers=False` (§0z186; that switch was removed in Stage
+3.4, §0z335, and `run_game` now refuses it -- the form is the same for any
+live knob). `fit_threat_clock` is the same
 measurement for `threat_clock_shift` on §0z132's pod, written first; this
 one takes any knob and any two pods.
 

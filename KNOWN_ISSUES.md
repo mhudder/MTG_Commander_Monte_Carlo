@@ -28927,6 +28927,22 @@ diagnostic's "rule off" arm would measure the rule twice
   mutation pins 514.2), `test_decking` (B gone), `test_hand_size` (G gone;
   its mutation now no-ops the discard, same set);
   `run_hand_size keys` and `run_dathonlist_decking` exit with a pointer.
+  `check_refactor --n=2000` against a clean `af029f6`: ALL IDENTICAL.
+- (b) `untapped_blockers`, `commander_damage`, `trample`,
+  `granted_keywords`, `hexproof_text`, `own_wipe_indestructible`,
+  `own_wipe_commander_returns` (opponents.py; the attack tap in tivit and
+  shilgengar): done. With `untapped_blockers` went shilgengar's branch that
+  tapped every attacker but Speaker of the Heavens. Tests:
+  `test_untapped_blockers` (B, F gone; D checks a vanilla body taps; the
+  switch's mutation is now "`taps_to_attack` never taps" -> D, E),
+  `test_commander_damage` (G and "the knob is ignored" gone),
+  `test_keyword_grants` (KG5 gone; its mutation now no-ops
+  `opponents.keyword_granted`, same set), `test_planned_crack_back` (G
+  gone), `test_dathonlist` (HX's mutation now no-ops
+  `opponents.untargetable`), `test_pod_damage_and_wipes` (the mutant's
+  own-wipe half is `wipe_destroys` answering False, the same 13 cases).
+  `run_engine_gaps` and `run_treasures_cmdr` measure no more (`--report`
+  still reads).
 
 ## How to read an ablation table
 

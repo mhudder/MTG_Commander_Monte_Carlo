@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """What the three engine gaps of §0z90-§0z92 were worth.
 
+NO LONGER MEASURES: every arm's OFF set holds `trample=False`, a switch
+Stage 3.4 removed (§0z335: 702.19 keeps no switch). `--report` still reads
+a finished OUTDIR; the numbers are under §0z90-§0z92.
+
     python -m diagnostics.run_engine_gaps 15000 OUTDIR
     python -m diagnostics.run_engine_gaps --report OUTDIR
 
@@ -90,6 +94,8 @@ if __name__ == "__main__":
     if sys.argv[1] == "--report":
         report(sys.argv[2])
         sys.exit(0)
+    raise SystemExit("the OFF arms set `trample=False`, a switch Stage 3.4 "
+                     "removed (§0z335); the numbers are under §0z92")
     n, outdir = int(sys.argv[1]), sys.argv[2]
     os.makedirs(outdir, exist_ok=True)
     ch = 4

@@ -100,8 +100,6 @@ LEGACY = {
     "crn_streams": "mid-game randomness read in order from the game RNG (pre-§0z17)",
     "land_animation": "the pre-2026-09-10 land-animation policy (\"legacy\")",
     "mana_colour_legacy": "count-based colour payment (pre-§0z8)",
-    "own_wipe_commander_returns": "a commander lost to its owner's wipe",
-    "own_wipe_indestructible": "indestructible creatures dying to their owner's wipe",
     "pod_damage_full_pod": "pod damage divided by the living count instead of the full pod",
     "pod_reads_battlefield_creatures": "the pod reading creature TYPE LINES instead of the battlefield",
     "ramp_rank_bonus": "rendmaw's +3 cast rank for a `ramp` card through turn 5 (pre-§0z193)",

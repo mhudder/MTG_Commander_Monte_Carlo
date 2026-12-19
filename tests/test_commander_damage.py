@@ -2,7 +2,7 @@
 """Commander damage, CR 104.3j (§0z65).
 
     python -m tests.test_commander_damage
-    python -m tests.test_commander_damage --mutate   # 5 mutations, exact sets
+    python -m tests.test_commander_damage --mutate   # 4 mutations, exact sets
 
     104.3j  Any player who's been dealt 21 or more combat damage by the same
             commander over the course of the game loses the game.
@@ -25,7 +25,9 @@ CASES
   D  15 + 5 = 20: alive
   E  a BLOCKED commander deals no commander damage (its 1/1 partner connects)
   F  a non-commander creature's damage is not commander damage
-  G  `commander_damage=False`: C's hit leaves them alive at 16
+  (G read `commander_damage=False`, the old engine; it and its mutation, "the
+  knob is ignored", went with the switch in Stage 3.4, §0z335. The rule is
+  pinned by C and the first and third mutations.)
   H  the single-swing path (`combat_split=False`) credits the player hit
   I  `scale` does not inflate it: scale 2 takes 10 life and credits 5
   J  a hit that is lethal by life AND by commander damage is a life kill --
@@ -35,7 +37,6 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   21 never eliminates (commander_damage_lethal False) -> C
   blocks are not reported (chump ignores `blocked`)    -> A, E
   every unblocked attacker counts as the commander     -> E, F
-  the knob is ignored                                  -> G
   commander damage checked BEFORE life                 -> J
 
   ONE EXPECTATION WAS WRONG, AND IT IS KEPT HERE. The third was written as
@@ -139,11 +140,6 @@ def run_cases():
     hit(g, [creature("Big", 9)])
     check("F a non-commander's damage is not commander damage",
           sum(o.cmdr_damage for o in g.opponents), 0.0)
-    g = game(commander_damage=False)
-    g.opponents[0].cmdr_damage = 16.0
-    o = hit(g, [commander()])
-    check("G commander_damage=False: alive at 16", (o.alive, o.cmdr_damage),
-          (True, 16.0))
     g = game(combat_split=False, combat_defender="target")
     check("H the single-swing path credits the player hit",
           hit(g, [commander()]).cmdr_damage, 5.0)
@@ -177,13 +173,7 @@ def main() -> int:
         return real["chump"](items, budget, None, need)
 
     def every_attacker(g, through):
-        if not g.cfg.get("commander_damage", True):
-            return 0.0
         return float(sum(g.power_of(p) for p in through))
-
-    def ignores_knob(g, through):
-        return float(sum(g.power_of(p) for p in through
-                         if p.card is g.commander))
 
     def cmdr_first(g):
         for o in g.opponents:
@@ -202,8 +192,6 @@ def main() -> int:
             ({"A", "E"}, "chump", chump_silent),
         "every unblocked attacker counts as the commander":
             ({"E", "F"}, "commander_hit", every_attacker),
-        "the knob is ignored":
-            ({"G"}, "commander_hit", ignores_knob),
         "commander damage checked before life":
             ({"J"}, "_check_eliminations", cmdr_first),
     }

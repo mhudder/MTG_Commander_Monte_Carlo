@@ -2782,10 +2782,10 @@ def untargetable(g, perm) -> bool:
     """§0z291: a permanent with its OWN hexproof or shroud (`_evasion.
     HEXPROOF`, generated from Scryfall's keywords: Argothian Enchantress,
     Sylvan Caryatid) is never the pod's target. Grants are read where they
-    live (`commander_shrouded`, `PROTECTION`). `hexproof_text` False is
-    the old rule: the pod's removal targeted it."""
+    live (`commander_shrouded`, `PROTECTION`). No switch (702.11b; Stage
+    3.4, §0z335): the old engine's removal targeted it."""
     from edhmc.decks._evasion import HEXPROOF
-    return perm.card.name in HEXPROOF and g.cfg.get("hexproof_text", True)
+    return perm.card.name in HEXPROOF
 
 
 def _spot_targets(g) -> list:
@@ -4144,9 +4144,8 @@ def keyword_granted(g, perm, kw: str) -> bool:
     engine's optional `keyword_granted(perm, kw)` hook (§0z321), as flying's
     is `flying_granted`. The generated sets hold only a card's own keywords
     by name, so a grant to one creature was blind. Only the Saga engine
-    implements it; `granted_keywords` False restores the blind reading."""
-    if not g.cfg.get("granted_keywords", True):
-        return False
+    implements it. No switch (613; Stage 3.4, §0z335): the old engine read
+    no grant."""
     hook = getattr(g, "keyword_granted", None)
     return bool(hook is not None and hook(perm, kw))
 
@@ -4166,10 +4165,9 @@ def trample_of(g, perm) -> bool:
       * a land animated WITH trample (azusa's Nissa, Worldwaker; the flag sat
         in `animate_lands` unread until this function).
 
-    `trample=False` restores the old rule: a chump block stops everything.
+    No switch (702.19; Stage 3.4, §0z335): the old engine let a chump block
+    stop everything.
     """
-    if not g.cfg.get("trample", True):
-        return False
     from edhmc.decks._evasion import TRAMPLE
     name = perm.card.name
     if name in TRAMPLE or name == "Lord of the Pit token":
@@ -5641,9 +5639,7 @@ def commander_hit(g, through) -> float:
     lorehold's prowess `bonus` is a lump; none of them pumps the commander.
     So where a scale is live this is a floor, and it is exact everywhere else.
 
-    `commander_damage=False` turns the rule off (every table before §0z65)."""
-    if not g.cfg.get("commander_damage", True):
-        return 0.0
+    No switch (704.6c; Stage 3.4, §0z335): every table before §0z65 had none."""
     cmdr = getattr(g, "commander", None)
     return float(sum(g.power_of(p) for p in through if p.card is cmdr))
 
@@ -5688,8 +5684,6 @@ def commander_must_block(g, perm, defender) -> bool:
         return False
     if perm.card is not getattr(g, "commander", None):
         return False
-    if not g.cfg.get("commander_damage", True):
-        return False
     return defender.cmdr_damage + g.power_of(perm) >= 21
 
 
@@ -5717,7 +5711,7 @@ def commander_target(g, attackers, alive):
     killed FEWER players (§0z67).
     """
     mode = g.cfg.get("commander_aim", "lethal")
-    if mode == "off" or not g.cfg.get("commander_damage", True):
+    if mode == "off":
         return None, None
     cmdr = next((p for p in attackers
                  if p.card is getattr(g, "commander", None)), None)
@@ -6309,8 +6303,6 @@ def your_creatures(g) -> int:
         mine = [p for p in g.board if is_creature_now(g, p)]
     else:
         mine = [p for p in g.board if ask(p)]
-    if not untapped_blockers(g):
-        return len(mine)
     # ONLY AN UNTAPPED CREATURE BLOCKS (509.1a), and yours untap only in YOUR
     # untap step (502.3), so an attacker that tapped (508.1f) is no blocker
     # through the whole pod's round (§0z184 finding 1, §0z186).
@@ -6318,14 +6310,6 @@ def your_creatures(g) -> int:
     if up < len(mine):
         g.m["tapped_not_blocking"] += len(mine) - up
     return up
-
-
-def untapped_blockers(g) -> bool:
-    """§0z186 (`untapped_blockers`, default True): your blockers on the pod's
-    turns are your UNTAPPED creatures, a vigilant attacker does not tap, and
-    tivit's attackers tap. False is the old engine, in which a tapped
-    creature blocked and only Speaker of the Heavens' vigilance was read."""
-    return g.cfg.get("untapped_blockers", True)
 
 
 def vigilant(g, perm) -> bool:
@@ -6346,9 +6330,11 @@ def vigilant(g, perm) -> bool:
 
 
 def taps_to_attack(g, perm) -> bool:
-    """Does declaring this attacker tap it (508.1f)? Yes, unless the rule is
-    on and it has vigilance. Every engine's attack taps through this."""
-    if untapped_blockers(g) and vigilant(g, perm):
+    """Does declaring this attacker tap it (508.1f)? Yes, unless it has
+    vigilance. Every engine's attack taps through this. Your blockers on the
+    pod's turns are your UNTAPPED creatures (509.1a, §0z186; no switch since
+    Stage 3.4, §0z335: the old engine let a tapped creature block)."""
+    if vigilant(g, perm):
         g.m["vigilant_attacks"] += 1
         return False
     return True
@@ -6448,7 +6434,7 @@ def safe_attackers(g, attackers) -> list:
 def hold_back(g, attackers) -> list:
     """THE PILOT'S HOLD-BACK (§0z186, `hold_back`): the attackers to SEND.
 
-    Once a tapped creature stops blocking (`untapped_blockers`), attacking
+    Since a tapped creature does not block (509.1a, §0z186), attacking
     with everything has a price: every creature that taps is one fewer
     blocker in `combat_share` through the pod's whole round. The rule, a
     pilot's and not an optimiser's (§0v's shape):
@@ -6472,7 +6458,7 @@ def hold_back(g, attackers) -> list:
     attackers = safe_attackers(g, attackers)                     # §0z198
     mode = g.cfg.get("hold_back", "lethal")
     mode = {True: "lethal", False: "none"}.get(mode, mode)   # run_knob_ab
-    if (mode == "none" or not untapped_blockers(g) or not attackers
+    if (mode == "none" or not attackers
             or not g.cfg.get("opponents", True) or g.result is not None):
         return attackers
     living_life = sum(o.life for o in living(g))
@@ -6946,13 +6932,11 @@ def planned_attack(g):
     the engine has no such hook, when its combat this turn has begun
     (`combat_declared`, which the engine sets before `hold_back`, so the
     hold-back's own prediction is never read twice), during the pod's
-    round, when tapped creatures block anyway (`untapped_blockers=False`),
-    or with `crack_back_planned=False`. Every count the planning writes is
+    round, or with `crack_back_planned=False`. Every count the planning writes is
     put back."""
     hook = getattr(g, "planned_attackers", None)
     if (hook is None or getattr(g, "combat_declared", True)
             or getattr(g, "pod_seat", None) is not None
-            or not untapped_blockers(g)
             or getattr(g, "_planning_attack", False)
             or not g.cfg.get("crack_back_planned", True)):          # §0z189
         return None
@@ -7578,8 +7562,8 @@ def should_cast_own_wipe(g, card=None) -> bool:
                      or any(p is q for q in animated)]
             if card is not None and "onesided" in card.tags:
                 dying = []
-            elif (wipe_destroys(card)
-                  and g.cfg.get("own_wipe_indestructible", True)):
+            elif wipe_destroys(card):
+                # 702.12b: indestructible is not destroyed (Stage 3.4).
                 dying = [p for p in dying if not is_hardy(g, p)]
         else:
             # The whole board, built only where it is read (§0z149): under
@@ -7690,7 +7674,6 @@ def resolve_own_wipe(g, spare_own=False, card=None):
     if spare_own:
         return
     destroys = wipe_destroys(card)
-    honour = g.cfg.get("own_wipe_indestructible", True)
     exiles = wipe_exiles(g, card)                # §0z323, Farewell
     killed = own_wipe_treasures(g, card)
     if victims is None:
@@ -7710,19 +7693,12 @@ def resolve_own_wipe(g, spare_own=False, card=None):
             # -2.05 -> -0.98 damage, Karlov's Damn -0.0107 -> -0.0032 win rate. It
             # was worth about a point of damage on every self-wipe and it hit
             # Lorehold hardest, where the commander IS the engine.
-            # destroy() now carries that rule for this path too, so the knob is
-            # applied by restoring what it changed rather than by a second copy.
-            was_commander = p.card is g.commander
-            cast_before, tax_before = g.commander_cast, g.commander_tax
-            if not destroy(g, p, destroys=destroys if honour else False):
+            # destroy() carries that rule for this path too (903.9a); no
+            # switch since Stage 3.4 (§0z335).
+            if not destroy(g, p, destroys=destroys):
                 g.m["own_wipe_survivors"] += 1
                 continue
             killed += 1
-            # `own_wipe_commander_returns=False` restores the pre-2026-09-04
-            # behaviour, which destroy() does not have a flag for because no
-            # opponent-sourced removal ever needed one.
-            if was_commander and not g.cfg.get("own_wipe_commander_returns", True):
-                g.commander_cast, g.commander_tax = cast_before, tax_before
     g.m["own_wipes_cast"] += 1
     if own_wipe_scope(g, card) == "mv2":
         # "Add {B} or {G} for each permanent destroyed this way": yours, and
