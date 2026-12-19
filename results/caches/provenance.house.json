@@ -1,0 +1,56 @@
+{
+  "ablation_cache_house_10-20_n15000_medblank.json": {
+    "built_at": "de5675857fbc4741",
+    "built_commit": "0da151e",
+    "built_utc": "2026-12-19T19:04:42Z",
+    "deck": "house",
+    "superseded": [
+      {
+        "built_at": "6859a9aacc931e02",
+        "built_commit": "886ec57",
+        "built_utc": "2026-12-15T02:55:41Z",
+        "deck": "house",
+        "verified": []
+      },
+      {
+        "built_at": "1758703d4f24fd70",
+        "built_commit": "defb759",
+        "built_utc": "2026-12-15T18:19:25Z",
+        "deck": "house",
+        "verified": [
+          {
+            "commit": "73a674d",
+            "evidence": "\u00a70z328 (the engine refactor's Stage 0: Rendmaw out of engine.py into rendmaw.py, engine.run_game, the hooks declared on BaseGame; the rebuild freeze): tools/check_refactor.py --n=2000 against a clean worktree at 73a674d -- every output key of every game, the staged list and the module's, every registered deck, T20 with the T10 snapshot: ALL IDENTICAL. tools.validate +0.00 everywhere.",
+            "fingerprint": "e441ac5c237ad6bd",
+            "utc": "2026-12-15T21:48:00Z"
+          },
+          {
+            "commit": "107b0dc",
+            "evidence": "\u00a70z328: tools/ablation.py's house classification only (Wyll's Reversal KNOWN_BLIND -> PARTLY_MODELLED, the owner); no simulation code moved. azusa's table re-renders BYTE-IDENTICAL from its cache; house's re-rendered, Wyll's row moved from MODEL-BLIND to PARTLY MODELLED with the same numbers, nothing else.",
+            "fingerprint": "ea8afc58ecfb14c0",
+            "utc": "2026-12-16T01:12:34Z"
+          },
+          {
+            "commit": "00910d2",
+            "evidence": "\u00a70z328 Stage 1 (the turn on BaseGame, every engine ported, EOT_STATE, trostani's switches OFF): tools/check_refactor.py --n=5000 --no-module (the staged list, the one the cache measured) against a clean worktree at 536bd01 -- every output key of every game, every registered deck, T20 with the T10 snapshot: ALL IDENTICAL; also at N=2,000 with the module lists.",
+            "fingerprint": "ed41e0a22f8cf5eb",
+            "utc": "2026-12-16T03:08:57Z"
+          },
+          {
+            "commit": "4360b2b",
+            "evidence": "\u00a70z328 Stage 2 (combat on BaseGame, every engine; the cast loop's shared pieces; one wipe gate; trostani_hold_back ON moves trostani only): tools/check_refactor.py --n=5000 --no-module (the staged list the cache measured) against a clean worktree at 9964663 -- every output key of every game, every registered deck: ALL IDENTICAL; N=2,000 with the module lists after every commit.",
+            "fingerprint": "a94710e3fa84e0d8",
+            "utc": "2026-12-16T05:45:06Z"
+          },
+          {
+            "commit": "1165812",
+            "evidence": "\u00a70z329: the shared lethal stamp keyed on the win; tools/check_refactor.py --n=2000 (staged and module lists) against the tree it was verified at: house moves ONLY turn_lethal (not a table metric; 822 of 2,000 games), every other key identical.",
+            "fingerprint": "f9958d1e3b914b6e",
+            "utc": "2026-12-17T14:40:26Z"
+          }
+        ]
+      }
+    ],
+    "verified": []
+  }
+}
