@@ -180,29 +180,14 @@ disagree, the project's own rule is to follow win rate.
 
 ## If you're adding another deck
 
-1. Get the `.xlsx` into `spreadsheets/`.
-2. Verify costs/P-T/keywords against Scryfall before writing anything —
-   `tools/audit_cards.py`'s `fetch()` function shows the pattern. Don't
-   hand-tag flying or indestructible from memory; both are
-   Scryfall-keyword-generated (`python -m tools.tag_flying --write`) for the
-   reason explained in that file's docstring — a partial tag list biases every
-   comparison toward whichever cards you happened to remember.
-3. Write `edhmc/decks/<name>_v1.py` (the `C()`/`L()` card-list pattern —
-   copy an existing deck module) and `edhmc/<name>.py` (the engine — copy
-   whichever existing engine is the closest structural match; `karlov.py` is
-   the shortest full example).
-4. `audit_cards.py` and `tag_flying.py` will find it automatically — see
-   `edhmc/decks/__init__.py`, and `edhmc/registry.py` REFUSES TO IMPORT
-   until the new deck has a `DeckSpec` there (engine, colour identity, table
-   metrics, extra fingerprint files). That one entry feeds `ablation.py`'s
-   `SIMS`/`METRIC_SETS`, `cache_manifest.py`'s fingerprints,
-   `check_unchanged_decks`, `status.py` and the tests. What is still a
-   hand-written decision: `tools/ablation.py`'s `SCRIPTED_BY_DECK`/
-   `KNOWN_BLIND`/`PARTLY_MODELLED` classification, a ledger module
-   `edhmc/ledger/<name>.py` with its `CATALOG`, and, in `tools/validate.py`, an A/A control block
-   and a CRN audit case.
-5. `python -m tools.validate` must come back `+0.00` before you trust a single
-   number out of the new engine.
+Copy `edhmc/deck_template.py` to `edhmc/<name>.py`: its docstring is the
+procedure, step by step (the card list verified against Scryfall, the
+registry's `DeckSpec`, the ledger module, the ablation classification,
+`validate.py`'s cases, the tests), and the class is a subclass of the Saga
+engine whose every method is a stub you fill or delete. A deck with no rules
+of its own needs no engine file: register it with `engine="saga"`.
+`python -m tools.validate` must come back `+0.00` before you trust a single
+number out of the new engine.
 
 ## Reading order
 

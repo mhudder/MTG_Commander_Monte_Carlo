@@ -82,6 +82,8 @@ Read this before changing code: what else a change touches.
    │ trostani.py  tokens / populate / Trostani's lifegain off what enters                │
    │ saga.py      Sagas, four commanders, two DRAFT lists; CR 714's rules are sagas.py   │
    │ house.py     dice: Mr. House (DRAFT), a SagaGame subclass; CR 706 is dice.py        │
+   │ deck_template.py  a NEW deck's engine is copied from here: a SagaGame subclass whose │
+   │              stubs defer to it, tested to play as it does (Stage 3.3)               │
    └───────────────────────────────────────────────────────────────────────────────────┘
             │ each owns a <Name>Game(BaseGame): the base runs the turn, combat, mana and
             │   the game loop, and the engine fills their hooks ("The base class" below)
@@ -170,6 +172,10 @@ class, None, with its contract on its line. In outline:
   `spell_countered`, the wipe gate `own_wipe_castable`), the selection
   inputs (`want_tier`, `lands_wanted`, `land_rank`, §0z139), and the game
   (`run_game`, `finish`, `opening_hand`).
+- **Shared code calls a few methods directly**: `power_of` and
+  `toughness_of` (every engine), `play_card_trigger`, and `make_tokens`,
+  `lose_life`, `resolve_chapter`, `sacrifice`, which raise until an engine
+  that reaches them defines them.
 - **Shared code asks the optional hooks** with `getattr(g, name, None)`:
   the pod's turn (`pod_upkeep`, `pod_main`, ...), its events reported to you
   (`on_pod_cast`, `on_opponent_lost_life`, ...), your permanents as removal
@@ -192,8 +198,11 @@ declared hook is read, with `getattr`, and carries its contract line.
 `tools/check_refactor.py`: a refactor changed no key of any game. **What
 is still each engine's**: its main phase (the owner skipped a shared
 casting loop, §0z328), what its cards do (`resolve`, ETBs, triggers), its
-state. **Adding an engine**: subclass the nearest engine or `BaseGame`,
-register a `DeckSpec` (below), add `validate.py`'s A/A and CRN cases.
+state. **Adding a deck**: copy `edhmc/deck_template.py`, whose docstring
+is the procedure (the list, a `DeckSpec` (below), the ledger, the
+classification, `validate.py`'s cases); `tests/test_engine_template.py`
+proves the template plays as the Saga engine does, and that shared code
+calls only what `BaseGame` declares.
 
 **A rule that lives in a method drifts; a rule that lives in a function or
 the base does not** (§0u, §0z30, §0z32). The mulligan

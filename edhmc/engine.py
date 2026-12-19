@@ -1471,7 +1471,9 @@ class BaseGame:
     `take_turn` / `combat` shims. `tests/test_shared_turn.py` holds all of
     that, and that no engine reaches `main_phase` or `combat` from outside
     the phase hooks. Everything else below is optional: `HouseGame
-    (SagaGame)` is a deck written as hooks on another engine's turn.
+    (SagaGame)` is a deck written as hooks on another engine's turn, and
+    `edhmc/deck_template.py` -- what a new deck's engine is copied from,
+    with the procedure in its docstring -- is the same shape.
 
     WHAT THE BASE RUNS, each a section below with its own map:
       THE TURN     `take_turn`: CR 500-514 in one order, a hook per phase
@@ -1497,8 +1499,12 @@ class BaseGame:
     `result`, `opponents`, and the PRE-ROLLED grid `opp_rolls` /
     `counter_rolls` (`opponents.make_pod`, sized past the horizon so a T10
     game is the first ten rounds of the T20 one, §0z93). `cfg`, `m`. The
-    one removal event: `dying` (`opponents.simultaneous`, §0z76). Every
-    engine defines `power_of(perm)`.
+    one removal event: `dying` (`opponents.simultaneous`, §0z76).
+
+    THE METHODS SHARED CODE CALLS on every game are declared below:
+    `power_of` and `toughness_of` (every engine), `play_card_trigger`
+    (default none), and `make_tokens`, `lose_life`, `resolve_chapter`,
+    `sacrifice`, which raise until an engine that reaches them defines them.
 
     THE POD'S CLOCK IS `opponents.pod_turn(g)`: `turn` minus
     `m["extra_turns_taken"]` (§0z86). An engine whose extra turns advance
@@ -1573,6 +1579,55 @@ class BaseGame:
         """Which land, among lands: larger is wanted more. 0 everywhere a
         deck has not said -- the first land found then wins."""
         return 0.0
+
+    # THE METHODS SHARED CODE CALLS DIRECTLY (the engine refactor's Stage
+    # 3.3). Not optional hooks: shared functions call these as `g.name(...)`
+    # with no `getattr`, so an engine that lacks one crashes where it is
+    # reached. Declared here so the contract is complete -- the Saga engine
+    # crashed on rendmaw's list because `run_etb` called `make_tokens`, a
+    # method only five engines had -- and `tests/test_engine_template.py`
+    # fails on a `g.name(` call in shared code that names nothing here. A
+    # REQUIRED one raises, naming its caller; a default one does nothing.
+    def power_of(self, perm) -> int:
+        """REQUIRED. `perm`'s power NOW: counters, anthems, animation. Read
+        by the pod's combat, `finish` and every power-reading rule."""
+        raise NotImplementedError("every engine defines power_of(perm)")
+
+    def toughness_of(self, perm) -> int:
+        """REQUIRED. `perm`'s toughness NOW. Read by the pod's blocks, your
+        own wipe's victims (`own_wipe_victims`) and `deluge_x`."""
+        raise NotImplementedError("every engine defines toughness_of(perm)")
+
+    def play_card_trigger(self, card) -> None:
+        """A card was PLAYED -- `engine.play_land` calls it for a land --
+        for the engine's "whenever you play" triggers. Default: none."""
+        return None
+
+    def make_tokens(self, n, p, t, subtype="", **kw):
+        """REQUIRED WHERE REACHED: n p/t creature tokens of `subtype`.
+        `engine.run_etb` calls it for the scripted ETBs it holds (Khalni
+        Garden, Woe Strider, The Swarmweaver with `flying=True`, Grave
+        Titan); an engine whose list holds one defines it."""
+        raise NotImplementedError(
+            "make_tokens: engine.run_etb made tokens for this card; define "
+            "make_tokens(n, p, t, subtype, **kw) on the engine")
+
+    def lose_life(self, n) -> None:
+        """REQUIRED WHERE REACHED: you lose n life (not damage, not a
+        payment). `dice.nudge` calls it for Night Shift's nudge."""
+        raise NotImplementedError("lose_life: define it on the engine")
+
+    def resolve_chapter(self, perm, n) -> None:
+        """REQUIRED WHERE REACHED: what chapter n of this Saga does.
+        `sagas.py`'s protocol (CR 714): an engine that plays Sagas defines
+        it, with `sacrifice`."""
+        raise NotImplementedError("resolve_chapter: sagas.py's protocol")
+
+    def sacrifice(self, perm) -> None:
+        """REQUIRED WHERE REACHED: the engine's own sacrifice, firing its
+        sacrifice triggers. `sagas.py` calls it for a Saga past its last
+        chapter (714.4)."""
+        raise NotImplementedError("sacrifice: define it on the engine")
 
     # THE OPTIONAL HOOKS, DECLARED (the engine refactor's Stage 0.3, §0z328;
     # their contract moved here from docs/ARCHITECTURE.md in Stage 3.2).

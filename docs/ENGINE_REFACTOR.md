@@ -232,7 +232,19 @@ an engine that writes its own.
   "The base class: what an engine is"; "Where a card's behaviour can live"
   and the add-card skill's section 4 name the base hooks (saga and house
   added to the skill's table, its stale names fixed).
-- [ ] **3.3** A new-deck template: the minimal subclass, as House is.
+- [x] **3.3** A new-deck template: the minimal subclass, as House is.
+  **DONE.** `edhmc/deck_template.py`: `TemplateGame(SagaGame)`, every
+  method a documented stub deferring to the Saga engine, its docstring the
+  new-deck procedure (HANDOFF and ARCHITECTURE point at it).
+  `tests/test_engine_template.py` proves it plays exactly as the Saga engine
+  on four lists, obeys the shared turn, has no misspelt override, and that
+  the contract is complete. That last case found shared code calling seven
+  game methods `BaseGame` did not declare -- the Saga engine crashed on
+  rendmaw's list because `run_etb` called `make_tokens` -- and they are
+  declared now: `power_of`, `toughness_of` (required), `play_card_trigger`
+  (default none), `make_tokens`, `lose_life`, `resolve_chapter`,
+  `sacrifice` (raise, naming the caller, until an engine that reaches them
+  defines them).
 - [ ] **3.4 No switch restores a rules violation** (the owner, §0z329).
   Audit `docs/KNOBS.md` for every switch whose other value is the old,
   rules-incorrect engine -- `eot_at_cleanup` (§0z187), `untapped_blockers`
@@ -339,3 +351,10 @@ add-card skill rewritten around the base class. Zero behaviour:
 `test_hook_protocol` gained E (plain 5 of 5, `--mutate` 4 of 4, the new set
 written before its run). Next: 3.3 (a new-deck template), 3.4 (the
 rules-restoring switches).
+
+**2026-12-19, Stage 3.3 DONE.** The template (above) and its test (plain 4
+of 4, `--mutate` 5 of 5, every set written before its run). The contract
+case found seven undeclared methods shared code calls; declared on
+`BaseGame`, zero behaviour: `check_refactor --n=2000` against a clean
+`af029f6`, ALL IDENTICAL. Next: 3.4 (the rules-restoring switches,
+`extra_turn_full` first, since `test_shared_turn`'s one exemption names it).
