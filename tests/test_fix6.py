@@ -25,11 +25,14 @@ CASES
   G  Giada: ready, an Angel's cost loses one {W}; summoning sick, nothing
   C  Cartel Aristocrat aimed at, a token beside it: the token is sacrificed
      and the removal stopped; aimed at another creature, nothing
-  N  NEIGHBOUR: every switch off -- F, M, P, B1, R, G and C's first halves
-     do nothing
+  N  NEIGHBOUR: every switch off -- F's and C's first halves do nothing
+     (Mind Stone's, Seer's, Priest's and Resplendent's switches went in
+     Stage 3.4, §0z335, and N's halves for them with them)
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
-  every switch off everywhere                     -> F, M, S, P, B1, R, G, C
+  every switch off, the four clauses blank      -> F, M, S, P, B1, R, G, C
+  (the four removed switches' clauses -- Mind Stone, Seer, Priest,
+  Resplendent -- are blanked by patching their methods, Stage 3.4)
   free_with_commander ignores the commander       -> F
   mind_stone_min_lands at 0                       -> M
   bmc_life_floor at 0                             -> B2
@@ -50,10 +53,12 @@ from tests import test_oracle_remainder as B
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
 EXTRA_CFG = {}
-OFF = {"flawless_free": False, "mind_stone_draw": False, "seer_scry": False,
-       "priest_unearth": False, "bmc_modes": False,
-       "resplendent_pump": False, "giada_mana": False,
+OFF = {"flawless_free": False, "bmc_modes": False, "giada_mana": False,
        "cartel_protects": False}
+# The four clauses whose switches Stage 3.4 removed (§0z335), blanked by
+# their methods instead: what each switch did was return early.
+BLANKED = ("mind_stone_crack", "seer_scry", "priest_unearth",
+           "resplendent_step")
 CMD = B.LISTS["shilgengar"][1]
 
 
@@ -170,13 +175,7 @@ def run_cases():
     g.hand = [fm]
     results = (OPP._cast_response(g, fm, "protect"),
                g.self_protects(perm(g, "Cartel Aristocrat")))
-    g = game(board=lands(*["Plains"] * 6) + [card("Mind Stone")], **OFF)
-    g.graveyard = [card("Priest of Fell Rites"), card("Sun Titan")]
-    g.mind_stone_crack()
-    g.priest_unearth()
-    check("N every switch off: nothing",
-          (results, perm(g, "Mind Stone") is not None,
-           perm(g, "Sun Titan") is None), ((False, False), True, True))
+    check("N every switch off: nothing", results, (False, False))
     return set(FAIL)
 
 
@@ -194,6 +193,14 @@ def main() -> int:
     def set_cfg(v):
         EXTRA_CFG.clear()
         EXTRA_CFG.update(v)
+
+    real_blanked = {n: getattr(S.ShilgengarGame, n) for n in BLANKED}
+
+    def all_off(v):
+        set_cfg(v)
+        for n in BLANKED:
+            setattr(S.ShilgengarGame, n,
+                    (lambda *a, **k: None) if v else real_blanked[n])
 
     def set_free(v):
         OPP.free_with_commander = v
@@ -213,8 +220,8 @@ def main() -> int:
                      and not p.tapped), None)
 
     muts = {
-        "every switch off everywhere": (
-            {"F", "M", "S", "P", "B1", "R", "G", "C"}, set_cfg, OFF, {}),
+        "every switch off, the four clauses blank": (
+            {"F", "M", "S", "P", "B1", "R", "G", "C"}, all_off, OFF, {}),
         "free_with_commander ignores the commander": (
             {"F"}, set_free, free_anyway, real_free),
         "mind_stone_min_lands at 0": (

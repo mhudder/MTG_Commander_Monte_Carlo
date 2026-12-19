@@ -45,7 +45,9 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   kambal_batch=False     -> H
   vigor_counters=False   -> I, J
   own_wipe_scope=False   -> K, L, M, N, T
-  giada_text=False       -> O
+  Giada's counters only on tokens -> O   (was `giada_text=False`, Stage
+      3.4; the first stand-in also zeroed the tokens' and broke P -- the
+      stand-in was wrong, not the set)
   overseer_taps=False    -> Q, R
   gsz_shuffle=False      -> S
 
@@ -346,27 +348,43 @@ def main() -> int:
         run_cases()
         print(f"\n{len(PASS)} passed, {len(FAIL)} failed")
         return 1 if FAIL else 0
+    import edhmc.shilgengar as SG
+
+    def no_giada():
+        # The old rule: no counters on an entering Angel card, but its
+        # token path counted them inline. The first stand-in zeroed the
+        # tokens' too and broke P as well; the set is as first written.
+        real = SG.ShilgengarGame.giada_counters
+        SG.ShilgengarGame.giada_counters = lambda self, card: (
+            real(self, card) if card.name == "Angel token" else 0)
+        return lambda: setattr(SG.ShilgengarGame, "giada_counters", real)
+
+    # (cfg overrides, expected set[, patch]): a patch mutates a rule whose
+    # switch Stage 3.4 removed (§0z335) and returns its undo.
     mutations = [
         ({"protect_events": False}, {"A", "B", "C", "D", "E", "U", "V"}),
         ({"damn_overload": False}, {"F", "G"}),
         ({"kambal_batch": False}, {"H"}),
         ({"vigor_counters": False}, {"I", "J"}),
         ({"own_wipe_scope": False}, {"K", "L", "M", "N", "T"}),
-        ({"giada_text": False}, {"O"}),
+        ({}, {"O"}, no_giada),
         ({"overseer_taps": False}, {"Q", "R"}),
         ({"gsz_shuffle": False}, {"S"}),
     ]
     print("MUTATION RUN -- exact sets\n")
     bad = 0
-    for over, want in mutations:
+    for over, want, *patch in mutations:
         CFG.update(over)
+        undo = patch[0]() if patch else None
         try:
             broke = run_cases()
         finally:
             CFG.clear()
+            if undo:
+                undo()
         ok = broke == want
         bad += not ok
-        print(f"   {over}: broke {sorted(broke) or 'nothing'}  expected "
+        print(f"   {over or patch[0].__name__}: broke {sorted(broke) or 'nothing'}  expected "
               f"{sorted(want)}  {'OK' if ok else '!!! UNEXPECTED'}\n")
     print(f"{len(mutations) - bad} passed, {bad} failed "
           f"({len(mutations)} mutations, exact sets)")

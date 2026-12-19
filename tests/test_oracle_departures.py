@@ -60,7 +60,7 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   dilemma_counters=False       -> R
   jays_discard=False           -> S
   tyrant_death=False           -> T
-  speaker_taps=False           -> U
+  Speaker's step does nothing (shilgengar) -> U   (was `speaker_taps=False`, Stage 3.4)
   resplendent_each_end=False   -> V
   revel_at_upkeep=False        -> W
   shepherd_plains=False        -> X
@@ -320,6 +320,12 @@ def main() -> int:
         KA.pay_extort = lambda g: KA.pay_generic(g, 1) == 1
         return lambda: setattr(KA, "pay_extort", real_extort)
 
+    def no_speaker():
+        import edhmc.shilgengar as SG
+        real = SG.ShilgengarGame.speaker_step
+        SG.ShilgengarGame.speaker_step = lambda self: None
+        return lambda: setattr(SG.ShilgengarGame, "speaker_step", real)
+
     def skip_extra():
         LO.LoreholdGame.turn_pod = no_extra_turns
         return lambda: setattr(LO.LoreholdGame, "turn_pod", real_turn_pod)
@@ -345,7 +351,7 @@ def main() -> int:
         ({"dilemma_counters": False}, {"R"}),
         ({"jays_discard": False}, {"S"}),
         ({"tyrant_death": False}, {"T"}),
-        ({"speaker_taps": False}, {"U"}),
+        ({}, {"U"}, no_speaker),
         ({"resplendent_each_end": False}, {"V"}),
         ({"revel_at_upkeep": False}, {"W"}),
         ({"shepherd_plains": False}, {"X"}),

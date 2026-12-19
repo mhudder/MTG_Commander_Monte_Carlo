@@ -25,20 +25,21 @@ CASES
   D  Sun Titan through resolve, two small cards in the graveyard: ONE back
   E  Shepherd off the cast path: a card put in the graveyard this turn to hand
   F  Shepherd's persist: its ETB fires exactly once
-  G  NEIGHBOUR: all three switches off -- A, C and E's entries do nothing
-  H  NEIGHBOUR: shepherd_etb_returns=False -- persist still fires it once
+  (G and H read the three switches off, the old cast-only ETBs; they went
+  with the switches in Stage 3.4, §0z335.)
   I  the ultimate returns Sun Titan and two small creatures together: each
      enters once, and Titan's ETB takes Mind Stone, the one mv<=3 permanent
      left in the graveyard (the pool left it first, §0z19)
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
-  all three switches off everywhere          -> A, C, E, F, I
+  returned_etb does nothing                   -> A, C, E, F, I
+  (was "all three switches off everywhere" until Stage 3.4 removed them;
+  what they gated is mutated now, with the same set)
   make_permanent ignores its cast flag        -> B, D
   CREATURE_ETB_KNOBS without Sun Titan        -> C, I
   wurm_etb does nothing                       -> A, B
 
-UNMUTATED (§0z15): G and H are the switches' neighbours; the old rule's
-persist call (H) is reached by no mutation of the new rule.
+UNMUTATED (§0z15): none.
 
 The first mutation run broke F too under "ignores its cast flag": F and H
 put the Shepherd on the battlefield with `make_permanent(cast=True)`, so
@@ -55,8 +56,6 @@ from tests import test_oracle_remainder as B
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
 EXTRA_CFG = {}
-OFF = {"wurm_etb_returns": False, "titan_etb_returns": False,
-       "shepherd_etb_returns": False}
 
 
 def check(label, got, want):
@@ -147,23 +146,6 @@ def run_cases():
     check("F Shepherd's persist: its ETB once",
           (len(calls), g.m["shepherd_etb_returns"]), (1, 1))
 
-    g = game(**OFF)
-    g.graveyard = [card("Viscera Seer")]
-    g.to_yard_this_turn.add(id(g.graveyard[0]))
-    g.make_permanent(card("Massacre Wurm"))
-    g.make_permanent(card("Sun Titan"))
-    g.make_permanent(card("Twilight Shepherd"))
-    check("G all three off: nothing fires",
-          (bodies(g), names(g.graveyard), g.hand),
-          ([[2, 5], [2, 5], [2, 5]], ["Viscera Seer"], []))
-
-    g = game(shepherd_etb_returns=False)
-    shep = dead_shepherd(g)
-    calls = counting_shepherd(g)
-    g.shepherd_persists(shep)
-    check("H shepherd_etb_returns=False: persist fires it once",
-          len(calls), 1)
-
     g = game(board=B.lands("shilgengar", "Plains", "Plains", "Plains"))
     g.commander_cast, g.blood = True, 6
     g.graveyard = [card("Sun Titan"), card("Viscera Seer"),
@@ -187,6 +169,10 @@ def main() -> int:
     real_mp = S.ShilgengarGame.make_permanent
     real_wurm = S.ShilgengarGame.wurm_etb
     real_knobs = dict(S.CREATURE_ETB_KNOBS)
+    real_returned = S.ShilgengarGame.returned_etb
+
+    def set_returned(v):
+        S.ShilgengarGame.returned_etb = v
 
     def ignore_cast(self, card, *a, cast=False, **k):
         return real_mp(self, card, *a, **k)
@@ -206,8 +192,9 @@ def main() -> int:
         S.ShilgengarGame.wurm_etb = v
 
     muts = {
-        "all three switches off everywhere": (
-            {"A", "C", "E", "F", "I"}, set_cfg, OFF, {}),
+        "returned_etb does nothing": (
+            {"A", "C", "E", "F", "I"}, set_returned,
+            lambda self, card: None, real_returned),
         "make_permanent ignores its cast flag": (
             {"B", "D"}, set_mp, ignore_cast, real_mp),
         "CREATURE_ETB_KNOBS without Sun Titan": (

@@ -166,18 +166,19 @@ AGADEEM = "Agadeem's Awakening // Agadeem, the Undercrypt"
 # §0z251: the MDFC whose front face is a protection spell (`opponents.
 # PROTECTION`), held for the pod's removal.
 MALAKIR = "Malakir Rebirth // Malakir Mire"
-# §0z252: this list's ETB answer creatures (`OPP.ETB_ANSWERS`), each with
-# the switch for its ETB on a NON-cast entry; False is the old rule, the
-# ETB on a cast only. Checked against the census at import, so a card that
-# joins the list as an ETB answer cannot be left out silently.
+# §0z252: this list's ETB answer creatures (`OPP.ETB_ANSWERS`), whose ETB
+# fires on a NON-cast entry too (603.6a). Each value is the switch that
+# restored the old cast-only ETB, removed in Stage 3.4 (§0z335) and refused
+# by `run_game`; the keys are checked against the census at import, so a
+# card that joins the list as an ETB answer cannot be left out silently.
 ETB_RETURN_KNOBS = {"Angel of Despair": "despair_etb_returns",
                     "Angel of the Ruins": "ruins_etb_returns",
                     # §0z263: read by the census since its "other target"
                     # fix; §0z255 read it by hand until then.
                     "Angel of Serenity": "serenity_etb_returns"}
-# §0z254: the creatures whose ETB `resolve` fired on a CAST only, each with
-# the switch for its ETB on every other entry; False is the cast-only rule
-# (and, for Twilight Shepherd, persist's own call, as before).
+# §0z254: the creatures whose ETB `resolve` fired on a CAST only; their ETB
+# fires on every other entry too (603.6a). Each value is the switch that
+# restored the cast-only rule, removed in Stage 3.4 (§0z335).
 CREATURE_ETB_KNOBS = {"Massacre Wurm": "wurm_etb_returns",
                       "Sun Titan": "titan_etb_returns",
                       "Twilight Shepherd": "shepherd_etb_returns"}
@@ -277,9 +278,7 @@ class ShilgengarGame(BaseGame):
         # for the pod's removal instead of cast into nothing in a main phase
         # (it was, in 12% of games). `malakir_text=False` is the old blank.
         cfg.setdefault("protection_cards",
-                       ("Flawless Maneuver", "Teferi's Protection")
-                       + ((MALAKIR,) if cfg.get("malakir_text", True)
-                          else ()))
+                       ("Flawless Maneuver", "Teferi's Protection", MALAKIR))
         # See "THE SACRIFICE POLICY, SAID OUT LOUD" in the module docstring.
         cfg.setdefault("shilgengar_sac_policy", "ultimate")   # or "tokens"
         cfg.setdefault("shilgengar_ult_min_gain", 1)
@@ -337,8 +336,7 @@ class ShilgengarGame(BaseGame):
         # commander is one (§0z151, `norn_text`).
         if self.has("Elesh Norn, Grand Cenobite") \
                 and perm.card.name != "Elesh Norn, Grand Cenobite" \
-                and perm.card is self.commander \
-                and self.cfg.get("norn_text", True):
+                and perm.card is self.commander:
             p += 2
         if perm.card is not self.commander:
             if self.has("Elesh Norn, Grand Cenobite") \
@@ -356,13 +354,11 @@ class ShilgengarGame(BaseGame):
         "Creatures your opponents control get -2/-2." A static: every pod
         body reads it while she is on the battlefield (`opponents.
         pod_pt_shift`), so a survivor is a 2-smaller blocker and attacker,
-        and dies to 2 less damage. `norn_shrink=False` is the old rule:
-        only the bodies of toughness 2 or less, killed, were touched."""
-        if not (self.has(NORN) and self.cfg.get("norn_text", True)):
+        and dies to 2 less damage. The old rule (only the bodies of
+        toughness 2 or less, killed) has no switch since Stage 3.4 (§0z335)."""
+        if not self.has(NORN):
             return OPP.NO_SHIFT
-        self.m["norn_static_reads"] += 1       # the reach, either rule
-        if not self.cfg.get("norn_shrink", True):
-            return OPP.NO_SHIFT
+        self.m["norn_static_reads"] += 1       # the reach
         return (-2, -2)
 
     def pumped(self, perm) -> int:
@@ -380,8 +376,7 @@ class ShilgengarGame(BaseGame):
         # commander is one (§0z151, `norn_text`).
         if self.has("Elesh Norn, Grand Cenobite") \
                 and perm.card.name != "Elesh Norn, Grand Cenobite" \
-                and perm.card is self.commander \
-                and self.cfg.get("norn_text", True):
+                and perm.card is self.commander:
             t += 2
         if perm.card is not self.commander:
             if self.has("Elesh Norn, Grand Cenobite") \
@@ -449,15 +444,13 @@ class ShilgengarGame(BaseGame):
 
     def make_permanent(self, card, sick=True, tapped=False, is_token=False,
                        counters=0, cast=False):
-        if self.cfg.get("giada_text", True):
-            counters += self.giada_counters(card)
+        counters += self.giada_counters(card)       # §0z335: no switch
         perm = Permanent(card=card, sick=sick, tapped=tapped,
                          is_token=is_token, counters=counters,
                          base_p=card.power, base_t=card.toughness)
         enter_loyalty(perm)          # Thomil (§0z74); a no-op for the rest
         self.board.append(perm)
-        if (card.name == "Elesh Norn, Grand Cenobite"
-                and self.cfg.get("norn_text", True)):
+        if card.name == "Elesh Norn, Grand Cenobite":
             # "Creatures your opponents control get -2/-2" (§0z151): a STATIC,
             # so what it kills dies as she enters -- cast or reanimated, which
             # is why it is here -- and again at each of your upkeeps for what
@@ -469,20 +462,17 @@ class ShilgengarGame(BaseGame):
             # whose ETB `OPP.countered` resolves (`answer_pod_threat`). Here,
             # where every return path enters -- the ultimate, Avacyn, Sun
             # Titan, Emeria Shepherd, the upkeep and activated returns.
-            # Counted in both legs, the switch's reach.
             self.m["etb_answer_returns"] += 1
-            if self.cfg.get(ETB_RETURN_KNOBS[card.name], True):
-                OPP.answer_on_entry(self, card)
+            OPP.answer_on_entry(self, card)
         if not cast and card.name in CREATURE_ETB_KNOBS:
             # §0z254: Massacre Wurm's, Sun Titan's and Twilight Shepherd's
             # ETBs, on every entry but the cast (`resolve` fires those). Each
             # return path takes its card out of the graveyard BEFORE it
             # enters, and the loops recompute their pool per card (§0z19), so
             # an ETB that moves graveyard cards (Titan's, Shepherd's) cannot
-            # act on a stale selection. Counted in both legs, the reach.
+            # act on a stale selection.
             self.m["creature_etb_returns"] += 1
-            if self.cfg.get(CREATURE_ETB_KNOBS[card.name], True):
-                self.returned_etb(card)
+            self.returned_etb(card)
         return perm
 
     def returned_etb(self, card) -> None:
@@ -494,8 +484,7 @@ class ShilgengarGame(BaseGame):
         elif card.name == "Sun Titan":
             self.m["titan_etb_returns"] += 1
             self._sun_titan_reanimate()
-        elif (card.name == "Twilight Shepherd"
-              and self.cfg.get("shepherd_text", True)):
+        elif card.name == "Twilight Shepherd":
             self.m["shepherd_etb_returns"] += 1
             self.shepherd_etb()
 
@@ -505,7 +494,7 @@ class ShilgengarGame(BaseGame):
         Read here, where every permanent enters -- cast, reanimated, returned
         by the ultimate, or a token (§0z118). It was applied in
         `make_angel_tokens` only, so a cast or reanimated Angel got none.
-        `giada_text=False` is that old rule. Counted before the newcomer is on
+        That old rule has no switch since Stage 3.4 (§0z335). Counted before the newcomer is on
         the battlefield, so the board is what you "already control"."""
         if (not card.is_creature or "angel" not in card.tags
                 or card.name == "Giada, Font of Hope"
@@ -549,13 +538,7 @@ class ShilgengarGame(BaseGame):
             tok = Card(name="Angel token", types=frozenset({"Creature"}),
                        power=p, toughness=t, flying=True, vigilance=vigilance,
                        tags=frozenset({"angel"}))
-            counters = 0
-            if (self.has("Giada, Font of Hope")
-                    and not self.cfg.get("giada_text", True)):
-                # The old rule; with the fix `make_permanent` adds them.
-                counters = sum(1 for q in self.board if self.is_angel(q))
-            perm = self.make_permanent(tok, sick=True, is_token=True,
-                                       counters=counters)
+            perm = self.make_permanent(tok, sick=True, is_token=True)
             self.m["angel_tokens_made"] += 1
             self.angel_entered(perm)
 
@@ -685,7 +668,6 @@ class ShilgengarGame(BaseGame):
         zone, not the graveyard, so it has no card here to return. A finality
         creature is exiled and never reaches this method."""
         if (perm is None or perm.is_token or perm.card is self.commander
-                or not self.cfg.get("avacyn_text", True)
                 or not OPP.watching(self, "Avacyn, Angel of Horror", perm)):
             return
         if not any(c is perm.card for c in self.avacyn_queue):
@@ -725,7 +707,6 @@ class ShilgengarGame(BaseGame):
         commander (it cannot be fed to itself). What a body loses -- its
         +1/+1 counters, Herald of War's included -- is not priced."""
         if (not self.cfg.get("avacyn_feed", True)
-                or not self.cfg.get("avacyn_text", True)
                 or not self.has("Avacyn, Angel of Horror")):
             return
         free = self.commander_cast or self.has("Viscera Seer") \
@@ -753,10 +734,9 @@ class ShilgengarGame(BaseGame):
         exile it instead." So it does not die -- no death trigger fires --
         and it never reaches the graveyard. The optional protocol hook
         `opponents.destroy` asks (§0z75); `sacrifice` asks it too.
-        `finality_exiles=False` restores the pre-§0z75 engine, where only
-        Selenia's trigger honoured the counter."""
-        return (self.cfg.get("finality_exiles", True) and not perm.is_token
-                and id(perm.card) in self.finality)
+        No switch since Stage 3.4 (§0z335): the pre-§0z75 engine, where only
+        Selenia's trigger honoured the counter, went with it."""
+        return not perm.is_token and id(perm.card) in self.finality
 
     def sacrifice(self, perm, to_shilgengar=False):
         """A voluntary sacrifice — Viscera Seer, Cartel Aristocrat, Vampiric
@@ -795,9 +775,7 @@ class ShilgengarGame(BaseGame):
         if (self.commander_cast or not self.has("Viscera Seer")
                 or not self.library):
             return
-        self.m["seer_scry_ready"] += 1           # either rule: the reach
-        if not self.cfg.get("seer_scry", True):
-            return
+        self.m["seer_scry_ready"] += 1           # the reach
         self.m["seer_scrys"] += 1
         EN.scry(self, 1)                      # the one rule (§0z271)
 
@@ -814,9 +792,7 @@ class ShilgengarGame(BaseGame):
         lands = sum(1 for p in self.board if p.card.is_land)
         if lands < self.cfg.get("mind_stone_min_lands", 6):
             return
-        self.m["mind_stone_ready"] += 1          # either rule: the reach
-        if not self.cfg.get("mind_stone_draw", True):
-            return
+        self.m["mind_stone_ready"] += 1          # the reach
         stone.tapped = True                  # its {T}; it cannot pay itself
         if not self.pay({"gen": 1}):
             stone.tapped = False
@@ -846,9 +822,8 @@ class ShilgengarGame(BaseGame):
         pool = [c for c in self.yard_creatures() if c is not priest]
         if not pool:
             return
-        self.m["priest_unearth_ready"] += 1      # either rule: the reach
-        if (not self.cfg.get("priest_unearth", True)
-                or not self.pay({"gen": 3, "W": 1, "B": 1})):
+        self.m["priest_unearth_ready"] += 1      # the reach
+        if not self.pay({"gen": 3, "W": 1, "B": 1}):
             return
         remove_card(self.graveyard, priest)
         self.m["priest_unearths"] += 1
@@ -931,9 +906,8 @@ class ShilgengarGame(BaseGame):
         for p in attackers:
             if p.card.name != "Resplendent Angel":
                 continue
-            self.m["resplendent_ready"] += 1     # either rule: the reach
-            if (self.cfg.get("resplendent_pump", True)
-                    and id(p) not in self.resplendent_pump
+            self.m["resplendent_ready"] += 1     # the reach
+            if (id(p) not in self.resplendent_pump
                     and self.pay({"gen": 3, "W": 3})):
                 self.resplendent_pump[id(p)] = p
                 self.m["resplendent_pumps"] += 1
@@ -1003,9 +977,9 @@ class ShilgengarGame(BaseGame):
         """VOLDAREN BLOODCASTER (Scryfall 2026-11-17): "Whenever you create a
         Blood token, if you control five or more Blood tokens, transform this
         creature." Its back face, Bloodbat Summoner, is a 3/3 flier
-        (`BLOODBAT_PT` over the front's 2/1). `bloodbat=False` is the old
-        rule (§0z229)."""
-        if not self.cfg.get("bloodbat", True) or self.blood_total() < 5:
+        (`BLOODBAT_PT` over the front's 2/1), §0z229; no switch since Stage
+        3.4 (§0z335)."""
+        if self.blood_total() < 5:
             return
         for p in self.board:
             if p.card.name == BLOODCASTER and id(p) not in self.bloodbat_flipped:
@@ -1082,9 +1056,7 @@ class ShilgengarGame(BaseGame):
         less to cast for each +1/+1 counter on this creature." (Scryfall,
         2026-09-29; §0z84.) Generic only, never below zero. Angels are the
         `angel` tag this engine already reads; Humans the generated HUMAN
-        subtype set (§0z4). `herald_text=False` restores the printed cost."""
-        if not self.cfg.get("herald_text", True):
-            return card.cost
+        subtype set (§0z4). No switch since Stage 3.4 (§0z335)."""
         k = sum(max(0, p.counters) for p in self.board
                 if p.card.name == "Herald of War")
         if not k or not ("angel" in card.tags or card.name in HUMAN):
@@ -1111,7 +1083,6 @@ class ShilgengarGame(BaseGame):
         A finality Shepherd never gets here: it was exiled (§0z75)."""
         if (perm is None or perm.is_token
                 or perm.card.name != "Twilight Shepherd"
-                or not self.cfg.get("shepherd_text", True)
                 or id(perm) in self.persisted):
             return False
         at = next((i for i, c in enumerate(self.graveyard) if c is perm.card),
@@ -1123,10 +1094,6 @@ class ShilgengarGame(BaseGame):
         self.persisted[id(back)] = back   # held, so the id is not reused
         self.m["shepherd_persists"] += 1
         self.creature_entered(back)
-        if not self.cfg.get("shepherd_etb_returns", True):
-            # The old rule fired it here, persist alone; under §0z254
-            # `make_permanent` fired it as the Shepherd entered.
-            self.shepherd_etb()
         return True
 
     def shepherd_etb(self):
@@ -1529,7 +1496,7 @@ class ShilgengarGame(BaseGame):
 
         if perm.card.is_creature:
             self.creature_entered(perm)
-        if card.name == "Twilight Shepherd" and self.cfg.get("shepherd_text", True):
+        if card.name == "Twilight Shepherd":
             self.shepherd_etb()
         if card.name == "Sun Titan":
             # "Whenever this creature enters OR ATTACKS" -- the ETB half; the
@@ -1771,7 +1738,7 @@ class ShilgengarGame(BaseGame):
                 p.tapped = True
             # Herald of War: "Whenever this creature attacks, put a +1/+1
             # counter on it." (§0z84)
-            if p.card.name == "Herald of War" and self.cfg.get("herald_text", True):
+            if p.card.name == "Herald of War":
                 p.counters += 1
                 self.m["herald_counters"] += 1
         return attackers
@@ -1824,8 +1791,7 @@ class ShilgengarGame(BaseGame):
         lord_of_the_pit_upkeep(self, lambda p: self.sacrifice(p))
         # Elesh Norn's -2/-2 is static: what the pod cast since your last turn
         # died as it entered (§0z151). Read here, the first point you look.
-        if self.has("Elesh Norn, Grand Cenobite") \
-                and self.cfg.get("norn_text", True):
+        if self.has("Elesh Norn, Grand Cenobite"):
             norn = next(p.card for p in self.board
                         if p.card.name == "Elesh Norn, Grand Cenobite")
             self.m["norn_kills"] += OPP.minus_two_pod(self, norn,
@@ -1845,20 +1811,9 @@ class ShilgengarGame(BaseGame):
             # three. Said out loud: this undercounts the card's ceiling.
             self.draw(1)
             self.your_life -= 2
-        if self.cfg.get("tithe_shared", True):
-            n = tithe_treasures(self)                    # §0z151
-            self.treasures += n
-            self.m["treasures_made"] += n
-        elif self.has("Smothering Tithe"):
-            # "whenever an opponent draws a card, they may pay {2}; if they
-            # don't, you create a Treasure." Approximated as one Treasure per
-            # living opponent per round and no RNG (opponents nearly always
-            # have a better use for two mana early), matching how
-            # `karlov.opponent_activity` sizes opponent behaviour off a flat
-            # rate rather than a per-event roll.
-            n = len(OPP.living(self))
-            self.treasures += n
-            self.m["treasures_made"] += n
+        n = tithe_treasures(self)                        # §0z151
+        self.treasures += n
+        self.m["treasures_made"] += n
         if self.has("Reya Dawnbringer"):
             pool = self.yard_creatures()
             if pool:
@@ -1905,9 +1860,6 @@ class ShilgengarGame(BaseGame):
             # "a 4/4 white Angel creature token with flying and vigilance"
             self.make_angel_tokens(1, vigilance=True)
         self.gain_mark = self.m["life_gained"]      # Resplendent, §0z153
-        if (self.has("Speaker of the Heavens") and self._life_threshold()
-                and not self.cfg.get("speaker_taps", True)):
-            self.make_angel_tokens(1)
         # THE LANDS' END-STEP ABILITIES, on the mana the turn left (§0z115).
         castle_locthwain(self, self.pay)
         self.castle_ardenvale()
@@ -1920,7 +1872,7 @@ class ShilgengarGame(BaseGame):
         moment, after combat's lifelink -- once per untapped Speaker that is
         not summoning sick. It made an Angel at the end step, untapped,
         sick or not, once however many Speakers."""
-        if not self.cfg.get("speaker_taps", True) or not self._life_threshold():
+        if not self._life_threshold():
             return
         for p in self.board:
             if (p.card.name == "Speaker of the Heavens" and not p.tapped

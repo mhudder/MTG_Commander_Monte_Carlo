@@ -11,17 +11,17 @@ pod's removal -- it was cast into nothing in shilgengar's main phase.
 
 `opponents.PROTECTION` prices it as "indestructible" for one creature
 against spot removal, and charges its 2 life (`protection_life`); it is on
-shilgengar's `protection_cards` unless `malakir_text=False`.
+shilgengar's `protection_cards` (no switch since Stage 3.4, §0z335).
 
 CASES
   A  a pure response: never cast in a main phase (`pure_response`)
-  B  NEIGHBOUR: malakir_text=False -- not a protection card, not pure
   C  the pod's spot removal at your creature, a Swamp untapped: answered
      "indestructible", 2 life paid, the card in the graveyard
   D  ... at a noncreature permanent: not answered
   E  ... a wrath: not answered (one creature, no wrath entry)
   F  the main phase, Malakir in hand and {B} untapped: held, not cast
-  G  NEIGHBOUR: malakir_text=False -- the old rule casts it (the blank)
+  (B and G read `malakir_text=False`, the old blank; they went with the
+  switch in Stage 3.4, §0z335.)
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   PROTECTION without Malakir's entry          -> A, C, F
@@ -33,7 +33,7 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
       the next mutation still pins C)
   protection_life charges nothing             -> C
 
-UNMUTATED (§0z15): B and G are the switch's neighbour; E is the absent
+UNMUTATED (§0z15): E is the absent
 wrath entry, which a mutation would turn into a different card.
 """
 import sys
@@ -88,9 +88,6 @@ def run_cases():
 
     g = fresh()
     check("A a pure response", OPP.pure_response(g, MALAKIR), True)
-    g = fresh(malakir_text=False)
-    check("B malakir_text=False: not pure", OPP.pure_response(g, MALAKIR),
-          False)
 
     g = fresh()
     b = bear()
@@ -117,10 +114,6 @@ def run_cases():
     check("F main phase: held, not cast",
           (MALAKIR in g.hand, g.m["agadeem_blank_casts"]), (True, 0))
 
-    g = fresh(malakir_text=False)
-    g.main_phase(reserve=0)
-    check("G malakir_text=False: the old blank cast",
-          (MALAKIR in g.hand, MALAKIR in g.graveyard), (False, True))
     return set(FAIL)
 
 

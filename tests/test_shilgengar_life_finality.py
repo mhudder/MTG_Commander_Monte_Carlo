@@ -35,7 +35,8 @@ CASES
      no death trigger, not in the graveyard
   H  NEIGHBOUR: a creature WITHOUT the counter destroyed: Blood Artist drains,
      the card reaches the graveyard
-  I  `finality_exiles=False`: the finality creature dies as before
+  (I read `finality_exiles=False`, the old engine; it went with the switch
+  in Stage 3.4, §0z335.)
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   trigger gains write your_life directly     -> A, B, C, D
@@ -47,9 +48,10 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   ordinary creature dying in A, B and D, so their death triggers never fire
   -- which is what the mutation means. Its first version also ignored the
   `finality_exiles` knob and broke I; a mutation removes ONE rule, so it
-  keeps the knob now (the same mistake as test_commander_aim's, §0z67).
+  kept the knob (the same mistake as test_commander_aim's, §0z67) until
+  Stage 3.4 removed both the knob and I.
 
-UNMUTATED (§0z15): E and I are the knobs reproducing the old engine.
+UNMUTATED (§0z15): E is the knob reproducing the old engine.
 """
 import sys
 
@@ -163,12 +165,6 @@ def run_cases():
     dies(g, plain)
     check("H no counter: Blood Artist drains, card in graveyard",
           (g.m["drain_damage"], plain in g.graveyard), (1.0, True))
-    g = game(card("Blood Artist"), finality_exiles=False)
-    fin = body("Returned")
-    g.finality.add(id(fin))
-    dies(g, fin)
-    check("I finality_exiles off: it dies as before",
-          (g.m["drain_damage"], fin in g.graveyard), (1.0, True))
     return set(FAIL)
 
 
@@ -193,8 +189,7 @@ def main() -> int:
             ({"F", "G"}, "exiled_instead_of_dying", lambda self, p: False),
         "the finality hook fires for every card":
             ({"A", "B", "D", "H"}, "exiled_instead_of_dying",
-             lambda self, p: (self.cfg.get("finality_exiles", True)
-                              and not p.is_token)),
+             lambda self, p: not p.is_token),
     }
     bad = 0
     for label, (want, name, fn) in muts.items():

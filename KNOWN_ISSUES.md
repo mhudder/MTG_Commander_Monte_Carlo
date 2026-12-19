@@ -28988,6 +28988,38 @@ diagnostic's "rule off" arm would measure the rule twice
   `test_cleanup_and_static` (`mana_units` reads every creature unsick; O
   gone). `run_springheart_etb` exits with a pointer.
 
+**Group T, the misread card texts (the owner, 2026-12-19: "Yes, go ahead
+with card switch removal")**, by engine. Four switches the audit had filed
+here are pilot policies and stay: `karlov_exile` (whether to use Karlov's
+exile, §0z155), `konrad_keeps_exile` (what the mill leaves for it),
+`deadeye_breakeven_loops` (the owner's §0z217) and `finality_aware_ult`
+(the sacrifice arithmetic). And the audit's scan was blind to one family:
+the ETB-on-every-entry switches read through a dictionary
+(`cfg.get(KNOBS[name])`) -- shilgengar's `ETB_RETURN_KNOBS` and
+`CREATURE_ETB_KNOBS`, azusa's `ETB_ANSWER_KNOBS` -- which `tools.knobs`
+never listed. Their off value is the ETB on a cast only, against 603.6a,
+so they go too.
+- (e1) shilgengar: `avacyn_text`, `bloodbat`, `giada_text`,
+  `mind_stone_draw`, `norn_shrink`, `norn_text`, `priest_unearth`,
+  `resplendent_pump`, `seer_scry`, `shepherd_etb_returns`,
+  `shepherd_text`, `speaker_taps`, `herald_text`, `malakir_text`,
+  `finality_exiles`, and the dictionary-read `despair_etb_returns`,
+  `ruins_etb_returns`, `serenity_etb_returns`, `wurm_etb_returns`,
+  `titan_etb_returns` (the dictionaries stay, as the name sets their
+  import checks guard; each value names the removed switch). Shilgengar's
+  own Smothering Tithe copy went with `tithe_shared`'s branch there (the
+  switch itself goes with lorehold's batch). Tests: every switch-off case
+  gone, every switch mutation now a stand-in for the old rule --
+  `test_bloodbat` (`blood_created` no-op), `test_fix6` (the four clauses'
+  methods blanked), `test_returned_etbs` (`returned_etb` no-op),
+  `test_serenity` (the card out of the set: B, C and D, D because the set
+  also gates the entry counter the switch kept), `test_oracle_batch`
+  (Giada's counters only on tokens -- its first stand-in zeroed the
+  tokens' too and broke P; the stand-in was wrong, not the set),
+  `test_oracle_remainder` (`has()` blind to Norn), `test_oracle_departures`
+  (Speaker's step no-op). `run_oracle_batch` drops removed switches; the
+  other diagnostics that set one stop at `run_game`'s refusal.
+
 ## How to read an ablation table
 
 Moved to **`docs/READING_TABLES.md`** on 2026-09-09 — it is methodology, not

@@ -17,16 +17,19 @@ CASES
      three Treasures: the ultimate is paid with all six -- the Bats are
      sacrificed, the creature returns
   E  a Bat is never fed to Shilgengar (it is Blood already)
-  F  NEIGHBOUR: `bloodbat` False, A's setup: not transformed
+  (F read `bloodbat` False, the old engine; it went with the switch in
+  Stage 3.4, §0z335.)
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
-  bloodbat=False                      -> A, C
+  blood_created does nothing          -> A, C
+  (was "bloodbat=False", the switch, until Stage 3.4; the transform itself
+  is mutated now, with the same set)
   a Bat does not count as Blood       -> C, D
     (CORRECTED AFTER THE RUN, said so: written as D alone. C asks for two
     Blood in all, one of them the Bat, so it breaks too -- rightly.)
   a Bat may be fed to Shilgengar      -> E
 
-UNMUTATED (§0z15): B and F are untransformed under every rule here.
+UNMUTATED (§0z15): B is untransformed under every rule here.
 """
 import sys
 
@@ -116,10 +119,6 @@ def run_cases():
     g.blood_bats.add(id(bat))
     check("E a Bat is not Shilgengar's fodder", bat in g.ult_fodder(), False)
 
-    g, c = game(4, bloodbat=False)
-    create_one(g)
-    check("F NEIGHBOUR: bloodbat False: a 2/1",
-          (g.power_of(c), g.toughness_of(c)), (2, 1))
     return set(FAIL)
 
 
@@ -138,7 +137,8 @@ def main() -> int:
                 if p.card.is_creature and p.card is not self.commander]
 
     muts = {
-        "bloodbat=False": ({"A", "C"}, {"bloodbat": False}, []),
+        "blood_created does nothing": ({"A", "C"}, {}, [
+            (SH.ShilgengarGame, "blood_created", lambda self: None)]),
         "a Bat does not count as Blood": ({"C", "D"}, {}, [
             (SH.ShilgengarGame, "blood_total", lambda self: self.blood)]),
         "a Bat may be fed to Shilgengar": ({"E"}, {}, [

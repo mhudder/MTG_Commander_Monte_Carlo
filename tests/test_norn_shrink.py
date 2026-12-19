@@ -20,7 +20,8 @@ CASES (shilgengar; opponent 0's bodies (power, toughness) as built)
   C  a body that enters while she is out is shifted: (5,4) reads (3,2)
   D  your upkeep's static kill: a (2,2) that entered under her dies, a
      (4,3) does not
-  E  NEIGHBOUR: norn_shrink=False -- the 1 dies, the rest keep (4,3), (6,5)
+  (E read `norn_shrink=False`, the old rule; it went with the switch in
+  Stage 3.4, §0z335.)
   F  power floors at 0: a (1,5) reads (0,3)
   G  Massacre Wurm under Norn kills what reads 2 or less: bases 3 and 4 die,
      a base 5 lives, reading (1,3)
@@ -36,7 +37,7 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   the static kill ignores the shift (limit 2)      -> A, D
   kill_force ignores the shift                     -> H
 
-UNMUTATED (§0z15): E is the switch's neighbour; I and J hold under all.
+UNMUTATED (§0z15): I and J hold under all.
 
 BEFORE THE FIRST RUN (§0z11) the sets were re-read against the cases and
 four slips fixed: B continued A's game (its own game now, toughness 5+ so
@@ -119,11 +120,6 @@ def run_cases():
     g.upkeep() if hasattr(g, "upkeep") else None
     check("D the upkeep's static kill: the 2 dies, the 3 lives",
           pt(g, o), [(2, 1)])
-
-    g, o = game([(3, 1), (4, 3), (6, 5)], norn_shrink=False)
-    norn(g)
-    check("E norn_shrink=False: survivors keep their size", pt(g, o),
-          [(4, 3), (6, 5)])
 
     g, o = game([(1, 5)])
     norn(g)

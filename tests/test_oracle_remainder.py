@@ -47,7 +47,7 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   land_tax_shared=False          -> M
   tithe_shared=False             -> N
   wurm_route_pieces=False        -> O
-  norn_text=False                -> P, Q
+  has() blind to Elesh Norn      -> P, Q   (was `norn_text=False`, Stage 3.4)
   kalitas_text=False             -> R
   sorin_power=False              -> S
   bow_deathtouch=False           -> T
@@ -314,6 +314,17 @@ def main() -> int:
         run_cases()
         print(f"\n{len(PASS)} passed, {len(FAIL)} failed")
         return 1 if FAIL else 0
+    import edhmc.shilgengar as SG
+
+    def no_norn():
+        real = SG.ShilgengarGame.has
+        norn = "Elesh Norn, Grand Cenobite"
+        SG.ShilgengarGame.has = lambda self, name: (name != norn
+                                                    and real(self, name))
+        return lambda: setattr(SG.ShilgengarGame, "has", real)
+
+    # (cfg overrides, expected set[, patch]): a patch mutates a rule whose
+    # switch Stage 3.4 removed (§0z335) and returns its undo.
     mutations = [
         ({"uncounterable": False}, {"A", "B", "C"}),
         ({"cast_triggers_countered": False}, {"E", "F", "G", "H"}),
@@ -323,22 +334,25 @@ def main() -> int:
         ({"land_tax_shared": False}, {"M"}),
         ({"tithe_shared": False}, {"N"}),
         ({"wurm_route_pieces": False}, {"O"}),
-        ({"norn_text": False}, {"P", "Q"}),
+        ({}, {"P", "Q"}, no_norn),
         ({"kalitas_text": False}, {"R"}),
         ({"sorin_power": False}, {"S"}),
         ({"bow_deathtouch": False}, {"T"}),
     ]
     print("MUTATION RUN -- exact sets\n")
     bad = 0
-    for over, want in mutations:
+    for over, want, *patch in mutations:
         CFG.update(over)
+        undo = patch[0]() if patch else None
         try:
             broke = run_cases()
         finally:
             CFG.clear()
+            if undo:
+                undo()
         ok = broke == want
         bad += not ok
-        print(f"   {over}: broke {sorted(broke) or 'nothing'}  expected "
+        print(f"   {over or patch[0].__name__}: broke {sorted(broke) or 'nothing'}  expected "
               f"{sorted(want)}  {'OK' if ok else '!!! UNEXPECTED'}\n")
     print(f"{len(mutations) - bad} passed, {bad} failed "
           f"({len(mutations)} mutations, exact sets)")

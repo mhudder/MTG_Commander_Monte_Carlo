@@ -46,6 +46,11 @@ KNOBS = {
     "shilgengar": ("protect_events", "damn_overload", "giada_text"),
     "azusa": ("gsz_shuffle",),
 }
+# Stage 3.4 (§0z335) removed the switches that restored a misread card or a
+# rules violation, and `run_game` refuses one, so each is dropped here; its
+# row is under its own section. "all off" is then the rest.
+from edhmc.engine import REMOVED_SWITCHES as _GONE        # noqa: E402
+KNOBS = {d: tuple(k for k in ks if k not in _GONE) for d, ks in KNOBS.items()}
 ARMS = []
 for _d, _ks in KNOBS.items():
     for _k in _ks:

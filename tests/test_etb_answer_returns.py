@@ -23,8 +23,8 @@ CASES
   C  Ruins enters off the cast path, an artifact, an enchantment and a
      creature piece out: the two noncreature pieces leave, the creature stays
   D  Ruins with only a creature piece out: a whiff, counted, the piece stays
-  E  NEIGHBOUR: despair_etb_returns=False -- A's entry removes nothing
-  F  NEIGHBOUR: ruins_etb_returns=False -- C's entry removes nothing
+  (E and F read `despair_etb_returns` / `ruins_etb_returns` False, the old
+  cast-only ETBs; they went with the switches in Stage 3.4, §0z335.)
   G  a real return path: Avacyn's end-step return of Despair takes the piece
   H  `check_etb_return_knobs`: the real set passes; a stray name and an ETB
      answer with no switch each raise
@@ -35,8 +35,7 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   ETB_ANSWERS without Angel of the Ruins        -> C, D, H
   Ruins' reach cut to one target                -> C
 
-UNMUTATED (§0z15): E and F are the switches' neighbours; no mutation of the
-rule reaches a leg whose switch is off.
+UNMUTATED (§0z15): none.
 """
 import sys
 
@@ -106,16 +105,6 @@ def run_cases():
     g.make_permanent(RUINS)
     check("D Ruins with only a creature out: a whiff, the piece stays",
           (out(g, o), g.m["entry_answers_whiffed"]), (("Creature",), 1))
-
-    g, o = game((CREATURE,), despair_etb_returns=False)
-    g.make_permanent(DESPAIR)
-    check("E despair_etb_returns=False: nothing leaves",
-          (out(g, o), g.m["entry_answers"]), (("Creature",), 0))
-
-    g, o = game((ARTIFACT, ENCHANTMENT), ruins_etb_returns=False)
-    g.make_permanent(RUINS)
-    check("F ruins_etb_returns=False: nothing leaves",
-          (out(g, o), g.m["entry_answers"]), (("Artifact", "Enchantment"), 0))
 
     g, o = game((CREATURE,))
     g.graveyard = [DESPAIR]

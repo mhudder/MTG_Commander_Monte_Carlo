@@ -14,7 +14,7 @@ and §0z255 read it by hand in shilgengar. Since §0z263 the rule reads
 "(an)?other target" and `answer_reach` reads "up to three" through twenty
 characters, not twelve, so `opponents.ANSWERS` has it: its cast answers
 from `countered` (`answer_pod_threat`), every other entry from
-`answer_on_entry` (shilgengar's `ETB_RETURN_KNOBS`, `serenity_etb_returns`).
+`answer_on_entry` (shilgengar's `ETB_RETURN_KNOBS`; no switch since Stage 3.4).
 
 CASES (opponent 0 holds the pieces, out since round 0; the others none)
   A  the cast's answer, an artifact piece first and three creature pieces:
@@ -22,20 +22,26 @@ CASES (opponent 0 holds the pieces, out since round 0; the others none)
   B  a return (`make_permanent`), one creature piece: it leaves
   C  four creature pieces, a return: exactly three leave
   D  only an artifact piece, a return: nothing leaves; the entry counted
-  E  NEIGHBOUR: serenity_etb_returns=False -- B's return, nothing leaves
+  (E read `serenity_etb_returns=False`, the old cast-only ETB; it went with
+  the switch in Stage 3.4, §0z335.)
   F  the census clause reads three creature targets (`answer_reach`)
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
-  serenity_etb_returns=False everywhere          -> B, C
+  ETB_RETURN_KNOBS without Serenity               -> B, C, D
+  (was "serenity_etb_returns=False everywhere" -> B, C until Stage 3.4
+  removed the switch. Its stand-in drops the card from the set the entry
+  path reads, which also skips the entry counter D reads -- the switch kept
+  the count -- so D is in this set, written before its run.)
   Serenity's reach cut to one target             -> A, C
   Serenity's reach reaches artifacts too         -> A, D
   answer_reach misses "up to three other"        -> F
 
-UNMUTATED (§0z15): E is the switch's neighbour.
+UNMUTATED (§0z15): none.
 """
 import sys
 
 import edhmc.opponents as OPP
+import edhmc.shilgengar as S
 from edhmc.decks import _removal
 from tests import test_oracle_remainder as B
 
@@ -43,6 +49,7 @@ MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
 EXTRA_CFG = {}
 NAME = "Angel of Serenity"
+REAL_KNOBS = dict(S.ETB_RETURN_KNOBS)
 CREATURE = OPP.ThreatPiece("Creature", 3, 3, 1)
 ARTIFACT = OPP.ThreatPiece("Artifact", 0, 3, 1)
 
@@ -93,11 +100,6 @@ def run_cases():
     check("D only an artifact: nothing leaves, the entry counted",
           (out(g, o), g.m["etb_answer_returns"]), (("Artifact",), 1))
 
-    g, o = game((CREATURE,), serenity_etb_returns=False)
-    g.make_permanent(angel())
-    check("E serenity_etb_returns=False: nothing leaves", out(g, o),
-          ("Creature",))
-
     r = OPP.answer_reach(_removal.INTERACTION[NAME][2])
     check("F the census clause: three creature targets",
           (sorted(r.types), r.n), (["Creature"], 3))
@@ -122,6 +124,10 @@ def main() -> int:
     def set_answer(v):
         OPP.ANSWERS[NAME] = v
 
+    def set_knobs(v):
+        S.ETB_RETURN_KNOBS.clear()
+        S.ETB_RETURN_KNOBS.update(v)
+
     def set_reach(v):
         OPP.answer_reach = v
 
@@ -130,8 +136,9 @@ def main() -> int:
         return r._replace(n=1) if "three other target" in clause.lower() else r
 
     muts = {
-        "serenity_etb_returns=False everywhere": (
-            {"B", "C"}, set_cfg, {"serenity_etb_returns": False}, {}),
+        "ETB_RETURN_KNOBS without Serenity": (
+            {"B", "C", "D"}, set_knobs,
+            {k: v for k, v in REAL_KNOBS.items() if k != NAME}, REAL_KNOBS),
         "Serenity's reach cut to one target": (
             {"A", "C"}, set_answer, real._replace(n=1), real),
         "Serenity's reach reaches artifacts too": (
