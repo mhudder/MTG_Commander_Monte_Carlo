@@ -2,6 +2,9 @@
 """§0z176: tivit's extra turns BEFORE the pod's round (CR 500.7), against the
 old order, where the pod acted between your turn and the turns it bought.
 
+NO LONGER RUNS: `extra_turns_before_pod` was removed in Stage 3.4 (§0z335:
+500.7 keeps no switch), and `run_game` refuses it. The numbers are §0z176's.
+
     python -m diagnostics.run_tivit_extra_order [--n=15000] [--out=PATH]
 
 The staged tivit list on both legs, `extra_turns_before_pod` True (A) against
@@ -95,4 +98,5 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit("`extra_turns_before_pod` was removed in Stage 3.4 (§0z335); "
+             "the numbers are under §0z176")

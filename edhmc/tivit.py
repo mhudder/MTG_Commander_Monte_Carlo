@@ -424,18 +424,13 @@ class TivitGame(BaseGame):
         return len(self.available_mana())
 
     def turn_pod(self, extra=False):
-        # AN EXTRA TURN IS YOUR TURN, NOT A ROUND. `pod_round` is the three
-        # opponents' whole turn cycle; running it at the end of an EXTRA turn
-        # hands the pod a free round for every extra turn you take, which made
-        # Time Sieve, Plea for Power and Expropriate liabilities. Every pod
-        # timer reads `opponents.pod_turn(g)`, your turns minus the extra ones
-        # (§0z86). Normally the pod's round comes after the whole chain, in
-        # `play_round` (§0z176); the two legacy orders are here.
-        if extra:
-            if not self.cfg.get("extra_turns_skip_opponents", True):
-                pod_round(self)   # the legacy rule: an extra turn bought a pod round
-        elif not self.cfg.get("extra_turns_before_pod", True):
-            pod_round(self)       # the legacy order: the pod, THEN your extra turns
+        """Nothing: the pod's round is `play_round`'s, after the whole chain
+        of extra turns (CR 500.7, §0z176). AN EXTRA TURN IS YOUR TURN, NOT A
+        ROUND: every pod timer reads `opponents.pod_turn(g)`, your turns
+        minus the extra ones (§0z86). The two old orders -- a pod round for
+        every extra turn, and the pod before your extra turns -- went with
+        their switches in Stage 3.4 (§0z335)."""
+        return None
     # ---- combat (BaseGame.combat, §0z328 Stage 2.1) --------------------
 
     def choose_attackers(self):
@@ -2829,17 +2824,17 @@ def play_round(g, played, budget):
 
     CR 500.7: an extra turn is added DIRECTLY AFTER the turn that made it, so
     the opponents act after the whole chain, on the board the LAST extra turn
-    left (§0z176). Until `extra_turns_before_pod` the pod's round came between
-    your turn and its extra turns -- its removal and its kill clocks got a
-    look at your board before the turns you had just bought. Lorehold was
-    fixed for the same thing in §0z153 (`extra_turn_full`); §0z116's table
-    said this engine already took them this way, and it did not."""
+    left (§0z176). The pod's round used to come between your turn and its
+    extra turns -- its removal and its kill clocks got a look at your board
+    before the turns you had just bought. Lorehold was fixed for the same
+    thing in §0z153; §0z116's table said this engine already took them this
+    way, and it did not. No switch since Stage 3.4 (§0z335)."""
     take_turn(g)
     played += 1
     if g.result is not None:
         return played
     played = take_extra_turns(g, played, budget)
-    if g.result is None and g.cfg.get("extra_turns_before_pod", True):
+    if g.result is None:
         pod_round(g)
     return played
 
@@ -2863,9 +2858,10 @@ def take_extra_turns(g, played, budget):
 
     Chained, Tivit + Time Sieve is unbounded: Tivit's attack trigger is five
     votes in a four-player pod, which is exactly the five artifacts the Sieve
-    eats, and the Sieve untaps on the turn it bought. `extra_turn_cap` applies to
-    the LEGACY path only; here the horizon is the bound and `played < budget`
-    guarantees termination.
+    eats, and the Sieve untaps on the turn it bought (502.3): the chain is the
+    rule, with no switch since Stage 3.4 (§0z335). The bound is
+    `extra_turns_round_cap` a round (or the horizon, under
+    `horizon_counts="turns"`).
 
     THIS LIVES IN A FUNCTION so `simulate`, `test_time_sieve.py` and
     `diag_time_sieve.py` cannot disagree about it. They each had their own copy
@@ -2882,22 +2878,14 @@ def take_extra_turns(g, played, budget):
     # point where a real chain has won.
     rounds = cfg.get("horizon_counts", "rounds") == "rounds"
     cap = cfg.get("extra_turns_round_cap", 40)
-    if cfg.get("extra_turns_chain", True):
-        chain = 0
-        while (g.extra_turns > 0 and g.result is None
-               and (chain < cap if rounds else played < budget)):
-            g.extra_turns -= 1
-            take_turn(g, extra=True)
-            if not rounds:
-                played += 1
-            chain += 1
-    else:
-        chain = min(g.extra_turns, cfg.get("extra_turn_cap", 5))
-        for _ in range(chain):
-            if played >= budget or g.result is not None:
-                break
-            take_turn(g, extra=True)
+    chain = 0
+    while (g.extra_turns > 0 and g.result is None
+           and (chain < cap if rounds else played < budget)):
+        g.extra_turns -= 1
+        take_turn(g, extra=True)
+        if not rounds:
             played += 1
+        chain += 1
     g.extra_turns = 0
     g.m["sieve_chain_max"] = max(g.m["sieve_chain_max"], chain)
     return played

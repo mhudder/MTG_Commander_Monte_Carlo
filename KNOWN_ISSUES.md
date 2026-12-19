@@ -28942,7 +28942,23 @@ diagnostic's "rule off" arm would measure the rule twice
   `opponents.untargetable`), `test_pod_damage_and_wipes` (the mutant's
   own-wipe half is `wipe_destroys` answering False, the same 13 cases).
   `run_engine_gaps` and `run_treasures_cmdr` measure no more (`--report`
-  still reads).
+  still reads). `check_refactor --n=2000` against `af029f6`: ALL IDENTICAL.
+- (c) the extra turn (500.7, 502.3): lorehold's `extra_turn_full`, tivit's
+  `extra_turns_skip_opponents`, `extra_turns_before_pod`,
+  `extra_turns_chain` (and `extra_turn_cap`, read only by its old path):
+  done. Lorehold's `turn_pod` no longer plays a bare main phase and combat
+  after the pod, so `test_shared_turn`'s one exemption is gone (`OFF_HOOK`
+  empty; J failed until it went, as written; its mutation now puts that
+  path back in a mutant module). The legacy loop was unreachable under the
+  default cfg: after the pod's round a decided game returns, and an
+  undecided one has no extra turns left. Tivit's `turn_pod` does nothing;
+  `play_round` is the order. Tests: `test_extra_turn_order` (D gone; its
+  two switch mutations write the old order and the round per extra turn
+  out, sets {A, B} and {A, B, C}), `test_time_sieve` (the old engine's
+  contrast gone), `test_oracle_departures` (A's mutation drops the extra
+  turns, same set). `run_tivit_extra_order` and `diag_time_sieve` exit
+  with a pointer; `run_oracle_remainder` drops every removed switch from
+  its batches.
 
 ## How to read an ablation table
 

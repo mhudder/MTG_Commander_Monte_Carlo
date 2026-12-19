@@ -14,6 +14,8 @@ turns. So the claims are checked here:
      rounds since §0z86.
   3. AN EXTRA TURN IS NOT A ROUND. The three opponents do not act during it.
 
+The old engine's contrast left with its switches (Stage 3.4, §0z335).
+
 And the fact about the cards that makes the loop work at all: in a four-player
 game Tivit's dilemma is FIVE votes (your two plus three opponents'), every vote
 makes an artifact whichever way it goes, and five artifacts is exactly the
@@ -125,18 +127,9 @@ def main():
     check(acts <= turns,
           f"activations ({acts}) never exceed turns ({turns})")
 
-    print("\nTHE OLD ENGINE, for contrast -- all three flags off\n")
-    old = dict(sieve_taps=False, extra_turns_chain=False,
-               extra_turns_skip_opponents=False)
-    g = setup(**old)
-    played = drive(g)
-    print(f"        {played} turns played, {g.m['extra_turns_taken']} extra, "
-          f"{g.m['pod_rounds']} pod rounds, "
-          f"{g.m['sieve_activations']} sieve activations, "
-          f"longest chain {g.m['sieve_chain_max']}")
-    check(g.m["pod_rounds"] >= played,
-          f"it gave the pod a round for EVERY turn ({g.m['pod_rounds']} for "
-          f"{played}) -- the bug, reproduced")
+    # THE OLD ENGINE's contrast (all three flags off: a pod round for every
+    # extra turn, no chain, no tap) went with two of its switches in Stage
+    # 3.4 (§0z335: 500.7 and 502.3 keep no switch). Its numbers are §0m's.
 
     print()
     if fails:

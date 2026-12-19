@@ -2219,6 +2219,11 @@ REMOVED_SWITCHES = {
     "hexproof_text": "§0z291 (702.11b: hexproof is not the pod's target)",
     "own_wipe_indestructible": "§0z10 (702.12b: indestructible is not destroyed)",
     "own_wipe_commander_returns": "docs/HISTORY.md, 2026-09-04 (903.9a: a commander may go to the command zone)",
+    "extra_turn_full": "§0z153 (500.7: an extra turn is a whole turn, directly after)",
+    "extra_turns_skip_opponents": "§0z86 (500.7: an extra turn is not the pod's round)",
+    "extra_turns_before_pod": "§0z176 (500.7: the extra turns come before the pod)",
+    "extra_turns_chain": "§0z86 (502.3: an extra turn untaps, so the chain goes on)",
+    "extra_turn_cap": "§0z86 (read only by extra_turns_chain's old path)",
 }
 
 

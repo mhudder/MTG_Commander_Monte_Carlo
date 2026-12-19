@@ -22,8 +22,8 @@ CASES
   B  the pod acts on the board the LAST extra turn left: `g.turn` is 3 when
      it acts, and its own clock (`pod_turn`) reads 1 -- one round
   C  one pod round per round, whatever the extra turns (`pod_rounds` 1)
-  D  NEIGHBOUR: `extra_turns_before_pod=False` is the old order --
-     turn, pod, extra, extra
+  (D read `extra_turns_before_pod=False`, the old order; it went with the
+  switch in Stage 3.4, §0z335.)
   E  NEIGHBOUR: no extra turn -- turn, pod
   F  a game won on your turn gives the pod no round -- turn
   G  every driver of the round calls `play_round` and none reimplements it
@@ -31,8 +31,11 @@ CASES
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   play_round runs the pod before the extra turns     -> A, B
-  an extra turn hands the pod a round (§0z86's bug)  -> A, B, C, D
-  pod_round never runs the pod                       -> A, B, C, D, E
+  an extra turn hands the pod a round (§0z86's bug)  -> A, B, C
+  pod_round never runs the pod                       -> A, B, C, E
+  (Stage 3.4, written before its run: D went with its switch, and the
+  first two stand-ins write the old behaviour instead of setting the
+  removed switches.)
 
 THE FIRST MUTATION RUN BROKE D TOO, AND THE DEFECT WAS THE STAND-IN: it called
 `take_turn` and then `pod_round` itself, and with the knob off `take_turn`
@@ -43,7 +46,7 @@ time the old order had already run the pod inside `take_turn`. The win is set
 before the turn now, so the game is won during it. The expected sets above are
 as first written.
 
-UNMUTATED (§0z15): D and E are the neighbours, and F's early return is the
+UNMUTATED (§0z15): E is the neighbour, and F's early return is the
 same `g.result` check every engine makes -- each mutation keeps it. G reads
 source text, so a mutation that patches a function cannot reach it; it fails
 if a new driver copies the loop instead of calling `play_round`.
@@ -116,10 +119,6 @@ def run_cases():
           seen[:1], [(3, 1)])
     check("C one pod round for the round", g.m["pod_rounds"], 1)
 
-    log, _seen, _g = drive(n_extra=2, extra_turns_before_pod=False)
-    check("D extra_turns_before_pod=False: turn, pod, extra, extra",
-          log, ["turn", "pod", "extra", "extra"])
-
     log, _seen, _g = drive(n_extra=0)
     check("E no extra turn: turn, pod", log, ["turn", "pod"])
 
@@ -146,10 +145,20 @@ REAL_PLAY_ROUND = T.play_round
 
 
 def old_order(g, played, budget):
-    """The mutation: the pod's round between your turn and its extra turns,
-    whatever the knob says -- the old order, run by the engine's own code."""
-    g.cfg["extra_turns_before_pod"] = False
-    return REAL_PLAY_ROUND(g, played, budget)
+    """The mutation: the pod's round between your turn and its extra turns
+    -- the old order, written out (its switch went in Stage 3.4)."""
+    T.take_turn(g)
+    played += 1
+    if g.result is not None:
+        return played
+    T.pod_round(g)
+    return T.take_extra_turns(g, played, budget)
+
+
+def round_per_extra(self, extra=False):
+    """The mutation: an extra turn hands the pod a round (§0z86's bug)."""
+    if extra:
+        T.pod_round(self)
 
 
 def main() -> int:
@@ -165,10 +174,9 @@ def main() -> int:
         "play_round runs the pod before the extra turns":
             ({"A", "B"}, (T, "play_round", old_order), {}),
         "an extra turn hands the pod a round (§0z86's bug)":
-            ({"A", "B", "C", "D"}, None,
-             {"extra_turns_skip_opponents": False}),
+            ({"A", "B", "C"}, (T.TivitGame, "turn_pod", round_per_extra), {}),
         "pod_round never runs the pod":
-            ({"A", "B", "C", "D", "E"}, (T, "pod_round", lambda g: None), {}),
+            ({"A", "B", "C", "E"}, (T, "pod_round", lambda g: None), {}),
     }
     bad = 0
     for label, (want, patch, cfg) in muts.items():

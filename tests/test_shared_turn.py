@@ -48,7 +48,9 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   a Game class defines simulate                              -> H
   a module calls main_phase from a plain function            -> I
   a module calls combat from a turn_end hook                 -> I
-  OFF_HOOK forgets lorehold's turn_pod                       -> I
+  a turn_pod hook plays a main phase and combat              -> I
+  (was "OFF_HOOK forgets lorehold's turn_pod" until Stage 3.4 removed
+  the path it exempted; this is that path, put back in a mutant module)
   OFF_HOOK names a path the code does not have               -> J
 
 UNMUTATED (§0z15): C reads the classes, which no mutation touches. What
@@ -79,15 +81,11 @@ ROOTS = {"main_phase": {"turn_main1", "turn_main2"},
          "combat": {"turn_combat"}}
 # The paths I allows anyway: (module, called name, outermost caller). Each
 # is a turn written outside the base's, and each says why it is still here.
-OFF_HOOK = {
-    # `extra_turn_full=False` (§0z153): an extra turn played as a bare main
-    # phase and combat AFTER the pod's round, with no untap rules, upkeep,
-    # draw step or land drop -- the old engine, against CR 500.7. A switch
-    # that restores a rules violation: Stage 3.4 removes it, and this entry
-    # with it (J fails if one goes without the other).
-    ("edhmc.lorehold", "main_phase", "LoreholdGame.turn_pod"),
-    ("edhmc.lorehold", "combat", "LoreholdGame.turn_pod"),
-}
+# EMPTY since Stage 3.4 (§0z335): its one entry was lorehold's turn_pod,
+# which played an extra turn as a bare main phase and combat under
+# `extra_turn_full=False` (§0z153) -- removed with the switch, and J failed
+# until this entry went too, as it was written to.
+OFF_HOOK: set = set()
 
 
 def engines():
@@ -330,8 +328,10 @@ def main() -> int:
         ("a module calls combat from a turn_end hook", {"I"},
          lambda: run_cases(sources=dict(base, **{"mutant": (
              "class X:\n    def turn_end(self):\n        combat(self)\n")}))),
-        ("OFF_HOOK forgets lorehold's turn_pod", {"I"},
-         lambda: run_cases(off_hook_ok=set())),
+        ("a turn_pod hook plays a main phase and combat", {"I"},
+         lambda: run_cases(sources=dict(base, **{"mutant": (
+             "class X:\n    def turn_pod(self):\n"
+             "        main_phase(self)\n        combat(self)\n")}))),
         ("OFF_HOOK names a path the code does not have", {"J"},
          lambda: run_cases(off_hook_ok=OFF_HOOK | {
              ("edhmc.karlov", "combat", "KarlovGame.turn_end")})),

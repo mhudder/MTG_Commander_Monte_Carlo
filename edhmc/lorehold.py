@@ -527,19 +527,17 @@ class LoreholdGame(BaseGame):
             return
         g = self
         held = g.reserve_now
-        if g.cfg.get("extra_turn_full", True):
-            # CR 500.7: an extra turn is added DIRECTLY AFTER the turn that
-            # made it -- before the pod's round -- and it is a whole turn. It
-            # used to come after the pod acted, with no upkeep, draw step or
-            # land drop (the loop below, `extra_turn_full=False`); tivit always
-            # took it this way (§0z116). `g.turn` advances, so
-            # `extra_turns_taken` keeps the pod's clock in rounds (`pod_turn`,
-            # §0z86).
-            while g.m["extra_turns"] > 0 and g.result is None:
-                g.m["extra_turns"] -= 1
-                g.m["extra_turns_taken"] += 1
-                g.play_your_turn(extra=True)
-                held = g.reserve_now
+        # CR 500.7: an extra turn is added DIRECTLY AFTER the turn that made
+        # it -- before the pod's round -- and it is a whole turn. It used to
+        # come after the pod acted, with no upkeep, draw step or land drop
+        # (`extra_turn_full=False`, §0z153; removed with no switch in Stage
+        # 3.4, §0z335). `g.turn` advances, so `extra_turns_taken` keeps the
+        # pod's clock in rounds (`pod_turn`, §0z86).
+        while g.m["extra_turns"] > 0 and g.result is None:
+            g.m["extra_turns"] -= 1
+            g.m["extra_turns_taken"] += 1
+            g.play_your_turn(extra=True)
+            held = g.reserve_now
         # THE WINDOWS OPEN ON EACH OPPONENT'S UPKEEP (§0z179): under the seat
         # order they run inside the pod's round (`LoreholdGame.pod_upkeep`),
         # before that opponent's kill and removal, and the reserve check below
@@ -551,21 +549,6 @@ class LoreholdGame(BaseGame):
             OPP.pod_phase(g)           # one order for six engines, §0z30
             if g.result is not None:
                 return
-
-        while g.m["extra_turns"] > 0:            # extra_turn_full=False only
-            g.m["extra_turns"] -= 1
-            for p in g.board:
-                p.tapped = False
-                p.sick = False
-            g.spells_this_turn = 0
-            g.turn_ended = False
-            g.precombat = True
-            miracle_window(g)
-            paradigm_step(g)
-            main_phase(g)
-            if not g.turn_ended:
-                combat(g)
-            g.precombat = False
 
         # WAS THE RESERVE WORTH HOLDING? The windows it is held for open AFTER
         # `opponents_act`, so a Lorehold answered in between takes them with it and

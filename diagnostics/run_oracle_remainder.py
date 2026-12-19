@@ -88,6 +88,16 @@ BATCHES = {
                 "threat_rounds_delayed", "combat_damage"),
     },
 }
+
+# Stage 3.4 (§0z335) removed the switches that restored a rules violation,
+# and `run_game` refuses one, so each is dropped from its batch here; its
+# row is under its own section. The "batch" row is then the rest.
+from edhmc.engine import REMOVED_SWITCHES as _GONE        # noqa: E402
+for _b in BATCHES.values():
+    _b["knobs"] = tuple(k for k in _b["knobs"] if k not in _GONE)
+    if "touches" in _b:
+        _b["touches"] = {d: tuple(k for k in ks if k not in _GONE)
+                         for d, ks in _b["touches"].items()}
 CH = 8
 TIMEOUT = 3600          # a job, in seconds: a hung worker fails the run
 

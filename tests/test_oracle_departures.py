@@ -41,7 +41,9 @@ CASES
   AB azusa: Cultivate shuffles
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
-  extra_turn_full=False        -> A
+  the extra turns are never taken (lorehold) -> A
+  (was "extra_turn_full=False", the switch, until Stage 3.4, §0z335; the
+  rule is mutated now, with the same set)
   reservoir_any_time=False     -> B
   extort_hybrid=False          -> C
   konrad_text=False            -> E, F
@@ -306,8 +308,21 @@ def main() -> int:
         run_cases()
         print(f"\n{len(PASS)} passed, {len(FAIL)} failed")
         return 1 if FAIL else 0
+    real_turn_pod = LO.LoreholdGame.turn_pod
+
+    def no_extra_turns(self, extra=False):
+        self.m["extra_turns"] = 0                  # the chain is never taken
+        return real_turn_pod(self, extra)
+
+    def skip_extra():
+        LO.LoreholdGame.turn_pod = no_extra_turns
+        return lambda: setattr(LO.LoreholdGame, "turn_pod", real_turn_pod)
+
+    # (cfg overrides, expected set[, patch]): a patch installs a mutation of
+    # the rule itself and returns its undo -- for a rule whose switch Stage
+    # 3.4 removed (§0z335).
     mutations = [
-        ({"extra_turn_full": False}, {"A"}),
+        ({}, {"A"}, skip_extra),
         ({"reservoir_any_time": False}, {"B"}),
         ({"extort_hybrid": False}, {"C"}),
         ({"konrad_text": False}, {"E", "F"}),
@@ -335,15 +350,18 @@ def main() -> int:
     ]
     print("MUTATION RUN -- exact sets\n")
     bad = 0
-    for over, want in mutations:
+    for over, want, *patch in mutations:
         B.CFG.update(over)
+        undo = patch[0]() if patch else None
         try:
             broke = run_cases()
         finally:
             B.CFG.clear()
+            if undo:
+                undo()
         ok = broke == want
         bad += not ok
-        print(f"   {over}: broke {sorted(broke) or 'nothing'}  expected "
+        print(f"   {over or patch[0].__name__}: broke {sorted(broke) or 'nothing'}  expected "
               f"{sorted(want)}  {'OK' if ok else '!!! UNEXPECTED'}\n")
     print(f"{len(mutations) - bad} passed, {bad} failed "
           f"({len(mutations)} mutations, exact sets)")

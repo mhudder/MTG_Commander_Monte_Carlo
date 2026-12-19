@@ -205,6 +205,13 @@ def part_c(n, procs, turns=20):
 
 
 def main():
+    # Two of the three switches this compares went in Stage 3.4 (§0z335:
+    # 500.7 and 502.3 keep no switch), and run_game refuses them. Its
+    # numbers are §0m's and §0z86's. Kept importable: test_extra_turn_order
+    # reads this file as a driver of `play_round`.
+    raise SystemExit("diag_time_sieve compared `extra_turns_chain` and "
+                     "`extra_turns_skip_opponents`, switches Stage 3.4 removed "
+                     "(§0z335); its numbers are under §0m and §0z86")
     args = sys.argv[1:]
     n = next((int(a.split("=")[1]) for a in args if a.startswith("--n=")), 4000)
     procs = next((int(a.split("=")[1]) for a in args
