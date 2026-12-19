@@ -30,17 +30,21 @@ CASES:
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   toughness_of leaves out Karlov's counters (patched)   -> KR1
   walker_after_main False           -> KR2
-  sorin_ping_lifelink False         -> KR3
-  exemplar_each_turn False          -> KR4
+  Sorin's step gains no life (patched)                  -> KR3
+  Exemplar's flag reset on your turn only (patched)     -> KR4
   exile_all_counters False          -> KR5
   Felidar checked at the upkeep's end (patched)         -> KR6
   konrad_lifelink False             -> KR7
-  konrad_cleanup False              -> KR8
+  the cleanup without Konrad (patched)                  -> KR8
   konrad_keeps_exile False          -> KR9
   aetherflux keeps the old route check (patched)   -> KR10
   loop_before_damage False          -> KR11
   may_draw_guard False              -> KR12
   response_cast does nothing (patched)                  -> KR13
+  (KR3, KR4 and KR8's were switches -- sorin_ping_lifelink,
+  exemplar_each_turn, konrad_cleanup -- until Stage 3.4's card-text batch,
+  §0z335; their stand-ins write the old rule out, the expected sets
+  unchanged.)
   (The three patched ones were switches -- karlov_counters_toughness,
   felidar_upkeep_first, response_cast_triggers -- until Stage 3.4 removed
   them, §0z335; each now writes the old rule out, with the same set.)
@@ -262,21 +266,39 @@ def main():
                 and g.result is None):
             K.felidar_win(g)
 
+    real_sorin = K.sorin_bloodlord_step
+    real_pod_upkeep = K.KarlovGame.pod_upkeep
+    real_cleanup = K.karlov_cleanup
+
+    def sorin_no_life(g):
+        gain = K.gain_life
+        K.gain_life = lambda g, n, *a, **kw: None
+        try:
+            real_sorin(g)
+        finally:
+            K.gain_life = gain
+
+    def exemplar_round(self, i):
+        drew = self.exemplar_drew_this_turn
+        real_pod_upkeep(self, i)
+        self.exemplar_drew_this_turn = drew
+
     muts = [
         ("toughness_of leaves out Karlov's counters", {"KR1"}, None,
          lambda: setattr(K.KarlovGame, "toughness_of", old_tough)),
         ("walker_after_main False", {"KR2"}, {"walker_after_main": False},
          None),
-        ("sorin_ping_lifelink False", {"KR3"}, {"sorin_ping_lifelink": False},
-         None),
-        ("exemplar_each_turn False", {"KR4"}, {"exemplar_each_turn": False},
-         None),
+        ("Sorin's step gains no life", {"KR3"}, None,
+         lambda: setattr(K, "sorin_bloodlord_step", sorin_no_life)),
+        ("Exemplar's flag reset on your turn only", {"KR4"}, None,
+         lambda: setattr(K.KarlovGame, "pod_upkeep", exemplar_round)),
         ("exile_all_counters False", {"KR5"}, {"exile_all_counters": False},
          None),
         ("Felidar checked at the upkeep's end", {"KR6"}, None,
          lambda: setattr(K, "upkeep", old_felidar)),
         ("konrad_lifelink False", {"KR7"}, {"konrad_lifelink": False}, None),
-        ("konrad_cleanup False", {"KR8"}, {"konrad_cleanup": False}, None),
+        ("the cleanup without Konrad", {"KR8"}, None,
+         lambda: setattr(K, "karlov_cleanup", K.cleanup_step)),
         ("konrad_keeps_exile False", {"KR9"}, {"konrad_keeps_exile": False},
          None),
         ("aetherflux's old route check", {"KR10"}, None,
@@ -302,6 +324,9 @@ def main():
             K.KarlovGame.toughness_of = real_tough
             K.upkeep = real_upkeep
             K.KarlovGame.response_cast = real_response
+            K.sorin_bloodlord_step = real_sorin
+            K.KarlovGame.pod_upkeep = real_pod_upkeep
+            K.karlov_cleanup = real_cleanup
             CFG.clear()
         ok = got == want
         bad += not ok

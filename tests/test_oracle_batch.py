@@ -40,7 +40,11 @@ CASES
   S  azusa: Green Sun's Zenith shuffles into the library, not the graveyard
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
-  protect_events=False   -> A, B, C, D, E, U, V
+  the old protection rule (every card blanks every
+  event, Mother a hand card and a shroud source who
+  attacks, a blanked wrath spares the pod)
+                         -> A, B, C, D, E, U, V   (was
+                            `protect_events=False`, Stage 3.4)
   damn_overload=False    -> F, G
   the old per-token Kambal drain -> H   (was `kambal_batch=False`, Stage 3.4)
   Primal Vigor doubles nothing -> I, J   (was `vigor_counters=False`, Stage 3.4)
@@ -381,6 +385,41 @@ def main() -> int:
             real(self, card) if card.name == "Angel token" else 0)
         return lambda: setattr(SG.ShilgengarGame, "giada_counters", real)
 
+    def old_protection():
+        """§0z118's old rule, written out: every protection card blanks
+        every event (karlov's Mother among them), Mother is a shroud source
+        who attacks and taps for nothing, and a blanked wrath spares the
+        pod."""
+        names = ("try_protect", "mother_protects", "mother_attack",
+                 "holds_back", "commander_shrouded", "wipe_phased_out")
+        real = {n: getattr(OPP, n) for n in names}
+
+        def try_protect(g, roll, event=None, victim=None):
+            cfg = g.cfg
+            old = cfg.get("protection_cards")
+            if isinstance(g, KA.KarlovGame) and old == ():
+                cfg["protection_cards"] = ("Mother of Runes",)
+            try:
+                return real["try_protect"](g, roll, None, victim)
+            finally:
+                cfg["protection_cards"] = old
+
+        def shrouded(g):
+            attached = getattr(g, "shroud_attached", None)
+            return any(g.has(n) and (attached is None or attached(n))
+                       for n in g.cfg.get("shroud_sources", ()))
+        OPP.try_protect = try_protect
+        OPP.mother_protects = lambda g, victim: False
+        OPP.mother_attack = lambda g, attackers: False
+        OPP.holds_back = lambda g, perm: False
+        OPP.commander_shrouded = shrouded
+        OPP.wipe_phased_out = lambda g: None
+
+        def undo():
+            for n, f in real.items():
+                setattr(OPP, n, f)
+        return undo
+
     def no_vigor():
         real = EN.plus_counters
         EN.plus_counters = lambda g, n: n
@@ -389,7 +428,7 @@ def main() -> int:
     # (cfg overrides, expected set[, patch]): a patch mutates a rule whose
     # switch Stage 3.4 removed (§0z335) and returns its undo.
     mutations = [
-        ({"protect_events": False}, {"A", "B", "C", "D", "E", "U", "V"}),
+        ({}, {"A", "B", "C", "D", "E", "U", "V"}, old_protection),
         ({"damn_overload": False}, {"F", "G"}),
         ({}, {"H"}, old_kambal),
         ({}, {"I", "J"}, no_vigor),

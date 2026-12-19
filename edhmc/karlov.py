@@ -67,7 +67,8 @@ from edhmc import opponents as OPP
 # UNTIL §0z90 IT WAS MODELLED AS A COMBO PIECE ONLY -- a FLOOR on both cards,
 # held deliberately so the two stayed equal (§0u). Both now carry the general
 # clause, in `KarlovGame.on_opponent_lost_life`: every opponent who loses life
-# gains you that much, one lifegain EVENT per trigger (`exquisite_general`).
+# gains you that much, one lifegain EVENT per trigger (its switch removed,
+# §0z335).
 COMBO_A_CARDS = ("Exquisite Blood", "Bloodthirsty Conqueror")
 COMBO_A = COMBO_A_CARDS[0]      # kept: two call sites and the docstring cite it
 
@@ -146,10 +147,8 @@ class KarlovGame(BaseGame):
                         "Whispersilk Cloak", "Mother of Runes"))
         # Mother of Runes is a {T} ability on the battlefield, never a card
         # discarded from hand to blank an event (§0z118): she is a shroud
-        # source only. `protect_events=False` restores the old hand channel.
-        cfg.setdefault("protection_cards",
-                       () if cfg.get("protect_events", True)
-                       else ("Mother of Runes",))
+        # source only.
+        cfg.setdefault("protection_cards", ())
         self.opponents, self.opp_rolls, self.counter_rolls = OPP.make_pod(cfg, seed)
         OPP.init_life(self)
 
@@ -266,9 +265,8 @@ class KarlovGame(BaseGame):
 
         EXEMPLAR OF LIGHT's draw "triggers only once each turn" -- each
         opponent's turn is a turn (§0z323): its flag was reset only on yours,
-        so one draw a ROUND. `exemplar_each_turn` False is the old round."""
-        if self.cfg.get("exemplar_each_turn", True):
-            self.exemplar_drew_this_turn = False
+        so one draw a ROUND."""
+        self.exemplar_drew_this_turn = False
         if seat_pod(self):
             gingerbrute_tokens(self, 1)
 
@@ -430,8 +428,6 @@ class KarlovGame(BaseGame):
         COMBO_LOOP branch dealt its damage before declaring the loop, so the
         loop DID get here, recursing (`loop_before_damage`).
         """
-        if not self.cfg.get("exquisite_general", True):
-            return
         for name in COMBO_A_CARDS:
             for _ in range(self.count(name)):
                 if self.result is not None:
@@ -1111,10 +1107,8 @@ def sorin_bloodlord_step(g) -> None:
             g.m["damage"] += dealt
             # "During your turn, creatures and planeswalkers you control have
             # lifelink" -- his own static covers his own +2 (§0z323): the
-            # damage is one lifegain event. `sorin_ping_lifelink` False is
-            # the old ping that gained nothing.
-            if dealt > 0 and g.result is None \
-                    and g.cfg.get("sorin_ping_lifelink", True):
+            # damage is one lifegain event (it gained nothing before).
+            if dealt > 0 and g.result is None:
                 gain_life(g, dealt)
                 g.m["sorin_ping_gains"] += 1
             g.m["sorin_pings"] += 1
@@ -2054,9 +2048,8 @@ def lurrus_pool(g):
     (Scryfall, 2026-09-29; §0z84.) The cards that permission can cast right
     now: none if Lurrus is not out, or it was used this turn. The main phase
     picks among these and the hand by the same priority -- no special
-    preference. `lurrus_recast=False` restores the body alone."""
-    if (not g.cfg.get("lurrus_recast", True)
-            or getattr(g, "lurrus_turn", -1) == g.turn
+    preference."""
+    if (getattr(g, "lurrus_turn", -1) == g.turn
             or not g.has("Lurrus of the Dream-Den")):
         return []
     return [c for c in g.graveyard
@@ -3122,11 +3115,11 @@ def take_turn(g):
 def karlov_cleanup(g) -> None:
     """The cleanup step's discard to seven (CR 514.1, §0z171). SYR KONRAD: a
     creature card discarded is "put into a graveyard from anywhere other
-    than the battlefield" (§0z323, `konrad_cleanup`) -- under Necropotence
+    than the battlefield" (§0z323) -- under Necropotence
     too, which exiles it only after it arrives. It never triggered."""
     hand = list(g.hand)
     cleanup_step(g)
-    if g.cfg.get("konrad_cleanup", True) and g.has("Syr Konrad, the Grim"):
+    if g.has("Syr Konrad, the Grim"):
         kept = {id(c) for c in g.hand}
         for c in hand:
             if id(c) not in kept and g.result is None:

@@ -29096,6 +29096,21 @@ so they go too.
   (`biotransference_on` False), `test_granted_keywords` (no Swarmweaver
   deathtouch). No test set `angel_of_suffering`, `elder_fetch` or
   `gloomshrieker_text`. `run_pod_taxes` measures Rhystic Study alone.
+- (e6) karlov: `konrad_cleanup`, `exemplar_each_turn`,
+  `sorin_ping_lifelink`, `lurrus_recast`, `exquisite_general`, and
+  `protect_events` (karlov and seven sites in `opponents`; karlov's
+  `protection_cards` default is empty). One seam, `opponents.wipe_phased_out`
+  (a wrath your protection blanked). `test_engine_gaps` E is gone and F
+  reads `exquisite_drain_loop` alone now: the loop undeclared plays out
+  trigger by trigger, the pod at 0 and not the loop's route -- so F joined
+  "lost_life never calls the hook" (A, B, F), said before its run.
+  Stand-ins, each expected set written before its run:
+  `test_karlov_review` (Sorin's step gains no life; Exemplar's flag reset on
+  your turn only; the cleanup without Konrad), `test_oracle_batch`
+  (§0z118's old protection: every card blanks every event, Mother a hand
+  card and a shroud source who attacks, a blanked wrath spares the pod).
+  `run_floors_batch2` drops an arm on a removed switch; `run_engine_gaps`
+  already exits with a pointer.
 
 ## How to read an ablation table
 

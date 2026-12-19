@@ -21,8 +21,11 @@ CASES
   C  Blood + Starscape Cleric, one lifegain event: the drain loop wins,
      `win_route` 5
   D  NEIGHBOUR: Cleric without Blood -- each opponent loses 1, no win
-  E  NEIGHBOUR: `exquisite_general=False` -- case A gains nothing
-  F  NEIGHBOUR: both knobs off -- case C drains each opponent once, no win
+  (E, `exquisite_general=False`, went with the switch in Stage 3.4,
+     §0z335)
+  F  `exquisite_drain_loop=False`, case C's board: the loop is not declared
+     but plays out trigger by trigger -- the pod at 0, a win, and not the
+     loop's route (F read both knobs off until Stage 3.4; it was one drain)
   G  Tivit attacked and was blocked, a token connected: NO trigger
   H  Tivit connected: the trigger fires
   I  NEIGHBOUR: `tivit_trigger_connects=False` -- G's combat fires (the old
@@ -37,14 +40,15 @@ CASES
   O  an azusa land animated WITH trample reads as trampling
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
-  opponents.lost_life never calls the hook        -> A, B
+  opponents.lost_life never calls the hook        -> A, B, F
+    (F joined this set when F changed, Stage 3.4, before its run)
   the hook gains once however many copies         -> B
   drain_loop_partner is always False              -> C
   the Tivit trigger ignores who connected         -> G
   trample_of is always False                      -> J, K, L, N, O
   chump ignores what a trampler's block stops     -> J, K, L, N
 
-UNMUTATED (§0z15): D, E, F, I and M are neighbours and knobs; H is the
+UNMUTATED (§0z15): D, I and M are neighbours and knobs; H is the
 positive half of G's seam.
 """
 import random
@@ -125,15 +129,12 @@ def run_karlov():
     K.gain_life(g, 1)
     check("D Cleric alone: each opponent loses 1, no win",
           (g.result, [o.life for o in g.opponents]), (None, [39.0] * 3))
-    g = kgame("Exquisite Blood", exquisite_general=False)
-    life = g.your_life
-    OPP.damage_each(g, 1)
-    check("E exquisite_general=False: no gain", g.your_life - life, 0)
-    g = kgame("Exquisite Blood", "Starscape Cleric", exquisite_general=False,
+    g = kgame("Exquisite Blood", "Starscape Cleric",
               exquisite_drain_loop=False)
     K.gain_life(g, 1)
-    check("F both knobs off: one drain, no win",
-          (g.result, [o.life for o in g.opponents]), (None, [39.0] * 3))
+    check("F the loop undeclared plays out: the pod at 0, not route 5",
+          (g.result, [o.life for o in g.opponents],
+           g.m["win_route"] == 5), ("win", [0.0] * 3, False))
 
 
 TDECK, TCMD = TM.build()
@@ -246,12 +247,12 @@ def main() -> int:
     real_chump = OPP.chump
 
     def gains_once(self, o, loss):
-        if self.cfg.get("exquisite_general", True) and K.has_combo_a(self):
+        if K.has_combo_a(self):
             K.gain_life(self, loss)
 
     muts = {
         "opponents.lost_life never calls the hook":
-            ({"A", "B"}, (OPP, "lost_life", lambda g, losses: None), {}),
+            ({"A", "B", "F"}, (OPP, "lost_life", lambda g, losses: None), {}),
         "the hook gains once however many copies":
             ({"B"}, (K.KarlovGame, "on_opponent_lost_life", gains_once), {}),
         "drain_loop_partner is always False":

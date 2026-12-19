@@ -94,8 +94,9 @@ if __name__ == "__main__":
     if sys.argv[1] == "--report":
         report(sys.argv[2])
         sys.exit(0)
-    raise SystemExit("the OFF arms set `trample=False`, a switch Stage 3.4 "
-                     "removed (§0z335); the numbers are under §0z92")
+    raise SystemExit("the OFF arms set `trample=False` and "
+                     "`exquisite_general=False`, switches Stage 3.4 removed "
+                     "(§0z335); the numbers are under §0z92")
     n, outdir = int(sys.argv[1]), sys.argv[2]
     os.makedirs(outdir, exist_ok=True)
     ch = 4

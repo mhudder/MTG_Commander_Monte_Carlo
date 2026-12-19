@@ -2306,6 +2306,12 @@ REMOVED_SWITCHES = {
     "monologue_from_pod": "§0z246 (card text: Monologue Tax on the pod's casts)",
     "tithe_from_pod": "§0z246 (card text: Smothering Tithe on the pod's draws)",
     "gloomshrieker_text": "§0z83 (card text: Gloomshrieker)",
+    "konrad_cleanup": "§0z323 (card text: Syr Konrad sees the cleanup discard)",
+    "exemplar_each_turn": "§0z323 (card text: Exemplar of Light once each turn)",
+    "sorin_ping_lifelink": "§0z323 (card text: Sorin's ping has lifelink)",
+    "lurrus_recast": "§0z84 (card text: Lurrus of the Dream-Den's recast)",
+    "exquisite_general": "§0z90 (card text: Exquisite Blood's general clause)",
+    "protect_events": "§0z118 (card text: a protection card answers the events its text names)",
 }
 
 

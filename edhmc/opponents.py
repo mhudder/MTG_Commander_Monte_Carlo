@@ -2107,15 +2107,13 @@ def commander_shrouded(g) -> bool:
 
     Mother of Runes is NOT a shroud source (§0z118): her {T} answers ONE
     removal aimed at ANY creature of yours (`mother_protects`).
-    `protect_events=False` reads her as a shroud source again, the old rule.
     """
-    keyed = g.cfg.get("protect_events", True)
     # An engine that tracks WHERE its equipment is answers `shroud_attached`
     # (tivit's Lightning Greaves, §0z216); every other reads presence.
     attached = getattr(g, "shroud_attached", None)
     return any(g.has(n) and (attached is None or attached(n))
                for n in g.cfg.get("shroud_sources", ())
-               if not (keyed and n in TAP_PROTECT))
+               if n not in TAP_PROTECT)
 
 
 # "{T}: Target creature you control gains protection from the color of your
@@ -2153,17 +2151,15 @@ def mother_ready(g):
 def holds_back(g, perm) -> bool:
     """A creature the pilot never attacks with because its {T} ability is
     the card (`TAP_PROTECT`): the owner's rule. Read by the engines that run
-    one. `protect_events=False` lets her attack, as the old engine did."""
-    return (perm.card.name in TAP_PROTECT
-            and g.cfg.get("protect_events", True))
+    one."""
+    return perm.card.name in TAP_PROTECT
 
 
 def mother_protects(g, victim) -> bool:
     """The pod's spot removal is aimed at `victim`: Mother of Runes answers
     it if she is ready, the victim is a creature, and she is held for it
     (`mother_use="defend"`). Taps her; True if the removal fizzles."""
-    if (not g.cfg.get("protect_events", True)
-            or g.cfg.get("mother_use", "defend") != "defend"
+    if (g.cfg.get("mother_use", "defend") != "defend"
             or not is_creature_now(g, victim)):
         return False
     mother = mother_ready(g)
@@ -2179,7 +2175,7 @@ def mother_attack(g, attackers: list) -> bool:
     the blockers' colour on the attacker that would otherwise be blocked --
     the commander first, else the biggest (`rogues_passage`'s choice). It
     then cannot be blocked this turn (`unblockable_ids`)."""
-    if (not attackers or not g.cfg.get("protect_events", True)
+    if (not attackers
             or g.cfg.get("mother_use", "defend") != "attack"):
         return False
     mother = mother_ready(g)
@@ -2334,10 +2330,9 @@ def try_protect(g, roll: float, event=None, victim=None):
     Returns "blank" (the event is answered), "indestructible" (it resolves,
     and the caller wraps it in `event_indestructible`) or None. `event` is
     "spot", "ae" or "wipe"; a card answers only the events its text answers
-    (`PROTECTION`). `protect_events=False` is the old rule: every listed card
-    blanks every event."""
+    (`PROTECTION`); with no `event`, every listed card blanks it."""
     names = g.cfg.get("protection_cards", ("Heroic Intervention",))
-    keyed = g.cfg.get("protect_events", True) and event is not None
+    keyed = event is not None
 
     def answers(c):
         if c.name not in names:
@@ -2880,6 +2875,17 @@ def ae_removal(g, opp, others, rolls):
                 g.m["ae_removal_eaten"] += 1
 
 
+def wipe_phased_out(g) -> None:
+    """A wrath your protection blanked. Phasing out (Teferi's Protection,
+    Perch Protection) saves YOUR permanents; the wrath still resolves for
+    everyone else (§0z118). The old early return spared the pod's creatures
+    too."""
+    for o in g.opponents:
+        pod_wipe_board(g, o)
+        o.goaded_birds = 0.0
+    g.m["wipes_suffered"] += 1
+
+
 def board_wipe(g, opp, rolls):
     """Wraths scale with how wide the table's biggest board has gotten."""
     if pod_turn(g) < g.cfg.get("first_wipe_turn", 5):
@@ -2909,14 +2915,7 @@ def board_wipe(g, opp, rolls):
         g.m["wipes_countered"] += 1
         return
     if how == "blank":
-        if g.cfg.get("protect_events", True):
-            # Phasing out (Teferi's Protection, Perch Protection) saves YOUR
-            # permanents; the wrath still resolves for everyone else (§0z118).
-            # The old early return spared the pod's creatures too.
-            for o in g.opponents:
-                pod_wipe_board(g, o)
-                o.goaded_birds = 0.0
-            g.m["wipes_suffered"] += 1
+        wipe_phased_out(g)
         return
     # Optional protocol hook (2026-10-01, trostani): a response FROM THE
     # BATTLEFIELD -- Selfless Spirit, King Darien -- that grants indestructible
