@@ -52,7 +52,8 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   Giada's counters only on tokens -> O   (was `giada_text=False`, Stage
       3.4; the first stand-in also zeroed the tokens' and broke P -- the
       stand-in was wrong, not the set)
-  overseer_taps=False    -> Q, R
+  the old Overseer (free, untapped, after combat)
+                         -> Q, R   (was `overseer_taps=False`, Stage 3.4)
   gsz_shuffle=False      -> S
 
 UNMUTATED (§0z15): P -- the token path gave Giada's counters before the fix
@@ -244,8 +245,8 @@ def run_cases():
     myr = body("Myr", 1, ("Artifact", "Creature"))
     g = fresh("rendmaw", board=[card("rendmaw", "Primal Vigor"),
                                 card("rendmaw", "Steel Overseer"), myr])
-    # Both paths, so exactly one activation runs whichever way
-    # `overseer_taps` is set: I pins Vigor, not the tap (the first run of
+    # Both paths, so exactly one activation runs under the rule or its old
+    # stand-in (`overseer_taps` until Stage 3.4): I pins Vigor, not the tap (the first run of
     # this mutation list expected I to hold under `overseer_taps=False`; it
     # broke, because only `steel_overseer` was called).
     RM.steel_overseer(g)
@@ -420,6 +421,23 @@ def main() -> int:
                 setattr(OPP, n, f)
         return undo
 
+    def old_overseer():
+        real = (RM.steel_overseer, RM.activations)
+
+        def free_after_combat(g, *a, **kw):
+            out = real[1](g, *a, **kw)
+            if g.has("Steel Overseer"):
+                for p in g.board:
+                    if EN.is_artifact(g, p.card) and p.card.is_creature:
+                        p.counters += EN.plus_counters(g, 1)
+            return out
+        RM.steel_overseer = lambda g: None
+        RM.activations = free_after_combat
+
+        def undo():
+            RM.steel_overseer, RM.activations = real
+        return undo
+
     def no_vigor():
         real = EN.plus_counters
         EN.plus_counters = lambda g, n: n
@@ -434,7 +452,7 @@ def main() -> int:
         ({}, {"I", "J"}, no_vigor),
         ({"own_wipe_scope": False}, {"K", "L", "M", "N", "T"}),
         ({}, {"O"}, no_giada),
-        ({"overseer_taps": False}, {"Q", "R"}),
+        ({}, {"Q", "R"}, old_overseer),
         ({"gsz_shuffle": False}, {"S"}),
     ]
     print("MUTATION RUN -- exact sets\n")

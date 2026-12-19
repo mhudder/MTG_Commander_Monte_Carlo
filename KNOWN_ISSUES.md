@@ -29111,6 +29111,20 @@ so they go too.
   card and a shroud source who attacks, a blanked wrath spares the pod).
   `run_floors_batch2` drops an arm on a removed switch; `run_engine_gaps`
   already exits with a pointer.
+- (e7) rendmaw: `overseer_taps`, `woe_strider_escape`, `hart_fetch`,
+  `shigeki_text`, `snake_types`, `beast_static` and `beast_quest`.
+  `woe_strider_outlet` STAYS: its off position is "the pilot who declines
+  it", a policy the owner flipped ON (§0z233), as `karlov_exile` and
+  `konrad_keeps_exile` stay. One seam, `Game.beast_quest_counters`.
+  Neighbour cases gone: `test_cleanup_and_static` H (with its
+  "beast_static=False everywhere" mutation, whose set {F} "Game.beast_on
+  reads the old flag" already breaks), `test_woe_strider` F. Stand-ins,
+  each expected set written before its run: `test_oracle_departures`
+  (Ophiomancer counts Snake tokens only; the old Ascension, seven attackers
+  in one combat with the flag its bonus -- its toughness half, which the
+  old rule left out, is not written out and no case reads it),
+  `test_oracle_batch` (the old Overseer, free and untapped after combat),
+  `test_woe_strider` (no escape option).
 
 ## How to read an ablation table
 

@@ -24,11 +24,13 @@ CASES
   E  Proft, Sinister Mastermind in hand and six cards in the graveyard
      (Proft not castable yet; escaping would leave one): no escape, Proft's
      threshold kept
-  F  NEIGHBOUR: `woe_strider_escape` False, C's setup: no escape
+  (F, `woe_strider_escape` False as a neighbour, went with the switch in
+     Stage 3.4, §0z335)
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   woe_strider_outlet=False      -> A
-  woe_strider_escape=False      -> C
+  no escape (`woe_strider_escape_option`
+  None; the switch until Stage 3.4) -> C
   the Proft guard removed       -> E
 
 (E and its mutation CORRECTED AFTER THE RUN, said so; the set is unchanged.
@@ -38,7 +40,7 @@ had eight cards in the graveyard, where Proft is castable, outranks the
 escape and takes the mana -- E held without the guard. Six cards: Proft
 cannot be cast, so only the guard stops the escape.)
 
-UNMUTATED (§0z15): B has no outlet under any rule; D and F cannot escape
+UNMUTATED (§0z15): B has no outlet under any rule; D cannot escape
 under any rule here.
 """
 import random
@@ -149,11 +151,6 @@ def run_cases():
     RM_.main_phase(g)
     check("E Proft in hand, six cards: no escape",
           g.m["woe_strider_escapes"], 0)
-
-    g = escape_game(4, woe_strider_escape=False)
-    RM_.main_phase(g)
-    check("F NEIGHBOUR: woe_strider_escape False: no escape",
-          g.m["woe_strider_escapes"], 0)
     return set(FAIL)
 
 
@@ -168,7 +165,8 @@ def main() -> int:
     print("MUTATION RUN -- exact sets\n")
     muts = {
         "woe_strider_outlet=False": ({"A"}, {"woe_strider_outlet": False}, []),
-        "woe_strider_escape=False": ({"C"}, {"woe_strider_escape": False}, []),
+        "no escape": ({"C"}, {}, [
+            (RM_, "woe_strider_escape_option", lambda g, units: None)]),
         "the Proft guard removed": ({"E"}, {}, [
             (RM_, "woe_spares_proft", lambda g: False)]),
     }

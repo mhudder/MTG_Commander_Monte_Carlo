@@ -3,7 +3,7 @@
 main 2, tivit's sick mana creatures, and Beastmaster Ascension's static.
 
     python -m tests.test_cleanup_and_static
-    python -m tests.test_cleanup_and_static --mutate   # 7 mutations, exact sets
+    python -m tests.test_cleanup_and_static --mutate   # 6 mutations, exact sets
 
   §0z187 1. CR 514.2: "until end of turn" effects end in YOUR cleanup step
             (`engine.end_turn_effects`; no switch since Stage 3.4), not at the start
@@ -13,7 +13,7 @@ main 2, tivit's sick mana creatures, and Beastmaster Ascension's static.
   §0z187 3. CR 302.6: tivit's `mana_units` leaves out a summoning-sick
             creature's mana ability (no switch since Stage 3.4). Latent.
   §0z188    CR 611.3a: Beastmaster Ascension's +5/+5 is on whenever it has
-            seven quest counters (`Game.beast_on`, `beast_static`), not only
+            seven quest counters (`Game.beast_on`), not only
             from the declare-attackers step to your next untap.
 
 CASES
@@ -26,7 +26,9 @@ CASES
   E  NEIGHBOUR: cleanup still discards to seven (514.1) before 514.2
   F  Ascension at 7 counters, the flag off (as after your untap): +5/+5
   G  NEIGHBOUR: at 6 counters: no bonus
-  H  NEIGHBOUR: `beast_static=False`: the old flag, off, so no bonus
+  (H read `beast_static=False`; it went with the switch in Stage 3.4,
+  §0z335, and so did its mutation: "Game.beast_on reads the old flag" is
+  the old rule, with the same set.)
   I  every name an engine's `EOT_STATE` declares is an attribute that
      engine's module sets (§0q: a renamed pump leaves no stale entry)
   J  rendmaw: a land put in hand during main 2 is played at its end
@@ -39,7 +41,6 @@ CASES
   P  NEIGHBOUR: a sick ARTIFACT's mana ability is offered (302.6 is creatures')
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
-  beast_static=False everywhere             -> F
   late_land_main2=False everywhere          -> J, L
   mana_units reads every creature as unsick -> N
   (was "tivit_sick_mana=False everywhere", the switch, until Stage 3.4;
@@ -235,9 +236,7 @@ def run_cases():
 
     for label, quest, kw, want in (
             ("F Ascension at 7, the flag off: +5/+5", 7, {}, (7, 7)),
-            ("G at 6 counters: no bonus", 6, {}, (2, 2)),
-            ("H beast_static=False: the old flag, off", 7,
-             {"beast_static": False}, (2, 2))):
+            ("G at 6 counters: no bonus", 6, {}, (2, 2))):
         g = rendmaw(**kw)
         b = bear()
         g.board.append(ascension(quest))
@@ -289,8 +288,6 @@ def main() -> int:
     import edhmc.azusa as AZ
     no_pt = tuple(n for n in AZ.AzusaGame.EOT_STATE if n != "eot_pt")
     muts = {
-        "beast_static=False everywhere":
-            ({"F"}, None, {"beast_static": False}),
         "late_land_main2=False everywhere":
             ({"J", "L"}, None, {"late_land_main2": False}),
         "mana_units reads every creature as unsick":

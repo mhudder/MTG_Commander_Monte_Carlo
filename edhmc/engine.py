@@ -2312,6 +2312,13 @@ REMOVED_SWITCHES = {
     "lurrus_recast": "§0z84 (card text: Lurrus of the Dream-Den's recast)",
     "exquisite_general": "§0z90 (card text: Exquisite Blood's general clause)",
     "protect_events": "§0z118 (card text: a protection card answers the events its text names)",
+    "overseer_taps": "§0z118 (card text: Steel Overseer taps to activate)",
+    "woe_strider_escape": "§0z227 (card text: Woe Strider's escape)",
+    "hart_fetch": "§0z85 (card text: Burnished Hart's fetch)",
+    "shigeki_text": "§0z85 (card text: Shigeki, Jukai Visionary)",
+    "snake_types": "§0z153 (card text: Ophiomancer counts any Snake)",
+    "beast_static": "§0z188 (card text: Beastmaster Ascension's static +5/+5)",
+    "beast_quest": "§0z153 (card text: Beastmaster Ascension's quest counters)",
 }
 
 

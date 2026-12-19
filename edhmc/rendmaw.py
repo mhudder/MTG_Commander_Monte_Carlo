@@ -473,15 +473,11 @@ class Game(BaseGame):
         after the seventh. `beast_active`, the old flag, was cleared in every
         untap step and set again only once attackers were declared, so main
         phase 1, the hold-back's lethal check (§0z186) and a pod round after a
-        turn with no attack all read the board 5/5 short (§0z188).
-        `beast_static=False` restores the flag."""
+        turn with no attack all read the board 5/5 short (§0z188)."""
         if not self.has("Beastmaster Ascension"):
             return False
-        if (self.cfg.get("beast_quest", True)
-                and self.cfg.get("beast_static", True)):          # §0z188
-            return any(getattr(p, "quest", 0) >= 7 for p in self.board
-                       if p.card.name == "Beastmaster Ascension")
-        return self.beast_active
+        return any(getattr(p, "quest", 0) >= 7 for p in self.board
+                   if p.card.name == "Beastmaster Ascension")
 
     def toughness_of(self, perm: Permanent) -> int:
         if self.has("March of the World Ooze"):
@@ -491,7 +487,7 @@ class Game(BaseGame):
         t = base + perm.counters + EN.swarmweaver_bonus(self, perm)
         # Beastmaster Ascension: "+5/+5" -- the toughness half was missing
         # (§0z153, with the quest counters).
-        if self.beast_on() and self.cfg.get("beast_quest", True):
+        if self.beast_on():
             t += 5
         return t
 
@@ -623,24 +619,20 @@ class Game(BaseGame):
                      and not doll_stays_home(self, p) and not shigeki_stays_home(self, p)]
         return attackers
 
+    def beast_quest_counters(self, attackers) -> None:
+        """Beastmaster Ascension: "Whenever a creature you control attacks,
+        you may put a quest counter" -- the counters STAY (§0z153); the old
+        rule wanted seven attackers in one combat."""
+        for p in self.board:
+            if p.card.name == "Beastmaster Ascension":
+                p.quest = getattr(p, "quest", 0) + len(attackers)
+        self.beast_active = any(getattr(p, "quest", 0) >= 7 for p in self.board
+                                if p.card.name == "Beastmaster Ascension")
+        if self.beast_active:                   # §0z188's reach, counted
+            self.m["beast_armed_combats"] += 1
+
     def declare_attackers(self, attackers):
-        if self.cfg.get("beast_quest", True):
-            # "Whenever a creature you control attacks, you may put a quest
-            # counter" -- the counters STAY (§0z153); the old rule wanted seven
-            # attackers in one combat.
-            for p in self.board:
-                if p.card.name == "Beastmaster Ascension":
-                    p.quest = getattr(p, "quest", 0) + len(attackers)
-            self.beast_active = any(getattr(p, "quest", 0) >= 7 for p in self.board
-                                 if p.card.name == "Beastmaster Ascension")
-            # The reach of §0z188's static reading: before an Ascension's seventh
-            # counter the flag and the counters agree, so a game that never gets
-            # here plays identically with `beast_static` on or off.
-            if self.beast_active:
-                self.m["beast_armed_combats"] += 1
-        else:
-            self.beast_active = (self.has("Beastmaster Ascension")
-                              and len(attackers) >= 7)
+        self.beast_quest_counters(attackers)
 
         attack_triggers(self, attackers)
         enters_attacking(self, attackers)          # Boulder, myriad: §0z125
@@ -1572,12 +1564,11 @@ def doll_stays_home(g, p: Permanent) -> bool:
 
 def shigeki_stays_home(g, p: Permanent) -> bool:
     """Shigeki's ability needs {T} at your end step, so it does not attack
-    while `shigeki_text` is on -- a 1/3 into the pod is worth less than a
+    -- a 1/3 into the pod is worth less than a
     land a turn. Its first smoke run fired the ability ZERO times, because
     the attack-with-everything policy had always tapped it first: §0z58's
     Twitching Doll, again (§0z85)."""
-    return (p.card.name == "Shigeki, Jukai Visionary"
-            and g.cfg.get("shigeki_text", True))
+    return p.card.name == "Shigeki, Jukai Visionary"
 
 
 def twitching_doll_nest(g):
@@ -1627,8 +1618,6 @@ def steel_overseer(g) -> None:
     activates BEFORE combat -- the counters swing this turn, and a 1/1 attack
     is worth less than a counter on every artifact creature -- and the tap is
     what keeps it home."""
-    if not g.cfg.get("overseer_taps", True):
-        return
     for o in [p for p in g.board if p.card.name == "Steel Overseer"]:
         if o.tapped or o.sick or o not in g.board:
             continue
@@ -1652,13 +1641,9 @@ def ophiomancer_snake(g) -> bool:
     """Ophiomancer: "At the beginning of each upkeep, if you control no
     Snakes, create a 1/1 black Snake creature token with deathtouch."
     "Snakes" is ANY Snake -- Sakura-Tribe Elder and Shigeki are Snakes by
-    their type line (§0z153, `snake_types`). True when one was made."""
-    if g.cfg.get("snake_types", True):
-        snakes = any("Snake" in EN.creature_types(g, x) for x in g.board
-                     if EN.is_battlefield_creature(g, x))
-    else:
-        snakes = any(x.is_token and x.card.name.startswith("Snake")
-                     for x in g.board)
+    their type line (§0z153). True when one was made."""
+    snakes = any("Snake" in EN.creature_types(g, x) for x in g.board
+                 if EN.is_battlefield_creature(g, x))
     if not snakes:
         g.make_tokens(1, 1, 1, "Snake")
     return not snakes
@@ -1766,13 +1751,8 @@ def activations(g: Game):
     if g.has("Idol of Oblivion") and g.made_token_this_turn:
         g.draw(1)
 
-    # Steel Overseer: +1/+1 counter on each artifact creature. The OLD rule
-    # -- free, untapped, after combat -- lives here only for
-    # `overseer_taps=False`; the activation is `steel_overseer` (§0z118).
-    if g.has("Steel Overseer") and not g.cfg.get("overseer_taps", True):
-        for p in g.board:
-            if EN.is_artifact(g, p.card) and p.card.is_creature:
-                p.counters += EN.plus_counters(g, 1)
+    # Steel Overseer's activation is `steel_overseer` (§0z118); the old free
+    # one after combat went with its switch (§0z335).
 
     # Baba Lysaga: {T}, sac up to three permanents. Needs 3+ CARD TYPES among
     # them -- which is exactly what this deck is made of, so the check is
@@ -1909,10 +1889,7 @@ def burnished_hart(g) -> None:
     up to two basic land cards, put them onto the battlefield tapped, then
     shuffle." (Scryfall, 2026-09-29; §0z85.) It was a 2/2 with a cast-order
     tag. POLICY: at your end step, on mana the turn left, while a basic is
-    left to find -- the Elder's policy, and the Vault's mana (§0z68).
-    `hart_fetch=False` restores the 2/2."""
-    if not g.cfg.get("hart_fetch", True):
-        return
+    left to find -- the Elder's policy, and the Vault's mana (§0z68)."""
     for p in [p for p in g.board if p.card.name == "Burnished Hart"]:
         if not any(c.is_land and c.name in BASIC_LANDS for c in g.library):
             return
@@ -1934,10 +1911,7 @@ def shigeki(g) -> None:
     while the library holds more than `shigeki_min_library` (15) cards --
     four cards a use is a decking clock (§0z42). The main phase recasts it
     from hand like any other card. NOT MODELLED: Channel, {X}{X}{G}{G},
-    discard it to return X nonlegendary cards -- a floor.
-    `shigeki_text=False` restores the 1/3."""
-    if not g.cfg.get("shigeki_text", True):
-        return
+    discard it to return X nonlegendary cards -- a floor."""
     for p in [p for p in g.board if p.card.name == "Shigeki, Jukai Visionary"]:
         if p.tapped or p.sick or id(p) in g.__dict__.get("whip_returned", ()):
             continue                 # a Whip creature would be exiled instead
@@ -2218,10 +2192,8 @@ def woe_strider_escape_option(g, units):
     the card's own rank, ((card, pay, "escape"), cost), or None, as
     `wickerfolk_option` is. Its Goat comes again through `run_etb`. Never
     while Proft, Sinister Mastermind in hand still needs its threshold (the
-    exile would take the graveyard further from seven).
-    `woe_strider_escape=False` is the old rule (§0z227)."""
-    if not g.cfg.get("woe_strider_escape", True):
-        return None
+    exile would take the graveyard further from seven). Its escape did not
+    exist before §0z227."""
     card = next((c for c in g.graveyard if c.name == WOE_STRIDER), None)
     if card is None or woe_escape_exiles(g, card) is None:
         return None

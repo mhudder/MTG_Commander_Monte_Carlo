@@ -49,9 +49,10 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   konrad_text=False            -> E, F
   sorin_loyalty=False          -> G
   gearhulk_best=False          -> H
-  snake_types=False            -> I
+  Ophiomancer counts Snake tokens only -> I   (was `snake_types=False`)
   throne_etb=False             -> J
-  beast_quest=False            -> K
+  the old Ascension (seven attackers in one combat,
+  the flag its bonus)          -> K   (was `beast_quest=False`)
   coat_types=False             -> L
   frostfang_connect=False      -> M
   the pod's creatures a flat 3  -> N   (was `act_pod_count=False`, Stage 3.4)
@@ -330,6 +331,33 @@ def main() -> int:
         LO.LoreholdGame.turn_pod = no_extra_turns
         return lambda: setattr(LO.LoreholdGame, "turn_pod", real_turn_pod)
 
+    def old_snakes():
+        real = RM.ophiomancer_snake
+
+        def tokens_only(g):
+            snakes = any(x.is_token and x.card.name.startswith("Snake")
+                         for x in g.board)
+            if not snakes:
+                g.make_tokens(1, 1, 1, "Snake")
+            return not snakes
+        RM.ophiomancer_snake = tokens_only
+        return lambda: setattr(RM, "ophiomancer_snake", real)
+
+    def old_beast():
+        G = RM.Game
+        real = (G.beast_quest_counters, G.beast_on)
+
+        def seven_at_once(self, attackers):
+            self.beast_active = (self.has("Beastmaster Ascension")
+                                 and len(attackers) >= 7)
+        G.beast_quest_counters = seven_at_once
+        G.beast_on = lambda self: (self.has("Beastmaster Ascension")
+                                   and self.beast_active)
+
+        def undo():
+            G.beast_quest_counters, G.beast_on = real
+        return undo
+
     def flat_three():
         real = OPP.pod_creatures
         OPP.pod_creatures = lambda g: 3
@@ -345,9 +373,9 @@ def main() -> int:
         ({"konrad_text": False}, {"E", "F"}),
         ({"sorin_loyalty": False}, {"G"}),
         ({"gearhulk_best": False}, {"H"}),
-        ({"snake_types": False}, {"I"}),
+        ({}, {"I"}, old_snakes),
         ({"throne_etb": False}, {"J"}),
-        ({"beast_quest": False}, {"K"}),
+        ({}, {"K"}, old_beast),
         ({"coat_types": False}, {"L"}),
         ({"frostfang_connect": False}, {"M"}),
         ({}, {"N"}, flat_three),
