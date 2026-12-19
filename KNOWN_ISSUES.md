@@ -387,7 +387,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z332](#0z332) | FIXED | **Azusa's pool on the shared one; its three rules-restoring switches removed** (the owner). The shared pool gains 302.6: rendmaw's Dryad Arbor tapped the turn it entered (-0.0028 ±0.0014 at T10, T20 noise) |
 | [0z333](#0z333) | DONE | **The checks reviewed; the test runner and `validate` run in parallel; the CRN factor dropped** (the owner): the pre-push gate 37 min -> 14 on four CPUs, every assertion kept, output identical |
 | [0z334](#0z334) | FLIPPED | **A Treasure's unit given the hand's demand in four more engines** (item 60, `treasure_demand`, ON): shilgengar +0.0035 and +0.0063, lorehold +0.0044 and +0.0051 at T20 on two blocks; rendmaw and azusa noise; flipped by the owner |
-| [0z335](#0z335) | IN PROGRESS | **Stage 3.4: the switches that restore old, incorrect behaviour, audited**: ~27 restore a Comprehensive Rules violation (removed, no switch); 91 a misread card text (the owner's call); policies and pod versions kept |
+| [0z335](#0z335) | PARTLY DONE | **Stage 3.4: the switches that restore old, incorrect behaviour, audited**: 27 restore a Comprehensive Rules violation (removed, no switch); 91 a misread card text (the owner's call); policies and pod versions kept |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -28866,7 +28866,7 @@ of those four decks are FROZEN (the rebuild freeze) and moved by this.
 The OFF branch stays reachable until the owner removes it. Queue item 60
 is closed (`docs/HISTORY.md`).
 
-## 0z335. IN PROGRESS -- Stage 3.4: the switches that restore old, incorrect behaviour
+## 0z335. PARTLY DONE -- Stage 3.4: the switches that restore old, incorrect behaviour
 
 **The plan's Stage 3.4** (docs/ENGINE_REFACTOR.md; the owner's rule,
 §0z329, now CLAUDE.md's): "No switch restores a rules violation" -- the

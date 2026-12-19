@@ -252,6 +252,13 @@ an engine that writes its own.
   the rules' behaviour always, the old one only in git history and its
   `§`, a test pinning the rule where one is cheap. Switches stay for
   deck-specific behaviour and for policies that may be tuned.
+  **The Comprehensive Rules group is DONE (§0z335)**: 27 switches, each
+  naming its rule, removed in four batches, every test that mutated one
+  now mutating the rule; `engine.REMOVED_SWITCHES` and `run_game`'s
+  refusal keep them out. Bit-identical but for one rules correction
+  found on the way (lorehold's pod-round extra turns, measured, no
+  switch). **Open, the owner's call**: the 91 switches that restore a
+  misread card text (§0z335's group T).
 
 ### Stage 4: lift the freeze (the owner's call)
 
@@ -358,3 +365,16 @@ case found seven undeclared methods shared code calls; declared on
 `BaseGame`, zero behaviour: `check_refactor --n=2000` against a clean
 `af029f6`, ALL IDENTICAL. Next: 3.4 (the rules-restoring switches,
 `extra_turn_full` first, since `test_shared_turn`'s one exemption names it).
+
+**2026-12-19, Stage 3.4, the rules group.** The audit (§0z335): of ~200
+switches that restore old behaviour, 27 break a numbered Comprehensive
+Rule, 91 restore a misread card text, and the rest are policies and pod
+versions (kept). The 27 are removed in four commits (`0ea1cbc`,
+`a337917`, `c9b396a`, `b186f0b`); `engine.run_game` refuses a cfg that
+sets one (`tests/test_removed_switches.py`). Each batch was checked
+against a clean `af029f6`: (a), (b) and (d) ALL IDENTICAL; (c) moved
+lorehold, because `extra_turn_full`'s loop also took the extra turns made
+during the pod's round -- corrected in `5a3cf82` (a whole turn after the
+round) and measured: +0.0004 ±0.0013 at T20, +0.0018 ±0.0014 at T10.
+`test_shared_turn`'s one exemption is gone. Next: the owner on group T;
+then Stage 4 (the owner's).
