@@ -3595,6 +3595,38 @@ owner ("adopt 0.78"), held out of sample. Moved verbatim:
       batch rebuild once all the engine work is done". The tables stay
       SUSPECT until then; item 35 is that batch.
 
+## Queued items closed 2026-12-19 — moved from `docs/QUEUE.md`
+
+Closed by §0z336: the engine refactor's Stage 4, the rebuild freeze lifted
+and one parallel rebuild of every deck with a cache, eight tables at
+`0da151e`. The plan and its log stay in `docs/ENGINE_REFACTOR.md`.
+
+59. **THE ENGINE REFACTOR (the owner, 2026-12-15; §0z328).** "Since we're
+    now up to many decks at this point, it makes more sense to centralize
+    everything for future expansion." One turn, one combat, one cast loop
+    and one mana pool on `engine.BaseGame`, every engine a set of hooks on
+    them, as `HouseGame(SagaGame)` already is. **The plan, its rules, its
+    stages and its log are `docs/ENGINE_REFACTOR.md`**; continue from its
+    first open box. With it, the owner's **REBUILD FREEZE**: "no tables are
+    to be rebuilt and no reminders about rebuilding are to be sent until the
+    engine work is done" (`edhmc/registry.py`'s `REBUILD_FREEZE`; LIFTED
+    by the owner 2026-12-19, Stage 4, and its test deleted with it). Stage 0 DONE 2026-12-15, Stage 1 (one
+    turn for every engine) DONE 2026-12-16 (§0z328). `trostani_hold_back`
+    FLIPPED ON by the owner (+0.12 at T20, nearly all of it §0z198's safe
+    attackers); `trostani_late_land` and `trostani_held_window` stay off
+    (nothing measurable). Stage 2.1 (combat) DONE, 2.2's shared pieces
+    DONE; 2.2's loop skeleton SKIPPED (the owner). §0z329 FIXED: azusa
+    taps on declaration with NO switch, rendmaw's combat_damage, the lethal
+    stamp. **Noted (the owner)**: remove the switches that restore a rules
+    violation (ENGINE_REFACTOR 3.4). The rules rule is in CLAUDE.md (the
+    owner approved it). Stage 2.3 (mana) DONE 2026-12-18 (§0z330-§0z332):
+    `tivit_shared_mana` FLIPPED ON, azusa's three rules-restoring
+    switches REMOVED (the owner). Stage 3 DONE 2026-12-19 (§0z333-§0z335):
+    the structural test, the contract in `BaseGame`, the new-deck
+    template, and every switch that restored a rules violation or a
+    misread card text removed. Stage 4 called by the owner 2026-12-19:
+    the freeze lifted; the parallel rebuild is the last box.
+
 ## Queued items closed 2026-12-18 — moved from `docs/QUEUE.md`
 
 Closed by §0z334: `treasure_demand` (a Treasure's unit carries the hand's

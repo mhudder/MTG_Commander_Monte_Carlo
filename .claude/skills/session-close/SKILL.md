@@ -24,11 +24,11 @@ python -m tools.status --write          # always; cheap, fully derived; writes
                                         # STATUS.md, COMMANDS.md, RESULTS.md
 ```
 
-**WHILE THE REBUILD FREEZE IS SET** (`edhmc/registry.py`'s
-`REBUILD_FREEZE`, the engine refactor in `docs/ENGINE_REFACTOR.md`): a moved
-cache reads FROZEN and is not a to-do. Do not rebuild, and **do not tell the
-owner a rebuild is owed** in your summary, commit message, queue or handoff.
-A bit-identical refactor stage still records `--verified` (that plan's rule 4).
+**IF A REBUILD FREEZE IS SET** (`edhmc/registry.py`'s `REBUILD_FREEZE`
+non-empty; empty since 2026-12-19, §0z336): a moved cache reads FROZEN and
+is not a to-do. Do not rebuild, and **do not tell the owner a rebuild is
+owed** in your summary, commit message, queue or handoff. A bit-identical
+change still records `--verified`.
 
 **If `check_docs` reports a SUSPECT cache, do not regenerate the tables.** A
 SUSPECT cache means a shared file changed, so the fingerprint moved and nobody

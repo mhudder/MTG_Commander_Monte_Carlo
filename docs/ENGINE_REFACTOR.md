@@ -1,5 +1,9 @@
 # The engine refactor: one turn, one combat, one cast loop
 
+**DONE 2026-12-19** (§0z336). What follows is the plan as it was carried
+out, its rules (still the rules for a change to the shared turn) and its
+log.
+
 **Queue item 59. The owner, 2026-12-15**: "Since we're now up to many decks
 at this point, it makes more sense to centralize everything for future
 expansion." The plan below was proposed and accepted that day, and its
@@ -277,9 +281,12 @@ an engine that writes its own.
   registry's comment says where the test is to restore it). Every FROZEN
   cache reads SUSPECT: rendmaw, lorehold, karlov, tivit, shilgengar,
   azusa, dathonlist and house; trostani SUSPENDED.
-- [ ] **4.3** One `parallel-rebuild` of every deck with a cache: the seven
-  active and house (a DRAFT, but tabled since 2026-12-16). Then the
-  rebuild's close-out (the skill's step 4), and the plan is done.
+- [x] **4.3** One `parallel-rebuild` of every deck with a cache: the seven
+  active and house (a DRAFT, but tabled since 2026-12-16). **DONE
+  (§0z336)**: eight legs at `0da151e`, 75 minutes wall, every interpreter
+  matching; every active cache CURRENT. Nothing moved beyond its bars but
+  karlov and the Dathon list, each by exactly the batch recorded before
+  the refactor (§0z323; §0z320-§0z322). **The plan is done.**
 
 ## Log
 
@@ -414,3 +421,13 @@ CLAUDE.md checkpoint removed; the eight frozen caches read SUSPECT, so
 rebuild, as expected. Zero simulation code moved (the registry's string
 is read only by the cache states and the table builders). Next: 4.3, the
 parallel rebuild.
+
+**2026-12-19, Stage 4.3 DONE; the plan is done** (§0z336). Eight legs at
+`0da151e`, pins numpy 2.5.3 / scipy 1.18.1 / openpyxl 3.1.5, every one on
+python 3.13.18; `--merge-shards` accepted all eight; 75 minutes wall.
+Rendmaw, lorehold, tivit, shilgengar and azusa moved nothing beyond their
+bars; house's table is byte-identical; karlov (+0.0404 at T20) and the
+Dathon list (+0.0336) moved by exactly the baselines §0z323 and §0z322
+recorded before the refactor began. No sign flip in any deck. Left as
+queue item 61: removed switches still named in the tables' printed
+notes. Item 59 closed.

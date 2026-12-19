@@ -14,7 +14,7 @@ edhmc.pending` is the ledger, and `docs/STATUS.md` prints it.
 What is closed and where it went:
 
 - 19, 15, 1b/3, 9, 10, 13, 14, 14-old, 14b, 16, 16b, 17-old, 11, 12, 8,
-  8-old, 17, 21, 2, 4, 8b, 0b-i, 23, 0c, 25, 26, 27, 20b, 24, 31, 35, 36, 38, 39, 40, 41, 42, 43, 37, 44, 46, 47, 48, 51, 53, 55 and 60 are closed, each in
+  8-old, 17, 21, 2, 4, 8b, 0b-i, 23, 0c, 25, 26, 27, 20b, 24, 31, 35, 36, 38, 39, 40, 41, 42, 43, 37, 44, 46, 47, 48, 51, 53, 55, 59 and 60 are closed, each in
   `docs/HISTORY.md` under "Queued items closed …".
 - 20, 20-old, 20-old2, 22, 7 and 8c were answered or superseded, and are in
   `docs/HISTORY.md` under "Queued items answered or superseded, moved
@@ -22,10 +22,11 @@ What is closed and where it went:
 
 ## Order of work
 
-**ITEM 59 FIRST: THE ENGINE REFACTOR** (the owner, 2026-12-15).
-`docs/ENGINE_REFACTOR.md` is the plan and its log. **The rebuild freeze is
-LIFTED** (the owner, 2026-12-19, Stage 4: `registry.REBUILD_FREEZE` is
-empty); its one parallel rebuild of every deck is the plan's last box.
+**ITEM 59, THE ENGINE REFACTOR, IS DONE** (the owner called it
+2026-12-15; Stage 4's rebuild closed it 2026-12-19, §0z336).
+`docs/ENGINE_REFACTOR.md` is the plan, its rules and its log. The rebuild
+freeze is lifted (`registry.REBUILD_FREEZE` is empty); every active cache
+is CURRENT.
 
 **NEXT, IN THIS ORDER** (the owner, 2026-12-18): the review of the checks
 and tests is DONE (§0z333: the gate parallelised, the CRN factor dropped);
@@ -36,9 +37,9 @@ is Stage 3.4's); **Stage 3.2** is DONE (the contract is `engine.BaseGame`);
 **Stage 3.3** is DONE (`edhmc/deck_template.py`); **Stage 3.4** is DONE
 (§0z335: 27 rules switches and 91 card-text switches removed, the second
 group on the owner's word; six pilot policies kept). Stage 3 is complete.
-**Stage 4 called by the owner 2026-12-19**: the freeze lifted, the
-parallel rebuild of every deck with a cache (trostani SUSPENDED, saga and
-dathon have none) is the last box.
+**Stage 4 DONE 2026-12-19** (§0z336): the freeze lifted, eight tables
+rebuilt at `0da151e`, nothing moved by the refactor beyond its bars.
+Item 59 is closed (`docs/HISTORY.md`). Next: the owner's.
 
 **Start here.** Set on 2026-11-15, when the owner asked for both reviews
 (§0z192, §0z197) to be checked against the work since and the rest put in
@@ -767,29 +768,13 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     - **Promotion** (deleting the DRAFT entry) puts its removal in the census
       and moves every deck's pod: the owner's call, and a rebuild.
 
-59. **THE ENGINE REFACTOR (the owner, 2026-12-15; §0z328).** "Since we're
-    now up to many decks at this point, it makes more sense to centralize
-    everything for future expansion." One turn, one combat, one cast loop
-    and one mana pool on `engine.BaseGame`, every engine a set of hooks on
-    them, as `HouseGame(SagaGame)` already is. **The plan, its rules, its
-    stages and its log are `docs/ENGINE_REFACTOR.md`**; continue from its
-    first open box. With it, the owner's **REBUILD FREEZE**: "no tables are
-    to be rebuilt and no reminders about rebuilding are to be sent until the
-    engine work is done" (`edhmc/registry.py`'s `REBUILD_FREEZE`; LIFTED
-    by the owner 2026-12-19, Stage 4, and its test deleted with it). Stage 0 DONE 2026-12-15, Stage 1 (one
-    turn for every engine) DONE 2026-12-16 (§0z328). `trostani_hold_back`
-    FLIPPED ON by the owner (+0.12 at T20, nearly all of it §0z198's safe
-    attackers); `trostani_late_land` and `trostani_held_window` stay off
-    (nothing measurable). Stage 2.1 (combat) DONE, 2.2's shared pieces
-    DONE; 2.2's loop skeleton SKIPPED (the owner). §0z329 FIXED: azusa
-    taps on declaration with NO switch, rendmaw's combat_damage, the lethal
-    stamp. **Noted (the owner)**: remove the switches that restore a rules
-    violation (ENGINE_REFACTOR 3.4). The rules rule is in CLAUDE.md (the
-    owner approved it). Stage 2.3 (mana) DONE 2026-12-18 (§0z330-§0z332):
-    `tivit_shared_mana` FLIPPED ON, azusa's three rules-restoring
-    switches REMOVED (the owner). Stage 3 DONE 2026-12-19 (§0z333-§0z335):
-    the structural test, the contract in `BaseGame`, the new-deck
-    template, and every switch that restored a rules violation or a
-    misread card text removed. Stage 4 called by the owner 2026-12-19:
-    the freeze lifted; the parallel rebuild is the last box.
-
+61. **THE ABLATION TABLES' NOTES NAME REMOVED SWITCHES (§0z336).** Card
+    notes in `tools/ablation.py` cite a switch Stage 3.4 removed (§0z335)
+    in backticks, as if it were a knob: `nylea_any_land` (azusa),
+    `despair_etb_returns`, `ruins_etb_returns`, `serenity_etb_returns`
+    (shilgengar), `teferi_full` (shilgengar, house). Reword each to cite
+    its `§` alone. `ablation.py` is in every fingerprint: re-render every
+    table from its cache, diff (only those lines may move), and record each
+    cache `--verified` with that evidence; no rebuild (§0z27). A check that
+    no printed note names an `engine.REMOVED_SWITCHES` entry would keep it
+    closed.

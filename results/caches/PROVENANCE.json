@@ -1,8 +1,8 @@
 {
   "ablation_cache_azusa_10-20_n15000_medblank.json": {
-    "built_at": "d6f5c012c9775930",
-    "built_commit": "318705b",
-    "built_utc": "2026-12-08T20:13:04Z",
+    "built_at": "a00cb277db409919",
+    "built_commit": "0da151e",
+    "built_utc": "2026-12-19T19:09:51Z",
     "deck": "azusa",
     "superseded": [
       {
@@ -918,93 +918,100 @@
             "utc": "2026-12-08T15:36:04Z"
           }
         ]
+      },
+      {
+        "built_at": "d6f5c012c9775930",
+        "built_commit": "318705b",
+        "built_utc": "2026-12-08T20:13:04Z",
+        "deck": "azusa",
+        "verified": [
+          {
+            "commit": "946f4f1",
+            "evidence": "\u00a70z319: saga.py (the EDHREC candidates' rules, inert unless the card is out), _evasion.py and _legality.py (new names only) moved every fingerprint. check_unchanged_decks --n=2000 against a clean worktree at 946f4f1 (where this cache was CURRENT): BIT-IDENTICAL on all 8 metrics (also at N=400).",
+            "fingerprint": "32746954de3c7235",
+            "utc": "2026-12-09T16:24:18Z"
+          },
+          {
+            "commit": "79d2945",
+            "evidence": "\u00a70z320: the Dathon list's committed swap (O'aka out, Geist of Saint Thalia in) moved the census's scanned-name sets (_removal.py, _pod_mana.py: names only, every figure unchanged). check_unchanged_decks --n=2000 against a clean worktree at 79d2945: BIT-IDENTICAL on all 8 metrics (dathonlist MOVED, by design).",
+            "fingerprint": "a6fdcadfa217236f",
+            "utc": "2026-12-12T18:56:26Z"
+          },
+          {
+            "commit": "fc67113",
+            "evidence": "\u00a70z321 (Dryad's basic land types one shared rule in engine.py; opponents.keyword_granted; tivit's Sagas on edhmc/sagas.py; the commanders' trigger guard in saga.py): check_unchanged_decks --n=2000 against a clean worktree at fc67113, BIT-IDENTICAL on all 8 metrics (rendmaw and dathonlist MOVED by design; with dryad_basic_types and granted_keywords off, all seven BIT-IDENTICAL). Tivit identical on every output key over seeds 5000..6999, five Saga counters added.",
+            "fingerprint": "25114cd0ba0724ac",
+            "utc": "2026-12-12T20:58:11Z"
+          },
+          {
+            "commit": "b4069f6",
+            "evidence": "\u00a70z322: check_unchanged_decks N=2000 turns=20, clean worktree at b4069f6 vs b4069f6 + the Dathon review fixes (saga.py, opponents.py cant_block_bodies / response_cost / cant_block hooks, tag_flying own_keyword, _evasion.py +Summon: Titan TRAMPLE): BIT-IDENTICAL on all 8 metrics. The new opponents.py hooks are optional getattr hooks only the Saga engine defines; only the Dathon list moved.",
+            "fingerprint": "8175af5640212227",
+            "utc": "2026-12-13T00:00:40Z"
+          },
+          {
+            "commit": "82eeac4",
+            "evidence": "\u00a70z323: check_unchanged_decks N=2000 turns=20, clean worktree at e21bc10 vs 82eeac4 (the Karlov review: karlov.py, opponents.py response_costs / Deluge / Farewell / wipe tokens / Return to Dust / returned cards, ablation labels): BIT-IDENTICAL on all 8 metrics. Moved by design: karlov, rendmaw, lorehold, tivit, shilgengar.",
+            "fingerprint": "053d3b2d1aab2f74",
+            "utc": "2026-12-13T05:09:43Z"
+          },
+          {
+            "commit": "932fdca",
+            "evidence": "\u00a70z325 (the Mr. House dice engine; engine.py's loyalty table gains Comet, _evasion.py and _legality.py gain the new list's names, tools/ablation.py its classification): check_unchanged_decks 932fdca vs the working tree, N=400 T20, BIT-IDENTICAL on all 8 metrics for every active deck; azusa's staged list (build_pending), seeds 5000-6999, T20, every output key IDENTICAL (cmp). Verified at 932fdca before, so nothing moved since.",
+            "fingerprint": "c8785c3e6ca55837",
+            "utc": "2026-12-15T01:58:52Z"
+          },
+          {
+            "commit": "932fdca",
+            "evidence": "\u00a70z325 (the Mr. House dice engine; engine.py gains Comet's loyalty, opponents.py Ruinous Ultimatum's wipe-table entries, _evasion.py and _legality.py the new list's names, tools/ablation.py its classification): check_unchanged_decks 932fdca vs the working tree, N=400 T20, BIT-IDENTICAL on all 8 metrics for every active deck; azusa's staged list (build_pending), seeds 5000-6999, T20, every output key IDENTICAL (cmp). Verified at 932fdca before.",
+            "fingerprint": "28aec23c8e0985a1",
+            "utc": "2026-12-15T02:24:35Z"
+          },
+          {
+            "commit": "6af7140",
+            "evidence": "\u00a70z327: only tools/ablation.py's house classification and house's own files moved since the last verification; azusa's table re-rendered from its cache (python -m tools.ablation azusa 15000 10,20) BYTE-IDENTICAL to results/ablation_azusa.txt; no simulation file of azusa's changed.",
+            "fingerprint": "1570ceeaadc113a9",
+            "utc": "2026-12-15T18:13:47Z"
+          },
+          {
+            "commit": "73a674d",
+            "evidence": "\u00a70z328 (the engine refactor's Stage 0: Rendmaw out of engine.py into rendmaw.py, engine.run_game, the hooks declared on BaseGame; the rebuild freeze): tools/check_refactor.py --n=2000 against a clean worktree at 73a674d -- every output key of every game, the staged list and the module's, every registered deck, T20 with the T10 snapshot: ALL IDENTICAL. tools.validate +0.00 everywhere.",
+            "fingerprint": "adc02b38465a98a9",
+            "utc": "2026-12-15T21:47:59Z"
+          },
+          {
+            "commit": "107b0dc",
+            "evidence": "\u00a70z328: tools/ablation.py's house classification only (Wyll's Reversal KNOWN_BLIND -> PARTLY_MODELLED, the owner); no simulation code moved. azusa's table re-renders BYTE-IDENTICAL from its cache; house's re-rendered, Wyll's row moved from MODEL-BLIND to PARTLY MODELLED with the same numbers, nothing else.",
+            "fingerprint": "a3012bb9c5a7b157",
+            "utc": "2026-12-16T01:12:34Z"
+          },
+          {
+            "commit": "00910d2",
+            "evidence": "\u00a70z328 Stage 1 (the turn on BaseGame, every engine ported, EOT_STATE, trostani's switches OFF): tools/check_refactor.py --n=5000 --no-module (the staged list, the one the cache measured) against a clean worktree at 536bd01 -- every output key of every game, every registered deck, T20 with the T10 snapshot: ALL IDENTICAL; also at N=2,000 with the module lists.",
+            "fingerprint": "8d670a03677117a3",
+            "utc": "2026-12-16T03:08:57Z"
+          },
+          {
+            "commit": "4360b2b",
+            "evidence": "\u00a70z328 Stage 2 (combat on BaseGame, every engine; the cast loop's shared pieces; one wipe gate; trostani_hold_back ON moves trostani only): tools/check_refactor.py --n=5000 --no-module (the staged list the cache measured) against a clean worktree at 9964663 -- every output key of every game, every registered deck: ALL IDENTICAL; N=2,000 with the module lists after every commit.",
+            "fingerprint": "67a61c179ba84e0d",
+            "utc": "2026-12-16T05:45:06Z"
+          },
+          {
+            "commit": "4d3cb78",
+            "evidence": "\u00a70z329: azusa_tap_on_declare added, OFF. tools/check_refactor.py --n=2000 (staged and module lists, every deck) against a clean worktree at 4d3cb78: ALL IDENTICAL.",
+            "fingerprint": "d7a22051a79237cf",
+            "utc": "2026-12-17T13:50:28Z"
+          }
+        ]
       }
     ],
-    "verified": [
-      {
-        "commit": "946f4f1",
-        "evidence": "\u00a70z319: saga.py (the EDHREC candidates' rules, inert unless the card is out), _evasion.py and _legality.py (new names only) moved every fingerprint. check_unchanged_decks --n=2000 against a clean worktree at 946f4f1 (where this cache was CURRENT): BIT-IDENTICAL on all 8 metrics (also at N=400).",
-        "fingerprint": "32746954de3c7235",
-        "utc": "2026-12-09T16:24:18Z"
-      },
-      {
-        "commit": "79d2945",
-        "evidence": "\u00a70z320: the Dathon list's committed swap (O'aka out, Geist of Saint Thalia in) moved the census's scanned-name sets (_removal.py, _pod_mana.py: names only, every figure unchanged). check_unchanged_decks --n=2000 against a clean worktree at 79d2945: BIT-IDENTICAL on all 8 metrics (dathonlist MOVED, by design).",
-        "fingerprint": "a6fdcadfa217236f",
-        "utc": "2026-12-12T18:56:26Z"
-      },
-      {
-        "commit": "fc67113",
-        "evidence": "\u00a70z321 (Dryad's basic land types one shared rule in engine.py; opponents.keyword_granted; tivit's Sagas on edhmc/sagas.py; the commanders' trigger guard in saga.py): check_unchanged_decks --n=2000 against a clean worktree at fc67113, BIT-IDENTICAL on all 8 metrics (rendmaw and dathonlist MOVED by design; with dryad_basic_types and granted_keywords off, all seven BIT-IDENTICAL). Tivit identical on every output key over seeds 5000..6999, five Saga counters added.",
-        "fingerprint": "25114cd0ba0724ac",
-        "utc": "2026-12-12T20:58:11Z"
-      },
-      {
-        "commit": "b4069f6",
-        "evidence": "\u00a70z322: check_unchanged_decks N=2000 turns=20, clean worktree at b4069f6 vs b4069f6 + the Dathon review fixes (saga.py, opponents.py cant_block_bodies / response_cost / cant_block hooks, tag_flying own_keyword, _evasion.py +Summon: Titan TRAMPLE): BIT-IDENTICAL on all 8 metrics. The new opponents.py hooks are optional getattr hooks only the Saga engine defines; only the Dathon list moved.",
-        "fingerprint": "8175af5640212227",
-        "utc": "2026-12-13T00:00:40Z"
-      },
-      {
-        "commit": "82eeac4",
-        "evidence": "\u00a70z323: check_unchanged_decks N=2000 turns=20, clean worktree at e21bc10 vs 82eeac4 (the Karlov review: karlov.py, opponents.py response_costs / Deluge / Farewell / wipe tokens / Return to Dust / returned cards, ablation labels): BIT-IDENTICAL on all 8 metrics. Moved by design: karlov, rendmaw, lorehold, tivit, shilgengar.",
-        "fingerprint": "053d3b2d1aab2f74",
-        "utc": "2026-12-13T05:09:43Z"
-      },
-      {
-        "commit": "932fdca",
-        "evidence": "\u00a70z325 (the Mr. House dice engine; engine.py's loyalty table gains Comet, _evasion.py and _legality.py gain the new list's names, tools/ablation.py its classification): check_unchanged_decks 932fdca vs the working tree, N=400 T20, BIT-IDENTICAL on all 8 metrics for every active deck; azusa's staged list (build_pending), seeds 5000-6999, T20, every output key IDENTICAL (cmp). Verified at 932fdca before, so nothing moved since.",
-        "fingerprint": "c8785c3e6ca55837",
-        "utc": "2026-12-15T01:58:52Z"
-      },
-      {
-        "commit": "932fdca",
-        "evidence": "\u00a70z325 (the Mr. House dice engine; engine.py gains Comet's loyalty, opponents.py Ruinous Ultimatum's wipe-table entries, _evasion.py and _legality.py the new list's names, tools/ablation.py its classification): check_unchanged_decks 932fdca vs the working tree, N=400 T20, BIT-IDENTICAL on all 8 metrics for every active deck; azusa's staged list (build_pending), seeds 5000-6999, T20, every output key IDENTICAL (cmp). Verified at 932fdca before.",
-        "fingerprint": "28aec23c8e0985a1",
-        "utc": "2026-12-15T02:24:35Z"
-      },
-      {
-        "commit": "6af7140",
-        "evidence": "\u00a70z327: only tools/ablation.py's house classification and house's own files moved since the last verification; azusa's table re-rendered from its cache (python -m tools.ablation azusa 15000 10,20) BYTE-IDENTICAL to results/ablation_azusa.txt; no simulation file of azusa's changed.",
-        "fingerprint": "1570ceeaadc113a9",
-        "utc": "2026-12-15T18:13:47Z"
-      },
-      {
-        "commit": "73a674d",
-        "evidence": "\u00a70z328 (the engine refactor's Stage 0: Rendmaw out of engine.py into rendmaw.py, engine.run_game, the hooks declared on BaseGame; the rebuild freeze): tools/check_refactor.py --n=2000 against a clean worktree at 73a674d -- every output key of every game, the staged list and the module's, every registered deck, T20 with the T10 snapshot: ALL IDENTICAL. tools.validate +0.00 everywhere.",
-        "fingerprint": "adc02b38465a98a9",
-        "utc": "2026-12-15T21:47:59Z"
-      },
-      {
-        "commit": "107b0dc",
-        "evidence": "\u00a70z328: tools/ablation.py's house classification only (Wyll's Reversal KNOWN_BLIND -> PARTLY_MODELLED, the owner); no simulation code moved. azusa's table re-renders BYTE-IDENTICAL from its cache; house's re-rendered, Wyll's row moved from MODEL-BLIND to PARTLY MODELLED with the same numbers, nothing else.",
-        "fingerprint": "a3012bb9c5a7b157",
-        "utc": "2026-12-16T01:12:34Z"
-      },
-      {
-        "commit": "00910d2",
-        "evidence": "\u00a70z328 Stage 1 (the turn on BaseGame, every engine ported, EOT_STATE, trostani's switches OFF): tools/check_refactor.py --n=5000 --no-module (the staged list, the one the cache measured) against a clean worktree at 536bd01 -- every output key of every game, every registered deck, T20 with the T10 snapshot: ALL IDENTICAL; also at N=2,000 with the module lists.",
-        "fingerprint": "8d670a03677117a3",
-        "utc": "2026-12-16T03:08:57Z"
-      },
-      {
-        "commit": "4360b2b",
-        "evidence": "\u00a70z328 Stage 2 (combat on BaseGame, every engine; the cast loop's shared pieces; one wipe gate; trostani_hold_back ON moves trostani only): tools/check_refactor.py --n=5000 --no-module (the staged list the cache measured) against a clean worktree at 9964663 -- every output key of every game, every registered deck: ALL IDENTICAL; N=2,000 with the module lists after every commit.",
-        "fingerprint": "67a61c179ba84e0d",
-        "utc": "2026-12-16T05:45:06Z"
-      },
-      {
-        "commit": "4d3cb78",
-        "evidence": "\u00a70z329: azusa_tap_on_declare added, OFF. tools/check_refactor.py --n=2000 (staged and module lists, every deck) against a clean worktree at 4d3cb78: ALL IDENTICAL.",
-        "fingerprint": "d7a22051a79237cf",
-        "utc": "2026-12-17T13:50:28Z"
-      }
-    ]
+    "verified": []
   },
   "ablation_cache_dathonlist_10-20_n15000_medblank.json": {
-    "built_at": "e35bcf6bd18db670",
-    "built_commit": "318705b",
-    "built_utc": "2026-12-08T20:16:39Z",
+    "built_at": "6edb4a492ad46703",
+    "built_commit": "0da151e",
+    "built_utc": "2026-12-19T19:09:06Z",
     "deck": "dathonlist",
     "superseded": [
       {
@@ -1067,21 +1074,28 @@
             "utc": "2026-12-06T13:28:44Z"
           }
         ]
+      },
+      {
+        "built_at": "e35bcf6bd18db670",
+        "built_commit": "318705b",
+        "built_utc": "2026-12-08T20:16:39Z",
+        "deck": "dathonlist",
+        "verified": [
+          {
+            "commit": "946f4f1",
+            "evidence": "\u00a70z319: saga.py (the EDHREC candidates' rules, inert unless the card is out), _evasion.py and _legality.py (new names only) moved every fingerprint. check_unchanged_decks --n=2000 against a clean worktree at 946f4f1 (where this cache was CURRENT): BIT-IDENTICAL on all 8 metrics (also at N=400). The list's own arm in every \u00a70z319 slot run reads 0.6603 at T20 on seeds 5000..19999, N=15,000 -- \u00a70z318's figure exactly.",
+            "fingerprint": "649f65df02c537b6",
+            "utc": "2026-12-09T16:24:19Z"
+          }
+        ]
       }
     ],
-    "verified": [
-      {
-        "commit": "946f4f1",
-        "evidence": "\u00a70z319: saga.py (the EDHREC candidates' rules, inert unless the card is out), _evasion.py and _legality.py (new names only) moved every fingerprint. check_unchanged_decks --n=2000 against a clean worktree at 946f4f1 (where this cache was CURRENT): BIT-IDENTICAL on all 8 metrics (also at N=400). The list's own arm in every \u00a70z319 slot run reads 0.6603 at T20 on seeds 5000..19999, N=15,000 -- \u00a70z318's figure exactly.",
-        "fingerprint": "649f65df02c537b6",
-        "utc": "2026-12-09T16:24:19Z"
-      }
-    ]
+    "verified": []
   },
   "ablation_cache_house_10-20_n15000_medblank.json": {
-    "built_at": "1758703d4f24fd70",
-    "built_commit": "defb759",
-    "built_utc": "2026-12-15T18:19:25Z",
+    "built_at": "de5675857fbc4741",
+    "built_commit": "0da151e",
+    "built_utc": "2026-12-19T19:04:42Z",
     "deck": "house",
     "superseded": [
       {
@@ -1090,45 +1104,52 @@
         "built_utc": "2026-12-15T02:55:41Z",
         "deck": "house",
         "verified": []
+      },
+      {
+        "built_at": "1758703d4f24fd70",
+        "built_commit": "defb759",
+        "built_utc": "2026-12-15T18:19:25Z",
+        "deck": "house",
+        "verified": [
+          {
+            "commit": "73a674d",
+            "evidence": "\u00a70z328 (the engine refactor's Stage 0: Rendmaw out of engine.py into rendmaw.py, engine.run_game, the hooks declared on BaseGame; the rebuild freeze): tools/check_refactor.py --n=2000 against a clean worktree at 73a674d -- every output key of every game, the staged list and the module's, every registered deck, T20 with the T10 snapshot: ALL IDENTICAL. tools.validate +0.00 everywhere.",
+            "fingerprint": "e441ac5c237ad6bd",
+            "utc": "2026-12-15T21:48:00Z"
+          },
+          {
+            "commit": "107b0dc",
+            "evidence": "\u00a70z328: tools/ablation.py's house classification only (Wyll's Reversal KNOWN_BLIND -> PARTLY_MODELLED, the owner); no simulation code moved. azusa's table re-renders BYTE-IDENTICAL from its cache; house's re-rendered, Wyll's row moved from MODEL-BLIND to PARTLY MODELLED with the same numbers, nothing else.",
+            "fingerprint": "ea8afc58ecfb14c0",
+            "utc": "2026-12-16T01:12:34Z"
+          },
+          {
+            "commit": "00910d2",
+            "evidence": "\u00a70z328 Stage 1 (the turn on BaseGame, every engine ported, EOT_STATE, trostani's switches OFF): tools/check_refactor.py --n=5000 --no-module (the staged list, the one the cache measured) against a clean worktree at 536bd01 -- every output key of every game, every registered deck, T20 with the T10 snapshot: ALL IDENTICAL; also at N=2,000 with the module lists.",
+            "fingerprint": "ed41e0a22f8cf5eb",
+            "utc": "2026-12-16T03:08:57Z"
+          },
+          {
+            "commit": "4360b2b",
+            "evidence": "\u00a70z328 Stage 2 (combat on BaseGame, every engine; the cast loop's shared pieces; one wipe gate; trostani_hold_back ON moves trostani only): tools/check_refactor.py --n=5000 --no-module (the staged list the cache measured) against a clean worktree at 9964663 -- every output key of every game, every registered deck: ALL IDENTICAL; N=2,000 with the module lists after every commit.",
+            "fingerprint": "a94710e3fa84e0d8",
+            "utc": "2026-12-16T05:45:06Z"
+          },
+          {
+            "commit": "1165812",
+            "evidence": "\u00a70z329: the shared lethal stamp keyed on the win; tools/check_refactor.py --n=2000 (staged and module lists) against the tree it was verified at: house moves ONLY turn_lethal (not a table metric; 822 of 2,000 games), every other key identical.",
+            "fingerprint": "f9958d1e3b914b6e",
+            "utc": "2026-12-17T14:40:26Z"
+          }
+        ]
       }
     ],
-    "verified": [
-      {
-        "commit": "73a674d",
-        "evidence": "\u00a70z328 (the engine refactor's Stage 0: Rendmaw out of engine.py into rendmaw.py, engine.run_game, the hooks declared on BaseGame; the rebuild freeze): tools/check_refactor.py --n=2000 against a clean worktree at 73a674d -- every output key of every game, the staged list and the module's, every registered deck, T20 with the T10 snapshot: ALL IDENTICAL. tools.validate +0.00 everywhere.",
-        "fingerprint": "e441ac5c237ad6bd",
-        "utc": "2026-12-15T21:48:00Z"
-      },
-      {
-        "commit": "107b0dc",
-        "evidence": "\u00a70z328: tools/ablation.py's house classification only (Wyll's Reversal KNOWN_BLIND -> PARTLY_MODELLED, the owner); no simulation code moved. azusa's table re-renders BYTE-IDENTICAL from its cache; house's re-rendered, Wyll's row moved from MODEL-BLIND to PARTLY MODELLED with the same numbers, nothing else.",
-        "fingerprint": "ea8afc58ecfb14c0",
-        "utc": "2026-12-16T01:12:34Z"
-      },
-      {
-        "commit": "00910d2",
-        "evidence": "\u00a70z328 Stage 1 (the turn on BaseGame, every engine ported, EOT_STATE, trostani's switches OFF): tools/check_refactor.py --n=5000 --no-module (the staged list, the one the cache measured) against a clean worktree at 536bd01 -- every output key of every game, every registered deck, T20 with the T10 snapshot: ALL IDENTICAL; also at N=2,000 with the module lists.",
-        "fingerprint": "ed41e0a22f8cf5eb",
-        "utc": "2026-12-16T03:08:57Z"
-      },
-      {
-        "commit": "4360b2b",
-        "evidence": "\u00a70z328 Stage 2 (combat on BaseGame, every engine; the cast loop's shared pieces; one wipe gate; trostani_hold_back ON moves trostani only): tools/check_refactor.py --n=5000 --no-module (the staged list the cache measured) against a clean worktree at 9964663 -- every output key of every game, every registered deck: ALL IDENTICAL; N=2,000 with the module lists after every commit.",
-        "fingerprint": "a94710e3fa84e0d8",
-        "utc": "2026-12-16T05:45:06Z"
-      },
-      {
-        "commit": "1165812",
-        "evidence": "\u00a70z329: the shared lethal stamp keyed on the win; tools/check_refactor.py --n=2000 (staged and module lists) against the tree it was verified at: house moves ONLY turn_lethal (not a table metric; 822 of 2,000 games), every other key identical.",
-        "fingerprint": "f9958d1e3b914b6e",
-        "utc": "2026-12-17T14:40:26Z"
-      }
-    ]
+    "verified": []
   },
   "ablation_cache_karlov_10-20_n15000_medblank.json": {
-    "built_at": "2da9b0c682a3bdfd",
-    "built_commit": "318705b",
-    "built_utc": "2026-12-08T20:08:36Z",
+    "built_at": "f90f1adbfd2b7a50",
+    "built_commit": "0da151e",
+    "built_utc": "2026-12-19T19:03:58Z",
     "deck": "karlov",
     "superseded": [
       {
@@ -1933,39 +1954,46 @@
         "built_utc": "2026-12-06T04:03:49Z",
         "deck": "karlov",
         "verified": []
+      },
+      {
+        "built_at": "2da9b0c682a3bdfd",
+        "built_commit": "318705b",
+        "built_utc": "2026-12-08T20:08:36Z",
+        "deck": "karlov",
+        "verified": [
+          {
+            "commit": "946f4f1",
+            "evidence": "\u00a70z319: saga.py (the EDHREC candidates' rules, inert unless the card is out), _evasion.py and _legality.py (new names only) moved every fingerprint. check_unchanged_decks --n=2000 against a clean worktree at 946f4f1 (where this cache was CURRENT): BIT-IDENTICAL on all 8 metrics (also at N=400).",
+            "fingerprint": "f2fc4e17968a1d44",
+            "utc": "2026-12-09T16:24:19Z"
+          },
+          {
+            "commit": "79d2945",
+            "evidence": "\u00a70z320: the Dathon list's committed swap (O'aka out, Geist of Saint Thalia in) moved the census's scanned-name sets (_removal.py, _pod_mana.py: names only, every figure unchanged). check_unchanged_decks --n=2000 against a clean worktree at 79d2945: BIT-IDENTICAL on all 8 metrics (dathonlist MOVED, by design).",
+            "fingerprint": "0d592f21d999c7da",
+            "utc": "2026-12-12T18:56:26Z"
+          },
+          {
+            "commit": "fc67113",
+            "evidence": "\u00a70z321 (Dryad's basic land types one shared rule in engine.py; opponents.keyword_granted; tivit's Sagas on edhmc/sagas.py; the commanders' trigger guard in saga.py): check_unchanged_decks --n=2000 against a clean worktree at fc67113, BIT-IDENTICAL on all 8 metrics (rendmaw and dathonlist MOVED by design; with dryad_basic_types and granted_keywords off, all seven BIT-IDENTICAL). Tivit identical on every output key over seeds 5000..6999, five Saga counters added.",
+            "fingerprint": "f2afb2d9d548479d",
+            "utc": "2026-12-12T20:58:12Z"
+          },
+          {
+            "commit": "b4069f6",
+            "evidence": "\u00a70z322: check_unchanged_decks N=2000 turns=20, clean worktree at b4069f6 vs b4069f6 + the Dathon review fixes (saga.py, opponents.py cant_block_bodies / response_cost / cant_block hooks, tag_flying own_keyword, _evasion.py +Summon: Titan TRAMPLE): BIT-IDENTICAL on all 8 metrics. The new opponents.py hooks are optional getattr hooks only the Saga engine defines; only the Dathon list moved.",
+            "fingerprint": "3893b6a80f56849a",
+            "utc": "2026-12-13T00:00:40Z"
+          }
+        ]
       }
     ],
-    "verified": [
-      {
-        "commit": "946f4f1",
-        "evidence": "\u00a70z319: saga.py (the EDHREC candidates' rules, inert unless the card is out), _evasion.py and _legality.py (new names only) moved every fingerprint. check_unchanged_decks --n=2000 against a clean worktree at 946f4f1 (where this cache was CURRENT): BIT-IDENTICAL on all 8 metrics (also at N=400).",
-        "fingerprint": "f2fc4e17968a1d44",
-        "utc": "2026-12-09T16:24:19Z"
-      },
-      {
-        "commit": "79d2945",
-        "evidence": "\u00a70z320: the Dathon list's committed swap (O'aka out, Geist of Saint Thalia in) moved the census's scanned-name sets (_removal.py, _pod_mana.py: names only, every figure unchanged). check_unchanged_decks --n=2000 against a clean worktree at 79d2945: BIT-IDENTICAL on all 8 metrics (dathonlist MOVED, by design).",
-        "fingerprint": "0d592f21d999c7da",
-        "utc": "2026-12-12T18:56:26Z"
-      },
-      {
-        "commit": "fc67113",
-        "evidence": "\u00a70z321 (Dryad's basic land types one shared rule in engine.py; opponents.keyword_granted; tivit's Sagas on edhmc/sagas.py; the commanders' trigger guard in saga.py): check_unchanged_decks --n=2000 against a clean worktree at fc67113, BIT-IDENTICAL on all 8 metrics (rendmaw and dathonlist MOVED by design; with dryad_basic_types and granted_keywords off, all seven BIT-IDENTICAL). Tivit identical on every output key over seeds 5000..6999, five Saga counters added.",
-        "fingerprint": "f2afb2d9d548479d",
-        "utc": "2026-12-12T20:58:12Z"
-      },
-      {
-        "commit": "b4069f6",
-        "evidence": "\u00a70z322: check_unchanged_decks N=2000 turns=20, clean worktree at b4069f6 vs b4069f6 + the Dathon review fixes (saga.py, opponents.py cant_block_bodies / response_cost / cant_block hooks, tag_flying own_keyword, _evasion.py +Summon: Titan TRAMPLE): BIT-IDENTICAL on all 8 metrics. The new opponents.py hooks are optional getattr hooks only the Saga engine defines; only the Dathon list moved.",
-        "fingerprint": "3893b6a80f56849a",
-        "utc": "2026-12-13T00:00:40Z"
-      }
-    ]
+    "verified": []
   },
   "ablation_cache_lorehold_10-20_n15000_medblank.json": {
-    "built_at": "7c8b5f34047dec98",
-    "built_commit": "318705b",
-    "built_utc": "2026-12-08T20:10:33Z",
+    "built_at": "ffdc000fd67476fe",
+    "built_commit": "0da151e",
+    "built_utc": "2026-12-19T19:04:05Z",
     "deck": "lorehold",
     "superseded": [
       {
@@ -2807,39 +2835,46 @@
             "utc": "2026-12-08T15:36:03Z"
           }
         ]
+      },
+      {
+        "built_at": "7c8b5f34047dec98",
+        "built_commit": "318705b",
+        "built_utc": "2026-12-08T20:10:33Z",
+        "deck": "lorehold",
+        "verified": [
+          {
+            "commit": "946f4f1",
+            "evidence": "\u00a70z319: saga.py (the EDHREC candidates' rules, inert unless the card is out), _evasion.py and _legality.py (new names only) moved every fingerprint. check_unchanged_decks --n=2000 against a clean worktree at 946f4f1 (where this cache was CURRENT): BIT-IDENTICAL on all 8 metrics (also at N=400).",
+            "fingerprint": "a1b630513143e989",
+            "utc": "2026-12-09T16:24:19Z"
+          },
+          {
+            "commit": "79d2945",
+            "evidence": "\u00a70z320: the Dathon list's committed swap (O'aka out, Geist of Saint Thalia in) moved the census's scanned-name sets (_removal.py, _pod_mana.py: names only, every figure unchanged). check_unchanged_decks --n=2000 against a clean worktree at 79d2945: BIT-IDENTICAL on all 8 metrics (dathonlist MOVED, by design).",
+            "fingerprint": "ba614b6185c9bf51",
+            "utc": "2026-12-12T18:56:26Z"
+          },
+          {
+            "commit": "fc67113",
+            "evidence": "\u00a70z321 (Dryad's basic land types one shared rule in engine.py; opponents.keyword_granted; tivit's Sagas on edhmc/sagas.py; the commanders' trigger guard in saga.py): check_unchanged_decks --n=2000 against a clean worktree at fc67113, BIT-IDENTICAL on all 8 metrics (rendmaw and dathonlist MOVED by design; with dryad_basic_types and granted_keywords off, all seven BIT-IDENTICAL). Tivit identical on every output key over seeds 5000..6999, five Saga counters added.",
+            "fingerprint": "494b0edb25585749",
+            "utc": "2026-12-12T20:58:12Z"
+          },
+          {
+            "commit": "b4069f6",
+            "evidence": "\u00a70z322: check_unchanged_decks N=2000 turns=20, clean worktree at b4069f6 vs b4069f6 + the Dathon review fixes (saga.py, opponents.py cant_block_bodies / response_cost / cant_block hooks, tag_flying own_keyword, _evasion.py +Summon: Titan TRAMPLE): BIT-IDENTICAL on all 8 metrics. The new opponents.py hooks are optional getattr hooks only the Saga engine defines; only the Dathon list moved.",
+            "fingerprint": "aadf19e67b2c371b",
+            "utc": "2026-12-13T00:00:39Z"
+          }
+        ]
       }
     ],
-    "verified": [
-      {
-        "commit": "946f4f1",
-        "evidence": "\u00a70z319: saga.py (the EDHREC candidates' rules, inert unless the card is out), _evasion.py and _legality.py (new names only) moved every fingerprint. check_unchanged_decks --n=2000 against a clean worktree at 946f4f1 (where this cache was CURRENT): BIT-IDENTICAL on all 8 metrics (also at N=400).",
-        "fingerprint": "a1b630513143e989",
-        "utc": "2026-12-09T16:24:19Z"
-      },
-      {
-        "commit": "79d2945",
-        "evidence": "\u00a70z320: the Dathon list's committed swap (O'aka out, Geist of Saint Thalia in) moved the census's scanned-name sets (_removal.py, _pod_mana.py: names only, every figure unchanged). check_unchanged_decks --n=2000 against a clean worktree at 79d2945: BIT-IDENTICAL on all 8 metrics (dathonlist MOVED, by design).",
-        "fingerprint": "ba614b6185c9bf51",
-        "utc": "2026-12-12T18:56:26Z"
-      },
-      {
-        "commit": "fc67113",
-        "evidence": "\u00a70z321 (Dryad's basic land types one shared rule in engine.py; opponents.keyword_granted; tivit's Sagas on edhmc/sagas.py; the commanders' trigger guard in saga.py): check_unchanged_decks --n=2000 against a clean worktree at fc67113, BIT-IDENTICAL on all 8 metrics (rendmaw and dathonlist MOVED by design; with dryad_basic_types and granted_keywords off, all seven BIT-IDENTICAL). Tivit identical on every output key over seeds 5000..6999, five Saga counters added.",
-        "fingerprint": "494b0edb25585749",
-        "utc": "2026-12-12T20:58:12Z"
-      },
-      {
-        "commit": "b4069f6",
-        "evidence": "\u00a70z322: check_unchanged_decks N=2000 turns=20, clean worktree at b4069f6 vs b4069f6 + the Dathon review fixes (saga.py, opponents.py cant_block_bodies / response_cost / cant_block hooks, tag_flying own_keyword, _evasion.py +Summon: Titan TRAMPLE): BIT-IDENTICAL on all 8 metrics. The new opponents.py hooks are optional getattr hooks only the Saga engine defines; only the Dathon list moved.",
-        "fingerprint": "aadf19e67b2c371b",
-        "utc": "2026-12-13T00:00:39Z"
-      }
-    ]
+    "verified": []
   },
   "ablation_cache_rendmaw_10-20_n15000_medblank.json": {
-    "built_at": "7075885b613d09ac",
-    "built_commit": "318705b",
-    "built_utc": "2026-12-08T20:09:07Z",
+    "built_at": "657e1a4c60dfc87d",
+    "built_commit": "0da151e",
+    "built_utc": "2026-12-19T19:04:05Z",
     "deck": "rendmaw",
     "superseded": [
       {
@@ -3725,27 +3760,34 @@
         "built_utc": "2026-12-06T04:04:12Z",
         "deck": "rendmaw",
         "verified": []
-      }
-    ],
-    "verified": [
-      {
-        "commit": "946f4f1",
-        "evidence": "\u00a70z319: saga.py (the EDHREC candidates' rules, inert unless the card is out), _evasion.py and _legality.py (new names only) moved every fingerprint. check_unchanged_decks --n=2000 against a clean worktree at 946f4f1 (where this cache was CURRENT): BIT-IDENTICAL on all 8 metrics (also at N=400).",
-        "fingerprint": "57b3b89528880803",
-        "utc": "2026-12-09T16:24:19Z"
       },
       {
-        "commit": "79d2945",
-        "evidence": "\u00a70z320: the Dathon list's committed swap (O'aka out, Geist of Saint Thalia in) moved the census's scanned-name sets (_removal.py, _pod_mana.py: names only, every figure unchanged). check_unchanged_decks --n=2000 against a clean worktree at 79d2945: BIT-IDENTICAL on all 8 metrics (dathonlist MOVED, by design).",
-        "fingerprint": "ac242760cd565ad6",
-        "utc": "2026-12-12T18:56:27Z"
+        "built_at": "7075885b613d09ac",
+        "built_commit": "318705b",
+        "built_utc": "2026-12-08T20:09:07Z",
+        "deck": "rendmaw",
+        "verified": [
+          {
+            "commit": "946f4f1",
+            "evidence": "\u00a70z319: saga.py (the EDHREC candidates' rules, inert unless the card is out), _evasion.py and _legality.py (new names only) moved every fingerprint. check_unchanged_decks --n=2000 against a clean worktree at 946f4f1 (where this cache was CURRENT): BIT-IDENTICAL on all 8 metrics (also at N=400).",
+            "fingerprint": "57b3b89528880803",
+            "utc": "2026-12-09T16:24:19Z"
+          },
+          {
+            "commit": "79d2945",
+            "evidence": "\u00a70z320: the Dathon list's committed swap (O'aka out, Geist of Saint Thalia in) moved the census's scanned-name sets (_removal.py, _pod_mana.py: names only, every figure unchanged). check_unchanged_decks --n=2000 against a clean worktree at 79d2945: BIT-IDENTICAL on all 8 metrics (dathonlist MOVED, by design).",
+            "fingerprint": "ac242760cd565ad6",
+            "utc": "2026-12-12T18:56:27Z"
+          }
+        ]
       }
-    ]
+    ],
+    "verified": []
   },
   "ablation_cache_shilgengar_10-20_n15000_medblank.json": {
-    "built_at": "c6d61e07bc836786",
-    "built_commit": "318705b",
-    "built_utc": "2026-12-08T20:09:05Z",
+    "built_at": "56942c22771864d6",
+    "built_commit": "0da151e",
+    "built_utc": "2026-12-19T19:04:49Z",
     "deck": "shilgengar",
     "superseded": [
       {
@@ -4577,39 +4619,46 @@
         "built_utc": "2026-12-06T04:03:23Z",
         "deck": "shilgengar",
         "verified": []
+      },
+      {
+        "built_at": "c6d61e07bc836786",
+        "built_commit": "318705b",
+        "built_utc": "2026-12-08T20:09:05Z",
+        "deck": "shilgengar",
+        "verified": [
+          {
+            "commit": "946f4f1",
+            "evidence": "\u00a70z319: saga.py (the EDHREC candidates' rules, inert unless the card is out), _evasion.py and _legality.py (new names only) moved every fingerprint. check_unchanged_decks --n=2000 against a clean worktree at 946f4f1 (where this cache was CURRENT): BIT-IDENTICAL on all 8 metrics (also at N=400).",
+            "fingerprint": "da4c7631cc2abff0",
+            "utc": "2026-12-09T16:24:19Z"
+          },
+          {
+            "commit": "79d2945",
+            "evidence": "\u00a70z320: the Dathon list's committed swap (O'aka out, Geist of Saint Thalia in) moved the census's scanned-name sets (_removal.py, _pod_mana.py: names only, every figure unchanged). check_unchanged_decks --n=2000 against a clean worktree at 79d2945: BIT-IDENTICAL on all 8 metrics (dathonlist MOVED, by design).",
+            "fingerprint": "983d00478745f2bc",
+            "utc": "2026-12-12T18:56:27Z"
+          },
+          {
+            "commit": "fc67113",
+            "evidence": "\u00a70z321 (Dryad's basic land types one shared rule in engine.py; opponents.keyword_granted; tivit's Sagas on edhmc/sagas.py; the commanders' trigger guard in saga.py): check_unchanged_decks --n=2000 against a clean worktree at fc67113, BIT-IDENTICAL on all 8 metrics (rendmaw and dathonlist MOVED by design; with dryad_basic_types and granted_keywords off, all seven BIT-IDENTICAL). Tivit identical on every output key over seeds 5000..6999, five Saga counters added.",
+            "fingerprint": "58940063bbaf4e23",
+            "utc": "2026-12-12T20:58:12Z"
+          },
+          {
+            "commit": "b4069f6",
+            "evidence": "\u00a70z322: check_unchanged_decks N=2000 turns=20, clean worktree at b4069f6 vs b4069f6 + the Dathon review fixes (saga.py, opponents.py cant_block_bodies / response_cost / cant_block hooks, tag_flying own_keyword, _evasion.py +Summon: Titan TRAMPLE): BIT-IDENTICAL on all 8 metrics. The new opponents.py hooks are optional getattr hooks only the Saga engine defines; only the Dathon list moved.",
+            "fingerprint": "e36b0998f50a7e2f",
+            "utc": "2026-12-13T00:00:40Z"
+          }
+        ]
       }
     ],
-    "verified": [
-      {
-        "commit": "946f4f1",
-        "evidence": "\u00a70z319: saga.py (the EDHREC candidates' rules, inert unless the card is out), _evasion.py and _legality.py (new names only) moved every fingerprint. check_unchanged_decks --n=2000 against a clean worktree at 946f4f1 (where this cache was CURRENT): BIT-IDENTICAL on all 8 metrics (also at N=400).",
-        "fingerprint": "da4c7631cc2abff0",
-        "utc": "2026-12-09T16:24:19Z"
-      },
-      {
-        "commit": "79d2945",
-        "evidence": "\u00a70z320: the Dathon list's committed swap (O'aka out, Geist of Saint Thalia in) moved the census's scanned-name sets (_removal.py, _pod_mana.py: names only, every figure unchanged). check_unchanged_decks --n=2000 against a clean worktree at 79d2945: BIT-IDENTICAL on all 8 metrics (dathonlist MOVED, by design).",
-        "fingerprint": "983d00478745f2bc",
-        "utc": "2026-12-12T18:56:27Z"
-      },
-      {
-        "commit": "fc67113",
-        "evidence": "\u00a70z321 (Dryad's basic land types one shared rule in engine.py; opponents.keyword_granted; tivit's Sagas on edhmc/sagas.py; the commanders' trigger guard in saga.py): check_unchanged_decks --n=2000 against a clean worktree at fc67113, BIT-IDENTICAL on all 8 metrics (rendmaw and dathonlist MOVED by design; with dryad_basic_types and granted_keywords off, all seven BIT-IDENTICAL). Tivit identical on every output key over seeds 5000..6999, five Saga counters added.",
-        "fingerprint": "58940063bbaf4e23",
-        "utc": "2026-12-12T20:58:12Z"
-      },
-      {
-        "commit": "b4069f6",
-        "evidence": "\u00a70z322: check_unchanged_decks N=2000 turns=20, clean worktree at b4069f6 vs b4069f6 + the Dathon review fixes (saga.py, opponents.py cant_block_bodies / response_cost / cant_block hooks, tag_flying own_keyword, _evasion.py +Summon: Titan TRAMPLE): BIT-IDENTICAL on all 8 metrics. The new opponents.py hooks are optional getattr hooks only the Saga engine defines; only the Dathon list moved.",
-        "fingerprint": "e36b0998f50a7e2f",
-        "utc": "2026-12-13T00:00:40Z"
-      }
-    ]
+    "verified": []
   },
   "ablation_cache_tivit_10-20_n15000_medblank.json": {
-    "built_at": "48cac9545b53f23c",
-    "built_commit": "318705b",
-    "built_utc": "2026-12-08T20:09:08Z",
+    "built_at": "8cd45cddfabe0b1a",
+    "built_commit": "0da151e",
+    "built_utc": "2026-12-19T19:04:57Z",
     "deck": "tivit",
     "superseded": [
       {
@@ -5498,34 +5547,41 @@
             "utc": "2026-12-08T15:36:04Z"
           }
         ]
+      },
+      {
+        "built_at": "48cac9545b53f23c",
+        "built_commit": "318705b",
+        "built_utc": "2026-12-08T20:09:08Z",
+        "deck": "tivit",
+        "verified": [
+          {
+            "commit": "946f4f1",
+            "evidence": "\u00a70z319: saga.py (the EDHREC candidates' rules, inert unless the card is out), _evasion.py and _legality.py (new names only) moved every fingerprint. check_unchanged_decks --n=2000 against a clean worktree at 946f4f1 (where this cache was CURRENT): BIT-IDENTICAL on all 8 metrics (also at N=400).",
+            "fingerprint": "0e7fffe35f06efd8",
+            "utc": "2026-12-09T16:24:20Z"
+          },
+          {
+            "commit": "79d2945",
+            "evidence": "\u00a70z320: the Dathon list's committed swap (O'aka out, Geist of Saint Thalia in) moved the census's scanned-name sets (_removal.py, _pod_mana.py: names only, every figure unchanged). check_unchanged_decks --n=2000 against a clean worktree at 79d2945: BIT-IDENTICAL on all 8 metrics (dathonlist MOVED, by design).",
+            "fingerprint": "ebcddd48ee8827d6",
+            "utc": "2026-12-12T18:56:27Z"
+          },
+          {
+            "commit": "fc67113",
+            "evidence": "\u00a70z321 (Dryad's basic land types one shared rule in engine.py; opponents.keyword_granted; tivit's Sagas on edhmc/sagas.py; the commanders' trigger guard in saga.py): check_unchanged_decks --n=2000 against a clean worktree at fc67113, BIT-IDENTICAL on all 8 metrics (rendmaw and dathonlist MOVED by design; with dryad_basic_types and granted_keywords off, all seven BIT-IDENTICAL). Tivit identical on every output key over seeds 5000..6999, five Saga counters added.",
+            "fingerprint": "72a2c7b7bb5509c8",
+            "utc": "2026-12-12T20:58:12Z"
+          },
+          {
+            "commit": "b4069f6",
+            "evidence": "\u00a70z322: check_unchanged_decks N=2000 turns=20, clean worktree at b4069f6 vs b4069f6 + the Dathon review fixes (saga.py, opponents.py cant_block_bodies / response_cost / cant_block hooks, tag_flying own_keyword, _evasion.py +Summon: Titan TRAMPLE): BIT-IDENTICAL on all 8 metrics. The new opponents.py hooks are optional getattr hooks only the Saga engine defines; only the Dathon list moved.",
+            "fingerprint": "1c226f863648a3a0",
+            "utc": "2026-12-13T00:00:40Z"
+          }
+        ]
       }
     ],
-    "verified": [
-      {
-        "commit": "946f4f1",
-        "evidence": "\u00a70z319: saga.py (the EDHREC candidates' rules, inert unless the card is out), _evasion.py and _legality.py (new names only) moved every fingerprint. check_unchanged_decks --n=2000 against a clean worktree at 946f4f1 (where this cache was CURRENT): BIT-IDENTICAL on all 8 metrics (also at N=400).",
-        "fingerprint": "0e7fffe35f06efd8",
-        "utc": "2026-12-09T16:24:20Z"
-      },
-      {
-        "commit": "79d2945",
-        "evidence": "\u00a70z320: the Dathon list's committed swap (O'aka out, Geist of Saint Thalia in) moved the census's scanned-name sets (_removal.py, _pod_mana.py: names only, every figure unchanged). check_unchanged_decks --n=2000 against a clean worktree at 79d2945: BIT-IDENTICAL on all 8 metrics (dathonlist MOVED, by design).",
-        "fingerprint": "ebcddd48ee8827d6",
-        "utc": "2026-12-12T18:56:27Z"
-      },
-      {
-        "commit": "fc67113",
-        "evidence": "\u00a70z321 (Dryad's basic land types one shared rule in engine.py; opponents.keyword_granted; tivit's Sagas on edhmc/sagas.py; the commanders' trigger guard in saga.py): check_unchanged_decks --n=2000 against a clean worktree at fc67113, BIT-IDENTICAL on all 8 metrics (rendmaw and dathonlist MOVED by design; with dryad_basic_types and granted_keywords off, all seven BIT-IDENTICAL). Tivit identical on every output key over seeds 5000..6999, five Saga counters added.",
-        "fingerprint": "72a2c7b7bb5509c8",
-        "utc": "2026-12-12T20:58:12Z"
-      },
-      {
-        "commit": "b4069f6",
-        "evidence": "\u00a70z322: check_unchanged_decks N=2000 turns=20, clean worktree at b4069f6 vs b4069f6 + the Dathon review fixes (saga.py, opponents.py cant_block_bodies / response_cost / cant_block hooks, tag_flying own_keyword, _evasion.py +Summon: Titan TRAMPLE): BIT-IDENTICAL on all 8 metrics. The new opponents.py hooks are optional getattr hooks only the Saga engine defines; only the Dathon list moved.",
-        "fingerprint": "1c226f863648a3a0",
-        "utc": "2026-12-13T00:00:40Z"
-      }
-    ]
+    "verified": []
   },
   "ablation_cache_trostani_10-20_n15000_medblank.json": {
     "built_at": "f14c8abaffff896a",

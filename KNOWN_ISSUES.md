@@ -388,6 +388,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z333](#0z333) | DONE | **The checks reviewed; the test runner and `validate` run in parallel; the CRN factor dropped** (the owner): the pre-push gate 37 min -> 14 on four CPUs, every assertion kept, output identical |
 | [0z334](#0z334) | FLIPPED | **A Treasure's unit given the hand's demand in four more engines** (item 60, `treasure_demand`, ON): shilgengar +0.0035 and +0.0063, lorehold +0.0044 and +0.0051 at T20 on two blocks; rendmaw and azusa noise; flipped by the owner |
 | [0z335](#0z335) | DONE | **Stage 3.4: the switches that restore old, incorrect behaviour, removed**: 27 Comprehensive Rules violations and 91 misread card texts (the owner's call), each batch ALL IDENTICAL; six policies kept |
+| [0z336](#0z336) | REBUILT | **The engine refactor's one rebuild (Stage 4.3), eight tables at `0da151e`, 75 min wall**: five flat, house byte-identical; karlov and the Dathon list moved exactly by §0z323, §0z320-§0z322 |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -29156,6 +29157,104 @@ a test. Six seams were added so a test can write an old rule out
 generated ablation tables' printed notes (`tools/ablation.py`) still name
 a few removed switches in their prose; they are left, under the freeze, as
 the text those tables were rendered with.
+
+## 0z336. REBUILT -- the engine refactor's one rebuild (Stage 4.3): eight tables at `0da151e`
+
+**The owner, 2026-12-19: "next step is stage 4"** (`docs/ENGINE_REFACTOR.md`).
+The freeze lifted at `0da151e` (Stage 4.2), the eight frozen caches read
+SUSPECT, and one `parallel-rebuild` rebuilt every deck with a cache: the
+seven active and house (a DRAFT, tabled since 2026-12-16). Trostani is
+SUSPENDED and not launched; saga and dathon have no table. One cloud
+session a deck, all at `0da151e`, pins `numpy==2.5.3 scipy==1.18.1
+openpyxl==3.1.5`; every leg's `Interpreter:` line read python 3.13.18,
+numpy 2.5.3, the coordinator's own. `--merge-shards` accepted all eight;
+every active cache and house's CURRENT. **Wall time: 75 minutes**
+(launched 19:02 UTC, dathonlist pushed 20:17; azusa 71, the other six
+13-25).
+
+**Baselines and what moved** (T20 win rate, old table -> new; moved = a
+row whose change exceeds the wider of its two bars;
+`python -m diagnostics.diff_rebuild_tables 0da151e <decks>`):
+
+| deck | baseline T20 | baseline T10 | floor | moved | sign flips |
+|---|---|---|---|---|---|
+| rendmaw | 0.3583 -> 0.3579 | 0.1071 -> 0.1041 | ±0.0028 | 0 of 64 | none |
+| lorehold | 0.4550 -> 0.4592 | 0.2756 -> 0.2816 | ±0.0033 | 0 of 65 | none |
+| karlov | **0.5490 -> 0.5894** | **0.2929 -> 0.3276** | ±0.0026 -> ±0.0025 | 13 of 64 | none |
+| tivit | 0.5809 -> 0.5801 | 0.3905 -> 0.3886 | ±0.0027 | 0 of 64 | none |
+| shilgengar | 0.4802 -> 0.4820 | 0.0718 -> 0.0739 | ±0.0029 | 0 of 64 | none |
+| azusa | 0.5797 -> 0.5800 | 0.3775 -> 0.3779 | ±0.0034 | 0 of 58 | none |
+| dathonlist | **0.6589 -> 0.6925** | **0.2997 -> 0.3668** | ±0.0042 -> ±0.0041 | 14 of 61 | none |
+| house | 0.5034 -> 0.5034 | 0.2195 -> 0.2195 | ±0.0030 | byte-identical | -- |
+
+**The refactor moved no table beyond its bars.** Five decks are flat and
+house's table is byte-identical to its `defb759` build: the stages were
+proved bit-identical game by game (`check_refactor`), and the corrections
+they did make (rendmaw's Dryad Arbor, §0z332; lorehold's pod-round extra
+turns, §0z335; tivit's shared pool, §0z331; `treasure_demand`, §0z334)
+were each measured at or under ±0.003, and show as such here.
+
+**The two decks that moved, moved by work recorded before the refactor,
+after their old tables were built (`318705b`, 2026-12-08), to the fourth
+decimal:**
+
+- **karlov**: §0z323 (the Karlov review, 22 fixes) recorded its batch as
+  0.2929 -> 0.3276 at T10 and 0.5490 -> 0.5894 at T20; the new table's
+  baseline is exactly that. Most of it is Karlov's toughness (§0z323's
+  KR1, a 12/2). The movers have their fixes on record: Sorin, Vengeful
+  Bloodlord +0.0093 -> +0.0191 (KR2, he now acts the turn he is cast;
+  KR3, his +2 gains life), Kalitas +0.0061 -> +0.0099, Toxic Deluge
+  +0.0073 -> +0.0100 (§0z323's Deluge path); the threat payoffs shrink as
+  the deck wins sooner (Exquisite Blood +0.0515 -> +0.0465, Bloodthirsty
+  Conqueror +0.0398 -> +0.0334, Bolas's Citadel +0.0233 -> +0.0187,
+  Archangel of Thune, Felidar Sovereign), and Necropotence +0.0041 ->
+  +0.0009 loses its win-rate significance.
+- **dathonlist**: §0z320 committed Geist of Saint Thalia for O'aka,
+  Traveling Merchant (+0.0277 at T20, +0.0388 at T10 as a swap), then
+  §0z321 and §0z322 (the list's review, 23 fixes) fixed the engine;
+  §0z322 recorded the fixed baseline as 0.3668 at T10 and 0.6925 at T20,
+  exactly the new table's. The movers are §0z322's cards: Summon: Kujata
+  +0.0169 -> +0.0246, Heroic Intervention +0.0031 -> +0.0074, Summon:
+  Fenrir +0.0165 -> +0.0113, Wild Growth +0.0109 -> +0.0179; the rest
+  (Wildsear, Herald of the Pantheon, The Legend of Kuruk, Summon: Titan,
+  Blasphemous Act) shrink as the stronger list wins sooner, none changing
+  sign.
+
+**Not one row significant in both tables changed sign, in any deck**
+(§0z195). The gates after the merge: `validate` +0.00 on every metric of
+every engine; `check_docs` 21 of 21; `python -m tests` and `--mutate`,
+every module.
+
+**The return ranking, regenerated after the merge** (`python -m
+tools.return_rank --write`, §0z277): `test_return_rank` E failed on the
+new caches, as it is meant to. Azusa's ranks moved in 56 of 58 values,
+its top five unchanged; the Dathon list's in 60 of 61, Geist of Saint
+Thalia in O'aka's place, and the order below Blasphemous Act reshuffled
+(Kiora Bests the Sea God second). §0z279's gap holds: the file is in no
+cache fingerprint, so both caches read CURRENT while those two decks now
+play their returns by the new rows. What a re-ranking can move is a
+fraction of what the whole rule moved against the old pick: azusa
++0.0007 ±0.0023 at T20 (§0z277), the Dathon list +0.0083 ±0.0031
+(§0z298, where its Witness returns only the top row), not measured as a
+re-ranking. The parallel-rebuild skill now
+names the step; it did not, which is how this close-out first missed it.
+**And a test had typed the old ranking** (§0q): `test_dathonlist` RW
+expected Herald of the Pantheon as its graveyard's top row, a fact about
+the old table; under the new rank Kiora Bests the Sea God is above it, and
+the engine was right. RW now derives its card and a costlier, lower-ranked
+decoy from the generated rank (copied at import, before its "rank empty"
+mutation clears it), so the row rule, the mana-value fallback and the
+want order still pick three different cards; plain 61 of 61, `--mutate`
+42 of 42.
+
+**Left, written down (queue item 61):** the new tables' printed card notes
+still name removed switches in backticks, as knobs -- azusa's
+`nylea_any_land`, shilgengar's `despair_etb_returns`,
+`ruins_etb_returns`, `serenity_etb_returns`, and `teferi_full` in
+shilgengar and house (§0z335 left them under the freeze). The prose is in
+`tools/ablation.py`, which is in every deck's fingerprint, so the fix is a
+rendering change: every cache re-rendered and diffed, not rebuilt
+(§0z27).
 
 ## How to read an ablation table
 

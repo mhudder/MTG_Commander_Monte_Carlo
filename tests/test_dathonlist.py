@@ -98,8 +98,11 @@ THE START-OF-TURN BATCH (§0z297, `plan_triggers`; the owner's rules):
 
 ETERNAL WITNESS (§0z298, `return_pick`):
   RW `return_by_row` True returns the graveyard's highest row in the
-     list's table (Herald of the Pantheon over Kiora and Three Visits);
-     False returns the want order's card, and that is not Herald
+     list's table: the card and its costlier, lower-ranked decoy are
+     DERIVED from the generated rank (read at import, before any
+     mutation; §0z336: a rebuild moved the top from Herald to Kiora, and
+     the typed names went stale); False returns the want order's card,
+     which is not that one
 
 HEAVEN SENT (§0z299, a candidate, not in the list):
   HS1 I investigates: a Clue, cracked for a card from spare {2}
@@ -204,6 +207,12 @@ import edhmc.saga as SA
 import edhmc.sagas as S
 from edhmc.decks import dathonlist_v1 as DL
 from edhmc.experiment import DEFAULT_CFG
+from edhmc.decks._return_rank import RANK as _RANK
+
+# The list's return rank AS GENERATED (tools.return_rank, from its table),
+# copied before any mutation clears it: RW's expected card is derived from
+# it, never typed (§0z336, §0q).
+WITNESS_RANK = dict(_RANK["dathonlist"])
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -846,18 +855,26 @@ def run_cases():
     check("WW 'best' waits for the Kiora (7) the main phase casts first; "
           "'batch' copies Song now", got, [(1, 7), (2, 0)])
 
-    # ETERNAL WITNESS (§0z298).
+    # ETERNAL WITNESS (§0z298). The pair is DERIVED from the generated
+    # rank (§0z336): `top`, the highest-ranked nonland with a costlier card
+    # ranked below it, and `heavy`, the costliest such card -- so the row
+    # rule (top), the mana-value fallback an empty rank leaves (heavy) and
+    # the want order (Three Visits, the turn-9 land search) all differ.
+    pool = sorted(n for n in WITNESS_RANK
+                  if n in CARD and not CARD[n].is_land and n != "Three Visits")
+    pairs = [(a, b) for a in pool for b in pool
+             if WITNESS_RANK[a] > WITNESS_RANK[b] and CARD[b].mv > CARD[a].mv]
+    top = max({a for a, _ in pairs}, key=WITNESS_RANK.__getitem__)
+    heavy = max((b for a, b in pairs if a == top),
+                key=lambda n: (CARD[n].mv, n))
     got = []
     for by_row in (True, False):
         g = game(lands=6, return_by_row=by_row)
-        g.graveyard = [CARD[n] for n in ("Three Visits",
-                                         "Herald of the Pantheon",
-                                         "Kiora Bests the Sea God",
-                                         "Forest")]
+        g.graveyard = [CARD[n] for n in ("Three Visits", heavy, top, "Forest")]
         got.append(g.return_pick(list(g.graveyard)).name)
-    check("RW Witness: by row, Herald (the list's top row); by the want "
-          "order, not Herald", (got[0], got[1] != "Herald of the Pantheon"),
-          ("Herald of the Pantheon", True))
+    check(f"RW Witness: by row, {top} (its row above {heavy}'s, which costs "
+          f"more); by the want order, another card",
+          (got[0], got[1] != top), (top, True))
 
     # HEAVEN SENT (§0z299).
     g = game(lands=2)

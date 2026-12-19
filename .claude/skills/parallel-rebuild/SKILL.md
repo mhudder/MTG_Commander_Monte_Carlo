@@ -5,10 +5,10 @@ description: Rebuild the ablation tables of several EDH Monte Carlo decks at onc
 
 # Rebuilding several decks in parallel
 
-**FROZEN while `edhmc/registry.py`'s `REBUILD_FREEZE` is set** (the owner,
-during the engine refactor, `docs/ENGINE_REFACTOR.md`): do not start a
-rebuild and do not offer one. `rebuild_deck.sh` and `regen_tables.sh` refuse
-with exit 3. Lifting the freeze is the owner's call, that plan's Stage 4.
+**FROZEN whenever `edhmc/registry.py`'s `REBUILD_FREEZE` is non-empty** (it
+was for the engine refactor; empty since the owner lifted it, 2026-12-19,
+§0z336): then do not start a rebuild and do not offer one, and
+`rebuild_deck.sh` and `regen_tables.sh` refuse with exit 3.
 
 **THIS IS THE PROTOCOL FOR A MULTI-DECK REBUILD** (§0z94). One machine has
 four cores and each deck's ablation already uses all four, so running decks
@@ -115,6 +115,10 @@ PYTHONPATH=. /tmp/py313/bin/python -m tools.repro_row <deck> "<card>"
 python -m tools.cache_manifest --merge-shards   # refuses a shard built on
                                                 # any other code
 python -m tools.cache_manifest --write
+python -m tools.return_rank --write   # Eternal Witness's and Regrowth's ranks
+                                      # are GENERATED from azusa's and the
+                                      # Dathon list's caches (§0z277); a new
+                                      # table makes test_return_rank E fail
 python -m tools.status --write
 ```
 
@@ -146,5 +150,6 @@ Then, as for any rebuild:
 | a leg's container lacks the packages | `rebuild_deck.sh` installs them and proves the imports BEFORE the old cache is deleted |
 | a leg failed silently | `rebuild_deck.sh` prints the end of the ablation log on failure |
 | two legs wrote one file | `rebuild_deck.sh` refuses any change outside its deck's own three files; PROVENANCE.json is never written by a leg |
+| the return ranking left on the old tables | `test_return_rank` E; it is in no fingerprint, so `check_docs` is blind to it (§0z279, §0z336) |
 | a shard never merged | `check_docs`: an unmerged `provenance.<deck>.json` fails the cache check |
 | a leg pushed a partial table | `regen_tables.sh` only installs a table once the run printed MODEL-EVALUATED, and `rebuild_deck.sh` refuses if the table is missing |

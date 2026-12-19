@@ -25,7 +25,7 @@ time (the engine modules are ~200 KB; don't `sed -n` through them):
 |---|---|
 | `docs/STATUS.md` | what is true now: tables, noise floors, caches, ledger, open findings. GENERATED (`python -m tools.status --write`), never hand-edited. Read it first. |
 | `docs/COMMANDS.md`, `docs/RESULTS.md` | every tool, test and diagnostic; every `results/` file by citer and spreadsheet by module. GENERATED with STATUS.md. Look things up; don't read them through. |
-| `docs/ENGINE_REFACTOR.md` | **the engine refactor in progress** (item 59): one turn, combat and cast loop for every engine. The plan, its rules and its log. **Read it before changing an engine**; continue from its first open box. |
+| `docs/ENGINE_REFACTOR.md` | the engine refactor (item 59, DONE): one turn, combat and cast loop for every engine. Its rules and its log. **Read it before changing an engine's turn.** |
 | `docs/QUEUE.md` | the open queued work, by item number. Hand-kept. |
 | `KNOWN_ISSUES.md` | numbered findings and their evidence, `§0a` onward. Large: **use `tools.issue`, never read it whole.** |
 | `docs/HISTORY.md` | the dated narrative. Search it; do not read it. |

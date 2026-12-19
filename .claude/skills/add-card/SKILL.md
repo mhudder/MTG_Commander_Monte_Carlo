@@ -267,8 +267,8 @@ the package as a group (§0z27).
 
 ## 7. Stage, rebuild, commit, write down
 
-**While `REBUILD_FREEZE` is set** (`edhmc/registry.py`, the engine
-refactor): stage and commit, but leave the rebuild, and do not ask for it.
+**If `REBUILD_FREEZE` is set** (`edhmc/registry.py`; empty since
+2026-12-19): stage and commit, but leave the rebuild, and do not ask for it.
 
 **Stage**: a `Change(deck, remove, add, staged, rationale, evidence, notes)`
 in `CHANGES`, with the head-to-head as `evidence`. Staging moves the list
