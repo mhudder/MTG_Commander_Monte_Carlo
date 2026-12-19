@@ -42,16 +42,23 @@ CASES
      return
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
-  tempting_contract_text=False                   -> A
+  the Contract counts 1 + takers (patched)        -> A
   grudge_each=False                              -> C
-  tivit_death_triggers=False                     -> E, F, G, H, M
-  nightblade_life=False                          -> E, I, M
-  pile_text=False                                -> J, K
+  the death hooks do nothing (patched)            -> E, F, G, H
+  Nightblade gains no life (patched)              -> E, I, M
+  the old pile: Kambal a drain, every pile goes   -> J, K
+  (Stage 3.4, §0z335: the four patched ones were the switches
+  tempting_contract_text, tivit_death_triggers, nightblade_life and
+  pile_text; each now writes the old rule out. The death hooks' set lost M,
+  said before its run: the switch also zeroed Coercive Portal's own inline
+  count of creature tokens, which no hook carries -- that clause is now
+  unmutated, and M's Nightblade half is the fourth mutation's.)
   custodi_vote=False                             -> L, N
   on_creature_death hears an artifact creature too (double count) -> H
 
 UNMUTATED (§0z15): B is the tempting-offer rule the Contract no longer
-shares. N is the tie, which only the vote switch reaches.
+shares. N is the tie, which only the vote switch reaches. Coercive
+Portal's count of the creature tokens it destroys has no seam (above).
 """
 import sys
 
@@ -251,30 +258,64 @@ def main() -> int:
         return 1 if FAIL else 0
 
     print("MUTATION RUN -- exact sets\n")
+    class PlusOne(list):
+        """len() one more than the takers it iterates: the old 1 + takers."""
+        def __len__(self):
+            return super().__len__() + 1
+
+    class TivitV:
+        """tivit's view of `voting` with the Contract's old count; voting's
+        own Tempt with Bunnies keeps the real `tempting_takers`."""
+        def __getattr__(self, name):
+            return getattr(V, name)
+
+        @staticmethod
+        def tempting_takers(g):
+            return PlusOne(V.tempting_takers(g))
+
+    real_pile = TV.convert_the_pile
+
+    def old_pile(g):
+        drains = ("Marionette Master", "Disciple of the Vault",
+                  "Mirkwood Bats", "Nadier's Nightblade",
+                  "Kambal, Profiteering Mayor")
+        if any(g.has(x) for x in drains):
+            for k in ("Treasure", "Clue", "Food", "Powerstone"):
+                TV.sacrifice_tokens(g, k, g.tokens[k])
+            g.powerstones_tapped = 0
+            if g.result == "win":
+                g.m["win_route"] = TV.ROUTE_DRAIN
+            return
+        return real_pile(g)
+
+    quiet = lambda self, *a, **k: None
     muts = {
-        "tempting_contract_text=False": ({"A"}, None,
-                                         {"tempting_contract_text": False}),
-        "grudge_each=False": ({"C"}, None, {"grudge_each": False}),
-        "tivit_death_triggers=False": ({"E", "F", "G", "H", "M"}, None,
-                                       {"tivit_death_triggers": False}),
-        "nightblade_life=False": ({"E", "I", "M"}, None,
-                                  {"nightblade_life": False}),
-        "pile_text=False": ({"J", "K"}, None, {"pile_text": False}),
-        "custodi_vote=False": ({"L", "N"}, None, {"custodi_vote": False}),
-        "an artifact creature heard twice": ({"H"}, _double, {}),
+        "the Contract counts 1 + takers": ({"A"}, [(TV, "V", TivitV())], {}),
+        "grudge_each=False": ({"C"}, [], {"grudge_each": False}),
+        "the death hooks do nothing": (
+            {"E", "F", "G", "H"},
+            [(TivitGame, "on_creature_death", quiet),
+             (TivitGame, "artifact_died", quiet)], {}),
+        "Nightblade gains no life": (
+            {"E", "I", "M"}, [(TV, "nightblade_life", lambda g, n: None)], {}),
+        "the old pile": ({"J", "K"}, [(TV, "convert_the_pile", old_pile)], {}),
+        "custodi_vote=False": ({"L", "N"}, [], {"custodi_vote": False}),
+        "an artifact creature heard twice": (
+            {"H"}, [(TivitGame, "on_creature_death", _double)], {}),
     }
     bad = 0
-    for label, (want, fn, cfg) in muts.items():
+    for label, (want, patches, cfg) in muts.items():
         print(f"-- {label}")
         EXTRA_CFG = cfg
-        real = TivitGame.on_creature_death
-        if fn is not None:
-            TivitGame.on_creature_death = fn
+        saved = [(o, n, getattr(o, n)) for o, n, _ in patches]
+        for o, n, v in patches:
+            setattr(o, n, v)
         try:
             broke = run_cases()
         finally:
             EXTRA_CFG = {}
-            TivitGame.on_creature_death = real
+            for o, n, v in saved:
+                setattr(o, n, v)
         ok = broke == want
         bad += (not ok)
         print(f"   broke {sorted(broke)}, want {sorted(want)}: "

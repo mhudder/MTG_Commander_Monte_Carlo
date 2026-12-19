@@ -2257,6 +2257,19 @@ REMOVED_SWITCHES = {
     "serenity_etb_returns": "§0z335 (card text: Angel of Serenity's ETB on every entry)",
     "wurm_etb_returns": "§0z335 (card text: Massacre Wurm's ETB on every entry)",
     "titan_etb_returns": "§0z335 (card text: Sun Titan's ETB on every entry)",
+    "cyberdrive_text": "§0z186 (card text: Cyberdrive Awakener's animation)",
+    "havengul_transform": "§0z274 (card text: Havengul Laboratory's transform)",
+    "journal_tutor": "§0z207 (card text: Investigator's Journal's tutor)",
+    "kambal_batch": "§0z118 (card text: Kambal's drain once per batch)",
+    "kambal_copies": "§0z267 (card text: Kambal's copy)",
+    "nightblade_life": "§0z207 (card text: Nadier's Nightblade's life)",
+    "pile_text": "§0z218 (card text: what a pile of tokens can sacrifice)",
+    "soulherder_counters": "§0z269 (card text: Soulherder's counters)",
+    "tempting_contract_text": "§0z207 (card text: Tempting Contract's count)",
+    "tivit_death_triggers": "§0z207 (card text: tivit's death triggers)",
+    "sieve_taps": "§0z335 (card text: Time Sieve's {T})",
+    "portal_text": "§0z117 (card text: Coercive Portal's wipe)",
+    "tivit_sweepers": "§4 (card text: tivit's wipes)",
 }
 
 

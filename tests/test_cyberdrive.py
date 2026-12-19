@@ -21,8 +21,8 @@ CASES (tivit, Cyberdrive Awakener entered this turn; the pod has no bodies)
   B  3 Clues, 1 of them there as the turn began: 1 attacks
   C  2 Powerstones, both tapped: none attacks
   D  an animated token has flying, and so does Academy Manufactor
-  E  NEIGHBOUR: cyberdrive_text=False -- nothing animated, the Manufactor
-     does not fly
+  (E read `cyberdrive_text=False`, the old flat bonus; it went with the
+  switch in Stage 3.4, §0z335.)
   F  not the turn it entered: nothing animated
   G  an animated token that dies: its pile is one less, and Marionette
      Master hears an artifact go to the graveyard
@@ -34,7 +34,7 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   a dead token's artifact leave not heard       -> G
   the survivors never go back to their piles    -> A, G
 
-UNMUTATED (§0z15): E and F are the off sides.
+UNMUTATED (§0z15): F is the off side.
 """
 import sys
 
@@ -94,12 +94,6 @@ def run_cases():
     manu = next(p for p in g.board if p.card.name == "Academy Manufactor")
     check("D the animated token and the Manufactor fly",
           (OPP.flying_of(g, perms[0]), OPP.flying_of(g, manu)), (True, True))
-
-    g = game({"Clue": 3}, extra=["Academy Manufactor"], cyberdrive_text=False)
-    TI.combat(g)
-    manu = next(p for p in g.board if p.card.name == "Academy Manufactor")
-    check("E cyberdrive_text=False: nothing animated, no flying",
-          (g.m["cyberdrive_animated"], OPP.flying_of(g, manu)), (0, False))
 
     g = game({"Clue": 3}, entered=False)
     TI.combat(g)

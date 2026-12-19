@@ -17,7 +17,7 @@ CASES (tivit, Kambal on the battlefield unless said)
   B  a second batch the same turn: nothing ("only once each turn"), counted
   C  the next pod seat's turn is a new turn: it copies again
   D  no Kambal: nothing, and no reach counted
-  E  NEIGHBOUR: kambal_copies=False -- nothing made, the reach counted
+  (E read `kambal_copies=False`; it went with the switch in Stage 3.4, §0z335.)
   F  the tapped copies are not mana: the mana units hold no Treasure
   G  Academy Manufactor: one copied Treasure is a Treasure, a Clue and a
      Food; the one Treasure tapped
@@ -39,7 +39,7 @@ THE FIRST RUN (§0z11): the first mutation broke B and C. C continued B's
 game, so B's extra copy moved C's counts -- a setup slip, not the rule.
 C is its own game now; the expected sets are as written.
 
-UNMUTATED (§0z15): D and E are the trigger's off sides; H, J, K and L
+UNMUTATED (§0z15): D is the trigger's off side; H, J, K and L
 hold under every mutation above (H's tapped flag is make_tokens', not
 make_token's; J's batch is one call; L's counts are set by hand).
 """
@@ -103,11 +103,6 @@ def run_cases():
     TI.pod_tokens_enter(g, "Treasure", 2)
     check("D no Kambal: nothing, no reach",
           (g.tokens["Treasure"], g.m["kambal_copy_seen"]), (0, 0))
-
-    g = game(kambal_copies=False)
-    TI.pod_tokens_enter(g, "Treasure", 2)
-    check("E kambal_copies=False: nothing, the reach counted",
-          (g.tokens["Treasure"], g.m["kambal_copy_seen"]), (0, 1))
 
     g = game()
     TI.pod_tokens_enter(g, "Treasure", 2)

@@ -233,8 +233,8 @@ class TivitGame(BaseGame):
         if (c.name == CYBERDRIVE or "Artifact" not in c.types
                 or not OPP.is_creature_now(self, perm)):
             return False
-        self.m["cyberdrive_seen"] += 1          # the reach, either rule
-        return bool(self.cfg.get("cyberdrive_text", True))
+        self.m["cyberdrive_seen"] += 1          # the reach
+        return True
 
     def on_creature_exiled(self, n):
         """A creature exiled from the battlefield, from shared code
@@ -335,11 +335,10 @@ class TivitGame(BaseGame):
         Nightblade never heard a creature TOKEN leave. Read per death, so in
         a wipe a Nightblade destroyed earlier in the same event misses the
         tokens after it -- a floor (603.10a looks back), except in Portal's
-        carnage, which counts the event whole. `tivit_death_triggers=False`
-        is the old no-op. A death reported with no permanent (a count) has
-        no identity to read, and is not heard."""
-        if (not self.cfg.get("tivit_death_triggers", True)
-                or self.death_lookback):
+        carnage, which counts the event whole. No switch since Stage 3.4
+        (§0z335). A death reported with no permanent (a count) has no
+        identity to read, and is not heard."""
+        if self.death_lookback:
             return
         if perm is not None and perm.is_token:
             creature_token_left(self, n)
@@ -354,8 +353,7 @@ class TivitGame(BaseGame):
         heard here once, not again in `on_creature_death`. `destroy` finds
         this by `hasattr`, as rendmaw's recursion; tivit had none, so with
         the switch off it does nothing, as before."""
-        if (self.cfg.get("tivit_death_triggers", True)
-                and not self.death_lookback and is_artifact(self, dead)):
+        if not self.death_lookback and is_artifact(self, dead):
             self.m["artifact_deaths_heard"] += 1
             _artifacts_left(self, 1)
 
@@ -437,10 +435,9 @@ class TivitGame(BaseGame):
         attackers = OPP.hold_back(self, self.attack_candidates())    # blockers for the pod, §0z186
         animated = []
         if cyberdrive_now(self):
-            self.m["cyberdrive_seen"] += 1             # the reach, either rule
-            if self.cfg.get("cyberdrive_text", True):
-                animated = cyberdrive_animate(self)    # §0z273
-                attackers = attackers + animated
+            self.m["cyberdrive_seen"] += 1             # the reach
+            animated = cyberdrive_animate(self)        # §0z273
+            attackers = attackers + animated
         self.animated_now = animated
         return attackers
 
@@ -486,11 +483,9 @@ class TivitGame(BaseGame):
         # you would want to do this, is most of it. Treat the number as a ceiling.
         # §0z273: that was the old rule; under `cyberdrive_text` the burst is the
         # attackers `cyberdrive_animate` adds, and this lump is not used.
-        # §0z273 (`cyberdrive_text`): the burst is real attackers now
-        # (`cyberdrive_animate`), so this is the old rule only.
+        # §0z273: the burst is real attackers (`cyberdrive_animate`); the old
+        # flat bonus went with its switch in Stage 3.4 (§0z335).
         bonus = 0
-        if cyberdrive_now(self) and not self.cfg.get("cyberdrive_text", True):
-            bonus = 4 * sum(self.tokens.values())
         dmg = raw + bonus
         self.raw_now, self.bonus_now, self.dmg_now = raw, bonus, dmg
         return attackers
@@ -643,9 +638,7 @@ def pod_tokens_enter(g, kind, n) -> None:
     `kambal_copies=False` is the old rule (nothing)."""
     if n <= 0 or not g.has(KAMBAL):
         return
-    g.m["kambal_copy_seen"] += 1          # the reach, either rule
-    if not g.cfg.get("kambal_copies", True):
-        return
+    g.m["kambal_copy_seen"] += 1          # the reach
     key = kambal_turn_key(g)
     if g.kambal_copy_turn == key:
         g.m["kambal_copy_once"] += 1      # held by "once each turn"
@@ -671,14 +664,11 @@ def on_tokens_created(g, n):
         # "Whenever ONE OR MORE tokens you control enter, each opponent loses
         # 1 life and you gain 1 life" -- once per batch, not per token: five
         # Treasures at once took 15 from the pod where the text takes 3
-        # (§0z118). `kambal_batch=False` is the old per-token drain. The
-        # life gained is new with the fix; nothing else in tivit gains life.
-        if g.cfg.get("kambal_batch", True):
-            per += 1.0
-            g.your_life += 1
-            g.m["kambal_triggers"] += 1
-        else:
-            per += n
+        # (§0z118; no switch since Stage 3.4, §0z335). The life gained is
+        # new with the fix; nothing else in tivit gains life.
+        per += 1.0
+        g.your_life += 1
+        g.m["kambal_triggers"] += 1
     if per:
         # `pod_size`, not `living`: this builds a POD TOTAL that
         # `deal_pod_damage` divides straight back down, so the two have to
@@ -739,8 +729,8 @@ def nightblade_life(g, n) -> None:
     LIFE." The gain was modelled nowhere (§0z214; found reading the oracle
     text for §0z207's fixes): life decides games since pod v3, so it is
     credited, 1 a token, on every path Nightblade hears.
-    `nightblade_life=False` is the old drain alone."""
-    if n > 0 and g.cfg.get("nightblade_life", True):
+    No switch since Stage 3.4 (§0z335)."""
+    if n > 0:
         g.your_life += n
         g.m["nightblade_life"] += n
 
@@ -1129,9 +1119,7 @@ def soulherder_counters(g, n=1) -> None:
     `soulherder_counters=False` is the old rule (no counter)."""
     if not g.has("Soulherder"):
         return
-    g.m["soulherder_exiles_seen"] += n     # the reach, either rule
-    if not g.cfg.get("soulherder_counters", True):
-        return
+    g.m["soulherder_exiles_seen"] += n     # the reach
     for p in g.board:
         if p.card.name == "Soulherder":
             p.counters += n
@@ -1319,19 +1307,12 @@ def convert_the_pile(g):
     # Cracking Clues with the Treasures' mana to FIND a payoff is
     # `dig_the_pile` (§0z218), when nothing below converts; cracking them
     # for the drain itself is not modelled (Treasures sacrifice for free).
-    text = g.cfg.get("pile_text", True)
-    g.m["pile_converts"] += 1          # either rule: the A/B's reach
+    g.m["pile_converts"] += 1          # the reach
     drains = ("Marionette Master", "Disciple of the Vault", "Mirkwood Bats",
-              "Nadier's Nightblade") + (() if text else
-                                        ("Kambal, Profiteering Mayor",))
+              "Nadier's Nightblade")
     if any(g.has(x) for x in drains):
         # Sacrifice the pile. Each token leaving is a trigger.
         sacrifice_tokens(g, "Treasure", g.tokens["Treasure"])
-        if not text:
-            sacrifice_tokens(g, "Clue", g.tokens["Clue"])
-            sacrifice_tokens(g, "Food", g.tokens["Food"])
-            sacrifice_tokens(g, "Powerstone", g.tokens["Powerstone"])
-            g.powerstones_tapped = 0
         if g.result != "win":
             return
         g.m["win_route"] = ROUTE_DRAIN
@@ -1714,9 +1695,7 @@ def resolve(g, card):
         # GRACE IS HALF MODELLED and understates: "EACH PLAYER returns each
         # creature card from their graveyard" is real for you and invisible
         # for a pod that has no graveyard (§4).
-        if not g.cfg.get("tivit_sweepers", True):
-            V.council(g)                 # the pre-fix branch: vote, discard it
-        elif V.council(g, tie_goes_to_you=True):
+        if V.council(g, tie_goes_to_you=True):
             OPP.resolve_own_wipe(g, card=card)
             g.m["magister_wipes"] += 1
         else:
@@ -1738,7 +1717,7 @@ def resolve(g, card):
         #
         # Taken off the biggest board first, which is both what a pilot picks
         # and what the pod's own `creatures` float can express.
-        picks = 1 + len(OPP.living(g)) if g.cfg.get("tivit_sweepers", True) else 0
+        picks = 1 + len(OPP.living(g))
         for _ in range(picks):
             fed = [o for o in OPP.living(g) if o.creatures >= 1.0]
             if not fed:
@@ -1854,10 +1833,9 @@ def resolve(g, card):
     # Worth's "destroy all creatures OTHER THAN THIS CREATURE" spare itself
     # without a special case: it is not on the battlefield yet.
     #
-    # `tivit_sweepers=False` restores the whole pre-fix state -- this branch
-    # gone, Magister voting and discarding the result, Shell Game inert --
-    # which is what every tivit table published before this reproduces with.
-    if "wipe" in card.tags and g.cfg.get("tivit_sweepers", True):
+    # (`tivit_sweepers=False` restored the pre-fix state; removed with no
+    # switch in Stage 3.4, §0z335.)
+    if "wipe" in card.tags:
         OPP.resolve_own_wipe(g, spare_own="onesided" in card.tags, card=card)
 
     if card.is_permanent:
@@ -2164,10 +2142,9 @@ def upkeep(g):
         # "For each opponent who does, you create a Treasure token" -- the
         # takers, not a tempting offer's `1 + takers` (§0z214, §0z207 item
         # 2). `tempting_contract_text=False` is the old count.
-        g.m["contract_upkeeps"] += 1   # either rule: the A/B's reach
+        g.m["contract_upkeeps"] += 1   # the reach
         takers = V.tempting_takers(g)
-        n = len(takers) + (0 if g.cfg.get("tempting_contract_text", True)
-                           else 1)
+        n = len(takers)
         make_token(g, "Treasure", n)
         # "...each opponent MAY create a Treasure token": each taker's own
         # Treasure, mana for the pod since item 50 (§0z245).
@@ -2247,11 +2224,8 @@ def coercive_carnage(g) -> None:
     Treasures, Clues, Food and Powerstones are artifacts, and Nadier's
     Nightblade sees them leave. Mirkwood Bats does not: they are destroyed,
     not sacrificed. Artifact LANDS stay -- they are lands. The pod's side is
-    its creature count, which the wipe zeroes (§4). `portal_text=False`
-    restores the pre-§0z117 creature-only wipe."""
-    if not g.cfg.get("portal_text", True):
-        OPP.resolve_own_wipe(g)
-        return
+    its creature count, which the wipe zeroes (§4). The pre-§0z117
+    creature-only wipe went with its switch in Stage 3.4 (§0z335)."""
     portal = next((p for p in g.board if p.card.name == "Coercive Portal"),
                   None)
     if portal is not None:
@@ -2269,7 +2243,6 @@ def coercive_carnage(g) -> None:
     # §0z214: the event is counted here, whole, so the per-death hooks stay
     # quiet through it; and the creature TOKENS that die in it are tokens
     # leaving, which Nightblade hears (a no-op with the hooks off).
-    deaths = g.cfg.get("tivit_death_triggers", True)
     tokens_before = sum(1 for p in g.board if p.is_token
                         and OPP.is_creature_now(g, p))
     g.death_lookback = True
@@ -2283,9 +2256,8 @@ def coercive_carnage(g) -> None:
             OPP.destroy(g, p, destroys=True)
     finally:
         g.death_lookback = False
-    creature_tokens = (tokens_before - sum(1 for p in g.board if p.is_token
-                                           and OPP.is_creature_now(g, p))
-                       if deaths else 0)
+    creature_tokens = tokens_before - sum(1 for p in g.board if p.is_token
+                                          and OPP.is_creature_now(g, p))
     g.m["portal_creature_tokens"] += creature_tokens     # the A/B's reach
     # Artifacts before minus artifacts after: an indestructible one stays.
     gone -= sum(1 for p in g.board if not p.card.is_land
@@ -2421,9 +2393,7 @@ def journal_tutor(g) -> bool:
         return False
     if g.has(MECH) and g.mech_target == "Clue" and mech_text(g):
         return False
-    g.m["journal_tutor_ready"] += 1          # the reach, either rule
-    if not g.cfg.get("journal_tutor", True):
-        return False
+    g.m["journal_tutor_ready"] += 1          # the reach
     j.tapped = True
     sacrifice_tokens(g, "Clue", 3)
     _tutor(g, lambda c: True)
@@ -2505,9 +2475,8 @@ def havengul_end_step(g, due=False):
     if due:
         face = next((p for p in g.board if p.card.name == HAVENGUL), None)
         if face is not None and havengul_sync(g) is not face:
-            g.m["havengul_transform_due"] += 1    # the reach, either rule
-            if g.cfg.get("havengul_transform", True):
-                havengul_transform(g, face)       # §0z274
+            g.m["havengul_transform_due"] += 1    # the reach
+            havengul_transform(g, face)           # §0z274
     lab = next((p for p in g.board if not p.tapped and p.card.name
                 == HAVENGUL and p is not havengul_sync(g)), None)
     if lab is None:
@@ -2769,21 +2738,6 @@ def time_sieve(g):
     """
     if not g.has("Time Sieve"):
         return
-    if not g.cfg.get("sieve_taps", True):
-        # Pre-2026-09-06 behaviour, kept so the old tivit table reproduces.
-        cap = g.cfg.get("sieve_cap", 10)
-        taken = 0
-        while taken < cap and _sacrifice_five(g):
-            g.extra_turns += 1
-            g.m["extra_turns"] += 1
-            g.m["sieve_activations"] += 1
-            taken += 1
-            if g.result is not None:
-                return
-        if taken >= cap and g.result is None:
-            g.win(ROUTE_TIME_SIEVE)
-        return
-
     sieve = next((p for p in g.board
                   if p.card.name == "Time Sieve" and not p.tapped), None)
     if sieve is None:

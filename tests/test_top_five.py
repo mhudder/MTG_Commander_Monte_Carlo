@@ -26,7 +26,7 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   kokusho_text=False          -> A, B
   biotransference_text=False  -> C, D, E, F, G
   discard_text=False          -> H, I
-  portal_text=False           -> M
+  the Portal wipes creatures only -> M   (was `portal_text=False`, Stage 3.4)
 
 UNMUTATED (§0z15): J is the copy rule, which holds with the fix off too (the
 old code discarded for no copy); K and L are generated data with no switch.
@@ -182,23 +182,35 @@ def main() -> int:
         run_cases()
         print(f"\n{len(PASS)} passed, {len(FAIL)} failed")
         return 1 if FAIL else 0
+    def old_portal():
+        # the pre-§0z117 Portal: a creature-only wipe (`portal_text=False`
+        # until Stage 3.4, §0z335)
+        real = TI.coercive_carnage
+        TI.coercive_carnage = lambda g: OPP.resolve_own_wipe(g)
+        return lambda: setattr(TI, "coercive_carnage", real)
+
+    # (cfg overrides, expected set[, patch]): a patch mutates a rule whose
+    # switch Stage 3.4 removed and returns its undo.
     mutations = [
         ({"kokusho_text": False}, {"A", "B"}),
         ({"biotransference_text": False}, {"C", "D", "E", "F", "G"}),
         ({"discard_text": False}, {"H", "I"}),
-        ({"portal_text": False}, {"M"}),
+        ({}, {"M"}, old_portal),
     ]
     print("MUTATION RUN -- exact sets\n")
     bad = 0
-    for over, want in mutations:
+    for over, want, *patch in mutations:
         CFG.update(over)
+        undo = patch[0]() if patch else None
         try:
             broke = run_cases()
         finally:
             CFG.clear()
+            if undo:
+                undo()
         ok = broke == want
         bad += not ok
-        print(f"   {over}: broke {sorted(broke) or 'nothing'}  expected "
+        print(f"   {over or patch[0].__name__}: broke {sorted(broke) or 'nothing'}  expected "
               f"{sorted(want)}  {'OK' if ok else '!!! UNEXPECTED'}\n")
     print(f"{len(mutations) - bad} passed, {bad} failed "
           f"({len(mutations)} mutations, exact sets)")

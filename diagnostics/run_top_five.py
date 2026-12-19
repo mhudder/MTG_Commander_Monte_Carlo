@@ -47,6 +47,11 @@ ARMS = [
     ("shilgengar", "Kokusho off", {"kokusho_text": False}, None),
     ("shilgengar", "old hand tags", {}, old_tags),
 ]
+# Stage 3.4 (§0z335) removed the switches that restored a misread card, and
+# `run_game` refuses one, so an arm that sets one is dropped; its row is
+# under its own section.
+from edhmc.engine import REMOVED_SWITCHES as _GONE        # noqa: E402
+ARMS = [a for a in ARMS if not set(a[2]) & set(_GONE)]
 COUNTERS = ("biotransference_necrons", "rendmaw_triggers", "spell_discards",
             "portal_carnage", "portal_tokens_destroyed", "kokusho_drain",
             "blood_made", "own_wipes_cast", "life_lost_to_own_cards")

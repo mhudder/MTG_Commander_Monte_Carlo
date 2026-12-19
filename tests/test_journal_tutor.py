@@ -18,7 +18,7 @@ CASES (tivit, Tamiyo's Journal on the battlefield untapped)
   B  2 Clues: nothing
   C  the Journal tapped: nothing
   D  Mechanized Production enchanting a Clue, 4 Clues: nothing, no reach
-  E  NEIGHBOUR: journal_tutor=False -- the reach counted, nothing done
+  (E read `journal_tutor=False`; it went with the switch in Stage 3.4, §0z335.)
   F  the sacrifice is a leave: Mirkwood Bats drains for the three
   G  twice in a turn, 6 Clues: one tutor (the {T})
 
@@ -28,7 +28,7 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   the Mechanized guard ignored           -> D
   the tutor takes the worst card         -> A
 
-UNMUTATED (§0z15): B, C and E are the off sides.
+UNMUTATED (§0z15): B and C are the off sides.
 """
 import sys
 
@@ -82,11 +82,6 @@ def run_cases():
     g.mech_target = "Clue"
     check("D Mechanized on a Clue: nothing, no reach",
           (TI.journal_tutor(g), g.m["journal_tutor_ready"]), (False, 0))
-
-    g, j = game(4, journal_tutor=False)
-    check("E journal_tutor=False: the reach counted, nothing",
-          (TI.journal_tutor(g), g.m["journal_tutor_ready"],
-           g.tokens["Clue"]), (False, 1, 4))
 
     g, j = game(4, extra=["Mirkwood Bats"])
     before = g.m["token_drain"]

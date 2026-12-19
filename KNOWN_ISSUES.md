@@ -29019,6 +29019,21 @@ so they go too.
   `test_oracle_remainder` (`has()` blind to Norn), `test_oracle_departures`
   (Speaker's step no-op). `run_oracle_batch` drops removed switches; the
   other diagnostics that set one stop at `run_game`'s refusal.
+  `check_refactor --n=2000` against a clean `0d9b95f`: ALL IDENTICAL.
+- (e2) tivit: `cyberdrive_text`, `havengul_transform`, `journal_tutor`,
+  `kambal_batch`, `kambal_copies`, `nightblade_life`, `pile_text`,
+  `soulherder_counters`, `tempting_contract_text`, `tivit_death_triggers`,
+  `sieve_taps` (with `sieve_cap`, read only by its old path), `portal_text`,
+  `tivit_sweepers`. Five neighbour cases gone (`test_cyberdrive`,
+  `test_havengul_mystery`, `test_journal_tutor`, `test_kambal_copies`,
+  `test_soulherder`). Stand-ins: `test_tivit_text` (the Contract's old
+  count through a tivit-only view of `voting`, so Tempt with Bunnies keeps
+  its own; the death hooks no-ops -- E, F, G, H, said before its run:
+  the switch also zeroed Coercive Portal's inline count of creature
+  tokens, which has no seam and is now unmutated; Nightblade's life; the
+  old pile), `test_oracle_batch` (the old per-token Kambal drain),
+  `test_top_five` (the Portal's old creature-only wipe).
+  `run_top_five` drops an arm on a removed switch.
 
 ## How to read an ablation table
 

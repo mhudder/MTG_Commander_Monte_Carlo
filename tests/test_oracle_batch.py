@@ -42,7 +42,7 @@ CASES
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   protect_events=False   -> A, B, C, D, E, U, V
   damn_overload=False    -> F, G
-  kambal_batch=False     -> H
+  the old per-token Kambal drain -> H   (was `kambal_batch=False`, Stage 3.4)
   vigor_counters=False   -> I, J
   own_wipe_scope=False   -> K, L, M, N, T
   Giada's counters only on tokens -> O   (was `giada_text=False`, Stage
@@ -350,6 +350,28 @@ def main() -> int:
         return 1 if FAIL else 0
     import edhmc.shilgengar as SG
 
+    def old_kambal():
+        # the old per-token drain, no life (`kambal_batch=False` until
+        # Stage 3.4, §0z335)
+        real = TI.on_tokens_created
+
+        def per_token(g, n):
+            if n <= 0:
+                return
+            per = 0.0
+            if g.has("Mirkwood Bats"):
+                per += n
+            if g.has("Kambal, Profiteering Mayor"):
+                per += n
+            if per:
+                dmg = per * OPP.pod_size(g)
+                g.deal_pod_damage(dmg)
+                g.m["token_drain"] += dmg
+                if g.result == "win":
+                    g.m["win_route"] = TI.ROUTE_DRAIN
+        TI.on_tokens_created = per_token
+        return lambda: setattr(TI, "on_tokens_created", real)
+
     def no_giada():
         # The old rule: no counters on an entering Angel card, but its
         # token path counted them inline. The first stand-in zeroed the
@@ -364,7 +386,7 @@ def main() -> int:
     mutations = [
         ({"protect_events": False}, {"A", "B", "C", "D", "E", "U", "V"}),
         ({"damn_overload": False}, {"F", "G"}),
-        ({"kambal_batch": False}, {"H"}),
+        ({}, {"H"}, old_kambal),
         ({"vigor_counters": False}, {"I", "J"}),
         ({"own_wipe_scope": False}, {"K", "L", "M", "N", "T"}),
         ({}, {"O"}, no_giada),

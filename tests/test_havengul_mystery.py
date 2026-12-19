@@ -20,7 +20,8 @@ CASES (tivit, the Laboratory on the battlefield)
   B  two Clues sacrificed: nothing
   C  the Mystery taps for {B} and costs 1 life
   D  the returned creature dies: it transforms back, {C} again
-  E  NEIGHBOUR: havengul_transform=False -- the reach counted, nothing
+  (E read `havengul_transform=False`; it went with the switch in Stage 3.4,
+  §0z335.)
   F  the Journal's three Clues, sacrificed IN the end step, do not count:
      the condition is read as the step begins
   G  no creature card in the graveyard: it transforms, returns nothing
@@ -33,7 +34,7 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   the target is the worst creature card                -> A
   the Mystery taps for {C}                             -> C
 
-UNMUTATED (§0z15): B and E are the off sides; G and H hold under all.
+UNMUTATED (§0z15): B is the off side; G and H hold under all.
 """
 import sys
 
@@ -104,11 +105,6 @@ def run_cases():
     check("D the creature dies: it transforms back, {C}",
           (TI.havengul_sync(g), frozenset({"C"}) in TI.mana_units(g)),
           (None, True))
-
-    g, lab = game(3, havengul_transform=False)
-    TI.end_step(g)
-    check("E havengul_transform=False: the reach counted, nothing",
-          (TI.havengul_sync(g), g.m["havengul_transform_due"]), (None, 1))
 
     g, lab = game(0, extra=["Tamiyo's Journal"])
     g.tokens["Clue"] = 3

@@ -18,7 +18,8 @@ CASES (tivit; Tivit and Soulherder on the battlefield unless said)
   A  one blink: one counter, Soulherder reads 2/2
   B  two blinks: two counters
   C  no Soulherder: a blink counts no reach
-  D  NEIGHBOUR: soulherder_counters=False -- no counter, the reach counted
+  (D read `soulherder_counters=False`; it went with the switch in Stage 3.4,
+  §0z335.)
   E  no Tivit on the battlefield: the blink does nothing, no counter
   F  Path to Exile (`answer_pieces`) on a creature piece: one counter
   G  Council's Judgment exiles an ARTIFACT piece: no counter
@@ -33,7 +34,7 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   voting.judgment never tells piece_exiled             -> I
   the game hook missing (no on_creature_exiled)        -> F, I
 
-UNMUTATED (§0z15): C, D and E are the trigger's off sides.
+UNMUTATED (§0z15): C and E are the trigger's off sides.
 
 BLIND HERE: the response (`respond_to_pieces`) and end-step
 (`end_step_answers`) sites call `piece_exiled` the same way as
@@ -91,11 +92,6 @@ def run_cases():
     g = game(herder=False)
     TI.blink_tivit(g, "Ephemerate")
     check("C no Soulherder: no reach", g.m["soulherder_exiles_seen"], 0)
-
-    g = game(soulherder_counters=False)
-    TI.blink_tivit(g, "Ephemerate")
-    check("D soulherder_counters=False: no counter, the reach counted",
-          (herder(g)[0], g.m["soulherder_exiles_seen"]), (0, 1))
 
     g = game(tivit=False)
     TI.blink_tivit(g, "Ephemerate")
