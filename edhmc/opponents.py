@@ -5666,8 +5666,8 @@ def record_hits(g, through) -> None:
     commander damage finds the commander (§0z65). An engine opts in by setting
     `g.combat_hits = []` before calling `combat_damage` and reads the list
     after; the five engines that never set it are untouched, which is why this
-    is discovered with `getattr` rather than added to all six (the
-    `on_creature_death` pattern in `docs/ARCHITECTURE.md`'s protocol table).
+    is discovered with `getattr` rather than added to all six: an optional
+    hook, declared on `engine.BaseGame` with its contract line.
 
     tivit.py's commander trigger asks too, since §0z91: it used to read
     `dmg > 0 and Tivit attacked`, which credited the trigger when Tivit was

@@ -521,7 +521,7 @@ class Game(BaseGame):
 
     def opponent_cast_on_your_turn(self, opp_index: int):
         """`opponents.countered` calls this when an opponent casts a spell
-        during your turn (the protocol in docs/ARCHITECTURE.md). That spell
+        during your turn (the hook `engine.BaseGame` declares). That spell
         is a counterspell, so it is an INSTANT, and Arasta reads it too.
         Under `rendmaw_pod_casts` (item 56) the same counterspell has
         already reached both through `on_pod_cast` (its kind "counter"), so

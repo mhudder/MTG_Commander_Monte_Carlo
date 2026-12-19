@@ -30,7 +30,7 @@ time (the engine modules are ~200 KB; don't `sed -n` through them):
 | `KNOWN_ISSUES.md` | numbered findings and their evidence, `§0a` onward. Large: **use `tools.issue`, never read it whole.** |
 | `docs/HISTORY.md` | the dated narrative. Search it; do not read it. |
 | `docs/KNOBS.md` | every simulation knob. GENERATED. |
-| `docs/ARCHITECTURE.md` | how the modules connect, the opponents↔engine protocol, pitfalls. Read it before changing code, not to orient. |
+| `docs/ARCHITECTURE.md` | how the modules connect, the base class every engine fills (its contract is `engine.BaseGame`), pitfalls. Read it before changing code, not to orient. |
 | `HANDOFF.md` | human-facing orientation; it restates this file and STATUS.md. **A session does not need to read it.** |
 | `python -m edhmc.pending` | the ledger: the only trustworthy statement of what is staged. Prints checks, legality, staged cuts and counts; `--summary` for one line per entry, `--card NAME`, `--deck DECK` or `--full` for the evidence. |
 | `.claude/skills/` | `add-card` (Scryfall to committed swap), `session-close`, `parallel-rebuild` (one cloud session per deck, §0z94). |

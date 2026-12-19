@@ -220,9 +220,18 @@ an engine that writes its own.
   combat under `extra_turn_full=False` (§0z153) -- a switch that restores
   a rules violation, so 3.4's. It is the test's one named exemption
   (`OFF_HOOK`), and J fails when the code and the exemption disagree.
-- [ ] **3.2** `docs/ARCHITECTURE.md` rewritten around the base class (the
+- [x] **3.2** `docs/ARCHITECTURE.md` rewritten around the base class (the
   protocol table becomes the base's docstrings), and the add-card skill's
-  "where a card's behaviour can live" with it.
+  "where a card's behaviour can live" with it. **DONE.** `BaseGame`'s
+  docstring is the contract (what an engine must write, what the base runs,
+  the state shared code reads, the pod's clock, the rules a site goes
+  through), and each optional hook carries its contract on its declaration
+  line; `known_win` and `combat_hits` are declared with the rest.
+  `tests/test_hook_protocol.py` E fails on a hook without its line.
+  ARCHITECTURE.md's protocol table and "structural fact 1" are one section,
+  "The base class: what an engine is"; "Where a card's behaviour can live"
+  and the add-card skill's section 4 name the base hooks (saga and house
+  added to the skill's table, its stale names fixed).
 - [ ] **3.3** A new-deck template: the minimal subclass, as House is.
 - [ ] **3.4 No switch restores a rules violation** (the owner, §0z329).
   Audit `docs/KNOBS.md` for every switch whose other value is the old,
@@ -322,3 +331,11 @@ exemption for 3.4 to remove. Also today: the owner flipped
 `treasure_demand` ON (§0z334, queue item 60 closed). Next: 3.2
 (ARCHITECTURE.md around the base class), 3.3 (a new-deck template),
 3.4 (the rules-restoring switches, `extra_turn_full` among them).
+
+**2026-12-19, Stage 3.2 DONE.** The protocol table moved into
+`engine.BaseGame` (docstring and hook lines); ARCHITECTURE.md and the
+add-card skill rewritten around the base class. Zero behaviour:
+`check_refactor --n=2000` against a clean `af029f6`, ALL IDENTICAL.
+`test_hook_protocol` gained E (plain 5 of 5, `--mutate` 4 of 4, the new set
+written before its run). Next: 3.3 (a new-deck template), 3.4 (the
+rules-restoring switches).

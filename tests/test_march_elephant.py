@@ -13,7 +13,7 @@
 HOW IT IS WIRED. The only opponent spell this model puts on YOUR turn is a
 counterspell, and it is cast inside `opponents.countered`. That function now
 calls `g.opponent_cast_on_your_turn(i)` when an engine defines it -- the
-optional-behaviour protocol in docs/ARCHITECTURE.md -- and only rendmaw's
+optional hook `engine.BaseGame` declares -- and only rendmaw's
 `Game` does, which runs `engine.march_elephant`. The token goes through
 `make_tokens`, the one token path, so the doublers apply to it.
 

@@ -32,7 +32,8 @@ and tests is DONE (§0z333: the gate parallelised, the CRN factor dropped);
 **item 60** is CLOSED (§0z334: `treasure_demand` FLIPPED ON by the
 owner); **Stage 3.1** of `docs/ENGINE_REFACTOR.md` is DONE (the
 structural test; its one exemption, lorehold's `extra_turn_full=False`,
-is Stage 3.4's). Next: Stage 3.2.
+is Stage 3.4's); **Stage 3.2** is DONE (the contract is `engine.BaseGame`).
+Next: Stage 3.3.
 
 **Start here.** Set on 2026-11-15, when the owner asked for both reviews
 (§0z192, §0z197) to be checked against the work since and the rest put in

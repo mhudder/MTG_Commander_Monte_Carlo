@@ -15,7 +15,7 @@ and all four were):
              with kill clocks built from route pieces (§0z140), life, bodies
              that attack you and each other (§0z200), removal and board
              wipes in each seat's main phase, and counterspells as you cast.
-             docs/ARCHITECTURE.md has the protocol.
+             The contract between it and an engine is `BaseGame`.
   NOT MODELLED  the pod's permanents beyond bodies and route pieces, any
              interaction outside its own main phase but a counterspell
              (§0z197 A6), politics, the stack, and your own decision skill
@@ -1455,27 +1455,86 @@ def charge_coloured_pain(g, pay, units) -> float:
 # ----------------------------------------------------------------------------
 
 class BaseGame:
-    """What every engine's Game has in common, written ONCE (§0z32).
+    """THE CONTRACT between an engine and everything shared (§0z32, §0z328).
 
-    Six engines, no base class, was structural fact 1 in ARCHITECTURE.md and
-    the reason §0u, §0z7, §0z8 and §0z30 happened: a rule that lives in a
-    method has six copies and the copies drift. This class holds the methods
-    whose six copies were byte-identical or differed only by omission --
-    `has`, `count`, `draw`, `deal_pod_damage` -- and `finish()` below holds
-    the tail of `simulate()` that assembled the output dict six times.
+    Every engine's Game is a subclass. This class is what shared code --
+    opponents.py, this file, sagas.py (CR 714), dice.py (CR 706) -- may ask
+    of a game, and what an engine fills in. It replaced a protocol table in
+    docs/ARCHITECTURE.md (the engine refactor's Stage 3.2): the contract is
+    written here, beside the code that reads it, so a hook and its meaning
+    cannot drift apart. `python -m tools.where --show BaseGame --in engine`.
 
-    An engine's Game inherits this and keeps everything that is genuinely
-    its own: `__init__` (each builds its own state), `power_of` (Angels,
-    Urza's Construct, dynamic lands), `on_creature_death`, `make_permanent`,
-    and karlov's `draw`, which overrides to model Alhammarret's Archive.
+    WHAT AN ENGINE MUST WRITE. `__init__` (its state, and `self.m`, a
+    `Metrics` seeded with the metrics it documents); `turn_main1` and
+    `turn_main2` (the base's raise: a main phase is the deck's own); and,
+    in its module, `simulate` as one `return run_game(...)` and one-line
+    `take_turn` / `combat` shims. `tests/test_shared_turn.py` holds all of
+    that, and that no engine reaches `main_phase` or `combat` from outside
+    the phase hooks. Everything else below is optional: `HouseGame
+    (SagaGame)` is a deck written as hooks on another engine's turn.
 
-    Where the copies DIFFERED the union was taken and the difference was
-    MEASURED, not argued (§0z32): over 400 staged-list games per deck, every
-    numeric output key is identical except karlov's `turn_lethal`, which a
-    drain win now stamps at the drain (as engine.py and tivit did) instead
-    of at the next `not living` check. azusa's copy did not record
-    `drain_damage`, and azusa has no pod-drain source, so nothing moved
-    there. No table reads either key.
+    WHAT THE BASE RUNS, each a section below with its own map:
+      THE TURN     `take_turn`: CR 500-514 in one order, a hook per phase
+                   (`turn_upkeep` ... `turn_pod`), `TURN_GATES` (where a
+                   decided game stops), `TURN_STATE`, `EOT_STATE`
+      COMBAT       `combat`: CR 506-511, a hook per step; the held-answer
+                   window, the hold-back, the tap and lifelink are defaults
+      MANA         `available_mana` / `pay_from` / `pay` / `can_afford`;
+                   an engine adds sources by overriding the first two
+      CASTING      `commander_cost`, `commander_countered`,
+                   `spell_countered`; the wipe gate is `own_wipe_castable`
+      SELECTION    `want_tier`, `lands_wanted`, `land_rank`: an engine's
+                   inputs to the one want order (`want_order`, §0z139)
+      THE GAME     `run_game` (one loop), `finish` (the output dict),
+                   `opening_hand` (`london_mulligan`), `has`, `count`,
+                   `draw`, `deal_pod_damage`
+
+    THE STATE SHARED CODE READS OFF THE GAME. Zones: `board`, `hand`,
+    `graveyard`, `library`; the command zone: `commander`, `commander_cast`,
+    `commander_tax`. The pod finds commander damage's attacker by IDENTITY,
+    `perm.card is g.commander` (§0z65), so an engine that rebuilds its
+    commander's Card loses the rule silently. The race: `turn`, `your_life`,
+    `result`, `opponents`, and the PRE-ROLLED grid `opp_rolls` /
+    `counter_rolls` (`opponents.make_pod`, sized past the horizon so a T10
+    game is the first ten rounds of the T20 one, §0z93). `cfg`, `m`. The
+    one removal event: `dying` (`opponents.simultaneous`, §0z76). Every
+    engine defines `power_of(perm)`.
+
+    THE POD'S CLOCK IS `opponents.pod_turn(g)`: `turn` minus
+    `m["extra_turns_taken"]` (§0z86). An engine whose extra turns advance
+    `turn` MUST count them there, or each one brings every kill a round
+    closer.
+
+    THE RULES A SITE GOES THROUGH. Not hooks: functions every engine calls,
+    each of which is the ONE place its rule lives, so a site that skips it
+    is a rule with a hole in it (§0z4's shape). Each docstring has the
+    detail.
+      `opponents.countered(g, card, idx)`  every cast you make: the pod's
+          counterspell, "can't be countered", the spell's own life loss,
+          its answer to a pod threat (§0z131, §0z151)
+      `opponents.hold_answer(g, card)`  in the main phase's option filter:
+          a pure answer waits while nothing it hits is out
+      `damage_you(g, n)`  damage dealt to you (Angel of Suffering, §0z135);
+          life LOSS and life payments do not go through it
+      `opponents.life_loss(o, n)`  every drop in an opponent's life
+          (Selenia's Curse, §0z74), and `opponents.lost_life(g, losses)`
+          once the event has landed ("whenever an opponent loses life",
+          §0z90)
+      `opponents.simultaneous(g)` / `watching(g, name, perm, another)`  one
+          removal event, and the look-back a death trigger reads (603.10a,
+          §0z76)
+      `opponents.trample_of`, `indestructible_of`, `flying_of`  a keyword
+          NOW: the generated set, then the engine's `*_granted` hook
+      `drew_from_empty` / `draw_is_safe`  a draw off an empty library loses
+          (704.5b, §0z42); an OPTIONAL draw asks first, a mandatory one
+          never does
+      `crn_random` / `crn_randrange` / `crn_shuffle`  every mid-game roll
+          (§0z17): `g.rng` is sealed after the opening hand
+
+    THE OPTIONAL HOOKS are declared below, each None ("this engine has no
+    such rule") with its line: what it is asked, when, and by whom. An
+    engine with the rule defines a method (or attribute) of that name.
+    `tests/test_hook_protocol.py` holds the protocol.
     """
 
     # THE MONARCH (2026-09-22). A designation, not a permanent, so it lives on
@@ -1515,66 +1574,71 @@ class BaseGame:
         deck has not said -- the first land found then wins."""
         return 0.0
 
-    # THE OPTIONAL HOOKS, DECLARED (the engine refactor's Stage 0.3, §0z328).
-    # What shared code -- opponents.py, this file, sagas.py, dice.py -- asks
-    # an engine and may get no answer to. Each is None HERE: "this engine has
-    # no such rule". An engine with one defines a method (or property) of the
-    # same name. Every read site is `getattr(g, name, None)`, so declaring
-    # them moved nothing; what it buys is that the protocol is written in the
-    # code, not only in docs/ARCHITECTURE.md's table, and that
-    # tests/test_hook_protocol.py fails on an engine method SHAPED like a hook
-    # (`on_*`, `pod_*`, `*_granted`) that is not declared here: a misspelt
-    # hook never fires, silently. Adding one: declare it here with its line,
-    # read it with `getattr(g, name, None)` (never `hasattr`, which is now
-    # always true), and the ARCHITECTURE table's row.
-    #   the pod's turn (opponents.pod_phase, §0z179)
+    # THE OPTIONAL HOOKS, DECLARED (the engine refactor's Stage 0.3, §0z328;
+    # their contract moved here from docs/ARCHITECTURE.md in Stage 3.2).
+    # What shared code asks an engine and may get no answer to. Each is None
+    # HERE: "this engine has no such rule". An engine with one defines a
+    # method (or attribute) of the same name. Every read is
+    # `getattr(g, name, None)`, never `hasattr` (always true now), and
+    # `tests/test_hook_protocol.py` fails on an engine method SHAPED like a
+    # hook (`on_*`, `pod_*`, `*_granted`) that is not declared here -- a
+    # misspelt hook never fires, silently -- and on a declared hook nothing
+    # reads, or one without its line. ADDING ONE: declare it here, None,
+    # with a line saying what it is asked and when; read it with `getattr`.
+    # Who defines a hook is not written here: `python -m tools.where --card`
+    # or a grep says, and a list of engines would rot.
+    #
+    #   the pod's turn (opponents.pod_phase: each opponent's turn whole, in
+    #   seat order, §0z179)
     pod_upkeep = None                 # (i): your step in opponent i's upkeep
     pod_main = None                   # (i): your step in opponent i's main phase
-    pod_end_step = None               # (i): opponent i's end step (§0z132)
-    pod_pieces_window = None          # (): a response from outside the hand (§0z160)
+    pod_end_step = None               # (i): opponent i's end step, under pod_bodies (§0z132)
+    pod_pieces_window = None          # (): after respond_to_pieces, a response from outside the hand (§0z160)
     pod_pieces_per_seat = None        # truthy: run that window in every seat
     pod_static_pt = None              # (): a static P/T shift on the pod's bodies
-    pod_tokens_enter = None           # tokens entering on the pod's turn
+    pod_tokens_enter = None           # (kind, n): tokens a pod gift gives YOU on the pod's turn (pod_gift's Treasures)
     #   the pod's events reported to you
-    on_pod_cast = None                # (o, what, piece): a pod spell (§0z281)
-    on_pod_bodies_entered = None      # (o, n): bodies entered (§0z281)
-    on_pod_lands_entered = None       # (o, n): your removal gave o lands
-    on_pod_creature_deaths = None     # (o, n): o's creatures died (§0z132)
-    on_opponent_lost_life = None      # (o, loss): "whenever an opponent loses life" (§0z90)
-    opponent_cast_on_your_turn = None  # (i): a counterspell on your turn (§0z47)
+    on_pod_cast = None                # (o, what, piece): each pod spell (pod_cast, §0z281)
+    on_pod_bodies_entered = None      # (o, n): bodies entered (bodies_entered, §0z281)
+    on_pod_lands_entered = None       # (o, n): a land your removal gave o (pod_gift)
+    on_pod_creature_deaths = None     # (o, n): o's creatures died -- bodies killed, or goaded chump-blockers (§0z132)
+    on_opponent_lost_life = None      # (o, loss): once per opponent, after lost_life lands the event (§0z90)
+    opponent_cast_on_your_turn = None  # (i): opponent i countered on your turn (countered, §0z47)
     #   your permanents, as the pod's removal and combat touch them
-    on_creature_death = None          # (n, perm): before the card reaches the graveyard
-    after_died = None                 # (perm): after it does -- persist (§0z84)
+    on_creature_death = None          # (n, perm): n creatures of yours died -- the pod's removal calls it, as an engine's own sacrifice may; BEFORE the card reaches the graveyard
+    after_died = None                 # (perm): once the dead creature's card IS in the graveyard -- what moves it back out (persist, §0z84)
     on_creature_exiled = None         # (perm): exiled, not died
-    exiled_instead_of_dying = None    # (perm): finality counters (§0z75)
-    artifact_died = None              # (card): artifact recursion
-    on_targeted = None                # (perm): "becomes the target" (§0z77)
-    before_wipe = None                # (): a response from the battlefield
+    exiled_instead_of_dying = None    # (perm): destroy asks after removing it; True = exiled, no graveyard, NO death trigger (finality, §0z75)
+    artifact_died = None              # (card): an artifact of yours went to the graveyard (recursion)
+    on_targeted = None                # (perm): picked as the pod's spot removal's target, before destroy; not when try_protect blanked the event (§0z77)
+    before_wipe = None                # (): the pod's wrath is about to resolve and no card from hand answered it -- a response from the battlefield
     on_your_creature_damaged = None   # (perm, n): damage that did not kill
-    self_protects = None              # (perm): the permanent answers for itself
+    self_protects = None              # (perm): True = it protects ITSELF from the pod's spot removal, at a cost the engine pays (§0z261)
     shroud_attached = None            # (perm): shroud from an attachment
     #   what your permanents are and can do, read by the pod
-    counts_as_creature = None         # (perm): a land that is a creature
-    is_land_creature_now = None       # (perm): Autumn Willow's question (§0z74)
+    counts_as_creature = None         # (perm): a land that is a creature right now
+    is_land_creature_now = None       # (perm): Autumn Willow's question, asked by on_mana_tap and spend (§0z74)
     animation_of = None               # (perm): an animated land's P/T
     animated_lands = None             # (): the lands animated now
-    indestructible_granted = None     # (perm): a GRANT, beside the generated set
-    flying_granted = None             # (perm)
-    reach_granted = None              # (perm)
+    indestructible_granted = None     # (perm): a GRANT, read only by opponents.indestructible_of beside the generated set
+    flying_granted = None             # (perm): a grant, read only by opponents.flying_of
+    reach_granted = None              # (perm): a grant of reach, so it blocks the pod's fliers (opponents.reach_of)
     keyword_granted = None            # (perm, kw): trample, first strike (§0z321)
-    grants_vigilance = None           # (perm)
+    grants_vigilance = None           # (perm): vigilance a name cannot carry, read by opponents.vigilant
     lifelink_of = None                # (perm): the pilot's lifelink read (§0z201)
-    cant_block = None                 # (perm)
+    cant_block = None                 # (perm): a "can't block" a name cannot carry, read by opponents.your_blockers (§0z322)
     craterhoof_reaches = None         # (perm): Craterhoof's pump reaches it
     planned_attackers = None          # (): your attack, before the hold-back
+    known_win = None                  # a card whose next resolution wins, which the pod has seen: known_win_share and countered read it (§0z62)
+    combat_hits = None                # set to [] before combat_damage: it fills with the attackers that CONNECTED (§0z74); combat_damage_step does
     #   paying, responding, gaining
-    response_pay = None               # (cost, dry, now): mana held up (§0z134)
+    response_pay = None               # (cost, dry, now): pay from mana held up through the pod's turn; dry asks only, now asks about your main phase (§0z134). Without it, no responses, silently
     response_cost = None              # (card): what a response costs this engine
     land_mana_live = None             # (perm): may this land tap for mana now (§0z332)
     extra_mana = None                 # (perm): [(colours, n)] an engine's doublers add (§0z332)
     response_cast = None              # (card): an instant cast in response (§0z323)
     add_ritual_mana = None            # (n, colours): a ritual's floating mana
-    land_tapped_for_mana = None       # (perm): on_mana_tap's report (§0z135)
+    land_tapped_for_mana = None       # (perm): on_mana_tap's report; queue anything it triggers, never act mid-payment (§0z135)
     gain_life = None                  # (n): this engine's lifegain event
     #   the shared rules modules: sagas.py (CR 714), dice.py (CR 706)
     on_lore_put = None                # (perm, n): lore counters added

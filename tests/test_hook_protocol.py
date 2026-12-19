@@ -2,7 +2,7 @@
 """The optional hooks between shared code and an engine are DECLARED, and only those.
 
     python -m tests.test_hook_protocol
-    python -m tests.test_hook_protocol --mutate   # 3 mutations, exact sets
+    python -m tests.test_hook_protocol --mutate   # 4 mutations, exact sets
 
 Stage 0.3 of the engine refactor (docs/ENGINE_REFACTOR.md, §0z328). Shared
 code -- opponents.py, engine.py, sagas.py, dice.py -- asks an engine for
@@ -19,6 +19,10 @@ CASES
      is declared, or is one of ENGINE_INTERNAL, which says why it is not
   D  every declared hook is read somewhere in edhmc/ (§0z12: a declared hook
      nothing reads is a loaded gun)
+  E  every declared hook's declaration carries its CONTRACT on its line: a
+     comment saying what it is asked, past its signature (Stage 3.2 moved
+     docs/ARCHITECTURE.md's protocol table there; a bare `= None` is a hook
+     nobody can write)
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   an engine grows a misspelt hook (`on_pod_casts`)          -> C
@@ -26,11 +30,16 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
      (lorehold and house define it. Not A: BaseGame's attribute stays.
      Not D: D is asked of the declared set, which no longer holds it.)
   a shared module asks `hasattr(g, "on_pod_cast")`          -> B
+  (Stage 3.2, written before its run:)
+  `on_targeted`'s declaration loses its comment              -> E
 
-UNMUTATED (§0z15): A reads BaseGame itself; D reads the source tree.
+UNMUTATED (§0z15): A reads BaseGame itself; D reads the source tree. E
+asks that a line exist and say something past `(args):`; whether it says
+the RIGHT thing is a reader's to judge.
 """
 import ast
 import os
+import re
 import sys
 
 import edhmc.engine as EN
@@ -93,6 +102,25 @@ def probes(srcs, names):
     return hits
 
 
+def contracts(srcs, decl):
+    """{hook: its declaration's comment, signature stripped} for every
+    declared hook assigned in BaseGame's body in edhmc/engine.py."""
+    src = srcs["edhmc/engine.py"]
+    lines = src.splitlines()
+    cls = next(n for n in ast.parse(src).body
+               if isinstance(n, ast.ClassDef) and n.name == "BaseGame")
+    out = {}
+    for n in cls.body:
+        if isinstance(n, ast.Assign) and len(n.targets) == 1 \
+                and isinstance(n.targets[0], ast.Name) \
+                and n.targets[0].id in decl:
+            line = lines[n.lineno - 1]
+            note = line.split("#", 1)[1] if "#" in line else ""
+            out[n.targets[0].id] = re.sub(r"^\s*\([^)]*\)\s*:?\s*", "",
+                                          note).strip()
+    return out
+
+
 def check(label, got, want):
     ok = got == want
     (PASS if ok else FAIL).append(label.split(" ")[0])
@@ -125,6 +153,10 @@ def run_cases(decl=None, srcs=None, classes=None):
     read = {n for _p, _l, _f, n, _d in probes(srcs, decl)}
     check("D every declared hook is read somewhere",
           sorted(decl - read), [])
+
+    notes = contracts(srcs, decl)
+    check("E every declared hook carries its contract on its line",
+          sorted(h for h in decl if len(notes.get(h, "")) < 10), [])
     return set(FAIL)
 
 
@@ -149,6 +181,11 @@ def main() -> int:
          dict(srcs=dict(sources(), **{
              "edhmc/_mutant.py": 'def f(g):\n    return hasattr(g, '
                                  '"on_pod_cast")\n'}))),
+        ("on_targeted's declaration loses its comment", {"E"},
+         dict(srcs=dict(sources(), **{"edhmc/engine.py": "\n".join(
+             (ln.split("#", 1)[0] if ln.lstrip().startswith("on_targeted =")
+              else ln)
+             for ln in sources()["edhmc/engine.py"].splitlines())}))),
     ]
     bad = 0
     for label, want, kw in muts:

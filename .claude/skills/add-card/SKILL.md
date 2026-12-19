@@ -150,21 +150,33 @@ the `CATALOG` in `edhmc/ledger/<deck>.py` (so a `Change` can name it).
 
 ## 4. Implement each modelled clause where behaviour lives
 
-`docs/ARCHITECTURE.md`, "Where a card's behaviour can live", is the full map.
+`docs/ARCHITECTURE.md`, "Where a card's behaviour can live", is the full map;
+the contract an engine fills is `engine.BaseGame` (`python -m tools.where
+--show BaseGame --in engine`).
 
 | engine | a spell's effect | a permanent entering | a trigger |
 |---|---|---|---|
-| `rendmaw.py` | `main_phase`, by `card.script` | `run_etb` | `make_tokens`, `on_creature_death`, `upkeep`, `activations`, `attack_triggers` |
-| `lorehold.py` | `apply_spell_effects` | `resolve_spell` | the miracle/top-deck loop, `upkeep` |
+| `rendmaw.py` | `main_phase`, by `card.script` | `engine.run_etb` | `make_tokens`, `on_creature_death`, `upkeep`, `activations`, `attack_triggers` |
+| `lorehold.py` | `apply_spell_effects` | `enters_battlefield` | `miracle_window`, `turn_upkeep` |
 | `karlov.py` | `resolve` | `creature_entered` | `gain_life` (every lifegain EVENT), `upkeep`, `end_step` |
 | `tivit.py` | `resolve` | `run_etb` | `on_tokens_created`, both token paths |
-| `shilgengar.py` | `Game.resolve` | `creature_entered` | `activations`, `upkeep`, `end_step` |
-| `azusa.py` | `Game.resolve` | `make_permanent` | `_landfall_payoffs`, `activations` |
+| `shilgengar.py` | `resolve` | `creature_entered` | `activations`, `upkeep`, `end_step` |
+| `azusa.py` | `resolve` | `make_permanent` | `_landfall_payoffs`, `activations` |
 | `trostani.py` | `resolve` | `make_permanent`, `creature_entered` | `create_tokens` (the one token path), `populate`, `upkeep`, `end_step` |
+| `saga.py` | `resolve` | `etb` | a Saga's chapter in `CHAPTERS` (CR 714 is `sagas.py`), `on_cast`, `upkeep`, `end_step` |
+| `house.py` | `resolve` | `etb` | `on_dice_rolled` (CR 706 is `dice.py`), `upkeep`, `end_step` |
 
-Shared primitives live in `engine.py` (`BaseGame`, `Card`, `Permanent`,
-`can_pay`, `spend`, `play_land`) and the pod in `opponents.py`. A rule in a
-module-level function is written once; one in a method drifts (§0z30, §0z32).
+**A rule that belongs to a step of the turn** goes in the engine's override
+of the base's hook for it: `turn_upkeep`, `turn_end`, `after_untap`; in
+combat `combat_begins`, `declare_attackers`, `end_of_combat`. **A mana
+source** goes in `available_mana` / `pay_from`, or `extra_mana` for one on
+a permanent. **A rule that answers the pod** (a death, a target, a wipe, a
+pod spell, a granted keyword) is the optional hook `BaseGame` declares; a
+new one is declared there with its contract line (`test_hook_protocol`
+E). An engine never writes its own turn or combat (`test_shared_turn`).
+Shared primitives are `engine.py`'s functions and the pod is
+`opponents.py`: a rule in a function or the base is written once; one in an
+engine's method drifts (§0z30, §0z32).
 
 - **Add a mechanism counter**: `g.m["conqueror_triggers"] += 1` where the
   text fires. A mechanism that fires zero times is unmistakable; a win rate
