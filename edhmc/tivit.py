@@ -2177,8 +2177,8 @@ def upkeep(g):
         g.make_tokens(sum(1 for x in pick if x == 1), 1, 1, "Citizen")
         g.draw(sum(1 for x in pick if x == 2))
     # "Whenever an opponent casts their SECOND spell each turn, create a
-    # Treasure." From the pod's own casting since item 52 (§0z246,
-    # `monologue_from_pod`); off, the old per-round rate.
+    # Treasure." From the pod's own casting since item 52 (§0z246, with
+    # `pod_mana`); off, the old per-round rate.
     make_token(g, "Treasure", monologue_treasures(g))
     if OPP.pod_tax_on(g, g.cfg.get("rhystic_from_pod", True)):
         # "Whenever an opponent casts a spell, you may draw a card unless

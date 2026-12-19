@@ -188,10 +188,8 @@ def biotransference_on(g) -> bool:
     control and creature cards you own that aren't on the battlefield." It
     was KNOWN_BLIND and unimplemented (§0z116 item 2). Every zone is yours in
     this model, so the rule is: while it is on your battlefield, every
-    creature card is also an artifact. `biotransference_text` restores the
-    blank."""
-    return (g.cfg.get("biotransference_text", True)
-            and g.has("Biotransference"))
+    creature card is also an artifact."""
+    return g.has("Biotransference")
 
 
 def card_types(g, card) -> frozenset:
@@ -2294,6 +2292,20 @@ REMOVED_SWITCHES = {
     "furygale_reduction": "§0z124 (card text: Furygale Flocking's cost reduction)",
     "act_pod_count": "§0z153 (card text: Blasphemous Act counts the pod's creatures)",
     "tithe_shared": "§0z151 (card text: Smothering Tithe's shared rule)",
+    "angel_of_suffering": "§0z135 (card text: Angel of Suffering's replacement)",
+    "biotransference_text": "§0z117 (card text: Biotransference)",
+    "cycling": "§0z226 (card text: cycling)",
+    "dryad_basic_types": "§0z321 (card text: Dryad of the Ilysian Grove's basic land types)",
+    "karoo_bounce": "§0z115 (card text: a karoo returns a land)",
+    "land_etb_rules": "§0z115 (card text: a land's enters-tapped conditions)",
+    "land_only_if": "§0z115 (card text: a land's activation restrictions)",
+    "swarmweaver_deathtouch": "§0z232 (card text: The Swarmweaver's deathtouch)",
+    "vault_paid": "§0z115 (card text: Vault of the Archangel's cost)",
+    "vigor_counters": "§0z118 (card text: Primal Vigor doubles counters)",
+    "elder_fetch": "§0z83 (card text: Sakura-Tribe Elder's fetch)",
+    "monologue_from_pod": "§0z246 (card text: Monologue Tax on the pod's casts)",
+    "tithe_from_pod": "§0z246 (card text: Smothering Tithe on the pod's draws)",
+    "gloomshrieker_text": "§0z83 (card text: Gloomshrieker)",
 }
 
 
@@ -2442,10 +2454,7 @@ def plus_counters(g, n: int) -> int:
     put on a creature, twice that many +1/+1 counters are put on that
     creature instead." It was said in trostani (`counter_doubler`) and
     nowhere in rendmaw, which has six cards that put counters. Loyalty
-    counters are not +1/+1 counters and do not read this.
-    `vigor_counters=False` is the old rule."""
-    if not g.cfg.get("vigor_counters", True):
-        return n
+    counters are not +1/+1 counters and do not read this."""
     return n * 2 ** g.count("Primal Vigor")
 
 
@@ -2470,13 +2479,10 @@ def backwoods_pool(units, land):
 # at land text. Every engine that plays a land through `play_land` (rendmaw,
 # lorehold, karlov, tivit, shilgengar) gets these; azusa plays its own and
 # trostani has its own copy, which `tests/test_land_rules.py` checks agrees.
-# Each rule has a switch that restores the pre-§0z115 behaviour:
-#   land_etb_rules   the enters-tapped conditions and the shocklands' 2 life
-#   (land_fetch, a fetchland searching when played, has no switch since
-#    Stage 3.4, §0z335)
-#   karoo_bounce     a karoo returns a land to hand
-#   land_only_if     Tainted Field's Swamp, Temple of the False God's five
-#   painland_life    (above) the painlands' and horizon lands' life
+# The enters-tapped conditions and the shocklands' 2 life, a fetchland's
+# search, a karoo's bounce, and Tainted Field's Swamp and Temple of the False
+# God's five had switches that restored the pre-§0z115 behaviour; they were
+# removed in Stage 3.4 (§0z335). `painland_life` (above) is the one left.
 
 BASIC_NAMES = frozenset({"Plains", "Island", "Swamp", "Mountain", "Forest",
                          "Wastes"})
@@ -2496,8 +2502,7 @@ def land_types(card) -> tuple:
 # "{T}: Add [mana symbol]" (305.6). ONE rule for every engine that plays lands
 # through this module (§0z321): the pool read it as rendmaw's colours (B, G,
 # C, hard-coded in `available_mana`) and never as land types, and the Saga
-# engine had to replace the units itself (§0z319). `dryad_basic_types` False
-# restores the old reading. BLIND TO a land you control that is not on the
+# engine had to replace the units itself (§0z319). BLIND TO a land you control that is not on the
 # battlefield (none is) and to azusa's and trostani's own land code, which
 # play no Dryad.
 DRYAD = "Dryad of the Ilysian Grove"
@@ -2506,7 +2511,7 @@ BASIC_COLOURS = frozenset("WUBRG")
 
 
 def dryad_on(g) -> bool:
-    return g.has(DRYAD) and g.cfg.get("dryad_basic_types", True)
+    return g.has(DRYAD)
 
 
 def is_swamp_now(g, card) -> bool:
@@ -2530,9 +2535,9 @@ def controls_type(g, kind: str, exclude=None) -> bool:
 def land_colours(g, card) -> frozenset:
     """The colours a land can tap for NOW. Tainted Field: "{T}: Add {C}.
     {T}: Add {W} or {B}. Activate only if you control a Swamp." -- without
-    a Swamp it makes {C} only (`land_only_if`)."""
+    a Swamp it makes {C} only."""
     rule = LAND_RULES.get(card.name, {}).get("only_if")
-    if (rule and rule[0] == "control" and g.cfg.get("land_only_if", True)
+    if (rule and rule[0] == "control"
             and not controls_type(g, rule[1])):
         return frozenset({"C"})
     return card.produces
@@ -2555,9 +2560,9 @@ def fetch_waits(g, card) -> bool:
 def land_enters_tapped(g, card, preview: bool = False) -> bool:
     """Does `card` enter tapped, by its own text, given the board NOW (the
     land itself not yet on it)? `preview` asks without paying: a shockland
-    is assumed paid when the life can be spared. With `land_etb_rules` off
-    -- or no rule -- the module's static `tapped` field answers, which is
-    every engine's behaviour before §0z115.
+    is assumed paid when the life can be spared. With no rule the module's
+    static `tapped` field answers, which was every land's answer before
+    §0z115.
 
       shock    "you may pay 2 life. If you don't, it enters tapped" -- paid
                while it leaves `shock_life_floor` (15), trostani's rule
@@ -2570,7 +2575,7 @@ def land_enters_tapped(g, card, preview: bool = False) -> bool:
       reveal   "you may reveal a Plains or Swamp card from your hand"
     """
     rule = LAND_RULES.get(card.name, {}).get("etb")
-    if rule is None or not g.cfg.get("land_etb_rules", True):
+    if rule is None:
         return bool(card.tapped)
     kind = rule[0]
     lands = [p for p in g.board if p.card.is_land]
@@ -2669,7 +2674,7 @@ def after_land_enters(g, perm) -> None:
     """A land's own enter trigger and the pilot's immediate crack (§0z115):
     a karoo returns a land to hand; a fetchland searches."""
     rule = LAND_RULES.get(perm.card.name, {})
-    if rule.get("karoo") and g.cfg.get("karoo_bounce", True):
+    if rule.get("karoo"):
         karoo_bounce(g, perm)
     if "fetch" in rule and perm in g.board:
         crack_land_fetch(g, perm, rule["fetch"])
@@ -2749,13 +2754,7 @@ def vault_of_the_archangel(g, attackers, pay) -> bool:
     lifelink tests read, and since §0z230 `opponents.deathtouch_of` too: a
     Vault turn's attackers kill what blocks them whatever its toughness
     (`vault_deathtouch=False` is the old rule, where they killed only by
-    power -- §0z206's floor 1).
-    `vault_paid=False` restores karlov's free lifelink."""
-    if not g.cfg.get("vault_paid", True):
-        if any(p.card.name == "Vault of the Archangel" for p in g.board):
-            g.vault_turn = g.turn
-            return True
-        return False
+    power -- §0z206's floor 1)."""
     vault = next((p for p in g.board if p.card.name == "Vault of the Archangel"
                   and not p.tapped), None)
     if vault is None or not attackers:
@@ -2819,9 +2818,9 @@ def named_land_mana(g, p) -> int | None:
         return 2
     # TEMPLE OF THE FALSE GOD (§0z115): "{T}: Add {C}{C}. Activate only if you
     # control five or more lands." Its module lists one {C}, which tapped for
-    # one from the first turn: wrong both ways. `land_only_if` restores that.
+    # one from the first turn: wrong both ways.
     rule = LAND_RULES.get(name, {}).get("only_if")
-    if rule and rule[0] == "lands" and g.cfg.get("land_only_if", True):
+    if rule and rule[0] == "lands":
         n = sum(1 for q in g.board if q.card.is_land)
         return 2 if n >= rule[1] else 0
     if name == "Gaea's Cradle":
@@ -2846,9 +2845,8 @@ def available_mana(g: BaseGame) -> list[frozenset]:
     owners: list = []
     weights: list = []
     # Dryad of the Ilysian Grove: every land also taps for each basic type's
-    # colour (`land_types_now`, §0z321); off, rendmaw's old B/G/C.
-    all_lands_any = g.has(DRYAD)
-    dryad_rule = all_lands_any and g.cfg.get("dryad_basic_types", True)
+    # colour (`land_types_now`, §0z321).
+    dryad_rule = dryad_on(g)
     any_color = frozenset({"B", "G", "C"})
     demand = hand_colour_demand(g)
     wants: dict = {}            # per colour set: twenty Forests ask once
@@ -2888,10 +2886,8 @@ def available_mana(g: BaseGame) -> list[frozenset]:
                 continue              # 302.6: a summoning-sick land creature
             if live is not None and not live(p):
                 continue
-            if dryad_rule:
-                src = land_colours(g, c) | BASIC_COLOURS
-            else:
-                src = any_color if all_lands_any else land_colours(g, c)
+            src = (land_colours(g, c) | BASIC_COLOURS if dryad_rule
+                   else land_colours(g, c))
             amt = named_land_mana(g, p)
             if amt is None:
                 amt = 2 if "bounce" in c.tags else 1
@@ -3138,10 +3134,8 @@ def damage_you(g, n: float) -> float:
     route's kill), painlands and Talismans (`charge_coloured_pain`), Ancient
     Tomb (`on_mana_tap`), shilgengar's Midnight Reaper. Life LOSS (Phyrexian
     Arena, Dark Prophecy) and life PAYMENTS (fetches, the horizon lands) are
-    not damage and do not come here. `angel_of_suffering=False` is the old
-    flier with no text."""
-    if (n <= 0 or not g.cfg.get("angel_of_suffering", True)
-            or not g.has("Angel of Suffering")):
+    not damage and do not come here."""
+    if n <= 0 or not g.has("Angel of Suffering"):
         return n
     owed = getattr(g, "angel_mill_owed", 0.0) + 2.0 * n
     k = int(owed + 1e-9)
@@ -3379,7 +3373,7 @@ def run_etb(g: BaseGame, perm: Permanent):
         g.draw(1)
     elif s == "draw2":
         g.draw(2)
-    if perm.card.name == "Gloomshrieker" and g.cfg.get("gloomshrieker_text", True):
+    if perm.card.name == "Gloomshrieker":
         # "When this creature enters, return target permanent card from your
         # graveyard to your hand." (Scryfall, 2026-09-29; §0z83.) The pick is
         # the highest-priority nonland permanent card, a land only if that is
@@ -3509,8 +3503,6 @@ def cycle_step(g, pay) -> None:
                       library (`_evasion.LAND_SUBTYPES`, generated), revealed
                       and shuffled; none left, nothing is paid.
     Trostani keeps its own Scattered Groves rule while it is SUSPENDED."""
-    if not g.cfg.get("cycling", True):
-        return
     from edhmc.decks._evasion import CYCLING, LAND_SUBTYPES
     lands = sum(1 for p in g.board if p.card.is_land)
     for c in [x for x in g.hand if x.name in CYCLING]:
@@ -3751,12 +3743,12 @@ def tithe_treasures(g) -> int:
     """SMOTHERING TITHE, one rule for lorehold and shilgengar (§0z151):
     "Whenever an opponent draws a card, that player may pay
     {2}. If the player doesn't, you create a Treasure token." Since item 52
-    (§0z246, `tithe_from_pod`, with `pod_mana`): each opponent's draw step,
-    unpaid from what it had left over, since your last upkeep. Off, the old
+    (§0z246, with `pod_mana`): each opponent's draw step, unpaid from what
+    it had left over, since your last upkeep. `pod_mana` off, the old
     rule: one Treasure per LIVING opponent per round, each declining to pay
     (shilgengar's reading); lorehold's older copy made a flat 2 whoever was
     alive. Returns how many to make; the caller adds them its own way."""
-    if OPP.pod_tax_on(g, g.cfg.get("tithe_from_pod", True)):
+    if OPP.pod_mana_on(g):
         # §0z246: each opponent's draw, unpaid from what it had left over
         # (`opponents.settle_pod_taxes`), since your last upkeep.
         return OPP.take_owed(g, "tithe")
@@ -3768,11 +3760,11 @@ def tithe_treasures(g) -> int:
 def monologue_treasures(g) -> int:
     """MONOLOGUE TAX, one rule for tivit and lorehold (§0z246): "Whenever an
     opponent casts their second spell each turn, you create a Treasure
-    token." With `monologue_from_pod` (and `pod_mana`), the opponents who
+    token." With `pod_mana`, the opponents who
     cast a second spell in a turn since your last upkeep
     (`opponents.pod_cast`); otherwise the flat `monologue_tax_rate` (2) a
     round. Returns how many to make; the caller makes them its own way."""
-    if OPP.pod_tax_on(g, g.cfg.get("monologue_from_pod", True)):
+    if OPP.pod_mana_on(g):
         return OPP.take_owed(g, "monologue")
     if not g.has("Monologue Tax"):
         return 0
@@ -4305,9 +4297,7 @@ def sakura_tribe_elder(g) -> None:
     left to find. Your blockers are not modelled, so the chump-then-sacrifice
     line has nothing to buy here, and the end step still untaps the land for
     your next turn. The death is real -- Blood Artist, the Plunderer and
-    Meathook see it. `elder_fetch=False` restores the vanilla 1/1 (§0z83)."""
-    if not g.cfg.get("elder_fetch", True):
-        return
+    Meathook see it. It was a vanilla 1/1 before §0z83."""
     for p in [p for p in g.board if p.card.name == "Sakura-Tribe Elder"]:
         if not any(c.is_land and c.name in BASIC_LANDS for c in g.library):
             return
@@ -4333,10 +4323,8 @@ INSECT_SPIDER_TOKENS = ("Insect token", "Spider token")
 
 def swarmweaver_deathtouch(g, perm) -> bool:
     """The Swarmweaver's delirium deathtouch for an Insect or Spider of
-    yours, attacking or blocking (§0z232). `swarmweaver_deathtouch=False` is
-    the old rule."""
-    return (g.cfg.get("swarmweaver_deathtouch", True)
-            and swarmweaver_bonus(g, perm) > 0)
+    yours, attacking or blocking (§0z232)."""
+    return swarmweaver_bonus(g, perm) > 0
 
 
 def swarmweaver_bonus(g, perm) -> int:

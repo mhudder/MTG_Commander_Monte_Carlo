@@ -32,8 +32,9 @@ CASES
   E  Monologue Tax: the second spell of a turn owes a Treasure, the third
      does not; a second spell on a NEW turn owes another
   F  `engine.tithe_treasures` hands over what is owed, then nothing
-  G  the switches off are the flat rates: Tithe one a living opponent (3),
-     Monologue Tax `monologue_tax_rate` (2)
+  G  `pod_mana` off is the flat rates: Tithe one a living opponent (3),
+     Monologue Tax `monologue_tax_rate` (2) (the cards' own switches,
+     `tithe_from_pod` and `monologue_from_pod`, went in Stage 3.4, §0z335)
   H  Mind's Eye, azusa, at an opponent's upkeep: an untapped Forest pays
      {1} and you draw (H1); everything tapped, no draw (H2)
   J  a TAX is not a spell: `pod_spend(..., "tax")` triggers no Rhystic
@@ -148,9 +149,8 @@ def run_cases():
     check("F tithe_treasures hands over what is owed, then nothing",
           [EN.tithe_treasures(g), EN.tithe_treasures(g)], [2, 0])
 
-    g, o = game("Smothering Tithe", "Monologue Tax", tithe_from_pod=False,
-                monologue_from_pod=False)
-    check("G the switches off: the flat rates",
+    g, o = game("Smothering Tithe", "Monologue Tax", pod_mana=False)
+    check("G pod_mana off: the flat rates",
           [EN.tithe_treasures(g), EN.monologue_treasures(g)], [3, 2])
 
     def azusa(untapped):

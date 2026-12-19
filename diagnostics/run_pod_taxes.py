@@ -7,7 +7,7 @@
 
 Each deck's baseline and the rows of its tax cards (keep minus the
 median-priority blank, `tools.ablation`'s own `play` and `blanked`, on
-`build_pending()`'s list) with the four switches OFF -- the engine before
+`build_pending()`'s list) with the switch OFF (four until Stage 3.4) -- the engine before
 -- and ON, ON THE SAME SEEDS, so each change is paired per seed and
 carries its own CI.
 
@@ -28,14 +28,14 @@ from edhmc.experiment import DEFAULT_CFG
 from edhmc.pending import build_pending
 
 N, HORIZONS = 15000, (10, 20)
-# `minds_eye_from_pod` was the fourth; removed in Stage 3.4 (§0z335), so
-# Mind's Eye has no off arm and azusa is not measured here.
-KNOBS = ("rhystic_from_pod", "tithe_from_pod", "monologue_from_pod")
+# `tithe_from_pod`, `monologue_from_pod` and `minds_eye_from_pod` were the
+# other three; removed in Stage 3.4 (§0z335), so only Rhystic Study has an
+# off arm and only tivit's Rhystic row is measured here. Their rows under
+# both rules are §0z246's.
+KNOBS = ("rhystic_from_pod",)
 RULES = {"off": dict(DEFAULT_CFG, **{k: False for k in KNOBS}),
          "on": dict(DEFAULT_CFG, **{k: True for k in KNOBS})}
-CARDS = {"tivit": ["Rhystic Study", "Monologue Tax"],
-         "lorehold": ["Smothering Tithe"],
-         "shilgengar": ["Smothering Tithe"]}
+CARDS = {"tivit": ["Rhystic Study"]}
 
 
 def job(args):

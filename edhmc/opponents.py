@@ -1313,8 +1313,7 @@ def pod_cast(g, o, what: str, piece=None) -> None:
     if o.cast_turn != turn:
         o.cast_turn, o.casts = turn, 0
     o.casts += 1
-    if (o.casts == 2 and g.has("Monologue Tax")
-            and pod_tax_on(g, g.cfg.get("monologue_from_pod", True))):
+    if o.casts == 2 and g.has("Monologue Tax") and pod_mana_on(g):
         pod_owed(g)["monologue"] += 1                    # "their second spell"
         g.m["monologue_triggers"] += 1
     if (g.has("Rhystic Study")
@@ -1336,8 +1335,7 @@ def settle_pod_taxes(g, i) -> None:
     if not pod_mana_on(g):
         return
     o = g.opponents[i]
-    if (g.has("Smothering Tithe")
-            and pod_tax_on(g, g.cfg.get("tithe_from_pod", True))):
+    if g.has("Smothering Tithe") and pod_mana_on(g):
         pod_owed(g)["tithe"] += _pay_unless(g, o, 1, 2.0, "tithe")
     n, o.rhystic_pending = o.rhystic_pending, 0
     if n:

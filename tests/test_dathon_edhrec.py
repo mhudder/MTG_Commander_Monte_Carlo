@@ -52,7 +52,8 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   cost_of returns the printed cost                  -> GT, LS1
   deal_pod_damage does nothing                      -> LS2, EW1
   turn_land_drops is 1                              -> DY1
-  dryad_basic_types False (cfg, §0z321)             -> DY2, DY3
+  the old Dryad reading (§0z321; was the switch
+  `dryad_basic_types`, Stage 3.4)                   -> DY2, DY3
   Entity Tracker out of CONSTELLATION_DRAWERS       -> ET1, ET2
   composer does nothing                             -> CS1, CS3, SM
   creature_ability_cost returns the cost            -> TG1, TG2
@@ -371,6 +372,20 @@ def run_sagas():
           sorted(k for k, v in tot.items() if v <= 0), [])
 
 
+def _old_dryad():
+    """The old Dryad reading, written out (its switch `dryad_basic_types`
+    removed in Stage 3.4, §0z335): no basic land types, and under Dryad
+    every land's unit rendmaw's hard-coded B/G/C. Returns its undo."""
+    real_on, real_colours = EN.dryad_on, EN.land_colours
+    EN.dryad_on = lambda g: False
+    EN.land_colours = lambda g, card: (frozenset("BGC") if g.has(EN.DRYAD)
+                                       else real_colours(g, card))
+
+    def undo():
+        EN.dryad_on, EN.land_colours = real_on, real_colours
+    return undo
+
+
 def main():
     if not MUTATE:
         return 1 if run_cases() else 0
@@ -429,8 +444,7 @@ def main():
          printed_cost),
         ("deal_pod_damage does nothing", {"LS2", "EW1"}, None, no_damage),
         ("turn_land_drops is 1", {"DY1"}, None, one_drop),
-        ("dryad_basic_types False", {"DY2", "DY3"},
-         {"dryad_basic_types": False}, None),
+        ("the old Dryad reading", {"DY2", "DY3"}, None, _old_dryad),
         ("Entity Tracker out of CONSTELLATION_DRAWERS", {"ET1", "ET2"},
          None, no_tracker),
         ("composer does nothing", {"CS1", "CS3", "SM"}, None, no_composer),
@@ -454,11 +468,12 @@ def main():
         CFG.clear()
         if cfg:
             CFG.update(cfg)
-        if patch:
-            patch()
+        undo = patch() if patch else None
         try:
             got = run_cases()
         finally:
+            if callable(undo):
+                undo()
             SA.SagaGame.cost_of = real_cost
             SA.SagaGame.deal_pod_damage = real_dmg
             SA.SagaGame.turn_land_drops = real_drops

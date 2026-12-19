@@ -24,7 +24,8 @@ CASES
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   kokusho_text=False          -> A, B
-  biotransference_text=False  -> C, D, E, F, G
+  Biotransference blank        -> C, D, E, F, G   (was
+                                `biotransference_text=False`, Stage 3.4)
   the old discards: triggers fired, no card removed
                               -> H, I   (was `discard_text=False`, Stage 3.4;
                                          a copy of Looting now fires its
@@ -193,6 +194,11 @@ def main() -> int:
         TI.coercive_carnage = lambda g: OPP.resolve_own_wipe(g)
         return lambda: setattr(TI, "coercive_carnage", real)
 
+    def no_bio():
+        real = EN.biotransference_on
+        EN.biotransference_on = lambda g: False
+        return lambda: setattr(EN, "biotransference_on", real)
+
     def old_discards():
         # the pre-§0z117 discard: Monument's triggers, no card removed
         real = LO.discard_cards
@@ -203,7 +209,7 @@ def main() -> int:
     # switch Stage 3.4 removed and returns its undo.
     mutations = [
         ({"kokusho_text": False}, {"A", "B"}),
-        ({"biotransference_text": False}, {"C", "D", "E", "F", "G"}),
+        ({}, {"C", "D", "E", "F", "G"}, no_bio),
         ({}, {"H", "I"}, old_discards),
         ({}, {"M"}, old_portal),
     ]

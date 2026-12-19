@@ -24,7 +24,8 @@ CASES
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   the old rule (azusa's `indestructible_granted`
   and `reach_granted` False)              -> A, C, D
-  swarmweaver_deathtouch=False            -> E
+  The Swarmweaver grants no deathtouch
+  (was `swarmweaver_deathtouch=False`)    -> E
   reach_of reads the name only            -> A, D
 
 UNMUTATED (§0z15): B is the old reading under every rule here.
@@ -134,8 +135,8 @@ def main() -> int:
         "the old rule: azusa grants neither": ({"A", "C", "D"}, {}, [
             (AZ.AzusaGame, "indestructible_granted", lambda g, perm: False),
             (AZ.AzusaGame, "reach_granted", lambda g, perm: False)]),
-        "swarmweaver_deathtouch=False": ({"E"},
-                                         {"swarmweaver_deathtouch": False}, []),
+        "the old rule: no Swarmweaver deathtouch": ({"E"}, {}, [
+            (EN, "swarmweaver_deathtouch", lambda g, perm: False)]),
         "reach_of reads the name only": ({"A", "D"}, {}, [
             (OPP, "reach_of", name_only)]),
     }

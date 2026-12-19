@@ -29078,6 +29078,24 @@ so they go too.
   `run_lookback_finality` and `run_floors_batch` drop an arm on a removed
   switch and report it as removed; `run_land_fidelity` keeps each group's
   live knobs.
+- (e5) engine.py: `angel_of_suffering`, `biotransference_text`, `cycling`,
+  `dryad_basic_types` (the pool now reads `dryad_on`, the one name for the
+  rule), `karoo_bounce`, `land_etb_rules`, `land_only_if`,
+  `swarmweaver_deathtouch`, `vault_paid`, `vigor_counters`, `elder_fetch`,
+  `monologue_from_pod` and `tithe_from_pod` (`pod_mana` off still gives
+  both flat rates; `rhystic_from_pod` is not group T and stays), and
+  `gloomshrieker_text` (rendmaw's finality hook too). Two neighbour cases
+  gone (`test_cycling` F, `test_dryad_types` DT4);
+  `test_pod_taxes` G reads
+  `pod_mana` off now. Stand-ins, each expected set written before its run:
+  `test_land_rules` (every land its module's `tapped`; no karoo bounce;
+  no activation restriction; the free Vault in all three holders),
+  `test_cycling` (`cycle_step` a no-op), `test_dryad_types` and
+  `test_dathon_edhrec` (no basic types and rendmaw's B/G/C units),
+  `test_oracle_batch` (`plus_counters` doubles nothing), `test_top_five`
+  (`biotransference_on` False), `test_granted_keywords` (no Swarmweaver
+  deathtouch). No test set `angel_of_suffering`, `elder_fetch` or
+  `gloomshrieker_text`. `run_pod_taxes` measures Rhystic Study alone.
 
 ## How to read an ablation table
 

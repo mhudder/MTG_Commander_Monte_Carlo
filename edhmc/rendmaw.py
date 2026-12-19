@@ -215,8 +215,8 @@ class Game(BaseGame):
         introduced for finality counters (§0z75), asked by the shared
         `opponents.destroy`: exiled, so no death trigger and no graveyard.
         A token copy has the ability too. Counted under `finality_exiled`,
-        the key `destroy` already writes. `gloomshrieker_text=False`
-        restores a Gloomshrieker that dies (§0z83).
+        the key `destroy` already writes. It was a Gloomshrieker that dies
+        before §0z83.
 
         Only `destroy` asks, and in rendmaw's current list that is every way
         Gloomshrieker can leave: the outlets that sacrifice NONTOKEN
@@ -224,8 +224,7 @@ class Game(BaseGame):
         in it. Should one come back, its path must ask this too."""
         if id(perm) in self.__dict__.get("whip_returned", ()):
             return True           # Whip of Erebos's clause (§0z85)
-        return (perm.card.name == "Gloomshrieker"
-                and self.cfg.get("gloomshrieker_text", True))
+        return perm.card.name == "Gloomshrieker"
 
     def on_creature_death(self, n: int = 1, perm: Optional[Permanent] = None):
         """Aristocrats drain. Each Blood Artist effect costs the pod 3 life per

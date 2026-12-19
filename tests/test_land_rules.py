@@ -44,15 +44,19 @@ CASES
   Z  azusa's Crystal Vein is sacrificed when its {C}{C} unlocks a card
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
-  land_etb_rules=False      -> D, E, F, G
+  every land enters as its module's `tapped`
+  (`land_etb_rules`' stand-in, Stage 3.4)          -> D, E, F, G
   painland_life=False       -> H, I, J
   the old fetch rule (no crack, no fetch life;
   `land_fetch`'s stand-in since Stage 3.4, §0z335) -> K, L, Q
-  karoo_bounce=False        -> M
-  land_only_if=False        -> N, O, P
+  the karoo bounces nothing (`karoo_bounce`'s)    -> M
+  no activation restriction read (`land_only_if`'s:
+  `land_colours` the module's, the Temple's count
+  not read)                                       -> N, O, P
   nykthos_devotion=False    -> R
   eldrazi_temple=False      -> S
-  vault_paid=False          -> T
+  the Vault free whenever it is out, in every
+  holder (`vault_paid`'s)                         -> T
   locthwain=False           -> U
   castle_ardenvale=False    -> V
   high_market=False         -> W
@@ -412,6 +416,25 @@ def _old_azusa_crack(self, card):
 
 
 REAL_CRACK = AZ.AzusaGame.crack_fetch
+REAL_NAMED = EN.named_land_mana
+
+
+def _old_named(g, p):
+    """`named_land_mana` without the "only if you control N lands" read:
+    the old code fell through to the module's own mana."""
+    rule = LAND_RULES.get(p.card.name, {}).get("only_if")
+    if rule and rule[0] == "lands":
+        return None
+    return REAL_NAMED(g, p)
+
+
+def _old_vault(g, attackers, pay):
+    """Karlov's old Vault: free team lifelink whenever it is out."""
+    if any(p.card.name == "Vault of the Archangel" for p in g.board):
+        g.vault_turn = g.turn
+        return True
+    return False
+
 OLD_FETCH = [(EN, "crack_land_fetch", lambda g, perm, rule: None),
              (AZ.AzusaGame, "crack_fetch", _old_azusa_crack),
              (EN, "fetch_waits", lambda g, card: False)]
@@ -424,14 +447,19 @@ def main() -> int:
         print(f"\n{len(PASS)} passed, {len(FAIL)} failed")
         return 1 if FAIL else 0
     mutations = [
-        ({"land_etb_rules": False}, {"D", "E", "F", "G"}),
+        ({}, {"D", "E", "F", "G"}, [(EN, "land_enters_tapped",
+                                     lambda g, card, preview=False:
+                                     bool(card.tapped))]),
         ({"painland_life": False}, {"H", "I", "J"}),
         ({}, {"K", "L", "Q"}, OLD_FETCH),
-        ({"karoo_bounce": False}, {"M"}),
-        ({"land_only_if": False}, {"N", "O", "P"}),
+        ({}, {"M"}, [(EN, "karoo_bounce", lambda g, perm: None)]),
+        ({}, {"N", "O", "P"}, [(EN, "land_colours",
+                                lambda g, card: card.produces),
+                               (EN, "named_land_mana", _old_named)]),
         ({"nykthos_devotion": False}, {"R"}),
         ({"eldrazi_temple": False}, {"S"}),
-        ({"vault_paid": False}, {"T"}),
+        ({}, {"T"}, [(m, "vault_of_the_archangel", _old_vault)
+                     for m in (EN, KA, SH)]),
         ({"locthwain": False}, {"U"}),
         ({"castle_ardenvale": False}, {"V"}),
         ({"high_market": False}, {"W"}),

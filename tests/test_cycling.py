@@ -19,14 +19,15 @@ CASES
      first run expected the basic, which the rule does not fetch -- the
      expectation corrected, said so), the Angel to the graveyard
   E  the same with a land in hand: kept
-  F  NEIGHBOUR: `cycling` False, A's setup: kept
+  (F, `cycling` False as a neighbour, went with the switch in Stage 3.4,
+     §0z335)
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
-  cycling=False                  -> A, D
+  the old rule (`cycle_step` a no-op) -> A, D
   cycle_land_floor=0             -> B
   the draw is always safe        -> C
 
-UNMUTATED (§0z15): E and F keep the card under every rule here.
+UNMUTATED (§0z15): E keeps the card under every rule here.
 """
 import random
 import sys
@@ -115,11 +116,6 @@ def run_cases():
     g = shil(True)
     EN.cycle_step(g, lambda c: g.pay(c))
     check("E a land in hand: the Angel kept", g.m["landcycled"], 0)
-
-    g = karlov(6)
-    g.cfg["cycling"] = False
-    EN.cycle_step(g, lambda c: KV.pay_cost(g, c))
-    check("F NEIGHBOUR: cycling False: kept", g.m["cycled"], 0)
     return set(FAIL)
 
 
@@ -133,7 +129,8 @@ def main() -> int:
 
     print("MUTATION RUN -- exact sets\n")
     muts = {
-        "cycling=False": ({"A", "D"}, {"cycling": False}, []),
+        "the old rule: no cycling": ({"A", "D"}, {}, [
+            (EN, "cycle_step", lambda g, pay: None)]),
         "cycle_land_floor=0": ({"B"}, {"cycle_land_floor": 0}, []),
         "the draw is always safe": ({"C"}, {}, [
             (EN, "draw_is_safe", lambda g, n=1: True)]),

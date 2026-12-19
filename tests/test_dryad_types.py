@@ -15,12 +15,12 @@ reading is DY2/DY3 in `tests/test_dathon_edhrec.py`):
       not (`controls_type`, Tainted Field's "if you control a Swamp")
   DT3 a check land ("unless you control a Plains or a Swamp") enters
       untapped beside a Forest under Dryad, tapped without it
-  DT4 `dryad_basic_types` False: the old reading, a Swamp's unit is B/G/C
+  (DT4, `dryad_basic_types` False as a neighbour, went with the switch in
+      Stage 3.4, §0z335)
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
-  dryad_basic_types False (cfg)                  -> DT1, DT2, DT3
+  the old reading (no basic types; B/G/C units)  -> DT1, DT2, DT3
   land_types_now returns the land's own types    -> DT2, DT3
-(DT4 sets the switch itself, so neither mutation reaches it.)
 """
 import random
 import sys
@@ -89,12 +89,22 @@ def run_cases():
           (EN.land_enters_tapped(game(forests[:1], True), chapel, True),
            EN.land_enters_tapped(game(forests[:1], False), chapel, True)),
           (False, True))
-
-    old = land_units(game([swamp], True, dryad_basic_types=False))
-    check("DT4 dryad_basic_types False: the old B/G/C reading",
-          old, {"Swamp": frozenset("BGC")})
     print(f"{len(PASS)} passed, {len(FAIL)} failed")
     return set(FAIL)
+
+
+def _old_dryad():
+    """The old Dryad reading, written out (its switch `dryad_basic_types`
+    removed in Stage 3.4, §0z335): no basic land types, and under Dryad
+    every land's unit rendmaw's hard-coded B/G/C. Returns its undo."""
+    real_on, real_colours = EN.dryad_on, EN.land_colours
+    EN.dryad_on = lambda g: False
+    EN.land_colours = lambda g, card: (frozenset("BGC") if g.has(EN.DRYAD)
+                                       else real_colours(g, card))
+
+    def undo():
+        EN.dryad_on, EN.land_colours = real_on, real_colours
+    return undo
 
 
 def main():
@@ -102,8 +112,7 @@ def main():
         return 1 if run_cases() else 0
     real_types = EN.land_types_now
     muts = [
-        ("dryad_basic_types False", {"DT1", "DT2", "DT3"},
-         {"dryad_basic_types": False}, None),
+        ("the old reading", {"DT1", "DT2", "DT3"}, None, _old_dryad),
         ("land_types_now returns the land's own types", {"DT2", "DT3"}, None,
          lambda: setattr(EN, "land_types_now",
                          lambda g, card: EN.land_types(card))),
@@ -113,11 +122,12 @@ def main():
         CFG.clear()
         if cfg:
             CFG.update(cfg)
-        if patch:
-            patch()
+        undo = patch() if patch else None
         try:
             got = run_cases()
         finally:
+            if undo:
+                undo()
             EN.land_types_now = real_types
             CFG.clear()
         ok = got == want

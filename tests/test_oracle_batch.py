@@ -43,7 +43,7 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   protect_events=False   -> A, B, C, D, E, U, V
   damn_overload=False    -> F, G
   the old per-token Kambal drain -> H   (was `kambal_batch=False`, Stage 3.4)
-  vigor_counters=False   -> I, J
+  Primal Vigor doubles nothing -> I, J   (was `vigor_counters=False`, Stage 3.4)
   own_wipe_scope=False   -> K, L, M, N, T
   Giada's counters only on tokens -> O   (was `giada_text=False`, Stage
       3.4; the first stand-in also zeroed the tokens' and broke P -- the
@@ -381,13 +381,18 @@ def main() -> int:
             real(self, card) if card.name == "Angel token" else 0)
         return lambda: setattr(SG.ShilgengarGame, "giada_counters", real)
 
+    def no_vigor():
+        real = EN.plus_counters
+        EN.plus_counters = lambda g, n: n
+        return lambda: setattr(EN, "plus_counters", real)
+
     # (cfg overrides, expected set[, patch]): a patch mutates a rule whose
     # switch Stage 3.4 removed (§0z335) and returns its undo.
     mutations = [
         ({"protect_events": False}, {"A", "B", "C", "D", "E", "U", "V"}),
         ({"damn_overload": False}, {"F", "G"}),
         ({}, {"H"}, old_kambal),
-        ({"vigor_counters": False}, {"I", "J"}),
+        ({}, {"I", "J"}, no_vigor),
         ({"own_wipe_scope": False}, {"K", "L", "M", "N", "T"}),
         ({}, {"O"}, no_giada),
         ({"overseer_taps": False}, {"Q", "R"}),
