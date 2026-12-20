@@ -5,6 +5,12 @@
     python -m diagnostics.run_restage --report OUTDIR
     python -m diagnostics.run_restage --pod=pre_v4 15000 OUTDIR [ARM ...]
 
+RESUMABLE (2026-12-20): each of an arm's eight seed chunks is saved as it
+finishes (OUTDIR/chunks/<arm>_T<h>_n<N>_c<k>of8.npy, written to a temporary
+name and renamed), a chunk already on disk is not played again, and an
+arm's column is assembled as soon as its eight chunks are in. A run stopped
+at any point loses only the chunks in flight: re-run the same command.
+
 `--pod=pre_v4` plays every arm on `experiment.POD_PRE_V4`, the pod before
 §0z140, so a swap's move across the adoption is measured at one commit.
 
@@ -19,8 +25,11 @@ the deck's other staged changes are present on both sides.
   K_noCit         ... with the Citadel swap undone (Swamp back)
   K_noAvatar      ... with South Wind Avatar undone (Daxos back; staged 2026-10-12)
   K_bootsConq     the Conqueror in Swiftfoot Boots' slot instead (Soulmender kept)
-  T / T_noProc    tivit as staged / with Anointed Procession undone (Plains back)
-  A / A_noKaZar   azusa as staged / with Ka-Zar undone (Perilous Forays back)
+  A / A_noHex     azusa as staged / with Hexhaven Invigorator undone (Perilous
+                  Forays back; staged 2026-11-23)
+  (T_noProc and A_noKaZar undid tivit's Anointed Procession and azusa's
+   Ka-Zar, both WITHDRAWN by the owner (§0z181; 2026-11-23); their arms
+   could no longer be built and are gone. Git history has them.)
   A_noPassage     ... with Fabled Passage undone (a Forest back); A_noWilds the
   A_noWilds       same for Evolving Wilds; A_noFetches both (staged 2026-10-06)
   A_noFetches
@@ -60,10 +69,8 @@ ARMS = {
                                ("module", "Daxos, Blessed by the Sun"))]),
     "K_bootsConq": ("karlov", [("Bloodthirsty Conqueror", ("module", "Soulmender")),
                                ("Swiftfoot Boots", ("pending", "Bloodthirsty Conqueror"))]),
-    "T": ("tivit", []),
-    "T_noProc": ("tivit", [("Anointed Procession", ("module", "Plains"))]),
     "A": ("azusa", []),
-    "A_noKaZar": ("azusa", [("Ka-Zar of the Savage Land", ("module", "Perilous Forays"))]),
+    "A_noHex": ("azusa", [("Hexhaven Invigorator", ("module", "Perilous Forays"))]),
     "A_noPassage": ("azusa", [("Fabled Passage", ("module", "Forest"))]),
     "A_noWilds": ("azusa", [("Evolving Wilds", ("module", "Forest"))]),
     "A_noFetches": ("azusa", [("Fabled Passage", ("module", "Forest")),
@@ -86,8 +93,7 @@ STAGED = (
     ("karlov  -Soulmender +Bloodthirsty Conqueror", "K", "K_noConq"),
     ("karlov  -Swamp +Bolas's Citadel", "K", "K_noCit"),
     ("karlov  -Daxos, Blessed by the Sun +South Wind Avatar", "K", "K_noAvatar"),
-    ("tivit   -Plains +Anointed Procession", "T", "T_noProc"),
-    ("azusa   -Perilous Forays +Ka-Zar of the Savage Land", "A", "A_noKaZar"),
+    ("azusa   -Perilous Forays +Hexhaven Invigorator", "A", "A_noHex"),
     ("azusa   -Forest +Fabled Passage", "A", "A_noPassage"),
     ("azusa   -Forest +Evolving Wilds", "A", "A_noWilds"),
     ("azusa   both fetches, as one change", "A", "A_noFetches"),
@@ -175,15 +181,39 @@ if __name__ == "__main__":
     arms = args[2:] or list(ARMS)
     for a in arms:
         build(a)                       # fail fast on a bad arm
-    os.makedirs(outdir, exist_ok=True)
     CH = 8
-    tasks = [(a, t, k * n // CH, (k + 1) * n // CH, pod)
-             for a in arms for t in (10, 20) for k in range(CH)]
+    chunks = os.path.join(outdir, "chunks")
+    os.makedirs(chunks, exist_ok=True)
+    tag = "" if pod is None else f"_{pod}"
+
+    def chunk_path(a, t, k):
+        return os.path.join(chunks, f"{a}_T{t}_n{n}{tag}_c{k}of{CH}.npy")
+
+    def assemble(a, t):
+        """The arm's column, once all CH chunks are on disk; else nothing."""
+        final = os.path.join(outdir, f"{a}_T{t}.npy")
+        paths = [chunk_path(a, t, k) for k in range(CH)]
+        if os.path.exists(final) or not all(map(os.path.exists, paths)):
+            return False
+        col = np.concatenate([np.load(q) for q in paths])
+        assert col.shape == (n, len(MET)), (a, t, col.shape)
+        np.save(final + ".tmp.npy", col)
+        os.replace(final + ".tmp.npy", final)
+        print(f"  assembled {a}_T{t}", flush=True)
+        return True
+
+    todo = [(a, t, k) for a in arms for t in (10, 20) for k in range(CH)
+            if not os.path.exists(chunk_path(a, t, k))]
+    tasks = [(a, t, k * n // CH, (k + 1) * n // CH, pod) for a, t, k in todo]
+    print(f"{len(tasks)} chunks to play, "
+          f"{len(arms) * 2 * CH - len(tasks)} already on disk", flush=True)
     with Pool(4, maxtasksperchild=1) as p:
-        res = p.map(job, tasks, chunksize=1)
-    cols = {}
-    for (a, t, _, _, _), r in zip(tasks, res):
-        cols.setdefault((a, t), []).extend(r)
-    for (a, t), rows in cols.items():
-        np.save(os.path.join(outdir, f"{a}_T{t}.npy"), np.array(rows, float))
-    print("saved", len(cols), "columns to", outdir)
+        for (a, t, k), rows in zip(todo, p.imap(job, tasks, chunksize=1)):
+            q = chunk_path(a, t, k)
+            np.save(q + ".tmp.npy", np.array(rows, float))
+            os.replace(q + ".tmp.npy", q)
+            assemble(a, t)
+    for a in arms:
+        for t in (10, 20):
+            assemble(a, t)
+    print("done:", ", ".join(arms), "->", outdir, flush=True)
