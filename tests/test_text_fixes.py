@@ -130,7 +130,11 @@ def kgame(library):
 
 
 def kcard(name):
-    return next(c for c in KDECK if c.name == name)
+    # A card the list no longer holds (Soulmender and Daxos were cut
+    # 2026-12-20, §0z338) is still a module constant.
+    return next((c for c in KDECK if c.name == name), None) or next(
+        v for k, v in vars(KM).items()
+        if k.isupper() and getattr(v, "name", None) == name)
 
 
 def ranger(names):

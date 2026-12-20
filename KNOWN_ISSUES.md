@@ -391,6 +391,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z336](#0z336) | REBUILT | **The engine refactor's one rebuild (Stage 4.3), eight tables at `0da151e`, 75 min wall**: five flat, house byte-identical; karlov and the Dathon list moved exactly by §0z323, §0z320-§0z322 |
 | [0z337](#0z337) | FIXED | **The ablation tables' notes no longer name removed switches** (item 61): six notes, three tables re-rendered, no numeric row moved, every active cache VERIFIED; `test_removed_switches` D holds it, and the re-render test now covers house |
 | [0z338](#0z338) | MEASURED | **The eleven staged swaps re-measured on today's engine** (item 50's leftover): ten stand at both horizons or as before; Evolving Wilds alone is inside its bars, the two fetches together are not; Bolas's Citadel's T20 inside its bar again |
+| [0z339](#0z339) | COMMITTED | **Eight staged swaps committed, no rebuild (the owner)**: the decks play identically, but the pod's mana census reads committed lists, so every deck's pod moved -- eight caches SUSPECT, ~2/3 of games differ in each |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -29366,6 +29367,66 @@ cover more changes than the others'.
 Recorded in each entry's `reverified` (Hexhaven Invigorator's first).
 Nothing is committed or unstaged: each swap that goes into a list costs its
 deck a rebuild, the owner's call.
+
+## 0z339. COMMITTED -- eight of the eleven staged swaps, and what a commit moves
+
+**The owner, 2026-12-20, after §0z338: "swaps 1, 2, 3, 4, 8, 9, 10, 11
+should be committed, do not rebuild yet though"** -- confirmed as: Lyra for
+Vampiric Rites (shilgengar); Bloodthirsty Conqueror for Soulmender, Bolas's
+Citadel for a Swamp, South Wind Avatar for Daxos (karlov); Prisoner's
+Dilemma for Ruby Medallion (lorehold); Hexhaven Invigorator for Perilous
+Forays, Fabled Passage and Evolving Wilds for two Forests (azusa). Lorehold's
+Caldera Pyremaw, Sunbird's Invocation and Immolating Gyre stay STAGED.
+
+**The three legs, one commit.** Each module holds the new card in the slot
+`build_pending` put it (the cut card's first copy -- the Citadel in the
+first Swamp's slot, an artifact in LANDS, said in place), the old constant
+an alias of that one list member, and each cut card kept as a module
+constant so its text and its tests stay. The spreadsheets of record
+(karlov v2, shilgengar v1, lorehold v17; azusa has none) edit the cut row in
+place, karlov's Swamp row 10 -> 9 and a Citadel row added; price and
+collection status are left blank, not guessed. Shilgengar's and lorehold's
+workbooks hold charts, which openpyxl drops, so their rows were edited in
+the sheet XML; karlov's has none. Each sheet totals 100. The ledger entries
+moved to COMMITTED with a dated note; the five MEASURED rows for committed
+cards left MEASURED (`check_measured_are_promotable`; in git at `0dec92c`),
+and Conqueror's open Proposal was closed as promoted.
+
+**The decks did not move.** `build_pending` returns the same 99 cards and
+commander for each of the four decks, every field at every position
+(PYTHONHASHSEED=0), and 2,000 games at T20 were bit-identical on every
+output key against `0dec92c` -- before the census below was regenerated.
+
+**The pod did.** `tools.removal_census --write` regenerates
+`decks/_pod_mana.py` from each deck's COMMITTED MODULE list, on purpose
+(its header: "not the staged one, so staging a card..."). So a commit moves
+what staging did not: `POD_LANDS` 36 -> 35 (karlov's Citadel for a Swamp),
+`CREATURES_BY_DECK` (azusa 27 -> 28, shilgengar 34 -> 35),
+`POD_MANA_CREATURE_SHARE` 0.0816 -> 0.0808, Hexhaven Invigorator in azusa's
+ramp list and Perilous Forays out of the outlets; `_removal.py`'s SCANNED
+lost the five cut cards. At `0dec92c` both files regenerated unchanged, so
+all of that is this commit. Every active deck's games moved: 2,000 games at
+T20 against `0dec92c`, 1,309-1,362 differ per deck (rendmaw, lorehold,
+karlov, tivit, shilgengar, azusa, dathonlist, house), win counts -6 to +23,
+nothing read from them at that N. **Eight caches are SUSPECT and are
+genuinely stale: never `--verified`; the owner's rebuild clears them, all
+eight decks, not only the four that committed.** `check_docs` fails on
+that one check until then.
+
+**The lesson** (the same shape as promotion, item 57): a commit is not only
+the list it commits. Whatever is generated from committed lists moves with
+it, and here that is the pod every deck plays.
+
+Tests updated: `test_ledger_states` I now expects Conqueror COMMITTED (its
+point, the furthest state, unchanged); `test_devotion`,
+`test_karlov_change0` and `test_text_fixes` find a cut card among the
+module's constants when the list no longer holds it.
+`diagnostics/run_restage` lost the committed swaps' undo arms. Two
+mutation expectations rested on the live ledger: `test_ledger_split` E read
+registry-order grouping on CHANGES alone, which one deck cannot violate, so
+it now reads COMMITTED too and keeps its set {A, E}; `test_pending_cuts`'s
+land mutation broke A only while a land cut was staged, so its set is {E},
+with the reason written in the test, as its 2026-10-13 change was.
 
 ## How to read an ablation table
 

@@ -19,7 +19,8 @@ CASES
   G  `Change.simulated` carries the Change's evidence as its result
   H  check_docs derives SIMULATED and PREPARED from pending.py
   I  the funnel counts a card at its FURTHEST state: Bloodthirsty Conqueror
-     has a Proposal, a Candidate and a SIMULATED record, and is STAGED
+     has a Proposal and a SIMULATED record, and is COMMITTED (since
+     2026-12-20, §0z338; it was STAGED, with a Candidate, before)
   J  the funnel counts every card exactly once
   K  a REJECTED proposal nothing took further stays REJECTED (Felidar
      Retreat, off-colour in azusa)
@@ -112,8 +113,8 @@ def run_cases():
           {"SIMULATED", "PREPARED", "MOOT"} <= CD.ledger_states(), True)
     f = P.funnel()
     where = {k: st for st, ks in f.items() for k in ks}
-    check("I the funnel counts Conqueror as STAGED",
-          where.get(("karlov", "Bloodthirsty Conqueror")), "STAGED")
+    check("I the funnel counts Conqueror as COMMITTED",
+          where.get(("karlov", "Bloodthirsty Conqueror")), "COMMITTED")
     keys = [k for ks in f.values() for k in ks]
     check("J every card is counted exactly once",
           len(keys) == len(set(keys)), True)

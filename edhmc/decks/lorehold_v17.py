@@ -67,7 +67,10 @@ ARTIFACTS = [
     C("Boros Signet", "Artifact", {"gen": 2}, priority=8, tags=("ramp",), mana=(1, "RWC")),
     C("Talisman of Conviction", "Artifact", {"gen": 2}, priority=8, tags=("ramp",),
       mana=(1, "RWC")),
-    C("Ruby Medallion", "Artifact", {"gen": 2}, priority=9, tags=("ramp",), threat=6.0),
+    # Committed 2026-12-20 in Ruby Medallion's slot (§0z338): the position the staged
+    # list measured, so the committed list plays the same games.
+    C("Prisoner's Dilemma", "Sorcery", {"gen": 3, "R": 2},
+        priority=5, script="prisoners_dilemma"),
     C("Bender's Waterskin", "Artifact", {"gen": 3}, priority=7, tags=("ramp", "cross_turn"),
       threat=4.5, mana=(1, "RWC")),
     # "{T}: A player of your choice adds {C}" — colourless only, unlike
@@ -421,8 +424,10 @@ LAND_CANDIDATES = (ANCIENT_TOMB, COMMAND_BEACON)
 # silence. Flashback {5}{R}{R}." The choice is the knob `dilemma_choice`
 # (lorehold.prisoners_dilemma); the flashback cost comes from Scryfall
 # through `_evasion.FLASHBACK`, not from here.
-PRISONERS_DILEMMA = C("Prisoner's Dilemma", "Sorcery", {"gen": 3, "R": 2},
-                      priority=5, script="prisoners_dilemma")
+PRISONERS_DILEMMA = next(c for c in ARTIFACTS if c.name == "Prisoner's Dilemma")
+# The card it replaced, CUT 2026-12-20 when this swap was committed
+# (§0z338, the owner); kept so its text and its tests stay.
+RUBY_MEDALLION = C("Ruby Medallion", "Artifact", {"gen": 2}, priority=9, tags=("ramp",), threat=6.0)
 
 BATCH_2026_10_09 = (PRISONERS_DILEMMA,)
 

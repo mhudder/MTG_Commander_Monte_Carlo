@@ -143,6 +143,45 @@ COMMITTED: list[Change] = [
         evidence="REAL SWAP -Lightning Greaves +Profound Journey, N=15,000 paired, seeds 5000.., the staged list (with -Ruby Medallion +Prisoner's Dilemma): +0.0147 +-0.0028 (significant) at T10 and +0.0225 +-0.0042 (significant) at T20. results/lorehold_big_spells_h2h_20261010.txt (diagnostics/run_lorehold_big_spells.py --h2h).",
         notes="THE CUT IS PROTECTION, which this model sees only in part: Greaves is a shroud source (`shroud_sources`), and the pod's removal is a roll against an abstract board (§4) -- the reason the owner kept Swiftfoot Boots in karlov. So the swap may be a CEILING. THE THREE TOGETHER (§0p), the package staged 2026-10-10, against the same base: +0.0471 +-0.0046 at T10 and +0.0773 +-0.0064 at T20 (results/lorehold_big_spells_package_20261010.txt) -- additive at T10 (+0.0469 summed), somewhat below the sum at T20 (+0.0847): three cards competing for the same miracle windows. REBUILD: staging changes `build_pending`, so lorehold's cache stays SUSPECT until its table is rebuilt (§0z27) -- the rebuild already deferred for Prisoner's Dilemma covers this too. §0z124.",
     ),
+    Change(
+        deck="lorehold", remove="Ruby Medallion", add="Prisoner's Dilemma",
+        staged="2026-10-09",
+        rationale=(
+            "STAGED BY THE OWNER 2026-10-09. A miracle for {2} off Lorehold that "
+            "deals 8 to each opponent when they play the dominant strategy, and "
+            "casts itself again from the graveyard for {5}{R}{R} (§0z122). The "
+            "cut is a MODEL-EVALUATED card whose text is modelled faithfully "
+            "and which seldom matters here: Ruby is out for 2.0 miracle windows "
+            "a game and makes 0.022 miracles a game possible that full price "
+            "would not (§0z123)."),
+        evidence=(
+            "REAL SWAP -Ruby Medallion +Prisoner's Dilemma, N=15,000 paired, seeds 5000.., "
+            "the staged list with native flashback on: 'snitch' +0.0125 +-0.0028 "
+            "(significant) at T10 and +0.0295 +-0.0044 (significant) at T20; "
+            "'silence' +0.0045 +-0.0025 (significant) at T10 and +0.0103 +-0.0040 "
+            "(significant) at T20. results/prisoners_dilemma_ruby.txt "
+            "(diagnostics/run_prisoners_dilemma.py --cuts=\"Ruby Medallion\")."),
+        notes="COMMITTED 2026-12-20 BY THE OWNER (\"swaps 1, 2, 3, 4, 8, 9, 10, 11 should be committed, do not rebuild yet\"; §0z338): the module holds the card in the cut card's slot, so the committed list plays the games the staged list did. " + (
+            "THE KNOB IS THE CARD: `dilemma_choice` ('snitch' default, the only "
+            "equilibrium; 'silence' the floor). REBUILD DEFERRED BY THE OWNER: "
+            "staging changes `build_pending`, so lorehold's cache is SUSPECT "
+            "until its table is rebuilt -- `check_docs` fails on it knowingly "
+            "until then, and nothing but a rebuild clears it (§0z27). The "
+            "other head-to-heads, against Soulfire Eruption (+0.0262 at T20) "
+            "and Enlightened Tutor (+0.0332, a ceiling since §0z123), stay in "
+            "SIMULATED. Not committed: the deck module and the .xlsx are "
+            "untouched."),
+        reverified="RE-MEASURED 2026-12-20 AT 6aa41e3 (on today's engine: item 50's pod mana and item 53's gate, the Karlov review §0z323, the engine refactor §0z328-§0z336), in context, N=15,000 paired, python 3.13.18: +0.0169 +-0.0041 at T10, +0.0149 +-0.0046 at T20 -- significant at both; the staging stands. results/restage_20261220.txt. " + "RE-MEASURED 2026-11-16 WITH WARD (§0z224: Hexing Squelcher's ward and its grant), in context, N=15,000 paired, python 3.11.17: +0.0183 +-0.0040 at T10, +0.0151 +-0.0046 at T20 -- significant at both; the staging stands. results/restage_ward_20261116.txt. " + "RE-MEASURED 2026-11-16 ON ITEM 45'S POD (§0z222: route-aware kills, walkers attacked, held answers, incidental_rate 1.94), in context, N=15,000 paired, python 3.11.17: +0.0183 +-0.0040 at T10, +0.0149 +-0.0046 at T20 -- significant at both; the staging stands. results/restage_20261116.txt. " + "RE-MEASURED 2026-11-15 ON THE FLIPPED POD (item 44, §0z204; queue item 48, §0z219: attackers die, you block, the pod re-fitted), in context, N=15,000 paired, python 3.11.17: +0.0173 +-0.0040 at T10, +0.0153 +-0.0048 at T20 -- significant at both; the staging stands. results/restage_20261115.txt. " + "RE-MEASURED 2026-11-07 ON THE POD'S ROUND AS SEAT TURNS (§0z179), in context, N=15,000 paired, python 3.13.16: +0.0143 +-0.0041 at T10, +0.0133 +-0.0048 at T20 -- significant at both; the staging stands. results/restage_20261107_pod.txt. " + "RE-MEASURED 2026-11-07 ON APEX OF POWER'S HAND CLAUSE AND PHASE POOL (§0z178), in context, N=15,000 paired, python 3.13.16: +0.0147 +-0.0039 at T10, +0.0113 +-0.0047 at T20 -- significant at both; the staging stands. results/restage_20261107_lorehold.txt. " + "RE-MEASURED 2026-11-04 ON THE CLEANUP STEP (§0z171), the karoo guard (§0z172) and Necropotence's Tower target (§0z173), in context, N=15,000 paired, python 3.13.16: +0.0145 +-0.0039 at T10, +0.0113 +-0.0046 at T20. Significant at both; the staging stands. results/restage_20261104.txt. " + (
+            "RE-MEASURED 2026-11-03 AFTER THE OWNER ADOPTED §0z168 (miracle_reserve 0, hold_min_value 99, the off-turn float fix), in context, N=15,000 paired, python 3.13.16: +0.0162 +-0.0039 at T10, +0.0135 +-0.0046 at T20. Significant at both; the staging stands -- T20 down 0.0066 from 2026-10-15, beyond the wider bar: a five-mana sorcery, it is miracled less once nothing holds for a miracle. results/restage_lorehold_20261103.txt. "
+            "RE-MEASURED 2026-10-15 ON POD_V4 (§0z140, queue item 26), in context, "
+            "N=15,000 paired, python 3.13, 'snitch': +0.0158 +-0.0034 at T10, "
+            "+0.0201 +-0.0044 at T20. Significant at both; the staging stands. "
+            "Below the staged +0.0295 at T20 by more than a bar, but neither "
+            "half alone is: the pod moved it -0.0051 +-0.0056 (POD_PRE_V4 at "
+            "the same commit: +0.0252), and the list it is measured in gained "
+            "Furygale Flocking, Profound Journey and Immolating Gyre since. "
+            "results/restage_lorehold_20261015.txt (§0z142)."),
+    ),
 ]
 
 
@@ -332,45 +371,6 @@ CHANGES: list[Change] = [
         evidence="REAL SWAP -Boros Charm +Immolating Gyre, N=15,000 paired, seeds 5000.., the staged list (with -Ruby Medallion +Prisoner's Dilemma): +0.0035 +-0.0021 (significant) at T10 and +0.0167 +-0.0035 (significant) at T20. results/lorehold_big_spells_h2h_20261010.txt (diagnostics/run_lorehold_big_spells.py --h2h).",
         notes="TWO CAVEATS ON THE CUT, both making the swap a CEILING: Boros Charm's damage mode is spread as 4/3 to each opponent instead of 4 to one (a known engine defect, queued separately), so its row is understated; and its indestructible mode is a protection spell (`PROTECTION`), which the pod's abstract removal sees only in part. THE ADD RESTS ON A KNOB: `gyre_full_x` (6), a judgement about the pod's toughness -- over a blank the row held from +0.0131 to +0.0218 across 3..12. THE THREE TOGETHER (§0p), the package staged 2026-10-10, against the same base: +0.0471 +-0.0046 at T10 and +0.0773 +-0.0064 at T20 (results/lorehold_big_spells_package_20261010.txt) -- additive at T10 (+0.0469 summed), somewhat below the sum at T20 (+0.0847): three cards competing for the same miracle windows. REBUILD: staging changes `build_pending`, so lorehold's cache stays SUSPECT until its table is rebuilt (§0z27) -- the rebuild already deferred for Prisoner's Dilemma covers this too. §0z124.",
         reverified="RE-MEASURED 2026-12-20 AT 6aa41e3 (on today's engine: item 50's pod mana and item 53's gate, the Karlov review §0z323, the engine refactor §0z328-§0z336), in context, N=15,000 paired, python 3.13.18: +0.0071 +-0.0030 at T10, +0.0163 +-0.0036 at T20 -- significant at both; the staging stands. results/restage_20261220.txt. " + "RE-MEASURED 2026-11-16 WITH WARD (§0z224: Hexing Squelcher's ward and its grant), in context, N=15,000 paired, python 3.11.17: +0.0069 +-0.0029 at T10, +0.0177 +-0.0037 at T20 -- significant at both; the staging stands. results/restage_ward_20261116.txt. " + "RE-MEASURED 2026-11-16 ON ITEM 45'S POD (§0z222: route-aware kills, walkers attacked, held answers, incidental_rate 1.94), in context, N=15,000 paired, python 3.11.17: +0.0071 +-0.0029 at T10, +0.0177 +-0.0037 at T20 -- significant at both; the staging stands. results/restage_20261116.txt. " + "RE-MEASURED 2026-11-15 ON THE FLIPPED POD (item 44, §0z204; queue item 48, §0z219: attackers die, you block, the pod re-fitted), in context, N=15,000 paired, python 3.11.17: +0.0068 +-0.0030 at T10, +0.0188 +-0.0038 at T20 -- significant at both; the staging stands. results/restage_20261115.txt. " + "RE-MEASURED 2026-11-07 ON THE POD'S ROUND AS SEAT TURNS (§0z179), in context, N=15,000 paired, python 3.13.16: +0.0063 +-0.0030 at T10, +0.0231 +-0.0040 at T20 -- significant at both; the staging stands. results/restage_20261107_pod.txt. " + "RE-MEASURED 2026-11-07 ON APEX OF POWER'S HAND CLAUSE AND PHASE POOL (§0z178), in context, N=15,000 paired, python 3.13.16: +0.0059 +-0.0029 at T10, +0.0201 +-0.0038 at T20 -- significant at both; the staging stands. results/restage_20261107_lorehold.txt. " + "RE-MEASURED 2026-11-04 ON THE CLEANUP STEP (§0z171), the karoo guard (§0z172) and Necropotence's Tower target (§0z173), in context, N=15,000 paired, python 3.13.16: +0.0057 +-0.0029 at T10, +0.0195 +-0.0038 at T20. Significant at both; the staging stands. results/restage_20261104.txt. " + "RE-MEASURED 2026-11-03 AFTER THE OWNER ADOPTED §0z168 (miracle_reserve 0, hold_min_value 99, the off-turn float fix), in context, N=15,000 paired, python 3.13.16: +0.0048 +-0.0029 at T10, +0.0177 +-0.0037 at T20. Significant at both; the staging stands -- inside its bar of 2026-10-15 at both. results/restage_lorehold_20261103.txt. RE-MEASURED 2026-10-15 ON POD_V4 (§0z140, queue item 26), in context, N=15,000 paired, python 3.13: +0.0049 +-0.0027 at T10, +0.0191 +-0.0037 at T20. Significant at both; the staging stands. The pod alone moved it +0.0053 +-0.0047 at T20 (POD_PRE_V4 at the same commit: +0.0137): an answer, which POD_V4 lets hit route pieces and kill bodies. `gyre_full_x` (6) still prices it: under `pod_bodies` it is the top of the bodies' toughness range. results/restage_lorehold_20261015.txt (§0z142).",
-    ),
-    Change(
-        deck="lorehold", remove="Ruby Medallion", add="Prisoner's Dilemma",
-        staged="2026-10-09",
-        rationale=(
-            "STAGED BY THE OWNER 2026-10-09. A miracle for {2} off Lorehold that "
-            "deals 8 to each opponent when they play the dominant strategy, and "
-            "casts itself again from the graveyard for {5}{R}{R} (§0z122). The "
-            "cut is a MODEL-EVALUATED card whose text is modelled faithfully "
-            "and which seldom matters here: Ruby is out for 2.0 miracle windows "
-            "a game and makes 0.022 miracles a game possible that full price "
-            "would not (§0z123)."),
-        evidence=(
-            "REAL SWAP -Ruby Medallion +Prisoner's Dilemma, N=15,000 paired, seeds 5000.., "
-            "the staged list with native flashback on: 'snitch' +0.0125 +-0.0028 "
-            "(significant) at T10 and +0.0295 +-0.0044 (significant) at T20; "
-            "'silence' +0.0045 +-0.0025 (significant) at T10 and +0.0103 +-0.0040 "
-            "(significant) at T20. results/prisoners_dilemma_ruby.txt "
-            "(diagnostics/run_prisoners_dilemma.py --cuts=\"Ruby Medallion\")."),
-        notes=(
-            "THE KNOB IS THE CARD: `dilemma_choice` ('snitch' default, the only "
-            "equilibrium; 'silence' the floor). REBUILD DEFERRED BY THE OWNER: "
-            "staging changes `build_pending`, so lorehold's cache is SUSPECT "
-            "until its table is rebuilt -- `check_docs` fails on it knowingly "
-            "until then, and nothing but a rebuild clears it (§0z27). The "
-            "other head-to-heads, against Soulfire Eruption (+0.0262 at T20) "
-            "and Enlightened Tutor (+0.0332, a ceiling since §0z123), stay in "
-            "SIMULATED. Not committed: the deck module and the .xlsx are "
-            "untouched."),
-        reverified="RE-MEASURED 2026-12-20 AT 6aa41e3 (on today's engine: item 50's pod mana and item 53's gate, the Karlov review §0z323, the engine refactor §0z328-§0z336), in context, N=15,000 paired, python 3.13.18: +0.0169 +-0.0041 at T10, +0.0149 +-0.0046 at T20 -- significant at both; the staging stands. results/restage_20261220.txt. " + "RE-MEASURED 2026-11-16 WITH WARD (§0z224: Hexing Squelcher's ward and its grant), in context, N=15,000 paired, python 3.11.17: +0.0183 +-0.0040 at T10, +0.0151 +-0.0046 at T20 -- significant at both; the staging stands. results/restage_ward_20261116.txt. " + "RE-MEASURED 2026-11-16 ON ITEM 45'S POD (§0z222: route-aware kills, walkers attacked, held answers, incidental_rate 1.94), in context, N=15,000 paired, python 3.11.17: +0.0183 +-0.0040 at T10, +0.0149 +-0.0046 at T20 -- significant at both; the staging stands. results/restage_20261116.txt. " + "RE-MEASURED 2026-11-15 ON THE FLIPPED POD (item 44, §0z204; queue item 48, §0z219: attackers die, you block, the pod re-fitted), in context, N=15,000 paired, python 3.11.17: +0.0173 +-0.0040 at T10, +0.0153 +-0.0048 at T20 -- significant at both; the staging stands. results/restage_20261115.txt. " + "RE-MEASURED 2026-11-07 ON THE POD'S ROUND AS SEAT TURNS (§0z179), in context, N=15,000 paired, python 3.13.16: +0.0143 +-0.0041 at T10, +0.0133 +-0.0048 at T20 -- significant at both; the staging stands. results/restage_20261107_pod.txt. " + "RE-MEASURED 2026-11-07 ON APEX OF POWER'S HAND CLAUSE AND PHASE POOL (§0z178), in context, N=15,000 paired, python 3.13.16: +0.0147 +-0.0039 at T10, +0.0113 +-0.0047 at T20 -- significant at both; the staging stands. results/restage_20261107_lorehold.txt. " + "RE-MEASURED 2026-11-04 ON THE CLEANUP STEP (§0z171), the karoo guard (§0z172) and Necropotence's Tower target (§0z173), in context, N=15,000 paired, python 3.13.16: +0.0145 +-0.0039 at T10, +0.0113 +-0.0046 at T20. Significant at both; the staging stands. results/restage_20261104.txt. " + (
-            "RE-MEASURED 2026-11-03 AFTER THE OWNER ADOPTED §0z168 (miracle_reserve 0, hold_min_value 99, the off-turn float fix), in context, N=15,000 paired, python 3.13.16: +0.0162 +-0.0039 at T10, +0.0135 +-0.0046 at T20. Significant at both; the staging stands -- T20 down 0.0066 from 2026-10-15, beyond the wider bar: a five-mana sorcery, it is miracled less once nothing holds for a miracle. results/restage_lorehold_20261103.txt. "
-            "RE-MEASURED 2026-10-15 ON POD_V4 (§0z140, queue item 26), in context, "
-            "N=15,000 paired, python 3.13, 'snitch': +0.0158 +-0.0034 at T10, "
-            "+0.0201 +-0.0044 at T20. Significant at both; the staging stands. "
-            "Below the staged +0.0295 at T20 by more than a bar, but neither "
-            "half alone is: the pod moved it -0.0051 +-0.0056 (POD_PRE_V4 at "
-            "the same commit: +0.0252), and the list it is measured in gained "
-            "Furygale Flocking, Profound Journey and Immolating Gyre since. "
-            "results/restage_lorehold_20261015.txt (§0z142)."),
     ),
     Change(
         deck="lorehold",

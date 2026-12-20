@@ -168,7 +168,10 @@ ENCHANTMENTS = [
     C("Exploration", "Enchantment", {"G": 1}, priority=9, threat=6.0),
     C("Hall of Gemstone", "Enchantment", {"gen": 1, "G": 2}, priority=2, threat=3.0),
     C("Greater Good", "Enchantment", {"gen": 2, "G": 2}, priority=3, threat=6.0),
-    C("Perilous Forays", "Enchantment", {"gen": 3, "G": 2}, priority=6.5, threat=6.0),
+    # Committed 2026-12-20 in Perilous Forays's slot (§0z338): the position the staged
+    # list measured, so the committed list plays the same games.
+    C("Hexhaven Invigorator", "Creature", {"G": 4}, 6, 6,
+        priority=8),
     C("Abundance", "Enchantment", {"gen": 2, "G": 2}, priority=3, threat=5.0),
 ]
 
@@ -277,7 +280,13 @@ LANDS = [
     # spend into cards. It taps for {C} here; its second ability makes any
     # colour and is modelled as the one that matters in mono-green.
     L("Scene of the Crime", "C", tapped=True, types="Artifact/Land"),
-] + [L("Forest", "G") for _ in range(20)]
+] + [
+    # Committed 2026-12-20 for two Forests (§0z338), in the first two Forests'
+    # slots: the positions the staged list measured, so the committed list
+    # plays the same games. Texts at the constants below.
+    L("Fabled Passage", "", script="fetch_untap4"),
+    L("Evolving Wilds", "", script="fetch_tapped"),
+] + [L("Forest", "G") for _ in range(18)]
 
 
 def build():
@@ -832,10 +841,10 @@ VERDANT_CATACOMBS = L("Verdant Catacombs", "", script="fetch")
 MISTY_RAINFOREST = L("Misty Rainforest", "", script="fetch")
 PRISMATIC_VISTA = L("Prismatic Vista", "", script="fetch")
 # "...put it onto the battlefield tapped" -- Terramorphic Expanse's text.
-EVOLVING_WILDS = L("Evolving Wilds", "", script="fetch_tapped")
+EVOLVING_WILDS = next(c for c in LANDS if c.name == "Evolving Wilds")
 # "...tapped, then shuffle. Then if you control four or more lands, untap
 # that land."
-FABLED_PASSAGE = L("Fabled Passage", "", script="fetch_untap4")
+FABLED_PASSAGE = next(c for c in LANDS if c.name == "Fabled Passage")
 # "This land enters tapped. {T}: Add {C}. {2}, {T}, Sacrifice this land:
 # Search your library for up to two basic land cards that share a land type,
 # put them onto the battlefield tapped, then shuffle." azusa.activations.
@@ -877,8 +886,10 @@ STAR_TREK_CANDIDATES = (CAPTAIN_PIKE,)
 # `AzusaGame.on_your_creature_damaged`, which the pod's combat calls with the
 # damage each of your creatures was dealt (`opponents.damage_to_attacker`,
 # `damage_to_blockers`).
-HEXHAVEN_INVIGORATOR = C("Hexhaven Invigorator", "Creature", {"G": 4}, 6, 6,
-                         priority=8)
+HEXHAVEN_INVIGORATOR = next(c for c in ENCHANTMENTS if c.name == 'Hexhaven Invigorator')
+# The card it replaced, CUT 2026-12-20 when this swap was committed
+# (§0z338, the owner); kept so its text and its tests stay.
+PERILOUS_FORAYS = C("Perilous Forays", "Enchantment", {"gen": 3, "G": 2}, priority=6.5, threat=6.0)
 
 HEXHAVEN_CANDIDATES = (HEXHAVEN_INVIGORATOR,)
 

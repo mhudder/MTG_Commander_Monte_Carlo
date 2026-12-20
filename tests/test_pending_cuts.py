@@ -25,7 +25,7 @@ check and must break exactly the cases that branch decides:
   the blind branch never refuses       -> B and C
   the acknowledgement is ignored       -> C only (A and C until 2026-10-13)
   unclassified is treated as evaluated -> D only
-  a land is treated as unclassified    -> A and E
+  a land is treated as unclassified    -> E only (A and E until 2026-12-20)
 
 THE FIRST EXPECTATION WAS WRONG (B only, C only, E only) and the way it was
 wrong is worth keeping: case A runs the LIVE ledger, and the live ledger
@@ -42,6 +42,14 @@ acknowledged blind cut and ignoring the acknowledgement no longer refuses it.
 `python -m tests` does not run `--mutate`, so the stale set sat for two days;
 found running this file's mutations for §0z140 (it fails identically at
 d245b3b) and corrected with the reason, not to the output.
+
+A AND E BECAME E ONLY ON 2026-12-20 (§0z339), the same way: A broke because
+the live ledger staged land cuts (karlov's Swamp for Bolas's Citadel,
+azusa's two Forests for Fabled Passage and Evolving Wilds). All three were
+COMMITTED, and the three swaps still staged cut Penance, Scroll Rack and
+Boros Charm, so misreading a land no longer refuses the live ledger. E
+still pins the land rule on a synthetic cut; A is blind to it until a land
+cut is staged again.
 """
 import sys
 
@@ -170,7 +178,7 @@ def main() -> int:
         "the blind branch never refuses": {"B", "C"},
         "the acknowledgement is ignored": {"C"},
         "unclassified is treated as evaluated": {"D"},
-        "a land is treated as unclassified": {"A", "E"},
+        "a land is treated as unclassified": {"E"},
     }
     bad = 0
     for label, (classify, check_fn) in mutations.items():

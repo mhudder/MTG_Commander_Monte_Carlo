@@ -121,6 +121,194 @@ COMMITTED: list[Change] = [
             "RE-VERIFIED 2026-09-04 under POD v3, which is now the DEFAULT pod (combat_targeting='open', incidental_rate=1.0, clock_shift=2, archetypes on) and the first pod model in which your life total is load-bearing. Measured as the same 3-for-3, 6,000 paired games: win rate +0.0362 [+0.0300, +0.0425] at 10 turns and +0.0638 [+0.0550, +0.0727] at 20; damage +6.89 and +7.68. Against +0.0397 and +0.0617 on the old pod, and +0.0483 / +0.0773 on pod v2 without archetypes. Significant at both horizons on every pod tried. The package adds two blockers and a lifelinker to a deck that now takes real attacks, so it holds up precisely where the modelling got better. Decision stands."
         ),
     ),
+    Change(
+        deck="karlov", remove="Soulmender", add="Bloodthirsty Conqueror",
+        staged="2026-09-16",
+        rationale=(
+            "A SECOND EXQUISITE BLOOD ON A 5/5 FLYING DEATHTOUCH BODY -- word "
+            "for word the same trigger, so it is redundancy on the package "
+            "this deck actually wins with (the three loop partners ablate to "
+            "+0.0513 as a GROUP). The cut is the cheapest in the list: "
+            "Soulmender ablates to -0.0011 +-0.0011, signal `win`, which is "
+            "SIGNIFICANTLY NEGATIVE -- a 1/1 that gains one life per trigger "
+            "in a deck whose payoffs count events and whose curve wants more."),
+        evidence=(
+            "THE REAL SWAP, not the candidate-vs-blank row. N=15,000 paired, "
+            "same seeds both legs: win rate +0.0257 [+0.0229, +0.0285] at "
+            "T10 and +0.0247 [+0.0212, +0.0282] at T20, significant at BOTH "
+            "horizons, against baselines of 0.1226 and 0.3486. The §0z26 "
+            "candidate row was +0.0328 +-0.0033 against a blank in the freed "
+            "slot; the swap is smaller because it also pays for losing "
+            "Soulmender, and the swap is the number the decision rests on "
+            "(§0e). Damage is -1.46 / -2.57 and that is the MECHANISM, not a "
+            "cost: the extra wins arrive by the combo route, which ends the "
+            "game before the board deals damage. Combo wins 0.312 -> 0.375. "
+            "RESTATED 2026-09-17 (§0z29): those figures were measured with "
+            "the card as a GROUND creature -- decks/_evasion.py had not been "
+            "regenerated after it was added. With flying, same N and seeds "
+            "(diagnostics/run_karlov_conqueror.py): +0.0259 [+0.0233, "
+            "+0.0287] at T10 and +0.0254 [+0.0218, +0.0291] at T20, and the "
+            "candidate row +0.0331 +-0.0033. Flying is worth nothing "
+            "measurable to this card; the staging rests on the trigger. "
+            "AND THE CUT IS MODEL-BLIND (2026-09-17, §0z31's check): "
+            "Soulmender is in KNOWN_BLIND for karlov -- its tap ability is "
+            "not implemented, so it is a 1/1 body here -- and the "
+            "'-0.0011 +-0.0011, significantly negative' row §0z27 called the "
+            "cheapest cut was a blind row read as evidence. The head-to-head "
+            "above therefore measures the Conqueror against a vanilla 1/1, "
+            "and its +0.0254 is a CEILING by whatever '{T}: gain 1 life' in "
+            "a deck of lifegain triggers is actually worth."),
+        cut_unmeasured=(
+            "Soulmender's row is blind and the swap is a ceiling, and it is "
+            "staged anyway because the cut is a one-mana 1/1 whose tap "
+            "ability is one lifegain EVENT a turn in a deck whose payoffs "
+            "count events -- worth something, but the Conqueror's +0.0254 "
+            "is nine times the bar, and a 1/1 tapping for one trigger a turn "
+            "is not a 0.025 card. Judgement, said out loud; measure it if "
+            "the engine ever models tap-for-life."),
+        notes="COMMITTED 2026-12-20 BY THE OWNER (\"swaps 1, 2, 3, 4, 8, 9, 10, 11 should be committed, do not rebuild yet\"; §0z338): the module holds the card in the cut card's slot, so the committed list plays the games the staged list did. Its MEASURED candidate row left MEASURED at the commit (a committed card is no available add); it is in git at 0dec92c. " + (
+            "A FLOOR, for §0u's reason rather than §4's. This engine models "
+            "Exquisite Blood's text as a COMBO DETECTOR and not as the "
+            "continuous 'gain life whenever an opponent loses life' it is, "
+            "and the new card inherits that treatment exactly -- giving the "
+            "new card the general trigger and not the old one would have made "
+            "a strictly-worse card measure strictly better. Both cards are "
+            "understated by the same amount. REDUNDANT BY DESIGN: ablate it "
+            "with Exquisite Blood and the loop partners, never alone. "
+            "MEASURED ON THE STAGED LIST, which is the right baseline and is "
+            "said out loud because §0p showed two staged lorehold changes can "
+            "interact: `build_pending('karlov')` already applies -Swamp "
+            "+Bolas's Citadel, so this swap was measured with the Citadel IN. "
+            "The two cut different cards and neither touches the other's "
+            "mechanism, but they have not been measured as a 2x2 and that is "
+            "the check §0p exists for if both are committed together."),
+        reverified="RE-MEASURED 2026-12-20 AT 6aa41e3 (on today's engine: item 50's pod mana and item 53's gate, the Karlov review §0z323, the engine refactor §0z328-§0z336), in context, N=15,000 paired, python 3.13.18: +0.0377 +-0.0036 at T10, +0.0255 +-0.0033 at T20 -- significant at both; the staging stands. results/restage_20261220.txt. " + "RE-MEASURED 2026-11-17 AT 5a00891 (§0z226 cycling, §0z227-§0z232 the card work), in context, N=15,000 paired, python 3.11.18, run from a worktree: +0.0392 +-0.0035 at T10, +0.0319 +-0.0035 at T20 -- significant at both; the staging stands. results/restage_20261117.txt. " + "RE-MEASURED 2026-11-16 ON ITEM 45'S POD (§0z222: route-aware kills, walkers attacked, held answers, incidental_rate 1.94), in context, N=15,000 paired, python 3.11.17: +0.0387 +-0.0034 at T10, +0.0319 +-0.0034 at T20 -- significant at both; the staging stands. results/restage_20261116.txt. " + "RE-MEASURED 2026-11-15 ON THE FLIPPED POD (item 44, §0z204; queue item 48, §0z219: attackers die, you block, the pod re-fitted), in context, N=15,000 paired, python 3.11.17: +0.0403 +-0.0035 at T10, +0.0326 +-0.0037 at T20 -- significant at both; the staging stands. results/restage_20261115.txt. " + "RE-MEASURED 2026-11-07 ON THE POD'S ROUND AS SEAT TURNS (§0z179), in context, N=15,000 paired, python 3.13.16: +0.0387 +-0.0035 at T10, +0.0283 +-0.0035 at T20 -- significant at both; the staging stands. results/restage_20261107_pod.txt. " + "RE-MEASURED 2026-11-04 ON THE CLEANUP STEP (§0z171), the karoo guard (§0z172) and Necropotence's Tower target (§0z173), in context, N=15,000 paired, python 3.13.16: +0.0389 +-0.0035 at T10, +0.0281 +-0.0035 at T20. Significant at both; the staging stands. results/restage_20261104.txt. " + "RE-MEASURED 2026-11-03 WITH KARLOV'S TABLE REBUILT ON THE CLOCK FLOOR (§0z161, §0z169), in context, N=15,000 paired, python 3.13.16: +0.0392 +-0.0035 at T10, +0.0276 +-0.0035 at T20. Significant at both; the staging stands. T20 is 0.0043 below 2026-10-15, just beyond the wider bar, with three engine changes between (§0z155's exile, §0z160's dig, §0z161's floor). results/restage_karlov_20261103.txt. RE-MEASURED 2026-10-15 ON POD_V4 (§0z140, queue item 26), in context, N=15,000 paired, python 3.13: +0.0391 +-0.0035 at T10, +0.0319 +-0.0036 at T20. Significant at both; the staging stands. The pod alone moved it -0.0055 +-0.0025 at T10 and -0.0045 +-0.0042 at T20 (POD_PRE_V4 at the same commit: +0.0446 / +0.0365); the rest of the fall from +0.0421 (2026-10-13, python 3.11) is the engine since. results/restage_item26_20261015.txt (§0z143)." + 'RE-MEASURED 2026-10-13 WITH SOULMENDER MODELLED (§0z129, item 24: its tap is one lifegain event a turn, at the end step, and it stays home), at 06712b2, python 3.11, in context (South Wind Avatar staged too), N=15,000 paired: +0.0471 [+0.0435, +0.0508] at T10, +0.0421 [+0.0385, +0.0462] at T20. THE CUT IS MODEL-EVALUATED NOW, and `cut_unmeasured` below is answered: against the 2026-10-07 figures the live tap costs the swap about 0.005 at T20 and nothing at T10, both inside the combined bars -- a 1/1 tapping for one trigger a turn is not a 0.025 card, as the judgement said. The staging stands. results/karlov_conqueror_20261013.txt. ' + 'RE-MEASURED 2026-10-07 on the §0z118 engine (bd9e7ae, python 3.13), in context, N=15,000 paired: +0.0447 +-0.0035 at T10, +0.0474 +-0.0038 at T20. Significant at both; the staging stands. results/restage_20261007.txt. ' + "RE-MEASURED 2026-10-05 after §0z104 (the wipe gate asked at every optional cast site), in context, N=15,000 paired: +0.0418 +-0.0034 at T10, +0.0443 +-0.0038 at T20 (up from +0.0271 at T20 on 2026-09-29: the engine changes since, chiefly §0z90's general Exquisite Blood clause, which this second copy of the trigger shares). results/restage_20261005.txt. " + (
+            'NOT RE-MEASURED -- THE BASELINE MOVED UNDER IT (2026-09-25, §0z44)'
+            '. The owner adopted two karlov priority moves (Felidar Sovereign 7'
+            ' -> 9, Sorin, Solemn Visitor 6 -> 8), jointly +0.0099 / +0.0091 at'
+            ' T10 / T20, so the list this swap was measured against no longer e'
+            'xists. The number above is on the OLD priorities and has not been '
+            'restated. The karlov TABLE was rebuilt 2026-09-26 (§0z60); this SWA'
+            'P was not, and still needs re-measuring on the new baseline before '
+            'it is committed.'
+            " RE-MEASURED 2026-09-26 ON THE REBUILT BASELINE (§0z63), in context (Citadel staged on both sides), N=15,000 paired: +0.0255 +-0.0028 at T10, +0.0266 +-0.0035 at T20. The staging stands. THE ALTERNATIVE CUT, measured the same run: -Swiftfoot Boots +Bloodthirsty Conqueror +0.0278 / +0.0341, and the two cuts compared directly (Boots minus Soulmender, same card) +0.0023 +-0.0038 at T10, +0.0075 +-0.0047 at T20 -- still the better cut at T20, by less than the +0.0125 measured on the old baseline. results/restage_20260926.txt."
+            " THE OWNER DECIDED, 2026-09-26: SOULMENDER STAYS THE CUT. The Boots remain because in an interaction-heavy pod the shroud does real work that this model cannot fully see (the pod's removal is a roll against an abstract board, §4). A judgement about the owner's table outranking a +0.0075 +-0.0047 edge at T20 that is inside its bar at T10."
+        + ' ' + "RE-MEASURED 2026-09-29 on the engine after §0z75-§0z80 (death look-back, finality, lifegain routing, Goldspan's target Treasure), N=15,000 paired, in context: +0.0251 +-0.0028 at T10, +0.0271 +-0.0034 at T20. Within its bar of the last measurement; the staging stands. results/restage_20260929.txt (§0z81)."),
+    ),
+    Change(
+        deck="karlov",
+        remove="Swamp",
+        add="Bolas's Citadel",
+        staged="2026-09-12",
+        rationale=(
+            "{3}{B}{B}{B} Legendary Artifact: 'You may play lands and cast "
+            "spells from the top of your library. If you cast a spell this "
+            "way, pay life equal to its mana value rather than pay its mana "
+            "cost.' THIS IS THE DECK THAT CAN AFFORD IT -- karlov gains 55.9 "
+            "life a game and its life-share of losses is the lowest of the "
+            "three measured (0.20), so life here is a RESOURCE rather than a "
+            "clock, and since §0z7/§0i it is a real one that gets charged. "
+            "The cut is a SWAMP, 36 lands -> 35, which is the same shape as "
+            "the committed v2 change (-Swamp +Starscape Cleric, 37 -> 36). "
+            "NOTE THIS DECK WAS NEVER MISSING THE CARD: it is in neither the "
+            "v1 nor the v2 spreadsheet nor any module, and both spreadsheets "
+            "are exactly 100 cards whose v1->v2 difference is precisely the "
+            "three committed swaps. This is a deckbuilding addition, not a "
+            "restored omission."
+        ),
+        evidence=(
+            "Measured as the REAL SWAP at the project's swap convention -- "
+            "N=6,000 paired games, default seeds, both horizons "
+            "(diagnostics/run_citadel.py, results/citadel.txt): win rate "
+            "**+0.0163 [+0.0097, +0.0230] at 20 turns** and +0.0047 [+0.0003, "
+            "+0.0088] at 10, both significant against a +-0.0025 noise floor. "
+            "Damage +0.87 and lifegain_triggers +0.37, both significant, so "
+            "the proxies agree with the objective here rather than fighting "
+            "it. It assembles the combo more often too: combo_assembled "
+            "+0.0067, i.e. 6.5% of games against 5.8%. "
+            "THE COST IS MANA AND IT IS REAL: stranded_mv +5.4, the same "
+            "shape the v2 land cut produced (+5.56). "
+            "WHAT LIMITS IT IS NOT LIFE. It resolves in only 14.4% of games "
+            "at T20 -- a six-drop with triple black -- and spends just 2.28 "
+            "life a game, about 14 per resolution. Sweeping "
+            "`citadel_life_floor` from 10 to 1, a tenfold change, moves win "
+            "rate +0.0113 -> +0.0127 at T20, inside each other's bars. THE "
+            "KNOB IS NOT LOAD-BEARING, which is said out loud because "
+            "CLAUDE.md requires it and because the answer is unusually clean: "
+            "the binding constraints are the resolution rate and the LAND ON "
+            "TOP, not the life total."
+        ),
+        notes="COMMITTED 2026-12-20 BY THE OWNER (\"swaps 1, 2, 3, 4, 8, 9, 10, 11 should be committed, do not rebuild yet\"; §0z338): the module holds the card in the cut card's slot, so the committed list plays the games the staged list did. " + (
+            "THE PILOTING ORDER WAS WORTH MORE THAN ANY MECHANICAL DETAIL, "
+            "which is finding 16b's shape arriving before the bug rather than "
+            "after it. A land on top of the library that you cannot play "
+            "STOPS THE DIG -- you may not skip past it -- and in a 35-land "
+            "list that is roughly every third card. Playing the hand's land "
+            "first and then digging is the naive order and it leaves the top "
+            "land in place: measured that way the swap is +0.0113 [+0.0048, "
+            "+0.0178] at T20. Spending the land drop on the TOP land instead "
+            "(`citadel_land_step`) takes it to +0.0163 [+0.0097, +0.0230]. "
+            "The two win-rate intervals OVERLAP, so that half is directional "
+            "rather than proved; the MECHANISM is not ambiguous -- lands "
+            "played off the top go 0.054 -> 0.134 a game, up 148%. "
+            "results/citadel_naive_land_order.txt keeps the naive numbers. "
+            "**ITS NUMBER WAS CALLED A CEILING FOR QUEUED ITEM 17, AND THAT "
+            "IS NOW MEASURED AND FALSE** (§0z42, 2026-09-22). Decking loses "
+            "now, and on this staged list -- Citadel in -- the rule changed "
+            "nothing: N=15,000 at each of T10 and T20, identical game for "
+            "game on every metric with and without it. The dig stops at an "
+            "unplayable land or at the life floor long before the library "
+            "runs out. The number stands as measured. "
+            "The sac-ten drain is implemented LETHAL-ONLY (ten nonland "
+            "permanents, and only when every living opponent is at 10 or "
+            "less), which is deliberately conservative and a floor on that "
+            "half -- the model cannot value 'I am losing anyway'."
+        ),
+        reverified="RE-MEASURED 2026-12-20 AT 6aa41e3 (on today's engine: item 50's pod mana and item 53's gate, the Karlov review §0z323, the engine refactor §0z328-§0z336), in context, N=15,000 paired, python 3.13.18: +0.0127 +-0.0039 at T10, +0.0028 +-0.0040 at T20 -- significant at T10 only, T20 INSIDE ITS BAR as on 2026-11-16 and 2026-11-17; kept staged by the owner 2026-11-16 ('keep the Citadel staged'). results/restage_20261220.txt. " + "RE-MEASURED 2026-11-17 AT 5a00891 (§0z226 cycling, §0z227-§0z232 the card work), in context, N=15,000 paired, python 3.11.18, run from a worktree: +0.0099 +-0.0037 at T10, +0.0029 +-0.0041 at T20 -- significant at T10 only, T20 INSIDE ITS BAR as on 2026-11-16; KEPT STAGED BY THE OWNER 2026-11-16 ('keep the Citadel staged'). results/restage_20261117.txt. " + "RE-MEASURED 2026-11-16 ON ITEM 45'S POD (§0z222: route-aware kills, walkers attacked, held answers, incidental_rate 1.94), in context, N=15,000 paired, python 3.11.17: +0.0101 +-0.0037 at T10, +0.0031 +-0.0041 at T20 -- significant at T10 only, T20 INSIDE ITS BAR -- not a withdrawal. KEPT STAGED BY THE OWNER 2026-11-16: 'keep the Citadel staged'. results/restage_20261116.txt. " + "RE-MEASURED 2026-11-15 ON THE FLIPPED POD (item 44, §0z204; queue item 48, §0z219: attackers die, you block, the pod re-fitted), in context, N=15,000 paired, python 3.11.17: +0.0120 +-0.0038 at T10, +0.0089 +-0.0043 at T20 -- significant at both; the staging stands. results/restage_20261115.txt. " + "RE-MEASURED 2026-11-07 ON THE POD'S ROUND AS SEAT TURNS (§0z179), in context, N=15,000 paired, python 3.13.16: +0.0125 +-0.0039 at T10, +0.0091 +-0.0042 at T20 -- significant at both; the staging stands. results/restage_20261107_pod.txt. " + "RE-MEASURED 2026-11-04 ON THE CLEANUP STEP (§0z171), the karoo guard (§0z172) and Necropotence's Tower target (§0z173), in context, N=15,000 paired, python 3.13.16: +0.0123 +-0.0039 at T10, +0.0084 +-0.0042 at T20. Significant at both; the staging stands. results/restage_20261104.txt. " + "RE-MEASURED 2026-11-03 WITH KARLOV'S TABLE REBUILT ON THE CLOCK FLOOR (§0z161, §0z169), in context, N=15,000 paired, python 3.13.16: +0.0121 +-0.0039 at T10, +0.0088 +-0.0042 at T20, SIGNIFICANT AT BOTH -- on the clock floor, against +0.0100 / +0.0083 on floor 10 (2026-10-31, python 3.11): it did not shrink, as predicted. diagnostics/run_citadel_allin.py policies (new - noCit) and run_restage (K - K_noCit) agree to the last digit. STILL A LAND CUT. results/citadel_swap_clockfloor_20261103.txt, results/restage_karlov_20261103.txt. THE TEXT BELOW THAT SAYS THIS SWAP WAITS FOR THE REBUILD IS SUPERSEDED. THE CLOCK FLOOR WAS ADOPTED 2026-11-01 (§0z161; `citadel_floor_mode` 'clock', `citadel_clock_pad` 1, the owner's call): the dig now stops at the chip damage the pod can visibly deal next round + 1, not at 10. EVERY NUMBER BELOW WAS MEASURED ON THE FIXED FLOOR OF 10 and this swap has NOT been re-measured on the clock floor; that, and karlov's table, wait for the rebuild queued in item 29. On the clock floor the whole game is +0.0018 +-0.0004 / +0.0007 +-0.0004 at T10 / T20 better than on floor 10 (N=60,000, §0z161), so the swap should not shrink. " + "RE-MEASURED 2026-10-31 ON THE §0z160 DIG (the card's text: both main phases, instants on the pod's turn, X = 0, and Top / Necropotence / Konrad / Enlightened Tutor to get past the top), in context, N=15,000 paired, seeds 5000.., python 3.11: **+0.0100 +-0.0038 at T10 and +0.0083 +-0.0042 at T20, significant at BOTH** -- against +0.0017 / +0.0019 (inside both bars) for the old dig on the same seeds. The ways past the top are most of it: two thirds of digs stop at a land. Knobs said out loud: citadel_life_floor 10 (5 is level at T20), citadel_allin 'never' -- digging to 1 measured WORSE at T20 at every policy tried (§0z160). STILL A LAND CUT. results/citadel_allin_policies.txt. " + "RE-MEASURED 2026-10-15 ON POD_V4 (§0z140, queue item 26), in context, N=15,000 paired, python 3.13: +0.0008 +-0.0033 at T10 (INSIDE ITS BAR), +0.0048 +-0.0038 at T20 (significant). T20 ONLY, and the smallest it has measured; the staging stands on T20, as it did when its T10 was inside its bar before (§0z81). MOST OF THE FALL FROM +0.0131 (2026-10-07) IS NOT THE POD: on POD_PRE_V4 at the same commit it is +0.0045 / +0.0091, and the pod moved it -0.0037 +-0.0026 at T10 and -0.0043 +-0.0047 at T20 (inside). A LAND CUT, which the harness flatters. results/restage_item26_20261015.txt (§0z143)." + 'RE-MEASURED 2026-10-07 on the §0z118 engine (bd9e7ae, python 3.13), in context, N=15,000 paired: +0.0049 +-0.0030 at T10, +0.0131 +-0.0040 at T20. Significant at both; the staging stands. results/restage_20261007.txt. ' + "RE-MEASURED 2026-10-05 after §0z104 (the wipe gate asked at every optional cast site), in context, N=15,000 paired: +0.0043 +-0.0031 at T10, +0.0193 +-0.0042 at T20; the Citadel's dig now stops at a wipe the gate refuses. results/restage_20261005.txt. " + (
+            'NOT RE-MEASURED -- THE BASELINE MOVED UNDER IT (2026-09-25, §0z44)'
+            '. The owner adopted two karlov priority moves (Felidar Sovereign 7'
+            ' -> 9, Sorin, Solemn Visitor 6 -> 8), jointly +0.0099 / +0.0091 at'
+            ' T10 / T20, so the list this swap was measured against no longer e'
+            'xists. The number above is on the OLD priorities and has not been '
+            'restated. The karlov TABLE was rebuilt 2026-09-26 (§0z60); this SWA'
+            'P was not, and still needs re-measuring on the new baseline before '
+            'it is committed.'
+            " RE-MEASURED 2026-09-26 ON THE REBUILT BASELINE (§0z63), in context (Conqueror staged on both sides), N=15,000 paired: +0.0013 +-0.0029 at T10 (inside), +0.0147 +-0.0042 at T20. A long-horizon card, as before; the staging stands. results/restage_20260926.txt."
+        + ' ' + "RE-MEASURED 2026-09-29 on the engine after §0z75-§0z80 (death look-back, finality, lifegain routing, Goldspan's target Treasure), N=15,000 paired, in context: +0.0015 +-0.0029 at T10, +0.0131 +-0.0042 at T20. Within its bar of the last measurement; the staging stands. results/restage_20260929.txt (§0z81)."),
+    ),
+    Change(
+        deck="karlov",
+        remove="Daxos, Blessed by the Sun",
+        add="South Wind Avatar",
+        staged="2026-10-12",
+        rationale=(
+            "STAGED BY THE OWNER, 2026-10-12 (§0z128): 'I'm fairly confident "
+            "South Wind Avatar is a better fit in the deck, the real question "
+            "is which card to cut', then 'run it against Daxos', then 'yes, "
+            "stage it'. {3}{B} 3/4 deathtouch: 'Whenever another creature you "
+            "control dies, you gain life equal to its toughness. Whenever you "
+            "gain life, each opponent loses 1 life.' Marauding Blight-Priest's "
+            "trigger, so a fourth Exquisite Blood loop partner (§0z90). The "
+            "cut is MODEL-EVALUATED: Daxos +0.0013 +-0.0021 at T20, "
+            "significant on damage only, both clauses modelled."),
+        evidence=(
+            "REAL SWAP -Daxos +South Wind Avatar, N=15,000 paired, same seeds "
+            "both legs, base = build_pending('karlov'): +0.0153 +-0.0023 at "
+            "T10 and +0.0187 +-0.0030 at T20, significant at BOTH. "
+            "diagnostics/run_karlov_southwind.py, results/karlov_southwind.txt. "
+            "Candidate row against a blank in Swiftfoot Boots' slot: +0.0205 "
+            "+-0.0028 at T20 (results/candidates_karlov4.txt)."),
+        notes="COMMITTED 2026-12-20 BY THE OWNER (\"swaps 1, 2, 3, 4, 8, 9, 10, 11 should be committed, do not rebuild yet\"; §0z338): the module holds the card in the cut card's slot, so the committed list plays the games the staged list did. Its MEASURED candidate row left MEASURED at the commit (a committed card is no available add); it is in git at 0dec92c. " + (
+            "THE MECHANISM IS MOSTLY THE LOOP: drain_loop_wins +0.0157 at T20 "
+            "(+0.0113 at T10), nearly the whole difference. Damage +1.28; "
+            "lifegain events -1.16 and Karlov counters -1.49 a game (what "
+            "Daxos supplied); southwind_drains +1.44 and death gains +0.17 a "
+            "game. PARTLY MODELLED when staged: deathtouch was not read by "
+            "the blocking model then, a floor by that (it is read now, "
+            "§0z197; this line corrected by §0z323). Measured with the two earlier karlov "
+            "changes staged on both legs, so it is already in context."),
+        reverified="RE-MEASURED 2026-12-20 AT 6aa41e3 (on today's engine: item 50's pod mana and item 53's gate, the Karlov review §0z323, the engine refactor §0z328-§0z336), in context, N=15,000 paired, python 3.13.18: +0.0152 +-0.0028 at T10, +0.0057 +-0.0029 at T20 -- significant at both; the staging stands. results/restage_20261220.txt. " + "RE-MEASURED 2026-11-17 AT 5a00891 (§0z226 cycling, §0z227-§0z232 the card work), in context, N=15,000 paired, python 3.11.18, run from a worktree: +0.0126 +-0.0025 at T10, +0.0072 +-0.0029 at T20 -- significant at both; the staging stands. results/restage_20261117.txt. " + "RE-MEASURED 2026-11-16 ON ITEM 45'S POD (§0z222: route-aware kills, walkers attacked, held answers, incidental_rate 1.94), in context, N=15,000 paired, python 3.11.17: +0.0125 +-0.0025 at T10, +0.0070 +-0.0029 at T20 -- significant at both; the staging stands. results/restage_20261116.txt. " + "RE-MEASURED 2026-11-15 ON THE FLIPPED POD (item 44, §0z204; queue item 48, §0z219: attackers die, you block, the pod re-fitted), in context, N=15,000 paired, python 3.11.17: +0.0107 +-0.0025 at T10, +0.0080 +-0.0031 at T20 -- significant at both; the staging stands. results/restage_20261115.txt. " + "RE-MEASURED 2026-11-07 ON THE POD'S ROUND AS SEAT TURNS (§0z179), in context, N=15,000 paired, python 3.13.16: +0.0137 +-0.0026 at T10, +0.0116 +-0.0030 at T20 -- significant at both; the staging stands. results/restage_20261107_pod.txt. " + "RE-MEASURED 2026-11-04 ON THE CLEANUP STEP (§0z171), the karoo guard (§0z172) and Necropotence's Tower target (§0z173), in context, N=15,000 paired, python 3.13.16: +0.0139 +-0.0025 at T10, +0.0109 +-0.0030 at T20. Significant at both; the staging stands. results/restage_20261104.txt. " + "RE-MEASURED 2026-11-03 WITH KARLOV'S TABLE REBUILT ON THE CLOCK FLOOR (§0z161, §0z169), in context, N=15,000 paired, python 3.13.16: +0.0140 +-0.0025 at T10, +0.0112 +-0.0030 at T20. Significant at both, inside its bars of 2026-10-15; the staging stands. results/restage_karlov_20261103.txt. RE-MEASURED 2026-10-15 ON POD_V4 (§0z140, queue item 26), in context, N=15,000 paired, python 3.13: +0.0139 +-0.0025 at T10, +0.0118 +-0.0030 at T20. Significant at both; the staging stands. The pod alone moved it -0.0029 +-0.0022 at T10 and -0.0041 +-0.0038 at T20 (POD_PRE_V4 at the same commit: +0.0169 / +0.0159). results/restage_item26_20261015.txt (§0z143).",
+    ),
 ]
 
 
@@ -254,28 +442,6 @@ MEASURED: list[Candidate] = [
     # at N=15,000 paired, T20, each in its own deck's established victim slot
     # (tivit's is a basic Plains -- see tools/candidates.py for why).
     Candidate(
-        deck="karlov", card="Bloodthirsty Conqueror", measured="2026-09-16",
-        win_rate="+0.0328 +-0.0033 at T20 (N=15,000 paired)", signal="both",
-        rationale=(
-            "A SECOND EXQUISITE BLOOD ON A BODY -- word for word the same "
-            "trigger. It is a redundancy card for the combo the deck already "
-            "wins with, and the combo-win counter moves 0.312 -> 0.375."),
-        evidence=("damage -2.20 +-0.21, and the NEGATIVE damage is the "
-                  "mechanism rather than a flaw: the extra wins arrive by the "
-                  "combo route, which ends the game before the board deals "
-                  "damage. The standing proxy-versus-objective split, and the "
-                  "rule is follow win rate."),
-        limits=(
-            "A FLOOR, and the reason is §0u rather than §4. The engine models "
-            "Exquisite Blood's text as a COMBO DETECTOR, not as the "
-            "continuous 'gain life whenever an opponent loses life' it "
-            "actually is -- so this card inherits that limit exactly. "
-            "Implementing the general trigger for the new card and not the old "
-            "one would have made a strictly-worse card measure strictly "
-            "better. REDUNDANT BY DESIGN: ablate it together with Exquisite "
-            "Blood and the three loop partners, never alone."),
-    ),
-    Candidate(
         deck="karlov", card="Alhammarret's Archive", measured="2026-09-16",
         win_rate="+0.0129 +-0.0024 at T20 (N=15,000 paired)", signal="both",
         rationale=("Doubles life gained (4.88 a game) and every draw except "
@@ -368,27 +534,6 @@ MEASURED: list[Candidate] = [
     # swaps: each is value over a blank in Swiftfoot Boots' slot, and staging
     # needs a head-to-head against a named, MODEL-EVALUATED cut (§0e).
     Candidate(
-        deck="karlov", card="South Wind Avatar", measured="2026-10-12",
-        win_rate="+0.0205 +-0.0028 at T20 (N=15,000 paired)", signal="both",
-        rationale=("Blight-Priest's 'whenever you gain life, each opponent "
-                   "loses 1' on a 3/4 for four, a fourth Exquisite Blood loop "
-                   "partner, and a death clause that gains each dying "
-                   "creature's toughness."),
-        evidence=("damage +1.59 +-0.16, P(deploy) 0.159. "
-                  "N=15,000 paired, the staged list, Swiftfoot Boots' slot (karlov3's), "
-                  "against a blank of the same cost; python -m tools.candidates "
-                  "karlov4, results/candidates_karlov4.txt."
-                  " Smoke (300 games): southwind_drains 1.81 and "
-                  "southwind_death_gains 0.20 a game, drain_loop_wins up."),
-        limits=("PARTLY: deathtouch is not modelled (nothing in the blocking "
-                "model reads it), a floor by that."),
-        verdict=("THE STRONGEST OF THE FIVE, and in the class the table ranks "
-                 "highest: the row is the size of Blight-Priest's "
-                 "leave-one-out +0.0201 and Cliffhaven's +0.0194 (a "
-                 "comparison of size, not a head-to-head). Worth a real swap "
-                 "against a MODEL-EVALUATED cut."),
-    ),
-    Candidate(
         deck="karlov", card="Epicure of Blood", measured="2026-10-12",
         win_rate="+0.0147 +-0.0024 at T20 (N=15,000 paired)", signal="both",
         rationale=("The same trigger on a vanilla 4/4 for five."),
@@ -477,194 +622,6 @@ MEASURED: list[Candidate] = [
 
 
 CHANGES: list[Change] = [
-    Change(
-        deck="karlov", remove="Soulmender", add="Bloodthirsty Conqueror",
-        staged="2026-09-16",
-        rationale=(
-            "A SECOND EXQUISITE BLOOD ON A 5/5 FLYING DEATHTOUCH BODY -- word "
-            "for word the same trigger, so it is redundancy on the package "
-            "this deck actually wins with (the three loop partners ablate to "
-            "+0.0513 as a GROUP). The cut is the cheapest in the list: "
-            "Soulmender ablates to -0.0011 +-0.0011, signal `win`, which is "
-            "SIGNIFICANTLY NEGATIVE -- a 1/1 that gains one life per trigger "
-            "in a deck whose payoffs count events and whose curve wants more."),
-        evidence=(
-            "THE REAL SWAP, not the candidate-vs-blank row. N=15,000 paired, "
-            "same seeds both legs: win rate +0.0257 [+0.0229, +0.0285] at "
-            "T10 and +0.0247 [+0.0212, +0.0282] at T20, significant at BOTH "
-            "horizons, against baselines of 0.1226 and 0.3486. The §0z26 "
-            "candidate row was +0.0328 +-0.0033 against a blank in the freed "
-            "slot; the swap is smaller because it also pays for losing "
-            "Soulmender, and the swap is the number the decision rests on "
-            "(§0e). Damage is -1.46 / -2.57 and that is the MECHANISM, not a "
-            "cost: the extra wins arrive by the combo route, which ends the "
-            "game before the board deals damage. Combo wins 0.312 -> 0.375. "
-            "RESTATED 2026-09-17 (§0z29): those figures were measured with "
-            "the card as a GROUND creature -- decks/_evasion.py had not been "
-            "regenerated after it was added. With flying, same N and seeds "
-            "(diagnostics/run_karlov_conqueror.py): +0.0259 [+0.0233, "
-            "+0.0287] at T10 and +0.0254 [+0.0218, +0.0291] at T20, and the "
-            "candidate row +0.0331 +-0.0033. Flying is worth nothing "
-            "measurable to this card; the staging rests on the trigger. "
-            "AND THE CUT IS MODEL-BLIND (2026-09-17, §0z31's check): "
-            "Soulmender is in KNOWN_BLIND for karlov -- its tap ability is "
-            "not implemented, so it is a 1/1 body here -- and the "
-            "'-0.0011 +-0.0011, significantly negative' row §0z27 called the "
-            "cheapest cut was a blind row read as evidence. The head-to-head "
-            "above therefore measures the Conqueror against a vanilla 1/1, "
-            "and its +0.0254 is a CEILING by whatever '{T}: gain 1 life' in "
-            "a deck of lifegain triggers is actually worth."),
-        cut_unmeasured=(
-            "Soulmender's row is blind and the swap is a ceiling, and it is "
-            "staged anyway because the cut is a one-mana 1/1 whose tap "
-            "ability is one lifegain EVENT a turn in a deck whose payoffs "
-            "count events -- worth something, but the Conqueror's +0.0254 "
-            "is nine times the bar, and a 1/1 tapping for one trigger a turn "
-            "is not a 0.025 card. Judgement, said out loud; measure it if "
-            "the engine ever models tap-for-life."),
-        notes=(
-            "A FLOOR, for §0u's reason rather than §4's. This engine models "
-            "Exquisite Blood's text as a COMBO DETECTOR and not as the "
-            "continuous 'gain life whenever an opponent loses life' it is, "
-            "and the new card inherits that treatment exactly -- giving the "
-            "new card the general trigger and not the old one would have made "
-            "a strictly-worse card measure strictly better. Both cards are "
-            "understated by the same amount. REDUNDANT BY DESIGN: ablate it "
-            "with Exquisite Blood and the loop partners, never alone. "
-            "MEASURED ON THE STAGED LIST, which is the right baseline and is "
-            "said out loud because §0p showed two staged lorehold changes can "
-            "interact: `build_pending('karlov')` already applies -Swamp "
-            "+Bolas's Citadel, so this swap was measured with the Citadel IN. "
-            "The two cut different cards and neither touches the other's "
-            "mechanism, but they have not been measured as a 2x2 and that is "
-            "the check §0p exists for if both are committed together."),
-        reverified="RE-MEASURED 2026-12-20 AT 6aa41e3 (on today's engine: item 50's pod mana and item 53's gate, the Karlov review §0z323, the engine refactor §0z328-§0z336), in context, N=15,000 paired, python 3.13.18: +0.0377 +-0.0036 at T10, +0.0255 +-0.0033 at T20 -- significant at both; the staging stands. results/restage_20261220.txt. " + "RE-MEASURED 2026-11-17 AT 5a00891 (§0z226 cycling, §0z227-§0z232 the card work), in context, N=15,000 paired, python 3.11.18, run from a worktree: +0.0392 +-0.0035 at T10, +0.0319 +-0.0035 at T20 -- significant at both; the staging stands. results/restage_20261117.txt. " + "RE-MEASURED 2026-11-16 ON ITEM 45'S POD (§0z222: route-aware kills, walkers attacked, held answers, incidental_rate 1.94), in context, N=15,000 paired, python 3.11.17: +0.0387 +-0.0034 at T10, +0.0319 +-0.0034 at T20 -- significant at both; the staging stands. results/restage_20261116.txt. " + "RE-MEASURED 2026-11-15 ON THE FLIPPED POD (item 44, §0z204; queue item 48, §0z219: attackers die, you block, the pod re-fitted), in context, N=15,000 paired, python 3.11.17: +0.0403 +-0.0035 at T10, +0.0326 +-0.0037 at T20 -- significant at both; the staging stands. results/restage_20261115.txt. " + "RE-MEASURED 2026-11-07 ON THE POD'S ROUND AS SEAT TURNS (§0z179), in context, N=15,000 paired, python 3.13.16: +0.0387 +-0.0035 at T10, +0.0283 +-0.0035 at T20 -- significant at both; the staging stands. results/restage_20261107_pod.txt. " + "RE-MEASURED 2026-11-04 ON THE CLEANUP STEP (§0z171), the karoo guard (§0z172) and Necropotence's Tower target (§0z173), in context, N=15,000 paired, python 3.13.16: +0.0389 +-0.0035 at T10, +0.0281 +-0.0035 at T20. Significant at both; the staging stands. results/restage_20261104.txt. " + "RE-MEASURED 2026-11-03 WITH KARLOV'S TABLE REBUILT ON THE CLOCK FLOOR (§0z161, §0z169), in context, N=15,000 paired, python 3.13.16: +0.0392 +-0.0035 at T10, +0.0276 +-0.0035 at T20. Significant at both; the staging stands. T20 is 0.0043 below 2026-10-15, just beyond the wider bar, with three engine changes between (§0z155's exile, §0z160's dig, §0z161's floor). results/restage_karlov_20261103.txt. RE-MEASURED 2026-10-15 ON POD_V4 (§0z140, queue item 26), in context, N=15,000 paired, python 3.13: +0.0391 +-0.0035 at T10, +0.0319 +-0.0036 at T20. Significant at both; the staging stands. The pod alone moved it -0.0055 +-0.0025 at T10 and -0.0045 +-0.0042 at T20 (POD_PRE_V4 at the same commit: +0.0446 / +0.0365); the rest of the fall from +0.0421 (2026-10-13, python 3.11) is the engine since. results/restage_item26_20261015.txt (§0z143)." + 'RE-MEASURED 2026-10-13 WITH SOULMENDER MODELLED (§0z129, item 24: its tap is one lifegain event a turn, at the end step, and it stays home), at 06712b2, python 3.11, in context (South Wind Avatar staged too), N=15,000 paired: +0.0471 [+0.0435, +0.0508] at T10, +0.0421 [+0.0385, +0.0462] at T20. THE CUT IS MODEL-EVALUATED NOW, and `cut_unmeasured` below is answered: against the 2026-10-07 figures the live tap costs the swap about 0.005 at T20 and nothing at T10, both inside the combined bars -- a 1/1 tapping for one trigger a turn is not a 0.025 card, as the judgement said. The staging stands. results/karlov_conqueror_20261013.txt. ' + 'RE-MEASURED 2026-10-07 on the §0z118 engine (bd9e7ae, python 3.13), in context, N=15,000 paired: +0.0447 +-0.0035 at T10, +0.0474 +-0.0038 at T20. Significant at both; the staging stands. results/restage_20261007.txt. ' + "RE-MEASURED 2026-10-05 after §0z104 (the wipe gate asked at every optional cast site), in context, N=15,000 paired: +0.0418 +-0.0034 at T10, +0.0443 +-0.0038 at T20 (up from +0.0271 at T20 on 2026-09-29: the engine changes since, chiefly §0z90's general Exquisite Blood clause, which this second copy of the trigger shares). results/restage_20261005.txt. " + (
-            'NOT RE-MEASURED -- THE BASELINE MOVED UNDER IT (2026-09-25, §0z44)'
-            '. The owner adopted two karlov priority moves (Felidar Sovereign 7'
-            ' -> 9, Sorin, Solemn Visitor 6 -> 8), jointly +0.0099 / +0.0091 at'
-            ' T10 / T20, so the list this swap was measured against no longer e'
-            'xists. The number above is on the OLD priorities and has not been '
-            'restated. The karlov TABLE was rebuilt 2026-09-26 (§0z60); this SWA'
-            'P was not, and still needs re-measuring on the new baseline before '
-            'it is committed.'
-            " RE-MEASURED 2026-09-26 ON THE REBUILT BASELINE (§0z63), in context (Citadel staged on both sides), N=15,000 paired: +0.0255 +-0.0028 at T10, +0.0266 +-0.0035 at T20. The staging stands. THE ALTERNATIVE CUT, measured the same run: -Swiftfoot Boots +Bloodthirsty Conqueror +0.0278 / +0.0341, and the two cuts compared directly (Boots minus Soulmender, same card) +0.0023 +-0.0038 at T10, +0.0075 +-0.0047 at T20 -- still the better cut at T20, by less than the +0.0125 measured on the old baseline. results/restage_20260926.txt."
-            " THE OWNER DECIDED, 2026-09-26: SOULMENDER STAYS THE CUT. The Boots remain because in an interaction-heavy pod the shroud does real work that this model cannot fully see (the pod's removal is a roll against an abstract board, §4). A judgement about the owner's table outranking a +0.0075 +-0.0047 edge at T20 that is inside its bar at T10."
-        + ' ' + "RE-MEASURED 2026-09-29 on the engine after §0z75-§0z80 (death look-back, finality, lifegain routing, Goldspan's target Treasure), N=15,000 paired, in context: +0.0251 +-0.0028 at T10, +0.0271 +-0.0034 at T20. Within its bar of the last measurement; the staging stands. results/restage_20260929.txt (§0z81)."),
-    ),
-    Change(
-        deck="karlov",
-        remove="Swamp",
-        add="Bolas's Citadel",
-        staged="2026-09-12",
-        rationale=(
-            "{3}{B}{B}{B} Legendary Artifact: 'You may play lands and cast "
-            "spells from the top of your library. If you cast a spell this "
-            "way, pay life equal to its mana value rather than pay its mana "
-            "cost.' THIS IS THE DECK THAT CAN AFFORD IT -- karlov gains 55.9 "
-            "life a game and its life-share of losses is the lowest of the "
-            "three measured (0.20), so life here is a RESOURCE rather than a "
-            "clock, and since §0z7/§0i it is a real one that gets charged. "
-            "The cut is a SWAMP, 36 lands -> 35, which is the same shape as "
-            "the committed v2 change (-Swamp +Starscape Cleric, 37 -> 36). "
-            "NOTE THIS DECK WAS NEVER MISSING THE CARD: it is in neither the "
-            "v1 nor the v2 spreadsheet nor any module, and both spreadsheets "
-            "are exactly 100 cards whose v1->v2 difference is precisely the "
-            "three committed swaps. This is a deckbuilding addition, not a "
-            "restored omission."
-        ),
-        evidence=(
-            "Measured as the REAL SWAP at the project's swap convention -- "
-            "N=6,000 paired games, default seeds, both horizons "
-            "(diagnostics/run_citadel.py, results/citadel.txt): win rate "
-            "**+0.0163 [+0.0097, +0.0230] at 20 turns** and +0.0047 [+0.0003, "
-            "+0.0088] at 10, both significant against a +-0.0025 noise floor. "
-            "Damage +0.87 and lifegain_triggers +0.37, both significant, so "
-            "the proxies agree with the objective here rather than fighting "
-            "it. It assembles the combo more often too: combo_assembled "
-            "+0.0067, i.e. 6.5% of games against 5.8%. "
-            "THE COST IS MANA AND IT IS REAL: stranded_mv +5.4, the same "
-            "shape the v2 land cut produced (+5.56). "
-            "WHAT LIMITS IT IS NOT LIFE. It resolves in only 14.4% of games "
-            "at T20 -- a six-drop with triple black -- and spends just 2.28 "
-            "life a game, about 14 per resolution. Sweeping "
-            "`citadel_life_floor` from 10 to 1, a tenfold change, moves win "
-            "rate +0.0113 -> +0.0127 at T20, inside each other's bars. THE "
-            "KNOB IS NOT LOAD-BEARING, which is said out loud because "
-            "CLAUDE.md requires it and because the answer is unusually clean: "
-            "the binding constraints are the resolution rate and the LAND ON "
-            "TOP, not the life total."
-        ),
-        notes=(
-            "THE PILOTING ORDER WAS WORTH MORE THAN ANY MECHANICAL DETAIL, "
-            "which is finding 16b's shape arriving before the bug rather than "
-            "after it. A land on top of the library that you cannot play "
-            "STOPS THE DIG -- you may not skip past it -- and in a 35-land "
-            "list that is roughly every third card. Playing the hand's land "
-            "first and then digging is the naive order and it leaves the top "
-            "land in place: measured that way the swap is +0.0113 [+0.0048, "
-            "+0.0178] at T20. Spending the land drop on the TOP land instead "
-            "(`citadel_land_step`) takes it to +0.0163 [+0.0097, +0.0230]. "
-            "The two win-rate intervals OVERLAP, so that half is directional "
-            "rather than proved; the MECHANISM is not ambiguous -- lands "
-            "played off the top go 0.054 -> 0.134 a game, up 148%. "
-            "results/citadel_naive_land_order.txt keeps the naive numbers. "
-            "**ITS NUMBER WAS CALLED A CEILING FOR QUEUED ITEM 17, AND THAT "
-            "IS NOW MEASURED AND FALSE** (§0z42, 2026-09-22). Decking loses "
-            "now, and on this staged list -- Citadel in -- the rule changed "
-            "nothing: N=15,000 at each of T10 and T20, identical game for "
-            "game on every metric with and without it. The dig stops at an "
-            "unplayable land or at the life floor long before the library "
-            "runs out. The number stands as measured. "
-            "The sac-ten drain is implemented LETHAL-ONLY (ten nonland "
-            "permanents, and only when every living opponent is at 10 or "
-            "less), which is deliberately conservative and a floor on that "
-            "half -- the model cannot value 'I am losing anyway'."
-        ),
-        reverified="RE-MEASURED 2026-12-20 AT 6aa41e3 (on today's engine: item 50's pod mana and item 53's gate, the Karlov review §0z323, the engine refactor §0z328-§0z336), in context, N=15,000 paired, python 3.13.18: +0.0127 +-0.0039 at T10, +0.0028 +-0.0040 at T20 -- significant at T10 only, T20 INSIDE ITS BAR as on 2026-11-16 and 2026-11-17; kept staged by the owner 2026-11-16 ('keep the Citadel staged'). results/restage_20261220.txt. " + "RE-MEASURED 2026-11-17 AT 5a00891 (§0z226 cycling, §0z227-§0z232 the card work), in context, N=15,000 paired, python 3.11.18, run from a worktree: +0.0099 +-0.0037 at T10, +0.0029 +-0.0041 at T20 -- significant at T10 only, T20 INSIDE ITS BAR as on 2026-11-16; KEPT STAGED BY THE OWNER 2026-11-16 ('keep the Citadel staged'). results/restage_20261117.txt. " + "RE-MEASURED 2026-11-16 ON ITEM 45'S POD (§0z222: route-aware kills, walkers attacked, held answers, incidental_rate 1.94), in context, N=15,000 paired, python 3.11.17: +0.0101 +-0.0037 at T10, +0.0031 +-0.0041 at T20 -- significant at T10 only, T20 INSIDE ITS BAR -- not a withdrawal. KEPT STAGED BY THE OWNER 2026-11-16: 'keep the Citadel staged'. results/restage_20261116.txt. " + "RE-MEASURED 2026-11-15 ON THE FLIPPED POD (item 44, §0z204; queue item 48, §0z219: attackers die, you block, the pod re-fitted), in context, N=15,000 paired, python 3.11.17: +0.0120 +-0.0038 at T10, +0.0089 +-0.0043 at T20 -- significant at both; the staging stands. results/restage_20261115.txt. " + "RE-MEASURED 2026-11-07 ON THE POD'S ROUND AS SEAT TURNS (§0z179), in context, N=15,000 paired, python 3.13.16: +0.0125 +-0.0039 at T10, +0.0091 +-0.0042 at T20 -- significant at both; the staging stands. results/restage_20261107_pod.txt. " + "RE-MEASURED 2026-11-04 ON THE CLEANUP STEP (§0z171), the karoo guard (§0z172) and Necropotence's Tower target (§0z173), in context, N=15,000 paired, python 3.13.16: +0.0123 +-0.0039 at T10, +0.0084 +-0.0042 at T20. Significant at both; the staging stands. results/restage_20261104.txt. " + "RE-MEASURED 2026-11-03 WITH KARLOV'S TABLE REBUILT ON THE CLOCK FLOOR (§0z161, §0z169), in context, N=15,000 paired, python 3.13.16: +0.0121 +-0.0039 at T10, +0.0088 +-0.0042 at T20, SIGNIFICANT AT BOTH -- on the clock floor, against +0.0100 / +0.0083 on floor 10 (2026-10-31, python 3.11): it did not shrink, as predicted. diagnostics/run_citadel_allin.py policies (new - noCit) and run_restage (K - K_noCit) agree to the last digit. STILL A LAND CUT. results/citadel_swap_clockfloor_20261103.txt, results/restage_karlov_20261103.txt. THE TEXT BELOW THAT SAYS THIS SWAP WAITS FOR THE REBUILD IS SUPERSEDED. THE CLOCK FLOOR WAS ADOPTED 2026-11-01 (§0z161; `citadel_floor_mode` 'clock', `citadel_clock_pad` 1, the owner's call): the dig now stops at the chip damage the pod can visibly deal next round + 1, not at 10. EVERY NUMBER BELOW WAS MEASURED ON THE FIXED FLOOR OF 10 and this swap has NOT been re-measured on the clock floor; that, and karlov's table, wait for the rebuild queued in item 29. On the clock floor the whole game is +0.0018 +-0.0004 / +0.0007 +-0.0004 at T10 / T20 better than on floor 10 (N=60,000, §0z161), so the swap should not shrink. " + "RE-MEASURED 2026-10-31 ON THE §0z160 DIG (the card's text: both main phases, instants on the pod's turn, X = 0, and Top / Necropotence / Konrad / Enlightened Tutor to get past the top), in context, N=15,000 paired, seeds 5000.., python 3.11: **+0.0100 +-0.0038 at T10 and +0.0083 +-0.0042 at T20, significant at BOTH** -- against +0.0017 / +0.0019 (inside both bars) for the old dig on the same seeds. The ways past the top are most of it: two thirds of digs stop at a land. Knobs said out loud: citadel_life_floor 10 (5 is level at T20), citadel_allin 'never' -- digging to 1 measured WORSE at T20 at every policy tried (§0z160). STILL A LAND CUT. results/citadel_allin_policies.txt. " + "RE-MEASURED 2026-10-15 ON POD_V4 (§0z140, queue item 26), in context, N=15,000 paired, python 3.13: +0.0008 +-0.0033 at T10 (INSIDE ITS BAR), +0.0048 +-0.0038 at T20 (significant). T20 ONLY, and the smallest it has measured; the staging stands on T20, as it did when its T10 was inside its bar before (§0z81). MOST OF THE FALL FROM +0.0131 (2026-10-07) IS NOT THE POD: on POD_PRE_V4 at the same commit it is +0.0045 / +0.0091, and the pod moved it -0.0037 +-0.0026 at T10 and -0.0043 +-0.0047 at T20 (inside). A LAND CUT, which the harness flatters. results/restage_item26_20261015.txt (§0z143)." + 'RE-MEASURED 2026-10-07 on the §0z118 engine (bd9e7ae, python 3.13), in context, N=15,000 paired: +0.0049 +-0.0030 at T10, +0.0131 +-0.0040 at T20. Significant at both; the staging stands. results/restage_20261007.txt. ' + "RE-MEASURED 2026-10-05 after §0z104 (the wipe gate asked at every optional cast site), in context, N=15,000 paired: +0.0043 +-0.0031 at T10, +0.0193 +-0.0042 at T20; the Citadel's dig now stops at a wipe the gate refuses. results/restage_20261005.txt. " + (
-            'NOT RE-MEASURED -- THE BASELINE MOVED UNDER IT (2026-09-25, §0z44)'
-            '. The owner adopted two karlov priority moves (Felidar Sovereign 7'
-            ' -> 9, Sorin, Solemn Visitor 6 -> 8), jointly +0.0099 / +0.0091 at'
-            ' T10 / T20, so the list this swap was measured against no longer e'
-            'xists. The number above is on the OLD priorities and has not been '
-            'restated. The karlov TABLE was rebuilt 2026-09-26 (§0z60); this SWA'
-            'P was not, and still needs re-measuring on the new baseline before '
-            'it is committed.'
-            " RE-MEASURED 2026-09-26 ON THE REBUILT BASELINE (§0z63), in context (Conqueror staged on both sides), N=15,000 paired: +0.0013 +-0.0029 at T10 (inside), +0.0147 +-0.0042 at T20. A long-horizon card, as before; the staging stands. results/restage_20260926.txt."
-        + ' ' + "RE-MEASURED 2026-09-29 on the engine after §0z75-§0z80 (death look-back, finality, lifegain routing, Goldspan's target Treasure), N=15,000 paired, in context: +0.0015 +-0.0029 at T10, +0.0131 +-0.0042 at T20. Within its bar of the last measurement; the staging stands. results/restage_20260929.txt (§0z81)."),
-    ),
-    Change(
-        deck="karlov",
-        remove="Daxos, Blessed by the Sun",
-        add="South Wind Avatar",
-        staged="2026-10-12",
-        rationale=(
-            "STAGED BY THE OWNER, 2026-10-12 (§0z128): 'I'm fairly confident "
-            "South Wind Avatar is a better fit in the deck, the real question "
-            "is which card to cut', then 'run it against Daxos', then 'yes, "
-            "stage it'. {3}{B} 3/4 deathtouch: 'Whenever another creature you "
-            "control dies, you gain life equal to its toughness. Whenever you "
-            "gain life, each opponent loses 1 life.' Marauding Blight-Priest's "
-            "trigger, so a fourth Exquisite Blood loop partner (§0z90). The "
-            "cut is MODEL-EVALUATED: Daxos +0.0013 +-0.0021 at T20, "
-            "significant on damage only, both clauses modelled."),
-        evidence=(
-            "REAL SWAP -Daxos +South Wind Avatar, N=15,000 paired, same seeds "
-            "both legs, base = build_pending('karlov'): +0.0153 +-0.0023 at "
-            "T10 and +0.0187 +-0.0030 at T20, significant at BOTH. "
-            "diagnostics/run_karlov_southwind.py, results/karlov_southwind.txt. "
-            "Candidate row against a blank in Swiftfoot Boots' slot: +0.0205 "
-            "+-0.0028 at T20 (results/candidates_karlov4.txt)."),
-        notes=(
-            "THE MECHANISM IS MOSTLY THE LOOP: drain_loop_wins +0.0157 at T20 "
-            "(+0.0113 at T10), nearly the whole difference. Damage +1.28; "
-            "lifegain events -1.16 and Karlov counters -1.49 a game (what "
-            "Daxos supplied); southwind_drains +1.44 and death gains +0.17 a "
-            "game. PARTLY MODELLED when staged: deathtouch was not read by "
-            "the blocking model then, a floor by that (it is read now, "
-            "§0z197; this line corrected by §0z323). Measured with the two earlier karlov "
-            "changes staged on both legs, so it is already in context."),
-        reverified="RE-MEASURED 2026-12-20 AT 6aa41e3 (on today's engine: item 50's pod mana and item 53's gate, the Karlov review §0z323, the engine refactor §0z328-§0z336), in context, N=15,000 paired, python 3.13.18: +0.0152 +-0.0028 at T10, +0.0057 +-0.0029 at T20 -- significant at both; the staging stands. results/restage_20261220.txt. " + "RE-MEASURED 2026-11-17 AT 5a00891 (§0z226 cycling, §0z227-§0z232 the card work), in context, N=15,000 paired, python 3.11.18, run from a worktree: +0.0126 +-0.0025 at T10, +0.0072 +-0.0029 at T20 -- significant at both; the staging stands. results/restage_20261117.txt. " + "RE-MEASURED 2026-11-16 ON ITEM 45'S POD (§0z222: route-aware kills, walkers attacked, held answers, incidental_rate 1.94), in context, N=15,000 paired, python 3.11.17: +0.0125 +-0.0025 at T10, +0.0070 +-0.0029 at T20 -- significant at both; the staging stands. results/restage_20261116.txt. " + "RE-MEASURED 2026-11-15 ON THE FLIPPED POD (item 44, §0z204; queue item 48, §0z219: attackers die, you block, the pod re-fitted), in context, N=15,000 paired, python 3.11.17: +0.0107 +-0.0025 at T10, +0.0080 +-0.0031 at T20 -- significant at both; the staging stands. results/restage_20261115.txt. " + "RE-MEASURED 2026-11-07 ON THE POD'S ROUND AS SEAT TURNS (§0z179), in context, N=15,000 paired, python 3.13.16: +0.0137 +-0.0026 at T10, +0.0116 +-0.0030 at T20 -- significant at both; the staging stands. results/restage_20261107_pod.txt. " + "RE-MEASURED 2026-11-04 ON THE CLEANUP STEP (§0z171), the karoo guard (§0z172) and Necropotence's Tower target (§0z173), in context, N=15,000 paired, python 3.13.16: +0.0139 +-0.0025 at T10, +0.0109 +-0.0030 at T20. Significant at both; the staging stands. results/restage_20261104.txt. " + "RE-MEASURED 2026-11-03 WITH KARLOV'S TABLE REBUILT ON THE CLOCK FLOOR (§0z161, §0z169), in context, N=15,000 paired, python 3.13.16: +0.0140 +-0.0025 at T10, +0.0112 +-0.0030 at T20. Significant at both, inside its bars of 2026-10-15; the staging stands. results/restage_karlov_20261103.txt. RE-MEASURED 2026-10-15 ON POD_V4 (§0z140, queue item 26), in context, N=15,000 paired, python 3.13: +0.0139 +-0.0025 at T10, +0.0118 +-0.0030 at T20. Significant at both; the staging stands. The pod alone moved it -0.0029 +-0.0022 at T10 and -0.0041 +-0.0038 at T20 (POD_PRE_V4 at the same commit: +0.0169 / +0.0159). results/restage_item26_20261015.txt (§0z143).",
-    ),
 ]
 
 
@@ -915,6 +872,7 @@ PROPOSED: list[Proposal] = [
                    "Watch that it does not re-enter the drain loop -- this is "
                    "a lifegain trigger ON life loss, and karlov already has "
                    "two cards that close that loop."),
+        rejected="MEASURED, STAGED 2026-09-16 AND COMMITTED 2026-12-20 (§0z338): the Change in COMMITTED carries the number. Closed rather than deleted so the verified oracle text stays where it was written.",
     ),
     Proposal(
         deck="karlov", card="Alhammarret's Archive", cost="{5}", identity="",

@@ -403,8 +403,11 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     **THE STAGED SWAPS RE-MEASURED 2026-12-20 (§0z338)** on today's engine,
     all eleven: no sign changed; Bolas's Citadel's T20 inside its bar as
     before; Evolving Wilds alone inside its bars, the two fetches together
-    significant. **Left, the owner's**: commit or unstage each (a commit
-    costs its deck a rebuild); then this item closes.
+    significant. **EIGHT COMMITTED 2026-12-20 (§0z339)**, the owner: "do
+    not rebuild yet". The commit moved the pod's mana census for every deck,
+    so **eight caches are SUSPECT: the rebuild of every active deck is
+    left**, the owner's to call. Lorehold's Caldera Pyremaw, Sunbird's
+    Invocation and Immolating Gyre stay STAGED, the owner's to decide.
 
 52. **AFTER ITEM 50: THE DECISIONS RECORDED TO REVISIT (the owner,
     2026-11-20; §0z234).** Each was left out of item 50's batch on purpose:

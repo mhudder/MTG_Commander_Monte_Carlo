@@ -45,6 +45,13 @@ the deck's other staged changes are present on both sides.
    §0z105, so `L` has the Act and L_gold_act - L is the withdrawn swap.)
   S / S_noLyra    shilgengar as staged / with Lyra undone (Vampiric Rites back)
 
+COMMITTED 2026-12-20 (§0z338): Lyra, the Conqueror, the Citadel, South Wind
+Avatar, Prisoner's Dilemma, Hexhaven Invigorator, Fabled Passage and Evolving
+Wilds are in their deck modules now. Their undo arms put back a card the
+module no longer holds, so they are gone, with the arm that moved the
+Conqueror (K_bootsConq); git history has them, and the results files keep
+their numbers. K, A and S stay as each deck's list.
+
 `--report` prints every STAGED swap as "staged minus undone", which is the
 number each Change's `reverified` records. The last four arms were added on
 2026-09-29 so that all eight staged swaps are covered (§0z80); L_noGyre and
@@ -63,18 +70,7 @@ MET = ("won", "damage")
 # (deck, [(name in the staged list, replacement: ("module", name) | ("lh", CONST))])
 ARMS = {
     "K": ("karlov", []),
-    "K_noConq": ("karlov", [("Bloodthirsty Conqueror", ("module", "Soulmender"))]),
-    "K_noCit": ("karlov", [("Bolas's Citadel", ("module", "Swamp"))]),
-    "K_noAvatar": ("karlov", [("South Wind Avatar",
-                               ("module", "Daxos, Blessed by the Sun"))]),
-    "K_bootsConq": ("karlov", [("Bloodthirsty Conqueror", ("module", "Soulmender")),
-                               ("Swiftfoot Boots", ("pending", "Bloodthirsty Conqueror"))]),
     "A": ("azusa", []),
-    "A_noHex": ("azusa", [("Hexhaven Invigorator", ("module", "Perilous Forays"))]),
-    "A_noPassage": ("azusa", [("Fabled Passage", ("module", "Forest"))]),
-    "A_noWilds": ("azusa", [("Evolving Wilds", ("module", "Forest"))]),
-    "A_noFetches": ("azusa", [("Fabled Passage", ("module", "Forest")),
-                              ("Evolving Wilds", ("module", "Forest"))]),
     "L": ("lorehold", []),
     "L_gold_slot": ("lorehold", [("Caldera Pyremaw", ("lh", "GOLDSPAN_DRAGON"))]),
     "L_gold_act": ("lorehold", [("Blasphemous Act", ("lh", "GOLDSPAN_DRAGON"))]),
@@ -82,27 +78,15 @@ ARMS = {
     "L_noCaldera": ("lorehold", [("Caldera Pyremaw", ("module", "Penance"))]),
     "L_noSunbird": ("lorehold", [("Sunbird's Invocation", ("module", "Scroll Rack"))]),
     "L_noGyre": ("lorehold", [("Immolating Gyre", ("module", "Boros Charm"))]),
-    "L_noDilemma": ("lorehold", [("Prisoner's Dilemma", ("module", "Ruby Medallion"))]),
     "S": ("shilgengar", []),
-    "S_noLyra": ("shilgengar", [("Lyra, Archangel of Dawn",
-                                 ("module", "Vampiric Rites"))]),
 }
 
 # Every STAGED swap, as (label, staged arm, arm with that swap undone).
 STAGED = (
-    ("karlov  -Soulmender +Bloodthirsty Conqueror", "K", "K_noConq"),
-    ("karlov  -Swamp +Bolas's Citadel", "K", "K_noCit"),
-    ("karlov  -Daxos, Blessed by the Sun +South Wind Avatar", "K", "K_noAvatar"),
-    ("azusa   -Perilous Forays +Hexhaven Invigorator", "A", "A_noHex"),
-    ("azusa   -Forest +Fabled Passage", "A", "A_noPassage"),
-    ("azusa   -Forest +Evolving Wilds", "A", "A_noWilds"),
-    ("azusa   both fetches, as one change", "A", "A_noFetches"),
     ("lorehold -Penance +Caldera Pyremaw", "L", "L_noCaldera"),
     ("lorehold -Scroll Rack +Sunbird's Invocation", "L", "L_noSunbird"),
     ("lorehold -Boros Charm +Immolating Gyre", "L", "L_noGyre"),
-    ("lorehold -Ruby Medallion +Prisoner's Dilemma", "L", "L_noDilemma"),
     # -Blasphemous Act +Goldspan Dragon was WITHDRAWN 2026-10-05 (§0z105).
-    ("shilgengar -Vampiric Rites +Lyra, Archangel of Dawn", "S", "S_noLyra"),
 )
 
 # WITHDRAWN swaps, as (label, arm WITH the swap, staged arm without it).

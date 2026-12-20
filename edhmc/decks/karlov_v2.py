@@ -75,7 +75,10 @@ COMMANDER = C("Karlov of the Ghost Council", "Creature",
 CREATURES = [
     C("Soul Warden", "Creature", {"W": 1}, 1, 1, priority=9.5, threat=6.5),
     C("Soul's Attendant", "Creature", {"W": 1}, 1, 1, priority=9.5, threat=6.5),
-    C("Soulmender", "Creature", {"W": 1}, 1, 1, priority=6, threat=4.0),
+    # Committed 2026-12-20 in Soulmender's slot (§0z338): the position the staged
+    # list measured, so the committed list plays the same games.
+    C("Bloodthirsty Conqueror", "Creature",
+        {"gen": 3, "B": 2}, 5, 5, priority=8.5, threat=8.0),
     C("Mother of Runes", "Creature", {"W": 1}, 1, 1, priority=8, threat=6.0),
     C("Serra Ascendant", "Creature", {"W": 1}, 1, 1, priority=8, threat=7.0,
       lifelink=True),
@@ -86,11 +89,10 @@ CREATURES = [
     C("Blood Artist", "Creature", {"gen": 1, "B": 1}, 0, 1, priority=8, threat=7.0),
     C("Suture Priest", "Creature", {"gen": 1, "W": 1}, 1, 1, priority=8.5, threat=6.5),
     C("Auriok Champion", "Creature", {"W": 2}, 1, 1, priority=9, threat=7.0),
-    # Daxos's toughness is * -- his devotion to white -- supplied live by
-    # `karlov.daxos_toughness` since §0z72. It was a fixed 4, "this list's
-    # typical white devotion once the early drops are down".
-    C("Daxos, Blessed by the Sun", "Enchantment/Creature", {"W": 2}, 2, 0,
-      priority=8, threat=6.0),
+    # Committed 2026-12-20 in Daxos, Blessed by the Sun's slot (§0z338): the position the staged
+    # list measured, so the committed list plays the same games.
+    C("South Wind Avatar", "Creature", {"gen": 3, "B": 1}, 3, 4,
+        priority=7.5, threat=7.5),
     C("Voice of the Blessed", "Creature", {"W": 2}, 2, 2, priority=7,
       threat=7.0),
     C("Cliffhaven Vampire", "Creature", {"gen": 2, "W": 1, "B": 1}, 2, 4,
@@ -192,7 +194,13 @@ SPELLS = [
 ]
 
 LANDS = (
-    [L("Plains", "W") for _ in range(7)] + [L("Swamp", "B", tags=("swamp",)) for _ in range(10)] +
+    [L("Plains", "W") for _ in range(7)]
+    # Bolas's Citadel, committed 2026-12-20 for a Swamp (§0z338), sits in the
+    # first Swamp's slot: the position the staged list measured, so the
+    # committed list plays the same games. An artifact, not a land.
+    + [C("Bolas's Citadel", "Artifact", {"gen": 3, "B": 3},
+         priority=8.5, threat=8.5, tags=("Legendary",))]
+    + [L("Swamp", "B", tags=("swamp",)) for _ in range(9)] +
     [
         L("Barren Moor", "B", tapped=True),
         L("Radiant Fountain", "C", lifegain=2),
@@ -294,8 +302,7 @@ THE_WIND_CRYSTAL = C("The Wind Crystal", "Artifact", {"gen": 2, "W": 2},
 # it. The Citadel is a PERSISTENT BATTLEFIELD EFFECT, not an on-resolve one,
 # so `citadel_land_step` / `citadel_step` check the board by name each turn,
 # which is where the behaviour actually belongs.
-BOLASS_CITADEL = C("Bolas's Citadel", "Artifact", {"gen": 3, "B": 3},
-                   priority=8.5, threat=8.5, tags=("Legendary",))
+BOLASS_CITADEL = next(c for c in LANDS if c.name == "Bolas's Citadel")
 
 
 # ---------------------------------------------------------------------------
@@ -357,8 +364,10 @@ DARK_CONFIDANT = C("Dark Confidant", "Creature", {"gen": 1, "B": 1}, 2, 1,
 # "Flying, deathtouch. Whenever an opponent loses life, you gain that much
 # life." WORD FOR WORD EXQUISITE BLOOD'S TRIGGER on a 5/5 body, so the engine
 # reads it as a second COMBO_A half rather than as a new effect.
-BLOODTHIRSTY_CONQUEROR = C("Bloodthirsty Conqueror", "Creature",
-                           {"gen": 3, "B": 2}, 5, 5, priority=8.5, threat=8.0)
+BLOODTHIRSTY_CONQUEROR = next(c for c in CREATURES if c.name == 'Bloodthirsty Conqueror')
+# The card it replaced, CUT 2026-12-20 when this swap was committed
+# (§0z338, the owner); kept so its text and its tests stay.
+SOULMENDER = C("Soulmender", "Creature", {"W": 1}, 1, 1, priority=6, threat=4.0)
 
 # "If you would gain life, you gain twice that much life instead. If you would
 # draw a card except the first one you draw in each of your draw steps, draw
@@ -446,8 +455,14 @@ LAND_CANDIDATES = (SCOURED_BARRENS, KABIRA_CROSSROADS, ANCIENT_TOMB)
 # "Deathtouch. Whenever another creature you control dies, you gain life equal
 # to its toughness. Whenever you gain life, each opponent loses 1 life."
 # Marauding Blight-Priest's trigger, so the same threat.
-SOUTH_WIND_AVATAR = C("South Wind Avatar", "Creature", {"gen": 3, "B": 1}, 3, 4,
-                      priority=7.5, threat=7.5)
+SOUTH_WIND_AVATAR = next(c for c in CREATURES if c.name == 'South Wind Avatar')
+# The card it replaced, CUT 2026-12-20 when this swap was committed
+# (§0z338, the owner); kept so its text and its tests stay.
+# Daxos's toughness is * -- his devotion to white -- supplied live by
+# `karlov.daxos_toughness` since §0z72. It was a fixed 4, "this list's
+# typical white devotion once the early drops are down".
+DAXOS_BLESSED_BY_THE_SUN = C("Daxos, Blessed by the Sun", "Enchantment/Creature", {"W": 2}, 2, 0,
+      priority=8, threat=6.0)
 # "Whenever you gain life, each opponent loses 1 life."
 EPICURE_OF_BLOOD = C("Epicure of Blood", "Creature", {"gen": 4, "B": 1}, 4, 4,
                      priority=7.0, threat=7.5)

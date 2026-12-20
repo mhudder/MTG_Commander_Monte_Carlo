@@ -164,7 +164,11 @@ DRAW_ENGINES = [
     # "Equipment" is a subtype, not a card type -- the printed type line is
     # just Artifact.
     C("Skullclamp", "Artifact", {"gen": 1}, priority=7, threat=5.0),
-    C("Vampiric Rites", "Enchantment", {"B": 1}, priority=6.5, threat=4.0),
+    # Committed 2026-12-20 in Vampiric Rites's slot (§0z338): the position the staged
+    # list measured, so the committed list plays the same games.
+    C("Lyra, Archangel of Dawn", "Creature",
+        {"gen": 2, "W": 1}, 3, 3, priority=8, threat=7.0,
+        tags=("angel",)),
 ]
 
 # ---------------------------------------------------------------------------
@@ -274,9 +278,10 @@ LANDS = (
 # Archangel of Thune's trigger narrowed to one tribe, at three mana instead of
 # five, in the deck built around that tribe. `tags=("angel",)` is what makes it
 # grow ITSELF and what every Angel payoff in this list reads.
-LYRA_ARCHANGEL_OF_DAWN = C("Lyra, Archangel of Dawn", "Creature",
-                           {"gen": 2, "W": 1}, 3, 3, priority=8, threat=7.0,
-                           tags=("angel",))
+LYRA_ARCHANGEL_OF_DAWN = next(c for c in DRAW_ENGINES if c.name == 'Lyra, Archangel of Dawn')
+# The card it replaced, CUT 2026-12-20 when this swap was committed
+# (§0z338, the owner); kept so its text and its tests stay.
+VAMPIRIC_RITES = C("Vampiric Rites", "Enchantment", {"B": 1}, priority=6.5, threat=4.0)
 
 FRA_CANDIDATES = (LYRA_ARCHANGEL_OF_DAWN,)
 

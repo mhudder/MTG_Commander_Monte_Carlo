@@ -16,8 +16,9 @@ CASES
   B an entry filed under the wrong deck is refused (ValueError)
   C a registered deck with no ledger module is refused (ImportError)
   D a ledger module with no registered deck is refused (ImportError)
-  E the gathered lists are grouped in registry order, and each deck's CHANGES
-    are pending_for's order -- the order build_pending applies
+  E the gathered CHANGES and COMMITTED are grouped in registry order, and
+    each deck's CHANGES are pending_for's order -- the order build_pending
+    applies
   F pending.DECKS is each ledger module's CATALOG
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
@@ -75,12 +76,20 @@ def run_cases():
           raises(lambda: L.check_filing(real, set(REGISTRY) | {"phantom"}),
                  ImportError), True)
 
+    # Grouping is read on CHANGES and COMMITTED both: since §0z339 only one
+    # deck has CHANGES, and one deck's entries are in registry order whatever
+    # order the modules come back in -- CHANGES alone went blind to it.
+    groups, in_order = [], []
+    for name in ("CHANGES", "COMMITTED"):
+        gathered = L.gather(name)
+        g = []
+        for x in gathered:
+            if not g or g[-1] != x.deck:
+                g.append(x.deck)
+        groups.append(g)
+        in_order.append([d for d in REGISTRY
+                         if any(x.deck == d for x in gathered)])
     gathered = L.gather("CHANGES")
-    groups = []
-    for x in gathered:
-        if not groups or groups[-1] != x.deck:
-            groups.append(x.deck)
-    in_order = [d for d in REGISTRY if any(x.deck == d for x in gathered)]
     per_deck = all([c for c in gathered if c.deck == d] == P.pending_for(d)
                    for d in REGISTRY)
     check("E grouped in registry order; each deck's CHANGES in pending_for's order",

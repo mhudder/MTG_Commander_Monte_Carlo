@@ -16,7 +16,28 @@ from edhmc.decks import shilgengar_v1
 from edhmc.ledger.records import Change, Candidate, Simulated, Proposal
 
 
-COMMITTED: list[Change] = []
+COMMITTED: list[Change] = [
+    Change(
+        deck="shilgengar", remove="Vampiric Rites", add="Lyra, Archangel of Dawn",
+        staged="2026-09-26",
+        rationale=(
+            "Measured 2026-09-21 in the Reality Fracture batch and recorded as "
+            "the cleanest of its eight: significant at both horizons against a "
+            "cut whose own row is genuinely negative. The owner staged it."),
+        evidence=(
+            "RE-MEASURED 2026-09-26 on the final §0z67 engine, N=15,000 "
+            "paired: +0.0026 +-0.0008 at T10, +0.0123 +-0.0027 at T20 (the "
+            "same on the engine without the aim). "
+            "results/aim_vault_swaps_20260926.txt. First measured +0.0025 / "
+            "+0.0121 (results/fra_batch2.txt)."),
+        notes="COMMITTED 2026-12-20 BY THE OWNER (\"swaps 1, 2, 3, 4, 8, 9, 10, 11 should be committed, do not rebuild yet\"; §0z338): the module holds the card in the cut card's slot, so the committed list plays the games the staged list did. Its MEASURED candidate row left MEASURED at the commit (a committed card is no available add); it is in git at 0dec92c. " + (
+            "PREVIEW TEXT. Lyra is a Reality Fracture card and the set "
+            "releases 2026-10-02; the card was implemented from preview text. "
+            "Re-fetch its oracle text from Scryfall on release, and re-measure "
+            "if a word has changed, BEFORE this is committed."),
+        reverified="RE-MEASURED 2026-12-20 AT 6aa41e3 (on today's engine: item 50's pod mana and item 53's gate, the Karlov review §0z323, the engine refactor §0z328-§0z336), in context, N=15,000 paired, python 3.13.18: +0.0067 +-0.0018 at T10, +0.0131 +-0.0033 at T20 -- significant at both; the staging stands. results/restage_20261220.txt. " + "RE-MEASURED 2026-11-17 AT 5a00891 (§0z226 cycling, §0z227-§0z232 the card work), in context, N=15,000 paired, python 3.11.18, run from a worktree: +0.0059 +-0.0015 at T10, +0.0148 +-0.0033 at T20 -- significant at both; the staging stands. results/restage_20261117.txt. " + "RE-MEASURED 2026-11-16 ON ITEM 45'S POD (§0z222: route-aware kills, walkers attacked, held answers, incidental_rate 1.94), in context, N=15,000 paired, python 3.11.17: +0.0058 +-0.0015 at T10, +0.0135 +-0.0032 at T20 -- significant at both; the staging stands. results/restage_20261116.txt. " + "RE-MEASURED 2026-11-15 ON THE FLIPPED POD (item 44, §0z204; queue item 48, §0z219: attackers die, you block, the pod re-fitted), in context, N=15,000 paired, python 3.11.17: +0.0054 +-0.0014 at T10, +0.0117 +-0.0034 at T20 -- significant at both; the staging stands. results/restage_20261115.txt. " + "RE-MEASURED 2026-11-07 ON THE POD'S ROUND AS SEAT TURNS (§0z179), in context, N=15,000 paired, python 3.13.16: +0.0038 +-0.0013 at T10, +0.0090 +-0.0032 at T20 -- significant at both; the staging stands. results/restage_20261107_pod.txt. " + "RE-MEASURED 2026-11-04 ON THE CLEANUP STEP (§0z171), the karoo guard (§0z172) and Necropotence's Tower target (§0z173), in context, N=15,000 paired, python 3.13.16: +0.0043 +-0.0013 at T10, +0.0096 +-0.0032 at T20. Significant at both; the staging stands. results/restage_20261104.txt. " + "RE-MEASURED 2026-10-15 ON POD_V4 (§0z140, queue item 26), in context, N=15,000 paired, python 3.13: +0.0042 +-0.0012 at T10, +0.0094 +-0.0032 at T20. Significant at both; the staging stands. The pod alone moved it -0.0001 +-0.0012 at T10 and -0.0052 +-0.0041 at T20 (POD_PRE_V4 at the same commit: +0.0043 / +0.0146). results/restage_item26_20261015.txt (§0z143)." + 'RE-MEASURED 2026-10-07 on the §0z118 engine (bd9e7ae, python 3.13), in context, N=15,000 paired: +0.0029 +-0.0009 at T10, +0.0141 +-0.0028 at T20. Significant at both; the staging stands. results/restage_20261007.txt. ' + "RE-MEASURED 2026-09-29 on the engine after §0z75-§0z80 (death look-back, finality, lifegain routing, Goldspan's target Treasure), N=15,000 paired, in context: +0.0026 +-0.0008 at T10, +0.0124 +-0.0028 at T20. Within its bar of the last measurement; the staging stands. results/restage_20260929.txt (§0z81).",
+    ),
+]
 
 
 MEASURED: list[Candidate] = [
@@ -67,30 +88,6 @@ MEASURED: list[Candidate] = [
     ),
     Candidate(
         deck='shilgengar',
-        card='Lyra, Archangel of Dawn',
-        measured='2026-09-21',
-        win_rate=('REAL SWAP -Vampiric Rites +Lyra, Archangel of Dawn, N=15,000 paired:'
-            ' +0.0025 +-0.0008 at T10 and +0.0121 +-0.0028 at T20, significant at'
-            ' both; damage T20 +1.83 +-0.15.'),
-        signal='both',
-        rationale=('A Reality Fracture card (preview text; the set releases 2026-10-02),'
-            ' implemented, pinned and measured in 2026-09-20/21. Recorded here on'
-            ' 2026-09-25 because until then its number lived only in results/*.tx'
-            "t -- the 'number with nobody's decision attached' this class exists "
-            'to prevent.'),
-        evidence='results/fra_batch2.txt (diagnostics/run_fra_batch2.py)',
-        limits=('The only batch-2 cut that is genuinely negative: Vampiric Rites -0.0'
-            '014 +-0.0011, signal both. CURRENT. The baseline has NOT moved since'
-            ' this was measured: check_unchanged_decks 246b148 vs 2026-09-25 is B'
-            'IT-IDENTICAL on all 8 metrics for this deck, which has no staged cha'
-            'nges, so the module IS the measured list. This number describes the '
-            'list as it is today.'),
-        verdict=('Significant at both horizons against a cut whose own row is evidence'
-            ', and CURRENT -- the cleanest of the eight. No rival has been measur'
-            'ed for that slot. STAGED BY THE OWNER 2026-09-26 (§0z69): see CHANGES.'),
-    ),
-    Candidate(
-        deck='shilgengar',
         card='Scoured Barrens',
         measured="2026-10-06",
         win_rate='-0.0001 +-0.0005 at T10, +0.0005 +-0.0019 at T20 against a Plains',
@@ -129,26 +126,6 @@ CHANGES: list[Change] = [
     # The owner's decision of 2026-09-26 (§0z69), re-measured the same day
     # on the engine it will be rebuilt on. Its sibling, -Blasphemous Act
     # +Goldspan Dragon, was WITHDRAWN 2026-10-05 (§0z105): see WITHDRAWN.
-    Change(
-        deck="shilgengar", remove="Vampiric Rites", add="Lyra, Archangel of Dawn",
-        staged="2026-09-26",
-        rationale=(
-            "Measured 2026-09-21 in the Reality Fracture batch and recorded as "
-            "the cleanest of its eight: significant at both horizons against a "
-            "cut whose own row is genuinely negative. The owner staged it."),
-        evidence=(
-            "RE-MEASURED 2026-09-26 on the final §0z67 engine, N=15,000 "
-            "paired: +0.0026 +-0.0008 at T10, +0.0123 +-0.0027 at T20 (the "
-            "same on the engine without the aim). "
-            "results/aim_vault_swaps_20260926.txt. First measured +0.0025 / "
-            "+0.0121 (results/fra_batch2.txt)."),
-        notes=(
-            "PREVIEW TEXT. Lyra is a Reality Fracture card and the set "
-            "releases 2026-10-02; the card was implemented from preview text. "
-            "Re-fetch its oracle text from Scryfall on release, and re-measure "
-            "if a word has changed, BEFORE this is committed."),
-        reverified="RE-MEASURED 2026-12-20 AT 6aa41e3 (on today's engine: item 50's pod mana and item 53's gate, the Karlov review §0z323, the engine refactor §0z328-§0z336), in context, N=15,000 paired, python 3.13.18: +0.0067 +-0.0018 at T10, +0.0131 +-0.0033 at T20 -- significant at both; the staging stands. results/restage_20261220.txt. " + "RE-MEASURED 2026-11-17 AT 5a00891 (§0z226 cycling, §0z227-§0z232 the card work), in context, N=15,000 paired, python 3.11.18, run from a worktree: +0.0059 +-0.0015 at T10, +0.0148 +-0.0033 at T20 -- significant at both; the staging stands. results/restage_20261117.txt. " + "RE-MEASURED 2026-11-16 ON ITEM 45'S POD (§0z222: route-aware kills, walkers attacked, held answers, incidental_rate 1.94), in context, N=15,000 paired, python 3.11.17: +0.0058 +-0.0015 at T10, +0.0135 +-0.0032 at T20 -- significant at both; the staging stands. results/restage_20261116.txt. " + "RE-MEASURED 2026-11-15 ON THE FLIPPED POD (item 44, §0z204; queue item 48, §0z219: attackers die, you block, the pod re-fitted), in context, N=15,000 paired, python 3.11.17: +0.0054 +-0.0014 at T10, +0.0117 +-0.0034 at T20 -- significant at both; the staging stands. results/restage_20261115.txt. " + "RE-MEASURED 2026-11-07 ON THE POD'S ROUND AS SEAT TURNS (§0z179), in context, N=15,000 paired, python 3.13.16: +0.0038 +-0.0013 at T10, +0.0090 +-0.0032 at T20 -- significant at both; the staging stands. results/restage_20261107_pod.txt. " + "RE-MEASURED 2026-11-04 ON THE CLEANUP STEP (§0z171), the karoo guard (§0z172) and Necropotence's Tower target (§0z173), in context, N=15,000 paired, python 3.13.16: +0.0043 +-0.0013 at T10, +0.0096 +-0.0032 at T20. Significant at both; the staging stands. results/restage_20261104.txt. " + "RE-MEASURED 2026-10-15 ON POD_V4 (§0z140, queue item 26), in context, N=15,000 paired, python 3.13: +0.0042 +-0.0012 at T10, +0.0094 +-0.0032 at T20. Significant at both; the staging stands. The pod alone moved it -0.0001 +-0.0012 at T10 and -0.0052 +-0.0041 at T20 (POD_PRE_V4 at the same commit: +0.0043 / +0.0146). results/restage_item26_20261015.txt (§0z143)." + 'RE-MEASURED 2026-10-07 on the §0z118 engine (bd9e7ae, python 3.13), in context, N=15,000 paired: +0.0029 +-0.0009 at T10, +0.0141 +-0.0028 at T20. Significant at both; the staging stands. results/restage_20261007.txt. ' + "RE-MEASURED 2026-09-29 on the engine after §0z75-§0z80 (death look-back, finality, lifegain routing, Goldspan's target Treasure), N=15,000 paired, in context: +0.0026 +-0.0008 at T10, +0.0124 +-0.0028 at T20. Within its bar of the last measurement; the staging stands. results/restage_20260929.txt (§0z81).",
-    ),
 ]
 
 
