@@ -1,0 +1,6 @@
+Item 50's leftover (docs/QUEUE.md): every staged swap re-measured IN CONTEXT on today's engine, staged list minus the list with that swap undone, N=15,000 paired, seeds 5000.., at 6aa41e3 (python 3.13.18, numpy 2.5.3). diagnostics.run_restage 15000 OUT <arms>; --report. * = outside its 95% bar.
+RESUME: a deck missing below has not finished. Re-run, from the repo root at this commit or later with no engine change:
+  python -m diagnostics.run_restage 15000 OUT S S_noLyra | K K_noConq K_noCit K_noAvatar | L L_noCaldera L_noSunbird L_noGyre L_noDilemma | A A_noHex A_noPassage A_noWilds A_noFetches
+(one deck's arms per call; a stopped call resumes from its saved chunks), then --report OUT. Decks finished in an earlier container are reported below already.
+
+shilgengar -Vampiric Rites +Lyra, Archangel of Dawn   T10 +0.0067 +-0.0018*  T20 +0.0131 +-0.0033*  dmgT20 +1.15 +-0.18
