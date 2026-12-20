@@ -400,6 +400,11 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     documented interaction counts, the re-fit (§0z195), the stranded knobs
     (`run_knob_liveness`, §0z205), one rebuild (`parallel-rebuild`), the
     staged swaps re-measured.
+    **THE STAGED SWAPS RE-MEASURED 2026-12-20 (§0z338)** on today's engine,
+    all eleven: no sign changed; Bolas's Citadel's T20 inside its bar as
+    before; Evolving Wilds alone inside its bars, the two fetches together
+    significant. **Left, the owner's**: commit or unstage each (a commit
+    costs its deck a rebuild); then this item closes.
 
 52. **AFTER ITEM 50: THE DECISIONS RECORDED TO REVISIT (the owner,
     2026-11-20; §0z234).** Each was left out of item 50's batch on purpose:

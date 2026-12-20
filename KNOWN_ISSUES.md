@@ -390,6 +390,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z335](#0z335) | DONE | **Stage 3.4: the switches that restore old, incorrect behaviour, removed**: 27 Comprehensive Rules violations and 91 misread card texts (the owner's call), each batch ALL IDENTICAL; six policies kept |
 | [0z336](#0z336) | REBUILT | **The engine refactor's one rebuild (Stage 4.3), eight tables at `0da151e`, 75 min wall**: five flat, house byte-identical; karlov and the Dathon list moved exactly by §0z323, §0z320-§0z322 |
 | [0z337](#0z337) | FIXED | **The ablation tables' notes no longer name removed switches** (item 61): six notes, three tables re-rendered, no numeric row moved, every active cache VERIFIED; `test_removed_switches` D holds it, and the re-render test now covers house |
+| [0z338](#0z338) | MEASURED | **The eleven staged swaps re-measured on today's engine** (item 50's leftover): ten stand at both horizons or as before; Evolving Wilds alone is inside its bars, the two fetches together are not; Bolas's Citadel's T20 inside its bar again |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -29306,6 +29307,65 @@ by nothing; this change was the first to touch it. C now skips a DRAFT deck
 only when it has neither, and house passes byte-identical. The case's
 mutation (one rendmaw card moved to KNOWN_BLIND) is unchanged and still
 breaks C for rendmaw alone.
+
+## 0z338. MEASURED -- the eleven staged swaps re-measured on today's engine (item 50's leftover)
+
+**The owner, 2026-12-20: "remeasure those swaps."** Every staged swap, in
+context (the staged list minus the same list with that swap undone),
+N=15,000 paired, seeds 5000.., T10 and T20, at `6aa41e3`, python 3.13.18,
+numpy 2.5.3 (`diagnostics.run_restage`; `results/restage_20261220.txt`).
+The last measurement was 2026-11-17 at `5a00891` (lorehold's, 2026-11-07);
+since then item 50's pod mana (§0z243), item 53's gate (§0z266), the Karlov
+review (§0z323) and the engine refactor (§0z328-§0z336). The tool was made
+resumable per seed chunk for this run (an interrupted and resumed run
+equals an uninterrupted one, column for column), A_noHex added, and the
+two arms of withdrawn swaps (Anointed Procession, Ka-Zar) removed. Wall
+time 47 minutes on 4 cores, one deck at a time, each committed as it
+finished.
+
+| deck | swap | T10 | T20 | last (T10 / T20) |
+|---|---|---|---|---|
+| shilgengar | -Vampiric Rites +Lyra | +0.0067 ±0.0018 | +0.0131 ±0.0033 | +0.0059 / +0.0148 |
+| karlov | -Soulmender +Bloodthirsty Conqueror | +0.0377 ±0.0036 | +0.0255 ±0.0033 | +0.0392 / +0.0319 |
+| karlov | -Swamp +Bolas's Citadel | +0.0127 ±0.0039 | **+0.0028 ±0.0040** | +0.0099 / +0.0029 |
+| karlov | -Daxos +South Wind Avatar | +0.0152 ±0.0028 | +0.0057 ±0.0029 | +0.0126 / +0.0072 |
+| lorehold | -Penance +Caldera Pyremaw | +0.0211 ±0.0034 | +0.0267 ±0.0039 | +0.0200 / +0.0261 |
+| lorehold | -Scroll Rack +Sunbird's Invocation | +0.0217 ±0.0040 | +0.0266 ±0.0046 | +0.0158 / +0.0231 |
+| lorehold | -Boros Charm +Immolating Gyre | +0.0071 ±0.0030 | +0.0163 ±0.0036 | +0.0059 / +0.0201 |
+| lorehold | -Ruby Medallion +Prisoner's Dilemma | +0.0169 ±0.0041 | +0.0149 ±0.0046 | +0.0147 / +0.0113 |
+| azusa | -Perilous Forays +Hexhaven Invigorator | +0.0063 ±0.0025 | +0.0101 ±0.0031 | first in context |
+| azusa | -Forest +Fabled Passage | +0.0116 ±0.0049 | +0.0076 ±0.0054 | +0.0097 / +0.0074 |
+| azusa | -Forest +Evolving Wilds | **+0.0013 ±0.0049** | **+0.0007 ±0.0054** | +0.0051 / +0.0067 |
+| azusa | both fetches, one change | +0.0176 ±0.0061 | +0.0170 ±0.0066 | -- |
+
+**No sign changed.** Nine of the eleven are significant at both horizons.
+Four moves from the last measurement exceed the wider of the two bars
+(computed, not read by eye): the Conqueror's T20 +0.0319 -> +0.0255,
+Sunbird's Invocation's T10 +0.0158 -> +0.0217, Immolating Gyre's T20
++0.0201 -> +0.0163, and Evolving Wilds' T20 +0.0067 -> +0.0007. Each is
+a size across a month of engine and pod changes, none a sign (§0z195),
+and none is traced. The Conqueror's is the one with a likely cause on
+record: karlov's baseline moved +0.040 at T20 under §0z323, and a deck
+that wins sooner gains less from a payoff (§0z336's movers say the same
+of it). Lorehold's last re-measure is older (2026-11-07), so its two
+cover more changes than the others'.
+
+**Two to read.**
+
+- **Bolas's Citadel**: T10 significant, T20 inside its bar, as on
+  2026-11-16 and 2026-11-17. The owner kept it staged then.
+- **Evolving Wilds alone is inside its bars at both horizons; the two
+  fetches together are significant at both** (+0.0176 / +0.0170), and
+  Fabled Passage alone is significant at both. Redundancy on the cut side
+  (§0z27, §0z36): each fetch's in-context row is its worth GIVEN the other,
+  so the second fetch reads small. The decision is the pair, or which one;
+  a Passage-only list is the alternative the numbers allow. Not read
+  further: why Wilds fell from +0.0067 at T20 (it was the smaller one then
+  too, by a margin inside both bars).
+
+Recorded in each entry's `reverified` (Hexhaven Invigorator's first).
+Nothing is committed or unstaged: each swap that goes into a list costs its
+deck a rebuild, the owner's call.
 
 ## How to read an ablation table
 
