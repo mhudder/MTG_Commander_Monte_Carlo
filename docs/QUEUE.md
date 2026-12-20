@@ -14,7 +14,7 @@ edhmc.pending` is the ledger, and `docs/STATUS.md` prints it.
 What is closed and where it went:
 
 - 19, 15, 1b/3, 9, 10, 13, 14, 14-old, 14b, 16, 16b, 17-old, 11, 12, 8,
-  8-old, 17, 21, 2, 4, 8b, 0b-i, 23, 0c, 25, 26, 27, 20b, 24, 31, 35, 36, 38, 39, 40, 41, 42, 43, 37, 44, 46, 47, 48, 51, 53, 55, 59 and 60 are closed, each in
+  8-old, 17, 21, 2, 4, 8b, 0b-i, 23, 0c, 25, 26, 27, 20b, 24, 31, 35, 36, 38, 39, 40, 41, 42, 43, 37, 44, 46, 47, 48, 51, 53, 55, 59, 60 and 61 are closed, each in
   `docs/HISTORY.md` under "Queued items closed …".
 - 20, 20-old, 20-old2, 22, 7 and 8c were answered or superseded, and are in
   `docs/HISTORY.md` under "Queued items answered or superseded, moved
@@ -767,14 +767,3 @@ cloud container has no scipy), `python -m edhmc.pending`, and
       a swap, not a row (§0e).
     - **Promotion** (deleting the DRAFT entry) puts its removal in the census
       and moves every deck's pod: the owner's call, and a rebuild.
-
-61. **THE ABLATION TABLES' NOTES NAME REMOVED SWITCHES (§0z336).** Card
-    notes in `tools/ablation.py` cite a switch Stage 3.4 removed (§0z335)
-    in backticks, as if it were a knob: `nylea_any_land` (azusa),
-    `despair_etb_returns`, `ruins_etb_returns`, `serenity_etb_returns`
-    (shilgengar), `teferi_full` (shilgengar, house). Reword each to cite
-    its `§` alone. `ablation.py` is in every fingerprint: re-render every
-    table from its cache, diff (only those lines may move), and record each
-    cache `--verified` with that evidence; no rebuild (§0z27). A check that
-    no printed note names an `engine.REMOVED_SWITCHES` entry would keep it
-    closed.

@@ -180,14 +180,14 @@ Wyll's Reversal                       +0.66+-0.09         +0.61+-0.12        +0.
       abilities, which are not objects here. Its row is a held card against a cast
       blank (§0z66), not the card's value.
 Teferi's Protection                   +0.35+-0.08         +0.40+-0.11        +0.0034+-0.0022      both
-      MODELLED (§0z262, `teferi_full`): its whole round -- your life cannot change
-      (the pod's kills by drain or combat, its attacks and chip damage), and your
-      permanents are phased out of its removal and wraths -- on the owner's
-      policy: cast at a wrath that would kill two nontoken creatures or the
-      commander, or at a lethal drain or combat kill aimed at you, never at one
-      spot removal. NOT, each a small ceiling: your phased-out permanents' own
-      triggers that round still fire, and your life GAIN that round is not
-      stopped; a combo kill is not stopped, rightly.
+      MODELLED (§0z262): its whole round -- your life cannot change (the pod's
+      kills by drain or combat, its attacks and chip damage), and your permanents
+      are phased out of its removal and wraths -- on the owner's policy: cast at a
+      wrath that would kill two nontoken creatures or the commander, or at a
+      lethal drain or combat kill aimed at you, never at one spot removal. NOT,
+      each a small ceiling: your phased-out permanents' own triggers that round
+      still fire, and your life GAIN that round is not stopped; a combo kill is
+      not stopped, rightly.
 Anguished Unmaking                    +0.54+-0.10         +0.77+-0.15        +0.0026+-0.0031       dmg
       MODELLED (§0z131; the default pod since §0z140): an answer to a kill ROUTE.
       It removes a piece of an opponent's route of a kind its text can hit

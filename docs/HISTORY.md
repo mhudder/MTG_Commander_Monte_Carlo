@@ -3595,6 +3595,25 @@ owner ("adopt 0.78"), held out of sample. Moved verbatim:
       batch rebuild once all the engine work is done". The tables stay
       SUSPECT until then; item 35 is that batch.
 
+## Queued items closed 2026-12-20 — moved from `docs/QUEUE.md`
+
+Closed by §0z337: the five notes reworded to cite their `§` alone (house
+shares shilgengar's Teferi's Protection string, so six notes, three
+tables), every table re-rendered from its cache, only those lines moved,
+every active cache recorded VERIFIED, no rebuild. The check the item asked
+for is `tests/test_removed_switches.py` case D.
+
+61. **THE ABLATION TABLES' NOTES NAME REMOVED SWITCHES (§0z336).** Card
+    notes in `tools/ablation.py` cite a switch Stage 3.4 removed (§0z335)
+    in backticks, as if it were a knob: `nylea_any_land` (azusa),
+    `despair_etb_returns`, `ruins_etb_returns`, `serenity_etb_returns`
+    (shilgengar), `teferi_full` (shilgengar, house). Reword each to cite
+    its `§` alone. `ablation.py` is in every fingerprint: re-render every
+    table from its cache, diff (only those lines may move), and record each
+    cache `--verified` with that evidence; no rebuild (§0z27). A check that
+    no printed note names an `engine.REMOVED_SWITCHES` entry would keep it
+    closed.
+
 ## Queued items closed 2026-12-19 — moved from `docs/QUEUE.md`
 
 Closed by §0z336: the engine refactor's Stage 4, the rebuild freeze lifted

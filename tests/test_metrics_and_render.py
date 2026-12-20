@@ -100,11 +100,17 @@ def case_c(scripted_by_deck):
     saved = AB.SCRIPTED_BY_DECK
     AB.SCRIPTED_BY_DECK = scripted_by_deck
     try:
-        # A DRAFT deck has no table and no cache by design (`registry.DRAFT`,
-        # §0z286): BLIND TO it, said here, not a narrowed ENGINES map.
-        for name in [d for d in ENGINES if d not in DRAFT]:
+        # A DRAFT deck needs no table (`registry.DRAFT`, §0z286), but one
+        # that has one is held to it like any other: house has had a table
+        # and cache since 2026-12-16, and this case skipped it until queue
+        # item 61 re-rendered it (§0z336). BLIND TO a DRAFT deck with
+        # neither, said here, not a narrowed ENGINES map.
+        for name in ENGINES:
             run = AB.Run(name, N, HORIZONS)
             table = os.path.join("results", f"ablation_{name}.txt")
+            if name in DRAFT and not (os.path.exists(run.cache)
+                                      or os.path.exists(table)):
+                continue
             if not (os.path.exists(run.cache) and os.path.exists(table)):
                 check(f"C {name}: cache and table both on disk", False)
                 continue

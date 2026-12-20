@@ -3,7 +3,7 @@
 quietly (the engine refactor's Stage 3.4, §0z335).
 
     python -m tests.test_removed_switches
-    python -m tests.test_removed_switches --mutate   # 3 mutations, exact sets
+    python -m tests.test_removed_switches --mutate   # 4 mutations, exact sets
 
 CLAUDE.md: a rules correction gets no switch -- the old behaviour lives only
 in git history and its measurement, so it cannot come back by accident.
@@ -22,18 +22,31 @@ CASES
      five switches hid that way from the first audit (§0z335), and the
      scan cannot see a knob it cannot name. Added with the card-text
      batches, its mutation written before its run.
+  D  no note a table prints names a removed switch (queue item 61,
+     §0z336): six notes cited one in backticks after Stage 3.4, as if it
+     were still a knob to sweep. Read from every deck's PARTLY_MODELLED and
+     BLIND_BUT_LIVE, and from every committed `results/ablation_*.txt`
+     (which also holds the derived notes: the symmetric wipes' and the
+     threat notes). A name counts when it is in backticks, or bare when it
+     holds an underscore and is not an attribute (`opponents.x` is a
+     function, not the switch). BLIND TO a bare removed name with no
+     underscore (`trample`, `rebound` are words in prose), and to a derived
+     note of a deck with no committed table.
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   `run_game` no longer refuses a removed switch   -> A
   an engine reads `decking_loss` again            -> B
   a module reads `cfg.get(KNOBS[card.name], True)` -> C
+  a PARTLY_MODELLED note cites `teferi_full` again -> D
 
 UNMUTATED (§0z15): none. What this cannot see: a game built without
 `run_game` (a test that constructs a Game by hand) is not refused -- the
 cfg key is simply never read, which B holds.
 """
 import ast
+import glob
 import pathlib
+import re
 import sys
 
 import edhmc.engine as EN
@@ -101,12 +114,35 @@ def dynamic_reads(sources) -> list:
     return out
 
 
+def switch_names_in(text) -> list:
+    """The removed switches `text` names, by case D's rule."""
+    return sorted(n for n in EN.REMOVED_SWITCHES
+                  if f"`{n}`" in text
+                  or ("_" in n and re.search(
+                      r"(?<![\w.])" + re.escape(n) + r"(?!\w)", text)))
+
+
+def printed_notes():
+    """[(where, text)] for every note a table prints or can print."""
+    import tools.ablation as AB
+    out = []
+    for label, notes in (("PARTLY_MODELLED", AB.PARTLY_MODELLED),
+                         ("BLIND_BUT_LIVE", AB.BLIND_BUT_LIVE)):
+        for deck, rows in notes.items():
+            out += [(f"{label}[{deck}][{card}]", text)
+                    for card, text in rows.items()]
+    for path in sorted(glob.glob("results/ablation_*.txt")):
+        with open(path, encoding="utf-8") as fh:
+            out.append((path, fh.read()))
+    return out
+
+
 def edhmc_sources():
     root = pathlib.Path(EN.__file__).parent
     return [(p.name, p.read_text()) for p in sorted(root.rglob("*.py"))]
 
 
-def run_cases(scan=None, sources=None):
+def run_cases(scan=None, sources=None, notes=None):
     PASS.clear()
     FAIL.clear()
     check("A run_game refuses every removed switch, by name",
@@ -116,6 +152,9 @@ def run_cases(scan=None, sources=None):
           sorted(reads & set(EN.REMOVED_SWITCHES)), [])
     check("C every knob read names its knob literally",
           dynamic_reads(sources or edhmc_sources()), [])
+    check("D no printed note names a removed switch",
+          [(where, hit) for where, text in (notes or printed_notes())
+           for hit in switch_names_in(text)], [])
     return set(FAIL)
 
 
@@ -142,7 +181,11 @@ def main() -> int:
             ("an engine reads decking_loss again", {"B"},
              ("scan", reads_decking)),
             ("a module reads cfg.get(KNOBS[card.name], True)", {"C"},
-             ("sources", keyed))]
+             ("sources", keyed)),
+            ("a PARTLY_MODELLED note cites `teferi_full` again", {"D"},
+             ("notes", printed_notes() + [(
+                 "PARTLY_MODELLED[planted][Teferi's Protection]",
+                 "MODELLED (§0z262, `teferi_full`): its whole round.")]))]
     bad = 0
     for label, want, (kind, fn) in muts:
         print(f"-- {label}")
@@ -150,7 +193,8 @@ def main() -> int:
             EN.refuse_removed = fn
         try:
             broke = run_cases(scan=fn if kind == "scan" else None,
-                              sources=fn if kind == "sources" else None)
+                              sources=fn if kind == "sources" else None,
+                              notes=fn if kind == "notes" else None)
         finally:
             EN.refuse_removed = real
         ok = broke == want

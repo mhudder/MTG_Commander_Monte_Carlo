@@ -110,10 +110,10 @@ Angel of the Ruins                    +0.83+-0.09         +1.53+-0.17        +0.
       no land and the Angel cannot be cast next turn), and its ETB, 'exile up to
       two target artifacts and/or enchantments', as a route answer at the pod's
       artifact and enchantment pieces (`opponents.ANSWERS`) -- on its cast since
-      item 24, and on every other entry since §0z252 (`ruins_etb_returns`). It is
-      NOT held: it enters when it is cast or returned, piece out or not. NOT: the
-      pod's artifacts and enchantments beyond its routes (§4) -- the route
-      answers' shared limit, with their knob, `threat_rebuild_max`.
+      item 24, and on every other entry since §0z252. It is NOT held: it enters
+      when it is cast or returned, piece out or not. NOT: the pod's artifacts and
+      enchantments beyond its routes (§4) -- the route answers' shared limit, with
+      their knob, `threat_rebuild_max`.
 Serra's Emissary                      +1.26+-0.10         +1.83+-0.16        +0.0219+-0.0030      both
       MODELLED: the 7/7 flier, and protection from the chosen card type as
       `emissary_type` 'Creature' (§0z84): the pod's creatures cannot block yours
@@ -154,19 +154,18 @@ Generous Gift                         +0.39+-0.07         +0.99+-0.14        +0.
 Angel of Serenity                     +0.36+-0.05         +1.01+-0.12        +0.0151+-0.0025      both
       MODELLED: the 5/6 flier, and its ETB at up to three of the pod's creature
       route pieces -- a census route answer since §0z263 (`opponents.ANSWERS`;
-      §0z255 read it by hand), on its cast and on every other entry
-      (`serenity_etb_returns`), each back by the rebuild delay. NOT: a body that
-      is no route piece (the route answers' shared limit); the graveyard half,
-      never taken in a deck that reanimates (a policy); the return to hand tied to
-      the Angel leaving. A floor.
+      §0z255 read it by hand), on its cast and on every other entry, each back by
+      the rebuild delay. NOT: a body that is no route piece (the route answers'
+      shared limit); the graveyard half, never taken in a deck that reanimates (a
+      policy); the return to hand tied to the Angel leaving. A floor.
 Angel of Despair                      +0.34+-0.05         +0.96+-0.11        +0.0137+-0.0026      both
       MODELLED: the 5/5 flier, and 'When this creature enters, destroy target
       permanent' as a route answer (`opponents.ANSWERS`, Vindicate's rule) -- on
       its cast since item 24, and on every other entry (the ultimate, Avacyn, Sun
-      Titan's and the other returns) since §0z252 (`despair_etb_returns`). It is
-      NOT held: it enters when it is cast or returned, piece out or not. NOT: a
-      body that is no route piece, nor the pod's other permanents (§4) -- the
-      route answers' shared limit, with their knob, `threat_rebuild_max`.
+      Titan's and the other returns) since §0z252. It is NOT held: it enters when
+      it is cast or returned, piece out or not. NOT: a body that is no route
+      piece, nor the pod's other permanents (§4) -- the route answers' shared
+      limit, with their knob, `threat_rebuild_max`.
 Malakir Rebirth // Malakir Mire        +0.71+-0.11         +0.94+-0.17        +0.0120+-0.0032      both
       MODELLED: the back face, played as a land; the front face (§0z251) as a
       protection spell held for the pod's spot removal at one of your creatures, 2
@@ -192,14 +191,14 @@ Utter End                             +0.43+-0.07         +0.86+-0.14        +0.
       delay is `threat_rebuild_max` (3), a judgement with no data that moves every
       answer's row by about a third either way.
 Teferi's Protection                   +0.42+-0.07         +0.73+-0.13        +0.0107+-0.0027      both
-      MODELLED (§0z262, `teferi_full`): its whole round -- your life cannot change
-      (the pod's kills by drain or combat, its attacks and chip damage), and your
-      permanents are phased out of its removal and wraths -- on the owner's
-      policy: cast at a wrath that would kill two nontoken creatures or the
-      commander, or at a lethal drain or combat kill aimed at you, never at one
-      spot removal. NOT, each a small ceiling: your phased-out permanents' own
-      triggers that round still fire, and your life GAIN that round is not
-      stopped; a combo kill is not stopped, rightly.
+      MODELLED (§0z262): its whole round -- your life cannot change (the pod's
+      kills by drain or combat, its attacks and chip damage), and your permanents
+      are phased out of its removal and wraths -- on the owner's policy: cast at a
+      wrath that would kill two nontoken creatures or the commander, or at a
+      lethal drain or combat kill aimed at you, never at one spot removal. NOT,
+      each a small ceiling: your phased-out permanents' own triggers that round
+      still fire, and your life GAIN that round is not stopped; a combo kill is
+      not stopped, rightly.
 Path to Exile                         +0.29+-0.06         +0.88+-0.14        +0.0105+-0.0028      both
       MODELLED (§0z131; the default pod since §0z140): an answer to a kill ROUTE.
       It removes a piece of an opponent's route of a kind its text can hit

@@ -605,20 +605,20 @@ SCRIPTED_SHILGENGAR = {
     # through the `after_died` hook on both death paths).
     "Herald of War", "Twilight Shepherd",
     # BACK from PARTLY 2026-11-26 (§0z261, fix 6): the one clause each note
-    # named is modelled, each behind its switch, and what is left is
-    # POLICY, said in its method: Viscera Seer's scry (`seer_scry`), Priest
-    # of Fell Rites' unearth (`priest_unearth`), Resplendent Angel's pump
-    # (`resplendent_pump`), Giada's Angel mana in the main phase
-    # (`giada_mana`), Mind Stone's draw (`mind_stone_draw`), Black Market
-    # Connections' modes (`bmc_modes`), Flawless Maneuver's free cast with
-    # the commander out (`flawless_free`).
+    # named is modelled, and what is left is POLICY, said in its method:
+    # Viscera Seer's scry, Priest of Fell Rites' unearth, Resplendent
+    # Angel's pump, Giada's Angel mana in the main phase (`giada_mana`),
+    # Mind Stone's draw, Black Market Connections' modes (`bmc_modes`),
+    # Flawless Maneuver's free cast with the commander out
+    # (`flawless_free`). The scry, unearth, pump and draw are card text
+    # with no switch since §0z335.
     "Viscera Seer", "Priest of Fell Rites", "Resplendent Angel",
     "Giada, Font of Hope", "Mind Stone", "Black Market Connections",
     "Flawless Maneuver",
     # BACK from PARTLY 2026-11-25 (§0z254): Massacre Wurm's and Sun Titan's
     # ETBs, and Twilight Shepherd's, fire on every entry, not a cast alone
-    # (`returned_etb`; `wurm_etb_returns`, `titan_etb_returns`,
-    # `shepherd_etb_returns`) -- the one clause each note named, and the
+    # (`returned_etb`; card text with no switch since §0z335) -- the one
+    # clause each note named, and the
     # one Avacyn's named for them. Avacyn's return is a POLICY (`avacyn_feed`).
     "Massacre Wurm", "Sun Titan", "Avacyn, Angel of Horror",
     # NOTE: the commander itself is never in `deck` (build() returns it
@@ -1240,7 +1240,7 @@ PARTLY_MODELLED = {
         "Nylea's Intervention":
             "MODELLED: 'search your library for up to X land cards', at the "
             "X the mana pays (§0z248) -- ANY land, the best by `land_rank`, "
-            "a fetch first (§0z256, `nylea_any_land`). NOT: the mode that "
+            "a fetch first (§0z256). NOT: the mode that "
             "deals twice X damage to each creature with flying. The pod's "
             "bodies carry ONE flag for flying or reach (`PodBody.reach`, "
             "A1's 'fliers plus reach' share), so 'each creature with flying' "
@@ -1539,7 +1539,7 @@ PARTLY_MODELLED = {
             "MODELLED: the 5/6 flier, and its ETB at up to three of the "
             "pod's creature route pieces -- a census route answer since "
             "§0z263 (`opponents.ANSWERS`; §0z255 read it by hand), on its "
-            "cast and on every other entry (`serenity_etb_returns`), each "
+            "cast and on every other entry, each "
             "back by the rebuild delay. NOT: a body that is no route piece "
             "(the route answers' shared limit); the graveyard half, never "
             "taken in a deck that reanimates (a policy); the return to hand "
@@ -1550,7 +1550,7 @@ PARTLY_MODELLED = {
             "destroy target permanent' as a route answer (`opponents."
             "ANSWERS`, Vindicate's rule) -- on its cast since item 24, and on "
             "every other entry (the ultimate, Avacyn, Sun Titan's and the "
-            "other returns) since §0z252 (`despair_etb_returns`). It is NOT "
+            "other returns) since §0z252. It is NOT "
             "held: it enters when it is cast or returned, piece out or not. "
             "NOT: a body that is no route piece, nor the pod's other "
             "permanents (§4) -- the route answers' shared limit, with their "
@@ -1562,8 +1562,8 @@ PARTLY_MODELLED = {
             "turn), and its ETB, 'exile up to two target artifacts and/or "
             "enchantments', as a route answer at the pod's artifact and "
             "enchantment pieces (`opponents.ANSWERS`) -- on its cast since "
-            "item 24, and on every other entry since §0z252 "
-            "(`ruins_etb_returns`). It is NOT held: it enters when it is cast "
+            "item 24, and on every other entry since §0z252. It is NOT held: "
+            "it enters when it is cast "
             "or returned, piece out or not. NOT: the pod's artifacts and "
             "enchantments beyond its routes (§4) -- the route answers' shared "
             "limit, with their knob, `threat_rebuild_max`.",
@@ -1611,7 +1611,7 @@ PARTLY_MODELLED = {
             "toughness every block and every attack at you reads since A1 "
             "and A2 (item 12). A floor.",
         "Teferi's Protection":
-            "MODELLED (§0z262, `teferi_full`): its whole round -- your life "
+            "MODELLED (§0z262): its whole round -- your life "
             "cannot change (the pod's kills by drain or combat, its attacks "
             "and chip damage), and your permanents are phased out of its "
             "removal and wraths -- on the owner's policy: cast at a wrath "

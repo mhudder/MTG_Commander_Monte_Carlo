@@ -1006,7 +1006,14 @@
         ]
       }
     ],
-    "verified": []
+    "verified": [
+      {
+        "commit": "6995fb2",
+        "evidence": "Queue item 61 (\u00a70z336): tools/ablation.py moved by note TEXT only -- five PARTLY_MODELLED strings reworded to drop removed switch names (nylea_any_land; serenity/despair/ruins_etb_returns; teferi_full) and two comments; the old and new files parse to the same AST with string constants blanked, 1157 strings each, 5 differing, all notes. The table re-rendered from this cache, differs from the committed table ONLY in the note lines named (no numeric row touched), and was replaced with the re-render. No simulation code moved; no rebuild (\u00a70z27).",
+        "fingerprint": "9510cdc8db9285d1",
+        "utc": "2026-12-20T04:20:26Z"
+      }
+    ]
   },
   "ablation_cache_dathonlist_10-20_n15000_medblank.json": {
     "built_at": "6edb4a492ad46703",
@@ -1090,7 +1097,14 @@
         ]
       }
     ],
-    "verified": []
+    "verified": [
+      {
+        "commit": "6995fb2",
+        "evidence": "Queue item 61 (\u00a70z336): tools/ablation.py moved by note TEXT only -- five PARTLY_MODELLED strings reworded to drop removed switch names (nylea_any_land; serenity/despair/ruins_etb_returns; teferi_full) and two comments; the old and new files parse to the same AST with string constants blanked, 1157 strings each, 5 differing, all notes. The table re-rendered from this cache BYTE-IDENTICAL to the committed table. No simulation code moved; no rebuild (\u00a70z27).",
+        "fingerprint": "9d47812ba6509a44",
+        "utc": "2026-12-20T04:20:26Z"
+      }
+    ]
   },
   "ablation_cache_house_10-20_n15000_medblank.json": {
     "built_at": "de5675857fbc4741",
@@ -1144,7 +1158,14 @@
         ]
       }
     ],
-    "verified": []
+    "verified": [
+      {
+        "commit": "6995fb2",
+        "evidence": "Queue item 61 (\u00a70z336): tools/ablation.py moved by note TEXT only -- five PARTLY_MODELLED strings reworded to drop removed switch names (nylea_any_land; serenity/despair/ruins_etb_returns; teferi_full) and two comments; the old and new files parse to the same AST with string constants blanked, 1157 strings each, 5 differing, all notes. The table re-rendered from this cache, differs from the committed table ONLY in the note lines named (no numeric row touched), and was replaced with the re-render. No simulation code moved; no rebuild (\u00a70z27).",
+        "fingerprint": "3e5790e8ee4497ed",
+        "utc": "2026-12-20T04:20:27Z"
+      }
+    ]
   },
   "ablation_cache_karlov_10-20_n15000_medblank.json": {
     "built_at": "f90f1adbfd2b7a50",
@@ -1988,7 +2009,14 @@
         ]
       }
     ],
-    "verified": []
+    "verified": [
+      {
+        "commit": "6995fb2",
+        "evidence": "Queue item 61 (\u00a70z336): tools/ablation.py moved by note TEXT only -- five PARTLY_MODELLED strings reworded to drop removed switch names (nylea_any_land; serenity/despair/ruins_etb_returns; teferi_full) and two comments; the old and new files parse to the same AST with string constants blanked, 1157 strings each, 5 differing, all notes. The table re-rendered from this cache BYTE-IDENTICAL to the committed table. No simulation code moved; no rebuild (\u00a70z27).",
+        "fingerprint": "10fba3452b897b3a",
+        "utc": "2026-12-20T04:20:26Z"
+      }
+    ]
   },
   "ablation_cache_lorehold_10-20_n15000_medblank.json": {
     "built_at": "ffdc000fd67476fe",
@@ -2869,7 +2897,14 @@
         ]
       }
     ],
-    "verified": []
+    "verified": [
+      {
+        "commit": "6995fb2",
+        "evidence": "Queue item 61 (\u00a70z336): tools/ablation.py moved by note TEXT only -- five PARTLY_MODELLED strings reworded to drop removed switch names (nylea_any_land; serenity/despair/ruins_etb_returns; teferi_full) and two comments; the old and new files parse to the same AST with string constants blanked, 1157 strings each, 5 differing, all notes. The table re-rendered from this cache BYTE-IDENTICAL to the committed table. No simulation code moved; no rebuild (\u00a70z27).",
+        "fingerprint": "756183d0d75cf1ff",
+        "utc": "2026-12-20T04:20:25Z"
+      }
+    ]
   },
   "ablation_cache_rendmaw_10-20_n15000_medblank.json": {
     "built_at": "657e1a4c60dfc87d",
@@ -3782,7 +3817,14 @@
         ]
       }
     ],
-    "verified": []
+    "verified": [
+      {
+        "commit": "6995fb2",
+        "evidence": "Queue item 61 (\u00a70z336): tools/ablation.py moved by note TEXT only -- five PARTLY_MODELLED strings reworded to drop removed switch names (nylea_any_land; serenity/despair/ruins_etb_returns; teferi_full) and two comments; the old and new files parse to the same AST with string constants blanked, 1157 strings each, 5 differing, all notes. The table re-rendered from this cache BYTE-IDENTICAL to the committed table. No simulation code moved; no rebuild (\u00a70z27).",
+        "fingerprint": "ba9fdbd4fc1ec865",
+        "utc": "2026-12-20T04:20:25Z"
+      }
+    ]
   },
   "ablation_cache_shilgengar_10-20_n15000_medblank.json": {
     "built_at": "56942c22771864d6",
@@ -4653,7 +4695,14 @@
         ]
       }
     ],
-    "verified": []
+    "verified": [
+      {
+        "commit": "6995fb2",
+        "evidence": "Queue item 61 (\u00a70z336): tools/ablation.py moved by note TEXT only -- five PARTLY_MODELLED strings reworded to drop removed switch names (nylea_any_land; serenity/despair/ruins_etb_returns; teferi_full) and two comments; the old and new files parse to the same AST with string constants blanked, 1157 strings each, 5 differing, all notes. The table re-rendered from this cache, differs from the committed table ONLY in the note lines named (no numeric row touched), and was replaced with the re-render. No simulation code moved; no rebuild (\u00a70z27).",
+        "fingerprint": "b97cdcf92505e089",
+        "utc": "2026-12-20T04:20:26Z"
+      }
+    ]
   },
   "ablation_cache_tivit_10-20_n15000_medblank.json": {
     "built_at": "8cd45cddfabe0b1a",
@@ -5581,7 +5630,14 @@
         ]
       }
     ],
-    "verified": []
+    "verified": [
+      {
+        "commit": "6995fb2",
+        "evidence": "Queue item 61 (\u00a70z336): tools/ablation.py moved by note TEXT only -- five PARTLY_MODELLED strings reworded to drop removed switch names (nylea_any_land; serenity/despair/ruins_etb_returns; teferi_full) and two comments; the old and new files parse to the same AST with string constants blanked, 1157 strings each, 5 differing, all notes. The table re-rendered from this cache BYTE-IDENTICAL to the committed table. No simulation code moved; no rebuild (\u00a70z27).",
+        "fingerprint": "5c564b2a16393c6f",
+        "utc": "2026-12-20T04:20:26Z"
+      }
+    ]
   },
   "ablation_cache_trostani_10-20_n15000_medblank.json": {
     "built_at": "f14c8abaffff896a",

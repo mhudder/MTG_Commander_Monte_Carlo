@@ -129,12 +129,11 @@ Mind's Eye                            +0.76+-0.14         +0.86+-0.16        +0.
       pilot spends first and pays from the rest. A floor.
 Nylea's Intervention                  +0.74+-0.15         +0.73+-0.17        +0.0087+-0.0029      both
       MODELLED: 'search your library for up to X land cards', at the X the mana
-      pays (§0z248) -- ANY land, the best by `land_rank`, a fetch first (§0z256,
-      `nylea_any_land`). NOT: the mode that deals twice X damage to each creature
-      with flying. The pod's bodies carry ONE flag for flying or reach
-      (`PodBody.reach`, A1's 'fliers plus reach' share), so 'each creature with
-      flying' cannot be read without inventing the split -- a flagged gap, not a
-      guess (§0z256). A floor.
+      pays (§0z248) -- ANY land, the best by `land_rank`, a fetch first (§0z256).
+      NOT: the mode that deals twice X damage to each creature with flying. The
+      pod's bodies carry ONE flag for flying or reach (`PodBody.reach`, A1's
+      'fliers plus reach' share), so 'each creature with flying' cannot be read
+      without inventing the split -- a flagged gap, not a guess (§0z256). A floor.
 Crop Rotation                         +0.90+-0.24         +0.86+-0.24        +0.0081+-0.0038      both
       MODELLED: a tapped land sacrificed (a land death: the graveyard, Titania)
       for `land_rank`'s land onto the battlefield, a fetch cracked at once -- two

@@ -389,6 +389,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z334](#0z334) | FLIPPED | **A Treasure's unit given the hand's demand in four more engines** (item 60, `treasure_demand`, ON): shilgengar +0.0035 and +0.0063, lorehold +0.0044 and +0.0051 at T20 on two blocks; rendmaw and azusa noise; flipped by the owner |
 | [0z335](#0z335) | DONE | **Stage 3.4: the switches that restore old, incorrect behaviour, removed**: 27 Comprehensive Rules violations and 91 misread card texts (the owner's call), each batch ALL IDENTICAL; six policies kept |
 | [0z336](#0z336) | REBUILT | **The engine refactor's one rebuild (Stage 4.3), eight tables at `0da151e`, 75 min wall**: five flat, house byte-identical; karlov and the Dathon list moved exactly by §0z323, §0z320-§0z322 |
+| [0z337](#0z337) | FIXED | **The ablation tables' notes no longer name removed switches** (item 61): six notes, three tables re-rendered, no numeric row moved, every active cache VERIFIED; `test_removed_switches` D holds it, and the re-render test now covers house |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -29255,6 +29256,56 @@ shilgengar and house (§0z335 left them under the freeze). The prose is in
 `tools/ablation.py`, which is in every deck's fingerprint, so the fix is a
 rendering change: every cache re-rendered and diffed, not rebuilt
 (§0z27).
+
+## 0z337. FIXED -- the ablation tables' notes named removed switches (queue item 61)
+
+**Found at §0z336's close-out**: card notes in `tools/ablation.py` still
+cited, in backticks, switches Stage 3.4 removed (§0z335), as if each were a
+knob a reader could sweep. Every printed note source and committed table was
+scanned (backticked, or bare with an underscore and not an attribute). The
+hits were exactly item 61's list:
+
+| deck | card | switch | now cites |
+|---|---|---|---|
+| azusa | Nylea's Intervention | `nylea_any_land` | §0z256 |
+| shilgengar | Angel of Serenity | `serenity_etb_returns` | §0z255, §0z263 (already in the note) |
+| shilgengar | Angel of Despair | `despair_etb_returns` | §0z252 |
+| shilgengar | Angel of the Ruins | `ruins_etb_returns` | §0z252 |
+| shilgengar, house | Teferi's Protection | `teferi_full` | §0z262 |
+
+House reuses shilgengar's Teferi's Protection string (`_TP`), so five
+strings were six notes. Two code comments that said the §0z254 and §0z261
+clauses were "each behind its switch" were reworded too; they are not
+printed.
+
+**Proof the change is text.** The old and new `tools/ablation.py` parse to
+the same AST with every string constant blanked: 1,157 strings each, five
+differing, all of them these notes. Every table was re-rendered from its
+cache (`render_table`): rendmaw, lorehold, karlov, tivit, trostani and
+dathonlist byte-identical; azusa (11 lines), shilgengar (41) and house (16)
+differ only in the reworded notes' lines, no numeric row touched, and were
+replaced with the re-render. `ablation.py` is in every fingerprint, so the
+eight active caches read SUSPECT; each is recorded `--verified` with that
+evidence (§0z27: the table rendering moved, so the remedy is re-render and
+diff, not a rebuild). Trostani stays SUSPENDED.
+
+**The check.** `tests/test_removed_switches.py` case D: no note in any
+deck's `PARTLY_MODELLED` or `BLIND_BUT_LIVE`, and no committed
+`results/ablation_*.txt`, names an `engine.REMOVED_SWITCHES` entry. Its
+mutation (a planted note citing `teferi_full`) breaks D alone, written
+before the run; run against the pre-fix files it fails on all nine hits
+above. BLIND TO a bare removed name with no underscore (`trample` and
+`rebound` are words in prose) and to a derived note of a deck with no
+committed table.
+
+**A blind spot found on the way (§0z15).** `tests/test_metrics_and_render`
+case C, which re-renders every committed table from its cache, skipped
+every DRAFT deck, on the comment that a DRAFT has no table and no cache by
+design. House has had both since 2026-12-16 (§0z326), so its table was held
+by nothing; this change was the first to touch it. C now skips a DRAFT deck
+only when it has neither, and house passes byte-identical. The case's
+mutation (one rendmaw card moved to KNOWN_BLIND) is unchanged and still
+breaks C for rendmaw alone.
 
 ## How to read an ablation table
 
