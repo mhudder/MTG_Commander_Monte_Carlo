@@ -1,4 +1,4 @@
-Item 50's leftover (docs/QUEUE.md): every staged swap re-measured IN CONTEXT on today's engine, staged list minus the list with that swap undone, N=15,000 paired, seeds 5000.., at a30669d (python 3.13.18, numpy 2.5.3). diagnostics.run_restage 15000 OUT <arms>; --report. * = outside its 95% bar.
+Item 50's leftover (docs/QUEUE.md): every staged swap re-measured IN CONTEXT on today's engine, staged list minus the list with that swap undone, N=15,000 paired, seeds 5000.., at 362d700 (python 3.13.18, numpy 2.5.3). diagnostics.run_restage 15000 OUT <arms>; --report. * = outside its 95% bar.
 RESUME: a deck missing below has not finished. Re-run, from the repo root at this commit or later with no engine change:
   python -m diagnostics.run_restage 15000 OUT S S_noLyra | K K_noConq K_noCit K_noAvatar | L L_noCaldera L_noSunbird L_noGyre L_noDilemma | A A_noHex A_noPassage A_noWilds A_noFetches
 (one deck's arms per call; a stopped call resumes from its saved chunks), then --report OUT. Decks finished in an earlier container are reported below already.
@@ -11,3 +11,7 @@ lorehold -Penance +Caldera Pyremaw                    T10 +0.0211 +-0.0034*  T20
 lorehold -Scroll Rack +Sunbird's Invocation           T10 +0.0217 +-0.0040*  T20 +0.0266 +-0.0046*  dmgT20 +1.95 +-0.28
 lorehold -Boros Charm +Immolating Gyre                T10 +0.0071 +-0.0030*  T20 +0.0163 +-0.0036*  dmgT20 +0.81 +-0.19
 lorehold -Ruby Medallion +Prisoner's Dilemma          T10 +0.0169 +-0.0041*  T20 +0.0149 +-0.0046*  dmgT20 +3.50 +-0.27
+azusa   -Perilous Forays +Hexhaven Invigorator        T10 +0.0063 +-0.0025*  T20 +0.0101 +-0.0031*  dmgT20 +0.90 +-0.17
+azusa   -Forest +Fabled Passage                       T10 +0.0116 +-0.0049*  T20 +0.0076 +-0.0054*  dmgT20 +0.82 +-0.32
+azusa   -Forest +Evolving Wilds                       T10 +0.0013 +-0.0049   T20 +0.0007 +-0.0054   dmgT20 +0.10 +-0.33
+azusa   both fetches, as one change                   T10 +0.0176 +-0.0061*  T20 +0.0170 +-0.0066*  dmgT20 +1.40 +-0.42
