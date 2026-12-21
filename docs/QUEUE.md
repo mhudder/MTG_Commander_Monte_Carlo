@@ -782,10 +782,13 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     continuously rebuilding while making improvements." **No rebuild until
     the owner calls it.** The rules errors the review found are FIXED
     (§0z340). What it found NOT MODELLED is listed there, for the owner to
-    pick from. Recommended next, together, since both are the pod's combat:
-    - **Keywords on the pod's bodies** (trample, menace, deathtouch, first
-      strike, lifelink, vigilance), from a census as flying and reach are.
-    - **The pod's commanders**: a body with a name, and 21 damage from it
-      (903.10a).
-    Both make the pod stronger, so expect a re-fit of its clock, then the
-    one rebuild.
+    pick from. **The first two are DONE** (§0z341, 2026-12-21): keywords on
+    the pod's bodies and the pod's commanders, both on, `incidental_rate`
+    re-fitted 1.80 -> 1.37. **Open, the owner's choice, before the one
+    rebuild:**
+    - **Draw the pod's bodies whole from the census** (§0z341's last part):
+      its creatures cost 2.5 mana on average where played ones cost 3.8, and
+      30% can block a flier where 21% do. Recommended; needs a re-fit.
+    - The rest of §0z340's list (the pod's permanents as objects, a stack,
+      a combat kill as a combat).
+    - Or stop here and call the rebuild.

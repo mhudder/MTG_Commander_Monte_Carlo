@@ -393,6 +393,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z338](#0z338) | MEASURED | **The eleven staged swaps re-measured on today's engine** (item 50's leftover): ten stand at both horizons or as before; Evolving Wilds alone is inside its bars, the two fetches together are not; Bolas's Citadel's T20 inside its bar again |
 | [0z339](#0z339) | COMMITTED | **Eight staged swaps committed, no rebuild (the owner)**: the decks play identically, but the pod's mana census reads committed lists, so every deck's pod moved -- eight caches SUSPECT, ~2/3 of games differ in each |
 | [0z340](#0z340) | FIXED | **The turn against the rules, again**: your free mulligan, exile is not dying, 0 life on your turn loses, no paying life you lack, tokens as targets, the end step before the cleanup; `life_guard` |
+| [0z341](#0z341) | BUILT, ON | **The pod's creatures have keywords and its players commanders** (item 62): from a census of played cards; 21 damage from one loses you the game; `incidental_rate` 1.80 -> 1.37; the census says the pod's creatures are too cheap (OPEN) |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -29550,10 +29551,10 @@ since §0z339, and is stale for this reason too: never `--verified`.
 In the reviewer's order of likely weight; none is measured.
 
 - **The pod's commanders do not exist**: no 21 commander damage against you
-  (903.10a).
+  (903.10a). BUILT, §0z341.
 - **The pod's bodies have no keywords** but flying and reach: no trample,
   menace, deathtouch, first strike, lifelink or vigilance, so your chump
-  blocks are too good.
+  blocks are too good. BUILT, §0z341.
 - **The pod's permanents are not objects** (§4): your removal acts on bodies
   and route pieces.
 - **No stack**: the pod answers with counterspells and A6's windows only, and
@@ -29562,7 +29563,7 @@ In the reviewer's order of likely weight; none is measured.
   with bodies from nowhere, and that opponent then attacks as usual.
 - **Damage is not marked** across separate events of one turn (120.6), and a
   wrath of the pod's ignores toughness.
-- Opponents never gain life or deck, the pod never destroys a land, no
+- Opponents never gain life (they do by lifelink since §0z341) or deck, the pod never destroys a land, no
   additional combat phases, no poison.
 
 What the review checked and found right: untap and sickness, the first draw
@@ -29571,6 +29572,126 @@ strike steps, simultaneous damage and lifelink, the legend rule, commander
 tax and your 21 damage, planeswalkers, extra turns, ward, cast triggers on a
 countered spell. You always taking the first turn is the owner's decision
 (§0z184 item 9).
+
+<a id="0z341"></a>
+
+## 0z341. BUILT, ON -- the pod's creatures have keywords and its players commanders
+
+**The owner, 2026-12-21**: "please proceed with item #2, the pod creature
+keywords and pod commanders". Queue item 62; both were on §0z340's list of
+what the rules have and the model did not. Pinned by
+`tests/test_pod_keywords.py` (21 cases, 14 mutations). **No table was
+rebuilt.**
+
+### Where the numbers come from
+
+`tools.pod_body_census` writes `decks/_pod_bodies.py` from Scryfall in
+EDHREC order: the 2,000 most-played Commander creatures (1,964 with a
+printed power) and the 500 most-played creature commanders (490). It reads
+each card's own keyword lines, never the `keywords` array (§0z325). A
+population of played cards, not this project's lists: the pod is somebody
+else's decks. Haste, indestructible, hexproof, ward and protection are not
+collected, since nothing in the pod's combat reads them. A commander is ranked
+by how often its card is played, the 99 included: Scryfall has no other rank.
+
+### What was built
+
+1. **`pod_keywords`** (on). Each body draws trample, menace, deathtouch,
+   first strike, double strike, lifelink and vigilance GIVEN its power and
+   whether it can block a flier (trample is on 1-3% of small ground bodies
+   and 23% of those of power 5+). One in ten that block fliers only reach:
+   until now every one of them also flew. Both directions read them: its
+   attacks and your blocks, its blocks and your attacks, a combat kill's
+   force, attacks at rivals and at your walkers, the taxes, and every
+   forecast your pilot makes. A vigilant attacker still blocks on your turn.
+2. **`pod_commanders`** (on). Each opponent has one of the 490, cast in its
+   main phase 2 from its own mana before its other creatures, first and
+   again for {2} more each time (903.8). It is a body: whatever takes a body
+   takes it, and it goes back to the command zone (903.9). One of power 2 or
+   less stays home as a utility creature does. 21 combat damage from one of
+   them loses you the game at any life total (903.10a, `loss_route` 5), and
+   eliminates a rival; a commander one hit from 21 is blocked first, by
+   anything, as yours is (§0z67).
+3. **One rule for damage past blockers** (`got_through`), where seven places
+   had said "its power if unblocked". Two errors in DOUBLE STRIKE surfaced
+   and were fixed with no switch: a defender weighed a double striker's
+   damage once, and its two hits never added up on one blocker (510.4,
+   120.6). Only the Saga draft grants double strike; with both switches off
+   and the old rate, 8 of its 400 games moved and none of the other ten
+   lists' 4,000.
+
+### Sizes
+
+N=4,000 paired, seeds 5000.., T20 win rate at the old `incidental_rate`
+1.80 (`results/item62_switches_20261221.txt`):
+
+| | before | keywords | commanders | both |
+|---|---|---|---|---|
+| rendmaw | 0.3603 | -0.0285 ±99 | -0.0297 ±142 | -0.0612 ±145 |
+| lorehold | 0.4700 | -0.0097 ±66 | -0.0320 ±128 | -0.0435 ±130 |
+| karlov | 0.5968 | -0.0165 ±68 | -0.0125 ±122 | -0.0315 ±125 |
+| tivit | 0.5873 | -0.0100 ±66 | -- -0.0080 ±122 | -0.0300 ±126 |
+| shilgengar | 0.4783 | -0.0253 ±81 | -0.0230 ±141 | -0.0455 ±144 |
+| azusa | 0.5865 | -0.0240 ±79 | -0.0163 ±123 | -0.0425 ±131 |
+| dathonlist | 0.7003 | -0.0143 ±75 | -- -0.0090 ±125 | -0.0320 ±130 |
+
+(± in units of the fourth decimal, `--` inside its bar.)
+
+- **Why**: a commander is one more body, in the count that sets how often
+  the pod attacks and never displaced by the growth cap. The pod casts
+  3.3-3.7 a game between them, 0.7-1.2 of those a recast. Keywords hurt the
+  creature decks most: deathtouch and first strike on a blocker, and tramplers
+  and menace past a chump.
+- **21 commander damage is rare**: 0 to 9 games in 4,000 a deck. It is the
+  extra body that costs, not the rule, so the pilot was given no rule for it
+  beyond the block. Between rivals it was reached once in 38,500 games.
+- **Trample is small**: 0.2-0.5 damage a game past your blocks.
+
+### The re-fit
+
+The pod is as strong on average as it was (the owner's rule since §0z140):
+**`incidental_rate` 1.80 -> 1.37**. Crossing 1.373 at N=2,500 on seeds
+5000..7499; graded on fresh seeds 20000..24999, N=5,000: mean T20 0.5401
+against 0.5368, inside that mean's noise (about ±0.005), 10.45 turns against
+10.16. What stays is each deck's edge, on those fresh seeds:
+
+| rendmaw | lorehold | karlov | tivit | shilgengar | azusa | dathonlist |
+|---|---|---|---|---|---|---|
+| -0.0194 ±130 | +0.0158 ±120 | +0.0128 ±114 | +0.0288 ±115 | -- -0.0060 ±130 | -- -0.0062 ±120 | -- -0.0032 ±114 |
+
+Fewer attacks by better creatures. Losses to the pod's combat fall in every
+deck, by about 2 to 5 points in 100 games, and the games it no longer ends
+run longer, into the pod's clocks: tivit loses no more to those than it did
+(15.3% before, 14.4%), and keeps the whole gain; rendmaw goes from 41.5% to
+46.1% and loses more than it gained, attacking into better blockers. (Loss
+routes over seeds 5000..8999 before and 20000..21499 after: not paired, so
+read the direction only.)
+`experiment.POD_PRE_ITEM62` restores the pod before, the old rate included
+(checked: bit for bit on ten lists, the Saga draft but for double strike).
+
+### Not modelled, said
+
+- Your counterspells do not answer a commander: they answer route pieces and
+  kills. Its abilities do not exist either; it is a body with a name.
+- A blocking double striker deals only its first hit (a floor on the pod).
+- A combat kill's force has keywords and never the commander.
+
+### The census says two of the pod's older judgements are off (OPEN, the owner's)
+
+Not changed here. The pool's bodies against the 1,964 played creatures:
+
+| | pool | census |
+|---|---|---|
+| power | 2.77 | 2.86 |
+| toughness | 3.51 | 3.24 |
+| mana value | 2.50 | 3.77 |
+| can block a flier | 0.30 | 0.21 |
+
+Sizes are right. **The pod's creatures are too cheap by a third**
+(their mana value is rolled off `culling_pod_share`, a judgement) and **too many stop a
+flier** (`flier_block_share`), which understates your fliers. Drawing each
+body whole from the census would replace those judgements with data; it needs
+its own re-fit, so it belongs before the one rebuild (queue item 62).
 
 ## How to read an ablation table
 

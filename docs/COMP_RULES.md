@@ -59,6 +59,9 @@ bars. **Its "sharp case" was the wrong deck** -- Karlov kills 0.07 players a
 game this way and wins no more; lorehold's 5/5 FLIER kills 0.49. Evasion, not
 growth, is what reaches 21. And "the fix only ever adds kills" held: no deck
 lost win rate.
+**Since §0z341 the pod has commanders too** (903.10a: 21 from one loses you
+the game, or a rival theirs; 903.8's tax, 903.9's command zone), so the last
+paragraphs below, which argue against it, are superseded as well.
 **Since §0z67 both sides know the rule**: a defender the commander would kill
 blocks it first, and the pilot aims the commander at a player it would kill,
 only where it gets through.

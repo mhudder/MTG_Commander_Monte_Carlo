@@ -92,7 +92,7 @@ hand-list them; the list had drifted from the tests on disk, which is §0q.)
 Generated files, regenerated with `--write`: `tools.status` (STATUS.md, COMMANDS.md, RESULTS.md),
 `tools.knobs` (KNOBS.md), `tools.cache_manifest` (ABLATION_CACHES.md),
 `tools.tag_flying` (`decks/_evasion.py`), `tools.removal_census`
-(`decks/_removal.py`).
+(`decks/_removal.py`), `tools.pod_body_census` (`decks/_pod_bodies.py`).
 
 **Did a shared-code change move a deck it should not have?** `opponents.py`
 and `engine.py` are in every deck's fingerprint, so check, don't argue — and
@@ -395,9 +395,8 @@ Each was expensive to learn. The `§` has the evidence; `docs/archive/CLAUDE_202
   the logic and checks are `edhmc/pending.py`) **and check legality before committing.**
 - **Comprehensive rules are in the repo**: `docs/MagicCompRules_20260807.txt`
   (grep `^305.7`; the `.docx` is authoritative), with `docs/COMP_RULES.md` for
-  provenance and the rules that bear on open issues. Commander damage (104.3j)
-  is modelled for YOUR commander only. A rule number is evidence about the
-  game, not about this engine.
+  provenance and the rules that bear on open issues. A rule number is evidence
+  about the game, not about this engine.
 - **Scryfall (`api.scryfall.com`) is the source of truth for cards**, and the
   only external host the simulator's tools contact (one list-building
   diagnostic reads EDHREC, §0z289). In a cloud session the environment's

@@ -4236,3 +4236,23 @@ Comprehensive Rules.
 - **Left for the owner to choose**: what the rules have and the model does
   not. The pod's commanders and its creatures' keywords are recommended
   first. No table was rebuilt.
+
+## 2026-12-21: THE POD'S CREATURES GET KEYWORDS, ITS PLAYERS COMMANDERS
+
+`KNOWN_ISSUES.md` §0z341; queue item 62. The owner asked for both, in one
+go, before any rebuild.
+- **Both come from the cards people play**: a census of the 2,000 most-played
+  Commander creatures and 500 commanders, not from guesses. The pod's
+  creatures trample, strike first, gain life and so on as often as those do,
+  and each opponent casts a commander, recasts it for more, and can win with
+  21 damage from it.
+- **It made the pod stronger**, about four points of win rate, half from
+  each. The attack rate was lowered so the average stays where it was. What
+  is left is which decks mind: rendmaw loses two points, tivit gains three.
+- **The 21-damage rule itself almost never decides a game.** The extra
+  creature does.
+- **An old double strike error went with it**: two hits on one blocker were
+  never added together. Only the Saga draft could notice.
+- **What the census showed besides**: the pod's creatures are the right size
+  but cost too little mana, and too many of them stop a flier. Left for the
+  owner. No table was rebuilt.

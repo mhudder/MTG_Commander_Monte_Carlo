@@ -13,7 +13,7 @@ run) with Ghostly Prison out, opponent 0's body pool set to five
 10/10s so its kill force is four of them, and no blockers on your side.
 
 CASES
-  A  `_through`: a 6-power trampler blocked by a 2-toughness body gets 4
+  A  `got_through`: a 6-power trampler blocked by a 2-toughness body gets 4
      through (702.19b); unblocked, its power; blocked without trample, 0
   B  not lethal, mana 10: values 1, 3, 2 -- pays for the 3 and the 2 (each
      worth {2} at 1.0 damage a mana), not the 1
@@ -112,11 +112,10 @@ def run_cases():
     wall = next(c for c in g0.library if c.is_creature and c.toughness == 2)
     small = EN.Permanent(card=wall, sick=False)
 
-    class B:                     # a blocker with a ref, as plan_blocks gives
-        ref = small
+    two = O._Blk(small, 2, 2, False, False, 0.0)
     check("A 702.19b: trample 6 over a 2-toughness body is 4",
-          (O._through(big, [B()], g0), O._through(big, [], g0),
-           O._through(plain, [B()], g0)), (4.0, 6.0, 0.0))
+          (O.got_through(big, [two]), O.got_through(big, []),
+           O.got_through(plain, [two])), (4.0, 6.0, 0.0))
 
     check("B not lethal, mana 10: the 3 and the 2",
           O.taxed_attack(G(40.0), {0: 1.0, 1: 3.0, 2: 2.0}, 10.0, 2.0),

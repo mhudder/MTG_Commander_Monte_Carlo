@@ -1,0 +1,12 @@
+Item 62 (§0z341): each switch alone and both, against the pod before.
+N=4,000 a deck, seeds 5000..8999, staged lists, incidental_rate 1.80, T20 win rate, paired +-1.96 SE.
+off = pod_keywords False, pod_commanders False; kw = keywords alone; cm = commanders alone; on = both.
+
+rendmaw     0.3603 | kw -0.0285 ±0.0099 | cm -0.0297 ±0.0142 | on -0.0612 ±0.0145
+lorehold    0.4700 | kw -0.0097 ±0.0066 | cm -0.0320 ±0.0128 | on -0.0435 ±0.0130
+karlov      0.5968 | kw -0.0165 ±0.0068 | cm -0.0125 ±0.0122 | on -0.0315 ±0.0125
+tivit       0.5873 | kw -0.0100 ±0.0066 | cm -0.0080 ±0.0122 | on -0.0300 ±0.0126
+shilgengar  0.4783 | kw -0.0253 ±0.0081 | cm -0.0230 ±0.0141 | on -0.0455 ±0.0144
+azusa       0.5865 | kw -0.0240 ±0.0079 | cm -0.0163 ±0.0123 | on -0.0425 ±0.0131
+dathonlist  0.7003 | kw -0.0143 ±0.0075 | cm -0.0090 ±0.0125 | on -0.0320 ±0.0130
+mean 0.5399 {'kw': -0.0183, 'cm': -0.0186, 'on': -0.0409}

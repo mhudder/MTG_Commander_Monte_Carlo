@@ -201,6 +201,15 @@ class Opponent:
     # ITEM 52 (§0z247, `pod_develop_gated`): bodies it could not pay for,
     # cast first on its next turn.
     body_debt: int = 0
+    # ITEM 62 (§0z341, `pod_commanders`): its commander -- a `PodBody` with
+    # `cmdr` set, rolled by `roll_pod_commanders`, or None -- how often it
+    # has been cast from the command zone (903.8), and the combat damage it
+    # has dealt you and, by victim, that rivals' commanders have dealt THIS
+    # player (903.10a: 21 from one commander loses the game).
+    commander: object = None
+    cmdr_casts: int = 0
+    cmdr_to_you: float = 0.0
+    rival_cmdr: dict = field(default_factory=dict)
 
     _pcache: object = None
 
@@ -307,8 +316,14 @@ def make_pod(cfg: dict, seed: int) -> tuple[list[Opponent], list, list]:
 # so toughness, mana value and black are the bodies they always were and,
 # with the switch off, every body equals the three-field body it replaced
 # (the defaults below). See `BodyPool.__getitem__` for the judgements.
-PodBody = namedtuple("PodBody", "toughness mv black power utility reach mana",
-                     defaults=(False, 0, False, False, False))
+# KEYWORDS, FLIGHT AND THE COMMANDER (§0z341, queue item 62): `kw` is the
+# body's combat keywords, `reach_only` says its `reach` is reach and not
+# flying (it blocks a flier and does not fly), `cmdr` marks its controller's
+# commander. All three default to the body they replaced.
+PodBody = namedtuple("PodBody", "toughness mv black power utility reach mana "
+                                "kw reach_only cmdr",
+                     defaults=(False, 0, False, False, False,
+                               frozenset(), False, False))
 POD_BODY_POOL = 96       # bodies per opponent per game; drawn cyclically past it
 
 
@@ -317,10 +332,11 @@ class BodyPool(Sequence):
     is read (§0z144). Reads like the tuple it replaced -- `len`, indexing,
     iteration, `==` -- so `pod_bodies` and every test that sets a tuple pool
     by hand work unchanged."""
-    __slots__ = ("_r", "_rb", "_rc", "_rm", "_mana", "_combat", "_tmax",
-                 "_mvmax", "_black", "_drawn")
+    __slots__ = ("_r", "_rb", "_rc", "_rm", "_rk", "_mana", "_combat",
+                 "_tmax", "_mvmax", "_black", "_drawn")
 
-    def __init__(self, seed, i, tmax, mvmax, black, combat=None, mana=None):
+    def __init__(self, seed, i, tmax, mvmax, black, combat=None, mana=None,
+                 keywords=False):
         self._r = random.Random((seed * 1000003) ^ (0xB0D1E5 + 7919 * i))
         # BLACK, for Pygmy Kavu (§0z132): from a SECOND stream, so toughness
         # and mana value are the bodies change 1 rolled, unchanged. Each body
@@ -341,6 +357,10 @@ class BodyPool(Sequence):
         self._mana = mana if combat is not None else None
         self._rm = (random.Random((seed * 1000003) ^ (0x3A7A + 7919 * i))
                     if self._mana is not None else None)
+        # KEYWORDS, item 62 (§0z341): a FIFTH stream, two draws a body, so
+        # the first four -- and every body they made -- are untouched.
+        self._rk = (random.Random((seed * 1000003) ^ (0x4E7D3 + 7919 * i))
+                    if keywords and combat is not None else None)
         self._drawn = []
 
     def __len__(self):
@@ -377,7 +397,11 @@ class BodyPool(Sequence):
             reach = rc.random() < rshare
             mana = (self._rm is not None and self._rm.random() < self._mana
                     and utility)
-            drawn.append(PodBody(t, mv, black, power, utility, reach, mana))
+            kw, only = frozenset(), False
+            if self._rk is not None:
+                kw, only = roll_keywords(self._rk, power, reach)
+            drawn.append(PodBody(t, mv, black, power, utility, reach, mana,
+                                 kw, only))
         return drawn[k]
 
     def __eq__(self, other):
@@ -389,6 +413,58 @@ class BodyPool(Sequence):
 
     def __repr__(self):
         return f"BodyPool({len(self._drawn)} of {POD_BODY_POOL} rolled)"
+
+
+def _keyword_table():
+    """`_pod_bodies.BODY_KEYWORDS` as {(evasive, power bucket): (total,
+    [(running count, frozenset)])}, built once."""
+    from edhmc.decks._pod_bodies import BODY_KEYWORDS
+    out = {}
+    for key, rows in BODY_KEYWORDS.items():
+        run, acc = 0, []
+        for kws, n in rows:
+            run += n
+            acc.append((run, frozenset(kws)))
+        out[key] = (run, acc)
+    return out
+
+
+_KEYWORD_TABLE: dict = {}
+
+
+def roll_keywords(r, power, reach) -> tuple:
+    """A body's (keywords, reach only) by the census of played creatures
+    (`tools.pod_body_census`, §0z341), given its power and whether it can
+    block a flier. Always two draws."""
+    from edhmc.decks._pod_bodies import POWER_BUCKETS, REACH_ONLY_SHARE
+    if not _KEYWORD_TABLE:
+        _KEYWORD_TABLE.update(_keyword_table())
+    u, v = r.random(), r.random()
+    b = next(i for i, (_lo, hi) in enumerate(POWER_BUCKETS) if power <= hi)
+    total, acc = _KEYWORD_TABLE[(reach, b)]
+    kw = next(k for run, k in acc if u * total < run)
+    return kw, reach and v < REACH_ONLY_SHARE
+
+
+def roll_pod_commanders(cfg, seed, opps) -> None:
+    """ITEM 62 (§0z341, `pod_commanders`): each opponent's commander, one of
+    the census's (`_pod_bodies.COMMANDERS`), each equally likely, from its
+    OWN stream. A commander whose power is a utility creature's
+    (`pod_utility_power_max`) stays home as one does. With `pod_keywords`
+    off it has flying or reach and nothing else."""
+    if not (pod_knob(cfg, "pod_commanders") and pod_knob(cfg, "pod_bodies")
+            and body_power_on(cfg)):
+        return
+    from edhmc.decks._pod_bodies import COMMANDERS
+    umax = int(cfg.get("pod_utility_power_max", 2))
+    kws_on = pod_knob(cfg, "pod_keywords")
+    for i, o in enumerate(opps):
+        r = random.Random((seed * 1000003) ^ (0xC0DE5 + 7919 * i))
+        mv, p, t, fly, reach, black, kws = COMMANDERS[
+            r.randrange(len(COMMANDERS))]
+        o.commander = PodBody(t, mv, black, p, p <= umax, fly or reach, False,
+                              frozenset(kws) if kws_on else frozenset(),
+                              kws_on and not fly and reach, True)
 
 
 def roll_body_pools(cfg, seed, opps) -> None:
@@ -412,7 +488,9 @@ def roll_body_pools(cfg, seed, opps) -> None:
         ushare = combat[1]
         mana = min(1.0, POD_MANA_CREATURE_SHARE / ushare) if ushare > 0 else 0.0
     for i, o in enumerate(opps):
-        o.body_pool = BodyPool(seed, i, tmax, mvmax, black, combat, mana)
+        o.body_pool = BodyPool(seed, i, tmax, mvmax, black, combat, mana,
+                               bool(pod_knob(cfg, "pod_keywords")))
+    roll_pod_commanders(cfg, seed, opps)
 
 
 # POD_V4 IS THE DEFAULT POD (§0z140, the owner, 2026-10-15). Item 24's
@@ -492,6 +570,13 @@ POD_DEFAULTS = {
     # its bodies are charged ungated, and still holds for removal. True is
     # §0z264's split, the reserve before bodies.
     "pod_gate_reserve": False,
+    # ITEM 62 (§0z341, the owner, 2026-12-21: "proceed with item #2, the pod
+    # creature keywords and pod commanders"): its creatures carry the
+    # keywords played creatures do, and each opponent has a commander it
+    # casts, recasts for {2} more each time, and can kill you with (21,
+    # 903.10a). `experiment.POD_PRE_ITEM62` restores the pod before.
+    "pod_keywords": True,
+    "pod_commanders": True,
 }
 
 
@@ -1519,7 +1604,7 @@ def charge_growth(g, o, before: float) -> None:
     if not pod_knob(g.cfg, "pod_gate_reserve"):
         keep = 0.0          # §0z266: the gate's bodies without the reserve
     if o.body_debt:
-        o.creatures = min(7.0, o.creatures + o.body_debt)
+        o.creatures = min(board_cap(g, o), o.creatures + o.body_debt)
         o.body_debt = 0
     arrivals = _arrival_mvs(g, o, before)
     paid = 0
@@ -1533,6 +1618,76 @@ def charge_growth(g, o, before: float) -> None:
         o.creatures -= unpaid
         o.body_debt = unpaid
         g.m["pod_bodies_delayed"] += unpaid
+
+
+BOARD_CAP = 7.0          # bodies the growth rule develops an opponent to
+
+
+def commander_out(g, o) -> bool:
+    """Is `o`'s commander on the battlefield? Read off its bodies, so every
+    path that takes one -- your removal, a wipe, combat, a bounce -- puts it
+    back in the command zone (903.9a-b: its owner's choice, always taken)
+    without having to say so."""
+    return o.commander is not None and any(b.cmdr for b in pod_bodies(g, o))
+
+
+def board_cap(g, o) -> float:
+    """The growth rule's cap: seven bodies, the commander beside them (it is
+    cast by its own rule, `cast_pod_commander`, not grown)."""
+    return BOARD_CAP + (1.0 if commander_out(g, o) else 0.0)
+
+
+COMMANDER_TAX = 2.0      # 903.8: {2} more for each earlier cast
+
+
+def cast_pod_commander(g, o) -> bool:
+    """ITEM 62 (§0z341): `o` casts its commander in its main phase 2, before
+    its other creatures, when it is in the command zone and the mana is
+    there -- its mana value and {2} for each time it was cast before (903.8).
+    Paid like a body (`pod_spend`: a creature spell to every trigger of
+    yours), from the same mana, so the turn it is cast its other bodies
+    wait. Without the pod's mana model it comes when its cost is a turn
+    number. Not cast into a static that would kill it as it enters.
+
+    YOUR ANSWER TO IT IS NOT MODELLED AS A COUNTERSPELL: yours answer route
+    pieces and kills (`respond_to_pieces`)."""
+    if o.commander is None or not pod_bodies_on(g) or commander_out(g, o):
+        return False
+    shift = pod_pt_shift(g)
+    if o.commander.toughness + shift[1] <= 0:
+        return False
+    cost = o.commander.mv + COMMANDER_TAX * o.cmdr_casts
+    if pod_mana_on(g):
+        keep = (answer_reserve(g, o)
+                if pod_knob(g.cfg, "pod_gate_reserve") else 0.0)
+        if o.mana_left - keep < cost - 1e-9:
+            return False
+    elif pod_turn(g) < cost:
+        return False
+    before = o.creatures
+    pod_bodies(g, o)                      # reconciled before the insert
+    # FIRST in the list, because a count that falls by a path naming no body
+    # takes the newest: the commander is the last to go that way.
+    o.bodies.insert(0, o.commander if shift == NO_SHIFT
+                    else _shift_body(o, o.commander, shift))
+    o.body_tapped.insert(0, False)
+    o.creatures += 1.0
+    o.cmdr_casts += 1
+    g.m["pod_commander_casts"] += 1
+    g.m["pod_commander_recasts"] += 1 if o.cmdr_casts > 1 else 0
+    pod_spend(g, o, cost, "body")
+    bodies_entered(g, o, before)
+    return True
+
+
+def pod_develop(g, o) -> None:
+    """An opponent's development: its commander if it can cast it, then its
+    board's growth, each body paid for and each heard as it enters."""
+    cast_pod_commander(g, o)
+    grown_from = o.creatures
+    grow_board(g, o)
+    charge_growth(g, o, grown_from)
+    bodies_entered(g, o, grown_from)
 
 
 def pod_threats_on(g) -> bool:
@@ -3718,10 +3873,7 @@ def opponents_act(g):
         if not old and not opp.alive:
             continue                      # an eliminated player has no turn
         pod_untap(g, i)                   # §0z237
-        grown_from = opp.creatures
-        grow_board(g, opp)
-        charge_growth(g, opp, grown_from)
-        bodies_entered(g, opp, grown_from)
+        pod_develop(g, opp)
         if pod_turn(g) < 3:
             if g.cfg.get("pod_end_steps_early", True):     # §0z185
                 pod_end_step_hook(g, i)
@@ -3742,7 +3894,8 @@ def growth_rate(g) -> float:
 def grow_board(g, opp) -> None:
     """An opponent develops its board: `growth_rate` (0.7) of its
     archetype's `board` a turn, capped at seven bodies' worth."""
-    opp.creatures = min(7.0, opp.creatures + growth_rate(g) * opp.p["board"])
+    opp.creatures = min(board_cap(g, opp),
+                        opp.creatures + growth_rate(g) * opp.p["board"])
 
 
 def held_answers_on(g) -> bool:
@@ -3919,6 +4072,7 @@ def _goaded_birds_attack(g, att, victim) -> float:
                       floor=g.cfg.get("pod_chump_floor", 10),
                       prefix="goad_block_")
     dmg = 2.0 * (sum(1 for a in atk if a.k not in asg) + frac)
+    pod_gain_life(g, victim, _blocker_link(atk, asg))
     attackers_dead, birds_dead, their_dead = 0, 0, set()
     for a in atk:
         blks = asg.get(a.k)
@@ -4514,8 +4668,10 @@ def chump(items, budget, blocked=None, need=None):
 # generated FIRST_STRIKE, DOUBLE_STRIKE) deals its damage first and a blocker
 # it kills deals none back (510.4); a double striker deals it twice. Your
 # attacker dies to the blockers' total power past its toughness unless it is
-# indestructible (`destroy`, `destroys=True`). The pod's bodies have no
-# deathtouch, first strike or trample: a floor on the pod, said here.
+# indestructible (`destroy`, `destroys=True`). The pod's bodies have the
+# keywords played creatures have (`pod_keywords`, §0z341), so a deathtouch or
+# first-striking blocker is one; none is indestructible, hexproof or
+# protected: a floor on the pod, said here.
 
 def trades_on(g) -> bool:
     """A1's switch (§0z198): your attackers can die to the pod's blockers.
@@ -4542,9 +4698,12 @@ def double_strike_of(g, perm) -> bool:
 _Atk = namedtuple("_Atk", "k perm power tough fly menace trample dt fs ds "
                           "hardy value must")
 # A blocker: `fs`, `hardy` and `dt` are YOUR blockers' first strike,
-# indestructible and deathtouch under A2 (§0z199); the pod's bodies have none.
-_Blk = namedtuple("_Blk", "ref power tough reach utility value fs hardy dt",
-                  defaults=(False, False, False))
+# indestructible and deathtouch under A2 (§0z199). A pod body has first strike,
+# deathtouch and lifelink (`link`) when it has the keyword (§0z341), and is
+# never indestructible. A double-striking BLOCKER deals only its first hit: a
+# floor on it.
+_Blk = namedtuple("_Blk", "ref power tough reach utility value fs hardy dt "
+                          "link", defaults=(False, False, False, False))
 
 
 def attack_facts(g, perm, k, defender) -> "_Atk":
@@ -4605,7 +4764,9 @@ def available_blockers(g, defender):
         if a2 and body_tapped(defender, i):
             continue                  # it attacked on its turn (§0z199)
         out.append(_Blk(i, b.power, b.toughness, b.reach, b.utility,
-                        float(b.mv)))
+                        body_value(b),
+                        "first strike" in b.kw or "double strike" in b.kw,
+                        False, "deathtouch" in b.kw, "lifelink" in b.kw))
     if a2:
         # A2 (§0z199): which bodies are tapped is a fact now, so every
         # untapped one may block -- the cap stood in for it.
@@ -4615,9 +4776,56 @@ def available_blockers(g, defender):
     return out, cap
 
 
+def body_value(b) -> float:
+    """What a body is worth to its controller in a block or a trade: its
+    mana value, and for a commander the {2} more its next cast costs too."""
+    return float(b.mv) + (COMMANDER_TAX if b.cmdr else 0.0)
+
+
+def _hits(a, blks) -> int:
+    """How many times `a` deals its power (510.4): twice with double strike;
+    not at all when first-striking blockers kill it first; once when they
+    kill a double striker in the step it strikes in too."""
+    if _blockers_first(a, blks):
+        return 0
+    if not a.ds:
+        return 1
+    first = [b for b in blks if b.fs]
+    if first and not a.hardy and (any(b.dt and b.power > 0 for b in first)
+                                  or sum(b.power for b in first) >= a.tough):
+        return 1
+    return 2
+
+
+def got_through(a, blks) -> float:
+    """THE DAMAGE ATTACKER `a` DEALS THE PLAYER past its blockers `blks`
+    (none, or an empty list, unblocked): one rule for your attack, the
+    pod's at you, a rival and a walker, and every forecast of them (§0z341).
+    A blocked trampler deals what is left after lethal to its blockers
+    (702.19b), a double striker's second hit owing only what the first left:
+    2P less what they absorb, once. It counted the whole second hit until
+    §0z340, so a 3-power double striker blocked by a 0/8 dealt 3."""
+    if not blks:
+        return float(a.power * (2 if a.ds else 1))
+    if a.trample:
+        return max(0.0, float(a.power * _hits(a, blks) - _absorb(a, blks)))
+    return 0.0
+
+
+def _blockers_killed(a, blks) -> list:
+    """The refs of the blockers `a` kills over the whole combat damage step:
+    a double striker's two hits together, the first one's damage staying
+    marked under the second (510.4, 120.6: each hit was judged alone until
+    §0z341, so 3 power striking twice never killed a 0/5)."""
+    hits = _hits(a, blks)
+    if hits < 2:
+        return _attacker_kills(a, blks)
+    return _attacker_kills(a._replace(power=a.power * hits), blks)
+
+
 def _blocker_dies(a, b) -> bool:
     """Does `a`'s damage kill blocker `b`, `b` alone in front of it?"""
-    return bool(_attacker_kills(a, [b]))
+    return bool(_blockers_killed(a, [b]))
 
 
 def _blockers_first(a, blks) -> bool:
@@ -4696,7 +4904,7 @@ def damage_to_blockers(a, blks) -> list:
     dealt its share like any other."""
     if _blockers_first(a, blks):
         return []
-    left, out = a.power, []
+    left, out = a.power * _hits(a, blks), []
     order = sorted(blks, key=lambda b: b.tough)
     for i, b in enumerate(order):
         need = 1 if a.dt else b.tough
@@ -4730,9 +4938,7 @@ def _stops(a, blks) -> float:
     """The damage blocking `a` with `blks` keeps off the player."""
     if not blks:
         return 0.0
-    if a.trample:
-        return float(min(a.power, _absorb(a, blks)))
-    return float(a.power)
+    return got_through(a, ()) - got_through(a, blks)
 
 
 def plan_blocks(g, life, atk, blockers, cap, free_power=0.0,
@@ -4762,7 +4968,7 @@ def plan_blocks(g, life, atk, blockers, cap, free_power=0.0,
     # The damage still coming, kept as blocks are taken, so the pressure
     # steps below are linear in the attackers, not quadratic (azusa's boards
     # reach thousands; §0z198).
-    coming = [free_power + sum(a.power for a in atk)]
+    coming = [free_power + sum(got_through(a, ()) for a in atk)]
 
     def take_and_track(a, blks, kind):
         take(a, blks, kind)
@@ -4796,7 +5002,7 @@ def plan_blocks(g, life, atk, blockers, cap, free_power=0.0,
 
     single = sorted((a for a in atk if not a.menace),
                     key=lambda a: (-a.value, -a.power, a.k))
-    by_power = sorted(single, key=lambda a: (-a.power, a.k))
+    by_power = sorted(single, key=lambda a: (-got_through(a, ()), a.k))
     # 1 -- free kills, 2 -- trades, 3 -- safe blocks
     for kind, order in (("free", single), ("trade", single),
                         ("safe", by_power)):
@@ -4819,7 +5025,7 @@ def plan_blocks(g, life, atk, blockers, cap, free_power=0.0,
                 take_and_track(a, [cheapest(cands)], kind)
 
     # 4 -- pressure, 5 -- lethal: chump, the most stopped per blocker first
-    order = sorted(atk, key=lambda a: (-(a.power / cost(a)), a.k))
+    order = sorted(atk, key=lambda a: (-(got_through(a, ()) / cost(a)), a.k))
     for kind, utility in (("chump", False), ("utility", True)):
         limit = room if kind == "chump" else max(0.0, life - 1e-9)
         for a in order:
@@ -4863,19 +5069,7 @@ def _trade_through(g, attackers, defender, unblocked, assign, count=None):
     if unblocked is not None:
         unblocked.extend(p for k, p in enumerate(attackers)
                          if k not in asg)
-    total = free_power
-    for a in atk:
-        hits = 2 if a.ds else 1
-        blks = asg.get(a.k)
-        if not blks:
-            total += a.power * hits
-        elif a.trample:
-            # Double strike deals twice, and the second hit still owes the
-            # blockers whatever lethal the first left (702.19b): 2P less
-            # what they absorb, once. It counted the whole second hit until
-            # §0z340, so a 3-power double striker blocked by a 0/8 dealt 3.
-            total += max(0.0, a.power * hits - _absorb(a, blks))
-    return float(total)
+    return float(free_power + sum(got_through(a, asg.get(a.k)) for a in atk))
 
 
 def resolve_trades(g, defender, assigned) -> tuple:
@@ -4886,11 +5080,7 @@ def resolve_trades(g, defender, assigned) -> tuple:
     birds_dead, dead_bodies, mine = 0, set(), []
     hurt = [(a.perm, damage_to_attacker(a, blks)) for a, blks in assigned]
     for a, blks in assigned:
-        killed = {id(r) for r in _attacker_kills(a, blks)}
-        if a.ds and not _blockers_first(a, blks):    # its regular damage too
-            rest = [b for b in blks if id(b.ref) not in killed
-                    and not b.hardy]
-            killed |= {id(r) for r in _first_strike_kills(a, rest)}  # 510.4
+        killed = {id(r) for r in _blockers_killed(a, blks)}
         for b in blks:
             if id(b.ref) in killed:
                 if isinstance(b.ref, tuple):
@@ -4966,9 +5156,10 @@ def resolve_trades(g, defender, assigned) -> tuple:
 #     block on your turn (`body_tapped`; A1's `block_share` cap is replaced
 #     by that fact under this switch).
 #
-# The pod's bodies attack as fliers when they have the A1 `reach` flag (the
-# count's "fliers plus reach" share, so a ceiling on the pod's evasion), and
-# have no trample, deathtouch or first strike: a floor on the pod.
+# The pod's bodies attack as fliers when they have the A1 `reach` flag, but
+# for the ones that only reach (`reach_only`), and with the keywords the
+# census gave them (`_pod_atk`, §0z341): trample, menace, deathtouch, first
+# and double strike, lifelink, vigilance.
 # `predicted_chip`, the pilot's read of the next swing, keeps the formula:
 # by the bridge it is the swing's expectation before your blocks, so it
 # reads high -- a cautious pilot, said.
@@ -5133,11 +5324,74 @@ def pod_attack_rate(g, opp, combat_power) -> float:
                * opp.p.get("power", 1.0) * opp.creatures / combat_power)
 
 
-def _body_facts(bodies, ks):
-    """The pod's attacking bodies as `_Atk`s (ref: ("body", k))."""
-    return [_Atk(k, ("body", k), bodies[k].power, bodies[k].toughness,
-                 bodies[k].reach, False, False, False, False, False, False,
-                 float(bodies[k].mv), False) for k in ks]
+def _pod_atk(k, ref, b, dealt=0.0) -> "_Atk":
+    """A pod body as an attacker: its keywords (§0z341), a flier unless it
+    only reaches. `must` when it is a commander whose hit takes a player it
+    has dealt `dealt` to 21 (903.10a), so that player blocks it first
+    (`plan_blocks`, §0z67's rule for yours)."""
+    kw = b.kw
+    ds = "double strike" in kw
+    return _Atk(k, ref, b.power, b.toughness, b.reach and not b.reach_only,
+                "menace" in kw, "trample" in kw, "deathtouch" in kw,
+                ds or "first strike" in kw, ds, False, body_value(b),
+                b.cmdr and dealt + b.power * (2 if ds else 1) >= 21)
+
+
+def _body_facts(bodies, ks, dealt=0.0):
+    """The pod's attacking bodies as `_Atk`s (ref: ("body", k)); `dealt` is
+    the commander damage the defender has already taken from them."""
+    return [_pod_atk(k, ("body", k), bodies[k], dealt) for k in ks]
+
+
+def body_taps_to_attack(b) -> bool:
+    """Attacking taps it (508.1f), but for vigilance (702.20b)."""
+    return "vigilance" not in b.kw
+
+
+def pod_gain_life(g, o, n: float, why: str = "lifelink") -> None:
+    """Opponent `o` gains `n` life (119.3). Nothing of yours stops it: no
+    deck holds a "can't gain life" (checked against Scryfall, §0z341)."""
+    if n > 0 and o.alive:
+        o.life += n
+        g.m[f"pod_{why}"] += n
+
+
+def _blocker_link(atk, asg) -> float:
+    """The life the DEFENDING opponent's lifelink blockers gain it: what
+    each deals its attacker (702.15b)."""
+    return float(sum(b.power for a in atk for b in
+                     _landing(a, asg.get(a.k) or ()) if b.link))
+
+
+def _landing(a, blks) -> list:
+    """The blockers whose damage lands on `a`: the first strikers alone when
+    they kill it first (510.4), else `_dealers`."""
+    if _blockers_first(a, blks):
+        return [b for b in blks if b.fs]
+    return _dealers(a, blks)
+
+
+def _pod_link(bodies_of, atk, asg, landed=1.0) -> float:
+    """The life an attacking opponent's lifelink bodies gain it (702.15b):
+    all the damage each deals, blockers' share included; `landed` is the
+    share of the damage to the PLAYER that was dealt and not prevented."""
+    total = 0.0
+    for a in atk:
+        if "lifelink" not in bodies_of(a).kw:
+            continue
+        blks = asg.get(a.k) or ()
+        face = got_through(a, blks)
+        total += face * landed
+        if blks:
+            total += max(0.0, a.power * _hits(a, blks) - face)
+    return total
+
+
+def _pod_commander_hit(bodies_of, atk, asg) -> float:
+    """The combat damage this opponent's commander deals the player it
+    attacks, from the same blocks the damage reads (903.10a)."""
+    return float(sum(got_through(a, asg.get(a.k)) for a in atk
+                     if bodies_of(a).cmdr))
 
 
 def _your_lifelink(g, n) -> None:
@@ -5168,14 +5422,14 @@ def pod_safe_attack(g, sent, plan, life=None) -> list:
         life = g.your_life
     for _ in range(3):
         atk, asg = plan(sent)
-        if sum(a.power for a in atk if a.k not in asg) >= life:
+        if sum(got_through(a, asg.get(a.k)) for a in atk) >= life:
             break
         waste = set()
         for a in atk:
             blks = asg.get(a.k)
             if not blks or not _kills(a, blks):
                 continue
-            killed = {id(r) for r in _attacker_kills(a, blks)}
+            killed = {id(r) for r in _blockers_killed(a, blks)}
             worth = max((b.value for b in blks if id(b.ref) in killed),
                         default=-1.0)
             if worth < a.value:
@@ -5209,9 +5463,8 @@ def crown_on_combat_damage(g, dealt) -> None:
 # 120.3a: Selenia's Curse doubles it, and karlov's "whenever an opponent
 # loses life" hears it, Exquisite Blood included -- the rule, not a choice);
 # each side's dead are events; a rival at 0 is eliminated, and the last
-# opponent standing loses to nobody but you. Not modelled, said: commander
-# damage between rivals, attack taxes on a rival (yours apply to you only),
-# and any crown but yours.
+# opponent standing loses to nobody but you. Not modelled, said: attack
+# taxes on a rival (yours apply to you only), and any crown but yours.
 
 def rival_combat_on(g) -> bool:
     """A4's switch (§0z200, `rival_combat`): a body aimed at a rival attacks
@@ -5281,6 +5534,8 @@ def pod_hold_back(g, opp, bodies, ks) -> set:
     blockers first, until your crack-back would leave it above the pad; none
     if it is safe already, and none if nothing kept home saves it."""
     pad = g.cfg.get("pod_hold_back_pad", g.cfg.get("hold_back_pad", 10.0))
+    # A vigilant attacker blocks on your turn all the same (702.20b, §0z341).
+    ks = [k for k in ks if body_taps_to_attack(bodies[k])]
     with same_attack_facts():
         if opp.life - pod_crack_back(g, opp, bodies, ks) > pad:
             return set()
@@ -5398,7 +5653,7 @@ def split_for_walker(g, bodies, sent, plan):
     if not walkers or not sent:
         return sent, None, []
     atk, asg = plan(sent)
-    if sum(a.power for a in atk if a.k not in asg) >= g.your_life:
+    if sum(got_through(a, asg.get(a.k)) for a in atk) >= g.your_life:
         return sent, None, []
     walker = max(walkers, key=lambda p: (threat_of(g, p), p.counters))
     pick, power = [], 0
@@ -5413,7 +5668,7 @@ def split_for_walker(g, bodies, sent, plan):
     return [k for k in sent if k not in pick], walker, pick
 
 
-def _attack_walker(g, bodies, ks, walker, dead, used) -> None:
+def _attack_walker(g, opp, bodies, ks, walker, dead, used) -> None:
     """A5's attack at one walker: your creatures not already blocking block
     for it by your rule (`plan_blocks`, the walker's loyalty as the life it
     defends, no chump floor), and the damage that gets through comes off its
@@ -5425,7 +5680,8 @@ def _attack_walker(g, bodies, ks, walker, dead, used) -> None:
     asg = plan_blocks(g, float(walker.counters), atk, blockers,
                       len(blockers), count=True, floor=0,
                       prefix="walker_block_")
-    dmg = int(sum(a.power for a in atk if a.k not in asg))
+    dmg = int(sum(got_through(a, asg.get(a.k)) for a in atk))
+    pod_gain_life(g, opp, _pod_link(lambda a: bodies[a.k], atk, asg))
     mine, link, hurt = [], 0, []
     whip = g.has("Whip of Erebos") and g.cfg.get("whip_text", True)
     for a in atk:
@@ -5434,7 +5690,7 @@ def _attack_walker(g, bodies, ks, walker, dead, used) -> None:
             continue
         if _kills(a, blks):
             dead.add(a.k)
-        mine.extend(_attacker_kills(a, blks))
+        mine.extend(_blockers_killed(a, blks))
         hurt.extend(damage_to_blockers(a, blks))     # §0z249
         for b in _dealers(a, blks):
             if b.ref.card.lifelink or whip:
@@ -5452,6 +5708,18 @@ def _attack_walker(g, bodies, ks, walker, dead, used) -> None:
         walker_dies_at_zero(g, walker)
 
 
+def commander_hits_you(g, opp, n: float) -> None:
+    """`opp`'s commander dealt you `n` combat damage (903.10a). At 21 from
+    the one commander you lose, at any life total: `life_check` reads
+    `g.commander_lethal`."""
+    if n <= 0:
+        return
+    opp.cmdr_to_you += n
+    g.m["pod_commander_damage"] += n
+    if opp.cmdr_to_you >= 21:
+        g.commander_lethal = True
+
+
 def _attack_you(g, opp, bodies, sent, dead) -> None:
     """A2's attack at you (§0z199), from `seat_attack`. Adds the attacker's
     bodies your blocks kill to `dead`."""
@@ -5465,7 +5733,7 @@ def _attack_you(g, opp, bodies, sent, dead) -> None:
     floor = g.cfg.get("your_chump_floor", 10)
 
     def plan(ks, count=False):
-        atk = _body_facts(bodies, ks)
+        atk = _body_facts(bodies, ks, opp.cmdr_to_you)
         return atk, plan_blocks(g, g.your_life, atk, blockers, len(blockers),
                                 count=count, floor=floor,
                                 prefix="your_block_")
@@ -5481,14 +5749,17 @@ def _attack_you(g, opp, bodies, sent, dead) -> None:
     if not sent and not at_walker:
         return
     for k in sent + at_walker:
-        opp.body_tapped[k] = True                 # attacking taps (508.1f)
+        opp.body_tapped[k] = body_taps_to_attack(bodies[k])       # 508.1f
     if not sent:
-        _attack_walker(g, bodies, at_walker, walker, dead, set())
+        _attack_walker(g, opp, bodies, at_walker, walker, dead, set())
         return
     atk, asg = plan(sent, count=True)
     used = {id(b.ref) for blks in asg.values() for b in blks}
     g.m["pod_attacks"] += len(sent)
-    dmg = float(sum(a.power for a in atk if a.k not in asg))
+    dmg = float(sum(got_through(a, asg.get(a.k)) for a in atk))
+    g.m["pod_trampled_over"] += dmg - sum(
+        got_through(a, ()) for a in atk if a.k not in asg)
+    landed = 1.0
     mine, link, hurt = [], 0, []
     whip = g.has("Whip of Erebos") and g.cfg.get("whip_text", True)
     for a in atk:
@@ -5497,16 +5768,21 @@ def _attack_you(g, opp, bodies, sent, dead) -> None:
             continue
         if _kills(a, blks):
             dead.add(a.k)
-        mine.extend(_attacker_kills(a, blks))
+        mine.extend(_blockers_killed(a, blks))
         hurt.extend(damage_to_blockers(a, blks))     # §0z249
         for b in _dealers(a, blks):
             if b.ref.card.lifelink or whip:
                 link += b.power
     if dmg > 0:
         dealt = damage_you(g, dmg)
+        landed = dealt / dmg
         g.your_life -= dealt
         g.m["pod_attack_damage"] += dealt
         crown_on_combat_damage(g, dealt)
+        commander_hits_you(
+            g, opp, landed * _pod_commander_hit(lambda a: bodies[a.k], atk,
+                                                asg))
+    pod_gain_life(g, opp, _pod_link(lambda a: bodies[a.k], atk, asg, landed))
     _your_lifelink(g, link)
     if mine:
         died = 0
@@ -5517,7 +5793,7 @@ def _attack_you(g, opp, bodies, sent, dead) -> None:
         g.m["your_blockers_died"] += died
     your_creatures_damaged(g, hurt)                # §0z249
     if at_walker:
-        _attack_walker(g, bodies, at_walker, walker, dead, used)
+        _attack_walker(g, opp, bodies, at_walker, walker, dead, used)
 
 
 def _attack_rival(g, opp, bodies, rival, ks, dead) -> float:
@@ -5526,13 +5802,15 @@ def _attack_rival(g, opp, bodies, rival, ks, dead) -> float:
     at its life, `pod_chump_floor`), the attacker reads those blocks first
     (`pod_safe_attack`), the unblocked power is life loss (`life_loss`:
     Selenia's Curse doubles it), and the bodies each side kills die as
-    events. Commander damage between rivals is not modelled. Returns the
-    life the rival lost; adds the attacker's dead to `dead`."""
+    events. `opp`'s commander adds to what it has dealt that rival (903.10a,
+    §0z341; `_check_eliminations` reads it). Returns the life the rival lost;
+    adds the attacker's dead to `dead`."""
+    seat = next(i for i, o in enumerate(g.opponents) if o is opp)
     blockers, _cap = available_blockers(g, rival)
     floor = g.cfg.get("pod_chump_floor", 10)
 
     def plan(sel, count=False):
-        atk = _body_facts(bodies, sel)
+        atk = _body_facts(bodies, sel, rival.rival_cmdr.get(seat, 0.0))
         return atk, plan_blocks(g, rival.life, atk, blockers, len(blockers),
                                 count=count, floor=floor,
                                 prefix="rival_block_")
@@ -5545,10 +5823,14 @@ def _attack_rival(g, opp, bodies, rival, ks, dead) -> float:
     if not ks:
         return 0.0
     for k in ks:
-        opp.body_tapped[k] = True
+        opp.body_tapped[k] = body_taps_to_attack(bodies[k])
     atk, asg = plan(ks, count=True)
     g.m["rival_attacks"] += len(ks)
-    dmg = float(sum(a.power for a in atk if a.k not in asg))
+    dmg = float(sum(got_through(a, asg.get(a.k)) for a in atk))
+    hit = _pod_commander_hit(lambda a: bodies[a.k], atk, asg)
+    if hit > 0:
+        rival.rival_cmdr[seat] = rival.rival_cmdr.get(seat, 0.0) + hit
+    pod_gain_life(g, opp, _pod_link(lambda a: bodies[a.k], atk, asg))
     birds_dead, their_dead = 0, set()
     for a in atk:
         blks = asg.get(a.k)
@@ -5556,13 +5838,14 @@ def _attack_rival(g, opp, bodies, rival, ks, dead) -> float:
             continue
         if _kills(a, blks):
             dead.add(a.k)
-        for r in _attacker_kills(a, blks):
+        for r in _blockers_killed(a, blks):
             if isinstance(r, tuple):
                 birds_dead += 1
             else:
                 their_dead.add(r)
     loss = life_loss(rival, dmg) if dmg > 0 else 0.0
     rival.life -= loss
+    pod_gain_life(g, rival, _blocker_link(atk, asg))
     g.m["rival_attack_damage"] += loss
     if birds_dead:
         rival.goaded_birds = max(0.0, rival.goaded_birds - birds_dead)
@@ -5780,11 +6063,11 @@ def commander_hit(g, through) -> float:
 
 def commander_damage_lethal(g, o) -> bool:
     """CR 104.3j: "Any player who's been dealt 21 or more combat damage by
-    the same commander over the course of the game loses the game." Only
-    YOUR commander is tracked -- the opponents are an abstract board, so the
-    same rule pointed at you is not modelled (their clocks stand in for how
-    they win)."""
-    return o.cmdr_damage >= 21
+    the same commander over the course of the game loses the game": yours
+    (`cmdr_damage`), or a rival's (`rival_cmdr`, §0z341). The same rule
+    pointed at you is `commander_hits_you`."""
+    return (o.cmdr_damage >= 21
+            or any(n >= 21 for n in o.rival_cmdr.values()))
 
 
 def record_hits(g, through) -> None:
@@ -6065,7 +6348,8 @@ def _check_eliminations(g):
             # them, so the counter is the rule's own contribution. §0z65.
             o.alive = False
             o.creatures = 0.0
-            g.m["commander_damage_kills"] += 1
+            g.m["commander_damage_kills" if o.cmdr_damage >= 21
+                else "rival_commander_kills"] += 1
     if not living(g) and g.result is None:
         g.result = "win"
 
@@ -6315,11 +6599,16 @@ def combat_damage(g, attackers: list, scale: float = 1.0,
                                unblocked=through, assign=blocks) * scale
         if trades:
             assigned.append((opp, blocks))
+            pod_gain_life(g, opp, _blocker_link(     # §0z341, with 510.2
+                [a for a, _b in blocks], {a.k: blks for a, blks in blocks}))
             for a, blks in blocks:
                 if _blockers_first(a, blks):
                     # Killed by first-strike blockers before its own
                     # damage step (510.4): it dealt nothing (§0z309).
                     g.combat_dealt[id(a.perm)] = (a.perm, 0, False)
+                elif a.ds and _hits(a, blks) == 1:
+                    p, n, link = g.combat_dealt[id(a.perm)]
+                    g.combat_dealt[id(a.perm)] = (p, n / 2, link)
         # 104.3j: the commander's unblocked power, from the same blocks
         # (§0z65). Before the `dealt <= 0` skip, though a commander that got
         # through has dealt something.
@@ -6507,7 +6796,7 @@ def preview_trades(g, attackers):
             # itself with it, read in the defender's own units (`mv`
             # against `threat_of`): a trade the defender chose is, by its
             # own rule, one it wins on value.
-            killed = {id(r) for r in _attacker_kills(a, blks)}
+            killed = {id(r) for r in _blockers_killed(a, blks)}
             worth = max((b.value for b in blks if id(b.ref) in killed),
                         default=-1.0)
             if worth + life_worth(g, a) < a.value:
@@ -6775,10 +7064,7 @@ def _pod_seat_round(g, before_act=None) -> None:
                     break
             grow_first = g.cfg.get("pod_seat_grow", "main2") == "start"
             if grow_first:
-                grown_from = opp.creatures
-                grow_board(g, opp)            # before its kill and removal
-                charge_growth(g, opp, grown_from)
-                bodies_entered(g, opp, grown_from)
+                pod_develop(g, opp)           # before its kill and removal
             # -- main phase 1 ---------------------------------------------------
             charge_pieces(g, opp)             # §0z237: cast before answered
             respond_to_pieces(g, seat=i)
@@ -6814,10 +7100,7 @@ def _pod_seat_round(g, before_act=None) -> None:
                 break
             # -- main phase 2, end step -----------------------------------------
             if not grow_first:
-                grown_from = opp.creatures
-                grow_board(g, opp)
-                charge_growth(g, opp, grown_from)
-                bodies_entered(g, opp, grown_from)
+                pod_develop(g, opp)
             # THE END STEP IS EVERY TURN'S (§0z184 finding 3, §0z185). It sat
             # under removal's pod-turn-3 gate, so the pod's first two rounds
             # had no end steps. `pod_end_steps_early=False` restores the gate.
@@ -7010,8 +7293,15 @@ def life_check(g) -> None:
     was asked only after the pod's combat, from round 3: you could pay life
     to 0 on your own turn, gain it back and go on to win.
 
-    `loss_route` 1 is ground down in the pod's round, 4 is on your turn."""
-    if g.your_life <= 0 and g.result is None:
+    `loss_route` 1 is ground down in the pod's round, 4 is on your turn, and
+    5 is 21 combat damage from one opponent's commander (903.10a, §0z341) at
+    a life total that was still above 0."""
+    if g.result is not None:
+        return
+    if g.your_life > 0 and getattr(g, "commander_lethal", False):
+        g.result = "loss"                       # 903.10a, §0z341
+        g.m["loss_route"] = 5
+    elif g.your_life <= 0:
         g.result = "loss"
         g.m["loss_route"] = 1 if getattr(g, "in_pod_phase", False) else 4
 
@@ -7155,8 +7445,7 @@ def predicted_at_walker(g, loyalty: float) -> float:
             atk = _body_facts(bodies, [k])
             asg = plan_blocks(g, float(loyalty), atk, blockers,
                               len(blockers), floor=0)
-            if k not in asg:
-                total += p * bodies[k].power
+            total += p * got_through(atk[0], asg.get(k))
     return total
 
 
@@ -7199,16 +7488,16 @@ def predicted_from_bodies(g, rounds: int = 1) -> float:
                                 atks)
             est = sum(p * values[k] for k in paid)
         for k in ([] if tax > 0 else combat):
-            atk = _body_facts(bodies, [k])
+            atk = _body_facts(bodies, [k], opp.cmdr_to_you)
             asg = plan_blocks(g, g.your_life, atk, blockers, len(blockers),
                               floor=floor)
-            if k not in asg:
-                est += p * bodies[k].power
+            est += p * got_through(atk[0], asg.get(k))
         n0 = opp.creatures
         for r in range(rounds):
             if t0 + r < first:
                 continue
-            nr = min(7.0, n0 + growth_rate(g) * opp.p["board"] * r)
+            nr = min(board_cap(g, opp),
+                     n0 + growth_rate(g) * opp.p["board"] * r)
             if n0 >= 1.0:
                 total += est * nr / n0
             else:
@@ -7275,7 +7564,8 @@ def _formula_chip(g, rounds: int = 1) -> float:
                 continue
             others = [o for j, o in enumerate(g.opponents)
                       if j != i and o.alive]
-            n = min(7.0, opp.creatures + growth_rate(g) * opp.p["board"] * r)
+            n = min(board_cap(g, opp),
+                    opp.creatures + growth_rate(g) * opp.p["board"] * r)
             total += chip_amount(g, opp, chip_share(g, opp, others), n)
     return total
 
@@ -7363,16 +7653,6 @@ def tax_mana_on(g) -> bool:
             and pod_threats_on(g))
 
 
-def _through(atk, blks, g) -> float:
-    """What attacker `atk` gets through `blks` (702.19b for trample)."""
-    if not blks:
-        return float(atk.power)
-    if atk.trample:
-        return max(0.0, float(atk.power)
-                   - sum(float(g.toughness_of(b.ref)) for b in blks))
-    return 0.0
-
-
 def attack_values(g, atks) -> dict:
     """k -> the damage `_Atk` k would get through attacking you ALONE
     against your blocks as they stand. Asks `plan_blocks` without counting,
@@ -7383,7 +7663,7 @@ def attack_values(g, atks) -> dict:
     for a in atks:
         asg = plan_blocks(g, g.your_life, [a], blockers, len(blockers),
                           floor=floor)
-        out[a.k] = _through(a, asg.get(a.k), g)
+        out[a.k] = got_through(a, asg.get(a.k))
     return out
 
 
@@ -7417,7 +7697,7 @@ def lethal_subset(g, values: dict, atks=None):
         grp = [by_k[j] for j in group]
         asg = plan_blocks(g, g.your_life, grp, blockers, len(blockers),
                           floor=floor)
-        if sum(_through(a, asg.get(a.k), g) for a in grp) \
+        if sum(got_through(a, asg.get(a.k)) for a in grp) \
                 >= g.your_life - 1e-9:
             return group
     return None
@@ -7447,9 +7727,7 @@ def tax_kill(g, opp, others):
     tax = tax_per_attacker(g)
     if not force or tax <= 0:
         return False, None
-    atks = [_Atk(k, ("kill", k), b.power, b.toughness, False, False, False,
-                 False, False, False, False, float(b.mv), False)
-            for k, b in enumerate(force)]
+    atks = _kill_atks(g, force)
     values = attack_values(g, atks)
     pick = lethal_subset(g, values, atks)
     if pick is None:                       # not lethal even whole: all of it
@@ -7532,6 +7810,16 @@ def kill_force(g, opp, size) -> list:
     return out
 
 
+def _kill_atks(g, force) -> list:
+    """A combat kill's force as `_Atk`s: the same bodies, so under
+    `pod_keywords` their keywords and their flight (§0z341). Off it, the
+    ground bodies with none a kill always was."""
+    out = [_pod_atk(k, ("kill", k), b) for k, b in enumerate(force)]
+    if not pod_knob(g.cfg, "pod_keywords"):
+        out = [a._replace(fly=False) for a in out]
+    return out
+
+
 def route_kill(g, opp, force=None) -> bool:
     """A3, ROUTE-AWARE KILLS (the owner, 2026-11-16, §0z221;
     `route_kills`, False is the old rule exactly). An opponent's clock that
@@ -7558,21 +7846,20 @@ def route_kill(g, opp, force=None) -> bool:
     else:
         if force is None:                    # §0z238: a taxed kill's subset
             force = kill_force(g, opp, size)
-        atk = [_Atk(k, ("kill", k), b.power, b.toughness, False, False, False,
-                    False, False, False, False, float(b.mv), False)
-               for k, b in enumerate(force)]
+        atk = _kill_atks(g, force)
         blockers = your_blockers(g)
         asg = plan_blocks(g, g.your_life, atk, blockers, len(blockers),
                           count=True, floor=g.cfg.get("your_chump_floor", 10),
                           prefix="kill_block_")
-        dmg = float(sum(a.power for a in atk if a.k not in asg))
+        dmg = float(sum(got_through(a, asg.get(a.k)) for a in atk))
+        landed = 1.0
         mine, link = [], 0
         whip = g.has("Whip of Erebos") and g.cfg.get("whip_text", True)
         for a in atk:
             blks = asg.get(a.k)
             if not blks:
                 continue
-            mine.extend(_attacker_kills(a, blks))
+            mine.extend(_blockers_killed(a, blks))
             for b in _dealers(a, blks):
                 if b.ref.card.lifelink or whip:
                     link += b.power
@@ -7580,8 +7867,11 @@ def route_kill(g, opp, force=None) -> bool:
         g.m["kill_blocked"] += len(asg)
         if dmg > 0:
             dealt = damage_you(g, dmg)
+            landed = dealt / dmg
             g.your_life -= dealt
             g.m["kill_damage_taken"] += dealt
+        pod_gain_life(g, opp, _pod_link(lambda a: force[a.k], atk, asg,
+                                        landed))
         _your_lifelink(g, link)
         if mine:
             with simultaneous(g):

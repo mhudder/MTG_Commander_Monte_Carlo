@@ -282,9 +282,10 @@ def run_cases():
         for power in (3, 6):
             g = game()
             p = body("Striker", power, 5)
-            wall = SimpleNamespace(tough=8)
+            wall = SimpleNamespace(tough=8, power=0, fs=False)
             OPP.attack_facts = lambda g, p, k, d: SimpleNamespace(
-                k=k, power=g.power_of(p), ds=True, trample=True, dt=False)
+                k=k, power=g.power_of(p), tough=5, ds=True, fs=True,
+                hardy=False, trample=True, dt=False)
             OPP.plan_blocks = lambda *a, **k: {0: [wall]}
             got.append(OPP._trade_through(g, [p], g.opponents[0], None, None))
     finally:

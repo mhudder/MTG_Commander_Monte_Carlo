@@ -46,9 +46,12 @@ CACHE_DIR = os.path.join("results", "caches")
 # decks/_pod_mana.py (§0z235) is the pod's library and its answers' costs,
 # read by `opponents.roll_pod_mana` since §0z236: here from that change, as
 # its own docstring promised.
+# decks/_pod_bodies.py (§0z341) is the pod's creatures' keywords and its
+# commanders, read by `opponents.roll_body_pools`: here from the start.
 SHARED = ["edhmc/opponents.py", "edhmc/experiment.py", "edhmc/engine.py",
           "edhmc/decks/_evasion.py", "edhmc/decks/_removal.py",
-          "edhmc/decks/_pod_mana.py", "ablation.py"]
+          "edhmc/decks/_pod_mana.py", "edhmc/decks/_pod_bodies.py",
+          "ablation.py"]
 
 # Files that have MOVED on disk since the fingerprint scheme was introduced,
 # keyed by the name the hash still uses. `fingerprint()` hashes the KEY as well

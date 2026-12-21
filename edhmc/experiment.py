@@ -115,7 +115,13 @@ DEFAULT_CFG = {
     # seeds 5000..7999; out of sample (20000..22999) mean T20 0.4687 against
     # the old pod's 0.4624 (+0.0063, the edge of that mean's noise), 10.26
     # turns against 10.16. `POD_PRE_ITEM50` restores 1.94 with the switches.
-    "incidental_rate": 1.80,
+    # 1.37 since §0z341 (2026-12-21): item 62 (the pod's creatures have
+    # keywords, its players commanders) made the pod stronger, -0.041 on the
+    # mean T20. Fitted by the same rule: crossing 1.373 on seeds 5000..7499;
+    # out of sample (20000..24999) mean T20 0.5401 against the old pod's
+    # 0.5368, 10.45 turns against 10.16. `POD_PRE_ITEM62` restores 1.80 with
+    # the switches.
+    "incidental_rate": 1.37,
     "clock_shift": 2,             # the deus ex machina arrives later
     "archetypes": True,           # aggro / midrange / control / combo pods
 
@@ -276,6 +282,14 @@ POD_PRE_0Z266 = {
     "pod_develop_gated": False,
     "pod_gate_reserve": True,
     "pod_growth_rate": 0.7,
+}
+
+# The pod before item 62 (§0z341, the owner, 2026-12-21): its creatures had no
+# keyword but flying, and no opponent had a commander.
+POD_PRE_ITEM62 = {
+    "pod_keywords": False,
+    "pod_commanders": False,
+    "incidental_rate": 1.80,
 }
 
 # The X spells before item 45's flip (§0z248, the owner, 2026-11-22: "flip
