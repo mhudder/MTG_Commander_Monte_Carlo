@@ -2,7 +2,7 @@
 """§0z340: the turn read against the Comprehensive Rules, and what was wrong.
 
     python -m tests.test_rules_review
-    python -m tests.test_rules_review --mutate   # 11 mutations, exact sets
+    python -m tests.test_rules_review --mutate   # 13 mutations, exact sets
 
 CASES
   A  103.5c: your FIRST mulligan costs no card
@@ -31,6 +31,16 @@ CASES
      then offers only {C}
   P  ...nor cast "you lose 3 life" at 3 life; at 4 it may
   Q  702.20b: trostani's vigilant attacker stays untapped, its neighbour taps
+  R  119.4: 2 life pays 2 (and has lost); it cannot pay 3, nor half a life
+     pay 1, and the refusal raises; 0 can always be paid (119.4b)
+  S  ...for the pilot who does not guard its life too: a horizon land ("Pay 1
+     life") offers nothing at half a life, one mana at 1, and nothing beside
+     a Tomb that may be tapped first; NEIGHBOUR: the Tomb's damage is no
+     payment, so it still taps at 1
+  T  Havengul Mystery ("Pay 1 life"), in both of tivit's pools: refused at
+     half a life by the rule, at 1 by the pilot
+  U  Toxic Deluge under the naive cap (`deluge_life_cap` False): X is never
+     more than the life there is
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   no free mulligan                              -> A, B
@@ -38,10 +48,12 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   the pod cannot aim at a token (the old rule)  -> G
   the sweeper leaves the counted tokens         -> H
   the old turn (no end-step windows, no stop)   -> I, M
-  0 life is never checked                       -> J, K, L, M
+  0 life is never checked                       -> J, K, L, M, R
   one event is not one event                    -> K
   the write asks in the pod's round too         -> L
-  the naive pilot (`life_guard` off)            -> O, P
+  the naive pilot (`life_guard` off)            -> O, P, T
+  119.4 is not asked                            -> R, T
+  the horizon lands never refuse                -> S
   blockers absorb nothing                       -> N
   every attacker taps                           -> Q
 """
@@ -53,10 +65,14 @@ from types import SimpleNamespace
 import edhmc.engine as EN
 import edhmc.opponents as OPP
 import edhmc.rendmaw as RM_
+import edhmc.tivit as TI
 import edhmc.trostani as TR_
 from edhmc.decks import _removal
 from edhmc.experiment import DEFAULT_CFG
 from edhmc.registry import DECKS
+from tests import test_oracle_remainder as B
+
+LAB = "Havengul Laboratory // Havengul Mystery"
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -306,6 +322,60 @@ def run_cases():
     g.declare_attackers([vig, plain])
     check("Q vigilance does not tap", (vig.tapped, plain.tapped),
           (False, True))
+
+    got = []
+    for life, n in ((2.0, 2), (2.0, 3), (0.5, 1), (0.5, 0)):
+        g = game()
+        g.your_life = life
+        try:
+            EN.pay_life(g, n)
+            got.append((g.your_life, g.result))
+        except EN.IllegalPayment:
+            got.append(("refused", g.your_life))
+    check("R 119.4: pay only what you have", got,
+          [(0.0, "loss"), ("refused", 2.0), ("refused", 0.5), (0.5, None)])
+
+    def naive(life, *names):
+        g = game(life_guard=False)
+        for n in names:
+            g.board.append(EN.Permanent(card=EN.Card(
+                name=n, types=frozenset({"Land"}), is_land=True,
+                produces=frozenset("C" if n == "Ancient Tomb" else "WB")),
+                sick=False))
+        g.your_life = float(life)
+        return len(EN.available_mana(g))
+    check("S 119.4 binds the naive pilot's mana",
+          (naive(.5, "Silent Clearing"), naive(1, "Silent Clearing"),
+           naive(1, "Ancient Tomb"), naive(2, "Silent Clearing", "Ancient Tomb"),
+           naive(3, "Silent Clearing", "Ancient Tomb")), (0, 1, 2, 2, 3))
+
+    got = []
+    for shared in (True, False):
+        for life, guard in ((.5, False), (1, False), (1, True), (2, True)):
+            lab = B.card("tivit", LAB)
+            g = B.fresh("tivit", board=[lab], tivit_shared_mana=shared,
+                        life_guard=guard)
+            for k in g.tokens:
+                g.tokens[k] = 0
+            g.havengul_mystery = next(p for p in g.board
+                                      if p.card.name == LAB)
+            g.havengul_mystery.tapped = False
+            g.havengul_creature = None
+            g.your_life = float(life)
+            got.append(TI.pay(g, {"B": 1}))
+    check("T Havengul Mystery's 1 life", got, [False, True, False, True] * 2)
+
+    real = OPP.deluge_pod_x
+    try:
+        OPP.deluge_pod_x = lambda g: 4
+        got = []
+        for life in (2.5, 9.0):
+            g = game(deluge_life_cap=False)
+            g.your_life = life
+            got.append(OPP.deluge_paid(g))
+    finally:
+        OPP.deluge_pod_x = real
+    check("U Deluge's X is life you have", got, [2, 4])
     return set(FAIL)
 
 
@@ -352,14 +422,18 @@ def main() -> int:
             {"H"}, OPP, "sweep_counted_tokens", lambda g, to_graveyard: 0),
         "the old turn": ({"I", "M"}, EN.BaseGame, "play_your_turn", old_turn),
         "0 life is never checked": (
-            {"J", "K", "L", "M"}, OPP, "life_check", lambda g: None),
+            {"J", "K", "L", "M", "R"}, OPP, "life_check", lambda g: None),
         "one event is not one event": (
             {"K"}, OPP, "one_event", lambda g: nullcontext()),
         "the write asks in the pod's round too": (
             {"L"}, EN.BaseGame, "your_life",
             property(real_life.fget, eager)),
         "the naive pilot": (
-            {"O", "P"}, EN, "life_guard", lambda g: False),
+            {"O", "P", "T"}, EN, "life_guard", lambda g: False),
+        "119.4 is not asked": (
+            {"R", "T"}, EN, "can_pay_life", lambda g, n: True),
+        "the horizon lands never refuse": (
+            {"S"}, EN, "legal_pain", lambda name, src, budget: (src, budget)),
         "blockers absorb nothing": ({"N"}, OPP, "_absorb", lambda a, b: 0),
         "every attacker taps": (
             {"Q"}, OPP, "taps_to_attack", lambda g, p: True),

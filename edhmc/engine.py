@@ -1361,6 +1361,9 @@ for _name, _rule in LAND_RULES.items():
 # in `on_mana_tap`, which both of `spend`'s paths call (§0z115).
 ALWAYS_PAIN = {_name: _rule["pain"][0] for _name, _rule in LAND_RULES.items()
                if _rule.get("pain") and _rule["pain"][2]}
+# Of those, the ones whose life is a COST ("Pay 1 life"), which 119.4 can
+# refuse; the Tomb's is damage and cannot be refused.
+PAYS_LIFE = frozenset(ALWAYS_PAIN) - {"Ancient Tomb"}
 
 
 def pip_assignment(cost: dict, pay_idx: list[int]) -> list[tuple]:
@@ -1505,7 +1508,7 @@ class BaseGame:
 
     THE METHODS SHARED CODE CALLS on every game are declared below:
     `power_of` and `toughness_of` (every engine), `play_card_trigger`
-    (default none), and `make_tokens`, `lose_life`, `resolve_chapter`,
+    (default none), and `make_tokens`, `resolve_chapter`,
     `sacrifice`, which raise until an engine that reaches them defines them.
 
     THE POD'S CLOCK IS `opponents.pod_turn(g)`: `turn` minus
@@ -1638,11 +1641,6 @@ class BaseGame:
         raise NotImplementedError(
             "make_tokens: engine.run_etb made tokens for this card; define "
             "make_tokens(n, p, t, subtype, **kw) on the engine")
-
-    def lose_life(self, n) -> None:
-        """REQUIRED WHERE REACHED: you lose n life (not damage, not a
-        payment). `dice.nudge` calls it for Night Shift's nudge."""
-        raise NotImplementedError("lose_life: define it on the engine")
 
     def resolve_chapter(self, perm, n) -> None:
         """REQUIRED WHERE REACHED: what chapter n of this Saga does.
@@ -2649,7 +2647,8 @@ def land_enters_tapped(g, card, preview: bool = False) -> bool:
     if kind == "shock":
         if not g.cfg.get("charge_life_costs", True):
             return False
-        if g.your_life - 2 < g.cfg.get("shock_life_floor", 15):
+        if (g.your_life - 2 < g.cfg.get("shock_life_floor", 15)
+                or not can_pay_life(g, 2)):
             return True
         # THE POLICY (`shock_pay`): "floor" pays whenever the floor allows --
         # trostani's rule; "needed" pays only when the untapped land lets a
@@ -2664,7 +2663,7 @@ def land_enters_tapped(g, card, preview: bool = False) -> bool:
                        for c in getattr(g, "hand", ()) if c is not card):
                 return True
         if not preview:
-            g.your_life -= 2
+            pay_life(g, 2)
             g.m["shock_life"] += 2
             g.m["life_lost_to_own_cards"] += 2
         return False
@@ -2768,7 +2767,7 @@ def crack_land_fetch(g, perm, rule) -> None:
     The pick fixes the colour the board has least of, then prefers a land
     that enters untapped -- a Marsh Flats can find Godless Shrine, which
     asks for its own 2 life. With nothing to find it is not cracked. The
-    last life point is never paid for a land (trostani's guard)."""
+    last life point is never paid for a land (`would_pay_life`)."""
     life, types, mode = rule
     if types:
         pool = [c for c in g.library if c.is_land
@@ -2776,7 +2775,7 @@ def crack_land_fetch(g, perm, rule) -> None:
     else:
         pool = [c for c in g.library if c.is_land and c.name in BASIC_NAMES]
     charge = g.cfg.get("charge_life_costs", True) and life
-    if not pool or (charge and g.your_life <= life):
+    if not pool or (charge and not would_pay_life(g, life)):
         return
     have: dict = {}
     for p in g.board:
@@ -2794,7 +2793,7 @@ def crack_land_fetch(g, perm, rule) -> None:
     g.board.remove(perm)
     g.graveyard.append(perm.card)
     if charge:
-        g.your_life -= life
+        pay_life(g, life)
         g.m["life_lost_to_own_cards"] += life
         g.m["fetch_life"] += life
     remove_card(g.library, pick)
@@ -2892,6 +2891,37 @@ def named_land_mana(g, p) -> int | None:
     return None
 
 
+class IllegalPayment(RuntimeError):
+    """An engine paid life its player does not have (119.4)."""
+
+
+def can_pay_life(g, n) -> bool:
+    """119.4: "If a cost or effect allows a player to pay an amount of life
+    greater than 0, the player may do so only if their life total is greater
+    than or equal to the amount of the payment"; 119.4b: 0 can always be
+    paid. A RULE, so no knob reads it. Paying ALL of it is legal, and loses
+    (704.5a): declining that is the pilot's (`would_pay_life`). DAMAGE
+    (Ancient Tomb, a painland, a Talisman) and "you lose N life" (Phyrexian
+    Arena, Anguished Unmaking) are not payments and are never refused."""
+    return n <= 0 or g.your_life >= n
+
+
+def would_pay_life(g, n) -> bool:
+    """Can you pay `n` life (119.4), and would this pilot: not the last of
+    it, under `life_guard`."""
+    return can_pay_life(g, n) and (
+        n <= 0 or g.your_life > n or not life_guard(g))
+
+
+def pay_life(g, n) -> None:
+    """EVERY LIFE PAYMENT GOES THROUGH HERE (§0z340). The caller asks first
+    (`can_pay_life`, `would_pay_life` or a floor above 0); a payment the
+    rules forbid raises, so a site that forgot cannot pass as a result."""
+    if not can_pay_life(g, n):
+        raise IllegalPayment(f"{n} life of {g.your_life} (119.4)")
+    g.your_life -= n
+
+
 def life_guard(g) -> bool:
     """THE PILOT DOES NOT KILL ITSELF (§0z340, `life_guard`; False is the
     naive pilot). Since 0 life loses at once on your own turn, a choice that
@@ -2901,6 +2931,29 @@ def life_guard(g) -> bool:
     shilgengar's Black Market Connections. A MANDATORY loss -- Dark
     Confidant, Phyrexian Arena, Davvol -- is never asked."""
     return bool(g.cfg.get("life_guard", True))
+
+
+def damaging_taps(g) -> float:
+    """The most DAMAGE your untapped sources could deal you this payment:
+    what the naive pilot's life payments must be affordable after, since a
+    Tomb may be tapped before a horizon land (119.4)."""
+    n = 0.0
+    for p in g.board:
+        if not p.tapped:
+            if p.card.name in ALWAYS_PAIN and p.card.name not in PAYS_LIFE:
+                n += ALWAYS_PAIN[p.card.name]
+            elif p.card.name in PAIN_ON_COLOURED_TAP:
+                n += PAIN_ON_COLOURED_TAP[p.card.name][0]
+    return n
+
+
+def legal_pain(name, src, budget):
+    """`safe_pain` for the pilot who does not guard its life: only a tap
+    that PAYS life is ever refused, and only when it cannot be paid (119.4).
+    The budget is your life less `damaging_taps`."""
+    if name in PAYS_LIFE:
+        return safe_pain(name, src, budget)
+    return src, budget
 
 
 def safe_pain(name, src, budget):
@@ -2972,8 +3025,12 @@ def available_mana(g: BaseGame) -> list[frozenset]:
     live = getattr(g, "land_mana_live", None)
     extra = getattr(g, "extra_mana", None)
     budget = None                     # the life the painful taps may spend
-    if g.your_life <= LIFE_GUARD_AT and life_guard(g):
-        budget = g.your_life - 1
+    pain = safe_pain
+    if g.your_life <= LIFE_GUARD_AT:
+        if life_guard(g):
+            budget = g.your_life - 1
+        else:                         # the RULE alone, 119.4
+            budget, pain = g.your_life - damaging_taps(g), legal_pain
     for p in g.board:
         if p.tapped:
             continue
@@ -2988,7 +3045,7 @@ def available_mana(g: BaseGame) -> list[frozenset]:
             src = (land_colours(g, c) | BASIC_COLOURS if dryad_rule
                    else land_colours(g, c))
             if budget is not None:
-                src, budget = safe_pain(c.name, src, budget)
+                src, budget = pain(c.name, src, budget)
                 if not src:
                     continue          # it would be the last life you have
             amt = named_land_mana(g, p)
@@ -3008,7 +3065,7 @@ def available_mana(g: BaseGame) -> list[frozenset]:
                 continue
             amt, colors = c.mana_ability
             if budget is not None:
-                colors, budget = safe_pain(c.name, colors, budget)
+                colors, budget = pain(c.name, colors, budget)
             add(colors, amt, p)
         elif c.name == "Everywhere token":
             add(any_color, 1, p)
@@ -3275,7 +3332,9 @@ def on_mana_tap(g, p: Permanent):
                  or g.cfg.get("painland_life", True))):
         if card.name == "Ancient Tomb":       # DAMAGE; the rest pay life
             dmg = damage_you(g, dmg)
-        g.your_life -= dmg
+            g.your_life -= dmg
+        else:
+            pay_life(g, dmg)
         g.m["life_lost_to_own_cards"] += dmg
         g.m["tomb_damage" if card.name == "Ancient Tomb"
             else "painland_life"] += dmg
@@ -4278,9 +4337,9 @@ def sylvan_library(g, since: int) -> None:
     cap = turn_knob(g, "library_pay_max", 2)
     back = []
     for c in chosen:
-        if cap > 0 and g.your_life - 4 >= floor:
+        if cap > 0 and g.your_life - 4 >= floor and can_pay_life(g, 4):
             cap -= 1
-            g.your_life -= 4
+            pay_life(g, 4)
             g.m["library_life_paid"] += 4
             g.m["library_kept"] += 1
         else:

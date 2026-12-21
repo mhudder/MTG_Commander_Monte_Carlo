@@ -1931,10 +1931,10 @@ class AzusaGame(BaseGame):
         life = LAND_RULES.get(fetchland_card.name, {}).get("fetch", (0,))[0]
         if not (life and self.cfg.get("charge_life_costs", True)):
             life = 0
-        if life and self.your_life <= life:
+        if life and not EN.would_pay_life(self, life):
             return
         if life:
-            self.your_life -= life
+            EN.pay_life(self, life)
             self.m["life_lost_to_own_cards"] += life
             self.m["fetch_life"] += life
         self.board.remove(next(p for p in self.board
@@ -4725,10 +4725,12 @@ class AzusaGame(BaseGame):
                 continue
             if not draw_is_safe(self, 1):
                 continue            # an activation the pilot may decline
+            if not EN.would_pay_life(self, 1):
+                continue            # 119.4, and the last life is not paid
             if not self.pay({"gen": 3}):
                 continue
             pm.tapped = True
-            self.your_life -= 1
+            EN.pay_life(self, 1)
             self.draw(1)
             self.m["war_room_draws"] += 1
 

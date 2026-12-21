@@ -328,9 +328,9 @@ class Game(BaseGame):
                                  another=True):
             floor = self.cfg.get("erebos_life_floor", 10)
             for _ in range(int(n)):
-                if self.your_life - 2 < floor:
+                if self.your_life - 2 < floor or not EN.can_pay_life(self, 2):
                     break
-                self.your_life -= 2
+                EN.pay_life(self, 2)
                 self.draw(1)
                 self.m["erebos_draws"] += 1
                 self.m["erebos_life_paid"] += 2
@@ -2145,7 +2145,8 @@ def wickerfolk_option(g, units):
     card = next((c for c in g.graveyard if c.name == WICKERFOLK), None)
     if card is None or wickerfolk_fodder(g) is None:
         return None
-    if g.your_life - 2 < g.cfg.get("wickerfolk_life_floor", 10):
+    if (g.your_life - 2 < g.cfg.get("wickerfolk_life_floor", 10)
+            or not EN.can_pay_life(g, 2)):
         return None
     mode = EN.choose_mode(card, cost_after_reduction(g, card), units)
     if mode is None:
@@ -2232,7 +2233,7 @@ def wickerfolk_additional_costs(g, card) -> None:
     paid (§0i: a life cost is charged) and a creature token is sacrificed --
     a death, so Blood Artist and the Meathook see it."""
     EN.remove_card(g.graveyard, card)
-    g.your_life -= 2
+    EN.pay_life(g, 2)
     g.m["wickerfolk_life_paid"] += 2
     victim = wickerfolk_fodder(g)
     g.board.remove(victim)

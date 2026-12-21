@@ -57,6 +57,7 @@ from edhmc.engine import (cycle_step, static_walker_plus, cleanup_step,
                           sun_titan_pick, stack_top, tutor_take, land_tax,
                           walker_ready, draw_is_safe, enter_loyalty,
                           want_order, turn_knob, run_game)
+from edhmc import engine as EN
 from edhmc import opponents as OPP
 
 # "Whenever an opponent loses life, you gain that much life." TWO cards carry
@@ -1165,7 +1166,7 @@ def gain_life(g, amount, _depth=0):
 def aetherflux_fire(g):
     """Aetherflux Reservoir's 50, when you have 51 or more life."""
     if g.has("Aetherflux Reservoir") and g.your_life >= 51 and g.result is None:
-        g.your_life -= 50
+        EN.pay_life(g, 50)
         g.m["damage"] += OPP.damage_single(g, 50)
         # The shot that kills the last opponent has already set the result
         # (`damage_single`), so `g.result is None` here was never true and
@@ -1743,7 +1744,7 @@ def necropotence_cards(g) -> int:
     stock = len(g.library)
     if g.cfg.get("necro_decking_guard", True):
         stock -= g.cfg.get("decking_reserve", 5)
-    return max(0, min(target - len(g.hand), int(g.your_life - floor), stock))
+    return max(0, min(target - len(g.hand), int(g.your_life - max(0.0, floor)), stock))
 
 
 def necropotence_step(g):
@@ -1773,7 +1774,7 @@ def necropotence_step(g):
         return
     for _ in range(n):
         g.hand.append(g.library.pop())
-    g.your_life -= n
+    EN.pay_life(g, n)
     g.m["necro_cards"] += n
     g.m["necro_life_paid"] += n
 
@@ -2256,8 +2257,10 @@ def citadel_floor(g, allin=None) -> float:
     """The life YOUR turn's dig keeps: what it is LEFT with, not what it pays.
     `allin` is the dig's decision, taken once at its start; None asks."""
     if citadel_allin_now(g) if allin is None else allin:
-        return turn_knob(g, "citadel_allin_floor", 1.0)
-    return citadel_value_floor(g)
+        floor = turn_knob(g, "citadel_allin_floor", 1.0)
+    else:
+        floor = citadel_value_floor(g)
+    return max(0.0, floor)            # no floor is below the rule's, 119.4
 
 
 def citadel_outs(g) -> int:
@@ -2395,7 +2398,7 @@ def citadel_skip(g, floor: float) -> bool:
         return True
     if g.has("Necropotence") and g.your_life - 1 >= floor:
         g.necro_exiled.append(g.library.pop())
-        g.your_life -= 1
+        EN.pay_life(g, 1)
         g.m["necro_life_paid"] += 1
         g.m["citadel_skips_necro"] += 1
         return True
@@ -2468,7 +2471,7 @@ def citadel_cast(g, top, cost: float, idx=None) -> None:
     THE SPELL IS STILL COUNTERABLE: it is cast, so it goes through
     `OPP.countered` like any other."""
     g.library.pop()
-    g.your_life -= cost
+    EN.pay_life(g, cost)
     g.m["citadel_life_spent"] += cost
     g.m["citadel_casts"] += 1
     if idx is None:
@@ -2696,7 +2699,7 @@ def citadel_pod_window(g, when: str) -> int:
         if aim() is None:
             break
         g.library.pop()
-        g.your_life -= cost
+        EN.pay_life(g, cost)
         g.m["citadel_life_spent"] += cost
         g.m["citadel_casts"] += 1
         g.m["citadel_pod_casts"] += 1
@@ -2978,7 +2981,8 @@ def reclamation_step(g, recast: bool):
     if not g.has("Phyrexian Reclamation"):
         return
     floor = g.cfg.get("reclamation_life_floor", 10)
-    while g.result is None and g.your_life - 2 > floor:
+    while (g.result is None and g.your_life - 2 > floor
+           and EN.can_pay_life(g, 2)):
         pool = [c for c in g.graveyard if c.is_creature]
         if not pool:
             return
@@ -2992,7 +2996,7 @@ def reclamation_step(g, recast: bool):
             return
         if not pay_cost(g, {"gen": 1, "B": 1}):
             return
-        g.your_life -= 2
+        EN.pay_life(g, 2)
         g.m["reclamation_life_paid"] += 2
         at = next(i for i, c in enumerate(g.graveyard) if c is card)
         g.hand.append(g.graveyard.pop(at))

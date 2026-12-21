@@ -4104,10 +4104,15 @@ def deluge_paid(g) -> int:
     that, X falls to the pod's toughest (what the gate cast it for); where
     THAT is more, the gate refuses the card (`deluge_short`) and a cast that
     reaches the resolution anyway pays the capped X. False: X uncapped, as
-    before (5 karlov games in 3,000 were lost to it)."""
+    before (5 karlov games in 3,000 were lost to it) -- up to your whole
+    life and no further since §0z340: 119.4 is not a pilot's choice."""
     pod = deluge_pod_x(g)
     x = pod if g.cfg.get("deluge_x_pod", True) else deluge_x(g)
     if not deluge_cap_on(g):
+        # THE RULE is not the knob's (119.4, §0z340): the naive pilot may pay
+        # its whole life, never more than it has.
+        if g.cfg.get("spell_life_costs", True):
+            x = min(x, max(0, math.floor(g.your_life)))
         return x
     top = max(0, int(math.ceil(g.your_life)) - 1)
     if x <= top:
@@ -7817,7 +7822,8 @@ def resolve_own_wipe(g, spare_own=False, card=None):
         # paid as it is cast, §0z151; never your whole life (§0z323,
         # `deluge_life_cap`: `deluge_paid`)
         x = paid = deluge_paid(g)
-        g.your_life -= x
+        from edhmc.engine import pay_life
+        pay_life(g, x)
         g.m["life_lost_to_own_cards"] += x
         g.m["deluge_life_paid"] += x
     # §0z323 `wipe_zombies_survive`: the sweeper's objects are fixed as it

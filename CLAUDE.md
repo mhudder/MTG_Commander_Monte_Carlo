@@ -122,7 +122,8 @@ python -m tools.cache_manifest --verified <deck> "what you ran and what it showe
   later. The one other departure allowed is a stated abstraction (the
   pod's boards as bodies, §0z140), written down with what it leaves out
   (§0z329: azusa tapped attackers after combat damage and paid landfall
-  costs with them).
+  costs with them). A rule kept only by a policy's
+  floor is not written: write it (§0z340, paying life, 119.4).
 
 - **`python -m tools.validate` prints exactly `+0.00` on every metric of every
   engine**, before and after any engine change. Anything else means randomness

@@ -829,7 +829,7 @@ class ShilgengarGame(BaseGame):
         self.m["priest_unearths"] += 1
         best = max(pool, key=lambda c: c.mv)
         remove_card(self.graveyard, best)
-        self.your_life -= 3
+        EN.pay_life(self, 3)               # the ability's cost
         self.m["life_lost_to_own_cards"] += 3
         # exiled as it leaves -- it never touches the battlefield's
         # payoffs for a sacrifice or a death
@@ -1660,7 +1660,7 @@ class ShilgengarGame(BaseGame):
             if pool and priest is not None:
                 best = max(pool, key=lambda c: c.mv)
                 remove_card(self.graveyard, best)
-                self.your_life -= 3
+                EN.pay_life(self, 3)
                 self.sacrifice(priest, to_shilgengar=False)
                 perm = self.make_permanent(best, sick=True)
                 if perm.card.is_creature:

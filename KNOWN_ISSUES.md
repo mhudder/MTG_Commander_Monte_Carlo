@@ -392,7 +392,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z337](#0z337) | FIXED | **The ablation tables' notes no longer name removed switches** (item 61): six notes, three tables re-rendered, no numeric row moved, every active cache VERIFIED; `test_removed_switches` D holds it, and the re-render test now covers house |
 | [0z338](#0z338) | MEASURED | **The eleven staged swaps re-measured on today's engine** (item 50's leftover): ten stand at both horizons or as before; Evolving Wilds alone is inside its bars, the two fetches together are not; Bolas's Citadel's T20 inside its bar again |
 | [0z339](#0z339) | COMMITTED | **Eight staged swaps committed, no rebuild (the owner)**: the decks play identically, but the pod's mana census reads committed lists, so every deck's pod moved -- eight caches SUSPECT, ~2/3 of games differ in each |
-| [0z340](#0z340) | FIXED | **The turn against the rules, again**: your free mulligan, exile is not dying, 0 life on your turn loses, tokens as targets, the end step before the cleanup; `life_guard` |
+| [0z340](#0z340) | FIXED | **The turn against the rules, again**: your free mulligan, exile is not dying, 0 life on your turn loses, no paying life you lack, tokens as targets, the end step before the cleanup; `life_guard` |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -29433,7 +29433,7 @@ with the reason written in the test, as its 2026-10-13 change was.
 
 <a id="0z340"></a>
 
-## 0z340. FIXED -- the turn read against the Comprehensive Rules a second time: six rules wrong, and what is not modelled
+## 0z340. FIXED -- the turn read against the Comprehensive Rules a second time: seven rules wrong, and what is not modelled
 
 **The owner, 2026-12-21**: "i would like to work on the core engine itself
 before rebuilding, to avoid continuously rebuilding while making
@@ -29480,28 +29480,67 @@ checkpoint). Pinned by `tests/test_rules_review.py`.
    hit past a blocker that had not taken lethal (702.19b; no listed deck has
    the pair); trostani tapped vigilant attackers (702.20b; SUSPENDED).
 
+7. **119.4, NOTHING STATED THAT YOU CANNOT PAY LIFE YOU DO NOT HAVE** (the
+   owner, 2026-12-21: "That is an official MTG rule, not just a piloting
+   guideline"). The payments were kept legal by policy floors that happen
+   to sit above 0, each written where it was spent; azusa's War Room had no
+   check at all, and the horizon lands and Havengul Mystery only the knob
+   below. One rule now, read by no knob: `engine.can_pay_life`, and
+   `engine.pay_life`, which EVERY payment goes through and which RAISES on
+   an illegal one. The payers were found in the 692 listed cards' oracle
+   text (a "pay ... life" or a Phyrexian symbol), not by grepping our
+   comments. Damage (Ancient Tomb, painlands, Talismans) and "you lose N
+   life" are not payments and are never refused; paying exactly what you
+   have is legal, and loses. Toxic Deluge's X obeys it with
+   `deluge_life_cap` off too. 8,800 games of all eleven lists, half of
+   them by a pilot with every life floor at 0 from 12 life: no illegal
+   payment. What it changed at the default policy is tivit's Mystery,
+   below.
+
 ### The pilot had to learn the new way to lose (§0z42's shape)
 
 With 0 life losing at once, the pilots killed THEMSELVES: in 2,000 games
 shilgengar's lost 71 on its own turn (Black Market Connections 25, Ancient
 Tomb tapped at 2 life or less 21, its upkeep 12, Anguished Unmaking 7) and
-lorehold's 31 (the Tomb 25, a Talisman's coloured mana 6). `life_guard` (True, a policy; False is the naive pilot): the mana
+lorehold's 31 (the Tomb 25, a Talisman's coloured mana 6). `life_guard` (True, a policy ON TOP OF 119.4; False is the naive pilot): the mana
 pool leaves out a painful source that would take the last life
 (`safe_pain`), no spell is cast whose own loss or whose Biotransference
 trigger would, and Connections takes the Treasure (1 life) instead. After
 it lorehold's own-turn losses are 0 of 1,500 and what is left elsewhere is
 almost all mandatory text (Phyrexian Arena, Davvol, Dark Confidant,
-Connections at 1 life). Not guarded: a painful source an engine adds itself
-(tivit's Mystery, 1 game in 1,500) and a voluntary sacrifice into your own
+Connections at 1 life). Not guarded: Citadel casting Anguished Unmaking (4 karlov games in
+15,000) and a voluntary sacrifice into your own
 Dark Prophecy.
 
 ### Sizes
 
-**The full measurement (N=15,000, one fix at a time) is running as this is
-committed; it replaces this paragraph.** Prototypes at 6,000 paired games,
-T20 win rate: the free mulligan +0.016 ±0.006 shilgengar, +0.012 ±0.005
-karlov, +0.005 to +0.010 the rest; exile is not dying -0.018 ±0.005
-shilgengar, -0.004 ±0.003 karlov and rendmaw, the rest inside their bars.
+N=15,000 paired games, seeds 5000.., one fix at a time in this order, each
+against the one before; win rate by turn 20, +-1.96 SE, `--` inside its bar:
+
+| | rendmaw | lorehold | karlov | tivit | shilgengar | azusa | dathonlist |
+|---|---|---|---|---|---|---|---|
+| 1 free mulligan | +0.0079 ±35 | +0.0103 ±37 | +0.0117 ±32 | +0.0057 ±28 | +0.0139 ±34 | +0.0049 ±34 | +0.0069 ±40 |
+| 2 exile is not dying | -0.0029 ±27 | +0.0021 ±20 | -0.0035 ±22 | -- | -0.0177 ±39 | -- | -- |
+| 4 tokens are targets | -- | -- | 0 | -0.0025 ±10 | -- | -- | -- |
+| 5 the end step | -- | -- | 0 | 0 | 0 | 0 | 0 |
+| 3 0 life loses, naive pilot | -0.0021 ±7 | -0.0028 ±8 | -0.0009 ±5 | -0.0019 ±7 | -0.0081 ±14 | 0 | 0 |
+| 3 `life_guard` | +0.0007 ±4 | +0.0059 ±12 | +0.0006 ±4 | 0 | +0.0045 ±11 | 0 | 0 |
+| 7 paying life (119.4) | 0 | 0 | 0 | +0.0021 ±7 | 0 | 0 | 0 |
+| **all** | -- +0.0035 ±43 | +0.0149 ±42 | +0.0078 ±38 | -- +0.0019 ±35 | -0.0075 ±50 | -- +0.0035 ±38 | +0.0074 ±43 |
+
+(± in units of the fourth decimal.) At T10 all but shilgengar gain, +0.0034
+(rendmaw) to +0.0121 (karlov), the mulligan's work.
+- **Shilgengar is the deck exile hurts**: its plan is the graveyard, and what
+  is exiled does not come back.
+- Lorehold's +0.0021 for exile is at the edge of its bar (127 games won, 96
+  lost) with no counter behind it that favours it; one of seven rows. Not
+  read as a gain.
+- **Lorehold's guard is worth more than the rule cost it**: tapping the Tomb
+  at 2 life was a misplay the old engine forgave but did not reward.
+- 119.4's row was measured for tivit alone; the other six played 2,000 games
+  each bit for bit alike (400 of the drafts, no illegal payment). All 40 of
+  tivit's own-turn losses in 15,000 were Havengul Mystery taking its last
+  life: 0 now.
 
 **No table was rebuilt** (the owner). Every active cache was already SUSPECT
 since §0z339, and is stale for this reason too: never `--verified`.

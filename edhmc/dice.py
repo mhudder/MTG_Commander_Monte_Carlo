@@ -43,7 +43,7 @@ roll" trigger lives.
 """
 from __future__ import annotations
 
-from edhmc.engine import crn_randrange
+from edhmc.engine import can_pay_life, crn_randrange, pay_life
 
 # "If you would roll one or more dice, instead roll that many dice plus one
 # and ignore the lowest roll." -- the same text on both cards.
@@ -99,10 +99,10 @@ def nudge(g, results: list, gates=()) -> list:
         if used >= k:
             break
         if r + 1 in gate and g.your_life - 1 >= g.cfg.get(
-                "night_shift_floor", 10):
+                "night_shift_floor", 10) and can_pay_life(g, 1):
             out[i] = r + 1
             used += 1
-            g.lose_life(1)
+            pay_life(g, 1)
             g.m["night_shift_nudges"] += 1
     g.nudges[key] = used
     return out

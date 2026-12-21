@@ -4218,7 +4218,7 @@ and said to go ahead with Stage 2.
   each deck's main phase is that deck's own logic, and wrapping it in a
   shared loop would cost much and share little. The owner decides.
 
-## 2026-12-21: THE TURN READ AGAINST THE RULES, AND SIX RULES FIXED
+## 2026-12-21: THE TURN READ AGAINST THE RULES, AND SEVEN RULES FIXED
 
 `KNOWN_ISSUES.md` §0z340; queue item 62. The owner chose to improve the
 engine before any rebuild and asked for the turn to be compared with the
@@ -4230,6 +4230,9 @@ Comprehensive Rules.
 - **What the life rule exposed**: the pilots were killing themselves, mostly
   by tapping Ancient Tomb at 2 life, and the old engine let them live.
   They no longer do.
+- **The owner's correction**: not paying life you do not have is a rule
+  (119.4), not a pilot's habit. Every life payment goes through one function
+  now, which refuses an illegal one; War Room had had no check at all.
 - **Left for the owner to choose**: what the rules have and the model does
   not. The pod's commanders and its creatures' keywords are recommended
   first. No table was rebuilt.

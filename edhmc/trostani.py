@@ -806,8 +806,9 @@ class TrostaniGame(BaseGame):
         if "shock" in tags:
             # "As this land enters, you may pay 2 life. If you don't, it
             # enters tapped."
-            if self.your_life - 2 >= self.cfg.get("shock_life_floor", 15):
-                self.lose_life(2)
+            if (self.your_life - 2 >= self.cfg.get("shock_life_floor", 15)
+                    and EN.can_pay_life(self, 2)):
+                EN.pay_life(self, 2)
                 self.m["shock_life"] += 2
                 return False
             return True
@@ -898,12 +899,13 @@ class TrostaniGame(BaseGame):
         # A pilot does not pay the last life point for a land: five games in
         # 2,000 ended that way before this guard (the pod's chip damage is an
         # expectation, so life can sit below 1 without being 0).
-        if self.cfg.get("charge_life_costs", True) and self.your_life <= 1:
+        if (self.cfg.get("charge_life_costs", True)
+                and not EN.would_pay_life(self, 1)):
             return
         self.board.remove(perm)
         self.graveyard.append(perm.card)
         if self.cfg.get("charge_life_costs", True):
-            self.lose_life(1)
+            EN.pay_life(self, 1)
         self.m["fetches_cracked"] += 1
         self.fetch_land(lambda c: any(c.name in k for k in kinds),
                         from_effect=True)
@@ -1084,7 +1086,8 @@ class TrostaniGame(BaseGame):
 
     def processor_payment(self):
         pay = self.cfg.get("processor_life", PROCESSOR_LIFE)
-        room = self.your_life - self.cfg.get("processor_floor", 12)
+        room = self.your_life - max(
+            0, self.cfg.get("processor_floor", 12))
         return int(max(0, min(pay, room)))
 
     def resolve(self, card, plan=None):
@@ -1135,7 +1138,7 @@ class TrostaniGame(BaseGame):
         if name == "Phyrexian Processor":
             # "As this artifact enters, pay any amount of life."
             x = self.processor_payment()
-            self.lose_life(x)
+            EN.pay_life(self, x)
             self.processor_x[id(perm)] = x
             self.m["processor_life_paid"] += x
         elif name == "Luminarch Ascension":
@@ -1429,8 +1432,9 @@ class TrostaniGame(BaseGame):
             return
         floor = self.cfg.get("reservoir_floor", 15)
         while (self.result is None and OPP.living(self)
-               and self.your_life - 50 >= floor):
-            self.your_life -= 50
+               and self.your_life - 50 >= floor
+               and EN.can_pay_life(self, 50)):
+            EN.pay_life(self, 50)
             dealt = OPP.damage_single(self, 50)
             self.m["damage"] += dealt
             self.m["drain_damage"] += dealt
@@ -1547,8 +1551,8 @@ class TrostaniGame(BaseGame):
             kept = 0
             floor = self.cfg.get("library_life_floor", 20)
             for c in reversed(chosen):
-                if self.your_life - 4 >= floor:
-                    self.lose_life(4)
+                if self.your_life - 4 >= floor and EN.can_pay_life(self, 4):
+                    EN.pay_life(self, 4)
                     kept += 1
                     self.m["library_life_paid"] += 4
                 else:

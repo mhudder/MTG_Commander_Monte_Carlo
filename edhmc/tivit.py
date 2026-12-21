@@ -876,6 +876,8 @@ def mana_units(g, powerstones: bool = False) -> list[frozenset]:
         c = p.card
         if c.is_land:
             # §0z274: Havengul Mystery taps for {B}, paying 1 life (`pay`).
+            if p is mystery and not EN.would_pay_life(g, 1):
+                continue                      # 119.4; `pay` skips it too
             units.append(MYSTERY_MANA if p is mystery
                          else frozenset(c.produces))
         elif c.mana_ability:
@@ -929,10 +931,11 @@ def pay(g, cost, powerstones: bool = False) -> bool:
     # tap the real sources
     mystery = havengul_sync(g)
     mystery_was = mystery.tapped if mystery is not None else True
+    mystery_out = mystery is not None and not EN.would_pay_life(g, 1)
     real = sorted(i for i in idx if i < first_stone)
     pos = 0
     for p in g.board:
-        if p.tapped:
+        if p.tapped or (p is mystery and mystery_out):
             continue
         c = p.card
         width = 1 if c.is_land else (c.mana_ability[0] if c.mana_ability else 0)
@@ -943,7 +946,7 @@ def pay(g, cost, powerstones: bool = False) -> bool:
         pos += width
 
     if mystery is not None and not mystery_was and mystery.tapped:
-        g.your_life -= 1                     # "{T}, Pay 1 life: Add {B}."
+        EN.pay_life(g, 1)                    # "{T}, Pay 1 life: Add {B}."
         g.m["mystery_life_paid"] += 1
     g.m["mana_spent"] += len(idx)
     if used_treasures:
@@ -972,6 +975,12 @@ def shared_pool(g, powerstones: bool = False):
     mystery = havengul_sync(g)
     if mystery is not None:
         want_b = EN.hand_colour_demand(g).get("B", 0)
+        if not EN.would_pay_life(g, 1):       # 119.4, and not the last of it
+            keep = [i for i, o in enumerate(units.owners) if o is not mystery]
+            units = EN.ManaUnits([units[i] for i in keep],
+                                 [units.owners[i] for i in keep],
+                                 [units.weights[i] for i in keep],
+                                 legacy=units.legacy, surplus=units.surplus)
         for i, o in enumerate(units.owners):
             if o is mystery:
                 units[i] = MYSTERY_MANA
@@ -1022,7 +1031,7 @@ def shared_pay_from(g, cost, units, idx) -> None:
     spend(g, real, units)
     charge_coloured_pain(g, idx, units)
     if mystery is not None and not mystery_was and mystery.tapped:
-        g.your_life -= 1                     # "{T}, Pay 1 life: Add {B}."
+        EN.pay_life(g, 1)                    # "{T}, Pay 1 life: Add {B}."
         g.m["mystery_life_paid"] += 1
     g.m["mana_spent"] += stones + used_treasures   # `spend` counted the rest
     if used_treasures:
