@@ -4217,3 +4217,19 @@ and said to go ahead with Stage 2.
 - **The rest of the cast loop was stopped at a decision**: what is left in
   each deck's main phase is that deck's own logic, and wrapping it in a
   shared loop would cost much and share little. The owner decides.
+
+## 2026-12-21: THE TURN READ AGAINST THE RULES, AND SIX RULES FIXED
+
+`KNOWN_ISSUES.md` §0z340; queue item 62. The owner chose to improve the
+engine before any rebuild and asked for the turn to be compared with the
+Comprehensive Rules.
+- **Fixed**: your first mulligan is free, as the pod's was; a creature the
+  pod exiles or bounces no longer dies; reaching 0 life on your own turn
+  loses at once; the pod can aim at a token and sweep your Treasures; the
+  monarch's card and the pod's end-step answers come before your cleanup.
+- **What the life rule exposed**: the pilots were killing themselves, mostly
+  by tapping Ancient Tomb at 2 life, and the old engine let them live.
+  They no longer do.
+- **Left for the owner to choose**: what the rules have and the model does
+  not. The pod's commanders and its creatures' keywords are recommended
+  first. No table was rebuilt.

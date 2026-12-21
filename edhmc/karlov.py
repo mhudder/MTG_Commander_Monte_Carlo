@@ -1647,8 +1647,7 @@ def upkeep(g):
         g.draw(1)
         g.your_life -= float(top.mv)
         g.m["confidant_life_lost"] += float(top.mv)
-        if g.your_life <= 0 and g.result is None:
-            g.result = "loss"
+        if g.result is not None:          # 0 life: `your_life` checked it
             return
     # GINGER: your own upkeep is one of the four "each upkeep" triggers.
     gingerbrute_tokens(g, 1)

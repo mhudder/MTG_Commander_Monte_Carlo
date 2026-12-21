@@ -242,6 +242,13 @@ class TivitGame(BaseGame):
         piece): §0z269."""
         soulherder_counters(self, n)
 
+    def on_token_left(self, perm):
+        """Exiled or bounced by the pod: Nadier's Nightblade (§0z340)."""
+        creature_token_left(self, 1)
+
+    def sweep_artifact_tokens(self, to_graveyard):
+        return sweep_tokens(self, to_graveyard)
+
     def pod_tokens_enter(self, kind, n):
         """Tokens an opponent creates, from shared code (`opponents.
         pod_gift`'s Treasures, An Offer You Can't Refuse's): §0z267."""
@@ -680,6 +687,23 @@ def on_tokens_created(g, n):
             g.m["win_route"] = ROUTE_DRAIN
 
 
+def sweep_tokens(g, to_graveyard) -> int:
+    """The pod's artifact sweeper takes every Treasure, Clue and Food
+    (§0z340). They LEAVE, so Nadier's Nightblade pays for each; Disciple of
+    the Vault and Marionette Master pay if they reach the graveyard. Not a
+    sacrifice: no Mirkwood Bats, no Havengul count."""
+    n = sum(g.tokens[k] for k in TOKEN_KINDS)
+    if n <= 0:
+        return 0
+    for k in TOKEN_KINDS:
+        g.tokens[k] = 0
+    g.treasures_tapped = 0
+    token_left_drain(g, n)
+    if to_graveyard:
+        _artifacts_left(g, n)
+    return n
+
+
 def sacrifice_tokens(g, kind, n, tapped_first=True) -> int:
     """Remove n tokens of `kind` and fire everything that reads a token or an
     artifact LEAVING the battlefield. Returns how many actually went.
@@ -739,12 +763,18 @@ def creature_token_left(g, n) -> None:
     """A creature TOKEN of yours left the battlefield by dying (§0z214):
     Nadier's Nightblade, each opponent 1 and you 1. Mirkwood Bats reads a
     SACRIFICE, not a death, and is not here."""
+    if g.has("Nadier's Nightblade"):
+        g.m["nightblade_creature_tokens"] += n
+        token_left_drain(g, n)
+
+
+def token_left_drain(g, n) -> None:
+    """Nadier's Nightblade, for n tokens that left without a sacrifice."""
     if not g.has("Nadier's Nightblade"):
         return
     dmg = 1.0 * n * OPP.pod_size(g)
     g.deal_pod_damage(dmg)
     g.m["token_drain"] += dmg
-    g.m["nightblade_creature_tokens"] += n
     nightblade_life(g, n)
     if g.result == "win":
         g.m["win_route"] = ROUTE_DRAIN

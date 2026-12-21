@@ -3029,6 +3029,15 @@ class AzusaGame(BaseGame):
         self.m["bane_destroyed"] += n
         return n
 
+    def sweep_artifact_tokens(self, to_graveyard) -> int:
+        """The pod's artifact sweeper: the Treasures (in `bonus_mana`) and
+        the Clues, as Bane of Progress takes them (§0z340)."""
+        kept = [f for f in self.bonus_mana if not isinstance(f, TreasureMana)]
+        n = len(self.bonus_mana) - len(kept) + getattr(self, "clues", 0)
+        self.bonus_mana = kept
+        self.clues = 0
+        return n
+
     def bane_respond(self) -> None:
         """THE PILOT'S RESPONSE to Bane of Progress's ETB, which goes on the
         stack (603.3) with you holding priority (§0z258, `bane_response`;

@@ -463,10 +463,7 @@ class TrostaniGame(BaseGame):
         self.dawn_pending += self.count("Dawn of Hope")
 
     def lose_life(self, n):
-        self.your_life -= n
-        if self.your_life <= 0 and self.result is None:
-            self.result = "loss"
-            self.m["loss_route"] = 4      # paid life to zero
+        self.your_life -= n           # 0 or less loses at once (704.5a, §0z340)
 
     # -- mana ---------------------------------------------------------------
 
@@ -1643,8 +1640,7 @@ class TrostaniGame(BaseGame):
             for _ in range(sum(1 for p in attackers
                                if p.card.name == "Sun Titan")):
                 self.sun_titan()
-        for p in attackers:
-            p.tapped = True
+        super().declare_attackers(attackers)     # the tap, vigilance (702.20b, §0z340)
         return attackers + [p for p in myriad if p in self.board]
 
     def end_of_combat(self, attackers, dmg):

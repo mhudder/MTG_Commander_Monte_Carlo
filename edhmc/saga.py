@@ -165,8 +165,8 @@ THE SIX §0z290 LEFT BLIND (§0z291)
 ----------------------------------
   * HEXPROOF AND SHROUD: a permanent's own keyword is generated
     (`_evasion.HEXPROOF`) and the pod's targeted removal skips it
-    (`opponents.untargetable`): Argothian Enchantress. The Kraken is a token,
-    which the pod's spot removal never targets.
+    (`opponents.untargetable`): Argothian Enchantress. The Kraken token's is
+    on its own card (§0z340).
   * EARTHBEND (701.66a, Kyoshi II): the land is a creature HERE
     (`creatures`, `base_pt` 0/0, haste, X counters) and, through the
     optional `animated_lands` hook, to the pod's wrath, its spot removal and
@@ -254,11 +254,11 @@ CONSTELLATION_DRAWERS = ("Setessan Champion", "Eidolon of Blossoms",
 
 def tok(name, p=0, t=0, types="Creature", tags=(), flying=False,
         lifelink=False, vigilance=False, indestructible=False, mana=None,
-        haste=False):
+        haste=False, hexproof=False):
     return Card(name=name, types=frozenset(types.split("/")), power=p,
                 toughness=t, tags=frozenset(tags) | {"token"},
                 flying=flying, lifelink=lifelink, vigilance=vigilance,
-                indestructible=indestructible, haste=haste,
+                indestructible=indestructible, haste=haste, hexproof=hexproof,
                 mana_ability=(mana[0], frozenset(mana[1])) if mana else None)
 
 
@@ -304,7 +304,7 @@ KURUK_SPIRIT = tok("Spirit token (Kuruk)", 1, 1)    # its evasion is blind
 # The owner's Dathon list's (§0z290), each quoting its maker:
 # "with hexproof": not tagged, and not needed -- the pod's spot removal never
 # targets a token (`opponents.untargetable` reads a card's own hexproof).
-KRAKEN = tok("Kraken token", 8, 8)
+KRAKEN = tok("Kraken token", 8, 8, hexproof=True)   # §0z340: a token can be aimed at
 # The Elder Dragon War III (§0z319): "a 4/4 red Dragon creature token with
 # flying".
 WAR_DRAGON = tok("Dragon token (Elder Dragon War)", 4, 4, flying=True)
@@ -782,10 +782,7 @@ class SagaGame(BaseGame):
         self.m["life_gained"] += amount
 
     def lose_life(self, n):
-        self.your_life -= n
-        if self.your_life <= 0 and self.result is None:
-            self.result = "loss"
-            self.m["loss_route"] = 4
+        self.your_life -= n           # 0 or less loses at once (704.5a, §0z340)
 
     # -- mana -----------------------------------------------------------------
 

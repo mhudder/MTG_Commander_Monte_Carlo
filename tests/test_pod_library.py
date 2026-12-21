@@ -39,7 +39,7 @@ too -- a different rule from "no draw on the first turn". It is the real
 seam now, `opponents.POD_FIRST_DRAW` False; the expected set is unchanged.
 The rock and land-ramp mutations were stand-ins that edited the rows after
 the fact; they are seams now too (`ROCK_TAPS_ON_CAST`, `RAMP_LAND_TAPPED`),
-the sets unchanged, and so is the mulligan's (`POD_FREE_MULLIGANS` 0, for a
+the sets unchanged, and so is the mulligan's (`FREE_MULLIGANS` 0, for a
 re-implementation of `opening_hand`).
 
 UNMUTATED (§0z15): A reads the census; B's identity has no seam to mutate
@@ -141,7 +141,7 @@ def main() -> int:
     print("MUTATION RUN -- exact sets\n")
     muts = {
         "the first mulligan is counted": (
-            {"C2", "C3", "C5"}, [("POD_FREE_MULLIGANS", 0)]),
+            {"C2", "C3", "C5"}, [("FREE_MULLIGANS", 0)]),
         "no draw on the first turn": ({"F"}, [("POD_FIRST_DRAW", False)]),
         "a rock is not tapped the turn it is cast": (
             {"D"}, [("ROCK_TAPS_ON_CAST", False)]),

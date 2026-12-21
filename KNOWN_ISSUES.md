@@ -392,6 +392,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z337](#0z337) | FIXED | **The ablation tables' notes no longer name removed switches** (item 61): six notes, three tables re-rendered, no numeric row moved, every active cache VERIFIED; `test_removed_switches` D holds it, and the re-render test now covers house |
 | [0z338](#0z338) | MEASURED | **The eleven staged swaps re-measured on today's engine** (item 50's leftover): ten stand at both horizons or as before; Evolving Wilds alone is inside its bars, the two fetches together are not; Bolas's Citadel's T20 inside its bar again |
 | [0z339](#0z339) | COMMITTED | **Eight staged swaps committed, no rebuild (the owner)**: the decks play identically, but the pod's mana census reads committed lists, so every deck's pod moved -- eight caches SUSPECT, ~2/3 of games differ in each |
+| [0z340](#0z340) | FIXED | **The turn against the rules, again**: your free mulligan, exile is not dying, 0 life on your turn loses, tokens as targets, the end step before the cleanup; `life_guard` |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -11307,7 +11308,8 @@ Dilemma +0.0301, §0z122). It is cast in 28% of games against ~17% for the
 rest, because its reduction makes it cheap from HAND as well as off the
 top. Two things make it a slight ceiling: "attack THAT opponent" is not
 modelled (the six join the pod-wide split), and tokens are never the pod's
-spot-removal target in this model -- true of every token in every list.
+spot-removal target in this model -- true of every token in every list (until
+§0z340, which lets the pod aim at one).
 
 **Profound Journey returns the engine the pod destroyed.** Of 1,179 returns
 in 3,000 games: Arcane Bombardment 13%, Library of Leng 10%, Sunbird's
@@ -20597,7 +20599,7 @@ turn, the first included (103.8c, 800.7); one land a turn from hand
 (305.2); everything untaps in its untap step (502.3); a rock taps the turn
 it is cast, since 302.6 is a creature rule; a land-ramp land enters tapped,
 as every land ramp in the lists does. Each of those is a seam the test
-mutates (`POD_FREE_MULLIGANS`, `POD_FIRST_DRAW`, `ROCK_TAPS_ON_CAST`,
+mutates (`POD_FREE_MULLIGANS`, now `FREE_MULLIGANS`, `POD_FIRST_DRAW`, `ROCK_TAPS_ON_CAST`,
 `RAMP_LAND_TAPPED`).
 
 **The judgements, said out loud**: RAMP FIRST -- a pilot casts ramp in main
@@ -25054,7 +25056,8 @@ ablation test on the Dathon deck."
   Argothian Enchantress, Sylvan Caryatid (trostani, SUSPENDED: its games
   move, its table is not reviewed) and Autumn Willow, Harmony (an azusa
   candidate constant, in no measured list). Kiora's Kraken needed nothing:
-  the pod's spot removal never targets a token.
+  the pod's spot removal never targets a token. (It does since §0z340, and
+  the Kraken token carries its own hexproof.)
 - **Earthbend (701.66a, The Legend of Kyoshi II).** The land is a creature
   in the Saga engine (`creatures`, a 0/0 base, haste, X = cards in hand
   counters). `is_creature_now` never broadens (its docstring), so the pod
@@ -29427,6 +29430,108 @@ registry-order grouping on CHANGES alone, which one deck cannot violate, so
 it now reads COMMITTED too and keeps its set {A, E}; `test_pending_cuts`'s
 land mutation broke A only while a land cut was staged, so its set is {E},
 with the reason written in the test, as its 2026-10-13 change was.
+
+<a id="0z340"></a>
+
+## 0z340. FIXED -- the turn read against the Comprehensive Rules a second time: six rules wrong, and what is not modelled
+
+**The owner, 2026-12-21**: "i would like to work on the core engine itself
+before rebuilding, to avoid continuously rebuilding while making
+improvements"; asked for a review of the turn against the rules document,
+then: "yes, fix those rules errors on this branch, no rebuild yet". The
+first such review was §0z184 (the steps) and §0z197 (combat and the pod).
+None of these is behind a switch: each is a rule (CLAUDE.md, the first
+checkpoint). Pinned by `tests/test_rules_review.py`.
+
+### What was wrong
+
+1. **103.5c, YOUR FIRST MULLIGAN COST A CARD.** The pod's has been free
+   since §0z235's library; `london_mulligan` never was -- one rule, two
+   ways (§0u). One constant now, `opponents.FREE_MULLIGANS`. You mulligan in
+   15% (azusa) to 23% (karlov, tivit) of games.
+2. **700.4, THE POD'S EXILE AND BOUNCE WERE DEATHS.** `destroy` put every
+   permanent the pod removed into the graveyard and fired its death
+   triggers. By the census 25 of 56 spot answers and 3 of 29 wipes exile,
+   bounce or tuck. `tools.removal_census` now writes how each "other" answer
+   makes a permanent leave (`_removal.OTHER_FATES`; a clause no rule reads
+   raises), `pod_answer_fate` reads it off the SAME pre-rolled number that
+   priced indestructible (no new roll), and `leave_undying` moves the card.
+   A wrath that exiles exiles the pod's bodies too. NOT modelled: the card
+   Chaos Warp's owner reveals and may put in play, a floor for you.
+3. **704.5a / 704.3, 0 LIFE ON YOUR OWN TURN DID NOT LOSE.** Only the pod's
+   round asked. In 0.3-3.3% of games you reached 0 or less on your own turn,
+   and 0.1-0.7% went on to WIN. The check is in the write now
+   (`BaseGame.your_life`), held by `one_event` while one event lands, asked
+   between the steps of the pod's round (`game_over`), and a turn stops at a
+   loss whatever its gates. `loss_route` 4.
+4. **NOTHING THE POD POINTED COULD HIT A TOKEN.** Legal targets now, less a
+   hexproof one (Kiora's Kraken: `Card.hexproof`). The pod's CHOICE is
+   unchanged: a token is worth 0.15 of a card to it (`threat_of`), and a
+   token that threatens nothing is not worth one (`worth_a_card`). Its
+   artifact sweeper takes the artifact tokens, those kept as a count
+   included (`sweep_counted_tokens`: Treasures, Clues, Food, Blood). Your
+   response -- cracking them -- is not modelled, a floor for you.
+5. **725.2, 513 BEFORE 514: YOUR END STEP CAME AFTER YOUR CLEANUP** for two
+   things: the monarch's card (so it skipped the discard to seven; candidate
+   cards only) and the answers the pod still held (A6, §0z221), cast after
+   "until end of turn" had ended. Both are in the shared turn now, extra
+   turns included.
+6. **Two small ones.** Double strike with trample counted the whole second
+   hit past a blocker that had not taken lethal (702.19b; no listed deck has
+   the pair); trostani tapped vigilant attackers (702.20b; SUSPENDED).
+
+### The pilot had to learn the new way to lose (§0z42's shape)
+
+With 0 life losing at once, the pilots killed THEMSELVES: in 2,000 games
+shilgengar's lost 71 on its own turn (Black Market Connections 25, Ancient
+Tomb tapped at 2 life or less 21, its upkeep 12, Anguished Unmaking 7) and
+lorehold's 31 (the Tomb 25, a Talisman's coloured mana 6). `life_guard` (True, a policy; False is the naive pilot): the mana
+pool leaves out a painful source that would take the last life
+(`safe_pain`), no spell is cast whose own loss or whose Biotransference
+trigger would, and Connections takes the Treasure (1 life) instead. After
+it lorehold's own-turn losses are 0 of 1,500 and what is left elsewhere is
+almost all mandatory text (Phyrexian Arena, Davvol, Dark Confidant,
+Connections at 1 life). Not guarded: a painful source an engine adds itself
+(tivit's Mystery, 1 game in 1,500) and a voluntary sacrifice into your own
+Dark Prophecy.
+
+### Sizes
+
+**The full measurement (N=15,000, one fix at a time) is running as this is
+committed; it replaces this paragraph.** Prototypes at 6,000 paired games,
+T20 win rate: the free mulligan +0.016 ±0.006 shilgengar, +0.012 ±0.005
+karlov, +0.005 to +0.010 the rest; exile is not dying -0.018 ±0.005
+shilgengar, -0.004 ±0.003 karlov and rendmaw, the rest inside their bars.
+
+**No table was rebuilt** (the owner). Every active cache was already SUSPECT
+since §0z339, and is stale for this reason too: never `--verified`.
+
+### What the review found NOT MODELLED, for the owner to pick from (queue item 62)
+
+In the reviewer's order of likely weight; none is measured.
+
+- **The pod's commanders do not exist**: no 21 commander damage against you
+  (903.10a).
+- **The pod's bodies have no keywords** but flying and reach: no trample,
+  menace, deathtouch, first strike, lifelink or vigilance, so your chump
+  blocks are too good.
+- **The pod's permanents are not objects** (§4): your removal acts on bodies
+  and route pieces.
+- **No stack**: the pod answers with counterspells and A6's windows only, and
+  abilities cannot be countered.
+- **A "combat" kill is not a combat** (`route_kill`): it lands in main phase 1
+  with bodies from nowhere, and that opponent then attacks as usual.
+- **Damage is not marked** across separate events of one turn (120.6), and a
+  wrath of the pod's ignores toughness.
+- Opponents never gain life or deck, the pod never destroys a land, no
+  additional combat phases, no poison.
+
+What the review checked and found right: untap and sickness, the first draw
+(103.8c), land drops, mana emptying, the discard to seven, first and double
+strike steps, simultaneous damage and lifelink, the legend rule, commander
+tax and your 21 damage, planeswalkers, extra turns, ward, cast triggers on a
+countered spell. You always taking the first turn is the owner's decision
+(§0z184 item 9).
 
 ## How to read an ablation table
 

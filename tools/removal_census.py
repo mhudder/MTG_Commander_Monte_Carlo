@@ -66,6 +66,28 @@ SPOT_RULES = (
     ("other", r"return target (nonland )?(permanent|creature)[^.]* to its "
               r"owner's hand"),
 )
+# HOW AN "other" ANSWER MAKES THE PERMANENT LEAVE (§0z340). Only being put
+# into a graveyard from the battlefield is dying (700.4): a sacrifice and
+# lethal -X/-X are; exile, a bounce and a tuck are not. Read from the clause
+# that decided the class, first match wins, exile before sacrifice ("{G},
+# sacrifice this creature: exile target ..."). A clause no rule reads RAISES.
+FATES = ("dies", "exile", "hand", "library")
+FATE_RULES = (
+    ("exile", r"\bexile (all|each|up to|target|another|any)"),
+    ("library", r"\bshuffles? |into its owner's library|on the (top|bottom)"),
+    ("hand", r"\breturn [^.]*\bhands?\b"),
+    ("dies", r"\bsacrifices?\b|gets? [+-](\d+|x)/-(\d+|x)"),
+)
+
+
+def fate_of(name, clause):
+    for fate, pat in FATE_RULES:
+        if re.search(pat, clause):
+            return fate
+    raise ValueError(f"tools/removal_census.py: no FATE_RULES entry reads "
+                     f"{name}: {clause!r}")
+
+
 # "target creature you control" and friends are YOUR permanents: a blink or a
 # protection spell, never an answer to the pod.
 MINE = re.compile(r"target [^.]*you control")
@@ -192,6 +214,23 @@ def shares(table, per_deck):
     return out
 
 
+def fate_counts(table, per_deck):
+    """{kind: [count per FATES]} of the "other" answers, `shares`' unit and
+    kinds; a kind under MIN_SAMPLE cards takes the spot's, as its destroy
+    share does (§0z340)."""
+    out = {}
+    for kind in KINDS:
+        rows = [fate_of(n, table[n][2])
+                for ns in per_deck.values() for n in ns
+                if n in table and table[n][1] == "other"
+                and (table[n][0] == kind if kind != "ae" else
+                     table[n][0] == "spot" and is_ae(table[n][2]))]
+        out[kind] = [rows.count(f) for f in FATES]
+    sh = shares(table, per_deck)
+    return {k: (v if k == "spot" or sh[k][1] >= MIN_SAMPLE else out["spot"])
+            for k, v in out.items()}
+
+
 # COUNTERSPELLS (item 24, change 3; §0z134): what each one can counter, from
 # the clause, so `opponents.counter_hits` decides without a hand list. First
 # match wins. An ability counter ("counter target activated ability") is not
@@ -251,6 +290,14 @@ def render(table, per_deck, scanned, counters=None):
         f"DESTROY_SHARE_SPOT = {share_value(sh, 'spot'):.4f}",
         f"DESTROY_SHARE_WIPE = {share_value(sh, 'wipe'):.4f}",
         f"DESTROY_SHARE_AE = {share_value(sh, 'ae'):.4f}",
+        "",
+        "# of the 'other' answers, how the permanent leaves (§0z340): only",
+        "# 'dies' (a sacrifice, -X/-X) is dying (700.4). fate -> cards, "
+        "per kind",
+        "OTHER_FATES = {",
+        *(f"    {k!r}: {dict(zip(FATES, v))!r},"
+          for k, v in fate_counts(table, per_deck).items()),
+        "}",
         "",
         "# the median mana value of the spot-removal SPELLS (instants and "
         f"sorceries), {mv_n} counted",

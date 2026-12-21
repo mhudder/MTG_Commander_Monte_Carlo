@@ -25,8 +25,9 @@ What is closed and where it went:
 **ITEM 59, THE ENGINE REFACTOR, IS DONE** (the owner called it
 2026-12-15; Stage 4's rebuild closed it 2026-12-19, §0z336).
 `docs/ENGINE_REFACTOR.md` is the plan, its rules and its log. The rebuild
-freeze is lifted (`registry.REBUILD_FREEZE` is empty); every active cache
-is CURRENT.
+freeze is lifted (`registry.REBUILD_FREEZE` is empty). Every active cache
+is SUSPECT and stale since §0z339 and §0z340: the owner is working on the
+engine first (**item 62**) and calls the one rebuild after it.
 
 **NEXT, IN THIS ORDER** (the owner, 2026-12-18): the review of the checks
 and tests is DONE (§0z333: the gate parallelised, the CRN factor dropped);
@@ -39,7 +40,7 @@ is Stage 3.4's); **Stage 3.2** is DONE (the contract is `engine.BaseGame`);
 group on the owner's word; six pilot policies kept). Stage 3 is complete.
 **Stage 4 DONE 2026-12-19** (§0z336): the freeze lifted, eight tables
 rebuilt at `0da151e`, nothing moved by the refactor beyond its bars.
-Item 59 is closed (`docs/HISTORY.md`). Next: the owner's.
+Item 59 is closed (`docs/HISTORY.md`). Next: **item 62**.
 
 **Start here.** Set on 2026-11-15, when the owner asked for both reviews
 (§0z192, §0z197) to be checked against the work since and the rest put in
@@ -775,3 +776,16 @@ cloud container has no scipy), `python -m edhmc.pending`, and
       a swap, not a row (§0e).
     - **Promotion** (deleting the DRAFT entry) puts its removal in the census
       and moves every deck's pod: the owner's call, and a rebuild.
+
+62. **THE CORE ENGINE BEFORE THE NEXT REBUILD (the owner, 2026-12-21).** "i
+    would like to work on the core engine itself before rebuilding, to avoid
+    continuously rebuilding while making improvements." **No rebuild until
+    the owner calls it.** The rules errors the review found are FIXED
+    (§0z340). What it found NOT MODELLED is listed there, for the owner to
+    pick from. Recommended next, together, since both are the pod's combat:
+    - **Keywords on the pod's bodies** (trample, menace, deathtouch, first
+      strike, lifelink, vigilance), from a census as flying and reach are.
+    - **The pod's commanders**: a body with a name, and 21 damage from it
+      (903.10a).
+    Both make the pod stronger, so expect a re-fit of its clock, then the
+    one rebuild.

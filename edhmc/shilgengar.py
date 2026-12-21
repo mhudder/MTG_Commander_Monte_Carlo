@@ -846,13 +846,18 @@ class ShilgengarGame(BaseGame):
         that order of cheapness while your life stays above `bmc_life_floor`
         (20) after paying it -- the card first, then the Treasure, then the
         body -- and Buy Information always when nothing else is taken, the
-        old rule's one mode. `bmc_modes=False`: Buy Information alone."""
+        old rule's one mode. `bmc_modes=False`: Buy Information alone.
+        "Choose ONE or more" is not a may: at 2 life the card would be the
+        last of it, so the Treasure is taken instead (`life_guard`, §0z340)."""
         floor = self.cfg.get("bmc_life_floor", 20)
         took = 0
-        for mode, life in (("draw", 2), ("treasure", 1), ("mercenary", 3)):
+        modes = (("draw", 2), ("treasure", 1), ("mercenary", 3))
+        if self.your_life <= 2 and EN.life_guard(self):
+            modes = (("treasure", 1),)
+        for mode, life in modes:
             if took and self.your_life - life <= floor:
                 continue
-            if not took and mode != "draw":
+            if not took and mode != modes[0][0]:
                 break
             self.your_life -= life
             self.m["life_lost_to_own_cards"] += life

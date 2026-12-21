@@ -186,6 +186,9 @@ class, None, with its contract on its line. In outline:
   place its rule lives: `opponents.countered` for every cast,
   `damage_you` for damage to you, `opponents.life_loss` / `lost_life` for an
   opponent's life, `simultaneous` / `watching` for one removal event,
+  `leave_undying` for a permanent that is exiled, bounced or tucked (not a
+  death, §0z340), `life_check` / `one_event` for your own 0 life (the write
+  to `your_life` asks it on your turn, §0z340),
   `drew_from_empty` / `draw_is_safe` for a draw, `crn_*` for a mid-game
   roll. A site that writes `your_life -=` or `o.life -=` itself is a rule
   with a hole in it (§0z4's shape).

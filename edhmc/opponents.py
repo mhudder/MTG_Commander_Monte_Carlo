@@ -634,20 +634,63 @@ def exile_permanent(g, perm) -> bool:
     card goes to the engine's exile pile if it keeps one (`g.exile`, the
     Saga engine's), else leaves the game's zones. The engine's optional
     `on_creature_exiled(n)` hook is told, as `piece_exiled` tells it."""
+    if not leave_undying(g, perm, "exile"):
+        return False
+    g.m["own_exiled"] += 1
+    return True
+
+
+def leave_undying(g, perm, to: str) -> bool:
+    """Your permanent leaves the battlefield WITHOUT dying (700.4: dying is
+    going to a graveyard from it), `to` "exile", "hand" or "library" -- your
+    own Farewell's (`exile_permanent`) and, since §0z340, the pod's exile,
+    bounce and tuck (`destroy`). No `g.dying`, no `on_creature_death`, no
+    graveyard, none of `destroy`'s after-death hooks.
+
+      a token           ceases to exist (111.7)
+      your commander    the command zone, tax +2: 903.9a for exile, and for
+                        a hand or a library 903.9b's "may", which this pilot
+                        always takes -- no engine casts one from the hand
+      "exile"           the engine's exile pile if it keeps one (`g.exile`),
+                        else out of the game's zones; `on_creature_exiled`
+      "library"         shuffled in (Chaos Warp). The card its owner reveals
+                        and may put in play is NOT modelled: a floor for you
+
+    The optional hook `exiled_if_it_leaves(perm)` turns a bounce or a tuck
+    into an exile (rendmaw's Whip of Erebos: "If it would leave the
+    battlefield, exile it instead of putting it anywhere else")."""
     if perm not in g.board:
         return False
     creature = is_creature_now(g, perm)
+    instead = getattr(g, "exiled_if_it_leaves", None)
+    if to != "exile" and instead is not None and instead(perm):
+        to = "exile"
     g.board.remove(perm)
-    g.m["own_exiled"] += 1
+    if to != "exile":
+        # A new object (400.7): a finality counter kept by CARD (shilgengar's
+        # `finality`) does not come back with it from the hand or library.
+        marked = getattr(g, "finality", None)
+        if isinstance(marked, set):
+            marked.discard(id(perm.card))
     if perm.card is g.commander:
         g.commander_cast = False          # back to the command zone
         g.commander_tax += 2
-    elif not perm.is_token:
+    elif perm.is_token:
+        left = getattr(g, "on_token_left", None)
+        if left is not None:
+            left(perm)
+    elif to == "hand":
+        g.hand.append(perm.card)
+    elif to == "library":
+        from edhmc.engine import crn_shuffle
+        g.library.append(perm.card)
+        crn_shuffle(g, "pod_tuck", g.library)
+    else:
         pile = getattr(g, "exile", None)
         if isinstance(pile, list):
             pile.append(perm.card)
     hook = getattr(g, "on_creature_exiled", None)
-    if creature and hook is not None:
+    if creature and to == "exile" and hook is not None:
         hook(1)
     return True
 
@@ -824,7 +867,7 @@ def roll_threat_routes(cfg, seed, opps) -> None:
 PodMana = namedtuple("PodMana", "lands rocks sources spare")
 POD_HAND = 7
 POD_MIN_HAND = 5
-POD_FREE_MULLIGANS = 1    # 103.5c: in multiplayer the first one is free
+FREE_MULLIGANS = 1    # 103.5c: in multiplayer the first one is free, yours too (§0z340)
 POD_FIRST_DRAW = True     # 103.8c: in multiplayer the first turn draws too
 ROCK_TAPS_ON_CAST = True  # 302.6 is a creature rule: a rock taps at once
 RAMP_LAND_TAPPED = True   # every land ramp in the lists puts its land tapped
@@ -868,7 +911,7 @@ def opening_hand(r, template) -> tuple:
         lib = list(template)
         r.shuffle(lib)
         hand, rest = lib[:POD_HAND], lib[POD_HAND:]
-        counted = max(0, k - POD_FREE_MULLIGANS)  # 103.5c: the first is free
+        counted = max(0, k - FREE_MULLIGANS)  # 103.5c: the first is free
         lands = hand.count("land")
         last = POD_HAND - counted <= POD_MIN_HAND
         keep = (2 <= lands <= 5) if k == 0 else (lands >= 2 or last)
@@ -1825,6 +1868,23 @@ def answer_on_entry(g, card) -> int:
     return done
 
 
+def spell_kills_you(g, card) -> bool:
+    """Would casting this spell take the last of YOUR life -- its own "you
+    lose N life" (`SPELL_LIFE_LOSS`), or Biotransference's trigger on it?
+    The pilot does not cast it (`engine.life_guard`, §0z340)."""
+    n = _evasion.SPELL_LIFE_LOSS.get(card.name, 0)
+    if n and not g.cfg.get("spell_life_costs", True):
+        n = 0
+    if g.has("Biotransference"):
+        from edhmc.engine import biotransference_on, is_artifact
+        if biotransference_on(g) and is_artifact(g, card):
+            n += g.count("Biotransference")
+    if not n or g.your_life > n:
+        return False
+    from edhmc.engine import life_guard
+    return life_guard(g)
+
+
 def hold_answer(g, card) -> bool:
     """THE PILOT HOLDS a pure answer -- an instant or sorcery whose only job
     is to answer -- while nothing it can hit is out (`threat_hold`, on).
@@ -1838,6 +1898,8 @@ def hold_answer(g, card) -> bool:
     modelled, cast only in a response window -- and, with `response_reserve`
     "hold", any card whose cost would leave the cheapest held response
     unpaid (`reserve_holds`)."""
+    if spell_kills_you(g, card):
+        return True                              # §0z340: not a hold, a no
     if responses_on(g):
         if pure_response(g, card):
             return True
@@ -2768,18 +2830,29 @@ def untargetable(g, perm) -> bool:
     """§0z291: a permanent with its OWN hexproof or shroud (`_evasion.
     HEXPROOF`, generated from Scryfall's keywords: Argothian Enchantress,
     Sylvan Caryatid) is never the pod's target. Grants are read where they
-    live (`commander_shrouded`, `PROTECTION`). No switch (702.11b; Stage
+    live (`commander_shrouded`, `PROTECTION`). A TOKEN's is on its own card
+    (`Card.hexproof`, set where the text makes it: Kiora's Kraken, §0z340).
+    No switch (702.11b; Stage
     3.4, §0z335): the old engine's removal targeted it."""
     from edhmc.decks._evasion import HEXPROOF
-    return perm.card.name in HEXPROOF
+    return perm.card.hexproof or perm.card.name in HEXPROOF
+
+
+def worth_a_card(g, perm) -> bool:
+    """THE POD'S CHOICE, not a rule: nobody spends a card on a token that
+    threatens nothing -- a Treasure, a Clue (§0z340). A sweeper is not aimed
+    and does not ask."""
+    return not perm.is_token or threat_of(g, perm) > 0
 
 
 def _spot_targets(g) -> list:
-    """What the pod's spot removal may target: your nonland, nontoken
-    permanents, less a shrouded commander and anything hexproof
-    (`untargetable`)."""
+    """What the pod's spot removal may target: your nonland permanents, less
+    a shrouded commander and anything hexproof (`untargetable`). TOKENS
+    INCLUDED since §0z340: no rule spares one, and the pod never pointed at a
+    token before. Whether it WANTS one is `threat_of`'s (a token at 0.15 of a
+    card, its pilot's choice) and `worth_a_card`'s."""
     targets = [p for p in g.board
-               if not p.card.is_land and not p.is_token
+               if not p.card.is_land and worth_a_card(g, p)
                and not untargetable(g, p)]
     targets += animated_lands(g, targeted=True)               # §0z291
     if commander_shrouded(g):
@@ -2842,7 +2915,7 @@ def ae_removal(g, opp, others, rolls):
         return
     targets = [p for p in g.board
                if ("Artifact" in p.card.types or "Enchantment" in p.card.types)
-               and not p.card.is_land and not p.is_token
+               and not p.card.is_land and worth_a_card(g, p)
                and not untargetable(g, p)]                    # §0z291
     if targets and phased_out(g):
         g.m["teferi_spared"] += 1             # §0z262: phased out
@@ -2859,13 +2932,44 @@ def ae_removal(g, opp, others, rolls):
     sweeper = (opp.bracket >= 3 and rolls[4] < 0.20)
     with event_indestructible(g, how == "indestructible"):
         if sweeper:
-            for p in list(targets):
+            # "Each artifact and enchantment": it targets nothing, so the
+            # worthless tokens go too -- on the board, or kept as a count
+            # (`sweep_counted_tokens`), §0z340. Hexproof is still spared, as
+            # before: it is not decided whether this is an overload or a list
+            # of targets. The cast itself needs a target worth a card.
+            fate = pod_answer_fate(g, "wipe", rolls[7])
+            for p in targets + [p for p in g.board if p.is_token
+                                and ("Artifact" in p.card.types
+                                     or "Enchantment" in p.card.types)
+                                and not worth_a_card(g, p)
+                                and not untargetable(g, p)]:
                 if destroy(g, p, rolls[7], kind="wipe"):
                     g.m["ae_removal_eaten"] += 1
+            if fate != "destroy" or not getattr(g, "protected_event", False):
+                g.m["ae_tokens_swept"] += sweep_counted_tokens(
+                    g, fate in ("destroy", "dies"))
         else:
             victim = max(targets, key=lambda p: threat_of(g, p))
             if destroy(g, victim, rolls[7], kind="ae"):
                 g.m["ae_removal_eaten"] += 1
+
+
+def sweep_counted_tokens(g, to_graveyard: bool) -> int:
+    """The artifact tokens an engine keeps as a COUNT -- Treasures, Clues,
+    Blood -- under the pod's artifact sweeper (§0z340). An engine that keeps
+    them another way, or hears them leave, answers `sweep_artifact_tokens`
+    (tivit, azusa). Returns how many. NOT modelled: your response, cracking
+    them for what they do -- a floor for you."""
+    own = getattr(g, "sweep_artifact_tokens", None)
+    if own is not None:
+        return own(to_graveyard)
+    n = 0
+    for attr in ("treasures", "tapped_treasures", "clues", "blood"):
+        k = getattr(g, attr, 0)
+        if isinstance(k, int) and k > 0:
+            n += k
+            setattr(g, attr, 0)
+    return n
 
 
 def wipe_phased_out(g) -> None:
@@ -2921,19 +3025,21 @@ def board_wipe(g, opp, rolls):
         for p in ([p for p in g.board if is_creature_now(g, p)]
                   + animated_lands(g)):                       # §0z291
             destroy(g, p, rolls[7], kind="wipe")
+    exiled = pod_answer_fate(g, "wipe", rolls[7]) == "exile"    # §0z340
     for o in g.opponents:
-        pod_wipe_board(g, o)
+        pod_wipe_board(g, o, exiled)
         o.goaded_birds = 0.0          # a wrath kills the Birds too
     g.m["wipes_suffered"] += 1
 
 
-def pod_wipe_board(g, o) -> None:
+def pod_wipe_board(g, o, exiled=False) -> None:
     """An opponent's wrath kills every opponent's creatures. On the count
     that is a 0; under `pod_bodies` each is a death a "whenever a creature
     an opponent controls dies" card sees (item 24, change 1). Only a LIVING
-    opponent's creatures die: a dead player's board is already gone."""
+    opponent's creatures die: a dead player's board is already gone.
+    `exiled`: the wrath exiles (§0z340), so nobody sees a death."""
     if pod_bodies_on(g) and o.alive:
-        kill_pod_bodies(g, o)
+        kill_pod_bodies(g, o, exiled=exiled)
     o.creatures = 0.0
 
 
@@ -3384,7 +3490,8 @@ def simultaneous(g):
     before = getattr(g, "dying", None)
     g.dying = [] if before is None else before
     try:
-        yield
+        with one_event(g):                         # 704.3, §0z340
+            yield
     finally:
         g.dying = before
 
@@ -3442,6 +3549,30 @@ def destroy_share_for(g, kind) -> float:
     return g.cfg.get("destroy_share_spot", _removal.DESTROY_SHARE_SPOT)
 
 
+def pod_answer_fate(g, kind, roll) -> str:
+    """What this anonymous answer of the pod's DOES to what it hits:
+    "destroy", "dies" (a sacrifice, -X/-X), "exile", "hand" or "library"
+    (§0z340). ONE roll decides it, the one that already priced indestructible
+    (§0z87): below `destroy_share_for` it destroys; the rest of the line is
+    split by how the census's other answers make a permanent leave
+    (`_removal.OTHER_FATES`). So a wrath is one card for the whole table, and
+    no new number was rolled.
+
+    Until §0z340 every one of them put your permanent into the graveyard and
+    fired its death triggers, though 25 of the census's 56 spot answers and 3
+    of its 29 wipes do not (700.4)."""
+    share = destroy_share_for(g, kind)
+    if roll < share:
+        return "destroy"
+    fates = _removal.OTHER_FATES.get(kind) or _removal.OTHER_FATES["spot"]
+    at = (roll - share) / (1.0 - share) * sum(fates.values())
+    for fate, n in fates.items():
+        if at < n:
+            return fate
+        at -= n
+    return "dies"                    # share 1.0 with a roll of 1.0: no others
+
+
 def is_hardy(g, perm) -> bool:
     """Is this permanent indestructible right now -- printed, or granted by
     a card on your battlefield (Avacyn)? ONE rule, read by `destroy` and by
@@ -3480,11 +3611,18 @@ def destroy(g, perm, roll=None, destroys=None, kind=None):
         None    an anonymous answer; priced by `roll` against
                 `destroy_share_for(g, kind)`.
 
-    Only `resolve_own_wipe` passes it; every opponent-sourced call still takes
-    the None path it always did.
+    AN ANONYMOUS ANSWER (`kind` and `roll`, no `destroys`) IS NOT ALWAYS A
+    DEATH: `pod_answer_fate` says whether it destroys, shrinks, exiles,
+    bounces or tucks, and the last three leave by `leave_undying` (§0z340).
+    Combat and your own sweepers pass `destroys`.
     """
     if perm not in g.board:
         return False
+    if destroys is None and kind is not None and roll is not None:
+        fate = pod_answer_fate(g, kind, roll)
+        if fate not in ("destroy", "dies"):
+            g.m[f"pod_answer_{fate}"] += 1
+            return leave_undying(g, perm, fate)
     hardy = is_hardy(g, perm)
     if destroys is not None:
         if hardy and destroys:
@@ -3655,7 +3793,7 @@ def held_answer_window(g, when, pieces=()) -> None:
                 THIS turn and out-threatens the best target there was when
                 the answer was held -- "your biggest new threat"; else it is
                 kept
-      "end"     your end step (the top of `pod_phase`): whatever is still
+      "end"     your end step (`BaseGame.play_your_turn`): whatever is still
                 held, at your most threatening permanent
 
     A held answer is the removal it was, at a later time and a better
@@ -4727,8 +4865,11 @@ def _trade_through(g, attackers, defender, unblocked, assign, count=None):
         if not blks:
             total += a.power * hits
         elif a.trample:
-            total += max(0.0, a.power - _absorb(a, blks)) + (
-                a.power * (hits - 1))
+            # Double strike deals twice, and the second hit still owes the
+            # blockers whatever lethal the first left (702.19b): 2P less
+            # what they absorb, once. It counted the whole second hit until
+            # §0z340, so a 3-power double striker blocked by a 0/8 dealt 3.
+            total += max(0.0, a.power * hits - _absorb(a, blks))
     return float(total)
 
 
@@ -6511,17 +6652,15 @@ def combat_share(g, opp, others) -> float:
 
 
 def pod_phase(g, before_act=None):
-    """`_pod_phase` with A6's two edges (§0z221): what an opponent still
-    holds is cast in your end step first, and the board your next turn starts
-    from is remembered after, so a held answer can tell a permanent that
-    entered this turn. Both are no-ops unless `held_answers`."""
-    if held_answers_on(g):
-        held_answer_window(g, "end")
-        if g.result is not None:
-            return
+    """`_pod_phase` with A6's second edge (§0z221): the board your next turn
+    starts from is remembered after it, so a held answer can tell a permanent
+    that entered this turn. The first edge, the answers cast in your end
+    step, is in your end step since §0z340 (`BaseGame.play_your_turn`). A
+    no-op unless `held_answers`."""
     g.in_pod_phase = True                   # §0z323, `return_to_dust_two`
     try:
         _pod_phase(g, before_act)
+        life_check(g)
     finally:
         g.in_pod_phase = False
     if held_answers_on(g):
@@ -6550,7 +6689,6 @@ def _pod_phase(g, before_act=None):
     is the same in every engine and lives here for that reason.
     """
     g.pod_round_of = g.turn            # the pod's round is open, §0z134
-    monarch_end_step(g)
     if g.cfg.get("pod_seat_turns", True):          # §0z179
         _pod_seat_round(g, before_act)
         return
@@ -6617,7 +6755,7 @@ def _pod_seat_round(g, before_act=None) -> None:
     first = True
     try:
         for i, opp in enumerate(g.opponents):
-            if g.result is not None:
+            if game_over(g):
                 break
             if not old and not opp.alive:
                 continue                  # an eliminated player has no turn
@@ -6628,7 +6766,7 @@ def _pod_seat_round(g, before_act=None) -> None:
             upkeep = getattr(g, "pod_upkeep", None)
             if upkeep is not None:
                 upkeep(i)
-                if g.result is not None:
+                if game_over(g):
                     break
             grow_first = g.cfg.get("pod_seat_grow", "main2") == "start"
             if grow_first:
@@ -6644,11 +6782,11 @@ def _pod_seat_round(g, before_act=None) -> None:
                 if window is not None:
                     window()
             resolve_clock_seat(g, i)
-            if g.result is not None:
+            if game_over(g):
                 break
             if first and before_act is not None:
                 before_act(g)
-                if g.result is not None:
+                if game_over(g):
                     break
             first = False
             # The engine's own model of what THIS opponent does in its main
@@ -6656,18 +6794,18 @@ def _pod_seat_round(g, before_act=None) -> None:
             main = getattr(g, "pod_main", None)
             if main is not None:
                 main(i)
-                if g.result is not None:
+                if game_over(g):
                     break
             if pod_turn(g) >= 3 and (old or opp.alive):
                 opponent_removal(g, i, rolls_t, old)
-            if g.result is not None:
+            if game_over(g):
                 break
             # -- combat ---------------------------------------------------------
             chip_damage_seat(g, i)
-            if g.result is not None:
+            if game_over(g):
                 break
             goaded_combat(g, seat=i)
-            if g.result is not None:
+            if game_over(g):
                 break
             # -- main phase 2, end step -----------------------------------------
             if not grow_first:
@@ -6683,7 +6821,7 @@ def _pod_seat_round(g, before_act=None) -> None:
                 pod_end_step_hook(g, i)
     finally:
         g.pod_seat = None
-    if g.result is not None:
+    if game_over(g):
         return
     end_step_answers(g)                # the end of the last seat's turn
     after = {p.card.name for p in g.board if p.card.name in watch}
@@ -6724,11 +6862,12 @@ def monarch_attack_share(g, share: float) -> float:
 def monarch_end_step(g):
     """The crown's card, at the beginning of YOUR end step.
 
-    Sequenced at the top of `pod_phase` because that IS the end of your turn
-    for all six engines -- the alternative was a call in six `take_turn`s, and
-    §0z30 is the finding that six copies of one rule drift. The order matters
-    and it is the real one: you draw at your own end step FIRST, and only then
-    do the opponents' creatures get a chance to take the crown off you.
+    Called once, by the shared turn (`BaseGame.play_your_turn`), as the end
+    step begins: 725.2, so the card is in hand for the cleanup's discard to
+    seven, and every turn of yours draws it, an extra turn too. Until §0z340
+    it ran at the top of `pod_phase`, after the cleanup, when there was no
+    shared turn to hold it. The opponents' creatures get their chance at the
+    crown only after it, in the pod's round.
 
     `monarch_draws` is credited from what `draw()` actually did rather than
     assumed, so `cards_drawn` stays equal to the SUM of the draw counters even
@@ -6790,7 +6929,7 @@ def incidental_damage(g):
         if (_chip_seat(g, i, loss_scale)
                 and g.cfg.get("crown_loss_ends_chip", False)):
             break
-    _chip_loss(g)
+    life_check(g)
 
 
 def _chip_seat(g, i, loss_scale) -> bool:
@@ -6855,10 +6994,42 @@ def _chip_seat(g, i, loss_scale) -> bool:
     return False
 
 
-def _chip_loss(g) -> None:
+def life_check(g) -> None:
+    """704.5a: a player with 0 or less life loses. THE ONE CHECK (§0z340).
+
+    704.3 asks it whenever a player would get priority. ON YOUR TURN that is
+    after every loss of life, so `BaseGame.your_life` asks it as it is
+    written; `one_event` holds it while one event is still landing. IN THE
+    POD'S ROUND it is asked after each step of each opponent's turn
+    (`game_over`), a combat's damage and lifelink together. Until §0z340 it
+    was asked only after the pod's combat, from round 3: you could pay life
+    to 0 on your own turn, gain it back and go on to win.
+
+    `loss_route` 1 is ground down in the pod's round, 4 is on your turn."""
     if g.your_life <= 0 and g.result is None:
         g.result = "loss"
-        g.m["loss_route"] = 1          # ground down on life
+        g.m["loss_route"] = 1 if getattr(g, "in_pod_phase", False) else 4
+
+
+def game_over(g) -> bool:
+    """Is the game decided, your own life total included?"""
+    life_check(g)
+    return g.result is not None
+
+
+@contextmanager
+def one_event(g):
+    """Life lost and gained inside this is ONE event, checked once, at its
+    end: a combat's damage with its lifelink (510.2, 120.3), or a wipe whose
+    death triggers you put on the stack in the order you like, gains first
+    (603.3b)."""
+    g.life_hold = getattr(g, "life_hold", 0) + 1
+    try:
+        yield
+    finally:
+        g.life_hold -= 1
+        if not g.life_hold and not getattr(g, "in_pod_phase", False):
+            life_check(g)
 
 
 def chip_damage_seat(g, i) -> None:
@@ -6878,7 +7049,7 @@ def chip_damage_seat(g, i) -> None:
         return
     if you_block_on(g):                  # a combat, not a formula (§0z199)
         seat_attack(g, i)
-        _chip_loss(g)
+        life_check(g)
         return
     ends = g.cfg.get("crown_loss_ends_chip", False)
     if ends and getattr(g, "pod_chip_ended", None) == g.turn:
@@ -6886,7 +7057,7 @@ def chip_damage_seat(g, i) -> None:
     rate = g.cfg.get("incidental_rate", 0.45)
     if _chip_seat(g, i, g.cfg.get("monarch_loss_scale", rate)) and ends:
         g.pod_chip_ended = g.turn
-    _chip_loss(g)
+    life_check(g)
 
 
 def chip_share(g, opp, others) -> float:

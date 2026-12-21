@@ -226,6 +226,11 @@ class Game(BaseGame):
             return True           # Whip of Erebos's clause (§0z85)
         return perm.card.name == "Gloomshrieker"
 
+    def exiled_if_it_leaves(self, perm) -> bool:
+        """Whip of Erebos: "If it would leave the battlefield, exile it
+        instead of putting it anywhere else" -- a bounce too (§0z340)."""
+        return id(perm) in self.__dict__.get("whip_returned", ())
+
     def on_creature_death(self, n: int = 1, perm: Optional[Permanent] = None):
         """Aristocrats drain. Each Blood Artist effect costs the pod 3 life per
         creature that dies (1 from each of three opponents).

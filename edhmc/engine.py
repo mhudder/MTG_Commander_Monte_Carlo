@@ -104,6 +104,7 @@ class Card:
     flying: bool = False      # set from decks/_evasion.py, never by hand
     vigilance: bool = False   # TOKENS only, set where the text makes them
                               # (cards: `_evasion.VIGILANCE`, §0z186)
+    hexproof: bool = False    # TOKENS only, likewise (cards: `_evasion.HEXPROOF`)
     x_pips: int = 0           # generic pips that are actually {X}
     # ((cost, "tag") | (cost, "tag", preference), ...) -- the OTHER ways this
     # card can be cast. See engine.choose_mode; KNOWN_ISSUES §1b.
@@ -604,8 +605,11 @@ def london_mulligan(g) -> None:
     Draw seven; keep on 2-5 lands (MDFC backs count); otherwise shuffle the
     hand back and try again, up to three mulligans. THE FOURTH HAND IS KEPT
     WHATEVER IT HOLDS -- a pilot on their third mulligan keeps the next seven
-    -- and then `mulls` cards go to the bottom, worst first (highest-MV
-    nonland, crudely), which is the London rule.
+    -- and then one card for each mulligan BUT THE FIRST goes to the bottom,
+    worst first (highest-MV nonland, crudely), which is the London rule.
+    THE FIRST IS FREE in a multiplayer game (103.5c): `opponents.
+    FREE_MULLIGANS`, the pod's own number. Yours cost a card until §0z340,
+    while the pod's was free.
 
     Six copies of this existed and they disagreed on exactly that last case:
     engine.py drew a FIFTH hand; lorehold.py cleared the hand and never
@@ -627,7 +631,7 @@ def london_mulligan(g) -> None:
         g.library.extend(g.hand)
         g.rng.shuffle(g.library)
         g.hand = []
-    for _ in range(mulls):
+    for _ in range(max(0, mulls - OPP.FREE_MULLIGANS)):
         if g.hand:
             worst = max(g.hand, key=lambda c: (not c.is_land, c.mv))
             remove_card(g.hand, worst)
@@ -1527,6 +1531,11 @@ class BaseGame:
       `opponents.simultaneous(g)` / `watching(g, name, perm, another)`  one
           removal event, and the look-back a death trigger reads (603.10a,
           §0z76)
+      `opponents.leave_undying(g, perm, to)`  a permanent of yours exiled,
+          bounced or tucked: it left, it did not die (700.4, §0z340)
+      `opponents.one_event(g)`  a loss and a gain of YOUR life that are one
+          event: `your_life` loses the game at 0 or less as it is written
+          on your turn (704.5a, §0z340), and this holds the check to the end
       `opponents.trample_of`, `indestructible_of`, `flying_of`  a keyword
           NOW: the generated set, then the engine's `*_granted` hook
       `drew_from_empty` / `draw_is_safe`  a draw off an empty library loses
@@ -1560,6 +1569,26 @@ class BaseGame:
     # nothing reads is not inert, it is a loaded gun, so the read side is
     # built and pinned FIRST and the cards come to a tested mechanism.
     monarch = False
+
+    # YOUR LIFE, and the state-based action that reads it (704.5a, §0z340).
+    # Every engine writes `your_life` from dozens of places -- a painland, a
+    # Necropotence, a drain -- so the rule lives in the write: on your turn a
+    # total of 0 or less has lost, at once, and no later gain undoes it.
+    # `opponents.life_check` is the check, `opponents.one_event` holds it
+    # while one event lands, and in the pod's round the round asks it.
+    life_hold = 0
+    in_pod_phase = False
+    _life = 0.0
+
+    @property
+    def your_life(self):
+        return self._life
+
+    @your_life.setter
+    def your_life(self, n):
+        self._life = n
+        if n <= 0 and not self.life_hold and not self.in_pod_phase:
+            OPP.life_check(self)
 
     # ITEM 24 CHANGE 4: an engine's two inputs to the shared want order
     # (`engine.want_key`). An engine overrides these; it never writes its own
@@ -1661,6 +1690,9 @@ class BaseGame:
     on_creature_death = None          # (n, perm): n creatures of yours died -- the pod's removal calls it, as an engine's own sacrifice may; BEFORE the card reaches the graveyard
     after_died = None                 # (perm): once the dead creature's card IS in the graveyard -- what moves it back out (persist, §0z84)
     on_creature_exiled = None         # (perm): exiled, not died
+    on_token_left = None              # (perm): a token of yours left without dying (leave_undying, §0z340)
+    sweep_artifact_tokens = None      # (to_graveyard) -> n: the pod's sweeper takes the artifact tokens you keep as a count (sweep_counted_tokens, §0z340)
+    exiled_if_it_leaves = None        # (perm): a bounce or a tuck exiles it instead (Whip of Erebos; leave_undying, §0z340)
     exiled_instead_of_dying = None    # (perm): destroy asks after removing it; True = exiled, no graveyard, NO death trigger (finality, §0z75)
     artifact_died = None              # (card): an artifact of yours went to the graveyard (recursion)
     on_targeted = None                # (perm): picked as the pod's spot removal's target, before destroy; not when try_protect blanked the event (§0z77)
@@ -1770,7 +1802,9 @@ class BaseGame:
     #   upkeep   503        draw     504
     #   main1    505 (precombat), the late land drop (§0z182) inside it
     #   combat   506-511    main2    505 (postcombat)
-    #   end      513: the end step's triggers and the turn's last sinks
+    #   end      513: the monarch's card, the end step's triggers and the
+    #            turn's last sinks, then the pod's held answers (A6) --
+    #            shared, every turn of yours, extra turns too (§0z340)
     #   -- the turn's leftover mana and hand, counted (`floated_mana`) --
     #   after_float  what must not count as spent, before the cleanup
     #   cleanup  514 (`engine.cleanup_step`), then `after_cleanup`
@@ -1801,10 +1835,21 @@ class BaseGame:
         if "begin" in gates and self.result is not None:
             return True
         for phase in self.TURN_PHASES:
+            if phase == "end":
+                OPP.monarch_end_step(self)  # 725.2, before the cleanup, §0z340
             if getattr(self, "turn_" + phase)() is True:
                 return True                # the hook stopped the turn
+            if phase == "end" and self.cfg.get("opponents", True):
+                # A6's last window: what an opponent still holds is cast in
+                # YOUR END STEP (513), after its triggers and your own sinks
+                # -- before the discard and before "until end of turn" ends.
+                # It ran at the top of the pod's round, after both (§0z340).
+                OPP.held_answer_window(self, "end")
             if phase in gates and self.result is not None:
                 return True
+            if self.result == "loss":
+                return True                # a player who lost has no turn
+                #                            left, whatever the gates (104.3)
         self.m["mana_floated"] += self.floated_mana()
         self.m["stranded_mv"] += sum(c.mv for c in self.hand if not c.is_land)
         self.after_float()
@@ -2847,6 +2892,38 @@ def named_land_mana(g, p) -> int | None:
     return None
 
 
+def life_guard(g) -> bool:
+    """THE PILOT DOES NOT KILL ITSELF (§0z340, `life_guard`; False is the
+    naive pilot). Since 0 life loses at once on your own turn, a choice that
+    pays your last life is a choice to lose, and the engines' pilots made it:
+    Ancient Tomb tapped at 2 life was most of those games. Read by the mana
+    pool (`safe_pain`), by the casts (`opponents.hold_answer`) and by
+    shilgengar's Black Market Connections. A MANDATORY loss -- Dark
+    Confidant, Phyrexian Arena, Davvol -- is never asked."""
+    return bool(g.cfg.get("life_guard", True))
+
+
+def safe_pain(name, src, budget):
+    """(the colours this source may offer, the life left to spend): a land
+    that always hurts is left untapped, and a painland or Talisman offers
+    only what is free, once its pain would not leave you alive. The budget
+    counts every painful source ahead of it as used, so no set of them
+    kills you: near death the pool can be short of what a careful payment
+    could reach, never over it."""
+    dmg = ALWAYS_PAIN.get(name)
+    if dmg:
+        return (frozenset(), budget) if dmg > budget else (src, budget - dmg)
+    hurt = PAIN_ON_COLOURED_TAP.get(name)
+    if hurt is not None and hurt[1] & src:
+        if hurt[0] > budget:
+            return src - hurt[1], budget
+        return src, budget - hurt[0]
+    return src, budget
+
+
+LIFE_GUARD_AT = 20       # above this no set of painful taps can kill you
+
+
 def available_mana(g: BaseGame) -> list[frozenset]:
     """Enumerate one entry per point of mana available this turn.
 
@@ -2894,6 +2971,9 @@ def available_mana(g: BaseGame) -> list[frozenset]:
     # that permanent's own, so one tap covers both.
     live = getattr(g, "land_mana_live", None)
     extra = getattr(g, "extra_mana", None)
+    budget = None                     # the life the painful taps may spend
+    if g.your_life <= LIFE_GUARD_AT and life_guard(g):
+        budget = g.your_life - 1
     for p in g.board:
         if p.tapped:
             continue
@@ -2907,6 +2987,10 @@ def available_mana(g: BaseGame) -> list[frozenset]:
                 continue
             src = (land_colours(g, c) | BASIC_COLOURS if dryad_rule
                    else land_colours(g, c))
+            if budget is not None:
+                src, budget = safe_pain(c.name, src, budget)
+                if not src:
+                    continue          # it would be the last life you have
             amt = named_land_mana(g, p)
             if amt is None:
                 amt = 2 if "bounce" in c.tags else 1
@@ -2923,6 +3007,8 @@ def available_mana(g: BaseGame) -> list[frozenset]:
             if c.is_creature and p.sick:
                 continue
             amt, colors = c.mana_ability
+            if budget is not None:
+                colors, budget = safe_pain(c.name, colors, budget)
             add(colors, amt, p)
         elif c.name == "Everywhere token":
             add(any_color, 1, p)
