@@ -99,6 +99,7 @@ def fresh(board=(), library=(), life=40.0, default_floor=False, **kw):
         g.board.append(EN.Permanent(card=c, sick=False))
     for o in g.opponents:
         o.life = 40.0
+        o.piece_lands = [99] * len(o.pieces)       # no route piece is out yet
     return g
 
 

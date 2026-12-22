@@ -49,6 +49,8 @@ shilgengar only, so D is the coarser of the two.
 MUTATIONS, WRITTEN BEFORE THE FIRST RUN, exact sets:
   `threat_of` returns 0 (the table sees creature power only)  -> B
   every clock is aimed at you (its roll always under your share) -> D
+    (since §0z346 with every kill in the main phase: aimed alone it no longer
+    breaks D, because a combat kill that is not lethal is held)
 
   The share is read inside `_clock_seat` BEFORE the aim is rolled, so the
   second mutation leaves B and C's numbers as they were; it ends every game
@@ -61,6 +63,7 @@ win rate without breaking D first, and says so rather than inventing one.
 import sys
 
 import edhmc.opponents as OPP
+import edhmc.pod_kills as KL
 from edhmc.engine import Card
 from edhmc.experiment import DEFAULT_CFG
 from edhmc.pending import build_pending
@@ -169,7 +172,7 @@ def main() -> int:
         rolls[i][6] = -1.0                 # under any share
         return _REAL_SEAT(g, i, rolls)
 
-    real_threat = OPP.threat_of
+    real_threat, real_combat = OPP.threat_of, KL.by_combat
     muts = {
         "threat_of returns 0": ({"B"}, "threat"),
         "every clock is aimed at you": ({"D"}, "seat"),
@@ -180,11 +183,14 @@ def main() -> int:
         if what == "threat":
             OPP.threat_of = lambda g, perm: 0.0
         else:
+            # Every kill in the main phase, where this aims it: one in combat
+            # (§0z346) kills only whom its attack kills, wherever it is aimed.
             _INNER[0] = aimed_at_you
+            KL.by_combat = lambda g, o: False
         try:
             broke = run_cases()
         finally:
-            OPP.threat_of = real_threat
+            OPP.threat_of, KL.by_combat = real_threat, real_combat
             _INNER[0] = _REAL_SEAT
         ok = broke == want
         bad += not ok

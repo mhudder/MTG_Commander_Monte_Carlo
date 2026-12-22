@@ -398,6 +398,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z343](#0z343) | BUILT, ON | **Haste, flash, indestructible and ward on the pod's creatures** (item 62): together -0.005. Found on the way: §0z342's pod got bodies it never paid for (0.038); fixed, two rates re-fitted |
 | [0z344](#0z344) | BUILT, ON | **The pod's artifacts, enchantments and planeswalkers are objects** (item 62): real cards, cast, used, destroyed. Worth -0.015 to you, paid for in creatures it no longer casts; `pod_body_hand` re-fitted |
 | [0z345](#0z345) | BUILT, ON | **A stack** (item 62): a counterspell and an answer can be answered in turn, rivals stop each other, creatures are sacrificed in response. Worth +0.001; only the sacrifice shows |
+| [0z346](#0z346) | BUILT, ON | **A combat kill is a combat** (item 62): that opponent's own creatures attack, once, and it is held when it kills nobody. `kill_pump` 9, `threat_clock_shift` 4.0 -> 4.3 re-fitted |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -30104,6 +30105,76 @@ only.
 Countering an ability (no list runs a card that does). An opponent answers an
 answer only to its own spell, and is asked once about each spell. A rival's
 stake in a wrath is half its creatures' power, a judgement.
+
+<a id="0z346"></a>
+
+## 0z346. BUILT, ON -- a combat kill is that opponent's attack, with its own creatures
+
+2026-12-22, the owner: "pod playing out kills as real combat".
+`edhmc/pod_kills.py`; `combat_kills` False (`experiment.POD_PRE_0Z346`) is the
+pod before, bit-identical on all eleven lists at 200 seeds.
+`tests/test_combat_kills.py`; `results/fit_0z346_combat_kills_20261222.txt`.
+
+**What it did.** An opponent whose route is combat (§0z140) killed in its first
+main phase, with 40 power of creatures that were on no battlefield, and then
+attacked as usual. A rival it picked was simply gone.
+
+**What it does.** The kill is its one attack of the turn, in its combat step,
+with its board and the route's own creature pieces. The finisher is an overrun:
++X/+X and trample, X the creatures it controls and `kill_pump` more. It is aimed
+as before, but only at a player the attack kills, blocks and all; if it kills
+nobody it is **held** and the opponent attacks as on any turn. A rival dies of
+its life total, which your "whenever an opponent loses life" hears. The
+attackers are tapped on your turn, and the finisher is spent whoever survived.
+So a wrath or a Serra's Emissary now answers a combat kill, which neither
+did, and a tax or a wall of blockers can stop one before it is tried.
+
+### What came out
+
+- **A route's creature pieces attacked nobody.** They are real played cards
+  (§0z342), paid for, and your removal could answer them, but no combat had them.
+  The 40 power hid it. Without them a kill came due on a board of 2.6 creatures
+  and 5.9 power and was held 77% of the time.
+- **The finisher's size is fitted**: with `kill_pump` 9 the average board whose
+  kill is due attacks for 40, which is what §0z221 judged a combat kill to be.
+  Craterhoof's count alone attacks for 16 to 25. What is missing is mostly
+  tokens, which the pod's creatures (one card, one body) do not have.
+- **Over a third of the turns a kill is due it is still held** (0.11 to 0.24
+  times a game), and that is the change.
+
+| mean T20 over the seven active decks, seeds 5000.., N=1,000 | |
+|---|---|
+| before | 0.5370 |
+| its own creatures, `kill_pump` 0 | +0.0317 +-0.0033 |
+| `kill_pump` 9 | +0.0084 +-0.0030 |
+| and `threat_clock_shift` 4.5 | -0.0067 +-0.0049 (0.5303; the target 0.5294) |
+
+**Graded on seeds 20000.. it was too strong** (-0.0085 +-0.0040 against the pod
+of `68e9858`, N=2,500), so the clock went to 4.3. On a third block, seeds
+30000.., N=2,500: **-0.0054 +-0.0039** (0.5341 against 0.5286), inside its bars;
+over the three samples together about -0.002. That grades §§0z344, 0z345 and
+0z346 at once, because none of them was re-fitted alone after §0z344. Losses to
+a kill are 0.338 of games, from 0.305, and ground down 0.125, from 0.153.
+
+**Rendmaw pays most of the re-fit** (-0.049 in that grade, -0.030 of it here).
+Taken apart: the clock -0.020 +-0.008, the combat -0.011 +-0.006. It plays the
+longest games and already lost to a kill in 47% of them, against 30% for the
+seven, so an earlier clock costs it most. The Birds it gives the pod, which an
+overrun counts, are -0.004 +-0.002 of it.
+
+### Said, not modelled
+
+Every combat finisher is an overrun; there is no extra combat and no infect.
+Everything that can attack does, at one player. A route's creature pieces attack
+in the kill only, not on the turns before it, and leave with the route. The
+prevention on your board (Angel of Suffering) is not seen coming. A drain and a
+combo are not combats and resolve as they did.
+
+### Found on the way
+
+Karlov's Citadel window (`citadel_piece_target`) has its own copy of "who is
+about to win"; it reads `pod_kills.idle` now, as `respond_to_pieces` does, so
+neither spends an answer on a kill that is not lethal.
 
 ## How to read an ablation table
 

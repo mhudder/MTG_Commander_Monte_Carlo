@@ -557,6 +557,8 @@ def run_cases():
           (1, 1, True))
 
     g = game()
+    for o in g.opponents:
+        o.piece_lands = [99] * len(o.pieces)       # nothing for Rift to bounce
     three = [CARD[n] for n in ("Arcane Denial", "Swan Song", "Cyclonic Rift")]
     check("V the census reads all three (§0z313); the counterspells wait "
           "for a response, Rift for a target",

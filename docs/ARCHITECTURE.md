@@ -95,6 +95,8 @@ Read this before changing code: what else a change touches.
             │   can_pay, spend, play_land, run_etb, choose_mode, engine_cfg, CRNStreams,
             │   crn_random/crn_randrange/crn_shuffle, make_rng, seal_rng
             ▼
+   edhmc/pod_kills.py     a combat kill as that opponent's attack, with its own
+                          creatures (§0z346); called from its combat step
    edhmc/stack.py         spells answering spells (§0z345): every counterspell,
                           yours and the pod's, goes through `resolves`
    edhmc/pod_permanents.py   the pod's artifacts, enchantments and planeswalkers (§0z344):

@@ -127,6 +127,11 @@ def strip(b):
     return b._replace(kw=b.kw - OPP.MORE_KEYWORDS, ward=None)
 
 
+def strip_piece(p):
+    return p._replace(hardy=False, ward=None,
+                      body=strip(p.body) if p.body else None)
+
+
 def run_cases():
     PASS.clear()
     FAIL.clear()
@@ -157,7 +162,7 @@ def run_cases():
           (near, any(p.hardy for p in pieces(on)),
            any(p.ward for p in pieces(on)),
            [strip(b) for b in every(on)] == every(off),
-           [p._replace(hardy=False, ward=None) for p in pieces(on)]
+           [strip_piece(p) for p in pieces(on)]
            == [p._replace(hardy=False) for p in pieces(off)],
            any(b.ward for b in alone),
            any(b.kw & OPP.MORE_KEYWORDS for b in alone)),

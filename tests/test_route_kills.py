@@ -43,7 +43,9 @@ from edhmc.experiment import DEFAULT_CFG
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
-EXTRA_CFG = {"route_kills": True}
+# The 40-power kill of §0z221; §0z346's is `test_combat_kills`.
+BASE = {"route_kills": True, "combat_kills": False}
+EXTRA_CFG = BASE
 
 
 def check(label, got, want):
@@ -157,14 +159,14 @@ def main() -> int:
     bad = 0
     for label, (want, cfg, patches) in muts.items():
         print(f"-- {label}")
-        EXTRA_CFG = {"route_kills": True, **cfg}
+        EXTRA_CFG = {**BASE, **cfg}
         saved = [(obj, name, getattr(obj, name)) for obj, name, _ in patches]
         for obj, name, val in patches:
             setattr(obj, name, val)
         try:
             broke = run_cases()
         finally:
-            EXTRA_CFG = {"route_kills": True}
+            EXTRA_CFG = BASE
             for obj, name, val in saved:
                 setattr(obj, name, val)
         ok = broke == want

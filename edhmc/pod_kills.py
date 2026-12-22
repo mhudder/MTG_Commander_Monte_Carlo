@@ -1,0 +1,223 @@
+"""A COMBAT KILL IS A COMBAT (queue item 62, §0z346; CR 506-511).
+
+An opponent whose route (§0z140) is COMBAT wins by attacking. Until §0z346 its
+kill resolved in its first main phase, with 40 power of creatures that were on
+no battlefield; it then attacked as usual, and a rival it picked was simply
+gone. Here the kill is that opponent's one attack of the turn, in its combat
+step, with the creatures it has:
+
+  THE FINISHER   the route's pieces are out and its turn has come (`due`): an
+                 overrun. Its attackers get +X/+X and trample, X the creatures
+                 it controls (Craterhoof Behemoth's text) and `kill_pump` more.
+  THE ARMY       its creatures, and the route's own: a creature piece was paid
+                 for and could be answered, and attacked nobody until §0z346.
+  THE TARGET     picked as before, you by the threat you are (`your_share`) or
+                 the rival furthest ahead -- but only a player the attack kills,
+                 blocks and all, read the way the pod reads any attack. If it
+                 kills nobody the finisher is HELD and the opponent attacks as
+                 on any other turn: a wrath, a tax or a wall of blockers is now
+                 an answer to it.
+  THE COMBAT     `opponents._attack_you` / `_attack_rival`: blocks, damage,
+                 deaths on both sides, lifelink, the commander's damage. Its
+                 attackers are tapped on your turn.
+  AFTER          the finisher is spent, whoever survived it: the next one is
+                 `clock_rearm` rounds on, on the route's next pre-rolled pieces.
+
+An opponent about to do this casts no wrath first (`going_in`).
+
+JUDGEMENTS, said out loud: every combat finisher is an overrun; everything
+that can attack does, at one player; Equipment is not read when it chooses,
+only when it attacks; prevention on your board (Angel of Suffering) is not
+seen coming. DRAIN and COMBO kills are not combats and resolve as they did.
+
+`combat_kills` False (`experiment.POD_PRE_0Z346`) is the pod before.
+"""
+import edhmc.opponents as OPP
+from edhmc import pod_permanents as PP
+
+
+def on(g) -> bool:
+    return bool(OPP.pod_knob(g.cfg, "combat_kills")
+                and OPP.pod_knob(g.cfg, "route_kills")
+                and OPP.tax_mana_on(g) and OPP.you_block_on(g)
+                and g.cfg.get("pod_seat_turns", True))
+
+
+def by_combat(g, o) -> bool:
+    """Does this opponent's kill wait for its combat step?"""
+    return getattr(o, "route", None) == "combat" and on(g)
+
+
+def due(g, o) -> bool:
+    return (by_combat(g, o) and o.alive and g.result is None
+            and OPP.pod_turn(g) >= o.kill_turn)
+
+
+def army(g, o) -> tuple:
+    """(its creatures, how many of them are bodies of its board): the board's,
+    then the route's creature pieces that came down before this turn."""
+    board = OPP.pod_bodies(g, o)
+    t, (dp, dt) = OPP.pod_turn(g), PP.body_shift(g, o)
+    pieces = [p.body._replace(power=max(0, p.body.power + dp),
+                              toughness=p.body.toughness + dt)
+              for p, lands in zip(o.pieces, o.piece_lands)
+              if getattr(p, "body", None) is not None and lands < t
+              and p.body.toughness + dt > 0]
+    return [*board, *pieces], len(board)
+
+
+def pump(g, o, bodies) -> int:
+    return (len(bodies) + int(o.goaded_birds)
+            + int(OPP.pod_knob(g.cfg, "kill_pump")))
+
+
+def pumped(bodies, x) -> list:
+    return [b._replace(power=b.power + x, toughness=b.toughness + x,
+                       kw=b.kw | {"trample"}) for b in bodies]
+
+
+def attackers(o, bodies) -> list:
+    """What can attack once it has untapped (a stunned creature does not)."""
+    old = o.body_tapped
+    return [k for k in OPP.combat_bodies(bodies)
+            if not (k < len(old) and old[k] == OPP.STUNNED)]
+
+
+def tax_at(g, who) -> float:
+    """What each creature attacking `who` costs its controller."""
+    return OPP.tax_per_attacker(g) if who == "you" else float(PP.tax_of(who))
+
+
+def paid_for(g, o, bodies, ks, who) -> list:
+    """Attacking into a tax: as many as its mana pays for, the strongest
+    (508.1a, 508.1j)."""
+    tax = tax_at(g, who)
+    if tax <= 0:
+        return ks
+    n = int((o.mana_left + 1e-9) // tax)
+    return sorted(sorted(ks, key=lambda k: -bodies[k].power)[:n])
+
+
+def kills_you(g, o, bodies, ks) -> bool:
+    if not ks or OPP.phased_out(g) or OPP.protected_from_creatures(g):
+        return False
+    blockers = OPP.your_blockers(g)
+    atk = OPP._body_facts(bodies, ks, o.cmdr_to_you)
+    asg = OPP.plan_blocks(g, g.your_life, atk, blockers, len(blockers),
+                          floor=g.cfg.get("your_chump_floor", 10))
+    return sum(OPP.got_through(a, asg.get(a.k)) for a in atk) >= g.your_life
+
+
+def kills_rival(g, o, r, bodies, ks) -> bool:
+    blockers, _cap = OPP.available_blockers(g, r)
+    seat = next(i for i, x in enumerate(g.opponents) if x is o)
+    atk = OPP._body_facts(bodies, ks, r.rival_cmdr.get(seat, 0.0))
+    asg = OPP.plan_blocks(g, r.life, atk, blockers, len(blockers),
+                          floor=g.cfg.get("pod_chump_floor", 10))
+    return (sum(OPP.got_through(a, asg.get(a.k)) for a in atk)
+            >= r.life - 1e-9)
+
+
+def target(g, o):
+    """Whom the finisher kills: "you", a rival, or None -- it is held. The
+    first choice is the pod's own (the round's pre-rolled aim), the next
+    whoever else it kills, the most threatening first."""
+    bodies, _n = army(g, o)
+    ks = attackers(o, bodies)
+    if not ks:
+        return None
+    big = pumped(bodies, pump(g, o, bodies))
+    i = next(k for k, x in enumerate(g.opponents) if x is o)
+    others = [x for x in g.opponents if x is not o and x.alive]
+    t = OPP.pod_turn(g)
+    order = sorted(others, key=lambda x: -OPP.opponent_threat(x, t))
+    aim = g.opp_rolls[min(t, len(g.opp_rolls) - 1)][i][6]
+    at_you = aim < OPP.your_share(g, o, others)
+    order.insert(0 if at_you else 1, "you")
+    for who in order:
+        sent = paid_for(g, o, bodies, ks, who)
+        if (kills_you(g, o, big, sent) if who == "you"
+                else kills_rival(g, o, who, big, sent)):
+            return who
+    return None
+
+
+def going_in(g, o) -> bool:
+    """Is this opponent about to win somebody's game by combat?"""
+    return due(g, o) and target(g, o) is not None
+
+
+def idle(g, o) -> bool:
+    """Its turn has come and its attack kills nobody: its pieces are no more
+    urgent than any other turn's."""
+    return due(g, o) and target(g, o) is None
+
+
+def spent(g, o) -> None:
+    o.clock_fired = False
+    o.kill_turn = OPP.pod_turn(g) + g.cfg.get("clock_rearm", 4)
+    OPP.rearm_route(g, o)
+
+
+def attack(g, i) -> bool:
+    """Opponent `i`'s combat step, if it is a kill: True when that was its
+    attack this turn."""
+    o = g.opponents[i]
+    if not due(g, o):
+        return False
+    who = target(g, o)
+    if who is None:
+        g.m["pod_combat_kills_held"] += 1
+        o.kill_turn = OPP.pod_turn(g) + 1
+        return False
+    g.m["pod_combat_kills"] += 1
+    bodies, n = army(g, o)
+    ks = attackers(o, bodies)
+    OPP.untap_bodies(o, len(bodies))                   # the pieces' too, for now
+    ks = paid_for(g, o, bodies, ks, who)
+    tax = tax_at(g, who)
+    if tax > 0:
+        OPP.pod_spend(g, o, tax * len(ks), "tax")
+        g.m["tax_kills_paid"] += 1
+    big = pumped(PP.armed(g, o, bodies, ks), pump(g, o, bodies))
+    g.m["pod_combat_kill_attackers"] += len(ks)
+    dead = set()
+    if who == "you":
+        at_you(g, o, big, ks, dead)
+    else:
+        loss = OPP._attack_rival(g, o, big, who, ks, dead)
+        OPP._check_eliminations(g)
+        g.m["pod_combat_kills_rival"] += not who.alive
+        if loss > 0:
+            OPP.lost_life(g, [(who, loss)])
+    o.body_tapped = o.body_tapped[:n]
+    if any(k < n for k in dead):
+        flags = iter([k in dead for k in range(n)])
+        g.m["pod_attackers_killed"] += OPP.kill_pod_bodies(
+            g, o, lambda b: next(flags))
+    lost = sum(k >= n for k in dead)
+    hook = getattr(g, "on_pod_creature_deaths", None)
+    if lost and hook is not None:
+        hook(o, lost)
+    spent(g, o)
+    return True
+
+
+def at_you(g, o, bodies, ks, dead) -> None:
+    """The attack that kills you, unless Teferi's Protection answers it or
+    something prevents its damage."""
+    g.m["kills_routed"] += 1
+    if OPP.teferi_saves(g, o, lethal=True):
+        for k in ks:                                   # it attacked for nothing
+            o.body_tapped[k] = OPP.body_taps_to_attack(bodies[k])
+        return
+    life = g.your_life
+    OPP._attack_you(g, o, bodies, ks, dead)
+    g.m["kill_damage_taken"] += max(0.0, life - g.your_life)
+    if g.your_life <= 0:
+        g.result = "loss"
+        g.m["loss_route"] = 2                          # a kill picked YOU
+        g.your_life = 0.0
+        return
+    g.m["kills_survived"] += 1
+    g.m["kills_survived_combat"] += 1

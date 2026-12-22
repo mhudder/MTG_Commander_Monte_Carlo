@@ -303,6 +303,7 @@ POD_PRE_0Z266 = {
 # The pod before item 62 (§0z341, the owner, 2026-12-21): its creatures had no
 # keyword but flying, and no opponent had a commander.
 POD_PRE_ITEM62 = {
+    "combat_kills": False,
     "pod_stack": False,
     "pod_permanents": False,
     "pod_body_hand": 3,
@@ -318,6 +319,7 @@ POD_PRE_ITEM62 = {
 # The pod before §0z342 (the owner, 2026-12-22): its creatures' sizes, costs and
 # flight rolled from spreads nobody had data for, only their keywords real.
 POD_PRE_0Z342 = {
+    "combat_kills": False,
     "pod_stack": False,
     "pod_permanents": False,
     "pod_body_hand": 3,
@@ -332,6 +334,7 @@ POD_PRE_0Z342 = {
 # flash, indestructible or ward. NOT the pod §0z342 measured: that one also got
 # bodies it never paid for (`charge_growth`, a bug, no switch).
 POD_PRE_0Z343 = {
+    "combat_kills": False,
     "pod_stack": False,
     "pod_permanents": False,
     "pod_body_hand": 3,
@@ -343,15 +346,26 @@ POD_PRE_0Z343 = {
 # The pod before §0z344 (the owner, 2026-12-22): its artifacts, enchantments
 # and planeswalkers were a count of rocks and the pieces of its kill.
 POD_PRE_0Z344 = {
+    "combat_kills": False,
     "pod_stack": False,
     "pod_permanents": False,
     "pod_body_hand": 3,
+    "threat_clock_shift": 4.0,
 }
 
 # The pod before §0z345 (the owner, 2026-12-22): every answer resolved, no
 # counterspell was ever answered, and nothing was sacrificed in response.
 POD_PRE_0Z345 = {
+    "combat_kills": False,
     "pod_stack": False,
+    "threat_clock_shift": 4.0,
+}
+
+# The pod before §0z346 (the owner, 2026-12-22): a combat kill was 40 power
+# from nowhere in a main phase.
+POD_PRE_0Z346 = {
+    "combat_kills": False,
+    "threat_clock_shift": 4.0,
 }
 
 # The X spells before item 45's flip (§0z248, the owner, 2026-11-22: "flip

@@ -2734,7 +2734,7 @@ def citadel_piece_target(g, reach):
     for o in OPP.living(g):
         if seat is not None and seat_pod(g) and o is not g.opponents[seat]:
             continue                  # that seat's turn: its pieces only
-        if o.kill_turn > t:
+        if o.kill_turn > t or OPP.KL.idle(g, o):             # §0z346
             continue
         for k, lands in enumerate(o.piece_lands):
             if lands == t and OPP.aims_at(g, reach, o.pieces[k]):

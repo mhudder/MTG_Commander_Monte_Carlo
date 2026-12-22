@@ -36,6 +36,7 @@ from edhmc.decks import _removal
 from edhmc.decks import _evasion
 from edhmc import pod_permanents as PP            # §0z344; it reads this module
 from edhmc import stack as ST                     # §0z345; so does this
+from edhmc import pod_kills as KL                 # §0z346; and this
 
 # Per-opponent, per-turn probabilities, once that opponent has mana (turn >= 3).
 # CORRECTED 2026-11-21 (§0z242): this said "roughly 4 spot removal spells and
@@ -654,7 +655,8 @@ POD_DEFAULTS = {
     # 3.5 since §0z342 (2.3 from §0z138): a creature piece costs its real
     # mana, so kills are delayed more, and come sooner for it. 4.0 since
     # §0z343: its bodies are all paid for now, so its boards are smaller.
-    "threat_clock_shift": 4.0,
+    # 4.0 -> 4.3: the re-fit after §0z346's combat kills, with `kill_pump`.
+    "threat_clock_shift": 4.3,
     "pod_responses": True,
     # §0z264, the owner, 2026-11-26: "take the cost cap". An arriving body
     # costs at most its opponent's sources this turn. `experiment.
@@ -752,6 +754,14 @@ POD_DEFAULTS = {
     # answer are spells that can be answered in turn (`edhmc.stack`).
     # `experiment.POD_PRE_0Z345` restores the pod before.
     "pod_stack": True,
+    # §0z346 (the owner, 2026-12-22: "pod playing out kills as real combat"):
+    # a combat kill is that opponent's attack, with the creatures it has
+    # (`edhmc.pod_kills`). `experiment.POD_PRE_0Z346` restores the pod before.
+    "combat_kills": True,
+    # What the finisher gives each attacker past Craterhoof's count. FITTED:
+    # with it the average board whose kill is due attacks for `kill_size` (40),
+    # which is what §0z221 judged a combat kill to be.
+    "kill_pump": 9,
 }
 
 
@@ -1042,8 +1052,9 @@ def kill_pod_bodies(g, o, dies=None, exiled=False, destroy=False) -> int:
 #
 # `hardy` and `ward` (§0z343) are a creature piece's own, from its census row:
 # a destroy answer cannot take the first, and a targeted one pays the second.
-ThreatPiece = namedtuple("ThreatPiece", "type toughness mv lead hardy ward",
-                         defaults=(False, None))
+# `body` (§0z346) is that row as a `PodBody`: what attacks in a combat kill.
+ThreatPiece = namedtuple("ThreatPiece", "type toughness mv lead hardy ward "
+                         "body", defaults=(False, None, None))
 
 # P(route kind | archetype). Archetypes off (POD_V1) reads midrange.
 ROUTE_MIX = {
@@ -1098,7 +1109,9 @@ def roll_threat_routes(cfg, seed, opps) -> None:
                 p = p._replace(toughness=row[2], mv=row[0],
                                hardy=("indestructible" in more
                                       and "indestructible" in row[6]),
-                               ward=row[9] if "ward" in more else None)
+                               ward=row[9] if "ward" in more else None,
+                               body=real_body(row, bool(pod_knob(
+                                   cfg, "pod_keywords")), more=more))
             out.append(p)
         return tuple(out)
 
@@ -3040,14 +3053,15 @@ def teferi_wipe_worth(g) -> bool:
             or any(p.card is cmd for p in dying))
 
 
-def teferi_saves(g, opp) -> bool:
+def teferi_saves(g, opp, lethal=False) -> bool:
     """An opponent's clock picked you. True if Teferi's Protection stops it:
     its round is live already, or it is in hand and cast now -- the kill a
     DRAIN or COMBAT route (your life cannot change; a combo route, which
     ignores life, is not stopped), lethal (your life at or under
     `kill_size`, a cautious read: your blocks are not counted), and paid
     from held mana. A saved kill re-arms its clock a round on, as one you
-    survive does (`route_kill`)."""
+    survive does (`route_kill`). `lethal`: the attack is on the board and
+    known to kill you, whatever your life (§0z346)."""
     if any(c.name == TEFERI for c in g.hand):
         g.m["teferi_seen"] += 1              # §0z262: the reach
     if getattr(opp, "route", None) not in ("drain", "combat"):
@@ -3057,7 +3071,7 @@ def teferi_saves(g, opp) -> bool:
         if card is None:
             return False
         g.m["teferi_kill_offered"] += 1          # the reach, either rule
-        if (g.your_life > float(g.cfg.get("kill_size", 40))
+        if ((g.your_life > float(g.cfg.get("kill_size", 40)) and not lethal)
                 or not responses_on(g)
                 or not _cast_response(g, card, "kill", opp)):
             return False
@@ -3371,7 +3385,7 @@ def respond_to_pieces(g, seat=None) -> int:
     for o in living(g):
         if seat is not None and o is not g.opponents[seat]:
             continue
-        if not greedy and o.kill_turn > t:
+        if not greedy and (o.kill_turn > t or KL.idle(g, o)):
             continue
         for k, lands in enumerate(o.piece_lands):
             if lands != t:
@@ -4632,7 +4646,8 @@ def opponent_removal(g, i, rolls_t, old) -> None:
     others = [o for j, o in enumerate(g.opponents)
               if j != i and (old or o.alive)]
     r = rolls_t[i]
-    board_wipe(g, opp, r)
+    if not KL.going_in(g, opp):                        # §0z346
+        board_wipe(g, opp, r)
     spot_removal(g, opp, others, r)
     ae_removal(g, opp, others, r)
 
@@ -5009,9 +5024,8 @@ def protected_from_creatures(g) -> bool:
     "Creature", the usual pick at a Commander table, by default. What it
     does here: the pod's creatures cannot block yours (`damage_through`),
     and cannot deal combat damage to you (`incidental_damage`, which is also
-    the path the crown is lost on). NOT the clocks: an opponent's kill turn
-    is a roll, not a combat, and protection cannot answer it (§4) -- a
-    floor. Any other `emissary_type` is modelled as nothing."""
+    the path the crown is lost on). And no COMBAT kill attacks you
+    (`pod_kills.kills_you`, §0z346); a drain or a combo is no combat. Any other `emissary_type` is modelled as nothing."""
     return (g.cfg.get("emissary_type", "Creature") == "Creature"
             and any(p.card.name == "Serra's Emissary"
                     for p in getattr(g, "board", ())))
@@ -8004,6 +8018,9 @@ def chip_damage_seat(g, i) -> None:
         return
     if not g.opponents[i].alive:
         return
+    if KL.attack(g, i):                  # §0z346: its attack is its kill
+        life_check(g)
+        return
     if protected_from_creatures(g):
         g.m["emissary_prevented_turns"] += 1   # §0z84
         return
@@ -8591,7 +8608,7 @@ def _clock_seat(g, i, rolls_t) -> bool:
     killed YOU, which ends the round."""
     opp = g.opponents[i]
     if (not opp.alive or opp.clock_fired or pod_turn(g) < opp.kill_turn
-            or g.result is not None):
+            or g.result is not None or KL.by_combat(g, opp)):    # §0z346
         return False
     opp.clock_fired = True      # a clock resolves once, not every turn
     others = [o for j, o in enumerate(g.opponents) if j != i and o.alive]

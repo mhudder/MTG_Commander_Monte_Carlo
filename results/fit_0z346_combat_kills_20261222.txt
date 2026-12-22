@@ -1,0 +1,41 @@
+Combat kills (§0z346) and the re-fit of §§0z344-0z346. Mean T20, seven active decks, staged lists, paired seeds.
+
+FITTING, seeds 5000..5999, N=1000. before = combat_kills=False, threat_clock_shift=4.0
+  kill_pump 0, clock 4.0: mean +0.0317 se 0.0033
+  kill_pump 3, clock 4.0: mean +0.0254 se 0.0032
+  kill_pump 6, clock 4.0: mean +0.0123 se 0.0030
+  kill_pump 9, clock 4.0: mean +0.0084 se 0.0030
+  kill_pump 9, clock 4.5: mean -0.0067 se 0.0049
+  kill_pump 9, clock 5.0: mean -0.0207 se 0.0058
+  (kill_pump 0 without the route's own creatures: mean +0.0483 se 0.0034)
+  the target on these seeds, the pod of 68e9858: 0.5294
+c0           T10 0.3274 T20 0.5370 turns 9.77 routes {0: 0.538, 1: 0.1536, 2: 0.2993, 3: 0.0033, 4: 0.0017, 5: 0.0041}
+d9           T10 0.3284 T20 0.5454 turns 9.83 routes {0: 0.5464, 1: 0.1337, 2: 0.3114, 3: 0.003, 4: 0.0014, 5: 0.004}
+d9s          T10 0.3241 T20 0.5303 turns 9.70 routes {0: 0.5311, 1: 0.1251, 2: 0.3347, 3: 0.0031, 4: 0.0017, 5: 0.0041}
+
+GRADE 1, seeds 20000..22499, N=2500, clock 4.5, against 68e9858:
+rendmaw     n=2500 differ=1.00 T20 0.3588->0.3096 -0.0492 se 0.0109
+lorehold    n=2500 differ=1.00 T20 0.4948->0.4960 +0.0012 se 0.0106
+karlov      n=2500 differ=1.00 T20 0.5956->0.5968 +0.0012 se 0.0096
+tivit       n=2500 differ=1.00 T20 0.6320->0.6336 +0.0016 se 0.0096
+shilgengar  n=2500 differ=1.00 T20 0.4672->0.4720 +0.0048 se 0.0112
+azusa       n=2500 differ=1.00 T20 0.5532->0.5516 -0.0016 se 0.0113
+dathonlist  n=2500 differ=1.00 T20 0.6940->0.6768 -0.0172 se 0.0104
+mean -0.0085 se 0.0040
+
+GRADE 2, seeds 30000..32499, N=2500, clock 4.3 (ADOPTED), against 68e9858:
+rendmaw     n=2500 differ=1.00 T20 0.3332->0.3124 -0.0208 se 0.0106
+lorehold    n=2500 differ=1.00 T20 0.4932->0.4832 -0.0100 se 0.0105
+karlov      n=2500 differ=1.00 T20 0.5676->0.5872 +0.0196 se 0.0095
+tivit       n=2500 differ=1.00 T20 0.6228->0.6220 -0.0008 se 0.0099
+shilgengar  n=2500 differ=1.00 T20 0.4708->0.4716 +0.0008 se 0.0109
+azusa       n=2500 differ=1.00 T20 0.5632->0.5564 -0.0068 se 0.0105
+dathonlist  n=2500 differ=1.00 T20 0.6876->0.6676 -0.0200 se 0.0100
+mean -0.0054 se 0.0039
+g0           T10 0.3169 T20 0.5341 turns 9.84 routes {0: 0.5348, 1: 0.1529, 2: 0.3054, 3: 0.0022, 4: 0.0034, 5: 0.0013}
+g1           T10 0.3171 T20 0.5286 turns 9.78 routes {0: 0.5298, 1: 0.125, 2: 0.3378, 3: 0.0031, 4: 0.0017, 5: 0.0026}
+
+RENDMAW taken apart, seeds 20000..22499: combat kills at clock 4.0 -0.0108 +-0.0055; clock 4.0 -> 4.5 -0.0204 +-0.0077; its Birds counted by the overrun -0.0040 +-0.0015
+
+HOW OFTEN (600 games, seeds 20000.., clock 4.5): per game you / rival / held
+  rendmaw .24 .16 .24   karlov .10 .16 .16   tivit .09 .12 .11   shilgengar .14 .14 .18

@@ -52,8 +52,8 @@ verifies every citation resolves. Reorganise `KNOWN_ISSUES.md` around its ids;
                     subclass, §0z325) and dice (CR 706),
                     voting, opponents (shared pod model), pod_permanents
                     (the pod's noncreatures, §0z344), stack (§0z345),
-                    experiment (paired
-                    A/B), pending (ledger), registry, decks/
+                    pod_kills (§0z346),
+                    experiment (paired A/B), pending (ledger), registry, decks/
     tools/          entry points          diagnostics/  diag_* / run_*
     tests/          pinned mechanisms     results/      tables, logs; caches/
     spreadsheets/   .xlsx system of record (azusa, dathonlist, house: none)
@@ -230,6 +230,9 @@ Each was expensive to learn. The `§` has the evidence; `docs/archive/CLAUDE_202
   is ordinary.** Suspect the engine before the card. Check the MECHANISM
   COUNTERS (`blood_made`, `landfall_triggers`, `opponents_killed`): a
   mechanism that fires zero times is unmistakable.
+- **A lump the model grants hides the parts it should be built from**
+  (§0z346): 40 power from nowhere hid creatures the pod had paid for and
+  that never attacked. Build it from the board, and see what is missing.
 - **A rule that only takes options away cannot make a deck win more.** When
   it does, it is breaking a misplay elsewhere: diff every output key and read
   the counter that moved against the grain (§0z172).

@@ -4314,3 +4314,11 @@ pod's, goes through one function that lets the next player answer it, and a
 creature that is lost anyway can be sacrificed first. The wars are rare and
 move nothing; the sacrifice is worth +0.014 to Shilgengar and +0.003 to azusa.
 `KNOWN_ISSUES.md` §0z345; queue item 62.
+
+## 2026-12-22 -- a combat kill is a combat (§0z346)
+
+The last of item 62's three big changes. An opponent that wins by attacking now
+does it with the creatures it has, in its combat step, and holds the finisher
+when nobody would die. It turned up creatures that cost mana, could be answered
+and never attacked. `kill_pump` 9 and `threat_clock_shift` 4.3 are the re-fit for
+all three changes. `KNOWN_ISSUES.md` §0z346; queue item 62.

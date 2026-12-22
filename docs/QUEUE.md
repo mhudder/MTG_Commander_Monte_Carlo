@@ -793,12 +793,8 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     changes (a proper stack and pod playing out kills as real combat)", no
     check-ins). Each is its own section, test, re-fit and commit:
     1. A STACK: DONE, §0z345.
-    2. A COMBAT KILL AS A COMBAT (section 0z346): written, being
-       tested; `edhmc/pod_kills.py` and `tests/test_combat_kills.py` come in the
-       next commit. Its fit on seeds 5000..: `kill_pump` 9 (the average board
-       when due attacks for 40, §0z221's judgement), `threat_clock_shift` 4.5.
-    3. The final re-fit, target mean T20 0.5422 (seeds 20000.., N=2,500, the
-       pod of `68e9858`); §0z344 stands at +0.006.
+    2. A COMBAT KILL AS A COMBAT: DONE, §0z346.
+    3. The re-fit: DONE with it (§0z346 has the grade).
     **At the rebuild**, which the owner calls: `git apply
     results/ablation_reasons_0z344.patch` first (the tables print those lines).
     **Open after these**: Aura Shards, Haywire Mite and Venser's -2 at the
