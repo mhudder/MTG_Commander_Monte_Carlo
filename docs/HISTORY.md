@@ -4330,3 +4330,14 @@ Within, Generous Gift, Terastodon or Swan Song gives it, and six more cards'
 tokens; Aura Shards, Haywire Mite and Venser's -2 now hit the pod's things. Three
 cards had been giving the pod free real creatures instead of 1/1s.
 `KNOWN_ISSUES.md` §0z347; queue item 62.
+
+## 2026-12-22 -- the pod plays real decks (§0z348 to §0z352)
+
+Item 62's last list, five changes and one re-fit. Each opponent is a commander
+EDHREC knows and the 99 cards of its average deck: it draws them, holds them,
+pays for them and runs out of them. Its creatures and permanents do what their
+text says, it has no fixed first turn to attack or wrath, you can attack its
+planeswalkers, and damage stays marked for the turn. The largest effect is the
+creatures' text. `threat_clock_shift` went from 4.3 to 3.5, since the pod now
+beats you with cards and needs its kill clock less. No table was rebuilt.
+`KNOWN_ISSUES.md` §§0z348-0z352; queue item 62.

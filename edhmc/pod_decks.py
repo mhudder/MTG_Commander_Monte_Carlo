@@ -1196,12 +1196,19 @@ def after_combat(g, o) -> None:
 
 
 def died(g, o, dead) -> None:
-    """Creatures of `o`'s died: into the graveyard, then each one's own
-    trigger, and what the ones left have to say about it (603.10a: those that
-    died with it say it too)."""
+    """Creatures of `o`'s died: into the graveyard, then the triggers."""
     for b in dead:
         if b.card is not None and not b.cmdr:                  # 903.9a
             o.deck.graveyard.append(b.card)
+    if getattr(g, "deaths_waiting", None) is not None:
+        g.deaths_waiting.append((o, list(dead)))
+    else:
+        death_triggers(g, o, dead)
+
+
+def death_triggers(g, o, dead) -> None:
+    """Each one's own, then what the ones left have to say about it (603.10a:
+    those that died with it say it too)."""
     for b in dead:
         if b.card is not None:
             trigger(g, o, b.card, "dies")

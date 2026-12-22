@@ -1,0 +1,88 @@
+The pod plays real decks (§§0z348-0z352) and the re-fit. Mean T20, seven active decks, staged lists, paired seeds. Old = f7c74c1.
+
+STAGE BY STAGE, seeds 20000..21199, N=1200, clock 4.3. L0 old pod; LA real decks, no text; LB + creatures' text; LC + permanents' text; LD + no first turns; LE + attackable planeswalkers. Marked damage and hexproof have no switch and are in every arm from LA.
+== L0 LA
+rendmaw     n=1200 differ=1.00 T20 0.3233->0.4450 +0.1217 se 0.0184
+lorehold    n=1200 differ=1.00 T20 0.4942->0.5650 +0.0708 se 0.0181
+karlov      n=1200 differ=1.00 T20 0.6025->0.6633 +0.0608 se 0.0168
+tivit       n=1200 differ=1.00 T20 0.6358->0.6833 +0.0475 se 0.0167
+shilgengar  n=1200 differ=1.00 T20 0.4875->0.6058 +0.1183 se 0.0181
+azusa       n=1200 differ=1.00 T20 0.5567->0.5967 +0.0400 se 0.0178
+dathonlist  n=1200 differ=1.00 T20 0.6800->0.7042 +0.0242 se 0.0166
+mean +0.0690 se 0.0066
+== LA LB
+rendmaw     n=1200 differ=0.97 T20 0.4450->0.3433 -0.1017 se 0.0138
+lorehold    n=1200 differ=0.96 T20 0.5650->0.5025 -0.0625 se 0.0138
+karlov      n=1200 differ=0.95 T20 0.6633->0.6083 -0.0550 se 0.0122
+tivit       n=1200 differ=0.95 T20 0.6833->0.6142 -0.0692 se 0.0119
+shilgengar  n=1200 differ=0.97 T20 0.6058->0.4925 -0.1133 se 0.0132
+azusa       n=1200 differ=0.96 T20 0.5967->0.5017 -0.0950 se 0.0119
+dathonlist  n=1200 differ=0.97 T20 0.7042->0.6458 -0.0583 se 0.0124
+mean -0.0793 se 0.0048
+== LB LC
+rendmaw     n=1200 differ=0.74 T20 0.3433->0.3183 -0.0250 se 0.0083
+lorehold    n=1200 differ=0.73 T20 0.5025->0.4825 -0.0200 se 0.0088
+karlov      n=1200 differ=0.70 T20 0.6083->0.5775 -0.0308 se 0.0086
+tivit       n=1200 differ=0.68 T20 0.6142->0.6017 -0.0125 se 0.0073
+shilgengar  n=1200 differ=0.76 T20 0.4925->0.4842 -0.0083 se 0.0090
+azusa       n=1200 differ=0.71 T20 0.5017->0.4817 -0.0200 se 0.0078
+dathonlist  n=1200 differ=0.73 T20 0.6458->0.6150 -0.0308 se 0.0086
+mean -0.0211 se 0.0032
+== LC LD
+rendmaw     n=1200 differ=0.39 T20 0.3183->0.3167 -0.0017 se 0.0026
+lorehold    n=1200 differ=0.32 T20 0.4825->0.4833 +0.0008 se 0.0025
+karlov      n=1200 differ=0.36 T20 0.5775->0.5758 -0.0017 se 0.0020
+tivit       n=1200 differ=0.32 T20 0.6017->0.5983 -0.0033 se 0.0024
+shilgengar  n=1200 differ=0.31 T20 0.4842->0.4858 +0.0017 se 0.0020
+azusa       n=1200 differ=0.33 T20 0.4817->0.4800 -0.0017 se 0.0020
+dathonlist  n=1200 differ=0.33 T20 0.6150->0.6158 +0.0008 se 0.0028
+mean -0.0007 se 0.0009
+== LD LE
+rendmaw     n=1200 differ=0.09 T20 0.3167->0.3183 +0.0017 se 0.0031
+lorehold    n=1200 differ=0.07 T20 0.4833->0.4825 -0.0008 se 0.0019
+karlov      n=1200 differ=0.06 T20 0.5758->0.5758 +0.0000 se 0.0020
+tivit       n=1200 differ=0.05 T20 0.5983->0.5925 -0.0058 se 0.0025
+shilgengar  n=1200 differ=0.10 T20 0.4858->0.4842 -0.0017 se 0.0029
+azusa       n=1200 differ=0.05 T20 0.4800->0.4817 +0.0017 se 0.0020
+dathonlist  n=1200 differ=0.04 T20 0.6158->0.6150 -0.0008 se 0.0019
+mean -0.0008 se 0.0009
+== L0 LE
+rendmaw     n=1200 differ=1.00 T20 0.3233->0.3183 -0.0050 se 0.0177
+lorehold    n=1200 differ=1.00 T20 0.4942->0.4825 -0.0117 se 0.0180
+karlov      n=1200 differ=1.00 T20 0.6025->0.5758 -0.0267 se 0.0173
+tivit       n=1200 differ=1.00 T20 0.6358->0.5925 -0.0433 se 0.0169
+shilgengar  n=1200 differ=1.00 T20 0.4875->0.4842 -0.0033 se 0.0184
+azusa       n=1200 differ=1.00 T20 0.5567->0.4817 -0.0750 se 0.0180
+dathonlist  n=1200 differ=1.00 T20 0.6800->0.6150 -0.0650 se 0.0175
+mean -0.0329 se 0.0067
+
+FITTING, N=500, seeds 5000..5499, against old (one knob moved, the rest as shipped before)
+== threat_clock_shift=4.3	mean mean -0.0146 0.0104
+== threat_clock_shift=3.5	mean mean +0.0040 0.0106
+== threat_clock_shift=5.0	mean mean -0.0314 0.0107
+== incidental_rate=2.5	mean mean -0.0029 0.0104
+== incidental_rate=1.5	mean mean +0.0120 0.0105
+== kill_pump=6	mean mean -0.0086 0.0103
+
+FITTING, N=2000, seeds 5000..6999, clock 3.1 against old
+== 3.1
+rendmaw     n=2000 differ=1.00 T20 0.3345->0.3625 +0.0280 se 0.0140
+lorehold    n=2000 differ=1.00 T20 0.4875->0.4955 +0.0080 se 0.0143
+karlov      n=2000 differ=1.00 T20 0.6150->0.6115 -0.0035 se 0.0137
+tivit       n=2000 differ=1.00 T20 0.6425->0.6390 -0.0035 se 0.0131
+shilgengar  n=2000 differ=1.00 T20 0.4655->0.5185 +0.0530 se 0.0145
+azusa       n=2000 differ=1.00 T20 0.5400->0.5465 +0.0065 se 0.0145
+dathonlist  n=2000 differ=1.00 T20 0.6600->0.6810 +0.0210 se 0.0137
+mean +0.0156 se 0.0053
+
+GRADE, seeds 30000..32499, N=2500, clock 3.5 (ADOPTED), against old. The stages and fits above were run before at_once (510.2); this was run after.
+rendmaw     n=2500 differ=1.00 T20 0.3164->0.3344 +0.0180 se 0.0127
+lorehold    n=2500 differ=1.00 T20 0.4816->0.4844 +0.0028 se 0.0132
+karlov      n=2500 differ=1.00 T20 0.5896->0.5912 +0.0016 se 0.0120
+tivit       n=2500 differ=1.00 T20 0.6196->0.6100 -0.0096 se 0.0117
+shilgengar  n=2500 differ=1.00 T20 0.4648->0.4876 +0.0228 se 0.0130
+azusa       n=2500 differ=1.00 T20 0.5536->0.5208 -0.0328 se 0.0128
+dathonlist  n=2500 differ=1.00 T20 0.6576->0.6500 -0.0076 se 0.0127
+mean -0.0007 se 0.0048
+H0 T10 0.3149 T20 0.5262 turns 9.78 routes {0: 0.5271, 1: 0.1285, 2: 0.3369, 3: 0.0033, 4: 0.0017, 5: 0.0025}
+H1 T10 0.2801 T20 0.5255 turns 10.23 routes {0: 0.5261, 1: 0.15, 2: 0.3143, 3: 0.0028, 4: 0.0018, 5: 0.005}

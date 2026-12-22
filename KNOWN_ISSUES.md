@@ -400,6 +400,11 @@ Each row is a headline and its key number, at most 250 characters
 | [0z345](#0z345) | BUILT, ON | **A stack** (item 62): a counterspell and an answer can be answered in turn, rivals stop each other, creatures are sacrificed in response. Worth +0.001; only the sacrifice shows |
 | [0z346](#0z346) | BUILT, ON | **A combat kill is a combat** (item 62): that opponent's own creatures attack, once, and it is held when it kills nobody. `kill_pump` 9, `threat_clock_shift` 4.0 -> 4.3 re-fitted |
 | [0z347](#0z347) | FIXED | **The tokens your answers give the pod are charged** (Beast Within, Generous Gift, Terastodon, Swan Song and six more), and Aura Shards, Haywire Mite and Venser's -2 reach the pod |
+| [0z348](#0z348) | BUILT, ON | **Each opponent plays a real deck from a hand** (item 62 A): a commander's 99, drawn, held, cast, discarded; removal and wraths are cards. Your cards that name their hands and libraries work |
+| [0z349](#0z349) | BUILT, ON | **The pod's creatures do what they say** (item 62 B): draw, make tokens, drain, search, kill; the biggest change of the five. Your answers may aim at them |
+| [0z350](#0z350) | BUILT, ON | **The pod's other permanents do what they say** (item 62 C), planeswalkers one printed ability a turn |
+| [0z351](#0z351) | FIXED | **No fixed first turns for the pod** (item 62 D): it attacks and answers when its cards let it; nothing moved |
+| [0z352](#0z352) | FIXED | **You attack the pod's planeswalkers, damage stays marked, hexproof** (item 62 E); and what A to E are worth together, with the re-fit |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -30254,3 +30259,143 @@ it flies. Kambal's copy of a flying token does not fly.
 Moved to **`docs/READING_TABLES.md`** on 2026-09-09 — it is methodology, not
 an issue, and it was the only section of this file nobody could cite by
 number. `CLAUDE.md`'s "Standing findings" is the short version.
+
+<a id="0z348"></a>
+
+## 0z348. BUILT, ON -- each opponent plays a real deck from a hand
+
+2026-12-22, the owner: model a true game of Magic as closely as possible, the
+rules as the guide; "yes, build all of those in that order, no rebuild yet"
+(item 62, A to E: this section and §§0z349 to 0z352). `edhmc/pod_decks.py`;
+`pod_real_decks` False (`experiment.POD_PRE_0Z348`) is the pod before,
+bit-identical on the seven active decks at 150 to 400 seeds but for two counters
+nothing plays by. `tests/test_pod_decks.py`; `results/fit_0z348_real_decks_20261222.txt`.
+
+**What it did.** An opponent's creatures came from a pool that never ran out,
+its removal, wraths and counterspells were a chance each turn, and it had no
+hand, so nothing it did cost it a card (402, 601) and it could not run out of
+cards (104.3c).
+
+**What it does.** `tools/pod_deck_census.py` takes EDHREC's average deck of 855
+commanders, 285 at each of brackets 2, 3 and 4, and reads each of their 7,590
+cards from Scryfall. An opponent is one of those commanders and its 99 cards. It
+shuffles, mulligans, draws a card a turn, plays one land a turn from its hand,
+pays for what it casts, discards to seven, and loses if it must draw from an
+empty library. A removal spell, a wrath or a counterspell happens only when it is
+in hand and paid for. Its archetype still sets its clock: control decks are those
+with the most answers, aggro those with the most power, combo those that dig.
+A route's pieces are cards of the deck.
+
+**Your cards that name an opponent's hand or library now do it**: each-player
+draws and wheels, Tempt with Bunnies, Mind's Eye, Memory Jar, Capital
+Punishment, Konrad's mill, The Binding of the Titans, Year of Hell, Jeska's Will,
+and Borrowed Knowledge's other mode.
+
+### The judgements, each a knob or a constant
+
+It casts its dearest card first, ramp before all of it until 7 mana. A removal
+spell needs a target worth `pod_answer_bar` (3.0), and an instant waits when that
+costs no play. A wrath is cast when the strongest board against it outweighs its
+own by `pod_wipe_margin` (8 power). With six mana and a counterspell in hand it
+keeps the mana up.
+
+### Found on the way
+
+- **A trigger resolved inside a combat.** One attacker's death set off another
+  creature's removal, which killed a third that the same combat still counted by
+  its place. It crashed one game in about 40,000 and, before crashing, hit the
+  wrong creature. Damage in a combat is one event and triggers wait for it
+  (510.2, 603.3): `opponents.at_once`, on both sides' combats and both sides'
+  wraths. No test at 60 or 1,200 seeds a deck saw it.
+- Azusa's Greater Good was labelled MODEL-BLIND, and had been acting since
+  §0z345 (the sacrifice in answer to removal). Relabelled, its table re-rendered; no
+  number moved.
+
+### Said, not modelled
+
+Coloured mana: the deck is one commander's colours and every land taps for what
+is needed. Land destruction, stealing, extra turns and extra combats do nothing.
+The kill's clock (§0z221) still says when a route's pieces come down. EDHREC's
+average deck is a mean of many lists, so it is smoother than one real list.
+
+<a id="0z349"></a>
+
+## 0z349. BUILT, ON -- what the pod's creatures say, they do
+
+Item 62 B. `pod_creature_text`. The census reads each card's text into a small set of
+effects -- draw, Treasure, token, drain, one player loses life, gain life, search,
+land onto the battlefield, +1/+1 counters, return from the graveyard, discard,
+wheel, removal, a team bonus -- and when each happens: entering, attacking,
+dealing combat damage, dying, another creature dying, once a turn, or for mana.
+46% of the creatures played have one the engine can act on. The rest are mana
+creatures, plain bodies, or text it does not read, and those stay a body: a floor.
+
+**"Whenever you cast" and the like are once a turn** of that opponent's, which is
+the largest judgement here.
+
+**Your answers may aim at such a creature.** A single-target answer took only a
+route piece or an engine permanent; it now also takes a creature that does
+something every turn, attack or death, under the same `answer_permanents` rule.
+
+<a id="0z350"></a>
+
+## 0z350. BUILT, ON -- what the pod's other permanents say, they do
+
+Item 62 C. `pod_permanent_text`. The 36% of its artifacts and enchantments that did
+nothing (§0z344's "other") have the same effects, and a planeswalker uses one
+printed loyalty ability a turn at its printed cost (606.3), where it had a role.
+4.6 of the 18.2 such cards in a deck still do nothing.
+
+<a id="0z351"></a>
+
+## 0z351. FIXED -- no rule says the pod waits until turn 3
+
+Item 62 D. Nothing attacked before the pod's turn 3 (`first_attack_turn`), no
+removal was cast before it, and no wrath before turn 5 (`first_wipe_turn`). No
+rule says any of that: a creature attacks when it has been there a turn (302.6)
+and a spell is cast when it is held and paid for. With a real deck the first turn
+is 1 and the cards decide. `first_attack_turn`, set, still sets one.
+
+<a id="0z352"></a>
+
+## 0z352. FIXED -- the pod's planeswalkers can be attacked, damage stays marked, hexproof
+
+Item 62 E.
+
+- **You attack a planeswalker** (508.1b, `attack_pod_walkers`): when the attack
+  does not kill its controller, the fewest attackers that can finish it go at it.
+  The defending player blocks them like any others. 0.08 times a game.
+- **Damage is marked until the turn ends** (120.6, 514.2), on your creatures and
+  the pod's, and damage-based removal and sweepers read what is left.
+- **Hexproof and shroud** on the pod's creatures stop targeting, not sweepers.
+  They are 0.2% of the creatures played; protection from something is another
+  0.5%, and is not read.
+
+### What A to E are worth, and the re-fit
+
+| mean T20 over the seven active decks, seeds 20000.., N=1,200, each on the one above | |
+|---|---|
+| real decks and hands (A), no text | +0.0690 +-0.0066 |
+| its creatures' text (B) | **-0.0793 +-0.0048** |
+| its other permanents' text (C) | -0.0211 +-0.0032 |
+| no fixed first turns (D) | -0.0007 +-0.0009 |
+| its planeswalkers attacked (E) | -0.0008 +-0.0009 |
+| all five | -0.0329 +-0.0067 |
+
+A pod that must hold what it casts is weaker, and one whose cards do what they
+say is stronger by a little more. Marked damage and hexproof have no switch and
+are in every row from the first.
+
+**`threat_clock_shift` 4.3 -> 3.5**, one knob, because the pod now beats you
+with cards and needs its clock less. The two blocks it was fitted on put the
+crossing at 3.8 and 2.9. **Graded on seeds 30000.., N=2,500, which nothing was
+fitted on: -0.0007 +-0.0048** (0.5255 against 0.5262).
+
+What the mean hides:
+
+- **The win rate at T10 fell by 0.035** (0.315 to 0.280) and games are half a
+  turn longer (10.23 against 9.78). Only T20 was held.
+- **Losses moved from the kill to the ground**: to a kill 0.314 of games from
+  0.337, ground down 0.150 from 0.129.
+- **Azusa fell by 0.033 +-0.013**, the only deck past two bars. Not taken
+  apart.

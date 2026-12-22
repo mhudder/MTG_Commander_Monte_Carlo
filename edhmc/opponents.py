@@ -25,6 +25,7 @@ import bisect
 import math
 import random
 import re
+import functools
 from contextlib import contextmanager
 from collections import namedtuple
 from collections.abc import Sequence
@@ -39,6 +40,25 @@ from edhmc import pod_permanents as PP            # §0z344; it reads this modul
 from edhmc import stack as ST                     # §0z345; so does this
 from edhmc import pod_kills as KL                 # §0z346; and this
 from edhmc import pod_decks as PD                 # §0z348; and this
+
+
+def at_once(step):
+    """Everything `step(g, ...)` kills dies together: the triggers wait until
+    it is done (510.2, 603.3). One that resolved inside a combat would kill a
+    creature the combat still counts by its place."""
+    @functools.wraps(step)
+    def run(g, *args, **kw):
+        if getattr(g, "deaths_waiting", None) is not None:
+            return step(g, *args, **kw)
+        g.deaths_waiting = []
+        try:
+            out = step(g, *args, **kw)
+        finally:
+            waiting, g.deaths_waiting = g.deaths_waiting, None
+        for o, dead in waiting:
+            PD.death_triggers(g, o, dead)
+        return out
+    return run
 
 # Per-opponent, per-turn probabilities, once that opponent has mana (turn >= 3).
 # CORRECTED 2026-11-21 (§0z242): this said "roughly 4 spot removal spells and
@@ -668,7 +688,9 @@ POD_DEFAULTS = {
     # mana, so kills are delayed more, and come sooner for it. 4.0 since
     # §0z343: its bodies are all paid for now, so its boards are smaller.
     # 4.0 -> 4.3: the re-fit after §0z346's combat kills, with `kill_pump`.
-    "threat_clock_shift": 4.3,
+    # 4.3 -> 3.5: the re-fit after §§0z348-0z352, the pod's real decks, which
+    # beat you with their cards, so the clock gives some back (§0z352).
+    "threat_clock_shift": 3.5,
     "pod_responses": True,
     # §0z264, the owner, 2026-11-26: "take the cost cap". An arriving body
     # costs at most its opponent's sources this turn. `experiment.
@@ -4013,6 +4035,7 @@ def board_wipe(g, opp, rolls):
     resolve_wrath(g, opp, rolls, pod_answer_fate(g, "wipe", rolls[7]))
 
 
+@at_once
 def resolve_wrath(g, opp, rolls, fate, boards=None, yours=None, spell=True,
                   name="a wrath") -> None:
     """`opp`'s wrath, cast and paid for, resolves unless it is stopped, by
@@ -6513,6 +6536,7 @@ def pod_keep_order(bodies, ks) -> list:
                                      k))
 
 
+@at_once
 def seat_attack(g, i) -> None:
     """Opponent `i`'s combat step under A2 (§0z199), and A4's attacks at its
     rivals (§0z200): see the headers. The attacker's bodies that die are
@@ -7407,6 +7431,7 @@ def _attack_groups(g, attackers, scale=1.0, bonus=0.0):
     return groups, cmdr
 
 
+@at_once
 def combat_damage(g, attackers: list, scale: float = 1.0,
                   bonus: float = 0.0) -> float:
     """One attack declared at the WHOLE POD, split across defenders.
@@ -9106,6 +9131,7 @@ def wipe_refund(g, card, dying) -> float:
     return (mine + int(pod + 1e-9)) * each
 
 
+@at_once
 def resolve_own_wipe(g, spare_own=False, card=None):
     """Your sweeper resolves. It kills THEIR board and, unless it is one-sided,
     yours too — which the engine previously ignored entirely.

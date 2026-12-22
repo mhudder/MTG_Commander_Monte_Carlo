@@ -2,7 +2,7 @@
 """Each opponent plays a real deck from a hand (§0z348-§0z352).
 
     python -m tests.test_pod_decks
-    python -m tests.test_pod_decks --mutate    # 17 mutations, exact
+    python -m tests.test_pod_decks --mutate    # 18 mutations, exact
 
 CASES
   A  each opponent has a commander and 99 cards of one deck of its bracket,
@@ -36,6 +36,8 @@ CASES
   R  your cards: each draws, discards, mills; Jeska's Will is a red mana for
      each card in the fullest hand
   S  the census's reader, a text a rule
+  T  what dies in one combat or wrath dies together: its triggers wait for
+     the end of it, in all four of them
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   every deck is one class                       -> A
@@ -48,13 +50,14 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   it never waits                                -> G
   a wrath is always worth it                    -> I, L
   a counterspell hits anything                  -> J
-  no text does anything                         -> K, L
+  no text does anything                         -> K, L, T
   its route is any other card                   -> M
   no turn is too early                          -> N
   you never attack a planeswalker               -> O
   no damage is marked                           -> P
   hexproof is nothing                           -> Q
   the pod never draws for your cards            -> R
+  a trigger does not wait for the combat        -> T
 Five sets were corrected after the first run, each to what the cases read: K
 and R count the library, J the mana paid, G the hand and B every zone; H is a
 rival's creature, which `threat_of` does not price; and Elspeth's -3 (L) is
@@ -458,6 +461,20 @@ def run_cases():
          ("counter", "noncreature"), ("ramp", 1), ("land", True),
          (("cast", "draw", -1),), (("etb", "draw", 1),),
          (("attack", "treasure", 1),)])
+
+    # -- T
+    g, o = game(living=2, bodies=["Zulaport Cutthroat", "Llanowar Elves"])
+
+    def step(g):
+        PD.kill_body(g, o, o.bodies[1])
+        return g.your_life, len(o.bodies)
+    during = OPP.at_once(step)(g)
+    check("T triggers wait for the end of the combat",
+          (during, g.your_life, all(
+              getattr(OPP, f).__wrapped__.__name__ == f
+              for f in ("seat_attack", "combat_damage", "resolve_wrath",
+                        "resolve_own_wipe"))),
+          ((40.0, 1), 39.0, True))
     return {x for x in FAIL}
 
 
@@ -522,7 +539,7 @@ def main():
         "a counterspell hits anything":
             ({"J"}, PD, "counter_for", any_counter),
         "no text does anything":
-            ({"K", "L"}, PD, "trigger", lambda *a, **k: None),
+            ({"K", "L", "T"}, PD, "trigger", lambda *a, **k: None),
         "its route is any other card":
             ({"M"}, PD, "reserved", lambda o, c: False),
         "no turn is too early":
@@ -534,6 +551,8 @@ def main():
             ({"Q"}, OPP, "aimable", lambda g, b: True),
         "the pod never draws for your cards":
             ({"R"}, PD, "they_draw", lambda g, n, who=None: None),
+        "a trigger does not wait for the combat":
+            ({"T"}, OPP, "at_once", lambda step: step),
     }
     assert real_cards and real_waits
     bad = 0
