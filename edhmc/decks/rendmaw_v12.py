@@ -144,8 +144,10 @@ NONLANDS = [
     # --- interaction (goldfish: bodies + Rendmaw triggers only) ---
     C("Haywire Mite", "Artifact/Creature", {"gen": 1}, 1, 1, priority=3),
     C("Massacre Wurm", "Creature", {"gen": 3, "B": 3}, 6, 5, priority=4, threat=6.0, tags=("wipe", "onesided",)),
-    C("Bow of Nylea", "Artifact/Enchantment", {"gen": 1, "G": 2}, priority=3),
-    C("Lignify", "Kindred/Enchantment", {"gen": 1, "G": 1}, priority=2),
+    C("Bow of Nylea", "Artifact/Enchantment", {"gen": 1, "G": 2}, priority=3,
+      threat=4.5),
+    C("Lignify", "Kindred/Enchantment", {"gen": 1, "G": 1}, priority=2,
+      threat=1.0),
     C("Nameless Inversion", "Kindred/Instant", {"gen": 1, "B": 1}, priority=2),
     C("Assassin's Trophy", "Instant", {"B": 1, "G": 1}, priority=2),
     C("Beast Within", "Instant", {"gen": 2, "G": 1}, priority=2),

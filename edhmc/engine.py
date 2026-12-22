@@ -2402,6 +2402,7 @@ def run_game(make_game, take_turn, cfg, outputs=None, *, play_round=None,
     g.opening_hand()
     # From here the game RNG must never be touched again. §0z17.
     seal_rng(g)
+    OPP.before_your_first_turn(g)          # 103.1: who goes first, §0z359
     out_fn = outputs or finish
     snaps = Snapshots(cfg)                 # §0z93
     turns = cfg.get("turns", DEFAULT_TURNS)

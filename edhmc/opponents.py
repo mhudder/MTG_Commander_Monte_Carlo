@@ -197,6 +197,9 @@ class Opponent:
     # combat -- its token makers', your answer's Beast -- which cannot attack
     # until its next (302.6). Emptied at its untap step.
     sick: list = field(default_factory=list)
+    # Turns it has had more than the rounds say: 1 if it is seated before you
+    # (§0z359).
+    ahead: int = 0
     # THE KILL AS A ROUTE OF PIECES (item 24, change 2; `pod_threats`, OFF).
     # `route` is its kind, `pieces` the pre-rolled ThreatPieces it needs,
     # `piece_lands[k]` the pod turn piece k is (re)played on, and
@@ -815,6 +818,10 @@ POD_DEFAULTS = {
     "pod_rivals_counter": True,
     "pod_coloured_mana": True,
     "pod_event_triggers": True,
+    # 103.1: the starting player is chosen at random. None rolls your seat;
+    # 0 to 3 is a seat, 0 going first (§0z359). It needs the pod's real decks:
+    # the older pod's rows are written for a table you start.
+    "your_seat": None,
 }
 
 
@@ -3089,7 +3096,7 @@ def pod_turn(g) -> int:
 
 def opponent_threat(opp: Opponent, turn: int) -> float:
     """A generic opponent's perceived threat level, for target selection."""
-    return 4.0 * turn * opp.p["board"]
+    return 4.0 * (turn + opp.ahead) * opp.p["board"]
 
 
 def your_share(g, opp: Opponent, others: list[Opponent]) -> float:
@@ -8092,7 +8099,37 @@ def _pod_phase(g, before_act=None):
         g.m["test_card_removed"] += 1
 
 
-def _pod_seat_round(g, before_act=None) -> None:
+def before_your_first_turn(g) -> None:
+    """103.1, 103.8: the starting player is chosen at random and turns go in
+    order from there, so the opponents seated before you each take a turn
+    before your first (§0z359).
+
+    THE ROUND IS STILL "YOU, THEN THE SEATS IN ORDER": from seat s you follow
+    the last s of them, whose first turns are the pod's round 0. Their clocks
+    count their own turns, so they come one round sooner in the rounds
+    everything else is written in (`pod_turn`)."""
+    seat = pod_knob(g.cfg, "your_seat")
+    if (not g.cfg.get("opponents", True) or not g.opponents
+            or not g.cfg.get("pod_seat_turns", True)
+            or any(o.deck is None for o in g.opponents)):
+        return
+    if seat is None:
+        from edhmc.engine import crn_randrange
+        seat = crn_randrange(g, "your_seat", len(g.opponents) + 1)
+    g.m["your_seat"] = seat
+    if not seat:
+        return
+    first = len(g.opponents) - seat
+    for o in g.opponents[first:]:
+        o.ahead = 1
+        o.kill_turn -= 1
+        o.piece_lands = [t - 1 for t in o.piece_lands]
+    _pod_seat_round(g, seats=range(first, len(g.opponents)))
+    if held_answers_on(g):
+        g.held_seen = {id(p): p for p in g.board}
+
+
+def _pod_seat_round(g, before_act=None, seats=None) -> None:
     """THE POD'S ROUND AS THREE TURNS, IN SEAT ORDER (§0z179; the owner,
     2026-11-07). `pod_phase`'s old round was ordered by KIND -- every
     opponent's chip damage, then every clock, then every opponent's removal --
@@ -8137,6 +8174,8 @@ def _pod_seat_round(g, before_act=None) -> None:
                 break
             if not old and not opp.alive:
                 continue                  # an eliminated player has no turn
+            if seats is not None and i not in seats:
+                continue                  # 103.8: it goes after you (§0z359)
             flash_in(g, opp)       # §0z343: the end of the turn before its own
             if game_over(g):
                 break
@@ -8448,10 +8487,10 @@ def one_event(g):
 def first_attack(g) -> int:
     """The pod's first turn with a combat step that matters. No rule has one:
     a creature attacks when it has been there a turn (302.6), so with a real
-    deck (§0z351) it is turn 1 and the creatures decide. `first_attack_turn`
+    deck (§0z351) it is the first and the creatures decide. `first_attack_turn`
     sets one, and 3 stands for it where the pod's board was a count."""
     turn = g.cfg.get("first_attack_turn")
-    return turn if turn is not None else 1 if PD.on(g.cfg) else 3
+    return turn if turn is not None else 0 if PD.on(g.cfg) else 3
 
 
 def chip_damage_seat(g, i) -> None:

@@ -469,7 +469,7 @@ EPICURE_OF_BLOOD = C("Epicure of Blood", "Creature", {"gen": 4, "B": 1}, 4, 4,
 # "Whenever a land an opponent controls enters, that player loses 2 life and
 # you gain 2 life." karlov.polluted_bonds, on the pod's turn.
 POLLUTED_BONDS = C("Polluted Bonds", "Enchantment", {"gen": 3, "B": 2},
-                   priority=7.0)
+                   priority=7.0, threat=7.0)
 # "{T}: Add one mana of any color. Whenever you tap this land for mana, target
 # opponent creates a 1/1 colorless Spirit creature token." Any colour is W or
 # B in this list. karlov.orchard_tapped, from spend_lg.
