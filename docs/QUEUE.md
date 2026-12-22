@@ -14,7 +14,7 @@ edhmc.pending` is the ledger, and `docs/STATUS.md` prints it.
 What is closed and where it went:
 
 - 19, 15, 1b/3, 9, 10, 13, 14, 14-old, 14b, 16, 16b, 17-old, 11, 12, 8,
-  8-old, 17, 21, 2, 4, 8b, 0b-i, 23, 0c, 25, 26, 27, 20b, 24, 31, 35, 36, 38, 39, 40, 41, 42, 43, 37, 44, 46, 47, 48, 51, 53, 55, 59, 60 and 61 are closed, each in
+  8-old, 17, 21, 2, 4, 8b, 0b-i, 23, 0c, 25, 26, 27, 20b, 24, 31, 35, 36, 38, 39, 40, 41, 42, 43, 37, 44, 46, 47, 48, 51, 53, 55, 56, 59, 60 and 61 are closed, each in
   `docs/HISTORY.md` under "Queued items closed …".
 - 20, 20-old, 20-old2, 22, 7 and 8c were answered or superseded, and are in
   `docs/HISTORY.md` under "Queued items answered or superseded, moved
@@ -487,53 +487,6 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     karlov's cache is SUSPECT until its rebuild -- the one thing left of
     this item, the owner's to schedule. Never `--verified`. The grep's
     finds are item 56.
-
-56. **THE SAME FLAT-RATE SHAPE IN THREE MORE PLACES (the owner, 2026-11-29:
-    "go ahead and queue these"; found by item 54's grep, §0z281).** Each
-    reads a per-round constant where the pod now has an event or a
-    property:
-    - **rendmaw, Arasta of the Endless Web and March of the World Ooze.**
-      - Arasta ("whenever an opponent casts an instant or sorcery spell")
-        rolls `opp_instant_rate` (0.8) once a round in `upkeep`, and also
-        hears counterspells (`opponent_cast_on_your_turn`).
-      - March ("whenever an opponent casts a spell, if it's not their
-        turn") hears counterspells only. Its docstring calls that a floor.
-      - The fix: both read `opponents.pod_cast` through `on_pod_cast`. For
-        Arasta, the instant and sorcery kinds; for March, every spell
-        whose caster is not the seat whose turn it is (`own`, the
-        Rhystic Study split). The roll goes. A counterspell already
-        reaches `pod_cast` as kind "counter", so the
-        `opponent_cast_on_your_turn` path must not count it a second time.
-      - Before building, read which pod kinds are instants or sorceries
-        off the census (`decks/_pod_mana.py`), not from memory.
-    - **karlov and lorehold, Land Tax (and Polluted Bonds, a karlov
-      candidate).** Both read `opp_land_plateau`: the best opponent's land
-      count is the pod's turn, plateauing at 8. The pod has had real land
-      drops since §0z236 (`land_drops`, `pod_mana_row`). Land Tax wants
-      the most lands any opponent controls; Polluted Bonds wants each land
-      entering, by player.
-    - **lorehold, spell mastery's damage** (`opp_avg_power`, 2.5 a body):
-      under `pod_bodies` the exiled bodies carry their own power.
-    - **Protocol, as item 54**: each behind its own switch, OFF; OFF
-      bit-identical on every active deck; an identity reach counter that
-      counts only under the switch; a paired ON/OFF at N=15,000; then the
-      owner's flip.
-    - **Cost**: rendmaw's baseline (the March and Arasta half), lorehold's
-      (Land Tax, spell mastery), karlov's (Land Tax). A rebuild for each
-      deck flipped, the owner's to schedule -- karlov's can ride item 54's.
-    **BUILT AND MEASURED 2026-11-30, ALL THREE OFF (§0z284)** (the owner:
-    "Let's go ahead with item number 56 with 55 in mind for after"). OFF
-    bit-identical on all six active decks, every output key of the staged
-    lists at 2,000 seeds; each identity 0. ON minus OFF, N=15,000 paired, at
-    T20: `rendmaw_pod_casts` **-0.0035 ±0.0017** (Arasta's flat roll was the
-    overstatement; March cannot be reached -- the pod casts nothing on a
-    rival's turn); `pod_land_counts` karlov **-0.0059 ±0.0026**, lorehold
-    **-0.0119 ±0.0035** (Land Tax fires about half as often on the pod's
-    real drops); `searing_light_bodies` **+0.0027 ±0.0023**. Arasta's share
-    of the pod's answers that are instants or sorceries is generated
-    (`_pod_mana.POD_SPELL_SHARE`). Polluted Bonds is built and pinned, not
-    re-measured. **ON since 2026-12-22 (§0z359, the owner: "yes, do the
-    threat scale and items 1-3"). DONE**; its rebuild is item 62's.
 
 57. **THE SAGA DECK (the owner, 2026-12-01: "I'm looking at either Narci,
     Sigurd, Garnet, or Dathon. Please go ahead and begin the setup while I
