@@ -66,7 +66,8 @@ class Card:
         # A plain anthem is `pod_permanents.body_shift`'s, §0z349.
         self.statics = tuple(e for e in self.effects.get("static", ())
                              if e[0] != "anthem")
-        self.busy = any(w in self.effects for w in EVENTS)
+        self.busy = (any(w in self.effects for w in EVENTS)
+                     or any(e[0] in SX.BUSY for e in self.statics))
         self.quality = CO.quality(self.colours, self.types)
         self.taken = False              # `pod_theft` fills in the rest
         self.body = self.leader = None
@@ -555,6 +556,7 @@ def fetch_lands(g, o, n) -> None:
 # scores the owner's decks carry (`Card.threat`): 89 such cards of theirs are in
 # the census, and the line through them is this (§0z353).
 BUSY_THREAT, BUSY_THREAT_PER_MV, TOP_THREAT = 5.3, 0.38, 9.0
+WORN_THREAT = 4.2               # Swiftfoot Boots and Lightning Greaves, theirs
 
 
 def spell_threat(card) -> float:
@@ -567,6 +569,8 @@ def spell_threat(card) -> float:
         out = max(out, card.body.power * 0.8)
     if card.busy:
         out = max(out, BUSY_THREAT + BUSY_THREAT_PER_MV * card.mv)
+    elif any(e[0] == "wear" and e[1] for e in card.statics):
+        out = max(out, WORN_THREAT)
     return min(TOP_THREAT, out + 2.0 * (card.kind == "finisher"))
 
 

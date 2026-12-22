@@ -22,7 +22,11 @@ import edhmc.opponents as OPP
 import edhmc.pod_events as EV
 
 Shift = namedtuple("Shift", "dp dt rules", defaults=(0, 0, ()))
-BUSY = frozenset({"less", "tokens", "counters", "again", "top"})
+# The ones that make a card feared as one that keeps doing something is
+# (`pod_decks.spell_threat`): the owner's lists score 25 such cards 6.4 on
+# average, the line says 6.6. What an Equipment grants is worth less to them.
+BUSY = frozenset({"lord", "less", "lands", "play", "top", "tokens", "treasure",
+                  "counters", "again", "quiet", "clamp"})
 CLAMPS = 3                     # creatures killed for cards, a turn
 
 
