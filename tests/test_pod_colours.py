@@ -48,7 +48,7 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   nothing goes back                             -> H, K
   a stealing spell is always worth it           -> H
   nobody leaves the game                        -> K
-  nothing is heard                              -> J, L, M, N, O
+  nothing is heard                              -> J, L, M, N, O, P
   every spell passes the filter                 -> L, N
   nothing waits for the end of your turn        -> M
   nobody pays                                   -> M, O
@@ -388,10 +388,11 @@ def run_cases():
     hears(g)
     onto(o, beast("Bond", effects=(("gain", "drain", "", 1),
                                  ("gain", "life", "", 1))))
-    life = g.your_life
+    life = g.your_life = 500.0
     for _ in range(100):
         OPP.pod_gain_life(g, o, 1)
-    check("P a loop ends", life - g.your_life <= 20, True)
+    check("P a loop ends, and what is no loop is heard",
+          100 <= life - g.your_life <= 120, True)
 
     # -- Q
     got = []
@@ -455,10 +456,9 @@ def main():
         "nobody leaves the game":
             ({"K"}, [(TH, "left_the_game", lambda g, o: None)]),
         "nothing is heard":
-            ({"J", "L", "M", "N", "O"}, [(EV, "tell", lambda *a, **k: None)]),
+            ({"J", "L", "M", "N", "O", "P"}, [(EV, "tell", lambda *a, **k: None)]),
         "every spell passes the filter":
-            ({"L", "N"}, [(EV, "TESTS", dict.fromkeys(EV.TESTS,
-                                                      lambda s: True))]),
+            ({"L", "N"}, [(EV, "fits", lambda filt, s, o: True)]),
         "nothing waits for the end of your turn":
             ({"M"}, [(EV, "WAITS", frozenset())]),
         "nobody pays":

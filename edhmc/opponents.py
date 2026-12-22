@@ -199,7 +199,7 @@ class Opponent:
     # until its next (302.6). Emptied at its untap step.
     sick: list = field(default_factory=list)
     # Turns it has had more than the rounds say: 1 if it is seated before you
-    # (§0z359).
+    # (§0z362).
     ahead: int = 0
     # THE KILL AS A ROUTE OF PIECES (item 24, change 2; `pod_threats`, OFF).
     # `route` is its kind, `pieces` the pre-rolled ThreatPieces it needs,
@@ -821,7 +821,7 @@ POD_DEFAULTS = {
     "pod_coloured_mana": True,
     "pod_event_triggers": True,
     # 103.1: the starting player is chosen at random. None rolls your seat;
-    # 0 to 3 is a seat, 0 going first (§0z359). It needs the pod's real decks:
+    # 0 to 3 is a seat, 0 going first (§0z362). It needs the pod's real decks:
     # the older pod's rows are written for a table you start.
     "your_seat": None,
     # The table reads a rival's board, not the clock (§0z359).
@@ -8149,7 +8149,7 @@ def _pod_phase(g, before_act=None):
 def before_your_first_turn(g) -> None:
     """103.1, 103.8: the starting player is chosen at random and turns go in
     order from there, so the opponents seated before you each take a turn
-    before your first (§0z359).
+    before your first (§0z362).
 
     THE ROUND IS STILL "YOU, THEN THE SEATS IN ORDER": from seat s you follow
     the last s of them, whose first turns are the pod's round 0. Their clocks
@@ -8222,7 +8222,7 @@ def _pod_seat_round(g, before_act=None, seats=None) -> None:
             if not old and not opp.alive:
                 continue                  # an eliminated player has no turn
             if seats is not None and i not in seats:
-                continue                  # 103.8: it goes after you (§0z359)
+                continue                  # 103.8: it goes after you (§0z362)
             flash_in(g, opp)       # §0z343: the end of the turn before its own
             if game_over(g):
                 break

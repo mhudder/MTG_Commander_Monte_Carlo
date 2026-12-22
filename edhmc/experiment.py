@@ -401,10 +401,25 @@ POD_PRE_0Z348 = {
     "threat_clock_shift": 4.3,
 }
 
+# The pod before queue item 62's last round (§0z358-§0z362): you go first, a
+# rival is as scary as the clock says, the flat rates of item 56, and cards
+# whose static abilities do nothing. The lists' threat scores and what the
+# census reads of a trigger have no switch.
+POD_PRE_0Z358 = {
+    "your_seat": 0,
+    "pod_threat_from_board": False,
+    "pod_static_text": False,
+    "pod_land_counts": False,
+    "rendmaw_pod_casts": False,
+    "searing_light_bodies": False,
+    "threat_clock_shift": 4.1,
+}
+
 # The pod before §0z353-§0z357 (the owner, 2026-12-22): any mana paid for any
 # card, only you were countered, and "whenever" was once a turn. Protection,
 # theft and the card data have no switch, being card text.
 POD_PRE_0Z353 = {
+    **POD_PRE_0Z358,
     "pod_rivals_counter": False,
     "pod_coloured_mana": False,
     "pod_event_triggers": False,

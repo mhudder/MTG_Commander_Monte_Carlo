@@ -47,7 +47,7 @@ TAXED = frozenset({"ocast", "acast", "odraw"})
 THAT = TAXED | {"oenters", "odies", "odiscard"}    # "that player"
 SEEN = frozenset({"oenters", "odies", "olose"})     # what `look` tells
 AMOUNT = -3             # "that much"
-CAP = 20                # triggers of one card, a round
+CAP = 20                # triggers of one card set off by others, a round
 DEPTH = 6               # one trigger's effect setting off the next
 WAITS = frozenset({"answer", "steal", "discard", "wheel"})
 FOR = {"cast": ("ycast", "ocast", "acast"), "draw": ("ydraw", "odraw", None),
@@ -254,10 +254,11 @@ def hear(g, o, when, by, what, n, before=(), amount=0) -> None:
 
 def fire(g, o, card, when, e, tax, by, amount=0) -> None:
     d, of = o.deck, id(card.base if card.taken else card)    # held for good
-    if d.fired.get(of, 0) >= CAP or g.pod_event_depth >= DEPTH:
-        g.m["pod_events_capped"] += 1
-        return
-    d.fired[of] = d.fired.get(of, 0) + 1
+    if g.pod_event_depth:                # set off by another trigger: a loop?
+        if d.fired.get(of, 0) >= CAP or g.pod_event_depth >= DEPTH:
+            g.m["pod_events_capped"] += 1
+            return
+        d.fired[of] = d.fired.get(of, 0) + 1
     g.m["pod_events"] += 1
     g.m[f"pod_event_{when}"] += 1
     if tax and by is not None:
