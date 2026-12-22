@@ -42,8 +42,8 @@ the complete, reasoned list)
 The pod's lands are a count (`Opponent.lands_lost` is what Wasteland, Strip
 Mine, Dust Bowl and Tectonic Edge take off it, §0z344); its creatures (§0z342)
 and its artifacts, enchantments and planeswalkers (§0z344) are objects your
-answers aim at. Effects that read an OPPONENT drawing a card (Mind's Eye) or
-an opponent's individual graveyard or hand are blind: neither is an object.
+answers aim at. Each has a library, a hand and a graveyard (§0z348), so an
+opponent drawing a card (Mind's Eye) is an event.
 
 LAND ANIMATION, WHICH USED TO BE THE HOLE IN THIS ENGINE
 ---------------------------------------------------------
@@ -147,6 +147,7 @@ from edhmc.engine import (cleanup_step, late_land_main2, backwoods_pool,
                           convoke_pool, x_plan, x_cost, largest_x, run_game)
 from edhmc.decks._evasion import ELF_ELEMENTAL, FOREST, HUMAN, PLANT, LAND_RULES
 from edhmc import opponents as OPP
+from edhmc import pod_decks as PD
 from edhmc import pod_permanents as PP
 from edhmc import engine as EN
 
@@ -2514,7 +2515,7 @@ class AzusaGame(BaseGame):
         if (not self.has("Quirion Ranger")
                 or getattr(self, "quirion_turn", None) == self.quirion_key()
                 or not OPP.you_block_on(self)
-                or OPP.pod_turn(self) < self.cfg.get("first_attack_turn", 3)):
+                or OPP.pod_turn(self) < OPP.first_attack(self)):
             return False
         o = self.opponents[i]
         if not o.alive or not OPP.combat_bodies(OPP.pod_bodies(self, o)):
@@ -3509,19 +3510,20 @@ class AzusaGame(BaseGame):
         draw step that follows this upkeep -- every turn, its first included
         (103.8c) -- and you pay from what you left untapped on your own turn
         (502.3: it stays untapped through theirs), a Treasure included, when
-        the draw is safe (§0z42). One draw an opponent turn: the pod casts
-        no draw spells. `pod_mana` off is the old engine, where the card did
+        the draw is safe (§0z42). `pod_mana` off is the old engine, where the card did
         nothing (its own switch is removed, §0z335)."""
         if not (self.has("Mind's Eye") and OPP.pod_mana_on(self)
                 and self.opponents[i].alive):
             return
-        self.m["minds_eye_triggers"] += 1
-        if not draw_is_safe(self, 1):
-            return
-        if not self.pay({"gen": 1}):
-            return
-        self.draw(1)
-        self.m["minds_eye_draws"] += 1
+        # Its draw step's card, and with a real deck those it drew by its
+        # spells and engines since its last turn (§0z348).
+        o = self.opponents[i]
+        for _ in range(1 if o.deck is None else max(1, o.deck.before)):
+            self.m["minds_eye_triggers"] += 1
+            if not draw_is_safe(self, 1) or not self.pay({"gen": 1}):
+                return
+            self.draw(1)
+            self.m["minds_eye_draws"] += 1
 
     def verdant_kraken_tokens(self, upkeeps: int):
         """Verdant Kraken: "At the beginning of EACH PLAYER'S upkeep, you
@@ -4491,7 +4493,7 @@ class AzusaGame(BaseGame):
         if self.cfg.get("nissa_doom_rule", "expected") == "power":
             # §0z276's first predictor, kept to reproduce its measure
             if not OPP.you_block_on(self) or OPP.pod_turn(self) + 1 < \
-                    self.cfg.get("first_attack_turn", 3):
+                    OPP.first_attack(self):
                 return False
             power = 0
             for o in OPP.living(self):
@@ -5192,9 +5194,9 @@ def memory_jar_crack(g) -> None:
     this turn waits for the next: it is cracked here only. The artifact
     needs no mana and has no summoning sickness (302.6 is creatures).
 
-    NOT MODELLED: the pod's half -- each opponent's seven for your turn,
-    with their instants in it. The pod holds no hand (§4), so the row is a
-    CEILING by that half. The old rule was the card blank (§0z335)."""
+    THE POD'S HALF (§0z348, with real decks) is only what it costs them:
+    seven cards of each library, into the graveyard. NOT MODELLED: the
+    instants among the seven, for your turn: a small ceiling. The old rule was the card blank (§0z335)."""
     if g.jar_exiled is not None:
         return
     jar = next((p for p in g.board if p.card.name == MEMORY_JAR
@@ -5207,6 +5209,7 @@ def memory_jar_crack(g) -> None:
     g.graveyard.append(jar.card)
     g.jar_exiled, g.hand = g.hand, []
     g.draw(7)
+    PD.they_mill(g, 7)
     g.m["memory_jar_cracks"] += 1
 
 

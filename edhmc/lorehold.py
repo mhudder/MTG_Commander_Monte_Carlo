@@ -41,6 +41,7 @@ from edhmc.engine import (cleanup_step, late_land_drop, BaseGame, finish,
                           turn_knob, spell_mastery, run_game)
 from edhmc import engine as EN
 from edhmc import opponents as OPP
+from edhmc import pod_decks as PD
 from edhmc.decks._evasion import FLASHBACK, REBOUND
 
 # Cards that can put a chosen card from hand onto the top of your library.
@@ -1240,12 +1241,19 @@ SPELL_DRAWS = {"draw2": 2, "draw2_treasure": 2, "draw4": 4,
                "extra_turn": 4, "wheel": 7}
 
 
+def borrowed_draws(g, n) -> int:
+    """What Borrowed Knowledge draws with `n` cards discarded: the better of
+    its modes, an opponent's hand (§0z348) only while the library has it."""
+    theirs = PD.biggest_hand(g)
+    return theirs if theirs > n and draw_is_safe(g, theirs) else n
+
+
 def spell_draws(g, card) -> int:
-    """How many cards resolving `card` would draw. Borrowed Knowledge's is the
-    hand it discards (the pre-cast hand, less the card itself)."""
+    """How many cards resolving `card` would draw. Borrowed Knowledge's is
+    `borrowed_draws` of the pre-cast hand, less the card itself."""
     if card.script == "borrowed_knowledge":
         if g.cfg.get("borrowed_knowledge_discard", True):
-            return max(0, len(g.hand) - (card in g.hand))
+            return borrowed_draws(g, max(0, len(g.hand) - (card in g.hand)))
         return 2
     if card.script == "apex" and not g.cfg.get("apex_ten_mana", True):
         return 4
@@ -1975,6 +1983,7 @@ def apply_spell_effects(g, card, is_copy=False, was_cast=True,
         discard_triggers(g, len(g.hand))
         g.graveyard.extend(g.hand)
         g.hand = []
+        PD.they_wheel(g, 7)                                  # §0z348
         _draw_into_hand(g, 7)
         tithe_forced_draws(g, 7)             # "EACH player ... draws seven"
     elif sc == "borrowed_knowledge":
@@ -1982,10 +1991,8 @@ def apply_spell_effects(g, card, is_copy=False, was_cast=True,
         #  number of cards in TARGET OPPONENT'S HAND. • Discard your hand,
         #  then draw cards equal to the NUMBER OF CARDS DISCARDED THIS WAY."
         #
-        # MODE 2, because mode 1 is unmodelable rather than unimplemented:
-        # this opponent model has no hand to count (§4). Said out loud because
-        # the two modes are not close — mode 1 is how the card is usually cast
-        # and is strictly better against a full grip, so this is a FLOOR.
+        # The better of the two since §0z348 (the pod has hands to count);
+        # MODE 2 without `pod_real_decks`.
         #
         # IT WAS `draw2`, AND KNOWN_ISSUES §0f PRESCRIBES THE WRONG FIX. That
         # section says to reuse the `wheel` script above; a wheel draws a flat
@@ -2007,7 +2014,10 @@ def apply_spell_effects(g, card, is_copy=False, was_cast=True,
             discard_triggers(g, n)
             g.graveyard.extend(g.hand)
             g.hand = []
-            _draw_into_hand(g, n)
+            draws = borrowed_draws(g, n)
+            if draws > n:
+                g.m["borrowed_from_pod"] += draws - n
+            _draw_into_hand(g, draws)
             g.m["borrowed_discards"] += n
         else:
             _draw_into_hand(g, 2)      # the pre-2026-09-11 `draw2` stand-in
@@ -2160,22 +2170,21 @@ def jeskas_will(g):
         - Exile the top three cards of your library. You may play them this
           turn.
 
-    ONLY THE SECOND MODE IS MODELLED, and the card's row is a FLOOR for it.
-    The first counts an OPPONENT'S HAND, and this project's pod does not have
-    one -- opponents are an abstract threat level, not players with cards
-    (§4). That is the identical limit §0z14 recorded for Borrowed Knowledge's
-    mode 1, and it is why this card belongs in PARTLY_MODELLED: a HIGH score
-    is evidence, a LOW score is not.
-
-    At a real table the first mode is most of the card -- it is the reason
-    Jeska's Will is played in cEDH, routinely adding four to seven red mana.
-    Reading this row as the card's value would understate it badly.
+    BOTH MODES WITH LOREHOLD OUT SINCE §0z348: the pod has hands to count
+    (`pod_real_decks`), and the mana is floating {R} (`apex_mana`), spent on
+    the three cards first and lost with the turn. Without her, the second
+    mode: this pilot never takes the mana alone, a floor.
 
     The "you MAY play them this turn" half is modelled as apex_of_power models
     its own exile: cast what the mana can afford, best first, and whatever is
     left is GONE rather than drawn. Lands among the three are lost, because
     this engine's land drop comes from hand.
     """
+    n = PD.biggest_hand(g) if g.commander_cast else 0
+    if n and g.in_main and (g.apex_mana == 0 or g.apex_color == "R"):
+        g.apex_color = "R"
+        g.apex_mana += n
+        g.m["jeska_mana"] += n
     exiled = [g.library.pop() for _ in range(min(3, len(g.library)))]
     g.m["jeska_exiled"] += len(exiled)
     pool = [c for c in exiled if not c.is_land]
@@ -3278,7 +3287,7 @@ def draw_land_windows(g):
       Lorehold on the battlefield: her rummage already took each turn's
         first draw, so the land's is a plain draw (Mikokoro) or a rummage
         (the Sanitarium) on what the windows left, after the round.
-    The opponents' draws are blind (§4). The Sanitarium's discard is the
+    The opponents draw too (§0z348), and discard. The Sanitarium's discard is the
     rummage's pick, to the graveyard (Artist's Talent's rule)."""
     ready = _draw_lands_ready(g)
     if not ready or g.result is not None:
@@ -3304,10 +3313,13 @@ def _draw_lands_ready(g) -> list:
 def _draw_land_activate(g) -> None:
     g.float_mana -= 3
     g.m["draw_land_activations"] += 1
+    PD.they_draw(g, 1)                                       # §0z348
     tithe_forced_draws(g, 1)             # "EACH player draws a card"
 
 
 def _sanitarium_discard(g, land) -> None:
+    if land.card.name == "Geier Reach Sanitarium":
+        PD.they_discard(g, 1)
     if land.card.name == "Geier Reach Sanitarium" and g.hand:
         worst = rummage_discard_choice(g)
         remove_card(g.hand, worst)

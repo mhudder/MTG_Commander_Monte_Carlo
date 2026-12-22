@@ -72,6 +72,9 @@ from edhmc.experiment import DEFAULT_CFG
 from edhmc.registry import DECKS
 from tests import test_oracle_remainder as B
 
+# These cases set the pod's board by hand: a pod with no deck (§0z348).
+DEFAULT_CFG = dict(DEFAULT_CFG, pod_real_decks=False)
+
 LAB = "Havengul Laboratory // Havengul Mystery"
 
 MUTATE = "--mutate" in sys.argv

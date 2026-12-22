@@ -241,6 +241,8 @@ POD_V4 = dict(_POD_DEFAULTS)
 # this pod's, and `dict(DEFAULT_CFG, **POD_PRE_COMBAT)` plays it exactly,
 # the re-fit's rate included (§0z204).
 POD_PRE_COMBAT = {
+    "pod_real_decks": False,
+    "attack_pod_walkers": False,
     "attacker_deaths": False,
     "you_block": False,
     "rival_combat": False,
@@ -255,6 +257,8 @@ POD_PRE_COMBAT = {
 # `dict(DEFAULT_CFG, **POD_PRE_ITEM45)` plays it exactly, the old rate
 # included.
 POD_PRE_ITEM45 = {
+    "pod_real_decks": False,
+    "attack_pod_walkers": False,
     "route_kills": False,
     "pod_attacks_walkers": False,
     "held_answers": False,
@@ -269,6 +273,8 @@ POD_PRE_ITEM45 = {
 # `dict(DEFAULT_CFG, **POD_PRE_ITEM50)` plays it exactly, the old rate
 # included.
 POD_PRE_ITEM50 = {
+    "pod_real_decks": False,
+    "attack_pod_walkers": False,
     "pod_mana": False,
     "pod_answer_mana": False,
     "pod_tax_mana": False,
@@ -281,6 +287,8 @@ POD_PRE_ITEM50 = {
 # The pod before item 52's mana creatures (§0z247, the owner, 2026-11-22):
 # `dict(DEFAULT_CFG, **POD_PRE_ITEM52)` plays the pod of `376c121`.
 POD_PRE_ITEM52 = {
+    "pod_real_decks": False,
+    "attack_pod_walkers": False,
     "pod_mana_creatures": False,
 }
 
@@ -288,6 +296,8 @@ POD_PRE_ITEM52 = {
 # cap"): an arriving body charged its rolled mana value, 1..4, whatever the
 # opponent's sources.
 POD_PRE_0Z264 = {
+    "pod_real_decks": False,
+    "attack_pod_walkers": False,
     "pod_body_mv_cap": False,
 }
 
@@ -295,6 +305,8 @@ POD_PRE_0Z264 = {
 # bodies"): development charged, never gated, at today's growth rate. With
 # the cost cap it is the 0.4871 pod item 52's re-fit holds.
 POD_PRE_0Z266 = {
+    "pod_real_decks": False,
+    "attack_pod_walkers": False,
     "pod_develop_gated": False,
     "pod_gate_reserve": True,
     "pod_growth_rate": 0.7,
@@ -303,6 +315,8 @@ POD_PRE_0Z266 = {
 # The pod before item 62 (§0z341, the owner, 2026-12-21): its creatures had no
 # keyword but flying, and no opponent had a commander.
 POD_PRE_ITEM62 = {
+    "pod_real_decks": False,
+    "attack_pod_walkers": False,
     "combat_kills": False,
     "pod_stack": False,
     "pod_permanents": False,
@@ -319,6 +333,8 @@ POD_PRE_ITEM62 = {
 # The pod before §0z342 (the owner, 2026-12-22): its creatures' sizes, costs and
 # flight rolled from spreads nobody had data for, only their keywords real.
 POD_PRE_0Z342 = {
+    "pod_real_decks": False,
+    "attack_pod_walkers": False,
     "combat_kills": False,
     "pod_stack": False,
     "pod_permanents": False,
@@ -334,6 +350,8 @@ POD_PRE_0Z342 = {
 # flash, indestructible or ward. NOT the pod §0z342 measured: that one also got
 # bodies it never paid for (`charge_growth`, a bug, no switch).
 POD_PRE_0Z343 = {
+    "pod_real_decks": False,
+    "attack_pod_walkers": False,
     "combat_kills": False,
     "pod_stack": False,
     "pod_permanents": False,
@@ -346,6 +364,8 @@ POD_PRE_0Z343 = {
 # The pod before §0z344 (the owner, 2026-12-22): its artifacts, enchantments
 # and planeswalkers were a count of rocks and the pieces of its kill.
 POD_PRE_0Z344 = {
+    "pod_real_decks": False,
+    "attack_pod_walkers": False,
     "combat_kills": False,
     "pod_stack": False,
     "pod_permanents": False,
@@ -356,6 +376,8 @@ POD_PRE_0Z344 = {
 # The pod before §0z345 (the owner, 2026-12-22): every answer resolved, no
 # counterspell was ever answered, and nothing was sacrificed in response.
 POD_PRE_0Z345 = {
+    "pod_real_decks": False,
+    "attack_pod_walkers": False,
     "combat_kills": False,
     "pod_stack": False,
     "threat_clock_shift": 4.0,
@@ -364,8 +386,18 @@ POD_PRE_0Z345 = {
 # The pod before §0z346 (the owner, 2026-12-22): a combat kill was 40 power
 # from nowhere in a main phase.
 POD_PRE_0Z346 = {
+    "pod_real_decks": False,
+    "attack_pod_walkers": False,
     "combat_kills": False,
     "threat_clock_shift": 4.0,
+}
+
+# The pod before §0z348-§0z352 (the owner, 2026-12-22): its creatures came from
+# a pool that never ran out, its removal was a rate a turn, and nothing it
+# played but a keyword, a rock or an engine's role did anything.
+POD_PRE_0Z348 = {
+    "pod_real_decks": False,
+    "attack_pod_walkers": False,
 }
 
 # The X spells before item 45's flip (§0z248, the owner, 2026-11-22: "flip
@@ -391,6 +423,8 @@ PRE_ITEM45 = {
 # The pod before §0z140: no bodies, no routes, no responses. Every table and
 # every number in KNOWN_ISSUES dated before 2026-10-15 is this pod's.
 POD_PRE_V4 = {
+    "pod_real_decks": False,
+    "attack_pod_walkers": False,
     "pod_bodies": False,
     "pod_threats": False,
     "rearm_rule": "keep",

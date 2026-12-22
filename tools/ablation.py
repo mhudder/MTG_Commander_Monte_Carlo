@@ -1162,6 +1162,11 @@ PARTLY_MODELLED = {
             "graveyard to your hand'. A floor.",
     },
     "azusa": {
+        "Greater Good":
+            "MODELLED since §0z345 (a row measured before it is a blank): "
+            "in response to removal, a doomed creature of power 4 or more is "
+            "sacrificed for its power in cards, then three are discarded. "
+            "NOT: the sacrifice on your own turn. A floor.",
         # The owner's proposal, 2026-11-22 (§0z249).
         "Hexhaven Invigorator":
             "MODELLED: the 6/6 vigilance body, and 'whenever this creature "
@@ -2787,11 +2792,8 @@ KNOWN_BLIND = {
         # little on the pod's turns -- so what is missing is the pod's half
         # (§4), and blind is the right label.
         "Hall of Gemstone",
-        # a sac-for-value engine whose real value depends on WHEN to fire it
-        # -- exactly the judgement-heavy timing this project is cautious
-        # about automating (see "the greedy policy is the largest source of
-        # model error")
-        "Greater Good",
+        # (Greater Good left for PARTLY_MODELLED in §0z348: §0z345's response
+        # to removal had been acting on it.)
         # (Abundance left 2026-10-14 for SCRIPTED, item 24's change 4. Its
         # reason -- "replaces every draw() call ... too much retrofitting" --
         # was a claim with a date on it (§0z13): every draw has gone through

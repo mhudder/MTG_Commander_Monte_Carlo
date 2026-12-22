@@ -28,6 +28,7 @@ import itertools
 import random
 
 import edhmc.opponents as OPP
+from edhmc import pod_decks as PD
 
 # What a card of the pod's library is to `opponents.land_drops`: a string, so
 # every rule there reads it as before, that also says which card it is.
@@ -43,11 +44,12 @@ class LibCard(str):
 
 class PodPerm:
     """One permanent of an opponent's that is no creature."""
-    __slots__ = ("types", "mv", "role", "a", "b", "hardy", "on")
+    __slots__ = ("types", "mv", "role", "a", "b", "hardy", "on", "card")
 
     def __init__(self, row):
         self.types, self.mv, self.role, self.a, self.b, self.hardy = row
         self.on = None                      # the body an Equipment or Aura is on
+        self.card = None                    # `pod_decks.Card`, §0z348
 
     def __repr__(self):
         return f"<{self.types}{self.mv} {self.role} {self.a}/{self.b}>"
@@ -158,7 +160,12 @@ def upkeep(g, i) -> None:
         return
     drain = made = 0
     o.engine_cards = 0
+    real = o.deck is not None
+    if real:
+        PD.upkeep(g, i)
     for p in list(o.perms):
+        if real and PD.has_text(g, p):       # its own text did it, above
+            continue
         if p.role in ("draw", "walker"):
             o.engine_cards += 1
         elif p.role == "treasure":
@@ -167,6 +174,8 @@ def upkeep(g, i) -> None:
             drain += p.a
         elif p.role == "tokens" and OPP.pod_bodies_on(g):
             _token(g, o, p)
+    if real and o.engine_cards:
+        PD.draw(g, o, o.engine_cards)
     if made:
         o.treasures += made
         o.mana_left += made
@@ -268,11 +277,17 @@ def dearest_body(g, o) -> float:
 
 
 def body_shift(g, o) -> tuple:
-    """`opponents.pod_pt_shift` and this opponent's own anthems."""
+    """`opponents.pod_pt_shift` and this opponent's own anthems, its creatures'
+    included (a lord that says "other" counts itself: a small ceiling)."""
     dp, dt = OPP.pod_pt_shift(g)
     for p in o.perms:
         if p.role == "anthem":
             dp, dt = dp + p.a, dt + p.b
+    if o.deck is not None and PD.text_on(g, "creature"):      # a lord, §0z349
+        for b in o.bodies:
+            if b.card is not None and "static" in b.card.effects:
+                for _what, p, t in b.card.effects["static"]:
+                    dp, dt = dp + p, dt + t
     return dp, dt
 
 
@@ -323,7 +338,9 @@ def leave(g, o, p, fate) -> bool:
     p.on = None
     if p.role == "mana":
         o.mana_lost += p.a
-    if fate == "hand":
+    if o.deck is not None:                                    # §0z348
+        PD.perm_left(o, p, fate)
+    elif fate == "hand":
         o.perm_hand.append(p)
     if p.role == "anthem" and OPP.pod_bodies_on(g):
         OPP.kill_pod_bodies(g, o, lambda b: b.toughness <= 0)
@@ -441,6 +458,17 @@ def answer_perm(g, reach, anything=False):
     for i, o in enumerate(g.opponents):
         if not o.alive:
             continue
+        if "Creature" in reach.types and o.deck is not None:  # §0z349
+            for b in OPP.pod_bodies(g, o):
+                if ((policy != "all" and not PD.engine_body(g, b))
+                        or b.toughness > reach.max_toughness
+                        or b.mv < reach.min_mv
+                        or (reach.destroys and OPP.hardy_body(b))
+                        or (reach.targets and not OPP.aimable(g, b))):
+                    continue
+                kk = (PD.engine_body(g, b), b.mv, o.bracket, -i)
+                if key is None or kk > key:
+                    best, key = (o, b), kk
         for p in o.perms:
             if (not letters & set(p.types) or p.mv < reach.min_mv
                     or (reach.destroys and p.hardy)
@@ -468,6 +496,13 @@ def answered(g, name, reach, anything=False) -> bool:
     if pick is None:
         return False
     o, p = pick
+    if isinstance(p, OPP.PodBody):
+        if reach.targets and not OPP.pay_ward(g, p):
+            return False
+        PD.take(g, o, p, answer_fate(name, reach), by_you=True)
+        g.m["pod_engines_answered"] += 1
+        OPP.pod_gift(g, o, name)
+        return True
     leave(g, o, p, answer_fate(name, reach))
     g.m["pod_perms_answered"] += 1
     OPP.pod_gift(g, o, name)
@@ -543,8 +578,8 @@ def torment(g, x) -> None:
     opponent loses 3 life unless that player sacrifices a nonland permanent
     of their choice or discards a card." Each opponent's choice: a permanent
     that does nothing for it goes first; anything else, cheapest first, then
-    its creatures, smallest first, only while the rest would kill it. Its
-    cards in hand are not modelled: still a ceiling, a lower one."""
+    its creatures, smallest first, only while the rest would kill it. A card
+    of its hand goes before any of those (§0z348)."""
     for o in OPP.living(g):
         left, paid = int(x), 0
         while left > 0:
@@ -552,7 +587,10 @@ def torment(g, x) -> None:
             p = spare_permanent(g, o)
             if p is None and doomed:
                 p = min(o.perms, key=lambda p: p.mv, default=None)
-            if p is not None:
+            if o.deck is not None and (p is None or p.role != "other") \
+                    and PD.discard(g, o):                     # §0z348
+                pass
+            elif p is not None:
                 leave(g, o, p, "dies")
             elif not (doomed and sacrifice_body(g, o)):
                 break
@@ -579,6 +617,54 @@ def can_pay(g, n) -> bool:
     pay = getattr(g, "response_pay", None)
     return n <= 0 or (pay is not None
                       and pay({"gen": n}, dry=True, now=True))
+
+
+def walker_attack(g, o, group, scale=1.0, cmdr=None):
+    """YOU ATTACK A PLANESWALKER of the player you are attacking (508.1b;
+    §0z352, `attack_pod_walkers`): of an attack that does not kill the player,
+    the fewest attackers, the strongest first, that could take its most loyal
+    walker they can finish -- the pod's own rule at yours (`split_for_walker`,
+    A5). It still does what every other attacker does: the defending player
+    blocks it as before. (walker, the ids of the attackers sent), or None. A
+    commander aimed at the player goes at the player."""
+    if not group or not on(g.cfg) or not g.cfg.get("attack_pod_walkers", True):
+        return None
+    if sum(g.power_of(p) for p in group) * scale >= o.life:
+        return None
+    for w in sorted((p for p in o.perms if p.role == "walker" and p.a > 0),
+                    key=lambda p: -p.a):
+        sent, power = set(), 0.0
+        for p in sorted((p for p in group if p is not cmdr),
+                        key=g.power_of, reverse=True):
+            if power >= w.a:
+                break
+            sent.add(id(p))
+            power += g.power_of(p)
+        if power >= w.a:
+            g.m["pod_walker_attacks"] += 1
+            return w, sent
+    return None
+
+
+def walker_hit(g, o, w, group, sent, blocks, unblocked) -> float:
+    """The damage the attackers `sent` at walker `w` got past the blocks,
+    which comes off its loyalty (120.3c) and not off the player's life; at 0 it
+    dies (704.5i). Returns it, to be taken off the player's."""
+    dmg = 0.0
+    if blocks is not None:
+        for a, blks in blocks:
+            if id(a.perm) in sent and id(a.perm) not in unblocked:
+                dmg += OPP.got_through(a, blks)             # trample
+    for p in group:
+        if id(p) in sent and id(p) in unblocked:
+            dmg += max(0, g.power_of(p)) * (2 if OPP.double_strike_of(g, p)
+                                            else 1)
+    w.a -= int(dmg)
+    g.m["pod_walker_damage"] += dmg
+    if w.a <= 0 and any(w is p for p in o.perms):
+        g.m["pod_walkers_killed"] += 1
+        leave(g, o, w, "dies")
+    return dmg
 
 
 def open_defenders(alive) -> list:

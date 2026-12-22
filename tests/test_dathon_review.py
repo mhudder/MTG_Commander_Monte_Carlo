@@ -84,6 +84,9 @@ import edhmc.sagas as S
 from edhmc.decks import dathonlist_v1 as DL
 from edhmc.experiment import DEFAULT_CFG
 
+# These cases set the pod's board by hand: a pod with no deck (§0z348).
+DEFAULT_CFG = dict(DEFAULT_CFG, pod_real_decks=False)
+
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
 CFG = {}

@@ -52,7 +52,8 @@ verifies every citation resolves. Reorganise `KNOWN_ISSUES.md` around its ids;
                     subclass, §0z325) and dice (CR 706),
                     voting, opponents (shared pod model), pod_permanents
                     (the pod's noncreatures, §0z344), stack (§0z345),
-                    pod_kills (§0z346),
+                    pod_kills (§0z346), pod_decks (each opponent's
+                    real deck and hand, §0z348),
                     experiment (paired A/B), pending (ledger), registry, decks/
     tools/          entry points          diagnostics/  diag_* / run_*
     tests/          pinned mechanisms     results/      tables, logs; caches/
@@ -95,7 +96,8 @@ Generated files, regenerated with `--write`: `tools.status` (STATUS.md, COMMANDS
 `tools.knobs` (KNOBS.md), `tools.cache_manifest` (ABLATION_CACHES.md),
 `tools.tag_flying` (`decks/_evasion.py`), `tools.removal_census`
 (`decks/_removal.py`), `tools.pod_body_census` (`decks/_pod_bodies.py`),
-`tools.pod_permanent_census` (`decks/_pod_permanents.py`).
+`tools.pod_permanent_census` (`decks/_pod_permanents.py`),
+`tools.pod_deck_census` (`decks/_pod_decks.py`).
 
 **Did a shared-code change move a deck it should not have?** `opponents.py`
 and `engine.py` are in every deck's fingerprint, so check, don't argue — and

@@ -1,0 +1,595 @@
+#!/usr/bin/env python3
+"""The decks the pod plays: whole lists, one commander each, by bracket.
+
+    python -m tools.pod_deck_census            # print the census
+    python -m tools.pod_deck_census --write    # regenerate edhmc/decks/_pod_decks.py
+    python -m tools.pod_deck_census --fetch    # refresh the lists (EDHREC, minutes)
+
+QUEUE ITEM 62, THE POD PLAYS REAL DECKS (§0z348). Each opponent is one of the
+`TOP` commanders that led most decks in the past two years, at the pod's own
+bracket (2 Core, 3 Upgraded, 4 Optimized), and its 99 are EDHREC's AVERAGE
+DECK for that commander at that bracket: a real singleton list in the
+commander's colours, with its lands, its curve and its own removal. The lists
+are a committed SNAPSHOT (`results/edhrec_pod_decks.json`); only `--fetch`
+contacts the site. Every card's text and numbers are Scryfall's.
+
+A CARD IS ONE ROW: (name, types, mana value, kind, data, effects). `types` is
+letters: L land, C creature, A artifact, E enchantment, P planeswalker, B
+battle, I instant, S sorcery. THE KIND, and its data:
+
+  land      whether it enters tapped (a condition or a payment is read as met)
+  creature  its body: (mana value, power, toughness, flies, reach, black,
+            keywords, taps for mana, stays home, ward), `pod_body_census`'s
+  perm      the role row of `pod_permanent_census` (a rock is role "mana")
+  ramp      how many lands it puts onto the battlefield
+  answer    (scope "one", "all", "theirs" or "edict", what it does to what it hits, the
+            types it hits, how many, toughness at most, mana value at least,
+            the mana its overload costs or 0)
+  counter   what it counters
+  protect   saves its own creatures or permanents, at instant speed
+  finisher  a team pump or extra combat with no use before the last turn
+  spell     anything else: its effects are all it does
+
+THE EFFECTS are (when, what, n...), read a line at a time by `effects_of`.
+`when`: "etb" as it enters, "attack", "hit" (combat damage to a player),
+"dies" (itself), "death" (any creature of its controller's), "turn" (a
+repeating trigger or a {T} ability: once on each of its controller's turns,
+§0z344's judgement), "act" (an ability that costs mana) and "walker" (one that
+costs loyalty): their cost is the first number after `what`; "sac" (it
+sacrifices itself, the mana first), "cast" (a spell resolving). `what`: draw,
+treasure, token (n, power, toughness, flies), drain (each opponent),
+ping (one player), life,
+tutor, ramp, grow (+1/+1 counters on itself), recur (a creature card to hand 0
+or battlefield 1), discard (each opponent), wheel (each player's hand for
+seven new cards), answer (as above), anthem. THE NUMBERS NO TEXT GIVES are
+judgements: X is -1 on a spell with X in its cost (what the mana left over
+makes it) and `X_ELSE` (2) otherwise; "for each" is `FOR_EACH` (3); a cost that shrinks with
+the board or the graveyard is `CHEAPER_BY` (5) less. Of a
+"choose one" only one mode is taken, by the order of `MODES`.
+A line no rule reads does nothing: a FLOOR, counted in the printed census.
+"""
+import json
+import os
+import re
+import sys
+import time
+import unicodedata
+import urllib.error
+
+from tools import pod_body_census as BODY
+from tools import pod_permanent_census as PERM
+from tools.pod_body_census import EDHREC, REMINDER, _get, by_name
+from tools.pod_body_census import SNAPSHOT as COMMANDERS
+from tools.tag_flying import own_keyword
+from tools.removal_census import (LAND_FETCH, classify, classify_counter,
+                                  fate_of)
+
+SNAPSHOT = "results/edhrec_pod_decks.json"
+TOP = 300
+BRACKETS = {2: "core", 3: "upgraded", 4: "optimized"}
+MIN_DECKS = 20          # fewer lists of that bracket is no average
+
+
+def slug(name: str) -> str:
+    """EDHREC's page name for a commander."""
+    s = unicodedata.normalize("NFKD", name.split(" // ")[0])
+    s = s.encode("ascii", "ignore").decode().lower()
+    s = re.sub(r"[',.!?\"():]", "", s)
+    return re.sub(r"[^a-z0-9]+", "-", s).strip("-")
+
+
+def fetch() -> None:
+    ranked = json.load(open(COMMANDERS))["commanders"]
+    names = sorted(ranked, key=ranked.get, reverse=True)[:TOP]
+    cards, at, decks, missed = [], {}, [], []
+    for n, name in enumerate(names):
+        for b, word in BRACKETS.items():
+            page = f"average-decks/{slug(name)}/{word}.json"
+            try:
+                d = _get(EDHREC + page)
+            except urllib.error.HTTPError as e:
+                missed.append([name, b, e.code])
+                time.sleep(0.25)
+                continue
+            built = int((d.get("bracket_counts") or {}).get(str(b), 0))
+            lst = {}
+            for group in d["deck"]["cards"].values():
+                for card, k in group:
+                    lst[card] = lst.get(card, 0) + int(k)
+            for card in lst:
+                if card not in at:
+                    at[card] = len(cards)
+                    cards.append(card)
+            decks.append([d["deck"]["commander"], b, ranked[name], built,
+                          sorted([at[c], k] for c, k in lst.items())])
+            time.sleep(0.25)
+        if n % 25 == 0:
+            print(n, name, len(decks), len(cards), flush=True)
+    snap = {"fetched": time.strftime("%Y-%m-%d"), "cards": cards,
+            "decks": decks, "missed": missed}
+    with open(SNAPSHOT, "w") as f:
+        json.dump(snap, f, separators=(",", ":"))
+    print(f"wrote {SNAPSHOT}: {len(decks)} decks, {len(cards)} cards, "
+          f"{len(missed)} missed")
+
+
+OUT = "edhmc/decks/_pod_decks.py"
+X_ELSE, FOR_EACH = 2, 3
+CHEAPER_BY = 5          # "costs {1} less for each", delve, affinity
+MODES = ("answer", "draw", "tutor", "token", "treasure", "ramp", "recur",
+         "drain", "ping", "wheel", "discard", "grow", "life")
+N = {"a": 1, "an": 1, "one": 1, "another": 1, "two": 2, "three": 3, "four": 4,
+     "five": 5, "six": 6, "seven": 7, "x": -1, "that many": -1, "a number of": -1}
+NUM = r"(\d+|an?|one|another|two|three|four|five|six|seven|x|that many|a number of)"
+LETTERS = (("L", "Land"), ("C", "Creature"), ("A", "Artifact"),
+           ("E", "Enchantment"), ("P", "Planeswalker"), ("B", "Battle"),
+           ("I", "Instant"), ("S", "Sorcery"))
+
+
+def num(word) -> int:
+    return int(word) if word.isdigit() else N[word]
+
+
+def types_of(line) -> str:
+    return "".join(k for k, w in LETTERS if w in line)
+
+
+WHOLE = {"creature": "C", "artifact": "A", "enchantment": "E",
+         "planeswalker": "P"}
+
+
+def scope_types(seg) -> str:
+    """The letters a wipe's or a target's words name."""
+    if re.search(r"noncreature (?:, nonland )?permanent|noncreature, nonland",
+                 seg):
+        return "AEP"
+    if "permanent" in seg:
+        return "CAEP"
+    out = "".join(k for w, k in WHOLE.items()
+                  if re.search(rf"(?<!non)\b{w}s?\b", seg))
+    return out
+
+
+def answer_of(text):
+    """The "answer" data of this text, or None: `removal_census.classify`'s
+    reading, then what the clause can hit."""
+    if re.search(r"each (?:other )?(?:player|opponent) sacrifices (?:a|two) "
+                 r"(?:nontoken )?(?:creature|permanent)", text.lower()):
+        return ("edict", "dies", "C", 1, 99, 0, 0)
+    m = re.search(r"deals? (\d+|x) damage (?:divided[^.\n]*|to any target)",
+                  text.lower())
+    if m:                                    # Lightning Bolt, Inferno Titan
+        return ("one", "destroy", "C", 1,
+                -1 if m.group(1) == "x" else int(m.group(1)), 0, 0)
+    hit = classify(text)
+    if hit is None:
+        return None
+    kind, cls, clause = hit
+    m = re.search(r"overload ((?:\{[^}]+\})+)", text.lower())
+    over = mana_of(m.group(1)) if m else 0
+    if "you control" in clause and "don't control" not in clause \
+            and kind == "spot":
+        return None
+    m = re.search(r"deals (\d+|x) damage", clause)
+    try:
+        fate = "destroy" if cls == "destroy" else fate_of("", clause)
+    except ValueError:
+        return None
+    most = 99
+    if m:
+        most = -1 if m.group(1) == "x" else int(m.group(1))
+    m = re.search(r"-(\d+|x)/-(\d+|x)", clause)
+    if m:
+        most = -1 if m.group(2) == "x" else int(m.group(2))
+    if kind == "wipe":
+        segs = re.findall(r"\b(?:destroy|exile|return|sacrifices?) (?:all|each)"
+                          r"([^.\n]*)", text.lower()) or [clause]
+        named = "".join(scope_types(s.split(" that ")[0]) for s in segs)
+        types = "".join(k for k in "CAEP" if k in named) or "C"
+        theirs = "your opponents control" in clause or "don't control" in clause
+        return ("theirs" if theirs else "all", fate, types, 99, most, 0, over)
+    if "target" not in clause:
+        return ("edict", "dies", "C", 1, 99, 0, 0) if "sacrifices" in clause \
+            else None
+    seg = clause.split("target ", 1)[1] if "target " in clause else clause
+    types = scope_types(seg)
+    if not types:                                  # an edict: the smallest
+        return ("edict", "dies", "C", 1, 99, 0, 0) if "sacrifices" in clause \
+            else None
+    pre = clause[:clause.find("target ")]
+    n = 3 if "three" in pre else 2 if "two" in pre else 1
+    m = re.search(r"mana value (\d+) or greater", seg)
+    return ("one", fate, types, n, most, int(m.group(1)) if m else 0, over)
+
+
+# (what, pattern, reader of the match) -- every one that a clause matches.
+def _token(m):
+    return (num(m.group(1)), int(m.group(2)), int(m.group(3)),
+            "flying" in m.group(0))
+
+
+EFFECTS = (
+    ("treasure", rf"creates? (?:a \w+ token or )?{NUM} (?:tapped )?treasure "
+                 r"token",
+     lambda m: (num(m.group(1)),)),
+    ("token", rf"creates? {NUM} (?:tapped )?(?:and attacking )?(?:legendary )?"
+              r"(\d+)/(\d+)[^.\n]*creature tokens?(?:[^.\n]*flying)?", _token),
+    ("draw", rf"(?<!opponent )(?<!opponents )draws? {NUM} (?:additional )?cards?",
+     lambda m: (num(m.group(1)),)),
+    ("draw", rf"top [^.\n]*cards? of your library[\s\S]*?put {NUM} "
+             rf"(?:of (?:them|those cards|that)|[^.\n]*card[^.\n]*?) into your "
+             rf"hand", lambda m: (num(m.group(1)),)),
+    ("draw", r"draws? cards equal to", lambda m: (FOR_EACH,)),
+    ("draw", r"one pile into your hand", lambda m: (3,)),
+    ("wheel", r"each player (?:discards their hand|shuffles their hand)[^.\n]*"
+              r"draws?", lambda m: (7,)),
+    ("draw", r"(?:exile|look at) the top (?:card|two cards|three cards)[^.\n]*"
+             r"[\s\S]{0,80}you may (?:play|cast)", lambda m: (1,)),
+    ("drain", rf"each (?:opponent|player) loses {NUM} life",
+     lambda m: (num(m.group(1)),)),
+    ("drain", rf"deals? {NUM} damage to each (?:opponent|player)",
+     lambda m: (num(m.group(1)),)),
+    ("drain", r"deals damage equal to [^.\n]* to each opponent",
+     lambda m: (FOR_EACH,)),
+    ("ping", rf"(?:target opponent|target player|that player|defending "
+             rf"player) loses {NUM} life", lambda m: (num(m.group(1)),)),
+    ("ping", rf"deals? {NUM} damage (?:divided|to (?:any target|target player|"
+             rf"target opponent|that player))", lambda m: (num(m.group(1)),)),
+    ("ping", r"deals damage equal to [^.\n]* to (?:any target|target player|"
+             r"target opponent|that player)", lambda m: (FOR_EACH,)),
+    ("life", rf"you gain {NUM} life", lambda m: (num(m.group(1)),)),
+    ("grow", rf"put {NUM} \+1/\+1 counters? on (?:this|it\b|~)",
+     lambda m: (num(m.group(1)),)),
+    ("discard", rf"(?:each opponent|target player|target opponent|that player)"
+                rf" discards {NUM} card", lambda m: (num(m.group(1)),)),
+    ("recur", r"(?:return|put)[^.\n]*(?:creature|permanent) card[^.\n]*from "
+              r"(?:your|a) graveyard (?:to|onto) the battlefield",
+     lambda m: (1,)),
+    ("recur", r"return[^.\n]*card[^.\n]*from your graveyard to your hand",
+     lambda m: (0,)),
+)
+SELF = r"(?:this [\w-]+|~)"
+ENTERS = re.compile(rf"^when(?:ever)? {SELF}(?: or [^,]*?)? enters")
+ATTACKS = re.compile(rf"^when(?:ever)? {SELF}(?: enters or)? attacks")
+HITS = re.compile(rf"^when(?:ever)? (?:{SELF}|a creature you control|one or "
+                  rf"more creatures you control|equipped creature|enchanted "
+                  rf"creature)[^,]*deals? (?:combat )?damage to (?:a player|an "
+                  rf"opponent|one or)")
+DIES = re.compile(rf"^when(?:ever)? {SELF}(?: (?:enters )?or [^,]*?)? dies|"
+                  rf"^when(?:ever)? {SELF} is put into a graveyard")
+DEATHS = re.compile(rf"^whenever (?:{SELF} or )?(?:another|a|one or more other|"
+                    rf"one or more)(?: nontoken)? creatures?(?: you control)? "
+                    rf"dies?")
+WORN = re.compile(r"^when(?:ever)? (?:equipped|enchanted) creature dies")
+REPEATS = re.compile(r"^(?:whenever|at the beginning of)")
+TAPS = re.compile(r"^(?:\{[^}]+\},? ?)*\{t\}[^:]*:")
+MANA = re.compile(r"^((?:\{(?:\d+|[wubrgcx/p2]+)\})+)[^:\n]*:")
+LOYALTY = re.compile(r"^(?:\+\d+|0|[\u2212-]\d+|\u2212x): ")
+
+
+BASIC_FETCH = re.compile(r"search your library for (?:a|up to two)[^.\n]*"
+                         r"(?:plains|island|swamp|mountain|forest)[^.\n]*card"
+                         r"[^.\n]*onto the battlefield")
+
+
+def clause_effects(text, x=False) -> list:
+    """The effects these words have. `x`: X is in the card's cost."""
+    out = []
+    for what, pat, take in EFFECTS:
+        m = re.search(pat, text)
+        if not m or any(e[0] == what for e in out):
+            continue
+        e = (what,) + take(m)
+        n = e[1]
+        if what in ("treasure", "token", "draw", "drain", "ping", "life",
+                    "grow") \
+                and re.match(r"[^.\n]*(?:for each|equal to the number)",
+                             text[m.start():]):
+            n = FOR_EACH
+        elif n == -1 and not x:
+            n = X_ELSE
+        if what == "draw" and n > 1 and "on top of your library" in text:
+            n = 1                            # Brainstorm, Sylvan Library
+        if what == "treasure" and "whenever an opponent draws" in text:
+            n = 2                            # §0z344's reading of the Tithe
+        out.append((what, n) + e[2:])
+    if re.search(r"search your library for", text):
+        m = LAND_FETCH.search(text)
+        if m:
+            many = m.group(2) in ("them", "those cards") and m.group(1)
+            out.append(("ramp", N[m.group(1)] if many else 1))
+        elif BASIC_FETCH.search(text):
+            out.append(("ramp", 1))
+        elif "battlefield" not in text or re.search(
+                r"for (?:a|an|up to one|x)\b[^.\n]*(?:creature|permanent|"
+                r"artifact|enchantment)", text):
+            # Put into play or into hand, it is a card found; one put into
+            # play still costs its mana here, which is what X pays for.
+            out.append(("tutor", 1))
+    a = answer_of(text)
+    if a is not None:
+        if a[0] == "one" and re.search(r"any target|divided", text):
+            out = [e for e in out if e[0] != "ping"]      # one or the other
+        out.append(("answer",) + a)
+    if re.search(r"choose one \u2014|choose one\.", text) and len(out) > 1:
+        out = [min(out, key=lambda e: MODES.index(e[0])
+                   if e[0] in MODES else 99)]
+    return out
+
+
+def when_of(line):
+    """[(when, cost)] of one line of a permanent's text, [] for a static."""
+    m = LOYALTY.match(line)
+    if m:
+        cost = m.group(0)[:-2].replace("\u2212", "-")
+        return [] if "x" in cost else [("walker", int(cost))]
+    if WORN.match(line):
+        return []
+    if re.search(r"sacrifice (?:this|~)[^:\n]*:", line):
+        return [("sac", mana_of(line.split(":")[0].replace("{t}", "")))]
+    out = []
+    if ENTERS.match(line):
+        out.append(("etb", 0))
+    if ATTACKS.match(line):
+        out.append(("attack", 0))
+    if HITS.match(line):
+        out.append(("hit", 0))
+    if DEATHS.match(line):
+        out.append(("death", 0))
+    elif DIES.match(line):
+        out.append(("dies", 0))
+    if out:
+        return out
+    if TAPS.match(line):
+        cost = line.split("{t}")[0]
+        return [("turn", 0)] if not cost else [("act", mana_of(cost))]
+    m = MANA.match(line)
+    if m:
+        # A cost that is more than mana (a sacrifice, a discard) is not paid.
+        rest = line[m.end(1):line.index(":")].strip(", ")
+        return [("act", mana_of(m.group(1)))] if not rest else []
+    if REPEATS.match(line):
+        return [("turn", 0)]
+    return []
+
+
+def mana_of(cost) -> int:
+    return sum(int(x) if x.isdigit() else 0 if x == "x" else 1
+               for x in re.findall(r"\{([^}]+)\}", cost))
+
+
+def lines_of(face, name) -> list:
+    text = REMINDER.sub("", face.get("oracle_text") or "")
+    for n in {name, name.split(",")[0], name.split(" // ")[0]}:
+        text = text.replace(n, "~")
+    out = []
+    for l in text.lower().split("\n"):
+        l = l.strip()
+        if l.startswith("\u2022") and out:
+            out[-1] += " " + l                    # a mode of the line above
+        elif l:
+            # An ability word before a trigger: "Landfall \u2014 Whenever ..."
+            out.append(re.sub(r"^[\w' ]+ \u2014 (?=when|at )", "", l))
+    return out
+
+
+def effects_of(face, name) -> tuple:
+    out = []
+    for line in lines_of(face, name):
+        if "in the command zone" in line:        # Oloro, off the battlefield
+            continue
+        for when, cost in when_of(line):
+            for e in clause_effects(line):
+                if when == "sac" and e[0] != "ramp":
+                    continue                 # one use, then gone: a floor
+                out.append((when,) + ((e[0], cost) + e[1:] if when in (
+                    "act", "walker", "sac") else e))
+    return tuple(out)
+
+
+OVERRUN = re.compile(r"creatures you control (?:get|gain)[^.\n]* until end of "
+                     r"turn|until end of turn, creatures you control|"
+                     r"additional combat phase|take an extra turn")
+CHEAPER = re.compile(r"costs \{1\} less to cast for each|\bdelve\b|affinity for")
+SAVES = re.compile(r"(?:you control|target creature|permanents)[^.\n]*"
+                   r"(?:gain|have)s?[^.\n]*(?:hexproof|indestructible|"
+                   r"protection)|phases? out")
+
+
+def row_of(card) -> tuple:
+    f = PERM.front(card)
+    line = f.get("type_line") or card.get("type_line") or ""
+    name, mv = card["name"], int(card.get("cmc", 0))
+    if CHEAPER.search((f.get("oracle_text") or "").lower()):
+        mv = max(1, mv - CHEAPER_BY)
+    types = types_of(line)
+    text = REMINDER.sub("", f.get("oracle_text") or "")
+    low = text.lower()
+
+    def row(kind, data=None, effects=()):
+        return (name.split(" // ")[0], types, mv, kind, data, effects)
+    if "L" in types:
+        tapped = bool(re.search(r"enters tapped(?! unless)", low)
+                      and "if you don't" not in low
+                      and "you may pay" not in low)
+        return row("land", tapped)
+    if "C" in types:
+        body = BODY.read(card)
+        if body is None:                     # a * or X in the corner
+            g = BODY.front(card)
+            stat = [re.sub(r"[^0-9]", "", g.get(k) or "") or "2"
+                    for k in ("power", "toughness")]
+            g = dict(g, power=stat[0], toughness=str(max(1, int(stat[1]))))
+            body = BODY.read(dict(card, card_faces=None, **{
+                k: g.get(k) for k in ("power", "toughness", "type_line",
+                                      "oracle_text", "colors", "keywords")}))
+        kws, ward = BODY.more(card)
+        one = dict(BODY.front(card), card_faces=None)
+        if own_keyword(one, "hexproof") or own_keyword(one, "shroud"):
+            kws += ("hexproof",)
+        body = body[:6] + (body[6] + kws,) + body[7:] + (ward,)
+        effects = effects_of(BODY.front(card), name)
+        pump = re.search(r"(?m)^[^\n]*creatures you control get \+(\d)/\+(\d)"
+                         r"(?![^.\n]*until)", low)
+        if pump and not re.match(r"when|at ", pump.group(0)):
+            effects += (("static", "anthem", int(pump.group(1)),
+                         int(pump.group(2))),)
+        return row("creature", body, effects)
+    if set(types) & set("AEP"):
+        perm = PERM.read(card)
+        effects = effects_of(f, name)
+        if perm[2] == "spent":
+            one = clause_effects(" ".join(lines_of(f, name)))
+            effects = tuple(("cast",) + e for e in one)
+            if any(e[1] == "ramp" for e in effects):
+                mv += 2                      # Wayfarer's Bauble: and used
+        return row("perm", perm, effects)
+    whole = "\n".join(lines_of(f, name))
+    ctr = classify_counter(text)
+    if ctr:
+        return row("counter", ctr[0])
+    x = "{X}" in (f.get("mana_cost") or "")
+    effects = tuple(("cast",) + e for e in clause_effects(whole, x))
+    lands = next((e[2] for e in effects if e[1] == "ramp"), 0)
+    if lands:
+        return row("ramp", lands,
+                   tuple(e for e in effects if e[1] != "ramp"))
+    answer = next((e[2:] for e in effects if e[1] == "answer"), None)
+    if answer:
+        if answer[0] == "all" and answer[6]:       # Damn: cast overloaded
+            mv = answer[6]
+        # What it makes for the player it hits is not its caster's (Beast
+        # Within): only a wipe's own tokens and draws stay.
+        theirs = "its controller" in low or "their controller" in low
+        return row("answer", answer, tuple(
+            e for e in effects if e[1] != "answer" and not theirs))
+    if "I" in types and SAVES.search(low):
+        return row("protect", None, effects)
+    if OVERRUN.search(low) and not any(e[1] in ("tutor", "draw")
+                                       for e in effects):
+        return row("finisher", None, effects)
+    return row("spell", None, effects)
+
+
+def scryfall(names) -> list:
+    """Scryfall's cards; `--cards=FILE` keeps them there, so that reading them
+    another way does not ask for all of them again."""
+    path = next((a[8:] for a in sys.argv if a.startswith("--cards=")), None)
+    if path and os.path.exists(path):
+        with open(path) as f:
+            return json.load(f)
+    found = by_name(names)
+    if path:
+        with open(path, "w") as f:
+            json.dump(found, f)
+    return found
+
+
+def cards_of(names) -> dict:
+    """{name: row}, every card read or the census raises."""
+    out = {}
+    for card in scryfall(names):
+        r = row_of(card)
+        out[card["name"]] = out[r[0]] = r
+    missing = [n for n in names if n not in out and n.split(" // ")[0]
+               not in out]
+    if missing:
+        raise SystemExit(f"not on Scryfall: {missing[:20]}")
+    return {n: out.get(n) or out[n.split(" // ")[0]] for n in names}
+
+
+def census() -> tuple:
+    """(rows, {bracket: [(weight, commander row, [row of each of its 99])]})"""
+    with open(SNAPSHOT) as f:
+        snap = json.load(f)
+    legal = {}
+    names = list(snap["cards"])
+    leaders = sorted({n for d in snap["decks"] for n in d[0]})
+    table = cards_of(names + [n for n in leaders if n not in names])
+    rows, at = [], {}
+
+    def index(name):
+        r = table[name]
+        if r[0] not in at:
+            at[r[0]] = len(rows)
+            rows.append(r)
+        return at[r[0]]
+    decks = {b: [] for b in BRACKETS}
+    for leader, b, weight, built, lst in snap["decks"]:
+        if built < MIN_DECKS or len(leader) != 1:
+            continue
+        head = index(leader[0])
+        if "C" not in rows[head][1]:
+            continue
+        cards = [index(names[k]) for k, n in lst for _ in range(n)
+                 if names[k] != leader[0]]
+        if not 97 <= len(cards) <= 100:
+            legal[leader[0], b] = len(cards)
+            continue
+        # An average is rounded: 98 or 100 cards. A land more or fewer.
+        lands = [c for c in cards if rows[c][1] == "L"]
+        while len(cards) > 99:
+            cards.remove(lands.pop())
+        while len(cards) < 99:
+            cards.append(lands[0])
+        decks[b].append((weight, head, sorted(cards)))
+    if legal:
+        print("not 99 cards, left out:", legal, file=sys.stderr)
+    return rows, decks, snap["fetched"]
+
+
+def render(rows, decks, fetched) -> str:
+    lines = [
+        '"""GENERATED by `python -m tools.pod_deck_census --write`. '
+        "Do not hand-edit.", "",
+        "The decks the pod plays (queue item 62, §0z348): EDHREC's average",
+        f"deck of {len(decks[2])} commanders at each bracket, {fetched}. The "
+        "tool's",
+        'docstring says what a row is. Read by `edhmc.pod_decks`."""', "",
+        "# (name, types, mana value, kind, data, effects)", "CARDS = ["]
+    lines += [f"    {r!r}," for r in rows]
+    lines += ["]", "", "# bracket: [(decks its commander leads, its row, the "
+              "rows of its 99)]", "DECKS = {"]
+    for b, ds in decks.items():
+        lines += [f"    {b}: ["] + [f"        {d!r}," for d in ds] + ["    ],"]
+    return "\n".join(lines + ["}", ""])
+
+
+def report(rows, decks) -> None:
+    from collections import Counter
+    kinds, total, blank = Counter(), Counter(), Counter()
+    share = Counter()
+    for ds in decks.values():
+        w = sum(d[0] for d in ds)
+        for weight, _head, cards in ds:
+            for c in cards:
+                r, p = rows[c], weight / w / len(decks)
+                kinds[r[3]] += p
+                share["CAEP".find(r[1][-1]) >= 0] += p
+                silent = not r[5] and (
+                    r[3] in ("spell", "creature")
+                    or r[3] == "perm" and r[4][2] == "other")
+                if silent:
+                    total[r[3]] += p
+                    blank[r[0], r[3]] += p
+    print({b: len(d) for b, d in decks.items()}, len(rows), "cards")
+    print("a deck:", {k: round(v, 1) for k, v in kinds.most_common()})
+    print("no effect read:", {k: round(v, 1) for k, v in total.items()})
+    for kind in ("creature", "perm", "spell"):
+        print(kind, [n for (n, k), _ in blank.most_common() if k == kind][:45])
+
+
+def main() -> int:
+    if "--fetch" in sys.argv:
+        fetch()
+    rows, decks, fetched = census()
+    if "--write" in sys.argv:
+        with open(OUT, "w") as f:
+            f.write(render(rows, decks, fetched))
+        print(f"wrote {OUT}")
+    report(rows, decks)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

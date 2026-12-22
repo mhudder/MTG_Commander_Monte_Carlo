@@ -65,6 +65,9 @@ from edhmc.experiment import DEFAULT_CFG
 from edhmc.pending import build_pending
 from edhmc.decks import tivit_v1
 
+# These cases set the pod's board by hand: a pod with no deck (§0z348).
+DEFAULT_CFG = dict(DEFAULT_CFG, pod_real_decks=False)
+
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
 GAME = {"azusa": AZ_.AzusaGame, "house": HO_.HouseGame, "rendmaw": RM_.Game,

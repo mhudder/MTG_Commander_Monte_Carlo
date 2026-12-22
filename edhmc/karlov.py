@@ -59,6 +59,7 @@ from edhmc.engine import (cycle_step, static_walker_plus, cleanup_step,
                           want_order, turn_knob, run_game)
 from edhmc import engine as EN
 from edhmc import opponents as OPP
+from edhmc import pod_decks as PD
 
 # "Whenever an opponent loses life, you gain that much life." TWO cards carry
 # this text and they are interchangeable halves of the loop, so the engine must
@@ -2346,6 +2347,11 @@ def konrad_mill_one(g) -> None:
     top = g.library.pop()
     g.graveyard.append(top)
     konrad_card(g, top)
+    if PD.on(g.cfg):                       # its real top card, §0z348
+        for cards in PD.they_mill(g, 1).values():
+            for _ in [c for c in cards if "C" in c.types]:
+                konrad_card(g, KONRAD_POD_CREATURE)
+        return
     share = g.cfg.get("pod_creature_card_share", 0.33)
     for _ in OPP.living(g):
         if crn_random(g, "konrad_mill") < share:

@@ -32,6 +32,8 @@ Read this before changing code: what else a change touches.
                           EDHREC's deck counts, into decks/_pod_bodies.py (§0z342)
    ─ pod_permanent_census.py   its artifacts, enchantments and planeswalkers, one role
                           each, into decks/_pod_permanents.py (§0z344)
+   ─ pod_deck_census.py   900 commanders' average decks and what each card's text
+                          does, into decks/_pod_decks.py (§0z348)
    ─ return_rank.py       decks/_return_rank.py from a cache (§0z277)
    ─ audit_cards.py       every card against Scryfall
    ─ card_known.py        is a card already in a list, catalog, candidates batch, the
@@ -95,6 +97,9 @@ Read this before changing code: what else a change touches.
             │   can_pay, spend, play_land, run_etb, choose_mode, engine_cfg, CRNStreams,
             │   crn_random/crn_randrange/crn_shuffle, make_rng, seal_rng
             ▼
+   edhmc/pod_decks.py     each opponent's real deck: library, hand, graveyard, what it
+                          casts and what its cards' text does (§0z348-§0z350); called
+                          by opponents.py a step at a time
    edhmc/pod_kills.py     a combat kill as that opponent's attack, with its own
                           creatures (§0z346); called from its combat step
    edhmc/stack.py         spells answering spells (§0z345): every counterspell,

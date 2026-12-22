@@ -175,6 +175,11 @@ Bane of Progress                      +0.27+-0.13         +0.44+-0.15        +0.
       pays for and sacrifices its Treasures for floating mana first. NOT: the
       pod's other artifacts and enchantments, which are not objects (§4); and it
       is cast with no gate on either side -- a policy.
+Greater Good                          +0.27+-0.12         +0.21+-0.14        +0.0006+-0.0026       dmg
+      MODELLED since §0z345 (a row measured before it is a blank): in response to
+      removal, a doomed creature of power 4 or more is sacrificed for its power in
+      cards, then three are discarded. NOT: the sacrifice on your own turn. A
+      floor.
 Storm Cauldron                        +0.45+-0.14         +0.13+-0.16        -0.0019+-0.0029        --
       MODELLED (§0z135): your extra land drop, and every land tapped for mana
       returning to hand to be replayed by the drops left -- one more mana and one
@@ -187,4 +192,3 @@ MODEL-BLIND — a low score is evidence about the MODEL, not the card
 ====================================================================================
 card                                    damage T10          damage T20             win rate    signal
 Hall of Gemstone                      +0.25+-0.12         +0.21+-0.13        +0.0023+-0.0024       dmg
-Greater Good                          +0.27+-0.12         +0.21+-0.14        +0.0006+-0.0026       dmg

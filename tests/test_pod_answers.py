@@ -45,6 +45,9 @@ from edhmc.decks import _removal as R
 from edhmc.decks import rendmaw_v12 as RM
 from edhmc.experiment import DEFAULT_CFG
 
+# These cases set the pod's board by hand: a pod with no deck (§0z348).
+DEFAULT_CFG = dict(DEFAULT_CFG, pod_real_decks=False)
+
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
 

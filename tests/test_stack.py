@@ -50,6 +50,9 @@ from edhmc.decks import shilgengar_v1 as SH
 from edhmc.decks import tivit_v1 as TV
 from edhmc.experiment import DEFAULT_CFG
 
+# These cases set the pod's board by hand: a pod with no deck (§0z348).
+DEFAULT_CFG = dict(DEFAULT_CFG, pod_real_decks=False)
+
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
 RATE = {"counter": 50.0, "wipe": 9.0}

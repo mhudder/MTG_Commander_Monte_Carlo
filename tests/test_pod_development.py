@@ -57,6 +57,9 @@ import edhmc.opponents as O
 from edhmc.decks import tivit_v1 as TV
 from edhmc.experiment import DEFAULT_CFG
 
+# These cases set the pod's board by hand: a pod with no deck (§0z348).
+DEFAULT_CFG = dict(DEFAULT_CFG, pod_real_decks=False)
+
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
 

@@ -800,3 +800,22 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     **The small gaps those left are CLOSED** (§0z347, 2026-12-22): Aura
     Shards, Haywire Mite and Venser's -2 at the pod's permanents, and the
     creature tokens your cards give the pod.
+    **NEXT, CALLED BY THE OWNER 2026-12-22** ("yes, build all of those in
+    that order, no rebuild yet"): the opponents play real decks. In this
+    order, each its own section, test and commit, ONE re-fit at the end:
+    A. **A real deck and hand for each opponent** (402, 121, 104.3c, 903.4):
+       creatures, removal and wraths are cards of one 99-card library, in one
+       commander's colours, drawn, held, cast, discarded; an empty library
+       loses. Today creatures come from a pool that never runs out and
+       removal is a rate per turn.
+    B. **Their creatures' text**: 94% of played creatures (by deck count) have
+       text the body ignores; 55% draw, remove, make tokens, drain, search,
+       recur, pump or steal; 26% trigger on entering.
+    C. **Their other permanents that do nothing**: 36% of them ("other").
+    D. **No fixed first turns**: `first_attack_turn` 3, removal from pod turn
+       3, `first_wipe_turn` 5 are no rule.
+    E. **Small fixes**: you attack their planeswalkers (508.1b); damage stays
+       marked for the turn (120.6) and their damage wraths read toughness;
+       hexproof, shroud and protection on their creatures (2.3% of plays).
+    Not in it, by the owner's yes: poison, extra combats, land destruction,
+    countering abilities. You taking the first turn stays (§0z184 item 9).

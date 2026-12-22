@@ -67,6 +67,7 @@ from edhmc.engine import (monologue_treasures, cycle_step, cleanup_step,
                           charge_coloured_pain, ManaUnits)
 from edhmc import engine as EN
 from edhmc import opponents as OPP
+from edhmc import pod_decks as PD
 from edhmc import pod_permanents as PP
 from edhmc import voting as V
 from edhmc import sagas as S
@@ -1719,14 +1720,28 @@ def resolve(g, card):
             # made the knob restore a third behaviour that never shipped.
             g.deal_pod_damage(4.0 * OPP.pod_size(g))
     elif s == "capital_punishment":
-        # Sacrifice and discard are both unmodelled; only the vote payoffs
-        # (Grudge Keeper) land. The sacrifice is MODELABLE since the pod's
-        # creatures are bodies (Tyrant's Choice's `kill_pod_count`; §0z207).
-        V.dilemma(g, "capital")
+        # "Each opponent sacrifices a creature for each death vote and discards
+        # a card for each taxes vote." You vote death; a vote against you is
+        # taxes. With real decks (§0z348); before, only the vote payoffs.
+        death, taxes = V.dilemma(g, "capital")
+        if PD.on(g.cfg):
+            for o in OPP.living(g):
+                for _ in range(death):
+                    PP.sacrifice_body(g, o)
+            PD.they_discard(g, taxes)
     elif s == "trial" and g.cfg.get("saga_chapters", True):
         pass              # its vote is chapter IV, three draw steps away (§0z83)
     elif s == "councils_judgment" and OPP.vote_answers_on(g):
         V.judgment(g)                       # §0z138: the vote exiles a piece
+    elif s == "bite" and PD.on(g.cfg):                       # §0z348
+        # "If sickness gets more votes, creatures your opponents control get
+        # -2/-2 until end of turn. If psychosis gets more votes or the vote is
+        # tied, each opponent discards two cards." You vote psychosis.
+        if V.council(g, tie_goes_to_you=True):
+            PD.they_discard(g, 2)
+        else:
+            for o in OPP.living(g):
+                OPP.kill_pod_bodies(g, o, lambda b: b.toughness <= 2)
     elif s in ("bite", "split_decision", "trial", "councils_judgment"):
         V.council(g)
     elif s == "magister":
@@ -1788,6 +1803,7 @@ def resolve(g, card):
         takers = V.tempting_takers(g)
         n = 1 + len(takers)
         g.draw(n)
+        PD.they_draw(g, 1, takers)                           # §0z348
         g.make_tokens(n, 1, 1, "Rabbit")
         for o in takers:                        # each taker's own, §0z347
             OPP.pod_tokens_given(g, o, "Tempt with Bunnies", announce=False)
@@ -2226,8 +2242,8 @@ def upkeep(g):
         make_token(g, "Treasure", sum(1 for x in pick if x == 0))
         # "...you AND THAT PLAYER each create a Treasure token": the money
         # chooser's own Treasure, mana for the pod since item 50 (§0z245).
-        # Its Citizen ("friends") since §0z347; its card ("secrets") is not
-        # modelled.
+        # Its Citizen ("friends") since §0z347; its card ("secrets") since
+        # §0z348, with real decks.
         if g.cfg.get("pod_gifts_symmetric", True):
             for o, x in zip(living, pick):
                 if x == 0:
@@ -2244,6 +2260,7 @@ def upkeep(g):
                          money or sum(1 for x in pick if x == 1))
         g.make_tokens(sum(1 for x in pick if x == 1), 1, 1, "Citizen")
         g.draw(sum(1 for x in pick if x == 2))
+        PD.they_draw(g, 1, [o for o, x in zip(living, pick) if x == 2])
     # "Whenever an opponent casts their SECOND spell each turn, create a
     # Treasure." From the pod's own casting since item 52 (§0z246, with
     # `pod_mana`); off, the old per-round rate.

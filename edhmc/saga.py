@@ -226,6 +226,7 @@ from edhmc.engine import (BaseGame, Board, Card, Permanent, Metrics, finish,
                           BASIC_LANDS, run_game)
 from edhmc import engine as EN
 from edhmc import opponents as OPP
+from edhmc import pod_decks as PD
 from edhmc import sagas as S
 from edhmc.decks._evasion import (FOREST, LEGENDARY,
                                   CREATURE_SUBTYPES, LAND_TYPES)
@@ -3440,8 +3441,17 @@ def _ixion_23(g, s):
     g.gain_life(2)
 
 
+def _each_mills_3(g, s):
+    g.mill(3)
+    PD.they_mill(g, 3)                                       # §0z348
+
+
 def _love_song_1(g, s):
-    g.draw(2)                     # the opponent's two are blind
+    g.draw(2)
+    # "Target opponent": the one with the fewest cards does least with them.
+    PD.they_draw(g, 2, sorted(
+        (o for o in OPP.living(g) if o.deck is not None),
+        key=lambda o: len(o.deck.hand) + 4 * o.mana_left)[:1])
 
 
 # ---------------------------------------------------------------------------
@@ -3826,7 +3836,10 @@ def _year_of_hell(g, s):
     # conservative order when both would die.
     g.draw(1)
     for i, o in enumerate(g.opponents):
-        if o.alive:
+        if o.deck is not None:                 # into its hand, now (§0z348)
+            if o.alive:
+                PD.they_draw(g, 1, [o])
+        elif o.alive:
             g.pod_cards_owed[i] = g.pod_cards_owed.get(i, 0) + 1
             g.m["pod_cards_given"] += 1
     if g.result is not None:
@@ -4142,7 +4155,7 @@ CHAPTERS = {
         3: _valley_34, 4: _valley_34},
     "Origin of Spider-Man": {1: _tokens(SPIDER), 2: _spider_2, 3: _spider_3},
     "Kraven's Last Hunt": {1: _kraven_1, 2: _kraven_2, 3: _regrow_creature},
-    "The Binding of the Titans": {1: lambda g, s: g.mill(3), 2: _blind,
+    "The Binding of the Titans": {1: _each_mills_3, 2: _blind,
                                   3: _binding_3},
     "Summon: Magus Sisters": {1: _magus, 2: _magus, 3: _magus},
     "Origin of the Avengers": {1: _scry(2), 2: _avengers_2,

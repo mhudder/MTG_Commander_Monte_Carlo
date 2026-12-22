@@ -209,6 +209,9 @@ from edhmc.decks import dathonlist_v1 as DL
 from edhmc.experiment import DEFAULT_CFG
 from edhmc.decks._return_rank import RANK as _RANK
 
+# These cases set the pod's board by hand: a pod with no deck (§0z348).
+DEFAULT_CFG = dict(DEFAULT_CFG, pod_real_decks=False)
+
 # The list's return rank AS GENERATED (tools.return_rank, from its table),
 # copied before any mutation clears it: RW's expected card is derived from
 # it, never typed (§0z336, §0q).

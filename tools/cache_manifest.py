@@ -52,6 +52,7 @@ SHARED = ["edhmc/opponents.py", "edhmc/experiment.py", "edhmc/engine.py",
           "edhmc/decks/_evasion.py", "edhmc/decks/_removal.py",
           "edhmc/decks/_pod_mana.py", "edhmc/decks/_pod_bodies.py",
           "edhmc/decks/_pod_permanents.py", "edhmc/pod_permanents.py", "edhmc/stack.py", "edhmc/pod_kills.py",
+          "edhmc/pod_decks.py", "edhmc/decks/_pod_decks.py",
           "ablation.py"]
 
 # Files that have MOVED on disk since the fingerprint scheme was introduced,

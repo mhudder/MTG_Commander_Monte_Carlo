@@ -1726,7 +1726,7 @@ class TrostaniGame(BaseGame):
         (§0z335)."""
         if not self.has("Luminarch Ascension"):
             return None
-        attacks = (OPP.pod_turn(self) >= self.cfg.get("first_attack_turn", 3)
+        attacks = (OPP.pod_turn(self) >= OPP.first_attack(self)
                    and not OPP.protected_from_creatures(self))
         out = []
         for i, o in enumerate(self.opponents):

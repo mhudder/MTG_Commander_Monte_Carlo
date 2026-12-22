@@ -32,6 +32,7 @@ CRN: whether an opponent answers is an addressed draw on its own stream
 (§0z17), asked only when it could.
 """
 import edhmc.opponents as OPP
+from edhmc import pod_decks as PD
 
 TOP = 9.0                       # the threat scale's top (`counter_threat`)
 
@@ -115,7 +116,12 @@ def opponent_answers(g, o, spell):
     untapped, at its rate and by what hangs on it. Asked once a spell."""
     from edhmc.decks._pod_mana import COUNTER_SPELL_MV
     from edhmc.engine import crn_random
-    if (not o.alive or o.counters_left <= 0
+    held = None
+    if o.deck is not None:                                    # §0z348
+        held = PD.counter_for(o, instant=True)
+        if held is None or not o.alive or any(o is x for x in spell.passed):
+            return None
+    elif (not o.alive or o.counters_left <= 0
             or any(o is x for x in spell.passed)
             or (OPP.answer_mana_on(g)
                 and o.mana_left < COUNTER_SPELL_MV - 1e-9)):
@@ -123,12 +129,16 @@ def opponent_answers(g, o, spell):
     spell.passed.append(o)
     i = next(k for k, x in enumerate(g.opponents) if x is o)
     g.m["stack_answers_offered"] += 1
-    p = OPP.pod_rate(g, o, "counter") * min(1.0, spell.stake / TOP)
+    p = min(1.0, spell.stake / TOP) * (
+        1.0 if held is not None else OPP.pod_rate(g, o, "counter"))
     if crn_random(g, f"stack{i}") >= p:
         return None
-    o.counters_left -= 1
     g.m["stack_answers_pod"] += 1
-    OPP.pod_spend(g, o, COUNTER_SPELL_MV, "counter")
+    if held is not None:
+        PD.spend_answer(g, o, held, held.mv, "counter")
+    else:
+        o.counters_left -= 1
+        OPP.pod_spend(g, o, COUNTER_SPELL_MV, "counter")
     return Spell(o, "a counterspell", "counter", spell.stake)
 
 

@@ -41,6 +41,9 @@ import edhmc.shilgengar as SH
 from edhmc.decks import shilgengar_v1 as SM
 from edhmc.experiment import DEFAULT_CFG
 
+# These cases set the pod's board by hand: a pod with no deck (§0z348).
+DEFAULT_CFG = dict(DEFAULT_CFG, pod_real_decks=False)
+
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
 # The 40-power kill of §0z221; §0z346's is `test_combat_kills`.
