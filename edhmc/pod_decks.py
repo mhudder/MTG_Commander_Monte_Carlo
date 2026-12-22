@@ -542,6 +542,13 @@ def spell_threat(card) -> float:
     return min(TOP_THREAT, out + 2.0 * (card.kind == "finisher"))
 
 
+def piece_threat(p) -> float:
+    """A piece of a rival's kill on the battlefield: a card that wins a game
+    is one that keeps doing something, and a creature's power with it."""
+    return min(TOP_THREAT, BUSY_THREAT + BUSY_THREAT_PER_MV * p.mv) + (
+        p.body.power if p.body is not None else 0)
+
+
 def rivals_counter(g, o, card) -> bool:
     """`o`'s spell is countered by another opponent (§0z353). A player with a
     counterspell answers whoever casts what it fears, by the rule it answers

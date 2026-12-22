@@ -3107,7 +3107,7 @@ def rival_threat(g, o) -> float:
     """How scary the table finds opponent `o`: what `board_threat` is for you,
     read off its board on the same scale (§0z359) -- its creatures' power, and
     what each card of its on the battlefield scores (`pod_decks.spell_threat`,
-    your scores' line). Mana sources are left out of both: yours carry no
+    your scores' line), the pieces of its kill too. Mana sources are left out of both: yours carry no
     score. `opponent_threat`'s clock stands in for a pod with no cards."""
     if o.deck is None or not pod_knob(g.cfg, "pod_threat_from_board"):
         return opponent_threat(o, pod_turn(g))
@@ -3116,7 +3116,9 @@ def rival_threat(g, o) -> float:
             + sum(PD.spell_threat(b.card) for b in bodies
                   if b.card is not None and not b.mana)
             + sum(PD.spell_threat(p.card) for p in o.perms
-                  if p.card is not None and p.role != "mana"))
+                  if p.card is not None and p.role != "mana")
+            + sum(PD.piece_threat(o.pieces[k])
+                  for k in present_pieces(g, o)))
 
 
 def opponent_threat(opp: Opponent, turn: int) -> float:
