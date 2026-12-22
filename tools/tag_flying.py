@@ -669,6 +669,17 @@ def main():
                 and (own_keyword(c, "Hexproof", "Shroud")
                      or not re.search(r"(gains?|have|has)[^.]*(hexproof|shroud)",
                                       (c.get("oracle_text") or "").lower()))}
+    # PROTECTION (§0z355): what the card's own keyword lines name, as the
+    # pod's cards are read (`tools.pod_deck_census.guards`). A tribe or
+    # another quality is left out: Greensleeves's planeswalkers stay, her
+    # Wizards go.
+    from tools.pod_deck_census import guards       # it imports this module
+    protection = {}
+    for n, c in cards.items():
+        if n in everything:
+            has = sorted(g[4:] for g in guards(c) if g.startswith("pro:"))
+            if has:
+                protection[n] = has
     # FIRST STRIKE AND DOUBLE STRIKE, 2026-11-13 (§0z198, queue item 44
     # A1): once your attacker can die to a blocker (`attacker_deaths`), a
     # first striker that kills its blocker takes no damage back (510.4).
@@ -1149,6 +1160,12 @@ def main():
                      "untargetable` (§0z291).\nHEXPROOF = {\n")
             for n in sorted(hexproof):
                 fh.write(f"    {n!r},\n")
+            fh.write("}\n")
+            fh.write("\n# PROTECTION_FROM: the qualities a permanent's own "
+                     "protection names\n# (702.16). Read by `pod_colours."
+                     "guard_of_yours` (§0z355).\nPROTECTION_FROM = {\n")
+            for n in sorted(protection):
+                fh.write(f"    {n!r}: frozenset({protection[n]!r}),\n")
             fh.write("}\n")
             fh.write("\n# VIGILANCE: creatures with the keyword, unconditional "
                      "(702.20b: attacking\n# doesn't tap them). Read by "

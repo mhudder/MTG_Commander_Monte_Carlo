@@ -13,9 +13,10 @@ commander's colours, with its lands, its curve and its own removal. The lists
 are a committed SNAPSHOT (`results/edhrec_pod_decks.json`); only `--fetch`
 contacts the site. Every card's text and numbers are Scryfall's.
 
-A CARD IS ONE ROW: (name, types, mana value, kind, data, effects). `types` is
-letters: L land, C creature, A artifact, E enchantment, P planeswalker, B
-battle, I instant, S sorcery. THE KIND, and its data:
+A CARD IS ONE ROW: (name, types, mana value, kind, data, effects, pips,
+makes, colours). `types` is letters: L land, C creature, A artifact, E
+enchantment, P planeswalker, B battle, I instant, S sorcery. THE KIND, and its
+data:
 
   land      whether it enters tapped (a condition or a payment is read as met)
   creature  its body: (mana value, power, toughness, flies, reach, black,
@@ -47,6 +48,33 @@ makes it) and `X_ELSE` (2) otherwise; "for each" is `FOR_EACH` (3); a cost that 
 the board or the graveyard is `CHEAPER_BY` (5) less. Of a
 "choose one" only one mode is taken, by the order of `MODES`.
 A line no rule reads does nothing: a FLOOR, counted in the printed census.
+
+SOME REPEATING TRIGGERS HAVE THEIR OWN `when` in place of "turn": "ycast",
+"ocast" and "acast" (you, an opponent, any player casts a spell), "landfall",
+"enters" (a creature you control enters), "ydraw" and "odraw" (you, an
+opponent draws), "gain" (you gain life) and "swing" (you attack). The cast
+ones and "enters" carry a filter right after `what`: (when, what, filter,
+n...). A spell filter is "", "noncreature", "creature", "instant_sorcery",
+"artifact", "enchantment", "historic", "multicolored" or "colorless"; an
+"enters" filter is "" or "nontoken". "ocast", "acast" and "odraw" end with the
+generic mana the opponent may pay to stop it, or 0. A trigger that works once
+a turn, asks its controller to pay, or names a filter not listed stays "turn".
+
+STEALING is (when, "steal", types, forever, "one" or "all"): the letters of
+CAEP it can take, and False if it is given back (until end of turn, or with a
+Saga). A steal limited by power, mana value or the like, or aimed at a thing
+not targeted, is not read.
+
+PROTECTION: a creature's keywords also hold "pro:X" and "hex:X" for what its
+own keyword lines give it protection or hexproof from (X: W, U, B, R, G,
+multicolored, monocolored, creatures, artifacts, enchantments, planeswalkers,
+instants, sorceries, everything).
+
+COLOUR MASKS are W 1, U 2, B 4, R 8, G 16, C (colourless) 32. `pips` is one
+mask per coloured symbol of the front face's cost, sorted; a hybrid is both
+its colours, and Phyrexian and {2/W} symbols are left out. `makes` is what one
+tap of a land, a mana rock or a mana creature can make; a fetch land makes
+what it can find. `colours` is the front face's colours.
 """
 import json
 import os
@@ -116,8 +144,12 @@ def fetch() -> None:
 OUT = "edhmc/decks/_pod_decks.py"
 X_ELSE, FOR_EACH = 2, 3
 CHEAPER_BY = 5          # "costs {1} less for each", delve, affinity
-MODES = ("answer", "draw", "tutor", "token", "treasure", "ramp", "recur",
-         "drain", "ping", "wheel", "discard", "grow", "life")
+BIT = {"W": 1, "U": 2, "B": 4, "R": 8, "G": 16, "C": 32}
+ANY = 31
+BASIC_BIT = {"plains": 1, "island": 2, "swamp": 4, "mountain": 8,
+             "forest": 16}
+MODES = ("answer", "steal", "draw", "tutor", "token", "treasure", "ramp",
+         "recur", "drain", "ping", "wheel", "discard", "grow", "life")
 N = {"a": 1, "an": 1, "one": 1, "another": 1, "two": 2, "three": 3, "four": 4,
      "five": 5, "six": 6, "seven": 7, "x": -1, "that many": -1, "a number of": -1}
 NUM = r"(\d+|an?|one|another|two|three|four|five|six|seven|x|that many|a number of)"
@@ -272,9 +304,118 @@ BASIC_FETCH = re.compile(r"search your library for (?:a|up to two)[^.\n]*"
                          r"[^.\n]*onto the battlefield")
 
 
-def clause_effects(text, x=False) -> list:
+# The repeating triggers with a `when` of their own: (when, condition).
+SPELL = (r"(?P<spell>noncreature |creature |instant or sorcery |artifact |"
+         r"enchantment |historic |multicolored |colorless )?spell,")
+ENTERS_YOURS = r"(?:you control enters(?: the battlefield)?|enters (?:the " \
+               r"battlefield )?under your control),"
+TRIGGERS = tuple((when, re.compile("^" + pat)) for when, pat in (
+    ("ycast", rf"whenever you cast (?:or copy )?an? {SPELL}"),
+    ("ocast", rf"whenever an opponent casts an? {SPELL}"),
+    ("acast", rf"whenever a player casts an? {SPELL}"),
+    ("landfall", rf"whenever (?:(?:{SELF}) or another|a) land {ENTERS_YOURS}"),
+    ("enters", rf"whenever (?:a|another) (?P<nontoken>nontoken )?creature "
+               rf"{ENTERS_YOURS}"),
+    ("ydraw", r"whenever you draw a card,"),
+    ("odraw", r"whenever an opponent draws a card,"),
+    ("gain", r"whenever you gain life,"),
+    ("swing", r"whenever (?:you attack|one or more creatures you control "
+              r"attack),"),
+))
+FILTERED = ("ycast", "ocast", "acast", "enters")
+TAXED = ("ocast", "acast", "odraw")
+ONCE = re.compile(r"once each turn|only once|(?:first|second|third)(?! strike)"
+                  r"[^.\n]*(?:each|per|a) turn|(?:second|third) (?:spell|card)|"
+                  r"time this ability has resolved|been chosen this turn")
+# A price its controller pays, which nothing here charges, or a condition on
+# the draw. An "if" right after the trigger is another: Guardian Project's
+# always holds in a singleton deck.
+PRICE = re.compile(
+    r"you may (?:pay|sacrifice|discard)|then discard|if you do, discard|"
+    r"\bif (?!it doesn't have the same name)[^.]*\bdraw|draw a card if|"
+    r"^ if (?!.*same name)|that player's opponents")
+
+
+def trigger_of(line):
+    """(when, filter or None, the words after the condition), or None."""
+    for when, pat in TRIGGERS:
+        m = pat.match(line)
+        if m is None:
+            continue
+        rest = re.sub(r'"[^"]*"', "", line[m.end():])   # what it grants
+        if ONCE.search(line) or PRICE.search(rest):
+            return None
+        if when in TAXED and "unless" in rest and not tax_of(line):
+            return None                  # a way out that is not mana
+        g = m.groupdict()
+        what = None
+        if "spell" in g:
+            what = (g["spell"] or "").strip().replace(" or ", "_")
+        elif when == "enters":
+            what = "nontoken" if g["nontoken"] else ""
+        return when, what, rest
+    return None
+
+
+def tax_of(line) -> int:
+    m = re.search(r"unless (?:that player pays|they pay) \{(\d+)\}|"
+                  r"that player may pay \{(\d+)\}\. if the player doesn't",
+                  line)
+    return int(m.group(1) or m.group(2)) if m else 0
+
+
+STEAL = re.compile(r"(?P<verb>gain control of|exchange control of"
+                   r"(?: [^.\n]*? and)?) "
+                   r"(?P<q>(?:up to (?:one|two|three) )?(?:(?:one|two|three|x|"
+                   r"any number of) )?(?:other |another )?target|all|each) "
+                   r"(?P<seg>[^.\n]*)")
+# Limits the tuple cannot carry: left unread, a floor.
+LIMITED = re.compile(r"\bwith\b|\bif\b|controlled by a player|less than|"
+                     r"\bspells?\b|\byou own\b")
+WORN_STEAL = re.compile(r"^you control enchanted (creature|permanent|artifact|"
+                        r"planeswalker|enchantment)\b")
+
+
+def steal_of(text):
+    """((types, forever, "one" or "all"), the text without that sentence), or
+    (None, text). Control given to another player is no steal."""
+    bare = re.sub(r'"[^"]*"', "", text)
+    m = re.search(r"all creatures[^.\n]*? and gain control of them[^.\n]*", bare)
+    if m:
+        return (("C", "until end of turn" not in m.group(0), "all"),
+                bare.replace(m.group(0), ""))
+    for m in STEAL.finditer(bare):
+        start = max(bare.rfind(".", 0, m.start()),
+                    bare.rfind("\n", 0, m.start())) + 1
+        end = m.end()
+        before, seg = bare[start:m.start()], m.group("seg")
+        if re.search(r"(?:opponent|player)s? (?:may |each )?$", before):
+            continue
+        if re.search(r"sacrifice that creature unless", bare):
+            continue                             # kept only if paid for
+        hit = re.split(r"\buntil\b|\bfor as long\b|\bas long\b|\bduring\b|"
+                       r"\bcontrolled by different\b", seg)[0]
+        if LIMITED.search(hit) or "spell" in m.group("verb"):
+            continue
+        types = scope_types(re.split(r"\bthat (?:player|opponent) controls|"
+                                     r"\b(?:and|then) ", hit)[0])
+        if "exchange" in m.group("verb") and "share a permanent type" in hit:
+            types = "CAEP"
+        if not types:
+            continue
+        sentence = bare[start:end]
+        kept = ("until end of turn" not in sentence
+                and "this saga" not in seg
+                and "sacrifice it at the beginning" not in bare)
+        many = "all" if m.group("q") in ("all", "each") else "one"
+        return (types, kept, many), bare[:start] + bare[end:]
+    return None, text
+
+
+def clause_effects(text, x=False, when=None) -> list:
     """The effects these words have. `x`: X is in the card's cost."""
     out = []
+    steal, rest = steal_of(text)
     for what, pat, take in EFFECTS:
         m = re.search(pat, text)
         if not m or any(e[0] == what for e in out):
@@ -290,7 +431,8 @@ def clause_effects(text, x=False) -> list:
             n = X_ELSE
         if what == "draw" and n > 1 and "on top of your library" in text:
             n = 1                            # Brainstorm, Sylvan Library
-        if what == "treasure" and "whenever an opponent draws" in text:
+        if what == "treasure" and "whenever an opponent draws" in text \
+                and when != "odraw":
             n = 2                            # §0z344's reading of the Tithe
         out.append((what, n) + e[2:])
     if re.search(r"search your library for", text):
@@ -306,7 +448,9 @@ def clause_effects(text, x=False) -> list:
             # Put into play or into hand, it is a card found; one put into
             # play still costs its mana here, which is what X pays for.
             out.append(("tutor", 1))
-    a = answer_of(text)
+    a = answer_of(rest)
+    if steal is not None:
+        out.append(("steal",) + steal)
     if a is not None:
         if a[0] == "one" and re.search(r"any target|divided", text):
             out = [e for e in out if e[0] != "ping"]      # one or the other
@@ -378,6 +522,26 @@ def effects_of(face, name) -> tuple:
     for line in lines_of(face, name):
         if "in the command zone" in line:        # Oloro, off the battlefield
             continue
+        worn = WORN_STEAL.match(line)
+        if worn:                                 # Control Magic
+            types = scope_types(worn.group(1))
+            out.append(("etb", "steal", types, True, "one"))
+            continue
+        own = trigger_of(line)
+        if own is not None:
+            when, filt, rest = own
+            for e in clause_effects(rest, when=when):
+                if e[0] == "draw" and re.search(r"(?:that player|they) (?:may "
+                                                r")?draws?", rest):
+                    continue                 # the caster's cards, not ours
+                if when == "gain" and e[0] == "draw" and "that many" in rest:
+                    e = ("draw", 1)          # the least a gain can be
+                if when in FILTERED:
+                    e = (e[0], filt) + e[1:]
+                if when in TAXED:
+                    e += (tax_of(line),)
+                out.append((when,) + e)
+            continue
         for when, cost in when_of(line):
             for e in clause_effects(line):
                 if when == "sac" and e[0] != "ramp":
@@ -396,6 +560,86 @@ SAVES = re.compile(r"(?:you control|target creature|permanents)[^.\n]*"
                    r"protection)|phases? out")
 
 
+GUARDS = {"white": ("W",), "blue": ("U",), "black": ("B",), "red": ("R",),
+          "green": ("G",), "each color": tuple("WUBRG"),
+          "all colors": tuple("WUBRG")}
+GUARDS.update({w: (w,) for w in (
+    "multicolored", "monocolored", "creatures", "artifacts", "enchantments",
+    "planeswalkers", "instants", "sorceries", "everything")})
+
+
+def guards(card) -> tuple:
+    """"pro:X" and "hex:X" off the card's OWN keyword lines. Tribes and other
+    qualities are left out."""
+    known = [k.lower() for k in card.get("keywords", [])]
+    out = []
+    text = REMINDER.sub("", PERM.front(card).get("oracle_text") or "")
+    for line in text.lower().split("\n"):
+        items = [i.strip().rstrip(".") for i in line.split(",")]
+        runs, mark = [], None
+        for i in items:
+            m = re.match(r"(?:and )?(protection|hexproof) from ", i)
+            if m:
+                mark = m.group(1)[:3]
+                runs.append([mark, i[m.end():]])
+            elif any(i == k or i.startswith((k + " ", k + "\u2014"))
+                     for k in known):
+                mark = None
+            elif mark:                    # "..., creatures, and enchantments"
+                runs[-1][1] += ", " + i
+            else:
+                runs = []                  # a sentence, not a keyword line
+                break
+        for mark, words in runs:
+            for part in re.split(r", (?:and )?(?:from )?| and (?:from )?",
+                                 words):
+                out += [f"{mark}:{g}" for g in GUARDS.get(part, ())]
+    return tuple(dict.fromkeys(out))
+
+
+def pips_of(card) -> tuple:
+    """A mask for each coloured symbol of the front face's cost."""
+    f = PERM.front(card)
+    if "Land" in (f.get("type_line") or ""):
+        return ()
+    cost = (f.get("mana_cost") or "").split(" // ")[0]
+    out = []
+    for sym in re.findall(r"\{([^}]+)\}", cost):
+        parts = sym.split("/")
+        if "P" in parts or "2" in parts[:-1]:
+            continue
+        mask = sum(BIT.get(p, 0) for p in parts)
+        if mask:
+            out.append(mask)
+    return tuple(sorted(out))
+
+
+def mask_of(letters) -> int:
+    out = 0
+    for c in letters:
+        out |= BIT.get(c, 0)
+    return out
+
+
+def makes_of(card, types, kind, data) -> int:
+    """What one tap of it can make."""
+    if not ("L" in types or kind == "perm" and data[2] == "mana"
+            or kind == "creature" and data[7]):
+        return 0
+    made = mask_of(card.get("produced_mana") or ())
+    if made or "L" not in types:
+        return made
+    text = REMINDER.sub("", PERM.front(card).get("oracle_text") or "").lower()
+    m = re.search(r"search your library for ([^.\n]*)", text)
+    if m is None:                       # Vesuva is what it copies; Maze of
+        return (ANY if re.search(r"copy of any land|basic land type", text)
+                else 0)                  # Ith makes nothing
+    for word, bit in BASIC_BIT.items():
+        if word in m.group(1):
+            made |= bit
+    return made or (ANY if "basic land" in m.group(1) else 0)
+
+
 def row_of(card) -> tuple:
     f = PERM.front(card)
     line = f.get("type_line") or card.get("type_line") or ""
@@ -407,7 +651,9 @@ def row_of(card) -> tuple:
     low = text.lower()
 
     def row(kind, data=None, effects=()):
-        return (name.split(" // ")[0], types, mv, kind, data, effects)
+        return (name.split(" // ")[0], types, mv, kind, data, effects,
+                pips_of(card), makes_of(card, types, kind, data),
+                mask_of(f.get("colors") or card.get("colors") or ()))
     if "L" in types:
         tapped = bool(re.search(r"enters tapped(?! unless)", low)
                       and "if you don't" not in low
@@ -427,6 +673,7 @@ def row_of(card) -> tuple:
         one = dict(BODY.front(card), card_faces=None)
         if own_keyword(one, "hexproof") or own_keyword(one, "shroud"):
             kws += ("hexproof",)
+        kws += guards(card)
         body = body[:6] + (body[6] + kws,) + body[7:] + (ward,)
         effects = effects_of(BODY.front(card), name)
         pump = re.search(r"(?m)^[^\n]*creatures you control get \+(\d)/\+(\d)"
@@ -463,6 +710,8 @@ def row_of(card) -> tuple:
         theirs = "its controller" in low or "their controller" in low
         return row("answer", answer, tuple(
             e for e in effects if e[1] != "answer" and not theirs))
+    if any(e[1] == "steal" for e in effects):
+        return row("spell", None, effects)
     if "I" in types and SAVES.search(low):
         return row("protect", None, effects)
     if OVERRUN.search(low) and not any(e[1] in ("tutor", "draw")
@@ -546,7 +795,8 @@ def render(rows, decks, fetched) -> str:
         f"deck of {len(decks[2])} commanders at each bracket, {fetched}. The "
         "tool's",
         'docstring says what a row is. Read by `edhmc.pod_decks`."""', "",
-        "# (name, types, mana value, kind, data, effects)", "CARDS = ["]
+        "# (name, types, mana value, kind, data, effects, pips, makes, "
+        "colours)", "CARDS = ["]
     lines += [f"    {r!r}," for r in rows]
     lines += ["]", "", "# bracket: [(decks its commander leads, its row, the "
               "rows of its 99)]", "DECKS = {"]

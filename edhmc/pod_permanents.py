@@ -339,7 +339,7 @@ def leave(g, o, p, fate) -> bool:
     if p.role == "mana":
         o.mana_lost += p.a
     if o.deck is not None:                                    # §0z348
-        PD.perm_left(o, p, fate)
+        PD.perm_left(g, o, p, fate)
     elif fate == "hand":
         o.perm_hand.append(p)
     if p.role == "anthem" and OPP.pod_bodies_on(g):
@@ -464,7 +464,8 @@ def answer_perm(g, reach, anything=False):
                         or b.toughness > reach.max_toughness
                         or b.mv < reach.min_mv
                         or (reach.destroys and OPP.hardy_body(b))
-                        or (reach.targets and not OPP.aimable(g, b))):
+                        or (reach.targets and not OPP.aimable(
+                            g, b, reach.name))):
                     continue
                 kk = (PD.engine_body(g, b), b.mv, o.bracket, -i)
                 if key is None or kk > key:

@@ -40,11 +40,12 @@ TOP = 9.0                       # the threat scale's top (`counter_threat`)
 class Spell:
     """One spell on the stack. `by` is the opponent who cast it, None for
     you; `stake` is what hangs on it; `fixed` that it can't be countered."""
-    __slots__ = ("by", "name", "kind", "stake", "fixed", "passed")
+    __slots__ = ("by", "name", "kind", "stake", "fixed", "passed", "types")
 
-    def __init__(self, by, name, kind, stake, fixed=False):
+    def __init__(self, by, name, kind, stake, fixed=False, types="I"):
         self.by, self.name, self.kind = by, name, kind
         self.stake, self.fixed, self.passed = stake, fixed, []
+        self.types = types          # its card types, as `pod_decks` letters
 
     def __repr__(self):
         return f"<{'you' if self.by is None else 'pod'}: {self.name}>"
@@ -118,7 +119,9 @@ def opponent_answers(g, o, spell):
     from edhmc.engine import crn_random
     held = None
     if o.deck is not None:                                    # §0z348
-        held = PD.counter_for(o, instant=True)
+        held = PD.counter_for(o, creature="C" in spell.types,
+                              instant=bool(set("IS") & set(spell.types)),
+                              enchantment="E" in spell.types)
         if held is None or not o.alive or any(o is x for x in spell.passed):
             return None
     elif (not o.alive or o.counters_left <= 0
@@ -169,9 +172,10 @@ def counter_stands(g, o, card, stake) -> bool:
     return stands
 
 
-def rivals_stop(g, o, name, stakes) -> bool:
-    """`o` cast `name`; each rival, in turn order after it, may counter it by
-    its own stake in it (`stakes(rival)`). `o` may answer back."""
+def rivals_stop(g, o, name, stakes, types="I") -> bool:
+    """`o` cast `name`, of these types; each rival, in turn order after it,
+    may counter it by its own stake in it (`stakes(rival)`). `o` may answer
+    back."""
     if not on(g):
         return False
     n = len(g.opponents)
@@ -182,7 +186,7 @@ def rivals_stop(g, o, name, stakes) -> bool:
         stake = stakes(r) if r.alive else 0.0
         if stake <= 0:
             continue
-        base = Spell(o, name, "spell", stake)
+        base = Spell(o, name, "spell", stake, types=types)
         stack.append(base)
         try:
             answer = opponent_answers(g, r, base)

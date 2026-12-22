@@ -1676,6 +1676,8 @@ class BaseGame:
     pod_pieces_window = None          # (): after respond_to_pieces, a response from outside the hand (§0z160)
     pod_pieces_per_seat = None        # truthy: run that window in every seat
     pod_static_pt = None              # (): a static P/T shift on the pod's bodies
+    pod_event_depth = 0               # nested triggers of the pod's (`pod_events`)
+    pod_draws_told = 0                # your draws its cards have heard of
     pod_tokens_enter = None           # (kind, n[, p, t]): tokens entered under an opponent (pod_gift's Treasures)
     #   the pod's events reported to you
     on_pod_cast = None                # (o, what, piece): each pod spell (pod_cast, §0z281)

@@ -21,8 +21,8 @@ costs no play. A wrath is cast when the strongest board against it outweighs
 its own by `pod_wipe_margin` power. From `KEEP_UP_FROM` mana a player with a
 counterspell keeps its mana up. A tutor finds the dearest card it can cast
 next turn. A route's pieces are cards of this deck, held until the clock says
-they come down. COLOURED MANA IS NOT READ: the deck is one commander's
-colours, and every land taps for what is needed.
+they come down. The land it plays or searches for is the one that lets it cast
+the most of its hand (`pod_colours`).
 
 CRN: the deck, its shuffle and its mulligans are the opponent's own stream,
 before the game; a mid-game roll is addressed (§0z17).
@@ -30,25 +30,44 @@ before the game; a mid-game roll is addressed (§0z17).
 import random
 
 import edhmc.opponents as OPP
+import edhmc.pod_colours as CO
+import edhmc.pod_events as EV
 import edhmc.pod_permanents as PP
+import edhmc.pod_theft as TH
 
 RAMP_UNTIL = 7
 KEEP_UP_FROM = 6
 HAND_SIZE = 7
 _CARDS, _CLASSES = [], {}
+# When a card that stays does something again and again: what makes it worth an
+# answer.
+EVENTS = ("turn", "attack", "hit", "death") + tuple(sorted(EV.WHENS))
 
 
 class Card:
     """One card of the census. Shared by every game, and never changed."""
     __slots__ = ("name", "types", "mv", "kind", "data", "effects", "body",
-                 "leader")
+                 "leader", "pips", "makes", "colours", "needs", "heard",
+                 "busy", "quality", "guard", "hexed", "taken", "base",
+                 "owner", "mine", "cmdr", "back")
 
     def __init__(self, row):
-        self.name, self.types, self.mv, self.kind, self.data, effects = row
+        self.name, self.types, self.mv, self.kind, self.data, effects = \
+            row[:6]
+        self.pips, self.makes, self.colours = row[6:] or ((), 0, 0)
+        self.needs = CO.needs_of(self.pips)
         self.effects = {}
         for e in effects:
             self.effects.setdefault(e[0], []).append(e[1:])
+        self.heard = {w: [EV.read(w, e) for e in self.effects[w]]
+                      for w in self.effects if w in EV.WHENS}
+        self.busy = any(w in self.effects for w in EVENTS)
+        self.quality = CO.quality(self.colours, self.types)
+        self.taken = False              # `pod_theft` fills in the rest
         self.body = self.leader = None
+        kws = self.data[6] if self.kind == "creature" else ()
+        self.guard, self.hexed = (frozenset(
+            k[4:] for k in kws if k.startswith(p)) for p in ("pro:", "hex:"))
         if self.kind == "creature":
             self.body = OPP.real_body(self.data)._replace(card=self)
             self.leader = OPP.real_body(self.data, cmdr=True)._replace(
@@ -65,7 +84,8 @@ class Card:
 class Deck:
     """An opponent's library, hand, graveyard and lands."""
     __slots__ = ("library", "hand", "graveyard", "lands", "held", "pieces",
-                 "drew", "before", "head", "struck")
+                 "drew", "before", "head", "struck", "coloured", "sources",
+                 "pool", "listens", "fired", "owed")
 
     def __init__(self, head, hand, library):
         self.head, self.hand, self.library = head, hand, library
@@ -75,6 +95,12 @@ class Deck:
         self.drew = 0           # cards drawn since its last untap step,
         self.before = 0         # and between the two before that
         self.struck = ([], [])  # bodies that attacked, and that hit a player
+        self.coloured = False   # `pod_colours`: what each land makes, and
+        self.sources = []       # each mana of this turn
+        self.pool = []
+        self.listens = frozenset()      # `pod_events`: what its cards hear,
+        self.fired = {}                 # how often this round, and what is
+        self.owed = []                  # settled at the end of your turn
 
 
 def on(cfg) -> bool:
@@ -150,6 +176,10 @@ def deal(cfg, seed, opps) -> None:
                for c in (table[k] for k in lst)]
         hand, rest = OPP.opening_hand(r, lib)
         o.deck = Deck(head, [c.row for c in hand], [c.row for c in rest])
+        o.deck.coloured = bool(OPP.pod_knob(cfg, "pod_coloured_mana"))
+        if OPP.pod_knob(cfg, "pod_event_triggers"):
+            o.deck.listens = frozenset(w for k in lst for w in
+                                       table[k].heard) | set(head.heard)
         o.counters_left = 0
         o.body_pool = ()
         o.commander = None
@@ -240,6 +270,7 @@ def draw(g, o, n=1) -> None:
         d.hand.append(d.library.pop(0))
         d.drew += 1
         g.m["pod_cards_drawn"] += 1
+        EV.tell(g, "draw", o)
 
 
 def discard(g, o, n=1) -> int:
@@ -279,29 +310,52 @@ def worst(g, o):
     return min(d.hand, key=key)
 
 
-def to_hand(o, body) -> None:
+def put(g, o, card, zone) -> None:
+    """A card on `o`'s side of the battlefield leaves it for the "hand",
+    "graveyard" or "library" of its owner (108.3), or for "exile"."""
+    if card.taken:
+        TH.home(g, card, zone)
+        return
+    where = {"hand": o.deck.hand, "graveyard": o.deck.graveyard,
+             "library": o.deck.library}.get(zone)
+    if where is not None:
+        where.append(card)
+
+
+def to_hand(g, o, body) -> None:
     """A creature of `o`'s is returned to its hand; a token is gone (111.7), a
     commander in the command zone (903.9b)."""
     if o.deck is not None and body.card is not None and not body.cmdr:
-        o.deck.hand.append(body.card)
+        put(g, o, body.card, "hand")
 
 
-def perm_left(o, p, fate) -> None:
-    where = {"hand": o.deck.hand, "dies": o.deck.graveyard,
-             "library": o.deck.library}.get(fate)
-    if where is not None:
-        where.append(p.card)
+def perm_left(g, o, p, fate) -> None:
+    put(g, o, p.card, "graveyard" if fate == "dies" else fate)
 
 
-def take_lands(o, n) -> int:
-    """Up to `n` lands leave its library, for the battlefield."""
+def exiled(g, o, bodies) -> None:
+    for b in bodies:
+        if b.card is not None and b.card.taken:
+            TH.home(g, b.card, "exile")
+
+
+def take_lands(g, o, n) -> int:
+    """Up to `n` lands leave its library, for the battlefield: with coloured
+    mana, the first of those that help it most."""
     d, done = o.deck, 0
     while done < n:
-        at = next((k for k, c in enumerate(d.library) if c.kind == "land"),
-                  None)
-        if at is None:
+        lands = [k for k, c in enumerate(d.library) if c.kind == "land"]
+        if not lands:
             break
-        del d.library[at]
+        at = lands[0]
+        if d.coloured and len(lands) > 1:
+            base, good = CO.standing(o), {}
+            for k in lands:
+                m = d.library[k].makes
+                if m not in good:
+                    good[m] = CO.worth_of_land(g, o, m, base)
+            at = max(lands, key=lambda k: good[d.library[k].makes])
+        d.sources.append(d.library.pop(at).makes)
         done += 1
     return done
 
@@ -366,6 +420,7 @@ def untap(g, o) -> None:
     """502.3: every land and rock makes its mana again."""
     d = o.deck
     d.before, d.drew, d.struck = d.drew, 0, ([], [])
+    d.fired = {}
     o.treasures = (min(o.treasures, max(0.0, o.mana_left))
                    if OPP.TREASURE_KEPT else 0.0)
     o.mana_lost = 0.0                      # read off the permanents, below
@@ -374,6 +429,8 @@ def untap(g, o) -> None:
     lands = max(0.0, d.lands + o.gift_lands - o.lands_lost)
     o.mana_left = (max(0.0, lands + rocks) + o.treasures
                    + OPP.mana_creature_mana(g, o))
+    if d.coloured:
+        CO.untap(g, o, [b for b in OPP.pod_bodies(g, o) if b.mana])
 
 
 def rock_mana(o) -> float:
@@ -401,25 +458,33 @@ def main1(g, i) -> None:
     if not o.alive:
         return
     d = o.deck
-    land = land_to_play(o)
+    land = land_to_play(g, o)
     if land is not None:                                   # 305.2
         drop(d.hand, land)
         d.lands += 1
+        d.sources.append(land.makes)
         if not land.data:
             o.mana_left += 1
+            CO.add(o, land.makes)
+        EV.tell(g, "landfall", o)
     ramp(g, o)
     note_row(o)
     if text_on(g, "perm"):
         walkers(g, o)
 
 
-def land_to_play(o):
-    """One that enters tapped on a turn an untapped one buys nothing."""
+def land_to_play(g, o):
+    """The one that gives it the colours for most of its hand; of those, one
+    that enters tapped on a turn an untapped one buys nothing."""
     lands = [c for c in o.deck.hand if c.kind == "land"]
     if not lands:
         return None
     buys = any(c.mv == int(o.mana_left) + 1 for c in o.deck.hand
                if c.kind != "land")
+    if o.deck.coloured:
+        base = CO.standing(o)
+        return min(lands, key=lambda c: (
+            -CO.worth_of_land(g, o, c.makes, base), bool(c.data) == buys))
     return min(lands, key=lambda c: bool(c.data) == buys)
 
 
@@ -430,7 +495,7 @@ def ramp(g, o) -> None:
     d = o.deck
     while d.lands + rock_mana(o) < RAMP_UNTIL and o.alive:
         opts = [c for c in d.hand if is_ramp(c) and not reserved(o, c)
-                and c.mv <= o.mana_left + 1e-9]
+                and CO.can_pay(o, c)]
         if not opts:
             break
         cast(g, o, min(opts, key=lambda c: (c.mv, c.kind == "ramp")))
@@ -452,9 +517,34 @@ def is_ramp(c) -> bool:
 
 def fetch_lands(g, o, n) -> None:
     """Lands from the library onto the battlefield, tapped."""
-    n = take_lands(o, n)
+    n = take_lands(g, o, n)
     o.deck.lands += n
     g.m["pod_lands_fetched"] += n
+    EV.tell(g, "landfall", o, n=n)
+
+
+def spell_threat(card) -> float:
+    """How much another player wants this spell countered, on the scale the
+    table reads yours by (`opponents.counter_threat`, 9 at most)."""
+    busy = 2.0 * card.busy
+    if card.kind == "creature":
+        return min(9.0, max(card.body.power * 0.8, card.mv * 0.5) + busy)
+    return min(9.0, card.mv * 0.5 + busy + 2.0 * (card.kind == "finisher"))
+
+
+def rivals_counter(g, o, card) -> bool:
+    """`o`'s spell is countered by another opponent (§0z353). A player with a
+    counterspell answers whoever casts what it fears, by the rule it answers
+    you by: `counter_threshold`, then how much it fears it."""
+    threat = spell_threat(card)
+    if not OPP.pod_knob(g.cfg, "pod_rivals_counter"):
+        return False
+    if threat < g.cfg.get("counter_threshold", 4.0):
+        return False
+    if not OPP.ST.rivals_stop(g, o, card.name, lambda r: threat, card.types):
+        return False
+    g.m["pod_countered_rival"] += 1
+    return True
 
 
 def cast(g, o, card) -> None:
@@ -469,11 +559,16 @@ def cast(g, o, card) -> None:
         perm.card = card
         what = "rock" if perm.role == "mana" else "perm"
         g.m["pod_rocks_cast" if what == "rock" else "pod_perms_cast"] += 1
+    CO.pay(o, card)
     if card.mv > 0:
         OPP.pod_spend(g, o, float(card.mv), what, piece=perm)
     else:
         OPP.pod_cast(g, o, what, perm)
+    EV.tell(g, "cast", o, EV.of_card(card))
     if OPP.game_over(g) or not o.alive:
+        return
+    if rivals_counter(g, o, card):
+        d.graveyard.append(card)
         return
     if card.kind == "creature":
         enter(g, o, card)
@@ -484,6 +579,7 @@ def cast(g, o, card) -> None:
         o.perms.append(perm)
         if perm.role == "mana":                # 302.6 is a creature's rule
             o.mana_left += perm.a
+            CO.add(o, card.makes or CO.ANY, perm.a)
         trigger(g, o, card, "etb")
     else:
         x = 0
@@ -512,6 +608,7 @@ def enter(g, o, card, body=None) -> None:
         o.sick.append(body)                                # 302.6
     OPP.bodies_entered(g, o, before)
     trigger(g, o, card, "etb")
+    EV.tell(g, "enters", o, EV.of_card(card))
 
 
 def lives(g, o, card) -> bool:
@@ -523,8 +620,10 @@ def options(g, o, mana) -> list:
     return [c for c in o.deck.hand
             if c.mv <= mana + 1e-9 and not reserved(o, c)
             and c.kind in ("creature", "perm", "spell", "ramp")
+            and CO.can_pay(o, c, mana)
             and not any(c is h for h in o.deck.held)
-            and (c.kind != "creature" or lives(g, o, c))]
+            and (c.kind != "creature" or lives(g, o, c))
+            and (c.kind != "spell" or TH.wanted(g, o, c))]
 
 
 def keep_up(g, o) -> float:
@@ -537,18 +636,22 @@ def keep_up(g, o) -> float:
 
 
 def haste(g, o) -> None:
-    """702.10b: what would attack this turn is cast before combat."""
+    """702.10b: what would attack this turn is cast before combat, what it
+    borrows for the turn with it."""
     if o.commander is not None and "haste" in o.commander.kw \
             and OPP.cast_pod_commander(g, o):
         g.m["pod_haste_casts"] += 1
     cost = OPP.commander_cost(g, o) or 0.0
     while True:
         fast = [c for c in options(g, o, o.mana_left - cost)
-                if c.kind == "creature" and "haste" in c.body.kw]
+                if c.kind == "creature" and "haste" in c.body.kw
+                or c.kind == "spell" and TH.borrows(c)]
         if not fast:
             return
         cast(g, o, max(fast, key=lambda c: c.mv))
         g.m["pod_haste_casts"] += 1
+        if OPP.game_over(g) or not o.alive:
+            return
 
 
 def main2(g, o) -> None:
@@ -566,7 +669,8 @@ def main2(g, o) -> None:
         else:
             OPP.cast_pod_commander(g, o)
     while o.alive and not OPP.game_over(g):
-        opts = options(g, o, o.mana_left - keep)
+        opts = [c for c in options(g, o, o.mana_left - keep)
+                if not TH.borrows(c)]
         if not opts:
             break
         card = max(opts, key=lambda c: (bool(c.effects) or c.kind != "spell",
@@ -589,7 +693,7 @@ def flash_in(g, o, ambush=False) -> None:
     for card in list(o.deck.held):
         if not o.alive or OPP.game_over(g):
             break
-        if (card.mv > o.mana_left + 1e-9 or (ambush and card.body.utility)
+        if (not CO.can_pay(o, card) or (ambush and card.body.utility)
                 or not any(card is c for c in o.deck.hand)):
             continue
         drop(o.deck.held, card)
@@ -601,10 +705,11 @@ def flash_in(g, o, ambush=False) -> None:
 
 
 def cleanup(g, o) -> None:
-    """514.1."""
+    """514."""
     over = len(o.deck.hand) - HAND_SIZE
     if o.alive and over > 0:
         discard(g, o, over)
+    TH.end_of_turn(g, o)
 
 
 def play_piece(g, o, k) -> None:
@@ -617,6 +722,7 @@ def play_piece(g, o, k) -> None:
         d.pieces[k] = None
         if not drop(d.hand, card) and drop(d.library, card):
             g.m["pod_pieces_found"] += 1
+        EV.tell(g, "cast", o, EV.of_card(card))
         return
     spare = [c for c in d.hand if c.kind != "land" and not reserved(o, c)]
     if spare:
@@ -668,20 +774,21 @@ def worth_of(x) -> float:
     """What a rival's body or permanent is worth an answer, in
     `opponents.threat_of`'s unit."""
     if isinstance(x, OPP.PodBody):
-        busy = x.card is not None and any(
-            w in x.card.effects for w in ("turn", "attack", "hit", "death"))
+        busy = x.card is not None and x.card.busy
         return x.power * 0.8 + 2.0 * busy + 2.0 * x.cmdr
     return x.mv * 0.5 + 2.0 * (x.role in PP.ENGINES)
 
 
-def best_of_rivals(g, o, a):
-    """(rival, its body or permanent, worth), the best this answer hits."""
+def best_of_rivals(g, o, a, source=None):
+    """(rival, its body or permanent, worth), the best this answer hits.
+    `source`: the card it is, or whose ability."""
     out = (None, None, 0.0)
+    source = CO.NOTHING if source is None else source.quality
     for r in OPP.living(g):
         if r is o:
             continue
         for x in [b for b in OPP.pod_bodies(g, r) if hits_body(g, b, a)
-                  and "hexproof" not in b.kw
+                  and "hexproof" not in b.kw and not CO.body_guarded(b, source)
                   and (b.ward is None or not b.ward[2]
                        and b.ward[0] <= o.mana_left)] + [
                 p for p in r.perms if hits_perm(p, a)]:
@@ -691,9 +798,14 @@ def best_of_rivals(g, o, a):
     return out
 
 
-def best_of_yours(g, a) -> float:
+def best_of_yours(g, a, source=None) -> float:
     return max((OPP.threat_of(g, p) for p in OPP._spot_targets(g)
-                if hits_yours(g, p, a)), default=0.0)
+                if hits_yours(g, p, a) and aims(p, source)), default=0.0)
+
+
+def aims(p, source) -> bool:
+    """Your permanent has no protection from this card of theirs (702.16b)."""
+    return source is None or not CO.guard_of_yours(p) & source.quality
 
 
 def removal(g, i) -> None:
@@ -711,7 +823,8 @@ def removal(g, i) -> None:
                 cost = card.mv
             else:
                 continue
-            if cost > o.mana_left + 1e-9 or not wrath_wanted(g, o, a):
+            if cost > o.mana_left + 1e-9 or not wrath_wanted(g, o, a) or (
+                    cost == card.mv and not CO.can_pay(o, card)):
                 continue
             spend_answer(g, o, card, cost, "wipe")
             sweep(g, o, a, rolls(g, i), card.name)
@@ -722,7 +835,7 @@ def removal(g, i) -> None:
                         and not reserved(o, c)), key=lambda c: c.mv):
         if OPP.game_over(g) or not o.alive:
             return
-        if card.mv <= o.mana_left + 1e-9:
+        if CO.can_pay(o, card):
             answer(g, i, card)
 
 
@@ -730,10 +843,13 @@ def spend_answer(g, o, card, cost, what) -> None:
     drop(o.deck.hand, card)
     o.deck.graveyard.append(card)
     g.m[f"pod_answers_{what}"] += 1
+    if cost == card.mv:
+        CO.pay(o, card)
     if cost > 0:
         OPP.pod_spend(g, o, float(cost), what)
     else:
         OPP.pod_cast(g, o, what)
+    EV.tell(g, "cast", o, EV.of_card(card))
 
 
 def answer(g, i, card) -> None:
@@ -748,8 +864,8 @@ def answer(g, i, card) -> None:
     r = rolls(g, i)
     bar = float(g.cfg.get("pod_answer_bar", 3.0))
     others = [x for j, x in enumerate(g.opponents) if j != i and x.alive]
-    mine = best_of_yours(g, a)
-    rival, thing, theirs = best_of_rivals(g, o, a)
+    mine = best_of_yours(g, a, card)
+    rival, thing, theirs = best_of_rivals(g, o, a, card)
     at_you = r[3] < OPP.your_share(g, o, others)
     if mine < bar and theirs < bar:
         return
@@ -783,7 +899,7 @@ def held_instants(g, o) -> list:
     """What it could answer you with now, off its own turn."""
     return [c for c in o.deck.hand if c.kind == "answer" and c.instant
             and c.data[0] == "one" and not reserved(o, c)
-            and c.mv <= o.mana_left + 1e-9]
+            and CO.can_pay(o, c)]
 
 
 def held_window(g, i, when, pieces, seen) -> None:
@@ -791,7 +907,7 @@ def held_window(g, i, when, pieces, seen) -> None:
     o = g.opponents[i]
     for card in sorted(held_instants(g, o), key=lambda c: c.mv):
         targets = [p for p in OPP._spot_targets(g)
-                   if hits_yours(g, p, card.data)]
+                   if hits_yours(g, p, card.data) and aims(p, card)]
         bar = float(g.cfg.get("pod_answer_bar", 3.0))
         if when == "combo":
             targets = [p for p in targets if any(p is q for q in pieces)]
@@ -815,12 +931,14 @@ def engine_body(g, b) -> bool:
     """Is this creature worth a card of yours for what its text does
     (§0z349)? One that does something every turn, attack or death."""
     return (b.card is not None and text_on(g, "creature")
-            and any(w in b.card.effects
-                    for w in ("turn", "attack", "hit", "death")))
+            and b.card.busy)
 
 
-def take(g, r, thing, fate, by_you=False) -> None:
+def take(g, r, thing, fate, by_you=False, thief=None) -> None:
     """A rival's body or permanent leaves by `fate`."""
+    if fate in TH.FATES:
+        TH.from_rival(g, thief, r, thing, fate)
+        return
     if not isinstance(thing, OPP.PodBody):
         if any(p is thing for p in r.perms):
             PP.leave(g, r, thing, fate)
@@ -836,10 +954,7 @@ def take(g, r, thing, fate, by_you=False) -> None:
         return
     OPP._body_leaves(r, at)
     if thing.card is not None and not thing.cmdr:
-        if fate == "hand":
-            r.deck.hand.append(thing.card)
-        elif fate == "library":
-            r.deck.library.append(thing.card)
+        put(g, r, thing.card, fate)
 
 
 def kill_body(g, o, body, destroy=False) -> None:
@@ -916,7 +1031,7 @@ def counter_for(o, creature=False, instant=False, enchantment=False):
     """The cheapest counterspell in its hand that hits this spell and that it
     can pay for."""
     fits = [c for c in o.deck.hand if c.kind == "counter"
-            and c.mv <= o.mana_left + 1e-9
+            and CO.can_pay(o, c)
             and (c.data == "spell"
                  or c.data == "noncreature" and not creature
                  or c.data == "instant_sorcery" and instant
@@ -983,7 +1098,14 @@ def resolve(g, o, e, x=0, card=None) -> None:
     elif what == "wheel":
         wheel(g, n)
     elif what == "answer":
-        free_answer(g, o, e[1:])
+        free_answer(g, o, e[1:], card)
+    elif what == "steal":
+        types, forever, how_many = e[1:]
+        fate = "steal" if forever else "borrow"
+        if how_many == "all":
+            TH.many(g, o, types, fate)
+        else:
+            free_answer(g, o, ("one", fate, types, 1, 99, 0, 0), card)
 
 
 def treasure(g, o, n) -> None:
@@ -1000,13 +1122,20 @@ def ping(g, o, n) -> None:
     i = next(k for k, x in enumerate(g.opponents) if x is o)
     others = [x for x in g.opponents if x is not o and x.alive]
     if rolls(g, i)[3] < OPP.your_share(g, o, others) or not others:
+        ping_player(g, o, None, n)
+        return
+    ping_player(g, o, min(others, key=lambda x: x.life), n)
+
+
+def ping_player(g, o, r, n) -> None:
+    """Rival `r`, or you (None), loses `n` to a permanent of `o`'s."""
+    if r is None:
         if OPP.phased_out(g):
             g.m["teferi_spared"] += 1
             return
         g.your_life -= n
         g.m["pod_perm_drained_you"] += n
         return
-    r = min(others, key=lambda x: x.life)
     loss = OPP.life_loss(r, n)
     r.life -= loss
     OPP._check_eliminations(g)
@@ -1075,7 +1204,7 @@ def wheel(g, n) -> None:
     g.m["pod_wheels"] += 1
 
 
-def free_answer(g, o, a) -> None:
+def free_answer(g, o, a, card=None) -> None:
     """An answer that is an ability: it costs nothing more, so anything it
     hits will do, the best first. Damage with no creature to kill goes at a
     player."""
@@ -1089,15 +1218,15 @@ def free_answer(g, o, a) -> None:
             sweep(g, o, a, r, "an ability", spell=False)
         return
     others = [x for x in g.opponents if x is not o and x.alive]
-    mine = best_of_yours(g, a)
-    rival, thing, theirs = best_of_rivals(g, o, a)
+    mine = best_of_yours(g, a, card)
+    rival, thing, theirs = best_of_rivals(g, o, a, card)
     at_you = r[3] < OPP.your_share(g, o, others)
     if (mine if at_you else theirs) <= 0:
         at_you = not at_you
     if at_you and mine > 0:
-        OPP._spot_at_you(g, r, opp=o, answer=(a, "ability"))
+        OPP._spot_at_you(g, r, opp=o, answer=(a, "ability"), source=card)
     elif not at_you and theirs > 0:
-        take(g, rival, thing, a[1])
+        take(g, rival, thing, a[1], thief=o)
     elif a[1] == "destroy" and a[4] < 99:
         ping(g, o, max(1, a[4]))
 
@@ -1113,10 +1242,24 @@ def upkeep(g, i) -> None:
     for b in list(OPP.pod_bodies(g, o)):
         if b.card is not None:
             trigger(g, o, b.card, "turn")
+            once_a_turn(g, o, b.card)
     if text_on(g, "perm"):
         for p in list(o.perms):
             if any(p is q for q in o.perms):
                 trigger(g, o, p.card, "turn")
+                once_a_turn(g, o, p.card)
+
+
+def once_a_turn(g, o, card) -> None:
+    """The pod before §0z357: what an ability hears happened once, unpaid."""
+    if card.heard and text_on(g, card.kind) and not OPP.pod_knob(
+            g.cfg, "pod_event_triggers"):
+        for told in card.heard.values():
+            for e, _filt, _tax in told:
+                if OPP.game_over(g) or not o.alive:
+                    return
+                g.m["pod_text_turn"] += 1
+                resolve(g, o, e, 0, card)
 
 
 def walkers(g, o) -> None:
@@ -1128,8 +1271,9 @@ def walkers(g, o) -> None:
             what, cost = e[0], e[1]
             if cost < 0 and p.a + cost < 0:
                 continue
-            if what == "answer":
-                a = e[2:]
+            if what in ("answer", "steal"):
+                a = e[2:] if what == "answer" else (
+                    "one", "steal", e[2], 1, 99, 0, 0)
                 if a[0] == "one" and max(best_of_yours(g, a),
                                          best_of_rivals(g, o, a)[2]) < 4.0:
                     continue
@@ -1137,7 +1281,7 @@ def walkers(g, o) -> None:
                     continue
             elif cost < 0 and what in ("life", "draw") and p.a + cost < 1:
                 continue
-            k = (what == "answer", cost)
+            k = (what in ("answer", "steal"), cost)
             if key is None or k > key:
                 best, key = e, k
         if best is None:
@@ -1184,6 +1328,8 @@ def after_combat(g, o) -> None:
         return
     attacked, hit = o.deck.struck
     o.deck.struck = ([], [])
+    if attacked:
+        EV.tell(g, "swing", o)
     for b in attacked:
         if b.card is not None:
             trigger(g, o, b.card, "attack")
@@ -1200,9 +1346,9 @@ def died(g, o, dead) -> None:
     """Creatures of `o`'s died: into the graveyard, then the triggers."""
     for b in dead:
         if b.card is not None and not b.cmdr:                  # 903.9a
-            o.deck.graveyard.append(b.card)
+            put(g, o, b.card, "graveyard")
     if getattr(g, "deaths_waiting", None) is not None:
-        g.deaths_waiting.append((o, list(dead)))
+        g.deaths_waiting.append((death_triggers, (g, o, list(dead))))
     else:
         death_triggers(g, o, dead)
 

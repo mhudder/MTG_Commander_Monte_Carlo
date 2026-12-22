@@ -40,6 +40,9 @@ from edhmc import pod_permanents as PP            # §0z344; it reads this modul
 from edhmc import stack as ST                     # §0z345; so does this
 from edhmc import pod_kills as KL                 # §0z346; and this
 from edhmc import pod_decks as PD                 # §0z348; and this
+from edhmc import pod_colours as CO               # §0z354, §0z355
+from edhmc import pod_events as EV                # §0z357; reads this module
+from edhmc import pod_theft as TH                 # §0z356; so does this
 
 
 def at_once(step):
@@ -55,8 +58,8 @@ def at_once(step):
             out = step(g, *args, **kw)
         finally:
             waiting, g.deaths_waiting = g.deaths_waiting, None
-        for o, dead in waiting:
-            PD.death_triggers(g, o, dead)
+        for trigger, about in waiting:
+            trigger(*about)
         return out
     return run
 
@@ -264,6 +267,7 @@ class Opponent:
     # ITEM 62 (§0z348, `pod_real_decks`): its library, hand, graveyard and
     # lands (`pod_decks.Deck`), or None with the switch off.
     deck: object = None
+    commander_away: bool = False        # stolen (§0z356)
 
     _pcache: object = None
 
@@ -803,6 +807,13 @@ POD_DEFAULTS = {
     "pod_real_decks": True,
     "pod_creature_text": True,
     "pod_permanent_text": True,
+    # §0z353-§0z357 (the owner, 2026-12-22: "fix those gaps"): it counters a
+    # rival's spell as it does yours, needs the colours its cards cost
+    # (`edhmc.pod_colours`), and its abilities trigger each time (`pod_events`).
+    # `experiment.POD_PRE_0Z353` restores the pod before.
+    "pod_rivals_counter": True,
+    "pod_coloured_mana": True,
+    "pod_event_triggers": True,
 }
 
 
@@ -959,7 +970,7 @@ def bounce_one(g, o) -> bool:
         if kind == "piece":
             remove_threat_piece(g, o, x)
         else:
-            PD.to_hand(o, _body_leaves(o, x))
+            PD.to_hand(g, o, _body_leaves(o, x))
     g.m[f"bounced_{kind}"] += 1
     return True
 
@@ -986,7 +997,7 @@ def bounce_greatest_mv(g, o) -> str:
         g.m["pieces_bounced"] += 1
         return "piece"
     if kb is not None:
-        PD.to_hand(o, _body_leaves(o, kb))
+        PD.to_hand(g, o, _body_leaves(o, kb))
         g.m["pod_bodies_bounced"] += 1
         return "body"
     return ""
@@ -1104,6 +1115,8 @@ def kill_pod_bodies(g, o, dies=None, exiled=False, destroy=False) -> int:
         o.creatures = max(0.0, o.creatures - n)
     if n and exiled:
         g.m["pod_bodies_exiled"] += n
+        if o.deck is not None:
+            PD.exiled(g, o, gone)
     elif n:
         g.m["pod_bodies_killed"] += n
         hook = getattr(g, "on_pod_creature_deaths", None)
@@ -1546,13 +1559,17 @@ def pod_token(g, o, kind, p, t, fly=False, n=1, announce=True,
         hook(kind, n, p, t)
     if heard:
         bodies_entered(g, o, before)
+    if o.deck is not None:
+        EV.tell(g, "enters", o, EV.Spell("C", token=True), n)
 
 
-def aimable(g, b) -> bool:
-    """Can and would you target this creature of the pod's: no hexproof or
-    shroud (702.11b, 702.18a, §0z352), and a ward you can pay (§0z343).
-    PROTECTION from a colour is not read: one played creature in 200."""
-    return "hexproof" not in b.kw and ward_cost_ok(g, b.ward)
+def aimable(g, b, name=None) -> bool:
+    """Can and would you target this creature of the pod's with your card
+    `name`: no hexproof or shroud (702.11b, 702.18a, §0z352), no protection
+    from it (§0z355), and a ward you can pay (§0z343)."""
+    return ("hexproof" not in b.kw
+            and not CO.body_guarded(b, CO.of_name(name))
+            and ward_cost_ok(g, b.ward))
 
 
 def mark(g, what, n) -> None:
@@ -1627,7 +1644,7 @@ def give_land(g, o, n, tapped) -> None:
     land branch, and Boseiju, Who Endures's search (§0z291), which no
     census reads."""
     if o.deck is not None:                  # searched for: it must be there
-        n = PD.take_lands(o, n)
+        n = PD.take_lands(g, o, n)
         if not n:
             return
     o.gift_lands += n
@@ -1635,6 +1652,10 @@ def give_land(g, o, n, tapped) -> None:
     if ((not tapped or not GIFT_LAND_TAPPED_READ) and seat is not None
             and g.opponents[seat] is o):
         o.mana_left += n
+        if o.deck is not None:
+            CO.add(o, o.deck.sources[-1], n)
+    if o.deck is not None:
+        EV.tell(g, "landfall", o, n=n)
     # The land ENTERS under `o`'s control: the engine's optional
     # `on_pod_lands_entered(o, n)` hears it (item 56: karlov's Polluted
     # Bonds under `pod_land_counts`, §0z284).
@@ -2148,7 +2169,8 @@ def commander_out(g, o) -> bool:
     path that takes one -- your removal, a wipe, combat, a bounce -- puts it
     back in the command zone (903.9a-b: its owner's choice, always taken)
     without having to say so."""
-    return o.commander is not None and any(b.cmdr for b in pod_bodies(g, o))
+    return o.commander is not None and (o.commander_away or any(
+        b.cmdr for b in pod_bodies(g, o)))
 
 
 def board_cap(g, o) -> float:
@@ -2177,6 +2199,8 @@ def commander_cost(g, o, shift=None):
     if pod_mana_on(g):
         keep = (answer_reserve(g, o)
                 if pod_knob(g.cfg, "pod_gate_reserve") else 0.0)
+        if o.deck is not None and not CO.can_pay(o, o.commander.card):
+            return None
         return None if o.mana_left - keep < cost - 1e-9 else cost
     return None if pod_turn(g) < cost else cost
 
@@ -2199,6 +2223,16 @@ def cast_pod_commander(g, o) -> bool:
     if cost is None:
         return False
     before = o.creatures
+    if o.deck is not None:
+        CO.pay(o, o.commander.card)
+        pod_spend(g, o, cost, "body")
+        o.cmdr_casts += 1
+        g.m["pod_commander_casts"] += 1
+        g.m["pod_commander_recasts"] += 1 if o.cmdr_casts > 1 else 0
+        EV.tell(g, "cast", o, EV.of_card(o.commander.card, legend=True))
+        if game_over(g) or not o.alive or PD.rivals_counter(
+                g, o, o.commander.card):
+            return True                   # 903.9a: back to the command zone
     pod_bodies(g, o)                      # reconciled before the insert
     # FIRST in the list, because a count that falls by a path naming no body
     # takes the newest: the commander is the last to go that way.
@@ -2206,15 +2240,17 @@ def cast_pod_commander(g, o) -> bool:
                     else _shift_body(o, o.commander, shift))
     o.body_tapped.insert(0, False)
     o.creatures += 1.0
-    o.cmdr_casts += 1
-    g.m["pod_commander_casts"] += 1
-    g.m["pod_commander_recasts"] += 1 if o.cmdr_casts > 1 else 0
-    pod_spend(g, o, cost, "body")
+    if o.deck is None:
+        o.cmdr_casts += 1
+        g.m["pod_commander_casts"] += 1
+        g.m["pod_commander_recasts"] += 1 if o.cmdr_casts > 1 else 0
+        pod_spend(g, o, cost, "body")
     if on_own_turn(g, o) and "haste" not in o.commander.kw:   # 302.6
         o.sick.append(o.bodies[0])
     bodies_entered(g, o, before)
     if o.deck is not None:                                    # §0z348
         PD.trigger(g, o, o.commander.card, "etb")
+        EV.tell(g, "enters", o, EV.of_card(o.commander.card))
     return True
 
 
@@ -2485,8 +2521,9 @@ PIECE_TYPES = ("Creature", "Artifact", "Enchantment", "Planeswalker")
 # `destroys` (§0z343): the answer destroys or deals damage, so an
 # indestructible piece is out of its reach. `targets`: it targets, so a ward
 # is owed; a vote does not.
-Reach = namedtuple("Reach", "types n max_toughness min_mv destroys targets",
-                   defaults=(False, True))
+# `name`: the card that aims it, for a protection to read (§0z355).
+Reach = namedtuple("Reach", "types n max_toughness min_mv destroys targets "
+                            "name", defaults=(False, True, None))
 # "Target nonland permanent", returned: every piece type (§0z347, Venser's -2).
 ANY_PERMANENT = Reach(frozenset(PIECE_TYPES), 1, 99, 0)
 
@@ -2536,7 +2573,7 @@ def _derive_answers() -> dict:
                 or name in ABILITY_ANSWER_NAMES):
             continue
         try:
-            out[name] = answer_reach(clause)
+            out[name] = answer_reach(clause)._replace(name=name)
             if out[name].destroys != (_cls == "destroy"):
                 raise ValueError(f"the census calls it {_cls!r}")  # §0z343
         except ValueError as e:
@@ -2556,7 +2593,8 @@ VOTE_ANSWERS = {name: vote_reach(_removal.INTERACTION[name][2])
                 for name in VOTE_ANSWER_NAMES}
 
 
-ABILITY_ANSWERS = {name: answer_reach(_removal.INTERACTION[name][2])
+ABILITY_ANSWERS = {name: answer_reach(
+                       _removal.INTERACTION[name][2])._replace(name=name)
                    for name in ABILITY_ANSWER_NAMES}
 
 
@@ -2618,7 +2656,9 @@ def aims_at(g, reach: Reach, piece: ThreatPiece, cost=None) -> bool:
     pilot can pay its ward on top of `cost`."""
     return hits(reach, piece) and (not reach.targets or (
         (piece.ward is None or ward_cost_ok(g, piece.ward, cost))
-        and not (piece.body is not None and "hexproof" in piece.body.kw)))
+        and not (piece.body is not None and (
+            "hexproof" in piece.body.kw
+            or CO.body_guarded(piece.body, CO.of_name(reach.name))))))
 
 
 def answer_target(g, reach: Reach, cost=None):
@@ -3513,6 +3553,7 @@ def pay_response(g, card, kind, resolved=lambda: True, now=False) -> bool:
         hook = getattr(g, "response_cast", None)
         if hook is not None and g.cfg.get("response_costs", True):
             hook(card)
+        EV.tell(g, "cast", None, EV.of_yours(card))
         rule = PROTECTION.get(card.name, {})
         if not resolved():
             g.m["responses_countered"] += 1
@@ -3869,11 +3910,13 @@ def _spot_targets(g) -> list:
     return targets
 
 
-def _spot_at_you(g, rolls, victim=None, opp=None, answer=None) -> None:
+def _spot_at_you(g, rolls, victim=None, opp=None, answer=None,
+                 source=None) -> None:
     """The second half of `spot_removal`, at you: the victim is your most
     threatening legal target unless a held answer (A6) names one; a warded
     victim is paid for or re-aimed (§0z224). `answer` (§0z348): the card of
-    the pod's hand it is, with its counter's name, or an ability's text."""
+    the pod's hand it is, with its counter's name, or an ability's text;
+    `source`, whose ability."""
     card, what = answer or (None, "spot")
     text = getattr(card, "data", card)
     if phased_out(g):
@@ -3881,7 +3924,9 @@ def _spot_at_you(g, rolls, victim=None, opp=None, answer=None) -> None:
         return
     targets = _spot_targets(g)
     if text is not None:
-        targets = [p for p in targets if PD.hits_yours(g, p, text)]
+        by = source or (card if text is not card else None)
+        targets = [p for p in targets if PD.hits_yours(g, p, text)
+                   and PD.aims(p, by)]
     if not targets:
         return
     if text is None and not can_cast(g, opp, _removal.SPOT_SPELL_MV, "spot",
@@ -3936,6 +3981,8 @@ def leaves_by(g, perm, fate) -> bool:
     `pod_answer_fate`'s words, known and not rolled."""
     if fate in ("destroy", "dies"):
         return destroy(g, perm, destroys=fate == "destroy")
+    if fate in TH.FATES:                                  # §0z356
+        return TH.from_you(g, g.event_caster, perm, fate)
     g.m[f"pod_answer_{fate}"] += 1
     return leave_undying(g, perm, fate)
 
@@ -4179,7 +4226,8 @@ def overload_only(g, card) -> bool:
 # answer's is. `overload_single_target=False` is the wrath-only pilot.
 # Through Bolas's Citadel too since §0z160 (`karlov.citadel_dead`): off the
 # top Damn cannot be overloaded, so it is this mode or nothing.
-SINGLE_TARGET = {name: answer_reach(_removal.INTERACTION[name][2])
+SINGLE_TARGET = {name: answer_reach(
+                     _removal.INTERACTION[name][2])._replace(name=name)
                  for name in OVERLOAD_WIPES}
 
 
@@ -5136,6 +5184,10 @@ def countered(g, card, spell_index: int) -> bool:
     change 2, a no-op unless `pod_threats`): ten cast sites in seven engines
     would be ten copies of one rule, which is §0z30's shape.
     """
+    if not game_over(g):
+        EV.tell(g, "cast", None, EV.of_yours(card))        # §0z357
+        if game_over(g):
+            return True
     if _countered(g, card, spell_index):
         return True
     answer_pod_threat(g, card)
@@ -5666,14 +5718,18 @@ def double_strike_of(g, perm) -> bool:
 
 
 _Atk = namedtuple("_Atk", "k perm power tough fly menace trample dt fs ds "
-                          "hardy value must")
+                          "hardy value must quality guard",
+                  defaults=(CO.NOTHING, CO.NOTHING))     # §0z355: what it is,
+#                                       and what it has protection from
 # A blocker: `fs`, `hardy` and `dt` are YOUR blockers' first strike,
 # indestructible and deathtouch under A2 (§0z199). A pod body has first strike,
 # deathtouch and lifelink (`link`) when it has the keyword (§0z341), and is
 # never indestructible. A double-striking BLOCKER deals only its first hit: a
 # floor on it.
 _Blk = namedtuple("_Blk", "ref power tough reach utility value fs hardy dt "
-                          "link", defaults=(False, False, False, False))
+                          "link quality guard",
+                  defaults=(False, False, False, False, CO.NOTHING,
+                            CO.NOTHING))
 
 
 def attack_facts(g, perm, k, defender) -> "_Atk":
@@ -5693,7 +5749,8 @@ def attack_facts(g, perm, k, defender) -> "_Atk":
                  deathtouch_of(g, perm), first_strike_of(g, perm),
                  double_strike_of(g, perm), is_hardy(g, perm),
                  threat_of(g, perm),
-                 bool(commander_must_block(g, perm, defender)))
+                 bool(commander_must_block(g, perm, defender)),
+                 CO.of_yours(perm.card), CO.guard_of_yours(perm))
     if memo is not None:
         memo[key] = facts
     return facts
@@ -5737,7 +5794,8 @@ def available_blockers(g, defender):
                         body_value(b),
                         "first strike" in b.kw or "double strike" in b.kw,
                         hardy_body(b), "deathtouch" in b.kw,
-                        "lifelink" in b.kw))
+                        "lifelink" in b.kw, CO.of_body(b),
+                        CO.guard_of_body(b)))
     if a2:
         # A2 (§0z199): which bodies are tapped is a fact now, so every
         # untapped one may block -- the cap stood in for it.
@@ -5850,6 +5908,8 @@ def _first_strike_kills(a, blks):
     """The refs `a` kills with its damage, weakest blocker first."""
     left, dead = a.power, []
     for b in sorted(blks, key=lambda b: b.tough):
+        if b.guard & a.quality:                 # 702.16e: prevented
+            continue
         need = 1 if a.dt else b.tough
         if left >= need and need > 0:
             left -= need
@@ -5956,7 +6016,8 @@ def plan_blocks(g, life, atk, blockers, cap, free_power=0.0,
 
     def open_blockers(a, utility=False):
         return [b for b in blockers if id(b) not in used
-                and (not a.fly or b.reach) and (utility or not b.utility)]
+                and (not a.fly or b.reach) and (utility or not b.utility)
+                and not a.guard & b.quality]                    # 702.16f
 
     # 0 -- a commander one hit from 21 (§0z67)
     for a in atk:
@@ -6280,7 +6341,8 @@ def your_blockers(g):
         out.append(_Blk(p, g.power_of(p), g.toughness_of(p),
                         flying_of(g, p) or reach_of(g, p), your_utility(g, p),
                         threat_of(g, p), first_strike_of(g, p),
-                        is_hardy(g, p), own_deathtouch(g, p)))
+                        is_hardy(g, p), own_deathtouch(g, p), False,
+                        CO.of_yours(p.card), CO.guard_of_yours(p)))
     return out
 
 
@@ -6313,7 +6375,8 @@ def _pod_atk(k, ref, b, dealt=0.0) -> "_Atk":
     return _Atk(k, ref, b.power, b.toughness, b.reach and not b.reach_only,
                 "menace" in kw, "trample" in kw, "deathtouch" in kw,
                 ds or "first strike" in kw, ds, hardy_body(b), body_value(b),
-                b.cmdr and dealt + b.power * (2 if ds else 1) >= 21)
+                b.cmdr and dealt + b.power * (2 if ds else 1) >= 21,
+                CO.of_body(b), CO.guard_of_body(b))
 
 
 def _body_facts(bodies, ks, dealt=0.0):
@@ -6333,6 +6396,7 @@ def pod_gain_life(g, o, n: float, why: str = "lifelink") -> None:
     if n > 0 and o.alive:
         o.life += n
         g.m[f"pod_{why}"] += n
+        EV.tell(g, "gain", o)
 
 
 def _blocker_link(atk, asg) -> float:
@@ -7327,15 +7391,27 @@ def damage_single(g, n, target=None) -> float:
     return dealt
 
 
+def left_the_game(g, o) -> None:
+    """800.4a, once no combat is counting bodies (`at_once`)."""
+    if o.deck is None:
+        return
+    if getattr(g, "deaths_waiting", None) is not None:
+        g.deaths_waiting.append((TH.left_the_game, (g, o)))
+    else:
+        TH.left_the_game(g, o)
+
+
 def _check_eliminations(g):
     for o in g.opponents:
         if o.alive and o.life <= 0:
             o.alive = False
+            left_the_game(g, o)
             o.creatures = 0.0
         elif o.alive and commander_damage_lethal(g, o):
             # 104.3j. Counted only where life alone would NOT have killed
             # them, so the counter is the rule's own contribution. §0z65.
             o.alive = False
+            left_the_game(g, o)
             o.creatures = 0.0
             g.m["commander_damage_kills" if o.cmdr_damage >= 21
                 else "rival_commander_kills"] += 1
@@ -8053,6 +8129,7 @@ def _pod_seat_round(g, before_act=None) -> None:
     watch = g.cfg.get("watch", ())
     before = {p.card.name for p in g.board if p.card.name in watch}
     first = True
+    EV.end_of_your_turn(g)                       # §0z357: owed since then
     try:
         for i, opp in enumerate(g.opponents):
             if game_over(g):
@@ -9008,6 +9085,7 @@ def _clock_seat(g, i, rolls_t) -> bool:
         victim = max(others, key=lambda o: opponent_threat(o, pod_turn(g)))
         victim.alive = False
         victim.life = 0.0
+        left_the_game(g, victim)
         victim.creatures = 0.0
         # An opponent who just eliminated somebody has not stopped being a
         # problem. Re-arm their clock so surviving one resolution does not

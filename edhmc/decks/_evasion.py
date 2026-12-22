@@ -668,6 +668,14 @@ HEXPROOF = {
     'Sylvan Caryatid',
 }
 
+# PROTECTION_FROM: the qualities a permanent's own protection names
+# (702.16). Read by `pod_colours.guard_of_yours` (§0z355).
+PROTECTION_FROM = {
+    'Auriok Champion': frozenset(['B', 'R']),
+    'Greensleeves, Maro-Sorcerer': frozenset(['planeswalkers']),
+    'Karmic Guide': frozenset(['B']),
+}
+
 # VIGILANCE: creatures with the keyword, unconditional (702.20b: attacking
 # doesn't tap them). Read by `opponents.vigilant` (§0z186).
 VIGILANCE = {
