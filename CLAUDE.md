@@ -398,8 +398,8 @@ Each was expensive to learn. The `§` has the evidence; `docs/archive/CLAUDE_202
   provenance and the rules that bear on open issues. A rule number is evidence
   about the game, not about this engine.
 - **Scryfall (`api.scryfall.com`) is the source of truth for cards**, and the
-  only external host the simulator's tools contact (one list-building
-  diagnostic reads EDHREC, §0z289). In a cloud session the environment's
+  only external host the simulator's tools contact, but for EDHREC (one
+  list-building diagnostic, §0z289; `pod_body_census --fetch`, §0z342). In a cloud session the environment's
   Network access must be **Custom** (with `api.scryfall.com` allowed and the
   default package-manager list ticked) or **Full**. If it is blocked,
   `curl -sS "$HTTPS_PROXY/__agentproxy/status"` names the host. Scryfall

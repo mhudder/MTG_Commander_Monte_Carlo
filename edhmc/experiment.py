@@ -121,7 +121,13 @@ DEFAULT_CFG = {
     # out of sample (20000..24999) mean T20 0.5401 against the old pod's
     # 0.5368, 10.45 turns against 10.16. `POD_PRE_ITEM62` restores 1.80 with
     # the switches.
-    "incidental_rate": 1.37,
+    # 2.3 since §0z342 (2026-12-22): the pod's creatures are real cards at
+    # real prices, so its boards come later. Fitted with `pod_growth_rate`
+    # 1.6 and `threat_clock_shift` 3.5, all three to the old pod's mean T20
+    # AND its split of your losses between combat and the kills; this rate
+    # alone cannot reach it, being capped at every body attacking.
+    # `POD_PRE_0Z342` restores the three with the switch.
+    "incidental_rate": 2.3,
     "clock_shift": 2,             # the deus ex machina arrives later
     "archetypes": True,           # aggro / midrange / control / combo pods
 
@@ -287,9 +293,21 @@ POD_PRE_0Z266 = {
 # The pod before item 62 (§0z341, the owner, 2026-12-21): its creatures had no
 # keyword but flying, and no opponent had a commander.
 POD_PRE_ITEM62 = {
+    "pod_real_bodies": False,
     "pod_keywords": False,
     "pod_commanders": False,
     "incidental_rate": 1.80,
+    "pod_growth_rate": 0.91,
+    "threat_clock_shift": 2.3,
+}
+
+# The pod before §0z342 (the owner, 2026-12-22): its creatures' sizes, costs and
+# flight rolled from spreads nobody had data for, only their keywords real.
+POD_PRE_0Z342 = {
+    "pod_real_bodies": False,
+    "incidental_rate": 1.37,
+    "pod_growth_rate": 0.91,
+    "threat_clock_shift": 2.3,
 }
 
 # The X spells before item 45's flip (§0z248, the owner, 2026-11-22: "flip

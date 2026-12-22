@@ -4558,8 +4558,8 @@ def creature_types(g, perm) -> set:
 def pygmy_kavu(g) -> int:
     """PYGMY KAVU, verified against Scryfall 2026-10-13: "When this creature
     enters, draw a card for each black creature your opponents control."
-    Under `pod_bodies` the pod's creatures have a colour (`pod_black_share`,
-    §0z132); off it they do not, and the card is a body, as it always was."""
+    Under `pod_bodies` the pod's creatures have a colour (the card's own,
+    §0z342); off it they do not, and the card is a body, as it always was."""
     if not OPP.pod_bodies_on(g):
         return 0
     n = sum(1 for o in OPP.living(g) for b in OPP.pod_bodies(g, o)

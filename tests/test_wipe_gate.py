@@ -169,6 +169,9 @@ def run_cases():
 
     g = lorehold(True)
     seats(g, 3)
+    for o in g.opponents:       # named: Massacre Wurm's -2/-2 kills them
+        o.bodies, o.body_tapped, o.next_body = [], [], 0
+        o.body_pool = (OPP.PodBody(2, 2, False, 2, False, False, False),) * 8
     check("G cost: a one-sided wipe passes where a symmetric one does not",
           [gate(g, WURM, "cost"), gate(g, DAMN, "cost")], [True, False])
 

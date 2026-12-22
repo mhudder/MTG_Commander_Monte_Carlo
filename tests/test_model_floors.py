@@ -22,8 +22,11 @@ without changing it. 1/3 is the share of a board no scarier than the rivals'.
 CASES (every active deck in each; a case fails if any deck is outside)
   A  FLOOR: "nothing" wins under 0.08 and loses over 0.88 at T20.
      §0z192 at N=1,500: wins 0.000-0.047, losses 0.917-0.964.
-  B  SCALE: a real list's mean share@fire is in [0.22, 0.42].
-     §0z192: 0.30-0.36.
+  B  SCALE: a real list's mean share@fire is in [0.22, 0.45].
+     §0z192: 0.30-0.36. The upper edge was 0.42 until §0z342, whose kills
+     come 1.2 rounds earlier, when the rivals have built less: 0.32-0.42 at
+     N=600, and 0.31-0.38 with the old timing under the same new creatures,
+     so it is the timing and not the scale.
   C  SEPARATION: "nothing"'s mean share@fire is under 0.20 -- the threat
      scale tells a board from no board. §0z192: 0.06-0.12.
   D  A REAL LIST PLAYS: it wins at least 0.20 at T20 and at least 0.15 more
@@ -69,7 +72,7 @@ SEED0 = 5000
 PASS, FAIL = [], []
 
 FLOOR_WIN, FLOOR_LOSS = 0.08, 0.88
-SHARE_BAND = (0.22, 0.42)
+SHARE_BAND = (0.22, 0.45)
 NOTHING_SHARE = 0.20
 REAL_WIN, REAL_MARGIN = 0.20, 0.15
 

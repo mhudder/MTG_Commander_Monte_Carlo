@@ -1,0 +1,15 @@
+fit threat_clock_shift over [3.5]: target pod DEFAULT_CFG + {'pod_real_bodies': False, 'incidental_rate': 1.37, 'pod_growth_rate': 0.91, 'threat_clock_shift': 2.3}, candidates + {}; N=2500 a deck, staged lists, seeds 20000..22499, python 3.13.18
+target: mean T20 win rate over 7 active decks = 0.5395; mean turns 10.45
+
+deck        target T10     T20  turns | threat_clock_shift=3.5    T20 (diff ±)
+rendmaw         0.0836  0.3256  11.05 | 0.3368 (+0.0112 ±0.0225)
+lorehold        0.2912  0.4888   9.95 | 0.4904 (+0.0016 ±0.0230)
+karlov          0.3332  0.6024  10.22 | 0.5920 (-0.0104 ±0.0218)
+tivit           0.4384  0.6208  10.35 | 0.6332 (+0.0124 ±0.0208)
+shilgengar      0.0664  0.4588  11.37 | 0.4516 (-0.0072 ±0.0236)
+azusa           0.3716  0.5784   9.85 | 0.5704 (-0.0080 ±0.0221)
+dathonlist      0.3316  0.7020  10.39 | 0.6976 (-0.0044 ±0.0222)
+
+mean T20: threat_clock_shift=3.5: 0.5389 (9.99 turns)
+crossing: not bracketed by these values
+exit 0

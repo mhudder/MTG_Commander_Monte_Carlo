@@ -1848,8 +1848,14 @@ def apply_spell_effects(g, card, is_copy=False, was_cast=True,
         g.m["gyre_resolved"] += 1
         g.m["gyre_x"] += sum(1 for c in g.graveyard
                              if "Instant" in c.types or "Sorcery" in c.types)
-        g.m["gyre_pod_killed"] += share * sum(o.creatures
-                                              for o in OPP.living(g))
+        if OPP.pod_bodies_on(g):          # §0z342: the bodies X kills
+            x = OPP.gyre_x(g)
+            g.m["gyre_pod_killed"] += sum(
+                b.toughness <= x for o in OPP.living(g)
+                for b in OPP.pod_bodies(g, o))
+        else:
+            g.m["gyre_pod_killed"] += share * sum(o.creatures
+                                                  for o in OPP.living(g))
     elif sc == "searing_light":
         # "Each opponent exiles a creature with the greatest power among
         # creatures that player controls." An edict, NOT a board wipe — it was
@@ -2872,9 +2878,8 @@ def volcanic_vision(g):
     g.m["vision_returns"] += 1
     g.m["vision_mv"] += best.free_mv
     # THE DAMAGE HALF, UNDER `pod_bodies` ONLY (item 24, change 1): the
-    # bodies carry the toughness the paragraph above found missing -- from
-    # `gyre_full_x`'s spread, the judgement the Gyre already rests on, not a
-    # new number. Off, it stays out, as above.
+    # bodies carry the toughness the paragraph above found missing (a played
+    # creature's own, §0z342). Off, it stays out, as above.
     if OPP.pod_bodies_on(g):
         dmg = best.free_mv
         for o in OPP.living(g):

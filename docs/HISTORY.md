@@ -4256,3 +4256,20 @@ go, before any rebuild.
 - **What the census showed besides**: the pod's creatures are the right size
   but cost too little mana, and too many of them stop a flier. Left for the
   owner. No table was rebuilt.
+
+## 2026-12-22: THE POD'S CREATURES BECOME REAL CARDS
+
+`KNOWN_ISSUES.md` §0z342; queue item 62. The owner asked for the pod's
+creatures to come from real card data, and for a review of keywords.
+- **Each creature an opponent casts is now a real card**, chosen as often as
+  Commander decks play it, at its real mana cost. EDHREC's deck counts were
+  needed: counting every card once made the pod too expensive.
+- **The old pod had been cheating on mana.** It could land a 6/6 on turn 2.
+  At real prices it was eleven points weaker, so its attack rate, its appetite
+  for creatures and its kill timing were raised until it was as strong as
+  before and beat you in the same two proportions. No deck gained or lost
+  beyond noise.
+- **Keywords**: the owner's own creatures have every popular one. The pod's
+  lack haste, flash, indestructible and ward. Recommended, left to the owner.
+- **A test band was widened**, with the cause measured first: earlier kills
+  find the rivals with smaller boards, so more of them point at you.

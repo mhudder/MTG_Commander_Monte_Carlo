@@ -291,6 +291,13 @@ def make_pod(cfg: dict, seed: int) -> tuple[list[Opponent], list, list]:
 # one: a sweeper of X damage or -X/-X, "mana value 2 or less", and every
 # "whenever a creature an opponent controls dies".
 #
+# SINCE §0z342 EACH BODY IS A PLAYED CREATURE, WHOLE (`pod_real_bodies`,
+# `decks/_pod_bodies.py`), and none of the spreads below is read for one:
+# `pod_black_share`, `pod_utility_share`, `pod_utility_power_max`,
+# `pod_body_power_max`, `flier_block_share` and `pod_body_mv_cap` move no
+# game; `culling_pod_share` still sizes the route pieces that are no
+# creature. What follows is the pod with the switch off.
+#
 # THE DISTRIBUTION IS THE OLD JUDGEMENTS, NOT A NEW ONE. Toughness is uniform
 # on 1..`gyre_full_x` (6): exactly the spread `gyre_share` already assumed,
 # so the expected kill of an X-damage sweeper is unchanged. Mana value is
@@ -333,10 +340,10 @@ class BodyPool(Sequence):
     iteration, `==` -- so `pod_bodies` and every test that sets a tuple pool
     by hand work unchanged."""
     __slots__ = ("_r", "_rb", "_rc", "_rm", "_rk", "_mana", "_combat",
-                 "_tmax", "_mvmax", "_black", "_drawn")
+                 "_tmax", "_mvmax", "_black", "_drawn", "_rr", "_kws")
 
     def __init__(self, seed, i, tmax, mvmax, black, combat=None, mana=None,
-                 keywords=False):
+                 keywords=False, real=False):
         self._r = random.Random((seed * 1000003) ^ (0xB0D1E5 + 7919 * i))
         # BLACK, for Pygmy Kavu (§0z132): from a SECOND stream, so toughness
         # and mana value are the bodies change 1 rolled, unchanged. Each body
@@ -361,10 +368,23 @@ class BodyPool(Sequence):
         # the first four -- and every body they made -- are untouched.
         self._rk = (random.Random((seed * 1000003) ^ (0x4E7D3 + 7919 * i))
                     if keywords and combat is not None else None)
+        # REAL CREATURES (§0z342, `pod_real_bodies`): each body is a played
+        # creature, whole, from a SIXTH stream; none of the others is read.
+        self._rr = (random.Random((seed * 1000003) ^ (0x8EA1 + 7919 * i))
+                    if real and combat is not None else None)
+        self._kws = keywords
         self._drawn = []
 
     def __len__(self):
         return POD_BODY_POOL
+
+    def swap(self, i, j):
+        """Bodies i and j change places: the opponent cast j before i
+        (`curve_body`). Both are rolled already or are rolled now, in order,
+        so no body changes, only when it comes."""
+        i, j = i % POD_BODY_POOL, j % POD_BODY_POOL
+        self[max(i, j)]
+        self._drawn[i], self._drawn[j] = self._drawn[j], self._drawn[i]
 
     def __getitem__(self, k):
         if isinstance(k, slice):
@@ -375,6 +395,10 @@ class BodyPool(Sequence):
             raise IndexError(k)
         drawn = self._drawn
         while len(drawn) <= k:
+            if self._rr is not None:
+                drawn.append(real_body(real_row(self._rr), self._kws,
+                                       self._mana is not None))
+                continue
             r = self._r
             t = r.randint(1, self._tmax)
             mv = r.randint(1, self._mvmax)
@@ -446,6 +470,46 @@ def roll_keywords(r, power, reach) -> tuple:
     return kw, reach and v < REACH_ONLY_SHARE
 
 
+def real_bodies_on(cfg) -> bool:
+    return bool(pod_knob(cfg, "pod_real_bodies")) and body_power_on(cfg)
+
+
+_REAL_ROWS: list = []      # `_running` of the census, built once
+_REAL_LEADERS: list = []
+
+
+def _running(rows) -> list:
+    """[(weight, row)] as [(running total, row)]."""
+    out, run = [], 0
+    for n, row in rows:
+        run += n
+        out.append((run, row))
+    return out
+
+
+def _weighted(running, r):
+    u = r.random() * running[-1][0]
+    return running[bisect.bisect_right(running, u, key=lambda x: x[0])][1]
+
+
+def real_row(r) -> tuple:
+    """One creature slot of a random deck: a row of the census
+    (`_pod_bodies.BODIES`), as likely as decks play it. One draw."""
+    if not _REAL_ROWS:
+        from edhmc.decks._pod_bodies import BODIES
+        _REAL_ROWS.extend(_running(BODIES))
+    return _weighted(_REAL_ROWS, r)
+
+
+def real_body(row, keywords=True, mana=True, cmdr=False) -> "PodBody":
+    """A census row as a body: `pod_keywords` and `pod_mana_creatures` off
+    leave their fact out, as they do on a rolled body."""
+    mv, p, t, fly, reach, black, kws, taps, home = row
+    return PodBody(t, mv, black, p, home, fly or reach, mana and taps,
+                   frozenset(kws) if keywords else frozenset(),
+                   bool(keywords and reach and not fly), cmdr)
+
+
 def roll_pod_commanders(cfg, seed, opps) -> None:
     """ITEM 62 (§0z341, `pod_commanders`): each opponent's commander, one of
     the census's (`_pod_bodies.COMMANDERS`), each equally likely, from its
@@ -458,8 +522,17 @@ def roll_pod_commanders(cfg, seed, opps) -> None:
     from edhmc.decks._pod_bodies import COMMANDERS
     umax = int(cfg.get("pod_utility_power_max", 2))
     kws_on = pod_knob(cfg, "pod_keywords")
+    real = real_bodies_on(cfg)
+    if real and not _REAL_LEADERS:
+        from edhmc.decks._pod_bodies import COMMANDERS_PLAYED
+        _REAL_LEADERS.extend(_running(COMMANDERS_PLAYED))
     for i, o in enumerate(opps):
         r = random.Random((seed * 1000003) ^ (0xC0DE5 + 7919 * i))
+        if real:                   # §0z342: as often as it leads a deck
+            o.commander = real_body(_weighted(_REAL_LEADERS, r), kws_on,
+                                    bool(pod_knob(cfg, "pod_mana_creatures")),
+                                    cmdr=True)
+            continue
         mv, p, t, fly, reach, black, kws = COMMANDERS[
             r.randrange(len(COMMANDERS))]
         o.commander = PodBody(t, mv, black, p, p <= umax, fly or reach, False,
@@ -489,7 +562,8 @@ def roll_body_pools(cfg, seed, opps) -> None:
         mana = min(1.0, POD_MANA_CREATURE_SHARE / ushare) if ushare > 0 else 0.0
     for i, o in enumerate(opps):
         o.body_pool = BodyPool(seed, i, tmax, mvmax, black, combat, mana,
-                               bool(pod_knob(cfg, "pod_keywords")))
+                               bool(pod_knob(cfg, "pod_keywords")),
+                               real_bodies_on(cfg))
     roll_pod_commanders(cfg, seed, opps)
 
 
@@ -502,7 +576,9 @@ POD_DEFAULTS = {
     "pod_bodies": True,
     "pod_threats": True,
     "rearm_rule": "reland",
-    "threat_clock_shift": 2.3,
+    # 3.5 since §0z342 (2.3 from §0z138): a creature piece costs its real
+    # mana, so kills are delayed more, and come sooner for it.
+    "threat_clock_shift": 3.5,
     "pod_responses": True,
     # §0z264, the owner, 2026-11-26: "take the cost cap". An arriving body
     # costs at most its opponent's sources this turn. `experiment.
@@ -511,8 +587,9 @@ POD_DEFAULTS = {
     # §0z265-§0z266: the board's growth a turn, `pod_growth_rate` x `board`
     # (`growth_rate`). 0.91 since §0z266, item 52's re-fit: with the gate
     # on and no reserve before bodies, the rate that holds the mean T20 at
-    # the old pod's 0.4871 (0.7 before).
-    "pod_growth_rate": 0.91,
+    # the old pod's 0.4871 (0.7 before). 1.6 since §0z342: real creatures at
+    # real prices, so this is how many it wants, and its mana the limit.
+    "pod_growth_rate": 1.6,
     # ITEM 44'S COMBAT, THE DEFAULT SINCE §0z204 (the owner, 2026-11-14: "go
     # ahead and start on the flip and re-fit"). A1 your attackers die to the
     # pod's blockers (§0z198), A2 you block and the pod declares its attacks
@@ -577,6 +654,12 @@ POD_DEFAULTS = {
     # 903.10a). `experiment.POD_PRE_ITEM62` restores the pod before.
     "pod_keywords": True,
     "pod_commanders": True,
+    # §0z342 (the owner, 2026-12-22: "draw the pod's creatures from the real
+    # card data"): each body, and each creature route piece, is a played
+    # creature whole -- its cost, size, flight, colour and keywords -- and
+    # the pod casts what it can pay for (`curve_body`).
+    # `experiment.POD_PRE_0Z342` restores the rolled bodies.
+    "pod_real_bodies": True,
 }
 
 
@@ -888,6 +971,19 @@ def roll_threat_routes(cfg, seed, opps) -> None:
     share = cfg.get("culling_pod_share", 0.5)
     mvmax = max(1, int(round(2 / share))) if share > 0 else 1
     dmax = max(1, int(cfg.get("threat_rebuild_max", 3)))   # §0z131: no data
+    real = real_bodies_on(cfg) and pod_knob(cfg, "pod_bodies")
+
+    def as_real(pieces, rr):
+        """A creature piece is a played creature too (§0z342): its toughness
+        and mana value, from the pieces' own second stream."""
+        out = []
+        for p in pieces:
+            if p.type == "Creature":
+                row = real_row(rr)
+                p = p._replace(toughness=row[2], mv=row[0])
+            out.append(p)
+        return tuple(out)
+
     for i, o in enumerate(opps):
         r = random.Random((seed * 1000003) ^ (0x7A12E7 + 7919 * i))
         o.route = _pick(r.random(), ROUTE_MIX[o.archetype or "midrange"])
@@ -914,6 +1010,10 @@ def roll_threat_routes(cfg, seed, opps) -> None:
                               r.randint(1, mvmax), r.randint(lo, hi))
                   for w in slots)
             for _ in range(REARM_ROUTES))
+        if real:
+            rr = random.Random((seed * 1000003) ^ (0x7A12E8 + 7919 * i))
+            o.pieces = as_real(o.pieces, rr)
+            o.rearm_routes = tuple(as_real(p, rr) for p in o.rearm_routes)
 
 
 
@@ -1582,6 +1682,28 @@ def bodies_entered(g, o, before: float) -> None:
         hook(o, n)
 
 
+def curve_body(g, o, at: int, mana: float):
+    """§0z342: WHICH CREATURE `o` CASTS NEXT, a real one at its real price:
+    of the next `pod_body_hand` (3) bodies of its pool -- the creature cards
+    in its hand, A JUDGEMENT: about 30 creatures in 99 cards is two in an
+    opening seven and one more every third draw -- the most expensive that
+    `mana` pays for. It comes to position `at`; the ones passed over stay in
+    hand. None when it can pay for none. This is what the price cap of §0z264
+    stood in for: a body rolled 1..4 mana whatever the turn had to be
+    discounted, and a real seven-drop would have come on turn 1 for one."""
+    pool = o.body_pool
+    size = len(pool)
+    hand = max(1, int(g.cfg.get("pod_body_hand", 3)))
+    can = [j for j in range(at, at + hand)
+           if pool[j % size].mv <= mana + 1e-9]
+    if not can:
+        return None
+    j = max(can, key=lambda j: (pool[j % size].mv, -j))
+    if j != at:
+        pool.swap(at, j)
+    return pool[at % size]
+
+
 def charge_growth(g, o, before: float) -> None:
     """Main phase 2: `o`'s new bodies, each at its own mana value.
 
@@ -1606,6 +1728,23 @@ def charge_growth(g, o, before: float) -> None:
     if o.body_debt:
         o.creatures = min(board_cap(g, o), o.creatures + o.body_debt)
         o.body_debt = 0
+    if real_bodies_on(g.cfg) and isinstance(o.body_pool, BodyPool):
+        due = int(o.creatures + 1e-9) - int(before + 1e-9)
+        first = o.next_body + int(before + 1e-9) - len(o.bodies)
+        paid = 0
+        while paid < due:
+            body = curve_body(g, o, first + paid, o.mana_left - keep)
+            if body is None:
+                break
+            pod_spend(g, o, float(body.mv), "body", floor=keep)
+            if body.mv <= 0:
+                pod_cast(g, o, "body")       # free, and still cast
+            paid += 1
+        if due > paid:
+            o.creatures -= due - paid
+            o.body_debt = due - paid
+            g.m["pod_bodies_delayed"] += due - paid
+        return
     arrivals = _arrival_mvs(g, o, before)
     paid = 0
     for mv in arrivals:
@@ -1684,6 +1823,8 @@ def pod_develop(g, o) -> None:
     """An opponent's development: its commander if it can cast it, then its
     board's growth, each body paid for and each heard as it enters."""
     cast_pod_commander(g, o)
+    if real_bodies_on(g.cfg) and pod_bodies_on(g):
+        pod_bodies(g, o)                 # reconciled: `curve_body` counts them
     grown_from = o.creatures
     grow_board(g, o)
     charge_growth(g, o, grown_from)
@@ -3583,7 +3724,8 @@ def gyre_share(g) -> float:
     not in the yard). The pod's creatures are a COUNT with no toughness (§4),
     so how many X damage kills is `gyre_full_x` (6) -- A JUDGEMENT, NOT A
     CENSUS: the X at which every one of them dies, with toughness spread
-    evenly from 1 to it, so the share is X / gyre_full_x, capped at 1."""
+    evenly from 1 to it, so the share is X / gyre_full_x, capped at 1.
+    Under `pod_bodies` the wipe asks each body (`own_wipe_body_rule`)."""
     x = gyre_x(g)
     full = g.cfg.get("gyre_full_x", 6)
     return min(1.0, x / full) if full > 0 else 1.0
@@ -3885,10 +4027,25 @@ def opponents_act(g):
 
 def growth_rate(g) -> float:
     """§0z265: bodies an opponent adds a turn per unit of its `board` --
-    `pod_growth_rate` (0.7). The ONE read: `grow_board` and the two
-    forecasts of later rounds (`_predicted_chip`, `_formula_chip`) ask it,
-    so a re-fit cannot move the growth and leave the forecast behind."""
+    `pod_growth_rate`. The ONE read: `grow_board` asks it, and the two
+    forecasts of later rounds do through `forecast_growth`, so a re-fit
+    cannot move the growth and leave the forecast behind."""
     return float(pod_knob(g.cfg, "pod_growth_rate"))
+
+
+REAL_BODY_MV = 3.6    # `_pod_bodies.BODIES`' mean mana value, by decks
+
+
+def forecast_growth(g, opp) -> float:
+    """The bodies a pilot expects `opp` to add in a later round: its growth,
+    and with real creatures (§0z342) no more than its mana buys -- the rate
+    is then how many it WANTS to cast, and mostly its mana is what stops it."""
+    grown = growth_rate(g) * opp.p["board"]
+    if real_bodies_on(g.cfg) and pod_mana_on(g):
+        row = pod_mana_row(g, opp)
+        if row is not None:
+            grown = min(grown, row.sources / REAL_BODY_MV)
+    return grown
 
 
 def grow_board(g, opp) -> None:
@@ -7497,7 +7654,7 @@ def predicted_from_bodies(g, rounds: int = 1) -> float:
             if t0 + r < first:
                 continue
             nr = min(board_cap(g, opp),
-                     n0 + growth_rate(g) * opp.p["board"] * r)
+                     n0 + forecast_growth(g, opp) * r)
             if n0 >= 1.0:
                 total += est * nr / n0
             else:
@@ -7565,7 +7722,7 @@ def _formula_chip(g, rounds: int = 1) -> float:
             others = [o for j, o in enumerate(g.opponents)
                       if j != i and o.alive]
             n = min(board_cap(g, opp),
-                    opp.creatures + growth_rate(g) * opp.p["board"] * r)
+                    opp.creatures + forecast_growth(g, opp) * r)
             total += chip_amount(g, opp, chip_share(g, opp, others), n)
     return total
 

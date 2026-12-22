@@ -1,28 +1,33 @@
 #!/usr/bin/env python3
-"""What keywords do Commander creatures carry, and what do commanders look like?
+"""What creatures do Commander decks play, and what commanders lead them?
 
     python -m tools.pod_body_census            # print the census
     python -m tools.pod_body_census --write    # regenerate edhmc/decks/_pod_bodies.py
+    python -m tools.pod_body_census --fetch    # refresh the EDHREC deck counts
 
-The pod is three unknown decks (queue item 62), so its creatures' keywords and
-its commanders are drawn from what Commander players play: Scryfall's search
-in EDHREC order, the `TOP_CREATURES` most-played creatures and the
-`TOP_COMMANDERS` most-played legendary creatures that can be a commander.
-Not this project's own lists, which `removal_census` reads: those are one
-owner's decks and lean on their own themes, and the pod is somebody else.
+The pod is three unknown decks (queue item 62), so its creatures and its
+commanders are drawn from what Commander players play: every card's text and
+numbers from Scryfall, how many decks play it from EDHREC (a committed
+SNAPSHOT, `results/edhrec_pod_census.json`: only `--fetch` contacts the
+site). Not this project's own lists, which `removal_census` reads: those are
+one owner's decks and lean on their own themes, and the pod is somebody else.
+
+  BODIES     the `TOP_REAL` most-played creatures, each weighted by the number
+             of decks that play it, so a draw is a creature slot of a random
+             deck. Counting each card once made the pod's creatures half a
+             mana too dear: the most-played are the cheap ones (§0z342).
+  COMMANDERS_PLAYED   the 500 commanders that led most decks in the past two
+             years, weighted by those decks.
+  BODY_KEYWORDS, COMMANDERS   §0z341's pod, whose sizes were rolled and whose
+             commanders were ranked by the card's play, each counted once.
 
 READ THE CARD'S OWN KEYWORD LINES (`tag_flying.own_keyword`), not Scryfall's
 `keywords` array: the array names a keyword the card only grants, or gains
 until end of turn (§0z325).
 
-WHAT IS AN APPROXIMATION, SAID:
-  - every card in the cut counts once, however far apart two are in play;
-  - a commander is ranked by how often its CARD is in decks, the 99 included,
-    since that is the rank Scryfall has;
-  - a card with a * or no printed power is left out;
-  - keywords are drawn GIVEN a body's power and whether it can block a flier,
-    which the pool already rolls (`flier_block_share`), so the two agree:
-    fliers lean to vigilance and lifelink, big ground bodies to trample.
+WHAT IS AN APPROXIMATION, SAID: the counts are EDHREC's (decks people post
+online); creatures past the cut are not drawn; a card with a * or no printed
+power, or toughness 0 (X, or counters it enters with), is left out.
 """
 import json
 import re
@@ -38,6 +43,9 @@ OUT = "edhmc/decks/_pod_bodies.py"
 HEADERS = {"User-Agent": "EDHMC/1.0", "Accept": "application/json"}
 TOP_CREATURES = 2000
 TOP_COMMANDERS = 500
+TOP_REAL = 4000
+SNAPSHOT = "results/edhrec_pod_census.json"
+EDHREC = "https://json.edhrec.com/pages/"
 # The keywords a pod body's combat reads. Not collected, because nothing in
 # the pod's combat reads them: haste (a body arrives in main phase 2),
 # indestructible, hexproof, ward, protection, defender (a utility body
@@ -61,6 +69,62 @@ def search(query, n):
     return out[:n]
 
 
+def _get(url, body=None):
+    req = urllib.request.Request(
+        url, headers=dict(HEADERS, **({"Content-Type": "application/json"}
+                                      if body else {})),
+        data=json.dumps(body).encode() if body else None)
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return json.load(r)
+
+
+def edhrec_list(page, n) -> dict:
+    """{name: decks} down one of EDHREC's ranked lists, 100 a page."""
+    out = {}
+    while page and len(out) < n:
+        d = _get(EDHREC + page)
+        block = (d if "cardviews" in d
+                 else d["container"]["json_dict"]["cardlists"][0])
+        out.update((c["name"], c["num_decks"]) for c in block["cardviews"])
+        page = block.get("more")
+        time.sleep(0.3)
+    return dict(list(out.items())[:n])
+
+
+def fetch() -> None:
+    snap = {"fetched": time.strftime("%Y-%m-%d"),
+            "creatures": edhrec_list("top/creatures.json", TOP_REAL),
+            "commanders": edhrec_list("commanders/year.json",
+                                      TOP_COMMANDERS)}
+    with open(SNAPSHOT, "w") as f:
+        json.dump(snap, f, indent=0)
+    print(f"wrote {SNAPSHOT}: {len(snap['creatures'])} creatures, "
+          f"{len(snap['commanders'])} commanders")
+
+
+def by_name(names) -> list:
+    """Scryfall's cards for `names`, 75 a request; a partner pair is no card
+    and is left out."""
+    names, out = list(names), []
+    for i in range(0, len(names), 75):
+        ids = [{"name": n.split(" // ")[0]} for n in names[i:i + 75]]
+        out += _get("https://api.scryfall.com/cards/collection",
+                    {"identifiers": ids})["data"]
+        time.sleep(0.12)
+    return out
+
+
+def played(cards, decks) -> list:
+    """(decks, row) for each card that reads and whose decks are known."""
+    known = {n.split(" // ")[0]: k for n, k in decks.items()}
+    out = []
+    for c in cards:
+        row, k = read(c), known.get(c["name"].split(" // ")[0])
+        if row and k and row[2] > 0:
+            out.append((k, row))
+    return out
+
+
 def front(card):
     """The face that is cast as a creature: the card, or its first face."""
     faces = card.get("card_faces")
@@ -69,8 +133,19 @@ def front(card):
     return card
 
 
+REMINDER = re.compile(r"\([^)]*\)")
+TAP_ABILITY = re.compile(r"\{T\}[^:\n\"]*:")
+TAP_FOR_MANA = re.compile(r"\{T\}[^:\n\"]*: Add")
+
+
 def read(card):
-    """(mv, power, toughness, flying, reach, black, keywords), or None."""
+    """(mv, power, toughness, flying, reach, black, keywords, taps for mana,
+    stays home), or None.
+
+    STAYS HOME is this tool's reading of what the pod calls a utility
+    creature -- it does not attack, and blocks only at lethal: it has a {T}
+    ability of its own, or defender, or power 1 or less. A judgement about a
+    card's text and numbers, where `pod_utility_share` was one about nothing."""
     f = front(card)
     p, t = f.get("power"), f.get("toughness")
     if not (re.fullmatch(r"\d+", p or "") and re.fullmatch(r"\d+", t or "")):
@@ -79,9 +154,13 @@ def read(card):
         return None
     one = dict(f, card_faces=None)
     kws = tuple(k for k in KEYWORDS if own_keyword(one, k))
+    text = REMINDER.sub("", f.get("oracle_text") or "")
     colors = f.get("colors") or card.get("colors") or []
     return (int(card["cmc"]), int(p), int(t), own_keyword(one, "flying"),
-            own_keyword(one, "reach"), "B" in colors, kws)
+            own_keyword(one, "reach"), "B" in colors, kws,
+            bool(TAP_FOR_MANA.search(text)),
+            bool(int(p) <= 1 or TAP_ABILITY.search(text)
+                 or own_keyword(one, "defender")))
 
 
 def bucket(power):
@@ -91,17 +170,29 @@ def bucket(power):
 def census():
     raw = search("t:creature legal:commander -is:digital", TOP_CREATURES)
     creatures = [r for r in map(read, raw) if r]
+    with open(SNAPSHOT) as f:
+        snap = json.load(f)
+    real = played(by_name(snap["creatures"]), snap["creatures"])
+    leaders = played(by_name(snap["commanders"]), snap["commanders"])
     raw_c = search("is:commander legal:commander t:creature", TOP_COMMANDERS)
     commanders = [r for r in map(read, raw_c) if r]
     table = {}
-    for mv, p, t, fly, reach, black, kws in creatures:
+    for mv, p, t, fly, reach, black, kws, _mana, _home in creatures:
         table.setdefault((fly or reach, bucket(p)), Counter())[kws] += 1
     evasive = [r for r in creatures if r[3] or r[4]]
     only = sum(1 for r in evasive if not r[3]) / len(evasive)
-    return creatures, commanders, table, only
+    return creatures, commanders, table, only, real, leaders
 
 
-def render(creatures, commanders, table, only) -> str:
+def pooled(rows) -> list:
+    """[(decks, row)], the cards that read alike added together."""
+    out = Counter()
+    for n, row in rows:
+        out[row] += n
+    return sorted((n, row) for row, n in out.items())
+
+
+def render(creatures, commanders, table, only, real, leaders) -> str:
     n = len(creatures)
     share = {k: sum(k in r[6] for r in creatures) / n for k in KEYWORDS}
     lines = [
@@ -136,20 +227,46 @@ def render(creatures, commanders, table, only) -> str:
             lines.append(f"        ({kws!r}, {k}),")
         lines.append("    ],")
     lines += ["}", "",
-              "# (mana value, power, toughness, flies, reaches, black, "
-              "keywords)", "COMMANDERS = ["]
-    lines += [f"    {c!r}," for c in sorted(commanders)]
+              "# (decks that play it, (mana value, power, toughness, flies, "
+              "reaches, black,",
+              "# keywords, taps for mana, stays home)): the pod's creatures, "
+              "whole.", "BODIES = ["]
+    lines += [f"    {r!r}," for r in pooled(real)]
+    lines += ["]", "",
+              "# (decks it leads, the same nine facts): the pod's commanders.",
+              "COMMANDERS_PLAYED = ["]
+    lines += [f"    {r!r}," for r in pooled(leaders)]
+    lines += ["]", "", "# §0z341's commanders, the first seven facts.",
+              "COMMANDERS = ["]
+    lines += [f"    {c!r}," for c in sorted(c[:7] for c in commanders)]
     lines += ["]", ""]
     return "\n".join(lines)
 
 
 def main() -> int:
-    text = render(*census())
+    if "--fetch" in sys.argv:
+        fetch()
+    found = census()
+    text = render(*found)
     if "--write" in sys.argv:
         with open(OUT, "w") as f:
             f.write(text)
         print(f"wrote {OUT}")
-    print("\n".join(text.split("\n")[8:34]))
+    for name, rows in (("creatures", found[4]), ("commanders", found[5])):
+        total = sum(n for n, _r in rows)
+
+        def mean(fact):
+            return sum(n * fact(r) for n, r in rows) / total
+        print(f"{name}: {len(rows)} read, weighted by decks")
+        for what, fact in (
+                ("mana value", lambda r: r[0]), ("power", lambda r: r[1]),
+                ("toughness", lambda r: r[2]), ("flies", lambda r: r[3]),
+                ("blocks fliers", lambda r: r[3] or r[4]),
+                ("black", lambda r: r[5]),
+                ("taps for mana", lambda r: r[7]),
+                ("stays home", lambda r: r[8]),
+                *((k, lambda r, k=k: k in r[6]) for k in KEYWORDS)):
+            print(f"  {what:14s} {mean(fact):.3f}")
     return 0
 
 

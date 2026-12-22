@@ -221,7 +221,9 @@ def run_cases():
         off = OPP.make_pod(dict(DEFAULT_CFG, pod_bodies=True,
                                 attacker_deaths=False, you_block=False),
                            seed)[0]
+        # the rolled pool's own rule: §0z342 draws each body whole
         on = OPP.make_pod(dict(DEFAULT_CFG, pod_bodies=True,
+                               pod_real_bodies=False,
                                attacker_deaths=True), seed)[0]
         for o_off, o_on in zip(off, on):
             for k in range(40):

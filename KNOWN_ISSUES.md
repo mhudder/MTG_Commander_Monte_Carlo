@@ -393,7 +393,8 @@ Each row is a headline and its key number, at most 250 characters
 | [0z338](#0z338) | MEASURED | **The eleven staged swaps re-measured on today's engine** (item 50's leftover): ten stand at both horizons or as before; Evolving Wilds alone is inside its bars, the two fetches together are not; Bolas's Citadel's T20 inside its bar again |
 | [0z339](#0z339) | COMMITTED | **Eight staged swaps committed, no rebuild (the owner)**: the decks play identically, but the pod's mana census reads committed lists, so every deck's pod moved -- eight caches SUSPECT, ~2/3 of games differ in each |
 | [0z340](#0z340) | FIXED | **The turn against the rules, again**: your free mulligan, exile is not dying, 0 life on your turn loses, no paying life you lack, tokens as targets, the end step before the cleanup; `life_guard` |
-| [0z341](#0z341) | BUILT, ON | **The pod's creatures have keywords and its players commanders** (item 62): from a census of played cards; 21 damage from one loses you the game; `incidental_rate` 1.80 -> 1.37; the census says the pod's creatures are too cheap (OPEN) |
+| [0z341](#0z341) | BUILT, ON | **The pod's creatures have keywords and its players commanders** (item 62): from a census of played cards; 21 damage from one loses you the game; `incidental_rate` 1.80 -> 1.37; its creatures were too cheap (§0z342) |
+| [0z342](#0z342) | BUILT, ON | **The pod's creatures are real cards at real prices**, as often as decks play them (item 62); three rates re-fitted, no deck's edge moved. Keyword review: the pod lacks haste, flash, indestructible, ward (OPEN) |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -29676,7 +29677,7 @@ read the direction only.)
 - A blocking double striker deals only its first hit (a floor on the pod).
 - A combat kill's force has keywords and never the commander.
 
-### The census says two of the pod's older judgements are off (OPEN, the owner's)
+### The census says two of the pod's older judgements are off (CLOSED by §0z342)
 
 Not changed here. The pool's bodies against the 1,964 played creatures:
 
@@ -29692,6 +29693,152 @@ Sizes are right. **The pod's creatures are too cheap by a third**
 flier** (`flier_block_share`), which understates your fliers. Drawing each
 body whole from the census would replace those judgements with data; it needs
 its own re-fit, so it belongs before the one rebuild (queue item 62).
+
+<a id="0z342"></a>
+
+## 0z342. BUILT, ON -- the pod's creatures are real cards at real prices; and which keywords are missing
+
+**The owner, 2026-12-22**: "draw the pod's creatures from the real card
+data, additionally please review the creature keywords that are implemented
+in the engine now, and look at the most popular ones to see which ones
+should also be implemented". Queue item 62. Pinned by
+`tests/test_real_bodies.py` (10 cases, 8 mutations). **No table was
+rebuilt.**
+
+### What was built (`pod_real_bodies`, on)
+
+1. **A body is a played card, whole**: its mana value, power, toughness,
+   flight, reach, colour, keywords, whether it taps for mana and whether it
+   stays home (a {T} ability, defender, or power 1 or less: a rule read off
+   the card, still a judgement). So are the creature pieces of a kill route
+   and each commander.
+2. **Weighted by the decks that play it.** Counting each of the 2,000
+   most-played creatures once made the pod half a mana too dear against the
+   100 most played (3.78 against 3.28): Birds of Paradise is in 1.45 million
+   decks, the last on the list in five to twenty-four thousand. Scryfall ranks cards
+   and counts none, so the counts are EDHREC's, kept as a snapshot
+   (`results/edhrec_pod_census.json`; only `tools.pod_body_census --fetch`
+   reads the site). 3,868 creatures; commanders by the decks they LED in the
+   past two years, 480 of 500 (§0z341 ranked them by the card's play).
+3. **Real prices, and a hand** (`curve_body`). The owner's cost cap (§0z264)
+   charged a creature at most the mana its opponent had: with sizes rolled
+   and costs of 1..4 it cured a rolled-cost fault, and it is how a 6/6 came
+   down on turn 2 for 2. With real cards it would be a discount no card
+   gives, so it is not read here. Each opponent
+   casts the dearest of the next `pod_body_hand` (3) creatures it can pay
+   for, and the others wait. **Three is a judgement**: about 30 creatures in
+   99 cards is two in an opening hand and one more every third draw.
+
+The pool the pod drew from, and what it draws now:
+
+| | rolled | played, by decks |
+|---|---|---|
+| mana value | 2.50 | 3.63 |
+| power / toughness | 2.77 / 3.51 | 2.76 / 3.12 |
+| can block a flier | 0.30 | 0.19 |
+| stays home | 0.30 | 0.33 |
+| taps for mana | 0.08 | 0.07 |
+
+### What it did, and the re-fit
+
+Means over the seven active decks, N=500 a deck, seeds 30000..
+(`results/pod_real_bodies_routes_20261222.txt`):
+
+| | T20 win | lost to combat | lost to a kill | turns |
+|---|---|---|---|---|
+| §0z341's pod | 0.535 | 0.186 | 0.267 | 10.4 |
+| real creatures, its rates | 0.647 | 0.097 | 0.247 | 10.8 |
+| **real creatures, re-fitted** | 0.537 | 0.177 | 0.278 | 10.0 |
+
+**The old pod was eleven points stronger than its cards.** Its first three
+turns were the discount: on turn 3 it had 1.7 bodies where real prices allow
+1.1 (karlov and rendmaw, 300 games), and combat killed you twice as often for
+it. Its kills slipped too, a creature piece costing its real mana.
+
+One rate cannot give that back: `incidental_rate` is capped at every body
+attacking every turn, and with them all sent (`pod_attack_rate` 1) the mean
+stopped at 0.559 against a target of 0.532 (N=1,000, on the first draw,
+before the weights). So three moved, held
+to the old pod's mean win rate AND its split between the two ways it beats
+you:
+
+- `incidental_rate` 1.37 -> **2.3**: an average board attacks whenever the
+  pod's own safety rules let it.
+- `pod_growth_rate` 0.91 -> **1.6**: how many creatures it WANTS to cast a
+  turn. Its mana is the limit now; your pilot's forecast of later rounds
+  counts what that mana buys (`forecast_growth`), not the wish.
+- `threat_clock_shift` 2.3 -> **3.5**: kills start earlier, for being
+  delayed more (rounds lost 0.25 -> 0.98 a game).
+
+Crossing 3.559 on seeds 5000..5999, N=1,000
+(`results/fit_0z342_clock_shift_20261222.txt`), and 3.5 graded on fresh
+seeds 20000..22499, N=2,500: **mean T20 0.5389 against 0.5395**
+(`results/fit_0z342_clock_shift_35_oos_20261222.txt`). **No deck's edge
+moved outside its bar**: rendmaw +0.0112 ±225, tivit +0.0124 ±208, karlov
+-0.0104 ±218, the rest within 0.008.
+
+**These three are fits, not facts.** What they stand in for is everything a
+real creature does besides attack and block. Read them as "the pod is as
+strong as it was", never as evidence that decks cast 1.6 creatures a turn.
+
+`pod_body_hand` matters, so it is said: 2 is +0.025 for you, 5 is -0.028.
+
+`experiment.POD_PRE_0Z342` restores the pod before, its three rates with it
+(checked: eleven lists, 300 games each, bit for bit but for one counter,
+`gyre_pod_killed`, which now counts the bodies Immolating Gyre kills).
+Stranded, moving no game now (120 games on each of the eleven lists):
+`pod_black_share`, `pod_utility_share`, `pod_utility_power_max`,
+`pod_body_power_max`, `flier_block_share`, `pod_body_mv_cap`.
+`culling_pod_share` still sizes the route pieces that are not creatures.
+
+`tests/test_model_floors.py` B's upper edge went 0.42 -> 0.45: your share
+of the table's attention when a kill fires rose 0.348 -> 0.375. It is the
+earlier kills (the old creatures at 3.5: 0.370; the new at 2.3: 0.351).
+
+### The keyword review
+
+**Yours: every popular combat keyword is read.** Flying, reach, trample,
+menace, deathtouch, first and double strike, lifelink, vigilance, haste,
+indestructible, hexproof, ward and defender. All but double strike and ward
+were compared with Scryfall's text for every creature in the eleven lists: no
+mismatch. No creature in the lists has flash. Rarer ones are done by card
+name (annihilator, persist, encore, unearth). Not modelled: PROTECTION
+(Auriok Champion, Karmic Guide, Greensleeves) and Pinnacle Monk's prowess.
+
+**The pod's: nine keywords, plus defender as "stays home".** What is missing,
+by the share of creature slots that have it (the 2,100 top creatures, weighted
+by decks) and of the 490 commanders:
+
+| keyword | creature slots | commanders | on the pod |
+|---|---|---|---|
+| flying | 17.3% | 19% | yes |
+| trample | 5.2% | 7% | yes |
+| vigilance | 3.8% | 6% | yes |
+| **flash** | 3.6% | 3% | **no** |
+| lifelink | 2.8% | 4% | yes |
+| **haste** | 2.8% | 5% | **no** |
+| deathtouch | 2.4% | 3% | yes |
+| reach | 2.0% | 2% | yes |
+| first strike | 1.7% | 4% | yes |
+| **indestructible** | 1.6% | 4% | **no** |
+| menace | 1.6% | 3% | yes |
+| **ward** | 1.5% | 4% | **no** |
+| defender | 0.9% | 0% | stays home |
+| prowess, double strike | 0.6% each | 1% each | double strike only |
+| annihilator, toxic, infect, myriad, protection | 0.2-0.4% each | | no |
+
+**Recommended, OPEN, the owner's**: the four in bold, for the pod.
+1. **Haste and flash together** (6.4%): both make a creature attack a turn
+   sooner. The pod casts all its creatures after its combat, so today none can.
+2. **Indestructible**: your sweepers and removal that destroy, and your
+   blockers, kill it now and should not.
+3. **Ward**: your removal should pay for it, as the pod already pays for yours.
+
+They will be small: the pod casts about 16 creatures a game, so about one
+with haste or flash, and one indestructible or warded in two games. For scale,
+all seven of §0z341's keywords together were worth 0.018. Not worth building:
+everything under 1%, and protection on three of your cards, whose colours the
+pod's answers do not have.
 
 ## How to read an ablation table
 

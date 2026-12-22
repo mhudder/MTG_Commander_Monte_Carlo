@@ -784,11 +784,11 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     (§0z340). What it found NOT MODELLED is listed there, for the owner to
     pick from. **The first two are DONE** (§0z341, 2026-12-21): keywords on
     the pod's bodies and the pod's commanders, both on, `incidental_rate`
-    re-fitted 1.80 -> 1.37. **Open, the owner's choice, before the one
-    rebuild:**
-    - **Draw the pod's bodies whole from the census** (§0z341's last part):
-      its creatures cost 2.5 mana on average where played ones cost 3.8, and
-      30% can block a flier where 21% do. Recommended; needs a re-fit.
+    re-fitted 1.80 -> 1.37. **Real creatures DONE** (§0z342, 2026-12-22):
+    each of the pod's bodies is a played card at its own price.
+    **Open, the owner's choice, before the one rebuild:**
+    - **Four more keywords for the pod's creatures** (§0z342's review):
+      haste and flash, indestructible, ward. Recommended, small.
     - The rest of §0z340's list (the pod's permanents as objects, a stack,
       a combat kill as a combat).
     - Or stop here and call the rebuild.

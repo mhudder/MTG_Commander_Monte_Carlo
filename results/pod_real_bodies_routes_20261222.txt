@@ -1,0 +1,10 @@
+§0z342: means over the seven active decks, N=500 a deck, T20, seeds 30000.., staged lists.
+`real, its three rates` is the real creatures at §0z341's incidental_rate, pod_growth_rate and
+threat_clock_shift. Damage, mana spent and counts are per game, the whole pod's.
+
+win, lost to combat, to clock, pieces delayed, kill rounds delayed, survived, routed, attack dmg, kill dmg, spent piece, body, spot, turns, kill attackers
+the pod before (0z341)       [0.535, 0.186, 0.267, 0.28, 0.25, 0.08, 0.25, 23.24, 4.56, 8.39, 49.52, 9.66, 10.37, 1.89]
+real, its three rates        [0.647, 0.097, 0.247, 0.82, 0.7, 0.09, 0.24, 17.3, 4.62, 10.53, 60.28, 9.97, 10.81, 1.81]
+the new pod                  [0.537, 0.177, 0.278, 1.15, 0.98, 0.08, 0.25, 22.2, 4.6, 11.26, 58.34, 8.46, 9.96, 1.83]
+new, hand 2                  [0.562, 0.138, 0.292, 1.18, 1.0, 0.09, 0.27, 19.71, 4.81, 11.51, 55.03, 8.59, 10.09, 1.9]
+new, hand 5                  [0.509, 0.207, 0.278, 1.16, 0.98, 0.07, 0.24, 24.16, 4.22, 10.83, 61.91, 8.25, 9.75, 1.68]

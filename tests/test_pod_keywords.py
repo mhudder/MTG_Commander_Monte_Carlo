@@ -9,6 +9,9 @@ strike), 702.9b/702.17b (flying, reach), 702.15b (lifelink), 702.19b
 (trample), 702.20b (vigilance), 702.111b (menace), 903.8 (the command zone
 and its tax), 903.9 (back to it), 903.10a (21 from one commander).
 
+§0z341's own draw (A, B, S): `pod_real_bodies` off throughout, since §0z342
+draws each body whole (`tests/test_real_bodies.py`).
+
 One opponent alive with the bodies named, every body attacks
 (`pod_attack_rate` 1), you at 40 unless named. A body is written
 power/toughness.
@@ -102,7 +105,8 @@ def body(p, t, *kw, mv=2, reach=False, utility=False, only=False,
 def fresh(seed=1, **cfg):
     deck, cmd = RM.build()
     g = RM_.Game(list(deck), cmd, dict(DEFAULT_CFG, pod_attack_rate=1.0,
-                                       pod_hold_back=False, **cfg),
+                                       pod_hold_back=False,
+                                       pod_real_bodies=False, **cfg),
                  random.Random(1), seed_for_pod=seed)
     return g
 
