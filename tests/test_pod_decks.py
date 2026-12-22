@@ -48,7 +48,8 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   nothing of yours is worth an answer           -> F, G
   an answer does not leave the hand             -> B, F, G, I, J
   it never waits                                -> G
-  a wrath is always worth it                    -> I, L
+  a wrath is always worth it                    -> B, I, L  (B since §0z360:
+    a Farewell cast on turn 2 exiles cards, and B counts those turns exactly)
   a counterspell hits anything                  -> J
   no text does anything                         -> K, L, T
   its route is any other card                   -> M
@@ -201,17 +202,21 @@ def run_cases():
     real_piece = PD.play_piece
 
     def piece(g, o, k):
-        before = len(everything(o))
+        # With its graveyard: casting one can make its owner discard.
+        before = len(everything(o)) + len(o.deck.graveyard)
         real_piece(g, o, k)
-        played[id(o)] = played.get(id(o), 0) + before - len(everything(o))
+        played[id(o)] = (played.get(id(o), 0) + before - len(everything(o))
+                         - len(o.deck.graveyard))
 
     def count(g, i):
         o = g.opponents[i]
         if o.alive:
             d = o.deck
             n = (len(everything(o)) + len(d.graveyard) + d.lands
-                 + int(o.gift_lands) + len(o.perms) + sum(
-                     b.card is not None and not b.cmdr for b in o.bodies)
+                 + int(o.gift_lands) + sum(        # not what it stole
+                     p.card is None or not p.card.taken for p in o.perms)
+                 + sum(b.card is not None and not b.cmdr and not b.card.taken
+                       for b in o.bodies)
                  + played.get(id(o), 0))
             sizes.append(n)
             if OPP.pod_turn(g) <= 2:
@@ -528,14 +533,15 @@ def main():
         "nobody loses to an empty library": ({"D"}, PD, "draw", no_loss),
         "it casts for free":
             ({"C", "E", "J"}, OPP, "pod_spend",
-             lambda g, o, amount, what, floor=0.0, piece=None: None),
+             lambda g, o, amount, what, floor=0.0, piece=None, card=None:
+             None),
         "nothing of yours is worth an answer":
             ({"F", "G"}, OPP, "threat_of", lambda g, p: 0.0),
         "an answer does not leave the hand":
             ({"B", "F", "G", "I", "J"}, PD, "spend_answer", kept),
         "it never waits": ({"G"}, PD, "waits_free", lambda g, o, c: False),
         "a wrath is always worth it":
-            ({"I", "L"}, PD, "wrath_wanted", lambda g, o, a: True),
+            ({"B", "I", "L"}, PD, "wrath_wanted", lambda g, o, a: True),
         "a counterspell hits anything":
             ({"J"}, PD, "counter_for", any_counter),
         "no text does anything":

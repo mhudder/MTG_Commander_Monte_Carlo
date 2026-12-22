@@ -30732,6 +30732,13 @@ What the mean hides:
 - **The win rate at T10 fell by 0.025** (0.269 to 0.244), and games are 0.35 of a
   turn longer (10.37). Only T20 was held.
 
+**An id that outlived its permanent, again** (§0z98): Shilgengar's flipped
+Bloodcaster and its Blood Bats were remembered by bare id. `test_id_reuse`'s
+mutations take the central hold away and broke; with it off, 14 of 600 games
+depended on what the process had allocated before. They hold their permanents
+now, and no deck has one in 600. The hold is always on in a real run, so no
+number was affected.
+
 `experiment.POD_PRE_0Z358` is the pod before, but for the scores and what the
 census reads. `tests/test_your_seat.py`.
 `results/fit_0z358_seat_statics_20261222.txt` has every number.

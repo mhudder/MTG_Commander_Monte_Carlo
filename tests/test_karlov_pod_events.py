@@ -270,7 +270,7 @@ def main() -> int:
             ({"C", "E"}, OPP, "bodies_entered", lambda g, o, before: None),
         "pod_cast hears nothing":
             ({"N", "O"}, OPP, "pod_cast",
-             lambda g, o, what, piece=None: None),
+             lambda g, o, what, piece=None, card=None: None),
         "every pod spell read as noncreature":
             ({"H", "J", "O"}, K, "pod_spell_cast", all_noncreature),
         "drain ignores 'that player'":

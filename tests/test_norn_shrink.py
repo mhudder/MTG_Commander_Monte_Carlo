@@ -173,8 +173,8 @@ def main() -> int:
                            else OPP._shift_body(o, b, shift))
         o.pt_shift = shift
 
-    def no_floor(o, base, shift):
-        dp, dt = shift
+    def no_floor(o, base, shift, worn=()):
+        dp, dt = shift[:2]
         b = base._replace(power=base.power + dp, toughness=base.toughness + dt)
         o.pt_base[id(b)] = (b, base)
         return b

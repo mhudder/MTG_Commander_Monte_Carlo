@@ -104,8 +104,9 @@ def run_cases():
     g.commander_cast = True
     g.make_permanent(g.commander, sick=False)
     for _ in range(2):
-        g.blood_bats.add(id(g.make_permanent(SH.bat_token(), sick=False,
-                                             is_token=True)))
+        bat = g.make_permanent(SH.bat_token(), sick=False,
+                                             is_token=True)
+        g.blood_bats[id(bat)] = bat
     dead = take(g, "Priest of Fell Rites")
     g.graveyard.append(dead)
     g.treasures = 3
@@ -116,7 +117,7 @@ def run_cases():
 
     g, c = game(0)
     bat = g.make_permanent(SH.bat_token(), sick=False, is_token=True)
-    g.blood_bats.add(id(bat))
+    g.blood_bats[id(bat)] = bat
     check("E a Bat is not Shilgengar's fodder", bat in g.ult_fodder(), False)
 
     return set(FAIL)

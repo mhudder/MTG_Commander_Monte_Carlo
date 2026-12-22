@@ -248,8 +248,8 @@ class ShilgengarGame(BaseGame):
         self.spells_this_turn = 0
         self.treasures = 0
         self.blood = 0
-        self.bloodbat_flipped = set()        # §0z229: transformed perms
-        self.blood_bats = set()              # §0z229: Blood that is a Bat
+        self.bloodbat_flipped = {}   # §0z229: id -> the transformed perm, held
+        self.blood_bats = {}         # §0z229: id -> the Blood that is a Bat, held
         self.life_gained_this_turn = 0.0     # Resplendent Angel / Speaker
         self.died_this_turn = 0              # diagnostics only
         self.marble_diamond_played = set()   # ids already handled as tapped
@@ -1000,7 +1000,7 @@ class ShilgengarGame(BaseGame):
             return
         for p in self.board:
             if p.card.name == BLOODCASTER and id(p) not in self.bloodbat_flipped:
-                self.bloodbat_flipped.add(id(p))
+                self.bloodbat_flipped[id(p)] = p
                 self.m["bloodbat_transforms"] += 1
 
     def bloodbat_combat(self) -> None:
@@ -1015,7 +1015,7 @@ class ShilgengarGame(BaseGame):
                 return
             self.blood -= 1
             bat = self.make_permanent(bat_token(), sick=False, is_token=True)
-            self.blood_bats.add(id(bat))
+            self.blood_bats[id(bat)] = bat
             self.m["bloodbat_bats"] += 1
 
     def ult_fodder(self):
