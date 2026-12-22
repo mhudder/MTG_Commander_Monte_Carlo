@@ -255,10 +255,10 @@ class TivitGame(BaseGame):
         graveyard."""
         pod_artifact_died(self, o, p)
 
-    def pod_tokens_enter(self, kind, n):
+    def pod_tokens_enter(self, kind, n, p=1, t=1):
         """Tokens an opponent creates, from shared code (`opponents.
         pod_gift`'s Treasures, An Offer You Can't Refuse's): §0z267."""
-        pod_tokens_enter(self, kind, n)
+        pod_tokens_enter(self, kind, n, p, t)
 
     def draw(self, n=1):
         """MR. SPOCK, SCIENCE OFFICER (candidate, 2026-10-23): "If you would
@@ -630,7 +630,7 @@ def kambal_turn_key(g):
     return (g.turn, getattr(g, "pod_seat", None))
 
 
-def pod_tokens_enter(g, kind, n) -> None:
+def pod_tokens_enter(g, kind, n, p=1, t=1) -> None:
     """KAMBAL, PROFITEERING MAYOR's first ability (§0z267; Scryfall
     2026-11-27): "Whenever one or more tokens your opponents control enter,
     for each of them, create a tapped token that's a copy of it. This
@@ -646,8 +646,9 @@ def pod_tokens_enter(g, kind, n) -> None:
     A copy is a token YOU create, so Anointed Procession doubles it,
     Academy Manufactor replaces a Treasure's (its replacement applies to
     a token copy of a Treasure; the Clue and Food enter tapped too), and
-    Kambal's second ability and Mirkwood Bats see the batch. Blind: the
-    pod's own token makers, which the model does not have.
+    Kambal's second ability and Mirkwood Bats see the batch. The pod's own
+    token makers call it too (`pod_permanents._token`, §0z347), a creature
+    `p`/`t` of the size they print; a copy's flying is not carried.
     `kambal_copies=False` is the old rule (nothing)."""
     if n <= 0 or not g.has(KAMBAL):
         return
@@ -662,7 +663,7 @@ def pod_tokens_enter(g, kind, n) -> None:
     if kind == "Treasure":
         make_token(g, "Treasure", n, tapped=True)
     else:
-        g.make_tokens(n, 1, 1, kind, tapped=True)
+        g.make_tokens(n, p, t, kind, tapped=True)
 
 
 def on_tokens_created(g, n):
@@ -1784,9 +1785,12 @@ def resolve(g, card):
                 victim.creatures -= 1.0
             g.m["shell_game_kills"] += 1
     elif s == "tempt_bunnies":
-        n = V.tempting_offer(g)
+        takers = V.tempting_takers(g)
+        n = 1 + len(takers)
         g.draw(n)
         g.make_tokens(n, 1, 1, "Rabbit")
+        for o in takers:                        # each taker's own, §0z347
+            OPP.pod_tokens_given(g, o, "Tempt with Bunnies", announce=False)
         pod_tokens_enter(g, "Rabbit", n - 1)    # the takers' (§0z267)
     elif s == "vault11":
         # Chapter I only: "for each opponent, create a 1/1 Human Soldier".
@@ -2222,12 +2226,17 @@ def upkeep(g):
         make_token(g, "Treasure", sum(1 for x in pick if x == 0))
         # "...you AND THAT PLAYER each create a Treasure token": the money
         # chooser's own Treasure, mana for the pod since item 50 (§0z245).
-        # Its Citizen ("friends") and card ("secrets") are not modelled.
+        # Its Citizen ("friends") since §0z347; its card ("secrets") is not
+        # modelled.
         if g.cfg.get("pod_gifts_symmetric", True):
             for o, x in zip(living, pick):
                 if x == 0:
                     OPP.pod_gift(g, o, "Master of Ceremonies",
                                  announce=False)
+        for o, x in zip(living, pick):
+            if x == 1:
+                OPP.pod_tokens_given(g, o, "Master of Ceremonies",
+                                     announce=False)
         # §0z267: the choosers' tokens -- the Treasures enter first, so
         # Kambal copies them; with no money chooser, the Citizens.
         money = sum(1 for x in pick if x == 0)
@@ -2685,9 +2694,10 @@ def walker_step(g) -> None:
 
     VENSER, VISIONARY TRAVELER (loyalty 4): +1 on Tivit whenever Tivit is on
     the battlefield (it returns at end step, a fresh dilemma); +1 with no
-    target otherwise. The -2 is never taken: which of the pod's permanents
-    (§0z344) it would be worth has no rule here. Blinking another ETB creature when Tivit is absent is
-    not modelled -- a floor."""
+    target otherwise. The -2 ("for each opponent, return up to one target
+    nonland permanent that player controls to its owner's hand", §0z347)
+    when `venser_minus` says (`venser_bounces`). Blinking another ETB
+    creature when Tivit is absent is not modelled -- a floor."""
     for perm in [p for p in g.board if p.card.name == "Dyfed, the Guiding Hand"]:
         if not walker_ready(g, perm):
             continue
@@ -2728,6 +2738,13 @@ def walker_step(g) -> None:
                  if p.card.name == "Venser, Visionary Traveler"]:
         if not walker_ready(g, perm):
             continue
+        if perm.counters >= 2 and venser_bounces(g):
+            perm.counters -= 2
+            g.m["venser_minus"] += 1
+            for o in OPP.living(g):
+                g.m["venser_bounced"] += OPP.bounce_one(g, o)
+            walker_dies_at_zero(g, perm)
+            continue
         perm.counters += 1
         if g.has("Tivit, Seller of Secrets") and not g.venser_return:
             if greaves_blocks(g, "Venser, Visionary Traveler"):
@@ -2737,6 +2754,26 @@ def walker_step(g) -> None:
                 g.greaves_on_tivit = False       # exiled: Greaves falls off
             g.venser_return = True
             g.m["venser_exiles"] += 1
+
+
+def venser_bounces(g) -> bool:
+    """THE PILOT'S RULE for Venser's -2 instead of the +1 (`venser_minus`,
+    §0z347): "complete", when an opponent has every piece of its route out,
+    or when Tivit is not there to blink and there is something to return;
+    "pieces", when any opponent has a route piece out; "idle", only without
+    Tivit; "off", never."""
+    policy = g.cfg.get("venser_minus", "complete")
+    if policy == "off":
+        return False
+    foes = OPP.living(g)
+    if not g.has("Tivit, Seller of Secrets"):
+        return any(OPP.bounce_target(g, o) for o in foes)
+    if policy == "idle":
+        return False
+    return any(OPP.bounce_target(g, o, pieces_only=True) is not None
+               and (policy == "pieces" or
+                    len(OPP.present_pieces(g, o)) == len(o.pieces))
+               for o in foes)
 
 
 def _sacrifice_five(g) -> bool:

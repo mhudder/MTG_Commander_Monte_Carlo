@@ -239,7 +239,7 @@ class KarlovGame(BaseGame):
     @property
     def pod_pieces_per_seat(self) -> bool:
         """Run `pod_pieces_window` in EVERY seat's main phase, aimed at that
-        seat's pieces (`citadel_piece_target`), not once a round (§0z179)."""
+        seat's pieces (`opponents.landing_piece`), not once a round (§0z179)."""
         return seat_pod(self)
 
     # YOUR COMBAT, READ BEFORE IT (§0z189). `combat` starts from this list and
@@ -801,17 +801,15 @@ def orchard_tapped(g):
     this land for mana, target opponent creates a 1/1 colorless Spirit
     creature token." Mandatory, so it fires on EVERY tap, payoff or none.
 
-    The Spirit takes Benevolent Offering's path: +1 to the target's abstract
-    creature count, then one opponent creature entering for the soul sisters,
-    Authority of the Consuls and Suture Priest. The count is charged as ONE
-    AVERAGE POD CREATURE -- a blocker, and chip damage to you through
-    `opponents.incidental_damage`, which reads it (§4) -- so a 1/1 is if
-    anything over-charged. The target is Offering's: the least threatening
-    opponent."""
+    The Spirit takes Benevolent Offering's path: a 1/1 of the target's own
+    (`opponents.pod_tokens_given`, §0z347; it was the next real creature of
+    its pool, unpaid), then one opponent creature entering for the soul
+    sisters, Authority of the Consuls and Suture Priest. The target is
+    Offering's: the least threatening opponent."""
     to = offering_token_target(g)
     if to is None:
         return
-    to.creatures += 1
+    OPP.pod_tokens_given(g, to, "Forbidden Orchard", heard=False)
     g.m["orchard_spirits"] += 1
     creature_entered(g, mine=False, opp=to)
 
@@ -1812,15 +1810,15 @@ def benevolent_offering(g):
     It was `lifegain=4` -- a flat 4 life, no tokens, no scaling. The tokens
     come first, so the lifegain counts them: with nothing else out it is
     already 6 life, and every Spirit entering is a creature entering for the
-    soul sisters on BOTH sides. The opponent's three are +3 to an abstract
-    board count; their flying is not represented, because opponents' fliers
-    are not (§4). Cast at sorcery speed, like every instant in this engine.
+    soul sisters on BOTH sides. The opponent's three are three 1/1 fliers
+    of its own (§0z347). Cast at sorcery speed, like every instant in this engine.
     """
     tokens_to = offering_token_target(g)
     g.make_tokens(3, 1, 1, "Spirit")
     g.m["offering_spirits"] += 3
     if tokens_to is not None:
-        tokens_to.creatures += 3
+        OPP.pod_tokens_given(g, tokens_to, "Benevolent Offering",
+                             heard=False)
         for _ in range(3):
             creature_entered(g, mine=False, opp=tokens_to)
     mine = sum(1 for p in g.board if is_creature_now(g, p.card))
@@ -1862,14 +1860,14 @@ def ranger_of_eos_etb(g):
 def slaughter_specialist_etb(g):
     """SLAUGHTER SPECIALIST (candidate, 2026-10-12, §0z128): "When this
     creature enters, each opponent creates a 1/1 white Human creature token."
-    Benevolent Offering's path once per living opponent: +1 to that
-    opponent's creature count, then an opponent creature entering.
+    Benevolent Offering's path once per living opponent: a 1/1 of that
+    opponent's own, then an opponent creature entering.
 
     NOT MODELLED: "Whenever a creature an opponent controls dies, put a +1/+1
     counter on this creature." The pod's creatures are a count that a wipe
     zeroes; nothing kills one at a time (§4). A floor by that clause."""
     for o in list(OPP.living(g)):
-        o.creatures += 1
+        OPP.pod_tokens_given(g, o, "Slaughter Specialist", heard=False)
         g.m["specialist_tokens"] += 1
         creature_entered(g, mine=False, opp=o)
 
@@ -2694,7 +2692,7 @@ def citadel_pod_window(g, when: str) -> int:
             break
         if when == "pieces":
             def aim():
-                return citadel_piece_target(g, reach)
+                return OPP.landing_piece(g, reach)
         else:
             def aim():
                 return OPP.end_step_target(g, reach)
@@ -2724,22 +2722,6 @@ def citadel_pod_window(g, when: str) -> int:
             OPP.pod_gift(g, pick[0], top.name)             # §0z241
         n += 1
     return n
-
-
-def citadel_piece_target(g, reach):
-    """`respond_to_pieces`' aim, for one answer: a piece landing THIS pod
-    turn for an opponent whose kill fires this round, that `reach` hits."""
-    t = OPP.pod_turn(g)
-    seat = getattr(g, "pod_seat", None)
-    for o in OPP.living(g):
-        if seat is not None and seat_pod(g) and o is not g.opponents[seat]:
-            continue                  # that seat's turn: its pieces only
-        if o.kill_turn > t or OPP.KL.idle(g, o):             # §0z346
-            continue
-        for k, lands in enumerate(o.piece_lands):
-            if lands == t and OPP.aims_at(g, reach, o.pieces[k]):
-                return o, k
-    return None
 
 
 def cast_triggers(g, card):

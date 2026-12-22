@@ -489,7 +489,8 @@ def main() -> int:
              lambda g, card, scope, x=None: [
                  (o, p) for o in OPP.living(g) for p in o.perms]),
         "no permanent is worth an answer":
-            ({"K"}, PP, "answer_perm", lambda g, reach: None),
+            ({"K"}, PP, "answer_perm",
+             lambda g, reach, anything=False: None),
         "a rival's removal finds nothing":
             ({"L"}, PP, "rival_ae", lambda *a: None),
         "it never has one to spare":

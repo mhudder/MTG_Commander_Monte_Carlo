@@ -797,6 +797,6 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     3. The re-fit: DONE with it (§0z346 has the grade).
     **At the rebuild**, which the owner calls: `git apply
     results/ablation_reasons_0z344.patch` first (the tables print those lines).
-    **Open after these**: Aura Shards, Haywire Mite and Venser's -2 at the
-    pod's permanents; Beast Within's, Generous Gift's and Terastodon's 3/3s
-    given to the pod.
+    **The small gaps those left are CLOSED** (§0z347, 2026-12-22): Aura
+    Shards, Haywire Mite and Venser's -2 at the pod's permanents, and the
+    creature tokens your cards give the pod.

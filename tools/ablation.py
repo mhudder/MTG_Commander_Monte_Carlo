@@ -1655,6 +1655,12 @@ _POD_V4_PARTLY = {
     "rendmaw": {
         "Nameless Inversion": _R, "Assassin's Trophy": _R,
         "Beast Within": _R, "Eyeblight's Ending": _R,
+        "Haywire Mite":
+            "MODELLED since §0z347 (a row measured before it is a 1/1 body): "
+            "{G} and its sacrifice exile an artifact or enchantment piece of "
+            "a kill route, seen in main phase 1 or landing as the kill "
+            "fires, and it gives 2 life whenever it dies. NOT, by policy: "
+            "the pod's other artifacts and enchantments (`mite_policy`).",
         "Deathreap Ritual":
             "MODELLED (§0z132; the default pod since §0z140): a card at each "
             "of the four end steps in which a creature died, the pod's "
@@ -1683,8 +1689,15 @@ _POD_V4_PARTLY = {
     "azusa": {n: _R for n in ("Terastodon", "Krosan Grip", "Beast Within")},
     # Suspended: its table is re-rendered for the label, its numbers stay
     # the old pod's until it is rebuilt.
-    "trostani": {n: _R for n in ("Acidic Slime", "Swords to Plowshares",
-                                 "Path to Exile", "Beast Within")},
+    "trostani": {**{n: _R for n in ("Acidic Slime", "Swords to Plowshares",
+                                    "Path to Exile", "Beast Within")},
+                 "Aura Shards":
+                     "MODELLED since §0z347 (a row measured before it is a "
+                     "blank's): each creature of yours that enters destroys "
+                     "an artifact or enchantment, a kill route's piece "
+                     "first, else the pod's dearest. The delay a piece costs "
+                     "is `threat_rebuild_max` (3), a judgement with no "
+                     "data."},
 }
 for _deck, _rows in _POD_V4_PARTLY.items():
     assert not set(_rows) & set(PARTLY_MODELLED.get(_deck, {})), _deck
@@ -2662,18 +2675,11 @@ KNOWN_BLIND = {
         "Summon: Ixion", "Battle at the Helvault",
         "Love Song of Night and Day",
     },
-    "trostani": {
-        # removal -- the pod's permanents are a count (§4)
-        # "Whenever a creature you control enters, you may destroy target
-        # artifact or enchantment" -- the pod's. No body.
-        "Aura Shards",
-        # a 2/2 body (deathtouch is inert against chump blocks) whose ETB
-        # destroys the pod's artifact, enchantment or land (§4)
-    },
+    "trostani": set(),      # (Aura Shards left in §0z347.)
     "rendmaw": {
         # Biotransference left 2026-10-07: implemented (§0z117).
         # (Bow of Nylea left 2026-10-22 for PARTLY_MODELLED, §0z151.)
-        'Haywire Mite',
+        # (Haywire Mite left for PARTLY_MODELLED in §0z347.)
         'Lignify',
         # (Massacre Wurm left 2026-10-22 for SCRIPTED, §0z151.)
         # (Midnight Reaper left 2026-10-13: implemented, item 24.)

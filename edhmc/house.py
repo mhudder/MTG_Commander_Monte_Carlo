@@ -466,7 +466,9 @@ class HouseGame(SagaGame):
         if OPP.pod_threats_on(self):
             reach = CREATURE._replace(max_toughness=max_t,
                                       destroys=destroys)
-            if OPP.answer_target(self, reach) is not None:
+            pick = OPP.answer_target(self, reach)
+            if pick is not None:
+                self.answered_from = pick[0]
                 return OPP.answer_pieces(self, name, reach) > 0
         if OPP.pod_bodies_on(self):
             cands = [(o, b) for o in OPP.living(self)
@@ -477,6 +479,7 @@ class HouseGame(SagaGame):
                 o, b = max(cands, key=lambda ob: ob[1].power)
                 if not OPP.pay_ward(self, b):
                     return False
+                self.answered_from = o
                 OPP.kill_pod_bodies(self, o, lambda x: x is b)
                 return True
             return False
@@ -509,10 +512,12 @@ class HouseGame(SagaGame):
     def resolve(self, card):
         n = card.name
         if n == "Contraband Livestock":
-            # "Exile target creature, then roll a d20." The pod's token is
-            # blind.
-            self.creature_answer(n)
-            self.roll(20, 1, n)
+            # "Exile target creature, then roll a d20." Its controller gets
+            # the Ox, Boar or Goat of the line rolled (§0z347).
+            hit = self.creature_answer(n)
+            r = self.roll(20, 1, n)[0]
+            if hit:
+                OPP.pod_tokens_given(self, self.answered_from, n, rolled=r)
         elif n == "Dispatch":
             if self.metalcraft():
                 self.creature_answer(n)

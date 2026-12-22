@@ -1,5 +1,5 @@
 diff --git a/tools/ablation.py b/tools/ablation.py
-index 5337f69..f9e3396 100644
+index b042e20..d9a0640 100644
 --- a/tools/ablation.py
 +++ b/tools/ablation.py
 @@ -1036,7 +1036,7 @@ PARTLY_MODELLED = {
@@ -59,7 +59,7 @@ index 5337f69..f9e3396 100644
      "judgement with no data that moves every answer's row by about a third "
      "either way.")
  COUNTER_REASON = (
-@@ -1709,8 +1709,8 @@ for _rows in PARTLY_MODELLED.values():
+@@ -1722,8 +1722,8 @@ for _rows in PARTLY_MODELLED.values():
  _SAGA_ROUTE = ("PARTLY: its removal chapter is a route answer (`answer_"
                 "chapter` -> `opponents.answer_pieces`, the census's reading of "
                 "the clause), as every deck's removal is under POD_V4 (see "
@@ -70,7 +70,54 @@ index 5337f69..f9e3396 100644
  PARTLY_MODELLED["saga"] = {
      "Fall of Gil-galad":
          "PARTLY: I and II modelled; III (a fight that is 'up to one', and a "
-@@ -1916,8 +1916,7 @@ PARTLY_MODELLED["house"] = {
+@@ -1821,25 +1821,23 @@ PARTLY_MODELLED["dathonlist"].update({
+     # other decks' counterspells and answers are. Arcane Denial's draws (the
+     # caster's one, the opponent's two) are not modelled; Swan Song's kind is
+     # an enchantment, instant or sorcery (`counter_hits`), and the 2/2 flying
+-    # Bird it gives the caster is not charged -- as Beast Within's Beast is
+-    # not -- so on that part its row is a ceiling; Cyclonic Rift's overload
+-    # is never cast.
++    # Bird it gives the caster is a body of theirs (§0z347); Cyclonic Rift's
++    # overload is never cast.
+     "Arcane Denial": PARTLY_MODELLED["tivit"]["Counterspell"]
+         + " Its draws, yours and theirs, are not modelled.",
+     "Swan Song": PARTLY_MODELLED["tivit"]["Counterspell"]
+-        + " It counters an enchantment, instant or sorcery; the 2/2 flying "
+-          "Bird its caster gets is NOT charged (nor is Beast Within's "
+-          "Beast), so on that part the row is a ceiling.",
++        + " It counters an enchantment, instant or sorcery, and its caster "
++          "gets the 2/2 flying Bird (§0z347).",
+     "Cyclonic Rift": PARTLY_MODELLED["lorehold"]["Chaos Warp"]
+         + " Its overload ({6}{U}, every nonland permanent) is never cast.",
+     # The pod casts only what it models (§0z291's ablation): tivit's reason.
+     "Rhystic Study": PARTLY_MODELLED["tivit"]["Rhystic Study"],
+     # Mystic Remora was PARTLY here until it was cut for Llanowar Elves
+     # (§0z296); its reason is the ledger Change's `cut_unmeasured`.
+-    # §0z322: what each GIVES the opponent is not charged, so each row is a
+-    # ceiling by that much (Swan Song's Bird already said so).
++    # §0z322: what Chaos Warp GIVES the opponent is not charged, so its row
++    # is a ceiling by that much. The tokens are, since §0z347.
+     "Beast Within": PARTLY_MODELLED["rendmaw"]["Beast Within"]
+-        + " The 3/3 Beast its controller gets is NOT charged: a ceiling.",
++        + " Its controller gets the 3/3 Beast (§0z347).",
+     "Chaos Warp": PARTLY_MODELLED["lorehold"]["Chaos Warp"]
+         + " The permanent the revealed card may put onto the battlefield is "
+           "NOT charged: a ceiling.",
+@@ -1915,10 +1913,10 @@ PARTLY_MODELLED["house"] = {
+         "the 100-counter search. ASSUMED: several dice put counters equal "
+         "to the kept results' total -- no ruling covers it.",
+     "Contraband Livestock":
+-        "MODELLED: the exile and the roll. NOT CHARGED: the token the pod "
+-        "gets -- a ceiling.",
++        "MODELLED: the exile, the roll and the Ox, Boar or Goat its "
++        "controller gets for it (§0z347).",
+     "Generous Gift": PARTLY_MODELLED["lorehold"]["Generous Gift"]
+-        + " The 3/3 Elephant its controller gets is NOT charged: a ceiling.",
++        + " Its controller gets the 3/3 Elephant (§0z347).",
+     "Swords to Plowshares": PARTLY_MODELLED["lorehold"]["Swords to Plowshares"],
+     "Path to Exile": PARTLY_MODELLED["lorehold"]["Path to Exile"],
+     "Chaos Warp": PARTLY_MODELLED["lorehold"]["Chaos Warp"]
+@@ -1929,8 +1927,7 @@ PARTLY_MODELLED["house"] = {
      "Ruinous Ultimatum":
          "A one-sided wipe of nonland permanents (`resolve_own_wipe`, "
          "spare_own; scope 'nonland'): the pod's bodies and every route piece "
@@ -80,7 +127,7 @@ index 5337f69..f9e3396 100644
      "Berserker's Frenzy":
          "MODELLED: cast before combat for its roll (two d20, the lower "
          "ignored: one result). NOT: the blocks it dictates.",
-@@ -1983,9 +1982,8 @@ for _deck in ("karlov", "shilgengar", "tivit"):
+@@ -1996,9 +1993,8 @@ for _deck in ("karlov", "shilgengar", "tivit"):
          "SPOT ANSWER: priced at {B}{B} against a creature route piece when "
          "the wipe gate refuses the wrath or the overload cannot be paid. "
          "Your half of the wrath is faithful; the pod's half kills its bodies "
@@ -92,7 +139,7 @@ index 5337f69..f9e3396 100644
  # ---------------------------------------------------------------------------
  # A SYMMETRIC WIPE IS PARTLY MODELLED BY CONSTRUCTION (2026-09-12)
  # ---------------------------------------------------------------------------
-@@ -2016,8 +2014,8 @@ SYMMETRIC_WIPE_REASON = (
+@@ -2029,8 +2025,8 @@ SYMMETRIC_WIPE_REASON = (
      "honouring indestructible from this card's oracle text, §0z10); the "
      "opponents' half kills their bodies (§0z132, each a death the payoffs "
      "hear) and, since POD_V4 is the default (§0z140), takes the route pieces "
@@ -103,12 +150,3 @@ index 5337f69..f9e3396 100644
      "is an estimate."
  )
  
-@@ -2663,7 +2661,7 @@ KNOWN_BLIND = {
-         "Love Song of Night and Day",
-     },
-     "trostani": {
--        # removal -- the pod's permanents are a count (§4)
-+        # removal -- not aimed at the pod's permanents (§0z344) yet
-         # "Whenever a creature you control enters, you may destroy target
-         # artifact or enchantment" -- the pod's. No body.
-         "Aura Shards",

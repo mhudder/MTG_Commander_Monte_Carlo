@@ -178,11 +178,16 @@ Bow of Nylea                          +0.40+-0.06         +0.33+-0.08        +0.
       (`opponents.deathtouch_of`) -- worth +0.0004 ±0.0004 at T20, since a chump
       blocker dies without it. NOT: the four {1}{G}, {T} modes (a counter, 2 to a
       flier, 3 life, four cards back under the library). A floor.
+Haywire Mite                          +0.16+-0.05         +0.13+-0.06        +0.0023+-0.0016      both
+      MODELLED since §0z347 (a row measured before it is a 1/1 body): {G} and its
+      sacrifice exile an artifact or enchantment piece of a kill route, seen in
+      main phase 1 or landing as the kill fires, and it gives 2 life whenever it
+      dies. NOT, by policy: the pod's other artifacts and enchantments
+      (`mite_policy`).
 
 ====================================================================================
 MODEL-BLIND — a low score is evidence about the MODEL, not the card
 ====================================================================================
 card                                    damage T10          damage T20             win rate    signal
 Lignify                               +0.14+-0.05         +0.15+-0.07        +0.0024+-0.0020      both
-Haywire Mite                          +0.16+-0.05         +0.13+-0.06        +0.0023+-0.0016      both
 Reap                                  +0.11+-0.04         +0.13+-0.07        +0.0013+-0.0017       dmg

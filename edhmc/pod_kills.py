@@ -80,7 +80,8 @@ def attackers(o, bodies) -> list:
     """What can attack once it has untapped (a stunned creature does not)."""
     old = o.body_tapped
     return [k for k in OPP.combat_bodies(bodies)
-            if not (k < len(old) and old[k] == OPP.STUNNED)]
+            if not (k < len(old) and old[k] == OPP.STUNNED)
+            and not OPP.is_sick(o, bodies[k])]
 
 
 def tax_at(g, who) -> float:

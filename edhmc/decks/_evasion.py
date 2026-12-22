@@ -738,6 +738,23 @@ SPELL_LIFE_LOSS = {
     'Malakir Rebirth // Malakir Mire': 2,
 }
 
+# POD TOKENS: a creature token your card creates under an OPPONENT's control
+# -> (how many, power, toughness, flying, its creature type), or on a die table
+# (the line's highest result, that) each. Read by
+# `opponents.pod_tokens_given` (§0z347).
+POD_TOKENS = {
+    'Beast Within': (1, 3, 3, False, 'Beast'),
+    'Benevolent Offering': (3, 1, 1, True, 'Spirit'),
+    'Contraband Livestock': ((9, (1, 4, 4, False, 'Ox')), (19, (1, 2, 2, False, 'Boar')), (20, (1, 0, 1, False, 'Goat'))),
+    'Forbidden Orchard': (1, 1, 1, False, 'Spirit'),
+    'Generous Gift': (1, 3, 3, False, 'Elephant'),
+    'Master of Ceremonies': (1, 1, 1, False, 'Citizen'),
+    'Slaughter Specialist': (1, 1, 1, False, 'Human'),
+    'Swan Song': (1, 2, 2, True, 'Bird'),
+    'Tempt with Bunnies': (1, 1, 1, False, 'Rabbit'),
+    'Terastodon': (1, 3, 3, False, 'Elephant'),
+}
+
 # MODAL LANDS: a land on both faces of a modal double-faced card. One face
 # is chosen as it is played; read by `engine.enter_land` (§0z151).
 MODAL_LANDS = {

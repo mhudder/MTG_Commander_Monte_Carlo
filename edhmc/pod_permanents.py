@@ -198,18 +198,10 @@ def _drain(g, o, n) -> None:
 
 def _token(g, o, p) -> None:
     """A creature token of the size its maker prints, beside its cards."""
-    bodies = OPP.pod_bodies(g, o)
-    if len(bodies) >= OPP.board_cap(g, o) or p.b <= 0:
+    if len(OPP.pod_bodies(g, o)) >= OPP.board_cap(g, o) or p.b <= 0:
         return
-    body = OPP.PodBody(p.b, 0, False, p.a, p.a <= 1, False)
-    shift = body_shift(g, o)
-    if shift != OPP.NO_SHIFT:
-        body = OPP._shift_body(o, body, shift)
-    before = o.creatures
-    bodies.append(body)
-    o.creatures += 1.0
     g.m["pod_perm_tokens"] += 1
-    OPP.bodies_entered(g, o, before)
+    OPP.pod_token(g, o, "Token", p.a, p.b)                     # §0z347
 
 
 def heard_rocks(g, o) -> None:
@@ -434,13 +426,16 @@ def gate(g, card) -> tuple:
 # --------------------------------------------------------------------------
 # Your answers, and the pod's own
 # --------------------------------------------------------------------------
-def answer_perm(g, reach):
+def answer_perm(g, reach, anything=False):
     """(opponent, permanent) an answer with no route piece to hit is spent
     on, or None: the dearest of what the pilot finds worth a card
-    (`answer_permanents`: "engines", `ENGINES`; "all", any; "off")."""
+    (`answer_permanents`: "engines", `ENGINES`; "all", any; "off").
+    `anything`: this answer costs no card, so any will do (§0z347)."""
     policy = g.cfg.get("answer_permanents", "engines")
     if not on(g.cfg) or policy == "off":
         return None
+    if anything:
+        policy = "all"
     letters = {LETTER[t] for t in reach.types if t in LETTER}
     best, key = None, None
     for i, o in enumerate(g.opponents):
@@ -467,9 +462,9 @@ def answer_fate(name, reach) -> str:
             "library" if "library" in clause else "exile")
 
 
-def answered(g, name, reach) -> bool:
+def answered(g, name, reach, anything=False) -> bool:
     """Your answer `name` takes a permanent no kill route needs."""
-    pick = answer_perm(g, reach)
+    pick = answer_perm(g, reach, anything)
     if pick is None:
         return False
     o, p = pick

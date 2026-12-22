@@ -28,7 +28,7 @@ MEASURED: list[Candidate] = [
         signal='both',
         rationale="Mystery Booster Commander Edition (§0z74): implemented, pinned (tests/test_mbc.py) and measured 2026-09-29 against the deck's weakest MODEL-EVALUATED row. +0.40 blinks and +0.33 dilemmas a game at T20, Tivit carrying two counters. extra_turns FELL 0.012: Tamiyo's Journal's Clues were Time Sieve fuel.",
         evidence='results/mbc_batch.txt (diagnostics/run_mbc.py); smoke in results/mbc_smoke.txt',
-        limits='PARTLY: the -2 is blind (§4); the +1 with Tivit absent blinks nothing.',
+        limits='PARTLY: the +1 with Tivit absent blinks nothing. (The -2 is modelled since §0z347; every number here was measured before it.)',
         verdict="Significant at both horizons, half of Dyfed's T20 number.",
     ),
     Candidate(
@@ -240,7 +240,7 @@ PROPOSED: list[Proposal] = [
         oracle="Each nontoken creature you control that wasn't cast from your hand enters with two additional +1/+1 counters on it.\n+1: Exile up to one other target permanent you control. At the beginning of the next end step, return that card to the battlefield under its owner's control.\n−2: For each opponent, return up to one target nonland permanent that player controls to its owner's hand.\nVenser, Visionary Traveler can be your commander.",
         verified="2026-09-29",
         rationale='Its +1 on Tivit is a FRESH ETB EVERY TURN -- a dilemma a turn with no mana spent, taken after combat so Tivit still attacks. And Tivit is cast from the COMMAND ZONE, which is not the hand, so the static puts two counters on it every time it enters.',
-        implement="DONE 2026-09-29. `tivit.walker_step` takes the +1 on Tivit after Time Sieve, and `end_step` returns it through `blink_tivit` (a dilemma); `venser_counters` sets Tivit's counters to two on every blink and on the cast. BLIND: the -2 bounces opponents' permanents, which are a count here (§4), and is never taken. FLOOR: the +1 with Tivit absent blinks nothing (other ETB creatures are not tried), and Magister of Worth's returns do not get the counters. Classify PARTLY_MODELLED at staging.",
+        implement="DONE 2026-09-29. `tivit.walker_step` takes the +1 on Tivit after Time Sieve, and `end_step` returns it through `blink_tivit` (a dilemma); `venser_counters` sets Tivit's counters to two on every blink and on the cast. The -2 is modelled since §0z347 (`venser_minus`). FLOOR: the +1 with Tivit absent blinks nothing (other ETB creatures are not tried), and Magister of Worth's returns do not get the counters. Classify PARTLY_MODELLED at staging.",
         triage="LIVE",
         rejected="MEASURED 2026-09-29 and PROMOTED: the real swap against Tamiyo's Journal is a Candidate in MEASURED (§0z74). Closed rather than deleted so the verified oracle text stays where it was written.",
     ),

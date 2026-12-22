@@ -119,11 +119,12 @@ by `getattr` -- no other engine defines them, so no other deck moves):
 
 WHAT IS MODEL-BLIND (§4) -- see `KNOWN_BLIND['trostani']` in ablation.py
 ---------------------------------------------------------------------------
-Swords to Plowshares, Path to Exile, Beast Within, Aura Shards, Acidic Slime's
-ETB, Angel of Sanctions' ETB, Archon of Valor's Reach's choice, Sundering
-Growth's destroy half, Cavern of Souls' uncounterable creatures and Yavimaya
-Hollow's regeneration all need an opposing permanent, an opposing spell or a
-replacement this model does not represent.
+Archon of Valor's Reach's choice, Cavern of Souls' uncounterable creatures and Yavimaya
+Hollow's regeneration all need an opposing spell or a
+replacement this model does not represent. (The answers -- Swords to
+Plowshares, Path to Exile, Beast Within, Acidic Slime, Angel of Sanctions,
+Sundering Growth, and Aura Shards on every creature that enters, §0z347 -- hit
+the pod's route pieces and permanents.)
 """
 
 from __future__ import annotations
@@ -642,6 +643,14 @@ class TrostaniGame(BaseGame):
             for d in [p for p in self.board if p.card.name == "Nesting Dovehawk"]:
                 self.add_counters(d, 1)
                 self.m["dovehawk_counters"] += 1
+        # AURA SHARDS: "Whenever a creature you control enters, you may
+        # destroy target artifact or enchantment" (§0z347). A route piece
+        # first, then the pod's dearest such permanent, engine or not: the
+        # trigger costs nothing and the next creature brings another.
+        for _ in range(self.count("Aura Shards")):
+            self.m["shards_triggers"] += 1
+            self.m["shards_destroyed"] += OPP.ability_answers(
+                self, "Aura Shards", anything=True)
         # BRAMBLE SOVEREIGN: "Whenever another NONTOKEN creature enters, you
         # may pay {1}{G}. If you do, that creature's controller creates a
         # token that's a copy of that creature." Yours only -- the pod's

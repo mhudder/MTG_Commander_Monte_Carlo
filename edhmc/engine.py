@@ -1676,7 +1676,7 @@ class BaseGame:
     pod_pieces_window = None          # (): after respond_to_pieces, a response from outside the hand (§0z160)
     pod_pieces_per_seat = None        # truthy: run that window in every seat
     pod_static_pt = None              # (): a static P/T shift on the pod's bodies
-    pod_tokens_enter = None           # (kind, n): tokens a pod gift gives YOU on the pod's turn (pod_gift's Treasures)
+    pod_tokens_enter = None           # (kind, n[, p, t]): tokens entered under an opponent (pod_gift's Treasures)
     #   the pod's events reported to you
     on_pod_cast = None                # (o, what, piece): each pod spell (pod_cast, §0z281)
     on_pod_bodies_entered = None      # (o, n): bodies entered (bodies_entered, §0z281)

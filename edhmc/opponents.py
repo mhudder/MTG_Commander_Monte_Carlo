@@ -34,6 +34,7 @@ from dataclasses import dataclass, field
 # kind of pod answer (§0z87). In every cache fingerprint.
 from edhmc.decks import _removal
 from edhmc.decks import _evasion
+from edhmc.decks._pod_mana import POD_GIFTS
 from edhmc import pod_permanents as PP            # §0z344; it reads this module
 from edhmc import stack as ST                     # §0z345; so does this
 from edhmc import pod_kills as KL                 # §0z346; and this
@@ -168,6 +169,10 @@ class Opponent:
     body_tapped: list = field(default_factory=list)
     body_pool: Sequence = ()
     next_body: int = 0
+    # §0z347: the bodies that entered on this opponent's OWN turn before its
+    # combat -- its token makers', your answer's Beast -- which cannot attack
+    # until its next (302.6). Emptied at its untap step.
+    sick: list = field(default_factory=list)
     # THE KILL AS A ROUTE OF PIECES (item 24, change 2; `pod_threats`, OFF).
     # `route` is its kind, `pieces` the pre-rolled ThreatPieces it needs,
     # `piece_lands[k]` the pod turn piece k is (re)played on, and
@@ -870,6 +875,48 @@ def _body_leaves(o, k):
     return body
 
 
+def bounce_target(g, o, pieces_only=False):
+    """What a pilot returns to `o`'s hand with "target nonland permanent that
+    player controls" (Venser, Visionary Traveler, §0z347): the first of its
+    route pieces on the battlefield, else (`pieces_only` off) its dearest
+    creature or permanent -- the mana it must spend again. ("piece", k),
+    ("body", k), ("perm", p) or None. One whose ward you cannot pay is not
+    chosen."""
+    if pod_threats_on(g):
+        for k in present_pieces(g, o):
+            if aims_at(g, ANY_PERMANENT, o.pieces[k]):
+                return "piece", k
+    if pieces_only:
+        return None
+    best = [(p.mv, 1, "perm", p) for p in o.perms if PP.on(g.cfg)]
+    if pod_bodies_on(g):
+        best += [(b.mv, 0, "body", k) for k, b in enumerate(pod_bodies(g, o))
+                 if ward_cost_ok(g, b.ward)]
+    top = max(best, key=lambda t: t[:2], default=None)
+    return None if top is None or top[0] <= 0 else top[2:]
+
+
+def bounce_one(g, o) -> bool:
+    """`bounce_target`'s pick goes to `o`'s hand, its ward paid. A piece is
+    replayed as a removed one is (`remove_threat_piece`), a permanent is
+    cast again from hand, a creature leaves the count its growth rebuilds."""
+    pick = bounce_target(g, o)
+    if pick is None:
+        return False
+    kind, x = pick
+    if kind == "perm":
+        PP.leave(g, o, x, "hand")
+    else:
+        if not pay_ward(g, o.pieces[x] if kind == "piece" else o.bodies[x]):
+            return False
+        if kind == "piece":
+            remove_threat_piece(g, o, x)
+        else:
+            _body_leaves(o, x)
+    g.m[f"bounced_{kind}"] += 1
+    return True
+
+
 def bounce_greatest_mv(g, o) -> str:
     """§0z291, Summon: Valefor I: "Each opponent chooses a creature with the
     greatest mana value among creatures they control. Return those
@@ -1402,12 +1449,66 @@ def pod_lands_dropped(g, o, t: int) -> int:
     return int(round(pod_lands(g, o, t) - pod_lands(g, o, t - 1)))
 
 
+def pod_tokens_given(g, o, card_name: str, announce: bool = True,
+                     heard: bool = True, rolled=None) -> int:
+    """§0z347: your `card_name` creates its creature token under `o`'s
+    control -- Beast Within's Beast, Generous Gift's and Terastodon's
+    Elephant, Swan Song's Bird -- the size and number its text says
+    (`_evasion.POD_TOKENS`, generated). `rolled` is the die's result where
+    the text is a table (Contraband Livestock). Returns how many."""
+    row = _evasion.POD_TOKENS.get(card_name)
+    if row is None or o is None or not o.alive:
+        return 0
+    if isinstance(row[0], tuple):
+        if rolled is None:
+            return 0                        # its caller rolls, then asks
+        row = next(r for top, r in row if rolled <= top)
+    n, p, t, fly, kind = row
+    pod_token(g, o, kind, p, t, fly, n, announce, heard)
+    g.m["pod_tokens_given"] += n
+    return n
+
+
+def pod_token(g, o, kind, p, t, fly=False, n=1, announce=True,
+              heard=True) -> None:
+    """`n` `p`/`t` creature tokens enter under `o`'s control: bodies of their
+    own, not the next of its pool, which it would have had to pay for. One
+    of 1 power stays home unless it flies. On `o`'s own turn it is sick
+    (302.6), and every caller there comes before its combat. `announce`
+    tells `pod_tokens_enter` (Kambal), `heard` the count's own hook
+    (`bodies_entered`)."""
+    before = o.creatures
+    if pod_bodies_on(g):
+        bodies = pod_bodies(g, o)
+        shift = PP.body_shift(g, o) if o.perms else pod_pt_shift(g)
+        seat = getattr(g, "pod_seat", None)
+        for _ in range(n):
+            body = PodBody(t, 0, False, p, p <= 1 and not fly, fly)
+            if shift != NO_SHIFT:
+                body = _shift_body(o, body, shift)
+            bodies.append(body)
+            if seat is not None and g.opponents[seat] is o:
+                o.sick.append(body)
+    o.creatures += n
+    hook = getattr(g, "pod_tokens_enter", None)
+    if announce and hook is not None:
+        hook(kind, n, p, t)
+    if heard:
+        bodies_entered(g, o, before)
+
+
+def is_sick(o, body) -> bool:
+    """Did `body` enter on `o`'s own turn, this one, before its combat?"""
+    return any(b is body for b in o.sick)
+
+
 def pod_untap(g, i) -> None:
     """Opponent `i`'s untap step (502.3): its mana is its row's `spare` --
     what its lands and rocks make this turn, less its ramp (§0z236) -- plus
     the lands your removal gave it and the Treasures it still holds
     (§0z241). A Treasure is spent LAST, so the ones kept are the mana it
     left unspent, up to how many it had."""
+    g.opponents[i].sick.clear()                               # 302.6
     if not pod_mana_on(g):
         return
     o = g.opponents[i]
@@ -1528,8 +1629,10 @@ def pod_gift(g, o, card_name: str, announce: bool = True) -> None:
     A Treasure gift is a TOKEN the opponent creates, whatever the mana
     model: `announce` hands it to the game's `pod_tokens_enter` (tivit's
     Kambal, §0z267); a caller that gives a batch one opponent at a time
-    passes False and announces the batch itself."""
-    from edhmc.decks._pod_mana import POD_GIFTS
+    passes False and announces the batch itself. A CREATURE token the text
+    gives (`pod_tokens_given`, §0z347) is given here too."""
+    if card_name not in POD_GIFTS:      # Master of Ceremonies: its caller's
+        pod_tokens_given(g, o, card_name, announce=announce)
     gift = POD_GIFTS.get(card_name)
     if announce and gift is not None and gift[0] == "treasure":
         hook = getattr(g, "pod_tokens_enter", None)
@@ -1961,8 +2064,11 @@ def commander_out(g, o) -> bool:
 
 def board_cap(g, o) -> float:
     """The growth rule's cap: seven bodies, the commander beside them (it is
-    cast by its own rule, `cast_pod_commander`, not grown)."""
-    return BOARD_CAP + (1.0 if commander_out(g, o) else 0.0)
+    cast by its own rule, `cast_pod_commander`, not grown). It stops growth;
+    it takes nothing away, so a board your tokens put past it is its own cap
+    (§0z347: a full board lost a creature for being given one)."""
+    return max(BOARD_CAP + (1.0 if commander_out(g, o) else 0.0),
+               float(int(o.creatures + 1e-9)))
 
 
 COMMANDER_TAX = 2.0      # 903.8: {2} more for each earlier cast
@@ -2244,16 +2350,20 @@ def remove_threat_piece(g, o, k) -> int:
 # The cards below are spot-kind in the census and are NOT a one-shot answer
 # at cast, each for its stated reason; they stay blind under `pod_threats`.
 ANSWER_NOT_MODELLED = {
-    "Aura Shards": "a trigger per creature entering, not a one-shot at cast",
     "Bow of Nylea": "an activated mode, and only fliers",
     "Erebos, Bleak-Hearted": "an activated -2/-1, a sacrifice each",
     "Grist, the Hunger Tide": "a loyalty ability",
-    "Haywire Mite": "an activated sacrifice ability",
     "Umezawa's Jitte": "counters spent one at a time",
     "Selesnya Eulogist": "exiles a creature CARD from a graveyard",
     "Capital Punishment": "an edict: the opponent chooses, never the piece",
     "Tyrant's Choice": "an edict: the opponent chooses, never the piece",
 }
+
+# §0z347: ANSWERS THAT ARE NOT A CAST -- a trigger on every creature that
+# enters (Aura Shards, trostani) and an activated ability (Haywire Mite,
+# rendmaw). Read by `answer_reach` like the rest, kept out of `ANSWERS`,
+# which is what a CAST does; the engine resolves them (`ability_answers`).
+ABILITY_ANSWER_NAMES = ("Aura Shards", "Haywire Mite")
 
 # THE VOTING ANSWERS (item 24, §0z138): "each permanent / each creature with
 # the most votes or tied for most votes". Not a target, so not `answer_reach`:
@@ -2279,6 +2389,8 @@ PIECE_TYPES = ("Creature", "Artifact", "Enchantment", "Planeswalker")
 # is owed; a vote does not.
 Reach = namedtuple("Reach", "types n max_toughness min_mv destroys targets",
                    defaults=(False, True))
+# "Target nonland permanent", returned: every piece type (§0z347, Venser's -2).
+ANY_PERMANENT = Reach(frozenset(PIECE_TYPES), 1, 99, 0)
 
 
 def _destroys(clause: str) -> bool:
@@ -2302,7 +2414,9 @@ def answer_reach(clause: str) -> Reach:
     elif "permanent" in seg:
         types = frozenset(PIECE_TYPES)
     else:
-        types = frozenset(t for t in PIECE_TYPES if t.lower() in seg)
+        # "noncreature artifact" is no creature (Haywire Mite, §0z347).
+        types = frozenset(t for t in PIECE_TYPES
+                          if re.search(rf"(?<!non){t.lower()}", seg))
     if not types:
         raise ValueError(f"no piece type in {clause!r}")
     # 20 characters, not 12 (§0z263): "up to three OTHER target" put "up to"
@@ -2320,7 +2434,8 @@ def _derive_answers() -> dict:
     out = {}
     for name, (kind, _cls, clause) in _removal.INTERACTION.items():
         if (kind != "spot" or name in ANSWER_NOT_MODELLED
-                or name in VOTE_ANSWER_NAMES):
+                or name in VOTE_ANSWER_NAMES
+                or name in ABILITY_ANSWER_NAMES):
             continue
         try:
             out[name] = answer_reach(clause)
@@ -2341,6 +2456,10 @@ def _derive_answers() -> dict:
 ANSWERS = _derive_answers()
 VOTE_ANSWERS = {name: vote_reach(_removal.INTERACTION[name][2])
                 for name in VOTE_ANSWER_NAMES}
+
+
+ABILITY_ANSWERS = {name: answer_reach(_removal.INTERACTION[name][2])
+                   for name in ABILITY_ANSWER_NAMES}
 
 
 def vote_answers_on(g) -> bool:
@@ -2499,7 +2618,18 @@ def piece_exiled(g, o, k, name: str) -> None:
     hook(1)
 
 
-def answer_pieces(g, name: str, reach: Reach) -> int:
+def ability_answers(g, name: str, anything=False) -> int:
+    """`name`'s trigger or ability (`ABILITY_ANSWERS`) resolves, its cost
+    paid: a route piece, else a permanent (§0z347). `anything`: one that is
+    no engine will do, for an answer nothing is saved by holding."""
+    if not pod_threats_on(g):
+        return 0
+    done = answer_pieces(g, name, ABILITY_ANSWERS[name], anything)
+    g.m["ability_answers"] += done
+    return done
+
+
+def answer_pieces(g, name: str, reach: Reach, anything=False) -> int:
     """Remove up to `reach.n` pieces, each aimed by `answer_target` -- the
     one loop a cast answer (`answer_pod_threat`), an answer creature
     entering some other way (`answer_on_entry`) share, so the two cannot
@@ -2508,7 +2638,7 @@ def answer_pieces(g, name: str, reach: Reach) -> int:
     done = 0
     for _ in range(reach.n):
         pick = answer_target(g, reach)
-        if pick is None and PP.answered(g, name, reach):         # §0z344
+        if pick is None and PP.answered(g, name, reach, anything):  # §0z344
             done += 1
             continue
         if pick is None or (reach.targets
@@ -3418,6 +3548,26 @@ def respond_to_pieces(g, seat=None) -> int:
                     n += 1
                     break
     return n
+
+
+def landing_piece(g, reach: Reach, cost=None):
+    """`respond_to_pieces`' aim, for an answer that is not in your hand
+    (`pod_pieces_window`): a piece landing THIS pod turn for an opponent
+    whose kill fires this round, that `reach` hits. The Citadel's
+    (karlov, §0z160) and Haywire Mite's (rendmaw, §0z347)."""
+    t = pod_turn(g)
+    seat = getattr(g, "pod_seat", None)
+    if not getattr(g, "pod_pieces_per_seat", False):
+        seat = None                       # one window a round: every piece
+    for o in living(g):
+        if seat is not None and o is not g.opponents[seat]:
+            continue                      # that seat's turn: its pieces only
+        if o.kill_turn > t or KL.idle(g, o):                     # §0z346
+            continue
+        for k, lands in enumerate(o.piece_lands):
+            if lands == t and aims_at(g, reach, o.pieces[k], cost):
+                return o, k
+    return None
 
 
 def end_step_target(g, reach: Reach, cost=None):
@@ -6226,7 +6376,8 @@ def seat_attack(g, i) -> None:
     others = [o for j, o in enumerate(g.opponents) if j != i and o.alive]
     share = chip_share(g, opp, others)
     through = attack_tax_through(g)
-    combat = [k for k in combat_bodies(bodies) if not opp.body_tapped[k]]
+    combat = [k for k in combat_bodies(bodies) if not opp.body_tapped[k]
+              and not is_sick(opp, bodies[k])]
     rate = pod_attack_rate(g, opp, sum(bodies[k].power for k in combat))
     # What the formula would have dealt this turn, before prevention: the
     # bridge's target, counted beside what the rolls offered (§0z199).

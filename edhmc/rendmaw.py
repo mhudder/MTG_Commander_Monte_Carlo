@@ -279,6 +279,11 @@ class Game(BaseGame):
             self.draw(1)
             self.m["familiar_draws"] += 1
 
+        # Haywire Mite: "When this creature dies, you gain 2 life." §0z347
+        if perm is not None and perm.card.name == "Haywire Mite":
+            self.your_life += 2
+            self.m["mite_life"] += 2
+
         # Solemn Simulacrum: "When this creature dies, you may draw a card"
         # (§0z83). A "may", so declined when it would draw the last card --
         # the §0z42 rule for optional draws.
@@ -573,8 +578,19 @@ class Game(BaseGame):
         if self.turn > 1 or self.cfg.get("on_the_draw", True):
             self.draw(1)
 
+    @property
+    def pod_pieces_per_seat(self) -> bool:
+        """`pod_pieces_window` in every seat's main phase, at its piece."""
+        return True
+
+    def pod_pieces_window(self) -> None:
+        """Haywire Mite at a piece landing for an opponent going off, on
+        the mana you held up (§0z347)."""
+        haywire_mite(self, "pod")
+
     def turn_main1(self):
         EN.play_land(self)
+        haywire_mite(self, "main")      # a route piece out: exiled, §0z347
         twitching_doll_sacrifice(self)  # sorcery speed, before anything taps it
         main_phase(self, precombat=True)  # anthems / pump only
         whip_of_erebos(self)            # sorcery speed, before the swing, §0z85
@@ -602,6 +618,7 @@ class Game(BaseGame):
         EN.castle_locthwain(self, lambda c: pay_from(self, self.available_mana(), c))  # §0z115
         high_market(self)               # a free outlet, once a turn, §0z115
         EN.sakura_tribe_elder(self)     # its sacrifice, at the end step, §0z83
+        haywire_mite(self, "end")       # {G}, sacrifice, §0z347
         burnished_hart(self)            # {3}, sacrifice: two basics, §0z85
         shigeki(self)                   # {1}{G}, tap, bounce: dig four, §0z85
         whip_end_step(self)             # the Whip's creature is exiled, §0z85
@@ -1887,6 +1904,40 @@ def outlets_early(g) -> bool:
     postcombat main phase) this game? See `activations`. (§0z73)"""
     return (not g.cfg.get("sac_outlets_pay", True)
             or g.cfg.get("sac_outlets_timing", "end") == "main")
+
+
+def haywire_mite(g, when) -> None:
+    """HAYWIRE MITE (§0z347): "When this creature dies, you gain 2 life"
+    (`Game.on_creature_death`) and "{G}, Sacrifice this creature: Exile
+    target noncreature artifact or noncreature enchantment."
+
+    THE PILOT'S RULE, `mite_policy`: "pieces" exiles a route piece when it
+    sees one -- in main phase 1, before the turn's mana goes ("main"), as it
+    lands for an opponent whose kill fires this round ("pod"), or at your end
+    step. "engines" takes an opponent's engine too at that end step, on mana
+    the turn left (`pod_permanents.answer_perm`): no better at 5,000 seeds.
+    "off" keeps the body."""
+    policy = g.cfg.get("mite_policy", "pieces")
+    if policy == "off" or not OPP.pod_threats_on(g):
+        return
+    reach, cost = OPP.ABILITY_ANSWERS["Haywire Mite"], {"G": 1}
+    for p in [p for p in g.board if p.card.name == "Haywire Mite"]:
+        aim = OPP.landing_piece if when == "pod" else OPP.answer_target
+        pick = aim(g, reach, cost)
+        if pick is None and (when != "end" or policy != "engines"
+                             or OPP.PP.answer_perm(g, reach) is None):
+            return
+        if not g.pay(cost):
+            return
+        rendmaw_sacrifice(g, p)              # a cost, paid first (602.2b)
+        g.m["mite_exiles"] += 1
+        g.m[f"mite_exiles_{when}"] += 1
+        if when == "pod":
+            o, k = pick
+            if OPP.pay_ward(g, o.pieces[k]):
+                OPP.remove_threat_piece(g, o, k)
+        else:
+            OPP.ability_answers(g, "Haywire Mite")
 
 
 def burnished_hart(g) -> None:

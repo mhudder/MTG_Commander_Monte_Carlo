@@ -425,6 +425,60 @@ def current_cards(decks=None):
     return creatures, everything
 
 
+# Who gets the token: a player who is not you. "You and that player each
+# create" and a tempting offer's "each opponent may draw a card and create"
+# count; "for each opponent who does, you ... create" is yours.
+POD_TOKEN = re.compile(
+    r"\b(?:its controller|that (?:player|creature's controller)|target "
+    r"opponent|each opponent)\b(?: may| each)?(?: draw a card and)? creates? "
+    r"(a|an|two|three|four) (?:legendary )?(?:(\d+)/(\d+)|token that's a copy)"
+    r"([^.]*)")
+POD_TOKEN_COPY = "token that's a copy"
+NUMBER = {"a": 1, "an": 1, "two": 2, "three": 3, "four": 4}
+
+
+def pod_token_row(name, card):
+    """(how many, power, toughness, flying, creature type) of the token
+    `card` creates under an opponent's control, or None (§0z347). On a die
+    table ("1—9 | Its controller creates ...", Contraband Livestock) it is
+    one row per line, each behind the highest result of its line. A token
+    with no printed size (a copy: Bramble Sovereign, whose "that creature" is
+    yours when you are the one who pays) is None. Raises on another creature
+    token an opponent gets that this cannot read."""
+    text = " ".join(f.get("oracle_text") or "" for f in
+                    (card.get("card_faces") or [card])).replace("\n", " ")
+    low = re.sub(r"\([^)]*\)", "", text).lower()
+    rows = []
+    for m in POD_TOKEN.finditer(low):
+        if POD_TOKEN_COPY in m.group(0):
+            continue
+        kind = re.search(r"((?:[a-z]+ )+?)(?:artifact )?creature tokens?",
+                         m.group(4))
+        if kind is None:
+            raise SystemExit(f"tag_flying: cannot read {name!r}'s pod token: "
+                             f"{m.group(0)!r}")
+        row = (NUMBER[m.group(1)], int(m.group(2)), int(m.group(3)),
+               "with flying" in m.group(4),
+               kind.group(1).split()[-1].capitalize())
+        line = re.search(r"(?:\d+—)?(\d+) \| $", low[:m.start()])
+        rows.append((int(line.group(1)), row) if line else row)
+    if rows and all(len(r) == 2 for r in rows):
+        return tuple(rows)
+    if len(rows) > 1:
+        raise SystemExit(f"tag_flying: {name!r} gives the pod two kinds of "
+                         f"token: {rows}")
+    if not rows:
+        # "Each player creates": Rendmaw's goaded Birds, which are theirs
+        # already (`Opponent.goaded_birds`).
+        loose = re.search(r"(?:controller|opponents?|(?<!each )player)s?\b[^.,]{0,40}? "
+                          r"creates? [^.]*\d+/\d+[^.]*creature token", low)
+        if loose is not None and "you create" not in loose.group(0):
+            raise SystemExit(f"tag_flying: cannot read {name!r}'s pod token: "
+                             f"{loose.group(0)!r}")
+        return None
+    return rows[0]
+
+
 def main():
     # DISCOVERED, not named by hand: see edhmc.decks.discover_current_decks.
     # A newly added "<name>_v1.py" with a build() is tagged the first time
@@ -807,6 +861,11 @@ def main():
             if m:
                 spell_life_loss[n] = int(m.group(1))
 
+    # POD TOKENS (§0z347): the creature token your card creates under an
+    # OPPONENT's control. Read by `opponents.pod_tokens_given`.
+    pod_tokens = {n: row for n, c in cards.items() if n in everything
+                  for row in [pod_token_row(n, c)] if row is not None}
+
     # MODAL LANDS, 2026-10-22 (§0z151): a modal double-faced card with a land
     # on BOTH faces (the Pathways). You choose one face as you play it and it
     # taps for that face's colour only; Scryfall's `produced_mana` lists both,
@@ -1135,6 +1194,16 @@ def main():
                      "SPELL_LIFE_LOSS = {\n")
             for n in sorted(spell_life_loss):
                 fh.write(f"    {n!r}: {spell_life_loss[n]},\n")
+            fh.write("}\n")
+            fh.write("\n# POD TOKENS: a creature token your card creates "
+                     "under an OPPONENT's control\n# -> (how many, power, "
+                     "toughness, flying, its creature type), or on a die "
+                     "table\n# (the line's highest result, that) each. "
+                     "Read by\n"
+                     "# `opponents.pod_tokens_given` (§0z347).\n"
+                     "POD_TOKENS = {\n")
+            for n in sorted(pod_tokens):
+                fh.write(f"    {n!r}: {pod_tokens[n]!r},\n")
             fh.write("}\n")
             fh.write("\n# MODAL LANDS: a land on both faces of a modal "
                      "double-faced card. One face\n# is chosen as it is "

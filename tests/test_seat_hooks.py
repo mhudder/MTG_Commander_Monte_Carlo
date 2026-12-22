@@ -173,9 +173,9 @@ def citadel_aim(**cfg):
     if reach is None:
         return ("no answer", None)
     g.pod_seat = 1
-    during = KV.citadel_piece_target(g, reach)
+    during = OPP.landing_piece(g, reach)
     g.pod_seat = None
-    outside = KV.citadel_piece_target(g, reach)
+    outside = OPP.landing_piece(g, reach)
     return (during, outside is not None and outside[0] is o)
 
 

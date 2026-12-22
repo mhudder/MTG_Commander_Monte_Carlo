@@ -4322,3 +4322,11 @@ does it with the creatures it has, in its combat step, and holds the finisher
 when nobody would die. It turned up creatures that cost mana, could be answered
 and never attacked. `kill_pump` 9 and `threat_clock_shift` 4.3 are the re-fit for
 all three changes. `KNOWN_ISSUES.md` §0z346; queue item 62.
+
+## 2026-12-22 -- the small gaps (§0z347)
+
+What item 62's three big changes left open. The pod gets the creature your Beast
+Within, Generous Gift, Terastodon or Swan Song gives it, and six more cards'
+tokens; Aura Shards, Haywire Mite and Venser's -2 now hit the pod's things. Three
+cards had been giving the pod free real creatures instead of 1/1s.
+`KNOWN_ISSUES.md` §0z347; queue item 62.

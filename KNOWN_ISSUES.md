@@ -399,6 +399,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z344](#0z344) | BUILT, ON | **The pod's artifacts, enchantments and planeswalkers are objects** (item 62): real cards, cast, used, destroyed. Worth -0.015 to you, paid for in creatures it no longer casts; `pod_body_hand` re-fitted |
 | [0z345](#0z345) | BUILT, ON | **A stack** (item 62): a counterspell and an answer can be answered in turn, rivals stop each other, creatures are sacrificed in response. Worth +0.001; only the sacrifice shows |
 | [0z346](#0z346) | BUILT, ON | **A combat kill is a combat** (item 62): that opponent's own creatures attack, once, and it is held when it kills nobody. `kill_pump` 9, `threat_clock_shift` 4.0 -> 4.3 re-fitted |
+| [0z347](#0z347) | FIXED | **The tokens your answers give the pod are charged** (Beast Within, Generous Gift, Terastodon, Swan Song and six more), and Aura Shards, Haywire Mite and Venser's -2 reach the pod |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -30175,6 +30176,78 @@ combo are not combats and resolve as they did.
 Karlov's Citadel window (`citadel_piece_target`) has its own copy of "who is
 about to win"; it reads `pod_kills.idle` now, as `respond_to_pieces` does, so
 neither spends an answer on a kill that is not lethal.
+
+<a id="0z347"></a>
+
+## 0z347. FIXED -- the tokens your answers give the pod, and three answers that never answered
+
+2026-12-22, the owner: "Go ahead and fix those small gaps that are still open".
+`tests/test_given_tokens.py`; `results/small_gaps_0z347_20261222.txt`.
+
+### The tokens
+
+"Its controller creates a 3/3 green Beast creature token" is a cost of the card,
+and nothing charged it. Ten cards give an opponent a creature token of a printed
+size. `tag_flying` finds them by that sentence (`_evasion.POD_TOKENS`) and
+raises on one it cannot read. `opponents.pod_tokens_given` gives them all.
+
+| was | cards |
+|---|---|
+| nothing given | Beast Within, Generous Gift, Terastodon, Swan Song, Contraband Livestock, Tempt with Bunnies, Master of Ceremonies |
+| the count raised, so the pod got the next REAL creature of its deck for free (§0z343's fault, by another door) | Benevolent Offering, Forbidden Orchard, Slaughter Specialist |
+
+It is a body of its own. It cannot attack on the turn it arrives (302.6), which
+the pod's own token makers (§0z344) had wrong too, and Kambal copies it at its
+size, theirs included. No switch: it is card text.
+
+**Not re-fitted.** The pod is as strong as it was; these are your cards' costs,
+and a re-fit would hand them back.
+
+### The answers
+
+- **Aura Shards** (trostani): every creature of yours that enters destroys an
+  artifact or enchantment: a route piece first, else the dearest there is, since
+  the trigger costs nothing.
+- **Haywire Mite** (rendmaw): {G} and itself for an artifact or enchantment
+  route piece, before the turn's mana goes or as the piece lands for a kill that
+  fires; and 2 life whenever it dies. `mite_policy` "pieces". "engines", which
+  also takes the pod's other permanents, was no better.
+- **Venser's -2** (tivit, a candidate, not in the list): one nonland permanent
+  of each opponent back to hand, the route piece first. `venser_minus`
+  "complete" takes it over the +1 when a route is complete, or when Tivit is not
+  there to blink.
+
+| what | T20 win rate |
+|---|---|
+| tokens charged, seven active decks, N=2,500 | **-0.0025 +-0.0018**; most in the Dathon list (-0.0100) and Shilgengar (-0.0068) |
+| trostani, with Aura Shards, N=1,500 | +0.0100 +-0.0084 |
+| Haywire Mite's exile, fresh seeds, N=5,000 | +0.0102 +-0.0046 |
+| Venser's -2, fresh seeds, N=5,000 | +0.0158 +-0.0048 |
+
+The first row holds rendmaw's Mite too. **Venser for Tamiyo's Journal** is
++0.0055 +-0.0047 at T20 and -0.0195 +-0.0054 at T10 with the -2 (N=6,000); it
+was -0.0110 at T20 on the pod of §0z282. A slow card that got its late game
+back: not staged, and the owner's call after the rebuild.
+
+### Found on the way
+
+- `answer_reach` read "noncreature artifact" as a creature too. Only Haywire
+  Mite's text has it, so nothing had been measured with it.
+- A board past its cap of seven LOST a creature at its next growth, so giving a
+  full board a token took one of its own away. The cap stops growth and nothing
+  else now (`board_cap`).
+- Karlov's `citadel_piece_target` is `opponents.landing_piece`, one function for
+  it and the Mite.
+- Haywire Mite and Aura Shards were labelled MODEL-BLIND; `test_blind_labels`
+  caught it. They are PARTLY MODELLED, their two tables re-rendered for the label
+  (no number moved), and the reasons that say a token is "NOT
+  charged" wait in `results/ablation_reasons_0z344.patch` with the rest.
+
+### Said, not modelled
+
+Swords to Plowshares' life, Chaos Warp's revealed permanent and the cards some
+of these hand the pod are still not given. A token of 1 power stays home unless
+it flies. Kambal's copy of a flying token does not fly.
 
 ## How to read an ablation table
 
