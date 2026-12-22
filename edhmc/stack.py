@@ -32,6 +32,7 @@ CRN: whether an opponent answers is an addressed draw on its own stream
 (§0z17), asked only when it could.
 """
 import edhmc.opponents as OPP
+import edhmc.pod_statics as SX
 from edhmc import pod_decks as PD
 
 TOP = 9.0                       # the threat scale's top (`counter_threat`)
@@ -176,7 +177,7 @@ def rivals_stop(g, o, name, stakes, types="I") -> bool:
     """`o` cast `name`, of these types; each rival, in turn order after it,
     may counter it by its own stake in it (`stakes(rival)`). `o` may answer
     back."""
-    if not on(g):
+    if not on(g) or SX.quiet(g):
         return False
     n = len(g.opponents)
     at = next(k for k, x in enumerate(g.opponents) if x is o)

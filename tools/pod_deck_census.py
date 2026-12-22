@@ -86,6 +86,7 @@ import urllib.error
 
 from tools import pod_body_census as BODY
 from tools import pod_permanent_census as PERM
+from tools import pod_deck_statics as G
 from tools.pod_body_census import EDHREC, REMINDER, _get, by_name
 from tools.pod_body_census import SNAPSHOT as COMMANDERS
 from tools.tag_flying import own_keyword
@@ -237,7 +238,14 @@ def answer_of(text):
 # (what, pattern, reader of the match) -- every one that a clause matches.
 def _token(m):
     return (num(m.group(1)), int(m.group(2)), int(m.group(3)),
-            "flying" in m.group(0))
+            "flying" in m.group(0)) + _kin(m.group(0))
+
+
+def _kin(text) -> tuple:
+    """The subtypes of the tokens, one more field if they have any."""
+    m = re.search(r"\d+/\d+ (.*?)creature token", text)
+    kin = tuple(w for w in (m[1].split() if m else ()) if w in G.KINS)
+    return (kin,) if kin else ()
 
 
 EFFECTS = (
@@ -270,6 +278,9 @@ EFFECTS = (
     ("ping", r"deals damage equal to [^.\n]* to (?:any target|target player|"
              r"target opponent|that player)", lambda m: (FOR_EACH,)),
     ("life", rf"you gain {NUM} life", lambda m: (num(m.group(1)),)),
+    ("life", r"you gain that much life", lambda m: (AMOUNT,)),
+    ("ping", r"(?:target opponent|target player) loses that much life",
+     lambda m: (AMOUNT,)),
     ("grow", rf"put {NUM} \+1/\+1 counters? on (?:this|it\b|~)",
      lambda m: (num(m.group(1)),)),
     ("discard", rf"(?:each opponent|target player|target opponent|that player)"
@@ -277,6 +288,8 @@ EFFECTS = (
     ("recur", r"(?:return|put)[^.\n]*(?:creature|permanent) card[^.\n]*from "
               r"(?:your|a) graveyard (?:to|onto) the battlefield",
      lambda m: (1,)),
+    ("recur", r"return enchanted creature card to the battlefield under your",
+     lambda m: (1,)),                            # Animate Dead
     ("recur", r"return[^.\n]*card[^.\n]*from your graveyard to your hand",
      lambda m: (0,)),
 )
@@ -304,60 +317,53 @@ BASIC_FETCH = re.compile(r"search your library for (?:a|up to two)[^.\n]*"
                          r"[^.\n]*onto the battlefield")
 
 
-# The repeating triggers with a `when` of their own: (when, condition).
-SPELL = (r"(?P<spell>noncreature |creature |instant or sorcery |artifact |"
-         r"enchantment |historic |multicolored |colorless )?spell,")
-ENTERS_YOURS = r"(?:you control enters(?: the battlefield)?|enters (?:the " \
-               r"battlefield )?under your control),"
-TRIGGERS = tuple((when, re.compile("^" + pat)) for when, pat in (
-    ("ycast", rf"whenever you cast (?:or copy )?an? {SPELL}"),
-    ("ocast", rf"whenever an opponent casts an? {SPELL}"),
-    ("acast", rf"whenever a player casts an? {SPELL}"),
-    ("landfall", rf"whenever (?:(?:{SELF}) or another|a) land {ENTERS_YOURS}"),
-    ("enters", rf"whenever (?:a|another) (?P<nontoken>nontoken )?creature "
-               rf"{ENTERS_YOURS}"),
-    ("ydraw", r"whenever you draw a card,"),
-    ("odraw", r"whenever an opponent draws a card,"),
-    ("gain", r"whenever you gain life,"),
-    ("swing", r"whenever (?:you attack|one or more creatures you control "
-              r"attack),"),
-))
-FILTERED = ("ycast", "ocast", "acast", "enters")
+# The triggers with a `when` of their own (`pod_deck_statics.heard_by`), and the
+# ones of them that carry no filter, the opponent's own death trigger.
+UNFILTERED = ("etb", "death")
+AMOUNT = -3                 # as much as was gained or lost
+THAT = ("ocast", "acast", "odraw", "oenters", "odies", "odiscard")
 TAXED = ("ocast", "acast", "odraw")
-ONCE = re.compile(r"once each turn|only once|(?:first|second|third)(?! strike)"
-                  r"[^.\n]*(?:each|per|a) turn|(?:second|third) (?:spell|card)|"
-                  r"time this ability has resolved|been chosen this turn")
+ONCE = re.compile(r"triggers only once each turn|only once each turn|"
+                  r"been chosen this turn")
+RESOLVED = re.compile(r" if this is the (?:first|second|third) time.*$")
+PAY = re.compile(r"^ (?:if [^,]*, )?you may pay \{(\d+|[wubrgc])\}\. if you do,")
 # A price its controller pays, which nothing here charges, or a condition on
 # the draw. An "if" right after the trigger is another: Guardian Project's
 # always holds in a singleton deck.
 PRICE = re.compile(
-    r"you may (?:pay|sacrifice|discard)|then discard|if you do, discard|"
-    r"\bif (?!it doesn't have the same name)[^.]*\bdraw|draw a card if|"
+    r"you may (?:pay|sacrifice|discard)|"
+    r"\bif (?!it doesn't have the same name|you do, discard)[^.]*\bdraw|"
+    r"draw a card if|"
     r"^ if (?!.*same name)|that player's opponents")
+LOOT = re.compile(r"draw a card(?:, then|\. if you do,) discard a card")
 
 
-def trigger_of(line):
-    """(when, filter or None, the words after the condition), or None."""
-    for when, pat in TRIGGERS:
-        m = pat.match(line)
-        if m is None:
-            continue
-        rest = re.sub(r'"[^"]*"', "", line[m.end():])   # what it grants
-        if ONCE.search(line) or PRICE.search(rest):
-            return None
+def triggers_of(line):
+    """[(when, filter or None, the words after the condition)], or None."""
+    whens, rest = G.heard_by(line)
+    if not whens:
+        return None
+    rest = RESOLVED.sub("", re.sub(r'"[^"]*"', "", rest))   # what it grants
+    limit = "@once" if ONCE.search(rest) else ""
+    m = PAY.match(rest)
+    if m:
+        limit += "$" + (m[1] if m[1].isdigit() else "1")
+        rest = " " + rest[m.end():]
+    if PRICE.search(rest):
+        return None
+    out = []
+    for when, filt in whens:
         if when in TAXED and "unless" in rest and not tax_of(line):
             return None                  # a way out that is not mana
-        g = m.groupdict()
-        what = None
-        if "spell" in g:
-            what = (g["spell"] or "").strip().replace(" or ", "_")
-        elif when == "enters":
-            what = "nontoken" if g["nontoken"] else ""
-        return when, what, rest
-    return None
+        if filt is not None and "@" in filt and limit.startswith("@"):
+            filt = filt.split("@")[0]            # once a turn covers "one or
+        out.append((when, None if filt is None else filt + limit, rest))  # more"
+    return out
 
 
 def tax_of(line) -> int:
+    if re.search(r"pays \{x\}, where x is this creature's power", line):
+        return 1                                 # Esper Sentinel is a 1/1
     m = re.search(r"unless (?:that player pays|they pay) \{(\d+)\}|"
                   r"that player may pay \{(\d+)\}\. if the player doesn't",
                   line)
@@ -448,6 +454,13 @@ def clause_effects(text, x=False, when=None) -> list:
             # Put into play or into hand, it is a card found; one put into
             # play still costs its mana here, which is what X pays for.
             out.append(("tutor", 1))
+    if LOOT.search(text):
+        out = [e for e in out if e[0] not in ("draw", "discard")]
+        out.append(("loot", 1))
+    if when in THAT:                             # "that player", not a target
+        out = [("hurt",) + e[1:] if e[0] == "ping" and re.search(
+            r"that player loses|damage to that player", text) else e
+            for e in out]
     a = answer_of(rest)
     if steal is not None:
         out.append(("steal",) + steal)
@@ -485,7 +498,9 @@ def when_of(line):
     if out:
         return out
     if TAPS.match(line):
-        cost = line.split("{t}")[0]
+        cost, more = line.split(":")[0].split("{t}", 1)
+        if more.strip(", ."):                    # "{T}, sacrifice ten ...":
+            return []                            # a price nothing here charges
         return [("turn", 0)] if not cost else [("act", mana_of(cost))]
     m = MANA.match(line)
     if m:
@@ -527,20 +542,26 @@ def effects_of(face, name) -> tuple:
             types = scope_types(worn.group(1))
             out.append(("etb", "steal", types, True, "one"))
             continue
-        own = trigger_of(line)
-        if own is not None:
-            when, filt, rest = own
+        if re.match(r"^\{t\}: put a burden counter on", line):
+            out.append(("turn", "burden", 1))    # The One Ring
+            continue
+        if WORN.match(line):
+            out += [("worn",) + e for e in clause_effects(line)]
+            continue
+        own = triggers_of(line)
+        for when, filt, rest in own or ():
             for e in clause_effects(rest, when=when):
                 if e[0] == "draw" and re.search(r"(?:that player|they) (?:may "
                                                 r")?draws?", rest):
                     continue                 # the caster's cards, not ours
                 if when == "gain" and e[0] == "draw" and "that many" in rest:
                     e = ("draw", 1)          # the least a gain can be
-                if when in FILTERED:
+                if when not in UNFILTERED:
                     e = (e[0], filt) + e[1:]
                 if when in TAXED:
                     e += (tax_of(line),)
                 out.append((when,) + e)
+        if own:
             continue
         for when, cost in when_of(line):
             for e in clause_effects(line):
@@ -548,13 +569,18 @@ def effects_of(face, name) -> tuple:
                     continue                 # one use, then gone: a floor
                 out.append((when,) + ((e[0], cost) + e[1:] if when in (
                     "act", "walker", "sac") else e))
+    text = (face.get("oracle_text") or "")
+    m = re.search(r"Equip \{(\d)\}", text)
+    out += G.statics_of(lines_of(face, name), int(m[1]) if m else 0)
     return tuple(out)
 
 
 OVERRUN = re.compile(r"creatures you control (?:get|gain)[^.\n]* until end of "
                      r"turn|until end of turn, creatures you control|"
                      r"additional combat phase|take an extra turn")
-CHEAPER = re.compile(r"costs \{1\} less to cast for each|\bdelve\b|affinity for")
+CHEAPER = re.compile(r"costs \{1\} less to cast for each|"
+                     r"this spell costs \{x\} less to cast, where x is|"
+                     r"\bdelve\b|affinity for")
 SAVES = re.compile(r"(?:you control|target creature|permanents)[^.\n]*"
                    r"(?:gain|have)s?[^.\n]*(?:hexproof|indestructible|"
                    r"protection)|phases? out")
@@ -653,7 +679,8 @@ def row_of(card) -> tuple:
     def row(kind, data=None, effects=()):
         return (name.split(" // ")[0], types, mv, kind, data, effects,
                 pips_of(card), makes_of(card, types, kind, data),
-                mask_of(f.get("colors") or card.get("colors") or ()))
+                mask_of(f.get("colors") or card.get("colors") or ()),
+                G.kin_of(card, f), "Legendary" in line)
     if "L" in types:
         tapped = bool(re.search(r"enters tapped(?! unless)", low)
                       and "if you don't" not in low
@@ -678,13 +705,18 @@ def row_of(card) -> tuple:
         effects = effects_of(BODY.front(card), name)
         pump = re.search(r"(?m)^[^\n]*creatures you control get \+(\d)/\+(\d)"
                          r"(?![^.\n]*until)", low)
-        if pump and not re.match(r"when|at ", pump.group(0)):
+        if pump and not re.match(r"when|at ", pump.group(0)) and not any(
+                e[:2] == ("static", "lord") and e[2] for e in effects):
             effects += (("static", "anthem", int(pump.group(1)),
                          int(pump.group(2))),)
         return row("creature", body, effects)
     if set(types) & set("AEP"):
         perm = PERM.read(card)
         effects = effects_of(f, name)
+        if perm[2] == "anthem":                  # its size is its role's
+            effects = tuple(e[:2] + (0, 0) + e[4:] if e[1] == "lord" else e
+                            for e in effects
+                            if e[1] != "lord" or e[4])
         if perm[2] == "spent":
             one = clause_effects(" ".join(lines_of(f, name)))
             effects = tuple(("cast",) + e for e in one)
@@ -737,7 +769,9 @@ def scryfall(names) -> list:
 def cards_of(names) -> dict:
     """{name: row}, every card read or the census raises."""
     out = {}
-    for card in scryfall(names):
+    found = scryfall(names)
+    G.learn(found)
+    for card in found:
         r = row_of(card)
         out[card["name"]] = out[r[0]] = r
     missing = [n for n in names if n not in out and n.split(" // ")[0]

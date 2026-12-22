@@ -328,7 +328,7 @@ def run_cases():
         got += [early, len(o.deck.hand)]
     g, o = T.game(living=1)
     hears(g)
-    onto(o, beast("Ear", effects=(("odraw", "drain", 2, 0),)),
+    onto(o, beast("Ear", effects=(("odraw", "drain", "", 2, 0),)),
          beast("Claw", effects=(("ocast", "answer", "", "one", "destroy", "C",
                                  1, 99, 0, 0, 0),)))
     g.board.append(T.yours())
@@ -346,7 +346,7 @@ def run_cases():
           ([0, 1, 0, 0], (1, 0), 0, 6))
 
     # -- N
-    def after(when, act, filt=()):
+    def after(when, act, filt=("",)):
         g, o = T.game(living=2, lands=1)
         hears(g)
         onto(o, beast("Ear", effects=((when, "drain") + filt + (1,)
@@ -360,8 +360,7 @@ def run_cases():
         PD.after_combat(g, o)
     check("N the other events", [
         after("landfall", lambda g, o: PD.fetch_lands(g, o, 2)),
-        after("enters", lambda g, o: OPP.pod_token(g, o, "Token", 1, 1, n=3),
-              ("",)),
+        after("enters", lambda g, o: OPP.pod_token(g, o, "Token", 1, 1, n=3)),
         after("enters", lambda g, o: OPP.pod_token(g, o, "Token", 1, 1),
               ("nontoken",)),
         after("ydraw", lambda g, o: PD.draw(g, o, 2)),
@@ -387,7 +386,8 @@ def run_cases():
     # -- P
     g, o = T.game(living=1)
     hears(g)
-    onto(o, beast("Bond", effects=(("gain", "drain", 1), ("gain", "life", 1))))
+    onto(o, beast("Bond", effects=(("gain", "drain", "", 1),
+                                 ("gain", "life", "", 1))))
     life = g.your_life
     for _ in range(100):
         OPP.pod_gain_life(g, o, 1)

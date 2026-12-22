@@ -1,0 +1,237 @@
+"""WHAT THE POD'S CARDS DO JUST BY BEING THERE (queue item 62, §0z360).
+
+The static abilities of an opponent's creatures and permanents, as the census
+reads them (`tools.pod_deck_statics.statics_of` lists them all): lords and team
+keywords, what an Equipment grants, spells that cost less, extra land drops,
+playing off the library or out of the graveyard, twice the tokens, counters or
+triggers, "your opponents can't cast spells during your turn", "can't be
+countered". `pod_static_text` False is the pod before: cards with no effect.
+
+A LORD changes its creatures' bodies the way your Elesh Norn does (`Shift`,
+`opponents._shift_body`): when what is on the battlefield changes, every body
+is read again from what it was (611.3a).
+
+THE JUDGEMENTS. "The chosen type" is the creature type its deck has most of.
+Haste from an Equipment is for the creature cast this turn, one a turn; what
+protects is on the commander, else on the best creature. A price of life for a
+card off the library (Bolas's Citadel) is paid in mana.
+"""
+from collections import Counter, namedtuple
+
+import edhmc.opponents as OPP
+import edhmc.pod_events as EV
+
+Shift = namedtuple("Shift", "dp dt rules", defaults=(0, 0, ()))
+BUSY = frozenset({"less", "tokens", "counters", "again", "top"})
+CLAMPS = 3                     # creatures killed for cards, a turn
+
+
+def of(o) -> list:
+    """[(the ability, its card)] of what is on `o`'s battlefield."""
+    if o.deck is None or not o.deck.statics:
+        return []
+    return [(s, x.card) for x in (*o.perms, *o.bodies)
+            if x.card is not None and x.card.statics for s in x.card.statics]
+
+
+def has(o, what) -> bool:
+    return any(s[0] == what for s, _c in of(o))
+
+
+def tribe_of(cards) -> str:
+    n = Counter(k for c in cards if "C" in c.types for k in c.kin if k != "*")
+    return min(n, key=lambda k: (-n[k], k)) if n else ""
+
+
+# --------------------------------------------------------------------------
+# Its creatures
+# --------------------------------------------------------------------------
+def rules(o) -> tuple:
+    """What changes its bodies: (filter, power, toughness, keywords, the card
+    that says "other"), and when its Equipment last moved."""
+    out = [(s[4], s[1], s[2], s[3], c if s[5] else None)
+           for s, c in of(o) if s[0] == "lord"]
+    if out or (o.deck is not None and o.deck.worn):
+        out.append(("worn", o.deck.worn))
+    return tuple(out)
+
+
+def shifted(o, base, shift, worn=()) -> tuple:
+    """(power, toughness, keywords) that `shift` gives the body `base`."""
+    dp, dt, kws = shift[0], shift[1], set(worn)
+    thing = None
+    for r in shift[2] if len(shift) > 2 else ():
+        if r[0] == "worn":
+            continue
+        thing = thing or EV.of_body(base)
+        if (r[4] is None or base.card is not r[4]) and EV.fits(r[0], thing, o):
+            dp, dt = dp + r[1], dt + r[2]
+            kws.update(r[3])
+    return dp, dt, kws
+
+
+def worn_by(o) -> dict:
+    """{id of a body: the keywords its Equipment and Auras give it}."""
+    out = {}
+    if o.deck is not None and o.deck.statics:
+        for p in o.perms:
+            if p.on is not None and p.card is not None:
+                for s in p.card.statics:
+                    if s[0] == "wear":
+                        out[id(p.on)] = out.get(id(p.on), ()) + s[1]
+    return out
+
+
+def wear(p):
+    """(keywords, equip cost) of a permanent that grants some, or None."""
+    return next((s[1:] for s in (p.card.statics if p.card is not None else ())
+                 if s[0] == "wear"), None)
+
+
+def put_on(g, o, p, body, cost) -> None:
+    o.mana_left -= cost
+    p.on = body
+    o.deck.worn += 1
+    g.m["pod_attached"] += 1
+    if "haste" in wear(p)[0]:
+        o.sick[:] = [b for b in o.sick if b is not body]
+    OPP.pod_bodies(g, o)                       # read again, with it on
+
+
+def gives_haste(o, card) -> bool:
+    """Would a creature card of its enter with haste (702.10)?"""
+    return "haste" in card.body.kw or "haste" in shifted(
+        o, card.body, Shift(rules=rules(o)))[2]
+
+
+def boots(o, spare):
+    """An Equipment that gives haste, its cost paid out of `spare`."""
+    if not o.deck.statics or o.deck.booted:
+        return None
+    return next((p for p in o.perms if p.role == "equip" and wear(p)
+                 and "haste" in wear(p)[0] and wear(p)[1] <= spare), None)
+
+
+def dress(g, o, keep) -> None:
+    """Main phase 2: what grants a keyword goes on its commander, else on its
+    best creature."""
+    if not o.deck.statics:
+        return
+    for p in list(o.perms):
+        w = wear(p) if p.role in ("equip", "aura") else None
+        if w is None or not w[0]:
+            continue
+        bodies = OPP.pod_bodies(g, o)
+        if not bodies or (p.role == "aura" and p.on is not None):
+            continue
+        best = max(bodies, key=lambda b: (b.cmdr, b.mv, b.power))
+        cost = w[1] if p.role == "equip" else 0
+        if best is not p.on and cost <= o.mana_left - keep:
+            put_on(g, o, p, best, cost)
+
+
+def clamp(g, o, keep) -> None:
+    """Skullclamp: {1} and a 1-toughness token are two cards."""
+    from edhmc import pod_decks as PD
+    p = next((p for p in o.perms if p.card is not None
+              and any(s[0] == "clamp" for s in p.card.statics)), None)
+    if p is None or not o.deck.statics:
+        return
+    for _ in range(CLAMPS):
+        food = next((b for b in OPP.pod_bodies(g, o) if b.card is None
+                     and b.toughness <= 1 and b.power <= 1), None)
+        if food is None or o.mana_left - keep < 1 or OPP.game_over(g):
+            return
+        o.mana_left -= 1
+        p.on = food
+        g.m["pod_clamped"] += 1
+        PD.kill_body(g, o, food)
+
+
+# --------------------------------------------------------------------------
+# Its spells and lands
+# --------------------------------------------------------------------------
+def cost(o, card) -> int:
+    """601.2f: its mana value less what makes it cheaper, the coloured part
+    never."""
+    less = [s for s, _c in of(o) if s[0] == "less"]
+    if not less:
+        return card.mv
+    spell = EV.of_card(card)
+    n = sum(s[1] for s in less if EV.fits(s[2], spell, o))
+    return max(min(card.mv, len(card.pips)), card.mv - n)
+
+
+def land_drops(o) -> int:
+    return 1 + sum(s[1] for s, _c in of(o) if s[0] == "lands")
+
+
+def lands_elsewhere(o) -> list:
+    """Lands it may play that are not in its hand."""
+    where = {s[1] for s, _c in of(o) if s[0] == "play"}
+    out = []
+    if "library" in where and o.deck.library:
+        out += [c for c in o.deck.library[:1] if c.kind == "land"]
+    if "graveyard" in where:
+        out += [c for c in o.deck.graveyard if c.kind == "land"]
+    return out
+
+
+def top_spell(o) -> list:
+    """The top card of its library, if it may be cast from there."""
+    tops = [s[1] for s, _c in of(o) if s[0] == "top"]
+    if not tops or not o.deck.library or o.deck.library[0].kind == "land":
+        return []
+    card = o.deck.library[0]
+    spell = EV.of_card(card)
+    return [card] if any(EV.fits(f, spell, o) for f in tops) else []
+
+
+def sure(o, card) -> bool:
+    """Can this spell of its not be countered?"""
+    if o.deck is None or not o.deck.statics:
+        return False
+    if ("sure", "self") in card.statics:
+        return True
+    return any(s[0] == "sure" and s[1] != "self"
+               and EV.fits(s[1], EV.of_card(card), o) for s, _c in of(o))
+
+
+def quiet(g, but=None) -> bool:
+    """Is it the turn of an opponent, not `but`, who lets no other player cast
+    a spell?"""
+    seat = getattr(g, "pod_seat", None)
+    if seat is None:
+        return False
+    o = g.opponents[seat]
+    return o is not but and o.alive and has(o, "quiet")
+
+
+# --------------------------------------------------------------------------
+# More of the same
+# --------------------------------------------------------------------------
+def tokens(o, n, treasure=False) -> int:
+    for s, _c in of(o):
+        if s[0] == "tokens":
+            n = n * s[1] + s[2]
+    if treasure and n > 0:
+        n += sum(s[1] for s, _c in of(o) if s[0] == "treasure")
+    return n
+
+
+def counters(o, n) -> int:
+    got = [s for s, _c in of(o) if s[0] == "counters"]
+    for s in sorted(got, key=lambda s: -s[2]):       # it orders them (616.1)
+        n = n * s[1] + s[2]
+    return n
+
+
+def times(o, card, when) -> int:
+    """How often a trigger of `card` triggers."""
+    n = 1
+    for s, c in of(o):
+        if s[0] == "again" and c is not card and (not s[1] or when in s[1]):
+            if when == "etb" and s[1] and not set("CA") & set(card.types):
+                continue
+            n += EV.fits(s[2], EV.of_card(card), o)
+    return n

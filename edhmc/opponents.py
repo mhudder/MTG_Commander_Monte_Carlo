@@ -41,6 +41,7 @@ from edhmc import stack as ST                     # §0z345; so does this
 from edhmc import pod_kills as KL                 # §0z346; and this
 from edhmc import pod_decks as PD                 # §0z348; and this
 from edhmc import pod_colours as CO               # §0z354, §0z355
+from edhmc import pod_statics as SX               # §0z360; so does this
 from edhmc import pod_events as EV                # §0z357; reads this module
 from edhmc import pod_theft as TH                 # §0z356; so does this
 
@@ -393,9 +394,9 @@ def make_pod(cfg: dict, seed: int) -> tuple[list[Opponent], list, list]:
 # flying (it blocks a flier and does not fly), `cmdr` marks its controller's
 # commander. All three default to the body they replaced.
 PodBody = namedtuple("PodBody", "toughness mv black power utility reach mana "
-                                "kw reach_only cmdr ward card",
+                                "kw reach_only cmdr ward card kin",
                      defaults=(False, 0, False, False, False,
-                               frozenset(), False, False, None, None))
+                               frozenset(), False, False, None, None, ()))
 # §0z343 (the owner, 2026-12-22: "add haste, flash, indestructible and ward to
 # the pod's creatures"). `pod_more_keywords` is True, False, or the names of
 # the ones that are on, so each can be measured alone.
@@ -825,6 +826,8 @@ POD_DEFAULTS = {
     "your_seat": None,
     # The table reads a rival's board, not the clock (§0z359).
     "pod_threat_from_board": True,
+    # What their cards do by being there (`pod_statics`, §0z360).
+    "pod_static_text": True,
 }
 
 
@@ -836,7 +839,7 @@ def pod_bodies_on(g) -> bool:
     return bool(pod_knob(g.cfg, "pod_bodies"))
 
 
-NO_SHIFT = (0, 0)
+NO_SHIFT = (0, 0, ())
 
 
 def pod_pt_shift(g) -> tuple:
@@ -844,17 +847,21 @@ def pod_pt_shift(g) -> tuple:
     (§0z268): the game's optional `pod_static_pt()` -- shilgengar's Elesh
     Norn, (-2, -2) -- else none."""
     hook = getattr(g, "pod_static_pt", None)
-    return hook() if hook is not None else NO_SHIFT
+    return (*hook()[:2], ()) if hook is not None else NO_SHIFT
 
 
-def _shift_body(o, base, shift):
+def _shift_body(o, base, shift, worn=()):
     """`base` under `shift`, power floored at 0 (a negative power deals no
     damage, 510.1a); the original kept on `o.pt_base` to come back when the
     shift ends -- keyed by id, the shifted body held so the id stays its
     (§0z98)."""
-    dp, dt = shift
+    dp, dt, kws = SX.shifted(o, base, shift, worn)              # §0z360
     b = base._replace(power=max(0, base.power + dp),
                       toughness=base.toughness + dt)
+    if kws:
+        b = b._replace(kw=b.kw | kws)
+        if "flying" in kws:
+            b = b._replace(reach=True, reach_only=False)
     o.pt_base[id(b)] = (b, base)
     return b
 
@@ -864,10 +871,11 @@ def _reshift(o, shift) -> None:
     place: the list's order, and `body_tapped` beside it, are unchanged."""
     if not hasattr(o, "pt_base"):
         o.pt_base = {}
+    worn = SX.worn_by(o)
     for i, b in enumerate(o.bodies):
-        base = o.pt_base.pop(id(b), (b, b))[1]
-        same_body(o, i, base if shift == NO_SHIFT else _shift_body(o, base,
-                                                                   shift))
+        base, kws = o.pt_base.pop(id(b), (b, b))[1], worn.get(id(b), ())
+        same_body(o, i, base if shift == NO_SHIFT and not kws
+                  else _shift_body(o, base, shift, kws))
     o.pt_shift = shift
 
 
@@ -1546,7 +1554,7 @@ def pod_tokens_given(g, o, card_name: str, announce: bool = True,
 
 
 def pod_token(g, o, kind, p, t, fly=False, n=1, announce=True,
-              heard=True) -> None:
+              heard=True, kin=()) -> None:
     """`n` `p`/`t` creature tokens enter under `o`'s control: bodies of their
     own, not the next of its pool, which it would have had to pay for. One
     of 1 power stays home unless it flies. On `o`'s own turn it is sick
@@ -1560,11 +1568,12 @@ def pod_token(g, o, kind, p, t, fly=False, n=1, announce=True,
              else pod_pt_shift(g))
         seat = getattr(g, "pod_seat", None)
         for _ in range(n):
-            body = PodBody(t, 0, False, p, p <= 1 and not fly, fly)
+            body = PodBody(t, 0, False, p, p <= 1 and not fly, fly, kin=kin)
             if shift != NO_SHIFT:
                 body = _shift_body(o, body, shift)
             bodies.append(body)
-            if seat is not None and g.opponents[seat] is o:
+            if seat is not None and g.opponents[seat] is o \
+                    and "haste" not in body.kw:
                 o.sick.append(body)
     o.creatures += n
     hook = getattr(g, "pod_tokens_enter", None)
@@ -1573,7 +1582,8 @@ def pod_token(g, o, kind, p, t, fly=False, n=1, announce=True,
     if heard:
         bodies_entered(g, o, before)
     if o.deck is not None:
-        EV.tell(g, "enters", o, EV.Spell("C", token=True), n)
+        EV.tell(g, "enters", o, EV.of_body(PodBody(t, 0, False, p, kin=kin,
+                                                   reach=fly)), n)
 
 
 def aimable(g, b, name=None) -> bool:
@@ -2213,6 +2223,8 @@ def commander_cost(g, o, shift=None):
     if o.commander.toughness + (shift or PP.body_shift(g, o))[1] <= 0:
         return None
     cost = o.commander.mv + COMMANDER_TAX * o.cmdr_casts
+    if o.deck is not None:                                    # §0z360
+        cost += SX.cost(o, o.commander.card) - o.commander.card.mv
     if pod_mana_on(g):
         keep = (answer_reserve(g, o)
                 if pod_knob(g.cfg, "pod_gate_reserve") else 0.0)
@@ -2262,12 +2274,14 @@ def cast_pod_commander(g, o) -> bool:
         g.m["pod_commander_casts"] += 1
         g.m["pod_commander_recasts"] += 1 if o.cmdr_casts > 1 else 0
         pod_spend(g, o, cost, "body")
-    if on_own_turn(g, o) and "haste" not in o.commander.kw:   # 302.6
+    if on_own_turn(g, o) and "haste" not in o.bodies[0].kw:   # 302.6
         o.sick.append(o.bodies[0])
     bodies_entered(g, o, before)
     if o.deck is not None:                                    # §0z348
         PD.trigger(g, o, o.commander.card, "etb")
-        EV.tell(g, "enters", o, EV.of_card(o.commander.card))
+        EV.tell(g, "enters", o, EV.of_card(
+            o.commander.card, True, next((b.power for b in o.bodies if b.cmdr),
+                                         None)))
     return True
 
 
@@ -3565,6 +3579,9 @@ def pay_response(g, card, kind, resolved=lambda: True, now=False) -> bool:
     (§0z19): one of them may have been cast in a war over an earlier one."""
     if ST.on(g) and not any(c is card for c in g.hand):
         return False
+    if SX.quiet(g):                       # Grand Abolisher's turn, §0z360
+        g.m["you_were_silenced"] += 1
+        return False
     pay = getattr(g, "response_pay", None)
     # The engine's optional `response_cost(card)` hook (§0z322): what the
     # card costs to cast NOW, its reductions applied -- the Saga engine's
@@ -3704,7 +3721,10 @@ def respond_to_pieces(g, seat=None) -> int:
                 n += 1
                 continue
             options = [c for c in g.hand
-                       if counter_hits(c.name, piece.type)
+                       if counter_hits(c.name, piece.type) and not (
+                           getattr(piece, "body", None) is not None
+                           and piece.body.card is not None
+                           and SX.sure(o, piece.body.card))
                        or ("Instant" in c.types and c.name in ANSWERS
                            and aims_at(g, ANSWERS[c.name], piece,
                                        response_cost_of(g, c)))]
@@ -8291,6 +8311,9 @@ def _pod_seat_round(g, before_act=None, seats=None) -> None:
                 pod_end_step_hook(g, i)
             if real:
                 PD.cleanup(g, opp)
+                EV.look(g)                # §0z361: your creatures, life lost
+                if game_over(g):
+                    break
     finally:
         g.pod_seat = None
     if game_over(g):
@@ -8995,11 +9018,11 @@ def kill_force(g, opp, size) -> list:
     if not pool:
         return out
     start = getattr(opp, "next_body", 0)
-    dp, dt = PP.body_shift(g, opp)            # §0z268: Norn's -2/-2 too
+    dp, dt = PP.body_shift(g, opp)[:2]        # §0z268: Norn's -2/-2 too
     while power < size and j < len(pool):
         b = pool[(start + j) % len(pool)]
         j += 1
-        if (dp, dt) != NO_SHIFT:
+        if dp or dt:
             if b.toughness + dt <= 0:
                 continue                      # it dies as it enters
             b = b._replace(power=max(0, b.power + dp),

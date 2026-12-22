@@ -28,6 +28,7 @@ import itertools
 import random
 
 import edhmc.opponents as OPP
+import edhmc.pod_statics as SX
 from edhmc import pod_decks as PD
 
 # What a card of the pod's library is to `opponents.land_drops`: a string, so
@@ -210,7 +211,7 @@ def _token(g, o, p) -> None:
     if len(OPP.pod_bodies(g, o)) >= OPP.board_cap(g, o) or p.b <= 0:
         return
     g.m["pod_perm_tokens"] += 1
-    OPP.pod_token(g, o, "Token", p.a, p.b)                     # §0z347
+    OPP.pod_token(g, o, "Token", p.a, p.b, n=SX.tokens(o, 1))  # §0z347
 
 
 def heard_rocks(g, o) -> None:
@@ -277,18 +278,19 @@ def dearest_body(g, o) -> float:
 
 
 def body_shift(g, o) -> tuple:
-    """`opponents.pod_pt_shift` and this opponent's own anthems, its creatures'
-    included (a lord that says "other" counts itself: a small ceiling)."""
-    dp, dt = OPP.pod_pt_shift(g)
+    """`opponents.pod_pt_shift`, this opponent's own anthems, its creatures'
+    included, and its lords and what its creatures wear (`pod_statics`)."""
+    dp, dt = OPP.pod_pt_shift(g)[:2]
     for p in o.perms:
         if p.role == "anthem":
             dp, dt = dp + p.a, dt + p.b
     if o.deck is not None and PD.text_on(g, "creature"):      # a lord, §0z349
         for b in o.bodies:
             if b.card is not None and "static" in b.card.effects:
-                for _what, p, t in b.card.effects["static"]:
-                    dp, dt = dp + p, dt + t
-    return dp, dt
+                for e in b.card.effects["static"]:
+                    if e[0] == "anthem":
+                        dp, dt = dp + e[1], dt + e[2]
+    return SX.Shift(dp, dt, SX.rules(o))
 
 
 def armed(g, o, bodies, combat) -> list:
@@ -305,20 +307,23 @@ def armed(g, o, bodies, combat) -> list:
         if p.role not in ("equip", "aura") or not (p.a or p.b):
             continue
         at = next((k for k, b in enumerate(bodies) if b is p.on), None)
+        kws = SX.wear(p) if o.deck is not None and o.deck.statics else None
         if at is None:
             if p.role == "aura" and p.on is not None:
                 leave(g, o, p, "dies")
                 continue
             if p.role == "equip":
-                if o.mana_left < EQUIP_COST:
+                cost = kws[1] if kws else EQUIP_COST
+                if o.mana_left < cost:
                     continue
-                OPP.pod_spend(g, o, EQUIP_COST, "equip")
+                OPP.pod_spend(g, o, cost, "equip")
             g.m["pod_attached"] += 1
             at, p.on = best, bodies[best]
         if out is bodies:
             out = list(bodies)
         out[at] = out[at]._replace(power=out[at].power + p.a,
-                                   toughness=out[at].toughness + p.b)
+                                   toughness=out[at].toughness + p.b,
+                                   kw=out[at].kw | set(kws[0] if kws else ()))
     return out
 
 
@@ -335,6 +340,8 @@ def leave(g, o, p, fate) -> bool:
             return False
         fate = "dies"
     o.perms.remove(p)
+    if p.on is not None and o.deck is not None:
+        o.deck.worn += 1                       # what it granted is gone
     p.on = None
     if p.role == "mana":
         o.mana_lost += p.a
@@ -342,7 +349,8 @@ def leave(g, o, p, fate) -> bool:
         PD.perm_left(g, o, p, fate)
     elif fate == "hand":
         o.perm_hand.append(p)
-    if p.role == "anthem" and OPP.pod_bodies_on(g):
+    if (p.role == "anthem" or p.card is not None and any(
+            s[0] == "lord" for s in p.card.statics)) and OPP.pod_bodies_on(g):
         OPP.kill_pod_bodies(g, o, lambda b: b.toughness <= 0)
     if fate == "dies":
         hook = getattr(g, "on_pod_permanent_died", None)

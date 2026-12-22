@@ -57,7 +57,7 @@ def army(g, o) -> tuple:
     """(its creatures, how many of them are bodies of its board): the board's,
     then the route's creature pieces that came down before this turn."""
     board = OPP.pod_bodies(g, o)
-    t, (dp, dt) = OPP.pod_turn(g), PP.body_shift(g, o)
+    t, (dp, dt) = OPP.pod_turn(g), PP.body_shift(g, o)[:2]
     pieces = [p.body._replace(power=max(0, p.body.power + dp),
                               toughness=p.body.toughness + dt)
               for p, lands in zip(o.pieces, o.piece_lands)
