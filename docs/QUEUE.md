@@ -811,7 +811,7 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     **The four gaps those left: DONE 2026-12-22** (the owner: "look into
     Azusa's drop and fix those gaps, no rebuild yet"), one re-fit: coloured
     mana (§0z354), protection (§0z355), stealing (§0z356), every "whenever"
-    each time (§0z357). Azusa's drop was the whole table's counterspells, and
+    each time (§0z357). Azusa's drop was mostly the whole table's counterspells, and
     rivals now counter each other too (§0z353).
     **What is next is the owner's**: the one rebuild, or more engine work.
     A question for the owner, not blocking: 28 cards carry a different

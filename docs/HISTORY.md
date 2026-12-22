@@ -4345,7 +4345,7 @@ beats you with cards and needs its kill clock less. No table was rebuilt.
 ## 2026-12-22 -- the pod's colours, thefts and triggers (§0z353 to §0z357)
 
 "look into Azusa's drop and fix those gaps, no rebuild yet". Azusa's drop shrank
-on fresh seeds and is what every deck pays: the pod's counterspells are real
+on fresh seeds and is mostly what every deck pays: the pod's counterspells are real
 cards now. The fault behind it was that only you were ever countered. The four
 gaps: the pod needs the colours its cards cost, protection from something works
 on both sides, 35 cards steal, and nine kinds of "whenever" trigger every time

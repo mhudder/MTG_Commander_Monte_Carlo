@@ -405,7 +405,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z350](#0z350) | BUILT, ON | **The pod's other permanents do what they say** (item 62 C), planeswalkers one printed ability a turn |
 | [0z351](#0z351) | FIXED | **No fixed first turns for the pod** (item 62 D): it attacks and answers when its cards let it; nothing moved |
 | [0z352](#0z352) | FIXED | **You attack the pod's planeswalkers, damage stays marked, hexproof** (item 62 E); and what A to E are worth together, with the re-fit |
-| [0z353](#0z353) | ANSWERED | **Azusa's drop is the whole table's**: the pod's counterspells are real cards now and every deck pays about 0.05 for them. Fixed on the way: only you were countered, never a rival's engine |
+| [0z353](#0z353) | ANSWERED | **Azusa's drop is mostly the whole table's**: the pod's counterspells are real cards now and every deck pays about 0.05 for them. Fixed on the way: only you were countered, never a rival's engine |
 | [0z354](#0z354) | BUILT, ON | **The pod's mana has colours** (item 62): a source for every coloured symbol, off its real lands, rocks and creatures |
 | [0z355](#0z355) | FIXED | **Protection from something**, on the pod's creatures and on yours (item 62): no target, no block, no damage |
 | [0z356](#0z356) | BUILT, ON | **The pod steals** (item 62): for good or for the turn, back to its owner when it dies or the thief is out. Rare |
@@ -30415,14 +30415,17 @@ What the mean hides:
 
 <a id="0z353"></a>
 
-## 0z353. ANSWERED -- Azusa's drop is the whole table's, and rivals counter each other now
+## 0z353. ANSWERED -- Azusa's drop is mostly the whole table's, and rivals counter each other now
 
 §0z352 left Azusa's -0.033 +-0.013 not taken apart (the owner, 2026-12-22:
 "look into Azusa's drop").
 
-**It is not Azusa's.** On two more blocks of fresh seeds it is -0.027 +-0.017
+**Most of it is not Azusa's.** On two more blocks of fresh seeds it is -0.027 +-0.017
 (40000.., N=1,500) and -0.015 +-0.014 (45000.., N=2,000): the first was the
-largest of seven rows, read because it was the largest.
+largest of seven rows, read because it was the largest. Pooled it is -0.025
++-0.009 where the seven decks' mean on the same blocks is about -0.009. What is
+left, about 0.016, is under two bars and has no cause found; the re-fit below
+(§0z357) took another 0.012 +-0.009 from it.
 
 **What there is of it is counterspells, and every deck pays them.** The pod of
 §0z348 holds real ones and casts them when it has the mana, so yours meet 0.5 to
