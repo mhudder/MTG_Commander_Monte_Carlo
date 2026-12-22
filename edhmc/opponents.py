@@ -232,6 +232,7 @@ class Opponent:
     # step from what it has left over (`settle_pod_taxes`).
     cast_turn: tuple = ()
     casts: int = 0
+    cast_card: object = None           # the card just cast, if it is one
     rhystic_pending: int = 0
     # ITEM 52 (§0z247, `pod_develop_gated`): bodies it could not pay for,
     # cast first on its next turn.
@@ -822,6 +823,8 @@ POD_DEFAULTS = {
     # 0 to 3 is a seat, 0 going first (§0z359). It needs the pod's real decks:
     # the older pod's rows are written for a table you start.
     "your_seat": None,
+    # The table reads a rival's board, not the clock (§0z359).
+    "pod_threat_from_board": True,
 }
 
 
@@ -1470,6 +1473,8 @@ def pod_mana_row(g, o, t=None):
     if not rows:
         return None
     t = pod_turn(g) if t is None else t
+    if o.deck is not None:
+        t += o.ahead                 # its own turns, one more than the rounds
     return rows[max(0, min(t, len(rows) - 1))]
 
 
@@ -1487,13 +1492,13 @@ def pod_mana_row(g, o, t=None):
 # schedule outruns its library. NOTHING READS `mana_left` YET: the gates are
 # the next steps, so a game plays the same with this on or off.
 def pod_land_counts_on(g) -> bool:
-    """QUEUE ITEM 56 (§0z284, `pod_land_counts`, OFF until measured): do
+    """QUEUE ITEM 56 (§0z284, `pod_land_counts`, ON since §0z359): do
     the cards that read an opponent's LANDS -- Land Tax (karlov, lorehold;
     `engine.land_tax`) and Polluted Bonds (karlov's candidate) -- read the
     pod's own land drops (`land_drops`, §0z236) in place of
     `opp_land_plateau`, one land a round until 8? Needs the pod's mana
     model, which is where the land drops live."""
-    return (bool(g.cfg.get("pod_land_counts", False))     # item 56, §0z284
+    return (bool(g.cfg.get("pod_land_counts", True))     # item 56, §0z284
             and g.cfg.get("opponents", True) and pod_mana_on(g))
 
 
@@ -1818,12 +1823,12 @@ def answer_reserve(g, o) -> float:
 
 
 def pod_spend(g, o, amount: float, what: str, floor: float = 0.0,
-              piece=None) -> None:
+              piece=None, card=None) -> None:
     """Charge opponent `o` `amount` mana for `what` (§0z237). Never gates:
     a deficit is counted and `mana_left` stops at `floor` -- 0, or the
     mana it keeps up for your turn (`answer_reserve`, §0z239). `piece` is
     the route piece cast, for `what="piece"` (`pod_cast`'s hook reads its
-    type)."""
+    type), `card` the card itself where a real deck holds one (§0z359)."""
     if o is None or amount <= 0 or not pod_mana_on(g):
         return
     g.m[f"pod_spent_{what}"] += amount
@@ -1835,7 +1840,7 @@ def pod_spend(g, o, amount: float, what: str, floor: float = 0.0,
         g.m["pod_overspend_events"] += 1
         left = floor
     o.mana_left = left
-    pod_cast(g, o, what, piece)
+    pod_cast(g, o, what, piece, card)
 
 
 # ---------------------------------------------------------------------------
@@ -1856,7 +1861,10 @@ def pod_spend(g, o, amount: float, what: str, floor: float = 0.0,
 # Each card behind its own switch, all needing `pod_mana`; off, the flat
 # rate exactly.
 POD_SPELL_KINDS = frozenset({"piece", "body", "spot", "ae", "wipe",
-                             "counter", "perm", "rock"})  # §0z344; a tax, a
+                             "counter", "perm", "rock",
+                             # An instant or sorcery that is none of these: a
+                             # real deck's draw, ramp and tutors (§0z359).
+                             "spell"})         # §0z344; a tax, a
 #                                    ward and an equip cost are not spells
 TAXES_SETTLED = True        # the seam a test switches off: nothing is paid
 
@@ -1912,7 +1920,7 @@ def on_own_turn(g, o) -> bool:
     return seat is not None and g.opponents[seat] is o
 
 
-def pod_cast(g, o, what: str, piece=None) -> None:
+def pod_cast(g, o, what: str, piece=None, card=None) -> None:
     """Opponent `o` cast a spell (601.2i: cast triggers trigger now).
 
     The engine's own cast triggers hang on `g.on_pod_cast(o, what, piece)`,
@@ -1926,6 +1934,7 @@ def pod_cast(g, o, what: str, piece=None) -> None:
     `pod_mana_on` is off."""
     if what not in POD_SPELL_KINDS:
         return
+    o.cast_card = card
     seat = getattr(g, "pod_seat", None)
     own = on_own_turn(g, o)
     turn = (g.turn, "you" if seat is None else seat)
@@ -3094,6 +3103,22 @@ def pod_turn(g) -> int:
     return g.turn - taken
 
 
+def rival_threat(g, o) -> float:
+    """How scary the table finds opponent `o`: what `board_threat` is for you,
+    read off its board on the same scale (§0z359) -- its creatures' power, and
+    what each card of its on the battlefield scores (`pod_decks.spell_threat`,
+    your scores' line). Mana sources are left out of both: yours carry no
+    score. `opponent_threat`'s clock stands in for a pod with no cards."""
+    if o.deck is None or not pod_knob(g.cfg, "pod_threat_from_board"):
+        return opponent_threat(o, pod_turn(g))
+    bodies = pod_bodies(g, o)
+    return (sum(b.power for b in bodies)
+            + sum(PD.spell_threat(b.card) for b in bodies
+                  if b.card is not None and not b.mana)
+            + sum(PD.spell_threat(p.card) for p in o.perms
+                  if p.card is not None and p.role != "mana"))
+
+
 def opponent_threat(opp: Opponent, turn: int) -> float:
     """A generic opponent's perceived threat level, for target selection."""
     return 4.0 * (turn + opp.ahead) * opp.p["board"]
@@ -3107,7 +3132,7 @@ def your_share(g, opp: Opponent, others: list[Opponent]) -> float:
     a card that makes your board scarier also makes it a bigger target.
     """
     mine = board_threat(g)
-    theirs = sum(opponent_threat(o, pod_turn(g)) for o in others)
+    theirs = sum(rival_threat(g, o) for o in others)
     share = 0.0 if mine + theirs <= 0 else mine / (mine + theirs)
     return known_win_share(g, share)
 
@@ -9122,7 +9147,7 @@ def _clock_seat(g, i, rolls_t) -> bool:
         g.your_life = 0.0
         return True
     if others:
-        victim = max(others, key=lambda o: opponent_threat(o, pod_turn(g)))
+        victim = max(others, key=lambda o: rival_threat(g, o))
         victim.alive = False
         victim.life = 0.0
         left_the_game(g, victim)

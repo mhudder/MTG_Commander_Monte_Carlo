@@ -131,7 +131,7 @@ def target(g, o):
     i = next(k for k, x in enumerate(g.opponents) if x is o)
     others = [x for x in g.opponents if x is not o and x.alive]
     t = OPP.pod_turn(g)
-    order = sorted(others, key=lambda x: -OPP.opponent_threat(x, t))
+    order = sorted(others, key=lambda x: -OPP.rival_threat(g, x))
     aim = g.opp_rolls[min(t, len(g.opp_rolls) - 1)][i][6]
     at_you = aim < OPP.your_share(g, o, others)
     order.insert(0 if at_you else 1, "you")

@@ -788,7 +788,7 @@ def arasta_spider(g: Game):
 
 
 def rendmaw_pod_casts_on(g) -> bool:
-    """QUEUE ITEM 56 (§0z284, `rendmaw_pod_casts`, OFF until measured): do
+    """QUEUE ITEM 56 (§0z284, `rendmaw_pod_casts`, ON since §0z359): do
     Arasta of the Endless Web and March of the World Ooze hear the pod's OWN
     casts (`opponents.pod_cast`) in place of the flat stand-ins -- Arasta's
     per-round `opp_instant_rate` roll and both cards' counterspell hook?
@@ -796,7 +796,7 @@ def rendmaw_pod_casts_on(g) -> bool:
     Needs the pod's mana model, which is the only path to `pod_cast`, and
     the seat order, which is how a cast knows whose turn it is
     (`opponents.on_own_turn`). Without either, the flat stand-ins run."""
-    return (bool(g.cfg.get("rendmaw_pod_casts", False))
+    return (bool(g.cfg.get("rendmaw_pod_casts", True))
             and g.cfg.get("opponents", True)
             and g.cfg.get("pod_seat_turns", True)
             and OPP.pod_mana_on(g))
@@ -819,7 +819,8 @@ def pod_cast_heard(g, o, what: str) -> None:
     instant), so neither. Of the answers, the census's share that are
     instants or sorceries (`_pod_mana.POD_SPELL_SHARE`, GENERATED; every
     counterspell is one), rolled on Arasta's own stream: the pod's answer
-    is a count, not a card, so which it was is not known.
+    is a count, not a card, so which it was is not known. A real deck's card
+    (§0z359) says it itself.
 
     `pod_casts_heard` counts the casts that met either card on the
     battlefield, only under the switch: the reach of §0z284's identity."""
@@ -834,7 +835,9 @@ def pod_cast_heard(g, o, what: str) -> None:
         march_elephant(g)
     if arasta:
         from edhmc.decks._pod_mana import POD_SPELL_SHARE
-        share = POD_SPELL_SHARE.get(what, 0.0)
+        card = getattr(o, "cast_card", None)
+        share = (POD_SPELL_SHARE.get(what, 0.0) if card is None
+                 else 2.0 * bool({"I", "S"} & set(card.types)))    # it is one
         if share > 0 and EN.crn_random(g, "arasta_pod") < share:
             g.m["arasta_pod_spiders"] += 1
             arasta_spider(g)

@@ -1727,13 +1727,13 @@ def gamble(g) -> None:
 
 
 def searing_light_bodies_on(g) -> bool:
-    """QUEUE ITEM 56 (§0z284, `searing_light_bodies`, OFF until measured):
+    """QUEUE ITEM 56 (§0z284, `searing_light_bodies`, ON since §0z359):
     does Olórin's Searing Light read the pod's BODIES -- each opponent
     exiles its greatest-power body, and spell mastery deals that body's own
     power to that player -- in place of the count (one creature each) and
     `opp_avg_power` (2.5 a player)? Needs `pod_bodies` and bodies that carry
     power (`opponents.body_power_on`)."""
-    return (bool(g.cfg.get("searing_light_bodies", False))
+    return (bool(g.cfg.get("searing_light_bodies", True))
             and g.cfg.get("opponents", True) and OPP.pod_bodies_on(g)
             and OPP.body_power_on(g.cfg))
 
@@ -1901,7 +1901,7 @@ def apply_spell_effects(g, card, is_copy=False, was_cast=True,
             g.m["sands_life_delta"] += pool[0] - g.your_life
             g.your_life = pool[0]
             rest = pool[1:]
-            ranked = sorted(alive, key=lambda o: OPP.opponent_threat(o, g.turn),
+            ranked = sorted(alive, key=lambda o: OPP.rival_threat(g, o),
                             reverse=True)
             # biggest threat gets the smallest remaining total
             for o, life in zip(ranked, reversed(rest)):

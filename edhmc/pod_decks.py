@@ -571,9 +571,9 @@ def cast(g, o, card) -> None:
         g.m["pod_rocks_cast" if what == "rock" else "pod_perms_cast"] += 1
     CO.pay(o, card)
     if card.mv > 0:
-        OPP.pod_spend(g, o, float(card.mv), what, piece=perm)
+        OPP.pod_spend(g, o, float(card.mv), what, piece=perm, card=card)
     else:
-        OPP.pod_cast(g, o, what, perm)
+        OPP.pod_cast(g, o, what, perm, card)
     EV.tell(g, "cast", o, EV.of_card(card))
     if OPP.game_over(g) or not o.alive:
         return
@@ -856,9 +856,9 @@ def spend_answer(g, o, card, cost, what) -> None:
     if cost == card.mv:
         CO.pay(o, card)
     if cost > 0:
-        OPP.pod_spend(g, o, float(cost), what)
+        OPP.pod_spend(g, o, float(cost), what, card=card)
     else:
-        OPP.pod_cast(g, o, what)
+        OPP.pod_cast(g, o, what, card=card)
     EV.tell(g, "cast", o, EV.of_card(card))
 
 

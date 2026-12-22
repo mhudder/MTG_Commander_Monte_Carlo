@@ -1785,7 +1785,7 @@ def offering_token_target(g):
     go to the LEAST threatening opponent -- three fliers are a gift, and a
     pilot gives it where it does least harm. None with no one alive."""
     alive = OPP.living(g)
-    return min(alive, key=lambda o: OPP.opponent_threat(o, g.turn),
+    return min(alive, key=lambda o: OPP.rival_threat(g, o),
                default=None)
 
 
@@ -1796,7 +1796,7 @@ def offering_life_target(g):
     front; the test written for this card caught it (§0z56)."""
     alive = OPP.living(g)
     return min(alive, key=lambda o: (o.creatures,
-                                     OPP.opponent_threat(o, g.turn)),
+                                     OPP.rival_threat(g, o)),
                default=None)
 
 
