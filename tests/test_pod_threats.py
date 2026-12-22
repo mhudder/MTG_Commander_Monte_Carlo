@@ -366,7 +366,7 @@ def main() -> int:
         o.kill_turn = kill
         return 0
 
-    def fewest(g, reach):
+    def fewest(g, reach, cost=None):
         best, key = None, None
         for i, o in enumerate(g.opponents):
             present = OPP.present_pieces(g, o)

@@ -286,6 +286,9 @@ Each was expensive to learn. The `§` has the evidence; `docs/archive/CLAUDE_202
 - **`[card] * n` is one card** (§0z112). Build copies with a comprehension, and
   give a tool that swaps cards a NOOP arm. `pending.validate` refuses an
   aliased list.
+- **A getter that reconciles state is a write** (§0z343): `pod_bodies` read
+  while the count was inflated put unpaid creatures into play. Call one only
+  when what it reconciles to is already true.
 - **`id(obj)` is identity only while the object is alive** (§0z98).
   `engine.begin_game` holds every Card and Permanent for the game. Test a hold
   with a weak reference, never by waiting for an id to be reused (§0z100).

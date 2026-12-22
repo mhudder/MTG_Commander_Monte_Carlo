@@ -786,9 +786,9 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     the pod's bodies and the pod's commanders, both on, `incidental_rate`
     re-fitted 1.80 -> 1.37. **Real creatures DONE** (§0z342, 2026-12-22):
     each of the pod's bodies is a played card at its own price.
+    **Haste, flash, indestructible and ward DONE** (§0z343, 2026-12-22), and
+    a fault of §0z342's with them: creatures the pod never paid for.
     **Open, the owner's choice, before the one rebuild:**
-    - **Four more keywords for the pod's creatures** (§0z342's review):
-      haste and flash, indestructible, ward. Recommended, small.
     - The rest of §0z340's list (the pod's permanents as objects, a stack,
       a combat kill as a combat).
     - Or stop here and call the rebuild.

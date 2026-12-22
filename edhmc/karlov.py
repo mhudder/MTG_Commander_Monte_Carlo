@@ -982,7 +982,7 @@ def karlov_exile_step(g) -> int:
         return g.karlov_counters + max(0, extra)
     n = 0
     while held() >= 6 + keep:
-        pick = OPP.end_step_target(g, KARLOV_EXILE)
+        pick = OPP.end_step_target(g, KARLOV_EXILE, {"W": 1, "B": 1})
         if pick is None or not pay_cost(g, {"W": 1, "B": 1}):
             break
         own = min(6, g.karlov_counters)
@@ -990,6 +990,8 @@ def karlov_exile_step(g) -> int:
         if own < 6:
             me.counters -= 6 - own
             g.m["exile_other_counters"] += 6 - own
+        if not OPP.pay_ward(g, pick[0].pieces[pick[1]]):       # §0z343
+            break
         OPP.remove_threat_piece(g, *pick)
         g.m["karlov_exiles"] += 1
         n += 1
@@ -2715,7 +2717,8 @@ def citadel_pod_window(g, when: str) -> int:
         g.graveyard.append(top)
         for _ in range(reach.n):
             pick = aim()
-            if pick is None:
+            if pick is None or not OPP.pay_ward(
+                    g, pick[0].pieces[pick[1]]):               # §0z343
                 break
             OPP.remove_threat_piece(g, *pick)
             OPP.pod_gift(g, pick[0], top.name)             # §0z241
@@ -2734,7 +2737,7 @@ def citadel_piece_target(g, reach):
         if o.kill_turn > t:
             continue
         for k, lands in enumerate(o.piece_lands):
-            if lands == t and OPP.hits(reach, o.pieces[k]):
+            if lands == t and OPP.aims_at(g, reach, o.pieces[k]):
                 return o, k
     return None
 

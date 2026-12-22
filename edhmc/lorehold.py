@@ -116,7 +116,7 @@ class LoreholdGame(BaseGame):
         # and this pays the way they do (`miracle_window`'s off-turn branch):
         # float first, then Treasures, each unit any of R, W or C.
         if now:                    # in YOUR main phase: the live pool
-            return self.can_afford(cost)
+            return self.can_afford(cost) if dry else self.pay(cost)
         units = [frozenset({"R", "W", "C"})] * (self.float_mana + self.treasures)
         if can_pay(cost, units) is None:
             return False
@@ -2884,7 +2884,7 @@ def volcanic_vision(g):
         dmg = best.free_mv
         for o in OPP.living(g):
             g.m["vision_pod_killed"] += OPP.kill_pod_bodies(
-                g, o, lambda b: b.toughness <= dmg)
+                g, o, lambda b: b.toughness <= dmg, destroy=True)
 
 
 def regrow_best_spell(g):

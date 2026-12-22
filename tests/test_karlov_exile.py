@@ -108,8 +108,8 @@ def main() -> int:
         return 1 if FAIL else 0
     real = OPP.end_step_target
 
-    def answer_target(g, reach):       # the same signature (§0z141)
-        return OPP.answer_target(g, reach)
+    def answer_target(g, reach, cost=None):     # the same signature (§0z141)
+        return OPP.answer_target(g, reach, cost)
 
     mutations = [
         ({"karlov_exile": False}, None, {"A", "B", "F"}),

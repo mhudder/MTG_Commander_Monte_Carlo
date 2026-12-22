@@ -4273,3 +4273,22 @@ creatures to come from real card data, and for a review of keywords.
   lack haste, flash, indestructible and ward. Recommended, left to the owner.
 - **A test band was widened**, with the cause measured first: earlier kills
   find the rivals with smaller boards, so more of them point at you.
+
+## 2026-12-22: FOUR MORE KEYWORDS FOR THE POD, AND A FAULT OF THE MORNING'S
+
+`KNOWN_ISSUES.md` §0z343; queue item 62. The owner said yes to haste, flash,
+indestructible and ward on the pod's creatures.
+- **All four are in, and small**, as expected: together half a point of win
+  rate. Haste attacks the turn it is cast, flash waits for your turn and may
+  ambush your attack, your wraths leave the indestructible, and your removal pays
+  a ward or aims elsewhere.
+- **The real find was a fault in the last change.** When an opponent owed a
+  creature from an earlier turn, its next one came down free, whatever it cost.
+  That was worth almost four points to the pod. It showed because the new code,
+  switched off, did not replay one game exactly.
+- **With it fixed the pod had to be made as strong as it was**: its creatures
+  now attack whenever it is safe, and its kills start half a turn earlier. The
+  average is back; you lose a little less often to combat and a little more to
+  kills than before.
+- **A claim was corrected**: flash does not attack a turn sooner. No table was
+  rebuilt.

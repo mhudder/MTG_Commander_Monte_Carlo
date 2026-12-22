@@ -248,7 +248,9 @@ def run_cases():
     check("N a body that attacked does not block on your turn",
           (tapped, dealt, a in g.board), ([True], 3.0, True))
 
-    g, o = game(pool=[THREE], pod_attack_rate=None)
+    # A rate low enough to show: the default sits at the cap here since
+    # §0z343 (4.0), where "always attack" is the same number.
+    g, o = game(pool=[THREE], pod_attack_rate=None, incidental_rate=0.8)
     o.creatures = 2.0
     want = min(1.0, g.cfg["incidental_rate"] * o.p["power"] * 2.0 / 4.0)
     check("O the bridge is rate x power x count / the combat power",

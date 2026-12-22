@@ -127,7 +127,12 @@ DEFAULT_CFG = {
     # AND its split of your losses between combat and the kills; this rate
     # alone cannot reach it, being capped at every body attacking.
     # `POD_PRE_0Z342` restores the three with the switch.
-    "incidental_rate": 2.3,
+    # 4.0 since §0z343 (2026-12-22): the pod cast bodies it never paid for;
+    # with that fixed its boards are smaller, so this and `threat_clock_shift`
+    # 4.0 hold the mean T20 and most of the split. At 4.0 nearly every body
+    # that could attack does, unless the pod holds it back
+    # (`pod_hold_back`). `POD_PRE_0Z343` restores both.
+    "incidental_rate": 4.0,
     "clock_shift": 2,             # the deus ex machina arrives later
     "archetypes": True,           # aggro / midrange / control / combo pods
 
@@ -293,6 +298,7 @@ POD_PRE_0Z266 = {
 # The pod before item 62 (§0z341, the owner, 2026-12-21): its creatures had no
 # keyword but flying, and no opponent had a commander.
 POD_PRE_ITEM62 = {
+    "pod_more_keywords": False,
     "pod_real_bodies": False,
     "pod_keywords": False,
     "pod_commanders": False,
@@ -304,10 +310,20 @@ POD_PRE_ITEM62 = {
 # The pod before §0z342 (the owner, 2026-12-22): its creatures' sizes, costs and
 # flight rolled from spreads nobody had data for, only their keywords real.
 POD_PRE_0Z342 = {
+    "pod_more_keywords": False,
     "pod_real_bodies": False,
     "incidental_rate": 1.37,
     "pod_growth_rate": 0.91,
     "threat_clock_shift": 2.3,
+}
+
+# The pod before §0z343 (the owner, 2026-12-22): its creatures had no haste,
+# flash, indestructible or ward. NOT the pod §0z342 measured: that one also got
+# bodies it never paid for (`charge_growth`, a bug, no switch).
+POD_PRE_0Z343 = {
+    "pod_more_keywords": False,
+    "incidental_rate": 2.3,
+    "threat_clock_shift": 3.5,
 }
 
 # The X spells before item 45's flip (§0z248, the owner, 2026-11-22: "flip

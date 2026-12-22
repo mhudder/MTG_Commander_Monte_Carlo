@@ -1,0 +1,53 @@
+The rates of §0z343, fitted and graded. Mean T20 over the seven ACTIVE decks, staged lists, paired seeds.
+'before' is commit 9241562 as committed: no haste, flash, indestructible or ward, and the unpaid bodies.
+
+FIT, seeds 5000..5999, N=1000 a deck, incidental_rate 4.0, by threat_clock_shift; candidate minus before:
+  3.8  mean +0.0079 se 0.0056
+  4.0  mean -0.0027 se 0.0058
+
+GRADE, seeds 20000..22499, N=2500 a deck, before -> now (4.0, 4.0):
+rendmaw     n=2500 differ=1.00 T20 0.3368->0.3588 +0.0220 se 0.0106
+lorehold    n=2500 differ=1.00 T20 0.4904->0.4948 +0.0044 se 0.0098
+karlov      n=2500 differ=1.00 T20 0.5920->0.5956 +0.0036 se 0.0093
+tivit       n=2500 differ=1.00 T20 0.6332->0.6320 -0.0012 se 0.0091
+shilgengar  n=2500 differ=1.00 T20 0.4516->0.4672 +0.0156 se 0.0105
+azusa       n=2500 differ=1.00 T20 0.5704->0.5532 -0.0172 se 0.0095
+dathonlist  n=2500 differ=1.00 T20 0.6976->0.6940 -0.0036 se 0.0095
+mean +0.0034 se 0.0037
+
+Where your games end (0 won, 1 lost to combat, 2 lost to a kill, 3-5 the rest).
+old: before; none: now without the four; new: now.
+x_old        T10 0.3081 T20 0.5389 turns 9.99 routes {0: 0.5399, 1: 0.1743, 2: 0.2793, 3: 0.0023, 4: 0.0033, 5: 0.0009}
+x_none       T10 0.3246 T20 0.5470 turns 9.89 routes {0: 0.5478, 1: 0.1341, 2: 0.311, 3: 0.0025, 4: 0.0024, 5: 0.0022}
+x_new        T10 0.3233 T20 0.5422 turns 9.84 routes {0: 0.5429, 1: 0.1423, 2: 0.3079, 3: 0.002, 4: 0.0027, 5: 0.0022}
+
+EACH KEYWORD ALONE against none of the four, same seeds and rates ('new': all four):
+  haste  mean -0.0013 se 0.0012
+  flash  mean -0.0028 se 0.0010
+  indestructible  mean -0.0011 se 0.0005
+  ward  mean +0.0004 se 0.0002
+  new  mean -0.0048 se 0.0016
+
+THE UNPAID BODIES ALONE (seeds 5000..5499, N=500, the old rates, none of the four): before -> fixed
+rendmaw     n=500 differ=1.00 T20 0.3440->0.3640 +0.0200 se 0.0214
+lorehold    n=500 differ=1.00 T20 0.4960->0.5320 +0.0360 se 0.0198
+karlov      n=500 differ=0.98 T20 0.5720->0.6100 +0.0380 se 0.0168
+tivit       n=500 differ=0.99 T20 0.6500->0.6440 -0.0060 se 0.0169
+shilgengar  n=500 differ=0.99 T20 0.4060->0.4780 +0.0720 se 0.0213
+azusa       n=500 differ=1.00 T20 0.5360->0.5820 +0.0460 se 0.0174
+dathonlist  n=500 differ=0.99 T20 0.6700->0.7280 +0.0580 se 0.0169
+mean +0.0377 se 0.0071
+
+The same fix on §0z341's rolled pod (POD_PRE_0Z342), seeds 20000..20599:
+rendmaw     n=600 differ=0.88 T20 0.3650->0.3550 -0.0100 se 0.0143
+lorehold    n=600 differ=0.85 T20 0.4650->0.4900 +0.0250 se 0.0146
+karlov      n=600 differ=0.83 T20 0.6067->0.6050 -0.0017 se 0.0139
+tivit       n=600 differ=0.82 T20 0.6133->0.6167 +0.0033 se 0.0143
+shilgengar  n=600 differ=0.89 T20 0.4517->0.4517 +0.0000 se 0.0147
+azusa       n=600 differ=0.85 T20 0.5900->0.6017 +0.0117 se 0.0121
+dathonlist  n=600 differ=0.87 T20 0.6950->0.7183 +0.0233 se 0.0131
+mean +0.0074 se 0.0053
+
+pod_body_hand 2, then 5, against 3 (seeds 20000..20499, N=500):
+mean +0.0200 se 0.0059
+mean -0.0246 se 0.0065

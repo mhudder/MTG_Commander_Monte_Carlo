@@ -394,7 +394,8 @@ Each row is a headline and its key number, at most 250 characters
 | [0z339](#0z339) | COMMITTED | **Eight staged swaps committed, no rebuild (the owner)**: the decks play identically, but the pod's mana census reads committed lists, so every deck's pod moved -- eight caches SUSPECT, ~2/3 of games differ in each |
 | [0z340](#0z340) | FIXED | **The turn against the rules, again**: your free mulligan, exile is not dying, 0 life on your turn loses, no paying life you lack, tokens as targets, the end step before the cleanup; `life_guard` |
 | [0z341](#0z341) | BUILT, ON | **The pod's creatures have keywords and its players commanders** (item 62): from a census of played cards; 21 damage from one loses you the game; `incidental_rate` 1.80 -> 1.37; its creatures were too cheap (§0z342) |
-| [0z342](#0z342) | BUILT, ON | **The pod's creatures are real cards at real prices**, as often as decks play them (item 62); three rates re-fitted, no deck's edge moved. Keyword review: the pod lacks haste, flash, indestructible, ward (OPEN) |
+| [0z342](#0z342) | BUILT, ON | **The pod's creatures are real cards at real prices**, as often as decks play them (item 62); three rates re-fitted, no deck's edge moved. Keyword review: the pod lacks haste, flash, indestructible, ward (BUILT, §0z343) |
+| [0z343](#0z343) | BUILT, ON | **Haste, flash, indestructible and ward on the pod's creatures** (item 62): together -0.005. Found on the way: §0z342's pod got bodies it never paid for (0.038); fixed, two rates re-fitted |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -29741,6 +29742,9 @@ The pool the pod drew from, and what it draws now:
 
 ### What it did, and the re-fit
 
+**Measured with a bug in, §0z343**: the pod also got creatures it never paid
+for. The rates below are §0z343's now.
+
 Means over the seven active decks, N=500 a deck, seeds 30000..
 (`results/pod_real_bodies_routes_20261222.txt`):
 
@@ -29827,7 +29831,8 @@ by decks) and of the 490 commanders:
 | prowess, double strike | 0.6% each | 1% each | double strike only |
 | annihilator, toxic, infect, myriad, protection | 0.2-0.4% each | | no |
 
-**Recommended, OPEN, the owner's**: the four in bold, for the pod.
+**Recommended** (BUILT, §0z343, which corrects 1: flash attacks no sooner):
+the four in bold, for the pod.
 1. **Haste and flash together** (6.4%): both make a creature attack a turn
    sooner. The pod casts all its creatures after its combat, so today none can.
 2. **Indestructible**: your sweepers and removal that destroy, and your
@@ -29839,6 +29844,118 @@ with haste or flash, and one indestructible or warded in two games. For scale,
 all seven of §0z341's keywords together were worth 0.018. Not worth building:
 everything under 1%, and protection on three of your cards, whose colours the
 pod's answers do not have.
+
+<a id="0z343"></a>
+
+## 0z343. BUILT, ON -- haste, flash, indestructible and ward on the pod's creatures; and the bodies it never paid for
+
+**The owner, 2026-12-22**: "yes, add haste, flash, indestructible and ward to
+the pod's creatures". Queue item 62. Pinned by
+`tests/test_pod_more_keywords.py` (13 cases, 8 mutations). **No table was
+rebuilt.**
+
+### A bug of §0z342's, found on the way
+
+Checked against the pod before it, bit for bit, the new code with its switch
+off differed in two games of 1,100. Tracing one found an error that was
+already there. `pod_bodies` reads an opponent's creatures and RECONCILES them
+to its count, taking new ones from the pool. `charge_growth` asked for the
+board's cap, which asks whether the commander is out, which reads the bodies
+-- after the count had grown and before anything was chosen or paid for. So
+whenever an opponent owed a creature from an earlier turn, the next one of its
+pool entered at once, whatever it cost, and the mana went on another card.
+
+**It was worth 0.038 +-0.007 to the pod** (mean T20 0.525 -> 0.563, N=500,
+seeds 5000..; 99% of games differ), nearly all of it combat. On §0z341's rolled
+pod, whose bodies cost one to four, 0.007 +-0.005. Fixed, with no switch. An
+audit of 400 games a deck, each body entering from a pool matched to a payment
+of its own mana value: before, a free one in all but one of the 2,800 games;
+now none, but in 28 of karlov's, whose own cards hand the pod creatures.
+`tests/test_real_bodies.py` had not seen it because its opponents had no
+commander, and then the cap never reads the bodies. The new test's had none
+either, and the audit caught the same trap in this change's own haste rule (the
+count lowered before the cap was read, so the creature just cast fell off).
+The audit is now a case of the test.
+
+**§0z342's numbers for the re-fitted pod were measured with this in.** Its
+finding stands and was understated: the old pod was more than eleven points
+stronger than its cards.
+
+A second, small one: a wrath that EXILES still counted as deaths of the pod's
+creatures when your protection had blanked it for you (§0z340's rule, two
+branches it missed). No switch; it changed none of 1,100 games.
+
+### What was built (`pod_more_keywords`, on)
+
+Each is the played card's own, from the same census (3,868 creatures and 480
+commanders, weighted by decks); §0z342's draw is the same draw with these
+left out.
+
+| | creature slots | commanders | what it does now |
+|---|---|---|---|
+| haste | 3.2% | 5.5% | cast in main phase 1 and attacks (702.10b), when it is what the turn's mana was going to buy |
+| flash | 3.6% | 0.1% | held with its mana, then cast as a blocker once you attack that player, else at the end step before its own turn (702.8a) |
+| indestructible | 1.6% | 1.2% | left by destruction and damage, in combat too (702.12b); taken by exile, -X/-X, a sacrifice |
+| ward | 1.8% | 5.4% | your targeted answer pays it or aims elsewhere (702.21a) |
+
+Indestructible and ward are on the creature pieces of a kill route too: that is
+where nearly all your targeted removal goes. An answer's clause says whether it
+destroys, and import fails if that disagrees with the census of your removal.
+
+**Correcting §0z342**: flash does NOT make a creature attack a turn sooner.
+Cast in main phase 2 or at the end step before its next turn, it attacks on the
+same turn. What it gains is the turn between: it is not there for your sorcery,
+and it may be a blocker you did not see.
+
+**Said, not modelled**: a ward paid with a discard, a sacrifice or a blight
+(0.3% of creature slots, 1.6% of commanders) is never paid, so your answer aims
+elsewhere; waterbend is read as its mana; a flash creature is cast in answer to
+nothing but an attack; a mana creature with haste taps from its next turn.
+
+### What they are worth, and the re-fit
+
+N=2,500 a deck, seeds 20000.., each alone against none of the four
+(`results/fit_0z343_rates_20261222.txt`):
+
+| | your mean T20 | a game (three opponents) |
+|---|---|---|
+| haste | -0.0013 +-0.0012 | 0.54 cast |
+| flash | -0.0028 +-0.0010 | 0.41 cast, 0.11 as an ambush |
+| indestructible | -0.0011 +-0.0005 | 0.02 saved from your wipes and the pod's |
+| ward | +0.0004 +-0.0002 | 0.004 paid |
+| **all four** | **-0.0048 +-0.0016** | |
+
+Small, as §0z342 expected. Ward's sign is luck, traced: it changed 149 games of
+17,500 and nine results, three of them one pod met by three decks. Where a route
+has a warded piece your answer takes another one first, and which kill that
+delays is chance.
+
+The unpaid bodies had to be given back some other way, to the owner's rule
+(the pod as strong on average as it was). `incidental_rate` 2.3 -> **4.0**, where
+it stops mattering: nearly every creature that could attack does, unless the
+pod's own safety rule keeps it home. Then `threat_clock_shift` 3.5 -> **4.0**
+(crossing 3.95 on seeds 5000..5999, N=1,000). `pod_growth_rate` is untouched:
+2.2 or 3.0 moved nothing alone, its mana being the limit.
+
+**Graded on fresh seeds: mean T20 0.5422 against 0.5389 (+0.0034 +-0.0037).**
+Two decks sit about two standard errors from where they were, rendmaw +0.022
++-0.011 and azusa -0.017 +-0.010; the other five are inside 1.5. **The split did
+not all come back**: you lose to combat in 14.2% of games, not 17.4%, and to a
+kill in 30.8%, not 27.9%. Combat has nothing left to raise but the number of
+creatures, which is real now.
+
+Your pilot's forecast of an opponent with no creature read
+`incidental_rate` past its cap; it is held to the power a creature slot
+really attacks with (2.38, `real_swing`, derived from the census).
+
+`pod_body_hand` again: 2 is +0.020 for you, 5 is -0.025.
+
+`experiment.POD_PRE_0Z343` turns the four off and restores the two rates. It is
+not the pod §0z342 measured: the unpaid bodies are not kept. (With that fault
+put back it is, bit for bit on eleven lists, 100 games each, but for shilgengar's
+`norn_static_reads`, which counts how often the board is read.)
+`tests/test_you_block.py` O pins its own rate now; at 4.0 its fixture sat at the
+cap, where "always attack" passes.
 
 ## How to read an ablation table
 

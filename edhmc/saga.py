@@ -2283,11 +2283,11 @@ class SagaGame(BaseGame):
         for c in [c for c in self.hand if c.name in CHANNEL]:
             cost, types, gift = CHANNEL[c.name]
             reach = OPP.Reach(types, 1, 99, 0)
-            pick = OPP.answer_target(self, reach)
-            if pick is None or self.result is not None:
-                continue
             cost = dict(cost)
             cost["gen"] = max(0, cost["gen"] - legends)
+            pick = OPP.answer_target(self, reach, cost)
+            if pick is None or self.result is not None:
+                continue
             if not self.pay(cost):
                 continue
             self.take(self.hand, c)
@@ -3722,7 +3722,8 @@ def _kujata_1(g, s):
     # Wrath of Khan I and The Flux I are -- up to two creature pieces of
     # toughness 3 or less (a stated reach). It was `_blind`. A body that is
     # no route piece is not its target here, as it is not theirs.
-    g.answer_chapter(s, reach=OPP.Reach(frozenset({"Creature"}), 2, 3, 0))
+    g.answer_chapter(s, reach=OPP.Reach(frozenset({"Creature"}), 2, 3, 0,
+                                           destroys=True))
 
 
 def _kujata_2(g, s):
@@ -3747,7 +3748,8 @@ def _kujata_3(g, s):
 def _burn_1(g, s):
     # "This Saga deals 6 damage to target creature an opponent controls."
     # Damage, so toughness 6 or less: a stated reach.
-    g.answer_chapter(s, reach=OPP.Reach(frozenset({"Creature"}), 1, 6, 0))
+    g.answer_chapter(s, reach=OPP.Reach(frozenset({"Creature"}), 1, 6, 0,
+                                           destroys=True))
 
 
 def _float(colour, n=1):
@@ -3798,7 +3800,8 @@ def _khan_1(g, s):
     # creature until end of turn. Untap it. It gains haste until end of
     # turn." The damage, toughness 4 or less: a stated reach. The borrowed
     # attacker is not modelled.
-    g.answer_chapter(s, reach=OPP.Reach(frozenset({"Creature"}), 1, 4, 0))
+    g.answer_chapter(s, reach=OPP.Reach(frozenset({"Creature"}), 1, 4, 0,
+                                           destroys=True))
 
 
 def _khan_2(g, s):
@@ -3972,16 +3975,16 @@ def _war_1(g, s):
     # "This Saga deals 2 damage to each creature and each opponent." Your
     # creatures of toughness 2 or less die (`_war_victims`), the pod's bodies
     # of toughness 2 or less die, and the creature route pieces it reaches go
-    # (`wipe_threat_pieces`, "minus_2": toughness 2 or less); 2 to each
+    # (`wipe_threat_pieces`, "damage_2": toughness 2 or less); 2 to each
     # opponent.
     for p in _war_victims(g):
         OPP.destroy(g, p, destroys=True)
         g.m["war_own_deaths"] += 1
     if OPP.pod_bodies_on(g):
-        OPP.wipe_threat_pieces(g, s.card, scope="minus_2")
+        OPP.wipe_threat_pieces(g, s.card, scope="damage_2")
         for o in OPP.living(g):
             g.m["war_pod_deaths"] += OPP.kill_pod_bodies(
-                g, o, lambda b: b.toughness <= 2)
+                g, o, lambda b: b.toughness <= 2, destroy=True)
     g.deal_pod_damage(2 * OPP.pod_size(g), each=True)
 
 

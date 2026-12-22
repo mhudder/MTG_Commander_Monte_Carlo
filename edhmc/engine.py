@@ -3500,7 +3500,7 @@ def run_etb(g: BaseGame, perm: Permanent):
         g.make_tokens(n, 4, 4, "Horror")
         for o in foes[:1]:
             if OPP.pod_bodies_on(g):             # item 24: fights are deaths
-                OPP.kill_pod_count(g, o, n)
+                OPP.kill_pod_count(g, o, n, destroy=True)
             else:
                 o.creatures = max(0.0, o.creatures - n)
     elif s == "mycoloth":

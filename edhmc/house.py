@@ -454,22 +454,29 @@ class HouseGame(SagaGame):
     def metalcraft(self):
         return sum(1 for p in self.board if "Artifact" in p.card.types) >= 3
 
-    def creature_answer(self, name, max_t=99):
+    def creature_answer(self, name, max_t=99, destroys=False):
         """A spell that removes one creature: a route's creature piece
         (`answer_pieces`, under `pod_threats`) or else the pod's biggest
         body it can kill. Only for cards the census does not read; a
-        census card is answered by `countered` already (§0z131)."""
+        census card is answered by `countered` already (§0z131). `destroys`:
+        it destroys or deals damage, so not an indestructible one; it
+        targets, so a ward is paid or it aims elsewhere (§0z343)."""
         if name in OPP.ANSWERS:
             return False
         if OPP.pod_threats_on(self):
-            reach = CREATURE._replace(max_toughness=max_t)
+            reach = CREATURE._replace(max_toughness=max_t,
+                                      destroys=destroys)
             if OPP.answer_target(self, reach) is not None:
                 return OPP.answer_pieces(self, name, reach) > 0
         if OPP.pod_bodies_on(self):
             cands = [(o, b) for o in OPP.living(self)
-                     for b in OPP.pod_bodies(self, o) if b.toughness <= max_t]
+                     for b in OPP.pod_bodies(self, o) if b.toughness <= max_t
+                     and not (destroys and OPP.hardy_body(b))
+                     and OPP.ward_cost_ok(self, b.ward)]
             if cands:
                 o, b = max(cands, key=lambda ob: ob[1].power)
+                if not OPP.pay_ward(self, b):
+                    return False
                 OPP.kill_pod_bodies(self, o, lambda x: x is b)
                 return True
             return False
@@ -515,7 +522,7 @@ class HouseGame(SagaGame):
             r = self.roll(6, 1, n)[0]
             kill = {2: 2, 3: 3, 4: 4, 5: 99, 6: 99}.get(r)
             if kill is not None:
-                self.creature_answer(n, kill)
+                self.creature_answer(n, kill, destroys=r in (3, 5))
             if r == 3:
                 self.gain_life(3)
         elif n == "Attempted Murder":
@@ -558,7 +565,8 @@ class HouseGame(SagaGame):
                 self.die(p)
             for o in OPP.living(self):
                 if OPP.pod_bodies_on(self):
-                    OPP.kill_pod_bodies(self, o, lambda x: x.toughness <= dmg)
+                    OPP.kill_pod_bodies(self, o, lambda x: x.toughness <= dmg,
+                                        destroy=True)
             self.tokens(TREASURE, t)
         elif n == "Berserker's Frenzy":
             self.roll(20, 2, n, keep=1)          # "ignore the lower roll"

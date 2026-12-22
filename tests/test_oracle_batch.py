@@ -414,7 +414,7 @@ def main() -> int:
         OPP.mother_attack = lambda g, attackers: False
         OPP.holds_back = lambda g, perm: False
         OPP.commander_shrouded = shrouded
-        OPP.wipe_phased_out = lambda g: None
+        OPP.wipe_phased_out = lambda g, fate="dies": None
 
         def undo():
             for n, f in real.items():

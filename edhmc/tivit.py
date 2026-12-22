@@ -1763,7 +1763,7 @@ def resolve(g, card):
                 break
             victim = max(fed, key=lambda o: o.creatures)
             if OPP.pod_bodies_on(g):             # item 24: DESTROY, a death
-                OPP.kill_pod_count(g, victim, 1)
+                OPP.kill_pod_count(g, victim, 1, destroy=True)
             else:
                 victim.creatures -= 1.0
             g.m["shell_game_kills"] += 1
