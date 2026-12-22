@@ -96,6 +96,8 @@ def kcard(name):
 
 
 def kgame(*cards, turn=6, **cfg):
+    """The flat land drops these cases were written for (§0z359)."""
+    cfg.setdefault("pod_land_counts", False)
     g = K.KarlovGame(list(KDECK), KCMD, dict(DEFAULT_CFG, turns=20, **cfg), 4242)
     g.board = EN.Board()
     g.hand = []

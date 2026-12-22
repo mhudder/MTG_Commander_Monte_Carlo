@@ -34,6 +34,8 @@ Read this before changing code: what else a change touches.
                           each, into decks/_pod_permanents.py (§0z344)
    ─ pod_deck_census.py   900 commanders' average decks and what each card's text
                           does, into decks/_pod_decks.py (§0z348)
+   ─ pod_deck_statics.py   its grammar: what a filter names, what a static ability does
+                          (§0z360, §0z361)
    ─ return_rank.py       decks/_return_rank.py from a cache (§0z277)
    ─ audit_cards.py       every card against Scryfall
    ─ card_known.py        is a card already in a list, catalog, candidates batch, the
@@ -103,7 +105,10 @@ Read this before changing code: what else a change touches.
    edhmc/pod_colours.py   what each of its mana can pay for (§0z354), and
                           protection on both sides (§0z355)
    edhmc/pod_events.py    "whenever": told of a cast, draw, land or creature by
-                          the code that makes it, it triggers each time (§0z357)
+                          the code that makes it, it triggers each time (§0z357),
+                          and hears only what its text names (§0z361)
+   edhmc/pod_statics.py   what its cards do just by being there: lords, cheaper
+                          spells, extra lands, haste from Equipment (§0z360)
    edhmc/pod_theft.py     what it takes control of, and how it comes back (§0z356)
    edhmc/pod_kills.py     a combat kill as that opponent's attack, with its own
                           creatures (§0z346); called from its combat step

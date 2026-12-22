@@ -700,7 +700,10 @@ POD_DEFAULTS = {
     # 4.3 -> 3.5: the re-fit after §§0z348-0z352, the pod's real decks, which
     # beat you with their cards, so the clock gives some back (§0z352).
     # 3.5 -> 4.1: the re-fit after §§0z353-0z357, whose pod needs its colours.
-    "threat_clock_shift": 4.1,
+    # 4.1 -> 0.7: the re-fit after §§0z358-0z362. The table reads a rival's real
+    # board and you no longer always start, so the kills come near when the
+    # brackets say (0 is `make_pod`'s own turn).
+    "threat_clock_shift": 0.7,
     "pod_responses": True,
     # §0z264, the owner, 2026-11-26: "take the cost cap". An arriving body
     # costs at most its opponent's sources this turn. `experiment.

@@ -14,7 +14,7 @@ are a committed SNAPSHOT (`results/edhrec_pod_decks.json`); only `--fetch`
 contacts the site. Every card's text and numbers are Scryfall's.
 
 A CARD IS ONE ROW: (name, types, mana value, kind, data, effects, pips,
-makes, colours). `types` is letters: L land, C creature, A artifact, E
+makes, colours, subtypes, legendary). `types` is letters: L land, C creature, A artifact, E
 enchantment, P planeswalker, B battle, I instant, S sorcery. THE KIND, and its
 data:
 
@@ -33,7 +33,7 @@ data:
 
 THE EFFECTS are (when, what, n...), read a line at a time by `effects_of`.
 `when`: "etb" as it enters, "attack", "hit" (combat damage to a player),
-"dies" (itself), "death" (any creature of its controller's), "turn" (a
+"dies" (itself), "turn" (a
 repeating trigger or a {T} ability: once on each of its controller's turns,
 §0z344's judgement), "act" (an ability that costs mana) and "walker" (one that
 costs loyalty): their cost is the first number after `what`; "sac" (it
@@ -49,16 +49,23 @@ the board or the graveyard is `CHEAPER_BY` (5) less. Of a
 "choose one" only one mode is taken, by the order of `MODES`.
 A line no rule reads does nothing: a FLOOR, counted in the printed census.
 
-SOME REPEATING TRIGGERS HAVE THEIR OWN `when` in place of "turn": "ycast",
-"ocast" and "acast" (you, an opponent, any player casts a spell), "landfall",
-"enters" (a creature you control enters), "ydraw" and "odraw" (you, an
-opponent draws), "gain" (you gain life) and "swing" (you attack). The cast
-ones and "enters" carry a filter right after `what`: (when, what, filter,
-n...). A spell filter is "", "noncreature", "creature", "instant_sorcery",
-"artifact", "enchantment", "historic", "multicolored" or "colorless"; an
-"enters" filter is "" or "nontoken". "ocast", "acast" and "odraw" end with the
-generic mana the opponent may pay to stop it, or 0. A trigger that works once
-a turn, asks its controller to pay, or names a filter not listed stays "turn".
+A TRIGGER THAT WAITS FOR AN EVENT has its own `when` in place of "turn", and a
+FILTER right after `what`: (when, what, filter, n...). The filter says which
+spells, creatures or cards it hears and how often (`tools.pod_deck_statics`
+has the grammar, "" is all of them). You, an opponent, any player casts:
+"ycast", "ocast", "acast"; draws "ydraw", "odraw"; discards "ydiscard",
+"odiscard"; a creature entering "enters", "oenters"; one dying "death" (its
+controller's, itself with them), "ydies" (another of its), "odies"; "olose" (an
+opponent loses life); "gain" (it gains life), "landfall", "attacks" (each of
+its attackers), "swing" (once an attack), "worn" (what it is attached to hits
+a player). Those an opponent sets off end with the generic mana that player
+may pay to stop it, or 0. `what` can then be "hurt" too: that player loses
+life; and a number can be -3, "that much". One whose filter names a word the
+grammar does not know stays "turn", once a turn.
+
+STATIC ABILITIES (§0z360) are ("static", what, ...), listed by
+`pod_deck_statics.statics_of`. A {T} ability with a cost besides mana (a
+sacrifice, a discard) is not read: Bolas's Citadel once drained 10 a turn free.
 
 STEALING is (when, "steal", types, forever, "one" or "all"): the letters of
 CAEP it can take, and False if it is given back (until end of turn, or with a
