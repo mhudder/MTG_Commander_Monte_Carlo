@@ -532,8 +532,8 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     real drops); `searing_light_bodies` **+0.0027 ±0.0023**. Arasta's share
     of the pod's answers that are instants or sorceries is generated
     (`_pod_mana.POD_SPELL_SHARE`). Polluted Bonds is built and pinned, not
-    re-measured. **Left, the owner's**: flip each, or not, and the rebuilds
-    a flip costs (rendmaw; lorehold; karlov's riding item 54's).
+    re-measured. **ON since 2026-12-22 (§0z359, the owner: "yes, do the
+    threat scale and items 1-3"). DONE**; its rebuild is item 62's.
 
 57. **THE SAGA DECK (the owner, 2026-12-01: "I'm looking at either Narci,
     Sigurd, Garnet, or Dathon. Please go ahead and begin the setup while I
@@ -807,13 +807,15 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     D. no fixed first turns (§0z351);
     E. its planeswalkers attacked, damage marked, hexproof (§0z352).
     Left out by the owner's yes: poison, extra combats, land destruction,
-    countering abilities. You taking the first turn stays (§0z184 item 9).
+    countering abilities. (Your seat is rolled since §0z362.)
     **The four gaps those left: DONE 2026-12-22** (the owner: "look into
     Azusa's drop and fix those gaps, no rebuild yet"), one re-fit: coloured
     mana (§0z354), protection (§0z355), stealing (§0z356), every "whenever"
     each time (§0z357). Azusa's drop was mostly the whole table's counterspells, and
     rivals now counter each other too (§0z353).
     **What is next is the owner's**: the one rebuild, or more engine work.
-    A question for the owner, not blocking: 28 cards carry a different
-    `threat` in two lists (§0z353: Cultivate is 4.0 in Azusa and 0 in three
-    others).
+    **The last round: DONE 2026-12-22** (the owner: "yes, do the threat scale
+    and items 1-3, randomise the seat"), one re-fit: one threat scale
+    (§0z358), item 56 and rivals judged by their boards (§0z359), static
+    abilities (§0z360), triggers by their text (§0z361), a rolled seat
+    (§0z362). Every table is older than all of it.

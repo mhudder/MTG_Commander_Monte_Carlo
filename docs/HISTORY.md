@@ -4351,3 +4351,16 @@ gaps: the pod needs the colours its cards cost, protection from something works
 on both sides, 35 cards steal, and nine kinds of "whenever" trigger every time
 instead of once a turn, your spells and draws included. `threat_clock_shift`
 went from 3.5 to 4.1. No table was rebuilt. `KNOWN_ISSUES.md` §§0z353-0z357; queue item 62.
+
+## 2026-12-22 -- one threat scale, the pod's idle cards, a rolled seat (§0z358 to §0z362)
+
+"yes, do the threat scale and items 1-3, randomise the seat". Every list's threat
+scores are on one scale now, with room to differ; Dathon's had been too low and
+flattered it by 0.06. Your cards hear the pod's real spells and lands (item 56,
+on), and the table compares your board with a rival's real one, which makes you
+the target more often. The pod's lords, cost reducers, haste givers and doublers
+work, its triggers hear what they name, and a misread Bolas's Citadel stopped
+draining 10 a turn for free. Who goes first is rolled; it is worth 0.12.
+`threat_clock_shift` went from 4.1 to 0.7, and the mean held on fresh seeds
+(+0.0001 +-0.0041) while decks moved up to 0.035 against each other. No table was
+rebuilt. `KNOWN_ISSUES.md` §§0z358-0z362; queue items 56 and 62.

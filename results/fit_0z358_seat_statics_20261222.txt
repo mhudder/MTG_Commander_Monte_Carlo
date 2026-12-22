@@ -1,0 +1,42 @@
+Sections 0z358-0z362, item 62: one threat scale, item 56 on, the pod's cards that did nothing, triggers, a random
+seat, and the one re-fit. Paired, seven active decks, turns=20. win = T20.
+
+STAGES at the old clock (4.1), your_seat 0, seeds 71000..71999, N=1000, mean T20, each on the one before
+  before item 1                       0.5226
+  the pod's spells heard by your cards 0.5250
+  item 56's three switches on         0.5236  (-0.0014 +-0.0015; karlov -0.012, lorehold +0.002)
+  rivals judged by their boards       0.4790  (-0.0446 +-0.0039)
+  triggers and reader fixes           0.4904
+  static abilities                    0.4763  (-0.0141 +-0.0032)
+  static engines feared (first 700)   +0.0163 +-0.0029
+
+FIT, everything on, your_seat rolled; mean T20 by clock, first 600 games a deck on seeds 5000..
+  -2 0.5745 | 0.0 0.5398 | 0.5 0.5369 | 2.0 0.4914 | 2.8 0.4779 | 4.1 0.4376
+  seeds 5000.., N=1000: 0.0 0.5501
+  seeds 80000.., N=1000: the pod before 0.5193 | 0.0 0.5416 | 1.0 0.5217
+  chosen: 0.7
+
+GRADE, seeds 90000..92999, N=3000 a deck, used for nothing else: the commit before (9c59cf0) -> this
+rendmaw     n=3000 T20 0.3383->0.3643 +0.0260 se 0.0109  countered 0.41->0.48
+lorehold    n=3000 T20 0.4800->0.4517 -0.0283 se 0.0110  countered 0.50->0.53
+karlov      n=3000 T20 0.5880->0.5797 -0.0083 se 0.0104  countered 0.53->0.60
+tivit       n=3000 T20 0.6183->0.5930 -0.0253 se 0.0102  countered 0.47->0.53
+shilgengar  n=3000 T20 0.4867->0.5047 +0.0180 se 0.0111  countered 0.43->0.48
+azusa       n=3000 T20 0.5197->0.5547 +0.0350 se 0.0109  countered 0.54->0.61
+dathonlist  n=3000 T20 0.6163->0.6000 -0.0163 se 0.0112  countered 0.29->0.59
+mean +0.0001 se 0.0041
+  before: won by T10 0.2690, turns 10.02; lost to a kill 0.3478, ground down 0.1211
+  after:  won by T10 0.2442, turns 10.37; lost to a kill 0.2142, ground down 0.2458
+
+YOUR SEAT, seeds 94000.., N=300 a deck a seat, T20: first, second, third, last
+rendmaw     0.403 0.330 0.317 0.300
+lorehold    0.563 0.513 0.467 0.423
+karlov      0.647 0.580 0.580 0.553
+tivit       0.640 0.587 0.590 0.527
+shilgengar  0.580 0.490 0.477 0.447
+azusa       0.627 0.520 0.547 0.500
+dathonlist  0.687 0.613 0.580 0.573
+mean        0.5924 0.5190 0.5081 0.4748
+
+DATHON'S LIST, its new threat scores on its old, seeds 95000.., N=2000: 0.6440 -> 0.5855, -0.0585 +-0.0082;
+its spells countered 0.31 -> 0.57 a game

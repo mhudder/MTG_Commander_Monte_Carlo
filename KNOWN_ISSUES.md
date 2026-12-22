@@ -336,7 +336,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z281](#0z281) | FLIPPED | **Karlov's pod payoffs on the pod's own events** (item 54, `karlov_pod_events`, ON, not rebuilt): bodies entering and `pod_cast` for the flat rates; OFF bit-identical on six decks; ON +0.0057 ±0.0040 at T20, null at T10 |
 | [0z282](#0z282) | MEASURED | **The open head-to-heads re-measured on today's engine**: tivit's three flip (Tamiyo's Journal's tutor, §0z272); karlov's Ginger and Archive halve; Pearl Collector leads two slots and is not Commander-legal (§0z283) |
 | [0z283](#0z283) | FIXED | **Commander legality is data from Scryfall**: Pearl Collector is Arena-only and was measured and recommended; `_legality.py` generated, `audit_cards` checks it, the ledger rejects it, the CLI fails on an unchecked name |
-| [0z284](#0z284) | MEASURED | **Queue item 56, three switches OFF**: Arasta/March -0.0035 (March unreachable); Land Tax on the pod's lands karlov -0.0059, lorehold -0.0119; Searing Light on bodies +0.0027 (T20) |
+| [0z284](#0z284) | MEASURED | **Queue item 56, three switches, ON since §0z359**: Arasta/March -0.0035 (March unreachable); Land Tax on the pod's lands karlov -0.0059, lorehold -0.0119; Searing Light on bodies +0.0027 (T20) |
 | [0z285](#0z285) | FIXED | **Queue item 55: `Board.__contains__` asks identity first**: the same answer by construction, every deck BIT-IDENTICAL; azusa 57 -> 36 ms a game |
 | [0z286](#0z286) | BUILT | **A Saga engine, four commanders, the CR 714 rules once, a DRAFT list out of the pod's census**: on it Narci > Garnet > Sigurd at T20 on two seed blocks; every other deck BIT-IDENTICAL |
 | [0z287](#0z287) | MEASURED | **Dathon's draft list, slot for slot from the green-white one**: best of four at T10, behind Narci (-0.12) and Garnet (-0.06) at T20, level with Sigurd; two seed blocks; every other deck BIT-IDENTICAL |
@@ -410,6 +410,11 @@ Each row is a headline and its key number, at most 250 characters
 | [0z355](#0z355) | FIXED | **Protection from something**, on the pod's creatures and on yours (item 62): no target, no block, no damage |
 | [0z356](#0z356) | BUILT, ON | **The pod steals** (item 62): for good or for the turn, back to its owner when it dies or the thief is out. Rare |
 | [0z357](#0z357) | BUILT, ON | **"Whenever" is every time** (item 62): nine events, your spells and draws among them; and what the four gaps are worth together, with the re-fit |
+| [0z358](#0z358) | FIXED | **One threat scale for every list** (item 62): a point means a point, lists may still differ on a card. Dathon's list was scored too low, and was worth 0.06 less once it was not |
+| [0z359](#0z359) | FIXED, ON | **Item 56's flat rates are off**, your cards hear the pod's real spells, and a rival is as scary as its board, not as its clock |
+| [0z360](#0z360) | BUILT, ON | **What the pod's cards do by being there** (item 62): lords, cheaper spells, extra lands, haste from Equipment, doublers |
+| [0z361](#0z361) | FIXED | **Triggers hear what their text names** (item 62), once a turn only where it says so; Bolas's Citadel had drained 10 a turn for nothing |
+| [0z362](#0z362) | FIXED | **Your seat is rolled** (103.1; item 62), worth 0.12 first to last; and the one re-fit for §0z358-§0z362, with what the mean hides |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -16239,7 +16244,7 @@ the board it started with), main 2 (growth, summoning-sick) and an end step.
    a 2/2 black Bat creature with flying and haste"), is read only as a
    sacrifice payoff; Hall of Gemstone does nothing, which a mono-green deck
    cannot tell.
-9. **YOU ALWAYS TAKE THE GAME'S FIRST TURN**, seat 0 of four, written down
+9. (Superseded: rolled since §0z362.) **YOU ALWAYS TAKE THE GAME'S FIRST TURN**, seat 0 of four, written down
    nowhere until here. It moves absolute win rates more than any paired
    difference.
 10. **LATENT: tivit's `mana_units` does not ask summoning sickness** of a
@@ -17524,7 +17529,7 @@ shape.
 | 8 | Memory Jar (azusa) is not implemented at all | +0.0045 ±0.0025, MODEL-BLIND |
 | 8 | Voldaren Bloodcaster // Bloodbat Summoner (shilgengar): the back face is read only as a sacrifice payoff | +0.0018 ±0.0020 `dmg` |
 | 6 | first and double strike (Lyra Dawnbringer, Sunhome) -- waits on A1 | -- |
-| 9 | you always take the game's first turn (seat 0) -- a decision to write down | -- |
+| 9 | you always take the game's first turn (seat 0) -- a decision to write down; rolled since §0z362 | -- |
 
 ### C. Card text not modelled, in the staged lists
 
@@ -29587,7 +29592,7 @@ What the review checked and found right: untap and sickness, the first draw
 strike steps, simultaneous damage and lifelink, the legend rule, commander
 tax and your 21 damage, planeswalkers, extra turns, ward, cast triggers on a
 countered spell. You always taking the first turn is the owner's decision
-(§0z184 item 9).
+(§0z184 item 9). **Superseded by §0z362: your seat is rolled.**
 
 <a id="0z341"></a>
 
@@ -30443,7 +30448,8 @@ of 4 or more, the bar for a counterspell, where other lists carry 24% to 80%; bu
 they are what its cards would score by their mana value and what they do (a line
 through all the lists' scores leaves +0.07 for Azusa, +1.04 for Karlov). Its ramp
 is the exception (Cultivate 4.0, and 0 in three other lists): worth +0.007
-+-0.005 to it. **For the owner: 28 cards score differently in two lists.**
++-0.005 to it. **For the owner: 28 cards score differently in two lists.** (12 between two
+ACTIVE lists: §0z358.)
 
 **One fault found: only you were countered.** An opponent's counterspell answered
 your spells, a rival's wrath, answer or finisher, never a rival's engine. Now it
@@ -30568,3 +30574,164 @@ What the mean hides:
 no switch: with the old data it is the same in 1,395 games of 1,400, and the
 other five are the killing attack that waits. `tests/test_pod_colours.py`, 17
 cases, 15 mutations. Measured in `results/fit_0z353_pod_gaps_20261222.txt`.
+
+<a id="0z358"></a>
+
+## 0z358. FIXED -- a threat score means the same thing in every list
+
+`Card.threat` is how badly the pod wants a card countered or destroyed, typed by
+hand, list by list. The owner, 2026-12-22: "i dont think they should have the
+same threat level, as some decks value different components more than others. I
+think they should be comparable though."
+
+So each list was read against one line through every list's scores (a constant,
+the mana value, the card's types), which is what a card of that size and kind
+scores. Six lists sit within 0.7 of a point of it. **Dathon's sat 1.6 low**, and
+was rescored on the common scale, keeping its own order. Karlov's is the high
+one and is left: its scores are on its combo pieces, and the cards it shares with
+other lists agree. Three unscored cards that do something got a score (two of
+rendmaw's, one of karlov's). Of the 28 cards that scored differently in two lists,
+12 are between two active lists; a real difference in what a card is worth to a
+deck stays.
+
+**Dathon's list was flattered.** New scores on old, seeds 95000.., N=2,000:
+**0.6440 -> 0.5855, -0.0585 +-0.0082**. Its spells are now countered 0.57 times a
+game, as the other lists' are, not 0.31. Its old rows were measured with a table
+that hardly feared it.
+
+`tests/test_threat_scale.py` fails when a list drifts more than a point off the
+line, leaves an engine unscored, or disagrees wildly on a shared card.
+
+<a id="0z359"></a>
+
+## 0z359. FIXED, ON -- the pod's real spells, lands and boards instead of flat rates
+
+**Item 56 is on** (`pod_land_counts`, `rendmaw_pod_casts`,
+`searing_light_bodies`, §0z284's three switches). Arasta hears the instants and
+sorceries the pod casts, Land Tax and Polluted Bonds count its lands, and
+Searing Light's damage is read off a body. -0.0014 +-0.0015 together (karlov
+-0.012, lorehold +0.002).
+
+**A real deck's draw, ramp and tutor spells were not heard at all**: Rhystic
+Study and the rest listened for six kinds of spell, and a sorcery that draws was
+none of them. Now it is told, with its card.
+
+**A rival was as scary as the clock said, not as its board was.** Every choice
+the table makes between you and a rival (who a kill, an attack or a removal is
+aimed at) read your real board against a formula in the turn number, fitted when
+the pod had no cards. It reads the rival's now, on the same scale: its creatures'
+power, what its cards score, and the pieces of its kill (`rival_threat`,
+`pod_threat_from_board`). The formula was about 11 to 13 points high:
+
+| turn | you | a rival, by the formula | a rival, by its board |
+|---|---|---|---|
+| 5 | 19.9 | 21.8 | 10.5 |
+| 7 | 30.4 | 30.1 | 17.9 |
+| 9 | 36.7 | 40.7 | 27.7 |
+
+So you are the target more often: **-0.0446 +-0.0039**, the largest change of this
+round, in every deck. The boards were checked first: by turn 9 a rival has 7.6
+lands, 3.8 creatures with 9.4 power, 1.4 other permanents and 3.2 cards in hand,
+with its commander out in 70% of games.
+
+`tests/test_your_seat.py`, `tests/test_pod_flat_rates.py`.
+
+<a id="0z360"></a>
+
+## 0z360. BUILT, ON -- what the pod's cards do by being there
+
+4.6 of a deck's 18.2 noncreature permanents did nothing; 3.2 do now. The text the
+census could not read was mostly static: 537 such abilities are read now
+(`tools/pod_deck_statics.py`, `edhmc/pod_statics.py`, `pod_static_text`):
+
+- lords and team keywords, by creature type, colour or token;
+- haste from Lightning Greaves and its kind, and what protects on the commander;
+- spells that cost less; "can't be countered"; no spells of yours on its turn;
+- extra land drops, lands out of the graveyard or off the library, spells off it;
+- twice the tokens, counters, Treasures or triggers; Skullclamp.
+
+A game has 0.84 creatures cast before combat for their haste and 0.52 mana saved; the rest
+is rarer. **-0.0141 +-0.0032.** Then the pod learned to fear such a card of a
+rival's as it fears yours (your lists score 25 of them 6.4 on average): **+0.0163
++-0.0029**: some of what the table spends now meets a rival's engine.
+
+NOT MODELLED: clones; untapping everything (Seedborn Muse); a Craterhoof's pump;
+the size of a `*/*` creature; "creatures your opponents control enter tapped";
+The One Ring's protection; sacrifice outlets; rituals; doubled damage;
+proliferate. 12 creatures a deck are still only their bodies, many of them
+because that is all they are.
+
+`tests/test_pod_statics.py`.
+
+<a id="0z361"></a>
+
+## 0z361. FIXED -- a trigger hears what its text names
+
+§0z357 left a trigger once a turn when it named something the reader could not
+say. It can say it now: creature types, the chosen type, power, mana value,
+tokens, a player's first or second of a turn, "once each turn", "one or more".
+Esper Sentinel hears your first noncreature spell of a turn, The One Ring gathers
+burden, Kindred Discovery, Garruk's Uprising and Mirkwood Bats trigger each time.
+New events: a creature of anyone's dying, a discard, each attacker, life lost, an
+opponent's creature entering, yours among them. 9.9 triggers a game (§0z357 had 6
+to 9).
+
+**Found on the way: a cost the reader dropped.** "{T}, sacrifice ten nonland
+permanents: each opponent loses 10 life" was read as a free {T} ability, so a
+pod's Bolas's Citadel drained you for 10 every turn; Lathril's ten Elves too. A
+{T} ability with a further cost is no longer read. The step gave win rate back,
+about +0.011, most of it probably this (not measured apart).
+
+The limit of 20 triggers a round is for a loop. Soul Warden met it honestly once a
+game on a wide board, so only a trigger set off by a trigger counts now.
+
+NOT HEARD: a noncreature permanent of yours entering; the "sacrifice a token" half
+of Mirkwood Bats.
+
+`tests/test_pod_statics.py`, `tests/test_pod_colours.py`.
+
+<a id="0z362"></a>
+
+## 0z362. FIXED -- who goes first is rolled; and the re-fit
+
+103.1: the starting player is chosen at random. You always went first (§0z184
+item 9, a decision then). Now `your_seat` is rolled, the same seat for both lists
+of a pair, and the opponents seated before you take a turn before your first:
+their land, their draw, and a kill that comes a round sooner in the rounds the
+engine counts. 0 to 3 sets a seat; the older pods, without real decks, still
+start after you.
+
+| T20, seeds 94000.., N=300 a deck a seat | first | second | third | last |
+|---|---|---|---|---|
+| mean of seven decks | 0.592 | 0.519 | 0.508 | 0.475 |
+
+Going first is worth 0.12 over going last, in every deck.
+
+### The re-fit
+
+The pod of §0z359-§0z361 is right about more and beats you more, and three seats
+in four are worse than the one you had. Left alone, the mean T20 is 0.44. **The
+rule is that the pod is re-fitted to hold the mean win rate** (§0z195), and one
+knob did it: **`threat_clock_shift` 4.1 -> 0.7**. That is a step towards the
+data: 0 is a kill on the turn the brackets give, and the shift was there to make
+up for a pod whose cards did too little.
+
+Fitted on seeds 5000.. and 80000.., which disagreed (about 0 and 1.1). **Graded on
+seeds 90000..92999, N=3,000 a deck, used for nothing else: +0.0001 +-0.0041**
+(0.5210 before, 0.5211 after).
+
+What the mean hides:
+
+- **Decks moved against each other**: azusa +0.035 +-0.011, rendmaw +0.026,
+  shilgengar +0.018, karlov -0.008, dathonlist -0.016, tivit -0.025, lorehold
+  -0.028 (each +-0.011). Every deck wins less by T10, and all but tivit more after
+  it, so the two that win latest (shilgengar, rendmaw) gain. Azusa gains because its
+  early wins did not fall (0.342 to 0.340); which card does that is not traced.
+- **You are now ground down as often as killed**: 0.246 of games lost to damage in
+  the pod's turns from 0.121, and 0.214 to a kill from 0.348.
+- **The win rate at T10 fell by 0.025** (0.269 to 0.244), and games are 0.35 of a
+  turn longer (10.37). Only T20 was held.
+
+`experiment.POD_PRE_0Z358` is the pod before, but for the scores and what the
+census reads. `tests/test_your_seat.py`.
+`results/fit_0z358_seat_statics_20261222.txt` has every number.

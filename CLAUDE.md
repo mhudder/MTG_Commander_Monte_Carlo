@@ -54,7 +54,7 @@ verifies every citation resolves. Reorganise `KNOWN_ISSUES.md` around its ids;
                     (the pod's noncreatures, §0z344), stack (§0z345),
                     pod_kills (§0z346), pod_decks (each opponent's
                     real deck and hand, §0z348) with pod_colours,
-                    pod_events and pod_theft (§0z354-§0z357),
+                    pod_events, pod_theft and pod_statics (§0z354-§0z361),
                     experiment (paired A/B), pending (ledger), registry, decks/
     tools/          entry points          diagnostics/  diag_* / run_*
     tests/          pinned mechanisms     results/      tables, logs; caches/
@@ -233,6 +233,10 @@ Each was expensive to learn. The `§` has the evidence; `docs/archive/CLAUDE_202
   is ordinary.** Suspect the engine before the card. Check the MECHANISM
   COUNTERS (`blood_made`, `landfall_triggers`, `opponents_killed`): a
   mechanism that fires zero times is unmistakable.
+- **Two sides of a comparison are read the same way** (§0z359): the table
+  weighed your real board against a rival's by a formula 12 points high, and
+  aimed elsewhere. **A list scored low on `Card.threat` is flattered**
+  (§0z358): `test_threat_scale` holds a new list to the common scale.
 - **A lump the model grants hides the parts it should be built from**
   (§0z346): 40 power from nowhere hid creatures the pod had paid for and
   that never attacked. Build it from the board, and see what is missing.
