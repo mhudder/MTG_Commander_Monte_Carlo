@@ -694,7 +694,8 @@ POD_DEFAULTS = {
     # 4.0 -> 4.3: the re-fit after §0z346's combat kills, with `kill_pump`.
     # 4.3 -> 3.5: the re-fit after §§0z348-0z352, the pod's real decks, which
     # beat you with their cards, so the clock gives some back (§0z352).
-    "threat_clock_shift": 3.5,
+    # 3.5 -> 4.1: the re-fit after §§0z353-0z357, whose pod needs its colours.
+    "threat_clock_shift": 4.1,
     "pod_responses": True,
     # §0z264, the owner, 2026-11-26: "take the cost cap". An arriving body
     # costs at most its opponent's sources this turn. `experiment.

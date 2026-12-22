@@ -164,7 +164,8 @@ def run_cases():
         ready.append(OPP.single_target_ready(g, damn))
     check("A Damn's reach from its clause; ready only with a creature piece",
           (OPP.SINGLE_TARGET["Damn"], ready),
-          (OPP.Reach(frozenset({"Creature"}), 1, 99, 0, destroys=True),
+          (OPP.Reach(frozenset({"Creature"}), 1, 99, 0, destroys=True,
+                     name="Damn"),
            [True, False, False, False]))
 
     base, over = {"B": 2}, OPP.OVERLOAD_WIPES["Damn"]

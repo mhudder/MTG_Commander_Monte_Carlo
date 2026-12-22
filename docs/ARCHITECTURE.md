@@ -100,6 +100,11 @@ Read this before changing code: what else a change touches.
    edhmc/pod_decks.py     each opponent's real deck: library, hand, graveyard, what it
                           casts and what its cards' text does (§0z348-§0z350); called
                           by opponents.py a step at a time
+   edhmc/pod_colours.py   what each of its mana can pay for (§0z354), and
+                          protection on both sides (§0z355)
+   edhmc/pod_events.py    "whenever": told of a cast, draw, land or creature by
+                          the code that makes it, it triggers each time (§0z357)
+   edhmc/pod_theft.py     what it takes control of, and how it comes back (§0z356)
    edhmc/pod_kills.py     a combat kill as that opponent's attack, with its own
                           creatures (§0z346); called from its combat step
    edhmc/stack.py         spells answering spells (§0z345): every counterspell,

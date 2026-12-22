@@ -1,0 +1,75 @@
+Section 0z353-0z357, item 62: the pod's four gaps. Paired, seven active decks, turns=20.
+
+STAGES, seeds 5000..5999, N=1000, each arm on the one before (data = card data, protection and theft)
+deck                    data          +rivals          +colour          +events
+rendmaw     0.3320 (+0.0000) 0.3520 (+0.0200) 0.3910 (+0.0390) 0.3820 (-0.0090)
+lorehold    0.4950 (+0.0000) 0.5120 (+0.0170) 0.5290 (+0.0170) 0.5210 (-0.0080)
+karlov      0.5990 (+0.0000) 0.6200 (+0.0210) 0.6220 (+0.0020) 0.6150 (-0.0070)
+tivit       0.6300 (+0.0000) 0.6590 (+0.0290) 0.6770 (+0.0180) 0.6660 (-0.0110)
+shilgengar  0.5220 (+0.0000) 0.5400 (+0.0180) 0.5360 (-0.0040) 0.5390 (+0.0030)
+azusa       0.5430 (+0.0000) 0.5550 (+0.0120) 0.5630 (+0.0080) 0.5550 (-0.0080)
+dathonlist  0.6890 (+0.0000) 0.6980 (+0.0090) 0.7070 (+0.0090) 0.7000 (-0.0070)
+mean                  0.5443           0.5623           0.5750           0.5683
+data stolen from you 0.011, from a rival 0.012 a game
++rivals stolen from you 0.011, from a rival 0.011 a game
++colour stolen from you 0.013, from a rival 0.012 a game
++events stolen from you 0.012, from a rival 0.013 a game
+
+FIT, seeds 5000..5999, N=1000, all on; the pod before on the same seeds: 0.5444
+deck                     4.0              4.5
+rendmaw     0.3660 (+0.0000) 0.3440 (-0.0220)
+lorehold    0.5110 (+0.0000) 0.5090 (-0.0020)
+karlov      0.5940 (+0.0000) 0.5720 (-0.0220)
+tivit       0.6550 (+0.0000) 0.6350 (-0.0200)
+shilgengar  0.5280 (+0.0000) 0.4920 (-0.0360)
+azusa       0.5480 (+0.0000) 0.5050 (-0.0430)
+dathonlist  0.6680 (+0.0000) 0.6270 (-0.0410)
+mean                  0.5529           0.5263
+4.0 stolen from you 0.012, from a rival 0.011 a game
+4.5 stolen from you 0.012, from a rival 0.007 a game
+
+GRADE, seeds 50000..52999, clock 4.1, against the pod before (afee39a)
+rendmaw     n=3000 T20 0.3540->0.3590 +0.0050 se 0.0092  countered 0.55->0.39
+lorehold    n=3000 T20 0.4920->0.5033 +0.0113 se 0.0092  countered 0.64->0.47
+karlov      n=3000 T20 0.5873->0.6010 +0.0137 se 0.0087  countered 0.68->0.49
+tivit       n=3000 T20 0.6353->0.6477 +0.0123 se 0.0087  countered 0.60->0.44
+shilgengar  n=3000 T20 0.4833->0.4980 +0.0147 se 0.0094  countered 0.57->0.41
+azusa       n=3000 T20 0.5323->0.5203 -0.0120 se 0.0094  countered 0.70->0.51
+dathonlist  n=3000 T20 0.6607->0.6407 -0.0200 se 0.0092  countered 0.41->0.28
+mean +0.0036 se 0.0034
+before T20 0.5350 turns 10.17 routes {0: 0.5356, 1: 0.1456, 2: 0.3093, 3: 0.0021, 4: 0.0024, 5: 0.005} stolen you 0.0000 rival 0.0000
+after T20 0.5386 turns 9.98 routes {0: 0.5393, 1: 0.111, 2: 0.3391, 3: 0.0024, 4: 0.0037, 5: 0.0045} stolen you 0.0194 rival 0.0242
+
+AZUSA'S DROP, seeds 45000..46999, N=2000 (old = POD_PRE_0Z348, nc = nothing of yours countered)
+azusa      old        won 0.5375 minus new +0.0145 se 0.0142 dmg 0.0
+azusa      new        won 0.5230 minus new +0.0000 se 0.0000 dmg 0.0
+azusa      old_nc     won 0.5520 minus new +0.0290 se 0.0142 dmg 0.0
+azusa      new_nc     won 0.5795 minus new +0.0565 se 0.0073 dmg 0.0
+azusa      new_noed   won 0.5270 minus new +0.0040 se 0.0033 dmg 0.0
+azusa      new_nodis  won 0.5245 minus new +0.0015 se 0.0017 dmg 0.0
+karlov     old        won 0.5940 minus new -0.0055 se 0.0133 dmg 0.0
+karlov     new        won 0.5995 minus new +0.0000 se 0.0000 dmg 0.0
+karlov     old_nc     won 0.6150 minus new +0.0155 se 0.0133 dmg 0.0
+karlov     new_nc     won 0.6490 minus new +0.0495 se 0.0060 dmg 0.0
+karlov     new_noed   won 0.6040 minus new +0.0045 se 0.0030 dmg 0.0
+karlov     new_nodis  won 0.6025 minus new +0.0030 se 0.0016 dmg 0.0
+lorehold   old        won 0.4940 minus new +0.0120 se 0.0144 dmg 0.0
+lorehold   new        won 0.4820 minus new +0.0000 se 0.0000 dmg 0.0
+lorehold   old_nc     won 0.5095 minus new +0.0275 se 0.0143 dmg 0.0
+lorehold   new_nc     won 0.5445 minus new +0.0625 se 0.0080 dmg 0.0
+lorehold   new_noed   won 0.4840 minus new +0.0020 se 0.0032 dmg 0.0
+lorehold   new_nodis  won 0.4840 minus new +0.0020 se 0.0020 dmg 0.0
+
+THREAT SCORES, seeds 43000..43999, N=1000 (ramp0 = ramp, rocks, tutors at the stand-in)
+azusa      asis       won 0.5340 d +0.0000 se 0.0000 countered 0.632
+azusa      ramp0      won 0.5410 d +0.0070 se 0.0050 countered 0.582
+azusa      podrule    won 0.5770 d +0.0430 se 0.0095 countered 0.326
+azusa      nocounter  won 0.6000 d +0.0660 se 0.0108 countered 0.000
+lorehold   asis       won 0.5100 d +0.0000 se 0.0000 countered 0.566
+lorehold   ramp0      won 0.5100 d +0.0000 se 0.0037 countered 0.536
+lorehold   podrule    won 0.5260 d +0.0160 se 0.0089 countered 0.254
+lorehold   nocounter  won 0.5570 d +0.0470 se 0.0110 countered 0.022
+tivit      asis       won 0.6380 d +0.0000 se 0.0000 countered 0.572
+tivit      ramp0      won 0.6390 d +0.0010 se 0.0022 countered 0.562
+tivit      podrule    won 0.6580 d +0.0200 se 0.0086 countered 0.222
+tivit      nocounter  won 0.6990 d +0.0610 se 0.0098 countered 0.000

@@ -405,6 +405,11 @@ Each row is a headline and its key number, at most 250 characters
 | [0z350](#0z350) | BUILT, ON | **The pod's other permanents do what they say** (item 62 C), planeswalkers one printed ability a turn |
 | [0z351](#0z351) | FIXED | **No fixed first turns for the pod** (item 62 D): it attacks and answers when its cards let it; nothing moved |
 | [0z352](#0z352) | FIXED | **You attack the pod's planeswalkers, damage stays marked, hexproof** (item 62 E); and what A to E are worth together, with the re-fit |
+| [0z353](#0z353) | ANSWERED | **Azusa's drop is the whole table's**: the pod's counterspells are real cards now and every deck pays about 0.05 for them. Fixed on the way: only you were countered, never a rival's engine |
+| [0z354](#0z354) | BUILT, ON | **The pod's mana has colours** (item 62): a source for every coloured symbol, off its real lands, rocks and creatures |
+| [0z355](#0z355) | FIXED | **Protection from something**, on the pod's creatures and on yours (item 62): no target, no block, no damage |
+| [0z356](#0z356) | BUILT, ON | **The pod steals** (item 62): for good or for the turn, back to its owner when it dies or the thief is out. Rare |
+| [0z357](#0z357) | BUILT, ON | **"Whenever" is every time** (item 62): nine events, your spells and draws among them; and what the four gaps are worth together, with the re-fit |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -30407,3 +30412,143 @@ What the mean hides:
   0.337, ground down 0.150 from 0.129.
 - **Azusa fell by 0.033 +-0.013**, the only deck past two bars. Not taken
   apart.
+
+<a id="0z353"></a>
+
+## 0z353. ANSWERED -- Azusa's drop is the whole table's, and rivals counter each other now
+
+§0z352 left Azusa's -0.033 +-0.013 not taken apart (the owner, 2026-12-22:
+"look into Azusa's drop").
+
+**It is not Azusa's.** On two more blocks of fresh seeds it is -0.027 +-0.017
+(40000.., N=1,500) and -0.015 +-0.014 (45000.., N=2,000): the first was the
+largest of seven rows, read because it was the largest.
+
+**What there is of it is counterspells, and every deck pays them.** The pod of
+§0z348 holds real ones and casts them when it has the mana, so yours meet 0.5 to
+0.65 a game where they met 0.1 to 0.2. With nothing of yours countered in either
+pod, all three decks do BETTER against the new one:
+
+| seeds 45000.., N=2,000 | old pod | new pod | old, none countered | new, none countered |
+|---|---|---|---|---|
+| azusa | 0.5375 | 0.5230 | 0.5520 | 0.5795 |
+| karlov | 0.5940 | 0.5995 | 0.6150 | 0.6490 |
+| lorehold | 0.4940 | 0.4820 | 0.5095 | 0.5445 |
+
+**Azusa's scores are not to blame either.** 90% of its spells carry a `threat`
+of 4 or more, the bar for a counterspell, where other lists carry 24% to 80%; but
+they are what its cards would score by their mana value and what they do (a line
+through all the lists' scores leaves +0.07 for Azusa, +1.04 for Karlov). Its ramp
+is the exception (Cultivate 4.0, and 0 in three other lists): worth +0.007
++-0.005 to it. **For the owner: 28 cards score differently in two lists.**
+
+**One fault found: only you were countered.** An opponent's counterspell answered
+your spells, a rival's wrath, answer or finisher, never a rival's engine. Now it
+answers whoever casts what it fears (`pod_rivals_counter`), by the rule it answers
+you by: the same bar, then the same odds. Their spells are scored on your scale:
+the stand-in your unscored cards have, and for a card that keeps doing something
+the line through your 89 scored cards of that kind (5.3 + 0.38 a mana). A quarter
+of what they cast is worth one.
+
+`tests/test_pod_colours.py`, case Q.
+
+<a id="0z354"></a>
+
+## 0z354. BUILT, ON -- the pod's mana has colours
+
+Item 62 (the owner, 2026-12-22: "fix those gaps"). 106.1, 202.1, 601.2f-h.
+
+Each opponent's lands, rocks and mana creatures make what the cards make
+(Scryfall's `produced_mana`; a fetch land what it can find), a Treasure any
+colour. A spell needs a source for every coloured symbol of its cost at once, and
+paying takes the least flexible source that fits. The land it plays or searches
+for is the one that lets it cast the most of its hand. `edhmc/pod_colours.py`,
+`pod_coloured_mana`.
+
+Not coloured: an activated ability's cost, an overload, a route's pieces (the
+clock says when those come down). A mulligan counts lands only.
+
+<a id="0z355"></a>
+
+## 0z355. FIXED -- protection from something
+
+702.16b-f, 702.11d. A creature with protection from a quality can't be targeted
+by a card with it, can't be blocked by one and takes no damage from one it
+fights; "hexproof from" is the targeting alone; a wrath still takes it. Read off
+the cards on both sides: 18 of the pod's, and your Karmic Guide and Auriok
+Champion (`_evasion.PROTECTION_FROM`, generated). About one of the pod's decks in
+ten holds one.
+
+Not read: an Aura or Equipment falling off, protection from a tribe, and a grant.
+
+<a id="0z356"></a>
+
+## 0z356. BUILT, ON -- the pod steals
+
+110.2, 108.3, 404.2, 613.1b, 800.4a. 35 cards take control of something, for good
+or for the turn (Agent of Treachery, Insurrection). What is taken neither dies nor
+enters; it is a sick creature for its new controller, or, borrowed, attacks this
+turn and goes home at the cleanup step; it goes to its OWNER's graveyard, hand or
+command zone; and it comes back when the thief leaves the game. Your stolen
+commander can't be cast until it dies. `edhmc/pod_theft.py`; no switch, it is what
+the cards say.
+
+It is rare: 0.02 of your permanents a game and 0.02 of each other's.
+
+Your creature keeps its size and keywords and loses its text in the thief's
+hands, and your other permanents do nothing there: a floor on the theft. A rival's
+card keeps its text. Gilded Drake's exchange gives you nothing. A steal limited by
+power or mana value is not read.
+
+<a id="0z357"></a>
+
+## 0z357. BUILT, ON -- "whenever" is every time, and what the four are worth
+
+603.2, 603.3. "Whenever you cast a spell", "whenever a land enters", "whenever an
+opponent draws a card" (nine such events, 219 of the pod's cards) worked once a
+turn in their controller's upkeep. They now trigger each time, on anyone's turn,
+yours included: your spells and draws feed Rhystic Study, Consecrated Sphinx and
+Nekusar. `edhmc/pod_events.py`, `pod_event_triggers`. 6 to 9 triggers a game.
+
+- **"Unless that player pays {1}"**: an opponent pays from what its best card
+  leaves. You settle at the end of your turn, from mana you did not use and no
+  instant in your hand needs: the pod's own rule with your Rhystic Study
+  (§0z246).
+- What would take a permanent or a card from you on your own turn waits for its
+  end, because the engines cast from a snapshot of the board.
+- One ability triggers 20 times a round at most, where a real loop would end the
+  game.
+- Still once a turn: Esper Sentinel, The One Ring, Kindred Discovery, and other
+  limits or tribes the reader does not carry. A permanent of yours entering is
+  not heard.
+
+**Found on the way: a killing attack was not one event.** A trigger or your
+Teferi's Protection in the middle of it could change the bodies it was counting
+(510.2, §0z348's fault in a fifth place). It waits now.
+
+### What they are worth, and the re-fit
+
+@@STAGES@@
+
+A pod that needs its colours is weaker, and one that counters everyone counters
+you less; triggers give a little of it back.
+
+**`threat_clock_shift` 3.5 -> 4.1**, one knob, fitted on seeds 5000.. (T20
+0.5529 at 4.0 and 0.5263 at 4.5, against 0.5444 to hold). **Graded on seeds
+50000..52999, N=3,000, which nothing was fitted on: +0.0036 +-0.0034** (0.5386
+against 0.5350). No deck is past 2.2 bars.
+
+What the mean hides:
+
+- **Spells of yours countered fell** from 0.41 to 0.70 a game, by deck, to 0.28 to
+  0.51: the rest of the table is countered too.
+- **Losses moved back from the ground to the kill**, the earlier clock: to a kill
+  0.339 of games from 0.309, ground down 0.111 from 0.146. Games are 0.2 of a
+  turn shorter (9.98).
+- **Dathon's list lost 0.020 +-0.009 and Azusa 0.012 +-0.009**; the other five
+  gained 0.005 to 0.015.
+
+`experiment.POD_PRE_0Z353` is the pod before, but for the card data and what has
+no switch: with the old data it is the same in 1,395 games of 1,400, and the
+other five are the killing attack that waits. `tests/test_pod_colours.py`, 17
+cases, 15 mutations. Measured in `results/fit_0z353_pod_gaps_20261222.txt`.

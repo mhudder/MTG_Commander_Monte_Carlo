@@ -523,13 +523,23 @@ def fetch_lands(g, o, n) -> None:
     EV.tell(g, "landfall", o, n=n)
 
 
+# What a card that does something again and again scores in the lists whose
+# scores the owner's decks carry (`Card.threat`): 89 such cards of theirs are in
+# the census, and the line through them is this (§0z353).
+BUSY_THREAT, BUSY_THREAT_PER_MV, TOP_THREAT = 5.3, 0.38, 9.0
+
+
 def spell_threat(card) -> float:
     """How much another player wants this spell countered, on the scale the
-    table reads yours by (`opponents.counter_threat`, 9 at most)."""
-    busy = 2.0 * card.busy
+    table reads yours by (`opponents.counter_threat`, 9 at most): its stand-in
+    for a card with no score, and for one that keeps doing something what
+    yours of that kind score."""
+    out = card.mv * 0.5
     if card.kind == "creature":
-        return min(9.0, max(card.body.power * 0.8, card.mv * 0.5) + busy)
-    return min(9.0, card.mv * 0.5 + busy + 2.0 * (card.kind == "finisher"))
+        out = max(out, card.body.power * 0.8)
+    if card.busy:
+        out = max(out, BUSY_THREAT + BUSY_THREAT_PER_MV * card.mv)
+    return min(TOP_THREAT, out + 2.0 * (card.kind == "finisher"))
 
 
 def rivals_counter(g, o, card) -> bool:

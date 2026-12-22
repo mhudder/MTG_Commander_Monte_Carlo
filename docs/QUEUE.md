@@ -808,7 +808,12 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     E. its planeswalkers attacked, damage marked, hexproof (§0z352).
     Left out by the owner's yes: poison, extra combats, land destruction,
     countering abilities. You taking the first turn stays (§0z184 item 9).
+    **The four gaps those left: DONE 2026-12-22** (the owner: "look into
+    Azusa's drop and fix those gaps, no rebuild yet"), one re-fit: coloured
+    mana (§0z354), protection (§0z355), stealing (§0z356), every "whenever"
+    each time (§0z357). Azusa's drop was the whole table's counterspells, and
+    rivals now counter each other too (§0z353).
     **What is next is the owner's**: the one rebuild, or more engine work.
-    Known gaps, none measured: coloured mana for the pod, protection from
-    something on its creatures, stealing, and "whenever you cast" text more
-    than once a turn.
+    A question for the owner, not blocking: 28 cards carry a different
+    `threat` in two lists (§0z353: Cultivate is 4.0 in Azusa and 0 in three
+    others).

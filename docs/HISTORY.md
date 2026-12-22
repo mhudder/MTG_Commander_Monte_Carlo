@@ -4341,3 +4341,13 @@ planeswalkers, and damage stays marked for the turn. The largest effect is the
 creatures' text. `threat_clock_shift` went from 4.3 to 3.5, since the pod now
 beats you with cards and needs its kill clock less. No table was rebuilt.
 `KNOWN_ISSUES.md` §§0z348-0z352; queue item 62.
+
+## 2026-12-22 -- the pod's colours, thefts and triggers (§0z353 to §0z357)
+
+"look into Azusa's drop and fix those gaps, no rebuild yet". Azusa's drop shrank
+on fresh seeds and is what every deck pays: the pod's counterspells are real
+cards now. The fault behind it was that only you were ever countered. The four
+gaps: the pod needs the colours its cards cost, protection from something works
+on both sides, 35 cards steal, and nine kinds of "whenever" trigger every time
+instead of once a turn, your spells and draws included. `threat_clock_shift`
+went from 3.5 to 4.1. No table was rebuilt. `KNOWN_ISSUES.md` §§0z353-0z357; queue item 62.

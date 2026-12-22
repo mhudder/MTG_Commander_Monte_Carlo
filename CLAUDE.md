@@ -53,7 +53,8 @@ verifies every citation resolves. Reorganise `KNOWN_ISSUES.md` around its ids;
                     voting, opponents (shared pod model), pod_permanents
                     (the pod's noncreatures, §0z344), stack (§0z345),
                     pod_kills (§0z346), pod_decks (each opponent's
-                    real deck and hand, §0z348),
+                    real deck and hand, §0z348) with pod_colours,
+                    pod_events and pod_theft (§0z354-§0z357),
                     experiment (paired A/B), pending (ledger), registry, decks/
     tools/          entry points          diagnostics/  diag_* / run_*
     tests/          pinned mechanisms     results/      tables, logs; caches/
