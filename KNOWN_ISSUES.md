@@ -30268,8 +30268,8 @@ number. `CLAUDE.md`'s "Standing findings" is the short version.
 rules as the guide; "yes, build all of those in that order, no rebuild yet"
 (item 62, A to E: this section and §§0z349 to 0z352). `edhmc/pod_decks.py`;
 `pod_real_decks` False (`experiment.POD_PRE_0Z348`) is the pod before,
-bit-identical on the seven active decks at 150 to 400 seeds but for two counters
-nothing plays by. `tests/test_pod_decks.py`; `results/fit_0z348_real_decks_20261222.txt`.
+bit-identical on the seven active decks at 500 seeds but for one read counter in
+Shilgengar that nothing plays by. `tests/test_pod_decks.py`; `results/fit_0z348_real_decks_20261222.txt`.
 
 **What it did.** An opponent's creatures came from a pool that never ran out,
 its removal, wraths and counterspells were a chance each turn, and it had no
@@ -30298,6 +30298,14 @@ spell needs a target worth `pod_answer_bar` (3.0), and an instant waits when tha
 costs no play. A wrath is cast when the strongest board against it outweighs its
 own by `pod_wipe_margin` (8 power). With six mana and a counterspell in hand it
 keeps the mana up.
+
+**Fifteen knobs are stranded**: set with real decks, they change nothing. What was
+a share or a rate is a card now. They are the four `destroy_share*`,
+`first_wipe_turn`, `held_answer_share`, `pod_black_share`, `pod_body_hand`,
+`pod_body_power_max`, `pod_engine_cards`, `pod_growth_rate`, `pod_rate_scale`,
+`pod_removal_mana`, `pod_utility_power_max` and `pod_utility_share` (read in 40
+games of each active deck, both ways). A row that used to swing on
+`destroy_share` (§0z87, §0z96) does not any more.
 
 ### Found on the way
 

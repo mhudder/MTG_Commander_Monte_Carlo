@@ -366,7 +366,8 @@ def untap(g, o) -> None:
     """502.3: every land and rock makes its mana again."""
     d = o.deck
     d.before, d.drew, d.struck = d.drew, 0, ([], [])
-    o.treasures = min(o.treasures, max(0.0, o.mana_left))
+    o.treasures = (min(o.treasures, max(0.0, o.mana_left))
+                   if OPP.TREASURE_KEPT else 0.0)
     o.mana_lost = 0.0                      # read off the permanents, below
     rocks = rock_mana(o) - o.rocks_tapped
     o.rocks_tapped = 0.0

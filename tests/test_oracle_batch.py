@@ -395,7 +395,7 @@ def main() -> int:
                  "holds_back", "commander_shrouded", "wipe_phased_out")
         real = {n: getattr(OPP, n) for n in names}
 
-        def try_protect(g, roll, event=None, victim=None):
+        def try_protect(g, roll, event=None, victim=None, spell=True):
             cfg = g.cfg
             old = cfg.get("protection_cards")
             if isinstance(g, KA.KarlovGame) and old == ():

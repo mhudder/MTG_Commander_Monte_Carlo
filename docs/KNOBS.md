@@ -7,7 +7,7 @@ be renamed without this file changing. That is §0q's rule (a
 hand-maintained name set is a claim, and claims rot) applied to
 configuration.
 
-Derived at `2c10949` from 56 engine sources.
+Derived at `22db3ef` from 56 engine sources.
 
 **512 knobs, 748 call sites.**
 
@@ -355,7 +355,7 @@ show up first.
 | `pile_dig` | `True` | 2 | `edhmc/tivit.py:1413` | §0z217 | yes | yes |
 | `pile_dig_rounds` | `3` | 1 | `edhmc/tivit.py:1460` | §0z217 | yes | **never** |
 | `pilot_life_value` | `0.0` | 1 | `edhmc/opponents.py:7832` | §0z198 | yes | yes |
-| `pod_answer_bar` | `3.0` | 2 | `edhmc/pod_decks.py:748` |  | yes | **never** |
+| `pod_answer_bar` | `3.0` | 2 | `edhmc/pod_decks.py:749` |  | yes | **never** |
 | `pod_answer_mana` | `True` | 1 | `edhmc/opponents.py:1771` |  | yes | yes |
 | `pod_attack_rate` | `<none>` | 1 | `edhmc/opponents.py:6297` | §0z199 | yes | yes |
 | `pod_attack_safety` | `True` | 2 | `edhmc/opponents.py:6725` | §0z199 | yes | yes |
@@ -372,11 +372,11 @@ show up first.
 | `pod_clock_rounds` | `True` | 1 | `edhmc/opponents.py:3040` | §0z86 | yes | yes |
 | `pod_commanders` | `True` | 2 | `edhmc/opponents.py:627` | §0z341 | yes | yes |
 | `pod_creature_card_share` | `0.33` | 1 | `edhmc/karlov.py:2355` | §0z348 | yes | **never** |
-| `pod_creature_text` | `True` | 1 | `edhmc/pod_decks.py:934` |  | yes | yes |
+| `pod_creature_text` | `True` | 1 | `edhmc/pod_decks.py:935` |  | yes | yes |
 | `pod_damage_full_pod` | `True` | 1 | `edhmc/opponents.py:7275` | §0u | yes | yes |
 | `pod_develop_gated` | `True` | 3 | `edhmc/opponents.py:598` | §0z264 | yes | yes |
 | `pod_end_steps_early` | `True` | 2 | `edhmc/opponents.py:4810` | §0z185 | yes | yes |
-| `pod_engine_cards` | `1.0` | 1 | `edhmc/pod_permanents.py:230` |  | **no** | **never** |
+| `pod_engine_cards` | `1.0` | 1 | `edhmc/pod_permanents.py:230` |  | yes | **never** |
 | `pod_extra_cards` | `True` | 1 | `edhmc/opponents.py:1680` | §0z17 | yes | yes |
 | `pod_gate_pieces` | `True` | 1 | `edhmc/opponents.py:1946` | §0z264 | yes | **never** |
 | `pod_gate_reserve` | `False` | 4 | `edhmc/opponents.py:2093` | §0z343 | yes | yes |
@@ -391,7 +391,7 @@ show up first.
 | `pod_mana` | `True` | 3 | `edhmc/opponents.py:336` | §0z236 | yes | yes |
 | `pod_mana_creatures` | `True` | 4 | `edhmc/opponents.py:641` | §0z247 | yes | yes |
 | `pod_more_keywords` | `True` | 1 | `edhmc/opponents.py:576` |  | yes | yes |
-| `pod_permanent_text` | `True` | 1 | `edhmc/pod_decks.py:936` |  | yes | **never** |
+| `pod_permanent_text` | `True` | 1 | `edhmc/pod_decks.py:937` |  | yes | **never** |
 | `pod_permanents` | `True` | 1 | `edhmc/pod_permanents.py:68` |  | yes | yes |
 | `pod_rate_scale` | `POD_RATE_SCALE` | 1 | `edhmc/opponents.py:1433` | §0z242 | yes | yes |
 | `pod_reads_battlefield_creatures` | `True` | 1 | `edhmc/opponents.py:2977` | §0z149 | yes | yes |
@@ -406,7 +406,7 @@ show up first.
 | `pod_threats` | `True` | 2 | `edhmc/opponents.py:332` | §0z131 | yes | yes |
 | `pod_utility_power_max` | `2` | 2 | `edhmc/opponents.py:631` | §0z199 | yes | **never** |
 | `pod_utility_share` | `0.3` | 1 | `edhmc/opponents.py:659` | §0z199 | yes | yes |
-| `pod_wipe_margin` | `8.0` | 1 | `edhmc/pod_decks.py:887` |  | yes | **never** |
+| `pod_wipe_margin` | `8.0` | 1 | `edhmc/pod_decks.py:888` |  | yes | **never** |
 | `populate_soul_first` | `True` | 1 | `edhmc/trostani.py:1761` | §0t | yes | **never** |
 | `predict_from_bodies` | `True` | 1 | `edhmc/opponents.py:8605` | §0z203 | yes | yes |
 | `processor_floor` | `12` | 1 | `edhmc/trostani.py:1099` |  | yes | yes |
@@ -609,12 +609,12 @@ passes the liveness run (§0z126).
 
 ## The knobs no document mentions
 
-**52 of 512.** Not an error — most knobs are
+**51 of 512.** Not an error — most knobs are
 ordinary internals — but this is exactly the set the "say the knob out
 loud" rule cannot currently be applied to, because nobody reading the
 docs knows they exist.
 
-`altar_mana`, `castle_ardenvale`, `citadel_allin_life`, `citadel_allin_outs`, `clamp_cap`, `combat_defender`, `crusher_text`, `crystal_vein`, `dathon_max`, `dawn_draws_per_turn`, `delina_rolls`, `destroy_share_wipe`, `eldrazi_temple`, `elspeth_ult`, `elspeth_ult_creatures`, `farewell_modes`, `greater_good_response_min`, `hand_cap`, `high_market`, `invoke_mv_cap`, `land_outlets`, `library_clock_mult`, `library_clock_rounds`, `locthwain`, `locthwain_life_floor`, `locthwain_max_loss`, `magistrate_token_cap`, `monument_order`, `nykthos_devotion`, `on_the_draw`, `opp_vote_selfish_agree`, `pearl_lifelink_cap`, `petrified_field`, `pod_engine_cards`, `protect_min`, `queen_soldier`, `realms_late_lands`, `sac_in_response`, `selenia_curse_target`, `shigeki_min_library`, `shilgengar_sac_policy`, `spock_text`, `starting_life`, `strip_pod_lands`, `surveil_land_floor`, `thomil_lord_fodder`, `tutor_targets`, `welcome_mana`, `wildspeaker_mode`, `wipe_gate_perms`, `wipe_response`, `zuran_max_sacs`
+`altar_mana`, `castle_ardenvale`, `citadel_allin_life`, `citadel_allin_outs`, `clamp_cap`, `combat_defender`, `crusher_text`, `crystal_vein`, `dathon_max`, `dawn_draws_per_turn`, `delina_rolls`, `destroy_share_wipe`, `eldrazi_temple`, `elspeth_ult`, `elspeth_ult_creatures`, `farewell_modes`, `greater_good_response_min`, `hand_cap`, `high_market`, `invoke_mv_cap`, `land_outlets`, `library_clock_mult`, `library_clock_rounds`, `locthwain`, `locthwain_life_floor`, `locthwain_max_loss`, `magistrate_token_cap`, `monument_order`, `nykthos_devotion`, `on_the_draw`, `opp_vote_selfish_agree`, `pearl_lifelink_cap`, `petrified_field`, `protect_min`, `queen_soldier`, `realms_late_lands`, `sac_in_response`, `selenia_curse_target`, `shigeki_min_library`, `shilgengar_sac_policy`, `spock_text`, `starting_life`, `strip_pod_lands`, `surveil_land_floor`, `thomil_lord_fodder`, `tutor_targets`, `welcome_mana`, `wildspeaker_mode`, `wipe_gate_perms`, `wipe_response`, `zuran_max_sacs`
 
 ## The knobs nothing has ever set
 

@@ -243,7 +243,6 @@ POD_V4 = dict(_POD_DEFAULTS)
 POD_PRE_COMBAT = {
     "pod_real_decks": False,
     "attack_pod_walkers": False,
-    "threat_clock_shift": 4.3,      # as before §0z352's re-fit
     "attacker_deaths": False,
     "you_block": False,
     "rival_combat": False,
@@ -260,7 +259,6 @@ POD_PRE_COMBAT = {
 POD_PRE_ITEM45 = {
     "pod_real_decks": False,
     "attack_pod_walkers": False,
-    "threat_clock_shift": 4.3,      # as before §0z352's re-fit
     "route_kills": False,
     "pod_attacks_walkers": False,
     "held_answers": False,
@@ -277,7 +275,6 @@ POD_PRE_ITEM45 = {
 POD_PRE_ITEM50 = {
     "pod_real_decks": False,
     "attack_pod_walkers": False,
-    "threat_clock_shift": 4.3,      # as before §0z352's re-fit
     "pod_mana": False,
     "pod_answer_mana": False,
     "pod_tax_mana": False,
@@ -292,7 +289,6 @@ POD_PRE_ITEM50 = {
 POD_PRE_ITEM52 = {
     "pod_real_decks": False,
     "attack_pod_walkers": False,
-    "threat_clock_shift": 4.3,      # as before §0z352's re-fit
     "pod_mana_creatures": False,
 }
 
@@ -302,7 +298,6 @@ POD_PRE_ITEM52 = {
 POD_PRE_0Z264 = {
     "pod_real_decks": False,
     "attack_pod_walkers": False,
-    "threat_clock_shift": 4.3,      # as before §0z352's re-fit
     "pod_body_mv_cap": False,
 }
 
@@ -312,7 +307,6 @@ POD_PRE_0Z264 = {
 POD_PRE_0Z266 = {
     "pod_real_decks": False,
     "attack_pod_walkers": False,
-    "threat_clock_shift": 4.3,      # as before §0z352's re-fit
     "pod_develop_gated": False,
     "pod_gate_reserve": True,
     "pod_growth_rate": 0.7,

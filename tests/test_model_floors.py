@@ -50,7 +50,9 @@ MUTATIONS, WRITTEN BEFORE THE FIRST RUN, exact sets:
   `threat_of` returns 0 (the table sees creature power only)  -> B
   every clock is aimed at you (its roll always under your share) -> D
     (since §0z346 with every kill in the main phase: aimed alone it no longer
-    breaks D, because a combat kill that is not lethal is held)
+    breaks D, because a combat kill that is not lethal is held; since §0z352
+    with the clocks `AIMED_SOONER` rounds sooner too, the pod's own having
+    moved later in that re-fit)
 
   The share is read inside `_clock_seat` BEFORE the aim is rolled, so the
   second mutation leaves B and C's numbers as they were; it ends every game
@@ -72,6 +74,7 @@ from edhmc.registry import ACTIVE, DECKS
 MUTATE = "--mutate" in sys.argv
 N = 300
 SEED0 = 5000
+AIMED_SOONER = 5.0
 PASS, FAIL = [], []
 
 FLOOR_WIN, FLOOR_LOSS = 0.08, 0.88
@@ -111,6 +114,9 @@ def leg(deck_name, nothing):
     if nothing:
         lst = do_nothing(lst)
     cfg = dict(DEFAULT_CFG, turns=20, watch=frozenset())
+    if _INNER[0] is not _REAL_SEAT:
+        cfg["threat_clock_shift"] = AIMED_SOONER + OPP.pod_knob(
+            cfg, "threat_clock_shift")
     sim = DECKS[deck_name].sim
     del _FIRES[:]
     won = lost = 0

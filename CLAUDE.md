@@ -247,6 +247,10 @@ Each was expensive to learn. The `§` has the evidence; `docs/archive/CLAUDE_202
   §0z186): a creature that tapped to attack does not block there. Counting it
   made attacking with everything free; once a choice costs something on the
   pod's turn, the pilot needs a rule for it too (the hold-back).
+- **What dies in one combat dies together** (§0z348): a trigger resolved
+  inside the loop shifts the list the loop is counting. Defer it
+  (`opponents.at_once`). It showed once in 40,000 games: the long fit runs are
+  a crash test, so read their logs.
 - **A policy written while a bug was open does not fix itself when the bug
   does** (§0z5). After closing an engine gap, re-read the hand-written policies
   written while it was open: host rankings, priority orders, reserve sizes.
@@ -396,7 +400,7 @@ Each was expensive to learn. The `§` has the evidence; `docs/archive/CLAUDE_202
   significant at every horizon and changes sign. It never overrides `--` on a
   row whose damage is noise (§0z24).
 - **Say the knob out loud** when a card's evaluation swings on one, e.g.
-  `destroy_share` (§0z87, §0z96), `opp_vote_policy`, `flier_block_share` or
+  `pod_answer_bar` (§0z348), `opp_vote_policy`, `flier_block_share` or
   `archetype_weights`. **Say it when a knob does NOT matter too** (`altar_keep`,
   §0z20). `docs/KNOBS.md` lists every knob with its default.
 - **When a before/after diff is literally zero on every metric, the patch did

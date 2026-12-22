@@ -290,11 +290,11 @@ def main() -> int:
         g.m["responses_cast"] += 1
         return True
 
-    def worthless_target(g, event, victim, how):
-        return real_event(g, event, None, how)
+    def worthless_target(g, event, victim, how, spell=True):
+        return real_event(g, event, None, how, spell)
 
-    def wipe_as_phasing(g, event, victim, how):
-        r = real_event(g, event, victim, how)
+    def wipe_as_phasing(g, event, victim, how, spell=True):
+        r = real_event(g, event, victim, how, spell)
         return "blank" if r == "countered" else r
 
     muts = {

@@ -2,7 +2,7 @@
 """§0z17 — the mid-game randomness is addressed, not ordered.
 
     python -m tests.test_crn_streams
-    python -m tests.test_crn_streams --mutate    # exactly 6 of 7 MUST fail
+    python -m tests.test_crn_streams --mutate    # exactly 5 of 7 MUST fail
 
 WHAT IS BEING PINNED. Common random numbers are the reason this project can
 resolve 0.003 win rate at all: deck A and deck B are the same list with one
@@ -98,7 +98,9 @@ CASES = [
     ("lorehold sunbird shuffle",      LH,  "crn_shuffle",   "lorehold", True),
     ("lorehold bombardment / tutor",  LH,  "crn_randrange", "lorehold", True),
     ("engine   Arasta / Deathreap",   ENG, "crn_random",    "rendmaw",  True),
-    ("karlov   Kambal",               KV,  "crn_random",    "karlov",   True),
+    # Dead since §0z348: what was seen was Konrad's mill roll, which reads the
+    # milled cards now; Kambal's own is the stand-in for a pod with no casts.
+    ("karlov   Kambal (DEAD)",        KV,  "crn_random",    "karlov",   False),
     ("tivit    Master of Ceremonies", TV,  "crn_randrange", "tivit",    True),
     ("lorehold gated setter (DEAD)",  LH,  "crn_random",    "lorehold", False),
     # 2026-10-01: trostani's tutor, fetch and hideaway shuffles.
@@ -127,8 +129,9 @@ def main(mutate=False):
         return
 
     print("MUTATION: each row puts one site back on the game RNG.")
-    print("EXPECTATION, WRITTEN BEFORE THE RUN: exactly 6 of 7 detected; the")
-    print("sixth is a dead call site (Hidden Retreat left the deck 2026-09-01).")
+    print("EXPECTATION, WRITTEN BEFORE THE RUN: exactly 5 of 7 detected; the")
+    print("two marked DEAD have no live call site (Hidden Retreat left the deck")
+    print("2026-09-01; §0z348 for Kambal).")
     print()
     got, want = [], []
     for label, mod, fn, deck, must in CASES:
