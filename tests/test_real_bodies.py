@@ -80,8 +80,9 @@ def body(mv, p=2, t=2):
 
 
 def game(mvs, mana, due, **cfg):
-    """One opponent, `mvs` next in its pool, `mana` left, `due` new bodies."""
-    g = pod(1, **cfg)
+    """One opponent, `mvs` next in its pool, `mana` left, `due` new bodies,
+    three cards to choose from (the default was 3 until §0z344)."""
+    g = pod(1, **dict(dict(pod_body_hand=3), **cfg))
     g.board, g.turn = EN.Board(), 6
     o = g.opponents[0]
     o.commander = None

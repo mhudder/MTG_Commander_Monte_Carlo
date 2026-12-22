@@ -4196,13 +4196,13 @@ CHAPTERS.update({
     "The Legend of Roku": {1: _roku_1, 2: _float(ANY), 3: _flip},
     # II: "Tap all nonland permanents target opponent controls. They don't
     # untap": its bodies stunned (`opponents.stun_opponent`, §0z291); its
-    # rocks' mana is not modelled.
+    # rocks' mana gone for a turn (§0z344).
     "Kiora Bests the Sea God": {1: _tokens(KRAKEN),
                                 2: lambda g, s: OPP.stun_opponent(g),
                                 3: _kiora_3},
     # III: "Each opponent sacrifices a nontoken permanent of their choice":
-    # read as the land each opponent can best spare (`opponents.pod_edict`,
-    # §0z291); its routes never lose a piece to it (`ANSWER_NOT_MODELLED`).
+    # read as what each opponent can best spare: a permanent that does
+    # nothing for it, else a land (`opponents.pod_edict`, §0z291, §0z344); its routes never lose a piece to it (`ANSWER_NOT_MODELLED`).
     "The Wrath of Khan": {1: _khan_1, 2: _khan_2,
                           3: lambda g, s: OPP.pod_edict(g)},
     "Year of Hell": {1: _year_of_hell, 2: _year_of_hell, 3: _year_of_hell},

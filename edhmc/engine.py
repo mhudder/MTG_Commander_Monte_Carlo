@@ -1682,6 +1682,7 @@ class BaseGame:
     on_pod_bodies_entered = None      # (o, n): bodies entered (bodies_entered, §0z281)
     on_pod_lands_entered = None       # (o, n): a land your removal gave o (pod_gift)
     on_pod_creature_deaths = None     # (o, n): o's creatures died -- bodies killed, or goaded chump-blockers (§0z132)
+    on_pod_permanent_died = None      # (o, p): an opponent's artifact, enchantment or planeswalker went to its graveyard (pod_permanents.leave, §0z344)
     on_opponent_lost_life = None      # (o, loss): once per opponent, after lost_life lands the event (§0z90)
     opponent_cast_on_your_turn = None  # (i): opponent i countered on your turn (countered, §0z47)
     #   your permanents, as the pod's removal and combat touch them
@@ -3978,8 +3979,8 @@ def sun_titan_pick(graveyard, exclude=()) -> Optional[Card]:
 #   `tutor_pick` order, which is the deck's statement of what matters most.
 #   Among lands, the engine's `BaseGame.land_rank`.
 #
-# What it does NOT know: the table (§4: the pod's permanents are a count, so
-# a tutor for an answer is blind) and colours (a mono-colour list does not
+# What it does NOT know: the table (what the pod has out is not read, so a
+# tutor for an answer is blind) and colours (a mono-colour list does not
 # care; a two-colour one is understated). Lorehold's miracle value and
 # trostani's own rules are NOT routed here: the owner, 2026-10-14, "blind
 # cards only".

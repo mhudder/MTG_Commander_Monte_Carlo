@@ -4292,3 +4292,17 @@ indestructible and ward on the pod's creatures.
   kills than before.
 - **A claim was corrected**: flash does not attack a turn sooner. No table was
   rebuilt.
+
+## 2026-12-22: THE POD'S OTHER PERMANENTS BECOME OBJECTS
+
+`KNOWN_ISSUES.md` §0z344; queue item 62.
+- **Each opponent now runs real artifacts, enchantments and planeswalkers**,
+  drawn from what Commander decks play, cast from its own mana, doing one thing
+  each, and gone when something destroys them. Its mana rocks are among them.
+- **They cost you a point and a half of win rate, and cost the pod more**, in
+  creatures it no longer casts; it was re-fitted by letting it pick from four
+  creature cards instead of three.
+- **Your cards that name such permanents now work**: the big sweepers, Bane of
+  Progress, Farewell's other modes, Strip Mine. Torment of Hailfire got weaker,
+  as it should: opponents can pay.
+- No table was rebuilt.

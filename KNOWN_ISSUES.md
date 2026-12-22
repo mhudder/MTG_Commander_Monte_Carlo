@@ -396,6 +396,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z341](#0z341) | BUILT, ON | **The pod's creatures have keywords and its players commanders** (item 62): from a census of played cards; 21 damage from one loses you the game; `incidental_rate` 1.80 -> 1.37; its creatures were too cheap (§0z342) |
 | [0z342](#0z342) | BUILT, ON | **The pod's creatures are real cards at real prices**, as often as decks play them (item 62); three rates re-fitted, no deck's edge moved. Keyword review: the pod lacks haste, flash, indestructible, ward (BUILT, §0z343) |
 | [0z343](#0z343) | BUILT, ON | **Haste, flash, indestructible and ward on the pod's creatures** (item 62): together -0.005. Found on the way: §0z342's pod got bodies it never paid for (0.038); fixed, two rates re-fitted |
+| [0z344](#0z344) | BUILT, ON | **The pod's artifacts, enchantments and planeswalkers are objects** (item 62): real cards, cast, used, destroyed. Worth -0.015 to you, paid for in creatures it no longer casts; `pod_body_hand` re-fitted |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -29558,7 +29559,7 @@ In the reviewer's order of likely weight; none is measured.
   menace, deathtouch, first strike, lifelink or vigilance, so your chump
   blocks are too good. BUILT, §0z341.
 - **The pod's permanents are not objects** (§4): your removal acts on bodies
-  and route pieces.
+  and route pieces. BUILT, §0z344.
 - **No stack**: the pod answers with counterspells and A6's windows only, and
   abilities cannot be countered.
 - **A "combat" kill is not a combat** (`route_kill`): it lands in main phase 1
@@ -29956,6 +29957,96 @@ put back it is, bit for bit on eleven lists, 100 games each, but for shilgengar'
 `norn_static_reads`, which counts how often the board is read.)
 `tests/test_you_block.py` O pins its own rate now; at 4.0 its fixture sat at the
 cap, where "always attack" passes.
+
+<a id="0z344"></a>
+
+## 0z344. BUILT, ON -- the pod's artifacts, enchantments and planeswalkers as objects
+
+**The owner, 2026-12-22**: "start on the pod's other permanents as real
+objects". Queue item 62. Pinned by `tests/test_pod_permanents.py` (14 cases, 13
+mutations). **No table was rebuilt.** Until now an opponent's other permanents
+were the pieces of its kill route and four anonymous rocks a deck.
+
+### What was built (`pod_permanents`, on; `edhmc/pod_permanents.py`)
+
+**The cards are real** (`tools/pod_permanent_census.py`, into
+`decks/_pod_permanents.py`): 3,900 artifacts, enchantments and planeswalkers,
+weighted by the 11,014,257 decks EDHREC counts them in, each with its mana
+value, its indestructible, and ONE role read from its text. A deck runs 4.5
+rocks and 14 others. They sit in the opponent's own library among its lands, so
+they are drawn when the shuffle says, and cast from the same mana as its
+creatures: one that costs as much as its next creature goes first, a cheaper
+one takes what is left.
+
+| role | a deck | what it does for its controller |
+|---|---|---|
+| rock | 4.5 | its own mana at its own price; destroyed, the mana goes |
+| draw, planeswalker | 2.5 | one more roll of its interaction a turn |
+| equip, Aura | 2.6 | its best attacker is bigger, for the equip cost |
+| anthem | 0.4 | its creatures are bigger while it is there |
+| drain, Treasure, tokens | 1.0 | a life from each, a mana, a body a turn |
+| attack tax | 0.15 | you attack someone else, or pay for each attacker |
+| one-shot, Saga | 0.6 | cast, and gone |
+| other | 6.5 | nothing (6.5 cards a deck this model has no use for) |
+
+**What of yours now meets them.** Ondu Inversion, Ruinous Ultimatum, Coercive
+Portal, Ultima, Culling Ritual (with its mana), Bane of Progress (with its
+counters), Immolating Gyre and Farewell, whose artifact and enchantment modes
+are taken when they cost the pod more than you; the wipe gate counts both sides.
+A spot answer with no kill piece to hit takes an engine. Strip Mine, Wasteland,
+Tectonic Edge and Dust Bowl take a land. The Wrath of Khan III and Torment of
+Hailfire are paid with what an opponent can spare (Torment had charged full
+life: "no permanents"). Kiora II taps rocks. Disciple of the Vault hears an
+opponent's artifact die. The pod's artifact removal, aimed at a rival, takes a
+permanent there.
+
+The noncreature pieces of a kill route are played cards too (their mana value
+and indestructible), as §0z342 did for the creatures.
+
+### What it is worth, and the re-fit
+
+`results/fit_0z344_permanents_20261222.txt`. The permanents working, against
+the same permanents doing nothing: **-0.0151 +-0.0031** mean T20 for you (draw
+and walkers -0.0046 +-0.0023, attack bonuses -0.0040 +-0.0017, drains, mana and
+tokens -0.0020 +-0.0015, taxes -0.0010 +-0.0007). But the pod pays for them in
+creatures, and on balance it was WEAKER: +0.019 +-0.005 to you. The re-fit is
+`pod_body_hand` 3 -> 4, the creature cards an opponent picks its next cast
+from, because it alone held where your losses come from; an earlier kill clock
+moved them from combat to kills. Graded on fresh seeds, N=2,500 a deck:
+**+0.0059 +-0.0036**. Left there, inside twice its bar, because the next change
+of item 62 re-fits the pod anyway.
+
+**No deck's shift is a finding.** Azusa's +0.028 and rendmaw's -0.019 are the
+largest; at §0z343's re-fit the same two moved -0.017 and +0.022. The pod's rolls
+are all new, so a deck's before and after are not paired. What is paired: Bane
+of Progress's sweep is worth +0.004 +-0.002 to azusa, its land destruction
++0.002 +-0.0014.
+
+**A knob that does not matter**: `answer_permanents`. Spending a spare answer on
+an engine ("engines", the default) against keeping it ("off"), and against
+anything at all ("all"): inside the bars, "all" the worst of the three
+(-0.0034 +-0.0020 on the sample it was chosen on).
+
+### Found on the way
+
+- **A deck with two Sol Rings.** The first sampler drew a random point per
+  card and gave 7% of the pod's decks two copies and left some without. The
+  test compared the share of decks with the census, and failed. Now one point
+  and every whole copy past it, down a shuffled list.
+- `tools.knobs` did not see a `pod_knob` read written `OPP.pod_knob(...)`.
+- `tools/ablation.py`'s reasons still say the pod's permanents are not objects.
+  They are printed in the committed tables, which were measured when that was
+  true, so the new wording waits in `results/ablation_reasons_0z344.patch`: **apply
+  it at the rebuild**.
+
+### Said, not modelled
+
+A "whenever" trigger goes off once a turn of its controller's and no more, so
+Rhystic Study is a Phyrexian Arena: a floor. Your creatures do not attack the
+pod's planeswalkers. Boots give nothing. An Equipment's bonus is not read when
+its creature blocks. Colours are ignored. Beast Within's 3/3 is still not given
+(it was on record). Aura Shards, Haywire Mite and Venser's -2 could aim at these
+now and do not yet.
 
 ## How to read an ablation table
 

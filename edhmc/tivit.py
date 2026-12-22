@@ -67,6 +67,7 @@ from edhmc.engine import (monologue_treasures, cycle_step, cleanup_step,
                           charge_coloured_pain, ManaUnits)
 from edhmc import engine as EN
 from edhmc import opponents as OPP
+from edhmc import pod_permanents as PP
 from edhmc import voting as V
 from edhmc import sagas as S
 
@@ -248,6 +249,11 @@ class TivitGame(BaseGame):
 
     def sweep_artifact_tokens(self, to_graveyard):
         return sweep_tokens(self, to_graveyard)
+
+    def on_pod_permanent_died(self, o, p):
+        """`pod_permanents.leave`: an opponent's permanent went to its
+        graveyard."""
+        pod_artifact_died(self, o, p)
 
     def pod_tokens_enter(self, kind, n):
         """Tokens an opponent creates, from shared code (`opponents.
@@ -746,6 +752,16 @@ def disciple_share(g) -> float:
     if not g.has("Disciple of the Vault"):
         return 0.0
     return 1.0 / max(1, len(OPP.living(g)))
+
+
+def pod_artifact_died(g, o, p) -> None:
+    """Disciple of the Vault hears an opponent's artifact die too: "Whenever
+    AN artifact is put into a graveyard" (§0z344)."""
+    if "A" in p.types and g.has("Disciple of the Vault"):
+        g.m["disciple_pod_artifacts"] += 1
+        g.deal_pod_damage(1.0, each=False)
+        if g.result == "win":
+            g.m["win_route"] = ROUTE_DRAIN
 
 
 def nightblade_life(g, n) -> None:
@@ -1844,9 +1860,10 @@ def resolve(g, card):
             g.ephemerate_rebound = g.turn + 1
     elif s == "torment":
         # "Repeat X times: each opponent loses 3 unless they sacrifice a
-        # nonland permanent or discard." Against an opponent model with no
-        # hand and no permanents the life is the ONLY branch that exists, so
-        # this is a CEILING -- a real opponent pays with cards for a while.
+        # nonland permanent or discard." They sacrifice what they can spare
+        # (`pod_permanents.torment`, §0z344); their cards in hand are not
+        # modelled, so this is a CEILING. Without `pod_permanents` the life
+        # is the only branch.
         x = card.mv - 2
         cast = g.cast_x
         if cast is not None and cast[0] is card:      # item 45, §0z248
@@ -1856,7 +1873,10 @@ def resolve(g, card):
         # A POD TOTAL -- 3X from each of the pod's opponents. See the
         # Tyrant's Choice site above for why this reads `pod_size` and not
         # `living` or a bare `len(g.opponents)`.
-        g.deal_pod_damage(3.0 * x * OPP.pod_size(g))
+        if PP.on(g.cfg):
+            PP.torment(g, x)
+        else:
+            g.deal_pod_damage(3.0 * x * OPP.pod_size(g))
         if g.result == "win":
             g.m["win_route"] = ROUTE_TORMENT
 
@@ -2665,8 +2685,8 @@ def walker_step(g) -> None:
 
     VENSER, VISIONARY TRAVELER (loyalty 4): +1 on Tivit whenever Tivit is on
     the battlefield (it returns at end step, a fresh dilemma); +1 with no
-    target otherwise. The -2 is BLIND (§4: the pod's permanents are a count)
-    and never taken. Blinking another ETB creature when Tivit is absent is
+    target otherwise. The -2 is never taken: which of the pod's permanents
+    (§0z344) it would be worth has no rule here. Blinking another ETB creature when Tivit is absent is
     not modelled -- a floor."""
     for perm in [p for p in g.board if p.card.name == "Dyfed, the Guiding Hand"]:
         if not walker_ready(g, perm):

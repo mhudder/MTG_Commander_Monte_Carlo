@@ -133,6 +133,11 @@ DEFAULT_CFG = {
     # that could attack does, unless the pod holds it back
     # (`pod_hold_back`). `POD_PRE_0Z343` restores both.
     "incidental_rate": 4.0,
+    # The creature cards an opponent picks its next cast from, 3 until §0z344
+    # (2026-12-22): mana it spent on creatures now buys its other permanents
+    # too, and 4 holds the mean T20 and the split of your losses.
+    # `POD_PRE_0Z344` restores 3 with the switch.
+    "pod_body_hand": 4,
     "clock_shift": 2,             # the deus ex machina arrives later
     "archetypes": True,           # aggro / midrange / control / combo pods
 
@@ -298,6 +303,8 @@ POD_PRE_0Z266 = {
 # The pod before item 62 (§0z341, the owner, 2026-12-21): its creatures had no
 # keyword but flying, and no opponent had a commander.
 POD_PRE_ITEM62 = {
+    "pod_permanents": False,
+    "pod_body_hand": 3,
     "pod_more_keywords": False,
     "pod_real_bodies": False,
     "pod_keywords": False,
@@ -310,6 +317,8 @@ POD_PRE_ITEM62 = {
 # The pod before §0z342 (the owner, 2026-12-22): its creatures' sizes, costs and
 # flight rolled from spreads nobody had data for, only their keywords real.
 POD_PRE_0Z342 = {
+    "pod_permanents": False,
+    "pod_body_hand": 3,
     "pod_more_keywords": False,
     "pod_real_bodies": False,
     "incidental_rate": 1.37,
@@ -321,9 +330,18 @@ POD_PRE_0Z342 = {
 # flash, indestructible or ward. NOT the pod §0z342 measured: that one also got
 # bodies it never paid for (`charge_growth`, a bug, no switch).
 POD_PRE_0Z343 = {
+    "pod_permanents": False,
+    "pod_body_hand": 3,
     "pod_more_keywords": False,
     "incidental_rate": 2.3,
     "threat_clock_shift": 3.5,
+}
+
+# The pod before §0z344 (the owner, 2026-12-22): its artifacts, enchantments
+# and planeswalkers were a count of rocks and the pieces of its kill.
+POD_PRE_0Z344 = {
+    "pod_permanents": False,
+    "pod_body_hand": 3,
 }
 
 # The X spells before item 45's flip (§0z248, the owner, 2026-11-22: "flip

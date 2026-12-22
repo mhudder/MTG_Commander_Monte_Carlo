@@ -39,14 +39,11 @@ getting right rather than approximating.
 WHAT IS MODEL-BLIND AND WHY (see `KNOWN_BLIND["azusa"]` in `ablation.py` for
 the complete, reasoned list)
 -----------------------------------------------------------------------------
-Removal-on-a-body and land destruction aimed at opponents (Terastodon, Beast
-Within, Krosan Grip, Crop Rotation, and what Wasteland/Strip Mine/Ghost
-Quarter/Dust Bowl/Tectonic Edge do to an OPPONENT's land -- their sacrifice is
-modelled as YOUR land death since §0z260) — opponents' individual lands and
-permanents are not tracked as objects anywhere in this project, only as an
-aggregate creature count and a life total. Effects that read an OPPONENT
-drawing a card (Mind's Eye) or an opponent's individual graveyard/hand are
-blind for the same reason.
+The pod's lands are a count (`Opponent.lands_lost` is what Wasteland, Strip
+Mine, Dust Bowl and Tectonic Edge take off it, §0z344); its creatures (§0z342)
+and its artifacts, enchantments and planeswalkers (§0z344) are objects your
+answers aim at. Effects that read an OPPONENT drawing a card (Mind's Eye) or
+an opponent's individual graveyard or hand are blind: neither is an object.
 
 LAND ANIMATION, WHICH USED TO BE THE HOLE IN THIS ENGINE
 ---------------------------------------------------------
@@ -150,6 +147,7 @@ from edhmc.engine import (cleanup_step, late_land_main2, backwoods_pool,
                           convoke_pool, x_plan, x_cost, largest_x, run_game)
 from edhmc.decks._evasion import ELF_ELEMENTAL, FOREST, HUMAN, PLANT, LAND_RULES
 from edhmc import opponents as OPP
+from edhmc import pod_permanents as PP
 from edhmc import engine as EN
 
 # TOKENS ARE NOT CARDS, so they are not in the generated FOREST set and cannot
@@ -2124,7 +2122,8 @@ class AzusaGame(BaseGame):
           6, or a recursion card out), so a sacrifice never cuts the mana;
         - a land-destroyer is used only when a land death pays
           (`land_death_pays`: Titania, or the graveyard playable) -- its
-          target is an OPPONENT's land, whose loss is not modelled (a floor);
+          target is an OPPONENT's land (`pod_permanents.destroy_land`,
+          §0z344);
         - but Ghost Quarter targets YOUR OWN basic when a basic is left to
           find: two land deaths and a basic onto the battlefield, a landfall
           trigger, for one land fewer -- what an Azusa pilot uses it for;
@@ -2154,7 +2153,7 @@ class AzusaGame(BaseGame):
             if not (recursion or n_lands >= floor):
                 return                       # re-read after each sacrifice
             if name in SAC_DESTROY_LANDS and pays:
-                cost, _targets = SAC_DESTROY_LANDS[name]
+                cost, targets = SAC_DESTROY_LANDS[name]
                 if name == "Tectonic Edge" and not any(
                         (row := OPP.pod_mana_row(self, o,
                                                  max(0, OPP.pod_turn(self) - 1)))
@@ -2171,7 +2170,10 @@ class AzusaGame(BaseGame):
                 self.land_died(pm.card)
                 self.m["utility_land_sacs"] += 1
                 if name == "Ghost Quarter":
+                    # At an opponent it is a basic for its land: nothing.
                     self.ghost_quarter_own()
+                else:
+                    PP.destroy_land(self, targets == "nonbasic")
             elif name == "Dust Bowl" and pays:
                 others = [p for p in self.board if p.card.is_land
                           and p is not pm and not p.is_token]
@@ -2187,6 +2189,7 @@ class AzusaGame(BaseGame):
                                                  self.land_rank(p.card)))
                 self.board.remove(sac)
                 self.land_died(sac.card)
+                PP.destroy_land(self, True)
                 self.m["dust_bowl_sacs"] += 1
             elif name == "Buried Ruin":
                 arts = [c for c in self.graveyard
@@ -2257,7 +2260,7 @@ class AzusaGame(BaseGame):
         this way is cracked at once, as `land_step` cracks a played one.
         Taken at resolution, not as the cost -- a countered Crop Rotation
         here keeps its land (a pod counter is rare). The removal half
-        (Strip Mine, Dust Bowl) is blind (§4)."""
+        (Strip Mine, Dust Bowl) is `utility_land_step`'s (§0z344)."""
         lands = [p for p in self.board if p.card.is_land
                  and not p.is_token]
         if not lands:
@@ -2993,8 +2996,8 @@ class AzusaGame(BaseGame):
           engine keeps off the battlefield;
         - a land that is an artifact or enchantment (Scene of the Crime): a
           land death (`land_died`), as its own sacrifice is.
-        NOT: the pod's other artifacts and enchantments, which are not
-        objects (§4). The pilot still casts it with no gate on either side
+        The same sweep takes the pod's other artifacts and enchantments
+        (§0z344). The pilot still casts it with no gate on either side
         -- a policy, unchanged."""
         def is_ae(p):
             return "Artifact" in p.card.types or "Enchantment" in p.card.types

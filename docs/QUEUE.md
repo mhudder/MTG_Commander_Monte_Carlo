@@ -788,7 +788,16 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     each of the pod's bodies is a played card at its own price.
     **Haste, flash, indestructible and ward DONE** (§0z343, 2026-12-22), and
     a fault of §0z342's with them: creatures the pod never paid for.
-    **Open, the owner's choice, before the one rebuild:**
-    - The rest of §0z340's list (the pod's permanents as objects, a stack,
-      a combat kill as a combat).
-    - Or stop here and call the rebuild.
+    **The pod's permanents as objects DONE** (§0z344, 2026-12-22).
+    **RESUME HERE** (the owner, 2026-12-22: "proceed with the next two big
+    changes (a proper stack and pod playing out kills as real combat)", no
+    check-ins). Each is its own section, test, re-fit and commit:
+    1. A STACK (section 0z345): not started.
+    2. A COMBAT KILL AS A COMBAT (section 0z346): not started.
+    3. The final re-fit, target mean T20 0.5422 (seeds 20000.., N=2,500, the
+       pod of `68e9858`); §0z344 stands at +0.006.
+    **At the rebuild**, which the owner calls: `git apply
+    results/ablation_reasons_0z344.patch` first (the tables print those lines).
+    **Open after these**: Aura Shards, Haywire Mite and Venser's -2 at the
+    pod's permanents; Beast Within's, Generous Gift's and Terastodon's 3/3s
+    given to the pod.

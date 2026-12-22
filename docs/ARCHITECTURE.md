@@ -30,6 +30,8 @@ Read this before changing code: what else a change touches.
                           from Scryfall into decks/_removal.py (§0z87) and _pod_mana.py
    ─ pod_body_census.py    the pod's creatures and commanders, whole cards weighted by
                           EDHREC's deck counts, into decks/_pod_bodies.py (§0z342)
+   ─ pod_permanent_census.py   its artifacts, enchantments and planeswalkers, one role
+                          each, into decks/_pod_permanents.py (§0z344)
    ─ return_rank.py       decks/_return_rank.py from a cache (§0z277)
    ─ audit_cards.py       every card against Scryfall
    ─ card_known.py        is a card already in a list, catalog, candidates batch, the
@@ -93,6 +95,8 @@ Read this before changing code: what else a change touches.
             │   can_pay, spend, play_land, run_etb, choose_mode, engine_cfg, CRNStreams,
             │   crn_random/crn_randrange/crn_shuffle, make_rng, seal_rng
             ▼
+   edhmc/pod_permanents.py   the pod's artifacts, enchantments and planeswalkers (§0z344):
+                          called by opponents.py a step at a time, reads it back
    edhmc/opponents.py     the shared pod: make_pod (every opponent roll PRE-ROLLED into a grid
                           so it cannot break CRN), removal / wipes / counterspells, threat and
                           targeting, blocking, combat_damage (one attack split across defenders),

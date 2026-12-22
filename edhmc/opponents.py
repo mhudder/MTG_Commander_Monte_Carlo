@@ -34,6 +34,7 @@ from dataclasses import dataclass, field
 # kind of pod answer (§0z87). In every cache fingerprint.
 from edhmc.decks import _removal
 from edhmc.decks import _evasion
+from edhmc import pod_permanents as PP            # §0z344; it reads this module
 
 # Per-opponent, per-turn probabilities, once that opponent has mana (turn >= 3).
 # CORRECTED 2026-11-21 (§0z242): this said "roughly 4 spot removal spells and
@@ -217,6 +218,21 @@ class Opponent:
     cmdr_casts: int = 0
     cmdr_to_you: float = 0.0
     rival_cmdr: dict = field(default_factory=dict)
+    # ITEM 62 (§0z344, `pod_permanents`): its artifacts, enchantments and
+    # planeswalkers on the battlefield and in hand (`pod_permanents.PodPerm`);
+    # the turn each card of its library arrives and each rock of its mana row
+    # is cast, up to which turn both are read, and the rocks not heard yet;
+    # the mana its row still counts from rocks it lost, or that are tapped for
+    # one turn; and the cards its engines drew this turn.
+    perms: list = field(default_factory=list)
+    perm_hand: list = field(default_factory=list)
+    perm_draws: dict = field(default_factory=dict)
+    rock_casts: dict = field(default_factory=dict)
+    perm_turn: int = 0
+    rocks_new: int = 0
+    mana_lost: float = 0.0
+    rocks_tapped: float = 0.0
+    engine_cards: int = 0
 
     _pcache: object = None
 
@@ -725,6 +741,12 @@ POD_DEFAULTS = {
     # creature, and your targeted answer pays a ward or aims elsewhere.
     # `experiment.POD_PRE_0Z343` restores the pod before.
     "pod_more_keywords": True,
+    # §0z344 (the owner, 2026-12-22: "start on the pod's other permanents as
+    # real objects"): its artifacts, enchantments and planeswalkers are played
+    # cards of its own library, cast, kept, used and lost
+    # (`edhmc.pod_permanents`). `experiment.POD_PRE_0Z344` restores the pod
+    # before.
+    "pod_permanents": True,
 }
 
 
@@ -768,6 +790,9 @@ def _reshift(o, shift) -> None:
         base = o.pt_base.pop(id(b), (b, b))[1]
         o.bodies[i] = base if shift == NO_SHIFT else _shift_body(o, base,
                                                                   shift)
+        for p in o.perms:                     # what it wears stays on (§0z344)
+            if p.on is b:
+                p.on = o.bodies[i]
     o.pt_shift = shift
 
 
@@ -781,7 +806,7 @@ def pod_bodies(g, o) -> list:
     Every body is read under the game's static shift (`pod_pt_shift`,
     §0z268): the ones on the battlefield when it changes, and each new one
     as it enters -- here, the one place a body enters or is read from."""
-    shift = pod_pt_shift(g)
+    shift = PP.body_shift(g, o) if o.perms else pod_pt_shift(g)
     if shift != getattr(o, "pt_shift", NO_SHIFT):
         _reshift(o, shift)
     n = int(o.creatures + 1e-9)
@@ -1102,6 +1127,11 @@ def roll_threat_routes(cfg, seed, opps) -> None:
             rr = random.Random((seed * 1000003) ^ (0x7A12E8 + 7919 * i))
             o.pieces = as_real(o.pieces, rr)
             o.rearm_routes = tuple(as_real(p, rr) for p in o.rearm_routes)
+        if PP.on(cfg):                       # the others, §0z344, own stream
+            rp = random.Random((seed * 1000003) ^ (0x7A12E9 + 7919 * i))
+            o.pieces, *rest = [tuple(PP.real_piece(p, rp) for p in ps)
+                               for ps in (o.pieces, *o.rearm_routes)]
+            o.rearm_routes = tuple(rest)
 
 
 
@@ -1172,8 +1202,7 @@ def _bottom(hand: list, k: int) -> tuple:
         pick = ("land" if len(lands) > 4 else
                 next((c for c in ("other", "ramp", "rock") if c in hand),
                      "land"))
-        hand.remove(pick)
-        out.append(pick)
+        out.append(hand.pop(hand.index(pick)))     # the card itself, §0z344
     return hand, out
 
 
@@ -1194,39 +1223,58 @@ def opening_hand(r, template) -> tuple:
     raise AssertionError("unreachable: the last hand is always kept")
 
 
-def land_drops(hand, library, rounds: int, costs) -> tuple:
+def _rock(card, costs) -> tuple:
+    """(mana value, net mana) of a rock: its own when it is a card of the
+    pod's (`pod_permanents.LibCard`, §0z344), else the census's median."""
+    row = getattr(card, "row", None)
+    return costs[:2] if row is None else (row[1], row[3])
+
+
+def land_drops(hand, library, rounds: int, costs, log=None) -> tuple:
     """The opponent's mana on each of its turns 1..`rounds`: row t is
     `PodMana(lands, rocks, sources, spare)` -- lands and rocks on its
     battlefield at the end of turn t, the mana `sources` it has in main
     phase 1 after its land drop, and the `spare` left after its ramp. Row 0
     is before its first turn. `costs` is (rock mv, rock net, land-ramp
-    cost, land-ramp lands)."""
-    rock_mv, rock_net, ramp_cost, ramp_lands = costs
+    cost, land-ramp lands). `log` (§0z344) is ({turn: cards seen}, {turn:
+    rocks cast}), filled for the cards that are the pod's own."""
+    _mv, _net, ramp_cost, ramp_lands = costs
     hand, library = list(hand), list(library)
-    lands, rocks = 0.0, 0
+    lands, rocks, rock_mana = 0.0, 0, 0.0
     rows = [PodMana(0.0, 0, 0.0, 0.0)]
+    seen = list(hand)
     for t in range(rounds):
         if library and (t or POD_FIRST_DRAW):    # 103.8c: every turn draws
             hand.append(library.pop(0))
+            seen.append(hand[-1])
+        if log is not None:
+            log[0][t + 1] = [c for c in seen if c == "other"
+                             and getattr(c, "row", None) is not None]
+        seen = []
         if "land" in hand:                       # 305.2: one land a turn
             hand.remove("land")
             lands += 1
-        sources = lands + rocks * rock_net
+        sources = lands + rock_mana
         mana = sources
         while True:                              # ramp first, cheapest first
-            opts = [(rock_mv, 0, "rock")] if "rock" in hand else []
+            opts = [(_rock(c, costs)[0], 0, -_rock(c, costs)[1], k)
+                    for k, c in enumerate(hand) if c == "rock"]
             if "ramp" in hand:
-                opts.append((ramp_cost, 1, "ramp"))
+                opts.append((ramp_cost, 1, 0, hand.index("ramp")))
             opts = [o for o in opts if o[0] <= mana + 1e-9]
             if not opts:
                 break
-            cost, _, kind = min(opts)
-            hand.remove(kind)
+            cost, _, _, k = min(opts)
+            kind = hand.pop(k)
             mana -= cost
             if kind == "rock":
                 rocks += 1
+                net = _rock(kind, costs)[1]
+                rock_mana += net
+                if log is not None:
+                    log[1].setdefault(t + 1, []).append(kind)
                 if ROCK_TAPS_ON_CAST:            # 302.6 is a creature rule
-                    mana += rock_net
+                    mana += net
             else:
                 lands += ramp_lands              # enters tapped: next turn
                 if not RAMP_LAND_TAPPED:
@@ -1242,8 +1290,13 @@ def roll_pod_mana(cfg, seed, opps, rounds: int) -> None:
     costs = (M.ROCK_MV, M.ROCK_NET, M.LAND_RAMP_COST, M.LAND_RAMP_LANDS)
     for i, o in enumerate(opps):
         r = random.Random((seed * 1000003) ^ (0x3A9A1A + 7919 * i))
-        hand, library = opening_hand(r, template)
-        o.mana_rows = land_drops(hand, library, rounds, costs)
+        hand, library = opening_hand(r, PP.library(cfg, seed, i, template))
+        if not PP.on(cfg):
+            o.mana_rows = land_drops(hand, library, rounds, costs)
+            continue
+        log = {}, {}
+        o.mana_rows = land_drops(hand, library, rounds, costs, log)
+        o.perm_draws, o.rock_casts = log                         # §0z344
 
 
 # THE RESCALE (§0z242), fitted to keep today's interaction under the mana
@@ -1344,8 +1397,9 @@ def pod_untap(g, i) -> None:
     o.treasures = (min(o.treasures, max(0.0, o.mana_left)) if TREASURE_KEPT
                    else 0.0)
     lands = (row.spare if row is not None else 0.0) + o.gift_lands
-    if o.lands_lost:
-        lands = max(0.0, lands - o.lands_lost)            # §0z291
+    short = o.lands_lost + PP.untap(g, o)                 # §0z291, §0z344
+    if short:
+        lands = max(0.0, lands - short)
     o.mana_left = lands + o.treasures + mana_creature_mana(g, o)
 
 
@@ -1391,7 +1445,8 @@ def give_land(g, o, n, tapped) -> None:
 
 def pod_edict(g) -> int:
     """§0z291: "Each opponent sacrifices a nontoken permanent of their
-    choice" (The Wrath of Khan III). Never a route piece -- the opponent
+    choice" (The Wrath of Khan III). A permanent that does nothing for it
+    goes first (`pod_permanents.spare_permanent`, §0z344). Never a route piece -- the opponent
     chooses (`ANSWER_NOT_MODELLED`'s edicts). Its choice is read as a LAND
     (`edict_takes` "land"): the permanent a player loses least to, and the
     one this model can charge -- a source fewer on every later turn
@@ -1401,6 +1456,11 @@ def pod_edict(g) -> int:
         return 0
     n = 0
     for o in living(g):
+        spare = PP.spare_permanent(g, o)      # one that does nothing, §0z344
+        if spare is not None:
+            PP.leave(g, o, spare, "dies")
+            g.m["pod_perms_sacrificed"] += 1
+            continue
         o.lands_lost += 1
         n += 1
     g.m["pod_lands_sacrificed"] += n
@@ -1420,17 +1480,23 @@ def extra_card(g, i) -> bool:
     if not g.cfg.get("pod_extra_cards", True):
         g.m["pod_extra_cards_blind"] += 1
         return False
+    g.m["pod_extra_cards_played"] += 1
+    play_extra(g, i, f"pod_extra{i}")
+    return True
+
+
+def play_extra(g, i, stream: str) -> None:
+    """`extra_card`'s one more roll of opponent `i`'s interaction, on its own
+    addressed `stream`; also the cards its engines draw (§0z344)."""
     from edhmc.engine import crn_random
     opp = g.opponents[i]
     others = [o for j, o in enumerate(g.opponents) if j != i and o.alive]
-    r = tuple(crn_random(g, f"pod_extra{i}_{k}") for k in range(8))
-    g.m["pod_extra_cards_played"] += 1
+    r = tuple(crn_random(g, f"{stream}_{k}") for k in range(8))
     board_wipe(g, opp, r)
     if g.result is None:
         spot_removal(g, opp, others, r)
     if g.result is None:
         ae_removal(g, opp, others, r)
-    return True
 
 
 def pod_gift(g, o, card_name: str, announce: bool = True) -> None:
@@ -1554,7 +1620,8 @@ def pod_spend(g, o, amount: float, what: str, floor: float = 0.0,
 # Each card behind its own switch, all needing `pod_mana`; off, the flat
 # rate exactly.
 POD_SPELL_KINDS = frozenset({"piece", "body", "spot", "ae", "wipe",
-                             "counter"})      # a tax and a ward are not spells
+                             "counter", "perm", "rock"})  # §0z344; a tax, a
+#                                    ward and an equip cost are not spells
 TAXES_SETTLED = True        # the seam a test switches off: nothing is paid
 
 
@@ -1772,7 +1839,7 @@ def bodies_entered(g, o, before: float) -> None:
 
 def curve_body(g, o, at: int, mana: float):
     """§0z342: WHICH CREATURE `o` CASTS NEXT, a real one at its real price:
-    of the next `pod_body_hand` (3) bodies of its pool -- the creature cards
+    of the next `pod_body_hand` (4) bodies of its pool -- the creature cards
     in its hand, A JUDGEMENT: about 30 creatures in 99 cards is two in an
     opening seven and one more every third draw -- the most expensive that
     `mana` pays for. It comes to position `at`; the ones passed over stay in
@@ -1781,7 +1848,7 @@ def curve_body(g, o, at: int, mana: float):
     discounted, and a real seven-drop would have come on turn 1 for one."""
     pool = o.body_pool
     size = len(pool)
-    hand = max(1, int(g.cfg.get("pod_body_hand", 3)))
+    hand = max(1, int(g.cfg.get("pod_body_hand", 4)))
     can = [j for j in range(at, at + hand)
            if pool[j % size].mv <= mana + 1e-9]
     if not can:
@@ -1889,7 +1956,7 @@ def commander_cost(g, o, shift=None):
     kills it as it enters -- else None (`cast_pod_commander`)."""
     if o.commander is None or not pod_bodies_on(g) or commander_out(g, o):
         return None
-    if o.commander.toughness + (shift or pod_pt_shift(g))[1] <= 0:
+    if o.commander.toughness + (shift or PP.body_shift(g, o))[1] <= 0:
         return None
     cost = o.commander.mv + COMMANDER_TAX * o.cmdr_casts
     if pod_mana_on(g):
@@ -1912,7 +1979,7 @@ def cast_pod_commander(g, o) -> bool:
     pieces and kills (`respond_to_pieces`)."""
     if o.commander is None or not pod_bodies_on(g) or commander_out(g, o):
         return False
-    shift = pod_pt_shift(g)
+    shift = PP.body_shift(g, o)
     cost = commander_cost(g, o, shift)
     if cost is None:
         return False
@@ -1936,7 +2003,7 @@ def curve_plan(g, o, at: int, due: int, mana: float) -> list:
     """The pool indices of the up to `due` bodies `o` would cast from `mana`,
     in order, by `curve_body`'s rule -- read, with nothing moved."""
     pool = o.body_pool
-    hand = max(1, int(g.cfg.get("pod_body_hand", 3)))
+    hand = max(1, int(g.cfg.get("pod_body_hand", 4)))
     row, picks = list(range(at, at + hand + due)), []
     for _ in range(due):
         can = [j for j in row[:hand]
@@ -2049,12 +2116,19 @@ def pod_develop(g, o) -> None:
         cast_pod_commander(g, o)
     if real_bodies_on(g.cfg) and pod_bodies_on(g):
         pod_bodies(g, o)                 # reconciled: `curve_body` counts them
+    if o.perm_hand:                      # §0z344: the dearer of the two first
+        PP.develop(g, o, reserve, max(1.0, PP.dearest_body(g, o)))
     grown_from = o.creatures
     early, o.grown_early = o.grown_early, 0
     grow_board(g, o, early)              # its haste bodies are growth had
     if early:
         o.creatures = max(o.creatures, grown_from)
     charge_growth(g, o, grown_from, reserve)
+    if o.perm_hand:                      # and what is left buys the rest
+        held = sum(o.body_pool[(o.next_body + int(o.creatures + 1e-9)
+                                - len(o.bodies) + k) % len(o.body_pool)].mv
+                   for k in range(o.flash_held))
+        PP.develop(g, o, reserve + held)
     bodies_entered(g, o, grown_from)
 
 
@@ -2416,6 +2490,9 @@ def answer_pieces(g, name: str, reach: Reach) -> int:
     done = 0
     for _ in range(reach.n):
         pick = answer_target(g, reach)
+        if pick is None and PP.answered(g, name, reach):         # §0z344
+            done += 1
+            continue
         if pick is None or (reach.targets
                             and not pay_ward(g, pick[0].pieces[pick[1]])):
             break
@@ -2502,7 +2579,9 @@ def hold_answer(g, card) -> bool:
     reach = ANSWERS.get(card.name)
     if reach is None and vote_answers_on(g):
         reach = VOTE_ANSWERS.get(card.name)       # §0z138: Council's Judgment
-    return reach is not None and answer_target(g, reach, card.cost) is None
+    return (reach is not None and answer_target(g, reach, card.cost) is None
+            and (reach.targets is False
+                 or PP.answer_perm(g, reach) is None))           # §0z344
 
 
 def wipe_takes(g, card, scope=None, x=None) -> list:
@@ -2523,6 +2602,8 @@ def wipe_takes(g, card, scope=None, x=None) -> list:
         wipe_destroys(card)
         and scope not in ("keep_one", "minus_2", "minus_x"))
 
+    modes = PP.modes(g, card)
+
     def dies(p):
         if destroys and p.hardy:
             return False                                       # §0z343
@@ -2535,6 +2616,8 @@ def wipe_takes(g, card, scope=None, x=None) -> list:
             return p.type in ("Artifact", "Enchantment")
         if scope == "mv2":
             return p.mv <= 2
+        if p.type != "Creature" and PP.LETTER[p.type] in modes:
+            return True                              # Farewell's, §0z344
         if p.type != "Creature":
             return scope == "artifacts_creatures" and p.type == "Artifact"
         if scope == "damage_x":
@@ -2559,15 +2642,18 @@ def wipe_takes(g, card, scope=None, x=None) -> list:
 
 
 def wipe_threat_pieces(g, card, scope=None, x=None) -> int:
-    """Your sweeper takes the pieces its scope reaches (`wipe_takes`)."""
+    """Your sweeper takes the pieces its scope reaches (`wipe_takes`), and
+    the pod's other permanents (§0z344). Returns how many of both."""
+    scope = scope if scope is not None else own_wipe_scope(g, card)
+    others = PP.sweep(g, card, scope, x)
     if not pod_threats_on(g):
-        return 0
+        return others
     n = 0
     for o, k in wipe_takes(g, card, scope, x):
         remove_threat_piece(g, o, k)
         n += 1
     g.m["threat_wipe_pieces"] += n
-    return n
+    return n + others
 
 
 def gate_pieces(g, card, measure) -> float:
@@ -3522,6 +3608,7 @@ def ae_removal(g, opp, others, rolls):
     if rolls[3] >= your_share(g, opp, others):
         if can_cast(g, opp, AE_SPELL_MV, "ae", AE_READS_MANA):   # §0z240
             charge_at_rival(g, opp, AE_SPELL_MV, "ae")       # §0z237
+            PP.rival_ae(g, opp, others, rolls)               # §0z344
         return
     targets = [p for p in g.board
                if ("Artifact" in p.card.types or "Enchantment" in p.card.types)
@@ -3926,6 +4013,12 @@ def own_wipe_victims(g, card, deluge_at=None) -> list:
         keep = next((p for p in creatures if p.card is g.commander),
                     max(creatures, key=g.power_of))
         creatures = [p for p in creatures if p is not keep]
+    modes = PP.modes(g, card)                  # Farewell's others, §0z344
+    if modes:
+        creatures += [p for p in g.board if not p.card.is_land
+                      and any(PP.LETTER.get(t, "-") in modes
+                              for t in p.card.types)
+                      and not any(p is q for q in creatures)]
     return creatures
 
 
@@ -5738,12 +5831,13 @@ def stun_best_body(g) -> bool:
 def stun_opponent(g) -> int:
     """"Tap all nonland permanents target opponent controls. They don't
     untap during their controller's next untap step": every body of the
-    opponent whose bodies have the most power. Its tapped rocks and
-    creatures' MANA are not modelled (the pod's mana is a row)."""
+    opponent whose bodies have the most power, and its rocks' mana (§0z344).
+    Its creatures' MANA is not modelled."""
     pool = [o for o in living(g) if pod_bodies(g, o)]
     if not pool:
         return 0
     o = max(pool, key=lambda o: sum(b.power for b in pod_bodies(g, o)))
+    PP.tap_rocks(g, o)                                           # §0z344
     return sum(stun_body(g, o, k) for k in range(len(pod_bodies(g, o))))
 
 
@@ -6063,6 +6157,7 @@ def seat_attack(g, i) -> None:
     g.m["chip_formula_equiv"] += chip_amount(g, opp, share)
     rivals = rival_combat_on(g) and bool(others) and share < 1.0
     sent, at_rival = [], {}
+    bodies = PP.armed(g, opp, bodies, combat)                    # §0z344
     tax = tax_per_attacker(g)
     if tax > 0:
         g.m["tax_on_attack"] += 1                         # §0z238's reach
@@ -6877,6 +6972,7 @@ def _attack_groups(g, attackers, scale=1.0, bonus=0.0):
     alive = sorted(living(g), key=lambda o: o.life)
     if not alive:
         return None, None
+    alive = PP.open_defenders(alive)            # §0z344: past a Propaganda
 
     # An AIMED commander (§0z67) is planned separately: out of the life-damage
     # plan here, into its target's group below.
@@ -7073,6 +7169,8 @@ def combat_damage(g, attackers: list, scale: float = 1.0,
     if groups is None:
         g.combat_dealt = {}               # nobody alive to deal damage to
         return 0.0
+    if any(PP.tax_of(opp) for opp, _group in groups):
+        groups = PP.pay_attack_tax(g, groups)                    # §0z344
     for opp, group in groups:
         if group:
             flash_in(g, opp, ambush=True)   # §0z343: attackers are declared
@@ -7376,6 +7474,7 @@ def hold_back(g, attackers) -> list:
     Off the rule, or with the pod off, it is "none". A creature kept home is
     counted (`held_back`, `hold_back_turns`). Every count the prediction
     writes is put back, so asking changes nothing."""
+    attackers = PP.affordable(g, attackers)                      # §0z344
     attackers = safe_attackers(g, attackers)                     # §0z198
     mode = g.cfg.get("hold_back", "lethal")
     mode = {True: "lethal", False: "none"}.get(mode, mode)   # run_knob_ab
@@ -7549,6 +7648,9 @@ def _pod_seat_round(g, before_act=None) -> None:
                 break
             g.pod_seat = i
             pod_untap(g, i)                   # 502.3; §0z237
+            PP.upkeep(g, i)                   # §0z344: what its engines give
+            if game_over(g):
+                break
             # -- upkeep: the engine's own "at the beginning of each opponent's
             # upkeep" (optional; lorehold's windows, §0z179) ------------------
             upkeep = getattr(g, "pod_upkeep", None)
@@ -7560,6 +7662,9 @@ def _pod_seat_round(g, before_act=None) -> None:
             if grow_first:
                 pod_develop(g, opp)           # before its kill and removal
             # -- main phase 1 ---------------------------------------------------
+            PP.heard_rocks(g, opp)            # §0z344: cast this turn
+            if game_over(g):
+                break
             charge_pieces(g, opp)             # §0z237: cast before answered
             respond_to_pieces(g, seat=i)
             if first or getattr(g, "pod_pieces_per_seat", False):
@@ -7583,6 +7688,7 @@ def _pod_seat_round(g, before_act=None) -> None:
                     break
             if pod_turn(g) >= 3 and (old or opp.alive):
                 opponent_removal(g, i, rolls_t, old)
+                PP.play_drawn(g, i)           # §0z344: the cards they drew
             if game_over(g):
                 break
             haste_develop(g, opp)             # §0z343: attacks this turn
@@ -8296,7 +8402,7 @@ def kill_force(g, opp, size) -> list:
     if not pool:
         return out
     start = getattr(opp, "next_body", 0)
-    dp, dt = pod_pt_shift(g)                  # §0z268: Norn's -2/-2 too
+    dp, dt = PP.body_shift(g, opp)            # §0z268: Norn's -2/-2 too
     while power < size and j < len(pool):
         b = pool[(start + j) % len(pool)]
         j += 1
@@ -8542,6 +8648,9 @@ def should_cast_own_wipe(g, card=None) -> bool:
                                      if measure == "cost" else 0.0))
                      * o.p.get("power", 1.0) for o in living(g))
     theirs += gate_pieces(g, card, measure)          # §0z138: the routes
+    if measure == "cost":                            # §0z344: the rest
+        more, cost = PP.gate(g, card)
+        theirs, mine = theirs + more, mine + cost
     mine = max(0.0, mine - wipe_refund(g, card, dying))
     return theirs > mine * g.cfg.get("wipe_threshold", 1.4) + 1
 
@@ -8630,8 +8739,9 @@ def resolve_own_wipe(g, spare_own=False, card=None):
     # the same wrath (90 made in 8 wipes, none survived) and fed Blood
     # Artist. False: read after, as before.
     early = g.cfg.get("wipe_zombies_survive", True)
+    g.wipe_modes = PP.modes(g, card)             # one choice, both sides, §0z344
     victims = own_wipe_victims(g, card, paid) if early else None
-    wipe_threat_pieces(g, card)                  # item 24, change 2
+    others = wipe_threat_pieces(g, card)         # item 24, change 2
     pod_killed = 0.0
     for o in living(g):
         if pod_bodies_on(g):                     # item 24, change 1
@@ -8640,13 +8750,14 @@ def resolve_own_wipe(g, spare_own=False, card=None):
         left = own_wipe_pod_left(g, card, o.creatures)
         pod_killed += o.creatures - left
         o.creatures = left
+    if victims is None and not spare_own:
+        victims = own_wipe_victims(g, card, paid)
+    g.wipe_modes = None
     if spare_own:
         return
     destroys = wipe_destroys(card)
     exiles = wipe_exiles(g, card)                # §0z323, Farewell
     killed = own_wipe_treasures(g, card)
-    if victims is None:
-        victims = own_wipe_victims(g, card, paid)
     with simultaneous(g):
         for p in victims:
             if early and not any(p is q for q in g.board):
@@ -8671,9 +8782,9 @@ def resolve_own_wipe(g, spare_own=False, card=None):
     g.m["own_wipes_cast"] += 1
     if own_wipe_scope(g, card) == "mv2":
         # "Add {B} or {G} for each permanent destroyed this way": yours, and
-        # the pod's creatures, rounded down. The pod's own rocks are not
-        # permanents here, a floor. The engine that runs the card spends it.
-        n = killed + int(pod_killed)
+        # the pod's creatures, rounded down, and its other permanents
+        # (§0z344). The engine that runs the card spends it.
+        n = killed + int(pod_killed) + (others if PP.on(g.cfg) else 0)
         g.m["culling_mana"] += n
         add = getattr(g, "add_ritual_mana", None)
         if add is not None:

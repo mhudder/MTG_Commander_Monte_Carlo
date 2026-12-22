@@ -192,8 +192,8 @@ def _pod_knob_read(node: ast.AST):
     KNOBS.md the moment POD_V4 became the default -- §0z15's blind spot, in
     the registry whose absence of a name means the knob does not exist."""
     if not (isinstance(node, ast.Call)
-            and isinstance(node.func, ast.Name)
-            and node.func.id == "pod_knob"
+            and "pod_knob" in (getattr(node.func, "id", None),
+                               getattr(node.func, "attr", None))
             and len(node.args) == 2
             and isinstance(node.args[1], ast.Constant)
             and isinstance(node.args[1].value, str)):

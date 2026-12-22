@@ -1,0 +1,114 @@
+diff --git a/tools/ablation.py b/tools/ablation.py
+index 5337f69..f9e3396 100644
+--- a/tools/ablation.py
++++ b/tools/ablation.py
+@@ -1036,7 +1036,7 @@ PARTLY_MODELLED = {
+             "MODELLED: an artifact or enchantment put on top, the shared want "
+             "order's pick -- the missing half of the Exquisite Blood loop "
+             "first, else priority. NOT: the answer a pilot fetches for the "
+-            "TABLE, whose permanents are a count (§4). A floor.",
++            "TABLE: the search does not read what the pod has out. A floor.",
+         "Umezawa's Jitte":
+             "MODELLED (item 24): equip {2} at the end of the first main "
+             "phase, two charge counters whenever the holder attacks (it "
+@@ -1182,8 +1182,8 @@ PARTLY_MODELLED = {
+         "Sylvan Scrying":
+             "MODELLED: a land to hand, `AzusaGame.land_rank`'s: a fetch, then "
+             "green, then untapped. NOT: the utility lands' own abilities as a "
+-            "reason to fetch them (Eye of Ugin's search, Nykthos's mana), or "
+-            "Strip Mine / Wasteland for the pod's lands (§4). A floor.",
++            "reason to fetch them (Eye of Ugin's search, Nykthos's mana, or "
++            "Strip Mine for a pod land, §0z344). A floor.",
+         "Crop Rotation":
+             "MODELLED: a tapped land sacrificed (a land death: the graveyard, "
+             "Titania) for `land_rank`'s land onto the battlefield, a fetch "
+@@ -1231,9 +1231,9 @@ PARTLY_MODELLED = {
+             "enchantment ROUTE PIECES -- a counter for each; it fires when a "
+             "tutor or Genesis Wave puts it in (§0z212). The pilot responds "
+             "(`bane_response`): cracks the Clues the mana pays for and "
+-            "sacrifices its Treasures for floating mana first. NOT: the pod's "
+-            "other artifacts and enchantments, which are not objects (§4); "
+-            "and it is cast with no gate on either side -- a policy.",
++            "sacrifices its Treasures for floating mana first. The pod's "
++            "other artifacts and enchantments go too, a counter each "
++            "(§0z344). It is cast with no gate on either side -- a policy.",
+         # --- LEFT SCRIPTED 2026-11-15, the oracle re-audit (§0z209, whose
+         # item numbers these cite; docs/ORACLE_AUDIT_AZUSA.md). Each row
+         # printed under MODEL-EVALUATED while a clause was missing. ---
+@@ -1466,8 +1466,8 @@ PARTLY_MODELLED = {
+             "(`resolve_spell`'s tutor branch), which spends the next draw. "
+             "NOT: the choice a pilot makes from the TABLE -- fetching the "
+             "answer an opponent's board calls for, or the protection a "
+-            "threatened engine needs -- because the pod's boards are a count "
+-            "with no permanents to answer (§4). And the default pick is the "
++            "threatened engine needs -- because the search does not read what "
++            "the pod has out. And the default pick is the "
+             "highest mana value left (`tutor_order` empty, `tutor_policy` "
+             "unset), not a pilot's. A floor by both.",
+         "Goldspan Dragon":
+@@ -1632,9 +1632,9 @@ ROUTE_ANSWER_REASON = (
+     "ROUTE. It removes a piece of an opponent's route of a kind its text can "
+     "hit (`opponents.ANSWERS`, derived from the removal census), which "
+     "pushes that kill back by a pre-rolled rebuild delay, and it is held "
+-    "until such a piece is out. NOT: a creature body that is no route "
+-    "piece, nor the pod's noncreature permanents beyond its routes, which "
+-    "are not objects (§4). The delay is `threat_rebuild_max` (3), a "
++    "until such a piece is out. With no piece to hit it takes an "
++    "opponent's engine instead (`answer_permanents`, §0z344). NOT: a creature "
++    "body that is no route piece. The delay is `threat_rebuild_max` (3), a "
+     "judgement with no data that moves every answer's row by about a third "
+     "either way.")
+ COUNTER_REASON = (
+@@ -1709,8 +1709,8 @@ for _rows in PARTLY_MODELLED.values():
+ _SAGA_ROUTE = ("PARTLY: its removal chapter is a route answer (`answer_"
+                "chapter` -> `opponents.answer_pieces`, the census's reading of "
+                "the clause), as every deck's removal is under POD_V4 (see "
+-               "ROUTE_ANSWER_REASON); a body that is no route piece and the "
+-               "pod's other permanents are not objects (§4).")
++               "ROUTE_ANSWER_REASON); a body that is no route piece is not "
++               "aimed at.")
+ PARTLY_MODELLED["saga"] = {
+     "Fall of Gil-galad":
+         "PARTLY: I and II modelled; III (a fight that is 'up to one', and a "
+@@ -1916,8 +1916,7 @@ PARTLY_MODELLED["house"] = {
+     "Ruinous Ultimatum":
+         "A one-sided wipe of nonland permanents (`resolve_own_wipe`, "
+         "spare_own; scope 'nonland'): the pod's bodies and every route piece "
+-        "out. NOT: the pod's mana rocks and enchantments as such -- the pod "
+-        "has no permanents beyond its bodies and pieces.",
++        "out, and its other permanents with them (§0z344).",
+     "Berserker's Frenzy":
+         "MODELLED: cast before combat for its roll (two d20, the lower "
+         "ignored: one result). NOT: the blocks it dictates.",
+@@ -1983,9 +1982,8 @@ for _deck in ("karlov", "shilgengar", "tivit"):
+         "SPOT ANSWER: priced at {B}{B} against a creature route piece when "
+         "the wipe gate refuses the wrath or the overload cannot be paid. "
+         "Your half of the wrath is faithful; the pod's half kills its bodies "
+-        "(§0z132) and takes the route pieces it can hit, and its other "
+-        "permanents are not objects (§4). The cost is modelled, the benefit "
+-        "an estimate."))
++        "(§0z132) and takes the route pieces it can hit. The cost is "
++        "modelled, the benefit an estimate."))
+ # ---------------------------------------------------------------------------
+ # A SYMMETRIC WIPE IS PARTLY MODELLED BY CONSTRUCTION (2026-09-12)
+ # ---------------------------------------------------------------------------
+@@ -2016,8 +2014,8 @@ SYMMETRIC_WIPE_REASON = (
+     "honouring indestructible from this card's oracle text, §0z10); the "
+     "opponents' half kills their bodies (§0z132, each a death the payoffs "
+     "hear) and, since POD_V4 is the default (§0z140), takes the route pieces "
+-    "it can hit, which the wipe gate counts (§0z138) -- but their other "
+-    "permanents are not objects (§4). The COST is modelled and the BENEFIT "
++    "it can hit, which the wipe gate counts (§0z138), and what its text "
++    "takes of their other permanents (§0z344). The COST is modelled and the BENEFIT "
+     "is an estimate."
+ )
+ 
+@@ -2663,7 +2661,7 @@ KNOWN_BLIND = {
+         "Love Song of Night and Day",
+     },
+     "trostani": {
+-        # removal -- the pod's permanents are a count (§4)
++        # removal -- not aimed at the pod's permanents (§0z344) yet
+         # "Whenever a creature you control enters, you may destroy target
+         # artifact or enchantment" -- the pod's. No body.
+         "Aura Shards",

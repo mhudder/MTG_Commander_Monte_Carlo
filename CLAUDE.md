@@ -50,7 +50,8 @@ verifies every citation resolves. Reorganise `KNOWN_ISSUES.md` around its ids;
                     are DRAFTS, §0z286) and sagas (CR 714), house
                     (Mr. House, a DRAFT, its game a SagaGame
                     subclass, §0z325) and dice (CR 706),
-                    voting, opponents (shared pod model), experiment (paired
+                    voting, opponents (shared pod model), pod_permanents
+                    (the pod's noncreatures, §0z344), experiment (paired
                     A/B), pending (ledger), registry, decks/
     tools/          entry points          diagnostics/  diag_* / run_*
     tests/          pinned mechanisms     results/      tables, logs; caches/
@@ -92,7 +93,8 @@ hand-list them; the list had drifted from the tests on disk, which is §0q.)
 Generated files, regenerated with `--write`: `tools.status` (STATUS.md, COMMANDS.md, RESULTS.md),
 `tools.knobs` (KNOBS.md), `tools.cache_manifest` (ABLATION_CACHES.md),
 `tools.tag_flying` (`decks/_evasion.py`), `tools.removal_census`
-(`decks/_removal.py`), `tools.pod_body_census` (`decks/_pod_bodies.py`).
+(`decks/_removal.py`), `tools.pod_body_census` (`decks/_pod_bodies.py`),
+`tools.pod_permanent_census` (`decks/_pod_permanents.py`).
 
 **Did a shared-code change move a deck it should not have?** `opponents.py`
 and `engine.py` are in every deck's fingerprint, so check, don't argue — and
@@ -402,7 +404,7 @@ Each was expensive to learn. The `§` has the evidence; `docs/archive/CLAUDE_202
   about the game, not about this engine.
 - **Scryfall (`api.scryfall.com`) is the source of truth for cards**, and the
   only external host the simulator's tools contact, but for EDHREC (one
-  list-building diagnostic, §0z289; `pod_body_census --fetch`, §0z342). In a cloud session the environment's
+  list-building diagnostic, §0z289; the pod censuses' `--fetch`, §0z342). In a cloud session the environment's
   Network access must be **Custom** (with `api.scryfall.com` allowed and the
   default package-manager list ticked) or **Full**. If it is blocked,
   `curl -sS "$HTTPS_PROXY/__agentproxy/status"` names the host. Scryfall

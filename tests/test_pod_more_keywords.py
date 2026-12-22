@@ -158,7 +158,7 @@ def run_cases():
            any(p.ward for p in pieces(on)),
            [strip(b) for b in every(on)] == every(off),
            [p._replace(hardy=False, ward=None) for p in pieces(on)]
-           == pieces(off),
+           == [p._replace(hardy=False) for p in pieces(off)],
            any(b.ward for b in alone),
            any(b.kw & OPP.MORE_KEYWORDS for b in alone)),
           ([True] * 4, True, True, True, True, True, False))
