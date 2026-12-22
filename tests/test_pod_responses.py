@@ -284,7 +284,7 @@ def main() -> int:
         finally:
             g.cfg = cfg
 
-    def free_cast(g, card, kind):
+    def free_cast(g, card, kind, *_):
         g.hand.remove(card)
         g.graveyard.append(card)
         g.m["responses_cast"] += 1

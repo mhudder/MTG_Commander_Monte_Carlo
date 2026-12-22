@@ -751,6 +751,7 @@ MODAL_LANDS = {
 UNCOUNTERABLE = {
     "Dovin's Veto",
     'Hexing Squelcher',
+    'Krosan Grip',
     'Rise of the Eldrazi',
     'Void Rend',
 }

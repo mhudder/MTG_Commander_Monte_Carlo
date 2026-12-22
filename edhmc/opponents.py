@@ -35,6 +35,7 @@ from dataclasses import dataclass, field
 from edhmc.decks import _removal
 from edhmc.decks import _evasion
 from edhmc import pod_permanents as PP            # §0z344; it reads this module
+from edhmc import stack as ST                     # §0z345; so does this
 
 # Per-opponent, per-turn probabilities, once that opponent has mana (turn >= 3).
 # CORRECTED 2026-11-21 (§0z242): this said "roughly 4 spot removal spells and
@@ -747,6 +748,10 @@ POD_DEFAULTS = {
     # (`edhmc.pod_permanents`). `experiment.POD_PRE_0Z344` restores the pod
     # before.
     "pod_permanents": True,
+    # §0z345 (the owner, 2026-12-22: "a proper stack"): a counterspell and an
+    # answer are spells that can be answered in turn (`edhmc.stack`).
+    # `experiment.POD_PRE_0Z345` restores the pod before.
+    "pod_stack": True,
 }
 
 
@@ -3054,7 +3059,7 @@ def teferi_saves(g, opp) -> bool:
         g.m["teferi_kill_offered"] += 1          # the reach, either rule
         if (g.your_life > float(g.cfg.get("kill_size", 40))
                 or not responses_on(g)
-                or not _cast_response(g, card, "kill")):
+                or not _cast_response(g, card, "kill", opp)):
             return False
         g.m["teferi_kill_cast"] += 1
     g.m["teferi_kills_survived"] += 1
@@ -3226,9 +3231,22 @@ def response_cost_of(g, card) -> dict:
     return dict(rc(card)) if rc is not None else dict(card.cost)
 
 
-def _cast_response(g, card, kind) -> bool:
-    """Pay for `card` from held mana and put it in the graveyard (or exile).
-    False, and nothing moves, if the mana is not there."""
+def _cast_response(g, card, kind, against=None, stake=9.0) -> bool:
+    """You cast `card` from held mana, on the pod's turn; True if it
+    RESOLVED. False, and nothing moves, if the mana is not there. `against`,
+    the opponent whose spell it answers, may counter it by what hangs on it
+    (`stake`, `stack.your_spell`, §0z345): then it is paid for, in the
+    graveyard, and False."""
+    return pay_response(g, card, kind,
+                        lambda: ST.your_spell(g, card, stake, against))
+
+
+def pay_response(g, card, kind, resolved=lambda: True, now=False) -> bool:
+    """`_cast_response`'s cast: the cost, the zones, what resolving does.
+    `now` pays as on your own turn. The caller's options are a snapshot
+    (§0z19): one of them may have been cast in a war over an earlier one."""
+    if ST.on(g) and not any(c is card for c in g.hand):
+        return False
     pay = getattr(g, "response_pay", None)
     # The engine's optional `response_cost(card)` hook (§0z322): what the
     # card costs to cast NOW, its reductions applied -- the Saga engine's
@@ -3240,10 +3258,31 @@ def _cast_response(g, card, kind) -> bool:
     free = free_with_commander(g, card)
     if free:
         cost = {}
-    if pay is None or not pay(cost):
+    if pay is None or not (pay(cost, now=True) if now else pay(cost)):
         return False
     if free:
         g.m["free_with_commander"] += 1
+    if ST.on(g):
+        # Cast (601.2i, its triggers), then the stack, then what it does.
+        g.hand.remove(card)
+        g.m["responses_cast"] += 1
+        g.m[f"responses_{kind}"] += 1
+        hook = getattr(g, "response_cast", None)
+        if hook is not None and g.cfg.get("response_costs", True):
+            hook(card)
+        rule = PROTECTION.get(card.name, {})
+        if not resolved():
+            g.m["responses_countered"] += 1
+            g.graveyard.append(card)
+            return False
+        if card.name == TEFERI:
+            start_teferi(g)
+        protection_life(g, card)
+        if not rule.get("life") and g.cfg.get("response_costs", True):
+            spell_life_loss(g, card)
+        if not rule.get("exile"):
+            g.graveyard.append(card)
+        return True
     if card.name == TEFERI:
         start_teferi(g)                       # §0z262
     g.hand.remove(card)
@@ -3285,10 +3324,13 @@ def respond_to_event(g, event, victim, protect_how):
     indestructible grant. Paid from held mana; None if nothing could be.
     A counterspell returns "countered", not "blank": a countered wrath never
     resolves, where a phased-out board only saves yours."""
+    caster = getattr(g, "event_caster", None)
+    stake = (threat_of(g, victim) if victim is not None else
+             ST.TOP if event == "wipe" else 4.0)
     shield = [(c, protect_how(c)) for c in g.hand]
     shield = [(c, how) for c, how in shield if how is not None]
     for c, how in sorted(shield, key=lambda ch: (ch[1] != "blank", ch[0].mv)):
-        if _cast_response(g, c, "protect"):
+        if _cast_response(g, c, "protect", caster, stake):
             g.m["protected"] += 1
             if how == "indestructible":
                 g.m["protected_indestructible"] += 1
@@ -3298,7 +3340,7 @@ def respond_to_event(g, event, victim, protect_how):
         return None
     for c in _by_cost(c for c in g.hand
                       if counter_hits(c.name, "instant_sorcery")):
-        if _cast_response(g, c, "counter_removal"):
+        if _cast_response(g, c, "counter_removal", caster, stake):
             g.m["protected"] += 1
             pod_gift(g, getattr(g, "event_caster", None), c.name)  # §0z241
             return "countered"
@@ -3335,6 +3377,12 @@ def respond_to_pieces(g, seat=None) -> int:
             if lands != t:
                 continue
             piece = o.pieces[k]
+            if o.kill_turn <= t and ST.rivals_stop(
+                    g, o, piece.type, lambda r: ST.TOP):         # §0z345
+                remove_threat_piece(g, o, k)
+                g.m["rivals_stopped_piece"] += 1
+                n += 1
+                continue
             options = [c for c in g.hand
                        if counter_hits(c.name, piece.type)
                        or ("Instant" in c.types and c.name in ANSWERS
@@ -3343,7 +3391,8 @@ def respond_to_pieces(g, seat=None) -> int:
             for c in _by_cost(options):
                 kind = ("counter_piece" if c.name in _removal.COUNTERS
                         else "answer_piece")
-                if _cast_response(g, c, kind):
+                if _cast_response(g, c, kind, o,
+                                  ST.TOP if o.kill_turn <= t else 4.0):
                     # A counterspell meets it on the stack, where it has no
                     # ward; an answer once it is out (§0z343).
                     if kind == "answer_piece" and not pay_ward(g, piece):
@@ -3386,8 +3435,8 @@ def end_step_answers(g) -> int:
     for c in _by_cost([c for c in g.hand if "Instant" in c.types
                        and c.name in ANSWERS and "wipe" not in c.tags]):
         reach = ANSWERS[c.name]
-        if end_step_target(g, reach, response_cost_of(g, c)) is None \
-                or not _cast_response(g, c, "end_step"):
+        pick = end_step_target(g, reach, response_cost_of(g, c))
+        if pick is None or not _cast_response(g, c, "end_step", pick[0], 4.0):
             continue
         done = 0
         for _ in range(reach.n):
@@ -3595,6 +3644,10 @@ def _spot_at_you(g, rolls, victim=None, opp=None) -> None:
     targeted = getattr(g, "on_targeted", None)
     if targeted is not None:
         targeted(victim)
+    if how is None and is_creature_now(g, victim) and ST.sacrifice_in_response(
+            g, [victim], pod_answer_fate(g, "spot", rolls[7])):
+        g.m["removal_fizzled"] += 1                    # 608.2b, §0z345
+        return
     with event_indestructible(g, how == "indestructible"):
         if destroy(g, victim, rolls[7], kind="spot"):
             g.m["removal_eaten"] += 1
@@ -3693,6 +3746,9 @@ def board_wipe(g, opp, rolls):
         return                                               # §0z240
     pod_spend(g, opp, WIPE_SPELL_MV, "wipe")                 # §0z237
     g.event_caster = opp                               # §0z241
+    if ST.rivals_stop(g, opp, "a wrath", lambda r: ST.board_stake(g, r)):
+        g.m["rivals_stopped_wipe"] += 1                # §0z345
+        return
     fate = pod_answer_fate(g, "wipe", rolls[7])        # §0z340
     if phased_out(g):
         # §0z262: your permanents are phased out; the wrath resolves for
@@ -3719,6 +3775,10 @@ def board_wipe(g, opp, rolls):
     respond = getattr(g, "before_wipe", None)
     if respond is not None:
         respond()
+    if how is None:                                    # §0z345
+        ST.sacrifice_in_response(
+            g, [p for p in g.board if is_creature_now(g, p)
+                and not p.card.is_land], fate)
     with simultaneous(g), event_indestructible(g, how == "indestructible"):
         for p in ([p for p in g.board if is_creature_now(g, p)]
                   + animated_lands(g)):                       # §0z291
@@ -4899,6 +4959,8 @@ def _countered(g, card, spell_index: int) -> bool:
             hook = getattr(g, "opponent_cast_on_your_turn", None)
             if hook is not None:
                 hook(i)
+            if not ST.counter_stands(g, opp, card, threat):      # §0z345
+                continue
             return True
     return False
 

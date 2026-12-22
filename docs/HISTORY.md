@@ -4306,3 +4306,11 @@ indestructible and ward on the pod's creatures.
   Progress, Farewell's other modes, Strip Mine. Torment of Hailfire got weaker,
   as it should: opponents can pay.
 - No table was rebuilt.
+
+## 2026-12-22 -- a stack (§0z345)
+
+The second of item 62's three big changes. Every counterspell, yours and the
+pod's, goes through one function that lets the next player answer it, and a
+creature that is lost anyway can be sacrificed first. The wars are rare and
+move nothing; the sacrifice is worth +0.014 to Shilgengar and +0.003 to azusa.
+`KNOWN_ISSUES.md` §0z345; queue item 62.

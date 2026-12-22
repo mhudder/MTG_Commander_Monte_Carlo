@@ -876,6 +876,18 @@ class ShilgengarGame(BaseGame):
             self.m[f"bmc_{mode}"] += 1
             took += 1
 
+    def sacrifice_response(self, perm, fate) -> bool:
+        """`stack.sacrifice_in_response`'s hook (§0z345): the pod's removal is
+        about to take `perm`. "Sacrifice another creature: Create a Blood
+        token", or an Angel's toughness in them, while Shilgengar is out: free,
+        and the creature was lost anyway."""
+        if perm.card is self.commander or not any(
+                p.card is self.commander for p in self.board):
+            return False
+        self.sacrifice(perm, to_shilgengar=True)
+        self.m["blood_in_response"] += 1
+        return True
+
     def self_protects(self, victim) -> bool:
         """CARTEL ARISTOCRAT: "Sacrifice another creature: This creature
         gains protection from the color of your choice until end of turn."

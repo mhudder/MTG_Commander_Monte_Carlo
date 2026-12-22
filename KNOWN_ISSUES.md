@@ -397,6 +397,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z342](#0z342) | BUILT, ON | **The pod's creatures are real cards at real prices**, as often as decks play them (item 62); three rates re-fitted, no deck's edge moved. Keyword review: the pod lacks haste, flash, indestructible, ward (BUILT, §0z343) |
 | [0z343](#0z343) | BUILT, ON | **Haste, flash, indestructible and ward on the pod's creatures** (item 62): together -0.005. Found on the way: §0z342's pod got bodies it never paid for (0.038); fixed, two rates re-fitted |
 | [0z344](#0z344) | BUILT, ON | **The pod's artifacts, enchantments and planeswalkers are objects** (item 62): real cards, cast, used, destroyed. Worth -0.015 to you, paid for in creatures it no longer casts; `pod_body_hand` re-fitted |
+| [0z345](#0z345) | BUILT, ON | **A stack** (item 62): a counterspell and an answer can be answered in turn, rivals stop each other, creatures are sacrificed in response. Worth +0.001; only the sacrifice shows |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -30047,6 +30048,62 @@ pod's planeswalkers. Boots give nothing. An Equipment's bonus is not read when
 its creature blocks. Colours are ignored. Beast Within's 3/3 is still not given
 (it was on record). Aura Shards, Haywire Mite and Venser's -2 could aim at these
 now and do not yet.
+
+<a id="0z345"></a>
+
+## 0z345. BUILT, ON -- a stack: every answer can be answered
+
+2026-12-22, the owner: "a proper stack". `edhmc/stack.py`; `pod_stack` False
+(`experiment.POD_PRE_0Z345`) is the pod before, bit-identical on all eleven
+lists at 200 seeds. `results/stack_0z345_20261222.txt`; `tests/test_stack.py`.
+
+A spell waits on the stack while the other players may answer it, an answer is
+a spell on top of it, and the last one cast resolves first (405.5, 608.1).
+Four things follow that no engine could do:
+
+- **You counter the counterspell.** When what it would stop is worth
+  `counter_war_bar` (6.0 of 9), with a counterspell in hand and its mana.
+- **The pod counters your answer.** The opponent whose removal, wrath, piece
+  or kill you answered may fight back, with a counterspell it holds and mana it
+  has. A countered Teferi's Protection does not phase you out.
+- **Rivals stop each other**: a win about to happen, or a wrath, by the board
+  the rival would lose to it.
+- **You sacrifice in response** what a removal or wrath would take:
+  Shilgengar's Blood, Greater Good's cards, and any free outlet to a spell that
+  would exile it or put it into the library.
+
+| | mean T20, seven active decks, seeds 5000.., N=1,000 |
+|---|---|
+| all of it | +0.0014 +-0.0012 |
+| the sacrifice alone | +0.0016 +-0.0010 (shilgengar +0.0140 +-0.0065) |
+| azusa's sacrifice, N=4,000 fresh | +0.0033 +-0.0010 (14 games gained, 1 lost) |
+| fighting for a spell at bar 6, against never | +0.0003 +-0.0005 |
+
+**The wars barely matter, and the counters say why**: a list with
+counterspells casts 0.03 to 0.05 of them a game at another counterspell, and
+the pod is offered an answer to yours 0.03 to 0.16 times a game. So
+`counter_war_bar` does not matter either (4, 6 and never are inside the bars).
+
+**A rule that was wrong with no switch**: split second (702.61a). Krosan Grip
+could be countered; it is in the generated `UNCOUNTERABLE` now. It moves azusa
+only.
+
+### Found on the way
+
+- `end_step_answers` read its target twice, and `end_step_target` counts a
+  tally as it reads, so one game's counter moved with the knob off. Read once.
+- **The option list is a snapshot** (§0z19, again). A counterspell spent in the
+  war over your first answer was still on the list of answers and was cast a
+  second time: a crash, in one tivit game of thousands. `validate` found it;
+  the 400-game checks had not.
+- Azusa's first sample said the sacrifice cost her -0.0030 +-0.0017 (three
+  games). Four times the games on fresh seeds said the opposite.
+
+### Said, not modelled
+
+Countering an ability (no list runs a card that does). An opponent answers an
+answer only to its own spell, and is asked once about each spell. A rival's
+stake in a wrath is half its creatures' power, a judgement.
 
 ## How to read an ablation table
 

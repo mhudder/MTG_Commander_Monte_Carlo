@@ -51,7 +51,8 @@ verifies every citation resolves. Reorganise `KNOWN_ISSUES.md` around its ids;
                     (Mr. House, a DRAFT, its game a SagaGame
                     subclass, §0z325) and dice (CR 706),
                     voting, opponents (shared pod model), pod_permanents
-                    (the pod's noncreatures, §0z344), experiment (paired
+                    (the pod's noncreatures, §0z344), stack (§0z345),
+                    experiment (paired
                     A/B), pending (ledger), registry, decks/
     tools/          entry points          diagnostics/  diag_* / run_*
     tests/          pinned mechanisms     results/      tables, logs; caches/

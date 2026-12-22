@@ -690,11 +690,12 @@ def main():
         raise SystemExit(f"tag_flying: cannot read {n!r}'s ward: {text!r}")
 
     # UNCOUNTERABLE, 2026-10-22 (§0z151): the card's OWN "This spell can't be
-    # countered." Read by `opponents.uncounterable`. A GRANT is not here --
+    # countered.", or split second, under which nobody may cast an answer
+    # (702.61a, §0z345). Read by `opponents.uncounterable`. A GRANT is not here --
     # Hexing Squelcher's "Spells you control can't be countered" and Cavern
     # of Souls' mana are a permanent's statics, read by name there.
     uncounterable = {n for n, c in cards.items() if n in everything
-                     and re.search(r"^this spell can't be countered\.",
+                     and re.search(r"^this spell can't be countered\.|^split second",
                                    land_oracle(c).lower(), re.M)}
 
     # NO MAXIMUM HAND SIZE, 2026-11-04 (§0z171): "You have no maximum hand

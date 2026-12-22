@@ -1720,6 +1720,7 @@ class BaseGame:
     response_cost = None              # (card): what a response costs this engine
     land_mana_live = None             # (perm): may this land tap for mana now (§0z332)
     extra_mana = None                 # (perm): [(colours, n)] an engine's doublers add (§0z332)
+    sacrifice_response = None         # (perm, fate) -> bool: sacrifice perm to the pod's removal on the stack (stack.sacrifice_in_response, §0z345)
     response_cast = None              # (card): an instant cast in response (§0z323)
     add_ritual_mana = None            # (n, colours): a ritual's floating mana
     land_tapped_for_mana = None       # (perm): on_mana_tap's report; queue anything it triggers, never act mid-payment (§0z135)

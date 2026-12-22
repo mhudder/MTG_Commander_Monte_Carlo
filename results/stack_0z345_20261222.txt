@@ -1,0 +1,27 @@
+The stack (§0z345). Mean T20, staged lists, paired seeds; 'off' is pod_stack=False, the pod of §0z344.
+
+ALL OF IT, seeds 5000..5999, N=1000 a deck, off -> on:
+rendmaw     n=1000 differ=0.73 T20 0.3490->0.3480 -0.0010 se 0.0022
+lorehold    n=1000 differ=0.66 T20 0.4890->0.4890 +0.0000 se 0.0000
+karlov      n=1000 differ=0.74 T20 0.6020->0.6010 -0.0010 se 0.0010
+tivit       n=1000 differ=0.69 T20 0.6410->0.6410 +0.0000 se 0.0037
+shilgengar  n=1000 differ=0.83 T20 0.4370->0.4510 +0.0140 se 0.0065
+azusa       n=1000 differ=0.79 T20 0.5550->0.5520 -0.0030 se 0.0017
+dathonlist  n=1000 differ=0.78 T20 0.6760->0.6770 +0.0010 se 0.0026
+mean +0.0014 se 0.0012
+
+SACRIFICE IN RESPONSE alone (sac_in_response False -> on):
+rendmaw     n=1000 differ=0.65 T20 0.3480->0.3480 +0.0000 se 0.0014
+lorehold    n=1000 differ=0.56 T20 0.4890->0.4890 +0.0000 se 0.0000
+karlov      n=1000 differ=0.68 T20 0.6010->0.6010 +0.0000 se 0.0000
+tivit       n=1000 differ=0.51 T20 0.6410->0.6410 +0.0000 se 0.0000
+shilgengar  n=1000 differ=0.72 T20 0.4370->0.4510 +0.0140 se 0.0065
+azusa       n=1000 differ=0.74 T20 0.5550->0.5520 -0.0030 se 0.0017
+dathonlist  n=1000 differ=0.65 T20 0.6770->0.6770 +0.0000 se 0.0000
+mean +0.0016 se 0.0010
+
+AZUSA, Greater Good in response, seeds 20000..23999, N=4000: +0.0033 +-0.0010 (14 games won that were lost, 1 the other way)
+
+FIGHTING FOR YOUR SPELLS, against never (counter_war_bar 99):
+  bar 6 mean +0.0003 se 0.0005
+  bar 4 mean +0.0000 se 0.0005
