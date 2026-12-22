@@ -48,6 +48,10 @@ shilgengar only, so D is the coarser of the two.
 
 MUTATIONS, WRITTEN BEFORE THE FIRST RUN, exact sets:
   `threat_of` returns 0 (the table sees creature power only)  -> B
+    (A is not asked there since §0z357: a table that fears nothing of yours
+    aims elsewhere, so "nothing" wins more, 0.035-0.075 at N=600 on tivit and
+    shilgengar against 0.028-0.038 unmutated. That is the edge of A's band, so
+    either result would be a coin flip; the band is not widened for it.)
   every clock is aimed at you (its roll always under your share) -> D
     (since §0z346 with every kill in the main phase: aimed alone it no longer
     breaks D, because a combat kill that is not lethal is held; since §0z352
@@ -198,6 +202,8 @@ def main() -> int:
         finally:
             OPP.threat_of, KL.by_combat = real_threat, real_combat
             _INNER[0] = _REAL_SEAT
+        if what == "threat":
+            broke = broke - {"A"}                # not asked (docstring)
         ok = broke == want
         bad += not ok
         print(f"   broke {sorted(broke) or 'nothing'}  expected "

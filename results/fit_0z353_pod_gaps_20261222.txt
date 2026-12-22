@@ -14,6 +14,9 @@ data stolen from you 0.011, from a rival 0.012 a game
 +rivals stolen from you 0.011, from a rival 0.011 a game
 +colour stolen from you 0.013, from a rival 0.012 a game
 +events stolen from you 0.012, from a rival 0.013 a game
++rivals on data +0.0180 se 0.0024
++colour on +rivals +0.0127 se 0.0042
++events on +colour -0.0067 se 0.0028
 
 FIT, seeds 5000..5999, N=1000, all on; the pod before on the same seeds: 0.5444
 deck                     4.0              4.5

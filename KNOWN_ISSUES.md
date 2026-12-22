@@ -30493,7 +30493,9 @@ command zone; and it comes back when the thief leaves the game. Your stolen
 commander can't be cast until it dies. `edhmc/pod_theft.py`; no switch, it is what
 the cards say.
 
-It is rare: 0.02 of your permanents a game and 0.02 of each other's.
+It is rare: 0.01 to 0.02 of your permanents a game, by
+block of seeds, and as many of each other's. About one game in a hundred has a
+theft from you, and a mass one took 15.
 
 Your creature keeps its size and keywords and loses its text in the thief's
 hands, and your other permanents do nothing there: a floor on the theft. A rival's
@@ -30526,9 +30528,19 @@ Nekusar. `edhmc/pod_events.py`, `pod_event_triggers`. 6 to 9 triggers a game.
 Teferi's Protection in the middle of it could change the bodies it was counting
 (510.2, §0z348's fault in a fifth place). It waits now.
 
+**And an id that outlived its permanent** (§0z98): `held_seen`, the board a held
+answer compares against, kept bare ids. The central hold hid it, so no number is
+affected; `test_id_reuse`'s mutation, which takes that hold away, broke on one
+tivit game (`answers_spent_combat`). It holds its permanents now.
+
 ### What they are worth, and the re-fit
 
-@@STAGES@@
+| mean T20 over the seven active decks, seeds 5000.., N=1,000, at the old clock, each on the one above | |
+|---|---|
+| the card data, protection and stealing (no switch) | 0.5443 against 0.5444 |
+| opponents counter each other | **+0.0180 +-0.0024** |
+| coloured mana | **+0.0127 +-0.0042** |
+| every "whenever" each time | -0.0067 +-0.0028 |
 
 A pod that needs its colours is weaker, and one that counters everyone counters
 you less; triggers give a little of it back.
@@ -30540,6 +30552,7 @@ against 0.5350). No deck is past 2.2 bars.
 
 What the mean hides:
 
+- **The win rate at T10 rose by 0.013** (0.269 to 0.282). Only T20 was held.
 - **Spells of yours countered fell** from 0.41 to 0.70 a game, by deck, to 0.28 to
   0.51: the rest of the table is countered too.
 - **Losses moved back from the ground to the kill**, the earlier clock: to a kill

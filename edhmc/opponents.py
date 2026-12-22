@@ -8041,7 +8041,7 @@ def pod_phase(g, before_act=None):
     finally:
         g.in_pod_phase = False
     if held_answers_on(g):
-        g.held_seen = {id(p) for p in g.board}
+        g.held_seen = {id(p): p for p in g.board}   # held, so no id is reused
 
 
 def _pod_phase(g, before_act=None):
