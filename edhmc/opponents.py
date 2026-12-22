@@ -8465,7 +8465,7 @@ def chip_damage_seat(g, i) -> None:
         return
     if not g.opponents[i].alive:
         return
-    if KL.attack(g, i):                  # §0z346: its attack is its kill
+    if at_once(KL.attack)(g, i):                  # §0z346: its attack is its kill
         life_check(g)
         return
     if protected_from_creatures(g):

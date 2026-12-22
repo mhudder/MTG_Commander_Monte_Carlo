@@ -507,7 +507,7 @@ def main():
         real_answer(g, o, card, cost, what)
         o.deck.hand.append(card)
 
-    def untapped(o):
+    def untapped(g, o):
         from dataclasses import dataclass  # noqa: F401
         land = next((c for c in o.deck.hand if c.kind == "land"), None)
         return None if land is None else FOREST_LIKE(o, land)
@@ -548,7 +548,7 @@ def main():
             ({"O"}, PP, "walker_attack", lambda *a, **k: None),
         "no damage is marked": ({"P"}, OPP, "mark", lambda g, w, n: None),
         "hexproof is nothing":
-            ({"Q"}, OPP, "aimable", lambda g, b: True),
+            ({"Q"}, OPP, "aimable", lambda g, b, name=None: True),
         "the pod never draws for your cards":
             ({"R"}, PD, "they_draw", lambda g, n, who=None: None),
         "a trigger does not wait for the combat":

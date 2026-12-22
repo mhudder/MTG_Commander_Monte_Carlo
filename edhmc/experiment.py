@@ -401,6 +401,16 @@ POD_PRE_0Z348 = {
     "threat_clock_shift": 4.3,
 }
 
+# The pod before §0z353-§0z357 (the owner, 2026-12-22): any mana paid for any
+# card, only you were countered, and "whenever" was once a turn. Protection,
+# theft and the card data have no switch, being card text.
+POD_PRE_0Z353 = {
+    "pod_rivals_counter": False,
+    "pod_coloured_mana": False,
+    "pod_event_triggers": False,
+    "threat_clock_shift": 3.5,
+}
+
 # The X spells before item 45's flip (§0z248, the owner, 2026-11-22: "flip
 # genesis wave, torment, meathook and debt"): `dict(DEFAULT_CFG,
 # **PRE_ITEM45)` plays each at its old fixed X, Meathook with no ETB and
