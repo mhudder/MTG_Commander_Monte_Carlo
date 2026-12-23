@@ -88,33 +88,29 @@ Furygale Flocking                     +4.75+-0.25         +4.53+-0.27        +0.
       going two at each player, so the split is the pilot's, a slight CEILING.
 Volcanic Vision                       +1.28+-0.14         +1.76+-0.18        +0.0268+-0.0031      both
       The RECURSION half is implemented (2026-09-13, §0z19): it returns the
-      largest instant or sorcery from the graveyard to hand and exiles itself. The
-      DAMAGE half -- 'deals damage equal to that card's mana value to each
-      creature your opponents control' -- is not, because opponents' boards are a
-      blocker count with no toughness to compare a mana value against (§4). Both
-      halves scale with the SAME choice of target, so the unmodelled half is
-      largest exactly when the modelled one is: this row is a floor. §7.
+      largest instant or sorcery from the graveyard to hand and exiles itself. So
+      is the DAMAGE half, 'damage equal to that card's mana value to each creature
+      your opponents control', against their real toughness. The pilot returns the
+      largest card, whatever the board. §7.
 Immolating Gyre                       +0.97+-0.13         +1.52+-0.17        +0.0229+-0.0031      both
       MODELLED: X = instants and sorceries in your graveyard, read on resolution;
-      one-sided, through `resolve_own_wipe` and the wipe gate. THE KNOB: the pod's
-      creatures have no toughness (§4), so X kills the share min(1, X /
-      `gyre_full_x`) of each board (gyre_full_x 6, a judgement). Planeswalkers:
-      §4.
+      one-sided, through `resolve_own_wipe` and the wipe gate. The pod's creatures
+      die by their real toughness, kill pieces too. NOT: the pod's planeswalkers.
+      A floor.
 Borrowed Knowledge                    +1.36+-0.21         +1.47+-0.23        +0.0213+-0.0038      both
       MODE 2 IS IMPLEMENTED as of 2026-09-11 ('discard your hand, then draw cards
       equal to the number of cards discarded this way'), including the discards,
-      which is the half this deck's graveyard engines actually wanted. Mode 1 --
-      'draw cards equal to the number of cards in TARGET OPPONENT'S HAND' -- is
-      UNMODELABLE rather than unimplemented: this opponent model has no hand to
-      count (§4). Mode 1 is the stronger half against a full grip, so this row is
-      a FLOOR. §0f.
+      which is the half this deck's graveyard engines actually wanted. Mode 1,
+      'draw cards equal to the number of cards in TARGET OPPONENT'S HAND', counts
+      the fullest real hand (`pod_decks.biggest_hand`, §0z348), and the pilot
+      takes the mode that draws more. §0f.
 Smothering Tithe                      +1.66+-0.23         +1.44+-0.24        +0.0197+-0.0040      both
       MODELLED (§0z246, item 52): each opponent's draw step -- every turn, its
       first included (103.8c) -- and whether it pays the {2}, from what it has
-      left over after its turn's spending and the mana it keeps up for yours. NOT:
-      draws the pod's own spells would make (it casts none), so the trigger count
-      is a floor; lorehold's draws you force (Reforge the Soul) are never paid,
-      the owner's 2026-10-22 call, a small ceiling.
+      left over after its turn's spending and the mana it keeps up for yours.
+      Draws of its own spells and engines count too (§0z348); lorehold's draws you
+      force (Reforge the Soul) are never paid, the owner's 2026-10-22 call, a
+      small ceiling.
 Blasphemous Act                       +0.59+-0.17         +1.41+-0.21        +0.0181+-0.0034      both
       SYMMETRIC WIPE. Your half is faithful (destroyed through destroy(),
       honouring indestructible from this card's oracle text, §0z10); the
@@ -128,11 +124,12 @@ Swords to Plowshares                  +0.45+-0.16         +0.80+-0.19        +0.
       It removes a piece of an opponent's route of a kind its text can hit
       (`opponents.ANSWERS`, derived from the removal census), which pushes that
       kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. With no piece to hit it takes an opponent's engine instead
-      (`answer_permanents`, §0z344). NOT: a creature body that is no route piece.
-      The delay is `threat_rebuild_max` (3), a judgement with no data that moves
-      every answer's row by about a third either way. NOT CHARGED: the life its
-      controller gains (a route piece has no power) -- a ceiling (§0z323).
+      is out. With no piece to hit it takes an opponent's engine instead,
+      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
+      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
+      (3), a judgement with no data that moves every answer's row by about a third
+      either way. NOT CHARGED: the life its controller gains (a route piece has no
+      power) -- a ceiling (§0z323).
 Promise of Loyalty                    +0.49+-0.13         +0.75+-0.16        +0.0106+-0.0029      both
       SYMMETRIC WIPE. Your half is faithful (destroyed through destroy(),
       honouring indestructible from this card's oracle text, §0z10); the
@@ -169,24 +166,24 @@ Gamble                                +1.22+-0.27         +0.99+-0.28        +0.
       MODELLED: any card to hand by the shared want order, then a random discard
       among the whole hand (the card found included) that fires the discard
       triggers; cast holding `gamble_min_hand` (2) other cards. NOT: the answer a
-      pilot fetches for the TABLE (§4), or a miracle target set up for the next
-      window. A floor.
+      pilot fetches for the TABLE, or a miracle target set up for the next window.
+      A floor.
 Chaos Warp                            +0.46+-0.15         +0.69+-0.18        +0.0075+-0.0031      both
       MODELLED (§0z131; the default pod since §0z140): an answer to a kill ROUTE.
       It removes a piece of an opponent's route of a kind its text can hit
       (`opponents.ANSWERS`, derived from the removal census), which pushes that
       kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. With no piece to hit it takes an opponent's engine instead
-      (`answer_permanents`, §0z344). NOT: a creature body that is no route piece.
-      The delay is `threat_rebuild_max` (3), a judgement with no data that moves
-      every answer's row by about a third either way.
+      is out. With no piece to hit it takes an opponent's engine instead,
+      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
+      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
+      (3), a judgement with no data that moves every answer's row by about a third
+      either way.
 Hexing Squelcher                      +0.50+-0.12         +0.49+-0.13        +0.0073+-0.0024      both
       MODELLED: 'This spell can't be countered' and 'Spells you control can't be
       countered' (`opponents.uncounterable`): the table keeps its counterspell for
       a spell it can counter, and ward -- pay 2 life on it and (its grant) your
       other creatures: the pod's spot removal pays the life or aims elsewhere
-      (`opponents.ward_choice`, §0z224). NOT: a counterspell aimed at a spell
-      (§4). A floor.
+      (`opponents.ward_choice`, §0z224).
 Pinnacle Monk                         +0.52+-0.17         +0.51+-0.20        +0.0061+-0.0030      both
       MODELLED: the 2/2 body, its ETB 'return target instant or sorcery card from
       your graveyard to your hand' (the largest, Volcanic Vision's pick,
@@ -197,19 +194,21 @@ Path to Exile                         +0.15+-0.16         +0.29+-0.19        +0.
       It removes a piece of an opponent's route of a kind its text can hit
       (`opponents.ANSWERS`, derived from the removal census), which pushes that
       kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. With no piece to hit it takes an opponent's engine instead
-      (`answer_permanents`, §0z344). NOT: a creature body that is no route piece.
-      The delay is `threat_rebuild_max` (3), a judgement with no data that moves
-      every answer's row by about a third either way.
+      is out. With no piece to hit it takes an opponent's engine instead,
+      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
+      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
+      (3), a judgement with no data that moves every answer's row by about a third
+      either way.
 Generous Gift                         +0.22+-0.14         +0.23+-0.17        +0.0023+-0.0029       dmg
       MODELLED (§0z131; the default pod since §0z140): an answer to a kill ROUTE.
       It removes a piece of an opponent's route of a kind its text can hit
       (`opponents.ANSWERS`, derived from the removal census), which pushes that
       kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. With no piece to hit it takes an opponent's engine instead
-      (`answer_permanents`, §0z344). NOT: a creature body that is no route piece.
-      The delay is `threat_rebuild_max` (3), a judgement with no data that moves
-      every answer's row by about a third either way.
+      is out. With no piece to hit it takes an opponent's engine instead,
+      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
+      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
+      (3), a judgement with no data that moves every answer's row by about a third
+      either way.
 Enlightened Tutor                     -0.26+-0.21         -0.14+-0.24        +0.0001+-0.0038        --
       MODELLED: an artifact or enchantment from the library put ON TOP
       (`resolve_spell`'s tutor branch), which spends the next draw. NOT: the

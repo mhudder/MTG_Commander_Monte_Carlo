@@ -100,17 +100,19 @@ Every gap below UNDERSTATES, so these rows are floors. NEVER CUT ON ONE.
 card                                    damage T10          damage T20             win rate    signal
 Authority of the Consuls              +1.51+-0.15         +1.59+-0.18        +0.0187+-0.0030      both
       MODELLED: 'whenever a creature an opponent controls enters, you gain 1
-      life'. NOT: 'creatures your opponents control enter tapped' -- the pod's
-      bodies enter untapped and may block that turn. A floor.
+      life', and 'creatures your opponents control enter tapped'
+      (`pod_statics.YOUR_TAPPERS`, §0z372). NOT: a creature piece of a kill route,
+      which is no body until it attacks. A floor.
 Enlightened Tutor                     -1.27+-0.20         -1.91+-0.26        +0.0127+-0.0033      both
       MODELLED: an artifact or enchantment put on top, the shared want order's
       pick -- the missing half of the Exquisite Blood loop first, else priority.
       NOT: the answer a pilot fetches for the TABLE: the search does not read what
       the pod has out. A floor.
 Vito, Thorn of the Dusk Rose          +0.32+-0.15         +0.04+-0.18        +0.0101+-0.0029       win
-      MODELLED: 'whenever you gain life, target opponent loses that much life' and
-      the Exquisite Blood loop. NOT: '{3}{B}{B}: creatures you control gain
-      lifelink until end of turn'. A floor.
+      MODELLED: 'whenever you gain life, target opponent loses that much life' the
+      Exquisite Blood loop, and '{3}{B}{B}: creatures you control gain lifelink
+      until end of turn' as two attackers without it are declared, on mana the
+      main phase left (`lifelink_abilities`, §0z372).
 Kalitas, Traitor of Ghet              +0.51+-0.07         +0.61+-0.10        +0.0091+-0.0020      both
       MODELLED: the 3/4 lifelink body, and under POD_V4 the replacement -- a pod
       creature that would die is exiled and you get a 2/2 Zombie, so karlov's
@@ -128,11 +130,11 @@ Toxic Deluge                          +0.39+-0.11         +0.61+-0.14        +0.
 Umezawa's Jitte                       +0.46+-0.09         +0.49+-0.12        +0.0083+-0.0022      both
       MODELLED (item 24): equip {2} at the end of the first main phase, two charge
       counters whenever the holder attacks (it deals combat damage to a player or
-      to the pod's chump blocker), and every counter spent at once on 'you gain 2
-      life', one lifegain EVENT each. NOT: the +2/+2 mode (a policy choice -- an
-      event is worth more here) and the -1/-1 mode at one of the pod's bodies
-      (they are modelled bodies now; the mode is unbuilt, §0z323); and counters
-      are lost with a holder that dies in the same combat damage. A floor.
+      to the pod's chump blocker), '-1/-1' on a kill piece or engine creature the
+      counters kill (`jitte_minus`, §0z372), and every other counter spent at once
+      on 'you gain 2 life', one lifegain EVENT each. NOT: the +2/+2 mode (a policy
+      choice -- an event is worth more here); and counters are lost with a holder
+      that dies in the same combat damage. A floor.
 Damnation                             +0.39+-0.09         +0.52+-0.12        +0.0081+-0.0022      both
       SYMMETRIC WIPE. Your half is faithful (destroyed through destroy(),
       honouring indestructible from this card's oracle text, §0z10); the
@@ -146,29 +148,32 @@ Swords to Plowshares                  +0.27+-0.10         +0.39+-0.14        +0.
       It removes a piece of an opponent's route of a kind its text can hit
       (`opponents.ANSWERS`, derived from the removal census), which pushes that
       kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. With no piece to hit it takes an opponent's engine instead
-      (`answer_permanents`, §0z344). NOT: a creature body that is no route piece.
-      The delay is `threat_rebuild_max` (3), a judgement with no data that moves
-      every answer's row by about a third either way. NOT CHARGED: the life its
-      controller gains (a route piece has no power) -- a ceiling (§0z323).
+      is out. With no piece to hit it takes an opponent's engine instead,
+      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
+      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
+      (3), a judgement with no data that moves every answer's row by about a third
+      either way. NOT CHARGED: the life its controller gains (a route piece has no
+      power) -- a ceiling (§0z323).
 Return to Dust                        +0.34+-0.09         +0.45+-0.12        +0.0075+-0.0023      both
       MODELLED (§0z131; the default pod since §0z140): an answer to a kill ROUTE.
       It removes a piece of an opponent's route of a kind its text can hit
       (`opponents.ANSWERS`, derived from the removal census), which pushes that
       kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. With no piece to hit it takes an opponent's engine instead
-      (`answer_permanents`, §0z344). NOT: a creature body that is no route piece.
-      The delay is `threat_rebuild_max` (3), a judgement with no data that moves
-      every answer's row by about a third either way.
+      is out. With no piece to hit it takes an opponent's engine instead,
+      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
+      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
+      (3), a judgement with no data that moves every answer's row by about a third
+      either way.
 Fracture                              +0.24+-0.08         +0.33+-0.11        +0.0066+-0.0022      both
       MODELLED (§0z131; the default pod since §0z140): an answer to a kill ROUTE.
       It removes a piece of an opponent's route of a kind its text can hit
       (`opponents.ANSWERS`, derived from the removal census), which pushes that
       kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. With no piece to hit it takes an opponent's engine instead
-      (`answer_permanents`, §0z344). NOT: a creature body that is no route piece.
-      The delay is `threat_rebuild_max` (3), a judgement with no data that moves
-      every answer's row by about a third either way.
+      is out. With no piece to hit it takes an opponent's engine instead,
+      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
+      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
+      (3), a judgement with no data that moves every answer's row by about a third
+      either way.
 Farewell                              +0.21+-0.08         +0.39+-0.11        +0.0060+-0.0021      both
       SYMMETRIC WIPE. Your half is faithful (destroyed through destroy(),
       honouring indestructible from this card's oracle text, §0z10); the
@@ -182,13 +187,15 @@ Path to Exile                         +0.15+-0.10         +0.29+-0.14        +0.
       It removes a piece of an opponent's route of a kind its text can hit
       (`opponents.ANSWERS`, derived from the removal census), which pushes that
       kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. With no piece to hit it takes an opponent's engine instead
-      (`answer_permanents`, §0z344). NOT: a creature body that is no route piece.
-      The delay is `threat_rebuild_max` (3), a judgement with no data that moves
-      every answer's row by about a third either way.
+      is out. With no piece to hit it takes an opponent's engine instead,
+      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
+      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
+      (3), a judgement with no data that moves every answer's row by about a third
+      either way.
 Blind Obedience                       +0.89+-0.12         +1.02+-0.14        +0.0055+-0.0025      both
-      MODELLED: extort. NOT: 'artifacts and creatures your opponents control enter
-      tapped' (see Authority of the Consuls). A floor.
+      MODELLED: extort, and 'creatures your opponents control enter tapped' (see
+      Authority of the Consuls). NOT: their artifacts, whose mana is there the
+      turn they are cast. A floor.
       THREAT-SENSITIVE (§0z194): this row rests partly on the card's hand-typed
       threat, which is how the table sees it, not the pilot's choice. 6 -> 9 moves
       it +0.0029 (T20 win rate, N=15,000 paired).
@@ -211,10 +218,11 @@ Anguished Unmaking                    +0.28+-0.09         +0.37+-0.13        +0.
       It removes a piece of an opponent's route of a kind its text can hit
       (`opponents.ANSWERS`, derived from the removal census), which pushes that
       kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. With no piece to hit it takes an opponent's engine instead
-      (`answer_permanents`, §0z344). NOT: a creature body that is no route piece.
-      The delay is `threat_rebuild_max` (3), a judgement with no data that moves
-      every answer's row by about a third either way.
+      is out. With no piece to hit it takes an opponent's engine instead,
+      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
+      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
+      (3), a judgement with no data that moves every answer's row by about a third
+      either way.
 Sensei's Divining Top                 -0.09+-0.15         -0.20+-0.19        +0.0035+-0.0031      both
       MODELLED: '{1}: look at the top three, put them back in any order' ONCE A
       TURN before the draw (the owner's policy), paid from mana left up through
@@ -226,10 +234,11 @@ Swiftfoot Boots                       +0.18+-0.10         +0.20+-0.12        +0.
       battlefield. NOT: the equip {1} (free here) and haste (never given). Bounded
       both ways: a free equip is a ceiling, no haste a floor.
 Vizkopa Guildmage                     -0.44+-0.11         -0.64+-0.14        +0.0008+-0.0023       dmg
-      MODELLED: as the Exquisite Blood loop's other half. NOT, outside the loop:
-      either {1}{W}{B} ability (lifelink to a creature; 'whenever you gain life
-      this turn, each opponent loses that much'). A naive pilot measured -0.0007
-      +-0.0028 (§0z323). A floor.
+      MODELLED: as the Exquisite Blood loop's other half. And both {1}{W}{B}
+      abilities as attacks are declared, on mana the main phase left
+      (`lifelink_abilities`, §0z372): lifelink for the strongest attacker, then
+      'whenever you gain life this turn, each opponent loses that much'. NOT:
+      either at any other time. A floor.
 Dawn of Hope                          -0.05+-0.09         -0.24+-0.13        -0.0015+-0.0023       dmg
       MODELLED: 'whenever you gain life, you may pay {2}; if you do, draw a card'
       (with the decking guard, §0z323). NOT: '{3}{W}: create a 1/1 white Soldier

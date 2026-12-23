@@ -96,28 +96,26 @@ Kozilek, Butcher of Truth             +1.05+-0.16         +1.48+-0.27        +0.
       graveyard to stay (a Genesis Wave mills it since §0z210).
 Ulamog, the Infinite Gyre             +0.67+-0.10         +1.20+-0.19        +0.0157+-0.0025      both
       MODELLED: indestructible; annihilator 4 as Kozilek's, the same
-      approximation. MISSING: the cast trigger 'destroy target permanent' --
-      MODELABLE since the pod's route pieces are permanents (POD_V4), as
-      shilgengar's Angel of Despair -- and the graveyard shuffle Kozilek also has.
-      A floor on both.
+      approximation; the cast trigger 'destroy target permanent' as a route answer
+      (`opponents.ANSWERS`). MISSING: the graveyard shuffle Kozilek also has. A
+      floor.
 Sylvan Scrying                        +1.32+-0.46         +1.31+-0.45        +0.0148+-0.0037      both
       MODELLED: a land to hand, `AzusaGame.land_rank`'s: a fetch, then green, then
       untapped. NOT: the utility lands' own abilities as a reason to fetch them
       (Eye of Ugin's search, Nykthos's mana, or Strip Mine for a pod land,
       §0z344). A floor.
 Mind's Eye                            +0.70+-0.17         +0.70+-0.45        +0.0119+-0.0028      both
-      MODELLED (§0z246, item 52): each opponent's draw step, and you pay {1} from
-      what you left untapped on your turn, when the draw is safe. NOT: draws the
-      pod's own spells would make (it casts none), and mana held up FOR it -- the
-      pilot spends first and pays from the rest. A floor.
+      MODELLED (§0z246, item 52): each card an opponent draws, its draw step's and
+      those of its spells and engines (§0z348), and you pay {1} from what you left
+      untapped on your turn, when the draw is safe. NOT: mana held up FOR it --
+      the pilot spends first and pays from the rest. A floor.
 Hexhaven Invigorator                  +0.60+-0.20         +0.75+-0.17        +0.0100+-0.0027      both
       MODELLED: the 6/6 vigilance body, and 'whenever this creature is dealt
       damage' in the pod's combat -- blocked when it attacks, or blocking the
       pod's attacks at you and your walkers -- for up to that many `land_rank`
       lands onto the battlefield tapped, each a landfall. NOT: damage from the
-      pod's spells and wipes (abstract removal, §4). And the pod's blocks do not
-      know the trigger, where a real opponent declines to block it: the combat
-      half is a CEILING.
+      pod's spells and wipes . And the pod's blocks do not know the trigger, where
+      a real opponent declines to block it: the combat half is a CEILING.
 Bane of Progress                      +0.36+-0.13         +0.32+-0.46        +0.0091+-0.0029       win
       MODELLED (§0z258, `bane_text`): the ETB destroys your artifacts and
       enchantments, artifact lands (Scene of the Crime, a land death), your
@@ -133,17 +131,19 @@ Memory Jar                            +0.83+-0.59         +0.65+-0.75        +0.
       or fewer and the draw cannot deck you; at your end step the seven left are
       discarded (a land there is playable from the graveyard) and the hand
       returns. NOT: the pod's half -- each opponent's seven, with their instants,
-      for your turn (the pod holds no hand, §4). A CEILING by that half, a floor
-      by the crack's timing (never the turn it is cast).
+      for your turn (the pod holds real cards now; its seven are not dealt). A
+      CEILING by that half, a floor by the crack's timing (never the turn it is
+      cast).
 Terastodon                            +0.57+-0.28         +0.59+-0.37        +0.0081+-0.0023      both
       MODELLED (§0z131; the default pod since §0z140): an answer to a kill ROUTE.
       It removes a piece of an opponent's route of a kind its text can hit
       (`opponents.ANSWERS`, derived from the removal census), which pushes that
       kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. With no piece to hit it takes an opponent's engine instead
-      (`answer_permanents`, §0z344). NOT: a creature body that is no route piece.
-      The delay is `threat_rebuild_max` (3), a judgement with no data that moves
-      every answer's row by about a third either way.
+      is out. With no piece to hit it takes an opponent's engine instead,
+      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
+      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
+      (3), a judgement with no data that moves every answer's row by about a third
+      either way.
 Nylea's Intervention                  +0.96+-0.60         +0.86+-0.91        +0.0080+-0.0030       win
       MODELLED: 'search your library for up to X land cards', at the X the mana
       pays (§0z248) -- ANY land, the best by `land_rank`, a fetch first (§0z256).
@@ -161,31 +161,33 @@ Beast Within                          +0.22+-0.15         +0.35+-0.29        +0.
       It removes a piece of an opponent's route of a kind its text can hit
       (`opponents.ANSWERS`, derived from the removal census), which pushes that
       kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. With no piece to hit it takes an opponent's engine instead
-      (`answer_permanents`, §0z344). NOT: a creature body that is no route piece.
-      The delay is `threat_rebuild_max` (3), a judgement with no data that moves
-      every answer's row by about a third either way.
+      is out. With no piece to hit it takes an opponent's engine instead,
+      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
+      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
+      (3), a judgement with no data that moves every answer's row by about a third
+      either way.
 Krosan Grip                           +0.70+-0.59         +0.84+-0.61        +0.0051+-0.0027      both
       MODELLED (§0z131; the default pod since §0z140): an answer to a kill ROUTE.
       It removes a piece of an opponent's route of a kind its text can hit
       (`opponents.ANSWERS`, derived from the removal census), which pushes that
       kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. With no piece to hit it takes an opponent's engine instead
-      (`answer_permanents`, §0z344). NOT: a creature body that is no route piece.
-      The delay is `threat_rebuild_max` (3), a judgement with no data that moves
-      every answer's row by about a third either way.
+      is out. With no piece to hit it takes an opponent's engine instead,
+      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
+      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
+      (3), a judgement with no data that moves every answer's row by about a third
+      either way.
 Crop Rotation                         +0.69+-0.24         +0.53+-0.36        +0.0034+-0.0039       dmg
       MODELLED: a tapped land sacrificed (a land death: the graveyard, Titania)
       for `land_rank`'s land onto the battlefield, a fetch cracked at once -- two
       or three landfall triggers for {G}. NOT: fetching a utility land for its
-      ability, or a land that answers the table (§4); the sacrifice is taken at
+      ability, or a land that answers the table; the sacrifice is taken at
       resolution. A floor.
 Storm Cauldron                        +0.44+-0.21         +0.18+-0.45        +0.0016+-0.0029        --
       MODELLED (§0z135): your extra land drop, and every land tapped for mana
       returning to hand to be replayed by the drops left -- one more mana and one
       more landfall a drop. NOT: the pod's half (their lands bounce too and they
-      get the drop; the pod has no mana, §4), which slows them -- a floor. Pilot
-      rules: token lands and Ashaya creature-lands are not tapped under it.
+      get the drop), which slows them -- a floor. Pilot rules: token lands and
+      Ashaya creature-lands are not tapped under it.
 
 ====================================================================================
 MODEL-BLIND — a low score is evidence about the MODEL, not the card

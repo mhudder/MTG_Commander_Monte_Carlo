@@ -218,6 +218,27 @@ def raised(g, o, e) -> None:
         returned_to_you(g, yours)
 
 
+def grace(g) -> None:
+    """MAGISTER OF WORTH, grace: "each player returns each creature card from
+    their graveyard to the battlefield" (§0z372). All leave at once."""
+    from edhmc import pod_decks as PD
+    theirs = [(r, dead(r)) for r in OPP.living(g) if r.deck is not None]
+    yours = dead_yours(g)
+    for r, cards in theirs:
+        for c in cards:
+            PD.drop(r.deck.graveyard, c)
+    for c in yours:
+        g.graveyard.remove(c)
+    returned_to_you(g, yours)
+    for r, cards in theirs:
+        for c in cards:
+            if OPP.game_over(g):
+                return
+            if r.alive:
+                g.m["pod_recurred"] += 1
+                PD.enter(g, r, c)
+
+
 def returned_to_you(g, cards) -> None:
     """"Each player returns ...": your half, cards already out of the
     graveyard. All enter together, then your engine's enter triggers hear

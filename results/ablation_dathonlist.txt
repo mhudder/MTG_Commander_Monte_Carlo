@@ -144,31 +144,32 @@ Cyclonic Rift                         +0.80+-0.13         +1.02+-0.17        +0.
       It removes a piece of an opponent's route of a kind its text can hit
       (`opponents.ANSWERS`, derived from the removal census), which pushes that
       kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. With no piece to hit it takes an opponent's engine instead
-      (`answer_permanents`, §0z344). NOT: a creature body that is no route piece.
-      The delay is `threat_rebuild_max` (3), a judgement with no data that moves
-      every answer's row by about a third either way. Its overload ({6}{U}, every
-      nonland permanent) is never cast.
+      is out. With no piece to hit it takes an opponent's engine instead,
+      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
+      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
+      (3), a judgement with no data that moves every answer's row by about a third
+      either way. Its overload ({6}{U}, every nonland permanent) is never cast.
 Chaos Warp                            +1.07+-0.12         +1.19+-0.17        +0.0157+-0.0036      both
       MODELLED (§0z131; the default pod since §0z140): an answer to a kill ROUTE.
       It removes a piece of an opponent's route of a kind its text can hit
       (`opponents.ANSWERS`, derived from the removal census), which pushes that
       kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. With no piece to hit it takes an opponent's engine instead
-      (`answer_permanents`, §0z344). NOT: a creature body that is no route piece.
-      The delay is `threat_rebuild_max` (3), a judgement with no data that moves
-      every answer's row by about a third either way. The permanent the revealed
-      card may put onto the battlefield is NOT charged: a ceiling.
+      is out. With no piece to hit it takes an opponent's engine instead,
+      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
+      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
+      (3), a judgement with no data that moves every answer's row by about a third
+      either way. The permanent the revealed card may put onto the battlefield is
+      NOT charged: a ceiling.
 Beast Within                          +0.92+-0.12         +0.91+-0.16        +0.0141+-0.0035      both
       MODELLED (§0z131; the default pod since §0z140): an answer to a kill ROUTE.
       It removes a piece of an opponent's route of a kind its text can hit
       (`opponents.ANSWERS`, derived from the removal census), which pushes that
       kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. With no piece to hit it takes an opponent's engine instead
-      (`answer_permanents`, §0z344). NOT: a creature body that is no route piece.
-      The delay is `threat_rebuild_max` (3), a judgement with no data that moves
-      every answer's row by about a third either way. Its controller gets the 3/3
-      Beast (§0z347).
+      is out. With no piece to hit it takes an opponent's engine instead,
+      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
+      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
+      (3), a judgement with no data that moves every answer's row by about a third
+      either way. Its controller gets the 3/3 Beast (§0z347).
 Sanctum Weaver                        +1.02+-0.18         +0.84+-0.22        +0.0125+-0.0047      both
       PARTLY: X mana of the colour the hand wants more of; what the payment that
       taps it does not spend is lost, where a pilot floats it for the next spell.
@@ -176,20 +177,19 @@ Sanctum Weaver                        +1.02+-0.18         +0.84+-0.22        +0.
 Arcane Denial                         +0.82+-0.12         +0.70+-0.16        +0.0104+-0.0034      both
       MODELLED (§0z134; the default pod since §0z140): cast on the pod's turn from
       mana held up, against its removal, its wraths and its route pieces, at its
-      real cost and tempo. NOT: the pod's other spells (draw, ramp, the rest of
-      its hand), which are not objects (§4). A floor. Its draws, yours and theirs,
-      are not modelled.
+      real cost and tempo. NOT, by policy: the pod's other spells (its creatures,
+      draw and ramp). A floor. Its draws, yours and theirs, are not modelled.
 Counterspell                          +0.80+-0.11         +0.66+-0.14        +0.0091+-0.0033      both
       MODELLED (§0z134; the default pod since §0z140): cast on the pod's turn from
       mana held up, against its removal, its wraths and its route pieces, at its
-      real cost and tempo. NOT: the pod's other spells (draw, ramp, the rest of
-      its hand), which are not objects (§4). A floor.
+      real cost and tempo. NOT, by policy: the pod's other spells (its creatures,
+      draw and ramp). A floor.
 Swan Song                             +0.86+-0.14         +0.49+-0.17        +0.0089+-0.0037      both
       MODELLED (§0z134; the default pod since §0z140): cast on the pod's turn from
       mana held up, against its removal, its wraths and its route pieces, at its
-      real cost and tempo. NOT: the pod's other spells (draw, ramp, the rest of
-      its hand), which are not objects (§4). A floor. It counters an enchantment,
-      instant or sorcery, and its caster gets the 2/2 flying Bird (§0z347).
+      real cost and tempo. NOT, by policy: the pod's other spells (its creatures,
+      draw and ramp). A floor. It counters an enchantment, instant or sorcery, and
+      its caster gets the 2/2 flying Bird (§0z347).
 Destiny Spinner                       +0.54+-0.17         +0.53+-0.21        +0.0073+-0.0045      both
       PARTLY: 'can't be countered' is modelled (`opponents.uncounterable`); the
       land animation is not.
@@ -201,5 +201,5 @@ Rhystic Study                         +0.43+-0.18         +0.35+-0.22        +0.
       MODELLED (§0z246, item 52): every spell the pod casts -- route pieces,
       bodies, removal, wipes, counterspells -- and whether its caster pays {1},
       from what it has left over after its turn's spending and the mana it keeps
-      up for yours. The draws are taken in your upkeep. NOT: spells the pod model
-      does not cast (its cantrips, rituals, the rest of a real hand). A floor.
+      up for yours. The draws are taken in your upkeep. The pod plays real decks
+      (§0z348), so its draw and ramp spells count too.

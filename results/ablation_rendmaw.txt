@@ -102,9 +102,9 @@ Deathreap Ritual                      +0.39+-0.08         +0.64+-0.13        +0.
       on that side.
 Hagra Mauling                         +0.76+-0.12         +1.08+-0.17        +0.0131+-0.0031      both
       MODELLED: the back face, Hagra Broodpit (enters tapped, {T}: add {B}),
-      played when the engine needs a land. NOT: the front face's 'Destroy target
-      creature', which has no target in an opponent model whose creatures are a
-      count (§4). A floor.
+      played when the engine needs a land. And the front face's 'Destroy target
+      creature' as a route answer (`opponents.ANSWERS`), at a kill piece or an
+      engine creature.
 Culling Ritual                        +0.38+-0.07         +0.51+-0.11        +0.0081+-0.0024      both
       SYMMETRIC WIPE. Your half is faithful (destroyed through destroy(),
       honouring indestructible from this card's oracle text, §0z10); the
@@ -118,19 +118,21 @@ Nameless Inversion                    +0.43+-0.08         +0.64+-0.12        +0.
       It removes a piece of an opponent's route of a kind its text can hit
       (`opponents.ANSWERS`, derived from the removal census), which pushes that
       kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. With no piece to hit it takes an opponent's engine instead
-      (`answer_permanents`, §0z344). NOT: a creature body that is no route piece.
-      The delay is `threat_rebuild_max` (3), a judgement with no data that moves
-      every answer's row by about a third either way.
+      is out. With no piece to hit it takes an opponent's engine instead,
+      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
+      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
+      (3), a judgement with no data that moves every answer's row by about a third
+      either way.
 Eyeblight's Ending                    +0.42+-0.07         +0.61+-0.11        +0.0078+-0.0025      both
       MODELLED (§0z131; the default pod since §0z140): an answer to a kill ROUTE.
       It removes a piece of an opponent's route of a kind its text can hit
       (`opponents.ANSWERS`, derived from the removal census), which pushes that
       kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. With no piece to hit it takes an opponent's engine instead
-      (`answer_permanents`, §0z344). NOT: a creature body that is no route piece.
-      The delay is `threat_rebuild_max` (3), a judgement with no data that moves
-      every answer's row by about a third either way.
+      is out. With no piece to hit it takes an opponent's engine instead,
+      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
+      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
+      (3), a judgement with no data that moves every answer's row by about a third
+      either way.
 Pygmy Kavu                            +0.30+-0.07         +0.38+-0.11        +0.0077+-0.0024      both
       MODELLED (§0z132; the default pod since §0z140): the body, and a card for
       each black creature the pod's bodies hold. Their colour is
@@ -148,19 +150,21 @@ Beast Within                          +0.26+-0.07         +0.39+-0.12        +0.
       It removes a piece of an opponent's route of a kind its text can hit
       (`opponents.ANSWERS`, derived from the removal census), which pushes that
       kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. With no piece to hit it takes an opponent's engine instead
-      (`answer_permanents`, §0z344). NOT: a creature body that is no route piece.
-      The delay is `threat_rebuild_max` (3), a judgement with no data that moves
-      every answer's row by about a third either way.
+      is out. With no piece to hit it takes an opponent's engine instead,
+      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
+      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
+      (3), a judgement with no data that moves every answer's row by about a third
+      either way.
 Assassin's Trophy                     +0.29+-0.07         +0.52+-0.12        +0.0061+-0.0025      both
       MODELLED (§0z131; the default pod since §0z140): an answer to a kill ROUTE.
       It removes a piece of an opponent's route of a kind its text can hit
       (`opponents.ANSWERS`, derived from the removal census), which pushes that
       kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. With no piece to hit it takes an opponent's engine instead
-      (`answer_permanents`, §0z344). NOT: a creature body that is no route piece.
-      The delay is `threat_rebuild_max` (3), a judgement with no data that moves
-      every answer's row by about a third either way.
+      is out. With no piece to hit it takes an opponent's engine instead,
+      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
+      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
+      (3), a judgement with no data that moves every answer's row by about a third
+      either way.
 Haywire Mite                          +0.14+-0.06         +0.30+-0.09        +0.0060+-0.0022      both
       MODELLED since §0z347 (a row measured before it is a 1/1 body): {G} and its
       sacrifice exile an artifact or enchantment piece of a kill route, seen in

@@ -1039,29 +1039,28 @@ PARTLY_MODELLED = {
             "TABLE: the search does not read what the pod has out. A floor.",
         "Umezawa's Jitte":
             "MODELLED (item 24): equip {2} at the end of the first main "
-            "phase, two charge counters whenever the holder attacks (it "
-            "deals combat damage to a player or to the pod's chump blocker), "
-            "and every counter spent at once on 'you gain 2 life', one "
-            "lifegain EVENT each. NOT: the +2/+2 mode (a policy choice -- an "
-            "event is worth more here) and the -1/-1 mode at one of the pod's "
-            "bodies (they are modelled bodies now; the mode is unbuilt, "
-            "§0z323); and counters are lost with a holder that dies in the "
-            "same combat damage. A floor.",
+            "phase, two charge counters whenever the holder attacks (it deals "
+            "combat damage to a player or to the pod's chump blocker), "
+            "'-1/-1' on a kill piece or engine creature the counters kill "
+            "(`jitte_minus`, §0z372), and every other counter spent at once "
+            "on 'you gain 2 life', one lifegain EVENT each. NOT: the +2/+2 "
+            "mode (a policy choice -- an event is worth more here); and "
+            "counters are lost with a holder that dies in the same combat "
+            "damage. A floor.",
         "Ginger, Queen of Sweets":
             "Two clauses of three are modelled and the third is a POLICY "
             "omission rather than a gap. MODELLED: the ETB crown "
             "(opponents.become_monarch), the Gingerbrute at each of the four "
-            "upkeeps while you hold it, the token's HASTE, and its "
-            "'{2}, {T}, Sacrifice: gain 3 life' -- which in this deck is a "
-            "lifegain EVENT and not merely three life. NOT MODELLED, and "
-            "named: (1) the Gingerbrute's '{1}: can't be blocked except by "
-            "creatures with haste', because the opponents' blockers are an "
-            "abstract count and there is no haste among them to check (§4) -- "
-            "so an evasive attacker is scored as a ground one; and (2) "
-            "Ginger's OWN '{2}, {T}, Sacrifice Ginger: you gain 6 life', "
-            "deliberately unimplemented because a pilot who sacrifices her "
-            "ends the token engine and the crown that feeds it, and a greedy "
-            "sacrifice policy is the exact shape of the four conservatisms in "
+            "upkeeps while you hold it, the token's HASTE, and its '{2}, {T}, "
+            "Sacrifice: gain 3 life' -- which in this deck is a lifegain "
+            "EVENT and not merely three life. NOT MODELLED, and named: (1) "
+            "the Gingerbrute's '{1}: can't be blocked except by creatures "
+            "with haste', which the pod's blocks do not read -- so an evasive "
+            "attacker is scored as a ground one; and (2) Ginger's OWN '{2}, "
+            "{T}, Sacrifice Ginger: you gain 6 life', deliberately "
+            "unimplemented because a pilot who sacrifices her ends the token "
+            "engine and the crown that feeds it, and a greedy sacrifice "
+            "policy is the exact shape of the four conservatisms in "
             "CLAUDE.md's policy table. Both make the row a FLOOR. And the "
             "pod's three upkeeps are taken before pod_phase can take the "
             "crown, which makes the TOKEN COUNT a ceiling by at most two in "
@@ -1079,21 +1078,27 @@ PARTLY_MODELLED = {
         # §0z323: listed as SCRIPTED with a clause the engine does not run.
         "Authority of the Consuls":
             "MODELLED: 'whenever a creature an opponent controls enters, you "
-            "gain 1 life'. NOT: 'creatures your opponents control enter "
-            "tapped' -- the pod's bodies enter untapped and may block that "
-            "turn. A floor.",
+            "gain 1 life', and 'creatures your opponents control enter "
+            "tapped' (`pod_statics.YOUR_TAPPERS`, §0z372). NOT: a creature "
+            "piece of a kill route, which is no body until it attacks. A "
+            "floor.",
         "Blind Obedience":
-            "MODELLED: extort. NOT: 'artifacts and creatures your opponents "
-            "control enter tapped' (see Authority of the Consuls). A floor.",
+            "MODELLED: extort, and 'creatures your opponents control enter "
+            "tapped' (see Authority of the Consuls). NOT: their artifacts, "
+            "whose mana is there the turn they are cast. A floor.",
         "Vito, Thorn of the Dusk Rose":
             "MODELLED: 'whenever you gain life, target opponent loses that "
-            "much life' and the Exquisite Blood loop. NOT: '{3}{B}{B}: "
-            "creatures you control gain lifelink until end of turn'. A floor.",
+            "much life' the Exquisite Blood loop, and '{3}{B}{B}: creatures "
+            "you control gain lifelink until end of turn' as two attackers "
+            "without it are declared, on mana the main phase left "
+            "(`lifelink_abilities`, §0z372).",
         "Vizkopa Guildmage":
-            "MODELLED: as the Exquisite Blood loop's other half. NOT, outside "
-            "the loop: either {1}{W}{B} ability (lifelink to a creature; "
-            "'whenever you gain life this turn, each opponent loses that "
-            "much'). A naive pilot measured -0.0007 +-0.0028 (§0z323). A floor.",
+            "MODELLED: as the Exquisite Blood loop's other half. And both "
+            "{1}{W}{B} abilities as attacks are declared, on mana the main "
+            "phase left (`lifelink_abilities`, §0z372): lifelink for the "
+            "strongest attacker, then 'whenever you gain life this turn, each "
+            "opponent loses that much'. NOT: either at any other time. A "
+            "floor.",
         "Dawn of Hope":
             "MODELLED: 'whenever you gain life, you may pay {2}; if you do, "
             "draw a card' (with the decking guard, §0z323). NOT: '{3}{W}: "
@@ -1149,9 +1154,9 @@ PARTLY_MODELLED = {
         # trample, modelled since §0z92. SCRIPTED_RENDMAW now.
         "Hagra Mauling":
             "MODELLED: the back face, Hagra Broodpit (enters tapped, {T}: add "
-            "{B}), played when the engine needs a land. NOT: the front face's "
-            "'Destroy target creature', which has no target in an opponent "
-            "model whose creatures are a count (§4). A floor.",
+            "{B}), played when the engine needs a land. And the front face's "
+            "'Destroy target creature' as a route answer "
+            "(`opponents.ANSWERS`), at a kill piece or an engine creature.",
         # --- §0z85 ---
         "Shigeki, Jukai Visionary":
             "MODELLED: the 1/3, which stays home, and '{1}{G}, {T}, return "
@@ -1169,20 +1174,19 @@ PARTLY_MODELLED = {
             "NOT: the sacrifice on your own turn. A floor.",
         # The owner's proposal, 2026-11-22 (§0z249).
         "Hexhaven Invigorator":
-            "MODELLED: the 6/6 vigilance body, and 'whenever this creature "
-            "is dealt damage' in the pod's combat -- blocked when it "
-            "attacks, or blocking the pod's attacks at you and your walkers "
-            "-- for up to that many `land_rank` lands onto the battlefield "
-            "tapped, each a landfall. NOT: damage from the pod's spells and "
-            "wipes (abstract removal, §4). And the pod's blocks do not know "
-            "the trigger, where a real opponent declines to block it: the "
-            "combat half is a CEILING.",
+            "MODELLED: the 6/6 vigilance body, and 'whenever this creature is "
+            "dealt damage' in the pod's combat -- blocked when it attacks, or "
+            "blocking the pod's attacks at you and your walkers -- for up to "
+            "that many `land_rank` lands onto the battlefield tapped, each a "
+            "landfall. NOT: damage from the pod's spells and wipes . And the "
+            "pod's blocks do not know the trigger, where a real opponent "
+            "declines to block it: the combat half is a CEILING.",
         "Mind's Eye":
-            "MODELLED (§0z246, item 52): each opponent's draw step, and you "
-            "pay {1} from what you left untapped on your turn, when the draw "
-            "is safe. NOT: draws the pod's own spells would make (it casts "
-            "none), and mana held up FOR it -- the pilot spends first and "
-            "pays from the rest. A floor.",
+            "MODELLED (§0z246, item 52): each card an opponent draws, its "
+            "draw step's and those of its spells and engines (§0z348), and "
+            "you pay {1} from what you left untapped on your turn, when the "
+            "draw is safe. NOT: mana held up FOR it -- the pilot spends first "
+            "and pays from the rest. A floor.",
         # Item 24's change 4 (§0z139).
         "Sylvan Scrying":
             "MODELLED: a land to hand, `AzusaGame.land_rank`'s: a fetch, then "
@@ -1194,23 +1198,24 @@ PARTLY_MODELLED = {
             "Titania) for `land_rank`'s land onto the battlefield, a fetch "
             "cracked at once -- two or three landfall triggers for {G}. NOT: "
             "fetching a utility land for its ability, or a land that answers "
-            "the table (§4); the sacrifice is taken at resolution. A floor.",
+            "the table; the sacrifice is taken at resolution. A floor.",
         "Memory Jar":
             "MODELLED (§0z228): {T}, sacrifice -- your hand exiled, seven "
             "drawn after the draw step, before the land drops, when the hand "
             "holds `memory_jar_hand` (2) or fewer and the draw cannot deck "
-            "you; at your end step the seven left are discarded (a land "
-            "there is playable from the graveyard) and the hand returns. NOT: "
-            "the pod's half -- each opponent's seven, with their instants, "
-            "for your turn (the pod holds no hand, §4). A CEILING by that "
-            "half, a floor by the crack's timing (never the turn it is cast).",
+            "you; at your end step the seven left are discarded (a land there "
+            "is playable from the graveyard) and the hand returns. NOT: the "
+            "pod's half -- each opponent's seven, with their instants, for "
+            "your turn (the pod holds real cards now; its seven are not "
+            "dealt). A CEILING by that half, a floor by the crack's timing "
+            "(never the turn it is cast).",
         "Storm Cauldron":
             "MODELLED (§0z135): your extra land drop, and every land tapped "
             "for mana returning to hand to be replayed by the drops left -- "
             "one more mana and one more landfall a drop. NOT: the pod's half "
-            "(their lands bounce too and they get the drop; the pod has no "
-            "mana, §4), which slows them -- a floor. Pilot rules: token lands "
-            "and Ashaya creature-lands are not tapped under it.",
+            "(their lands bounce too and they get the drop), which slows them "
+            "-- a floor. Pilot rules: token lands and Ashaya creature-lands "
+            "are not tapped under it.",
         # §0z114; the reasons corrected 2026-11-15 (§0z209 items 10-12):
         # annihilator sacrifices bodies under `pod_bodies`, and the pod's
         # route pieces are permanents since POD_V4.
@@ -1225,10 +1230,9 @@ PARTLY_MODELLED = {
             "stay (a Genesis Wave mills it since §0z210).",
         "Ulamog, the Infinite Gyre":
             "MODELLED: indestructible; annihilator 4 as Kozilek's, the same "
-            "approximation. MISSING: the cast trigger 'destroy target "
-            "permanent' -- MODELABLE since the pod's route pieces are "
-            "permanents (POD_V4), as shilgengar's Angel of Despair -- and the "
-            "graveyard shuffle Kozilek also has. A floor on both.",
+            "approximation; the cast trigger 'destroy target permanent' as a "
+            "route answer (`opponents.ANSWERS`). MISSING: the graveyard "
+            "shuffle Kozilek also has. A floor.",
         "Bane of Progress":
             "MODELLED (§0z258, `bane_text`): the ETB destroys your artifacts "
             "and enchantments, artifact lands (Scene of the Crime, a land "
@@ -1257,24 +1261,25 @@ PARTLY_MODELLED = {
             "MODELLED (§0z246, item 52): every spell the pod casts -- route "
             "pieces, bodies, removal, wipes, counterspells -- and whether its "
             "caster pays {1}, from what it has left over after its turn's "
-            "spending and the mana it keeps up for yours. The draws are "
-            "taken in your upkeep. NOT: spells the pod model does not cast "
-            "(its cantrips, rituals, the rest of a real hand). A floor.",
+            "spending and the mana it keeps up for yours. The draws are taken "
+            "in your upkeep. The pod plays real decks (§0z348), so its draw "
+            "and ramp spells count too.",
         "Promise of Loyalty":
             "'Each player puts a vow counter on a creature they control and "
             "SACRIFICES THE REST': each player keeps one (§0z118 -- until "
-            "then the model kept none). Missing: the vow, 'can't attack you', "
-            "on the creature each opponent keeps -- the pod declares attacks "
-            "with bodies under A2 (§0z199), so the vow is MODELABLE and not "
-            "modelled: a FLOOR. Sacrifice gets around indestructible: "
+            "then the model kept none). The vow, 'can't attack you or "
+            "planeswalkers you control', is a counter on the creature each "
+            "opponent keeps (`opponents.vow`, §0z372). NOT: on a creature "
+            "piece of a kill route, which is kept beside it -- a floor. "
+            "Sacrifice gets around indestructible: "
             "WIPE_IGNORES_INDESTRUCTIBLE.",
         "Magister of Worth":
             "The CONDEMNATION half is implemented (2026-09-12): a symmetric "
             "wipe that spares only itself, conditional on the council vote. "
             "GRACE -- 'EACH PLAYER returns each creature card from their "
-            "graveyard to the battlefield' -- is modelled for you and "
-            "invisible for the pod, which has no graveyard (§4), so that mode "
-            "understates. Condemnation also needs vote control to land at all "
+            "graveyard to the battlefield' -- is everybody's: yours, and the "
+            "creature cards of the pod's real graveyards (`pod_copies.grace`, "
+            "§0z372). Condemnation also needs vote control to land at all "
             "under the adversarial `opp_vote_policy` default.",
         # --- LEFT KNOWN_BLIND 2026-09-29 (§0z78). The vote is a clause of
         # its own: `voting.council` / `voting.dilemma` cast it correctly, and
@@ -1284,32 +1289,31 @@ PARTLY_MODELLED = {
         # each row is a floor. ---
         "Split Decision":
             "MODELLED: the will-of-the-council vote. NOT: countering or "
-            "copying the target instant or sorcery -- the pod casts no spell "
-            "on your turn for it to target, beyond the one counterspell "
-            "`march_elephant` models. A floor.",
+            "copying the target instant or sorcery -- the pilot casts it in "
+            "the main phase, with nothing on the stack. A floor.",
         "Bite of the Black Rose":
-            "MODELLED: the vote. NOT: sickness ('creatures your opponents "
-            "control get -2/-2') or psychosis ('each opponent discards two "
-            "cards'). Sickness is MODELABLE since the pod's creatures are "
-            "bodies with toughness (§0z132; Massacre Wurm's `minus_2`) and "
-            "is not modelled; the pod has no hand (§4). A floor.",
+            "MODELLED (§0z348): the vote; psychosis, 'each opponent discards "
+            "two cards' of its real hand; sickness, which kills the pod's "
+            "creatures of toughness 2 or less. NOT: a survivor's -2/-2 until "
+            "end of turn.",
         "Capital Punishment":
-            "MODELLED: the council's dilemma vote. NOT: 'each opponent "
-            "sacrifices a creature for each death vote and discards a card "
-            "for each taxes vote'. The sacrifice is MODELABLE (Tyrant's "
-            "Choice already makes one, `kill_pod_count`) and not modelled; "
-            "the pod has no hand (§4). A floor.",
+            "MODELLED: the council's dilemma vote, and since §0z348 'each "
+            "opponent sacrifices a creature for each death vote and discards "
+            "a card for each taxes vote'. NOT: a kill piece sacrificed (the "
+            "opponent chooses, never the piece).",
         "Expropriate":
             "MODELLED: an extra turn per time vote -- the half that wins "
-            "games. NOT: 'for each money vote, gain control of a permanent "
-            "owned by the voter', which needs opposing permanents to steal "
-            "(§4). Understates, and badly. A floor.",
+            "games. And 'for each money vote, gain control of a permanent "
+            "owned by the voter' (`pod_theft.to_you`, §0z372): its strongest "
+            "creature or best rock, else a land. NOT: what a stolen card's "
+            "text does beyond its size, flying or mana, nor a piece of a kill "
+            "route. A floor.",
         "Council's Judgment":
             "MODELLED: the vote, and since POD_V4 is the default (§0z138, "
             "§0z140) its exile: the route piece `answer_target` aims at goes "
-            "unless the votes against outnumber yours, held while none is out. "
-            "Who wins is `opp_vote_policy`. NOT: a permanent that is not a "
-            "route piece (§4). A floor.",
+            "unless the votes against outnumber yours, held while none is "
+            "out. Who wins is `opp_vote_policy`. NOT: a permanent that is not "
+            "a route piece. A floor.",
         # --- rewritten §0z83: the votes are on their real chapters now ---
         "Vault 11: Voter's Dilemma":
             "MODELLED: chapter I's 1/1 Human Soldier per opponent, and the "
@@ -1320,22 +1324,21 @@ PARTLY_MODELLED = {
             "`opp_vote_policy`). NOT: the draw mode. Knob-bound: it costs at "
             "T10 under the adversarial vote.",
         "Trial of a Time Lord":
-            "MODELLED: the chapter IV vote, on the third draw step after it "
-            "enters (`saga_step`), then the sacrifice. NOT: chapters I-III's "
-            "'exile target nontoken creature an opponent controls', nor the "
-            "vote's effect on those cards -- MODELABLE since the pod's "
-            "creatures are bodies (§0z132), not modelled. A floor.",
+            "MODELLED: chapters I-III's 'exile target nontoken creature an "
+            "opponent controls' as route answers, I as it is cast "
+            "(`opponents.ANSWERS`), II and III on any creature (§0z372), and "
+            "the chapter IV vote, then the sacrifice. NOT: the exiled "
+            "creatures' return when innocent wins the vote. A ceiling by "
+            "that.",
         # --- LEFT SCRIPTED 2026-11-15, the oracle re-audit (§0z207, whose
         # item numbers these cite; docs/ORACLE_AUDIT_TIVIT.md). Each row
         # printed under MODEL-EVALUATED while a clause was missing. ---
         "Kambal, Profiteering Mayor":
             "MODELLED: 'whenever one or more tokens you control enter, each "
             "opponent loses 1 life and you gain 1 life', once per batch "
-            "(§0z118). NOT: 'whenever one or more tokens your opponents "
-            "control enter, for each of them, create a tapped token that's "
-            "a copy of it' -- nothing reads it, and Tempting Contract, Tempt "
-            "with Bunnies, Master of Ceremonies and An Offer You Can't Refuse "
-            "all hand the pod tokens (item 7). A floor.",
+            "(§0z118). And 'whenever one or more tokens your opponents "
+            "control enter, for each of them, create a tapped token that's a "
+            "copy of it', once each turn (§0z267).",
         # Nightblade, Disciple and Marionette: item 8 FIXED 2026-11-15
         # (§0z214) -- a creature token dying and an artifact reaching the
         # graveyard are heard now. What stays partial is said per card.
@@ -1353,8 +1356,9 @@ PARTLY_MODELLED = {
             "from the battlefield -- tivit's sacrifices, Portal's carnage, an "
             "artifact creature dying, a rock the pod's removal destroys -- as "
             "a 1/living share of each opponent (`disciple_share`; the text "
-            "targets ONE, item 25). NOT: an OPPONENT's artifact (the text is "
-            "'an artifact'), the pod's artifact route pieces dying. A floor.",
+            "targets ONE, item 25). An opponent's artifact too, where it is a "
+            "permanent of its board (§0z344). NOT: the pod's artifact route "
+            "pieces dying. A floor.",
         "Marionette Master":
             "MODELLED (§0z214): 'target opponent loses life equal to this "
             "creature's power' on every artifact of yours put into a "
@@ -1386,10 +1390,9 @@ PARTLY_MODELLED = {
         "Monologue Tax":
             "MODELLED (§0z246, item 52): each opponent that casts a second "
             "spell in a turn -- its own or yours -- counted from the pod's "
-            "own casting; the Treasures are made in your upkeep. NOT: the "
-            "spells the pod model does not cast (its cantrips, rituals, the "
-            "rest of a real hand), so the second spell comes later than at "
-            "a real table. A floor.",
+            "own casting; the Treasures are made in your upkeep. The pod "
+            "plays real decks (§0z348), so its draw and ramp spells count "
+            "too.",
         "Mechanized Production":
             "MODELLED: a Treasure copy each upkeep and the win at eight "
             "Treasures. The enchanted artifact is taken to be a Treasure "
@@ -1408,10 +1411,10 @@ PARTLY_MODELLED = {
             "MODELLED (§0z246, item 52): each opponent's draw step -- every "
             "turn, its first included (103.8c) -- and whether it pays the "
             "{2}, from what it has left over after its turn's spending and "
-            "the mana it keeps up for yours. NOT: draws the pod's own "
-            "spells would make (it casts none), so the trigger count is a "
-            "floor; lorehold's draws you force (Reforge the Soul) are never "
-            "paid, the owner's 2026-10-22 call, a small ceiling.",
+            "the mana it keeps up for yours. Draws of its own spells and "
+            "engines count too (§0z348); lorehold's draws you force (Reforge "
+            "the Soul) are never paid, the owner's 2026-10-22 call, a small "
+            "ceiling.",
         # §0z151: "can't be countered" exists since 2026-10-22.
         "Hexing Squelcher":
             "MODELLED: 'This spell can't be countered' and 'Spells you "
@@ -1419,15 +1422,14 @@ PARTLY_MODELLED = {
             "table keeps its counterspell for a spell it can counter, and "
             "ward -- pay 2 life on it and (its grant) your other creatures: "
             "the pod's spot removal pays the life or aims elsewhere "
-            "(`opponents.ward_choice`, §0z224). NOT: a counterspell "
-            "aimed at a spell (§4). A floor.",
+            "(`opponents.ward_choice`, §0z224).",
         # Item 24's change 4 (§0z139).
         "Gamble":
             "MODELLED: any card to hand by the shared want order, then a "
             "random discard among the whole hand (the card found included) "
             "that fires the discard triggers; cast holding `gamble_min_hand` "
-            "(2) other cards. NOT: the answer a pilot fetches for the TABLE "
-            "(§4), or a miracle target set up for the next window. A floor.",
+            "(2) other cards. NOT: the answer a pilot fetches for the TABLE, "
+            "or a miracle target set up for the next window. A floor.",
         # The owner's second batch, 2026-10-09.
         "Furygale Flocking":
             "MODELLED: {1} less per instant and sorcery in the graveyard, on "
@@ -1445,25 +1447,25 @@ PARTLY_MODELLED = {
             "`phalanx_mastery` counts when it would have applied.",
         "Raphael's Technique":
             "MODELLED: Reforge the Soul's `wheel` (discard the hand, draw "
-            "seven, declined when seven would deck you); the opponents' half "
-            "is blind (no hands, §4). NOT: Sneak {2}{R}, which returns an "
-            "unblocked attacker -- usually the commander, whose recast costs "
-            "more than the sneak saves -- and 'may': the pilot always wheels.",
+            "seven, declined when seven would deck you); each opponent wheels "
+            "its real hand too (`pod_decks.they_wheel`, §0z348). NOT: Sneak "
+            "{2}{R}, which returns an unblocked attacker -- usually the "
+            "commander, whose recast costs more than the sneak saves -- and "
+            "'may': the pilot always wheels.",
         "Immolating Gyre":
             "MODELLED: X = instants and sorceries in your graveyard, read on "
             "resolution; one-sided, through `resolve_own_wipe` and the wipe "
-            "gate. THE KNOB: the pod's creatures have no toughness (§4), so "
-            "X kills the share min(1, X / `gyre_full_x`) of each board "
-            "(gyre_full_x 6, a judgement). Planeswalkers: §4.",
+            "gate. The pod's creatures die by their real toughness, kill "
+            "pieces too. NOT: the pod's planeswalkers. A floor.",
         # Candidate, 2026-10-23 (the owner's Star Trek review). A symmetric
         # wipe, so PARTLY anyway; this names the clause more exactly.
         "Join the Collective":
             "MODELLED: 'destroy all creatures' through `resolve_own_wipe` and "
             "the wipe gate, and X 1/1 Borg tokens for the nonartifact "
             "creatures it destroyed (`join_the_collective`). CEILING: the "
-            "pod's creatures have no types (§4), so all are taken as "
-            "nonartifact. FLOOR: the wipe gate prices the wipe, not the "
-            "tokens it leaves you. The symmetric-wipe caveat stands.",
+            "pod's artifact creatures are counted as nonartifact. FLOOR: the "
+            "wipe gate prices the wipe, not the tokens it leaves you. The "
+            "symmetric-wipe caveat stands.",
         # The owner, 2026-10-09 (§0z123): "a difficult card to model, as there
         # are so many options depending on opponents board states".
         "Enlightened Tutor":
@@ -1485,22 +1487,18 @@ PARTLY_MODELLED = {
         "Volcanic Vision":
             "The RECURSION half is implemented (2026-09-13, §0z19): it "
             "returns the largest instant or sorcery from the graveyard to "
-            "hand and exiles itself. The DAMAGE half -- 'deals damage equal "
-            "to that card's mana value to each creature your opponents "
-            "control' -- is not, because opponents' boards are a blocker "
-            "count with no toughness to compare a mana value against (§4). "
-            "Both halves scale with the SAME choice of target, so the "
-            "unmodelled half is largest exactly when the modelled one is: "
-            "this row is a floor. §7.",
+            "hand and exiles itself. So is the DAMAGE half, 'damage equal to "
+            "that card's mana value to each creature your opponents control', "
+            "against their real toughness. The pilot returns the largest "
+            "card, whatever the board. §7.",
         "Borrowed Knowledge":
             "MODE 2 IS IMPLEMENTED as of 2026-09-11 ('discard your hand, then "
             "draw cards equal to the number of cards discarded this way'), "
             "including the discards, which is the half this deck's graveyard "
-            "engines actually wanted. Mode 1 -- 'draw cards equal to the "
-            "number of cards in TARGET OPPONENT'S HAND' -- is UNMODELABLE "
-            "rather than unimplemented: this opponent model has no hand to "
-            "count (§4). Mode 1 is the stronger half against a full grip, so "
-            "this row is a FLOOR. §0f.",
+            "engines actually wanted. Mode 1, 'draw cards equal to the number "
+            "of cards in TARGET OPPONENT'S HAND', counts the fullest real "
+            "hand (`pod_decks.biggest_hand`, §0z348), and the pilot takes the "
+            "mode that draws more. §0f.",
         # --- rewritten §0z83 ---
         "Pinnacle Monk":
             "MODELLED: the 2/2 body, its ETB 'return target instant or "
@@ -1514,10 +1512,10 @@ PARTLY_MODELLED = {
             "MODELLED (§0z246, item 52): each opponent's draw step -- every "
             "turn, its first included (103.8c) -- and whether it pays the "
             "{2}, from what it has left over after its turn's spending and "
-            "the mana it keeps up for yours. NOT: draws the pod's own "
-            "spells would make (it casts none), so the trigger count is a "
-            "floor; lorehold's draws you force (Reforge the Soul) are never "
-            "paid, the owner's 2026-10-22 call, a small ceiling.",
+            "the mana it keeps up for yours. Draws of its own spells and "
+            "engines count too (§0z348); lorehold's draws you force (Reforge "
+            "the Soul) are never paid, the owner's 2026-10-22 call, a small "
+            "ceiling.",
         "Angel of Suffering":
             "MODELLED (§0z135): every point of damage dealt to you -- the "
             "pod's combat, painlands, Midnight Reaper -- prevented, and twice "
@@ -1533,51 +1531,44 @@ PARTLY_MODELLED = {
         "Serra's Emissary":
             "MODELLED: the 7/7 flier, and protection from the chosen card "
             "type as `emissary_type` 'Creature' (§0z84): the pod's creatures "
-            "cannot block yours and their combat damage does not reach you. "
-            "NOT: a COMBAT route's kill (§0z140), which protection from "
-            "creatures would stop -- the model tells that route from the "
-            "others, and Angel of Suffering already prevents it "
-            "(`angel_prevents_kill`), but Emissary does not (§0z208 item 16). "
-            "A floor, possibly a large one.",
+            "cannot block yours and their combat damage does not reach you. A "
+            "combat kill is an attack by those creatures (§0z346), so it is "
+            "stopped too. NOT: a drain or a combo, rightly.",
         "Angel of Serenity":
-            "MODELLED: the 5/6 flier, and its ETB at up to three of the "
-            "pod's creature route pieces -- a census route answer since "
-            "§0z263 (`opponents.ANSWERS`; §0z255 read it by hand), on its "
-            "cast and on every other entry, each "
-            "back by the rebuild delay. NOT: a body that is no route piece "
-            "(the route answers' shared limit); the graveyard half, never "
-            "taken in a deck that reanimates (a policy); the return to hand "
-            "tied to the Angel leaving. A floor.",
+            "MODELLED: the 5/6 flier, and its ETB at up to three of the pod's "
+            "creature route pieces -- a census route answer since §0z263 "
+            "(`opponents.ANSWERS`; §0z255 read it by hand), on its cast and "
+            "on every other entry, each back by the rebuild delay. With none "
+            "left it takes engine creatures (§0z349). NOT: the graveyard "
+            "half, never taken in a deck that reanimates (a policy); the "
+            "return to hand tied to the Angel leaving. A floor.",
 
         "Angel of Despair":
-            "MODELLED: the 5/5 flier, and 'When this creature enters, "
-            "destroy target permanent' as a route answer (`opponents."
-            "ANSWERS`, Vindicate's rule) -- on its cast since item 24, and on "
-            "every other entry (the ultimate, Avacyn, Sun Titan's and the "
-            "other returns) since §0z252. It is NOT "
-            "held: it enters when it is cast or returned, piece out or not. "
-            "NOT: a body that is no route piece, nor the pod's other "
-            "permanents (§4) -- the route answers' shared limit, with their "
-            "knob, `threat_rebuild_max`.",
+            "MODELLED: the 5/5 flier, and 'When this creature enters, destroy "
+            "target permanent' as a route answer (`opponents.ANSWERS`, "
+            "Vindicate's rule) -- on its cast since item 24, and on every "
+            "other entry (the ultimate, Avacyn, Sun Titan's and the other "
+            "returns) since §0z252. It is NOT held: it enters when it is cast "
+            "or returned, piece out or not. With no piece it takes an engine "
+            "creature or permanent (§0z344, §0z349). A piece's return is "
+            "`threat_rebuild_max`, a judgement.",
         "Angel of the Ruins":
             "MODELLED: the 5/7 flying artifact creature, and Plainscycling "
-            "{2} (`engine.cycle_step`, §0z226: cycled for a Plains card "
-            "when the hand holds no land and the Angel cannot be cast next "
-            "turn), and its ETB, 'exile up to two target artifacts and/or "
+            "{2} (`engine.cycle_step`, §0z226: cycled for a Plains card when "
+            "the hand holds no land and the Angel cannot be cast next turn), "
+            "and its ETB, 'exile up to two target artifacts and/or "
             "enchantments', as a route answer at the pod's artifact and "
             "enchantment pieces (`opponents.ANSWERS`) -- on its cast since "
             "item 24, and on every other entry since §0z252. It is NOT held: "
-            "it enters when it is cast "
-            "or returned, piece out or not. NOT: the pod's artifacts and "
-            "enchantments beyond its routes (§4) -- the route answers' shared "
-            "limit, with their knob, `threat_rebuild_max`.",
+            "it enters when it is cast or returned, piece out or not. With no "
+            "piece it takes the pod's engine artifacts and enchantments "
+            "(§0z344). A piece's return is `threat_rebuild_max`, a judgement.",
         "Angelic Arbiter":
             "MODELLED: the 5/6 flier. NOT: 'Each opponent who cast a spell "
             "this turn can't attack; each who attacked can't cast spells'. "
-            "Each seat declares its attacks under A2 (`seat_attack`), but "
-            "its spells are still a rate, not a per-turn record, so neither "
-            "half can be asked. A restriction on the pod only helps you. A "
-            "floor.",
+            "The pod casts and attacks with real cards now, so it is "
+            "MODELABLE: which half an opponent gives up is a policy nobody "
+            "has written. A restriction on the pod only helps you. A floor.",
         "Agadeem's Awakening // Agadeem, the Undercrypt":
             "MODELLED: the back face, played as a land; the front face "
             "(§0z248, `agadeem_x`): creatures of different mana values X or "
@@ -1610,10 +1601,9 @@ PARTLY_MODELLED = {
         "Elesh Norn, Grand Cenobite":
             "MODELLED: +2/+2 to your other creatures, the commander included "
             "(§0z151), and -2/-2 killing the pod's bodies of toughness 2 or "
-            "less as she enters and at each upkeep (`minus_two_pod`). NOT: "
-            "the -2/-2 on the bodies that survive it, whose power and "
-            "toughness every block and every attack at you reads since A1 "
-            "and A2 (item 12). A floor.",
+            "less as she enters and at each upkeep (`minus_two_pod`). Its "
+            "survivors keep the -2/-2 in every block and attack "
+            "(`pod_pt_shift`, §0z268).",
         "Teferi's Protection":
             "MODELLED (§0z262): its whole round -- your life "
             "cannot change (the pod's kills by drain or combat, its attacks "
@@ -1634,26 +1624,24 @@ PARTLY_MODELLED = {
 ROUTE_ANSWER_REASON = (
     "MODELLED (§0z131; the default pod since §0z140): an answer to a kill "
     "ROUTE. It removes a piece of an opponent's route of a kind its text can "
-    "hit (`opponents.ANSWERS`, derived from the removal census), which "
-    "pushes that kill back by a pre-rolled rebuild delay, and it is held "
-    "until such a piece is out. With no piece to hit it takes an "
-    "opponent's engine instead (`answer_permanents`, §0z344). NOT: a creature "
-    "body that is no route piece. The delay is `threat_rebuild_max` (3), a "
-    "judgement with no data that moves every answer's row by about a third "
-    "either way.")
+    "hit (`opponents.ANSWERS`, derived from the removal census), which pushes "
+    "that kill back by a pre-rolled rebuild delay, and it is held until such "
+    "a piece is out. With no piece to hit it takes an opponent's engine "
+    "instead, permanent or creature (`answer_permanents`, §0z344, §0z349); a "
+    "plain body is never worth the card (measured, §0z371). The delay is "
+    "`threat_rebuild_max` (3), a judgement with no data that moves every "
+    "answer's row by about a third either way.")
 COUNTER_REASON = (
     "MODELLED (§0z134; the default pod since §0z140): cast on the pod's turn "
-    "from mana held up, against its removal, its wraths and its route "
-    "pieces, at its real cost and tempo. NOT: the pod's other spells (draw, "
-    "ramp, the rest of its hand), which are not objects (§4). A floor.")
+    "from mana held up, against its removal, its wraths and its route pieces, "
+    "at its real cost and tempo. NOT, by policy: the pod's other spells (its "
+    "creatures, draw and ramp). A floor.")
 ATTACK_TAX_REASON = (
     "MODELLED (§0z138; the default pod since §0z140): the tax turns a combat "
     "route's kill toward another living opponent, and since item 44's flip "
     "(§0z204) it is a tax on each body the pod DECLARES at you (A2, "
-    "`seat_attack`): a taxed body stays home. NOT: the payment -- the pod "
-    "has no mana (§0z205), so whether it pays is `attack_tax_deflect` (0.5) "
-    "per {2}, a judgement with no data that moves tivit's taxes by about a "
-    "third either way.")
+    "`seat_attack`): a taxed body stays home. An attacker pays from its real "
+    "mana (§0z238), and sends as many as it can pay for.")
 _R, _C, _T = ROUTE_ANSWER_REASON, COUNTER_REASON, ATTACK_TAX_REASON
 _POD_V4_PARTLY = {
     "rendmaw": {

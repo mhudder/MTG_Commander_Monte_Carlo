@@ -95,17 +95,14 @@ card                                    damage T10          damage T20          
 Serra's Emissary                      +1.56+-0.12         +2.60+-0.20        +0.0343+-0.0032      both
       MODELLED: the 7/7 flier, and protection from the chosen card type as
       `emissary_type` 'Creature' (§0z84): the pod's creatures cannot block yours
-      and their combat damage does not reach you. NOT: a COMBAT route's kill
-      (§0z140), which protection from creatures would stop -- the model tells that
-      route from the others, and Angel of Suffering already prevents it
-      (`angel_prevents_kill`), but Emissary does not (§0z208 item 16). A floor,
-      possibly a large one.
+      and their combat damage does not reach you. A combat kill is an attack by
+      those creatures (§0z346), so it is stopped too. NOT: a drain or a combo,
+      rightly.
 Elesh Norn, Grand Cenobite            +1.58+-0.13         +2.16+-0.20        +0.0318+-0.0034      both
       MODELLED: +2/+2 to your other creatures, the commander included (§0z151),
       and -2/-2 killing the pod's bodies of toughness 2 or less as she enters and
-      at each upkeep (`minus_two_pod`). NOT: the -2/-2 on the bodies that survive
-      it, whose power and toughness every block and every attack at you reads
-      since A1 and A2 (item 12). A floor.
+      at each upkeep (`minus_two_pod`). Its survivors keep the -2/-2 in every
+      block and attack (`pod_pt_shift`, §0z268).
 Angel of Suffering                    +1.20+-0.12         +1.57+-0.18        +0.0266+-0.0031      both
       MODELLED (§0z135): every point of damage dealt to you -- the pod's combat,
       painlands, Midnight Reaper -- prevented, and twice it milled
@@ -115,10 +112,10 @@ Angel of Suffering                    +1.20+-0.12         +1.57+-0.18        +0.
 Smothering Tithe                      +1.54+-0.16         +1.71+-0.22        +0.0237+-0.0034      both
       MODELLED (§0z246, item 52): each opponent's draw step -- every turn, its
       first included (103.8c) -- and whether it pays the {2}, from what it has
-      left over after its turn's spending and the mana it keeps up for yours. NOT:
-      draws the pod's own spells would make (it casts none), so the trigger count
-      is a floor; lorehold's draws you force (Reforge the Soul) are never paid,
-      the owner's 2026-10-22 call, a small ceiling.
+      left over after its turn's spending and the mana it keeps up for yours.
+      Draws of its own spells and engines count too (§0z348); lorehold's draws you
+      force (Reforge the Soul) are never paid, the owner's 2026-10-22 call, a
+      small ceiling.
 Agadeem's Awakening // Agadeem, the Undercrypt        +1.00+-0.13         +1.44+-0.21        +0.0200+-0.0034      both
       MODELLED: the back face, played as a land; the front face (§0z248,
       `agadeem_x`): creatures of different mana values X or less from your
@@ -132,24 +129,24 @@ Angel of the Ruins                    +0.89+-0.11         +1.39+-0.18        +0.
       two target artifacts and/or enchantments', as a route answer at the pod's
       artifact and enchantment pieces (`opponents.ANSWERS`) -- on its cast since
       item 24, and on every other entry since §0z252. It is NOT held: it enters
-      when it is cast or returned, piece out or not. NOT: the pod's artifacts and
-      enchantments beyond its routes (§4) -- the route answers' shared limit, with
-      their knob, `threat_rebuild_max`.
+      when it is cast or returned, piece out or not. With no piece it takes the
+      pod's engine artifacts and enchantments (§0z344). A piece's return is
+      `threat_rebuild_max`, a judgement.
 Angel of Serenity                     +0.54+-0.07         +1.10+-0.13        +0.0181+-0.0025      both
       MODELLED: the 5/6 flier, and its ETB at up to three of the pod's creature
       route pieces -- a census route answer since §0z263 (`opponents.ANSWERS`;
       §0z255 read it by hand), on its cast and on every other entry, each back by
-      the rebuild delay. NOT: a body that is no route piece (the route answers'
-      shared limit); the graveyard half, never taken in a deck that reanimates (a
-      policy); the return to hand tied to the Angel leaving. A floor.
+      the rebuild delay. With none left it takes engine creatures (§0z349). NOT:
+      the graveyard half, never taken in a deck that reanimates (a policy); the
+      return to hand tied to the Angel leaving. A floor.
 Angel of Despair                      +0.57+-0.07         +0.98+-0.13        +0.0162+-0.0026      both
       MODELLED: the 5/5 flier, and 'When this creature enters, destroy target
       permanent' as a route answer (`opponents.ANSWERS`, Vindicate's rule) -- on
       its cast since item 24, and on every other entry (the ultimate, Avacyn, Sun
       Titan's and the other returns) since §0z252. It is NOT held: it enters when
-      it is cast or returned, piece out or not. NOT: a body that is no route
-      piece, nor the pod's other permanents (§4) -- the route answers' shared
-      limit, with their knob, `threat_rebuild_max`.
+      it is cast or returned, piece out or not. With no piece it takes an engine
+      creature or permanent (§0z344, §0z349). A piece's return is
+      `threat_rebuild_max`, a judgement.
 Wrath of God                          +0.37+-0.08         +0.87+-0.15        +0.0124+-0.0027      both
       SYMMETRIC WIPE. Your half is faithful (destroyed through destroy(),
       honouring indestructible from this card's oracle text, §0z10); the
@@ -172,28 +169,31 @@ Vindicate                             +0.49+-0.08         +0.93+-0.15        +0.
       It removes a piece of an opponent's route of a kind its text can hit
       (`opponents.ANSWERS`, derived from the removal census), which pushes that
       kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. With no piece to hit it takes an opponent's engine instead
-      (`answer_permanents`, §0z344). NOT: a creature body that is no route piece.
-      The delay is `threat_rebuild_max` (3), a judgement with no data that moves
-      every answer's row by about a third either way.
+      is out. With no piece to hit it takes an opponent's engine instead,
+      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
+      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
+      (3), a judgement with no data that moves every answer's row by about a third
+      either way.
 Utter End                             +0.44+-0.07         +0.79+-0.15        +0.0107+-0.0027      both
       MODELLED (§0z131; the default pod since §0z140): an answer to a kill ROUTE.
       It removes a piece of an opponent's route of a kind its text can hit
       (`opponents.ANSWERS`, derived from the removal census), which pushes that
       kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. With no piece to hit it takes an opponent's engine instead
-      (`answer_permanents`, §0z344). NOT: a creature body that is no route piece.
-      The delay is `threat_rebuild_max` (3), a judgement with no data that moves
-      every answer's row by about a third either way.
+      is out. With no piece to hit it takes an opponent's engine instead,
+      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
+      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
+      (3), a judgement with no data that moves every answer's row by about a third
+      either way.
 Mortify                               +0.42+-0.08         +0.80+-0.15        +0.0103+-0.0028      both
       MODELLED (§0z131; the default pod since §0z140): an answer to a kill ROUTE.
       It removes a piece of an opponent's route of a kind its text can hit
       (`opponents.ANSWERS`, derived from the removal census), which pushes that
       kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. With no piece to hit it takes an opponent's engine instead
-      (`answer_permanents`, §0z344). NOT: a creature body that is no route piece.
-      The delay is `threat_rebuild_max` (3), a judgement with no data that moves
-      every answer's row by about a third either way.
+      is out. With no piece to hit it takes an opponent's engine instead,
+      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
+      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
+      (3), a judgement with no data that moves every answer's row by about a third
+      either way.
 Damn                                  +0.27+-0.08         +0.73+-0.15        +0.0099+-0.0027      both
       SYMMETRIC WIPE, and since POD_V4 is the default (§0z138, §0z140) a SPOT
       ANSWER: priced at {B}{B} against a creature route piece when the wipe gate
@@ -205,26 +205,28 @@ Despark                               +0.32+-0.09         +0.72+-0.16        +0.
       It removes a piece of an opponent's route of a kind its text can hit
       (`opponents.ANSWERS`, derived from the removal census), which pushes that
       kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. With no piece to hit it takes an opponent's engine instead
-      (`answer_permanents`, §0z344). NOT: a creature body that is no route piece.
-      The delay is `threat_rebuild_max` (3), a judgement with no data that moves
-      every answer's row by about a third either way.
+      is out. With no piece to hit it takes an opponent's engine instead,
+      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
+      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
+      (3), a judgement with no data that moves every answer's row by about a third
+      either way.
 Swords to Plowshares                  +0.32+-0.09         +0.73+-0.17        +0.0089+-0.0030      both
       MODELLED (§0z131; the default pod since §0z140): an answer to a kill ROUTE.
       It removes a piece of an opponent's route of a kind its text can hit
       (`opponents.ANSWERS`, derived from the removal census), which pushes that
       kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. With no piece to hit it takes an opponent's engine instead
-      (`answer_permanents`, §0z344). NOT: a creature body that is no route piece.
-      The delay is `threat_rebuild_max` (3), a judgement with no data that moves
-      every answer's row by about a third either way. NOT CHARGED: the life its
-      controller gains (a route piece has no power) -- a ceiling (§0z323).
+      is out. With no piece to hit it takes an opponent's engine instead,
+      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
+      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
+      (3), a judgement with no data that moves every answer's row by about a third
+      either way. NOT CHARGED: the life its controller gains (a route piece has no
+      power) -- a ceiling (§0z323).
 Angelic Arbiter                       +0.41+-0.06         +0.60+-0.11        +0.0087+-0.0023      both
       MODELLED: the 5/6 flier. NOT: 'Each opponent who cast a spell this turn
-      can't attack; each who attacked can't cast spells'. Each seat declares its
-      attacks under A2 (`seat_attack`), but its spells are still a rate, not a
-      per-turn record, so neither half can be asked. A restriction on the pod only
-      helps you. A floor.
+      can't attack; each who attacked can't cast spells'. The pod casts and
+      attacks with real cards now, so it is MODELABLE: which half an opponent
+      gives up is a policy nobody has written. A restriction on the pod only helps
+      you. A floor.
 Malakir Rebirth // Malakir Mire        +0.48+-0.12         +0.62+-0.19        +0.0086+-0.0030      both
       MODELLED: the back face, played as a land; the front face (§0z251) as a
       protection spell held for the pod's spot removal at one of your creatures, 2
@@ -236,28 +238,31 @@ Path to Exile                         +0.19+-0.09         +0.50+-0.17        +0.
       It removes a piece of an opponent's route of a kind its text can hit
       (`opponents.ANSWERS`, derived from the removal census), which pushes that
       kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. With no piece to hit it takes an opponent's engine instead
-      (`answer_permanents`, §0z344). NOT: a creature body that is no route piece.
-      The delay is `threat_rebuild_max` (3), a judgement with no data that moves
-      every answer's row by about a third either way.
+      is out. With no piece to hit it takes an opponent's engine instead,
+      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
+      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
+      (3), a judgement with no data that moves every answer's row by about a third
+      either way.
 Generous Gift                         +0.21+-0.09         +0.31+-0.17        +0.0056+-0.0028      both
       MODELLED (§0z131; the default pod since §0z140): an answer to a kill ROUTE.
       It removes a piece of an opponent's route of a kind its text can hit
       (`opponents.ANSWERS`, derived from the removal census), which pushes that
       kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. With no piece to hit it takes an opponent's engine instead
-      (`answer_permanents`, §0z344). NOT: a creature body that is no route piece.
-      The delay is `threat_rebuild_max` (3), a judgement with no data that moves
-      every answer's row by about a third either way.
+      is out. With no piece to hit it takes an opponent's engine instead,
+      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
+      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
+      (3), a judgement with no data that moves every answer's row by about a third
+      either way.
 Anguished Unmaking                    +0.31+-0.08         +0.48+-0.16        +0.0049+-0.0029      both
       MODELLED (§0z131; the default pod since §0z140): an answer to a kill ROUTE.
       It removes a piece of an opponent's route of a kind its text can hit
       (`opponents.ANSWERS`, derived from the removal census), which pushes that
       kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. With no piece to hit it takes an opponent's engine instead
-      (`answer_permanents`, §0z344). NOT: a creature body that is no route piece.
-      The delay is `threat_rebuild_max` (3), a judgement with no data that moves
-      every answer's row by about a third either way.
+      is out. With no piece to hit it takes an opponent's engine instead,
+      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
+      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
+      (3), a judgement with no data that moves every answer's row by about a third
+      either way.
 Voldaren Bloodcaster // Bloodbat Summoner        +0.40+-0.08         +0.19+-0.13        +0.0005+-0.0024       dmg
       MODELLED: the flier, and a Blood token when it or another nontoken creature
       you control dies; the transform at five Blood to Bloodbat Summoner, a 3/3

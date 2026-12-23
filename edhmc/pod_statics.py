@@ -417,9 +417,19 @@ def doubling(o, combat) -> int:
     return n
 
 
+# "[Artifacts and] creatures your opponents control enter tapped." What enters
+# tapped: C a creature, A an artifact. `tests/test_card_clauses` holds it to
+# the census's reading of the same names.
+YOUR_TAPPERS = {"Authority of the Consuls": "C", "Blind Obedience": "CA"}
+
+
 def enters_tapped(g, who, letters="C") -> bool:
-    """Does a card of another opponent's make this creature of `who`'s (None:
-    yours) enter tapped?"""
+    """Does a card of another opponent's, or one of yours (`YOUR_TAPPERS`,
+    §0z372), make this creature of `who`'s (None: yours) enter tapped?"""
+    if who is not None and any(
+            g.has(name) and set(taps) & set(letters)
+            for name, taps in YOUR_TAPPERS.items()):
+        return True
     return any(r is not who and r.alive and r.deck is not None
                and "pod_more_statics" in r.deck.tricks
                and any(s[0] == "tapped" and set(s[1]) & set(letters)

@@ -94,7 +94,10 @@ def tax_at(g, who) -> float:
 
 def paid_for(g, o, bodies, ks, who) -> list:
     """Attacking into a tax: as many as its mana pays for, the strongest
-    (508.1a, 508.1j)."""
+    (508.1a, 508.1j). A creature with a vow counter can't attack you
+    (`opponents.vow`)."""
+    if who == "you":
+        ks = [k for k in ks if OPP.VOW not in bodies[k].kw]
     tax = tax_at(g, who)
     if tax <= 0:
         return ks

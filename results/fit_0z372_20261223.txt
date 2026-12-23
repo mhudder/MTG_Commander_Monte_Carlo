@@ -1,0 +1,32 @@
+Section 0z372: the free mulligan, seven cards' clauses, and the re-fit. T20 win rate, the staged lists,
+paired, +-1.96 SE. Before = 7d1c02c.
+
+1. THE CLAUSES, each off against on.             seeds 410000.. N=1000   seeds 411000.. N=1800
+   karlov  tapped entry (Authority, Obedience)   +0.0010 +-0.0090        -0.0006 +-0.0052
+   karlov  Jitte -1/-1                           +0.0000 +-0.0055        +0.0006 +-0.0033
+   karlov  Vito's and Vizkopa's abilities        +0.0110 +-0.0065        +0.0072 +-0.0042
+   tivit   Expropriate's stolen permanents       +0.0030 +-0.0034        +0.0039 +-0.0039
+   tivit   Magister of Worth, grace for the pod  +0.0000 +-0.0028        -0.0022 +-0.0027
+   tivit   Promise of Loyalty's vow              +0.0030 +-0.0034        +0.0022 +-0.0027
+   tivit   Trial of a Time Lord II and III       +0.0110 +-0.0076        +0.0072 +-0.0054
+
+2. THE FIT, threat_clock_shift, seven decks. Before 0.5314 (seeds 120000..120799), 0.5380 (120800..122399),
+   0.5358 together.
+   120000..120799: -2.5 0.5712 | -1.3 0.5416 | -0.9 0.5427 | -0.5 0.5455
+   120800..122399: -1.3 0.5534 | -0.7 0.5461
+   120000..122399: -0.2 0.5362 |  0.3 0.5218
+
+3. GRADED ON FRESH SEEDS, N=2500 a deck.
+   -0.2, seeds 430000..432499: 0.5341 -> 0.5415, +0.0074 +-0.0064. Too kind; with the fit seeds, 0.0.
+    0.0, seeds 440000..442499:
+   rendmaw     0.3560 -> 0.3392  -0.0168 +-0.0177
+   lorehold    0.4776 -> 0.4928  +0.0152 +-0.0176
+   karlov      0.6248 -> 0.6324  +0.0076 +-0.0177
+   tivit       0.6256 -> 0.6388  +0.0132 +-0.0168
+   shilgengar  0.5128 -> 0.4988  -0.0140 +-0.0179
+   azusa       0.5440 -> 0.5404  -0.0036 +-0.0181
+   dathonlist  0.5872 -> 0.5732  -0.0140 +-0.0173
+   mean        0.5326 -> 0.5308  -0.0018 +-0.0066
+   losses by route, before: 1 0.331, 2 0.113, 5 0.009, 4 0.005, 6 0.005, 3 0.002
+                    after:  1 0.291, 2 0.158, 5 0.008, 4 0.005, 6 0.005, 3 0.003
+   (1 the pod's cards and combat, 2 a kill clock, 3 decked, 4 your turn, 5 commander damage, 6 poison)

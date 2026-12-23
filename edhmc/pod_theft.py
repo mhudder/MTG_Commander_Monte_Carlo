@@ -138,6 +138,55 @@ def from_rival(g, o, r, thing, fate) -> bool:
     return True
 
 
+def _your_worth(g, o, thing) -> float:
+    """What you would take of an opponent's: attackers first, then mana."""
+    if isinstance(thing, OPP.PodBody):
+        return thing.power + (1 if thing.reach and not thing.reach_only
+                              else 0)
+    return 1.5 * thing.a if thing.role == "mana" else 0.0
+
+
+def to_you(g, o) -> bool:
+    """You gain control of the permanent `o` owns that is worth most to you
+    (Expropriate's money vote, §0z372; not a target): a creature or a mana
+    rock, else a land. It changes controller and nothing else: it does not
+    enter, and it is summoning sick (302.6). In your hands it is its size,
+    its flying or its mana; THE REST OF ITS TEXT IS LEFT OUT, and when it
+    leaves you it is gone, not in `o`'s graveyard."""
+    from edhmc.engine import Card, Permanent
+    from edhmc import pod_razing as PR
+    mine = [x for x in [*OPP.pod_bodies(g, o), *o.perms]
+            if x.card is None or not x.card.taken]             # "owned by"
+    best = max(mine, key=lambda x: _your_worth(g, o, x), default=None)
+    if best is None or _your_worth(g, o, best) <= 0:
+        if o.deck is None or o.deck.lands <= 0:
+            return False
+        held = len(o.deck.graveyard)
+        PR.lose(g, o)
+        del o.deck.graveyard[held:]              # it is yours, not dead
+        card = Card(name="Stolen land", types=frozenset({"Land"}),
+                    is_land=True, produces=frozenset("C"))
+    elif isinstance(best, OPP.PodBody):
+        at = next(k for k, b in enumerate(OPP.pod_bodies(g, o)) if b is best)
+        base = o.pt_base.pop(id(best), (best, best))[1]
+        OPP._body_leaves(o, at)
+        if best.cmdr:
+            o.commander_away = True
+        card = Card(name=f"Stolen {base.card.name if base.card else 'token'}",
+                    types=frozenset({"Creature"}), power=base.power,
+                    toughness=base.toughness,
+                    flying=base.reach and not base.reach_only)
+    else:
+        o.perms.remove(best)
+        best.on = None
+        card = Card(name=f"Stolen {best.card.name if best.card else 'rock'}",
+                    types=frozenset({"Artifact"}),
+                    mana_ability=(max(1, int(best.a)), frozenset("C")))
+    g.board.append(Permanent(card=card, sick=True, is_token=True))
+    g.m["you_stole"] += 1
+    return True
+
+
 def _hand_on(g, card, r, cmdr, back):
     """The card as it goes to the thief. One already stolen keeps its owner;
     a token has no card, only an owner to go back to."""

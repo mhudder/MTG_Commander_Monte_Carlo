@@ -82,15 +82,13 @@ Rhystic Study                         +2.26+-0.26         +2.01+-0.26        +0.
       MODELLED (§0z246, item 52): every spell the pod casts -- route pieces,
       bodies, removal, wipes, counterspells -- and whether its caster pays {1},
       from what it has left over after its turn's spending and the mana it keeps
-      up for yours. The draws are taken in your upkeep. NOT: spells the pod model
-      does not cast (its cantrips, rituals, the rest of a real hand). A floor.
+      up for yours. The draws are taken in your upkeep. The pod plays real decks
+      (§0z348), so its draw and ramp spells count too.
 Kambal, Profiteering Mayor            +2.57+-0.23         +2.54+-0.24        +0.0213+-0.0033      both
       MODELLED: 'whenever one or more tokens you control enter, each opponent
-      loses 1 life and you gain 1 life', once per batch (§0z118). NOT: 'whenever
+      loses 1 life and you gain 1 life', once per batch (§0z118). And 'whenever
       one or more tokens your opponents control enter, for each of them, create a
-      tapped token that's a copy of it' -- nothing reads it, and Tempting
-      Contract, Tempt with Bunnies, Master of Ceremonies and An Offer You Can't
-      Refuse all hand the pod tokens (item 7). A floor.
+      tapped token that's a copy of it', once each turn (§0z267).
 Tamiyo's Journal                      +2.04+-0.20         +1.74+-0.20        +0.0196+-0.0027      both
       MODELLED: 'at the beginning of your upkeep, investigate'. NOT: '{T},
       Sacrifice three Clues: Search your library for a card' -- the Clues are
@@ -102,9 +100,11 @@ Mechanized Production                 -2.81+-0.23         -4.09+-0.27        +0.
       makes beside the Treasures, do not win (a floor). Bounded both ways (item
       15).
 Expropriate                           +1.10+-0.13         +0.96+-0.12        +0.0169+-0.0022      both
-      MODELLED: an extra turn per time vote -- the half that wins games. NOT: 'for
-      each money vote, gain control of a permanent owned by the voter', which
-      needs opposing permanents to steal (§4). Understates, and badly. A floor.
+      MODELLED: an extra turn per time vote -- the half that wins games. And 'for
+      each money vote, gain control of a permanent owned by the voter'
+      (`pod_theft.to_you`, §0z372): its strongest creature or best rock, else a
+      land. NOT: what a stolen card's text does beyond its size, flying or mana,
+      nor a piece of a kill route. A floor.
 Nadier's Nightblade                   +2.08+-0.18         +1.97+-0.19        +0.0161+-0.0027      both
       MODELLED (§0z214): every token of yours leaving -- a Treasure, Clue, Food or
       Powerstone sacrificed, a creature token dying in combat, to a wipe or to
@@ -121,22 +121,19 @@ Propaganda                            +0.46+-0.15         +0.74+-0.17        +0.
       MODELLED (§0z138; the default pod since §0z140): the tax turns a combat
       route's kill toward another living opponent, and since item 44's flip
       (§0z204) it is a tax on each body the pod DECLARES at you (A2,
-      `seat_attack`): a taxed body stays home. NOT: the payment -- the pod has no
-      mana (§0z205), so whether it pays is `attack_tax_deflect` (0.5) per {2}, a
-      judgement with no data that moves tivit's taxes by about a third either way.
+      `seat_attack`): a taxed body stays home. An attacker pays from its real mana
+      (§0z238), and sends as many as it can pay for.
 Ghostly Prison                        +0.48+-0.15         +0.73+-0.17        +0.0127+-0.0026      both
       MODELLED (§0z138; the default pod since §0z140): the tax turns a combat
       route's kill toward another living opponent, and since item 44's flip
       (§0z204) it is a tax on each body the pod DECLARES at you (A2,
-      `seat_attack`): a taxed body stays home. NOT: the payment -- the pod has no
-      mana (§0z205), so whether it pays is `attack_tax_deflect` (0.5) per {2}, a
-      judgement with no data that moves tivit's taxes by about a third either way.
+      `seat_attack`): a taxed body stays home. An attacker pays from its real mana
+      (§0z238), and sends as many as it can pay for.
 Monologue Tax                         +1.33+-0.24         +1.27+-0.25        +0.0116+-0.0033      both
       MODELLED (§0z246, item 52): each opponent that casts a second spell in a
       turn -- its own or yours -- counted from the pod's own casting; the
-      Treasures are made in your upkeep. NOT: the spells the pod model does not
-      cast (its cantrips, rituals, the rest of a real hand), so the second spell
-      comes later than at a real table. A floor.
+      Treasures are made in your upkeep. The pod plays real decks (§0z348), so its
+      draw and ramp spells count too.
 Marionette Master                     +2.19+-0.18         +2.08+-0.19        +0.0115+-0.0026      both
       MODELLED (§0z214): 'target opponent loses life equal to this creature's
       power' on every artifact of yours put into a graveyard from the battlefield,
@@ -146,25 +143,25 @@ Marionette Master                     +2.19+-0.18         +2.08+-0.19        +0.
 Promise of Loyalty                    +0.52+-0.15         +0.61+-0.17        +0.0107+-0.0027      both
       'Each player puts a vow counter on a creature they control and SACRIFICES
       THE REST': each player keeps one (§0z118 -- until then the model kept none).
-      Missing: the vow, 'can't attack you', on the creature each opponent keeps --
-      the pod declares attacks with bodies under A2 (§0z199), so the vow is
-      MODELABLE and not modelled: a FLOOR. Sacrifice gets around indestructible:
-      WIPE_IGNORES_INDESTRUCTIBLE.
+      The vow, 'can't attack you or planeswalkers you control', is a counter on
+      the creature each opponent keeps (`opponents.vow`, §0z372). NOT: on a
+      creature piece of a kill route, which is kept beside it -- a floor.
+      Sacrifice gets around indestructible: WIPE_IGNORES_INDESTRUCTIBLE.
 Capital Punishment                    +0.48+-0.12         +0.60+-0.14        +0.0101+-0.0024      both
-      MODELLED: the council's dilemma vote. NOT: 'each opponent sacrifices a
-      creature for each death vote and discards a card for each taxes vote'. The
-      sacrifice is MODELABLE (Tyrant's Choice already makes one, `kill_pod_count`)
-      and not modelled; the pod has no hand (§4). A floor.
+      MODELLED: the council's dilemma vote, and since §0z348 'each opponent
+      sacrifices a creature for each death vote and discards a card for each taxes
+      vote'. NOT: a kill piece sacrificed (the opponent chooses, never the piece).
 Swords to Plowshares                  +0.37+-0.16         +0.63+-0.18        +0.0090+-0.0027      both
       MODELLED (§0z131; the default pod since §0z140): an answer to a kill ROUTE.
       It removes a piece of an opponent's route of a kind its text can hit
       (`opponents.ANSWERS`, derived from the removal census), which pushes that
       kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. With no piece to hit it takes an opponent's engine instead
-      (`answer_permanents`, §0z344). NOT: a creature body that is no route piece.
-      The delay is `threat_rebuild_max` (3), a judgement with no data that moves
-      every answer's row by about a third either way. NOT CHARGED: the life its
-      controller gains (a route piece has no power) -- a ceiling (§0z323).
+      is out. With no piece to hit it takes an opponent's engine instead,
+      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
+      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
+      (3), a judgement with no data that moves every answer's row by about a third
+      either way. NOT CHARGED: the life its controller gains (a route piece has no
+      power) -- a ceiling (§0z323).
 Soulherder                            +0.54+-0.19         +0.26+-0.20        +0.0087+-0.0028      both
       MODELLED: the end-step blink of Tivit. NOT: 'whenever a creature is exiled
       from the battlefield, put a +1/+1 counter on this creature' -- every blink
@@ -175,10 +172,11 @@ Void Rend                             +0.31+-0.16         +0.52+-0.17        +0.
       It removes a piece of an opponent's route of a kind its text can hit
       (`opponents.ANSWERS`, derived from the removal census), which pushes that
       kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. With no piece to hit it takes an opponent's engine instead
-      (`answer_permanents`, §0z344). NOT: a creature body that is no route piece.
-      The delay is `threat_rebuild_max` (3), a judgement with no data that moves
-      every answer's row by about a third either way.
+      is out. With no piece to hit it takes an opponent's engine instead,
+      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
+      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
+      (3), a judgement with no data that moves every answer's row by about a third
+      either way.
 Cyberdrive Awakener                   +1.24+-0.13         +1.28+-0.14        +0.0079+-0.0022      both
       MODELLED: the flier, and the ETB burst on its turn as 4 power per token in
       the piles. NOT: 'other artifact creatures you control have flying' (no
@@ -194,11 +192,11 @@ Farewell                              -0.01+-0.13         +0.35+-0.14        +0.
       other permanents (§0z344). The COST is modelled and the BENEFIT is an
       estimate.
 Trial of a Time Lord                  +0.29+-0.14         +0.42+-0.16        +0.0075+-0.0026      both
-      MODELLED: the chapter IV vote, on the third draw step after it enters
-      (`saga_step`), then the sacrifice. NOT: chapters I-III's 'exile target
-      nontoken creature an opponent controls', nor the vote's effect on those
-      cards -- MODELABLE since the pod's creatures are bodies (§0z132), not
-      modelled. A floor.
+      MODELLED: chapters I-III's 'exile target nontoken creature an opponent
+      controls' as route answers, I as it is cast (`opponents.ANSWERS`), II and
+      III on any creature (§0z372), and the chapter IV vote, then the sacrifice.
+      NOT: the exiled creatures' return when innocent wins the vote. A ceiling by
+      that.
 Damn                                  +0.33+-0.16         +0.55+-0.18        +0.0074+-0.0027      both
       SYMMETRIC WIPE, and since POD_V4 is the default (§0z138, §0z140) a SPOT
       ANSWER: priced at {B}{B} against a creature route piece when the wipe gate
@@ -208,61 +206,60 @@ Damn                                  +0.33+-0.16         +0.55+-0.18        +0.
 Dovin's Veto                          +0.56+-0.17         +0.55+-0.18        +0.0070+-0.0026      both
       MODELLED (§0z134; the default pod since §0z140): cast on the pod's turn from
       mana held up, against its removal, its wraths and its route pieces, at its
-      real cost and tempo. NOT: the pod's other spells (draw, ramp, the rest of
-      its hand), which are not objects (§4). A floor.
+      real cost and tempo. NOT, by policy: the pod's other spells (its creatures,
+      draw and ramp). A floor.
 Muddle the Mixture                    +0.57+-0.16         +0.46+-0.17        +0.0063+-0.0026      both
       MODELLED (§0z134; the default pod since §0z140): cast on the pod's turn from
       mana held up, against its removal, its wraths and its route pieces, at its
-      real cost and tempo. NOT: the pod's other spells (draw, ramp, the rest of
-      its hand), which are not objects (§4). A floor.
+      real cost and tempo. NOT, by policy: the pod's other spells (its creatures,
+      draw and ramp). A floor.
 Bite of the Black Rose                +0.28+-0.16         +0.33+-0.16        +0.0062+-0.0025      both
-      MODELLED: the vote. NOT: sickness ('creatures your opponents control get
-      -2/-2') or psychosis ('each opponent discards two cards'). Sickness is
-      MODELABLE since the pod's creatures are bodies with toughness (§0z132;
-      Massacre Wurm's `minus_2`) and is not modelled; the pod has no hand (§4). A
-      floor.
+      MODELLED (§0z348): the vote; psychosis, 'each opponent discards two cards'
+      of its real hand; sickness, which kills the pod's creatures of toughness 2
+      or less. NOT: a survivor's -2/-2 until end of turn.
 An Offer You Can't Refuse             +0.64+-0.18         +0.53+-0.18        +0.0059+-0.0027      both
       MODELLED (§0z134; the default pod since §0z140): cast on the pod's turn from
       mana held up, against its removal, its wraths and its route pieces, at its
-      real cost and tempo. NOT: the pod's other spells (draw, ramp, the rest of
-      its hand), which are not objects (§4). A floor.
+      real cost and tempo. NOT, by policy: the pod's other spells (its creatures,
+      draw and ramp). A floor.
 Counterspell                          +0.52+-0.15         +0.43+-0.17        +0.0057+-0.0024      both
       MODELLED (§0z134; the default pod since §0z140): cast on the pod's turn from
       mana held up, against its removal, its wraths and its route pieces, at its
-      real cost and tempo. NOT: the pod's other spells (draw, ramp, the rest of
-      its hand), which are not objects (§4). A floor.
+      real cost and tempo. NOT, by policy: the pod's other spells (its creatures,
+      draw and ramp). A floor.
 Council's Judgment                    +0.24+-0.15         +0.28+-0.17        +0.0056+-0.0025      both
       MODELLED: the vote, and since POD_V4 is the default (§0z138, §0z140) its
       exile: the route piece `answer_target` aims at goes unless the votes against
       outnumber yours, held while none is out. Who wins is `opp_vote_policy`. NOT:
-      a permanent that is not a route piece (§4). A floor.
+      a permanent that is not a route piece. A floor.
 Path to Exile                         +0.29+-0.17         +0.51+-0.19        +0.0055+-0.0028      both
       MODELLED (§0z131; the default pod since §0z140): an answer to a kill ROUTE.
       It removes a piece of an opponent's route of a kind its text can hit
       (`opponents.ANSWERS`, derived from the removal census), which pushes that
       kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. With no piece to hit it takes an opponent's engine instead
-      (`answer_permanents`, §0z344). NOT: a creature body that is no route piece.
-      The delay is `threat_rebuild_max` (3), a judgement with no data that moves
-      every answer's row by about a third either way.
+      is out. With no piece to hit it takes an opponent's engine instead,
+      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
+      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
+      (3), a judgement with no data that moves every answer's row by about a third
+      either way.
 Disciple of the Vault                 +0.99+-0.16         +0.79+-0.16        +0.0035+-0.0024      both
       MODELLED (§0z214): an artifact of yours put into a graveyard from the
       battlefield -- tivit's sacrifices, Portal's carnage, an artifact creature
       dying, a rock the pod's removal destroys -- as a 1/living share of each
-      opponent (`disciple_share`; the text targets ONE, item 25). NOT: an
-      OPPONENT's artifact (the text is 'an artifact'), the pod's artifact route
-      pieces dying. A floor.
+      opponent (`disciple_share`; the text targets ONE, item 25). An opponent's
+      artifact too, where it is a permanent of its board (§0z344). NOT: the pod's
+      artifact route pieces dying. A floor.
 Magister of Worth                     -0.11+-0.13         +0.17+-0.14        +0.0033+-0.0023      both
       The CONDEMNATION half is implemented (2026-09-12): a symmetric wipe that
       spares only itself, conditional on the council vote. GRACE -- 'EACH PLAYER
       returns each creature card from their graveyard to the battlefield' -- is
-      modelled for you and invisible for the pod, which has no graveyard (§4), so
-      that mode understates. Condemnation also needs vote control to land at all
-      under the adversarial `opp_vote_policy` default.
+      everybody's: yours, and the creature cards of the pod's real graveyards
+      (`pod_copies.grace`, §0z372). Condemnation also needs vote control to land
+      at all under the adversarial `opp_vote_policy` default.
 Split Decision                        +0.13+-0.10         +0.13+-0.11        +0.0011+-0.0017       dmg
       MODELLED: the will-of-the-council vote. NOT: countering or copying the
-      target instant or sorcery -- the pod casts no spell on your turn for it to
-      target, beyond the one counterspell `march_elephant` models. A floor.
+      target instant or sorcery -- the pilot casts it in the main phase, with
+      nothing on the stack. A floor.
 Vault 11: Voter's Dilemma             -0.41+-0.17         -0.36+-0.19        -0.0012+-0.0028       dmg
       MODELLED: chapter I's 1/1 Human Soldier per opponent, and the votes of
       chapters II and III on the draw steps they fall on (`saga_step`), then the

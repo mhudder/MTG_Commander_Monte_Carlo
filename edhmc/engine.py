@@ -599,6 +599,14 @@ def counts_as_land_in_hand(c) -> bool:
     return c.is_land or bool(c.land_face)
 
 
+def two_lander_works(hand) -> bool:
+    """A two-land seven worth keeping when another seven is free: a mana
+    source of mana value 2 or less, or three nonlands of 2 or less."""
+    cheap = [c for c in hand
+             if not counts_as_land_in_hand(c) and c.mv <= 2]
+    return len(cheap) >= 3 or any(c.mana_ability for c in cheap)
+
+
 def london_mulligan(g) -> None:
     """The opening hand, ONCE, for all six engines (§0z30).
 
@@ -619,6 +627,10 @@ def london_mulligan(g) -> None:
     CRN paired those games so the defect mostly cancelled in every A/B
     difference, which is how it survived; it is still a defect.
 
+    A FREE SEVEN IS JUDGED HARDER (§0z372, the owner's yes 2026-12-23): with
+    two lands it is kept only if they do something (`two_lander_works`). A
+    pilot's choice, so a knob: `free_mulligan_two_lands=True` keeps any.
+
     `g.rng` is the ONLY randomness here and this is the last place it is
     allowed: `seal_rng` follows this call in every `simulate`. §0z17.
     """
@@ -626,7 +638,11 @@ def london_mulligan(g) -> None:
     for mulls in range(4):
         g.hand = [g.library.pop() for _ in range(7)]
         lands = sum(1 for c in g.hand if counts_as_land_in_hand(c))
-        if 2 <= lands <= 5 or mulls == 3:
+        keep = 2 <= lands <= 5
+        if (lands == 2 and mulls < OPP.FREE_MULLIGANS
+                and not g.cfg.get("free_mulligan_two_lands", False)):
+            keep = two_lander_works(g.hand)
+        if keep or mulls == 3:
             break
         g.library.extend(g.hand)
         g.rng.shuffle(g.library)

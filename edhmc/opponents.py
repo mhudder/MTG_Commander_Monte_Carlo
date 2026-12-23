@@ -721,7 +721,9 @@ POD_DEFAULTS = {
     # overruns, extra turns, sacrifices. The clock is what is left over.
     # -3.2 -> -1.3: the re-fit after §0z365-§0z368, whose pod gives its
     # victims what its removal says.
-    "threat_clock_shift": -1.3,
+    # -1.3 -> 0.0: the re-fit after §0z372, whose pilot sends back a two-land
+    # hand that does nothing. The kills come when the brackets say.
+    "threat_clock_shift": 0.0,
     "pod_responses": True,
     # §0z264, the owner, 2026-11-26: "take the cost cap". An arriving body
     # costs at most its opponent's sources this turn. `experiment.
@@ -4514,8 +4516,7 @@ def check_wipe_coverage(decks):
 #   Ultima              "Destroy all artifacts and creatures. End the turn."
 #   Promise of Loyalty  "Each player puts a vow counter on a creature they
 #                       control and sacrifices the rest." The vow ("can't
-#                       attack you") is not modelled: the pod's creature that
-#                       stays is a count, and chip damage still reads it.
+#                       attack you") is a counter on the body (`vow`, §0z372).
 #
 # `own_wipe_scope=False` is the old creature wipe for all four.
 OWN_WIPE_SCOPE = {
@@ -4664,6 +4665,21 @@ def minus_two_pod(g, card, static=False) -> int:
                for o in living(g))
 
 
+def vow(o, k) -> None:
+    """A vow counter on body `k` (Promise of Loyalty, §0z372): it "can't
+    attack you or planeswalkers you control for as long as it has a vow
+    counter on it". On the object, so it is gone when the creature is."""
+    old = o.bodies[k]
+    base = o.pt_base.pop(id(old), None)
+    new = old._replace(kw=old.kw | {VOW})
+    if base is not None:
+        o.pt_base[id(new)] = (new, base[1]._replace(kw=base[1].kw | {VOW}))
+    same_body(o, k, new)
+
+
+VOW = "vow counter"
+
+
 def own_wipe_pod_kill(g, card, o) -> float:
     """Resolve your sweeper against one opponent under `pod_bodies`. Returns
     how many of their creatures died."""
@@ -4679,6 +4695,8 @@ def own_wipe_pod_kill(g, card, o) -> float:
             flags = iter([i != best for i in range(len(bodies))])
             kill_pod_bodies(g, o, lambda b: next(flags), exiled=exiled)
         o.creatures = min(o.creatures, 1.0)
+        for k in range(len(o.bodies)):
+            vow(o, k)
     else:
         kill_pod_bodies(g, o, rule, exiled=exiled,
                         destroy=wipe_destroys(card))
@@ -6785,9 +6803,11 @@ def seat_attack(g, i) -> None:
         r_tax = crn_random(g, f"pod_tax{i}")
         if r_attack >= rate:
             continue
-        if r_aim >= share:
+        vowed = VOW in bodies[k].kw                       # §0z372, 508.1c
+        if r_aim >= share or vowed:
             if rivals:                                    # A4, §0z200
-                o = rival_target(g, open_to, (r_aim - share) / (1.0 - share))
+                o = rival_target(g, open_to, r_aim / share if r_aim < share
+                                 else (r_aim - share) / (1.0 - share))
                 at_rival.setdefault(id(o), (o, []))[1].append(k)
             continue
         if not by_mana and r_tax >= through:

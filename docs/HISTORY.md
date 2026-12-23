@@ -4502,3 +4502,12 @@ Moved verbatim from `docs/QUEUE.md`. The last word is §0z370.
       and re-render trostani's and house's tables, whose notes the patch rewords.
     - S10. DONE: all three stand, `results/restage_20261223.txt`; Timesifter is not
       recommended (§0z364). Lorehold's three staged swaps and Timesifter (§0z364) re-measured.
+
+## 2026-12-23: the free mulligan and the stale notes (items 63's rule and 64, §0z371, §0z372)
+
+The owner asked for the engine to be looked over again before Lorehold's table was
+rebuilt for the tutor rule. One gap had a size: every deck kept any two-land seven,
+though the first mulligan is free. "go ahead with the two fixes you highlighted": that
+rule, and the notes under the tables, a third of which blamed limits the pod lost in
+item 62; seven cards got their missing clauses on the way. The pod was re-fitted, and
+its kill turns now carry no correction. The rebuild waits for the owner (item 63).

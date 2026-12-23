@@ -246,6 +246,7 @@ def run_cases(mulligan_fn, keep_fn, pod_fn):
         class Stub:
             pass
         g = Stub()
+        g.cfg = {}
         g.library = [spell] * 92 + list(reversed(top7))     # pop() draws top7 in order
         g.hand = []
         shuffles = []

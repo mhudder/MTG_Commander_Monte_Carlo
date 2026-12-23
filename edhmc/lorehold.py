@@ -2891,26 +2891,16 @@ def volcanic_vision(g):
         hand. Volcanic Vision deals damage equal to that card's mana value to
         each creature your opponents control. Exile Volcanic Vision.
 
-    ONLY THE FIRST SENTENCE IS MODELLED, and the card is classified
-    PARTLY_MODELLED because of it. The second is a sweeper aimed at creatures
-    this project does not represent -- opponents' boards are a blocker count
-    with no toughness to compare a mana value against (§4). Inventing a
-    mapping from "MV damage" to "creatures removed" would be inventing the
-    number, so the damage half is left out and said out loud instead.
-
-    The recursion half is real and is the expensive half of the card in a deck
-    that wants its big spells back: it returns the LARGEST instant or sorcery,
-    which is also what makes the unmodelled damage biggest. Both halves scale
-    with the same choice, so this row is a FLOOR in the ordinary direction.
+    Both sentences are modelled; the damage reads the bodies' toughness. It
+    returns the LARGEST instant or sorcery, which makes the damage biggest,
+    whatever the board.
     """
     best = regrow_best_spell(g)
     if best is None:
         return
     g.m["vision_returns"] += 1
     g.m["vision_mv"] += best.free_mv
-    # THE DAMAGE HALF, UNDER `pod_bodies` ONLY (item 24, change 1): the
-    # bodies carry the toughness the paragraph above found missing (a played
-    # creature's own, §0z342). Off, it stays out, as above.
+    # THE DAMAGE HALF, UNDER `pod_bodies` ONLY (item 24, change 1).
     if OPP.pod_bodies_on(g):
         dmg = best.free_mv
         for o in OPP.living(g):

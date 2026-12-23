@@ -67,8 +67,10 @@ from edhmc.engine import (monologue_treasures, cycle_step, cleanup_step,
                           charge_coloured_pain, ManaUnits)
 from edhmc import engine as EN
 from edhmc import opponents as OPP
+from edhmc import pod_copies as CP
 from edhmc import pod_decks as PD
 from edhmc import pod_permanents as PP
+from edhmc import pod_theft as TH
 from edhmc import voting as V
 from edhmc import sagas as S
 
@@ -1695,12 +1697,14 @@ def resolve(g, card):
         else:
             g.draw(3)
     elif s == "expropriate":
-        # Council's dilemma: an extra turn per time vote, steal a permanent
-        # per money vote. Stealing an opponent's permanent is not expressible
-        # against a board that is a blocker count, so only the turns land --
-        # this UNDERSTATES the card, which is why it is PARTLY_MODELLED
-        # (§0z207; this said KNOWN_BLIND).
-        mine, _theirs = V.dilemma(g, "expropriate")
+        # Council's dilemma: an extra turn per time vote, and per money vote
+        # "a permanent owned by the voter" (§0z372): each opponent votes once,
+        # so the votes against are that many different opponents, the most
+        # threatening first where not all of them do.
+        mine, money = V.dilemma(g, "expropriate")
+        for o in sorted(OPP.living(g), key=lambda o: -OPP.rival_threat(g, o)
+                        )[:money]:
+            TH.to_you(g, o)
         g.extra_turns += mine
         g.m["extra_turns"] += mine
     elif s == "tyrants_choice" and g.cfg.get("tyrant_death", True):
@@ -1763,17 +1767,13 @@ def resolve(g, card):
         # spares exactly one creature — itself. Resolving here, before the
         # permanent enters below, makes that exact rather than approximate.
         #
-        # GRACE IS HALF MODELLED and understates: "EACH PLAYER returns each
-        # creature card from their graveyard" is real for you and invisible
-        # for a pod that has no graveyard (§4).
+        # GRACE is each player's, the pod's graveyards too (§0z372).
         if V.council(g, tie_goes_to_you=True):
             OPP.resolve_own_wipe(g, card=card)
             g.m["magister_wipes"] += 1
         else:
-            for c in [x for x in g.graveyard if x.is_creature]:
-                remove_card(g.graveyard, c)
-                g.board.append(Permanent(card=c, sick=True))
-                g.m["magister_returns"] += 1
+            g.m["magister_returns"] += len(CP.dead_yours(g))
+            CP.grace(g)
     elif s == "shell_game":
         # "Starting with the next opponent in turn order, each player chooses
         # a creature YOU DON'T CONTROL. Destroy the chosen creatures."
@@ -1994,11 +1994,19 @@ def _chapter_by_script(g, perm):
     Soldier"): done by the card's script as it resolves (`vault11`)."""
 
 
-def _chapter_blind(g, perm):
-    """Trial of a Time Lord I-III: "Exile target nontoken creature an
-    opponent controls until this Saga leaves the battlefield" -- the
-    opponents' creatures are no such objects here (§4); its PARTLY reason
-    in tools/ablation.py names it."""
+def _chapter_by_cast(g, perm):
+    """Trial of a Time Lord I: its card's answer as it resolves
+    (`opponents.answer_pod_threat`)."""
+
+
+def _chapter_exile(g, perm):
+    """Trial of a Time Lord II and III (§0z372): "Exile target nontoken
+    creature an opponent controls until this Saga leaves the battlefield".
+    It costs no card, so any creature will do. That they come back when a
+    vote of innocent ends it is not modelled: a small ceiling."""
+    if OPP.pod_threats_on(g):
+        OPP.answer_pieces(g, perm.card.name, OPP.ANSWERS[perm.card.name],
+                          anything=True)
 
 
 def _chapter_vote(g, perm):
@@ -2013,8 +2021,8 @@ def _chapter_vote(g, perm):
 TIVIT_CHAPTERS = {
     "Vault 11: Voter's Dilemma": {1: _chapter_by_script, 2: _chapter_vote,
                                   3: _chapter_vote},
-    "Trial of a Time Lord": {1: _chapter_blind, 2: _chapter_blind,
-                             3: _chapter_blind, 4: _chapter_vote},
+    "Trial of a Time Lord": {1: _chapter_by_cast, 2: _chapter_exile,
+                             3: _chapter_exile, 4: _chapter_vote},
 }
 
 

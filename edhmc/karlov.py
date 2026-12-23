@@ -733,6 +733,7 @@ class KarlovGame(BaseGame):
                     granted = {id(max(others, key=self.power_of))}
                     self.m["lifelink_grants"] += 1
 
+        granted = lifelink_abilities(self, attackers, granted)       # §0z372
         # VAULT OF THE ARCHANGEL is an ACTIVATION, {2}{W}{B} and a tap, before
         # damage -- it was read as free, permanent team lifelink (§0z115).
         vault_of_the_archangel(self, attackers, lambda c: pay_cost(self, c))
@@ -1213,6 +1214,16 @@ def _gain_life(g, amount, _depth=0):
     g.life_gained_this_turn += amount
     g.m["life_gained"] += amount
     g.m["lifegain_triggers"] += 1
+
+    # Vizkopa Guildmage's drain, for this turn (§0z372): her ability has
+    # resolved, so it is not a permanent's trigger for Crusher to double.
+    for _ in range(vizkopa_drains(g)):
+        if g.result is not None:
+            return
+        if has_combo_a(g):
+            win_by_drain_loop(g)
+            return
+        g.m["damage"] += OPP.damage_each(g, amount)
 
     # DR. BEVERLY CRUSHER (candidate, 2026-10-23): "If you gaining life causes
     # a triggered ability of a permanent you control to trigger, that ability
@@ -3070,13 +3081,81 @@ def jitte_equip(g):
     g.m["jitte_equips"] += 1
 
 
+def lifelink_abilities(g, attackers, granted) -> set:
+    """VITO, "{3}{B}{B}: Creatures you control gain lifelink until end of
+    turn", and VIZKOPA GUILDMAGE, "{1}{W}{B}: Target creature gains lifelink
+    until end of turn" and "{1}{W}{B}: Whenever you gain life this turn, each
+    opponent loses that much life" (§0z372). THE POLICY: as attacks are
+    declared, on mana the main phase left. Vito with two attackers that lack
+    lifelink; then the Guildmage, lifelink on the strongest if no attacker
+    has it, and the drain with whatever pays for it. `lifelink_abilities`
+    False: neither is used."""
+    if not g.cfg.get("lifelink_abilities", True):
+        return granted
+    without = [p for p in attackers
+               if id(p) not in granted and not has_lifelink(g, p)]
+    if (g.has("Vito, Thorn of the Dusk Rose") and len(without) >= 2
+            and pay_cost(g, {"gen": 3, "B": 2})):
+        granted, without = granted | {id(p) for p in attackers}, []
+        g.m["vito_grants"] += 1
+    if not g.has("Vizkopa Guildmage") or not attackers:
+        return granted
+    cost = {"gen": 1, "W": 1, "B": 1}
+    if len(without) == len(attackers):
+        if not pay_cost(g, cost):
+            return granted
+        granted = granted | {id(max(attackers, key=g.power_of))}
+        g.m["vizkopa_lifelinks"] += 1
+    while pay_cost(g, cost):
+        g.vizkopa_drains = (g.turn, vizkopa_drains(g) + 1)
+        g.m["vizkopa_drains"] += 1
+    return granted
+
+
+def vizkopa_drains(g) -> int:
+    """How many of the Guildmage's drains wait for lifegain this turn."""
+    turn, n = getattr(g, "vizkopa_drains", (0, 0))
+    return n if turn == g.turn else 0
+
+
+def jitte_shrink(g) -> None:
+    """The Jitte's "-1/-1 until end of turn" (§0z372). THE POLICY: only what
+    a removal spell would be spent on, a creature piece of a kill or an
+    engine, that the counters kill, the dearest first; every other counter
+    is life (`jitte_minus` False: every counter). One with a ward is left
+    alone: each counter would owe it again."""
+    name = "Umezawa's Jitte"
+    while g.cfg.get("jitte_minus", True) and g.jitte_counters > 0:
+        reach = OPP.Reach(frozenset({"Creature"}), 1, g.jitte_counters, 0,
+                          False, True, name)
+        pick = OPP.answer_target(g, reach)
+        if pick is not None and pick[0].pieces[pick[1]].ward is None:
+            need = pick[0].pieces[pick[1]].toughness
+            OPP.remove_threat_piece(g, *pick)
+        else:
+            found = [(b.mv, -i, k, o) for i, o in enumerate(g.opponents)
+                     if o.alive
+                     for k, b in enumerate(OPP.pod_bodies(g, o))
+                     if b.ward is None and PD.engine_body(g, b)
+                     and b.toughness - OPP.marked_on(g, b) <= g.jitte_counters
+                     and OPP.aimable(g, b, name)]
+            if not found:
+                return
+            _mv, _i, k, o = max(found, key=lambda f: f[:3])
+            body = OPP.pod_bodies(g, o)[k]
+            need = body.toughness - OPP.marked_on(g, body)
+            OPP.kill_pod_bodies(g, o, OPP.at_places({k}))
+        g.jitte_counters -= max(1, int(need))
+        g.m["jitte_kills"] += 1
+
+
 def jitte_combat(g, attackers):
     """The trigger and the counters. Equipped creature attacked with power
     above 0 and the pod is still in the game: it dealt combat damage, two
-    counters. THE POLICY: every counter is removed at once for "you gain 2
-    life", one lifegain EVENT each -- in this deck an event is worth more
-    than +2/+2 on one attacker. The pump and the -1/-1 are not taken; the
-    -1/-1 aims at the pod's creatures, a count (§4). PARTLY MODELLED."""
+    counters. THE POLICY: a creature worth it dies (`jitte_shrink`), and
+    every other counter is removed at once for "you gain 2 life", one
+    lifegain EVENT each -- in this deck an event is worth more than +2/+2 on
+    one attacker, so the pump is not taken. PARTLY MODELLED."""
     holder = jitte_holder(g)
     if holder is None:
         return
@@ -3084,6 +3163,7 @@ def jitte_combat(g, attackers):
             and OPP.living(g)):
         g.jitte_counters += 2
         g.m["jitte_counters"] += 2
+        jitte_shrink(g)
     while g.jitte_counters > 0 and g.result is None:
         g.jitte_counters -= 1
         g.m["jitte_life_events"] += 1

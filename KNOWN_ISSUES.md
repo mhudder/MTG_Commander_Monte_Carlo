@@ -424,6 +424,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z369](#0z369) | MEASURED | **Every pilot policy re-read against the finished pod**: 231 arms on seven decks, none better on fresh seeds, all defaults stay; no hung or crashed game |
 | [0z370](#0z370) | REBUILT | **All seven active tables on the finished pod**, `49a9868` (karlov's one fix later): what moved; a cost is paid whole before its triggers (Phyrexian Reclamation) |
 | [0z371](#0z371) | FIXED / OPEN | **Lorehold's Enlightened Tutor fetches by turn** (Land Tax early, Bombardment after): +0.0078 ±0.0030. The engine reviewed again: the free mulligan keeps 2-land hands, worth +0.0118 (item 63); a third of the PARTLY notes are stale (item 64) |
+| [0z372](#0z372) | BUILT / OPEN | **The free mulligan sends back a two-land hand that does nothing; seven cards' missing clauses; the stale notes rewritten**; `threat_clock_shift` -1.3 -> 0.0. All seven tables wait for a rebuild |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -31189,3 +31190,52 @@ waits for item 63, so that it is built once.
 **Found on the way:** the new test's mutations were skipped in silence, since it asked
 `"--mutate" not in sys.argv` and the runner looks for `in`. `python -m tests --mutate`
 refuses a module that names the flag and is not read as having the mode.
+
+<a id="0z372"></a>
+
+## 0z372. BUILT / OPEN -- the free mulligan, seven cards' missing clauses, and the notes
+
+The owner, 2026-12-23, on §0z371's list: "go ahead with the two fixes you highlighted"
+(items 63 and 64). `results/fit_0z372_20261223.txt` has every number;
+`tests/test_card_clauses.py` pins them (ten cases, nine mutations).
+
+**The free mulligan** (`engine.two_lander_works`): on the seven that costs nothing to
+replace, two lands are kept only with a mana source of mana value 2 or less or three
+nonlands of 2 or less. A pilot's choice, so a knob (`free_mulligan_two_lands`). It was
+measured before it was built: +0.0118 +-0.0030 (§0z371). The pod keeps its own rule
+(`pod_decks.playable`), which already asks what a hand casts; it is not this one.
+
+**The clauses.** Rules text has no switch; the two policies have one.
+
+- Authority of the Consuls, Blind Obedience: an opponent's creatures enter tapped
+  (`pod_statics.YOUR_TAPPERS`), by the rule its own rivals' cards already had. Blind
+  Obedience's artifacts still give their mana at once.
+- Vito's {3}{B}{B} and Vizkopa Guildmage's two abilities, as attacks are declared, on
+  mana the main phase left (`lifelink_abilities`): **+0.0072 +-0.0042 for karlov**, on
+  fresh seeds. §0z323's naive pilot measured nothing: it had one ability of the three.
+  Read game by game, the wins are attacks whose lifelink feeds Karlov, or the drain.
+- Umezawa's Jitte's -1/-1 at a kill piece or engine creature (`jitte_minus`): nothing.
+- Expropriate: each money vote takes that voter's best creature or rock, else a land
+  (`pod_theft.to_you`). In your hands it is a body, or mana, and no more.
+- Magister of Worth's grace returns the pod's creatures as well (`pod_copies.grace`):
+  a cost to you, and small.
+- Promise of Loyalty: a vow counter on the body each opponent keeps, which attacks a
+  rival instead (`opponents.vow`).
+- Trial of a Time Lord II and III take a creature each: **+0.0072 +-0.0054 for tivit**.
+  Only chapter I did anything, and the note said that none did.
+
+**The notes.** Forty of `ablation.PARTLY_MODELLED`'s reasons blamed a limit the pod no
+longer has (no hand, no graveyard, no toughness, no mana). Each was read against the
+code, and the answers counted in play: Hagra Mauling's front face, Ulamog's cast
+trigger and Trial's first chapter had worked for months under a note that said they
+did not. A note is a claim with a date on it (§0z13).
+
+**The re-fit**: `threat_clock_shift` -1.3 -> **0.0**, `make_pod`'s own turn: nothing is
+added to or taken from the brackets' kill turns any more. The mean is held, 0.5326 ->
+0.5308, -0.0018 +-0.0066 on fresh seeds. The kill clock is now 34% of your losses.
+
+LEFT OUT: Angelic Arbiter's choice for each opponent (a policy nobody has written);
+the pod's half of Memory Jar and Storm Cauldron; a stolen card's text.
+
+**Every table is of the engine before this** and reads SUSPECT: item 63 stays open for
+the rebuild, the owner's to call.
