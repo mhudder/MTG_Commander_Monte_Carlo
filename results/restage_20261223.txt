@@ -1,0 +1,15 @@
+Item 62 S10: lorehold's three staged swaps re-measured IN CONTEXT (the staged list minus the list with that swap undone), N=15,000 paired, seeds 5000.., at 49a9868, python 3.13.18, numpy 2.5.3. diagnostics.run_restage 15000 OUT L L_noCaldera L_noSunbird L_noGyre; --report. * = outside its 95% bar.
+
+lorehold -Penance +Caldera Pyremaw                    T10 +0.0223 +-0.0035*  T20 +0.0260 +-0.0039*  dmgT20 +2.41 +-0.26
+lorehold -Scroll Rack +Sunbird's Invocation           T10 +0.0181 +-0.0042*  T20 +0.0266 +-0.0047*  dmgT20 +2.06 +-0.31
+lorehold -Boros Charm +Immolating Gyre                T10 +0.0039 +-0.0032*  T20 +0.0146 +-0.0038*  dmgT20 +0.62 +-0.22
+
+TIMESIFTER (§0z364), seeds nobody chose with:
+lorehold, N=15000 paired, seeds 240000.., threat 6.5, priority 8  
+  the list as staged wins 0.4835 at T20
+  -Pinnacle Monk +Timesifter: T10 +0.0243 +-0.0039  T20 -0.0080 +-0.0041
+      triggered in 0.156 of games; there: won 0.672 -> 0.653; timesifter_triggers 5.81, timesifter_yours 2.92, timesifter_theirs 2.89, timesifter_bids 0.00, timesifter_spins 0.87, timesifter_capped 0.00, test_card_answered 0.08, miracles_cast 2.84
+  -Enlightened Tutor +Timesifter: T10 +0.0387 +-0.0045  T20 +0.0093 +-0.0045
+      triggered in 0.153 of games; there: won 0.622 -> 0.665; timesifter_triggers 5.81, timesifter_yours 2.95, timesifter_theirs 2.87, timesifter_bids 0.00, timesifter_spins 0.85, timesifter_capped 0.00, test_card_answered 0.09, miracles_cast 2.87
+  -Enlightened Tutor +Jeska's Will: T10 +0.0085 +-0.0041  T20 +0.0082 +-0.0047
+      triggered in 0.000 of games; there: won 0.000 -> 0.000; timesifter_triggers 0.00, timesifter_yours 0.00, timesifter_theirs 0.00, timesifter_bids 0.00, timesifter_spins 0.00, timesifter_capped 0.00, test_card_answered 0.00, miracles_cast 0.00

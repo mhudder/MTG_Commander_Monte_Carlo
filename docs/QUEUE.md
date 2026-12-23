@@ -802,4 +802,5 @@ cloud container has no scipy), `python -m edhmc.pending`, and
       2026-12-23 06:55 UTC at `49a9868`, seven sessions tagged `rebuild-49a9868`;
       expect 40 minutes (rendmaw) to 2 hours (azusa). Then the skill's step 3 on,
       and re-render trostani's and house's tables, whose notes the patch rewords.
-    - S10. Lorehold's three staged swaps and Timesifter (§0z364) re-measured.
+    - S10. DONE: all three stand, `results/restage_20261223.txt`; Timesifter is not
+      recommended (§0z364). Lorehold's three staged swaps and Timesifter (§0z364) re-measured.

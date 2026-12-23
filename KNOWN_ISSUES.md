@@ -30864,8 +30864,11 @@ opponents die and the Top is used.
 **NEUTRAL.** It triggers in 15% of games, 5.9 times, and half the turns are yours.
 The tutor's row is the CUT: Jeska's Will in the same slot gains as much, and
 Enlightened Tutor is PARTLY modelled. T10 favours Timesifter but counts rounds, and
-a round it fills with turns is one round. To be re-measured on the rebuilt model
-(item 62, S10).
+a round it fills with turns is one round.
+
+**Again on the finished pod** (`49a9868`, seeds 240000..254999, the same N;
+`results/restage_20261223.txt`): -Pinnacle Monk -0.0080 +-0.0041, -Enlightened Tutor
++0.0093 +-0.0045, and Jeska's Will +0.0082 +-0.0047 there. The verdict stands.
 
 ### Two causes of games that never seemed to end (§0z37)
 
