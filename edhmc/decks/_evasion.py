@@ -1966,6 +1966,7 @@ SCANNED = {
     'Thrummingbird',
     'Time Sieve',
     'Timeless Witness',
+    'Timesifter',
     'Tireless Provisioner',
     'Tireless Tracker',
     'Titania, Protector of Argoth',

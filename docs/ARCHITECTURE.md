@@ -114,6 +114,8 @@ Read this before changing code: what else a change touches.
    edhmc/pod_tricks.py    its cards that work for a moment: rituals, free spells,
                           protection spells, pumps, outlets, extra turns (§0z363)
    edhmc/pod_copies.py    clones, token copies, blinks, mass reanimation (§0z363)
+   edhmc/timesifter.py    turns out of order: Timesifter's, and an extra turn of
+                          yours made on an opponent's turn (§0z364)
    edhmc/pod_theft.py     what it takes control of, and how it comes back (§0z356)
    edhmc/pod_kills.py     a combat kill as that opponent's attack, with its own
                           creatures (§0z346); called from its combat step

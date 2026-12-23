@@ -45,6 +45,7 @@ from edhmc import pod_statics as SX               # §0z360; so does this
 from edhmc import pod_events as EV                # §0z357; reads this module
 from edhmc import pod_theft as TH                 # §0z356; so does this
 from edhmc import pod_tricks as TR                # §0z363; so does this
+from edhmc import timesifter as SIFT              # §0z364; so does this
 
 
 def at_once(step):
@@ -8058,6 +8059,9 @@ def safe_attackers(g, attackers) -> list:
     return send
 
 
+HOLD_BACK_ONE_BY_ONE = 64     # above it, the least number home is halved for
+
+
 def hold_back(g, attackers) -> list:
     """THE PILOT'S HOLD-BACK (§0z186, `hold_back`): the attackers to SEND.
 
@@ -8111,16 +8115,30 @@ def hold_back(g, attackers) -> list:
 
     if life - crack(attackers) > pad:
         return attackers
-    home = []
-    for p in sorted((q for q in attackers if not vigilant(g, q)),
-                    key=g.power_of):
-        home.append(p)
-        send = [q for q in attackers if not any(q is h for h in home)]
-        if life - crack(send) > pad:
-            g.m["held_back"] += len(home)
-            g.m["hold_back_turns"] += 1
-            return send
-    return attackers
+    least_first = sorted((q for q in attackers if not vigilant(g, q)),
+                         key=g.power_of)
+
+    def send(n):
+        home = {id(p) for p in least_first[:n]}        # all held, right here
+        return [q for q in attackers if id(q) not in home]
+
+    def enough(n):
+        return life - crack(send(n)) > pad
+    most = len(least_first)
+    if most <= HOLD_BACK_ONE_BY_ONE:
+        n = next((n for n in range(1, most + 1) if enough(n)), None)
+    elif not enough(most):
+        n = None
+    else:              # a board of thousands: halve it (§0z364)
+        low, n = 0, most
+        while n - low > 1:
+            mid = (low + n) // 2
+            low, n = (low, mid) if enough(mid) else (mid, n)
+    if n is None:
+        return attackers
+    g.m["held_back"] += n
+    g.m["hold_back_turns"] += 1
+    return send(n)
 
 
 def combat_share(g, opp, others) -> float:
@@ -8240,9 +8258,24 @@ def before_your_first_turn(g) -> None:
 MOST_EXTRA_TURNS = 3        # in a row, of one opponent's
 
 
+def your_turn_ended(g) -> None:
+    """What the pod does as your turn ends, before the next one begins."""
+    EV.end_of_your_turn(g)                       # §0z357: owed since then
+    SX.tap_yours(g)                              # §0z363
+
+
+def close_round(g) -> None:
+    """The end of the last turn before yours, and your untap step."""
+    end_step_answers(g)
+    for o in g.opponents:              # Seedborn Muse, §0z363
+        if o.deck is not None:
+            SX.untaps(g, o)
+
+
 def seat_turns(g):
     """(seat, opponent, is it an extra turn) in turn order. An extra turn is
-    taken right after the one that made it (500.7, §0z363)."""
+    taken right after the one that made it (500.7, §0z363), your own and a
+    Timesifter's among them (`timesifter.after_turn`, §0z364)."""
     for i, o in enumerate(g.opponents):
         yield i, o, False
         for _ in range(MOST_EXTRA_TURNS):
@@ -8251,9 +8284,10 @@ def seat_turns(g):
             o.deck.extra -= 1
             g.m["pod_extra_turns"] += 1
             yield i, o, True
+        SIFT.after_turn(g)
 
 
-def _pod_seat_round(g, before_act=None, seats=None) -> None:
+def _pod_seat_round(g, before_act=None, seats=None, closing=True) -> None:
     """THE POD'S ROUND AS THREE TURNS, IN SEAT ORDER (§0z179; the owner,
     2026-11-07). `pod_phase`'s old round was ordered by KIND -- every
     opponent's chip damage, then every clock, then every opponent's removal --
@@ -8285,14 +8319,17 @@ def _pod_seat_round(g, before_act=None, seats=None) -> None:
     `pod_main`), as karlov does since §0z179. The engines' own steps for an
     opponent's turn hang on `g.pod_upkeep(i)` and `g.pod_main(i)`, both
     optional. Every roll is the pre-rolled grid's, so CRN holds.
-    `pod_seat_turns=False` is the old round."""
+    `pod_seat_turns=False` is the old round. `closing` False is a turn in the
+    middle of one (§0z364): the round it is in does what a round's end does."""
     old = dead_act(g)
     rolls_t = g.opp_rolls[min(pod_turn(g), len(g.opp_rolls) - 1)]
     watch = g.cfg.get("watch", ())
     before = {p.card.name for p in g.board if p.card.name in watch}
     first = True
-    EV.end_of_your_turn(g)                       # §0z357: owed since then
-    SX.tap_yours(g)                              # §0z363
+    if closing:
+        your_turn_ended(g)
+        if seats is None:
+            SIFT.after_turn(g)                   # §0z364
     try:
         for i, opp, again in seat_turns(g):
             if game_over(g):
@@ -8399,12 +8436,9 @@ def _pod_seat_round(g, before_act=None, seats=None) -> None:
                     break
     finally:
         g.pod_seat = None
-    if game_over(g):
+    if game_over(g) or not closing:
         return
-    end_step_answers(g)                # the end of the last seat's turn
-    for o in g.opponents:              # your untap step, §0z363
-        if o.deck is not None:
-            SX.untaps(g, o)
+    close_round(g)
     after = {p.card.name for p in g.board if p.card.name in watch}
     for _ in before - after:
         g.m["test_card_answered"] += 1

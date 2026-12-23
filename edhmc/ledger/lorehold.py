@@ -985,6 +985,25 @@ PROPOSED: list[Proposal] = [
         triage='LIVE',
         rejected='MEASURED 2026-10-23 and PROMOTED: the Candidate in MEASURED carries the number (§0z159). Closed rather than deleted so the verified oracle text stays where it was written.',
     ),
+    Proposal(
+        deck="lorehold", card="Timesifter", cost="{5}", identity="",
+        type_line="Artifact",
+        oracle=("At the beginning of each upkeep, each player exiles the top "
+                "card of their library. The player who exiled the card with "
+                "the greatest mana value takes an extra turn after this one. "
+                "If two or more players' cards are tied for greatest, the "
+                "tied players repeat this process until the tie is broken."),
+        verified="2026-12-23",
+        rationale=("The owner's proposal. The list averages 2.96 mana a card "
+                   "against the pod's 1.9 and has ways to choose its top card, "
+                   "so it should win more than its share of the turns: 0.38 of "
+                   "them against three opponents, before any choosing."),
+        implement=("DONE 2026-12-23 (§0z364): `edhmc/timesifter.py`, both "
+                   "upkeeps, turns taken out of order, the bid with Sensei's "
+                   "Divining Top, Penance and Scroll Rack. Classify SCRIPTED "
+                   "at staging."),
+        triage="LIVE",
+    ),
 ]
 
 
@@ -1020,4 +1039,6 @@ CATALOG = (lorehold_v17, {
     "Verge Rangers": lorehold_v17.VERGE_RANGERS,
     "Lightning Greaves": lorehold_v17.LIGHTNING_GREAVES,
     # STAR TREK COMMANDER, 2026-10-23 (the owner's set review).
-    "Join the Collective": lorehold_v17.JOIN_THE_COLLECTIVE})
+    "Join the Collective": lorehold_v17.JOIN_THE_COLLECTIVE,
+    # The owner's proposal, 2026-12-23 (§0z364).
+    "Timesifter": lorehold_v17.TIMESIFTER})

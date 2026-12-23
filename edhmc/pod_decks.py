@@ -1206,7 +1206,7 @@ def text_on(g, kind) -> bool:
 def trigger(g, o, card, when, x=0) -> None:
     """The effects `card` has at `when`, in the order it prints them."""
     todo = card.effects.get(when)
-    if not todo or not text_on(g, card.kind):
+    if not todo or not text_on(g, card.kind) or EV.used_up(g, o, card):
         return
     n = SX.times(o, card, when) if when != "cast" else 1
     g.m["pod_triggers_again"] += n - 1

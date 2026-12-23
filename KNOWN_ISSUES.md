@@ -416,6 +416,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z361](#0z361) | FIXED | **Triggers hear what their text names** (item 62), once a turn only where it says so; Bolas's Citadel had drained 10 a turn for nothing |
 | [0z362](#0z362) | FIXED | **Your seat is rolled** (103.1; item 62), worth 0.12 first to last; and the one re-fit for §0z358-§0z362, with what the mean hides |
 | [0z363](#0z363) | BUILT, ON | **The rest of what the pod's cards do** (item 62): protection spells, overruns, copies, rituals, outlets, extra turns; the re-fit leaves the scripted kill 7% of games; Azusa's gain traced |
+| [0z364](#0z364) | BUILT | **Timesifter in lorehold**, turns out of order, about neutral so far; an extra turn follows the turn that made it; two causes of games that seemed never to end |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -30822,3 +30823,57 @@ triggers on a creature the pod's Living Death returns to you.
 `experiment.POD_PRE_0Z363` is the pod before, but for what the census reads.
 `tests/test_pod_tricks.py` (23 cases, 21 mutations).
 `results/fit_0z363_pod_tricks_20261223.txt` has every number.
+
+<a id="0z364"></a>
+
+## 0z364. BUILT -- Timesifter, turns out of order; and two games that never ended
+
+**Timesifter** (the owner's proposal for lorehold, 2026-12-23). "At the beginning of
+each upkeep, each player exiles the top card of their library. The player who
+exiled the card with the greatest mana value takes an extra turn after this one."
+`edhmc/timesifter.py`: while it stays, each turn makes the next, and the round
+stands still. An opponent's turn is a whole one, and moves its clock; yours does
+not. Lorehold's upkeep and each opponent's trigger it. The pilot bids: Sensei's
+Divining Top, Penance or Scroll Rack puts a dear card on top (`timesifter_setup`,
+`timesifter_bid`).
+
+**A rules fix with it (500.7):** an extra turn lorehold makes on an opponent's turn
+follows that turn. It waited for the end of the round (§0z335).
+
+**The mechanism, bounded** (1,200 seeds, -Pinnacle Monk, the 184 games it triggered
+in; without it 0.641 of them are won): real reveals 0.652; all the turns yours
+0.891; everybody equally often 0.489; cards exiled and no turns 0.582; all theirs
+0.141. Its worth is the share of the reveals you win: 0.38 by the lists' mana
+values against three opponents (2.96 a card to 1.9), and about 0.5 in play, as
+opponents die and the Top is used.
+
+**PRELIMINARY, T20, seeds 130000.., N=2,500 to 3,000; the N=15,000 run is to come:**
+
+| swap | T20 |
+|---|---|
+| -Pinnacle Monk +Timesifter | -0.0067 +-0.0090 |
+| -Borrowed Knowledge +Timesifter | -0.0087 +-0.0090 |
+| -Hexing Squelcher +Timesifter | -0.0050 +-0.0092 |
+| -Enlightened Tutor +Timesifter | +0.0224 +-0.0115 |
+| -Enlightened Tutor +Jeska's Will, the control | +0.0140 +-0.0119 |
+
+It triggers in 15% of games. Enlightened Tutor is PARTLY modelled, so much of its
+row is the cut. T10 favours Timesifter (+0.013 to +0.038) but counts rounds, and a
+round it fills with turns is one round.
+
+### Two causes of games that never seemed to end (§0z37)
+
+A worker hung for 18 minutes in the N=15,000 run. Replayed with a limit on each
+game, 1 of 15,000 lorehold games and 2 of 3,000 azusa games ran past 8 seconds.
+
+- **Promise of Bunrei**: "When a creature you control dies, sacrifice this
+  enchantment. If you do, create four" Spirits. It stayed, and made four for each
+  death: 21,264 Spirits. **Older than §0z363**, whose pod only reached it more. Now
+  a trigger that sacrifices its own card happens once (`pod_events.used_up`);
+  Monkey Cage is the other such card.
+- **`hold_back` asked again for each creature kept home.** With Scute Swarm's 6,000
+  Insects that is minutes. Above 64 attackers it halves instead; below, nothing
+  changed.
+
+`tests/test_timesifter.py` (10 cases, 9 mutations), `tests/test_pod_tricks.py` X.
+`diagnostics/run_lorehold_timesifter.py` measures the swaps.

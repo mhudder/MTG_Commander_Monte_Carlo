@@ -272,8 +272,24 @@ def fire(g, o, card, when, e, tax, by, amount=0, what=None) -> None:
     settle(g, o, card, e, when in THAT, by, amount, what)
 
 
+def used_up(g, o, card) -> bool:
+    """A trigger that sacrifices its own card (Promise of Bunrei): the first
+    one does, and False; True for the others, whose card is not there."""
+    from edhmc import pod_decks as PD
+    if ("once",) not in card.statics:
+        return False
+    p = next((p for p in o.perms if p.card is card), None)
+    if p is None:
+        return True
+    o.perms.remove(p)
+    PD.perm_left(g, o, p, "graveyard")
+    return False
+
+
 def settle(g, o, card, e, that_player, by, amount=0, what=None) -> None:
     from edhmc import pod_decks as PD
+    if used_up(g, o, card):
+        return
     g.pod_event_depth += 1
     heard, g.pod_heard = getattr(g, "pod_heard", None), what
     try:

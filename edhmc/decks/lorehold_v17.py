@@ -495,3 +495,11 @@ BATCH_2026_10_09_SPELLS = (FURYGALE_FLOCKING, SEARING_WIND, EXPLOSIVE_WELCOME,
 JOIN_THE_COLLECTIVE = C("Join the Collective", "Sorcery", {"gen": 5, "W": 2},
                         priority=4, tags=("wipe",), script="join_collective")
 STAR_TREK_CANDIDATES = (JOIN_THE_COLLECTIVE,)
+
+
+# THE OWNER'S PROPOSAL, 2026-12-23. Oracle text from api.scryfall.com, verbatim
+# on the Proposal in edhmc/ledger/lorehold.py. {5} artifact. "At the beginning of
+# each upkeep, each player exiles the top card of their library. The player who
+# exiled the card with the greatest mana value takes an extra turn after this
+# one." The rule and the turns are `edhmc/timesifter.py`.
+TIMESIFTER = C("Timesifter", "Artifact", {"gen": 5}, priority=8, threat=6.5)

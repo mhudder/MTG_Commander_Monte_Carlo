@@ -42,6 +42,7 @@ from edhmc.engine import (cleanup_step, late_land_drop, BaseGame, finish,
 from edhmc import engine as EN
 from edhmc import opponents as OPP
 from edhmc import pod_decks as PD
+from edhmc import timesifter as SIFT
 from edhmc.decks._evasion import FLASHBACK, REBOUND
 
 # Cards that can put a chosen card from hand onto the top of your library.
@@ -83,6 +84,7 @@ class LoreholdGame(BaseGame):
         opened after the whole round, so a wrath miracled on an opponent's
         upkeep could not stop that opponent's kill. `lorehold_seat_upkeeps`
         False keeps them after the round."""
+        SIFT.upkeep(self)                       # §0z364
         if not seat_upkeeps(self):
             return
         if self.commander_cast:
@@ -341,6 +343,7 @@ class LoreholdGame(BaseGame):
     # each phase asks it, as `your_turn` did. `reserve_now` is the mana held
     # for the miracle windows, which `your_turn` returned.
     TURN_GATES = frozenset()
+    OWN_TURNS_MID_ROUND = True       # `timesifter.after_turn`, §0z364
     TURN_STATE = {"turn_ended": False,            # Ultima, §0z118
                   "precombat": True,
                   "before_draw_step": True,       # read by artist_rummage
@@ -381,12 +384,15 @@ class LoreholdGame(BaseGame):
                     g.hand.append(b)
                 g.m["land_tax_fetches"] += len(basics)
         # Smothering Tithe / Monologue Tax upkeep value -- the POD's draws and
-        # spells over a round, so not on an extra turn, which has no round.
-        if not extra:
+        # spells since your last upkeep. On an extra turn too since §0z364:
+        # one can follow a turn of the pod's. `pod_mana` off is a flat rate a
+        # round, which an extra turn has not got.
+        flat = extra and not OPP.pod_mana_on(g)
+        if not flat:
             n = tithe_treasures(g)                       # §0z151
             g.treasures += n
             g.m["treasures_made"] += n
-        n = 0 if extra else monologue_treasures(g)   # §0z246, one rule
+        n = 0 if flat else monologue_treasures(g)    # §0z246, one rule
         if n:
             g.treasures += n
             g.m["treasures_made"] += n
@@ -395,6 +401,9 @@ class LoreholdGame(BaseGame):
         # Rebound (702.88a): each card exiled by it is cast free now.
         if g.rebound_exile:
             rebound_upkeep(g)
+        # TIMESIFTER first of your triggers, so that what is set up below is
+        # not what it exiles (§0z364).
+        SIFT.upkeep(g)
         # INSTANT-SPEED SETUP, RESOLVED BEFORE THE UPKEEP TRIGGERS. Penance,
         # Hidden Retreat, Scroll Rack and Sensei's Divining Top are activated
         # abilities usable at instant speed, so a pilot uses them in the
@@ -543,15 +552,10 @@ class LoreholdGame(BaseGame):
                 return
         # AN EXTRA TURN MADE DURING THE POD'S ROUND -- a miracle cast in an
         # opponent's upkeep window (Temporal Mastery) -- is a whole turn too
-        # (500.7), taken after the round. The old engine played it here as a
-        # bare main phase and combat, with no untap step, upkeep, draw or land
-        # drop (`extra_turn_full=False`'s loop, which also ran under the
-        # default; Stage 3.4, §0z335). THE APPROXIMATION, STATED: CR puts it
-        # directly after the opponent's turn that made it, so "after the
-        # round" is exact when that was the last seat, and lets the later
-        # seats act first otherwise. Taking your turn in the middle of the
-        # pod's round would cut across its state (`pod_seat`, the held
-        # answers), which no engine does.
+        # (500.7), taken directly after that opponent's: inside `pod_phase`,
+        # by `timesifter.after_turn`, since §0z364 (it waited for the end of
+        # the round before). What is left for here is one made with the pod's
+        # seat order off, or no pod.
         while g.m["extra_turns"] > 0 and g.result is None:
             g.m["extra_turns"] -= 1
             g.m["extra_turns_taken"] += 1

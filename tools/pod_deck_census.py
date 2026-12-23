@@ -555,6 +555,11 @@ def lines_of(face, name) -> list:
     return out
 
 
+# A trigger that uses its own card up: it happens once.
+ONE_SHOT = re.compile(r"^when(?:ever)? [^,]*, sacrifice this \w+"
+                      r"(?:\. if you do,| and )")
+
+
 def effects_of(face, name) -> tuple:
     out = []
     for line in lines_of(face, name):
@@ -582,6 +587,8 @@ def effects_of(face, name) -> tuple:
             out += [("food", e[0], cost, taps, itself) + e[1:] for e in es[:1]]
             continue
         own = triggers_of(line)
+        if own and ONE_SHOT.search(line):        # Promise of Bunrei (§0z364)
+            out.append(("static", "once"))
         for when, filt, rest in own or ():
             for e in clause_effects(rest, when=when):
                 if e[0] == "draw" and re.search(r"(?:that player|they) (?:may "

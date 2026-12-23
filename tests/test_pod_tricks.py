@@ -2,7 +2,7 @@
 """The pod's cards that work for a moment, copy, or count (§0z363).
 
     python -m tests.test_pod_tricks
-    python -m tests.test_pod_tricks --mutate    # 21 mutations, exact
+    python -m tests.test_pod_tricks --mutate    # 22 mutations, exact
 
 CASES
   A  a ritual is cast for the card it reaches, and held when there is none
@@ -35,6 +35,7 @@ CASES
   U  every knob off: none of A, C, D, E, I, J, L, M, Q, S
   V  the census's reader, a text a rule
   W  heard: your artifact entering, a token sacrificed
+  X  Promise of Bunrei: three die, four Spirits come, once, and it is gone
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   no ritual is cast                             -> A
@@ -58,6 +59,7 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   no proliferate                                -> S
   the knobs are not read                        -> U
   nobody looks at your board                    -> W
+  a one-shot trigger never runs out             -> X
 """
 import sys
 
@@ -410,6 +412,16 @@ def run_cases():
     mine = g.your_life
     TR.sacrifice(g, o, o.bodies[-1], *TR.outlets(g, o)[0])
     check("W what is heard", got + [mine - g.your_life >= 1], [41.0, True])
+
+    # -- X
+    three = [beast(f"Cat {k}") for k in range(3)]
+    g, o = game(CARD["Promise of Bunrei"], bodies=three)
+    gone = list(o.bodies)
+    o.bodies, o.body_tapped, o.creatures = [], [], 0.0
+    PD.died(g, o, gone)
+    check("X a one-shot", (len(o.bodies), len(o.perms),
+                           [c.name for c in o.deck.graveyard][-1]),
+          (4, 0, "Promise of Bunrei"))
     return set(FAIL)
 
 
@@ -455,6 +467,7 @@ def main():
         "the knobs are not read": ({"U"}, [
             (TR, "knobs", lambda cfg: frozenset(KNOBS))]),
         "nobody looks at your board": ({"W"}, [(EV, "look", none)]),
+        "a one-shot trigger never runs out": ({"X"}, [(EV, "used_up", no)]),
     }
     bad = 0
     for label, (want, patches) in muts.items():

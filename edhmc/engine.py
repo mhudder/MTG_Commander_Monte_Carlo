@@ -1813,6 +1813,13 @@ class BaseGame:
     #   pod      the pod's round, `opponents.pod_phase` (§0z30)
     TURN_PHASES = ("upkeep", "draw", "main1", "combat", "main2", "end")
     TURN_GATES: frozenset = frozenset()
+    # An extra turn of yours made on an opponent's turn follows that turn
+    # (500.7), inside the pod's round, and Timesifter works (§0z364). An
+    # engine sets it once its own `turn_pod` leaves those turns to
+    # `timesifter.after_turn`.
+    OWN_TURNS_MID_ROUND: bool = False
+    turns_owed: tuple = ()           # whose, the latest made last
+    taking_turns: bool = False
     # Attributes reset at the start of each of your turns: name -> value, or
     # a type (`dict`, `set`, `list`) for a fresh empty one each turn.
     TURN_STATE: dict = {}
