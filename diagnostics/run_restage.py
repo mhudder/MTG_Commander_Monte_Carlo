@@ -39,7 +39,6 @@ the deck's other staged changes are present on both sides.
   L_gold_grv      -Lightning Greaves +Goldspan Dragon
   L_noCaldera     lorehold with Caldera Pyremaw undone (Penance back)
   L_noSunbird     ... with Sunbird's Invocation undone (Scroll Rack back)
-  L_noGyre        ... with Immolating Gyre undone (Boros Charm back)
   L_noDilemma     ... with Prisoner's Dilemma undone (Ruby Medallion back)
   (L_noGold was the Goldspan swap undone; that swap was WITHDRAWN 2026-10-05,
    §0z105, so `L` has the Act and L_gold_act - L is the withdrawn swap.)
@@ -50,7 +49,8 @@ Avatar, Prisoner's Dilemma, Hexhaven Invigorator, Fabled Passage and Evolving
 Wilds are in their deck modules now. Their undo arms put back a card the
 module no longer holds, so they are gone, with the arm that moved the
 Conqueror (K_bootsConq); git history has them, and the results files keep
-their numbers. K, A and S stay as each deck's list.
+their numbers. K, A and S stay as each deck's list. L_noGyre went the same way
+2026-12-23 (§0z373).
 
 `--report` prints every STAGED swap as "staged minus undone", which is the
 number each Change's `reverified` records. The last four arms were added on
@@ -77,7 +77,6 @@ ARMS = {
     "L_gold_grv": ("lorehold", [("Lightning Greaves", ("lh", "GOLDSPAN_DRAGON"))]),
     "L_noCaldera": ("lorehold", [("Caldera Pyremaw", ("module", "Penance"))]),
     "L_noSunbird": ("lorehold", [("Sunbird's Invocation", ("module", "Scroll Rack"))]),
-    "L_noGyre": ("lorehold", [("Immolating Gyre", ("module", "Boros Charm"))]),
     "S": ("shilgengar", []),
 }
 
@@ -85,7 +84,6 @@ ARMS = {
 STAGED = (
     ("lorehold -Penance +Caldera Pyremaw", "L", "L_noCaldera"),
     ("lorehold -Scroll Rack +Sunbird's Invocation", "L", "L_noSunbird"),
-    ("lorehold -Boros Charm +Immolating Gyre", "L", "L_noGyre"),
     # -Blasphemous Act +Goldspan Dragon was WITHDRAWN 2026-10-05 (§0z105).
 )
 

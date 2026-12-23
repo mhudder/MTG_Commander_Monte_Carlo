@@ -178,7 +178,6 @@ SCANNED = {
     'Bloodthirsty Conqueror',
     "Bolas's Citadel",
     'Bolt Bend',
-    'Boros Charm',
     'Boros Signet',
     'Borrowed Knowledge',
     'Boseiju Reaches Skyward',

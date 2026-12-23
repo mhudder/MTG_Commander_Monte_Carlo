@@ -425,6 +425,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z370](#0z370) | REBUILT | **All seven active tables on the finished pod**, `49a9868` (karlov's one fix later): what moved; a cost is paid whole before its triggers (Phyrexian Reclamation) |
 | [0z371](#0z371) | FIXED / OPEN | **Lorehold's Enlightened Tutor fetches by turn** (Land Tax early, Bombardment after): +0.0078 ±0.0030. The engine reviewed again: the free mulligan keeps 2-land hands, worth +0.0118 (item 63); a third of the PARTLY notes are stale (item 64) |
 | [0z372](#0z372) | BUILT / OPEN | **The free mulligan sends back a two-land hand that does nothing; seven cards' missing clauses; the stale notes rewritten**; `threat_clock_shift` -1.3 -> 0.0. All seven tables wait for a rebuild |
+| [0z373](#0z373) | DONE / OPEN | **-Boros Charm +Immolating Gyre committed to lorehold (the owner)**, the other two swaps staged; then the seven tables rebuilt, one session a deck |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -31242,3 +31243,20 @@ the rebuild, the owner's to call.
 
 **Lorehold's three staged swaps** were measured again, since the tutor no longer
 fetches Sunbird's Invocation (§0z371): the same file, part 4.
+
+<a id="0z373"></a>
+
+## 0z373. DONE / OPEN -- Immolating Gyre committed, and the seven tables rebuilt
+
+2026-12-23. The owner: "Commit immolating gyre for boros charm, but not the others.
+Then go ahead with the rebuild" (item 63).
+
+**The swap** is in the module (Boros Charm's own list position), the spreadsheet and
+the ledger. The list `build_pending` gives is field for field the one it gave before,
+and 150 games of each active deck were identical on every output key, before and after
+the censuses were regenerated. Its last reading, on the engine the tables are built on:
++0.0174 +-0.0066 at T20, +0.0052 +-0.0058 at T10 (N=5,000, §0z372).
+
+**-Penance +Caldera Pyremaw and -Scroll Rack +Sunbird's Invocation stay STAGED.** The
+tables measure `build_pending`, so lorehold's rows and baseline are of a list that
+holds both cards and neither cut.

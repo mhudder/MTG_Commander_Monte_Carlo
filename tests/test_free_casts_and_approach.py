@@ -75,7 +75,7 @@ def card(name):
     return next(c for c in DECK if c.name == name)
 
 
-BOROS, LONGSHOT = card("Boros Charm"), card("Longshot, Rebel Bowman")
+BOROS, LONGSHOT = LM.BOROS_CHARM, card("Longshot, Rebel Bowman")
 SNIPE, ACT = card("Guttersnipe"), card("Blasphemous Act")
 INVOKE = next(c for c in DECK if c.script == "invoke_calamity")
 APPROACH = card("Approach of the Second Sun")

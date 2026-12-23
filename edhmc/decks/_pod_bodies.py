@@ -22,7 +22,7 @@ COMMANDERS_READ = 490      # of the 500 most played
 POWER_BUCKETS = ((0, 1), (2, 2), (3, 4), (5, 99))
 
 # Of the creatures that can block a flier, the share that only reach.
-REACH_ONLY_SHARE = 0.0954
+REACH_ONLY_SHARE = 0.0956
 
 # (can it block a flier, power bucket) -> [(keywords, how many)].
 BODY_KEYWORDS = {
@@ -59,7 +59,7 @@ BODY_KEYWORDS = {
         (('trample', 'vigilance'), 1),
     ],
     (False, 2): [
-        ((), 325),
+        ((), 326),
         (('vigilance',), 17),
         (('first strike',), 15),
         (('menace',), 15),
@@ -87,7 +87,7 @@ BODY_KEYWORDS = {
         (('deathtouch', 'lifelink'), 1),
     ],
     (True, 0): [
-        ((), 51),
+        ((), 50),
         (('lifelink',), 4),
         (('trample',), 4),
         (('deathtouch',), 1),
@@ -2029,6 +2029,7 @@ COMMANDERS = [
     (3, 2, 1, False, False, False, ()),
     (3, 2, 1, False, False, False, ()),
     (3, 2, 1, False, False, False, ('vigilance',)),
+    (3, 2, 1, True, False, True, ()),
     (3, 2, 2, False, False, False, ()),
     (3, 2, 2, False, False, False, ()),
     (3, 2, 2, False, False, False, ()),
@@ -2217,7 +2218,6 @@ COMMANDERS = [
     (4, 4, 3, True, False, False, ()),
     (4, 4, 3, True, False, False, ()),
     (4, 4, 3, True, False, False, ('first strike', 'lifelink')),
-    (4, 4, 4, False, False, False, ()),
     (4, 4, 4, False, False, False, ()),
     (4, 4, 4, False, False, False, ()),
     (4, 4, 4, False, False, False, ()),

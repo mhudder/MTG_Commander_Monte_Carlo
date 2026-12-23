@@ -70,7 +70,7 @@ GYRE = LM.IMMOLATING_GYRE
 JOURNEY = LM.PROFOUND_JOURNEY
 SOL_RING = next(c for c in DECK if c.name == "Sol Ring")
 MONK = next(c for c in DECK if c.name == "Pinnacle Monk")
-BOROS_CHARM = next(c for c in DECK if c.name == "Boros Charm")
+BOROS_CHARM = LM.BOROS_CHARM
 
 
 def check(label, got, want):

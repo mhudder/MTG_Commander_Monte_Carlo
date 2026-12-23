@@ -86,7 +86,7 @@ def check(label, got, want):
 LDECK, LCMD = LM.build()
 KDECK, KCMD = KM.build()
 STORM = next(c for c in LDECK if c.name == "Storm Herd")
-BOROS = next(c for c in LDECK if c.name == "Boros Charm")
+BOROS = LM.BOROS_CHARM
 SNIPE = next(c for c in LDECK if c.name == "Guttersnipe")
 MONUMENT = next(c for c in LDECK if c.name == "Monument to Endurance")
 SCROLL = LM.RADIANT_SCROLLWIELDER

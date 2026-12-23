@@ -4,7 +4,8 @@ Lorehold, the Historian v17 — deck definition.
 v17 (2026-10-10) commits two of the owner's three staged swaps from §0z124:
 -Verge Rangers +Furygale Flocking and -Lightning Greaves +Profound Journey,
 each in its cut's EXACT list position, so the list is card for card the one
-the head-to-heads measured. -Boros Charm +Immolating Gyre stays STAGED.
+the head-to-heads measured. -Boros Charm +Immolating Gyre followed on
+2026-12-23, in Boros Charm's position.
 
     Lorehold, the Historian  {3}{R}{W}  5/5 Elder Dragon, flying haste
       Each instant and sorcery card in your hand has miracle {2}.
@@ -140,7 +141,12 @@ INSTANTS = [
     C("Swords to Plowshares", "Instant", {"W": 1}, priority=2),
     C("Path to Exile", "Instant", {"W": 1}, priority=2),
     C("Enlightened Tutor", "Instant", {"W": 1}, priority=6, script="tutor"),
-    C("Boros Charm", "Instant", {"R": 1, "W": 1}, priority=3, pod_damage=4.0),
+    # A sorcery in Boros Charm's position (2026-12-23).
+    # {4}{R}{R} sorcery. "Immolating Gyre deals X damage to each creature and
+    # planeswalker you don't control, where X is the number of instant and
+    # sorcery cards in your graveyard." ONE-SIDED, by each creature's toughness.
+    C("Immolating Gyre", "Sorcery", {"gen": 4, "R": 2},
+      priority=4, tags=("wipe", "onesided"), script="gyre"),
     C("Thrill of Possibility", "Instant", {"gen": 1, "R": 1}, priority=3, script="draw2", discards=1),
     C("Sejiri Shelter", "Instant", {"gen": 1, "W": 1}, priority=1, tags=("mdfc",),
       land_face=("W", True)),
@@ -462,12 +468,10 @@ GIDEONS_PHALANX = C("Gideon's Phalanx", "Instant", {"gen": 5, "W": 2},
 # its own miracle cost.
 RAPHAELS_TECHNIQUE = C("Raphael's Technique", "Instant", {"gen": 4, "R": 2},
                        priority=6, script="wheel")
-# {4}{R}{R} sorcery. "Immolating Gyre deals X damage to each creature and
-# planeswalker you don't control, where X is the number of instant and sorcery
-# cards in your graveyard." A ONE-SIDED sweeper whose size is the graveyard;
-# how much of the pod's board X kills is the knob `gyre_full_x`.
-IMMOLATING_GYRE = C("Immolating Gyre", "Sorcery", {"gen": 4, "R": 2},
-                    priority=4, tags=("wipe", "onesided"), script="gyre")
+# COMMITTED 2026-12-23, in the instant block: THAT object. Its cut is kept.
+IMMOLATING_GYRE = next(c for c in INSTANTS if c.name == "Immolating Gyre")
+BOROS_CHARM = C("Boros Charm", "Instant", {"R": 1, "W": 1}, priority=3,
+                pod_damage=4.0)
 # {5}{W}{W} sorcery. "Return target permanent card from your graveyard to the
 # battlefield. Rebound." Rebound is read from Scryfall (`_evasion.REBOUND`).
 # COMMITTED in v17 (2026-10-10), in the artifact block: THAT object.
