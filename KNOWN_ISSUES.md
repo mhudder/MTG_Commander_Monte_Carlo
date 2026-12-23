@@ -31099,5 +31099,6 @@ that is where both games were. A table is the crash test.
 Seven of the pod's modules were in no fingerprint (`cache_manifest.SHARED`): a change to
 `pod_tricks.py` left every cache CURRENT. They are read from the disk now.
 
-**That the fix moves no table** is being measured: all 15,000 baseline games of each
-deck, the whole output, `d52304d` against this.
+**The fix moves no table**: all 15,000 baseline games of each of the seven staged
+lists, the whole output at T10 and T20, `d52304d` against `f77fe45`: 105,000 of 105,000
+identical. So the legs' caches, built before it, stand.
