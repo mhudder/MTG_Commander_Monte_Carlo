@@ -31013,5 +31013,9 @@ counterspell (the pod's are few and hold for removal), Eiganjo's damage in comba
 +0.021, azusa +0.019, shilgengar +0.017, rendmaw +0.007, lorehold -0.009, each
 +-0.011. The saves in combat -0.0006 +-0.0006.
 
+**The re-fit for §0z365-§0z368** (S4 and S8): `threat_clock_shift` -3.2 -> **-1.3**,
+to `73e7caa`'s mean on the fit seeds. Graded on seeds 170000..172999, N=3,000 a deck:
+0.5419 -> 0.5447, +0.0028 +-0.0036 (`results/fit_0z368_20261223.txt`).
+
 `pod_gives`, `pod_saves_in_combat`; `tests/test_pod_gifts.py` (13 cases, 8
 mutations).

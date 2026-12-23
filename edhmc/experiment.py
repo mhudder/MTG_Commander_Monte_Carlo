@@ -423,13 +423,14 @@ POD_PRE_0Z363 = {
     "threat_clock_shift": 0.7,
 }
 
-# The pod before the owner's three (§0z365-§0z367): one combat a turn.
+# The pod before §0z365-§0z368: one combat a turn, and no gifts.
 POD_PRE_0Z365 = {
     "pod_extra_combats": False,
     "pod_destroys_lands": False,
     "pod_poison": False,
     "pod_gives": False,
     "pod_saves_in_combat": False,
+    "threat_clock_shift": -3.2,
 }
 
 # The pod before queue item 62's last round (§0z358-§0z362): you go first, a

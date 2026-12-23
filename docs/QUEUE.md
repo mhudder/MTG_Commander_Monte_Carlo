@@ -796,7 +796,8 @@ cloud container has no scipy), `python -m edhmc.pending`, and
       triggers on what a pod's Living Death returns, the audits' clauses; what
       the pod's removal gives its victim (Beast Within's Beast, Path's land,
       Swords' life); Boseiju and Otawara from its hand.
-    - S8. If S5-S7 moved the mean win rate, a last re-fit. Full suites.
+    - S8. The re-fit is DONE, -1.3 (§0z368). Again only if S5 moves the mean by
+      more than 0.01. Full suites.
     - S9. The rebuild of all seven active tables, the parallel-rebuild skill,
       after `git apply results/ablation_reasons_0z344.patch`.
     - S10. Lorehold's three staged swaps and Timesifter (§0z364) re-measured.

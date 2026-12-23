@@ -718,7 +718,9 @@ POD_DEFAULTS = {
     # brackets say (0 is `make_pod`'s own turn).
     # 0.7 -> -3.2: the re-fit after §0z363, whose pod wins with its cards:
     # overruns, extra turns, sacrifices. The clock is what is left over.
-    "threat_clock_shift": -3.2,
+    # -3.2 -> -1.3: the re-fit after §0z365-§0z368, whose pod gives its
+    # victims what its removal says.
+    "threat_clock_shift": -1.3,
     "pod_responses": True,
     # §0z264, the owner, 2026-11-26: "take the cost cap". An arriving body
     # costs at most its opponent's sources this turn. `experiment.
