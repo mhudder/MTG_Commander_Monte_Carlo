@@ -2985,10 +2985,16 @@ def reclamation_step(g, recast: bool):
             need["B"] = need.get("B", 0) + 1
         if not g.can_afford(need):
             return
-        if not pay_cost(g, {"gen": 1, "B": 1}):
+        if not g.can_afford({"gen": 1, "B": 1}):
             return
+        # The whole cost before any trigger resolves (601.2h, 603.3b): a
+        # Pristine Talisman tapped for it gains 1 life, which at 50 fired
+        # Aetherflux Reservoir and left 1 life to pay 2 with (§0z370).
         EN.pay_life(g, 2)
         g.m["reclamation_life_paid"] += 2
+        pay_cost(g, {"gen": 1, "B": 1})
+        if g.result is not None:
+            return
         at = next(i for i, c in enumerate(g.graveyard) if c is card)
         g.hand.append(g.graveyard.pop(at))
         konrad_card(g, card)               # §0z153

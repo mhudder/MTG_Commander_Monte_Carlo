@@ -42,6 +42,8 @@ CASES
   P  a Jitte that left and came back is a NEW object (CR 400.7, §0z136):
      the old holder attacks and the new Jitte gets no counters
   Q  ... and equipping the new Jitte pays {2} again
+  R  Reclamation's life is paid before the mana's triggers: at 50 life, with
+     Pristine Talisman tapped for it and Aetherflux Reservoir out (§0z370)
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   sun_titan_pick finds nothing             -> A, C, D, E, F
@@ -212,6 +214,16 @@ def run_cases():
     K.reclamation_step(g, recast=False)
     check("K not at 12 life (the floor is 10)",
           (three in g.hand, g.your_life), (False, 12.0))
+
+    g = kgame(recl, kcard("Pristine Talisman"), kcard("Aetherflux Reservoir"),
+              *lands(1), life=50.0)
+    g.graveyard = [three]
+    try:
+        K.reclamation_step(g, recast=False)
+        got = (three in g.hand, g.your_life)
+    except EN.IllegalPayment as err:
+        got = str(err)
+    check("R 50 life: 2 paid, then the Talisman's 1", got, (True, 49.0))
 
     blk = creature("Black One", {"B": 1}, priority=5)
     g = kgame(recl, *lands(2))

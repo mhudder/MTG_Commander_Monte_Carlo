@@ -422,6 +422,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z367](#0z367) | BUILT, ON | **Poison**: infect, toxic, ten counters lose, `loss_route` 6; Blightsteel Colossus was eleven damage out of forty |
 | [0z368](#0z368) | BUILT, ON | **What the pod's removal and counterspells give their victim**: 2.8 cards a deck, a gift to you 0.7 times a game that you never got; channel lands; saves in combat; Perch Protection's turn |
 | [0z369](#0z369) | MEASURED | **Every pilot policy re-read against the finished pod**: 231 arms on seven decks, none better on fresh seeds, all defaults stay; no hung or crashed game |
+| [0z370](#0z370) | REBUILT | **All seven active tables on the finished pod**, `49a9868` (karlov's one fix later): what moved; a cost is paid whole before its triggers (Phyrexian Reclamation) |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -31059,3 +31060,18 @@ So the mean did not move and there is no second re-fit (S8).
 60-second limit: no crash, none over it.
 Another 33,000 over all eleven lists: 0.04 s a game, the slowest 4.7 s (azusa, 14,000
 tokens). The only numbers over a million are trostani's life loop, at `life_cap`.
+
+<a id="0z370"></a>
+
+## 0z370. REBUILT -- the seven active tables on the finished pod
+
+Item 62, S9: one cloud session a deck (§0z94), launched at `49a9868`.
+
+**Karlov's leg crashed, and the crash was a rules error.** Phyrexian Reclamation costs
+{1}{B} and 2 life. The mana was paid first, and a Pristine Talisman tapped for it
+gains 1 life: at exactly 50, that fired Aetherflux Reservoir ("pay 50 life") in the
+middle of the payment and left 1 life to pay 2 with. A cost is paid whole before any
+trigger resolves (601.2h, 603.3b), so the life goes first. `engine.pay_life` refuses a
+payment the rules forbid (§0z340) and that is what found it: four cards and one life
+total, never met in the 430,000 games of §0z369's hunt. `test_karlov_change0` R.
+Only karlov's fingerprint moved.
