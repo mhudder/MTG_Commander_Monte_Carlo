@@ -122,7 +122,8 @@ def opponent_answers(g, o, spell):
     if o.deck is not None:                                    # §0z348
         held = PD.counter_for(o, creature="C" in spell.types,
                               instant=bool(set("IS") & set(spell.types)),
-                              enchantment="E" in spell.types)
+                              enchantment="E" in spell.types, g=g,
+                              stake=spell.stake)
         if held is None or not o.alive or any(o is x for x in spell.passed):
             return None
     elif (not o.alive or o.counters_left <= 0
@@ -139,7 +140,8 @@ def opponent_answers(g, o, spell):
         return None
     g.m["stack_answers_pod"] += 1
     if held is not None:
-        PD.spend_answer(g, o, held, held.mv, "counter")
+        PD.spend_answer(g, o, held, SX.cost(o, held), "counter")
+        PD.trigger(g, o, held, "cast")
     else:
         o.counters_left -= 1
         OPP.pod_spend(g, o, COUNTER_SPELL_MV, "counter")

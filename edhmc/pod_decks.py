@@ -35,6 +35,8 @@ import edhmc.pod_events as EV
 import edhmc.pod_permanents as PP
 import edhmc.pod_statics as SX
 import edhmc.pod_theft as TH
+from edhmc import pod_copies as CP
+from edhmc import pod_tricks as TR
 
 RAMP_UNTIL = 7
 KEEP_UP_FROM = 6
@@ -49,7 +51,7 @@ class Card:
     """One card of the census. Shared by every game, and never changed."""
     __slots__ = ("name", "types", "mv", "kind", "data", "effects", "body",
                  "leader", "pips", "makes", "colours", "needs", "heard",
-                 "busy", "quality", "guard", "hexed", "taken", "base",
+                 "busy", "quality", "guard", "hexed", "tricky", "taken", "base",
                  "owner", "mine", "cmdr", "back", "kin", "legend", "statics")
 
     def __init__(self, row):
@@ -69,6 +71,8 @@ class Card:
         self.busy = (any(w in self.effects for w in EVENTS)
                      or any(e[0] in SX.BUSY for e in self.statics))
         self.quality = CO.quality(self.colours, self.types)
+        self.tricky = any(e[0] in TR.WORDS for w in ("cast", "etb")
+                          for e in self.effects.get(w, ()))
         self.taken = False              # `pod_theft` fills in the rest
         self.body = self.leader = None
         kws = self.data[6] if self.kind == "creature" else ()
@@ -92,7 +96,9 @@ class Deck:
     __slots__ = ("library", "hand", "graveyard", "lands", "held", "pieces",
                  "drew", "before", "head", "struck", "coloured", "sources",
                  "pool", "listens", "fired", "owed", "statics", "tribe",
-                 "worn", "booted", "dropped", "onces", "burdens")
+                 "worn", "booted", "dropped", "onces", "burdens", "tricks",
+                 "copies", "temps", "pumps", "extra", "fought", "later",
+                 "made", "mark")
 
     def __init__(self, head, hand, library):
         self.head, self.hand, self.library = head, hand, library
@@ -115,6 +121,15 @@ class Deck:
         self.booted = False             # it gave haste this turn, lands
         self.dropped = 0                # played, and The One Ring's counters
         self.burdens = {}
+        self.tricks = frozenset()       # `pod_tricks`: what is on, copies of
+        self.copies = []                # cards (held), those that last a
+        self.temps = []                 # turn, what lasts one, turns it has
+        self.pumps = []                 # coming, whether it has attacked,
+        self.extra = 0                  # mana of its next turn, and what its
+        self.fought = False             # lands and rocks made in this one
+        self.later = 0
+        self.made = 0.0
+        self.mark = ()          # whom its pings are for (`pod_tricks.feast`)
 
 
 def on(cfg) -> bool:
@@ -155,7 +170,7 @@ def classes(bracket) -> dict:
                        and not table[c].body.utility)
 
         def digs(d):
-            return sum(e[0] in ("tutor", "draw") for c in d[2]
+            return sum(e[0] in ("tutor", "draw", "loot") for c in d[2]
                        if table[c].kind == "spell"
                        for e in table[c].effects.get("cast", ()))
         out = {None: OPP._running([(d[0], d) for d in left])}
@@ -188,9 +203,12 @@ def deal(cfg, seed, opps) -> None:
             KIND.get(c.kind) or ("rock" if c.kind == "perm"
                                  and c.data[2] == "mana" else "other"), c)
                for c in (table[k] for k in lst)]
-        hand, rest = OPP.opening_hand(r, lib)
+        tricks = TR.knobs(cfg)
+        coloured = bool(OPP.pod_knob(cfg, "pod_coloured_mana"))
+        hand, rest = OPP.opening_hand(r, lib, playable if coloured and (
+            OPP.pod_knob(cfg, "pod_colour_mulligans")) else None)
         o.deck = Deck(head, [c.row for c in hand], [c.row for c in rest])
-        o.deck.coloured = bool(OPP.pod_knob(cfg, "pod_coloured_mana"))
+        o.deck.coloured, o.deck.tricks = coloured, tricks
         if OPP.pod_knob(cfg, "pod_event_triggers"):
             o.deck.listens = frozenset(w for k in lst for w in
                                        table[k].heard) | set(head.heard)
@@ -207,6 +225,14 @@ def deal(cfg, seed, opps) -> None:
             o.rearm_routes = tuple(
                 tuple(as_piece(p, pick_type(o.deck.library, p.type, r))
                       for p in ps) for ps in o.rearm_routes)
+
+
+def playable(hand) -> bool:
+    """Do the lands of this opening hand cast one of its cheap cards? A hand
+    with none cheap is judged by its lands' number alone."""
+    pool = [c.row.makes or CO.COLOURLESS for c in hand if c == "land"]
+    cheap = [c.row for c in hand if c != "land" and 0 < c.row.mv <= 3]
+    return not cheap or any(CO.fits(pool, c.needs) for c in cheap)
 
 
 def pick_type(where, kind, r):
@@ -436,17 +462,22 @@ def biggest_hand(g) -> int:
 def untap(g, o) -> None:
     """502.3: every land and rock makes its mana again."""
     d = o.deck
+    TR.phase_in(g, o)
     d.before, d.drew, d.struck = d.drew, 0, ([], [])
-    d.fired = {}
+    d.fired, d.pumps, d.fought = {}, [], False
     d.booted, d.dropped = False, 0
-    o.treasures = (min(o.treasures, max(0.0, o.mana_left))
-                   if OPP.TREASURE_KEPT else 0.0)
+    held, o.treasures = o.treasures, (min(o.treasures, max(0.0, o.mana_left))
+                                      if OPP.TREASURE_KEPT else 0.0)
+    EV.tell(g, "ysac", o, EV.Spell("A", token=True, kin=("treasure",)),
+            int(held - o.treasures))
     o.mana_lost = 0.0                      # read off the permanents, below
     rocks = rock_mana(o) - o.rocks_tapped
     o.rocks_tapped = 0.0
     lands = max(0.0, d.lands + o.gift_lands - o.lands_lost)
     o.mana_left = (max(0.0, lands + rocks) + o.treasures
                    + OPP.mana_creature_mana(g, o))
+    d.made = o.mana_left - o.treasures
+    o.mana_left, d.later = o.mana_left + d.later, 0          # Mana Drain
     if d.coloured:
         CO.untap(g, o, [b for b in OPP.pod_bodies(g, o) if b.mana])
 
@@ -480,6 +511,7 @@ def main1(g, i) -> None:
     note_row(o)
     if text_on(g, "perm"):
         walkers(g, o)
+    TR.mana_abilities(g, o)
 
 
 def play_lands(g, o) -> None:
@@ -565,7 +597,7 @@ def spell_threat(card) -> float:
     for a card with no score, and for one that keeps doing something what
     yours of that kind score."""
     out = card.mv * 0.5
-    if card.kind == "creature":
+    if card.body is not None:
         out = max(out, card.body.power * 0.8)
     if card.busy:
         out = max(out, BUSY_THREAT + BUSY_THREAT_PER_MV * card.mv)
@@ -646,17 +678,23 @@ def cast(g, o, card) -> None:
 
 def enter(g, o, card, body=None) -> None:
     """A creature card of `o`'s enters."""
+    as_a = next((e for e in card.effects.get("etb", ()) if e[0] == "copy"),
+                None) if card.tricky and body is None else None
+    if as_a is not None and TR.has(o, "pod_copies"):
+        card, body = CP.arrives_as(g, o, card, as_a) or (card, None)
     before = o.creatures
     bodies = OPP.pod_bodies(g, o)
     body = body or card.body._replace()             # an object of its own
-    shift = PP.body_shift(g, o)
+    shift = PP.body_shift(g, o, card)
     if shift != OPP.NO_SHIFT:
         body = OPP._shift_body(o, body, shift)
     if body.toughness <= 0:                                # 704.5f
-        o.deck.graveyard.append(card)
+        put(g, o, card, "graveyard")
         return
     bodies.append(body)
     o.creatures += 1.0
+    if SX.enters_tapped(g, o):
+        TR.tap(o, len(bodies) - 1)
     if OPP.on_own_turn(g, o) and "haste" not in body.kw:
         o.sick.append(body)                                # 302.6
     OPP.bodies_entered(g, o, before)
@@ -665,26 +703,30 @@ def enter(g, o, card, body=None) -> None:
 
 
 def lives(g, o, card) -> bool:
-    return card.body.toughness + SX.shifted(o, card.body,
-                                            PP.body_shift(g, o))[1] > 0
+    return card.body.toughness + SX.shifted(
+        o, card.body, PP.body_shift(g, o, card))[1] > 0
 
 
 def options(g, o, mana) -> list:
     """The cards it would cast now for their own sake."""
     return [c for c in o.deck.hand + SX.top_spell(o)
             if not reserved(o, c)
-            and c.kind in ("creature", "perm", "spell", "ramp")
+            and (c.kind in ("creature", "perm", "spell", "ramp")
+                 or c.kind == "finisher" and TR.another_turn(o, c))
             and CO.can_pay(o, c, mana)
             and not any(c is h for h in o.deck.held)
             and (c.kind != "creature" or lives(g, o, c))
-            and (c.kind != "spell" or TH.wanted(g, o, c))]
+            and (c.kind != "spell" or TH.wanted(g, o, c))
+            and (not c.tricky or TR.worth_casting(g, o, c))]
 
 
 def keep_up(g, o) -> float:
     """What it leaves untapped for your turn."""
     row = OPP.pod_mana_row(g, o)
-    costs = [c.mv for c in o.deck.hand if c.kind == "counter"]
-    if not costs or row is None or row.sources < KEEP_UP_FROM:
+    costs = [c.mv for c in o.deck.hand if c.kind == "counter"
+             and not SX.free(o, c)] + TR.held_for(g, o)
+    if not costs or row is None or row.sources < KEEP_UP_FROM \
+            or SX.refreshes(o):
         return 0.0
     return float(min(costs))
 
@@ -748,6 +790,10 @@ def main2(g, o) -> None:
     while o.alive and not OPP.game_over(g):
         opts = [c for c in options(g, o, o.mana_left - keep)
                 if not TH.borrows(c)]
+        if not opts and TR.boost(g, o, keep):      # a ritual, and what for
+            if OPP.commander_cost(g, o) and not o.flash_commander:
+                OPP.cast_pod_commander(g, o)
+            continue
         if not opts:
             break
         card = max(opts, key=lambda c: (bool(c.effects) or c.kind != "spell",
@@ -761,7 +807,10 @@ def main2(g, o) -> None:
         play_lands(g, o)               # a drop that came with a card of now
         SX.dress(g, o, keep)
         SX.clamp(g, o, keep)
+        TR.graze(g, o, keep)
     spend_abilities(g, o, keep)
+    if o.alive and not OPP.game_over(g):
+        TR.feast(g, o)
 
 
 def flash_in(g, o, ambush=False) -> None:
@@ -791,6 +840,7 @@ def cleanup(g, o) -> None:
     if o.alive and over > 0:
         discard(g, o, over)
     TH.end_of_turn(g, o)
+    TR.end_of_turn(g, o)
 
 
 def play_piece(g, o, k) -> None:
@@ -921,10 +971,15 @@ def removal(g, i) -> None:
 
 
 def spend_answer(g, o, card, cost, what) -> None:
+    gone = TR.pitch(g, o, card) if cost > 0 and not CO.can_pay(o, card) \
+        else None
     drop(o.deck.hand, card)
     o.deck.graveyard.append(card)
     g.m[f"pod_answers_{what}"] += 1
-    if cost <= card.mv:
+    if gone is not None:
+        TR.pay_pitch(g, o, card, gone)
+        cost = 0
+    elif cost <= card.mv:
         CO.pay(o, card)
     if cost > 0:
         OPP.pod_spend(g, o, float(cost), what, card=card)
@@ -965,6 +1020,8 @@ def answer(g, i, card) -> None:
     g.m["pod_answers_at_rival"] += 1
     if OPP.ST.rivals_stop(g, o, card.name,
                           lambda x: theirs if x is rival else 0.0):
+        return
+    if TR.spared(g, rival, thing, a[1], by=o):                  # 608.2b
         return
     take(g, rival, thing, a[1])
     trigger(g, o, card, "cast")
@@ -1095,7 +1152,15 @@ def sweep(g, o, a, r, name, spell=True) -> None:
         for x in g.opponents:
             if not x.alive or (a[0] == "theirs" and x is o):
                 continue
-            if "C" in a[2]:
+            saved = None if x is o else TR.save(
+                g, x, OPP.ST.board_stake(g, x), a[1], targeted=False,
+                many=True, by=o)
+            if x is not o and saved is None and "C" in a[2]:
+                TR.cash_in(g, x, [b for b in OPP.pod_bodies(g, x)
+                                  if hits_body(g, b, a)], a[1])
+            if saved == "all":
+                continue
+            if "C" in a[2] and saved is None:
                 OPP.kill_pod_bodies(g, x, lambda b: hits_body(g, b, a),
                                     exiled=a[1] in ("exile", "hand",
                                                     "library"),
@@ -1110,17 +1175,19 @@ def sweep(g, o, a, r, name, spell=True) -> None:
 # --------------------------------------------------------------------------
 # Counterspells
 # --------------------------------------------------------------------------
-def counter_for(o, creature=False, instant=False, enchantment=False):
+def counter_for(o, creature=False, instant=False, enchantment=False,
+                g=None, stake=0.0):
     """The cheapest counterspell in its hand that hits this spell and that it
-    can pay for."""
+    can pay for, in cards when the spell is worth it (`stake`)."""
     fits = [c for c in o.deck.hand if c.kind == "counter"
-            and CO.can_pay(o, c)
+            and (CO.can_pay(o, c) or stake >= TR.PITCH_FOR
+                 and TR.pitch(g, o, c) is not None)
             and (c.data == "spell"
                  or c.data == "noncreature" and not creature
                  or c.data == "instant_sorcery" and instant
                  or c.data == "enchantment_instant_sorcery"
                  and (instant or enchantment))]
-    return min(fits, key=lambda c: c.mv) if fits else None
+    return min(fits, key=lambda c: (SX.cost(o, c), c.mv)) if fits else None
 
 
 # --------------------------------------------------------------------------
@@ -1143,17 +1210,25 @@ def trigger(g, o, card, when, x=0) -> None:
         return
     n = SX.times(o, card, when) if when != "cast" else 1
     g.m["pod_triggers_again"] += n - 1
-    for e in todo * n:
-        if OPP.game_over(g) or not o.alive:
-            return
-        g.m[f"pod_text_{when}"] += 1
-        resolve(g, o, e, x, card)
+    heard, g.pod_heard = getattr(g, "pod_heard", None), None
+    try:
+        for e in todo * n:
+            if OPP.game_over(g) or not o.alive:
+                return
+            g.m[f"pod_text_{when}"] += 1
+            resolve(g, o, e, x, card)
+    finally:
+        g.pod_heard = heard
 
 
 def resolve(g, o, e, x=0, card=None) -> None:
     what, n = e[0], e[1]
     if n == -1 or n == EV.AMOUNT:
         n = x
+    if what in TR.WORDS:
+        if TR.has(o, TR.WORDS[what]):
+            TR.resolve(g, o, (what, n) + tuple(e[2:]), x, card)
+        return
     if what == "draw":
         draw(g, o, n)
     elif what == "loot":
@@ -1170,7 +1245,8 @@ def resolve(g, o, e, x=0, card=None) -> None:
     elif what == "drain":
         PP._drain(g, o, n)
     elif what in ("ping", "hurt"):
-        ping(g, o, n)
+        ping(g, o, n * (SX.doubling(o, combat=False) if what == "ping"
+                        else 1))
     elif what == "life":
         OPP.pod_gain_life(g, o, n, "text_life")
     elif what == "tutor":
@@ -1201,8 +1277,7 @@ def resolve(g, o, e, x=0, card=None) -> None:
 
 def burden(g, o, card) -> None:
     """The One Ring: its counters' life at upkeep, then one more counter and a
-    card for each. Left untapped when the life runs low. Its protection for a
-    turn is not modelled."""
+    card for each. Left untapped when the life runs low."""
     n = o.deck.burdens.get(id(card), 0)
     if n:
         ping_player(g, o, o, n)
@@ -1226,6 +1301,9 @@ def treasure(g, o, n) -> None:
 
 def ping(g, o, n) -> None:
     """One player loses `n`: you or a rival, by your share of its attention."""
+    if o.deck.mark:
+        ping_player(g, o, o.deck.mark[0], n)
+        return
     i = next(k for k, x in enumerate(g.opponents) if x is o)
     others = [x for x in g.opponents if x is not o and x.alive]
     if rolls(g, i)[3] < OPP.your_share(g, o, others) or not others:
@@ -1335,6 +1413,8 @@ def free_answer(g, o, a, card=None) -> None:
     if at_you and mine > 0:
         OPP._spot_at_you(g, r, opp=o, answer=(a, "ability"), source=card)
     elif not at_you and theirs > 0:
+        if TR.spared(g, rival, thing, a[1], by=o):
+            return
         take(g, rival, thing, a[1], thief=o)
     elif a[1] == "destroy" and a[4] < 99:
         ping(g, o, max(1, a[4]))
@@ -1435,6 +1515,7 @@ def after_combat(g, o) -> None:
     once the damage is dealt, so what one kills has blocked: a floor."""
     if o.deck is None:
         return
+    o.deck.fought = True
     attacked, hit = o.deck.struck
     o.deck.struck = ([], [])
     if attacked:

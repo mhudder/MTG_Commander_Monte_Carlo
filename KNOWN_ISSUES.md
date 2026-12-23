@@ -415,6 +415,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z360](#0z360) | BUILT, ON | **What the pod's cards do by being there** (item 62): lords, cheaper spells, extra lands, haste from Equipment, doublers |
 | [0z361](#0z361) | FIXED | **Triggers hear what their text names** (item 62), once a turn only where it says so; Bolas's Citadel had drained 10 a turn for nothing |
 | [0z362](#0z362) | FIXED | **Your seat is rolled** (103.1; item 62), worth 0.12 first to last; and the one re-fit for §0z358-§0z362, with what the mean hides |
+| [0z363](#0z363) | BUILT, ON | **The rest of what the pod's cards do** (item 62): protection spells, overruns, copies, rituals, outlets, extra turns; the re-fit leaves the scripted kill 7% of games; Azusa's gain traced |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -30655,7 +30656,7 @@ is rarer. **-0.0141 +-0.0032.** Then the pod learned to fear such a card of a
 rival's as it fears yours (your lists score 25 of them 6.4 on average): **+0.0163
 +-0.0029**: some of what the table spends now meets a rival's engine.
 
-NOT MODELLED: clones; untapping everything (Seedborn Muse); a Craterhoof's pump;
+NOT MODELLED (since: §0z363): clones; untapping everything (Seedborn Muse); a Craterhoof's pump;
 the size of a `*/*` creature; "creatures your opponents control enter tapped";
 The One Ring's protection; sacrifice outlets; rituals; doubled damage;
 proliferate. 12 creatures a deck are still only their bodies, many of them
@@ -30686,7 +30687,7 @@ The limit of 20 triggers a round is for a loop. Soul Warden met it honestly once
 game on a wide board, so only a trigger set off by a trigger counts now.
 
 NOT HEARD: a noncreature permanent of yours entering; the "sacrifice a token" half
-of Mirkwood Bats.
+of Mirkwood Bats (both since: §0z363).
 
 `tests/test_pod_statics.py`, `tests/test_pod_colours.py`.
 
@@ -30726,7 +30727,7 @@ What the mean hides:
   shilgengar +0.018, karlov -0.008, dathonlist -0.016, tivit -0.025, lorehold
   -0.028 (each +-0.011). Every deck wins less by T10, and all but tivit more after
   it, so the two that win latest (shilgengar, rendmaw) gain. Azusa gains because its
-  early wins did not fall (0.342 to 0.340); which card does that is not traced.
+  early wins did not fall (0.342 to 0.340); no one card does it (§0z363).
 - **You are now ground down as often as killed**: 0.246 of games lost to damage in
   the pod's turns from 0.121, and 0.214 to a kill from 0.348.
 - **The win rate at T10 fell by 0.025** (0.269 to 0.244), and games are 0.35 of a
@@ -30742,3 +30743,82 @@ number was affected.
 `experiment.POD_PRE_0Z358` is the pod before, but for the scores and what the
 census reads. `tests/test_your_seat.py`.
 `results/fit_0z358_seat_statics_20261222.txt` has every number.
+
+<a id="0z363"></a>
+
+## 0z363. BUILT, ON -- the rest of what the pod's cards do
+
+What §0z360 and §0z361 listed as not modelled. The reader has a second grammar
+(`tools/pod_deck_tricks.py`), and the engine two modules: `edhmc/pod_tricks.py`
+(what works for a moment) and `edhmc/pod_copies.py` (what copies or returns). Ten
+knobs, all on:
+
+| knob | what it adds |
+|---|---|
+| `pod_colour_mulligans` | a hand whose lands cast none of its cheap cards is no hand |
+| `pod_mana_text` | rituals; mana that counts (Priest of Titania), that is doubled, or that taps the team |
+| `pod_free_spells` | free with its commander out; free for a life and a card |
+| `pod_protects` | protection spells: in answer to your spell or sweeper, and against a lethal attack |
+| `pod_more_statics` | Seedborn Muse, `*/*` sizes, "enter tapped", doubled damage, attack triggers |
+| `pod_copies` | clones, token copies, blinks, mass reanimation, proliferate |
+| `pod_sac_outlets` | sacrifice outlets: for the kill, or for what is dying anyway |
+| `pod_extra_turns` | an extra turn, right after the one that made it (500.7) |
+| `pod_overruns` | Craterhoof Behemoth and its kind, cast when the attack kills |
+| `pod_alpha_strikes` | an attack that kills is made, wherever the clock is |
+
+A noncreature permanent of yours entering is heard, and a token sacrificed.
+
+**Each on the ones before, T20, 300 seeds a deck (5000..), clock still at 0.7:**
+mulligans -0.0029 +-0.0032, mana -0.0005 +-0.0051, free spells -0.0043 +-0.0035,
+protection -0.0105 +-0.0033, statics -0.0119 +-0.0033, copies -0.0052 +-0.0039,
+outlets -0.0052 +-0.0020, extra turns +0.0005 +-0.0011, overruns -0.0114 +-0.0030,
+alpha strikes +0.0014 +-0.0043. Together 0.507 to 0.457. A game has 0.71 attacks
+that kill, 0.85 pumps, 0.30 sacrifices, 0.32 token copies, 0.18 protection spells
+and 0.04 overruns; an extra turn comes once in 40 games.
+
+### The re-fit
+
+**`threat_clock_shift` 0.7 -> -3.2**, on seeds 5000.. (N=600) and 120000..
+(N=1,200). **Graded on seeds 100000..102999, N=3,000 a deck, used for nothing
+else: +0.0067 +-0.0039** (0.5295 before, 0.5362 after). rendmaw +0.025, lorehold
++0.015, karlov +0.015, shilgengar +0.014, azusa +0.009, dathonlist -0.010, tivit
+-0.020 (each about +-0.010).
+
+**The clock is nearly out of the model.** It was there because the pod's cards did
+too little (§0z140). It now ends 7% of games; the pod's own creatures, drains and
+combat end 38%. In §0z362 those were 21% and 24%.
+
+### Azusa's +0.035 of §0z362, traced
+
+No card does it. With each step of that round added in turn (N=2,000 azusa, 3,000
+of the other six), azusa lost a little less than the others at three of four
+steps and got a little more back from the re-fit:
+
+| step | azusa | the other six |
+|---|---|---|
+| threat scores and the census | +0.020 | +0.014 |
+| static text | -0.015 | -0.020 |
+| the table reads real boards | -0.031 | -0.028 |
+| the rolled seat | -0.040 | -0.055 |
+| the re-fit | +0.102 | +0.087 |
+
+Each gap is inside one standard error or near it. The two largest are the ones a
+deck that wins late would show.
+
+### Found on the way
+
+- A token that is a copy was not known for a token, so Miirym copied its own
+  copies. A creature taken out of another player's graveyard came back as yours to
+  keep. A mass reanimation could lose a card of yours to a trigger half way
+  through (1 game in 21,000). All three were in this round's code.
+- `test_model_floors` read the pod's threat scale where the clock fires. That is
+  now 2 to 8 times in 300 games, so it reads it in games with a sooner clock.
+
+LEFT OUT, by the owner: extra combats, land destruction, poison. LEFT OUT here:
+"abilities can't be countered" (0.05 a deck); pumps bought in combat with leftover
+mana; a stolen creature's text beyond what the census reads; your own enter
+triggers on a creature the pod's Living Death returns to you.
+
+`experiment.POD_PRE_0Z363` is the pod before, but for what the census reads.
+`tests/test_pod_tricks.py` (23 cases, 21 mutations).
+`results/fit_0z363_pod_tricks_20261223.txt` has every number.

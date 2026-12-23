@@ -26,7 +26,8 @@ Shift = namedtuple("Shift", "dp dt rules", defaults=(0, 0, ()))
 # (`pod_decks.spell_threat`): the owner's lists score 25 such cards 6.4 on
 # average, the line says 6.6. What an Equipment grants is worth less to them.
 BUSY = frozenset({"lord", "less", "lands", "play", "top", "tokens", "treasure",
-                  "counters", "again", "quiet", "clamp"})
+                  "counters", "again", "quiet", "clamp", "dorks",
+                  "taplands", "untaps", "double"})
 CLAMPS = 3                     # creatures killed for cards, a turn
 
 
@@ -50,11 +51,22 @@ def tribe_of(cards) -> str:
 # --------------------------------------------------------------------------
 # Its creatures
 # --------------------------------------------------------------------------
-def rules(o) -> tuple:
+def rules(o, g=None, extra=None) -> tuple:
     """What changes its bodies: (filter, power, toughness, keywords, the card
-    that says "other"), and when its Equipment last moved."""
+    that says "other"); what they count, for the ones whose size it is; what
+    lasts this turn; and when its Equipment last moved. `extra`: a card that
+    is about to be there."""
+    here = of(o)
     out = [(s[4], s[1], s[2], s[3], c if s[5] else None)
-           for s, c in of(o) if s[0] == "lord"]
+           for s, c in here if s[0] == "lord"]
+    if o.deck is not None and "pod_more_statics" in o.deck.tricks:
+        if extra is not None and extra.statics:
+            here = here + [(s, extra) for s in extra.statics]
+        out += dict.fromkeys(("count", s[1], s[2], c if s[2] else None, count(
+            o, s[1], s[2], c, g=g, extra=extra))
+            for s, c in here if s[0] == "size")
+    if o.deck is not None and o.deck.pumps:
+        out += o.deck.pumps
     if out or (o.deck is not None and o.deck.worn):
         out.append(("worn", o.deck.worn))
     return tuple(out)
@@ -67,11 +79,75 @@ def shifted(o, base, shift, worn=()) -> tuple:
     for r in shift[2] if len(shift) > 2 else ():
         if r[0] == "worn":
             continue
+        if r[0] == "count":
+            for s in base.card.statics if base.card is not None else ():
+                if s[0] == "size" and s[1:3] == r[1:3] and (
+                        r[3] is None or r[3] is base.card):
+                    was = base.card.body if s[7] else None
+                    dp += s[3] * (r[4] * s[5] - (was.power if was else 0))
+                    dt += s[4] * (r[4] * s[6] - (was.toughness if was else 0))
+            continue
+        if r[0] == "pump":                          # until end of turn
+            _p, p, t, given, whom, target = r
+            if whom in ("one", "self"):
+                if base.card is not target:
+                    continue
+            elif whom not in ("creature", "attackers"):
+                thing = thing or EV.of_body(base)
+                if not EV.fits(whom, thing, o):
+                    continue
+            dp, dt = dp + p, dt + t
+            kws.update(given)
+            continue
         thing = thing or EV.of_body(base)
         if (r[4] is None or base.card is not r[4]) and EV.fits(r[0], thing, o):
             dp, dt = dp + r[1], dt + r[2]
             kws.update(r[3])
     return dp, dt, kws
+
+
+def count(o, what, other=False, card=None, fight=(), g=None,
+          extra=None) -> int:
+    """How many of what a card's text counts there are now
+    (`tools.pod_deck_tricks.count_of`). `other`: not `card` itself. `fight`:
+    the attacking creatures. `extra`: a card about to enter."""
+    d = o.deck
+    if what == "hand":
+        return len(d.hand)
+    if what == "lands":
+        return d.lands
+    if what == "dead":
+        return sum(c.body is not None for c in d.graveyard)
+    if what == "spells":
+        return sum(bool(set("IS") & set(c.types)) for c in d.graveyard)
+    if what in ("alldead", "allcards"):
+        n = sum(what == "allcards" or c.body is not None for r in (
+            g.opponents if g is not None else [o]) if r.deck is not None
+                for c in r.deck.graveyard)
+        return n + (sum(what == "allcards" or c.is_creature
+                        for c in g.graveyard) if g is not None else 0)
+    if what == "power":
+        return max((b.power for b in o.bodies), default=0)
+    if what.startswith("attacking:"):
+        return sum(EV.fits(what[10:], EV.of_body(b), o) for b in fight
+                   if not other or b.card is None or b.card is not card)
+    things = [EV.of_body(b) for b in o.bodies] + [
+        EV.of_card(p.card) for p in o.perms if p.card is not None]
+    if extra is not None:
+        things.append(EV.of_card(extra))
+    if what == "colours":
+        mask = 0
+        for s in things:
+            mask |= s.colours
+        return (mask & 31).bit_count()
+    return sum(EV.fits(what, s, o) for s in things
+               if not other or s.card is None or s.card is not card)
+
+
+def shrunk(g, o) -> None:
+    """704.5f, asked once a turn: a creature whose count fell to nothing."""
+    if any(b.toughness <= 0 for b in OPP.pod_bodies(g, o)):
+        OPP.kill_pod_bodies(g, o, lambda b: b.toughness <= 0)
 
 
 def worn_by(o) -> dict:
@@ -157,13 +233,24 @@ def clamp(g, o, keep) -> None:
 # --------------------------------------------------------------------------
 def cost(o, card) -> int:
     """601.2f: its mana value less what makes it cheaper, the coloured part
-    never."""
+    never. Nothing at all for a spell that is free while it has a commander
+    out."""
+    if free(o, card):
+        return 0
     less = [s for s, _c in of(o) if s[0] == "less"]
     if not less:
         return card.mv
     spell = EV.of_card(card)
     n = sum(s[1] for s in less if EV.fits(s[2], spell, o))
     return max(min(card.mv, len(card.pips)), card.mv - n)
+
+
+def free(o, card) -> bool:
+    """"If you control a commander, you may cast this spell without paying
+    its mana cost." """
+    return (any(s[0] == "free" and s[1] == "commander" for s in card.statics)
+            and "pod_free_spells" in o.deck.tricks
+            and any(b.cmdr for b in o.bodies))
 
 
 def land_drops(o) -> int:
@@ -239,3 +326,110 @@ def times(o, card, when) -> int:
                 continue
             n += EV.fits(s[2], EV.of_card(card), o)
     return n
+
+
+# --------------------------------------------------------------------------
+# Mana, damage and taps (§0z363, `pod_more_statics`; mana `pod_mana_text`)
+# --------------------------------------------------------------------------
+def tap_mana(o, b) -> int:
+    """What this mana creature makes: one, or what its text says or counts."""
+    best = 1
+    if b.card is not None and "pod_mana_text" in o.deck.tricks:
+        for s in b.card.statics:
+            if s[0] != "taps":
+                continue
+            if s[1] == "self":
+                n = b.power
+            elif isinstance(s[1], int):
+                n = s[1] if not s[2] or any(x.power >= s[2]
+                                            for x in o.bodies) else 1
+            else:
+                n = count(o, s[1], s[2], b.card)
+            best = max(best, n)
+    return best
+
+
+def tapped_for_mana(g, o) -> int:
+    """What its creatures that stay home make when its cards let them tap for
+    mana (Cryptolith Rite), beside its own mana creatures."""
+    whose = {s[1] for s, _c in of(o) if s[0] == "dorks"}
+    if not whose or "pod_mana_text" not in o.deck.tricks:
+        return 0
+    return sum(1 for b in o.bodies if b.utility and not b.mana and (
+        "creature" in whose or "token" in whose and (
+            b.card is None or b.card.kind == "token")
+        or "legendary" in whose and (b.cmdr or b.card is not None
+                                     and b.card.legend)))
+
+
+def more_mana(o, creatures) -> int:
+    """"Whenever you tap a land for mana, add an additional": what its lands,
+    rocks and mana creatures (`creatures` of them) make over their own."""
+    if "pod_mana_text" not in o.deck.tricks:
+        return 0
+    d, n = o.deck, 0
+    rocks = sum(p.role == "mana" for p in o.perms)
+    for s, _c in of(o):
+        if s[0] == "taplands":
+            n += s[2] * {
+                "land": d.lands, "swamp": d.sources.count(4),
+                "forest": d.sources.count(16), "creature": creatures,
+                "basic land": sum(m in (1, 2, 4, 8, 16) for m in d.sources),
+                "nonland permanent": rocks + creatures,
+                "permanent": d.lands + rocks + creatures}[s[1]]
+    return n
+
+
+def untaps(g, o) -> None:
+    """Seedborn Muse: its permanents untap in each other player's untap step
+    too."""
+    what = {s[1] for s, _c in of(o) if s[0] == "untaps"}
+    if not what or not o.alive or "pod_mana_text" not in o.deck.tricks:
+        return
+    old = o.mana_left
+    if "permanents" in what:
+        o.mana_left = max(old, o.deck.made)
+    elif "artifacts" in what:
+        o.mana_left = max(old, min(o.deck.made, old + sum(
+            p.a for p in o.perms if p.role == "mana")))
+    if "creatures" in what or "permanents" in what:
+        o.body_tapped = [t if t == OPP.STUNNED else False
+                         for t in o.body_tapped]
+    g.m["pod_untapped_mana"] += o.mana_left - old
+
+
+def refreshes(o) -> bool:
+    """Is all its mana back for your turn whatever it spends now?"""
+    return ("pod_mana_text" in o.deck.tricks
+            and any(s[0] == "untaps" and s[1] == "permanents"
+                    for s, _c in of(o)))
+
+
+def doubling(o, combat) -> int:
+    """How many times over a source of its deals its damage to a player."""
+    n = 1
+    if o.deck is not None and "pod_more_statics" in o.deck.tricks:
+        for s, _c in of(o):
+            if s[0] == "double" and s[2] in (
+                    ("source", "creature", "combat") if combat
+                    else ("source", "noncombat")):
+                n *= s[1]
+    return n
+
+
+def enters_tapped(g, who, letters="C") -> bool:
+    """Does a card of another opponent's make this creature of `who`'s (None:
+    yours) enter tapped?"""
+    return any(r is not who and r.alive and r.deck is not None
+               and "pod_more_statics" in r.deck.tricks
+               and any(s[0] == "tapped" and set(s[1]) & set(letters)
+                       for s, _c in of(r)) for r in g.opponents)
+
+
+def tap_yours(g) -> None:
+    """Your creatures that entered this turn did so tapped: none blocks."""
+    if enters_tapped(g, None):
+        for p in g.board:
+            if p.sick and not p.tapped and OPP.is_creature_now(g, p):
+                p.tapped = True
+                g.m["entered_tapped"] += 1

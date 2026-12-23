@@ -401,11 +401,29 @@ POD_PRE_0Z348 = {
     "threat_clock_shift": 4.3,
 }
 
+# The pod before §0z363: no rituals, free spells, protection, overruns, extra
+# turns, outlets, copies, nor sizes that count, and land counts alone decide a
+# mulligan. What the census reads has no switch.
+POD_PRE_0Z363 = {
+    "pod_mana_text": False,
+    "pod_free_spells": False,
+    "pod_protects": False,
+    "pod_overruns": False,
+    "pod_alpha_strikes": False,
+    "pod_extra_turns": False,
+    "pod_sac_outlets": False,
+    "pod_copies": False,
+    "pod_more_statics": False,
+    "pod_colour_mulligans": False,
+    "threat_clock_shift": 0.7,
+}
+
 # The pod before queue item 62's last round (§0z358-§0z362): you go first, a
 # rival is as scary as the clock says, the flat rates of item 56, and cards
 # whose static abilities do nothing. The lists' threat scores and what the
 # census reads of a trigger have no switch.
 POD_PRE_0Z358 = {
+    **POD_PRE_0Z363,
     "your_seat": 0,
     "pod_threat_from_board": False,
     "pod_static_text": False,

@@ -772,3 +772,6 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     (§0z358), item 56 and rivals judged by their boards (§0z359), static
     abilities (§0z360), triggers by their text (§0z361), a rolled seat
     (§0z362). Every table is older than all of it.
+    **The rest of the pod's cards: DONE 2026-12-23** (the owner: "Continue with
+    the rest of the engine work"), §0z363: protection spells, overruns, copies,
+    rituals, outlets, extra turns, one re-fit.

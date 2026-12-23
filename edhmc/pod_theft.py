@@ -11,10 +11,9 @@ for a borrowed one, which has haste and attacks this turn. When the thief
 leaves the game its owner has it back, and when its owner does it goes too
 (800.4a).
 
-WHAT IS LEFT OUT, said out loud. Your creature is its size and its keywords in
-the thief's hands, your other permanents are nothing there: their text is
-written for you, so what it would do for the thief is a floor on the theft. A
-rival's card keeps its text. The creature or Aura that does the stealing may
+WHAT IS LEFT OUT, said out loud. Your permanent has in the thief's hands the
+text the pod's census reads for its name (§0z363); one the census does not
+have is its size and keywords, or nothing. The creature or Aura that does the stealing may
 leave without the thing coming back.
 """
 import copy
@@ -24,6 +23,7 @@ import edhmc.pod_colours as CO
 import edhmc.pod_permanents as PP
 
 FATES = ("steal", "borrow")
+_ROWS = {}
 AWAY = 100              # on the tax of a commander that is not there to cast
 
 
@@ -37,9 +37,17 @@ def _taken(base, owner, mine=None, cmdr=False, back=False):
 
 
 def _as_card(g, p):
-    """Your permanent as a card of the pod's census: its name and types, and
-    no text."""
+    """Your permanent as a card of the pod's census, with the text the census
+    has for its name (§0z363); one it does not have is its name and types."""
     from edhmc import pod_decks as PD
+    if not _ROWS:
+        _ROWS.update({c.name: c for c in PD.cards()
+                      if c.kind in ("creature", "perm")})
+    c = _ROWS.get(p.card.name)
+    if c is not None:
+        c = copy.copy(c)
+        c.quality, c.guard = CO.of_yours(p.card), CO.guard_of_yours(p)
+        return c
     c = PD.Card((p.card.name, "".join(
         k for k, word in (("C", "Creature"), ("A", "Artifact"),
                           ("E", "Enchantment"), ("P", "Planeswalker"))
@@ -95,7 +103,8 @@ def from_you(g, o, p, fate) -> bool:
     if creature:
         _arrive(g, o, body, card.back)
     else:
-        perm = PP.PodPerm((card.types, card.mv, "other", 0, 0, False))
+        perm = PP.PodPerm(card.data if card.kind == "perm" and card.data
+                          else (card.types, card.mv, "other", 0, 0, False))
         perm.card = card
         o.perms.append(perm)
     return True
@@ -222,6 +231,8 @@ def left_the_game(g, o) -> None:
     """800.4a: what `o` stole goes back to its owners, and what it owned goes
     with it, whoever controls it. Called as it is eliminated, before its
     bodies are dropped."""
+    from edhmc import pod_tricks as TR
+    TR.phase_in(g, o)
     _let_go(g, o, lambda c: True, True)
     for r in g.opponents:
         if r is not o and r.deck is not None:

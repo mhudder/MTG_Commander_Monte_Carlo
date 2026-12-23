@@ -13,6 +13,7 @@ until §0z349. The events are told by the code that makes them (`tell`):
   draw, gain, swing    a card drawn, life gained, an attack declared
   attacks    each creature of its that attacked, after the combat (§0z361)
   dies, discard        a creature died, a card was discarded, by whom
+  ysac       a token sacrificed, Treasures too (§0z363)
   lose       life lost since the last look, as much as that (`look`)
 
 A trigger may hear only some of them: what its filter names (`fits`), a
@@ -29,8 +30,7 @@ the end of your main phases, as the engines cast from a snapshot of them: late,
 never lost. A loop (Sanguine Bond with Exquisite Blood) stops at `CAP` triggers
 of one ability a round.
 
-NOT HEARD, said out loud: a noncreature permanent of yours entering, a spell
-you copy, a trigger whose filter the census does not read (once each turn
+NOT HEARD, said out loud: a spell you copy, a trigger whose filter the census does not read (once each turn
 still).
 """
 from collections import namedtuple
@@ -42,7 +42,7 @@ import edhmc.pod_statics as SX
 
 WHENS = frozenset({"ycast", "ocast", "acast", "landfall", "enters", "ydraw",
                    "odraw", "gain", "swing", "oenters", "attacks", "ydies",
-                   "odies", "ydiscard", "odiscard", "olose"})
+                   "odies", "ydiscard", "odiscard", "olose", "ysac"})
 TAXED = frozenset({"ocast", "acast", "odraw"})
 THAT = TAXED | {"oenters", "odies", "odiscard"}    # "that player"
 SEEN = frozenset({"oenters", "odies", "olose"})     # what `look` tells
@@ -53,7 +53,7 @@ WAITS = frozenset({"answer", "steal", "discard", "wheel"})
 FOR = {"cast": ("ycast", "ocast", "acast"), "draw": ("ydraw", "odraw", None),
        "enters": ("enters", "oenters", None), "dies": ("ydies", "odies", None),
        "discard": ("ydiscard", "odiscard", None),
-       "lose": (None, "olose", None)}
+       "lose": (None, "olose", None), "landfall": ("landfall", "oenters", None)}
 Heard = namedtuple("Heard", "effect filt tax limit price")
 
 
@@ -82,8 +82,8 @@ class Spell:
 
 def of_card(card, legend=False, power=None) -> Spell:
     b = card.body
-    return Spell(card.types, card.colours, legend or card.legend, card=card,
-                 kin=card.kin, mv=card.mv,
+    return Spell(card.types, card.colours, legend or card.legend,
+                 token=card.kind == "token", card=card, kin=card.kin, mv=card.mv,
                  power=(b.power if b is not None else 0)
                  if power is None else power,
                  flies=b is not None and b.reach and not b.reach_only)
@@ -103,8 +103,8 @@ def of_yours(card) -> Spell:
     from edhmc.engine import colours_of
     letters = "".join(k for k, word in (
         ("C", "Creature"), ("A", "Artifact"), ("E", "Enchantment"),
-        ("P", "Planeswalker"), ("I", "Instant"), ("S", "Sorcery"))
-        if word in card.types)
+        ("P", "Planeswalker"), ("I", "Instant"), ("S", "Sorcery"),
+        ("L", "Land")) if word in card.types)
     return Spell(letters, sum(CO.LETTERS[c] for c in colours_of(card)),
                  "Legendary" in card.tags or "Legendary" in card.types,
                  power=card.power or 0, mv=card.mv)
@@ -194,6 +194,8 @@ def tell(g, event, by, what=None, n=1, amount=0) -> None:
     `amount`: how much life."""
     if n <= 0 or OPP.game_over(g):
         return
+    if event == "landfall" and what is None:
+        what = Spell("L")
     before = so_far(g, event, by, what, n) if event in ("cast", "draw") else ()
     waiting = getattr(g, "deaths_waiting", None)
     for o in g.opponents:
@@ -249,10 +251,10 @@ def hear(g, o, when, by, what, n, before=(), amount=0) -> None:
                 if e.price and not pays(g, o, e.price):
                     continue
                 for _ in range(SX.times(o, card, when)):
-                    fire(g, o, card, when, e.effect, e.tax, by, amount)
+                    fire(g, o, card, when, e.effect, e.tax, by, amount, what)
 
 
-def fire(g, o, card, when, e, tax, by, amount=0) -> None:
+def fire(g, o, card, when, e, tax, by, amount=0, what=None) -> None:
     d, of = o.deck, id(card.base if card.taken else card)    # held for good
     if g.pod_event_depth:                # set off by another trigger: a loop?
         if d.fired.get(of, 0) >= CAP or g.pod_event_depth >= DEPTH:
@@ -267,12 +269,13 @@ def fire(g, o, card, when, e, tax, by, amount=0) -> None:
     elif tax or (e[0] in WAITS and getattr(g, "pod_seat", None) is None):
         d.owed.append((card, e, tax, when in THAT))
         return
-    settle(g, o, card, e, when in THAT, by, amount)
+    settle(g, o, card, e, when in THAT, by, amount, what)
 
 
-def settle(g, o, card, e, that_player, by, amount=0) -> None:
+def settle(g, o, card, e, that_player, by, amount=0, what=None) -> None:
     from edhmc import pod_decks as PD
     g.pod_event_depth += 1
+    heard, g.pod_heard = getattr(g, "pod_heard", None), what
     try:
         if that_player and e[0] == "hurt":
             PD.ping_player(g, o, by, e[1])
@@ -285,6 +288,7 @@ def settle(g, o, card, e, that_player, by, amount=0) -> None:
             PD.resolve(g, o, e, amount, card)
     finally:
         g.pod_event_depth -= 1
+        g.pod_heard = heard
 
 
 def pays(g, o, tax) -> bool:
@@ -325,13 +329,13 @@ def end_of_your_turn(g) -> None:
 def look(g) -> None:
     """What happened to you and to every player's life since the last time, for
     what the pod has that hears it: your creatures that entered or died, life
-    lost. Asked at the end of each turn, so these triggers come late, and what
+    lost. Whatever enters is heard, a land too (§0z363). Asked at the end of each turn, so these triggers come late, and what
     entered and died in between is not seen: a floor."""
     ears = [o for o in g.opponents if o.deck is not None and o.alive
             and o.deck.listens & SEEN]
     if not ears:
         return
-    now = [p for p in g.board if p.card.is_creature]
+    now = list(g.board)
     lives = [(None, g.your_life)] + [(o, o.life) for o in OPP.living(g)]
     was, g.pod_looked = getattr(g, "pod_looked", None), (now, lives)
     if was is None:
@@ -340,7 +344,7 @@ def look(g) -> None:
         if not any(p is q for q in was[0]):
             tell(g, "enters", None, yours(p))
     for p in was[0]:
-        if not any(p is q for q in now) and (p.is_token or any(
+        if p.card.is_creature and not any(p is q for q in now) and (p.is_token or any(
                 c is p.card for c in g.graveyard)):
             tell(g, "dies", None, yours(p))
     for who, life in lives:

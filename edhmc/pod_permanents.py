@@ -30,6 +30,7 @@ import random
 import edhmc.opponents as OPP
 import edhmc.pod_statics as SX
 from edhmc import pod_decks as PD
+from edhmc import pod_tricks as TR
 
 # What a card of the pod's library is to `opponents.land_drops`: a string, so
 # every rule there reads it as before, that also says which card it is.
@@ -277,7 +278,7 @@ def dearest_body(g, o) -> float:
     return float(o.body_pool[plan[0] % len(o.body_pool)].mv) if plan else 0.0
 
 
-def body_shift(g, o) -> tuple:
+def body_shift(g, o, extra=None) -> tuple:
     """`opponents.pod_pt_shift`, this opponent's own anthems, its creatures'
     included, and its lords and what its creatures wear (`pod_statics`)."""
     dp, dt = OPP.pod_pt_shift(g)[:2]
@@ -290,7 +291,7 @@ def body_shift(g, o) -> tuple:
                 for e in b.card.effects["static"]:
                     if e[0] == "anthem":
                         dp, dt = dp + e[1], dt + e[2]
-    return SX.Shift(dp, dt, SX.rules(o))
+    return SX.Shift(dp, dt, SX.rules(o, g, extra))
 
 
 def armed(g, o, bodies, combat) -> list:
@@ -428,7 +429,8 @@ def sweep(g, card, scope, x=None) -> int:
         fate = "exile"
     else:
         fate = "destroy" if OPP.wipe_destroys(card) else "dies"
-    n = sum(leave(g, o, p, fate) for o, p in swept(g, card, scope, x))
+    n = sum(leave(g, o, p, fate) for o, p in list(swept(g, card, scope, x))
+            if not TR.braced(o, card, creature=False))
     g.m["pod_perms_swept"] += n
     return n
 
@@ -508,9 +510,13 @@ def answered(g, name, reach, anything=False) -> bool:
     if isinstance(p, OPP.PodBody):
         if reach.targets and not OPP.pay_ward(g, p):
             return False
+        if TR.spared(g, o, p, answer_fate(name, reach), reach.targets):
+            return True                              # saved, §0z363
         PD.take(g, o, p, answer_fate(name, reach), by_you=True)
         g.m["pod_engines_answered"] += 1
         OPP.pod_gift(g, o, name)
+        return True
+    if TR.spared(g, o, p, answer_fate(name, reach), reach.targets):
         return True
     leave(g, o, p, answer_fate(name, reach))
     g.m["pod_perms_answered"] += 1

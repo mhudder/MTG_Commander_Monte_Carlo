@@ -4365,6 +4365,16 @@ draining 10 a turn for free. Who goes first is rolled; it is worth 0.12.
 (+0.0001 +-0.0041) while decks moved up to 0.035 against each other. No table was
 rebuilt. `KNOWN_ISSUES.md` §§0z358-0z362; queue items 56 and 62.
 
+## 2026-12-23 -- the rest of what the pod's cards do (§0z363)
+
+"Continue with the rest of the engine work in your previous message to me". What
+§0z360 and §0z361 listed as not modelled is modelled: rituals, free spells,
+protection spells, overruns, extra turns, sacrifice outlets, clones and copies,
+sizes that count, mulligans by colour. `threat_clock_shift` went from 0.7 to -3.2;
+the scripted kill ends 7% of games, from 21%. The mean held on fresh seeds
+(+0.0067 +-0.0039). Azusa's gain of the round before was traced to no single
+card. No table was rebuilt. `KNOWN_ISSUES.md` §0z363; queue item 62.
+
 ## Queued items closed 2026-12-22: item 56
 
 56. **THE SAME FLAT-RATE SHAPE IN THREE MORE PLACES (the owner, 2026-11-29:

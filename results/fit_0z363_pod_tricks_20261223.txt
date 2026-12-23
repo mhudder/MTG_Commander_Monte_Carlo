@@ -1,0 +1,44 @@
+Section 0z363, item 62: the rest of what the pod's cards do, and the one re-fit. Paired, seven active decks,
+turns=20. win = T20.
+
+STAGES at the old clock (0.7), seeds 5000.., N=300 a deck, each knob on top of the ones before
+  all ten off                 0.5067
+  pod_colour_mulligans        -0.0029 +-0.0032
+  pod_mana_text               -0.0005 +-0.0051
+  pod_free_spells             -0.0043 +-0.0035
+  pod_protects                -0.0105 +-0.0033
+  pod_more_statics            -0.0119 +-0.0033
+  pod_copies                  -0.0052 +-0.0039
+  pod_sac_outlets             -0.0052 +-0.0020
+  pod_extra_turns             +0.0005 +-0.0011
+  pod_overruns                -0.0114 +-0.0030
+  pod_alpha_strikes           +0.0014 +-0.0043   -> 0.4567
+  the commit before (6b38615) on the same seeds 0.5310; the new census alone -0.0248 +-0.0114, mostly decks
+  dealt again between archetypes
+
+FIT, mean T20 by threat_clock_shift
+  seeds 5000.., N=600     the commit before 0.5340 | 0.7 0.4767 | -1.5 0.5076 | -4 0.5360
+  seeds 120000.., N=1200  the commit before 0.5356 | -3.2 0.5371 | -4.2 0.5435
+  chosen: -3.2
+
+GRADE, seeds 100000..102999, N=3000 a deck, used for nothing else: the commit before (6b38615) -> this
+(route: 1 the pod's cards and combat, 2 a kill, 3 decked, 4 your own turn, 5 other; 1 and 2 of "after" were
+swapped by a wrong label here, fixed since: see the next block)
+rendmaw     n=3000 T20 0.3470->0.3717 +0.0247 se 0.0106  countered 0.43->0.46
+lorehold    n=3000 T20 0.4737->0.4883 +0.0147 se 0.0109  countered 0.49->0.50
+karlov      n=3000 T20 0.6057->0.6203 +0.0147 se 0.0100  countered 0.53->0.58
+tivit       n=3000 T20 0.6300->0.6097 -0.0203 se 0.0096  countered 0.48->0.50
+shilgengar  n=3000 T20 0.5047->0.5187 +0.0140 se 0.0107  countered 0.42->0.43
+azusa       n=3000 T20 0.5467->0.5557 +0.0090 se 0.0104  countered 0.55->0.57
+dathonlist  n=3000 T20 0.5990->0.5890 -0.0100 se 0.0108  countered 0.56->0.58
+mean +0.0067 se 0.0039
+before T20 0.5295 won by T10 0.0000 turns 10.34 routes {0: 0.5305, 1: 0.2369, 2: 0.2144, 3: 0.0019, 4: 0.0079, 5: 0.0085} stolen you 0.0764 rival 0.0310
+after T20 0.5362 won by T10 0.0000 turns 10.45 routes {0: 0.5384, 1: 0.0522, 2: 0.3908, 3: 0.002, 4: 0.0068, 5: 0.0098} stolen you 0.0794 rival 0.0319
+
+HOW GAMES END, the label fixed, seeds 100000..100599, N=600 a deck, T20 0.5314
+  not lost 0.534 | the pod's cards and combat 0.3793 | a kill 0.0671 | decked 0.0019 | your own turn 0.0081 | other 0.0095
+
+AZUSA'S GAIN OF 0z362, step by step, seeds 90000.. (azusa N=2000; the other six N=500 each)
+                     9c59cf0's pod   scores, census   static text   real boards   rolled seat   clock 0.7
+  azusa              0.5165          0.5365           0.5215        0.4905        0.4505        0.5520
+  the other six      0.5243          0.5387           0.5183        0.4900        0.4350        0.5223

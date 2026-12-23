@@ -44,6 +44,7 @@ from edhmc import pod_colours as CO               # §0z354, §0z355
 from edhmc import pod_statics as SX               # §0z360; so does this
 from edhmc import pod_events as EV                # §0z357; reads this module
 from edhmc import pod_theft as TH                 # §0z356; so does this
+from edhmc import pod_tricks as TR                # §0z363; so does this
 
 
 def at_once(step):
@@ -273,6 +274,12 @@ class Opponent:
     # lands (`pod_decks.Deck`), or None with the switch off.
     deck: object = None
     commander_away: bool = False        # stolen (§0z356)
+    # §0z363 (`pod_tricks`): "life" or "ring", what protects it until its next
+    # turn; what phased out; and its answer to your sweeper on the stack.
+    shield: object = None
+    pt_base: dict = field(default_factory=dict)     # `_shift_body`
+    phased: object = None
+    braced: object = None
 
     _pcache: object = None
 
@@ -703,7 +710,9 @@ POD_DEFAULTS = {
     # 4.1 -> 0.7: the re-fit after §§0z358-0z362. The table reads a rival's real
     # board and you no longer always start, so the kills come near when the
     # brackets say (0 is `make_pod`'s own turn).
-    "threat_clock_shift": 0.7,
+    # 0.7 -> -3.2: the re-fit after §0z363, whose pod wins with its cards:
+    # overruns, extra turns, sacrifices. The clock is what is left over.
+    "threat_clock_shift": -3.2,
     "pod_responses": True,
     # §0z264, the owner, 2026-11-26: "take the cost cap". An arriving body
     # costs at most its opponent's sources this turn. `experiment.
@@ -831,6 +840,22 @@ POD_DEFAULTS = {
     "pod_threat_from_board": True,
     # What their cards do by being there (`pod_statics`, §0z360).
     "pod_static_text": True,
+    # §0z363, `pod_tricks` and `pod_copies`: rituals, untapped lands and mana
+    # creatures that make more than one; spells that are free with a commander
+    # or for a card; protection spells; overruns and what a creature gets as it
+    # attacks; extra turns; free sacrifice outlets; copies, blinks and mass
+    # reanimation; sizes that count, doubled damage, "enters tapped" and
+    # proliferate; and hands whose lands cast nothing thrown back.
+    "pod_mana_text": True,
+    "pod_free_spells": True,
+    "pod_protects": True,
+    "pod_overruns": True,
+    "pod_alpha_strikes": True,      # an attack that kills as its board stands
+    "pod_extra_turns": True,
+    "pod_sac_outlets": True,
+    "pod_copies": True,
+    "pod_more_statics": True,
+    "pod_colour_mulligans": True,
 }
 
 
@@ -1356,9 +1381,10 @@ def _bottom(hand: list, k: int) -> tuple:
     return hand, out
 
 
-def opening_hand(r, template) -> tuple:
+def opening_hand(r, template, playable=None) -> tuple:
     """(hand, library) under the owner's mulligan rule (2026-11-20), the
-    library in draw order. `r` shuffles."""
+    library in draw order. `r` shuffles. `playable`: of a hand with the lands
+    for it, does it do anything (§0z363)?"""
     for k in range(0, POD_HAND - POD_MIN_HAND + 2):
         lib = list(template)
         r.shuffle(lib)
@@ -1367,6 +1393,8 @@ def opening_hand(r, template) -> tuple:
         lands = hand.count("land")
         last = POD_HAND - counted <= POD_MIN_HAND
         keep = (2 <= lands <= 5) if k == 0 else (lands >= 2 or last)
+        if keep and playable is not None and not last:
+            keep = playable(hand)
         if keep:
             hand, bottom = _bottom(hand, counted)
             return hand, rest + bottom
@@ -1585,6 +1613,9 @@ def pod_token(g, o, kind, p, t, fly=False, n=1, announce=True,
     if heard:
         bodies_entered(g, o, before)
     if o.deck is not None:
+        if n > 0 and pod_bodies_on(g) and SX.enters_tapped(g, o):  # §0z363
+            for k in range(max(0, len(o.bodies) - n), len(o.bodies)):
+                TR.tap(o, k)
         EV.tell(g, "enters", o, EV.of_body(PodBody(t, 0, False, p, kin=kin,
                                                    reach=fly)), n)
 
@@ -1655,6 +1686,9 @@ def mana_creature_mana(g, o) -> float:
     if not pod_knob(g.cfg, "pod_mana_creatures") or not pod_bodies_on(g):
         return 0.0
     n = sum(1 for b in pod_bodies(g, o) if b.mana)
+    if o.deck is not None:                                       # §0z363
+        n = (sum(SX.tap_mana(o, b) for b in o.bodies if b.mana)
+             + SX.tapped_for_mana(g, o) + SX.more_mana(o, n))
     if n:
         g.m["pod_mana_creature_mana"] += n * MANA_CREATURE_MANA
     return n * MANA_CREATURE_MANA
@@ -2816,6 +2850,10 @@ def answer_pieces(g, name: str, reach: Reach, anything=False) -> int:
         if pick is None or (reach.targets
                             and not pay_ward(g, pick[0].pieces[pick[1]])):
             break
+        if TR.piece_spared(g, *pick, PP.answer_fate(name, reach),
+                           reach.targets):
+            done += 1                                            # §0z363
+            continue
         remove_threat_piece(g, *pick)
         piece_exiled(g, *pick, name)                    # §0z269
         pod_gift(g, pick[0], name)                      # §0z241
@@ -2969,7 +3007,9 @@ def wipe_threat_pieces(g, card, scope=None, x=None) -> int:
     if not pod_threats_on(g):
         return others
     n = 0
-    for o, k in wipe_takes(g, card, scope, x):
+    for o, k in list(wipe_takes(g, card, scope, x)):
+        if TR.braced(o, card, creature=False):
+            continue
         remove_threat_piece(g, o, k)
         n += 1
     g.m["threat_wipe_pieces"] += n
@@ -3998,7 +4038,7 @@ def _spot_at_you(g, rolls, victim=None, opp=None, answer=None,
     if text is None:
         pod_spend(g, opp, _removal.SPOT_SPELL_MV, "spot")   # §0z237
     elif what != "ability":
-        PD.spend_answer(g, opp, card, card.mv, what)
+        PD.spend_answer(g, opp, card, SX.cost(opp, card), what)
     if mother_protects(g, victim):        # her {T}, §0z118
         return
     # Optional protocol hook (§0z261): a creature that protects ITSELF at
@@ -4591,6 +4631,8 @@ def own_wipe_pod_kill(g, card, o) -> float:
     """Resolve your sweeper against one opponent under `pod_bodies`. Returns
     how many of their creatures died."""
     before = o.creatures
+    if TR.braced(o, card):                         # §0z363
+        return 0.0
     rule = own_wipe_body_rule(g, card)
     exiled = wipe_exiles(g, card)                  # §0z323
     if rule == "keep_one":
@@ -5369,7 +5411,8 @@ def _countered(g, card, spell_index: int) -> bool:
             held = PD.counter_for(
                 opp, creature="Creature" in card.types,
                 instant="Instant" in card.types or "Sorcery" in card.types,
-                enchantment="Enchantment" in card.types) if opp.alive else None
+                enchantment="Enchantment" in card.types, g=g,
+                stake=threat) if opp.alive else None
             if held is None:
                 continue
         elif opp.counters_left <= 0 or not (old or opp.alive):
@@ -5386,7 +5429,8 @@ def _countered(g, card, spell_index: int) -> bool:
                 g.m["counters_shielded"] += 1
                 return False
             if held is not None:
-                PD.spend_answer(g, opp, held, held.mv, "counter")
+                PD.spend_answer(g, opp, held, SX.cost(opp, held), "counter")
+                PD.trigger(g, opp, held, "cast")
             else:
                 opp.counters_left -= 1  # counterspells are a finite resource
                 pod_spend(g, opp, COUNTER_SPELL_MV, "counter")      # §0z239
@@ -6451,7 +6495,7 @@ def body_taps_to_attack(b) -> bool:
 def pod_gain_life(g, o, n: float, why: str = "lifelink") -> None:
     """Opponent `o` gains `n` life (119.3). Nothing of yours stops it: no
     deck holds a "can't gain life" (checked against Scryfall, §0z341)."""
-    if n > 0 and o.alive:
+    if n > 0 and o.alive and o.shield != "life":
         o.life += n
         g.m[f"pod_{why}"] += n
         EV.tell(g, "gain", o)
@@ -6676,7 +6720,8 @@ def seat_attack(g, i) -> None:
     # What the formula would have dealt this turn, before prevention: the
     # bridge's target, counted beside what the rolls offered (§0z199).
     g.m["chip_formula_equiv"] += chip_amount(g, opp, share)
-    rivals = rival_combat_on(g) and bool(others) and share < 1.0
+    open_to = TR.open_to(others)                                 # §0z363
+    rivals = rival_combat_on(g) and bool(open_to) and share < 1.0
     sent, at_rival = [], {}
     bodies = PP.armed(g, opp, bodies, combat)                    # §0z344
     tax = tax_per_attacker(g)
@@ -6691,7 +6736,7 @@ def seat_attack(g, i) -> None:
             continue
         if r_aim >= share:
             if rivals:                                    # A4, §0z200
-                o = rival_target(g, others, (r_aim - share) / (1.0 - share))
+                o = rival_target(g, open_to, (r_aim - share) / (1.0 - share))
                 at_rival.setdefault(id(o), (o, []))[1].append(k)
             continue
         if not by_mana and r_tax >= through:
@@ -6716,6 +6761,8 @@ def seat_attack(g, i) -> None:
         sent = [k for k in sent if k in paid]
         g.m["pod_attack_offered"] += sum(bodies[k].power for k in sent)
     dead = set()                       # the attacker's bodies that die
+    bodies = TR.on_attack(g, opp, bodies, sorted(
+        sent + [k for _o, ks in at_rival.values() for k in ks]))
     if sent:
         _attack_you(g, opp, bodies, sent, dead)
     rival_losses = []
@@ -6934,10 +6981,12 @@ def _attack_rival(g, opp, bodies, rival, ks, dead) -> float:
     for k in ks:
         opp.body_tapped[k] = body_taps_to_attack(bodies[k])
     atk, asg = plan(ks, count=True)
+    dmg = float(sum(got_through(a, asg.get(a.k)) for a in atk))
+    if TR.last_stand(g, rival, life_loss(rival, dmg)):            # §0z363
+        return 0.0
     PD.fought(opp, bodies, ks,
               [a.k for a in atk if got_through(a, asg.get(a.k)) > 0])
     g.m["rival_attacks"] += len(ks)
-    dmg = float(sum(got_through(a, asg.get(a.k)) for a in atk))
     hit = _pod_commander_hit(lambda a: bodies[a.k], atk, asg)
     if hit > 0:
         rival.rival_cmdr[seat] = rival.rival_cmdr.get(seat, 0.0) + hit
@@ -7300,6 +7349,8 @@ def life_loss(o, n: float) -> float:
     only by `curse_opponent`, so every deck without Selenia reads `n` back
     unchanged and its numbers cannot move.
     """
+    if o.shield == "life":
+        return 0.0            # "your life total can't change" (§0z363)
     return 2.0 * n if o.cursed else n
 
 
@@ -7510,6 +7561,9 @@ def _attack_groups(g, attackers, scale=1.0, bonus=0.0):
     groups [[defender, its attackers], ...] and the aimed commander, or
     (None, None) with nobody alive. Reads; writes nothing."""
     alive = sorted(living(g), key=lambda o: o.life)
+    if not alive:
+        return None, None
+    alive = TR.open_to(alive)                   # §0z363: The One Ring
     if not alive:
         return None, None
     alive = PP.open_defenders(alive)            # §0z344: past a Propaganda
@@ -7731,6 +7785,10 @@ def combat_damage(g, attackers: list, scale: float = 1.0,
         blocks = [] if trades else None
         dealt = damage_through(g, group, defender=opp,
                                unblocked=through, assign=blocks) * scale
+        if TR.last_stand(g, opp, life_loss(opp, dealt)):          # §0z363
+            for p in group:
+                g.combat_dealt[id(p)] = (p, 0, False)
+            continue
         if trades:
             assigned.append((opp, blocks))
             pod_gain_life(g, opp, _blocker_link(     # §0z341, with 510.2
@@ -8179,6 +8237,22 @@ def before_your_first_turn(g) -> None:
         g.held_seen = {id(p): p for p in g.board}
 
 
+MOST_EXTRA_TURNS = 3        # in a row, of one opponent's
+
+
+def seat_turns(g):
+    """(seat, opponent, is it an extra turn) in turn order. An extra turn is
+    taken right after the one that made it (500.7, §0z363)."""
+    for i, o in enumerate(g.opponents):
+        yield i, o, False
+        for _ in range(MOST_EXTRA_TURNS):
+            if o.deck is None or not o.alive or o.deck.extra <= 0:
+                break
+            o.deck.extra -= 1
+            g.m["pod_extra_turns"] += 1
+            yield i, o, True
+
+
 def _pod_seat_round(g, before_act=None, seats=None) -> None:
     """THE POD'S ROUND AS THREE TURNS, IN SEAT ORDER (§0z179; the owner,
     2026-11-07). `pod_phase`'s old round was ordered by KIND -- every
@@ -8218,8 +8292,9 @@ def _pod_seat_round(g, before_act=None, seats=None) -> None:
     before = {p.card.name for p in g.board if p.card.name in watch}
     first = True
     EV.end_of_your_turn(g)                       # §0z357: owed since then
+    SX.tap_yours(g)                              # §0z363
     try:
-        for i, opp in enumerate(g.opponents):
+        for i, opp, again in seat_turns(g):
             if game_over(g):
                 break
             if not old and not opp.alive:
@@ -8231,6 +8306,9 @@ def _pod_seat_round(g, before_act=None, seats=None) -> None:
                 break
             g.pod_seat = i
             pod_untap(g, i)                   # 502.3; §0z237
+            for o in g.opponents:             # Seedborn Muse, §0z363
+                if o is not opp and o.deck is not None:
+                    SX.untaps(g, o)
             PP.upkeep(g, i)                   # §0z344: what its engines give
             if game_over(g):
                 break
@@ -8257,13 +8335,15 @@ def _pod_seat_round(g, before_act=None, seats=None) -> None:
             PP.heard_rocks(g, opp)            # §0z344: cast this turn
             if game_over(g):
                 break
-            charge_pieces(g, opp)             # §0z237: cast before answered
-            respond_to_pieces(g, seat=i)
+            if not again:                     # the clock counts rounds
+                charge_pieces(g, opp)         # §0z237: cast before answered
+                respond_to_pieces(g, seat=i)
             if first or getattr(g, "pod_pieces_per_seat", False):
                 window = getattr(g, "pod_pieces_window", None)
                 if window is not None:
                     window()
-            resolve_clock_seat(g, i)
+            if not again:
+                resolve_clock_seat(g, i)
             if game_over(g):
                 break
             if first and before_act is not None:
@@ -8322,6 +8402,9 @@ def _pod_seat_round(g, before_act=None, seats=None) -> None:
     if game_over(g):
         return
     end_step_answers(g)                # the end of the last seat's turn
+    for o in g.opponents:              # your untap step, §0z363
+        if o.deck is not None:
+            SX.untaps(g, o)
     after = {p.card.name for p in g.board if p.card.name in watch}
     for _ in before - after:
         g.m["test_card_answered"] += 1
@@ -9175,11 +9258,13 @@ def _clock_seat(g, i, rolls_t) -> bool:
         g.your_life = 0.0
         return True
     if others:
-        victim = max(others, key=lambda o: rival_threat(g, o))
-        victim.alive = False
-        victim.life = 0.0
-        left_the_game(g, victim)
-        victim.creatures = 0.0
+        hit = [o for o in others if not o.shield]                 # §0z363
+        if hit:
+            victim = max(hit, key=lambda o: rival_threat(g, o))
+            victim.alive = False
+            victim.life = 0.0
+            left_the_game(g, victim)
+            victim.creatures = 0.0
         # An opponent who just eliminated somebody has not stopped being a
         # problem. Re-arm their clock so surviving one resolution does not
         # make you safe for the rest of the game.
@@ -9362,6 +9447,7 @@ def resolve_own_wipe(g, spare_own=False, card=None):
     early = g.cfg.get("wipe_zombies_survive", True)
     g.wipe_modes = PP.modes(g, card)             # one choice, both sides, §0z344
     victims = own_wipe_victims(g, card, paid) if early else None
+    TR.brace(g, card)                            # §0z363
     others = wipe_threat_pieces(g, card)         # item 24, change 2
     pod_killed = 0.0
     for o in living(g):

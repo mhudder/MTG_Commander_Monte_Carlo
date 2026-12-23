@@ -36,6 +36,7 @@ Read this before changing code: what else a change touches.
                           does, into decks/_pod_decks.py (§0z348)
    ─ pod_deck_statics.py   its grammar: what a filter names, what a static ability does
                           (§0z360, §0z361)
+   ─ pod_deck_tricks.py   the rest of it: pumps, copies, mana, protection (§0z363)
    ─ return_rank.py       decks/_return_rank.py from a cache (§0z277)
    ─ audit_cards.py       every card against Scryfall
    ─ card_known.py        is a card already in a list, catalog, candidates batch, the
@@ -108,7 +109,11 @@ Read this before changing code: what else a change touches.
                           the code that makes it, it triggers each time (§0z357),
                           and hears only what its text names (§0z361)
    edhmc/pod_statics.py   what its cards do just by being there: lords, cheaper
-                          spells, extra lands, haste from Equipment (§0z360)
+                          spells, extra lands, haste from Equipment (§0z360),
+                          sizes that count, doubled damage (§0z363)
+   edhmc/pod_tricks.py    its cards that work for a moment: rituals, free spells,
+                          protection spells, pumps, outlets, extra turns (§0z363)
+   edhmc/pod_copies.py    clones, token copies, blinks, mass reanimation (§0z363)
    edhmc/pod_theft.py     what it takes control of, and how it comes back (§0z356)
    edhmc/pod_kills.py     a combat kill as that opponent's attack, with its own
                           creatures (§0z346); called from its combat step

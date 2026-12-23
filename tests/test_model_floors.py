@@ -19,6 +19,11 @@ rule), which is where its few wins come from.
 three opponents alive (two rivals), read by wrapping `opponents._clock_seat`
 without changing it. 1/3 is the share of a board no scarier than the rivals'.
 
+THE SHARES ARE READ IN GAMES OF THEIR OWN since §0z363 (`N_SHARE` a leg, the
+clock at `SHARE_CLOCK`): the pod wins with its cards now, so at the default
+clock a kill fires with three opponents alive 2 to 8 times in 300 games, and
+a mean over those is noise. The scale is what B and C ask about, not the clock.
+
 CASES (every active deck in each; a case fails if any deck is outside)
   A  FLOOR: "nothing" wins under 0.08 and loses over 0.88 at T20.
      §0z192 at N=1,500: wins 0.000-0.047, losses 0.917-0.964.
@@ -57,8 +62,8 @@ MUTATIONS, WRITTEN BEFORE THE FIRST RUN, exact sets:
   every clock is aimed at you (its roll always under your share) -> D
     (since §0z346 with every kill in the main phase: aimed alone it no longer
     breaks D, because a combat kill that is not lethal is held; since §0z352
-    with the clocks `AIMED_SOONER` rounds sooner too, the pod's own having
-    moved later in that re-fit)
+    with a sooner clock too, `AIMED_CLOCK`, the pod's own having moved later
+    in that re-fit and again in §0z363's)
 
   The share is read inside `_clock_seat` BEFORE the aim is rolled, so the
   second mutation leaves B and C's numbers as they were; it ends every game
@@ -80,7 +85,9 @@ from edhmc.registry import ACTIVE, DECKS
 MUTATE = "--mutate" in sys.argv
 N = 300
 SEED0 = 5000
-AIMED_SOONER = 5.0
+AIMED_CLOCK = 5.7           # `threat_clock_shift` under the second mutation
+N_SHARE = 120
+SHARE_CLOCK = 4.1           # the clock the band was last read at (§0z359)
 PASS, FAIL = [], []
 
 FLOOR_WIN, FLOOR_LOSS = 0.08, 0.88
@@ -116,22 +123,28 @@ def do_nothing(deck):
 
 
 def leg(deck_name, nothing):
+    won, lost, _s, _f = play(deck_name, nothing, N)
+    return (won, lost) + play(deck_name, nothing, N_SHARE, SHARE_CLOCK)[2:]
+
+
+def play(deck_name, nothing, n, clock=None):
     lst, cmd = build_pending(deck_name)
     if nothing:
         lst = do_nothing(lst)
     cfg = dict(DEFAULT_CFG, turns=20, watch=frozenset())
     if _INNER[0] is not _REAL_SEAT:
-        cfg["threat_clock_shift"] = AIMED_SOONER + OPP.pod_knob(
-            cfg, "threat_clock_shift")
+        clock = AIMED_CLOCK
+    if clock is not None:
+        cfg["threat_clock_shift"] = clock
     sim = DECKS[deck_name].sim
     del _FIRES[:]
     won = lost = 0
-    for s in range(N):
+    for s in range(n):
         r = sim(lst, cmd, dict(cfg), SEED0 + s)
         won += r["result"] == "win"
         lost += r["result"] == "loss"
     share = sum(_FIRES) / len(_FIRES) if _FIRES else float("nan")
-    return won / N, lost / N, share, len(_FIRES)
+    return won / n, lost / n, share, len(_FIRES)
 
 
 def check(label, ok, detail):

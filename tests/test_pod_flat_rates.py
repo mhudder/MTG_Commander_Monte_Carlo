@@ -259,6 +259,12 @@ def run_cases():
           235 <= n <= 315, True)
 
     g = rgame(MARCH, ARASTA)
+    for o in g.opponents:                    # one counterspell at the table
+        o.deck.hand = []
+    from edhmc.pod_decks import cards
+    g.opponents[0].deck.hand = [next(c for c in cards()
+                                     if c.name == "Counterspell")]
+    g.opponents[0].deck.coloured = False
     got = OPP.countered(g, SPELL, 0)
     check("F ON: countered -- one Elephant, one Spider, heard once",
           (got, made(g)), (True, (1, 1)))

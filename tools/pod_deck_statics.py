@@ -162,8 +162,9 @@ def heard_by(line) -> list:
             out.append(("etb", None))
         return out, line[m.end():]
     m = MADE.match(line)
-    if m:                                        # the sacrifice is not heard
-        return [("enters", "token")], line[m.end():]
+    if m:
+        return [("enters", "token")] + (
+            [("ysac", "token")] if "sacrifice" in m[0] else []), line[m.end():]
     m = DIE.match(line)
     if m:
         filt = filter_of(m["what"] + (m["post"] or "") + (m["post2"] or ""))

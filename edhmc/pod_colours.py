@@ -10,8 +10,7 @@ the sets of its colours), and is paid for with the least flexible that fit; so
 is the generic part. `pod_coloured_mana` False is the pod before.
 
 NOT COLOURED, said out loud: an activated ability's cost, an overload, a
-route's pieces (the clock says when those come down), and mulligans, which
-count lands only.
+route's pieces (the clock says when those come down).
 
 PROTECTION (702.16b-e): what has it from a quality can't be targeted by, can't
 be blocked by and takes no damage from a source with that quality; "hexproof
@@ -63,7 +62,7 @@ def untap(g, o, creatures) -> None:
         if p.role == "mana":
             d.pool += [rock_mask(p)] * int(p.a)
     d.pool += [(b.card.makes if b.card is not None else 0) or ANY
-               for b in creatures]
+               for b in creatures for _ in range(SX.tap_mana(o, b))]
     sync(o)
 
 
@@ -97,14 +96,14 @@ def can_pay(o, card, mana=None) -> bool:
     """Can `o` cast this card for its cost with `mana` of what it has?"""
     if SX.cost(o, card) > (o.mana_left if mana is None else mana) + 1e-9:
         return False
-    return (not o.deck.coloured or not card.needs
+    return (not o.deck.coloured or not card.needs or SX.free(o, card)
             or fits(sync(o), card.needs))
 
 
 def pay(o, card) -> None:
     """The coloured part of `card`'s cost, taken from the pool as its mana
     value leaves `mana_left` (the caller's next line)."""
-    if not o.deck.coloured or not card.pips:
+    if not o.deck.coloured or not card.pips or SX.free(o, card):
         return
     pool = sync(o)
     for pip in sorted(card.pips, key=lambda q: sum(bool(m & q) for m in pool)):

@@ -52,7 +52,8 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
     a Farewell cast on turn 2 exiles cards, and B counts those turns exactly)
   a counterspell hits anything                  -> J
   no text does anything                         -> K, L, T
-  its route is any other card                   -> M
+  its route is any other card                   -> B, M  (B since §0z363: a
+    piece cast early was exiled by turn 2, and B does not count exile)
   no turn is too early                          -> N
   you never attack a planeswalker               -> O
   no damage is marked                           -> P
@@ -215,8 +216,9 @@ def run_cases():
             n = (len(everything(o)) + len(d.graveyard) + d.lands
                  + int(o.gift_lands) + sum(        # not what it stole
                      p.card is None or not p.card.taken for p in o.perms)
-                 + sum(b.card is not None and not b.cmdr and not b.card.taken
-                       for b in o.bodies)
+                 + sum(b.card is not None and not b.cmdr and (
+                     not b.card.taken or b.card.owner is o     # its Clone
+                     and b.card.kind != "token") for b in o.bodies)
                  + played.get(id(o), 0))
             sizes.append(n)
             if OPP.pod_turn(g) <= 2:
@@ -522,7 +524,8 @@ def main():
         o.deck.hand.insert(0, FOREST)
         return FOREST
 
-    def any_counter(o, creature=False, instant=False, enchantment=False):
+    def any_counter(o, creature=False, instant=False, enchantment=False,
+                    g=None, stake=0.0):
         return next((c for c in o.deck.hand if c.kind == "counter"
                      and c.mv <= o.mana_left), None)
 
@@ -547,7 +550,7 @@ def main():
         "no text does anything":
             ({"K", "L", "T"}, PD, "trigger", lambda *a, **k: None),
         "its route is any other card":
-            ({"M"}, PD, "reserved", lambda o, c: False),
+            ({"B", "M"}, PD, "reserved", lambda o, c: False),
         "no turn is too early":
             ({"N"}, OPP, "first_attack", lambda g: 1),
         "you never attack a planeswalker":
