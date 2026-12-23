@@ -4423,3 +4423,82 @@ card. No table was rebuilt. `KNOWN_ISSUES.md` §0z363; queue item 62.
     (`_pod_mana.POD_SPELL_SHARE`). Polluted Bonds is built and pinned, not
     re-measured. **ON since 2026-12-22 (§0z359, the owner: "yes, do the
     threat scale and items 1-3"). DONE**; its rebuild is item 62's.
+
+## Queued items closed 2026-12-23: item 62
+
+Moved verbatim from `docs/QUEUE.md`. The last word is §0z370.
+
+62. **THE CORE ENGINE BEFORE THE NEXT REBUILD (the owner, 2026-12-21).** "i
+    would like to work on the core engine itself before rebuilding, to avoid
+    continuously rebuilding while making improvements." **No rebuild until
+    the owner calls it.** The rules errors the review found are FIXED
+    (§0z340). What it found NOT MODELLED is listed there, for the owner to
+    pick from. **The first two are DONE** (§0z341, 2026-12-21): keywords on
+    the pod's bodies and the pod's commanders, both on, `incidental_rate`
+    re-fitted 1.80 -> 1.37. **Real creatures DONE** (§0z342, 2026-12-22):
+    each of the pod's bodies is a played card at its own price.
+    **Haste, flash, indestructible and ward DONE** (§0z343, 2026-12-22), and
+    a fault of §0z342's with them: creatures the pod never paid for.
+    **The pod's permanents as objects DONE** (§0z344, 2026-12-22).
+    **RESUME HERE** (the owner, 2026-12-22: "proceed with the next two big
+    changes (a proper stack and pod playing out kills as real combat)", no
+    check-ins). Each is its own section, test, re-fit and commit:
+    1. A STACK: DONE, §0z345.
+    2. A COMBAT KILL AS A COMBAT: DONE, §0z346.
+    3. The re-fit: DONE with it (§0z346 has the grade).
+    **At the rebuild**, which the owner calls: `git apply
+    results/ablation_reasons_0z344.patch` first (the tables print those lines).
+    **The small gaps those left are CLOSED** (§0z347, 2026-12-22): Aura
+    Shards, Haywire Mite and Venser's -2 at the pod's permanents, and the
+    creature tokens your cards give the pod.
+    **The pod plays real decks: DONE 2026-12-22** (the owner: "yes, build all
+    of those in that order, no rebuild yet"), one re-fit for all five:
+    A. a real deck and hand for each opponent (§0z348);
+    B. its creatures' text (§0z349); C. its other permanents' (§0z350);
+    D. no fixed first turns (§0z351);
+    E. its planeswalkers attacked, damage marked, hexproof (§0z352).
+    Left out by the owner's yes: poison, extra combats, land destruction,
+    countering abilities. (Your seat is rolled since §0z362.)
+    **The four gaps those left: DONE 2026-12-22** (the owner: "look into
+    Azusa's drop and fix those gaps, no rebuild yet"), one re-fit: coloured
+    mana (§0z354), protection (§0z355), stealing (§0z356), every "whenever"
+    each time (§0z357). Azusa's drop was mostly the whole table's counterspells, and
+    rivals now counter each other too (§0z353).
+    **What is next is the owner's**: the one rebuild, or more engine work.
+    **The last round: DONE 2026-12-22** (the owner: "yes, do the threat scale
+    and items 1-3, randomise the seat"), one re-fit: one threat scale
+    (§0z358), item 56 and rivals judged by their boards (§0z359), static
+    abilities (§0z360), triggers by their text (§0z361), a rolled seat
+    (§0z362). Every table is older than all of it.
+    **The rest of the pod's cards: DONE 2026-12-23** (the owner: "Continue with
+    the rest of the engine work"), §0z363: protection spells, overruns, copies,
+    rituals, outlets, extra turns, one re-fit.
+    **THE PLAN THE OWNER CALLED, 2026-12-23** ("adding in the extra combats, land
+    destruction and poison before proceeding with items 1-3, followed by a
+    rebuild of all 7 tables and a remeasure of Loreholds swaps after that ...
+    please consider checkpoints if a usage limit is reached"). **RESUME AT THE
+    FIRST STEP NOT MARKED DONE.** Each is committed and pushed by itself:
+    - S1. DONE, §0z365. Extra combats, the pod's (none is in your lists).
+    - S2. DONE, §0z366. Land destruction, both ways. Land LOCKS left out.
+    - S3. DONE, §0z367. Poison.
+    - S4. MERGED INTO S8: S1-S3 alone wanted -4.4 (0.5370 against the 0.5368 of
+      `73e7caa`, seeds 120000..121199); S7 moved it again, so one fit does both.
+    - (S7 is taken BEFORE S5: a policy tuned before an engine change is tuned again.)
+    - S5. DONE, §0z369: no default changes. The pilot's policies re-read against the new pod: knob liveness, then
+      the live ones swept; a better value is adopted on fresh seeds and listed
+      for the owner. No deck list changes.
+    - S6. DONE, §0z369: none found. A hunt for stuck and extreme games, tens of thousands a deck, a time
+      limit on each.
+    - S7. DONE, §0z368. The small gaps: Perch Protection's extra turn (`turns_owed`), the
+      pod's protection spells in combat and against a counterspell, your enter
+      triggers on what a pod's Living Death returns, the audits' clauses; what
+      the pod's removal gives its victim (Beast Within's Beast, Path's land,
+      Swords' life); Boseiju and Otawara from its hand.
+    - S8. DONE, -1.3 (§0z368); S5 moved nothing.
+    - S9. DONE, §0z370. The rebuild of all seven active tables, the parallel-rebuild skill,
+      after `git apply results/ablation_reasons_0z344.patch` (applied). LAUNCHED
+      2026-12-23 06:55 UTC at `49a9868`, seven sessions tagged `rebuild-49a9868`;
+      expect 40 minutes (rendmaw) to 2 hours (azusa). Then the skill's step 3 on,
+      and re-render trostani's and house's tables, whose notes the patch rewords.
+    - S10. DONE: all three stand, `results/restage_20261223.txt`; Timesifter is not
+      recommended (§0z364). Lorehold's three staged swaps and Timesifter (§0z364) re-measured.

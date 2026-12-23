@@ -31102,3 +31102,38 @@ Seven of the pod's modules were in no fingerprint (`cache_manifest.SHARED`): a c
 **The fix moves no table**: all 15,000 baseline games of each of the seven staged
 lists, the whole output at T10 and T20, `d52304d` against `f77fe45`: 105,000 of 105,000
 identical. So the legs' caches, built before it, stand.
+Each shard was merged in a tree at the commit its leg measured, then VERIFIED on that.
+
+### What moved, N=15,000, against the tables of 2026-12-19 (§0z336)
+
+| deck | baseline T20 | baseline T10 | rows past their wider bar |
+|---|---|---|---|
+| rendmaw | 0.3579 -> 0.3549 | 0.1041 -> 0.1231 | 25 of 64 |
+| lorehold | 0.4592 -> 0.4757 | 0.2816 -> 0.2908 | 21 of 65 |
+| karlov | 0.5894 -> 0.6242 | 0.3276 -> 0.3825 | 19 of 64 |
+| tivit | 0.5801 -> 0.6092 | 0.3886 -> 0.4425 | 29 of 64 |
+| shilgengar | 0.4820 -> 0.5153 | 0.0739 -> 0.1062 | 25 of 64 |
+| azusa | 0.5800 -> 0.5448 | 0.3779 -> 0.3384 | 22 of 58 |
+| dathonlist | 0.6925 -> 0.5969 | 0.3668 -> 0.2943 | 23 of 62 |
+
+**No row that is significant in both tables changed sign, in any deck.** The pod is
+re-fitted to hold the mean, so a deck's change is against the others' (§0z195).
+
+- **Dathon's list fell 0.096, and its cause is on record**: it was scored low on
+  `Card.threat` (§0z358, -0.0585 +-0.0082 by itself). Replayed at 15 commits between
+  the two tables (seeds 320000..321999), nothing moved it past its bar before
+  §0z354-§0z358 (-0.046 +-0.022) and §0z359-§0z362 (-0.049 +-0.026: rivals judged by
+  their boards, §0z359), and nothing after. 22 of its 23 moved rows went up: they
+  were measured with a table that hardly feared the deck.
+- **Azusa** fell 0.035; its T10 fell with it.
+- Spot removal (Generous Gift, Beast Within, Damn) is worth less in several lists.
+
+Eternal Witness and Regrowth pick by the new rows (`return_rank`): azusa +0.0010
++-0.0028, dathonlist +0.0015 +-0.0039 (seeds 322000..325999), so the caches stand.
+
+**Wall time 5h01**, the Dathon list's leg (06:55 to 11:56 UTC); azusa 3h11, the others
+0h43 to 1h31, karlov's second leg 0h56. The pod's real decks made a game dearer: §0z336's
+estimate of 40 minutes to 2 hours is out of date.
+
+**Not rebuilt: house's**, a draft and not one of the seven the owner called. Its table is
+of 2026-12-19, before all of item 62, reads SUSPECT, and `check_docs` fails on it alone.

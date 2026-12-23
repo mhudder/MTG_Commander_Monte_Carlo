@@ -1030,9 +1030,9 @@
     ]
   },
   "ablation_cache_dathonlist_10-20_n15000_medblank.json": {
-    "built_at": "6edb4a492ad46703",
-    "built_commit": "0da151e",
-    "built_utc": "2026-12-19T19:09:06Z",
+    "built_at": "afe680d5048b630d",
+    "built_commit": "49a9868",
+    "built_utc": "2026-12-23T07:19:03Z",
     "deck": "dathonlist",
     "superseded": [
       {
@@ -1109,14 +1109,28 @@
             "utc": "2026-12-09T16:24:19Z"
           }
         ]
+      },
+      {
+        "built_at": "6edb4a492ad46703",
+        "built_commit": "0da151e",
+        "built_utc": "2026-12-19T19:09:06Z",
+        "deck": "dathonlist",
+        "verified": [
+          {
+            "commit": "6995fb2",
+            "evidence": "Queue item 61 (\u00a70z336): tools/ablation.py moved by note TEXT only -- five PARTLY_MODELLED strings reworded to drop removed switch names (nylea_any_land; serenity/despair/ruins_etb_returns; teferi_full) and two comments; the old and new files parse to the same AST with string constants blanked, 1157 strings each, 5 differing, all notes. The table re-rendered from this cache BYTE-IDENTICAL to the committed table. No simulation code moved; no rebuild (\u00a70z27).",
+            "fingerprint": "9d47812ba6509a44",
+            "utc": "2026-12-20T04:20:26Z"
+          }
+        ]
       }
     ],
     "verified": [
       {
-        "commit": "6995fb2",
-        "evidence": "Queue item 61 (\u00a70z336): tools/ablation.py moved by note TEXT only -- five PARTLY_MODELLED strings reworded to drop removed switch names (nylea_any_land; serenity/despair/ruins_etb_returns; teferi_full) and two comments; the old and new files parse to the same AST with string constants blanked, 1157 strings each, 5 differing, all notes. The table re-rendered from this cache BYTE-IDENTICAL to the committed table. No simulation code moved; no rebuild (\u00a70z27).",
-        "fingerprint": "9d47812ba6509a44",
-        "utc": "2026-12-20T04:20:26Z"
+        "commit": "6b2cf1d",
+        "evidence": "\u00a70z370: every baseline game of the staged list (build_pending), seeds 5000..19999, the WHOLE output at T10 and T20, d52304d against f77fe45 (the arrival fix, ablation._game, the pod's modules added to SHARED): 15,000 of 15,000 identical. Between 49a9868 and d52304d only edhmc/karlov.py moved.",
+        "fingerprint": "47c926c6805ffd48",
+        "utc": "2026-12-23T12:01:18Z"
       }
     ]
   },
