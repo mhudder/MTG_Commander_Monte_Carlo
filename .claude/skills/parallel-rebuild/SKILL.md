@@ -155,4 +155,5 @@ Then, as for any rebuild:
 | two legs wrote one file | `rebuild_deck.sh` refuses any change outside its deck's own three files; PROVENANCE.json is never written by a leg |
 | the return ranking left on the old tables | `test_return_rank` E; it is in no fingerprint, so `check_docs` is blind to it (§0z279, §0z336) |
 | a shard never merged | `check_docs`: an unmerged `provenance.<deck>.json` fails the cache check |
-| a leg pushed a partial table | `regen_tables.sh` only installs a table once the run printed MODEL-EVALUATED, and `rebuild_deck.sh` refuses if the table is missing |
+| a leg pushed a partial table | `regen_tables.sh` only installs a table once the run printed MODEL-EVALUATED, and `rebuild_deck.sh` deletes the old table first and refuses if none was made (§0z370). Still count the rows of each cache against the deck's nonland cards, and read its diff: one that moved nothing did not run |
+| shared code had to be fixed while legs ran | merge the shards in a tree at the commit each leg measured, then `--verified` with the whole-output proof over the tables' 15,000 seeds, or rebuild (§0z370) |

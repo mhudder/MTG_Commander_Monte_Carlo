@@ -1,8 +1,8 @@
 {
   "ablation_cache_azusa_10-20_n15000_medblank.json": {
-    "built_at": "a00cb277db409919",
-    "built_commit": "0da151e",
-    "built_utc": "2026-12-19T19:09:51Z",
+    "built_at": "82b668d3314da9bc",
+    "built_commit": "49a9868",
+    "built_utc": "2026-12-23T07:11:49Z",
     "deck": "azusa",
     "superseded": [
       {
@@ -1004,14 +1004,28 @@
             "utc": "2026-12-17T13:50:28Z"
           }
         ]
+      },
+      {
+        "built_at": "a00cb277db409919",
+        "built_commit": "0da151e",
+        "built_utc": "2026-12-19T19:09:51Z",
+        "deck": "azusa",
+        "verified": [
+          {
+            "commit": "6995fb2",
+            "evidence": "Queue item 61 (\u00a70z336): tools/ablation.py moved by note TEXT only -- five PARTLY_MODELLED strings reworded to drop removed switch names (nylea_any_land; serenity/despair/ruins_etb_returns; teferi_full) and two comments; the old and new files parse to the same AST with string constants blanked, 1157 strings each, 5 differing, all notes. The table re-rendered from this cache, differs from the committed table ONLY in the note lines named (no numeric row touched), and was replaced with the re-render. No simulation code moved; no rebuild (\u00a70z27).",
+            "fingerprint": "9510cdc8db9285d1",
+            "utc": "2026-12-20T04:20:26Z"
+          }
+        ]
       }
     ],
     "verified": [
       {
-        "commit": "6995fb2",
-        "evidence": "Queue item 61 (\u00a70z336): tools/ablation.py moved by note TEXT only -- five PARTLY_MODELLED strings reworded to drop removed switch names (nylea_any_land; serenity/despair/ruins_etb_returns; teferi_full) and two comments; the old and new files parse to the same AST with string constants blanked, 1157 strings each, 5 differing, all notes. The table re-rendered from this cache, differs from the committed table ONLY in the note lines named (no numeric row touched), and was replaced with the re-render. No simulation code moved; no rebuild (\u00a70z27).",
-        "fingerprint": "9510cdc8db9285d1",
-        "utc": "2026-12-20T04:20:26Z"
+        "commit": "266aeab",
+        "evidence": "\u00a70z370: every baseline game of the staged list (build_pending), seeds 5000..19999, the WHOLE output at T10 and T20, d52304d against f77fe45 (the arrival fix, ablation._game, the pod's modules added to SHARED): 15,000 of 15,000 identical. Between 49a9868 and d52304d only edhmc/karlov.py moved.",
+        "fingerprint": "bede441a7c87c9a9",
+        "utc": "2026-12-23T10:57:51Z"
       }
     ]
   },
@@ -1168,9 +1182,9 @@
     ]
   },
   "ablation_cache_karlov_10-20_n15000_medblank.json": {
-    "built_at": "f90f1adbfd2b7a50",
-    "built_commit": "0da151e",
-    "built_utc": "2026-12-19T19:03:58Z",
+    "built_at": "7239d342186b8d5a",
+    "built_commit": "d52304d",
+    "built_utc": "2026-12-23T08:40:33Z",
     "deck": "karlov",
     "superseded": [
       {
@@ -2007,21 +2021,35 @@
             "utc": "2026-12-13T00:00:40Z"
           }
         ]
+      },
+      {
+        "built_at": "f90f1adbfd2b7a50",
+        "built_commit": "0da151e",
+        "built_utc": "2026-12-19T19:03:58Z",
+        "deck": "karlov",
+        "verified": [
+          {
+            "commit": "6995fb2",
+            "evidence": "Queue item 61 (\u00a70z336): tools/ablation.py moved by note TEXT only -- five PARTLY_MODELLED strings reworded to drop removed switch names (nylea_any_land; serenity/despair/ruins_etb_returns; teferi_full) and two comments; the old and new files parse to the same AST with string constants blanked, 1157 strings each, 5 differing, all notes. The table re-rendered from this cache BYTE-IDENTICAL to the committed table. No simulation code moved; no rebuild (\u00a70z27).",
+            "fingerprint": "10fba3452b897b3a",
+            "utc": "2026-12-20T04:20:26Z"
+          }
+        ]
       }
     ],
     "verified": [
       {
-        "commit": "6995fb2",
-        "evidence": "Queue item 61 (\u00a70z336): tools/ablation.py moved by note TEXT only -- five PARTLY_MODELLED strings reworded to drop removed switch names (nylea_any_land; serenity/despair/ruins_etb_returns; teferi_full) and two comments; the old and new files parse to the same AST with string constants blanked, 1157 strings each, 5 differing, all notes. The table re-rendered from this cache BYTE-IDENTICAL to the committed table. No simulation code moved; no rebuild (\u00a70z27).",
-        "fingerprint": "10fba3452b897b3a",
-        "utc": "2026-12-20T04:20:26Z"
+        "commit": "266aeab",
+        "evidence": "\u00a70z370: every baseline game of the staged list (build_pending), seeds 5000..19999, the WHOLE output at T10 and T20, d52304d against f77fe45 (the arrival fix, ablation._game, the pod's modules added to SHARED): 15,000 of 15,000 identical. Between 49a9868 and d52304d only edhmc/karlov.py moved.",
+        "fingerprint": "1ca78ee485b09b77",
+        "utc": "2026-12-23T10:57:50Z"
       }
     ]
   },
   "ablation_cache_lorehold_10-20_n15000_medblank.json": {
-    "built_at": "ffdc000fd67476fe",
-    "built_commit": "0da151e",
-    "built_utc": "2026-12-19T19:04:05Z",
+    "built_at": "ab6217d908011907",
+    "built_commit": "49a9868",
+    "built_utc": "2026-12-23T07:03:33Z",
     "deck": "lorehold",
     "superseded": [
       {
@@ -2895,21 +2923,35 @@
             "utc": "2026-12-13T00:00:39Z"
           }
         ]
+      },
+      {
+        "built_at": "ffdc000fd67476fe",
+        "built_commit": "0da151e",
+        "built_utc": "2026-12-19T19:04:05Z",
+        "deck": "lorehold",
+        "verified": [
+          {
+            "commit": "6995fb2",
+            "evidence": "Queue item 61 (\u00a70z336): tools/ablation.py moved by note TEXT only -- five PARTLY_MODELLED strings reworded to drop removed switch names (nylea_any_land; serenity/despair/ruins_etb_returns; teferi_full) and two comments; the old and new files parse to the same AST with string constants blanked, 1157 strings each, 5 differing, all notes. The table re-rendered from this cache BYTE-IDENTICAL to the committed table. No simulation code moved; no rebuild (\u00a70z27).",
+            "fingerprint": "756183d0d75cf1ff",
+            "utc": "2026-12-20T04:20:25Z"
+          }
+        ]
       }
     ],
     "verified": [
       {
-        "commit": "6995fb2",
-        "evidence": "Queue item 61 (\u00a70z336): tools/ablation.py moved by note TEXT only -- five PARTLY_MODELLED strings reworded to drop removed switch names (nylea_any_land; serenity/despair/ruins_etb_returns; teferi_full) and two comments; the old and new files parse to the same AST with string constants blanked, 1157 strings each, 5 differing, all notes. The table re-rendered from this cache BYTE-IDENTICAL to the committed table. No simulation code moved; no rebuild (\u00a70z27).",
-        "fingerprint": "756183d0d75cf1ff",
-        "utc": "2026-12-20T04:20:25Z"
+        "commit": "266aeab",
+        "evidence": "\u00a70z370: every baseline game of the staged list (build_pending), seeds 5000..19999, the WHOLE output at T10 and T20, d52304d against f77fe45 (the arrival fix, ablation._game, the pod's modules added to SHARED): 15,000 of 15,000 identical. Between 49a9868 and d52304d only edhmc/karlov.py moved.",
+        "fingerprint": "ec82ed4700ba03fa",
+        "utc": "2026-12-23T10:57:50Z"
       }
     ]
   },
   "ablation_cache_rendmaw_10-20_n15000_medblank.json": {
-    "built_at": "657e1a4c60dfc87d",
-    "built_commit": "0da151e",
-    "built_utc": "2026-12-19T19:04:05Z",
+    "built_at": "c3226ad850180ebc",
+    "built_commit": "49a9868",
+    "built_utc": "2026-12-23T07:01:14Z",
     "deck": "rendmaw",
     "superseded": [
       {
@@ -3815,21 +3857,35 @@
             "utc": "2026-12-12T18:56:27Z"
           }
         ]
+      },
+      {
+        "built_at": "657e1a4c60dfc87d",
+        "built_commit": "0da151e",
+        "built_utc": "2026-12-19T19:04:05Z",
+        "deck": "rendmaw",
+        "verified": [
+          {
+            "commit": "6995fb2",
+            "evidence": "Queue item 61 (\u00a70z336): tools/ablation.py moved by note TEXT only -- five PARTLY_MODELLED strings reworded to drop removed switch names (nylea_any_land; serenity/despair/ruins_etb_returns; teferi_full) and two comments; the old and new files parse to the same AST with string constants blanked, 1157 strings each, 5 differing, all notes. The table re-rendered from this cache BYTE-IDENTICAL to the committed table. No simulation code moved; no rebuild (\u00a70z27).",
+            "fingerprint": "ba9fdbd4fc1ec865",
+            "utc": "2026-12-20T04:20:25Z"
+          }
+        ]
       }
     ],
     "verified": [
       {
-        "commit": "6995fb2",
-        "evidence": "Queue item 61 (\u00a70z336): tools/ablation.py moved by note TEXT only -- five PARTLY_MODELLED strings reworded to drop removed switch names (nylea_any_land; serenity/despair/ruins_etb_returns; teferi_full) and two comments; the old and new files parse to the same AST with string constants blanked, 1157 strings each, 5 differing, all notes. The table re-rendered from this cache BYTE-IDENTICAL to the committed table. No simulation code moved; no rebuild (\u00a70z27).",
-        "fingerprint": "ba9fdbd4fc1ec865",
-        "utc": "2026-12-20T04:20:25Z"
+        "commit": "266aeab",
+        "evidence": "\u00a70z370: every baseline game of the staged list (build_pending), seeds 5000..19999, the WHOLE output at T10 and T20, d52304d against f77fe45 (the arrival fix, ablation._game, the pod's modules added to SHARED): 15,000 of 15,000 identical. Between 49a9868 and d52304d only edhmc/karlov.py moved.",
+        "fingerprint": "b203f7349ed5c6b8",
+        "utc": "2026-12-23T10:57:50Z"
       }
     ]
   },
   "ablation_cache_shilgengar_10-20_n15000_medblank.json": {
-    "built_at": "56942c22771864d6",
-    "built_commit": "0da151e",
-    "built_utc": "2026-12-19T19:04:49Z",
+    "built_at": "41bab5f54f19d1da",
+    "built_commit": "49a9868",
+    "built_utc": "2026-12-23T07:00:27Z",
     "deck": "shilgengar",
     "superseded": [
       {
@@ -4693,21 +4749,35 @@
             "utc": "2026-12-13T00:00:40Z"
           }
         ]
+      },
+      {
+        "built_at": "56942c22771864d6",
+        "built_commit": "0da151e",
+        "built_utc": "2026-12-19T19:04:49Z",
+        "deck": "shilgengar",
+        "verified": [
+          {
+            "commit": "6995fb2",
+            "evidence": "Queue item 61 (\u00a70z336): tools/ablation.py moved by note TEXT only -- five PARTLY_MODELLED strings reworded to drop removed switch names (nylea_any_land; serenity/despair/ruins_etb_returns; teferi_full) and two comments; the old and new files parse to the same AST with string constants blanked, 1157 strings each, 5 differing, all notes. The table re-rendered from this cache, differs from the committed table ONLY in the note lines named (no numeric row touched), and was replaced with the re-render. No simulation code moved; no rebuild (\u00a70z27).",
+            "fingerprint": "b97cdcf92505e089",
+            "utc": "2026-12-20T04:20:26Z"
+          }
+        ]
       }
     ],
     "verified": [
       {
-        "commit": "6995fb2",
-        "evidence": "Queue item 61 (\u00a70z336): tools/ablation.py moved by note TEXT only -- five PARTLY_MODELLED strings reworded to drop removed switch names (nylea_any_land; serenity/despair/ruins_etb_returns; teferi_full) and two comments; the old and new files parse to the same AST with string constants blanked, 1157 strings each, 5 differing, all notes. The table re-rendered from this cache, differs from the committed table ONLY in the note lines named (no numeric row touched), and was replaced with the re-render. No simulation code moved; no rebuild (\u00a70z27).",
-        "fingerprint": "b97cdcf92505e089",
-        "utc": "2026-12-20T04:20:26Z"
+        "commit": "266aeab",
+        "evidence": "\u00a70z370: every baseline game of the staged list (build_pending), seeds 5000..19999, the WHOLE output at T10 and T20, d52304d against f77fe45 (the arrival fix, ablation._game, the pod's modules added to SHARED): 15,000 of 15,000 identical. Between 49a9868 and d52304d only edhmc/karlov.py moved.",
+        "fingerprint": "818f527e33d83893",
+        "utc": "2026-12-23T10:57:51Z"
       }
     ]
   },
   "ablation_cache_tivit_10-20_n15000_medblank.json": {
-    "built_at": "8cd45cddfabe0b1a",
-    "built_commit": "0da151e",
-    "built_utc": "2026-12-19T19:04:57Z",
+    "built_at": "b364c87ddaf56380",
+    "built_commit": "49a9868",
+    "built_utc": "2026-12-23T07:04:49Z",
     "deck": "tivit",
     "superseded": [
       {
@@ -5628,14 +5698,28 @@
             "utc": "2026-12-13T00:00:40Z"
           }
         ]
+      },
+      {
+        "built_at": "8cd45cddfabe0b1a",
+        "built_commit": "0da151e",
+        "built_utc": "2026-12-19T19:04:57Z",
+        "deck": "tivit",
+        "verified": [
+          {
+            "commit": "6995fb2",
+            "evidence": "Queue item 61 (\u00a70z336): tools/ablation.py moved by note TEXT only -- five PARTLY_MODELLED strings reworded to drop removed switch names (nylea_any_land; serenity/despair/ruins_etb_returns; teferi_full) and two comments; the old and new files parse to the same AST with string constants blanked, 1157 strings each, 5 differing, all notes. The table re-rendered from this cache BYTE-IDENTICAL to the committed table. No simulation code moved; no rebuild (\u00a70z27).",
+            "fingerprint": "5c564b2a16393c6f",
+            "utc": "2026-12-20T04:20:26Z"
+          }
+        ]
       }
     ],
     "verified": [
       {
-        "commit": "6995fb2",
-        "evidence": "Queue item 61 (\u00a70z336): tools/ablation.py moved by note TEXT only -- five PARTLY_MODELLED strings reworded to drop removed switch names (nylea_any_land; serenity/despair/ruins_etb_returns; teferi_full) and two comments; the old and new files parse to the same AST with string constants blanked, 1157 strings each, 5 differing, all notes. The table re-rendered from this cache BYTE-IDENTICAL to the committed table. No simulation code moved; no rebuild (\u00a70z27).",
-        "fingerprint": "5c564b2a16393c6f",
-        "utc": "2026-12-20T04:20:26Z"
+        "commit": "266aeab",
+        "evidence": "\u00a70z370: every baseline game of the staged list (build_pending), seeds 5000..19999, the WHOLE output at T10 and T20, d52304d against f77fe45 (the arrival fix, ablation._game, the pod's modules added to SHARED): 15,000 of 15,000 identical. Between 49a9868 and d52304d only edhmc/karlov.py moved.",
+        "fingerprint": "1e2165e93149d600",
+        "utc": "2026-12-23T10:57:50Z"
       }
     ]
   },
