@@ -1,7 +1,7 @@
 
 Horizons: (10, 20).  N = 15,000 paired games per card, seeds 5000..19999.
 All figures are paired differences with 95% CIs.
-BASELINE: the list as staged wins 0.3384 at T10, 0.5448 at T20. Row SIZES are relative to it; signs carry (§0z195).
+BASELINE: the list as staged wins 0.3493 at T10, 0.5379 at T20. Row SIZES are relative to it; signs carry (§0z195).
 
 NOISE FLOOR: the median win-rate CI half-width over this deck is +-0.0034.
 Two cards closer together than that are not ranked by this table, however their
@@ -28,65 +28,65 @@ list of names to ablate() to score a package together.
 MODEL-EVALUATED — a low score is evidence about the card
 ====================================================================================
 card                                    damage T10          damage T20             win rate    signal
-Avenger of Zendikar                   +2.78+-0.28         +2.35+-0.38        +0.0306+-0.0037      both
+Avenger of Zendikar                   +2.88+-0.26         +2.64+-0.34        +0.0315+-0.0037      both
       THREAT-SENSITIVE (§0z194): this row rests partly on the card's hand-typed
       threat, which is how the table sees it, not the pilot's choice. 9 -> 6 moves
       it +0.0056 (T20 win rate, N=15,000 paired).
-Mole Man, Moloid Master               +2.86+-0.41         +2.44+-0.71        +0.0298+-0.0039      both
-Courser of Kruphix                    +1.11+-0.61         +2.16+-0.70        +0.0280+-0.0038      both
-Scute Swarm                           +3.30+-0.72         +3.55+-0.83        +0.0260+-0.0038      both
+Mole Man, Moloid Master               +2.67+-0.33         +2.41+-0.69        +0.0284+-0.0039      both
+Genesis Wave                          +1.88+-0.60         +2.05+-0.70        +0.0257+-0.0032      both
+Scute Swarm                           +3.28+-0.67         +3.94+-0.95        +0.0255+-0.0039      both
       THREAT-SENSITIVE (§0z194): this row rests partly on the card's hand-typed
       threat, which is how the table sees it, not the pilot's choice. 6 -> 3 moves
       it +0.0055 (T20 win rate, N=15,000 paired).
-Greensleeves, Maro-Sorcerer           +1.70+-0.41         +1.93+-0.46        +0.0247+-0.0037      both
-Ancient Greenwarden                   +2.13+-0.68         +1.86+-0.87        +0.0236+-0.0037      both
-Mossborn Hydra                        +2.77+-0.28         +2.39+-0.32        +0.0226+-0.0037      both
+Courser of Kruphix                    +1.04+-0.61         +2.41+-0.82        +0.0227+-0.0038      both
+Greensleeves, Maro-Sorcerer           +1.80+-0.40         +2.12+-0.49        +0.0218+-0.0036      both
+Sol Ring                              +2.57+-0.64         +2.51+-0.68        +0.0211+-0.0039      both
+Mossborn Hydra                        +2.58+-0.47         +2.06+-0.52        +0.0211+-0.0038      both
       THREAT-SENSITIVE (§0z194): this row rests partly on the card's hand-typed
       threat, which is how the table sees it, not the pilot's choice. 6 -> 3 moves
       it +0.0044; 6 -> 9 moves it -0.0121 (T20 win rate, N=15,000 paired).
-Genesis Wave                          +1.86+-0.61         +2.05+-0.65        +0.0226+-0.0031      both
-Sol Ring                              +2.51+-0.63         +2.35+-0.72        +0.0201+-0.0037      both
-Nissa, Vastwood Seer // Nissa, Sage Animist        +1.10+-0.34         +1.37+-0.44        +0.0190+-0.0039      both
-Horn of Greed                         +1.51+-0.37         +1.40+-0.47        +0.0187+-0.0035      both
-Rampaging Baloths                     +1.57+-0.27         +1.41+-0.43        +0.0182+-0.0034      both
-Traveling Chocobo                     +1.74+-0.45         +1.25+-0.72        +0.0155+-0.0038      both
-Harmonize                             +0.98+-0.17         +1.18+-0.30        +0.0149+-0.0029      both
-Craterhoof Behemoth                   +3.13+-0.63         +2.53+-0.70        +0.0148+-0.0037      both
-Springheart Nantuko                   +1.19+-0.27         +1.16+-0.32        +0.0146+-0.0035      both
-Momentous Fall                        +1.06+-0.64         +1.34+-0.68        +0.0141+-0.0029      both
-Kodama's Reach                        +1.34+-0.62         +1.73+-0.65        +0.0139+-0.0034      both
-Green Sun's Zenith                    +1.33+-0.22         +1.34+-0.28        +0.0139+-0.0032      both
-Tireless Provisioner                  +1.18+-0.64         +1.10+-0.68        +0.0125+-0.0037      both
-Ramunap Excavator                     +1.57+-0.58         +1.27+-0.64        +0.0111+-0.0035      both
-Woodland Bellower                     +1.15+-0.59         +1.24+-0.58        +0.0110+-0.0029      both
-Ashaya, Soul of the Wild              +0.85+-0.37         +1.04+-0.43        +0.0110+-0.0030      both
-Realms Uncharted                      +1.14+-0.33         +1.09+-0.27        +0.0101+-0.0032      both
-Chord of Calling                      +1.48+-0.64         +1.32+-0.70        +0.0100+-0.0034      both
-Seek the Horizon                      +0.89+-0.30         +0.99+-0.37        +0.0097+-0.0031      both
-Augur of Autumn                       +0.49+-0.26         +0.77+-0.37        +0.0094+-0.0035      both
-Journey of Discovery                  +0.71+-0.32         +0.54+-0.74        +0.0093+-0.0036       win
-Crucible of Worlds                    +1.29+-0.38         +1.22+-0.44        +0.0087+-0.0033      both
-Regrowth                              +0.99+-0.64         +1.09+-0.65        +0.0086+-0.0029      both
-Quirion Ranger                        +0.86+-0.32         +0.53+-0.45        +0.0085+-0.0044      both
-Cultivate                             +1.02+-0.20         +1.03+-0.32        +0.0083+-0.0034      both
-Eternal Witness                       +0.76+-0.59         +1.05+-0.62        +0.0079+-0.0030      both
-Animist's Awakening                   +0.84+-0.44         +0.60+-0.68        +0.0077+-0.0028       win
-Exploration                           +0.81+-0.23         +0.46+-0.57        +0.0077+-0.0034       win
-Titania, Protector of Argoth          +0.70+-0.20         +0.76+-0.40        +0.0073+-0.0033      both
-Lotus Cobra                           +1.77+-0.66         +1.53+-0.84        +0.0070+-0.0048      both
-Oracle of Mul Daya                    +0.60+-0.23         +0.61+-0.33        +0.0065+-0.0037      both
-Sylvan Library                        +1.24+-0.22         +0.88+-0.38        +0.0059+-0.0034      both
-Tireless Tracker                      +0.37+-0.26         +0.43+-0.33        +0.0038+-0.0035      both
-Abundance                             +0.34+-0.15         +0.11+-0.20        +0.0023+-0.0029        --
-Sylvan Awakening                      +0.25+-0.10         +0.24+-0.11        +0.0011+-0.0017       dmg
-Seer's Sundial                        -0.61+-0.36         -0.60+-0.46        -0.0080+-0.0035      both
+Rampaging Baloths                     +1.77+-0.23         +1.47+-0.50        +0.0203+-0.0035      both
+Horn of Greed                         +1.53+-0.26         +1.60+-0.43        +0.0201+-0.0035      both
+Ancient Greenwarden                   +1.90+-0.65         +2.10+-0.71        +0.0198+-0.0037      both
+Nissa, Vastwood Seer // Nissa, Sage Animist        +1.30+-0.30         +1.72+-0.60        +0.0171+-0.0038      both
+Momentous Fall                        +0.92+-0.61         +1.53+-0.71        +0.0170+-0.0031      both
+Craterhoof Behemoth                   +3.28+-0.63         +2.56+-0.79        +0.0164+-0.0038      both
+Harmonize                             +0.95+-0.26         +1.16+-0.44        +0.0143+-0.0030      both
+Green Sun's Zenith                    +1.34+-0.19         +1.35+-0.40        +0.0135+-0.0033      both
+Traveling Chocobo                     +1.60+-0.48         +1.30+-0.69        +0.0135+-0.0038      both
+Realms Uncharted                      +1.27+-0.24         +1.02+-1.08        +0.0134+-0.0033       win
+Springheart Nantuko                   +1.30+-0.25         +1.17+-0.33        +0.0124+-0.0036      both
+Tireless Provisioner                  +1.33+-0.66         +1.40+-0.72        +0.0123+-0.0036      both
+Woodland Bellower                     +1.27+-0.61         +1.49+-0.68        +0.0121+-0.0029      both
+Ramunap Excavator                     +1.71+-0.58         +1.67+-0.67        +0.0119+-0.0036      both
+Cultivate                             +1.18+-0.21         +1.38+-0.62        +0.0117+-0.0034      both
+Kodama's Reach                        +1.17+-0.62         +1.37+-0.70        +0.0117+-0.0033      both
+Ashaya, Soul of the Wild              +0.88+-0.38         +1.24+-0.47        +0.0099+-0.0031      both
+Oracle of Mul Daya                    +0.61+-0.25         +0.84+-0.64        +0.0097+-0.0036      both
+Chord of Calling                      +1.46+-0.60         +1.47+-0.79        +0.0095+-0.0034      both
+Seek the Horizon                      +0.75+-0.23         +0.93+-0.39        +0.0093+-0.0030      both
+Journey of Discovery                  +0.58+-0.32         +0.10+-0.86        +0.0092+-0.0036       win
+Eternal Witness                       +0.88+-0.59         +1.40+-0.72        +0.0086+-0.0030      both
+Lotus Cobra                           +1.57+-0.62         +1.94+-0.87        +0.0085+-0.0048      both
+Quirion Ranger                        +0.70+-0.30         +0.45+-0.69        +0.0083+-0.0043       win
+Crucible of Worlds                    +1.19+-0.27         +1.18+-0.44        +0.0079+-0.0034      both
+Regrowth                              +0.91+-0.61         +1.18+-0.68        +0.0073+-0.0029      both
+Titania, Protector of Argoth          +0.66+-0.24         +0.97+-0.53        +0.0067+-0.0033      both
+Augur of Autumn                       +0.53+-0.27         +0.65+-0.46        +0.0067+-0.0036      both
+Animist's Awakening                   +0.84+-0.45         +0.77+-0.53        +0.0061+-0.0029      both
+Sylvan Library                        +1.17+-0.22         +0.96+-0.33        +0.0059+-0.0035      both
+Exploration                           +0.76+-0.23         +0.62+-0.57        +0.0057+-0.0035      both
+Tireless Tracker                      +0.40+-0.29         +0.32+-0.37        +0.0044+-0.0035       win
+Abundance                             +0.39+-0.15         +0.61+-0.45        +0.0041+-0.0030      both
+Sylvan Awakening                      +0.21+-0.09         +0.18+-0.11        +0.0018+-0.0017      both
+Seer's Sundial                        -0.80+-0.60         -0.52+-0.70        -0.0069+-0.0035       win
 
 ====================================================================================
 PARTLY MODELLED — a HIGH score is evidence; a LOW score is NOT.
 Every gap below UNDERSTATES, so these rows are floors. NEVER CUT ON ONE.
 ====================================================================================
 card                                    damage T10          damage T20             win rate    signal
-Kozilek, Butcher of Truth             +1.05+-0.16         +1.48+-0.27        +0.0191+-0.0030      both
+Kozilek, Butcher of Truth             +1.27+-0.19         +1.60+-0.39        +0.0221+-0.0031      both
       MODELLED: the cast draw; annihilator 4 as the defender's four smallest
       BODIES sacrificed, each a death (`kill_pod_count`). APPROXIMATE: the
       defender is the opponent on the least life, not the one attacked, and its
@@ -94,38 +94,17 @@ Kozilek, Butcher of Truth             +1.05+-0.16         +1.48+-0.27        +0.
       graveyard from anywhere, its owner shuffles their graveyard into their
       library' -- a death, mill or discard puts it and the yard's lands in the
       graveyard to stay (a Genesis Wave mills it since §0z210).
-Ulamog, the Infinite Gyre             +0.67+-0.10         +1.20+-0.19        +0.0157+-0.0025      both
+Ulamog, the Infinite Gyre             +0.79+-0.12         +1.22+-0.18        +0.0159+-0.0025      both
       MODELLED: indestructible; annihilator 4 as Kozilek's, the same
       approximation; the cast trigger 'destroy target permanent' as a route answer
       (`opponents.ANSWERS`). MISSING: the graveyard shuffle Kozilek also has. A
       floor.
-Sylvan Scrying                        +1.32+-0.46         +1.31+-0.45        +0.0148+-0.0037      both
+Sylvan Scrying                        +1.03+-0.40         +1.23+-0.42        +0.0140+-0.0037      both
       MODELLED: a land to hand, `AzusaGame.land_rank`'s: a fetch, then green, then
       untapped. NOT: the utility lands' own abilities as a reason to fetch them
       (Eye of Ugin's search, Nykthos's mana, or Strip Mine for a pod land,
       §0z344). A floor.
-Mind's Eye                            +0.70+-0.17         +0.70+-0.45        +0.0119+-0.0028      both
-      MODELLED (§0z246, item 52): each card an opponent draws, its draw step's and
-      those of its spells and engines (§0z348), and you pay {1} from what you left
-      untapped on your turn, when the draw is safe. NOT: mana held up FOR it --
-      the pilot spends first and pays from the rest. A floor.
-Hexhaven Invigorator                  +0.60+-0.20         +0.75+-0.17        +0.0100+-0.0027      both
-      MODELLED: the 6/6 vigilance body, and 'whenever this creature is dealt
-      damage' in the pod's combat -- blocked when it attacks, or blocking the
-      pod's attacks at you and your walkers -- for up to that many `land_rank`
-      lands onto the battlefield tapped, each a landfall. NOT: damage from the
-      pod's spells and wipes . And the pod's blocks do not know the trigger, where
-      a real opponent declines to block it: the combat half is a CEILING.
-Bane of Progress                      +0.36+-0.13         +0.32+-0.46        +0.0091+-0.0029       win
-      MODELLED (§0z258, `bane_text`): the ETB destroys your artifacts and
-      enchantments, artifact lands (Scene of the Crime, a land death), your
-      Treasures and Clues, and the pod's artifact and enchantment ROUTE PIECES --
-      a counter for each; it fires when a tutor or Genesis Wave puts it in
-      (§0z212). The pilot responds (`bane_response`): cracks the Clues the mana
-      pays for and sacrifices its Treasures for floating mana first. The pod's
-      other artifacts and enchantments go too, a counter each (§0z344). It is cast
-      with no gate on either side -- a policy.
-Memory Jar                            +0.83+-0.59         +0.65+-0.75        +0.0089+-0.0027       win
+Memory Jar                            +0.99+-0.59         +1.01+-0.62        +0.0094+-0.0027      both
       MODELLED (§0z228): {T}, sacrifice -- your hand exiled, seven drawn after the
       draw step, before the land drops, when the hand holds `memory_jar_hand` (2)
       or fewer and the draw cannot deck you; at your end step the seven left are
@@ -134,55 +113,76 @@ Memory Jar                            +0.83+-0.59         +0.65+-0.75        +0.
       for your turn (the pod holds real cards now; its seven are not dealt). A
       CEILING by that half, a floor by the crack's timing (never the turn it is
       cast).
-Terastodon                            +0.57+-0.28         +0.59+-0.37        +0.0081+-0.0023      both
-      MODELLED (§0z131; the default pod since §0z140): an answer to a kill ROUTE.
-      It removes a piece of an opponent's route of a kind its text can hit
-      (`opponents.ANSWERS`, derived from the removal census), which pushes that
-      kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. With no piece to hit it takes an opponent's engine instead,
-      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
-      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
-      (3), a judgement with no data that moves every answer's row by about a third
-      either way.
-Nylea's Intervention                  +0.96+-0.60         +0.86+-0.91        +0.0080+-0.0030       win
+Nylea's Intervention                  +0.95+-0.59         +0.96+-0.82        +0.0092+-0.0028      both
       MODELLED: 'search your library for up to X land cards', at the X the mana
       pays (§0z248) -- ANY land, the best by `land_rank`, a fetch first (§0z256).
       NOT: the mode that deals twice X damage to each creature with flying. The
       pod's bodies carry ONE flag for flying or reach (`PodBody.reach`, A1's
       'fliers plus reach' share), so 'each creature with flying' cannot be read
       without inventing the split -- a flagged gap, not a guess (§0z256). A floor.
-Greater Good                          +0.47+-0.13         +0.52+-0.22        +0.0065+-0.0025      both
-      MODELLED since §0z345 (a row measured before it is a blank): in response to
-      removal, a doomed creature of power 4 or more is sacrificed for its power in
-      cards, then three are discarded. NOT: the sacrifice on your own turn. A
-      floor.
-Beast Within                          +0.22+-0.15         +0.35+-0.29        +0.0062+-0.0027      both
-      MODELLED (§0z131; the default pod since §0z140): an answer to a kill ROUTE.
-      It removes a piece of an opponent's route of a kind its text can hit
-      (`opponents.ANSWERS`, derived from the removal census), which pushes that
-      kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. With no piece to hit it takes an opponent's engine instead,
-      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
-      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
-      (3), a judgement with no data that moves every answer's row by about a third
-      either way.
-Krosan Grip                           +0.70+-0.59         +0.84+-0.61        +0.0051+-0.0027      both
-      MODELLED (§0z131; the default pod since §0z140): an answer to a kill ROUTE.
-      It removes a piece of an opponent's route of a kind its text can hit
-      (`opponents.ANSWERS`, derived from the removal census), which pushes that
-      kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. With no piece to hit it takes an opponent's engine instead,
-      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
-      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
-      (3), a judgement with no data that moves every answer's row by about a third
-      either way.
-Crop Rotation                         +0.69+-0.24         +0.53+-0.36        +0.0034+-0.0039       dmg
+Bane of Progress                      +0.50+-0.14         +0.68+-0.36        +0.0092+-0.0028      both
+      MODELLED (§0z258, `bane_text`): the ETB destroys your artifacts and
+      enchantments, artifact lands (Scene of the Crime, a land death), your
+      Treasures and Clues, and the pod's artifact and enchantment ROUTE PIECES --
+      a counter for each; it fires when a tutor or Genesis Wave puts it in
+      (§0z212). The pilot responds (`bane_response`): cracks the Clues the mana
+      pays for and sacrifices its Treasures for floating mana first. The pod's
+      other artifacts and enchantments go too, a counter each (§0z344). It is cast
+      with no gate on either side -- a policy.
+Mind's Eye                            +0.64+-0.16         +0.71+-0.23        +0.0089+-0.0027      both
+      MODELLED (§0z246, item 52): each card an opponent draws, its draw step's and
+      those of its spells and engines (§0z348), and you pay {1} from what you left
+      untapped on your turn, when the draw is safe. NOT: mana held up FOR it --
+      the pilot spends first and pays from the rest. A floor.
+Hexhaven Invigorator                  +0.55+-0.14         +0.90+-0.25        +0.0087+-0.0027      both
+      MODELLED: the 6/6 vigilance body, and 'whenever this creature is dealt
+      damage' in the pod's combat -- blocked when it attacks, or blocking the
+      pod's attacks at you and your walkers -- for up to that many `land_rank`
+      lands onto the battlefield tapped, each a landfall. NOT: damage from the
+      pod's spells and wipes . And the pod's blocks do not know the trigger, where
+      a real opponent declines to block it: the combat half is a CEILING.
+Crop Rotation                         +0.90+-0.25         +1.03+-0.35        +0.0077+-0.0038      both
       MODELLED: a tapped land sacrificed (a land death: the graveyard, Titania)
       for `land_rank`'s land onto the battlefield, a fetch cracked at once -- two
       or three landfall triggers for {G}. NOT: fetching a utility land for its
       ability, or a land that answers the table; the sacrifice is taken at
       resolution. A floor.
-Storm Cauldron                        +0.44+-0.21         +0.18+-0.45        +0.0016+-0.0029        --
+Terastodon                            +0.60+-0.22         +0.49+-0.57        +0.0067+-0.0023       win
+      MODELLED (§0z131; the default pod since §0z140): an answer to a kill ROUTE.
+      It removes a piece of an opponent's route of a kind its text can hit
+      (`opponents.ANSWERS`, derived from the removal census), which pushes that
+      kill back by a pre-rolled rebuild delay, and it is held until such a piece
+      is out. With no piece to hit it takes an opponent's engine instead,
+      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
+      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
+      (3), a judgement with no data that moves every answer's row by about a third
+      either way.
+Greater Good                          +0.53+-0.16         +0.62+-0.19        +0.0057+-0.0026      both
+      MODELLED since §0z345 (a row measured before it is a blank): in response to
+      removal, a doomed creature of power 4 or more is sacrificed for its power in
+      cards, then three are discarded. NOT: the sacrifice on your own turn. A
+      floor.
+Beast Within                          +0.34+-0.19         +0.71+-0.51        +0.0052+-0.0028      both
+      MODELLED (§0z131; the default pod since §0z140): an answer to a kill ROUTE.
+      It removes a piece of an opponent's route of a kind its text can hit
+      (`opponents.ANSWERS`, derived from the removal census), which pushes that
+      kill back by a pre-rolled rebuild delay, and it is held until such a piece
+      is out. With no piece to hit it takes an opponent's engine instead,
+      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
+      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
+      (3), a judgement with no data that moves every answer's row by about a third
+      either way.
+Krosan Grip                           +0.64+-0.59         +0.67+-0.63        +0.0040+-0.0026      both
+      MODELLED (§0z131; the default pod since §0z140): an answer to a kill ROUTE.
+      It removes a piece of an opponent's route of a kind its text can hit
+      (`opponents.ANSWERS`, derived from the removal census), which pushes that
+      kill back by a pre-rolled rebuild delay, and it is held until such a piece
+      is out. With no piece to hit it takes an opponent's engine instead,
+      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
+      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
+      (3), a judgement with no data that moves every answer's row by about a third
+      either way.
+Storm Cauldron                        +0.33+-0.22         +0.11+-0.25        -0.0002+-0.0028        --
       MODELLED (§0z135): your extra land drop, and every land tapped for mana
       returning to hand to be replayed by the drops left -- one more mana and one
       more landfall a drop. NOT: the pod's half (their lands bounce too and they
@@ -193,4 +193,4 @@ Storm Cauldron                        +0.44+-0.21         +0.18+-0.45        +0.
 MODEL-BLIND — a low score is evidence about the MODEL, not the card
 ====================================================================================
 card                                    damage T10          damage T20             win rate    signal
-Hall of Gemstone                      +0.23+-0.13         +0.28+-0.21        +0.0033+-0.0024      both
+Hall of Gemstone                      +0.13+-0.13         +0.32+-0.42        +0.0022+-0.0024        --
