@@ -519,6 +519,9 @@ def main1(g, i) -> None:
     o = g.opponents[i]
     if not o.alive:
         return
+    OPP.GF.channel(g, i)                               # §0z368
+    if not o.alive or OPP.game_over(g):
+        return
     play_lands(g, o)
     RZ.strip(g, i)                                     # §0z366
     if not o.alive or OPP.game_over(g):
@@ -1046,7 +1049,9 @@ def answer(g, i, card) -> None:
     if thing is not RZ.LAND and TR.spared(
             g, rival, thing, a[1], by=o):                       # 608.2b
         return
+    power = OPP.GF.power_of(g, thing)
     take(g, rival, thing, a[1])
+    OPP.GF.give(g, rival, card, power)                          # §0z368
     trigger(g, o, card, "cast")
 
 
@@ -1445,7 +1450,9 @@ def free_answer(g, o, a, card=None) -> None:
     elif not at_you and theirs > 0:
         if thing is not RZ.LAND and TR.spared(g, rival, thing, a[1], by=o):
             return
+        power = OPP.GF.power_of(g, thing)
         take(g, rival, thing, a[1], thief=o)
+        OPP.GF.give(g, rival, card, power)                      # §0z368
     elif a[1] == "destroy" and a[4] < 99:
         ping(g, o, max(1, a[4]))
 

@@ -48,6 +48,7 @@ from edhmc import pod_tricks as TR                # §0z363; so does this
 from edhmc import pod_combats as CB               # §0z365; and this
 from edhmc import pod_razing as RZ                # §0z366; and this
 from edhmc import pod_poison as PO                # §0z367; and this
+from edhmc import pod_gifts as GF                 # §0z368; and this
 from edhmc import timesifter as SIFT              # §0z364; so does this
 
 
@@ -862,6 +863,8 @@ POD_DEFAULTS = {
     "pod_extra_combats": True,                    # §0z365
     "pod_destroys_lands": True,                   # §0z366
     "pod_poison": True,                           # §0z367
+    "pod_gives": True,                            # §0z368
+    "pod_saves_in_combat": True,                  # §0z368
     "pod_more_statics": True,
     "pod_colour_mulligans": True,
 }
@@ -3358,7 +3361,7 @@ PROTECTION = {
     "Sejiri Shelter": {        # "Target creature you control gains protection"
         "spot": "blank", "creature": True},
     # The gift (an opponent's extra turn) is promised: "all permanents you
-    # control phase out". That extra turn is not modelled, a ceiling.
+    # control phase out". The turn is `pod_gifts.gifted_turn`'s (§0z368).
     "Perch Protection": {"spot": "blank", "ae": "blank", "wipe": "blank",
                          "exile": True},
     "Flawless Maneuver": {     # "Creatures you control gain indestructible"
@@ -3501,6 +3504,7 @@ def try_protect(g, roll: float, event=None, victim=None, spell=True):
     if hi.name == TEFERI:
         start_teferi(g)                       # §0z262
     protection_life(g, hi)                    # §0z251
+    GF.gifted_turn(g, hi)
     if not (keyed and PROTECTION.get(hi.name, {}).get("exile")):
         g.graveyard.append(hi)            # an "Exile <this>" card is gone
     g.m["protected"] += 1
@@ -3721,6 +3725,7 @@ def respond_to_event(g, event, victim, protect_how, spell=True):
     for c, how in sorted(shield, key=lambda ch: (ch[1] != "blank", ch[0].mv)):
         if _cast_response(g, c, "protect", caster, stake):
             g.m["protected"] += 1
+            GF.gifted_turn(g, c)
             if how == "indestructible":
                 g.m["protected_indestructible"] += 1
             return how
@@ -4084,10 +4089,13 @@ def _spot_at_you(g, rolls, victim=None, opp=None, answer=None,
             g, [victim], fate):
         g.m["removal_fizzled"] += 1                    # 608.2b, §0z345
         return
+    power = GF.power_of(g, victim)
     with event_indestructible(g, how == "indestructible"):
         if (destroy(g, victim, rolls[7], kind="spot") if text is None
                 else leaves_by(g, victim, fate)):
             g.m["ae_removal_eaten" if what == "ae" else "removal_eaten"] += 1
+            if text is not None:
+                GF.give(g, g, by, power)                   # §0z368
     if text is not None and what != "ability":
         PD.trigger(g, opp, card, "cast")
 
@@ -5462,6 +5470,7 @@ def _countered(g, card, spell_index: int) -> bool:
                 hook(i)
             if not ST.counter_stands(g, opp, card, threat):      # §0z345
                 continue
+            GF.give(g, g, held)                                  # §0z368
             return True
     return False
 
@@ -6811,7 +6820,7 @@ def seat_attack(g, i) -> None:
         g.m["rival_combat_kills"] += before - sum(
             1 for o in g.opponents if o.alive)
         lost_life(g, rival_losses)        # "whenever an opponent loses life"
-    if dead:
+    if dead and not TR.save_in_combat(g, opp, [bodies[k] for k in dead]):
         flags = iter([k in dead for k in range(len(bodies))])
         g.m["pod_attackers_killed"] += kill_pod_bodies(
             g, opp, lambda b: next(flags))
@@ -7057,6 +7066,10 @@ def _attack_rival(g, opp, bodies, rival, ks, dead) -> float:
         hook = getattr(g, "on_pod_creature_deaths", None)
         if hook is not None:
             hook(rival, birds_dead)
+    if their_dead and TR.save_in_combat(
+            g, rival, [b for j, b in enumerate(pod_bodies(g, rival))
+                       if j in their_dead], by=opp):
+        their_dead = set()
     if their_dead:
         rb = pod_bodies(g, rival)
         flags = iter([j in their_dead for j in range(len(rb))])

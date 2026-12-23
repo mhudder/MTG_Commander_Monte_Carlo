@@ -1342,6 +1342,9 @@ class AzusaGame(BaseGame):
 
     # -- landfall --------------------------------------------------------
 
+    def on_land_given(self, perm):
+        self.land_entered(perm.card)
+
     def land_entered(self, card, played=False):
         """The one hook every landfall payoff in the deck runs through.
 

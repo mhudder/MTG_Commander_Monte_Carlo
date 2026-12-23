@@ -339,6 +339,20 @@ def save(g, o, stake, fate, targeted=True, creature=True, many=False,
     return card.data[0]
 
 
+def save_in_combat(g, o, dying, by=None) -> bool:
+    """Combat is about to kill these bodies of `o`'s: a protection spell that
+    makes them indestructible or phases them out (§0z368, 510.2). Cast once
+    blocks are known, so it saves them and changes no damage dealt."""
+    if not dying or not OPP.pod_knob(g.cfg, "pod_saves_in_combat") \
+            or o.deck is None:
+        return False
+    if save(g, o, max(map(stake_of, dying)), "destroy", targeted=False,
+            many=len(dying) > 1, by=by) is None:
+        return False
+    g.m["pod_saved_in_combat"] += 1
+    return True
+
+
 def brace(g, card) -> None:
     """Your sweeper is on the stack: each opponent's answer to it, kept on
     `Opponent.braced` for the parts of it that ask (`braced`)."""

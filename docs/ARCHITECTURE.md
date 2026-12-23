@@ -40,6 +40,7 @@ Read this before changing code: what else a change touches.
    ─ pod_deck_combats.py   its extra combats (§0z365)
    ─ pod_deck_razing.py   lands it destroys, permanents it makes you sacrifice (§0z366)
    ─ pod_deck_poison.py   infect, toxic, poison counters (§0z367)
+   ─ pod_deck_gifts.py   what a removal spell gives its victim (§0z368)
    ─ return_rank.py       decks/_return_rank.py from a cache (§0z277)
    ─ audit_cards.py       every card against Scryfall
    ─ card_known.py        is a card already in a list, catalog, candidates batch, the
@@ -120,6 +121,7 @@ Read this before changing code: what else a change touches.
    edhmc/pod_combats.py   its extra combat phases (§0z365)
    edhmc/pod_razing.py    lands destroyed, permanents sacrificed (§0z366)
    edhmc/pod_poison.py    infect, toxic, ten counters (§0z367)
+   edhmc/pod_gifts.py     what its cards give their victim; channel lands (§0z368)
    edhmc/timesifter.py    turns out of order: Timesifter's, and an extra turn of
                           yours made on an opponent's turn (§0z364)
    edhmc/pod_theft.py     what it takes control of, and how it comes back (§0z356)

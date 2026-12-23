@@ -408,6 +408,8 @@ POD_PRE_0Z363 = {
     "pod_extra_combats": False,
     "pod_destroys_lands": False,
     "pod_poison": False,
+    "pod_gives": False,
+    "pod_saves_in_combat": False,
     "pod_mana_text": False,
     "pod_free_spells": False,
     "pod_protects": False,
@@ -426,6 +428,8 @@ POD_PRE_0Z365 = {
     "pod_extra_combats": False,
     "pod_destroys_lands": False,
     "pod_poison": False,
+    "pod_gives": False,
+    "pod_saves_in_combat": False,
 }
 
 # The pod before queue item 62's last round (§0z358-§0z362): you go first, a

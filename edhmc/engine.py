@@ -1728,6 +1728,7 @@ class BaseGame:
     land_tapped_for_mana = None       # (perm): on_mana_tap's report; queue anything it triggers, never act mid-payment (§0z135)
     gain_life = None                  # (n): this engine's lifegain event
     #   the shared rules modules: sagas.py (CR 714), dice.py (CR 706)
+    on_land_given = None              # (perm): a land an opponent's card gave you, on the battlefield (pod_gifts, §0z368)
     on_lore_put = None                # (perm, n): lore counters added
     on_final_chapter = None           # (perm): the last chapter resolved
     on_dice_rolled = None             # (results): every roll's triggers
@@ -1874,6 +1875,7 @@ class BaseGame:
         for name, v in self.TURN_STATE.items():
             setattr(self, name, v() if isinstance(v, type) else v)
         self.before_untap()
+        OPP.GF.treasures_spent(self)       # §0z368
         for p in self.board:
             p.tapped = False
             p.sick = False

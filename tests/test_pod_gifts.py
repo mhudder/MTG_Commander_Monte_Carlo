@@ -1,70 +1,40 @@
-#!/usr/bin/env python3
-"""§0z241 (queue item 50, step 6): your removal that hands the pod mana;
-§0z245: your permanents that hand each opponent who takes it a Treasure.
+"""What the pod's cards give their victim, and what else it does from hand
+(§0z368): `edhmc.pod_gifts`, `tools.pod_deck_gifts`, `pod_tricks.save_in_combat`.
 
-    python -m tests.test_pod_gifts
-    python -m tests.test_pod_gifts --mutate   # 4 mutations, exact sets
+  A  Swords to Plowshares on your 5/5: five life
+  B  Path to Exile: a basic, tapped
+  C  Beast Within on your engine: a 3/3 Beast, sick
+  D  An Offer You Can't Refuse counters your spell: two Treasures
+  E  the same at a rival: life, a land, a body, Treasures
+  F  Boseiju from hand at your engine; you find a basic; not with four lands,
+     nor at nothing worth it
+  G  Otawara returns a creature to your hand
+  H  Heroic Intervention saves its attackers your blocks would kill, and a
+     rival's blockers; none in hand, they die
+  I  Perch Protection: the turn it promised goes to whoever threatens least
+  J  the reader
+  K  a pod's Living Death returns your Woe Strider, whose trigger makes a Goat
+  O  `pod_gives` off
 
-Path to Exile and Assassin's Trophy: "Its controller may search their
-library for a basic land card, put [it] onto the battlefield [tapped]";
-An Offer You Can't Refuse: "Its controller creates two Treasure tokens"
-(`_pod_mana.POD_GIFTS`, generated). Each case: a tivit game with `pod_mana`
-and `pod_gifts` on (unless it says off), opponent 0 given 2 mana, and
-`pod_gift` (or an answer that calls it) applied.
-
-CASES
-  A  Path on opponent 0's OWN turn: a land for later (gift_lands 1), no
-     mana now -- it enters tapped
-  B  Trophy on its own turn: a land AND a mana now (untapped); on YOUR turn:
-     the land only, mana from its next untap
-  C  An Offer: two Treasures, two mana now
-  D  its next untap: spare + its gift land + the Treasures it kept -- of 2
-     Treasures, with 1 mana left unspent, it kept 1 (a Treasure goes last)
-  E  `pod_gifts` off: counted due, nothing given
-  F  a card with no gift (Swords to Plowshares): nothing, not even due
-  G  through `answer_pod_threat`: Path cast at a route piece -- the piece's
-     controller gets the land, and only that opponent
-  H  Tempting Contract in your upkeep, every living opponent taking it
-     (`tempting_offer_rate` 1.0), opponent 1 dead: opponents 0 and 2 each a
-     Treasure and a mana, 1 nothing; you two Treasures (§0z245)
-  I  Master of Ceremonies, opponent 1 dead, the two living choices fixed
-     at money (seat 0) and secrets (seat 2): seat 0 a Treasure, the others
-     none; you one Treasure
-  J  `pod_gifts_symmetric` off: H's upkeep, your Treasures, none of theirs
-
-MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
-  Path's land read untapped (GIFT_LAND_TAPPED_READ False)  -> A
-  an unspent Treasure is lost (TREASURE_KEPT False)        -> D
-  no gift is ever given (GIFTS_GIVEN False)               -> A, B, C, G, H, I
-  Tempting Contract's takers read as nobody                -> H, J
-  (the takers are both counts: your Treasures fall to 0 with theirs)
-
-THE LAST MUTATION WAS CORRECTED AFTER ITS FIRST RUN, said so: it replaced
-`pod_gift` with a no-op, which also removed the "due" count E reads, so E
-broke too -- a different rule from "no gift is given". It is the seam
-`GIFTS_GIVEN` False now, after the count; the expected set is unchanged.
-
-SO WAS THE TAKERS MUTATION (§0z245), said so: written as H alone, it broke
-H and J -- J reads your own Treasures, which are the takers' count too, as
-the note under it already said of H. The rule was right and the expected
-set was not; it is H, J now.
-
-UNMUTATED (§0z15): E, F and J give nothing under every rule here; I's
-choices are fixed by the case, so no mutation reaches them.
+8 mutations, exact (`main`).
 """
-import random
 import sys
 
-import edhmc.engine as EN
-import edhmc.rendmaw as RM
-import edhmc.opponents as O
-import edhmc.tivit as TI
-import edhmc.voting as V
-from edhmc.decks import tivit_v1 as TV
-from edhmc.experiment import DEFAULT_CFG
+import edhmc.opponents as OPP
+import edhmc.pod_copies as CP
+import edhmc.pod_decks as PD
+import edhmc.pod_gifts as GF
+import edhmc.pod_tricks as TR
+from edhmc.engine import Card, Permanent
+from tests import test_pod_colours as C
+from tests import test_pod_decks as T
+from tests.test_pod_poison import sick, table
+from tools import pod_deck_gifts as READ
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
+CARD = T.CARD
+LAND = frozenset({"Land"})
 
 
 def check(label, got, want):
@@ -74,147 +44,171 @@ def check(label, got, want):
           + ("" if ok else f"   got {got!r}, want {want!r}"))
 
 
-def game(on=True, seat=0, **cfg):
-    deck, cmd = TV.build()
-    g = RM.Game(list(deck), cmd,
-                {**DEFAULT_CFG, "pod_mana": True, "pod_gifts": on, **cfg},
-                random.Random(1), seed_for_pod=1)
-    g.board = EN.Board()
-    g.hand, g.graveyard = [], []
-    g.turn = 6
-    g.pod_seat = seat
-    for o in g.opponents:
-        o.mana_left, o.gift_lands, o.treasures = 2.0, 0.0, 0.0
-    return g, g.opponents[0]
+def you(*things, hand=(), mana=6, lands=6, living=1, **cfg):
+    g, o = table(hand=hand, mana=mana, living=living, **cfg)
+    o.deck.lands = lands
+    g.library = [Card(name="Forest", types=LAND, is_land=True,
+                      produces=frozenset("G")) for _ in range(9)]
+    for t in things:
+        g.board.append(Permanent(t))
+    return g, o
+
+
+def ogre():
+    return Card(name="Ogre", types=frozenset({"Creature"}), power=5,
+                toughness=5, threat=8.0)
+
+
+def engine():
+    return Card(name="Engine", types=frozenset({"Enchantment"}), threat=9.0)
+
+
+def board(g):
+    return sorted((p.card.name, p.tapped, p.sick) for p in g.board)
+
+
+def fight(hand, who="you", **cfg):
+    """Its 6/6 attacks and your 8/8 blocks: (its dead, saved); or its 9/9
+    attacks a rival's 6/6: (the rival's bodies left, saved)."""
+    cfg["pod_attack_safety"] = False
+    golem = Card(name="Golem", types=frozenset({"Creature"}), power=8,
+                 toughness=8)
+    g, o = you(*([golem] if who == "you" else []), hand=hand, living=2,
+               **cfg)
+    r = g.opponents[1]
+    for x in (o, r):
+        x.bodies, x.creatures = [], 0.0
+    C.onto(o, sick("Ox", *((6, 6) if who == "you" else (9, 9))))
+    b, dead = OPP.pod_bodies(g, o), set()
+    OPP.untap_bodies(o, 1)
+    if who == "you":
+        OPP._attack_you(g, o, b, [0], dead)
+        kept = TR.save_in_combat(g, o, [b[k] for k in dead])
+        return len(dead), kept
+    C.onto(r, sick("Cub", 6, 6))
+    r.deck.hand, r.mana_left = [CARD[c] for c in hand], 6.0
+    OPP.untap_bodies(r, 1)
+    r.life = 1.0
+    OPP._attack_rival(g, o, b, r, [0], dead)
+    return len(OPP.pod_bodies(g, r)), g.m["pod_saved_in_combat"]
 
 
 def run_cases():
-    PASS.clear()
-    FAIL.clear()
-
-    g, o = game()
-    O.pod_gift(g, o, "Path to Exile")
-    check("A Path on its own turn: a land for later, no mana now",
-          (o.gift_lands, o.mana_left), (1.0, 2.0))
-
-    g, o = game()
-    O.pod_gift(g, o, "Assassin's Trophy")
-    own = (o.gift_lands, o.mana_left)
-    g, o = game(seat=None)
-    O.pod_gift(g, o, "Assassin's Trophy")
-    check("B Trophy: a land and a mana on its turn, the land on yours",
-          [own, (o.gift_lands, o.mana_left)], [(1.0, 3.0), (1.0, 2.0)])
-
-    g, o = game(seat=None)
-    O.pod_gift(g, o, "An Offer You Can't Refuse")
-    check("C An Offer: two Treasures, two mana now",
-          (o.treasures, o.mana_left), (2.0, 4.0))
-
-    g, o = game()
-    o.gift_lands, o.treasures, o.mana_left = 1.0, 2.0, 1.0
-    O.pod_untap(g, 0)
-    check("D its untap: spare + the land + the 1 Treasure kept",
-          (o.treasures, o.mana_left),
-          (1.0, O.pod_mana_row(g, o).spare + 1.0 + 1.0))
-
-    g, o = game(on=False)
-    O.pod_gift(g, o, "Path to Exile")
-    check("E gifts off: due, nothing given",
-          (g.m["pod_gifts_due"], o.gift_lands, o.mana_left), (1, 0.0, 2.0))
-
-    g, o = game()
-    O.pod_gift(g, o, "Swords to Plowshares")
-    check("F no gift: nothing, not even due",
-          (g.m["pod_gifts_due"], o.gift_lands), (0, 0.0))
-
-    g, o = game(seat=None)
-    for x in g.opponents:
-        x.pieces = (O.ThreatPiece("Creature", 2, 2, 1),)
-        x.piece_lands = [99]
-    target = g.opponents[1]
-    target.piece_lands = [1]
-    path = next(c for c in TV.build()[0] if c.name == "Path to Exile")
-    O.answer_pod_threat(g, path)
-    check("G Path at a route piece: its controller's land, no one else's",
-          [x.gift_lands for x in g.opponents], [0.0, 1.0, 0.0])
-
-    def upkeep_with(name, **cfg):
-        deck, cmd = TV.build()
-        g = TI.TivitGame(list(deck), cmd,
-                         {**DEFAULT_CFG, "pod_mana": True, "pod_gifts": True,
-                          "tempting_offer_rate": 1.0, **cfg}, 1)
-        g.board = EN.Board()
-        g.hand, g.graveyard = [], []
-        g.turn = 6
-        g.pod_seat = None
-        for o in g.opponents:
-            o.mana_left, o.gift_lands, o.treasures = 2.0, 0.0, 0.0
-        g.opponents[1].alive = False
-        card = next(c for c in TV.build()[0] if c.name == name)
-        g.board.append(EN.Permanent(card, sick=False))
-        before = g.tokens["Treasure"]
-        TI.upkeep(g)
-        return g, g.tokens["Treasure"] - before
-
-    g, mine = upkeep_with("Tempting Contract")
-    check("H Tempting Contract: each living taker a Treasure, you two",
-          [(x.treasures, x.mana_left) for x in g.opponents] + [mine],
-          [(1.0, 3.0), (0.0, 2.0), (1.0, 3.0), 2])
-
-    picks = {"ceremonies0": 0, "ceremonies1": 2}   # the LIVING: seats 0, 2
-    saved = TI.crn_randrange
-    TI.crn_randrange = lambda g, name, n: picks[name]
-    try:
-        g, mine = upkeep_with("Master of Ceremonies")
-    finally:
-        TI.crn_randrange = saved
-    check("I Master of Ceremonies: the money chooser a Treasure, you one",
-          [x.treasures for x in g.opponents] + [mine], [1.0, 0.0, 0.0, 1])
-
-    g, mine = upkeep_with("Tempting Contract", pod_gifts_symmetric=False)
-    check("J symmetric gifts off: your Treasures, none of theirs",
-          [x.treasures for x in g.opponents] + [mine], [0.0, 0.0, 0.0, 2])
+    PASS.clear(), FAIL.clear()
+    g, o = you(ogre(), hand=("Swords to Plowshares",))
+    PD.answer(g, 0, o.deck.hand[0])
+    check("A Swords", (board(g), g.your_life), ([], 45.0))
+    g, o = you(ogre(), hand=("Path to Exile",))
+    PD.answer(g, 0, o.deck.hand[0])
+    check("B Path", (board(g), g.your_life), ([("Forest", True, True)], 40.0))
+    g, o = you(engine(), hand=("Beast Within",))
+    OPP._spot_at_you(g, PD.rolls(g, 0), opp=o, answer=(o.deck.hand[0], "spot"))
+    check("C Beast Within", (board(g), [g.power_of(p) for p in g.board]),
+          ([("Beast token", False, True)], [3]))
+    g, o = you()
+    had = g.treasures
+    GF.give(g, g, CARD["An Offer You Can't Refuse"])
+    check("D An Offer", g.treasures - had, 2)
+    g.make_treasures = None                # an engine that keeps no count
+    del g.treasures
+    GF.give(g, g, CARD["An Offer You Can't Refuse"])
+    made = len(g.board)
+    for p in g.board[:1]:
+        p.tapped = True
+    GF.treasures_spent(g)
+    check("D An Offer", (made, len(g.board)), (2, 1))
+    g, o = you(living=2)
+    r = g.opponents[1]
+    r.bodies, r.creatures, r.treasures, r.life = [], 0.0, 0.0, 30.0
+    r.deck.library = [T.FOREST] * 5
+    lands = r.deck.lands
+    for c, p in (("Swords to Plowshares", 4), ("Path to Exile", 0),
+                 ("Pongify", 0), ("An Offer You Can't Refuse", 0)):
+        GF.give(g, r, CARD[c], p)
+    check("E a rival", (r.life, r.deck.lands - lands, [
+        (b.power, b.toughness) for b in OPP.pod_bodies(g, r)], r.treasures),
+        (34.0, 1, [(3, 3)], 2.0))
+    out = []
+    for lands, thing in ((6, engine()), (4, engine()),
+                         (6, Card(name="Trinket", threat=1.0,
+                                  types=frozenset({"Artifact"})))):
+        g, o = you(thing, hand=("Boseiju, Who Endures",), lands=lands)
+        GF.channel(g, 0)
+        out.append((len(o.deck.hand), [n for n, *_ in board(g)]))
+    check("F Boseiju", out, [(0, ["Forest"]), (1, ["Engine"]),
+                             (1, ["Trinket"])])
+    g, o = you(ogre(), hand=("Otawara, Soaring City",))
+    GF.channel(g, 0)
+    check("G Otawara", (len(o.deck.hand), board(g), [
+        c.name for c in g.hand]), (0, [], ["Ogre"]))
+    check("H Heroic Intervention", [
+        fight(()), fight(("Heroic Intervention",)),
+        fight((), "rival"), fight(("Heroic Intervention",), "rival")],
+        [(1, False), (1, True), (0, 0), (1, 1)])
+    g, o = you(living=2)
+    C.onto(o, sick("Ox", 9, 9))
+    GF.gifted_turn(g, Card(name="Perch Protection",
+                           types=frozenset({"Instant"})))
+    GF.gifted_turn(g, Card(name="Dawn's Truce", types=frozenset({"Instant"})))
+    check("I Perch Protection", g.turns_owed, (1,))
+    check("J the reader", [READ.read(t) for t in (
+        "Counter target spell. Its controller may draw up to two cards at the "
+        "beginning of the next turn's upkeep.",
+        "Destroy target creature. Its controller gains 4 life.",
+        "Its controller creates a 2/2 blue Bird creature token with flying.",
+        "Destroy target creature.")],
+        [[("gift", "draw", 2)], [("gift", "life", 4)],
+         [("gift", "token", 1, 2, 2, True, ("bird",))], []])
+    g, o = you()
+    g.graveyard = [Card(name="Woe Strider", types=frozenset({"Creature"}),
+                        power=3, toughness=2, script="woe_strider")]
+    CP.exchange(g, o)
+    check("K Living Death", sorted(p.card.name for p in g.board),
+          ["Goat token", "Woe Strider"])
+    g, o = you(ogre(), hand=("Swords to Plowshares",), pod_gives=False)
+    PD.answer(g, 0, o.deck.hand[0])
+    check("O off", (board(g), g.your_life), ([], 40.0))
     return set(FAIL)
 
 
-def main() -> int:
+def main():
     if not MUTATE:
-        print("§0z241: your removal that hands the pod mana\n")
         run_cases()
         print(f"\n{len(PASS)} passed, {len(FAIL)} failed")
         return 1 if FAIL else 0
 
-    print("MUTATION RUN -- exact sets\n")
+    def nothing(*a, **k):
+        return None
     muts = {
-        "Path's land read untapped": (
-            {"A"}, [("GIFT_LAND_TAPPED_READ", False)]),
-        "an unspent Treasure is lost": ({"D"}, [("TREASURE_KEPT", False)]),
-        "no gift is ever given": (
-            {"A", "B", "C", "G", "H", "I"}, [("GIFTS_GIVEN", False)]),
-        "Tempting Contract's takers read as nobody": (
-            {"H", "J"}, [("V.tempting_takers", lambda g: [])]),
+        "you are given nothing": (set("ABCDF"), [
+            (GF, "to_you", nothing)]),
+        "rivals are given nothing": ({"E"}, [(GF, "to_rival", nothing)]),
+        "power is not read": ({"A"}, [
+            (GF, "power_of", lambda g, x: 0)]),
+        "no land is kept back": ({"F"}, [(GF, "ENOUGH_LANDS", 0)]),
+        "nothing is saved in combat": ({"H"}, [
+            (TR, "save_in_combat", lambda *a, **k: False)]),
+        "no turn is owed": ({"I"}, [(GF, "gifted_turn", nothing)]),
+        "no enter trigger hears it": ({"K"}, [(CP, "your_enter", nothing)]),
+        "the knob is not read": ({"O"}, [(GF, "on", lambda g: True)]),
     }
-    mods = {"V": V}
     bad = 0
     for label, (want, patches) in muts.items():
         print(f"-- {label}")
-
-        def where(name):
-            mod, _, attr = name.rpartition(".")
-            return (mods[mod] if mod else O), attr
-        saved = [(name, getattr(*where(name))) for name, _ in patches]
-        for name, val in patches:
-            setattr(*where(name), val)
+        old = [(w, n, getattr(w, n)) for w, n, _f in patches]
+        for w, n, f in patches:
+            setattr(w, n, f)
         try:
             broke = run_cases()
         finally:
-            for name, val in saved:
-                setattr(*where(name), val)
+            for w, n, f in old:
+                setattr(w, n, f)
         ok = broke == want
         bad += (not ok)
-        print(f"   broke {sorted(broke)}, want {sorted(want)}: "
-              f"{'ok' if ok else 'MISMATCH'}\n")
-    print(f"{len(muts) - bad} of {len(muts)} mutations exact")
+        print(f"   broke {sorted(broke) or 'nothing'}  expected "
+              f"{sorted(want)}  {'OK' if ok else '!!! UNEXPECTED'}\n")
+    print(f"{len(muts) - bad} passed, {bad} failed "
+          f"({len(muts)} mutations, exact sets)")
     return 1 if bad else 0
 
 

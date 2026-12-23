@@ -164,17 +164,12 @@ def strip(g, i) -> None:
             ("one", "destroy", "L*" if nonbasic else "L", 1, 99, 0, 0),
             "ability"))
         if back and your_lands(g) < have:
-            you_find(g)
+            OPP.GF.your_basic(g)
 
 
 def basic(p) -> bool:
     from edhmc.engine import BASIC_LANDS
     return p.card.name in BASIC_LANDS
-
-
-def you_find(g) -> None:
-    from edhmc.engine import fetch_basics
-    fetch_basics(g, 1)
 
 
 # --------------------------------------------------------------------------
@@ -239,6 +234,13 @@ def you_give(g, n) -> None:
     if OPP.phased_out(g):
         return
     for _ in range(int(n)):
+        counted = getattr(g, "tokens", None)
+        if isinstance(counted, dict) and any(counted.values()):     # tivit
+            import sys
+            sys.modules[type(g).__module__].sacrifice_tokens(g, next(
+                k for k in ("Food", "Clue", "Treasure") if counted.get(k)), 1)
+            g.m["you_sacrificed_to_pod"] += 1
+            continue
         for at in ("clues", "blood", "treasures"):
             if type(getattr(g, at, None)) is int and getattr(g, at) > 0:
                 setattr(g, at, getattr(g, at) - 1)

@@ -783,13 +783,15 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     - S1. DONE, §0z365. Extra combats, the pod's (none is in your lists).
     - S2. DONE, §0z366. Land destruction, both ways. Land LOCKS left out.
     - S3. DONE, §0z367. Poison.
-    - S4. One re-fit of `threat_clock_shift` for S1-S3, graded on unused seeds.
+    - S4. MERGED INTO S8: S1-S3 alone wanted -4.4 (0.5370 against the 0.5368 of
+      `73e7caa`, seeds 120000..121199); S7 moved it again, so one fit does both.
+    - (S7 is taken BEFORE S5: a policy tuned before an engine change is tuned again.)
     - S5. The pilot's policies re-read against the new pod: knob liveness, then
       the live ones swept; a better value is adopted on fresh seeds and listed
       for the owner. No deck list changes.
     - S6. A hunt for stuck and extreme games, tens of thousands a deck, a time
       limit on each.
-    - S7. The small gaps: Perch Protection's extra turn (`turns_owed`), the
+    - S7. DONE, §0z368. The small gaps: Perch Protection's extra turn (`turns_owed`), the
       pod's protection spells in combat and against a counterspell, your enter
       triggers on what a pod's Living Death returns, the audits' clauses; what
       the pod's removal gives its victim (Beast Within's Beast, Path's land,

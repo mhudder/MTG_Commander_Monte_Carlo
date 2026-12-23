@@ -420,6 +420,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z365](#0z365) | BUILT, ON | **The pod's extra combats**: 25 cards read, an extra combat 0.06 times a game; -0.0037 +-0.0008, the same sign on seven decks |
 | [0z366](#0z366) | BUILT, ON | **The pod destroys lands and makes you sacrifice**: Strip Mine, "target permanent", Armageddon (read as a wrath till now), annihilator; six reader errors found by it |
 | [0z367](#0z367) | BUILT, ON | **Poison**: infect, toxic, ten counters lose, `loss_route` 6; Blightsteel Colossus was eleven damage out of forty |
+| [0z368](#0z368) | BUILT, ON | **What the pod's removal and counterspells give their victim**: 2.8 cards a deck, a gift to you 0.7 times a game that you never got; channel lands; saves in combat; Perch Protection's turn |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -30978,3 +30979,39 @@ or flat, inside the noise. Poison: **-0.0028 +-0.0006**, negative on six of seve
 A game: 0.30 of a rival's lands lost, 0.02 of your permanents sacrificed; you are
 given 0.11 poison counters and rivals 0.11, and one game in a thousand ends for a
 rival by poison.
+
+<a id="0z368"></a>
+
+## 0z368. BUILT, ON -- what the pod's cards give their victim, and the small gaps
+
+Item 62, S7. `edhmc/pod_gifts.py`, read by `tools/pod_deck_gifts.py`.
+
+**Swords gave you no life.** The census dropped what a removal spell or a
+counterspell gives its victim as "not its caster's" (Beast Within's Beast), and so
+nobody got it. The pod's 855 decks hold 2.8 such cards each: Swords to Plowshares in
+413, Path to Exile 391, Beast Within 256, An Offer You Can't Refuse 244, Assassin's
+Trophy 140, Arcane Denial 138, Swan Song 122. **You are given something 0.7 times a
+game**, the rivals 0.75 between them. An error against you in every game since
+§0z348, when the pod's removal became cards.
+
+- The gift comes through your engine's own token maker, Treasure count and landfall
+  (`your_token`, `your_treasure`, `on_land_given`). Azusa's and the Saga engine keep
+  no Treasure count, so they get the tokens, gone once tapped.
+- **Channel lands** from the pod's hand: Boseiju (107 decks), Otawara (51), Takenuma,
+  Sokenzan, once it has five lands and something is worth it. 0.06 times a game.
+- **A protection spell saves creatures about to die in combat** (`pod_tricks.
+  save_in_combat`), attackers and blockers. 0.02 times a game.
+- **Perch Protection** phases your permanents out only if an opponent is promised an
+  extra turn; it takes it now (§0z364's `turns_owed`). Once in 400 lorehold games.
+- **Your enter triggers hear a Living Death** (25 decks) that returns your creatures.
+
+LEFT OUT: Saw in Half, Curse of the Swine, a protection spell against a
+counterspell (the pod's are few and hold for removal), Eiganjo's damage in combat.
+
+**Measured** (1,000 seeds from 164000 a deck, not re-fitted): the gifts
+**+0.0176 +-0.0042** over the seven decks, karlov +0.034, dathonlist +0.034, tivit
++0.021, azusa +0.019, shilgengar +0.017, rendmaw +0.007, lorehold -0.009, each
++-0.011. The saves in combat -0.0006 +-0.0006.
+
+`pod_gives`, `pod_saves_in_combat`; `tests/test_pod_gifts.py` (13 cases, 8
+mutations).

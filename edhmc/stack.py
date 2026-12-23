@@ -41,12 +41,14 @@ TOP = 9.0                       # the threat scale's top (`counter_threat`)
 class Spell:
     """One spell on the stack. `by` is the opponent who cast it, None for
     you; `stake` is what hangs on it; `fixed` that it can't be countered."""
-    __slots__ = ("by", "name", "kind", "stake", "fixed", "passed", "types")
+    __slots__ = ("by", "name", "kind", "stake", "fixed", "passed", "types",
+                 "card")
 
     def __init__(self, by, name, kind, stake, fixed=False, types="I"):
         self.by, self.name, self.kind = by, name, kind
         self.stake, self.fixed, self.passed = stake, fixed, []
         self.types = types          # its card types, as `pod_decks` letters
+        self.card = None            # an opponent's own card (`pod_gifts`)
 
     def __repr__(self):
         return f"<{'you' if self.by is None else 'pod'}: {self.name}>"
@@ -79,6 +81,8 @@ def resolves(g, spell) -> bool:
                 return True
             if resolves(g, answer):
                 g.m["stack_countered"] += 1
+                OPP.GF.give(g, g if spell.by is None else spell.by,
+                            answer.card)                         # §0z368
                 return False
         return True
     finally:
@@ -145,7 +149,9 @@ def opponent_answers(g, o, spell):
     else:
         o.counters_left -= 1
         OPP.pod_spend(g, o, COUNTER_SPELL_MV, "counter")
-    return Spell(o, "a counterspell", "counter", spell.stake)
+    out = Spell(o, "a counterspell", "counter", spell.stake)
+    out.card = held
+    return out
 
 
 def your_spell(g, card, stake, against) -> bool:
@@ -194,6 +200,8 @@ def rivals_stop(g, o, name, stakes, types="I") -> bool:
         try:
             answer = opponent_answers(g, r, base)
             stopped = answer is not None and resolves(g, answer)
+            if stopped:
+                OPP.GF.give(g, o, answer.card)                   # §0z368
         finally:
             assert stack.pop() is base
         if stopped:

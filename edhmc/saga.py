@@ -1433,6 +1433,9 @@ class SagaGame(BaseGame):
         self.landfalls(before, mark)        # it, and what a fetch finds
         return perm
 
+    def on_land_given(self, perm):
+        self.landfall(perm)
+
     def landfall(self, perm):
         """A land you control entered. EVOLUTION SAGE: proliferate. SUMMON:
         FAT CHOCOBO's Bird: "+1/+0 until end of turn". DOWN IN THE VALLEY

@@ -99,6 +99,7 @@ from tools import pod_deck_statics as G
 from tools import pod_deck_combats as CB
 from tools import pod_deck_razing as RZ
 from tools import pod_deck_poison as PO
+from tools import pod_deck_gifts as GF
 from tools import pod_deck_tricks as T
 from tools.pod_body_census import EDHREC, REMINDER, _get, by_name
 from tools.pod_body_census import SNAPSHOT as COMMANDERS
@@ -220,6 +221,9 @@ def answer_of(text):
         m = re.search(r"(destroy|exile) (all lands|target (?:nonbasic )?land\b(?! card)"
                       r"|target artifact, enchantment, or (?:nonbasic )?land)",
                       text.lower())             # §0z366
+        if m is None and "return target artifact, creature, enchantment, or " \
+                "planeswalker to its owner's hand" in text.lower():
+            return ("one", "hand", "CAEP", 1, 99, 0, 0)          # Otawara
         if m is None:
             return None
         if m[2] == "all lands":
@@ -657,6 +661,9 @@ def effects_of(face, name) -> tuple:
     m = re.search(r"Equip \{(\d)\}", text)
     out += G.statics_of(lines_of(face, name), int(m[1]) if m else 0)
     out += PO.lords(lines_of(face, name))
+    if any("answer" in e[:2] for e in out):              # Solitude
+        out += [e for line in lines_of(face, name)
+                if re.search(r"destroy|exile", line) for e in GF.read(line)]
     out += T.statics(lines_of(face, name),
                      "Creature" in (face.get("type_line") or ""))
     return tuple(out)
@@ -772,8 +779,15 @@ def row_of(card) -> tuple:
         tapped = bool(re.search(r"enters tapped(?! unless)", low)
                       and "if you don't" not in low
                       and "you may pay" not in low)
-        return row("land", tapped, tuple(e for line in lines_of(f, name)
-                                         for e in RZ.read(line)))
+        effects = []
+        for one in lines_of(f, name):
+            effects += RZ.read(one)
+            got = GF.channel(one)
+            if got:                              # Boseiju, from hand
+                effects += [("channel", e[0], got[0]) + (
+                    (1,) if e == ("recur", 0) else e[1:])
+                    for e in clause_effects(got[1])] + GF.read(got[1])
+        return row("land", tapped, tuple(effects))
     if "C" in types:
         body = BODY.read(card)
         if body is None:                     # a * or X in the corner
@@ -821,7 +835,7 @@ def row_of(card) -> tuple:
             if e[0] in ("draw", "untap", "proliferate", "loot", "treasure"))
         if "at the beginning of your next main phase, add" in low:
             mine += (("cast", "later", T.FOR_EACH),)       # Mana Drain
-        return row("counter", ctr[0], mine + free)
+        return row("counter", ctr[0], mine + free + tuple(GF.read(whole)))
     x = "{X}" in (f.get("mana_cost") or "")
     effects = tuple(("cast",) + e for e in clause_effects(whole, x))
     effects += tuple(CB.read(f, name, True))
@@ -836,7 +850,8 @@ def row_of(card) -> tuple:
         # What it makes for the player it hits is not its caster's (Beast
         # Within): only a wipe's own tokens and draws stay.
         return row("answer", answer, tuple(
-            e for e in effects if e[1] != "answer" and not theirs) + free)
+            e for e in effects if e[1] != "answer" and not theirs) + free
+            + tuple(GF.read(whole)))
     if any(e[1] == "steal" for e in effects):
         return row("spell", None, effects)
     saves = T.saves(low) if "I" in types else None

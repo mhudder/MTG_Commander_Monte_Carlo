@@ -1937,6 +1937,9 @@ class ShilgengarGame(BaseGame):
             power=1, toughness=1))
         self.m["ardenvale_tokens"] += 1
 
+    def on_land_given(self, perm):
+        self.landfall([perm])
+
     def landfall(self, lands):
         """EVERY LAND THAT ENTERED is a landfall (§0z215, §0z208 item 2):
         Bloodghast's "may return" once if any did (the rest find it on the

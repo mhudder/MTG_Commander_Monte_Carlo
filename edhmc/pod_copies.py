@@ -220,11 +220,38 @@ def raised(g, o, e) -> None:
 
 def returned_to_you(g, cards) -> None:
     """"Each player returns ...": your half, cards already out of the
-    graveyard. Your engine's enter triggers do not hear them: a floor."""
+    graveyard. All enter together, then your engine's enter triggers hear
+    them (603.6a, §0z368)."""
     from edhmc.engine import Permanent
-    for c in cards:
-        g.m["pod_returned_yours"] += 1
-        g.board.append(Permanent(card=c, sick=True))
+    back = [Permanent(card=c, sick=True) for c in cards]
+    g.board.extend(back)
+    g.m["pod_returned_yours"] += len(back)
+    for p in back:
+        if any(p is q for q in g.board) and not OPP.game_over(g):
+            your_enter(g, p)
+
+
+def your_enter(g, p) -> None:
+    """Your engine's own enter triggers: a method (azusa's takes the card
+    too), its module's `run_etb`, or the shared one."""
+    import inspect
+    import sys
+    etb = getattr(g, "etb", None)
+    if etb is not None:
+        if len(inspect.signature(etb).parameters) > 1:
+            etb(p.card, p, cast=False)
+        else:
+            etb(p)
+        return
+    from edhmc import engine
+    own = sys.modules[type(g).__module__]
+    if hasattr(g, "returned_etb"):                                # shilgengar
+        g.creature_entered(p)
+        g.returned_etb(p.card)
+        return
+    if hasattr(own, "creature_entered"):                          # karlov
+        own.creature_entered(g, True, p)
+    getattr(own, "run_etb", engine.run_etb)(g, p)
 
 
 def exchange(g, o) -> None:
