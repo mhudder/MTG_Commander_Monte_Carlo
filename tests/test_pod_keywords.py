@@ -410,11 +410,11 @@ def main() -> int:
     def once(a, blks):
         return real_through(a._replace(ds=False), blks)
 
-    def all_fly(k, ref, b, dealt=0.0):
-        return real_atk(k, ref, b, dealt)._replace(fly=b.reach)
+    def all_fly(k, ref, b, dealt=0.0, left=None):
+        return real_atk(k, ref, b, dealt, left)._replace(fly=b.reach)
 
-    def no_must(k, ref, b, dealt=0.0):
-        return real_atk(k, ref, b, dealt)._replace(must=False)
+    def no_must(k, ref, b, dealt=0.0, left=None):
+        return real_atk(k, ref, b, dealt, left)._replace(must=False)
 
     def plain_blockers(g, d):
         out, cap = real_blockers(g, d)

@@ -40,12 +40,12 @@ CASES
      the end of it, in all four of them
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
-  every deck is one class                       -> A
+  every deck is one class                       -> A, B (*)
   a card drawn stays in the library             -> B, D, K, R
   every land enters untapped                    -> C
   nobody loses to an empty library              -> D
-  it casts for free                             -> C, E, J
-  nothing of yours is worth an answer           -> F, G
+  it casts for free                             -> B, C, E, J (*)
+  nothing of yours is worth an answer           -> B, F, G (*)
   an answer does not leave the hand             -> B, F, G, I, J
   it never waits                                -> G
   a wrath is always worth it                    -> B, I, L  (B since §0z360:
@@ -60,6 +60,9 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   hexproof is nothing                           -> Q
   the pod never draws for your cards            -> R
   a trigger does not wait for the combat        -> T
+(*) B joined after §0z368, the engine leaking no card: each run has one early
+Swords or Path on a rival's creature (exile, which B does not count) or one early
+copy of the owner's own creature (which it counts as a card).
 Five sets were corrected after the first run, each to what the cases read: K
 and R count the library, J the mana paid, G the hand and B every zone; H is a
 rival's creature, which `threat_of` does not price; and Elspeth's -3 (L) is
@@ -530,16 +533,16 @@ def main():
                      and c.mv <= o.mana_left), None)
 
     muts = {
-        "every deck is one class": ({"A"}, PD, "classes", one_class),
+        "every deck is one class": ({"A", "B"}, PD, "classes", one_class),
         "a card drawn stays in the library": ({"B", "D", "K", "R"}, PD, "draw", copies),
         "every land enters untapped": ({"C"}, PD, "land_to_play", untapped),
         "nobody loses to an empty library": ({"D"}, PD, "draw", no_loss),
         "it casts for free":
-            ({"C", "E", "J"}, OPP, "pod_spend",
+            ({"B", "C", "E", "J"}, OPP, "pod_spend",
              lambda g, o, amount, what, floor=0.0, piece=None, card=None:
              None),
         "nothing of yours is worth an answer":
-            ({"F", "G"}, OPP, "threat_of", lambda g, p: 0.0),
+            ({"B", "F", "G"}, OPP, "threat_of", lambda g, p: 0.0),
         "an answer does not leave the hand":
             ({"B", "F", "G", "I", "J"}, PD, "spend_answer", kept),
         "it never waits": ({"G"}, PD, "waits_free", lambda g, o, c: False),

@@ -31016,6 +31016,9 @@ counterspell (the pod's are few and hold for removal), Eiganjo's damage in comba
 **The re-fit for §0z365-§0z368** (S4 and S8): `threat_clock_shift` -3.2 -> **-1.3**,
 to `73e7caa`'s mean on the fit seeds. Graded on seeds 170000..172999, N=3,000 a deck:
 0.5419 -> 0.5447, +0.0028 +-0.0036 (`results/fit_0z368_20261223.txt`).
+Rendmaw alone moved, 0.3940 -> 0.3700: the 1.7-round faster clock costs it -0.0375 on
+the fit seeds and the other six -0.002 to -0.023. It wins latest. Poison ends 0.8% of
+your games (`loss_route` 6).
 
 `pod_gives`, `pod_saves_in_combat`; `tests/test_pod_gifts.py` (13 cases, 8
 mutations).
