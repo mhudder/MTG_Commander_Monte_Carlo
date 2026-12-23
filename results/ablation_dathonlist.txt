@@ -1,9 +1,9 @@
 
 Horizons: (10, 20).  N = 15,000 paired games per card, seeds 5000..19999.
 All figures are paired differences with 95% CIs.
-BASELINE: the list as staged wins 0.3668 at T10, 0.6925 at T20. Row SIZES are relative to it; signs carry (§0z195).
+BASELINE: the list as staged wins 0.2943 at T10, 0.5969 at T20. Row SIZES are relative to it; signs carry (§0z195).
 
-NOISE FLOOR: the median win-rate CI half-width over this deck is +-0.0041.
+NOISE FLOOR: the median win-rate CI half-width over this deck is +-0.0042.
 Two cards closer together than that are not ranked by this table, however their
 point estimates happen to fall. Halving it costs FOUR TIMES the games.
 Rows are listed by win rate at T20, the objective; inside the noise
@@ -28,181 +28,178 @@ list of names to ablate() to score a package together.
 MODEL-EVALUATED — a low score is evidence about the card
 ====================================================================================
 card                                    damage T10          damage T20             win rate    signal
-Song of Eärendil                      +3.08+-0.18         +2.21+-0.18        +0.0295+-0.0043      both
-Wildsear, Scouring Maw                +2.51+-0.18         +1.85+-0.18        +0.0269+-0.0044      both
-Herald of the Pantheon                +1.97+-0.18         +1.53+-0.19        +0.0264+-0.0044      both
-Fable of the Mirror-Breaker           +2.81+-0.19         +2.02+-0.20        +0.0261+-0.0046      both
-All Good Things...                    +3.06+-0.17         +2.28+-0.18        +0.0258+-0.0041      both
-The Mending of Dominaria              +2.86+-0.17         +2.07+-0.17        +0.0245+-0.0041      both
-Geist of Saint Thalia                 +2.20+-0.18         +1.70+-0.19        +0.0235+-0.0045      both
-Summon: Titan                         +3.56+-0.19         +2.52+-0.19        +0.0233+-0.0043      both
-Sol Ring                              +2.90+-0.20         +2.19+-0.21        +0.0233+-0.0044      both
-Boseiju Reaches Skyward               +2.62+-0.18         +2.00+-0.18        +0.0227+-0.0042      both
-The Misty Mountains Cold              +2.78+-0.16         +2.03+-0.17        +0.0227+-0.0039      both
-The First Iroan Games                 +2.60+-0.16         +1.89+-0.17        +0.0226+-0.0039      both
-City of Death                         +2.41+-0.15         +1.74+-0.16        +0.0211+-0.0040      both
-The Bath Song                         +2.64+-0.17         +1.89+-0.18        +0.0198+-0.0040      both
-Exploration                           +2.07+-0.22         +1.39+-0.22        +0.0180+-0.0050      both
-Wild Growth                           +1.83+-0.21         +1.43+-0.22        +0.0179+-0.0051      both
-The Aesir Escape Valhalla             +2.12+-0.15         +1.49+-0.16        +0.0176+-0.0038      both
-Thought Vessel                        +1.30+-0.17         +1.16+-0.18        +0.0170+-0.0042      both
-Utopia Sprawl                         +1.60+-0.21         +1.27+-0.22        +0.0152+-0.0049      both
-Arcane Signet                         +1.59+-0.18         +1.28+-0.19        +0.0144+-0.0042      both
-Song of Freyalise                     +2.36+-0.17         +1.59+-0.17        +0.0143+-0.0040      both
-Three Visits                          +1.49+-0.21         +1.18+-0.22        +0.0136+-0.0048      both
-Cloud Key                             +1.79+-0.17         +1.11+-0.17        +0.0126+-0.0041      both
-Fertile Ground                        +1.31+-0.18         +0.97+-0.19        +0.0126+-0.0045      both
-Birds of Paradise                     +0.90+-0.17         +0.81+-0.18        +0.0118+-0.0042      both
-Nature's Lore                         +1.33+-0.21         +0.97+-0.22        +0.0115+-0.0047      both
-Summon: Fenrir                        +2.40+-0.19         +1.60+-0.19        +0.0113+-0.0045      both
-Farseek                               +1.10+-0.21         +0.83+-0.22        +0.0089+-0.0048      both
-Heroic Intervention                   +0.91+-0.13         +0.71+-0.14        +0.0074+-0.0034      both
-Cultivate                             +1.06+-0.21         +0.76+-0.21        +0.0073+-0.0047      both
-Heaven Sent                           +2.07+-0.17         +1.30+-0.18        +0.0067+-0.0044      both
-Eidolon of Blossoms                   +0.25+-0.17         +0.25+-0.19        +0.0051+-0.0044      both
-Power Conduit                         +0.38+-0.07         +0.30+-0.08        +0.0042+-0.0024      both
-Eternal Witness                       +0.34+-0.12         +0.28+-0.13        +0.0037+-0.0033      both
-Enchantress's Presence                -0.18+-0.18         -0.04+-0.19        +0.0022+-0.0044        --
-Llanowar Elves                        +0.72+-0.16         +0.44+-0.17        +0.0019+-0.0039       dmg
-Pia, Aether Ascetic                   +0.17+-0.18         +0.13+-0.19        +0.0011+-0.0045        --
-Setessan Champion                     -0.04+-0.16         +0.04+-0.18        -0.0006+-0.0042        --
-Rydia, Summoner of Mist               -0.47+-0.14         -0.37+-0.15        -0.0017+-0.0037       dmg
+Herald of the Pantheon                +2.29+-0.18         +2.41+-0.23        +0.0440+-0.0046      both
+Summon: Titan                         +3.31+-0.18         +2.89+-0.22        +0.0364+-0.0045      both
+Wildsear, Scouring Maw                +2.61+-0.18         +2.30+-0.22        +0.0353+-0.0046      both
+All Good Things...                    +2.72+-0.16         +2.33+-0.20        +0.0319+-0.0042      both
+The Mending of Dominaria              +2.90+-0.17         +2.43+-0.20        +0.0308+-0.0042      both
+Song of Eärendil                      +2.79+-0.17         +2.35+-0.21        +0.0303+-0.0044      both
+Fable of the Mirror-Breaker           +2.42+-0.18         +2.08+-0.22        +0.0267+-0.0046      both
+Boseiju Reaches Skyward               +2.40+-0.17         +2.06+-0.21        +0.0254+-0.0042      both
+Geist of Saint Thalia                 +2.10+-0.18         +1.66+-0.21        +0.0254+-0.0044      both
+Sol Ring                              +2.65+-0.20         +2.25+-0.23        +0.0243+-0.0045      both
+The Misty Mountains Cold              +2.46+-0.16         +2.04+-0.19        +0.0232+-0.0039      both
+The Aesir Escape Valhalla             +2.04+-0.15         +1.68+-0.19        +0.0231+-0.0040      both
+Wild Growth                           +1.66+-0.21         +1.58+-0.25        +0.0219+-0.0051      both
+The Bath Song                         +2.14+-0.16         +1.73+-0.20        +0.0212+-0.0041      both
+City of Death                         +2.18+-0.15         +1.81+-0.18        +0.0210+-0.0039      both
+The First Iroan Games                 +2.13+-0.15         +1.74+-0.18        +0.0209+-0.0039      both
+Summon: Fenrir                        +2.22+-0.18         +1.76+-0.22        +0.0205+-0.0045      both
+Song of Freyalise                     +2.14+-0.17         +1.59+-0.20        +0.0197+-0.0042      both
+Three Visits                          +1.36+-0.21         +1.18+-0.24        +0.0185+-0.0049      both
+Thought Vessel                        +1.05+-0.17         +1.01+-0.21        +0.0182+-0.0044      both
+Cloud Key                             +1.43+-0.16         +1.28+-0.20        +0.0178+-0.0042      both
+Arcane Signet                         +1.45+-0.18         +1.29+-0.21        +0.0161+-0.0043      both
+Fertile Ground                        +0.93+-0.18         +0.92+-0.22        +0.0161+-0.0046      both
+Utopia Sprawl                         +1.37+-0.21         +1.17+-0.25        +0.0153+-0.0051      both
+Exploration                           +1.71+-0.22         +1.18+-0.25        +0.0143+-0.0052      both
+Cultivate                             +1.09+-0.20         +1.08+-0.24        +0.0141+-0.0048      both
+Birds of Paradise                     +0.74+-0.17         +0.87+-0.21        +0.0135+-0.0042      both
+Nature's Lore                         +1.19+-0.20         +1.02+-0.24        +0.0131+-0.0048      both
+Heroic Intervention                   +0.86+-0.12         +0.78+-0.15        +0.0097+-0.0034      both
+Farseek                               +0.75+-0.21         +0.74+-0.25        +0.0097+-0.0049      both
+Heaven Sent                           +1.93+-0.17         +1.33+-0.20        +0.0095+-0.0044      both
+Power Conduit                         +0.38+-0.09         +0.30+-0.11        +0.0086+-0.0026      both
+Eternal Witness                       +0.37+-0.12         +0.35+-0.15        +0.0071+-0.0034      both
+Eidolon of Blossoms                   +0.32+-0.18         +0.23+-0.22        +0.0047+-0.0046      both
+Llanowar Elves                        +0.60+-0.16         +0.36+-0.19        +0.0044+-0.0040      both
+Setessan Champion                     +0.02+-0.16         +0.14+-0.20        +0.0024+-0.0043        --
+Enchantress's Presence                -0.45+-0.17         -0.26+-0.21        +0.0010+-0.0045       dmg
+Pia, Aether Ascetic                   -0.07+-0.18         -0.13+-0.22        -0.0019+-0.0046        --
+Rydia, Summoner of Mist               -0.47+-0.14         -0.33+-0.18        -0.0023+-0.0040       dmg
 
 ====================================================================================
 PARTLY MODELLED — a HIGH score is evidence; a LOW score is NOT.
 Every gap below UNDERSTATES, so these rows are floors. NEVER CUT ON ONE.
 ====================================================================================
 card                                    damage T10          damage T20             win rate    signal
-Blasphemous Act                       +2.10+-0.16         +2.66+-0.20        +0.0351+-0.0042      both
+Kiora Bests the Sea God               +3.12+-0.17         +2.86+-0.20        +0.0383+-0.0042      both
+      PARTLY: its removal chapter is a route answer (`answer_chapter` ->
+      `opponents.answer_pieces`, the census's reading of the clause), as every
+      deck's removal is under POD_V4 (see ROUTE_ANSWER_REASON); a body that is no
+      route piece is not aimed at. I's 8/8 (a token: never the pod's target) and
+      II's stun of one opponent's bodies (§0z291) are modelled; the tapped rocks'
+      mana and the permanent III gains are not.
+The Wrath of Khan                     +2.27+-0.16         +2.51+-0.20        +0.0350+-0.0043      both
+      PARTLY: its removal chapter is a route answer (`answer_chapter` ->
+      `opponents.answer_pieces`, the census's reading of the clause), as every
+      deck's removal is under POD_V4 (see ROUTE_ANSWER_REASON); a body that is no
+      route piece is not aimed at. II's loot and III's edict, read as a land each
+      opponent sacrifices (§0z291), are modelled; I's borrowed attacker is not.
+Summon: Bahamut                       +2.62+-0.15         +2.24+-0.18        +0.0333+-0.0039      both
+      PARTLY: its removal chapter is a route answer (`answer_chapter` ->
+      `opponents.answer_pieces`, the census's reading of the clause), as every
+      deck's removal is under POD_V4 (see ROUTE_ANSWER_REASON); a body that is no
+      route piece is not aimed at. IV's damage and III's draw are modelled.
+Blasphemous Act                       +2.25+-0.16         +2.44+-0.20        +0.0324+-0.0041      both
       SYMMETRIC WIPE. Your half is faithful (destroyed through destroy(),
       honouring indestructible from this card's oracle text, §0z10); the
       opponents' half kills their bodies (§0z132, each a death the payoffs hear)
       and, since POD_V4 is the default (§0z140), takes the route pieces it can
-      hit, which the wipe gate counts (§0z138) -- but their other permanents are
-      not objects (§4). The COST is modelled and the BENEFIT is an estimate.
-Kiora Bests the Sea God               +3.06+-0.16         +2.52+-0.17        +0.0333+-0.0041      both
+      hit, which the wipe gate counts (§0z138), and what its text takes of their
+      other permanents (§0z344). The COST is modelled and the BENEFIT is an
+      estimate.
+Summon: Kujata                        +3.37+-0.17         +2.82+-0.21        +0.0321+-0.0043      both
       PARTLY: its removal chapter is a route answer (`answer_chapter` ->
       `opponents.answer_pieces`, the census's reading of the clause), as every
       deck's removal is under POD_V4 (see ROUTE_ANSWER_REASON); a body that is no
-      route piece and the pod's other permanents are not objects (§4). I's 8/8 (a
-      token: never the pod's target) and II's stun of one opponent's bodies
-      (§0z291) are modelled; the tapped rocks' mana and the permanent III gains
-      are not.
-The Legend of Kyoshi                  +3.30+-0.18         +2.43+-0.18        +0.0293+-0.0042      both
+      route piece is not aimed at. I is that route answer, up to two creature
+      pieces of toughness 3 or less (§0z322); II's can't-block takes the pod's
+      three biggest untapped bodies; the 7/5 trample haste body and III's draw and
+      damage are modelled.
+The Legend of Kyoshi                  +3.05+-0.17         +2.55+-0.21        +0.0311+-0.0043      both
       PARTLY: I's draws, II's earthbend (a land creature the pod's wraths and
       removal see, §0z291), Avatar Kyoshi's body, X mana and the lands' trample
       and hexproof are modelled; the Island's {U} is not, and an earthbent land
       never blocks the pod.
-The Wrath of Khan                     +2.16+-0.15         +1.99+-0.17        +0.0273+-0.0041      both
+Summon: Valefor                       +2.70+-0.16         +2.38+-0.20        +0.0275+-0.0041      both
       PARTLY: its removal chapter is a route answer (`answer_chapter` ->
       `opponents.answer_pieces`, the census's reading of the clause), as every
       deck's removal is under POD_V4 (see ROUTE_ANSWER_REASON); a body that is no
-      route piece and the pod's other permanents are not objects (§4). II's loot
-      and III's edict, read as a land each opponent sacrifices (§0z291), are
-      modelled; I's borrowed attacker is not.
-Summon: Kujata                        +3.55+-0.17         +2.51+-0.17        +0.0246+-0.0041      both
-      PARTLY: its removal chapter is a route answer (`answer_chapter` ->
-      `opponents.answer_pieces`, the census's reading of the clause), as every
-      deck's removal is under POD_V4 (see ROUTE_ANSWER_REASON); a body that is no
-      route piece and the pod's other permanents are not objects (§4). I is that
-      route answer, up to two creature pieces of toughness 3 or less (§0z322);
-      II's can't-block takes the pod's three biggest untapped bodies; the 7/5
-      trample haste body and III's draw and damage are modelled.
-Summon: Bahamut                       +2.50+-0.14         +1.90+-0.14        +0.0238+-0.0037      both
-      PARTLY: its removal chapter is a route answer (`answer_chapter` ->
-      `opponents.answer_pieces`, the census's reading of the clause), as every
-      deck's removal is under POD_V4 (see ROUTE_ANSWER_REASON); a body that is no
-      route piece and the pod's other permanents are not objects (§4). IV's damage
-      and III's draw are modelled.
-Cyclonic Rift                         +1.09+-0.13         +1.52+-0.16        +0.0232+-0.0038      both
-      MODELLED (§0z131; the default pod since §0z140): an answer to a kill ROUTE.
-      It removes a piece of an opponent's route of a kind its text can hit
-      (`opponents.ANSWERS`, derived from the removal census), which pushes that
-      kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. NOT: a creature body that is no route piece, nor the pod's
-      noncreature permanents beyond its routes, which are not objects (§4). The
-      delay is `threat_rebuild_max` (3), a judgement with no data that moves every
-      answer's row by about a third either way. Its overload ({6}{U}, every
-      nonland permanent) is never cast.
-There and Back Again                  +2.83+-0.16         +2.11+-0.17        +0.0220+-0.0040      both
-      PARTLY: II's Mountain and Smaug (6/6 flying haste; dies, fourteen Treasures)
-      are modelled; I's can't-block and the Ring are not.
-Jugan Defends the Temple              +2.43+-0.15         +1.79+-0.16        +0.0218+-0.0038      both
-      PARTLY: the chapters and the back face's body, flying, +5/+5 and trample
-      (§0z322) are modelled; Remnant of the Rising Star's 'you may pay {X}' is
-      always declined. Understates.
-The Legend of Kuruk                   +2.39+-0.16         +1.61+-0.17        +0.0217+-0.0041      both
-      PARTLY: the chapters and Avatar Kuruk's Spirit per spell are modelled; the
-      Spirits' evasion and the waterbend extra turn are not.
-Azusa's Many Journeys                 +2.70+-0.17         +1.98+-0.18        +0.0202+-0.0040      both
-      PARTLY: the chapters and Likeness of the Seeker's 3/3 body are modelled; its
-      'becomes blocked, untap up to three lands' is not. Understates.
-Maximum Carnage                       +3.01+-0.17         +2.11+-0.17        +0.0199+-0.0040      both
+      route piece is not aimed at. The 5/4 flier, I's bounce of each opponent's
+      greatest-mana-value creature (a body or a piece) and II-IV's stuns are
+      modelled (§0z291).
+Maximum Carnage                       +2.89+-0.16         +2.47+-0.20        +0.0272+-0.0042      both
       PARTLY: II's {R}{R}{R} and III's 5 to each opponent are modelled; I, which
       sends the pod's attacks away from you for a round, is not.
-Summon: Valefor                       +2.73+-0.15         +1.97+-0.17        +0.0189+-0.0041      both
-      PARTLY: its removal chapter is a route answer (`answer_chapter` ->
-      `opponents.answer_pieces`, the census's reading of the clause), as every
-      deck's removal is under POD_V4 (see ROUTE_ANSWER_REASON); a body that is no
-      route piece and the pod's other permanents are not objects (§4). The 5/4
-      flier, I's bounce of each opponent's greatest-mana-value creature (a body or
-      a piece) and II-IV's stuns are modelled (§0z291).
-The Legend of Roku                    +2.44+-0.17         +1.76+-0.18        +0.0188+-0.0041      both
+There and Back Again                  +2.65+-0.16         +2.25+-0.20        +0.0272+-0.0042      both
+      PARTLY: II's Mountain and Smaug (6/6 flying haste; dies, fourteen Treasures)
+      are modelled; I's can't-block and the Ring are not.
+The Legend of Roku                    +2.34+-0.16         +2.02+-0.20        +0.0259+-0.0041      both
       PARTLY: I's three playable cards, II's mana and Avatar Roku's {8} Dragons
       are modelled; firebending's combat mana is not (nothing is cast in combat
       here).
-Beast Within                          +1.13+-0.12         +1.20+-0.14        +0.0165+-0.0036      both
+The Legend of Kuruk                   +2.27+-0.16         +1.79+-0.20        +0.0258+-0.0041      both
+      PARTLY: the chapters and Avatar Kuruk's Spirit per spell are modelled; the
+      Spirits' evasion and the waterbend extra turn are not.
+Azusa's Many Journeys                 +2.45+-0.16         +2.11+-0.19        +0.0248+-0.0040      both
+      PARTLY: the chapters and Likeness of the Seeker's 3/3 body are modelled; its
+      'becomes blocked, untap up to three lands' is not. Understates.
+Jugan Defends the Temple              +2.30+-0.15         +1.86+-0.18        +0.0223+-0.0039      both
+      PARTLY: the chapters and the back face's body, flying, +5/+5 and trample
+      (§0z322) are modelled; Remnant of the Rising Star's 'you may pay {X}' is
+      always declined. Understates.
+Cyclonic Rift                         +0.80+-0.13         +1.02+-0.17        +0.0201+-0.0038      both
       MODELLED (§0z131; the default pod since §0z140): an answer to a kill ROUTE.
       It removes a piece of an opponent's route of a kind its text can hit
       (`opponents.ANSWERS`, derived from the removal census), which pushes that
       kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. NOT: a creature body that is no route piece, nor the pod's
-      noncreature permanents beyond its routes, which are not objects (§4). The
-      delay is `threat_rebuild_max` (3), a judgement with no data that moves every
-      answer's row by about a third either way. The 3/3 Beast its controller gets
-      is NOT charged: a ceiling.
-Rhystic Study                         +1.34+-0.19         +1.04+-0.20        +0.0153+-0.0045      both
-      MODELLED (§0z246, item 52): every spell the pod casts -- route pieces,
-      bodies, removal, wipes, counterspells -- and whether its caster pays {1},
-      from what it has left over after its turn's spending and the mana it keeps
-      up for yours. The draws are taken in your upkeep. NOT: spells the pod model
-      does not cast (its cantrips, rituals, the rest of a real hand). A floor.
-Chaos Warp                            +1.11+-0.12         +1.09+-0.14        +0.0136+-0.0035      both
+      is out. With no piece to hit it takes an opponent's engine instead
+      (`answer_permanents`, §0z344). NOT: a creature body that is no route piece.
+      The delay is `threat_rebuild_max` (3), a judgement with no data that moves
+      every answer's row by about a third either way. Its overload ({6}{U}, every
+      nonland permanent) is never cast.
+Chaos Warp                            +1.07+-0.12         +1.19+-0.17        +0.0157+-0.0036      both
       MODELLED (§0z131; the default pod since §0z140): an answer to a kill ROUTE.
       It removes a piece of an opponent's route of a kind its text can hit
       (`opponents.ANSWERS`, derived from the removal census), which pushes that
       kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. NOT: a creature body that is no route piece, nor the pod's
-      noncreature permanents beyond its routes, which are not objects (§4). The
-      delay is `threat_rebuild_max` (3), a judgement with no data that moves every
-      answer's row by about a third either way. The permanent the revealed card
-      may put onto the battlefield is NOT charged: a ceiling.
-Sanctum Weaver                        +1.14+-0.18         +0.83+-0.19        +0.0112+-0.0045      both
+      is out. With no piece to hit it takes an opponent's engine instead
+      (`answer_permanents`, §0z344). NOT: a creature body that is no route piece.
+      The delay is `threat_rebuild_max` (3), a judgement with no data that moves
+      every answer's row by about a third either way. The permanent the revealed
+      card may put onto the battlefield is NOT charged: a ceiling.
+Beast Within                          +0.92+-0.12         +0.91+-0.16        +0.0141+-0.0035      both
+      MODELLED (§0z131; the default pod since §0z140): an answer to a kill ROUTE.
+      It removes a piece of an opponent's route of a kind its text can hit
+      (`opponents.ANSWERS`, derived from the removal census), which pushes that
+      kill back by a pre-rolled rebuild delay, and it is held until such a piece
+      is out. With no piece to hit it takes an opponent's engine instead
+      (`answer_permanents`, §0z344). NOT: a creature body that is no route piece.
+      The delay is `threat_rebuild_max` (3), a judgement with no data that moves
+      every answer's row by about a third either way. Its controller gets the 3/3
+      Beast (§0z347).
+Sanctum Weaver                        +1.02+-0.18         +0.84+-0.22        +0.0125+-0.0047      both
       PARTLY: X mana of the colour the hand wants more of; what the payment that
       taps it does not spend is lost, where a pilot floats it for the next spell.
       Understates.
-Arcane Denial                         +0.93+-0.12         +0.77+-0.13        +0.0111+-0.0033      both
+Arcane Denial                         +0.82+-0.12         +0.70+-0.16        +0.0104+-0.0034      both
       MODELLED (§0z134; the default pod since §0z140): cast on the pod's turn from
       mana held up, against its removal, its wraths and its route pieces, at its
       real cost and tempo. NOT: the pod's other spells (draw, ramp, the rest of
       its hand), which are not objects (§4). A floor. Its draws, yours and theirs,
       are not modelled.
-Swan Song                             +0.96+-0.13         +0.67+-0.15        +0.0095+-0.0037      both
-      MODELLED (§0z134; the default pod since §0z140): cast on the pod's turn from
-      mana held up, against its removal, its wraths and its route pieces, at its
-      real cost and tempo. NOT: the pod's other spells (draw, ramp, the rest of
-      its hand), which are not objects (§4). A floor. It counters an enchantment,
-      instant or sorcery; the 2/2 flying Bird its caster gets is NOT charged (nor
-      is Beast Within's Beast), so on that part the row is a ceiling.
-Counterspell                          +0.87+-0.12         +0.63+-0.13        +0.0077+-0.0034      both
+Counterspell                          +0.80+-0.11         +0.66+-0.14        +0.0091+-0.0033      both
       MODELLED (§0z134; the default pod since §0z140): cast on the pod's turn from
       mana held up, against its removal, its wraths and its route pieces, at its
       real cost and tempo. NOT: the pod's other spells (draw, ramp, the rest of
       its hand), which are not objects (§4). A floor.
-Destiny Spinner                       +0.52+-0.16         +0.39+-0.17        +0.0052+-0.0042      both
+Swan Song                             +0.86+-0.14         +0.49+-0.17        +0.0089+-0.0037      both
+      MODELLED (§0z134; the default pod since §0z140): cast on the pod's turn from
+      mana held up, against its removal, its wraths and its route pieces, at its
+      real cost and tempo. NOT: the pod's other spells (draw, ramp, the rest of
+      its hand), which are not objects (§4). A floor. It counters an enchantment,
+      instant or sorcery, and its caster gets the 2/2 flying Bird (§0z347).
+Destiny Spinner                       +0.54+-0.17         +0.53+-0.21        +0.0073+-0.0045      both
       PARTLY: 'can't be countered' is modelled (`opponents.uncounterable`); the
       land animation is not.
-Weaver of Harmony                     +0.37+-0.16         +0.23+-0.17        +0.0015+-0.0043       dmg
+Weaver of Harmony                     +0.33+-0.17         +0.28+-0.20        +0.0064+-0.0044      both
       PARTLY: the +1/+1 and its copy of a Saga chapter are modelled; its copies of
       Enchantress's Presence, Eidolon of Blossoms and Mystic Remora's triggers are
       never taken.
+Rhystic Study                         +0.43+-0.18         +0.35+-0.22        +0.0057+-0.0045      both
+      MODELLED (§0z246, item 52): every spell the pod casts -- route pieces,
+      bodies, removal, wipes, counterspells -- and whether its caster pays {1},
+      from what it has left over after its turn's spending and the mana it keeps
+      up for yours. The draws are taken in your upkeep. NOT: spells the pod model
+      does not cast (its cantrips, rituals, the rest of a real hand). A floor.
