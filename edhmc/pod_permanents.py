@@ -560,7 +560,7 @@ def destroy_land(g, nonbasic) -> bool:
         n = int(n * C.NONBASIC_LANDS / M.POD_LANDS)
     if n < 1:
         return False
-    best.lands_lost += 1
+    OPP.RZ.one_lost(g, best)
     g.m["pod_lands_destroyed"] += 1
     return True
 

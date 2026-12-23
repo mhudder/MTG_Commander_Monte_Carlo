@@ -416,7 +416,10 @@ Each row is a headline and its key number, at most 250 characters
 | [0z361](#0z361) | FIXED | **Triggers hear what their text names** (item 62), once a turn only where it says so; Bolas's Citadel had drained 10 a turn for nothing |
 | [0z362](#0z362) | FIXED | **Your seat is rolled** (103.1; item 62), worth 0.12 first to last; and the one re-fit for §0z358-§0z362, with what the mean hides |
 | [0z363](#0z363) | BUILT, ON | **The rest of what the pod's cards do** (item 62): protection spells, overruns, copies, rituals, outlets, extra turns; the re-fit leaves the scripted kill 7% of games; Azusa's gain traced |
-| [0z364](#0z364) | BUILT | **Timesifter in lorehold**, turns out of order, about neutral so far; an extra turn follows the turn that made it; two causes of games that seemed never to end |
+| [0z364](#0z364) | BUILT | **Timesifter in lorehold**, turns out of order, neutral at T20 (N=15,000); an extra turn follows the turn that made it; two causes of games that seemed never to end |
+| [0z365](#0z365) | BUILT, ON | **The pod's extra combats**: 25 cards read, an extra combat 0.06 times a game; -0.0037 +-0.0008, the same sign on seven decks |
+| [0z366](#0z366) | BUILT, ON | **The pod destroys lands and makes you sacrifice**: Strip Mine, "target permanent", Armageddon (read as a wrath till now), annihilator; six reader errors found by it |
+| [0z367](#0z367) | BUILT, ON | **Poison**: infect, toxic, ten counters lose, `loss_route` 6; Blightsteel Colossus was eleven damage out of forty |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -30847,19 +30850,20 @@ in; without it 0.641 of them are won): real reveals 0.652; all the turns yours
 values against three opponents (2.96 a card to 1.9), and about 0.5 in play, as
 opponents die and the Top is used.
 
-**PRELIMINARY, T20, seeds 130000.., N=2,500 to 3,000; the N=15,000 run is to come:**
+**MEASURED**, N=15,000 paired, seeds 140000..
+(`results/lorehold_timesifter_20261223.txt`; the staged list wins 0.4755 at T20):
 
-| swap | T20 |
-|---|---|
-| -Pinnacle Monk +Timesifter | -0.0067 +-0.0090 |
-| -Borrowed Knowledge +Timesifter | -0.0087 +-0.0090 |
-| -Hexing Squelcher +Timesifter | -0.0050 +-0.0092 |
-| -Enlightened Tutor +Timesifter | +0.0224 +-0.0115 |
-| -Enlightened Tutor +Jeska's Will, the control | +0.0140 +-0.0119 |
+| swap | T10 | T20 |
+|---|---|---|
+| -Pinnacle Monk +Timesifter | +0.0261 +-0.0040 | -0.0050 +-0.0041 |
+| -Enlightened Tutor +Timesifter | +0.0347 +-0.0045 | +0.0109 +-0.0046 |
+| -Enlightened Tutor +Jeska's Will, the control | +0.0083 +-0.0040 | +0.0121 +-0.0047 |
 
-It triggers in 15% of games. Enlightened Tutor is PARTLY modelled, so much of its
-row is the cut. T10 favours Timesifter (+0.013 to +0.038) but counts rounds, and a
-round it fills with turns is one round.
+**NEUTRAL.** It triggers in 15% of games, 5.9 times, and half the turns are yours.
+The tutor's row is the CUT: Jeska's Will in the same slot gains as much, and
+Enlightened Tutor is PARTLY modelled. T10 favours Timesifter but counts rounds, and
+a round it fills with turns is one round. To be re-measured on the rebuilt model
+(item 62, S10).
 
 ### Two causes of games that never seemed to end (§0z37)
 
@@ -30877,3 +30881,100 @@ game, 1 of 15,000 lorehold games and 2 of 3,000 azusa games ran past 8 seconds.
 
 `tests/test_timesifter.py` (10 cases, 9 mutations), `tests/test_pod_tricks.py` X.
 `diagnostics/run_lorehold_timesifter.py` measures the swaps.
+
+<a id="0z365"></a>
+
+## 0z365. BUILT, ON -- the pod's extra combats
+
+Item 62, S1 (505.1a, 506.1: a phase added to the turn). `edhmc/pod_combats.py`,
+read by `tools/pod_deck_combats.py`: Aggravated Assault, Combat Celebrant, Moraug,
+Port Razer, Karlach and 20 more. An effect says when it is made (cast, an attack,
+combat damage, a price), what untaps and how often; the pod buys one when what it
+would attack with is worth its mana (`worth`). A turn has at most 8 (`MOST`: an
+infinite combat is a kill route's business, §0z346).
+
+Until now one combat was the pod's whole turn, and bodies untapped at its start
+whatever attacked before.
+
+**Measured** (1,500 seeds from 160000 a deck, `threat_clock_shift` not re-fitted):
+-0.0037 +-0.0008 over the seven decks, -0.0020 to -0.0053 on each. An extra combat
+0.062 times a game, half of them bought.
+
+LEFT OUT with reasons in `LEFT_OUT`: Illusionist's Gambit, Take the Bait, Raiyuu,
+Breath of Fury, Bruce Banner. YOUR side: no extra-combat card is in an active list.
+
+`pod_extra_combats`; `tests/test_pod_combats.py` (15 cases, 7 mutations).
+
+<a id="0z366"></a>
+
+## 0z366. BUILT, ON -- lands destroyed, permanents sacrificed
+
+Item 62, S2 (701.8, 701.21, 702.86). `edhmc/pod_razing.py`, read by
+`tools/pod_deck_razing.py`. In 855 decks: annihilator 0.08 a deck, land-destroying
+lands 0.02, and "destroy target permanent" (Beast Within in 256 decks, Assassin's
+Trophy in 140, Generous Gift in 83), which could never choose a land.
+
+- An answer's types may hold "L". What a land is worth to them is `land_worth`: a
+  basic 1, another 1.5, a karoo 3, and 1.5 more while you have three or fewer. The
+  bar for spending a card is 3 (`pod_answer_bar`), so a Forest is safe and a karoo
+  is not. A card that hits nothing but lands uses the best land there is.
+- An artifact land is an artifact to an artifact sweeper. A rules error until now.
+- Strip Mine and its kin are spent on a land worth 3; Ghost Quarter's victim finds a
+  basic.
+- Armageddon and its kin are cast by the player whose creatures are ahead.
+- Annihilator and "each opponent sacrifices a permanent" take the least: you a
+  Treasure, a token or a spare land; a rival the same. YOUR annihilator (azusa's
+  Kozilek and Ulamog) takes it by the same function; it took four creatures.
+- A rival's lost land is a card in its graveyard, a colour and a mana gone (`lose`).
+
+### What the reader had wrong (none of it about lands)
+
+- **Armageddon was a wrath**: "all lands" fell through to creatures.
+- **Pestilence, Pyrohemia and Dragonback Assault destroyed every enchantment**: the
+  scope was read off "THIS ENCHANTMENT deals 1 damage to each creature". Last Laugh
+  destroyed everything: its clause was cut at 120 letters, before "to each creature".
+- **A card in a graveyard was a target**: Deathrite Shaman, The Scarab God and a
+  dozen more exiled a creature from the battlefield each turn or activation.
+- **A flicker was an exile**: Flickerwisp, Skybind, The Eternal Wanderer.
+- **"When you cast this spell" did nothing**: 12 Eldrazi's extra cards, and World
+  Breaker, Ulamog and Cityscape Leveler's removal.
+- **An Equipment's attack trigger fired each turn**, attack or not: Sword of the
+  Animist, Ultima Weapon and 7 more.
+
+LEFT OUT: what locks lands without taking them (Winter Orb, Blood Moon, Back to
+Basics, Harbinger of the Seas); Ulamog the Defiler, Death Cloud, Pox Plague.
+Annihilator resolves with the damage, not before blocks: a floor.
+
+`pod_destroys_lands`; `tests/test_pod_razing.py` (11 cases, 7 mutations).
+
+<a id="0z367"></a>
+
+## 0z367. BUILT, ON -- poison
+
+Item 62, S3 (104.3d, 120.3b, 702.90, 702.164, 704.5c). `edhmc/pod_poison.py`, read
+by `tools/pod_deck_poison.py`. 86 of the 855 decks hold a card that poisons and
+about 7 are built on it; Blightsteel Colossus is in 16, and was eleven damage out of
+forty.
+
+- Infect's damage is counters and no life; toxic's are besides the damage. Ten lose,
+  `loss_route` 6 for you. "Each opponent gets a poison counter", Vraska's -9, and
+  proliferate, which counted only what a player has of its own.
+- **Read by every plan**: blocks, kills, the swing your pilot expects. A counter is
+  worth the share of the life left that it is of the counters left (`hurt`), and an
+  attack kills when either total does (`kills`). So your Bear chumps Blightsteel, and
+  Triumph of the Hordes is sent when it is lethal.
+
+A FLOOR: a creature that survives infect does not keep the -1/-1 counters. LEFT OUT,
+each in a few decks: Etali's back face, Fynn, Norn's Decree, Noxious Assault,
+Venerated Rotpriest's trigger, Inkmoth Nexus, "corrupted".
+
+`pod_poison`; `tests/test_pod_poison.py` (11 cases, 6 mutations).
+
+### Measured, S2 and S3
+
+1,500 seeds from 162000 a deck, `threat_clock_shift` not re-fitted. Lands and
+sacrifices: **-0.0015 +-0.0019** over the seven decks, five signs of seven negative
+or flat, inside the noise. Poison: **-0.0028 +-0.0006**, negative on six of seven.
+A game: 0.30 of a rival's lands lost, 0.02 of your permanents sacrificed; you are
+given 0.11 poison counters and rivals 0.11, and one game in a thousand ends for a
+rival by poison.

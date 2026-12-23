@@ -55,7 +55,8 @@ verifies every citation resolves. Reorganise `KNOWN_ISSUES.md` around its ids;
                     pod_kills (§0z346), pod_decks (each opponent's
                     real deck and hand, §0z348) with pod_colours,
                     pod_events, pod_theft, pod_statics, pod_tricks and
-                    pod_copies (§0z354-§0z363),
+                    pod_copies (§0z354-§0z363), pod_combats,
+                    pod_razing and pod_poison (§0z365-§0z367),
                     experiment (paired A/B), pending (ledger), registry, decks/
     tools/          entry points          diagnostics/  diag_* / run_*
     tests/          pinned mechanisms     results/      tables, logs; caches/

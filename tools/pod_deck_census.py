@@ -96,6 +96,9 @@ import urllib.error
 from tools import pod_body_census as BODY
 from tools import pod_permanent_census as PERM
 from tools import pod_deck_statics as G
+from tools import pod_deck_combats as CB
+from tools import pod_deck_razing as RZ
+from tools import pod_deck_poison as PO
 from tools import pod_deck_tricks as T
 from tools.pod_body_census import EDHREC, REMINDER, _get, by_name
 from tools.pod_body_census import SNAPSHOT as COMMANDERS
@@ -195,11 +198,17 @@ def scope_types(seg) -> str:
     return out
 
 
+# Flickerwisp: what it exiles returns at once or by the end of the turn.
+FLICKER = re.compile(r"exile [^.\n]*target[^\n]*\breturn (?:it|that card|those "
+                     r"cards|them|the exiled card)[^.\n]* to the battlefield "
+                     r"under (?:its|their) owner")
+
+
 def answer_of(text):
     """The "answer" data of this text, or None: `removal_census.classify`'s
     reading, then what the clause can hit."""
     if re.search(r"each (?:other )?(?:player|opponent) sacrifices (?:a|two) "
-                 r"(?:nontoken )?(?:creature|permanent)", text.lower()):
+                 r"(?:nontoken )?creature", text.lower()):
         return ("edict", "dies", "C", 1, 99, 0, 0)
     m = re.search(r"deals? (\d+|x) damage (?:divided[^.\n]*|to any target)",
                   text.lower())
@@ -207,9 +216,22 @@ def answer_of(text):
         return ("one", "destroy", "C", 1,
                 -1 if m.group(1) == "x" else int(m.group(1)), 0, 0)
     hit = classify(text)
-    if hit is None:
-        return None
+    if hit is None or re.search(r"destroy all lands", text.lower()):
+        m = re.search(r"(destroy|exile) (all lands|target (?:nonbasic )?land\b(?! card)"
+                      r"|target artifact, enchantment, or (?:nonbasic )?land)",
+                      text.lower())             # §0z366
+        if m is None:
+            return None
+        if m[2] == "all lands":
+            return ("all", m[1], "L", 99, 99, 0, 0)
+        return ("one", m[1], ("AEL" if "artifact" in m[2] else "L")
+                + "*" * ("nonbasic" in m[2]), 1, 99, 0, 0)
     kind, cls, clause = hit
+    low = text.lower()
+    short = clause
+    if len(clause) == 120 and clause in low:       # `classify` cuts it there
+        at = low.index(clause)
+        clause = low[at:(low.find(".", at + 119) + 1 or len(low))].strip()
     m = re.search(r"overload ((?:\{[^}]+\})+)", text.lower())
     over = mana_of(m.group(1)) if m else 0
     if "you control" in clause and "don't control" not in clause \
@@ -230,17 +252,26 @@ def answer_of(text):
         segs = re.findall(r"\b(?:destroy|exile|return|sacrifices?) (?:all|each)"
                           r"([^.\n]*)", text.lower()) or [clause]
         named = "".join(scope_types(s.split(" that ")[0]) for s in segs)
-        types = "".join(k for k in "CAEP" if k in named) or "C"
+        types = "".join(k for k in ("CP" if most < 99 else "CAEP")
+                        if k in named) or "C"
+        if most == 99 and any(re.search(r"permanents?", s)
+                              and RZ.lands_too(s) for s in segs):
+            types += "L"
         theirs = "your opponents control" in clause or "don't control" in clause
         return ("theirs" if theirs else "all", fate, types, 99, most, 0, over)
     if "target" not in clause:
         return ("edict", "dies", "C", 1, 99, 0, 0) if "sacrifices" in clause \
             else None
     seg = clause.split("target ", 1)[1] if "target " in clause else clause
-    types = scope_types(seg)
+    if re.match(r"(?:[\w-]+ ){0,4}cards?\b", seg) or (
+            fate == "exile" and FLICKER.search(text.lower())):
+        return None                    # a card elsewhere; it comes back
+    types = scope_types(short.split("target ", 1)[-1])
     if not types:                                  # an edict: the smallest
         return ("edict", "dies", "C", 1, 99, 0, 0) if "sacrifices" in clause \
             else None
+    if RZ.lands_too(seg.split(". ")[0]):
+        types += "L"
     pre = clause[:clause.find("target ")]
     n = 3 if "three" in pre else 2 if "two" in pre else 1
     m = re.search(r"mana value (\d+) or greater", seg)
@@ -306,8 +337,10 @@ EFFECTS = (
      lambda m: (0,)),
 )
 SELF = r"(?:this [\w-]+|~)"
-ENTERS = re.compile(rf"^when(?:ever)? {SELF}(?: or [^,]*?)? enters")
-ATTACKS = re.compile(rf"^when(?:ever)? {SELF}(?: enters or)? attacks")
+ENTERS = re.compile(rf"^when(?:ever)? {SELF}(?: or [^,]*?)? enters|"
+                    r"^when you cast this spell(?!, if)")
+ATTACKS = re.compile(rf"^when(?:ever)? (?:{SELF}(?: enters or)?|equipped "
+                     rf"creature) attacks")
 HITS = re.compile(rf"^when(?:ever)? (?:{SELF}|a creature you control|one or "
                   rf"more creatures you control|equipped creature|enchanted "
                   rf"creature)[^,]*deals? (?:combat )?damage to (?:a player|an "
@@ -475,6 +508,8 @@ def clause_effects(text, x=False, when=None, tapped=False) -> list:
         out.append(("loot", min(drawn, tossed)))
         if drawn > tossed:
             out.append(("draw", drawn - tossed))
+    out += RZ.effects(text)
+    out += PO.effects(text)
     out += [e for e in T.effects(text, when, tapped)
             if e[0] != "raise" or not any(o[0] == "recur" for o in out)]
     if any(e[0] == "copythis" for e in out):     # Scute Swarm: one or other
@@ -561,9 +596,17 @@ ONE_SHOT = re.compile(r"^when(?:ever)? [^,]*, sacrifice this \w+"
 
 
 def effects_of(face, name) -> tuple:
-    out = []
+    types = face.get("type_line") or ""
+    out = CB.read(face, name, "Instant" in types or "Sorcery" in types)
     for line in lines_of(face, name):
         if "in the command zone" in line:        # Oloro, off the battlefield
+            continue
+        if name in RZ.LEFT_OUT and re.search(r"permanents?\b|\blands?\b|"
+                                             r"annihilator", line):
+            continue
+        razes = RZ.read(line)
+        if razes:                                # annihilator, Strip Mine
+            out += razes
             continue
         worn = WORN_STEAL.match(line)
         if worn:                                 # Control Magic
@@ -613,6 +656,7 @@ def effects_of(face, name) -> tuple:
     text = (face.get("oracle_text") or "")
     m = re.search(r"Equip \{(\d)\}", text)
     out += G.statics_of(lines_of(face, name), int(m[1]) if m else 0)
+    out += PO.lords(lines_of(face, name))
     out += T.statics(lines_of(face, name),
                      "Creature" in (face.get("type_line") or ""))
     return tuple(out)
@@ -728,7 +772,8 @@ def row_of(card) -> tuple:
         tapped = bool(re.search(r"enters tapped(?! unless)", low)
                       and "if you don't" not in low
                       and "you may pay" not in low)
-        return row("land", tapped)
+        return row("land", tapped, tuple(e for line in lines_of(f, name)
+                                         for e in RZ.read(line)))
     if "C" in types:
         body = BODY.read(card)
         if body is None:                     # a * or X in the corner
@@ -743,7 +788,7 @@ def row_of(card) -> tuple:
         one = dict(BODY.front(card), card_faces=None)
         if own_keyword(one, "hexproof") or own_keyword(one, "shroud"):
             kws += ("hexproof",)
-        kws += guards(card)
+        kws += guards(card) + PO.keywords(lines_of(one, name))
         body = body[:6] + (body[6] + kws,) + body[7:] + (ward,)
         effects = effects_of(BODY.front(card), name)
         pump = re.search(r"(?m)^[^\n]*creatures you control get \+(\d)/\+(\d)"
@@ -779,6 +824,7 @@ def row_of(card) -> tuple:
         return row("counter", ctr[0], mine + free)
     x = "{X}" in (f.get("mana_cost") or "")
     effects = tuple(("cast",) + e for e in clause_effects(whole, x))
+    effects += tuple(CB.read(f, name, True))
     lands = next((e[2] for e in effects if e[1] == "ramp"), 0)
     if lands:
         return row("ramp", lands,

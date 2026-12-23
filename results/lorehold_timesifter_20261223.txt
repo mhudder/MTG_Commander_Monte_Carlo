@@ -1,0 +1,8 @@
+lorehold, N=15000 paired, seeds 140000.., threat 6.5, priority 8  
+  the list as staged wins 0.4755 at T20
+  -Enlightened Tutor +Timesifter: T10 +0.0347 +-0.0045  T20 +0.0109 +-0.0046
+      triggered in 0.156 of games; there: won 0.624 -> 0.676; timesifter_triggers 5.89, timesifter_yours 2.97, timesifter_theirs 2.92, timesifter_bids 0.00, timesifter_spins 0.91, timesifter_capped 0.00, test_card_answered 0.09, miracles_cast 2.94
+  -Pinnacle Monk +Timesifter: T10 +0.0261 +-0.0040  T20 -0.0050 +-0.0041
+      triggered in 0.153 of games; there: won 0.669 -> 0.656; timesifter_triggers 5.94, timesifter_yours 2.96, timesifter_theirs 2.98, timesifter_bids 0.00, timesifter_spins 0.95, timesifter_capped 0.00, test_card_answered 0.09, miracles_cast 2.90
+  -Enlightened Tutor +Jeska's Will: T10 +0.0083 +-0.0040  T20 +0.0121 +-0.0047
+      triggered in 0.000 of games; there: won 0.000 -> 0.000; timesifter_triggers 0.00, timesifter_yours 0.00, timesifter_theirs 0.00, timesifter_bids 0.00, timesifter_spins 0.00, timesifter_capped 0.00, test_card_answered 0.00, miracles_cast 0.00

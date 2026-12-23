@@ -4992,7 +4992,9 @@ class AzusaGame(BaseGame):
                 living = OPP.living(self)
                 if living:
                     victim = min(living, key=lambda o: o.life)
-                    if OPP.pod_bodies_on(self):
+                    if OPP.RZ.on(self) and victim.deck is not None:
+                        OPP.RZ.rival_gives(self, victim, 4)       # §0z366
+                    elif OPP.pod_bodies_on(self):
                         # "sacrifices": the defender gives up its smallest,
                         # and each is a death (item 24, change 1)
                         OPP.kill_pod_count(self, victim, 4, biggest=False)

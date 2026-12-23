@@ -25,7 +25,8 @@ SKIP = {"a", "an", "another", "other", "permanent", "permanents", "card",
         "cards", "the", "spell", "spells"}
 GRANTS = ("haste", "hexproof", "shroud", "indestructible", "flying",
           "trample", "deathtouch", "lifelink", "vigilance", "menace",
-          "first strike", "double strike", "reach")
+          "first strike", "double strike", "reach", "infect", "toxic 1",
+          "toxic 2")
 NTH = {"first": 1, "second": 2, "third": 3}
 SELF = r"(?:this [\w-]+|~)"
 

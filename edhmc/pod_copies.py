@@ -20,6 +20,7 @@ import copy
 
 import edhmc.opponents as OPP
 import edhmc.pod_events as EV
+import edhmc.pod_poison as PO
 import edhmc.pod_statics as SX
 import edhmc.pod_theft as TH
 import edhmc.pod_tricks as TR
@@ -260,6 +261,7 @@ def lands_back(g, o) -> None:
     d.graveyard = [c for c in d.graveyard if c.kind != "land"]
     d.lands += len(lands)
     d.sources += [c.makes for c in lands]
+    d.fields += lands
     EV.tell(g, "landfall", o, n=len(lands))
 
 
@@ -282,7 +284,7 @@ def proliferate(g, o, n) -> None:
             elif id(p.card) in o.deck.burdens:
                 o.deck.burdens[id(p.card)] += 1
                 grown += 1
-        g.m["pod_proliferated"] += grown
+        g.m["pod_proliferated"] += grown + PO.proliferate(g, o)
 
 
 def plain_now(o, b):

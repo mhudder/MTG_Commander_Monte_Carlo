@@ -33,6 +33,8 @@ seen coming. DRAIN and COMBO kills are not combats and resolve as they did.
 `combat_kills` False (`experiment.POD_PRE_0Z346`) is the pod before.
 """
 import edhmc.opponents as OPP
+from edhmc import pod_combats as CB
+from edhmc import pod_poison as PO
 from edhmc import pod_permanents as PP
 from edhmc import pod_statics as SX
 from edhmc import pod_tricks as TR
@@ -80,9 +82,8 @@ def pumped(bodies, x) -> list:
 
 def attackers(o, bodies) -> list:
     """What can attack once it has untapped (a stunned creature does not)."""
-    old = o.body_tapped
     return [k for k in OPP.combat_bodies(bodies)
-            if not (k < len(old) and old[k] == OPP.STUNNED)
+            if not CB.spent(o, k)
             and not OPP.is_sick(o, bodies[k])]
 
 
@@ -102,27 +103,29 @@ def paid_for(g, o, bodies, ks, who) -> list:
 
 
 def kills_you(g, o, bodies, ks) -> bool:
-    if not ks or sum(b.power * (1 + ("double strike" in b.kw)) for b in (
-            bodies[k] for k in ks)) < g.your_life or OPP.phased_out(g) or OPP.protected_from_creatures(g):
+    if not ks or (sum(b.power * (1 + ("double strike" in b.kw)) for b in (
+            bodies[k] for k in ks)) < g.your_life
+            and not PO.could_kill(g, g, bodies, ks)) or OPP.phased_out(g) or OPP.protected_from_creatures(g):
         return False
     blockers = OPP.your_blockers(g)
-    atk = OPP._body_facts(bodies, ks, o.cmdr_to_you)
+    atk = OPP._body_facts(bodies, ks, o.cmdr_to_you, PO.left(g, g))
     asg = OPP.plan_blocks(g, g.your_life, atk, blockers, len(blockers),
                           floor=g.cfg.get("your_chump_floor", 10))
-    return sum(OPP.got_through(a, asg.get(a.k)) for a in atk) >= g.your_life
+    return PO.kills(atk, asg, g.your_life)
 
 
 def kills_rival(g, o, r, bodies, ks) -> bool:
-    if r.shield or sum(b.power * (1 + ("double strike" in b.kw)) for b in (
-            bodies[k] for k in ks)) < r.life - 1e-9:
+    if r.shield or (sum(b.power * (1 + ("double strike" in b.kw)) for b in (
+            bodies[k] for k in ks)) < r.life - 1e-9
+            and not PO.could_kill(g, r, bodies, ks)):
         return False
     blockers, _cap = OPP.available_blockers(g, r)
     seat = next(i for i, x in enumerate(g.opponents) if x is o)
-    atk = OPP._body_facts(bodies, ks, r.rival_cmdr.get(seat, 0.0))
+    atk = OPP._body_facts(bodies, ks, r.rival_cmdr.get(seat, 0.0),
+                          PO.left(g, r))
     asg = OPP.plan_blocks(g, r.life, atk, blockers, len(blockers),
                           floor=g.cfg.get("pod_chump_floor", 10))
-    return (sum(OPP.got_through(a, asg.get(a.k)) for a in atk)
-            >= r.life - 1e-9)
+    return PO.kills(atk, asg, r.life)
 
 
 def target(g, o):
@@ -238,9 +241,8 @@ def lethal(g, o, order, card=None, todo=()):
             bodies.append(card.body)
         for e in todo:
             bodies = TR.pumped_by(o, bodies, e, card, x)
-    old = o.body_tapped
     ks = [k for k in OPP.combat_bodies(bodies)
-          if not (k < len(old) and old[k] == OPP.STUNNED)
+          if not CB.spent(o, k)
           and ("haste" in bodies[k].kw
                or k < len(o.bodies) and not OPP.is_sick(o, o.bodies[k]))]
     if not ks:
@@ -269,7 +271,10 @@ def strike(g, o, who, bodies, n, ks, more, route=2) -> None:
     if more:
         big = pumped(big, more)
     big = TR.on_attack(g, o, big, ks)
-    OPP.untap_bodies(o, len(bodies))                   # the pieces' too, for now
+    if CB.first(o):
+        OPP.untap_bodies(o, len(bodies))               # the pieces' too, for now
+    else:
+        o.body_tapped += [False] * (len(bodies) - len(o.body_tapped))
     g.m["pod_combat_kill_attackers"] += len(ks)
     dead = set()
     if who == "you":
@@ -303,6 +308,8 @@ def at_you(g, o, bodies, ks, dead, route=2) -> None:
     life = g.your_life
     OPP._attack_you(g, o, bodies, ks, dead)
     g.m["kill_damage_taken"] += max(0.0, life - g.your_life)
+    if PO.has(g) >= PO.LETHAL:                         # `life_check` saw it
+        return
     if g.your_life <= 0:
         g.result = "loss"
         g.m["loss_route"] = route                      # a kill picked YOU

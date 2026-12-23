@@ -1000,8 +1000,11 @@ PROPOSED: list[Proposal] = [
                    "them against three opponents, before any choosing."),
         implement=("DONE 2026-12-23 (§0z364): `edhmc/timesifter.py`, both "
                    "upkeeps, turns taken out of order, the bid with Sensei's "
-                   "Divining Top, Penance and Scroll Rack. Classify SCRIPTED "
-                   "at staging."),
+                   "Divining Top, Penance and Scroll Rack. MEASURED, N=15,000: "
+                   "-Pinnacle Monk -0.0050 +-0.0041 at T20, -Enlightened Tutor "
+                   "+0.0109 +-0.0046 where Jeska's Will gains +0.0121 in the "
+                   "same slot. NEUTRAL, not recommended; re-measured after the "
+                   "rebuild (item 62, S10). Classify SCRIPTED at staging."),
         triage="LIVE",
     ),
 ]

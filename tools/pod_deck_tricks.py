@@ -196,7 +196,7 @@ def effects(text, when, tapped=False) -> list:
         n = MANA_WORDS.search(bare)[1]
         out.append(("mana", FOR_EACH if n == "x" else WORDS[n]))
     m = UNTAP.search(bare)
-    if m and "additional combat" not in bare:
+    if m and ("additional combat" not in bare or "land" in m["what"]):
         what = m["what"].strip()
         if "land" in what and "nonland" not in what:
             out.append(("untap", number(m["n"]), "lands"))

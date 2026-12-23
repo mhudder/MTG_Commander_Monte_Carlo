@@ -33,6 +33,9 @@ discard is, a sacrificed creature's size otherwise is not.
 """
 import edhmc.opponents as OPP
 import edhmc.pod_colours as CO
+import edhmc.pod_combats as CB
+import edhmc.pod_razing as RZ
+import edhmc.pod_poison as PO
 import edhmc.pod_events as EV
 import edhmc.pod_statics as SX
 
@@ -43,7 +46,9 @@ WORDS = {"mana": "pod_mana_text", "untap": "pod_mana_text",
          "copy": "pod_copies", "twin": "pod_copies", "copythat": "pod_copies",
          "copythis": "pod_copies", "doubletokens": "pod_copies",
          "blink": "pod_copies", "raise": "pod_copies",
-         "exchange": "pod_copies", "landsback": "pod_copies"}
+         "exchange": "pod_copies", "landsback": "pod_copies",
+         "combat": "pod_extra_combats", "toll": "pod_destroys_lands",
+         "raze": "pod_destroys_lands", "poison": "pod_poison"}
 PITCH_FOR = 6.0         # what a spell must be worth to cost a card besides
 WORTH_A_RITUAL = 2      # mana value more than it could cast without
 FODDER = 1              # power at most of a token it feeds to an altar
@@ -63,6 +68,9 @@ def knobs(cfg) -> frozenset:
         ("pod_extra_turns", knob(cfg, "pod_extra_turns")),
         ("pod_sac_outlets", knob(cfg, "pod_sac_outlets")),
         ("pod_copies", knob(cfg, "pod_copies")),
+        ("pod_extra_combats", knob(cfg, "pod_extra_combats")),
+        ("pod_destroys_lands", knob(cfg, "pod_destroys_lands")),
+        ("pod_poison", knob(cfg, "pod_poison")),
         ("pod_more_statics", knob(cfg, "pod_more_statics"))) if yes)
 
 
@@ -706,6 +714,12 @@ def resolve(g, o, e, x, card) -> None:
     elif what == "shield":
         o.shield = o.shield or "ring"
         g.m["pod_shields"] += 1
+    elif what == "combat":
+        CB.gain(g, o, card, e)
+    elif what in ("toll", "raze"):
+        RZ.resolve(g, o, e, card)
+    elif what == "poison":
+        PO.resolve(g, o, e)
     elif what == "proliferate":
         CP.proliferate(g, o, e[1])
     elif what not in ("none", "copy"):

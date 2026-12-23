@@ -33,6 +33,8 @@ import edhmc.opponents as OPP
 import edhmc.pod_colours as CO
 import edhmc.pod_events as EV
 import edhmc.pod_permanents as PP
+import edhmc.pod_combats as CB
+import edhmc.pod_razing as RZ
 import edhmc.pod_statics as SX
 import edhmc.pod_theft as TH
 from edhmc import pod_copies as CP
@@ -98,7 +100,9 @@ class Deck:
                  "pool", "listens", "fired", "owed", "statics", "tribe",
                  "worn", "booted", "dropped", "onces", "burdens", "tricks",
                  "copies", "temps", "pumps", "extra", "fought", "later",
-                 "made", "mark")
+                 "made", "mark", "fights", "fight_no", "fight_by", "swung",
+                 "landed", "stopped", "at_most", "energy", "fields",
+                 "against")
 
     def __init__(self, head, hand, library):
         self.head, self.hand, self.library = head, hand, library
@@ -130,6 +134,13 @@ class Deck:
         self.later = 0
         self.made = 0.0
         self.mark = ()          # whom its pings are for (`pod_tricks.feast`)
+        self.fields = []        # the land cards on its battlefield, and
+        self.against = {}       # whom each creature attacked (`pod_razing`)
+        self.energy = 0         # `pod_combats`: the phases it is owed, how
+        CB.new_turn(self)       # many it had, who gave them; and of the last
+        self.swung, self.landed, self.stopped = [], [], []   # one, who
+        self.at_most = False    # attacked, dealt damage, was blocked, and
+        #                         whether at the player with the most life
 
 
 def on(cfg) -> bool:
@@ -398,7 +409,8 @@ def take_lands(g, o, n) -> int:
                 if m not in good:
                     good[m] = CO.worth_of_land(g, o, m, base)
             at = max(lands, key=lambda k: good[d.library[k].makes])
-        d.sources.append(d.library.pop(at).makes)
+        d.fields.append(d.library.pop(at))
+        d.sources.append(d.fields[-1].makes)
         done += 1
     return done
 
@@ -465,6 +477,7 @@ def untap(g, o) -> None:
     TR.phase_in(g, o)
     d.before, d.drew, d.struck = d.drew, 0, ([], [])
     d.fired, d.pumps, d.fought = {}, [], False
+    CB.new_turn(d)
     d.booted, d.dropped = False, 0
     held, o.treasures = o.treasures, (min(o.treasures, max(0.0, o.mana_left))
                                       if OPP.TREASURE_KEPT else 0.0)
@@ -507,6 +520,9 @@ def main1(g, i) -> None:
     if not o.alive:
         return
     play_lands(g, o)
+    RZ.strip(g, i)                                     # §0z366
+    if not o.alive or OPP.game_over(g):
+        return
     ramp(g, o)
     note_row(o)
     if text_on(g, "perm"):
@@ -527,6 +543,7 @@ def play_lands(g, o) -> None:
         d.dropped += 1
         d.lands += 1
         d.sources.append(land.makes)
+        d.fields.append(land)
         if not land.data:
             o.mana_left += 1
             CO.add(o, land.makes)
@@ -883,7 +900,9 @@ def letters_of(g, p) -> str:
 def hits_yours(g, p, a) -> bool:
     if p.card.is_land and not OPP.is_creature_now(g, p) \
             and not any(p is q for q in OPP.animated_lands(g)):
-        return False
+        if "*" in a[2] and RZ.basic(p):
+            return False                           # "nonbasic land"
+        return RZ.chosen(g, p, a)                  # §0z366
     letters = letters_of(g, p) or ("C" if p.card.is_land else "")
     return (bool(set(letters) & set(a[2])) and p.card.mv >= a[5]
             and ("C" not in letters or a[4] >= 99 or g.toughness_of(p)
@@ -926,11 +945,14 @@ def best_of_rivals(g, o, a, source=None):
             w = worth_of(x)
             if w > out[2]:
                 out = (r, x, w)
+        if "L" in a[2] and not a[5] and RZ.on(g) \
+                and RZ.rival_land_worth(r) > out[2]:
+            out = (r, RZ.LAND, RZ.rival_land_worth(r))
     return out
 
 
 def best_of_yours(g, a, source=None) -> float:
-    return max((OPP.threat_of(g, p) for p in OPP._spot_targets(g)
+    return max((OPP.threat_of(g, p) for p in OPP._spot_targets(g, a[2])
                 if hits_yours(g, p, a) and aims(p, source)), default=0.0)
 
 
@@ -998,7 +1020,7 @@ def answer(g, i, card) -> None:
         edict(g, o, card)
         return
     r = rolls(g, i)
-    bar = float(g.cfg.get("pod_answer_bar", 3.0))
+    bar = float(g.cfg.get("pod_answer_bar", 3.0)) if a[2] != "L" else 1.0
     others = [x for j, x in enumerate(g.opponents) if j != i and x.alive]
     mine = best_of_yours(g, a, card)
     rival, thing, theirs = best_of_rivals(g, o, a, card)
@@ -1021,7 +1043,8 @@ def answer(g, i, card) -> None:
     if OPP.ST.rivals_stop(g, o, card.name,
                           lambda x: theirs if x is rival else 0.0):
         return
-    if TR.spared(g, rival, thing, a[1], by=o):                  # 608.2b
+    if thing is not RZ.LAND and TR.spared(
+            g, rival, thing, a[1], by=o):                       # 608.2b
         return
     take(g, rival, thing, a[1])
     trigger(g, o, card, "cast")
@@ -1046,7 +1069,7 @@ def held_window(g, i, when, pieces, seen) -> None:
     """`opponents.held_answer_window` for one opponent with a hand."""
     o = g.opponents[i]
     for card in sorted(held_instants(g, o), key=lambda c: c.mv):
-        targets = [p for p in OPP._spot_targets(g)
+        targets = [p for p in OPP._spot_targets(g, card.data[2])
                    if hits_yours(g, p, card.data) and aims(p, card)]
         bar = float(g.cfg.get("pod_answer_bar", 3.0))
         if when == "combo":
@@ -1076,6 +1099,9 @@ def engine_body(g, b) -> bool:
 
 def take(g, r, thing, fate, by_you=False, thief=None) -> None:
     """A rival's body or permanent leaves by `fate`."""
+    if thing is RZ.LAND:
+        RZ.lose(g, r)
+        return
     if fate in TH.FATES:
         TH.from_rival(g, thief, r, thing, fate)
         return
@@ -1137,6 +1163,8 @@ def your_weight(g, a) -> float:
 
 
 def wrath_wanted(g, o, a) -> bool:
+    if "L" in a[2] and "C" not in a[2]:
+        return RZ.on(g) and RZ.ahead(g, o)             # Armageddon
     against = max([your_weight(g, a)] + [
         board_weight(g, r, a) for r in OPP.living(g) if r is not o])
     own = 0.0 if a[0] == "theirs" else board_weight(g, o, a)
@@ -1168,6 +1196,8 @@ def sweep(g, o, a, r, name, spell=True) -> None:
                 x.goaded_birds = 0.0
             for p in [p for p in x.perms if hits_perm(p, a)]:
                 PP.leave(g, x, p, a[1])
+            if "L" in a[2] and RZ.on(g):
+                RZ.lose(g, x, 99)
     OPP.resolve_wrath(g, o, r, a[1], boards=boards, spell=spell, name=name,
                       yours=lambda p: hits_yours(g, p, a))
 
@@ -1413,7 +1443,7 @@ def free_answer(g, o, a, card=None) -> None:
     if at_you and mine > 0:
         OPP._spot_at_you(g, r, opp=o, answer=(a, "ability"), source=card)
     elif not at_you and theirs > 0:
-        if TR.spared(g, rival, thing, a[1], by=o):
+        if thing is not RZ.LAND and TR.spared(g, rival, thing, a[1], by=o):
             return
         take(g, rival, thing, a[1], thief=o)
     elif a[1] == "destroy" and a[4] < 99:
@@ -1503,11 +1533,19 @@ def spend_abilities(g, o, keep) -> None:
             resolve(g, o, (e[0],) + tuple(e[2:]), 0, card)
 
 
-def fought(o, bodies, ks, hit) -> None:
-    """Combat: bodies `ks` attacked and `hit` of them dealt a player damage."""
-    if o.deck is not None:
-        o.deck.struck[0].extend(bodies[k] for k in ks)
-        o.deck.struck[1].extend(bodies[k] for k in hit)
+def fought(o, bodies, ks, hit, most=False, who=None) -> None:
+    """Combat: bodies `ks` attacked and `hit` of them dealt a player damage:
+    `who`, a rival or the game itself for you; `most`, one with the most
+    life."""
+    d = o.deck
+    if d is not None:
+        d.struck[0].extend(bodies[k] for k in ks)
+        d.struck[1].extend(bodies[k] for k in hit)
+        d.stopped.extend(bodies[k] for k in ks if k not in hit)
+        d.at_most = d.at_most or most
+        for k in ks:
+            if bodies[k].card is not None:
+                d.against.setdefault(id(bodies[k].card), []).append(who)
 
 
 def after_combat(g, o) -> None:
@@ -1518,8 +1556,14 @@ def after_combat(g, o) -> None:
     o.deck.fought = True
     attacked, hit = o.deck.struck
     o.deck.struck = ([], [])
+    o.deck.swung, o.deck.landed = attacked, hit
     if attacked:
         EV.tell(g, "swing", o)
+        went = {id(b.card) for b in attacked if b.card is not None}
+        for p in list(o.perms):                      # Genji Glove
+            if p.role == "equip" and p.on is not None and id(
+                    p.on.card) in went and "attack" in p.card.effects:
+                trigger(g, o, p.card, "attack")
     for b in attacked:
         EV.tell(g, "attacks", o, EV.of_body(b))
     for b in attacked:
@@ -1532,6 +1576,7 @@ def after_combat(g, o) -> None:
         for p in list(o.perms):
             if p.role != "equip" or p.on is not None:
                 trigger(g, o, p.card, "hit")
+    o.deck.against = {}
 
 
 def died(g, o, dead) -> None:

@@ -45,6 +45,9 @@ from edhmc import pod_statics as SX               # §0z360; so does this
 from edhmc import pod_events as EV                # §0z357; reads this module
 from edhmc import pod_theft as TH                 # §0z356; so does this
 from edhmc import pod_tricks as TR                # §0z363; so does this
+from edhmc import pod_combats as CB               # §0z365; and this
+from edhmc import pod_razing as RZ                # §0z366; and this
+from edhmc import pod_poison as PO                # §0z367; and this
 from edhmc import timesifter as SIFT              # §0z364; so does this
 
 
@@ -255,6 +258,7 @@ class Opponent:
     commander: object = None
     cmdr_casts: int = 0
     cmdr_to_you: float = 0.0
+    poison: int = 0                                 # §0z367
     rival_cmdr: dict = field(default_factory=dict)
     # ITEM 62 (§0z344, `pod_permanents`): its artifacts, enchantments and
     # planeswalkers on the battlefield and in hand (`pod_permanents.PodPerm`);
@@ -855,6 +859,9 @@ POD_DEFAULTS = {
     "pod_extra_turns": True,
     "pod_sac_outlets": True,
     "pod_copies": True,
+    "pod_extra_combats": True,                    # §0z365
+    "pod_destroys_lands": True,                   # §0z366
+    "pod_poison": True,                           # §0z367
     "pod_more_statics": True,
     "pod_colour_mulligans": True,
 }
@@ -1743,7 +1750,7 @@ def pod_edict(g) -> int:
             PP.leave(g, o, spare, "dies")
             g.m["pod_perms_sacrificed"] += 1
             continue
-        o.lands_lost += 1
+        RZ.one_lost(g, o)
         n += 1
     g.m["pod_lands_sacrificed"] += n
     return n
@@ -3121,6 +3128,8 @@ def threat_of(g, perm) -> float:
     elif c.is_creature or (c.is_land and any(
             p is perm for p in animated_lands(g))):
         base = g.power_of(perm) * 0.8
+    elif c.is_land and RZ.on(g):
+        base = RZ.land_worth(g, perm)
     else:
         base = c.mv * 0.5
     if perm.is_token:
@@ -3994,16 +4003,24 @@ def worth_a_card(g, perm) -> bool:
     return not perm.is_token or threat_of(g, perm) > 0
 
 
-def _spot_targets(g) -> list:
+def _spot_targets(g, types="") -> list:
     """What the pod's spot removal may target: your nonland permanents, less
     a shrouded commander and anything hexproof (`untargetable`). TOKENS
     INCLUDED since §0z340: no rule spares one, and the pod never pointed at a
     token before. Whether it WANTS one is `threat_of`'s (a token at 0.15 of a
-    card, its pilot's choice) and `worth_a_card`'s."""
+    card, its pilot's choice) and `worth_a_card`'s. `types`: a card's own,
+    which may name lands (§0z366)."""
     targets = [p for p in g.board
                if not p.card.is_land and worth_a_card(g, p)
                and not untargetable(g, p)]
     targets += animated_lands(g, targeted=True)               # §0z291
+    if set(types) & set("LAE") and RZ.on(g):
+        moving = animated_lands(g)
+        targets += [p for p in g.board if p.card.is_land
+                    and set(RZ.letters(p)) & set(types)
+                    and not is_creature_now(g, p)
+                    and not any(p is q for q in moving)
+                    and not untargetable(g, p)]
     if commander_shrouded(g):
         targets = [p for p in targets if p.card is not g.commander]
     return targets
@@ -4021,7 +4038,7 @@ def _spot_at_you(g, rolls, victim=None, opp=None, answer=None,
     if phased_out(g):
         g.m["teferi_spared"] += 1             # §0z262: nothing to target
         return
-    targets = _spot_targets(g)
+    targets = _spot_targets(g, text[2] if text is not None else "")
     if text is not None:
         by = source or (card if text is not card else None)
         targets = [p for p in targets if PD.hits_yours(g, p, text)
@@ -5821,8 +5838,9 @@ def double_strike_of(g, perm) -> bool:
 
 
 _Atk = namedtuple("_Atk", "k perm power tough fly menace trample dt fs ds "
-                          "hardy value must quality guard",
-                  defaults=(CO.NOTHING, CO.NOTHING))     # §0z355: what it is,
+                          "hardy value must quality guard infect toxic left",
+                  defaults=(CO.NOTHING, CO.NOTHING,      # §0z355: what it is,
+                            False, 0, 10))               # §0z367: its poison
 #                                       and what it has protection from
 # A blocker: `fs`, `hardy` and `dt` are YOUR blockers' first strike,
 # indestructible and deathtouch under A2 (§0z199). A pod body has first strike,
@@ -6104,11 +6122,15 @@ def plan_blocks(g, life, atk, blockers, cap, free_power=0.0,
     # The damage still coming, kept as blocks are taken, so the pressure
     # steps below are linear in the attackers, not quadratic (azusa's boards
     # reach thousands; §0z198).
-    coming = [free_power + sum(got_through(a, ()) for a in atk)]
+    hurts = got_through
+    if PO.poisons(atk):                                       # §0z367
+        def hurts(a, blks):
+            return PO.hurt(a, blks, life)
+    coming = [free_power + sum(hurts(a, ()) for a in atk)]
 
     def take_and_track(a, blks, kind):
         take(a, blks, kind)
-        coming[0] -= _stops(a, blks)
+        coming[0] -= hurts(a, ()) - hurts(a, blks)
 
     def cost(a):
         return 2 if a.menace else 1
@@ -6139,7 +6161,7 @@ def plan_blocks(g, life, atk, blockers, cap, free_power=0.0,
 
     single = sorted((a for a in atk if not a.menace),
                     key=lambda a: (-a.value, -a.power, a.k))
-    by_power = sorted(single, key=lambda a: (-got_through(a, ()), a.k))
+    by_power = sorted(single, key=lambda a: (-hurts(a, ()), a.k))
     # 1 -- free kills, 2 -- trades, 3 -- safe blocks
     for kind, order in (("free", single), ("trade", single),
                         ("safe", by_power)):
@@ -6162,7 +6184,7 @@ def plan_blocks(g, life, atk, blockers, cap, free_power=0.0,
                 take_and_track(a, [cheapest(cands)], kind)
 
     # 4 -- pressure, 5 -- lethal: chump, the most stopped per blocker first
-    order = sorted(atk, key=lambda a: (-(got_through(a, ()) / cost(a)), a.k))
+    order = sorted(atk, key=lambda a: (-(hurts(a, ()) / cost(a)), a.k))
     for kind, utility in (("chump", False), ("utility", True)):
         limit = room if kind == "chump" else max(0.0, life - 1e-9)
         for a in order:
@@ -6468,24 +6490,27 @@ def pod_attack_rate(g, opp, combat_power) -> float:
                * opp.p.get("power", 1.0) * opp.creatures / combat_power)
 
 
-def _pod_atk(k, ref, b, dealt=0.0) -> "_Atk":
+def _pod_atk(k, ref, b, dealt=0.0, left=None) -> "_Atk":
     """A pod body as an attacker: its keywords (§0z341), a flier unless it
     only reaches. `must` when it is a commander whose hit takes a player it
     has dealt `dealt` to 21 (903.10a), so that player blocks it first
-    (`plan_blocks`, §0z67's rule for yours)."""
+    (`plan_blocks`, §0z67's rule for yours). `left`: how many poison counters
+    from losing the player it attacks is, None for a walker (§0z367)."""
     kw = b.kw
+    infect, toxic = PO.venom(b) if left is not None else (False, 0)
     ds = "double strike" in kw
     return _Atk(k, ref, b.power, b.toughness, b.reach and not b.reach_only,
                 "menace" in kw, "trample" in kw, "deathtouch" in kw,
                 ds or "first strike" in kw, ds, hardy_body(b), body_value(b),
                 b.cmdr and dealt + b.power * (2 if ds else 1) >= 21,
-                CO.of_body(b), CO.guard_of_body(b))
+                CO.of_body(b), CO.guard_of_body(b), infect, toxic,
+                left or PO.LETHAL)
 
 
-def _body_facts(bodies, ks, dealt=0.0):
+def _body_facts(bodies, ks, dealt=0.0, left=None):
     """The pod's attacking bodies as `_Atk`s (ref: ("body", k)); `dealt` is
     the commander damage the defender has already taken from them."""
-    return [_pod_atk(k, ("body", k), bodies[k], dealt) for k in ks]
+    return [_pod_atk(k, ("body", k), bodies[k], dealt, left) for k in ks]
 
 
 def body_taps_to_attack(b) -> bool:
@@ -6568,7 +6593,7 @@ def pod_safe_attack(g, sent, plan, life=None) -> list:
         life = g.your_life
     for _ in range(3):
         atk, asg = plan(sent)
-        if sum(got_through(a, asg.get(a.k)) for a in atk) >= life:
+        if PO.kills(atk, asg, life):
             break
         waste = set()
         for a in atk:
@@ -6703,6 +6728,12 @@ def pod_keep_order(bodies, ks) -> list:
                                      k))
 
 
+def most_life(g, opp, who) -> bool:
+    """Has `who` (None is you) the most life of all, or as much?"""
+    lives = [g.your_life] + [o.life for o in g.opponents if o.alive]
+    return (g.your_life if who is None else who.life) >= max(lives)
+
+
 @at_once
 def seat_attack(g, i) -> None:
     """Opponent `i`'s combat step under A2 (§0z199), and A4's attacks at its
@@ -6711,7 +6742,9 @@ def seat_attack(g, i) -> None:
     from edhmc.engine import crn_random
     opp = g.opponents[i]
     bodies = pod_bodies(g, opp)
-    untap_bodies(opp, len(bodies))               # its untap step (502.3)
+    if CB.first(opp):
+        untap_bodies(opp, len(bodies))           # its untap step (502.3)
+    opp.body_tapped += [False] * (len(bodies) - len(opp.body_tapped))
     others = [o for j, o in enumerate(g.opponents) if j != i and o.alive]
     share = chip_share(g, opp, others)
     through = attack_tax_through(g)
@@ -6805,7 +6838,7 @@ def split_for_walker(g, bodies, sent, plan):
     if not walkers or not sent:
         return sent, None, []
     atk, asg = plan(sent)
-    if sum(got_through(a, asg.get(a.k)) for a in atk) >= g.your_life:
+    if PO.kills(atk, asg, g.your_life):
         return sent, None, []
     walker = max(walkers, key=lambda p: (threat_of(g, p), p.counters))
     pick, power = [], 0
@@ -6886,7 +6919,7 @@ def _attack_you(g, opp, bodies, sent, dead) -> None:
     floor = g.cfg.get("your_chump_floor", 10)
 
     def plan(ks, count=False):
-        atk = _body_facts(bodies, ks, opp.cmdr_to_you)
+        atk = _body_facts(bodies, ks, opp.cmdr_to_you, PO.left(g, g))
         return atk, plan_blocks(g, g.your_life, atk, blockers, len(blockers),
                                 count=count, floor=floor,
                                 prefix="your_block_")
@@ -6904,12 +6937,13 @@ def _attack_you(g, opp, bodies, sent, dead) -> None:
     for k in sent + at_walker:
         opp.body_tapped[k] = body_taps_to_attack(bodies[k])       # 508.1f
     if not sent:
-        PD.fought(opp, bodies, at_walker, [])
+        PD.fought(opp, bodies, at_walker, [], most_life(g, opp, None), g)
         _attack_walker(g, opp, bodies, at_walker, walker, dead, set())
         return
     atk, asg = plan(sent, count=True)
     PD.fought(opp, bodies, sent + at_walker,
-              [a.k for a in atk if got_through(a, asg.get(a.k)) > 0])
+              [a.k for a in atk if got_through(a, asg.get(a.k)) > 0],
+              most_life(g, opp, None), g)
     used = {id(b.ref) for blks in asg.values() for b in blks}
     g.m["pod_attacks"] += len(sent)
     dmg = float(sum(got_through(a, asg.get(a.k)) for a in atk))
@@ -6933,7 +6967,10 @@ def _attack_you(g, opp, bodies, sent, dead) -> None:
     if dmg > 0:
         dealt = damage_you(g, dmg)
         landed = dealt / dmg
-        g.your_life -= dealt
+        infect, venom = PO.dealt(atk, asg)                    # §0z367
+        g.your_life -= dealt - landed * infect
+        if landed > 0:
+            PO.give(g, g, venom - (1 - landed) * infect)
         g.m["pod_attack_damage"] += dealt
         crown_on_combat_damage(g, dealt)
         commander_hits_you(
@@ -6967,7 +7004,8 @@ def _attack_rival(g, opp, bodies, rival, ks, dead) -> float:
     floor = g.cfg.get("pod_chump_floor", 10)
 
     def plan(sel, count=False):
-        atk = _body_facts(bodies, sel, rival.rival_cmdr.get(seat, 0.0))
+        atk = _body_facts(bodies, sel, rival.rival_cmdr.get(seat, 0.0),
+                          PO.left(g, rival))
         return atk, plan_blocks(g, rival.life, atk, blockers, len(blockers),
                                 count=count, floor=floor,
                                 prefix="rival_block_")
@@ -6983,10 +7021,14 @@ def _attack_rival(g, opp, bodies, rival, ks, dead) -> float:
         opp.body_tapped[k] = body_taps_to_attack(bodies[k])
     atk, asg = plan(ks, count=True)
     dmg = float(sum(got_through(a, asg.get(a.k)) for a in atk))
-    if TR.last_stand(g, rival, life_loss(rival, dmg)):            # §0z363
+    infect, venom = PO.dealt(atk, asg)                            # §0z367
+    if TR.last_stand(g, rival, max(rival.life, life_loss(rival, dmg))
+                     if venom and PO.kills(atk, asg, rival.life)
+                     else life_loss(rival, dmg - infect)):        # §0z363
         return 0.0
     PD.fought(opp, bodies, ks,
-              [a.k for a in atk if got_through(a, asg.get(a.k)) > 0])
+              [a.k for a in atk if got_through(a, asg.get(a.k)) > 0],
+              most_life(g, opp, rival), rival)
     g.m["rival_attacks"] += len(ks)
     hit = _pod_commander_hit(lambda a: bodies[a.k], atk, asg)
     if hit > 0:
@@ -7004,8 +7046,10 @@ def _attack_rival(g, opp, bodies, rival, ks, dead) -> float:
                 birds_dead += 1
             else:
                 their_dead.add(r)
-    loss = life_loss(rival, dmg) if dmg > 0 else 0.0
+    loss = life_loss(rival, dmg - infect) if dmg > infect else 0.0
     rival.life -= loss
+    if venom:
+        PO.give(g, rival, venom)
     pod_gain_life(g, rival, _blocker_link(atk, asg))
     g.m["rival_attack_damage"] += loss
     if birds_dead:
@@ -7517,6 +7561,11 @@ def _check_eliminations(g):
             o.alive = False
             left_the_game(g, o)
             o.creatures = 0.0
+        elif o.alive and o.poison >= PO.LETHAL:         # 704.5c
+            o.alive = False
+            left_the_game(g, o)
+            o.creatures = 0.0
+            g.m["rivals_dead_of_poison"] += 1
         elif o.alive and commander_damage_lethal(g, o):
             # 104.3j. Counted only where life alone would NOT have killed
             # them, so the counter is the rule's own contribution. §0z65.
@@ -8414,11 +8463,19 @@ def _pod_seat_round(g, before_act=None, seats=None, closing=True) -> None:
                 break
             goaded_combat(g, seat=i)
             PD.after_combat(g, opp)
+            while CB.another(g, opp):         # 500.8, §0z365
+                chip_damage_seat(g, i)
+                if not game_over(g):
+                    PD.after_combat(g, opp)
             if game_over(g):
                 break
             # -- main phase 2, end step -----------------------------------------
             if real:
                 PD.main2(g, opp)
+                while CB.another(g, opp, main=True):
+                    chip_damage_seat(g, i)
+                    if not game_over(g):
+                        PD.after_combat(g, opp)
                 if game_over(g):
                     break
             elif not grow_first:
@@ -8620,6 +8677,8 @@ def life_check(g) -> None:
     was asked only after the pod's combat, from round 3: you could pay life
     to 0 on your own turn, gain it back and go on to win.
 
+    704.5c: so does one with ten poison counters (§0z367, `loss_route` 6).
+
     `loss_route` 1 is ground down in the pod's round, 4 is on your turn, and
     5 is 21 combat damage from one opponent's commander (903.10a, §0z341) at
     a life total that was still above 0."""
@@ -8628,6 +8687,9 @@ def life_check(g) -> None:
     if g.your_life > 0 and getattr(g, "commander_lethal", False):
         g.result = "loss"                       # 903.10a, §0z341
         g.m["loss_route"] = 5
+    elif PO.has(g) >= PO.LETHAL:
+        g.result = "loss"
+        g.m["loss_route"] = 6
     elif g.your_life <= 0:
         g.result = "loss"
         g.m["loss_route"] = 1 if getattr(g, "in_pod_phase", False) else 4
@@ -8821,16 +8883,16 @@ def predicted_from_bodies(g, rounds: int = 1) -> float:
         if tax > 0:                                         # §0z238
             # the pod's own rule, read against its mana on its next turn
             row = pod_mana_row(g, opp)
-            atks = _body_facts(bodies, combat)
+            atks = _body_facts(bodies, combat, 0.0, PO.left(g, g))
             values = attack_values(g, atks)
             paid = taxed_attack(g, values, row.spare if row else 0.0, tax,
                                 atks)
             est = sum(p * values[k] for k in paid)
         for k in ([] if tax > 0 else combat):
-            atk = _body_facts(bodies, [k], opp.cmdr_to_you)
+            atk = _body_facts(bodies, [k], opp.cmdr_to_you, PO.left(g, g))
             asg = plan_blocks(g, g.your_life, atk, blockers, len(blockers),
                               floor=floor)
-            est += p * got_through(atk[0], asg.get(k))
+            est += p * PO.hurt(atk[0], asg.get(k), g.your_life)
         n0 = opp.creatures
         for r in range(rounds):
             if t0 + r < first:
@@ -9007,7 +9069,7 @@ def attack_values(g, atks) -> dict:
     for a in atks:
         asg = plan_blocks(g, g.your_life, [a], blockers, len(blockers),
                           floor=floor)
-        out[a.k] = got_through(a, asg.get(a.k))
+        out[a.k] = PO.hurt(a, asg.get(a.k), g.your_life)
     return out
 
 
@@ -9041,8 +9103,7 @@ def lethal_subset(g, values: dict, atks=None):
         grp = [by_k[j] for j in group]
         asg = plan_blocks(g, g.your_life, grp, blockers, len(blockers),
                           floor=floor)
-        if sum(got_through(a, asg.get(a.k)) for a in grp) \
-                >= g.your_life - 1e-9:
+        if PO.kills(grp, asg, g.your_life):
             return group
     return None
 

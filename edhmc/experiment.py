@@ -405,6 +405,9 @@ POD_PRE_0Z348 = {
 # turns, outlets, copies, nor sizes that count, and land counts alone decide a
 # mulligan. What the census reads has no switch.
 POD_PRE_0Z363 = {
+    "pod_extra_combats": False,
+    "pod_destroys_lands": False,
+    "pod_poison": False,
     "pod_mana_text": False,
     "pod_free_spells": False,
     "pod_protects": False,
@@ -416,6 +419,13 @@ POD_PRE_0Z363 = {
     "pod_more_statics": False,
     "pod_colour_mulligans": False,
     "threat_clock_shift": 0.7,
+}
+
+# The pod before the owner's three (§0z365-§0z367): one combat a turn.
+POD_PRE_0Z365 = {
+    "pod_extra_combats": False,
+    "pod_destroys_lands": False,
+    "pod_poison": False,
 }
 
 # The pod before queue item 62's last round (§0z358-§0z362): you go first, a
