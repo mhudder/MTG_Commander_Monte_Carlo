@@ -129,6 +129,11 @@ for deck in ${DECKS:-$ACTIVE_DECKS}; do
             break
         fi
     done
-    rm -f "results/ablation_${deck}.txt.new"
+    if [ -e "results/ablation_${deck}.txt.new" ]; then
+        # §0z370: 400 passes without a table is a failure, not a table.
+        rm -f "results/ablation_${deck}.txt.new"
+        echo "NO TABLE for $deck: see results/ablation_${deck}.log" >&2
+        exit 1
+    fi
 done
 echo "ALL DONE"

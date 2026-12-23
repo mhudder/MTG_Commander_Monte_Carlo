@@ -57,6 +57,9 @@ python -c "import numpy, scipy, openpyxl, edhmc.registry, tools.ablation" || {
     exit 1
 }
 
+# The committed table goes first: what is there afterwards was made here. An
+# old one left in place was committed as the rebuild's once (§0z370).
+rm -f "results/ablation_${deck}.txt"
 DECKS="$deck" PROVENANCE_SHARD=1 ./tools/regen_tables.sh || {
     echo "regen_tables.sh failed for $deck; the end of its log:" >&2
     tail -n 30 "results/ablation_${deck}.log" >&2 || true

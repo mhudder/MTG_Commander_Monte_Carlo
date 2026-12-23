@@ -289,9 +289,8 @@ def strike(g, o, who, bodies, n, ks, more, route=2) -> None:
     o.body_tapped = o.body_tapped[:n]
     if any(k < n for k in dead) and not TR.save_in_combat(
             g, o, [big[k] for k in dead if k < n]):
-        flags = iter([k in dead for k in range(n)])
         g.m["pod_attackers_killed"] += OPP.kill_pod_bodies(
-            g, o, lambda b: next(flags))
+            g, o, OPP.at_places(dead))
     lost = sum(k >= n for k in dead)
     hook = getattr(g, "on_pod_creature_deaths", None)
     if lost and hook is not None:

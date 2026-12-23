@@ -22,6 +22,7 @@ only *respond* differently.
 from __future__ import annotations
 
 import bisect
+import itertools
 import math
 import random
 import re
@@ -1131,6 +1132,16 @@ def leave_undying(g, perm, to: str) -> bool:
     if creature and to == "exile" and hook is not None:
         hook(1)
     return True
+
+
+def at_places(places):
+    """Which bodies die, by PLACE, for `kill_pod_bodies`: a body is a tuple a
+    pump replaces, so it has no identity to ask for. One that arrived after
+    the places were read (a token an attack trigger made, §0z370) stands
+    behind them and lives. It was a list of flags that ran out there, and the
+    `StopIteration` ended a worker pool's stream as if it were finished."""
+    k = itertools.count()
+    return lambda b: next(k) in places
 
 
 def kill_pod_bodies(g, o, dies=None, exiled=False, destroy=False) -> int:
@@ -4594,8 +4605,7 @@ def kill_pod_count(g, o, n, biggest=True, destroy=False) -> int:
         can = [i for i, b in enumerate(bodies) if not hardy_body(b)]
         doomed = set(sorted(can, key=lambda i: bodies[i].toughness,
                             reverse=biggest)[:max(0, int(n))])
-        flags = iter([i in doomed for i in range(len(bodies))])
-        return kill_pod_bodies(g, o, lambda b: next(flags)) if doomed else 0
+        return kill_pod_bodies(g, o, at_places(doomed)) if doomed else 0
     k = min(int(n), len(bodies))
     if k <= 0:
         if n >= o.creatures:
@@ -4604,9 +4614,8 @@ def kill_pod_count(g, o, n, biggest=True, destroy=False) -> int:
     order = sorted(range(len(bodies)), key=lambda i: bodies[i].toughness,
                    reverse=biggest)
     doomed = set(order[:k])
-    flags = iter([i in doomed for i in range(len(bodies))])
     zero = n >= o.creatures          # the count's own arithmetic hit 0
-    killed = kill_pod_bodies(g, o, lambda b: next(flags))
+    killed = kill_pod_bodies(g, o, at_places(doomed))
     if zero:
         o.creatures = 0.0            # the fraction goes too, as it did
     return killed
@@ -5231,8 +5240,7 @@ def _goaded_birds_attack(g, att, victim) -> float:
             hook(victim, birds_dead)
     if their_dead:
         vb = pod_bodies(g, victim)
-        flags = iter([j in their_dead for j in range(len(vb))])
-        kill_pod_bodies(g, victim, lambda b: next(flags))
+        kill_pod_bodies(g, victim, at_places(their_dead))
     return life_loss(victim, dmg) if dmg > 0 else 0.0
 
 
@@ -5732,8 +5740,7 @@ def pod_blocker_deaths(g, o, blocked) -> int:
             hook(o, birds_dead)
         n += birds_dead
     if dead:
-        flags = iter([i in dead for i in range(len(bodies))])
-        k = kill_pod_bodies(g, o, lambda b: next(flags))
+        k = kill_pod_bodies(g, o, at_places(dead))
         g.m["pod_blockers_killed"] += k
         n += k
     return n
@@ -6274,8 +6281,7 @@ def resolve_trades(g, defender, assigned) -> tuple:
         n += birds_dead
     if dead_bodies:
         bodies = pod_bodies(g, defender)
-        flags = iter([i in dead_bodies for i in range(len(bodies))])
-        k = kill_pod_bodies(g, defender, lambda b: next(flags))
+        k = kill_pod_bodies(g, defender, at_places(dead_bodies))
         g.m["pod_blockers_killed"] += k
         n += k
     died = 0
@@ -6823,9 +6829,8 @@ def seat_attack(g, i) -> None:
             1 for o in g.opponents if o.alive)
         lost_life(g, rival_losses)        # "whenever an opponent loses life"
     if dead and not TR.save_in_combat(g, opp, [bodies[k] for k in dead]):
-        flags = iter([k in dead for k in range(len(bodies))])
         g.m["pod_attackers_killed"] += kill_pod_bodies(
-            g, opp, lambda b: next(flags))
+            g, opp, at_places(dead))
 
 
 def your_walkers(g) -> list:
@@ -7074,9 +7079,8 @@ def _attack_rival(g, opp, bodies, rival, ks, dead) -> float:
         their_dead = set()
     if their_dead:
         rb = pod_bodies(g, rival)
-        flags = iter([j in their_dead for j in range(len(rb))])
         g.m["rival_bodies_killed"] += kill_pod_bodies(
-            g, rival, lambda b: next(flags))
+            g, rival, at_places(their_dead))
     return loss
 
 

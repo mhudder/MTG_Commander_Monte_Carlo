@@ -31075,3 +31075,29 @@ trigger resolves (601.2h, 603.3b), so the life goes first. `engine.pay_life` ref
 payment the rules forbid (§0z340) and that is what found it: four cards and one life
 total, never met in the 430,000 games of §0z369's hunt. `test_karlov_change0` R.
 Only karlov's fingerprint moved.
+
+**Shilgengar's leg reported success with 12 of 64 rows missing and the OLD table.** Its
+diff read "0 rows moved, the baseline identical", which no rebuild after §0z348 can.
+Three faults, one behind the other:
+
+1. A creature token made by an attack trigger entered during the pod's attack. The dead
+   were a list of flags as long as the board had been, and it ran out at the newcomer:
+   `next()` raised `StopIteration`. One game in 40,000 (Voldaren Bloodcaster blanked,
+   seed 5951). `opponents.at_places` never runs out, and is used at all eight sites:
+   what arrived after the blows is behind the dead and lives (`test_combat_kills` N).
+2. **A `StopIteration` from a pool's worker is read as the end of the results**, so
+   `imap` ends early and says nothing. `ablation._game` raises it again as an error with
+   the seed (`test_ablation_skip` J). Any diagnostic that loops over `imap` has it too.
+3. `regen_tables.sh` gave up after 400 empty passes without failing, and
+   `rebuild_deck.sh` asked only whether a table existed: the committed one did. Both
+   refuse now, and the old table is deleted first.
+
+The 12 rows were finished with the fix on the leg's own baseline.
+**The hunt of §0z369 played the real lists; a table plays each with one card gone**, and
+that is where both games were. A table is the crash test.
+
+Seven of the pod's modules were in no fingerprint (`cache_manifest.SHARED`): a change to
+`pod_tricks.py` left every cache CURRENT. They are read from the disk now.
+
+**That the fix moves no table** is being measured: all 15,000 baseline games of each
+deck, the whole output, `d52304d` against this.

@@ -583,8 +583,7 @@ def sacrifice_body(g, o) -> bool:
         return False
     at = min(range(len(bodies)),
              key=lambda k: (bodies[k].power, bodies[k].toughness))
-    flags = iter([k == at for k in range(len(bodies))])
-    OPP.kill_pod_bodies(g, o, lambda b: next(flags))
+    OPP.kill_pod_bodies(g, o, OPP.at_places({at}))
     return True
 
 

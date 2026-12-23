@@ -2167,15 +2167,25 @@ def play(run, deck, commander, idx, reads=None):
     return out
 
 
+def _game(run, deck, commander, cfg, seed):
+    """One game; what it raises is raised again WITH ITS SEED, and never as a
+    `StopIteration`: a pool's result iterator reads one as its own end, so a
+    rebuild ended early, without a word, twelve cards short (§0z370)."""
+    try:
+        return run.sim(deck, commander, cfg, seed)
+    except Exception as err:
+        raise RuntimeError(f"{run.deck}, seed {seed}: {err!r}") from err
+
+
 def _games(run, deck, commander, cfg, idx, reads):
     if reads is None:
-        return [run.sim(deck, commander, cfg, 5000 + i) for i in idx]
+        return [_game(run, deck, commander, cfg, 5000 + i) for i in idx]
     slots = [id(c) for c in deck]
     rows = []
     with tracking_reads() as seen:
         for i in idx:
             seen.clear()
-            rows.append(run.sim(deck, commander, cfg, 5000 + i))
+            rows.append(_game(run, deck, commander, cfg, 5000 + i))
             reads.append([seen.get(k, 0) for k in slots])
     return rows
 

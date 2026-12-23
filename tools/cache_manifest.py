@@ -55,6 +55,11 @@ SHARED = ["edhmc/opponents.py", "edhmc/experiment.py", "edhmc/engine.py",
           "edhmc/pod_colours.py", "edhmc/pod_events.py",
           "edhmc/pod_theft.py", "edhmc/pod_decks.py", "edhmc/decks/_pod_decks.py",
           "ablation.py"]
+# Every module of the pod's, from the disk: seven written since §0z361 were
+# not in the list, so a change to one moved no fingerprint (§0z370).
+SHARED += sorted({f"edhmc/{f}" for f in os.listdir("edhmc")
+                  if f.startswith("pod_") and f.endswith(".py")
+                  or f == "timesifter.py"} - set(SHARED))
 
 # Files that have MOVED on disk since the fingerprint scheme was introduced,
 # keyed by the name the hash still uses. `fingerprint()` hashes the KEY as well

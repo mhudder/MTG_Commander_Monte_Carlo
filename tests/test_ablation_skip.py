@@ -2,7 +2,7 @@
 """Ablation plays only the games a blank can change (§0z145).
 
     python -m tests.test_ablation_skip
-    python -m tests.test_ablation_skip --mutate   # 8 mutations, exact sets
+    python -m tests.test_ablation_skip --mutate   # 9 mutations, exact sets
 
 The baseline records what each game read of each library card; a game that
 read no field on which the card and its blank differ is the baseline's game,
@@ -42,6 +42,8 @@ CASES
      a land is taken and no spell's priority is read; with two castable
      spells and an uncastable one, the castable two are read and the
      uncastable one is not (§0z148)
+  J  a game that raises stops the run and names its seed, a `StopIteration`
+     too, which a pool's iterator would take for its end (§0z370)
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   the hook records no field reads                -> B, C, D, F
@@ -59,6 +61,7 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   `want_max` keeps the LAST of the tied cards     -> H
   `want_max` reads every card's tail (the plain max over `want_key`)
                                                  -> I
+  a game's own error is passed on as it is        -> J
 
   The first run of these broke two sets more than written. "No field reads"
   broke I as well, rightly: I sees `priority` through the same hook, and
@@ -314,6 +317,22 @@ def run_cases():
     check("I want_max reads priority only inside the best band",
           (took_land, short_reads, took_bear, band_reads),
           (True, [0, 0], True, [True, True, False]))
+
+    class Broken:
+        deck = "broken"
+
+        @staticmethod
+        def sim(*_a):
+            return next(iter(()))
+    try:
+        AB._games(Broken, [], None, {}, [7], None)
+        got = "nothing raised"
+    except StopIteration:
+        got = "StopIteration"
+    except RuntimeError as err:
+        got = str(err)
+    check("J an error names its seed", got,
+          "broken, seed 5007: StopIteration()")
     return set(FAIL)
 
 
@@ -367,6 +386,8 @@ def main() -> int:
             ({"H"}, EN, "want_max", last_tied),
         "`want_max` reads every card's tail":
             ({"I"}, EN, "want_max", plain_max),
+        "a game's own error is passed on as it is":
+            ({"J"}, "_game", lambda run, d, c, cfg, s: run.sim(d, c, cfg, s)),
     }
     bad = 0
     for label, spec in muts.items():

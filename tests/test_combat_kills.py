@@ -34,6 +34,8 @@ CASES
   L  the route's own creature pieces attack from the turn after they land, count
      for X, and die as creatures do
   M  `kill_pump` is what each attacker gets past X
+  N  a creature that arrives during the attack is behind the dead and lives
+     (§0z370: the list of the dead ran out at it)
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   the overrun gives nothing            -> all but B and G
@@ -47,6 +49,7 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   Teferi reads kill_size only          -> H
   a stunned creature attacks           -> K
   the route's creatures stay home      -> L
+  the dead are a list that runs out    -> N
 """
 import copy
 import sys
@@ -240,6 +243,24 @@ def run_cases():
            (None, 2, [False] * 2, 2)))
     check("M `kill_pump` more", (swing(40), swing(40, kill_pump=3)),
           ((False, None, 0, 40.0, 7), (True, "loss", 2, 0.0, 10)))
+
+    # -- N: it enters while they fight, the second of the four dies
+    g, o = game(28)
+    real = OPP._attack_you
+
+    def enters(g, o, b, ks, dead):
+        dead.add(1)
+        o.bodies.append(body()._replace(power=9.0))
+        o.creatures += 1
+    OPP._attack_you = enters
+    try:
+        KL.attack(g, 0)
+        got = [b.power for b in o.bodies]
+    except StopIteration:
+        got = "ran out"
+    finally:
+        OPP._attack_you = real
+    check("N an arrival lives", got, [3.0, 3.0, 3.0, 9.0])
     return set(FAIL)
 
 
@@ -272,9 +293,14 @@ def main() -> int:
         others = [x for x in g.opponents if x is not o and x.alive]
         return "you" if o.bodies else (others or [None])[0]
 
+    def runs_out(places):
+        flags = iter([k in places for k in range(4)])
+        return lambda b: next(flags)
+
     muts = {
         "the overrun gives nothing":
-            ({"A", "C", "D", "E", "F", "H", "I", "J", "K", "L", "M"}, KL, "pump",
+            ({"A", "C", "D", "E", "F", "H", "I", "J", "K", "L", "M", "N"},
+             KL, "pump",
              lambda g, o, bodies: 0),
         "no trample": ({"D"}, KL, "pumped", flat),
         "it attacks whether or not it kills":
@@ -284,7 +310,7 @@ def main() -> int:
             ({"A", "C", "H", "M"}, KL, "spent", lambda g, o: None),
         "taxes are free": ({"F"}, KL, "tax_at", lambda g, who: 0.0),
         "the main phase resolves it":
-            ({"A", "B", "C", "D", "E", "F", "H", "I", "J", "K", "L", "M"},
+            ({"A", "B", "C", "D", "E", "F", "H", "I", "J", "K", "L", "M", "N"},
              KL, "by_combat", lambda g, o: False),
         "it wraths before going in":
             ({"I"}, KL, "going_in", lambda g, o: False),
@@ -295,6 +321,8 @@ def main() -> int:
         "the route's creatures stay home":
             ({"L"}, KL, "army",
              lambda g, o: (OPP.pod_bodies(g, o), len(o.bodies))),
+        "the dead are a list that runs out":
+            ({"N"}, OPP, "at_places", runs_out),
         "a stunned creature attacks":
             ({"K"}, KL, "attackers",
              lambda o, bodies: OPP.combat_bodies(bodies)),
