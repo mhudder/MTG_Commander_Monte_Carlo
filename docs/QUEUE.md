@@ -775,3 +775,24 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     **The rest of the pod's cards: DONE 2026-12-23** (the owner: "Continue with
     the rest of the engine work"), §0z363: protection spells, overruns, copies,
     rituals, outlets, extra turns, one re-fit.
+    **THE PLAN THE OWNER CALLED, 2026-12-23** ("adding in the extra combats, land
+    destruction and poison before proceeding with items 1-3, followed by a
+    rebuild of all 7 tables and a remeasure of Loreholds swaps after that ...
+    please consider checkpoints if a usage limit is reached"). **RESUME AT THE
+    FIRST STEP NOT MARKED DONE.** Each is committed and pushed by itself:
+    - S1. Extra combats, the pod's (and check yours).
+    - S2. Land destruction, both ways.
+    - S3. Poison.
+    - S4. One re-fit of `threat_clock_shift` for S1-S3, graded on unused seeds.
+    - S5. The pilot's policies re-read against the new pod: knob liveness, then
+      the live ones swept; a better value is adopted on fresh seeds and listed
+      for the owner. No deck list changes.
+    - S6. A hunt for stuck and extreme games, tens of thousands a deck, a time
+      limit on each.
+    - S7. The small gaps: Perch Protection's extra turn (`turns_owed`), the
+      pod's protection spells in combat and against a counterspell, your enter
+      triggers on what a pod's Living Death returns, the audits' clauses.
+    - S8. If S5-S7 moved the mean win rate, a last re-fit. Full suites.
+    - S9. The rebuild of all seven active tables, the parallel-rebuild skill,
+      after `git apply results/ablation_reasons_0z344.patch`.
+    - S10. Lorehold's three staged swaps and Timesifter (§0z364) re-measured.
