@@ -14,7 +14,7 @@ missing, so it can be stopped at any time. `--minutes` stops it cleanly.
 A game over `LIMIT` seconds is abandoned, printed with its seed and left out of
 the comparison: a hang is a bug to find (§0z37), not a slow run.
 
-IT IS A SCREEN. Of some 150 arms four pass |z| 2 by luck, so nothing is
+IT IS A SCREEN. Of some 230 arms ten pass |z| 2 by luck, so nothing is
 adopted from it: rerun the survivors with `--only` on seeds nobody chose with
 (§0z170), and quote that number.
 """
@@ -29,46 +29,43 @@ sys.path.insert(0, os.getcwd())
 
 CHUNK, LIMIT = 100, 60
 SHARED = {
-    "hold_back": ["off"], "hold_back_pad": [5.0, 20.0],
+    "hold_back": ["none"], "hold_back_pad": [5.0, 20.0],
     "your_chump_floor": [5, 20], "wipe_threshold": [1.0, 2.0],
     "wipe_gate_measure": ["power"], "counter_war_bar": [4.0, 8.0],
     "response_threat": [2.0, 6.0], "response_reserve": ["hold"],
-    "response_pieces": ["all"], "combat_targeting": ["open"],
+    "response_pieces": ["all"],
     "commander_aim": ["focus"], "split_blockers": ["untapped"],
     "answer_permanents": ["all"], "shock_life_floor": [5, 25],
-    "protect_min": [2, 5], "monarch_attack_floor": [0.5],
     "pilot_life_value": [0.05], "mdfc_land_floor": [4, 6]}
+# Only what the engine reads with today's list (a read count, 200 games).
 OWN = {
     "rendmaw": {"altar_keep": [3, 9], "altar_death_step": ["two", "none"],
                 "vault_hold": ["doubler"], "mite_policy": ["engines"],
-                "doll_policy": ["attack"], "night_shift_floor": [5, 20],
-                "sac_outlets_timing": ["main"], "land_floor": [6]},
-    "lorehold": {"miracle_reserve": [1, 2], "rummage_guard": [7.0, 99.0],
+                "doll_policy": ["attack"], "sac_outlets_timing": ["main"],
+                "erebos_life_floor": [5, 20], "locthwain_life_floor": [8],
+                "vault_min_treasures": [2, 8]},
+    "lorehold": {"miracle_reserve": [1, 2], "land_floor": [6],
                  "lorehold_top_spin": ["value", "own"],
-                 "library_life_floor": [10], "gamble_min_hand": [1, 4],
-                 "capstone_min_library": [25], "mother_use": ["attack"],
-                 "teferi_wipe_min": [1, 4]},
+                 "gamble_min_hand": [1, 4], "capstone_min_library": [25],
+                 "mother_use": ["attack"]},
     "karlov": {"necro_life_floor": [5, 20], "necro_floor_mode": ["clock"],
                "necro_hand_target": [9], "karlov_exile_keep": [2],
-               "citadel_clock_pad": [0.5, 2.0], "reservoir_floor": [5],
-               "citadel_floor_mode": ["fixed"], "vault_min_power": [5],
-               "mother_use": ["attack"], "remora_keep": [1, 5]},
-    "tivit": {"vault_min_treasures": [2, 8], "havengul_at": ["upkeep"],
-              "venser_minus": ["pieces", "off"], "remora_keep": [1, 5],
-              "bmc_floor": [10], "bmc_life_floor": [10],
-              "library_floor_mode": ["clock"]},
+               "citadel_clock_pad": [0.5, 2.0], "vault_min_power": [5],
+               "citadel_floor_mode": ["fixed"], "mother_use": ["attack"],
+               "reclamation_life_floor": [5]},
+    "tivit": {"havengul_at": ["upkeep"], "mother_use": ["attack"]},
     "shilgengar": {"shilgengar_ult_min_gain": [3], "shilgengar_ult_reserve":
                    [0, 6], "shilgengar_sac_policy": ["tokens"],
-                   "erebos_life_floor": [5, 20], "locthwain_life_floor": [8],
-                   "reclamation_life_floor": [5]},
+                   "locthwain_life_floor": [8], "bmc_life_floor": [10],
+                   "teferi_wipe_min": [1, 4], "vault_min_power": [5],
+                   "mother_use": ["attack"]},
     "azusa": {"library_life_floor": [10, 30], "library_floor_mode": ["clock"],
-              "zuran_keep": [4, 9], "zuran_life_floor": [15],
-              "moloid_mill_floor": [20], "bristly_min_counters": [4],
-              "channel_min_lands": [4, 7], "greater_good_response_min": [2, 6]},
+              "moloid_mill_floor": [20], "mother_use": ["attack"],
+              "greater_good_response_min": [2, 6]},
     "dathonlist": {"decking_reserve": [5, 15], "dathon_when": ["main2"],
                    "dathon_skip": ["none"], "counter_remove": ["rewind"],
-                   "nesting_when": ["main2"], "elspeth_ult_creatures": [3],
-                   "discard_rule": ["legacy"], "bmc_life_floor": [10]}}
+                   "nesting_when": ["main2"], "channel_min_lands": [4, 7],
+                   "discard_rule": ["legacy"], "mother_use": ["attack"]}}
 
 
 class Slow(Exception):
@@ -137,8 +134,9 @@ def report(got, z_min=2.0):
         if abs(z) >= z_min:
             print(f"  {deck:<11} {arm:<34} {m:+.4f} se {se:.4f} z {z:+.1f} "
                   f"N={n}")
-    dead = sorted({a for _d, a, _m, se, _n in rows if se == 0})
-    print("moved no result:", ", ".join(dead) or "none")
+    live = {a for _d, a, _m, se, _n in rows if se}
+    dead = sorted({a for _d, a, _m, _se, _n in rows} - live)
+    print("moved no result in any deck:", ", ".join(dead) or "none")
     return rows
 
 

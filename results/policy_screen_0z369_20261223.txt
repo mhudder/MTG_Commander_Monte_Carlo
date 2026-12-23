@@ -1,0 +1,68 @@
+Section 0z369, item 62 S5: every live pilot policy against its default, T20 wins, the staged lists.
+SCREEN, seeds 180000..180999, N=1000 a deck (diagnostics/run_policy_screen.py):
+241 comparisons; |z| >= 2.0:
+  ALL         response_reserve=hold              -0.0576 se 0.0048 z -11.9 N=7000
+  tivit       havengul_at=upkeep                 -0.0590 se 0.0077 z -7.6 N=1000
+  shilgengar  response_reserve=hold              -0.1030 se 0.0146 z -7.0 N=1000
+  ALL         hold_back=none                     -0.0116 se 0.0019 z -6.2 N=7000
+  dathonlist  response_reserve=hold              -0.0920 se 0.0153 z -6.0 N=1000
+  shilgengar  shilgengar_sac_policy=tokens       -0.0510 se 0.0101 z -5.0 N=1000
+  karlov      response_reserve=hold              -0.0560 se 0.0114 z -4.9 N=1000
+  lorehold    response_reserve=hold              -0.0640 se 0.0134 z -4.8 N=1000
+  ALL         your_chump_floor=5                 -0.0074 se 0.0016 z -4.7 N=7000
+  lorehold    hold_back=none                     -0.0260 se 0.0061 z -4.3 N=1000
+  azusa       library_floor_mode=clock           -0.0260 se 0.0063 z -4.1 N=1000
+  rendmaw     sac_outlets_timing=main            -0.0320 se 0.0088 z -3.6 N=1000
+  dathonlist  decking_reserve=5                  -0.0260 se 0.0073 z -3.6 N=1000
+  ALL         hold_back_pad=5.0                  -0.0086 se 0.0026 z -3.3 N=7000
+  karlov      your_chump_floor=20                -0.0170 se 0.0055 z -3.1 N=1000
+  tivit       your_chump_floor=5                 -0.0110 se 0.0036 z -3.1 N=1000
+  ALL         wipe_gate_measure=power            -0.0049 se 0.0016 z -3.1 N=7000
+  tivit       hold_back=none                     -0.0130 se 0.0043 z -3.0 N=1000
+  tivit       response_reserve=hold              -0.0360 se 0.0123 z -2.9 N=1000
+  rendmaw     your_chump_floor=5                 -0.0150 se 0.0054 z -2.8 N=1000
+  dathonlist  discard_rule=legacy                -0.0150 se 0.0054 z -2.8 N=1000
+  azusa       response_reserve=hold              -0.0260 se 0.0093 z -2.8 N=1000
+  lorehold    hold_back_pad=20.0                 -0.0210 se 0.0082 z -2.6 N=1000
+  ALL         shock_life_floor=5                 -0.0023 se 0.0009 z -2.5 N=7000
+  ALL         hold_back_pad=20.0                 -0.0077 se 0.0031 z -2.5 N=7000
+  lorehold    shock_life_floor=5                 -0.0070 se 0.0030 z -2.3 N=1000
+  dathonlist  counter_war_bar=8.0                -0.0070 se 0.0030 z -2.3 N=1000
+  rendmaw     response_reserve=hold              -0.0260 se 0.0115 z -2.3 N=1000
+  shilgengar  hold_back_pad=5.0                  -0.0160 se 0.0072 z -2.2 N=1000
+  dathonlist  shock_life_floor=25                +0.0130 se 0.0059 z +2.2 N=1000
+  rendmaw     hold_back=none                     -0.0150 se 0.0068 z -2.2 N=1000
+  lorehold    your_chump_floor=5                 -0.0090 se 0.0041 z -2.2 N=1000
+  dathonlist  dathon_when=main2                  -0.0070 se 0.0033 z -2.1 N=1000
+  rendmaw     wipe_gate_measure=power            -0.0110 se 0.0054 z -2.0 N=1000
+  lorehold    wipe_gate_measure=power            -0.0160 se 0.0080 z -2.0 N=1000
+  lorehold    shock_life_floor=25                -0.0040 se 0.0020 z -2.0 N=1000
+  karlov      necro_life_floor=5                 -0.0040 se 0.0020 z -2.0 N=1000
+  dathonlist  hold_back=none                     -0.0080 se 0.0040 z -2.0 N=1000
+  dathonlist  channel_min_lands=7                -0.0040 se 0.0020 z -2.0 N=1000
+moved no result in any deck: channel_min_lands=4, citadel_clock_pad=0.5, citadel_clock_pad=2.0, lorehold_top_spin=value, mdfc_land_floor=4, moloid_mill_floor=20, nesting_when=main2, pilot_life_value=0.05, response_threat=6.0, teferi_wipe_min=1, teferi_wipe_min=4, vault_min_power=5, vault_min_treasures=8
+
+GRADE of what came out ahead, seeds 200000..203999, N=4000 a deck, used for nothing else:
+14 comparisons; |z| >= 0.0:
+  rendmaw     shock_life_floor=5                 +0.0008 se 0.0006 z +1.3 N=4000
+  lorehold    shock_life_floor=5                 -0.0013 se 0.0010 z -1.3 N=4000
+  tivit       shock_life_floor=5                 +0.0010 se 0.0009 z +1.2 N=4000
+  dathonlist  shock_life_floor=25                +0.0035 se 0.0032 z +1.1 N=4000
+  karlov      shock_life_floor=25                -0.0005 se 0.0005 z -1.0 N=4000
+  shilgengar  shock_life_floor=5                 -0.0008 se 0.0008 z -0.9 N=4000
+  ALL         shock_life_floor=25                +0.0005 se 0.0007 z +0.8 N=24000
+  dathonlist  shock_life_floor=5                 -0.0010 se 0.0021 z -0.5 N=4000
+  ALL         shock_life_floor=5                 -0.0002 se 0.0004 z -0.5 N=24000
+  shilgengar  shock_life_floor=25                -0.0005 se 0.0011 z -0.4 N=4000
+  lorehold    shock_life_floor=25                +0.0005 se 0.0015 z +0.3 N=4000
+  tivit       shock_life_floor=25                +0.0000 se 0.0012 z +0.0 N=4000
+  karlov      shock_life_floor=5                 +0.0000 se 0.0004 z +0.0 N=4000
+  rendmaw     shock_life_floor=25                +0.0000 se 0.0007 z +0.0 N=4000
+moved no result in any deck: none
+1 comparisons; |z| >= 0.0:
+  karlov      mother_use=attack                  +0.0027 se 0.0021 z +1.3 N=4000
+moved no result in any deck: none
+2 comparisons; |z| >= 0.0:
+  azusa       your_chump_floor=5                 -0.0057 se 0.0016 z -3.7 N=4000
+  azusa       your_chump_floor=20                +0.0020 se 0.0030 z +0.7 N=4000
+moved no result in any deck: none

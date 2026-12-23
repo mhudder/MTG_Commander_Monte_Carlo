@@ -7,7 +7,7 @@ be renamed without this file changing. That is §0q's rule (a
 hand-maintained name set is a claim, and claims rot) applied to
 configuration.
 
-Derived at `8d1bccd` from 67 engine sources.
+Derived at `b5d5673` from 67 engine sources.
 
 **525 knobs, 769 call sites.**
 
@@ -77,7 +77,7 @@ show up first.
 | `block_share` | `0.6` | 3 | `edhmc/opponents.py:5935` | §0z199 | yes | yes |
 | `blocker_toughness` | `2` | 1 | `edhmc/opponents.py:7235` | §0z92 | yes | yes |
 | `bloodghast_fodder` | `True` | 1 | `edhmc/shilgengar.py:2051` |  | yes | yes |
-| `bmc_floor` | `20` | 1 | `edhmc/house.py:667` |  | yes | yes |
+| `bmc_floor` | `20` | 1 | `edhmc/house.py:667` |  | yes | **never** |
 | `bmc_life_floor` | `20` | 1 | `edhmc/shilgengar.py:852` | §0z340 | yes | yes |
 | `bmc_main1` | `True` | 2 | `edhmc/shilgengar.py:1820` | §0z151 | yes | yes |
 | `bmc_modes` | `True` | 1 | `edhmc/shilgengar.py:1864` | §0z184 | yes | yes |
@@ -192,8 +192,8 @@ show up first.
 | `eldrazi_temple` | `True` | 1 | `edhmc/azusa.py:3973` | §0z115 | **no** | yes |
 | `elixir_library` | `20` | 1 | `edhmc/saga.py:2527` | §0z304 | yes | yes |
 | `elixir_life` | `10` | 1 | `edhmc/saga.py:2528` | §0z304 | yes | yes |
-| `elspeth_ult` | `True` | 1 | `edhmc/trostani.py:1422` |  | **no** | yes |
-| `elspeth_ult_creatures` | `5` | 1 | `edhmc/trostani.py:1423` |  | **no** | yes |
+| `elspeth_ult` | `True` | 1 | `edhmc/trostani.py:1422` |  | **no** | **never** |
+| `elspeth_ult_creatures` | `5` | 1 | `edhmc/trostani.py:1423` |  | **no** | **never** |
 | `emissary_type` | `'Creature'` | 1 | `edhmc/opponents.py:5526` | §0z346 | yes | yes |
 | `endeavor_gate` | `True` | 1 | `edhmc/house.py:449` |  | yes | **never** |
 | `erebos_death_draw` | `True` | 2 | `edhmc/rendmaw.py:331` | §0i | yes | yes |
@@ -328,8 +328,8 @@ show up first.
 | `necro_tower_target` | `99` | 1 | `edhmc/karlov.py:1724` | §0z173 | yes | yes |
 | `nesting_source` | `'cheap'` | 1 | `edhmc/saga.py:2476` | §0z304 | yes | yes |
 | `nesting_when` | `'main1'` | 3 | `edhmc/saga.py:884` | §0z291 | yes | yes |
-| `night_shift` | `True` | 1 | `edhmc/dice.py:90` |  | yes | yes |
-| `night_shift_floor` | `10` | 1 | `edhmc/dice.py:101` |  | yes | yes |
+| `night_shift` | `True` | 1 | `edhmc/dice.py:90` |  | yes | **never** |
+| `night_shift_floor` | `10` | 1 | `edhmc/dice.py:101` |  | yes | **never** |
 | `nissa_doom_rule` | `'expected'` | 1 | `edhmc/azusa.py:4496` | §0z276 | yes | yes |
 | `nissa_minus_two` | `True` | 1 | `edhmc/azusa.py:4545` | §0z276 | yes | yes |
 | `nykthos_devotion` | `True` | 1 | `edhmc/azusa.py:3992` | §0z177 | **no** | yes |
@@ -422,7 +422,7 @@ show up first.
 | `processor_floor` | `12` | 1 | `edhmc/trostani.py:1099` |  | yes | yes |
 | `processor_life` | `PROCESSOR_LIFE` | 1 | `edhmc/trostani.py:1097` |  | yes | yes |
 | `proliferate_sagas` | `True` | 1 | `edhmc/saga.py:1119` |  | yes | yes |
-| `protect_min` | `3` | 2 | `edhmc/trostani.py:376` |  | **no** | yes |
+| `protect_min` | `3` | 2 | `edhmc/trostani.py:376` |  | **no** | **never** |
 | `protection_cards` | `('Heroic Intervention',)` | 2 | `edhmc/opponents.py:3468` |  | yes | yes |
 | `provisioner_treasure` | `True` | 1 | `edhmc/azusa.py:1666` | §0z153 | yes | yes |
 | `queen_soldier` | `True` | 1 | `edhmc/trostani.py:534` |  | **no** | **never** |
@@ -441,7 +441,7 @@ show up first.
 | `rendmaw_seat_upkeeps` | `True` | 1 | `edhmc/rendmaw.py:1662` | §0z185 | yes | yes |
 | `requiem_subtypes` | `True` | 1 | `edhmc/shilgengar.py:521` | §0z4 | yes | yes |
 | `reservoir_any_time` | `True` | 1 | `edhmc/karlov.py:1163` | §0z153 | yes | yes |
-| `reservoir_floor` | `15` | 1 | `edhmc/trostani.py:1442` |  | yes | yes |
+| `reservoir_floor` | `15` | 1 | `edhmc/trostani.py:1442` |  | yes | **never** |
 | `resplendent_each_end` | `True` | 1 | `edhmc/shilgengar.py:1911` | §0z185 | yes | yes |
 | `response_costs` | `True` | 3 | `edhmc/opponents.py:3665` | §0z322 | yes | yes |
 | `response_pieces` | `'going_off'` | 1 | `edhmc/opponents.py:3767` | §0z179 | yes | yes |
@@ -532,7 +532,7 @@ show up first.
 | `vault_hold` | `'never'` | 1 | `edhmc/rendmaw.py:1048` | §0z68 | yes | yes |
 | `vault_min_power` | `3` | 1 | `edhmc/engine.py:2840` | §0z206 | yes | yes |
 | `vault_min_treasures` | `4` | 2 | `edhmc/rendmaw.py:1084` | §0z68 | yes | yes |
-| `venser_minus` | `'complete'` | 1 | `edhmc/tivit.py:2782` | §0z347 | yes | yes |
+| `venser_minus` | `'complete'` | 1 | `edhmc/tivit.py:2782` | §0z347 | yes | **never** |
 | `vote_answers` | `True` | 1 | `edhmc/opponents.py:2683` |  | yes | yes |
 | `walker_after_main` | `True` | 2 | `edhmc/karlov.py:603` | §0z160 | yes | yes |
 | `want_land_target` | `7` | 1 | `edhmc/engine.py:4016` |  | yes | **never** |
@@ -631,12 +631,12 @@ docs knows they exist.
 
 ## The knobs nothing has ever set
 
-**78 of 525.** The name appears nowhere in
+**86 of 525.** The name appears nowhere in
 `tools/`, `diagnostics/` or `tests/`, so no run has ever moved it off
 its default. **A knob nobody has ever moved is a default nobody has
 ever measured.** `altar_keep` sat here for the life of the project;
 §0z20 swept it 6 → 0, found it was not load-bearing, and that is the
 result nobody would have believed unmeasured.
 
-`archetype_weights`, `archetypes`, `attack_pod_walkers`, `block_rate`, `boseiju_top_lands`, `breach_cap`, `chong_mode`, `citadel_allin_floor`, `citadel_clock_min`, `citadel_clock_mult`, `clamp_cap`, `commander_attacks`, `dathon_max`, `dawn_draws_per_turn`, `delina_rolls`, `deluge_pod_toughness`, `destroy_share_ae`, `destroy_share_spot`, `destroy_share_wipe`, `endeavor_gate`, `everywhere_is_token`, `farewell_modes`, `fenrir_power`, `first_wipe_turn`, `hand_cap`, `jan_robots`, `jitte_stale_holder`, `karmic_echo`, `locthwain_max_loss`, `magistrate_token_cap`, `mycoloth_devour`, `necro_decking_guard`, `on_the_draw`, `opp_avg_power`, `opp_vote_selfish_agree`, `pearl_lifelink_cap`, `pile_dig_rounds`, `pod_answer_bar`, `pod_body_power_max`, `pod_chump_floor`, `pod_colour_mulligans`, `pod_coloured_mana`, `pod_creature_card_share`, `pod_engine_cards`, `pod_gate_pieces`, `pod_permanent_text`, `pod_saves_in_combat`, `pod_utility_power_max`, `pod_wipe_margin`, `populate_soul_first`, `queen_soldier`, `ramp_rank_bonus`, `ramp_rank_turns`, `rank_deck`, `realms_late_lands`, `remora_from_pod`, `rhystic_rate`, `sac_in_response`, `scry_land_bottom`, `selenia_curse_target`, `set_top_gate`, `squad_max`, `strip_pod_lands`, `surveil_land_floor`, `talisman_coloured_tap`, `thomil_lord_fodder`, `timesifter_setup`, `treasure_hoard`, `trostani_attacks`, `trostani_held_window`, `trostani_hold_back`, `trostani_late_land`, `want_land_target`, `wipe_gate_perms`, `wipe_response`, `wurm_kill_share`, `x_cap`, `zuran_max_sacs`
+`archetype_weights`, `archetypes`, `attack_pod_walkers`, `block_rate`, `bmc_floor`, `boseiju_top_lands`, `breach_cap`, `chong_mode`, `citadel_allin_floor`, `citadel_clock_min`, `citadel_clock_mult`, `clamp_cap`, `commander_attacks`, `dathon_max`, `dawn_draws_per_turn`, `delina_rolls`, `deluge_pod_toughness`, `destroy_share_ae`, `destroy_share_spot`, `destroy_share_wipe`, `elspeth_ult`, `elspeth_ult_creatures`, `endeavor_gate`, `everywhere_is_token`, `farewell_modes`, `fenrir_power`, `first_wipe_turn`, `hand_cap`, `jan_robots`, `jitte_stale_holder`, `karmic_echo`, `locthwain_max_loss`, `magistrate_token_cap`, `mycoloth_devour`, `necro_decking_guard`, `night_shift`, `night_shift_floor`, `on_the_draw`, `opp_avg_power`, `opp_vote_selfish_agree`, `pearl_lifelink_cap`, `pile_dig_rounds`, `pod_answer_bar`, `pod_body_power_max`, `pod_chump_floor`, `pod_colour_mulligans`, `pod_coloured_mana`, `pod_creature_card_share`, `pod_engine_cards`, `pod_gate_pieces`, `pod_permanent_text`, `pod_saves_in_combat`, `pod_utility_power_max`, `pod_wipe_margin`, `populate_soul_first`, `protect_min`, `queen_soldier`, `ramp_rank_bonus`, `ramp_rank_turns`, `rank_deck`, `realms_late_lands`, `remora_from_pod`, `reservoir_floor`, `rhystic_rate`, `sac_in_response`, `scry_land_bottom`, `selenia_curse_target`, `set_top_gate`, `squad_max`, `strip_pod_lands`, `surveil_land_floor`, `talisman_coloured_tap`, `thomil_lord_fodder`, `timesifter_setup`, `treasure_hoard`, `trostani_attacks`, `trostani_held_window`, `trostani_hold_back`, `trostani_late_land`, `venser_minus`, `want_land_target`, `wipe_gate_perms`, `wipe_response`, `wurm_kill_share`, `x_cap`, `zuran_max_sacs`
 

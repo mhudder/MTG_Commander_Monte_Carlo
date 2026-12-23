@@ -421,6 +421,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z366](#0z366) | BUILT, ON | **The pod destroys lands and makes you sacrifice**: Strip Mine, "target permanent", Armageddon (read as a wrath till now), annihilator; six reader errors found by it |
 | [0z367](#0z367) | BUILT, ON | **Poison**: infect, toxic, ten counters lose, `loss_route` 6; Blightsteel Colossus was eleven damage out of forty |
 | [0z368](#0z368) | BUILT, ON | **What the pod's removal and counterspells give their victim**: 2.8 cards a deck, a gift to you 0.7 times a game that you never got; channel lands; saves in combat; Perch Protection's turn |
+| [0z369](#0z369) | MEASURED | **Every pilot policy re-read against the finished pod**: 231 arms on seven decks, none better on fresh seeds, all defaults stay; no hung or crashed game |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -31022,3 +31023,36 @@ your games (`loss_route` 6).
 
 `pod_gives`, `pod_saves_in_combat`; `tests/test_pod_gifts.py` (13 cases, 8
 mutations).
+
+<a id="0z369"></a>
+
+## 0z369. MEASURED -- the pilot's policies re-read against the finished pod, and the hunt for a hung game
+
+Item 62, S5 and S6. The pilot's rules were tuned against older pods (§0z5 says to
+re-read them). `diagnostics/run_policy_screen.py` plays each live one at another
+value, paired, seven decks, seeds 180000..180999, N=1,000 a deck
+(`results/policy_screen_0z369_20261223.txt`).
+
+**No default changes.** 231 arms (and ten pooled); some 40 are beyond two standard
+errors and all but one of those lose: holding mana up for a response -0.058 +-0.009
+over the seven decks (shilgengar -0.103), never holding a creature back -0.012
++-0.004, tivit's Havengul Lab in the upkeep -0.059. What came out ahead was graded on
+seeds 200000..203999, N=4,000 a deck, and went away (§0z170): a shock land paid
+only above 25 life, dathonlist +0.0130 -> +0.0035 +-0.0063; karlov's Mother of Runes
+attacking +0.0070 -> +0.0027 +-0.0041; azusa's chump floor of 20 +0.0020 +-0.0059.
+So the mean did not move and there is no second re-fit (S8).
+
+- **A screen of 1,000 games sees about 0.01 a deck.** A smaller gain is not excluded.
+- **Four arms of the first run were nothing**: `hold_back="off"` is not a value (it is
+  `none`), `combat_targeting="open"` was already the default, and two knobs belong to
+  trostani. They read as "moved no result"; so did a third of the deck lists' arms,
+  whose card is in another engine. The arms are now what a read count found.
+- **`combat_targeting` is the pod's, not yours**, so it is no policy: an opponent
+  attacks whoever is open. By threat instead (`"threat"`): tivit +0.050 +-0.024,
+  lorehold +0.034 +-0.026, dathonlist -0.054 +-0.023. Say it when a table's size
+  matters.
+
+**The hunt.** Some 400,000 games of the seven decks were played for this, each with a
+60-second limit: no crash, none over it.
+Another 33,000 over all eleven lists: 0.04 s a game, the slowest 4.7 s (azusa, 14,000
+tokens). The only numbers over a million are trostani's life loop, at `life_cap`.

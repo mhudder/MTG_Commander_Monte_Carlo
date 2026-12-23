@@ -786,18 +786,17 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     - S4. MERGED INTO S8: S1-S3 alone wanted -4.4 (0.5370 against the 0.5368 of
       `73e7caa`, seeds 120000..121199); S7 moved it again, so one fit does both.
     - (S7 is taken BEFORE S5: a policy tuned before an engine change is tuned again.)
-    - S5. The pilot's policies re-read against the new pod: knob liveness, then
+    - S5. DONE, §0z369: no default changes. The pilot's policies re-read against the new pod: knob liveness, then
       the live ones swept; a better value is adopted on fresh seeds and listed
       for the owner. No deck list changes.
-    - S6. A hunt for stuck and extreme games, tens of thousands a deck, a time
+    - S6. DONE, §0z369: none found. A hunt for stuck and extreme games, tens of thousands a deck, a time
       limit on each.
     - S7. DONE, §0z368. The small gaps: Perch Protection's extra turn (`turns_owed`), the
       pod's protection spells in combat and against a counterspell, your enter
       triggers on what a pod's Living Death returns, the audits' clauses; what
       the pod's removal gives its victim (Beast Within's Beast, Path's land,
       Swords' life); Boseiju and Otawara from its hand.
-    - S8. The re-fit is DONE, -1.3 (§0z368). Again only if S5 moves the mean by
-      more than 0.01. Full suites.
+    - S8. DONE, -1.3 (§0z368); S5 moved nothing.
     - S9. The rebuild of all seven active tables, the parallel-rebuild skill,
       after `git apply results/ablation_reasons_0z344.patch`.
     - S10. Lorehold's three staged swaps and Timesifter (§0z364) re-measured.
