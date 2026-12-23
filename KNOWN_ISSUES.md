@@ -423,6 +423,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z368](#0z368) | BUILT, ON | **What the pod's removal and counterspells give their victim**: 2.8 cards a deck, a gift to you 0.7 times a game that you never got; channel lands; saves in combat; Perch Protection's turn |
 | [0z369](#0z369) | MEASURED | **Every pilot policy re-read against the finished pod**: 231 arms on seven decks, none better on fresh seeds, all defaults stay; no hung or crashed game |
 | [0z370](#0z370) | REBUILT | **All seven active tables on the finished pod**, `49a9868` (karlov's one fix later): what moved; a cost is paid whole before its triggers (Phyrexian Reclamation) |
+| [0z371](#0z371) | FIXED / OPEN | **Lorehold's Enlightened Tutor fetches by turn** (Land Tax early, Bombardment after): +0.0078 ±0.0030. The engine reviewed again: the free mulligan keeps 2-land hands, worth +0.0118 (item 63); a third of the PARTLY notes are stale (item 64) |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -31137,3 +31138,54 @@ estimate of 40 minutes to 2 hours is out of date.
 
 **Not rebuilt: house's**, a draft and not one of the seven the owner called. Its table is
 of 2026-12-19, before all of item 62, reads SUSPECT, and `check_docs` fails on it alone.
+
+<a id="0z371"></a>
+
+## 0z371. FIXED / OPEN -- Enlightened Tutor by turn; and the engine reviewed after the rebuild
+
+### The tutor (lorehold), adopted 2026-12-23
+
+The owner asked what Enlightened Tutor fetches ("my initial thought is Arcane
+Bombardment in almost all cases"), and after the answer: "yes, adopt the tutor rule".
+It took the highest mana value left, whatever the turn: Bombardment in 45% of games,
+Sunbird's Invocation in 43%. **The card goes on top, so it is the next draw**, and a
+third of the casts are by turn 4, when a six-drop is a draw thrown away. By turn 4
+Land Tax is worth +0.096 of those games over it and Sol Ring +0.085; from turn 5
+nothing beats Bombardment, the owner's pick. `lorehold.tutor_stage`
+(`tutor_early_turns`, 4): graded on fresh seeds, **+0.0078 +-0.0030** over all games.
+`tests/test_tutor_stage.py`.
+
+**It changes what the tutor's slot is worth.** Timesifter's +0.0093 and Jeska's
+Will's +0.0082 there (§0z364) were measured against the tutor misplayed; most of
+either is gone. Lorehold's table is of the old pilot and reads SUSPECT: its rebuild
+waits for item 63, so that it is built once.
+
+### The review: where a gap was looked for, and what was there
+
+`results/review_0z371_20261223.txt` has the tables.
+
+- **The opening hand: a gap, in every deck** (item 63). Any seven cards with 2 to 5
+  lands are kept, though the first mulligan is free (103.5c). Sending back a 2-land
+  hand without cheap help is **+0.0118 +-0.0030**, all seven decks up, on fresh seeds.
+- **The notes under the tables: stale** (item 64). Many say "§4: the pod has no hand,
+  graveyard, toughness or mana", and it has had all four since §0z342-§0z357. Read
+  against the code, most of the cards are already played by their text (Volcanic
+  Vision's damage, Borrowed Knowledge's mode 1, Capital Punishment, Bite of the Black
+  Rose, Torment of Hailfire, Elesh Norn's -2/-2). Really missing: Expropriate's
+  stolen permanents, Magister of Worth's grace for the pod, Promise of Loyalty's vow,
+  the tapped entry of Authority of the Consuls and Blind Obedience, the Jitte's -1/-1,
+  Vito's and Vizkopa Guildmage's abilities.
+- **Your removal's aim: no gap.** It takes a kill's pieces and creatures with working
+  text; aiming at commanders and 5-power bodies too is -0.0002 +-0.0033.
+- **The other tutors: no gap.** Karlov's and Gamble use the shared want order, which
+  asks what can be cast; tivit's by it is +0.0005 +-0.0038.
+- **The opponents' cards: a long tail.** What no reader reads is under 0.1 of a deck
+  a card, mostly mana rocks and mana creatures, which are played as mana.
+- **The largest abstraction left is the kill clock**: 25% of your losses are a kill
+  whose turn was rolled and fitted (`threat_clock_shift`), not assembled from the
+  deck's own cards; 70% are damage in the pod's turns. `threat_rebuild_max` (3) hangs
+  off it and has no data. Item 65: a project, not a gap to patch.
+
+**Found on the way:** the new test's mutations were skipped in silence, since it asked
+`"--mutate" not in sys.argv` and the runner looks for `in`. `python -m tests --mutate`
+refuses a module that names the flag and is not read as having the mode.

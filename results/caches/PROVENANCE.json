@@ -1026,6 +1026,12 @@
         "evidence": "\u00a70z370: every baseline game of the staged list (build_pending), seeds 5000..19999, the WHOLE output at T10 and T20, d52304d against f77fe45 (the arrival fix, ablation._game, the pod's modules added to SHARED): 15,000 of 15,000 identical. Between 49a9868 and d52304d only edhmc/karlov.py moved.",
         "fingerprint": "bede441a7c87c9a9",
         "utc": "2026-12-23T10:57:51Z"
+      },
+      {
+        "commit": "26bf157",
+        "evidence": "\u00a70z371: only a note in tools/ablation.py moved (lorehold's Enlightened Tutor); the table re-rendered from this cache is byte-identical and nothing was simulated.",
+        "fingerprint": "7b513132bbf1c827",
+        "utc": "2026-12-23T15:21:11Z"
       }
     ]
   },
@@ -1131,6 +1137,12 @@
         "evidence": "\u00a70z370: every baseline game of the staged list (build_pending), seeds 5000..19999, the WHOLE output at T10 and T20, d52304d against f77fe45 (the arrival fix, ablation._game, the pod's modules added to SHARED): 15,000 of 15,000 identical. Between 49a9868 and d52304d only edhmc/karlov.py moved.",
         "fingerprint": "47c926c6805ffd48",
         "utc": "2026-12-23T12:01:18Z"
+      },
+      {
+        "commit": "26bf157",
+        "evidence": "\u00a70z371: only a note in tools/ablation.py moved (lorehold's Enlightened Tutor); the table re-rendered from this cache is byte-identical and nothing was simulated.",
+        "fingerprint": "db973ac777446a33",
+        "utc": "2026-12-23T15:21:12Z"
       }
     ]
   },
@@ -2057,6 +2069,12 @@
         "evidence": "\u00a70z370: every baseline game of the staged list (build_pending), seeds 5000..19999, the WHOLE output at T10 and T20, d52304d against f77fe45 (the arrival fix, ablation._game, the pod's modules added to SHARED): 15,000 of 15,000 identical. Between 49a9868 and d52304d only edhmc/karlov.py moved.",
         "fingerprint": "1ca78ee485b09b77",
         "utc": "2026-12-23T10:57:50Z"
+      },
+      {
+        "commit": "26bf157",
+        "evidence": "\u00a70z371: only a note in tools/ablation.py moved (lorehold's Enlightened Tutor); the table re-rendered from this cache is byte-identical and nothing was simulated.",
+        "fingerprint": "6f417945ec419cdd",
+        "utc": "2026-12-23T15:21:11Z"
       }
     ]
   },
@@ -3893,6 +3911,12 @@
         "evidence": "\u00a70z370: every baseline game of the staged list (build_pending), seeds 5000..19999, the WHOLE output at T10 and T20, d52304d against f77fe45 (the arrival fix, ablation._game, the pod's modules added to SHARED): 15,000 of 15,000 identical. Between 49a9868 and d52304d only edhmc/karlov.py moved.",
         "fingerprint": "b203f7349ed5c6b8",
         "utc": "2026-12-23T10:57:50Z"
+      },
+      {
+        "commit": "26bf157",
+        "evidence": "\u00a70z371: only a note in tools/ablation.py moved (lorehold's Enlightened Tutor); the table re-rendered from this cache is byte-identical and nothing was simulated.",
+        "fingerprint": "55e77ea7ab921a78",
+        "utc": "2026-12-23T15:21:11Z"
       }
     ]
   },
@@ -4785,6 +4809,12 @@
         "evidence": "\u00a70z370: every baseline game of the staged list (build_pending), seeds 5000..19999, the WHOLE output at T10 and T20, d52304d against f77fe45 (the arrival fix, ablation._game, the pod's modules added to SHARED): 15,000 of 15,000 identical. Between 49a9868 and d52304d only edhmc/karlov.py moved.",
         "fingerprint": "818f527e33d83893",
         "utc": "2026-12-23T10:57:51Z"
+      },
+      {
+        "commit": "26bf157",
+        "evidence": "\u00a70z371: only a note in tools/ablation.py moved (lorehold's Enlightened Tutor); the table re-rendered from this cache is byte-identical and nothing was simulated.",
+        "fingerprint": "2e7e8ab975736295",
+        "utc": "2026-12-23T15:21:11Z"
       }
     ]
   },
@@ -5734,6 +5764,12 @@
         "evidence": "\u00a70z370: every baseline game of the staged list (build_pending), seeds 5000..19999, the WHOLE output at T10 and T20, d52304d against f77fe45 (the arrival fix, ablation._game, the pod's modules added to SHARED): 15,000 of 15,000 identical. Between 49a9868 and d52304d only edhmc/karlov.py moved.",
         "fingerprint": "1e2165e93149d600",
         "utc": "2026-12-23T10:57:50Z"
+      },
+      {
+        "commit": "26bf157",
+        "evidence": "\u00a70z371: only a note in tools/ablation.py moved (lorehold's Enlightened Tutor); the table re-rendered from this cache is byte-identical and nothing was simulated.",
+        "fingerprint": "b3228684294166f2",
+        "utc": "2026-12-23T15:21:11Z"
       }
     ]
   },

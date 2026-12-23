@@ -1,0 +1,43 @@
+The engine review of 2026-12-23 (KNOWN_ISSUES 0z371). At 26bf157, python 3.13.18, numpy 2.5.3, T20
+win rate, paired, the staged lists, +-1.96 SE.
+
+1. ENLIGHTENED TUTOR'S TARGET (lorehold), games in which it resolved, against the highest mana value.
+   30,000 games, seeds 330000..359999, 8,587 with the tutor. Default picks: Arcane Bombardment 3,895,
+   Sunbird's Invocation 3,731, Double Vision 430, Smothering Tithe 195, the rest 336.
+   first choice              cast T1-4 (3,038)   T5-7 (1,979)      T8+ (3,570)
+   Arcane Bombardment        -0.0010 +-0.0094    +0.0040 +-0.0082  +0.0011 +-0.0036
+   Sunbird's Invocation      -0.0053 +-0.0106    -0.0051 +-0.0083  +0.0003 +-0.0043
+   Double Vision             -0.0102 +-0.0143    -0.0162 +-0.0133  -0.0011 +-0.0064
+   Smothering Tithe          +0.0681 +-0.0178    -0.0005 +-0.0142  -0.0031 +-0.0065
+   Land Tax                  +0.0961 +-0.0195    +0.0045 +-0.0154  +0.0000 +-0.0063
+   Sensei's Divining Top     -0.0500 +-0.0189    -0.0167 +-0.0159  +0.0025 +-0.0071
+   Artist's Talent           +0.0000 +-0.0184    -0.0091 +-0.0149  -0.0062 +-0.0064
+   Library of Leng           -0.0020 +-0.0175    -0.0131 +-0.0157  -0.0017 +-0.0068
+   Sol Ring                  +0.0846 +-0.0195    -0.0020 +-0.0150  -0.0022 +-0.0067
+   Monument to Endurance     +0.0527 +-0.0176    +0.0000 +-0.0146  +0.0003 +-0.0067
+   GRADED, seeds 360000..375999, all 16,000 games: always Bombardment -0.0003 +-0.0017; two stages
+   +0.0078 +-0.0030. Two stages over Bombardment in the 1,610 games with it cast by turn 4:
+   +0.0807 +-0.0280.
+
+2. THE FREE FIRST MULLIGAN. Today: keep any seven with 2 to 5 lands.
+   Screen, seeds 380000..381499 a deck (10,500 games): keep 3-5 lands +0.0109 +-0.0065; keep 2-4
+   -0.0027 +-0.0027; 3-4 and a play by turn 3 +0.0077 +-0.0072.
+   Fresh, seeds 390000..393999 a deck (28,000 games):
+                 keep 3-5 lands      ... or 2 with a cheap rock or three cards of mv 2 or less
+   rendmaw       +0.0105 +-0.0099    +0.0097 +-0.0059
+   lorehold      +0.0070 +-0.0107    +0.0115 +-0.0084
+   karlov        +0.0083 +-0.0112    +0.0103 +-0.0083
+   tivit         +0.0130 +-0.0108    +0.0192 +-0.0084
+   shilgengar    +0.0047 +-0.0105    +0.0043 +-0.0080
+   azusa         +0.0105 +-0.0095    +0.0123 +-0.0090
+   dathonlist    +0.0125 +-0.0101    +0.0155 +-0.0073
+   all           +0.0095 +-0.0039    +0.0118 +-0.0030
+
+3. NOTHING FOUND. Spot removal aimed at commanders and bodies of 5+ power as well (10,500 games,
+   seeds 380000..): -0.0002 +-0.0033. Authority of the Consuls and Blind Obedience making the pod's
+   creatures enter tapped (karlov, 1,500): +0.0033 +-0.0070. Tivit's tutors by the shared want order
+   (4,000): +0.0005 +-0.0038.
+
+4. HOW THE 1,986 LOSSES OF 4,200 GAMES HAPPEN (seeds 400000..400599 a deck): ground down in the pod's
+   round 1,384, an opponent's kill clock 500, 21 commander damage 40, on your own turn 28, poison 25,
+   decked 9.

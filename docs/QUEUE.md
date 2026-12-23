@@ -39,7 +39,8 @@ is Stage 3.4's); **Stage 3.2** is DONE (the contract is `engine.BaseGame`);
 group on the owner's word; six pilot policies kept). Stage 3 is complete.
 **Stage 4 DONE 2026-12-19** (§0z336): the freeze lifted, eight tables
 rebuilt at `0da151e`, nothing moved by the refactor beyond its bars.
-Item 59 is closed (`docs/HISTORY.md`). So is item 62. **What is next is the owner's.**
+Item 59 is closed (`docs/HISTORY.md`). So is item 62. **Next is the
+owner's: items 63 and 64, then one rebuild; item 65 is the larger project.**
 
 **Start here.** Set on 2026-11-15, when the owner asked for both reviews
 (§0z192, §0z197) to be checked against the work since and the rest put in
@@ -728,3 +729,17 @@ cloud container has no scipy), `python -m edhmc.pending`, and
       a swap, not a row (§0e).
     - **Promotion** (deleting the DRAFT entry) puts its removal in the census
       and moves every deck's pod: the owner's call, and a rebuild.
+63. **THE FREE MULLIGAN (§0z371, 2026-12-23).** `engine.london_mulligan` keeps any
+    seven with 2 to 5 lands. Rule measured: on the FREE one, a 2-land hand is kept
+    only with a rock of mana value 2 or less or three nonlands of 2 or less;
+    +0.0118 +-0.0030. A pilot's policy, so a switch. It moves every deck, the pod's
+    fit and all seven tables: **the owner's call, with one rebuild**, which
+    lorehold's table (the tutor, §0z371) waits for.
+64. **THE NOTES UNDER THE TABLES (§0z371).** `ablation.PARTLY_MODELLED` read against
+    the code, card by card, and the stale limits taken out; the few cards really
+    missing a clause are listed in §0z371 and could be built with it. No number moves
+    by the notes; the clauses move karlov, tivit and lorehold. Best before item 63's rebuild.
+65. **THE KILL CLOCK FROM THE CARDS (§0z371).** An opponent's kill turn is rolled and
+    fitted; its deck, hand and mana are real since §0z348. Building the kill from them
+    would retire `threat_clock_shift` and `threat_rebuild_max`. A project of
+    item 62's size: the owner's to call.

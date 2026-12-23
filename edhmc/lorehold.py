@@ -1952,7 +1952,7 @@ def apply_spell_effects(g, card, is_copy=False, was_cast=True,
                                                  if x.name in order else 99,
                                                  -x.mv))
             else:
-                order = g.cfg.get("tutor_order", ())
+                order = g.cfg.get("tutor_order", ()) or tutor_stage(g)
                 pick = min(cands, key=lambda x: (order.index(x.name)
                                                  if x.name in order else 99,
                                                  -x.mv))
@@ -2864,6 +2864,24 @@ def invoke_calamity(g, self_card=None):
         # since §0z54: a spell cast from HAND this way used to trigger
         # nothing (it went through `apply_spell_effects` as a non-copy).
         cast_free(g, card, exile=True, from_hand=(zone == "hand"))
+
+
+# ENLIGHTENED TUTOR'S PILOT (§0z371, the owner's yes 2026-12-23). The card
+# goes on top, so it IS the next draw: early, a six-drop is a draw thrown
+# away, and what casts the six-drops sooner is worth the card.
+TUTOR_EARLY = ("Land Tax", "Sol Ring", "Smothering Tithe",
+               "Monument to Endurance", "Arcane Bombardment")
+TUTOR_LATE = ("Arcane Bombardment",)
+
+
+def tutor_stage(g) -> tuple:
+    """What Enlightened Tutor looks for first, through `tutor_early_turns`
+    (4) and after it; what neither names, by mana value. `tutor_policy`
+    "mv" is the rule before: the highest mana value, whatever the turn."""
+    if g.cfg.get("tutor_policy", "staged") != "staged":
+        return ()
+    return (TUTOR_EARLY if g.turn <= g.cfg.get("tutor_early_turns", 4)
+            else TUTOR_LATE)
 
 
 def volcanic_vision(g):

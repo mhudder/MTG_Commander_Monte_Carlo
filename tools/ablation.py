@@ -1472,9 +1472,8 @@ PARTLY_MODELLED = {
             "NOT: the choice a pilot makes from the TABLE -- fetching the "
             "answer an opponent's board calls for, or the protection a "
             "threatened engine needs -- because the search does not read what "
-            "the pod has out. And the default pick is the "
-            "highest mana value left (`tutor_order` empty, `tutor_policy` "
-            "unset), not a pilot's. A floor by both.",
+            "the pod has out. The pick is Land Tax, then Sol Ring, through "
+            "turn 4, and Arcane Bombardment after it (§0z371). A floor.",
         "Goldspan Dragon":
             "Staged 2026-09-26 (§0z69). MODELLED: the 4/4 flying haste body, "
             "a Treasure whenever it attacks, and Treasures tapping for TWO "

@@ -109,7 +109,16 @@ def main() -> int:
     mods = modules(substr)
     if mutate:
         # Only the modules that implement --mutate; the others would run their
-        # plain mode and report success for a question nobody asked.
+        # plain mode and report success for a question nobody asked. One that
+        # names the flag and is not read as having the mode would be skipped
+        # in silence, as `"--mutate" not in sys.argv` was (§0z371).
+        paths = [os.path.join(HERE, m.split(".")[1] + ".py") for m in mods]
+        lost = [p for p in paths if not implements_mutate(p)
+                and "--mutate" in open(p, encoding="utf-8").read()]
+        if lost:
+            print("names --mutate, but not read as having the mode (write "
+                  "`\"--mutate\" in sys.argv`):", *map(os.path.basename, lost))
+            return 1
         mods = [m for m in mods
                 if implements_mutate(os.path.join(HERE, m.split(".")[1] + ".py"))]
     if not mods:
