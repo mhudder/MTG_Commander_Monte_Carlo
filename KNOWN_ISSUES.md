@@ -31239,3 +31239,6 @@ the pod's half of Memory Jar and Storm Cauldron; a stolen card's text.
 
 **Every table is of the engine before this** and reads SUSPECT: item 63 stays open for
 the rebuild, the owner's to call.
+
+**Lorehold's three staged swaps** were measured again, since the tutor no longer
+fetches Sunbird's Invocation (§0z371): the same file, part 4.

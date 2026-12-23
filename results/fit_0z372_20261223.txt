@@ -30,3 +30,9 @@ paired, +-1.96 SE. Before = 7d1c02c.
    losses by route, before: 1 0.331, 2 0.113, 5 0.009, 4 0.005, 6 0.005, 3 0.002
                     after:  1 0.291, 2 0.158, 5 0.008, 4 0.005, 6 0.005, 3 0.003
    (1 the pod's cards and combat, 2 a kill clock, 3 decked, 4 your turn, 5 commander damage, 6 poison)
+
+4. LOREHOLD'S STAGED SWAPS on the new engine, the staged list minus the list with that swap undone
+   (diagnostics.run_restage), N=5000 paired, seeds 5000..; win rate.
+   -Penance +Caldera Pyremaw             T10 +0.0230 +-0.0063  T20 +0.0350 +-0.0070
+   -Scroll Rack +Sunbird's Invocation    T10 +0.0194 +-0.0067  T20 +0.0252 +-0.0077
+   -Boros Charm +Immolating Gyre         T10 +0.0052 +-0.0058  T20 +0.0174 +-0.0066
