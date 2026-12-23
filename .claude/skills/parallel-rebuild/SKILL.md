@@ -60,9 +60,12 @@ branch, and this prompt (fill the four blanks; <pins> goes in quotes):
 
 > Rebuild ONE deck's ablation table for the EDH Monte Carlo repo as one leg
 > of a parallel rebuild. Do nothing else: no other edits, no docs, no gates.
-> From the repo root run, IN THE BACKGROUND (it takes 20-60 minutes; wait for
-> its completion notification rather than sleeping):
-> `./tools/rebuild_deck.sh <deck> <commit> <branch> "<pins>"`
+> From the repo root start it DETACHED, once (it takes 1 to 3 hours, a tool's
+> background limit is 2, and a second start begins again from nothing):
+> `setsid nohup bash -c './tools/rebuild_deck.sh <deck> <commit> <branch>
+> "<pins>"; echo "EXIT $?"' > /tmp/rebuild.log 2>&1 < /dev/null &`
+> then wait in the foreground, 28 minutes a call, until `^EXIT` is in
+> /tmp/rebuild.log; do not end your turn before that.
 > It installs the pinned packages, checks out <commit>, rebuilds only <deck>,
 > commits that deck's three files and pushes them to <branch>, retrying on a
 > race with the other legs.

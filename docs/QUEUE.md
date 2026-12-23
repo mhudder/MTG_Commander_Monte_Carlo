@@ -798,5 +798,8 @@ cloud container has no scipy), `python -m edhmc.pending`, and
       Swords' life); Boseiju and Otawara from its hand.
     - S8. DONE, -1.3 (§0z368); S5 moved nothing.
     - S9. The rebuild of all seven active tables, the parallel-rebuild skill,
-      after `git apply results/ablation_reasons_0z344.patch`.
+      after `git apply results/ablation_reasons_0z344.patch` (applied). LAUNCHED
+      2026-12-23 06:55 UTC at `49a9868`, seven sessions tagged `rebuild-49a9868`;
+      expect 40 minutes (rendmaw) to 2 hours (azusa). Then the skill's step 3 on,
+      and re-render trostani's and house's tables, whose notes the patch rewords.
     - S10. Lorehold's three staged swaps and Timesifter (§0z364) re-measured.
