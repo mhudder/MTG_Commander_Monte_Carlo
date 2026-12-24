@@ -122,7 +122,8 @@ def job(args):
     a, b, cmd = variant(deck_name, row)
     lst = a if leg == "A" else b
     cfg = dict(DEFAULT_CFG, turns=TOP, watch=frozenset(),
-               snapshot_rounds=(SHORT,), threat_clock_shift=shift)
+               snapshot_rounds=(SHORT,), threat_clock_shift=shift,
+               pod_card_kills=False)        # the pod that has a clock, §0z374
     sim = DECKS[deck_name].sim
     won = np.zeros((2, n), np.int8)
     for i in range(n):

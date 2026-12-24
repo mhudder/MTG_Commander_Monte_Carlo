@@ -1550,8 +1550,7 @@ PARTLY_MODELLED = {
             "other entry (the ultimate, Avacyn, Sun Titan's and the other "
             "returns) since §0z252. It is NOT held: it enters when it is cast "
             "or returned, piece out or not. With no piece it takes an engine "
-            "creature or permanent (§0z344, §0z349). A piece's return is "
-            "`threat_rebuild_max`, a judgement.",
+            "creature or permanent (§0z344, §0z349). It stays gone (§0z374).",
         "Angel of the Ruins":
             "MODELLED: the 5/7 flying artifact creature, and Plainscycling "
             "{2} (`engine.cycle_step`, §0z226: cycled for a Plains card when "
@@ -1562,7 +1561,7 @@ PARTLY_MODELLED = {
             "item 24, and on every other entry since §0z252. It is NOT held: "
             "it enters when it is cast or returned, piece out or not. With no "
             "piece it takes the pod's engine artifacts and enchantments "
-            "(§0z344). A piece's return is `threat_rebuild_max`, a judgement.",
+            "(§0z344). It stays gone (§0z374).",
         "Angelic Arbiter":
             "MODELLED: the 5/6 flier. NOT: 'Each opponent who cast a spell "
             "this turn can't attack; each who attacked can't cast spells'. "
@@ -1622,18 +1621,15 @@ PARTLY_MODELLED = {
 # POD_V4 IS THE DEFAULT POD (§0z140), and these cards left KNOWN_BLIND with it.
 # One reason per mechanism, so the 39 rows say one thing each way (§0u).
 ROUTE_ANSWER_REASON = (
-    "MODELLED (§0z131; the default pod since §0z140): an answer to a kill "
-    "ROUTE. It removes a piece of an opponent's route of a kind its text can "
-    "hit (`opponents.ANSWERS`, derived from the removal census), which pushes "
-    "that kill back by a pre-rolled rebuild delay, and it is held until such "
-    "a piece is out. With no piece to hit it takes an opponent's engine "
-    "instead, permanent or creature (`answer_permanents`, §0z344, §0z349); a "
-    "plain body is never worth the card (measured, §0z371). The delay is "
-    "`threat_rebuild_max` (3), a judgement with no data that moves every "
-    "answer's row by about a third either way.")
+    "MODELLED (§0z131, on real cards since §0z374): it takes an opponent's "
+    "card its text can hit (`opponents.ANSWERS`, derived from the removal "
+    "census), for good: first a piece of a combo that is most of the way "
+    "there, else its engine, permanent or creature; it is held until such a "
+    "card is out, and an instant answers a combo as it goes off. A plain body "
+    "is never worth the card (measured, §0z371).")
 COUNTER_REASON = (
     "MODELLED (§0z134; the default pod since §0z140): cast on the pod's turn "
-    "from mana held up, against its removal, its wraths and its route pieces, "
+    "from mana held up, against its removal, its wraths and its winning spells, "
     "at its real cost and tempo. NOT, by policy: the pod's other spells (its "
     "creatures, draw and ramp). A floor.")
 ATTACK_TAX_REASON = (
@@ -1687,9 +1683,7 @@ _POD_V4_PARTLY = {
                      "MODELLED since §0z347 (a row measured before it is a "
                      "blank's): each creature of yours that enters destroys "
                      "an artifact or enchantment, a kill route's piece "
-                     "first, else the pod's dearest. The delay a piece costs "
-                     "is `threat_rebuild_max` (3), a judgement with no "
-                     "data."},
+                     "first, else the pod's dearest, for good (§0z374)."},
 }
 for _deck, _rows in _POD_V4_PARTLY.items():
     assert not set(_rows) & set(PARTLY_MODELLED.get(_deck, {})), _deck

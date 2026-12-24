@@ -64,7 +64,9 @@ def measure(args):
     for s in range(n):
         r = sim(deck_list, cmd, dict(DEFAULT_CFG, turns=max(HORIZONS),
                                      snapshot_rounds=HORIZONS[:-1],
-                                     watch=frozenset(), **extra), 5000 + s)
+                                     watch=frozenset(),
+                                     pod_card_kills=False,       # §0z374
+                                     **extra), 5000 + s)
         for t in HORIZONS[:-1]:
             rows[t].append(row(r["at_rounds"][t]))
         rows[HORIZONS[-1]].append(row(r))

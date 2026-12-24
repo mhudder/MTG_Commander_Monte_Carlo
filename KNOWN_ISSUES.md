@@ -426,6 +426,8 @@ Each row is a headline and its key number, at most 250 characters
 | [0z371](#0z371) | FIXED / OPEN | **Lorehold's Enlightened Tutor fetches by turn** (Land Tax early, Bombardment after): +0.0078 ±0.0030. The engine reviewed again: the free mulligan keeps 2-land hands, worth +0.0118 (item 63); a third of the PARTLY notes are stale (item 64) |
 | [0z372](#0z372) | BUILT / OPEN | **The free mulligan sends back a two-land hand that does nothing; seven cards' missing clauses; the stale notes rewritten**; `threat_clock_shift` -1.3 -> 0.0. All seven tables wait for a rebuild |
 | [0z373](#0z373) | DONE / OPEN | **-Boros Charm +Immolating Gyre committed to lorehold (the owner)**, the other two swaps staged; then the seven tables rebuilt, one session a deck |
+| [0z374](#0z374) | BUILT / OPEN | **Opponents win with the cards they hold: 835 published combos, X spells, "you win the game"**; no kill turn is rolled. Mean T20 0.522 -> 0.462. All seven tables wait for a rebuild |
+| [0z375](#0z375) | BUILT / OPEN | **Seer's Sundial (azusa) is paid from spare mana only** (`sundial_pay`): draws are premium there, its {2} is what sinks it; about a blank, +0.006 to +0.008 |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -31294,3 +31296,102 @@ Eternal Witness and Regrowth pick by the new rows (`return_rank`): azusa -0.0008
 **Wall time 4h10**, the Dathon list's leg (19:42 to 23:52 UTC); azusa 2h56, lorehold
 1h27, tivit 0h59, the others 0h41 to 0h46. No leg failed. All seven on python 3.13.18,
 numpy 2.5.3. House's draft table was not rebuilt and stays SUSPECT.
+
+<a id="0z374"></a>
+
+## 0z374. BUILT / OPEN -- an opponent wins with the cards it holds
+
+2026-12-24. Queue item 65, called by the owner. `results/pod_wins_20261224.txt` has
+every number. Knob `pod_card_kills` (True); `experiment.POD_PRE_0Z374` is the pod before.
+
+**What it replaces.** An opponent's kill turn was rolled before the game from a
+bracket's range, and four of its cards were named "the route" and held for it, though
+its deck, hand and mana had been real since §0z348. `threat_clock_shift`,
+`threat_rebuild_max` and the routes are now read by the older pods only.
+
+**What wins now** (`edhmc/pod_wins.py`):
+- **Combos.** `tools.pod_combo_census` keeps the 1,468 combinations EDHREC lists for the
+  300 commanders whose cards share one of the 900 decks, and reads each one's zones,
+  mana, results and conditions. 835 are read; one it cannot read is left out and counted.
+  An opponent casts what is missing and pays for the loop in one turn, or builds towards
+  it. A creature that must tap waits out its sickness. A mana loop is begun only with
+  something to spend it on.
+- **Tutors** find what their text allows, and first the one card a combo lacks. A piece
+  the combo needs in hand is kept there.
+- **Finishers.** An X drain or burn spell is held until it kills somebody. "You win the
+  game" is checked where the card says: at its upkeep, on the second Approach of the
+  Second Sun, at an empty library.
+- **You and the rivals answer.** The spell that starts it can be countered, by you with
+  the mana for it or by a rival; an instant that takes a piece ends the loop and the
+  piece stays gone. Your removal and the table aim at half a combo first.
+
+**A card that turns over pays for it.** The first run's commonest combo was Kefka, Court
+Mage with Niv-Mizzet, for no mana at all: the published entry means Kefka's back
+side and does not say so. `TURNED` names the side for each such card, and the census
+stops at one it does not name.
+
+### When they win (N=400 a deck, seeds 485400..)
+
+| bracket | opponents that won with cards | turn: 10th / median / 90th | stopped |
+|---|---|---|---|
+| 2 | 1.8% | 3 / 7 / 11 | 8 of 58 |
+| 3 | 4.3% | 4 / 7 / 11 | 10 of 130 |
+| 4 | 8.8% | 4 / 7 / 11 | 20 of 265 |
+
+**Combat is three losses in four** (74.8%, median turn 9). A combo is 10.7% (turn 7), an
+all-out attack 5.6%, a card that wins 2.6%.
+
+### What it does to the decks (T20, N=500 a deck, seeds 486000..)
+
+| deck | rolled clock | real cards |
+|---|---|---|
+| rendmaw | 0.316 | 0.314 |
+| lorehold | 0.504 | 0.426 |
+| karlov | 0.652 | 0.592 |
+| tivit | 0.624 | 0.520 |
+| shilgengar | 0.480 | 0.424 |
+| azusa | 0.510 | 0.498 |
+| dathonlist | 0.568 | 0.460 |
+| mean | 0.522 | 0.462 |
+
+Each rate is +-0.044. **Nothing was re-fitted.** The clock was the knob the mean was
+fitted with; with none, the win rate is what the cards give. Compare signs and order
+with the old tables, never sizes (§0z195).
+
+**Left out, each a floor on the pod's strength:** the combinations not read (persist
+templates are the largest group), and holding a counterspell up to protect a combo. The
+other way, a small condition ("you have a way to draw a card") counts as met. A combo is answered once, by the
+first player who can. Endless creatures are a hundred on its board, which makes about
+one azusa game in seventy take a second or more.
+
+**Two bugs the tests found:** Approach's 7 life was gained twice, and the count of cards
+in `test_pod_decks` missed exile, which five of its mutation sets had absorbed.
+
+<a id="0z375"></a>
+
+## 0z375. BUILT / OPEN -- why Seer's Sundial ranks low in azusa
+
+2026-12-24. The owner: "I would assume card draw in Azusa is a premium. It's odd that it
+does not perform as well". It is the only significantly negative row in azusa's table
+(-0.0069 +-0.0035, §0z373).
+
+**Card draw is premium in azusa. The {2} is what sinks this card.** Against a blank in
+its own slot, T20, paired:
+
+| the pilot | N=5,000, seeds 475000.. | N=2,500, seeds 490000.. (§0z374's pod) |
+|---|---|---|
+| pays at every land (the old rule) | -0.0024 +-0.0065, 2.6 draws | +0.0044 +-0.0081, 2.4 draws |
+| pays from spare mana (`spare`, now) | **+0.0058 +-0.0059**, 1.9 draws | **+0.0084 +-0.0079**, 1.8 draws |
+| draws for free (not the card) | +0.0262 +-0.0066, 4.7 draws | +0.0296 +-0.0087, 4.3 draws |
+
+If its draws were free it would sit with Courser of Kruphix (+0.0227) and Horn of Greed
+(+0.0201), which ask for no mana.
+
+**Part of the old row was the pilot's.** Its lands come before its spells, so paying at
+each land spent the turn's mana before anything was cast. `sundial_pay` is "spare" now:
+not when a spell in hand, or the commander, that could be cast could not be cast after.
+"first", "always" and "never" are kept. It is better than "always" by 0.004 to 0.008 in
+three runs, inside the bars each time; the rule is kept for its mechanism.
+
+**It is still a card that costs four and draws under two.** With the better pilot it is
+about a blank to +0.8 points. `results/pod_wins_20261224.txt`, part 3.

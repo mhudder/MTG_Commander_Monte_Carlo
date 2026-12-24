@@ -46,7 +46,8 @@ def measure(args):
         names = set(answers_in(deck))
         deck = [blank_like(c, pri) if c.name in names else c for c in deck]
     cfg = dict(DEFAULT_CFG, turns=20, snapshot_rounds=(10,),
-               watch=frozenset(), **dict(POD_V4, rearm_rule=rule, **extra))
+               watch=frozenset(), **dict(
+                   POD_V4, rearm_rule=rule, pod_card_kills=False, **extra))
     sim = REGISTRY[deck_name].sim
     w10, w20 = np.empty(n), np.empty(n)
     for s in range(n):

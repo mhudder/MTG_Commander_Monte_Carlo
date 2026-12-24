@@ -4523,3 +4523,31 @@ item, as it stood:
     cards' clauses and the re-fit moved every deck, so all seven caches are SUSPECT
     and only a rebuild clears them (§0z27). The parallel-rebuild skill; the last one
     took five hours, the slowest deck's. **The owner's call.** Item 64 is closed.
+
+## 2026-12-24: opponents win with the cards they hold; Seer's Sundial (item 65, §0z374, §0z375)
+
+The owner: "go ahead with the opponent win turn calculation, even if it is a large
+project", and why Seer's Sundial ranks so low in azusa. No kill turn is rolled any more:
+combos EDHREC publishes, X spells and "you win the game", from each opponent's own
+deck, paid for and answerable. The decks win 6 points less. Sundial's draws are worth a
+lot and its {2} costs more; the pilot now pays only from spare mana. Rebuild: item 66.
+The queue item, as it stood:
+
+65. **THE KILL CLOCK FROM THE CARDS (§0z371).** An opponent's kill turn is rolled and
+    fitted; its deck, hand and mana are real since §0z348. Building the kill from them
+    would retire `threat_clock_shift` and `threat_rebuild_max`. **CALLED BY THE OWNER
+    2026-12-24** ("go ahead with the opponent win turn calculation, even if it is a
+    large project"; and, while computing, why Seer's Sundial ranks so low). Its steps, all DONE:
+    - K0. DONE. With the clock never due the seven decks win 0.514 against 0.511
+      (N=400 a deck): real boards already do the killing, and the clock renames it.
+    - K1. The combo census: EDHREC's published combos of the 300 commanders, matched to
+      the exact decks (`tools.pod_combo_census`).
+    - K2. The opponent assembles and plays them: its tutors by what they can find, the
+      pieces kept, the mana paid; your answers and everyone's counterspells apply.
+    - K3. The cards that win by themselves: X drains and burn, "you win the game".
+    - K4. The rolled clock and its routes off (`pod_card_kills`); what read them reads
+      the board: your removal, the gates, the table's threat.
+    - K5. When the pod wins now, by bracket; tests with mutations; the write-up. No
+      rebuild without the owner.
+    - K6. Seer's Sundial (azusa -0.0069 +-0.0035): it pays {2} at every land, before
+      the turn's spells are cast. Suspected, not measured.

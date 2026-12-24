@@ -34,6 +34,9 @@ Read this before changing code: what else a change touches.
                           each, into decks/_pod_permanents.py (§0z344)
    ─ pod_deck_census.py   900 commanders' average decks and what each card's text
                           does, into decks/_pod_decks.py (§0z348)
+   ─ pod_combo_census.py  the combos EDHREC lists of those decks' cards, what each
+                          tutor finds and which cards win, into
+                          decks/_pod_combos.py (§0z374)
    ─ pod_deck_statics.py   its grammar: what a filter names, what a static ability does
                           (§0z360, §0z361)
    ─ pod_deck_tricks.py   the rest of it: pumps, copies, mana, protection (§0z363)
@@ -122,6 +125,8 @@ Read this before changing code: what else a change touches.
    edhmc/pod_razing.py    lands destroyed, permanents sacrificed (§0z366)
    edhmc/pod_poison.py    infect, toxic, ten counters (§0z367)
    edhmc/pod_gifts.py     what its cards give their victim; channel lands (§0z368)
+   edhmc/pod_wins.py      how it wins: combos, finishers, "you win the game", and
+                          who stops it (§0z374); no kill turn is rolled
    edhmc/timesifter.py    turns out of order: Timesifter's, and an extra turn of
                           yours made on an opponent's turn (§0z364)
    edhmc/pod_theft.py     what it takes control of, and how it comes back (§0z356)

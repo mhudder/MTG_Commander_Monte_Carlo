@@ -724,6 +724,7 @@ POD_DEFAULTS = {
     # victims what its removal says.
     # -1.3 -> 0.0: the re-fit after §0z372, whose pilot sends back a two-land
     # hand that does nothing. The kills come when the brackets say.
+    # Read by the pod before §0z374 only: there is no clock now.
     "threat_clock_shift": 0.0,
     "pod_responses": True,
     # §0z264, the owner, 2026-11-26: "take the cost cap". An arriving body

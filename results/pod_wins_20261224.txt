@@ -1,0 +1,59 @@
+§0z374 and §0z375, 2026-12-24. python 3.13.18
+
+== 1. diagnostics.run_pod_wins 400 485400
+400 games a deck, seeds 485400-485799
+  bracket 2: 2800 opponents, 50 (1.8%) won with cards, turns 3/7/11 (10th/median/90th), 8 stopped
+  bracket 3: 2800 opponents, 120 (4.3%) won with cards, turns 4/7/11 (10th/median/90th), 10 stopped
+  bracket 4: 2800 opponents, 245 (8.8%) won with cards, turns 4/7/11 (10th/median/90th), 20 stopped
+  you won 0.461; the losses:
+    combat              74.8%  median turn 9
+    a combo             10.7%  median turn 7
+    an all-out attack    5.6%  median turn 8
+    a card               2.6%  median turn 8
+    decked               1.7%  median turn 8
+    commander damage     1.4%  median turn 9
+    your own life        1.3%  median turn 10
+    poison               1.2%  median turn 11
+    turn 20              0.7%  median turn 20
+      28  <Kinnan, Bonder Prodigy + Basalt Monolith>
+      28  <Basalt Monolith + Forensic Gadgeteer>
+      25  <Kaalia of the Vast + Master of Cruelties>
+      21  <Magda, Brazen Outlaw + Clock of Omens + Universal Automaton>
+      20  <Bloodthirsty Conqueror + Enduring Tenacity>
+      19  <Kefka, Court Mage + Niv-Mizzet, Parun>
+      15  <Aetherflux Reservoir + Bloodthirsty Conqueror>
+      15  <Zaxara, the Exemplary + Pemmin's Aura>
+      14  <Emiel the Blessed + Enduring Vitality>
+      13  <Ophidian Eye + Niv-Mizzet, Parun>
+      13  <Mikaeus, the Unhallowed + Phyrexian Altar>
+      10  <Skirk Prospector + Krenko, Mob Boss + Umbral Mantle>
+
+== 2. pod_card_kills on (True) and off (False), N=500 a deck, seeds 486000-486499, T20, build_pending
+   loss routes: 0 turn 20, 1 combat, 2 all-out attack or (off) the rolled clock, 3 decked, 4 own life, 5 commander damage, 6 poison, 7 combo, 8 a card that wins
+rendmaw     True  won 0.314 T10.0 63ms max 378 {0: 2, 1: 268, 2: 12, 3: 3, 4: 4, 5: 8, 6: 3, 7: 33, 8: 10} whiff 0.01 of 0.41
+lorehold    True  won 0.426 T9.3 52ms max 200 {1: 228, 2: 4, 3: 6, 4: 1, 5: 4, 6: 3, 7: 35, 8: 6} whiff 0.02 of 0.52
+karlov      True  won 0.592 T9.6 49ms max 186 {0: 3, 1: 143, 2: 5, 3: 4, 4: 1, 5: 6, 6: 1, 7: 35, 8: 6} whiff 0.0 of 0.52
+tivit       True  won 0.520 T9.6 46ms max 182 {0: 1, 1: 189, 2: 7, 3: 3, 4: 2, 5: 2, 6: 3, 7: 28, 8: 5} whiff 0.11 of 0.82
+shilgengar  True  won 0.424 T10.2 55ms max 159 {0: 4, 1: 206, 2: 7, 3: 5, 4: 2, 5: 9, 6: 3, 7: 37, 8: 15} whiff 0.04 of 1.4
+azusa       True  won 0.498 T9.2 86ms max 1719 {1: 194, 2: 6, 3: 5, 4: 2, 5: 2, 6: 1, 7: 33, 8: 8} whiff 0.07 of 0.49
+dathonlist  True  won 0.460 T9.6 77ms max 581 {1: 208, 2: 14, 3: 5, 4: 4, 5: 1, 6: 3, 7: 30, 8: 5} whiff 0.05 of 1.31
+MEAN 0.462
+{'pod_card_wins': 0.0043, 'pod_cards_drawn': 41.7063, 'pod_cards_given': 0.1889, 'pod_combat_kill_attackers': 5.1374, 'pod_combats_bought': 0.0406, 'pod_combo_colourless': 0.0131, 'pod_combo_draw': 0.0066, 'pod_combo_fights': 0.0066, 'pod_combo_grow': 0.0143, 'pod_combo_hasty': 0.0149, 'pod_combo_kill': 0.058, 'pod_combo_life': 0.006, 'pod_combo_mana': 0.0509, 'pod_combo_mill': 0.0123, 'pod_combo_one': 0.0146, 'pod_combo_swarm': 0.0303, 'pod_combo_tutors': 0.1211, 'pod_combo_win': 0.0029, 'pod_combos': 0.1871, 'pod_combos_tried': 0.2009, 'pod_commander_casts': 4.6931, 'pod_commander_damage': 8.0171, 'pod_commander_recasts': 1.8806, 'pod_countered_rival': 0.308, 'pod_finisher_kills': 0.0326, 'pod_finishers_cast': 0.0289, 'pod_wins_stopped_by_rivals': 0.008, 'pod_wins_stopped_by_you': 0.006}
+rendmaw     False won 0.316 T10.4 56ms max 252 {0: 1, 1: 194, 2: 135, 4: 4, 5: 4, 6: 4} whiff 0.01 of 0.45
+lorehold    False won 0.504 T9.6 41ms max 136 {1: 166, 2: 76, 3: 1, 4: 2, 5: 1, 6: 2} whiff 0.01 of 0.7
+karlov      False won 0.652 T9.7 41ms max 256 {1: 100, 2: 67, 4: 1, 5: 5, 6: 1} whiff 0.01 of 0.58
+tivit       False won 0.624 T10.1 42ms max 179 {1: 135, 2: 44, 4: 4, 5: 3, 6: 2} whiff 0.09 of 0.85
+shilgengar  False won 0.480 T10.9 47ms max 132 {0: 2, 1: 150, 2: 89, 3: 3, 4: 5, 5: 8, 6: 3} whiff 0.05 of 1.64
+azusa       False won 0.510 T9.6 82ms max 1194 {0: 1, 1: 146, 2: 94, 3: 1, 4: 1, 5: 1, 6: 1} whiff 0.08 of 0.5
+dathonlist  False won 0.568 T10.0 71ms max 254 {1: 137, 2: 67, 3: 2, 4: 6, 6: 4} whiff 0.05 of 1.49
+MEAN 0.522
+
+== 3. Seer's Sundial (azusa), against a blank in its slot, T20, paired
+   470000.. N=3000, pod before §0z374: always -0.0113 +-0.0078, never -0.0027 +-0.0053, spare -0.0040 +-0.0076
+   475000.. N=5000, pod before §0z374: always -0.0024 +-0.0065, spare +0.0058 +-0.0059, first +0.0048 +-0.0061, free +0.0262 +-0.0066
+   490000.. N=2500, the pod of §0z374:
+cut     win 0.4784 vs cut +0.0000 +-0.0000 {'won': 0.478, 'sundial_draws': 0.0, 'cards_drawn': 17.488
+always  win 0.4828 vs cut +0.0044 +-0.0081 {'won': 0.483, 'sundial_draws': 2.419, 'cards_drawn': 19.294
+spare   win 0.4868 vs cut +0.0084 +-0.0079 {'won': 0.487, 'sundial_draws': 1.769, 'cards_drawn': 18.871
+first   win 0.4860 vs cut +0.0076 +-0.0082 {'won': 0.486, 'sundial_draws': 1.944, 'cards_drawn': 19.007
+free    win 0.5080 vs cut +0.0296 +-0.0087 {'won': 0.508, 'sundial_draws': 4.26, 'cards_drawn': 21.082

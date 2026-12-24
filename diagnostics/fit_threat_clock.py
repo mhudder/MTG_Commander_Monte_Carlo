@@ -39,7 +39,8 @@ def measure(args):
     sim = REGISTRY[deck].sim
     # `--cfg` knobs go on the candidate pod only: the target is today's.
     extra = ({} if shift is None
-             else dict(POD_V4, threat_clock_shift=shift, **cfg))
+             else dict(POD_V4, pod_card_kills=False,      # §0z374
+                       threat_clock_shift=shift, **cfg))
     w10, w20, turns = [], [], []
     for s in range(n):
         r = sim(deck_list, cmd, dict(DEFAULT_CFG, turns=20,

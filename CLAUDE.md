@@ -57,7 +57,7 @@ verifies every citation resolves. Reorganise `KNOWN_ISSUES.md` around its ids;
                     pod_events, pod_theft, pod_statics, pod_tricks and
                     pod_copies (§0z354-§0z363), pod_combats,
                     pod_razing, pod_poison and pod_gifts
-                    (§0z365-§0z368),
+                    (§0z365-§0z368), pod_wins (§0z374),
                     experiment (paired A/B), pending (ledger), registry, decks/
     tools/          entry points          diagnostics/  diag_* / run_*
     tests/          pinned mechanisms     results/      tables, logs; caches/
@@ -101,7 +101,8 @@ Generated files, regenerated with `--write`: `tools.status` (STATUS.md, COMMANDS
 `tools.tag_flying` (`decks/_evasion.py`), `tools.removal_census`
 (`decks/_removal.py`), `tools.pod_body_census` (`decks/_pod_bodies.py`),
 `tools.pod_permanent_census` (`decks/_pod_permanents.py`),
-`tools.pod_deck_census` (`decks/_pod_decks.py`).
+`tools.pod_deck_census` (`decks/_pod_decks.py`),
+`tools.pod_combo_census` (`decks/_pod_combos.py`).
 
 **Did a shared-code change move a deck it should not have?** `opponents.py`
 and `engine.py` are in every deck's fingerprint, so check, don't argue — and
@@ -158,9 +159,9 @@ Each was expensive to learn. The `§` has the evidence; `docs/archive/CLAUDE_202
   counter are proxies**, and they disagree with it more often than you'd
   expect. Follow win rate. (§0t, §0z164: a reserve that casts more miracles
   loses games; the best reserve measured is none.)
-- **Part of every deck is invisible to this model.** The pod's boards are
-  bodies and kill routes, not permanents (§0z140): removal and counterspells
-  act on routes through a delay nobody has data for (`threat_rebuild_max`).
+- **Part of every deck is invisible to this model.** The pod plays real
+  decks, but not every text or combo of them (§0z374): a gap there is a
+  floor on its strength.
   **MODEL-BLIND means "not measured", never a cut list**; a row at exactly
   ±0.0000 is a blind card proved blind.
 - **A significant row is not evidence the engine sees the card** (§0z66). A dead
@@ -231,7 +232,8 @@ Each was expensive to learn. The `§` has the evidence; `docs/archive/CLAUDE_202
   battlefield (§0z172), an earthbent land tapped for mana (§0z291), and a
   lore counter rewound off a Saga's middle chapter instead of locking its
   last (§0z297), and a commander's {2} sink that spent a held counterspell's
-  mana and pushed Sagas into their own sacrifice (§0z314). None of them showed in an ablation table. **The
+  mana and pushed Sagas into their own sacrifice (§0z314), and a landfall
+  {2} paid before the turn's spells (§0z375). None of them showed in an ablation table. **The
   tell is a card whose text says it should be central and whose row says it
   is ordinary.** Suspect the engine before the card. Check the MECHANISM
   COUNTERS (`blood_made`, `landfall_triggers`, `opponents_killed`): a
@@ -285,6 +287,8 @@ Each was expensive to learn. The `§` has the evidence; `docs/archive/CLAUDE_202
   it, and never hand-tag a keyword from memory**: a partial tag list biases the
   whole table toward what got tagged. A flagged gap beats a confident wrong tag.
   The add-card skill is the whole procedure.
+- **Published data leaves out what its reader knows** (§0z374): a combo list
+  named a card and meant its back side, free. Read the commonest hit's text.
 - **Check a card is legal in Commander before measuring it** (§0z283): an
   Arena-only card was measured and recommended. Legality is Scryfall data,
   generated (`audit_cards --write-legality`); the ledger rejects what it bars.
@@ -461,10 +465,10 @@ belongs under its `§`.
 - **Common random numbers.** Decks A and B are the same list with slots
   swapped, shuffled on the same seed, so nearly all variance cancels in the
   difference (§0z333 has the factor's last reading).
-- **Opponents have a win condition.** Three opponents each draw a kill turn
-  from a bracket-calibrated range, built from route pieces your answers can
-  delay (§0z140), and targeting is threat-weighted, so being ahead draws the
-  kill. Games end on their own around turn 12, so `turns=20`
+- **Opponents have a win condition.** Three opponents win with the cards
+  they hold, by combat, combos and finishers you can answer (§0z374; no kill
+  turn is rolled), and targeting is threat-weighted, so being ahead draws the
+  attack. Games end on their own around turn 10, so `turns=20`
   is a safety valve. Opponent randomness is pre-rolled so it cannot break CRN.
   **The pod acts in one order for every engine** (`opponents.pod_phase`,
   §0z30): each opponent's turn whole, in seat order (§0z179).
