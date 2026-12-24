@@ -1,9 +1,9 @@
 
 Horizons: (10, 20).  N = 15,000 paired games per card, seeds 5000..19999.
 All figures are paired differences with 95% CIs.
-BASELINE: the list as staged wins 0.3086 at T10, 0.4879 at T20. Row SIZES are relative to it; signs carry (§0z195).
+BASELINE: the list as staged wins 0.2652 at T10, 0.4261 at T20. Row SIZES are relative to it; signs carry (§0z195).
 
-NOISE FLOOR: the median win-rate CI half-width over this deck is +-0.0034.
+NOISE FLOOR: the median win-rate CI half-width over this deck is +-0.0033.
 Two cards closer together than that are not ranked by this table, however their
 point estimates happen to fall. Halving it costs FOUR TIMES the games.
 Rows are listed by win rate at T20, the objective; inside the noise
@@ -28,103 +28,137 @@ list of names to ablate() to score a package together.
 MODEL-EVALUATED — a low score is evidence about the card
 ====================================================================================
 card                                    damage T10          damage T20             win rate    signal
-Rise of the Eldrazi                   +3.09+-0.21         +2.73+-0.21        +0.0507+-0.0038      both
-Improvisation Capstone                +2.47+-0.19         +2.42+-0.20        +0.0431+-0.0036      both
-Restoration Seminar                   +1.69+-0.16         +1.77+-0.18        +0.0332+-0.0033      both
-Storm Herd                            +2.05+-0.18         +2.04+-0.18        +0.0319+-0.0033      both
-Sol Ring                              +3.54+-0.36         +3.03+-0.36        +0.0300+-0.0055      both
-Approach of the Second Sun            -1.12+-0.16         -1.56+-0.19        +0.0237+-0.0033      both
-Profound Journey                      +1.46+-0.16         +1.41+-0.17        +0.0226+-0.0031      both
-Prisoner's Dilemma                    +5.00+-0.21         +4.39+-0.21        +0.0223+-0.0037      both
-Apex of Power                         +1.65+-0.17         +1.58+-0.18        +0.0219+-0.0032      both
-Monument to Endurance                 +1.56+-0.22         +1.36+-0.23        +0.0213+-0.0040      both
+Rise of the Eldrazi                   +3.00+-0.21         +2.67+-0.21        +0.0473+-0.0036      both
+Improvisation Capstone                +2.36+-0.20         +2.52+-0.21        +0.0408+-0.0035      both
+Restoration Seminar                   +1.74+-0.16         +1.82+-0.17        +0.0329+-0.0032      both
+Storm Herd                            +1.99+-0.17         +2.11+-0.18        +0.0313+-0.0032      both
+Sol Ring                              +3.69+-0.36         +3.28+-0.37        +0.0308+-0.0052      both
+Olórin's Searing Light                +2.00+-0.16         +2.42+-0.20        +0.0269+-0.0033      both
+Apex of Power                         +1.55+-0.16         +1.56+-0.17        +0.0251+-0.0032      both
+Profound Journey                      +1.47+-0.16         +1.48+-0.17        +0.0237+-0.0030      both
+Approach of the Second Sun            -0.84+-0.15         -1.13+-0.19        +0.0227+-0.0031      both
+Hit the Mother Lode                   +1.35+-0.16         +1.34+-0.17        +0.0201+-0.0029      both
+Emeria's Call                         +1.31+-0.20         +1.60+-0.23        +0.0199+-0.0035      both
+Monument to Endurance                 +1.43+-0.21         +1.29+-0.24        +0.0197+-0.0038      both
       THREAT-SENSITIVE (§0z194): this row rests partly on the card's hand-typed
       threat, which is how the table sees it, not the pilot's choice. 5 -> 2 moves
       it +0.0043; 5 -> 8 moves it -0.0047 (T20 win rate, N=15,000 paired).
-Longshot, Rebel Bowman                +2.41+-0.19         +2.05+-0.20        +0.0212+-0.0034      both
-Olórin's Searing Light                +1.76+-0.16         +2.14+-0.19        +0.0197+-0.0031      both
-Emeria's Call                         +1.27+-0.20         +1.38+-0.23        +0.0184+-0.0037      both
-Hit the Mother Lode                   +1.29+-0.16         +1.20+-0.18        +0.0171+-0.0032      both
-Mizzix's Mastery                      +0.99+-0.18         +1.07+-0.20        +0.0161+-0.0035      both
-Big Score                             +1.18+-0.20         +1.15+-0.21        +0.0158+-0.0037      both
-Unexpected Windfall                   +1.32+-0.20         +1.36+-0.21        +0.0155+-0.0036      both
-Thrill of Possibility                 +0.88+-0.23         +0.89+-0.24        +0.0152+-0.0041      both
-Sunbird's Invocation                  +0.84+-0.20         +0.84+-0.22        +0.0150+-0.0039      both
-The Dawning Archaic                   +0.70+-0.14         +0.76+-0.15        +0.0147+-0.0030      both
-Caldera Pyremaw                       +1.10+-0.12         +0.90+-0.13        +0.0139+-0.0027      both
-Boros Signet                          +1.50+-0.25         +1.31+-0.27        +0.0136+-0.0043      both
-Bender's Waterskin                    +1.23+-0.22         +1.03+-0.24        +0.0135+-0.0039      both
-Arcane Bombardment                    +0.71+-0.21         +0.76+-0.23        +0.0122+-0.0041      both
-Victory Chimes                        +1.44+-0.23         +1.20+-0.24        +0.0121+-0.0040      both
-Arcane Signet                         +1.34+-0.25         +1.20+-0.26        +0.0114+-0.0041      both
-Invoke Calamity                       +0.48+-0.13         +0.64+-0.15        +0.0107+-0.0028      both
-Land Tax                              +0.64+-0.31         +0.74+-0.32        +0.0106+-0.0050      both
-Reforge the Soul                      +0.53+-0.20         +0.34+-0.22        +0.0090+-0.0039      both
-Double Vision                         +0.29+-0.18         +0.28+-0.20        +0.0081+-0.0037      both
-Guttersnipe                           +1.26+-0.14         +0.96+-0.15        +0.0079+-0.0027      both
-Talisman of Conviction                +0.95+-0.24         +0.71+-0.26        +0.0074+-0.0040      both
-Dawn's Truce                          +0.31+-0.17         +0.35+-0.18        +0.0067+-0.0032      both
-Artist's Talent                       +0.25+-0.24         +0.15+-0.25        +0.0066+-0.0041       win
-Monastery Mentor                      +0.61+-0.18         +0.58+-0.19        +0.0065+-0.0033      both
-Storm-Kiln Artist                     +0.35+-0.14         +0.29+-0.15        +0.0060+-0.0029      both
-Goliath Daydreamer                    +0.38+-0.11         +0.36+-0.13        +0.0052+-0.0023      both
-Mother of Runes                       +0.07+-0.15         +0.03+-0.16        +0.0043+-0.0028       win
-Soulfire Eruption                     +0.78+-0.14         +0.62+-0.15        +0.0031+-0.0030      both
-Dragon's Rage Channeler               +0.41+-0.15         +0.27+-0.16        +0.0027+-0.0029       dmg
-Faithless Looting                     +0.23+-0.26         +0.20+-0.28        +0.0006+-0.0046        --
-Library of Leng                       +0.53+-0.24         +0.25+-0.25        +0.0003+-0.0041       dmg
-Sensei's Divining Top                 -0.78+-0.25         -0.65+-0.27        -0.0022+-0.0044       dmg
+Longshot, Rebel Bowman                +2.28+-0.19         +1.91+-0.20        +0.0190+-0.0032      both
+Unexpected Windfall                   +1.32+-0.19         +1.34+-0.21        +0.0190+-0.0034      both
+Land Tax                              +0.62+-0.32         +0.98+-0.34        +0.0183+-0.0047      both
+Prisoner's Dilemma                    +4.68+-0.21         +4.06+-0.21        +0.0180+-0.0034      both
+Thrill of Possibility                 +1.06+-0.22         +1.16+-0.24        +0.0169+-0.0039      both
+Sunbird's Invocation                  +1.01+-0.20         +1.11+-0.22        +0.0167+-0.0037      both
+Big Score                             +1.09+-0.19         +1.18+-0.21        +0.0162+-0.0035      both
+The Dawning Archaic                   +0.70+-0.13         +0.78+-0.15        +0.0148+-0.0028      both
+Bender's Waterskin                    +1.53+-0.22         +1.39+-0.25        +0.0147+-0.0037      both
+Victory Chimes                        +1.50+-0.23         +1.46+-0.26        +0.0144+-0.0038      both
+Mizzix's Mastery                      +0.96+-0.18         +1.09+-0.20        +0.0141+-0.0033      both
+Talisman of Conviction                +1.23+-0.24         +1.05+-0.26        +0.0140+-0.0040      both
+Arcane Bombardment                    +0.87+-0.21         +0.92+-0.26        +0.0139+-0.0039      both
+Reforge the Soul                      +0.68+-0.20         +0.60+-0.23        +0.0133+-0.0038      both
+Caldera Pyremaw                       +1.05+-0.13         +1.01+-0.14        +0.0125+-0.0025      both
+Boros Signet                          +1.39+-0.27         +1.15+-0.28        +0.0099+-0.0040      both
+Dawn's Truce                          +0.36+-0.17         +0.47+-0.20        +0.0099+-0.0030      both
+Arcane Signet                         +1.38+-0.25         +1.16+-0.27        +0.0085+-0.0039      both
+Invoke Calamity                       +0.54+-0.13         +0.75+-0.16        +0.0085+-0.0027      both
+Monastery Mentor                      +0.50+-0.17         +0.53+-0.19        +0.0080+-0.0031      both
+Double Vision                         +0.38+-0.18         +0.44+-0.21        +0.0075+-0.0034      both
+Guttersnipe                           +1.16+-0.14         +0.87+-0.15        +0.0072+-0.0027      both
+Library of Leng                       +0.47+-0.23         +0.52+-0.25        +0.0058+-0.0039      both
+Storm-Kiln Artist                     +0.32+-0.13         +0.33+-0.16        +0.0044+-0.0027      both
+Goliath Daydreamer                    +0.38+-0.11         +0.42+-0.13        +0.0041+-0.0022      both
+Artist's Talent                       +0.24+-0.23         +0.17+-0.25        +0.0030+-0.0039        --
+Dragon's Rage Channeler               +0.33+-0.14         +0.29+-0.16        +0.0027+-0.0026      both
+Soulfire Eruption                     +0.75+-0.13         +0.73+-0.14        +0.0026+-0.0027       dmg
+Mother of Runes                       +0.09+-0.15         +0.00+-0.17        +0.0019+-0.0028        --
+Sensei's Divining Top                 -0.55+-0.25         -0.48+-0.27        +0.0007+-0.0042       dmg
+Faithless Looting                     +0.40+-0.25         +0.35+-0.28        -0.0005+-0.0044       dmg
 
 ====================================================================================
 PARTLY MODELLED — a HIGH score is evidence; a LOW score is NOT.
 Every gap below UNDERSTATES, so these rows are floors. NEVER CUT ON ONE.
 ====================================================================================
 card                                    damage T10          damage T20             win rate    signal
-Furygale Flocking                     +4.87+-0.25         +4.59+-0.27        +0.0413+-0.0044      both
+Furygale Flocking                     +4.47+-0.25         +4.46+-0.27        +0.0389+-0.0042      both
       MODELLED: {1} less per instant and sorcery in the graveyard, on the hardcast
       AND the miracle {2} (`self_reduction`); two 3/3 flying tokens per living
       opponent, unsick the turn they are made. NOT: 'attack THAT opponent' -- the
       six join the one attack `combat_damage` splits across the pod rather than
       going two at each player, so the split is the pilot's, a slight CEILING.
-Immolating Gyre                       +0.90+-0.14         +1.46+-0.17        +0.0234+-0.0032      both
-      MODELLED: X = instants and sorceries in your graveyard, read on resolution;
-      one-sided, through `resolve_own_wipe` and the wipe gate. The pod's creatures
-      die by their real toughness. NOT: the pod's planeswalkers. A floor.
-Volcanic Vision                       +1.18+-0.15         +1.44+-0.17        +0.0224+-0.0032      both
+Volcanic Vision                       +1.46+-0.15         +1.93+-0.19        +0.0295+-0.0032      both
       The RECURSION half is implemented (2026-09-13, §0z19): it returns the
       largest instant or sorcery from the graveyard to hand and exiles itself. So
       is the DAMAGE half, 'damage equal to that card's mana value to each creature
       your opponents control', against their real toughness. The pilot returns the
       largest card, whatever the board. §7.
-Borrowed Knowledge                    +1.29+-0.22         +1.41+-0.24        +0.0209+-0.0039      both
+Immolating Gyre                       +1.01+-0.14         +1.55+-0.17        +0.0218+-0.0030      both
+      MODELLED: X = instants and sorceries in your graveyard, read on resolution;
+      one-sided, through `resolve_own_wipe` and the wipe gate. The pod's creatures
+      die by their real toughness. NOT: the pod's planeswalkers. A floor.
+Promise of Loyalty                    +0.76+-0.14         +1.21+-0.17        +0.0197+-0.0031      both
+      SYMMETRIC WIPE. Your half is faithful (destroyed through destroy(),
+      honouring indestructible from this card's oracle text, §0z10); the
+      opponents' half kills their bodies (§0z132, each a death the payoffs hear)
+      and, since POD_V4 is the default (§0z140), takes what its text takes of
+      their other permanents (§0z344). The COST is modelled and the BENEFIT is an
+      estimate.
+Borrowed Knowledge                    +1.29+-0.21         +1.39+-0.23        +0.0193+-0.0036      both
       MODE 2 IS IMPLEMENTED as of 2026-09-11 ('discard your hand, then draw cards
       equal to the number of cards discarded this way'), including the discards,
       which is the half this deck's graveyard engines actually wanted. Mode 1,
       'draw cards equal to the number of cards in TARGET OPPONENT'S HAND', counts
       the fullest real hand (`pod_decks.biggest_hand`, §0z348), and the pilot
       takes the mode that draws more. §0f.
-Smothering Tithe                      +1.46+-0.23         +1.30+-0.25        +0.0193+-0.0040      both
+Smothering Tithe                      +1.66+-0.23         +1.56+-0.25        +0.0182+-0.0038      both
       MODELLED (§0z246, item 52): each opponent's draw step -- every turn, its
       first included (103.8c) -- and whether it pays the {2}, from what it has
       left over after its turn's spending and the mana it keeps up for yours.
       Draws of its own spells and engines count too (§0z348); lorehold's draws you
       force (Reforge the Soul) are never paid, the owner's 2026-10-22 call, a
       small ceiling.
-Promise of Loyalty                    +0.66+-0.13         +1.05+-0.16        +0.0158+-0.0030      both
+Blasphemous Act                       +0.65+-0.17         +1.40+-0.21        +0.0153+-0.0033      both
       SYMMETRIC WIPE. Your half is faithful (destroyed through destroy(),
       honouring indestructible from this card's oracle text, §0z10); the
       opponents' half kills their bodies (§0z132, each a death the payoffs hear)
       and, since POD_V4 is the default (§0z140), takes what its text takes of
       their other permanents (§0z344). The COST is modelled and the BENEFIT is an
       estimate.
-Blasphemous Act                       +0.46+-0.16         +1.06+-0.20        +0.0134+-0.0034      both
+Ondu Inversion                        +0.25+-0.22         +0.77+-0.25        +0.0139+-0.0037      both
       SYMMETRIC WIPE. Your half is faithful (destroyed through destroy(),
       honouring indestructible from this card's oracle text, §0z10); the
       opponents' half kills their bodies (§0z132, each a death the payoffs hear)
       and, since POD_V4 is the default (§0z140), takes what its text takes of
       their other permanents (§0z344). The COST is modelled and the BENEFIT is an
       estimate.
-Swords to Plowshares                  +0.51+-0.15         +0.77+-0.18        +0.0110+-0.0031      both
+Farewell                              +0.02+-0.15         +0.94+-0.18        +0.0123+-0.0031      both
+      SYMMETRIC WIPE. Your half is faithful (destroyed through destroy(),
+      honouring indestructible from this card's oracle text, §0z10); the
+      opponents' half kills their bodies (§0z132, each a death the payoffs hear)
+      and, since POD_V4 is the default (§0z140), takes what its text takes of
+      their other permanents (§0z344). The COST is modelled and the BENEFIT is an
+      estimate.
+Gamble                                +1.21+-0.26         +1.05+-0.28        +0.0102+-0.0041      both
+      MODELLED: any card to hand by the shared want order, then a random discard
+      among the whole hand (the card found included) that fires the discard
+      triggers; cast holding `gamble_min_hand` (2) other cards. NOT: the answer a
+      pilot fetches for the TABLE, or a miracle target set up for the next window.
+      A floor.
+Chaos Warp                            +0.49+-0.15         +0.70+-0.18        +0.0097+-0.0029      both
+      MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
+      its text can hit (`opponents.ANSWERS`, derived from the removal census), for
+      good: first a card of a combo that is most of the way there, else its
+      engine, permanent or creature; it is held until such a card is out, and an
+      instant answers a combo as it goes off. A plain body is never worth the card
+      (measured, §0z371).
+Enlightened Tutor                     +0.53+-0.23         +0.67+-0.25        +0.0086+-0.0037      both
+      MODELLED: an artifact or enchantment from the library put ON TOP
+      (`resolve_spell`'s tutor branch), which spends the next draw. NOT: the
+      choice a pilot makes from the TABLE -- fetching the answer an opponent's
+      board calls for, or the protection a threatened engine needs -- because the
+      search does not read what the pod has out. The pick is Land Tax, then Sol
+      Ring, through turn 4, and Arcane Bombardment after it (§0z371). A floor.
+Swords to Plowshares                  +0.49+-0.15         +0.66+-0.18        +0.0085+-0.0030      both
       MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
       its text can hit (`opponents.ANSWERS`, derived from the removal census), for
       good: first a card of a combo that is most of the way there, else its
@@ -132,87 +166,53 @@ Swords to Plowshares                  +0.51+-0.15         +0.77+-0.18        +0.
       instant answers a combo as it goes off. A plain body is never worth the card
       (measured, §0z371). NOT CHARGED: the life its controller gains -- a ceiling
       (§0z323).
-Path to Exile                         +0.31+-0.16         +0.44+-0.19        +0.0095+-0.0032      both
-      MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
-      its text can hit (`opponents.ANSWERS`, derived from the removal census), for
-      good: first a card of a combo that is most of the way there, else its
-      engine, permanent or creature; it is held until such a card is out, and an
-      instant answers a combo as it goes off. A plain body is never worth the card
-      (measured, §0z371).
-Farewell                              -0.16+-0.15         +0.59+-0.18        +0.0094+-0.0033      FLIP
+Ultima                                +0.02+-0.15         +0.60+-0.18        +0.0083+-0.0029      both
       SYMMETRIC WIPE. Your half is faithful (destroyed through destroy(),
       honouring indestructible from this card's oracle text, §0z10); the
       opponents' half kills their bodies (§0z132, each a death the payoffs hear)
       and, since POD_V4 is the default (§0z140), takes what its text takes of
       their other permanents (§0z344). The COST is modelled and the BENEFIT is an
       estimate.
-Chaos Warp                            +0.57+-0.15         +0.75+-0.18        +0.0089+-0.0031      both
+Pinnacle Monk                         +0.56+-0.17         +0.57+-0.20        +0.0079+-0.0030      both
+      MODELLED: the 2/2 body, its ETB 'return target instant or sorcery card from
+      your graveyard to your hand' (the largest, Volcanic Vision's pick,
+      `regrow_best_spell`), and the back face, Mystic Peak (enters tapped; the
+      pay-3-life untapped option is not taken). NOT: prowess. A floor.
+Path to Exile                         +0.29+-0.17         +0.57+-0.20        +0.0078+-0.0032      both
       MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
       its text can hit (`opponents.ANSWERS`, derived from the removal census), for
       good: first a card of a combo that is most of the way there, else its
       engine, permanent or creature; it is held until such a card is out, and an
       instant answers a combo as it goes off. A plain body is never worth the card
       (measured, §0z371).
-Ultima                                +0.06+-0.15         +0.58+-0.18        +0.0085+-0.0030      both
-      SYMMETRIC WIPE. Your half is faithful (destroyed through destroy(),
-      honouring indestructible from this card's oracle text, §0z10); the
-      opponents' half kills their bodies (§0z132, each a death the payoffs hear)
-      and, since POD_V4 is the default (§0z140), takes what its text takes of
-      their other permanents (§0z344). The COST is modelled and the BENEFIT is an
-      estimate.
-Gamble                                +1.15+-0.26         +0.98+-0.28        +0.0072+-0.0044      both
-      MODELLED: any card to hand by the shared want order, then a random discard
-      among the whole hand (the card found included) that fires the discard
-      triggers; cast holding `gamble_min_hand` (2) other cards. NOT: the answer a
-      pilot fetches for the TABLE, or a miracle target set up for the next window.
-      A floor.
-Enlightened Tutor                     +0.42+-0.23         +0.63+-0.24        +0.0069+-0.0039      both
-      MODELLED: an artifact or enchantment from the library put ON TOP
-      (`resolve_spell`'s tutor branch), which spends the next draw. NOT: the
-      choice a pilot makes from the TABLE -- fetching the answer an opponent's
-      board calls for, or the protection a threatened engine needs -- because the
-      search does not read what the pod has out. The pick is Land Tax, then Sol
-      Ring, through turn 4, and Arcane Bombardment after it (§0z371). A floor.
-Hexing Squelcher                      +0.54+-0.11         +0.44+-0.13        +0.0065+-0.0025      both
+Hexing Squelcher                      +0.41+-0.11         +0.34+-0.14        +0.0039+-0.0023      both
       MODELLED: 'This spell can't be countered' and 'Spells you control can't be
       countered' (`opponents.uncounterable`): the table keeps its counterspell for
       a spell it can counter, and ward -- pay 2 life on it and (its grant) your
       other creatures: the pod's spot removal pays the life or aims elsewhere
       (`opponents.ward_choice`, §0z224).
-Ondu Inversion                        -0.02+-0.21         +0.47+-0.24        +0.0058+-0.0039      both
-      SYMMETRIC WIPE. Your half is faithful (destroyed through destroy(),
-      honouring indestructible from this card's oracle text, §0z10); the
-      opponents' half kills their bodies (§0z132, each a death the payoffs hear)
-      and, since POD_V4 is the default (§0z140), takes what its text takes of
-      their other permanents (§0z344). The COST is modelled and the BENEFIT is an
-      estimate.
-Generous Gift                         +0.15+-0.14         +0.24+-0.17        +0.0055+-0.0030      both
+Generous Gift                         +0.18+-0.15         +0.22+-0.17        +0.0037+-0.0029      both
       MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
       its text can hit (`opponents.ANSWERS`, derived from the removal census), for
       good: first a card of a combo that is most of the way there, else its
       engine, permanent or creature; it is held until such a card is out, and an
       instant answers a combo as it goes off. A plain body is never worth the card
       (measured, §0z371).
-Pinnacle Monk                         +0.43+-0.18         +0.43+-0.19        +0.0052+-0.0032      both
-      MODELLED: the 2/2 body, its ETB 'return target instant or sorcery card from
-      your graveyard to your hand' (the largest, Volcanic Vision's pick,
-      `regrow_best_spell`), and the back face, Mystic Peak (enters tapped; the
-      pay-3-life untapped option is not taken). NOT: prowess. A floor.
 
 ====================================================================================
 MODEL-BLIND — a low score is evidence about the MODEL, not the card
 ====================================================================================
 card                                    damage T10          damage T20             win rate    signal
-Sejiri Shelter                        +0.72+-0.22         +0.73+-0.24        +0.0097+-0.0037      both
+Sejiri Shelter                        +0.59+-0.22         +0.71+-0.24        +0.0102+-0.0036      both
       Played as its land face, and held up in `protection_cards`, where
       `try_protect` blanks a spot removal aimed at a creature and nothing else
       (§0z118 -- it used to blank a whole wrath). The pod's answer has no colour,
       so 'protection from the color of your choice' always stops it: a ceiling
       against an artifact or same-coloured answer.
-Bolt Bend                             +0.27+-0.10         +0.32+-0.12        +0.0039+-0.0020      both
-Perch Protection                      +0.32+-0.09         +0.32+-0.11        +0.0035+-0.0020      both
+Perch Protection                      +0.29+-0.08         +0.43+-0.11        +0.0049+-0.0018      both
       Held up in `protection_cards` and spent by `try_protect`, which with the
       gift is faithful -- everything phases out. But the gift is an opponent's
       EXTRA TURN, which the pod never takes (overstates), and the four 2/2 flying
       Birds are never made (understates). Both directions, so not a floor.
-Call Forth the Tempest                +0.23+-0.06         +0.26+-0.07        +0.0031+-0.0013      both
+Bolt Bend                             +0.25+-0.10         +0.36+-0.12        +0.0047+-0.0019      both
+Call Forth the Tempest                +0.24+-0.06         +0.24+-0.07        +0.0032+-0.0013      both
