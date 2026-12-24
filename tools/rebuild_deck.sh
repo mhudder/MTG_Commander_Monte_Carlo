@@ -2,7 +2,11 @@
 # ONE deck's table, rebuilt in its own session -- one leg of a PARALLEL
 # rebuild (§0z94, .claude/skills/parallel-rebuild/SKILL.md).
 #
-#   ./tools/rebuild_deck.sh <deck> <commit> <branch> [<pins>]
+#   ./tools/rebuild_deck.sh <deck> <commit> <branch> [<pins> [<k/n>]]
+#
+# <k/n>, such as 2/3, measures one share of the deck's cards (§0z376): the leg
+# pushes that part's cache and provenance and no table, and the coordinator's
+# `cache_manifest --merge-shards` joins the parts.
 #
 # <pins> is the coordinator's package versions, e.g.
 # "numpy==2.4.6 scipy==1.17.1 openpyxl==3.1.5". A FRESH CONTAINER HAS NONE OF
@@ -18,8 +22,8 @@
 #   2. rebuilds ONLY <deck> through regen_tables.sh, with PROVENANCE_SHARD=1 so
 #      the run stamps its provenance into results/caches/provenance.<deck>.json
 #      and never into the shared PROVENANCE.json;
-#   3. refuses if anything other than that deck's own three files changed;
-#   4. commits those three files and pushes them to <branch>, rebasing on
+#   3. refuses if anything other than that deck's own files changed;
+#   4. commits those files and pushes them to <branch>, rebasing on
 #      each attempt: the other legs push to the same branch, and no two legs
 #      touch the same file, so the rebase cannot conflict.
 #
@@ -32,6 +36,7 @@ deck="${1:?usage: rebuild_deck.sh <deck> <commit> <branch>}"
 commit="${2:?usage: rebuild_deck.sh <deck> <commit> <branch>}"
 branch="${3:?usage: rebuild_deck.sh <deck> <commit> <branch>}"
 pins="${4:-}"
+part="${5:-}"
 N=$(sed -n 's/^N=//p' tools/regen_tables.sh)
 
 git fetch origin "$branch"
@@ -59,8 +64,8 @@ python -c "import numpy, scipy, openpyxl, edhmc.registry, tools.ablation" || {
 
 # The committed table goes first: what is there afterwards was made here. An
 # old one left in place was committed as the rebuild's once (§0z370).
-rm -f "results/ablation_${deck}.txt"
-DECKS="$deck" PROVENANCE_SHARD=1 ./tools/regen_tables.sh || {
+[ -n "$part" ] || rm -f "results/ablation_${deck}.txt"
+DECKS="$deck" PART="$part" PROVENANCE_SHARD=1 ./tools/regen_tables.sh || {
     echo "regen_tables.sh failed for $deck; the end of its log:" >&2
     tail -n 30 "results/ablation_${deck}.log" >&2 || true
     exit 1
@@ -69,7 +74,15 @@ DECKS="$deck" PROVENANCE_SHARD=1 ./tools/regen_tables.sh || {
 cache="results/caches/ablation_cache_${deck}_10-20_n${N}_medblank.json"
 shard="results/caches/provenance.${deck}.json"
 table="results/ablation_${deck}.txt"
-for f in "$cache" "$shard" "$table"; do
+made="$cache $shard $table"
+if [ -n "$part" ]; then
+    of="${part%/*}of${part#*/}"
+    cache="results/caches/part${of}.ablation_cache_${deck}_10-20_n${N}_medblank.json"
+    shard="results/caches/provenance.${deck}.${of}.json"
+    table="$shard"                     # a part makes no table
+    made="$cache $shard"
+fi
+for f in $made; do
     [ -f "$f" ] || { echo "refusing: $f was not produced" >&2; exit 1; }
 done
 unexpected=$(git status --porcelain | awk '{print $2}' \
@@ -85,8 +98,9 @@ fi
 # leg ran the versions it runs.
 versions=$(python -c 'import sys, numpy; print(f"python {sys.version.split()[0]}, numpy {numpy.__version__}")')
 
-git add "$cache" "$shard" "$table"
-git commit -q -m "Rebuild ${deck}'s table at ${commit} (parallel rebuild, §0z94)
+# shellcheck disable=SC2086
+git add $made
+git commit -q -m "Rebuild ${deck}'s table${part:+, part $part,} at ${commit} (parallel rebuild, §0z94)
 
 N=${N}, horizons 10 and 20, from an empty cache. Provenance is in
 ${shard} until the coordinator merges it.
@@ -96,7 +110,7 @@ Interpreter: ${versions}"
 for attempt in 1 2 3 4 5 6; do
     if git fetch origin "$branch" && git rebase "origin/$branch" \
             && git push origin "HEAD:$branch"; then
-        echo "PUSHED $deck to $branch"
+        echo "PUSHED $deck $part to $branch"
         exit 0
     fi
     git rebase --abort 2>/dev/null || true

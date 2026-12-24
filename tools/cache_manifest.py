@@ -228,6 +228,85 @@ def shards() -> list[str]:
     return sorted(glob.glob(os.path.join(CACHE_DIR, SHARD_GLOB)))
 
 
+def part_files() -> dict:
+    """{(the cache's name, n): {k: the path of part k of n}} on disk: one
+    deck's rebuild split over several sessions (§0z376)."""
+    import re
+    out = {}
+    for f in sorted(os.listdir(CACHE_DIR)) if os.path.isdir(CACHE_DIR) else ():
+        m = re.fullmatch(r"part(\d+)of(\d+)\.(ablation_cache_.*\.json)", f)
+        if m:
+            out.setdefault((m[3], int(m[2])), {})[int(m[1])] = os.path.join(
+                CACHE_DIR, f)
+    return out
+
+
+def read_part(path, shard) -> tuple[dict, dict]:
+    """(a part's provenance, its rows)."""
+    with open(shard, encoding="utf-8") as fh:
+        entry = json.load(fh)[os.path.basename(path)]
+    with open(path, encoding="utf-8") as fh:
+        return entry, json.load(fh)
+
+
+def merge_parts() -> list[str]:
+    """Join each deck's part caches into its one cache and stamp it; delete
+    the parts. Refused, with nothing written, unless every part is there, all
+    were built on the live code from one baseline, and between them they hold
+    each nonland card of the deck exactly once."""
+    from edhmc.pending import build_pending
+    key = "(baseline)"                               # ablation.BASELINE_KEY
+    ready = []
+    for (name, n), parts in part_files().items():
+        def refuse(why):
+            raise SystemExit(f"{name}: {why}. Nothing merged.")
+        missing = [k for k in range(1, n + 1) if k not in parts]
+        if missing:
+            refuse(f"no part {missing} of {n}")
+        rows, entries, base = {}, {}, None
+        for k, path in sorted(parts.items()):
+            shard = shard_path(f"{name.split('_')[2]}.{k}of{n}")
+            if not os.path.exists(shard):
+                refuse(f"part {k} has no provenance ({shard})")
+            entry, got = read_part(path, shard)
+            live, _files = fingerprint(entry["deck"])
+            if entry["built_at"] != live:
+                refuse(f"part {k} was built at {entry['built_at']} and the live "
+                       f"fingerprint is {live}: built on different code")
+            entries[shard] = entry
+            mine = got.pop(key, None)
+            if mine is None or (base is not None and mine != base):
+                refuse(f"part {k} was measured from another baseline")
+            base = mine
+            twice = sorted(set(got) & set(rows))
+            if twice:
+                refuse(f"part {k} measured {twice[:3]} again")
+            rows.update(got)
+        deck, _cmd = build_pending(entry["deck"])
+        want = [c.name for c in deck if not c.is_land]
+        if set(want) != set(rows):
+            refuse(f"the parts lack {sorted(set(want) - set(rows))[:5]} and "
+                   f"hold {sorted(set(rows) - set(want))[:5]} that the deck "
+                   f"does not")
+        ready.append((name, parts, entries, {**{c: rows[c] for c in want},
+                                             key: base}))
+    prov = load_provenance()
+    for name, parts, entries, rows in ready:
+        with open(os.path.join(CACHE_DIR, name), "w", encoding="utf-8") as fh:
+            json.dump(rows, fh)
+        entry = dict(max(entries.values(), key=lambda e: e["built_utc"]))
+        entry["parts"] = len(parts)
+        entry.pop("superseded", None)
+        if name in prov:
+            old = prov[name]
+            entry["superseded"] = old.pop("superseded", []) + [old]
+        prov[name] = entry
+        save_provenance(prov)
+        for path in (*parts.values(), *entries):
+            os.remove(path)
+    return [r[0] for r in ready]
+
+
 def merge_shards() -> list[str]:
     """Fold every shard into PROVENANCE.json and delete it. All-or-nothing:
     one shard built at a fingerprint other than the live one aborts the whole
@@ -288,7 +367,10 @@ def stamp_built(cache_name: str, deck: str, fresh: bool = False,
         entry["superseded"] = old.pop("superseded", []) + [old]
     if os.environ.get("PROVENANCE_SHARD"):
         os.makedirs(CACHE_DIR, exist_ok=True)
-        with open(shard_path(deck), "w", encoding="utf-8") as fh:
+        part = cache_name.split(".")[0][4:] + "." if cache_name.startswith(
+            "part") else ""
+        with open(shard_path(f"{deck}.{part}".rstrip(".")), "w",
+                  encoding="utf-8") as fh:
             json.dump({cache_name: entry}, fh, indent=2, sort_keys=True)
             fh.write("\n")
         return
@@ -430,7 +512,14 @@ def main():
 
     # `--merge-shards` folds a parallel rebuild's per-deck provenance shards
     # into PROVENANCE.json (§0z94), refusing any built on other code.
+    # A deck split over several sessions is joined first (§0z376); its table
+    # is then printed from the joined cache by the command shown.
     if "--merge-shards" in sys.argv:
+        for n in merge_parts():
+            deck, hz, size = n.split("_")[2:5]
+            print(f"joined the parts of {n}; its table: python -m "
+                  f"tools.ablation {deck} {size[1:]} {hz.replace('-', ',')} "
+                  f"> results/ablation_{deck}.txt")
         merged = merge_shards()
         for n in merged:
             print(f"merged provenance for {n}")

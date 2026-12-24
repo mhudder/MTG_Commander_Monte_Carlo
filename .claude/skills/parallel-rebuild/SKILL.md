@@ -1,6 +1,6 @@
 ---
 name: parallel-rebuild
-description: Rebuild the ablation tables of several EDH Monte Carlo decks at once, one cloud session per deck, all at one commit, then merge and close them out. Use when the owner calls a table rebuild (the "batched rebuild"), when several decks' caches are SUSPECT because their baselines moved, or when asked to run decks in parallel.
+description: Rebuild the ablation tables of several EDH Monte Carlo decks at once, one cloud session per deck (a slow deck over several), all at one commit, then merge and close them out. Use when the owner calls a table rebuild (the "batched rebuild"), when several decks' caches are SUSPECT because their baselines moved, or when asked to run decks in parallel.
 ---
 
 # Rebuilding several decks in parallel
@@ -30,7 +30,8 @@ tables, so finish them first -- the owner's standing practice is "as many
 engine changes as possible, then rebuild".
 
 ```bash
-python -m tools.validate        # +0.00 on every metric of every engine
+python -m tools.validate --full # +0.00 on every metric of every engine; it
+                                # exits 1 on any difference. ~20 min: use -j
 python -m tests                 # green, except a test that names the stale
                                 # caches themselves (test_metrics_and_render C)
 python -m tools.check_docs      # green except the SUSPECT caches
@@ -52,22 +53,39 @@ python -c 'import numpy, scipy, openpyxl; print(f"numpy=={numpy.__version__} sci
 python --version     # the legs' image must report the same
 ```
 
-## 1. Launch one session per deck
+## 1. Launch the legs
 
-`mcp__Claude_Code_Remote__create_session`, once per deck, with
+**A SLOW DECK IS SPLIT OVER SEVERAL LEGS** (§0z376): `rebuild_deck.sh` takes a
+fifth argument, `k/n`, and measures that share of the deck's cards. The shares
+come from the games each card plays, so they take about as long as each other,
+and joined they are the bytes one session would have written. Each leg pays
+for the baseline once (15,000 games, 5 to 10 minutes), so more than about four
+parts of one deck buy little. `docs/STATUS.md`'s last rebuild gives the hours:
+split until every leg is near the fastest whole deck. The split as measured on
+2026-12-24: dathonlist 4, azusa 3, lorehold 2, the others 1 (13 legs; if fewer
+can run at once, dathonlist 3, azusa 2 is 10).
+
+The plan's limits: no number of sessions is documented for Pro; all of them
+draw on one 5-hour and one weekly allowance, and the machine itself is not
+charged. A leg spends little, since it waits, and it needs no large model: pass
+`model` "sonnet". Launch the longest legs first; if a launch is refused, start
+the rest as legs finish.
+
+`mcp__Claude_Code_Remote__create_session`, once per leg, with
 `source_url` the repo, `source_revision` the branch, `outcome_branch` the
-branch, and this prompt (fill the four blanks; <pins> goes in quotes):
+branch, and this prompt (fill the blanks; <pins> goes in quotes; <part> is
+k/n for a split deck, else leave it out):
 
 > Rebuild ONE deck's ablation table for the EDH Monte Carlo repo as one leg
 > of a parallel rebuild. Do nothing else: no other edits, no docs, no gates.
 > From the repo root start it DETACHED, once (it takes 1 to 3 hours, a tool's
 > background limit is 2, and a second start begins again from nothing):
 > `setsid nohup bash -c './tools/rebuild_deck.sh <deck> <commit> <branch>
-> "<pins>"; echo "EXIT $?"' > /tmp/rebuild.log 2>&1 < /dev/null &`
+> "<pins>" <part>; echo "EXIT $?"' > /tmp/rebuild.log 2>&1 < /dev/null &`
 > then wait in the foreground, 28 minutes a call, until `^EXIT` is in
 > /tmp/rebuild.log; do not end your turn before that.
 > It installs the pinned packages, checks out <commit>, rebuilds only <deck>,
-> commits that deck's three files and pushes them to <branch>, retrying on a
+> commits that leg's own files and pushes them to <branch>, retrying on a
 > race with the other legs.
 > When it exits, report its last 20 lines of output and its exit code. If it
 > fails, report the error and STOP -- do not fix, retry differently, or push
@@ -116,7 +134,9 @@ PYTHONPATH=. /tmp/py313/bin/python -m tools.repro_row <deck> "<card>"
 
 ```bash
 python -m tools.cache_manifest --merge-shards   # refuses a shard built on
-                                                # any other code
+                                                # any other code; joins a split
+                                                # deck's parts, and prints the
+                                                # command for its table: run it
 python -m tools.cache_manifest --write
 python -m tools.return_rank --write   # Eternal Witness's and Regrowth's ranks
                                       # are GENERATED from azusa's and the
@@ -154,6 +174,7 @@ Then, as for any rebuild:
 | a leg failed silently | `rebuild_deck.sh` prints the end of the ablation log on failure |
 | two legs wrote one file | `rebuild_deck.sh` refuses any change outside its deck's own three files; PROVENANCE.json is never written by a leg |
 | the return ranking left on the old tables | `test_return_rank` E; it is in no fingerprint, so `check_docs` is blind to it (§0z279, §0z336) |
+| a part missing, doubled or from another baseline | `--merge-shards` refuses the deck and writes nothing (§0z376) |
 | a shard never merged | `check_docs`: an unmerged `provenance.<deck>.json` fails the cache check |
 | a leg pushed a partial table | `regen_tables.sh` only installs a table once the run printed MODEL-EVALUATED, and `rebuild_deck.sh` deletes the old table first and refuses if none was made (§0z370). Still count the rows of each cache against the deck's nonland cards, and read its diff: one that moved nothing did not run |
 | shared code had to be fixed while legs ran | merge the shards in a tree at the commit each leg measured, then `--verified` with the whole-output proof over the tables' 15,000 seeds, or rebuild (§0z370) |

@@ -150,6 +150,12 @@ class Run:
     # difference stops the run. 0 audits nothing.
     skip: bool = True
     audit: int = 50
+    # ONE DECK OVER SEVERAL SESSIONS (§0z376): (k, n) measures the k-th of n
+    # shares of the deck's cards (`share_of`) into a cache of its own, which
+    # `cache_manifest --merge-shards` joins with the others. Every row is a
+    # function of the deck, its card and the seeds, so which session measured
+    # it changes no number.
+    part: tuple = None
 
     @property
     def sim(self):
@@ -179,16 +185,27 @@ class Run:
         # a cache from before the move is still picked up by a run that
         # should pick it up. Moving these files was allowed to change where
         # they are and forbidden to change what they mean.
+        part = "part{}of{}.".format(*self.part) if self.part else ""
         return os.path.join(
             "results", "caches",
-            f"ablation_cache_{self.deck}_{'-'.join(map(str, self.horizons))}"
+            f"{part}ablation_cache_{self.deck}_{'-'.join(map(str, self.horizons))}"
             f"_n{self.n}"
             f"{'_sametype' if self.blank_keeps_types else ''}"
             f"{'_deadblank' if BLANK_PRIORITY == 'dead' else '_medblank'}.json")
 
 
 def parse_args(argv) -> Run:
-    """`deck [N [h1,h2,...]]`, plus BLANK_KEEPS_TYPES from the environment."""
+    """`deck [N [h1,h2,...]]`, plus BLANK_KEEPS_TYPES from the environment, and
+    ABLATE_PART=k/n for one share of the cards."""
+    part = os.environ.get("ABLATE_PART")
+    if part:
+        part = tuple(int(x) for x in part.split("/"))
+        if len(part) != 2 or not 1 <= part[0] <= part[1]:
+            raise SystemExit(f"ABLATE_PART is k/n with 1 <= k <= n, not "
+                             f"{os.environ['ABLATE_PART']!r}")
+        if os.environ.get("ABLATE_SKIP", "1") != "1":
+            raise SystemExit("ABLATE_PART shares the cards out by the games "
+                             "each one plays, which ABLATE_SKIP=0 never counts")
     deck = argv[0] if argv else "lorehold"
     n = int(argv[1]) if len(argv) > 1 else 4000
     horizons = (tuple(int(x) for x in argv[2].split(","))
@@ -197,7 +214,7 @@ def parse_args(argv) -> Run:
                os.environ.get("BLANK_KEEPS_TYPES", "0") == "1",
                os.environ.get("ABLATE_PREFIX", "1") == "1",
                os.environ.get("ABLATE_SKIP", "1") == "1",
-               int(os.environ.get("ABLATE_AUDIT", "50")))
+               int(os.environ.get("ABLATE_AUDIT", "50")), part or None)
 METRIC_SETS = {name: spec.metrics for name, spec in DECKS.items()}
 
 # Cards whose actual text the engine implements. Everything else is a body.
@@ -2571,6 +2588,26 @@ def drop_baseline_store(run) -> None:
         os.remove(path)
 
 
+def share_of(costs, part) -> list:
+    """The names in share `part` = (k, n) of `costs` {name: games it plays}:
+    the dearest card goes to the share that has the least so far. Every
+    session works it out from the same baseline, so together they cover each
+    card once; `cache_manifest.merge_parts` checks that they did."""
+    k, n = part
+    load, mine = [0] * n, []
+    for name in sorted(costs, key=lambda c: (-costs[c], c)):
+        at = min(range(n), key=lambda j: (load[j], j))
+        load[at] += costs[name] + SHARE_OVERHEAD
+        if at == k - 1:
+            mine.append(name)
+    return mine
+
+
+# What a card costs before its first game: small, and it keeps the cards that
+# play no game from all landing in one share.
+SHARE_OVERHEAD = 20
+
+
 def ablation_stream(run, todo, procs, store=False):
     """Yield (card, {horizon: {metric: (diff, ci)}}) in completion order,
     preceded by (BASELINE_KEY, `baseline_record`) once the baseline is in.
@@ -2597,7 +2634,7 @@ def ablation_stream(run, todo, procs, store=False):
             if store:
                 save_baseline_store(run, _W["baseline"], _W["reads"])
         yield BASELINE_KEY, baseline_record(_W["baseline"])
-        for name in todo:
+        for name in in_share(run, todo, _W["reads"]):
             yield _ablate_card(name)
         return
 
@@ -2610,7 +2647,7 @@ def ablation_stream(run, todo, procs, store=False):
         if store:
             save_baseline_store(run, baseline, reads)
     yield BASELINE_KEY, baseline_record(baseline)
-    todo = longest_first(run, todo, reads)
+    todo = longest_first(run, in_share(run, todo, reads), reads)
     with Pool(procs, initializer=_worker_init,
               initargs=(run, baseline, reads)) as work:
         yield from work.imap_unordered(_ablate_card, todo)
@@ -2622,6 +2659,17 @@ def games_to_play(run, deck, reads, name) -> int:
     play_idx, audit = skip_plan(run, deck, blanked(run, deck, name), name,
                                 reads)
     return len(play_idx) + len(audit)
+
+
+def in_share(run, todo, reads) -> list:
+    """`todo`, or with `run.part` the ones of it in this share. The shares are
+    of the WHOLE deck, so a resumed session keeps the one it had."""
+    if not run.part:
+        return list(todo)
+    deck, _ = build_pending(run.deck)
+    mine = set(share_of({c.name: games_to_play(run, deck, reads, c.name)
+                         for c in deck if not c.is_land}, run.part))
+    return [n for n in todo if n in mine]
 
 
 def longest_first(run, todo, reads) -> list:
@@ -3056,6 +3104,7 @@ def main(argv=None):
         print(f"  {len(todo)} card(s) to measure on {procs} process(es)",
               file=sys.stderr)
         stream = ablation_stream(run, todo, procs, store=True)
+        cut = False
         try:
             for name, cell in stream:
                 results[name] = cell
@@ -3065,9 +3114,18 @@ def main(argv=None):
                 print(f"  done {len(results) - (BASELINE_KEY in results)}/"
                       f"{len(nonlands)}: {name}", file=sys.stderr)
                 if time.time() - t0 > budget:
+                    cut = True
                     break
         finally:
             stream.close()             # shuts the pools down on the way out
+    if run.part and (not todo or not cut):
+        # The stream ran out: this share is measured. Its rows are no table;
+        # `cache_manifest --merge-shards` makes the one cache out of the parts.
+        drop_baseline_store(run)
+        rows = len(results) - (BASELINE_KEY in results)
+        print(f"PART {run.part[0]}/{run.part[1]} COMPLETE: {rows} of "
+              f"{len(nonlands)} cards")
+        return
     remaining = [n for n in nonlands if n not in results]
     if not remaining:
         drop_baseline_store(run)       # its table is complete (§0z280)

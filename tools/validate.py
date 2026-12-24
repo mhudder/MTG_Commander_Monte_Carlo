@@ -3,6 +3,16 @@
 
     python -m tools.validate          # one engine per CPU
     python -m tools.validate -j 1     # everything in this process, in order
+    python -m tools.validate --full   # ten times the A/A games: before a rebuild
+
+AN A/A CONTROL FAILS THE RUN (§0z376). Every key of the two legs' output is
+compared game by game, and one difference anywhere exits 1. Until then the
+control only PRINTED three metrics' means: a leak was caught if somebody read
+the screen, and one in any other counter was not shown at all. The whole
+output says more per game than three means, so the everyday run plays a tenth
+of the games. What that costs: a leak that shows in one game in 1,000 is
+found by 300 games a quarter of the time, by --full's 3,000 nineteen times in
+twenty.
 
 PARALLEL BY ENGINE, NEVER BY LEG (§0z333). Each engine's A/A control and
 each deck's CRN audit is one task in a process pool. Inside a task nothing
@@ -122,19 +132,38 @@ CRN_CASES = {
 }
 
 
-def aa_control(i: int) -> str:
-    """One engine's A/A control, both legs in THIS process; its printed lines."""
+def differing(ra, rb) -> list:
+    """[(game number, the keys that differ)] of two legs, on their WHOLE
+    output. By `repr`, so a NaN equals itself and 1 is not 1.0."""
+    out = []
+    for i, (a, b) in enumerate(zip(ra, rb)):
+        keys = sorted(k for k in {*a, *b}
+                      if repr(a.get(k)) != repr(b.get(k)) or (k in a) != (k in b))
+        if keys:
+            out.append((i, keys))
+    return out
+
+
+def aa_control(i: int, full: bool = False) -> tuple[bool, str]:
+    """One engine's A/A control, both legs in THIS process; (identical, its
+    printed lines)."""
     import importlib
     from edhmc.experiment import run_ab, analyse
     title, deck_mod, card, n, turns, engine, metrics = AA_CASES[i]
     deck, cmd = importlib.import_module(f"edhmc.decks.{deck_mod}").build()
     sim = importlib.import_module(f"edhmc.{engine}").simulate if engine else None
     same = [c for c in deck if c.name == card][0]
+    n = n if full else n // 10
     ra, rb, _ = run_ab(deck, cmd, card, same, n=n,
                        cfg={"turns": turns} if turns else None, sim=sim)
     lines = [title] + ["   " + r.line("A", "A")
                        for r in analyse(ra, rb, metrics=metrics)]
-    return "\n".join(lines)
+    bad = differing(ra, rb)
+    lines.append(f"   the whole output: {n - len(bad)} of {n} games identical"
+                 + ("" if not bad else
+                    f"   *** NOT IDENTICAL *** first at game {bad[0][0]}: "
+                    f"{', '.join(map(str, bad[0][1][:6]))}"))
+    return not bad, "\n".join(lines)
 
 
 def crn_audit(name: str) -> tuple[bool, str]:
@@ -161,12 +190,17 @@ def crn_audit(name: str) -> tuple[bool, str]:
                 f"decks differing, not a leak): A={mid_a} B={mid_b}")
 
 
+def missing_cases() -> list:
+    """The registry's decks with no CRN audit case."""
+    from edhmc.registry import DECKS as REGISTRY
+    return sorted(set(REGISTRY) - set(CRN_CASES))
+
+
 def main() -> int:
     # Everything below was module-level until 2026-09-17 (L2 of that day's
     # review): importing this file RAN the whole validation. It is a
     # function now; `python -m tools.validate` behaves exactly as before.
-    from edhmc.registry import DECKS as REGISTRY
-    missing = sorted(set(REGISTRY) - set(CRN_CASES))
+    missing = missing_cases()
     if missing:
         raise SystemExit(f"validate.py has no CRN audit case for {missing}; "
                          f"add one -- a deck the audit skips is unaudited.")
@@ -175,21 +209,25 @@ def main() -> int:
     jobs = os.cpu_count() or 1
     if "-j" in args:
         jobs = max(1, int(args[args.index("-j") + 1]))
+    full = "--full" in args
 
     if jobs == 1:
-        aa = (aa_control(i) for i in range(len(AA_CASES)))
+        aa = (aa_control(i, full) for i in range(len(AA_CASES)))
         audit = (crn_audit(name) for name in CRN_CASES)
         pool = None
     else:
         pool = Pool(min(jobs, len(AA_CASES) + len(CRN_CASES)))
         # Everything is submitted at once, so the short audits fill the tail
         # of the long A/A controls; results are read back in order.
-        aa_f = [pool.apply_async(aa_control, (i,)) for i in range(len(AA_CASES))]
+        aa_f = [pool.apply_async(aa_control, (i, full))
+                for i in range(len(AA_CASES))]
         audit_f = [pool.apply_async(crn_audit, (n,)) for n in CRN_CASES]
         aa = (f.get() for f in aa_f)
         audit = (f.get() for f in audit_f)
     try:
-        for block in aa:
+        moved = 0
+        for ok, block in aa:
+            moved += not ok
             print(block, flush=True)
 
         print("\n" + "=" * 78)
@@ -205,6 +243,13 @@ def main() -> int:
             pool.close()
             pool.join()
 
+    if moved:
+        print(f"\nA/A CONTROL FAILED on {moved} engine(s): a deck against "
+              f"itself played differently, so state one game leaves behind "
+              f"reaches the next, and every paired result is suspect.",
+              file=sys.stderr)
+        if not failures:
+            return 1
     if failures:
         raise SystemExit(
             "\nCRN AUDIT FAILED. A branch drew from the game RNG after its opening "
@@ -212,7 +257,7 @@ def main() -> int:
             "numbers from the same sequence and the pairing breaks from there on. "
             "Route the draw through engine.crn_random / crn_randrange / "
             "crn_shuffle. See KNOWN_ISSUES.md §0z17.")
-    print("  -> sealed on every engine tested.")
+    print("  -> sealed on every engine tested, and every A/A game identical.")
     return 0
 
 
