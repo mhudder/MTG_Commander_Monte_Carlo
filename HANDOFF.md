@@ -164,14 +164,13 @@ staged change carries a dated `reverified` entry.
 
 ## The one rule that matters more than any other
 
-**Half of every deck is invisible to this model, and that's fine as long as
-you know which half.** Opponents' boards are an abstract number, not real
-permanents — so any removal spell, counterspell, or board wipe you play
-scores as an inert body, because there's nothing concrete for it to remove.
-That's not a bug and it's not a verdict on the card; every ablation table
-splits its output into MODEL-EVALUATED (a low score means something) and
-MODEL-BLIND (a low score means the model has no eyes there). Read the
-MODEL-BLIND table as "not measured," never as a cut list.
+**Part of every deck is invisible to this model, and that's fine as long as
+you know which part.** The three opponents play real decks -- real cards in
+hand, real creatures and permanents, real combos -- but not every line of
+every card is read, theirs or yours. Every ablation table splits its output
+into MODEL-EVALUATED (a low score means something) and MODEL-BLIND (a low
+score means the model has no eyes there). Read the MODEL-BLIND table as "not
+measured," never as a cut list.
 
 The corollary: **win rate is the objective, damage and other proxies are
 not.** They disagree more often than you'd expect (a card can raise the mana
@@ -264,9 +263,9 @@ method from §0z160 onward measures the decision itself:
 5. **Confirm the leaders over whole games**, paired, both horizons, and at a
    larger N when the decision is rare.
 
-`diagnostics/run_citadel_allin.py`, `run_necro_policy.py`,
-`run_sylvan_policy.py` and `run_lorehold_miracles.py` are the worked
-examples. Two things they found are worth knowing before you write the next
+`run_citadel_allin.py`, `run_necro_policy.py`, `run_sylvan_policy.py` and
+`run_lorehold_miracles.py`, finished and kept in `diagnostics/archive/`, are
+the worked examples. Two things they found are worth knowing before you write the next
 one: the knob written as a floor is often not the one that binds (look at
 what stopped the decision first), and a policy can be right in one deck and
 wrong in another for a reason the numbers explain -- a life floor that reads

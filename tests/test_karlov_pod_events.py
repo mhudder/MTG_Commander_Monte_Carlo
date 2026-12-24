@@ -29,14 +29,12 @@ CASES
   F  OFF: ... and to the closest to dying, as it always did
   G  ON: Kambal on a removal spell by seat 1: seat 1 loses 2, you gain 2
   H  ON: Kambal on a body (a creature spell): nothing
-  I  ON: Kambal on an Enchantment route piece by seat 1: seat 1 loses 2
-  J  ON: a Creature route piece: no Kambal drain, and it ENTERS (Soul Warden)
+  I  ON: Kambal on a noncreature permanent by seat 1: seat 1 loses 2
   K  ON: Sunscorch Regent on a body: +1 counter, +1 life
   L  OFF: the cast hook is inert -- Sunscorch hears nothing
   M  ON with the pod's mana model off: the spells keep the flat rate (four,
      Sunscorch), the creatures are still the pod's (Warden hears none)
   N  ON: `pod_spend` -> `pod_cast` -> the hook: Kambal hears a real spend
-  O  ON: `charge_pieces` passes the piece: a Creature piece enters
   P  OPP_SPELL_PAYOFFS is exactly the set of cards, in karlov's list and its
      catalog, for which `_opponent_spell` changes a life total or a counter
      (§0q: a hand-maintained set, derived and checked)
@@ -45,8 +43,8 @@ CASES
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   bodies_entered never calls the hook            -> C, E
-  pod_cast hears nothing (the hook gone)         -> N, O
-  every pod spell read as noncreature            -> H, J, O
+  pod_cast hears nothing (the hook gone)         -> N
+  every pod spell read as noncreature            -> H
   drain ignores "that player"                    -> G, I, N
   damage_single ignores its target               -> E, G, I, N
   the flat creatures still run under the switch  -> B, M
@@ -175,16 +173,9 @@ def run_cases():
     check("H ON: Kambal on a creature spell: nothing",
           (olives(g), g.your_life), ([40.0, 40.0, 5.0], 40.0))
     g = kgame(kambal, low2=True)
-    K.pod_spell_cast(g, g.opponents[1], "piece",
-                     OPP.ThreatPiece("Enchantment", 1, 2, 1))
-    check("I ON: Kambal on an Enchantment piece",
+    K.pod_spell_cast(g, g.opponents[1], "perm", None)
+    check("I ON: Kambal on a noncreature permanent",
           (olives(g), g.your_life), ([40.0, 38.0, 5.0], 42.0))
-    g = kgame(kambal, warden, low2=True)
-    K.pod_spell_cast(g, g.opponents[1], "piece",
-                     OPP.ThreatPiece("Creature", 1, 2, 1))
-    check("J ON: a Creature piece: no drain, and it enters",
-          (olives(g), g.your_life, g.m["pod_pieces_entered"]),
-          ([40.0, 40.0, 5.0], 41.0, 1))
 
     # -- Sunscorch Regent ---------------------------------------------------------
     g = kgame(sunscorch)
@@ -205,14 +196,6 @@ def run_cases():
     OPP.pod_spend(g, g.opponents[1], 2, "spot")
     check("N ON: pod_spend -> pod_cast -> Kambal",
           (olives(g), g.your_life), ([40.0, 38.0, 5.0], 42.0))
-    g = kgame(warden)
-    o = g.opponents[1]
-    o.pieces = (OPP.ThreatPiece("Creature", 1, 2, 1),)
-    o.piece_lands = [OPP.pod_turn(g)]
-    OPP.charge_pieces(g, o)
-    check("O ON: charge_pieces passes the piece; a Creature enters",
-          (g.your_life, g.m["pod_pieces_entered"]), (41.0, 1))
-
     # -- OPP_SPELL_PAYOFFS, derived -----------------------------------------------
     pool = {c.name: c for c in KDECK}
     pool.update(CATALOG[1])
@@ -269,10 +252,10 @@ def main() -> int:
         "bodies_entered never calls the hook":
             ({"C", "E"}, OPP, "bodies_entered", lambda g, o, before: None),
         "pod_cast hears nothing":
-            ({"N", "O"}, OPP, "pod_cast",
+            ({"N"}, OPP, "pod_cast",
              lambda g, o, what, piece=None, card=None: None),
         "every pod spell read as noncreature":
-            ({"H", "J", "O"}, K, "pod_spell_cast", all_noncreature),
+            ({"H"}, K, "pod_spell_cast", all_noncreature),
         "drain ignores 'that player'":
             ({"G", "I", "N"}, K, "drain",
              lambda g, amount, target=None: real_drain(g, amount)),

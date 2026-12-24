@@ -163,8 +163,7 @@ def _with_treasures(self):
     idx = [i for i, o in enumerate(u.owners)
            if isinstance(o, AZ.FloatingMana) and not o.tapped]
     return EN.ManaUnits([u[i] for i in idx], [u.owners[i] for i in idx],
-                        [u.weights[i] for i in idx], legacy=u.legacy,
-                        surplus=u.surplus)
+                        [u.weights[i] for i in idx], surplus=u.surplus)
 
 
 def main() -> int:

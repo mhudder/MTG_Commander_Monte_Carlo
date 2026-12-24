@@ -75,7 +75,7 @@ across defenders. What is missing is a per-opponent cumulative counter keyed to
 the commander.
 
 The direction that matters is **yours killing an opponent**, not the reverse —
-the pod's own commanders are folded into `resolve_clocks`, and giving them a
+the pod's own commanders were folded into its kill clock then, and giving them a
 separate 21-damage track would be inventing detail the pod model does not have.
 **Karlov of the Ghost Council is the sharp case**, because it grows on +1/+1
 counters and `g.power_of` already reads them, so a Karlov that connects twice

@@ -428,6 +428,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z373](#0z373) | DONE / OPEN | **-Boros Charm +Immolating Gyre committed to lorehold (the owner)**, the other two swaps staged; then the seven tables rebuilt, one session a deck |
 | [0z374](#0z374) | BUILT / OPEN | **Opponents win with the cards they hold: 835 published combos, X spells, "you win the game"**; no kill turn is rolled. Mean T20 0.522 -> 0.462. All seven tables wait for a rebuild |
 | [0z375](#0z375) | BUILT / OPEN | **Seer's Sundial (azusa) is paid from spare mana only** (`sundial_pay`): draws are premium there, its {2} is what sinks it; about a blank, +0.006 to +0.008 |
+| [0z376](#0z376) | DONE / OPEN | **The code review**: `validate` could not fail; the old kill clock and 56 switches removed; games 9-25% faster; five small bugs (Soulherder, Vault 11, Jitte, Citadel, Venser) |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -31364,8 +31365,8 @@ other way, a small condition ("you have a way to draw a card") counts as met. A 
 first player who can. Endless creatures are a hundred on its board, which makes about
 one azusa game in seventy take a second or more.
 
-The notes under the tables still describe the pod they measured; the new wording is
-`results/ablation_reasons_0z374.patch`, applied at the rebuild (item 66).
+The notes under the tables describe the new pod since §0z376; the numbers above them are
+the old pod's until the rebuild (item 66).
 
 **Two bugs the tests found:** Approach's 7 life was gained twice, and the count of cards
 in `test_pod_decks` missed exile, which five of its mutation sets had absorbed.
@@ -31398,3 +31399,63 @@ three runs, inside the bars each time; the rule is kept for its mechanism.
 
 **It is still a card that costs four and draws under two.** With the better pilot it is
 about a blank to +0.8 points. `results/pod_wins_20261224.txt`, part 3.
+
+<a id="0z376"></a>
+
+## 0z376. DONE / OPEN -- the code review: what was removed, what is faster, five bugs it found
+
+2026-12-24. The owner asked for a review to "accelerate the rebuild timing" and "cut down
+on any deprecated or bloated code", then called its steps 1 and 2. Every cache was
+already SUSPECT (§0z374), so nothing here costs a rebuild of its own.
+
+### `tools.validate` could not fail
+
+It printed the A/A table and exited 0 whatever the table said. It now fails on any
+nonzero difference, by name, and checks that no engine touches its random stream after
+the opening hand. `tests/test_validate.py`.
+
+### A slow deck's rebuild over several sessions
+
+`tools/regen_tables.sh` and `rebuild_deck.sh` take a part, k of n: the leg measures every
+n-th card into a cache of its own, and the merge joins the parts into the deck's cache and
+table. `tests/test_parallel_rebuild.py`; the split is in the parallel-rebuild skill.
+
+### Removed
+
+- The rolled kill clock, its route pieces and the pod's old turn order (one step for the
+  whole table): §0z374 left them reachable only by switches nobody sets.
+- 56 switches, each in `engine.REMOVED_SWITCHES` with the section that measured it: the
+  old clock's, and those that restored a rule since corrected.
+- 128 finished diagnostics, to `diagnostics/archive/`. `tools/card_notes.py` holds the
+  notes under the tables now, so a reworded note moves no fingerprint.
+
+**Every game stayed the same**: 800 games of each of 11 lists against `d3f4967`, every
+output key, with the five fixes below undone in the copy compared.
+
+### Faster by 9 to 25%
+
+The profile is flat: no function takes more than 4% of a game. Exact shortcuts for the
+common case (one blocker against one attacker, a board nothing pumps, a hand's colour
+demand), milliseconds a game, both engines timed at once:
+
+| rendmaw | lorehold | karlov | tivit | shilgengar | azusa | dathonlist |
+|---|---|---|---|---|---|---|
+| 83 -> 72 | 69 -> 60 | 71 -> 59 | 60 -> 47 | 59 -> 44 | 101 -> 92 | 94 -> 72 |
+
+One run of 150 games each, on a machine doing other work. `tests/test_combat_shortcuts.py`
+holds the shortcuts to the full rules. PyPy, Cython, a JIT and garbage-collector settings
+were ruled out in the review.
+
+### Five bugs, fixed (they move karlov's and tivit's games, not measured apart)
+
+- **Soulherder** was not told when Path or Swords exiled an opponent's creature (tivit).
+- **Vault 11's vote** exiled the opponent's creature; the card destroys it (tivit).
+- **Umezawa's Jitte's -1/-1** exiled what it killed; it dies (karlov).
+- **A removal spell cast off Bolas's Citadel** on the pod's turn exiled its target
+  whatever its text said (karlov).
+- **Venser's -2**, chosen because a combo card is out, returned the dearest permanent and
+  could leave the combo card there (tivit). `tests/test_given_tokens.py` L.
+
+**Open:** a held answer is cast at a creature with ward when its own cost leaves too
+little for the ward (`hold_answer`), and the pilot does not prefer a target without ward
+(`pod_permanents.answer_perm`). Neither is measured.

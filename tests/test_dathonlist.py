@@ -203,6 +203,7 @@ import sys
 
 import edhmc.engine as EN
 import edhmc.opponents as OPP
+import edhmc.pod_permanents as PP
 import edhmc.saga as SA
 import edhmc.sagas as S
 from edhmc.decks import dathonlist_v1 as DL
@@ -560,8 +561,6 @@ def run_cases():
           (1, 1, True))
 
     g = game()
-    for o in g.opponents:
-        o.piece_lands = [99] * len(o.pieces)       # nothing for Rift to bounce
     three = [CARD[n] for n in ("Arcane Denial", "Swan Song", "Cyclonic Rift")]
     check("V the census reads all three (§0z313); the counterspells wait "
           "for a response, Rift for a target",
@@ -718,6 +717,9 @@ def run_cases():
             g.board.append(EN.Permanent(card=CARD["Forest"], sick=False))
         g.board.append(EN.Permanent(card=LANDS[6], sick=False))   # {U}
         g.hand = [CARD["Otawara, Soaring City"]]
+        for o in g.opponents:                  # one thing worth a card
+            o.perms, o.bodies, o.body_tapped, o.creatures = [], [], [], 0.0
+        g.opponents[0].perms = [PP.PodPerm(("A", 3, "draw", 0, 0, False))]
         return g
     g = channel_game(5)
     target = OPP.answer_target(g, OPP.Reach(frozenset(OPP.PIECE_TYPES), 1,
@@ -727,9 +729,10 @@ def run_cases():
     g4.channel_step()
     check("CH Otawara is channelled as an answer once five lands are out, "
           "not before",
-          (target, g.m["channels"], g.m["threat_pieces_removed"],
+          (target, g.m["channels"], g.m["pod_perms_answered"],
+           len(g.opponents[0].perms),
            CARD["Otawara, Soaring City"] in g.graveyard, g4.m["channels"]),
-          (True, 1, 1, True, 0))
+          (True, 1, 1, 0, True, 0))
 
     g = game(pod_threats=False)
     for q in g.opponents:

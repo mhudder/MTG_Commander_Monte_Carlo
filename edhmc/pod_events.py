@@ -220,7 +220,7 @@ def nth_draw(g, by, k) -> bool:
 
 
 def hear(g, o, when, by, what, n, before=(), amount=0) -> None:
-    from edhmc import pod_decks as PD
+    PD = OPP.PD
     cards = []
     if PD.text_on(g, "creature"):
         cards += [b.card for b in OPP.pod_bodies(g, o)
@@ -275,7 +275,7 @@ def fire(g, o, card, when, e, tax, by, amount=0, what=None) -> None:
 def used_up(g, o, card) -> bool:
     """A trigger that sacrifices its own card (Promise of Bunrei): the first
     one does, and False; True for the others, whose card is not there."""
-    from edhmc import pod_decks as PD
+    PD = OPP.PD
     if ("once",) not in card.statics:
         return False
     p = next((p for p in o.perms if p.card is card), None)
@@ -287,7 +287,7 @@ def used_up(g, o, card) -> bool:
 
 
 def settle(g, o, card, e, that_player, by, amount=0, what=None) -> None:
-    from edhmc import pod_decks as PD
+    PD = OPP.PD
     if used_up(g, o, card):
         return
     g.pod_event_depth += 1
@@ -309,7 +309,7 @@ def settle(g, o, card, e, that_player, by, amount=0, what=None) -> None:
 
 def pays(g, o, tax) -> bool:
     """Does opponent `o` pay {tax}? Out of what its best card leaves."""
-    from edhmc import pod_decks as PD
+    PD = OPP.PD
     spare = o.mana_left - PD.keep_up(g, o)
     if OPP.on_own_turn(g, o):
         spare -= max((c.mv for c in PD.options(g, o, spare)), default=0)
@@ -356,11 +356,12 @@ def look(g) -> None:
     was, g.pod_looked = getattr(g, "pod_looked", None), (now, lives)
     if was is None:
         was = [], [(who, 40.0) for who, _n in lives]
+    old, new = {id(p) for p in was[0]}, {id(p) for p in now}
     for p in now:
-        if not any(p is q for q in was[0]):
+        if id(p) not in old:
             tell(g, "enters", None, yours(p))
     for p in was[0]:
-        if p.card.is_creature and not any(p is q for q in now) and (p.is_token or any(
+        if id(p) not in new and p.card.is_creature and (p.is_token or any(
                 c is p.card for c in g.graveyard)):
             tell(g, "dies", None, yours(p))
     for who, life in lives:

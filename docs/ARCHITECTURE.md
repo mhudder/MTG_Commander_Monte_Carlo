@@ -141,7 +141,7 @@ Read this before changing code: what else a change touches.
    edhmc/opponents.py     the shared pod: make_pod (every opponent roll PRE-ROLLED into a grid
                           so it cannot break CRN), removal / wipes / counterspells, threat and
                           targeting, blocking, combat_damage (one attack split across defenders),
-                          incidental damage, the opponents' clocks, your own wipes
+                          incidental damage, your own wipes
                           — imports engine.py LAZILY (engine imports it first); talks to an
                           engine only through BaseGame's contract: its state and declared hooks
 
@@ -202,7 +202,7 @@ It is written in the class, beside the code that reads it, not here:
     python -m tools.where --show BaseGame --in engine
 
 Its docstring says what an engine must write, what the base runs, the state
-shared code reads off a game, the pod's clock (`opponents.pod_turn`, §0z86),
+shared code reads off a game, the pod's turn count (`opponents.pod_turn`, §0z86),
 and the rules every site goes through. Each optional hook is declared on the
 class, None, with its contract on its line. In outline:
 

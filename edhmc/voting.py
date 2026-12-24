@@ -2,7 +2,7 @@
 edhmc.voting — the council mechanic, and an honest model of how a pod votes.
 
 Nothing else in this project has to model an OPPONENT'S CHOICE. The opponent
-model everywhere else is a clock, a blocker count and a removal rate: it never
+model everywhere else is rules and rates: it never
 decides anything. A vote does, and the answer changes the value of a third of
 the Tivit deck, so the assumption has to be stated rather than buried.
 
@@ -197,7 +197,7 @@ def dilemma_vault(g, name="Vault 11: Voter's Dilemma") -> bool:
     _vote_payoffs(g, against)
     took = False
     if mine >= against and pick is not None:
-        OPP.remove_threat_piece(g, *pick)
+        OPP.remove_threat_piece(g, *pick, "destroy")
         g.m["vote_answers_won"] += 1
         took = True
     if against and against >= mine:

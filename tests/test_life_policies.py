@@ -49,7 +49,10 @@ def check(label, got, want):
 
 def fresh(**cfg):
     g = T.TrostaniGame(list(DECK), CMD,
-                       dict(DEFAULT_CFG, turns=20, **{**cfg, **EXTRA}), 1)
+                       # the pod's attack as the formula these cases sum: no
+                       # blocks of yours (§0z199)
+                       dict(DEFAULT_CFG, turns=20, you_block=False,
+                            **{**cfg, **EXTRA}), 1)
     g.board, g.hand, g.graveyard = Board(), [], []
     g.your_life = 1e6
     g.turn = 6
@@ -71,6 +74,13 @@ def chip_sum(g, crown_seat):
     return total
 
 
+def chip_round(g):
+    """Each living opponent's attack at you, in seat order."""
+    for i, o in enumerate(g.opponents):
+        if o.alive:
+            OPP.chip_damage_seat(g, i)
+
+
 def run_cases():
     PASS.clear()
     FAIL.clear()
@@ -78,14 +88,14 @@ def run_cases():
     g = fresh(monarch_loss_scale=100.0)
     want = chip_sum(g, 0)
     g.monarch, g.your_life = True, 1e6
-    OPP.incidental_damage(g)
+    chip_round(g)
     check("A the crown is lost to seat 0 and seats 1-2 still swing",
           (abs((1e6 - g.your_life) - want) < 1e-9, g.monarch), (True, False))
 
     g = fresh()
     want = chip_sum(g, None)
     g.monarch, g.your_life = False, 1e6
-    OPP.incidental_damage(g)
+    chip_round(g)
     check("B without the crown the sum is unchanged",
           abs((1e6 - g.your_life) - want) < 1e-9, True)
 

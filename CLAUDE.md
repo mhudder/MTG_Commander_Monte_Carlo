@@ -74,7 +74,7 @@ pip install -r requirements.txt
 python -m tools.status                     # what is true now, derived
 python -m edhmc.pending                    # legality + staged cuts; --summary,
                                            # --card NAME / --deck D / --full
-python -m tools.validate                   # A/A control + CRN audit; -j N
+python -m tools.validate                   # A/A control + CRN audit; -j N; fails on a nonzero
 python -m tools.check_docs                 # do the docs still describe the repo?
 python -m tests                            # every pinned mechanism test
 python -m tests --mutate                   # every test's mutation mode

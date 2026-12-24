@@ -89,7 +89,7 @@ def game(*bodies, declared=False, **kw):
     g.turn = 5
     g.your_life = 1e6
     for o in g.opponents:
-        o.kill_turn, o.life, o.creatures = 99, 1e9, 7.0
+        o.life, o.creatures = 1e9, 7.0
     g.board.extend(bodies)
     g.combat_declared = declared
     return g

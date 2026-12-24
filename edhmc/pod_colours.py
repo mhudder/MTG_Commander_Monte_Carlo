@@ -9,8 +9,7 @@ source for each coloured symbol of its cost, all at once (Hall's condition over
 the sets of its colours), and is paid for with the least flexible that fit; so
 is the generic part. `pod_coloured_mana` False is the pod before.
 
-NOT COLOURED, said out loud: an activated ability's cost, an overload, a
-route's pieces (the clock says when those come down).
+NOT COLOURED, said out loud: an activated ability's cost, an overload.
 
 PROTECTION (702.16b-e): what has it from a quality can't be targeted by, can't
 be blocked by and takes no damage from a source with that quality; "hexproof
@@ -89,7 +88,15 @@ def add(o, mask, n=1) -> None:
 
 
 def fits(pool, needs) -> bool:
-    return all(sum(bool(m & s) for m in pool) >= n for s, n in needs)
+    for s, n in needs:
+        for m in pool:
+            if n <= 0:
+                break
+            if m & s:
+                n -= 1
+        if n > 0:
+            return False
+    return True
 
 
 def can_pay(o, card, mana=None) -> bool:
@@ -121,8 +128,14 @@ def worth_of_land(g, o, mask, base) -> int:
         held.append(o.commander.card)
     # A second symbol of a colour counts as soon as one source makes it: what
     # is asked is which colour is missing, not how much mana there is.
-    return sum(all(any(m & s for m in pool) for s, _n in c.needs)
-               for c in held) * 100 + sum(fits(pool, c.needs) for c in held)
+    makes = 0
+    for m in pool:
+        makes |= m
+    n = 0
+    for c in held:
+        if all(makes & s for s, _n in c.needs):
+            n += 101 if fits(pool, c.needs) else 100
+    return n
 
 
 def standing(o) -> list:

@@ -10,7 +10,7 @@ not cosmetic:
             otherwise. So a blank sits at 0.8-2.5 against a real card's
             hand-assigned 5-9. threat feeds `board_threat()` -> `your_share()`,
             which sets both the share of pod removal aimed at you AND the
-            probability an opponent's clock picks YOU -- the route by which
+            probability an opponent's kill attacks YOU -- the route by which
             most games are lost. It also gates `countered()`, whose threshold
             is 4.0: a card at threat 7.0 is counterable and its blank is
             categorically not.

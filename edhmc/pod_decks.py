@@ -11,7 +11,7 @@ creatures came from a pool that never ran out and whose removal was a rate a
 turn.
 
 ITS TURN, in `opponents._pod_seat_round`'s order: `untap`, `upkeep`,
-`draw_step`, `main1` (land, ramp, planeswalkers), its route pieces, `removal`,
+`draw_step`, `main1` (land, ramp, planeswalkers), `removal`,
 `haste`; combat; `main2` (its commander, then whatever is dearest), `cleanup`.
 
 THE JUDGEMENTS, said out loud. The dearest thing it can pay for comes first,
@@ -20,8 +20,7 @@ is worth `pod_answer_bar`, and an instant waits for something better when that
 costs no play. A wrath is cast when the strongest board against it outweighs
 its own by `pod_wipe_margin` power. From `KEEP_UP_FROM` mana a player with a
 counterspell keeps its mana up. A tutor finds the dearest card it can cast
-next turn. A route's pieces are cards of this deck, held until the clock says
-they come down. The land it plays or searches for is the one that lets it cast
+next turn. The land it plays or searches for is the one that lets it cast
 the most of its hand (`pod_colours`).
 
 CRN: the deck, its shuffle and its mulligans are the opponent's own stream,
@@ -110,7 +109,6 @@ class Deck:
         self.head, self.hand, self.library = head, hand, library
         self.graveyard, self.lands = [], 0
         self.held = []          # flash creatures its mana is up for
-        self.pieces = []        # its route's cards, None once played
         self.drew = 0           # cards drawn since its last untap step,
         self.before = 0         # and between the two before that
         self.struck = ([], [])  # bodies that attacked, and that hit a player
@@ -143,16 +141,15 @@ class Deck:
         self.swung, self.landed, self.stopped = [], [], []   # one, who
         self.at_most = False    # attacked, dealt damage, was blocked, and
         #                         whether at the player with the most life
-        self.wins = False       # `pod_wins`: is it on, its deck's combos, the
-        self.combos, self.in_hand = (), ()   # cards they want in hand; which
+        # `pod_wins`: its deck's combos, the cards they want in hand; which
+        self.combos, self.in_hand = (), ()
         W.new_turn(self)        # it tried this turn, has it a mana loop, is
         self.approached = False  # it going off, and Approach once cast
 
 
 def on(cfg) -> bool:
     return bool(OPP.pod_knob(cfg, "pod_real_decks") and PP.on(cfg)
-                and OPP.pod_knob(cfg, "pod_bodies")
-                and cfg.get("pod_seat_turns", True))
+                and OPP.pod_knob(cfg, "pod_bodies"))
 
 
 def cards() -> list:
@@ -167,8 +164,8 @@ def cards() -> list:
 # --------------------------------------------------------------------------
 def classes(bracket) -> dict:
     """The bracket's decks by ARCHETYPE, each a running table by how many
-    decks the commander leads. `make_pod` rolls an archetype (it decides the
-    kill's kind and clock); the deck must be one of that kind, so the lists
+    decks the commander leads. `make_pod` rolls an archetype (it scales its
+    rates); the deck must be one of that kind, so the lists
     are ranked and cut at `ARCHETYPE_WEIGHTS`: control has the most wraths,
     counterspells and removal; of the rest aggro has the most power of
     creatures that attack; of the rest combo the most tutors and drawn
@@ -209,7 +206,7 @@ KIND = {"land": "land", "ramp": "ramp"}
 
 def deal(cfg, seed, opps) -> None:
     """Before the game: each opponent's deck, shuffled, its mulligans taken
-    (`opponents.opening_hand`), its commander, and its route's cards."""
+    (`opponents.opening_hand`), its commander, and its combos."""
     table = cards()
     for i, o in enumerate(opps):
         r = random.Random((seed * 1000003) ^ (0xDEC45 + 7919 * i))
@@ -237,13 +234,7 @@ def deal(cfg, seed, opps) -> None:
         if OPP.pod_knob(cfg, "pod_commanders"):
             o.commander = head.leader
         o.mana_rows = [OPP.PodMana(0.0, 0, 0.0, 0.0)]
-        if W.on(cfg):
-            W.deal(o, [table[k] for k in lst])
-        elif o.pieces:
-            o.pieces, o.deck.pieces = route_cards(o, r)
-            o.rearm_routes = tuple(
-                tuple(as_piece(p, pick_type(o.deck.library, p.type, r))
-                      for p in ps) for ps in o.rearm_routes)
+        W.deal(o, [table[k] for k in lst])
 
 
 def playable(hand) -> bool:
@@ -254,60 +245,9 @@ def playable(hand) -> bool:
     return not cheap or any(CO.fits(pool, c.needs) for c in cheap)
 
 
-def pick_type(where, kind, r):
-    letter = {"Creature": "C"}.get(kind) or PP.LETTER[kind]
-    fits = [c for c in where if letter in c.types and c.kind != "land"
-            and c.mv > 0]
-    return fits[r.randrange(len(fits))] if fits else None
-
-
-def as_piece(p, card):
-    """Route piece `p` as this card: its cost, size, keywords and body."""
-    if card is None:
-        return p
-    p = p._replace(mv=card.mv)
-    if card.body is not None:
-        b = card.body
-        return p._replace(toughness=b.toughness, ward=b.ward, body=b,
-                          hardy="indestructible" in b.kw)
-    return p._replace(hardy=card.data[5]) if card.kind == "perm" else p
-
-
-def route_cards(o, r) -> tuple:
-    """The route's pieces as cards of the deck. The clock says when each comes
-    down, so it is one of the cards the opponent has seen by then: when none
-    of the type is, one from deeper changes places with a card that is."""
-    d, out, own = o.deck, [], []
-    for p, lands in zip(o.pieces, o.piece_lands):
-        n = max(1, int(lands))
-        seen = [c for c in d.hand + d.library[:n]
-                if not any(c is x for x in own)]
-        card = pick_type(seen, p.type, r)
-        if card is None:
-            card = pick_type(d.library[n:], p.type, r)
-            if card is not None:
-                at = next(k for k in range(n, len(d.library))
-                          if d.library[k] is card)
-                swap = [k for k in range(min(n, len(d.library)))
-                        if d.library[k].kind != "land"
-                        and not any(d.library[k] is x for x in own)]
-                if swap:
-                    to = swap[r.randrange(len(swap))]
-                    lib = d.library
-                    lib[to], lib[at] = lib[at], lib[to]
-        out.append(as_piece(p, card))
-        own.append(card)
-    return tuple(out), own
-
-
 # --------------------------------------------------------------------------
 # Its zones
 # --------------------------------------------------------------------------
-def reserved(o, card) -> bool:
-    """Held for its route."""
-    return any(card is c for c in o.deck.pieces)
-
-
 def drop(where, card) -> bool:
     for k, c in enumerate(where):
         if c is card:
@@ -353,14 +293,12 @@ def discard(g, o, n=1) -> int:
 
 def worst(g, o):
     """The card it needs least: a land past `RAMP_UNTIL`, then what costs
-    more than it will have for turns, then the cheapest blank, its route and
-    its answers last."""
+    more than it will have for turns, then the cheapest blank, its
+    answers last."""
     d = o.deck
     have = d.lands + 2
 
     def key(c):
-        if reserved(o, c):
-            return 9, 0
         if c.kind == "land":
             return (0 if d.lands >= RAMP_UNTIL else 5), 0
         if c.mv > have + 2:
@@ -592,7 +530,7 @@ def ramp(g, o) -> None:
     (`main2`)."""
     d = o.deck
     while d.lands + rock_mana(o) < RAMP_UNTIL and o.alive:
-        opts = [c for c in d.hand if is_ramp(c) and not reserved(o, c)
+        opts = [c for c in d.hand if is_ramp(c)
                 and CO.can_pay(o, c)]
         if not opts:
             break
@@ -641,13 +579,6 @@ def spell_threat(card) -> float:
     elif any(e[0] == "wear" and e[1] for e in card.statics):
         out = max(out, WORN_THREAT)
     return min(TOP_THREAT, out + 2.0 * (card.kind == "finisher"))
-
-
-def piece_threat(p) -> float:
-    """A piece of a rival's kill on the battlefield: a card that wins a game
-    is one that keeps doing something, and a creature's power with it."""
-    return min(TOP_THREAT, BUSY_THREAT + BUSY_THREAT_PER_MV * p.mv) + (
-        p.body.power if p.body is not None else 0)
 
 
 def rivals_counter(g, o, card) -> bool:
@@ -748,8 +679,7 @@ def lives(g, o, card) -> bool:
 def options(g, o, mana) -> list:
     """The cards it would cast now for their own sake."""
     return [c for c in o.deck.hand + SX.top_spell(o)
-            if not reserved(o, c)
-            and (c.kind in ("creature", "perm", "spell", "ramp")
+            if (c.kind in ("creature", "perm", "spell", "ramp")
                  or c.kind == "finisher" and TR.another_turn(o, c))
             and CO.can_pay(o, c, mana)
             and not any(c is h for h in o.deck.held)
@@ -884,25 +814,6 @@ def cleanup(g, o) -> None:
     TR.end_of_turn(g, o)
 
 
-def play_piece(g, o, k) -> None:
-    """Piece k of its route comes down: its card leaves the hand (or was
-    found). One that comes back after your answer is another card of the
-    hand, the dearest of its type, else the least it holds."""
-    d = o.deck
-    card = d.pieces[k] if k < len(d.pieces) else None
-    if card is not None:
-        d.pieces[k] = None
-        if not drop(d.hand, card) and drop(d.library, card):
-            g.m["pod_pieces_found"] += 1
-        EV.tell(g, "cast", o, EV.of_card(card))
-        return
-    spare = [c for c in d.hand if c.kind != "land" and not reserved(o, c)]
-    if spare:
-        letter = {"Creature": "C"}.get(o.pieces[k].type) or PP.LETTER.get(
-            o.pieces[k].type, "C")
-        drop(d.hand, max(spare, key=lambda c: (letter in c.types, -c.mv)))
-
-
 # --------------------------------------------------------------------------
 # Its answers. `a` is a card's "answer" data: (scope, fate, types, how many,
 # toughness at most, mana value at least, overload cost)
@@ -990,26 +901,23 @@ def removal(g, i) -> None:
     o = g.opponents[i]
     if not o.alive:
         return
-    if not OPP.KL.going_in(g, o):
-        for card in [c for c in o.deck.hand if c.kind == "answer"
-                     and not reserved(o, c)]:
-            a = card.data
-            if a[0] == "one" and a[6] and a[6] <= o.mana_left:
-                a, cost = ("theirs",) + a[1:], a[6]        # overloaded
-            elif a[0] in ("all", "theirs"):
-                cost = SX.cost(o, card)
-            else:
-                continue
-            if cost > o.mana_left + 1e-9 or not wrath_wanted(g, o, a) or (
-                    a is card.data and not CO.can_pay(o, card)):
-                continue
-            spend_answer(g, o, card, cost, "wipe")
-            sweep(g, o, a, rolls(g, i), card.name)
-            trigger(g, o, card, "cast")
-            break
+    for card in [c for c in o.deck.hand if c.kind == "answer"]:
+        a = card.data
+        if a[0] == "one" and a[6] and a[6] <= o.mana_left:
+            a, cost = ("theirs",) + a[1:], a[6]        # overloaded
+        elif a[0] in ("all", "theirs"):
+            cost = SX.cost(o, card)
+        else:
+            continue
+        if cost > o.mana_left + 1e-9 or not wrath_wanted(g, o, a) or (
+                a is card.data and not CO.can_pay(o, card)):
+            continue
+        spend_answer(g, o, card, cost, "wipe")
+        sweep(g, o, a, rolls(g, i), card.name)
+        trigger(g, o, card, "cast")
+        break
     for card in sorted((c for c in o.deck.hand if c.kind == "answer"
-                        and c.data[0] in ("one", "edict")
-                        and not reserved(o, c)), key=lambda c: c.mv):
+                        and c.data[0] in ("one", "edict")), key=lambda c: c.mv):
         if OPP.game_over(g) or not o.alive:
             return
         if CO.can_pay(o, card):
@@ -1087,7 +995,7 @@ def held_instants(g, o) -> list:
     if SX.quiet(g, but=o):
         return []
     return [c for c in o.deck.hand if c.kind == "answer" and c.instant
-            and c.data[0] == "one" and not reserved(o, c)
+            and c.data[0] == "one"
             and CO.can_pay(o, c)]
 
 
@@ -1388,25 +1296,16 @@ def tutor(g, o, by=None) -> None:
     card a winning combo lacks (§0z374)."""
     d = o.deck
     most = d.lands + rock_mana(o) + 1
-    if d.wins:
-        reach = W.reach_of(by)
-        card = W.missing_one(g, o, reach)
-        if card is None:
-            fits = [c for c in d.library if W.finds(reach, c)
-                    and (c.kind == "land") == (reach[0] == "?")]
-            card = max((c for c in fits if c.kind == "land" or c.mv <= most
-                        and (c.effects or c.kind in ("creature", "answer",
-                                                     "counter"))),
-                       key=lambda c: c.mv, default=None)
-        if card is not None:
-            drop(d.library, card)
-            d.hand.append(card)
-            g.m["pod_tutored"] += 1
-        return
-    fits = [c for c in d.library if c.kind != "land" and c.mv <= most
-            and (c.effects or c.kind in ("creature", "answer", "counter"))]
-    if fits:
-        card = max(fits, key=lambda c: c.mv)
+    reach = W.reach_of(by)
+    card = W.missing_one(g, o, reach)
+    if card is None:
+        fits = [c for c in d.library if W.finds(reach, c)
+                and (c.kind == "land") == (reach[0] == "?")]
+        card = max((c for c in fits if c.kind == "land" or c.mv <= most
+                    and (c.effects or c.kind in ("creature", "answer",
+                                                 "counter"))),
+                   key=lambda c: c.mv, default=None)
+    if card is not None:
         drop(d.library, card)
         d.hand.append(card)
         g.m["pod_tutored"] += 1

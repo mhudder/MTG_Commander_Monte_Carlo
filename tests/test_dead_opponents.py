@@ -1,43 +1,35 @@
 #!/usr/bin/env python3
-"""Eliminated opponents take no turns (§0z133; `dead_opponents_act`).
+"""Eliminated opponents take no turns (§0z133).
 
     python -m tests.test_dead_opponents
     python -m tests.test_dead_opponents --mutate   # 3 mutations, exact sets
 
-An eliminated player is out of the game. Five sites let one act anyway, by
-omission: `opponents_act` regrew its board and rolled its spot removal,
-artifact removal and wraths at you, and counted its threat when a living
-opponent chose a target; `countered` let it spend a counterspell; the
-"weakest board" `damage_through` defaults to ranged over the dead; rendmaw's
-Ezuri's Predation aimed at seat 0 dead or alive; lorehold opened a window on
-every opponent's turn, the dead ones' included. Each case runs both rules:
-`dead_opponents_act=False` (the fix) and True (the old loops).
+An eliminated player is out of the game (800.4a): it takes no turn, its
+threat is not counted when a living opponent picks a target, it casts no
+counterspell, its board blocks nothing, and your effects do not reach it.
 
 CASES
-  A  a dead opponent whose removal rolls fire (its wrath held back, which
-     would also clear the board it regrows): under the fix its board stays
-     empty and your creature survives; under the old rule it regrows and
-     its spot removal takes the creature
+  A  a dead opponent whose removal roll fires (its wrath held back, which
+     would also clear the board it regrows): its board stays empty and your
+     creature survives the pod's round
   B  a living opponent's spot removal, its share roll set between the share
-     with the dead counted and without: the fix aims it at you, the old
-     rule at a rival
-  C  a dead blue opponent with a counterspell left: the old rule counters
-     your spell, the fix does not
+     with the dead counted and without: it is aimed at you
+  C  a dead blue opponent with a counterspell left does not counter
   D  `damage_through` with no defender named: the weakest LIVING board
-     blocks your attacker; on the old rule the dead player's empty board
-     lets it through
+     blocks your attacker
   E  `acting` -- the pod's turns, lorehold's windows: two with one player
-     out, three on the old rule
-  F  Ezuri's Predation with seat 0 dead: the Horrors are sized off and fight
-     the living (fix only)
+     out
+  F  Ezuri's Predation with seat 0 dead: the Horrors are sized off and
+     fight the living
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
-  the dead always act (dead_act -> True)          -> A, B, C, D, E, F
-  the dead never act (dead_act -> False)          -> A, B, C, D, E
-  acting counts every seat                        -> E, F
+  `living` counts every seat                        -> D, E, F
+  a player at 0 life keeps its seat (`alive` set)   -> A, B, C
+  `acting` counts every seat                        -> E, F
+    (written as E alone and corrected after the run (§0z14): Ezuri's
+    Predation reads `acting` too)
 
-UNMUTATED (§0z15): every case reads `dead_act`, so the first two mutations
-are the whole switch; F has no old-rule half (it was seat 0 regardless).
+UNMUTATED (§0z15): nothing; every case fails under one of the three.
 """
 import random
 import sys
@@ -50,10 +42,10 @@ from edhmc.experiment import DEFAULT_CFG, POD_PRE_V4
 
 # Written on the pod before §0z140 and pinning that pod's mechanism: the
 # old pod named, so POD_V4 becoming the default does not move it.
-# And item 45 off (§0z222): the old pod held no answers and ended the game
-# on a kill, which these cases read.
-DEFAULT_CFG = dict(DEFAULT_CFG, **POD_PRE_V4, route_kills=False,
-                   pod_attacks_walkers=False, held_answers=False)
+# And item 45 off (§0z222): the old pod held no answers, which these cases
+# read.
+DEFAULT_CFG = dict(DEFAULT_CFG, **POD_PRE_V4, pod_attacks_walkers=False,
+                   held_answers=False)
 
 # §0z243: THE POD BEFORE ITEM 50'S FLIP, NAMED. This file pins a mechanism
 # that is not the pod's mana, on opponents set up by hand with none; under
@@ -64,6 +56,8 @@ from edhmc.experiment import POD_PRE_ITEM50 as _PRE_ITEM50  # noqa: E402
 DEFAULT_CFG = dict(DEFAULT_CFG, **_PRE_ITEM50)
 
 MUTATE = "--mutate" in sys.argv
+# The mutation that leaves an eliminated player its seat: `alive` never cleared.
+KEEP_SEAT = False
 PASS, FAIL = [], []
 
 
@@ -74,9 +68,9 @@ def check(label, got, want):
           + ("" if ok else f"   got {got!r}, want {want!r}"))
 
 
-def game(old):
+def game():
     deck, cmd = RM.build()
-    g = RM_.Game(list(deck), cmd, dict(DEFAULT_CFG, dead_opponents_act=old),
+    g = RM_.Game(list(deck), cmd, dict(DEFAULT_CFG),
                 random.Random(1), seed_for_pod=1)
     g.board = EN.Board()
     g.hand, g.graveyard = [], []
@@ -86,7 +80,7 @@ def game(old):
     for o in g.opponents:
         o.life, o.creatures, o.alive, o.counters_left = 40.0, 3.0, True, 0
     dead = g.opponents[0]
-    dead.alive, dead.life, dead.creatures = False, 0.0, 0.0
+    dead.alive, dead.life, dead.creatures = KEEP_SEAT, 0.0, 0.0
     # every roll a miss, except where a case sets one
     g.opp_rolls = [[[0.99] * OPP.N_SLOTS for _ in g.opponents]
                    for _ in range(30)]
@@ -103,56 +97,42 @@ def run_cases():
     global PASS, FAIL
     PASS, FAIL = [], []
 
-    out = []
-    for old in (False, True):
-        g = game(old)
-        g.board.append(body())
-        g.opp_rolls[6][0] = [0.0] * OPP.N_SLOTS        # the dead seat fires:
-        g.opp_rolls[6][0][2] = 0.99                    # removal, not a wrath
-        OPP.opponents_act(g)
-        out.append((len(g.board), g.opponents[0].creatures > 0))
-    check("A the dead do not act; on the old rule they regrow and remove",
-          out, [(1, False), (0, True)])
+    g = game()
+    g.board.append(body())
+    g.opp_rolls[6][0] = [0.0] * OPP.N_SLOTS            # the dead seat fires:
+    g.opp_rolls[6][0][2] = 0.99                        # removal, not a wrath
+    OPP.pod_phase(g)
+    check("A the dead do not act: no board regrown, nothing removed",
+          (len(g.board), g.opponents[0].creatures > 0), (1, False))
 
-    out = []
-    for old in (False, True):
-        g = game(old)
-        g.board.append(body())
-        live, other = g.opponents[1], g.opponents[2]
-        with_dead = OPP.your_share(g, live, [g.opponents[0], other])
-        without = OPP.your_share(g, live, [other])
-        g.opp_rolls[6][1][0] = 0.0                     # its spot removal fires
-        g.opp_rolls[6][1][3] = (with_dead + without) / 2
-        OPP.opponents_act(g)
-        out.append((without > with_dead, len(g.board)))
-    check("B a living opponent's share no longer counts the dead",
-          out, [(True, 0), (True, 1)])
+    g = game()
+    g.board.append(body())
+    live, other = g.opponents[1], g.opponents[2]
+    with_dead = OPP.your_share(g, live, [g.opponents[0], other])
+    without = OPP.your_share(g, live, [other])
+    g.opp_rolls[6][1][0] = 0.0                         # its spot removal fires
+    g.opp_rolls[6][1][3] = (with_dead + without) / 2
+    OPP.pod_phase(g)
+    check("B a living opponent's share does not count the dead",
+          (without > with_dead, len(g.board)), (True, 0))
 
-    out = []
-    for old in (False, True):
-        g = game(old)
-        g.opponents[0].counters_left = 1
-        g.counter_rolls = [[[0.0] * 3 for _ in range(OPP.N_COUNTER_SLOTS)]
-                           for _ in range(30)]
-        spell = EN.Card(name="Big Spell", types=frozenset({"Sorcery"}),
-                        threat=9.0)
-        out.append(OPP.countered(g, spell, 0))
-    check("C a dead player's counterspell: never under the fix",
-          out, [False, True])
+    g = game()
+    g.opponents[0].counters_left = 1
+    g.counter_rolls = [[[0.0] * 3 for _ in range(OPP.N_COUNTER_SLOTS)]
+                       for _ in range(30)]
+    spell = EN.Card(name="Big Spell", types=frozenset({"Sorcery"}),
+                    threat=9.0)
+    check("C a dead player casts no counterspell",
+          OPP.countered(g, spell, 0), False)
 
-    out = []
-    for old in (False, True):
-        g = game(old)
-        g.opponents[1].creatures, g.opponents[2].creatures = 5.0, 6.0
-        out.append(OPP.damage_through(g, [body(5)]))
-    check("D the weakest LIVING board blocks; the dead let it through",
-          out, [0.0, 5.0])
+    g = game()
+    g.opponents[1].creatures, g.opponents[2].creatures = 5.0, 6.0
+    check("D the weakest LIVING board blocks",
+          OPP.damage_through(g, [body(5)]), 0.0)
 
-    check("E acting: two seats with one out, three on the old rule",
-          [len(OPP.acting(game(False))), len(OPP.acting(game(True)))],
-          [2, 3])
+    check("E acting: two seats with one out", len(OPP.acting(game())), 2)
 
-    g = game(False)
+    g = game()
     g.opponents[1].creatures, g.opponents[2].creatures = 2.0, 5.0
     EN.run_etb(g, EN.Permanent(card=RM.EZURIS_PREDATION, sick=False))
     horrors = sum(1 for p in g.board if p.card.name.startswith("Horror")
@@ -173,19 +153,18 @@ def main() -> int:
 
     print("MUTATION RUN -- exact sets\n")
     muts = {
-        "the dead always act":
-            ({"A", "B", "C", "D", "E", "F"}, OPP, "dead_act",
-             lambda g: True),
-        "the dead never act":
-            ({"A", "B", "C", "D", "E"}, OPP, "dead_act", lambda g: False),
+        "living counts every seat":
+            ({"D", "E", "F"}, OPP, "living", lambda g: list(g.opponents)),
+        "a player at 0 life keeps its seat":
+            ({"A", "B", "C"}, sys.modules[__name__], "KEEP_SEAT", True),
         "acting counts every seat":
             ({"E", "F"}, OPP, "acting", lambda g: list(g.opponents)),
     }
     bad = 0
-    for label, (want, mod, name, fn) in muts.items():
+    for label, (want, mod, name, stand_in) in muts.items():
         print(f"-- {label}")
         orig = getattr(mod, name)
-        setattr(mod, name, fn)
+        setattr(mod, name, stand_in)
         try:
             broke = run_cases()
         finally:

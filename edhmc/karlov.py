@@ -4,7 +4,7 @@ edhmc.karlov — a lifegain/drain engine for Karlov of the Ghost Council.
     Karlov of the Ghost Council  {W}{B}  2/2
       Whenever you gain life, put two +1/+1 counters on Karlov.
       {W}{B}, Remove six +1/+1 counters: exile target creature.
-                                        [a route piece, §0z155]
+                                        [at a pod creature, §0z155]
 
 THE CENTRAL MODELLING FACT
 --------------------------
@@ -40,23 +40,17 @@ WIN CONDITIONS (five, and they are the deck's identity), by `win_route`
 
 from __future__ import annotations
 
-import random
 
-from edhmc.engine import (cycle_step, static_walker_plus, cleanup_step,
-                          late_land_drop, remove_card, BaseGame,
-                          drew_from_empty, lookahead_pick, cast_rank, Metrics,
-                          london_mulligan, Board, Card, Permanent, can_pay,
-                          spend, play_land, run_etb,
-                          engine_cfg, choose_mode_cost, lazy_pay_of,
-                          largest_x, x_cost, devotion as EN_devotion,
-                          CRNStreams, crn_random, crn_randrange, crn_shuffle,
-                          make_rng, pearl_collector_trigger,
-                          pearl_collector_lifelink, perpetual_lifelink,
-                          enter_land, after_land_enters,
-                          vault_of_the_archangel, vault_active,
-                          sun_titan_pick, stack_top, tutor_take, land_tax,
-                          walker_ready, draw_is_safe, enter_loyalty,
-                          want_order, turn_knob, run_game)
+from edhmc.engine import (
+    cycle_step, static_walker_plus, cleanup_step, late_land_drop, remove_card,
+    BaseGame, drew_from_empty, lookahead_pick, cast_rank, Metrics, Board, Card,
+    Permanent, can_pay, spend, play_land, run_etb, engine_cfg,
+    choose_mode_cost, lazy_pay_of, largest_x, x_cost, devotion as EN_devotion,
+    CRNStreams, crn_random, crn_shuffle, make_rng, pearl_collector_trigger,
+    pearl_collector_lifelink, perpetual_lifelink, enter_land,
+    after_land_enters, vault_of_the_archangel, vault_active, sun_titan_pick,
+    stack_top, tutor_take, land_tax, walker_ready, draw_is_safe, enter_loyalty,
+    want_order, turn_knob, run_game)
 from edhmc import engine as EN
 from edhmc import opponents as OPP
 from edhmc import pod_decks as PD
@@ -237,12 +231,6 @@ class KarlovGame(BaseGame):
             return 2 if have_a and not have_b else 0
         return 0
 
-    @property
-    def pod_pieces_per_seat(self) -> bool:
-        """Run `pod_pieces_window` in EVERY seat's main phase, aimed at that
-        seat's pieces (`opponents.landing_piece`), not once a round (§0z179)."""
-        return seat_pod(self)
-
     # YOUR COMBAT, READ BEFORE IT (§0z189). `combat` starts from this list and
     # sets `combat_declared` before its hold-back, and the untap step clears
     # it, so `opponents.planned_attack` reads main phase 1's crack-back with
@@ -297,10 +285,10 @@ class KarlovGame(BaseGame):
             bonds_drain(self, o, int(n))
 
     def pod_pieces_window(self) -> None:
-        """`opponents.pod_phase`'s optional hook, right after
-        `respond_to_pieces`: an answer on top of the library, cast through
-        Bolas's Citadel at a piece landing for an opponent going off
-        (§0z160, `citadel_pod_window`). No-op without the Citadel."""
+        """`pod_wins.stopped`'s optional hook: an answer on top of the
+        library, cast through Bolas's Citadel at a piece of the loop an
+        opponent is going off with (§0z160, `citadel_pod_window`). No-op
+        without the Citadel."""
         citadel_pod_window(self, "pieces")
 
     def pay_from(self, cost, units, idx):
@@ -676,8 +664,7 @@ class KarlovGame(BaseGame):
 
     def turn_pod(self, extra=False):
         if self.cfg.get("opponents", True):
-            # One order for six engines (§0z30): damage, clocks, THEN removal.
-            # This engine ran removal first until 2026-09-17.
+            # One order for every engine (§0z30, `opponents.pod_phase`).
             self.pod_spells = 0
             OPP.pod_phase(self, before_act=None if seat_pod(self)
                           else opponent_activity)
@@ -954,17 +941,17 @@ KARLOV_EXILE = OPP.answer_reach("exile target creature")
 def karlov_exile_step(g) -> int:
     """KARLOV: "{W}{B}, Remove six +1/+1 counters: Exile target creature."
     THE OWNER'S POLICY (2026-10-23, §0z155): at the end of the pod's round,
-    with {W}{B} left untapped from your turn, at a creature route piece that
-    is out, aimed by `opponents.end_step_target` -- the held instants'
-    window and aim, after they have had it. As often as counters, mana and
-    targets last. `karlov_exile_keep` (0) is a counter reserve kept for
-    combat, a knob so it can be swept.
+    with {W}{B} left untapped from your turn, at a pod creature, aimed by
+    `opponents.answer_target` -- the held instants' window and aim, after they
+    have had it. As often as counters, mana and targets last.
+    `karlov_exile_keep` (0) is a counter reserve kept for combat, a knob so it
+    can be swept.
 
-    The cost is charged: six counters are six power and toughness
-    `power_of` and `toughness_of` no longer add. What it is blind to: the pod's blockers (`bodies`) are never its
-    target, and the mana is what the turn LEFT -- Syr Konrad's mill and the
-    other end-of-turn sinks spend theirs first, and nothing holds {W}{B}
-    back for it. MODEL-BLIND under `pod_threats=False`, where there is no
+    The cost is charged: six counters are six power and toughness `power_of`
+    and `toughness_of` no longer add. What it is blind to: the mana is what the
+    turn LEFT -- Syr Konrad's mill and the other end-of-turn sinks spend theirs
+    first, and nothing holds {W}{B} back for it. MODEL-BLIND under
+    `pod_threats=False`, where there is no
     piece to exile."""
     if (not g.cfg.get("karlov_exile", True) or g.result is not None
             or not OPP.pod_threats_on(g)
@@ -982,7 +969,7 @@ def karlov_exile_step(g) -> int:
         return g.karlov_counters + max(0, extra)
     n = 0
     while held() >= 6 + keep:
-        pick = OPP.end_step_target(g, KARLOV_EXILE, {"W": 1, "B": 1})
+        pick = OPP.answer_target(g, KARLOV_EXILE)
         if pick is None or not pay_cost(g, {"W": 1, "B": 1}):
             break
         own = min(6, g.karlov_counters)
@@ -1477,7 +1464,7 @@ def pod_events_on(g) -> bool:
     OWN events drive this deck's pod payoffs, in place of the flat rates
     `opp_creatures_per_turn` (0.7) and `opp_spells_per_turn` (1.2), which
     are kept for the OFF leg. Each body as it enters
-    (`opponents.bodies_entered`) and each creature route piece as it is
+    (`opponents.bodies_entered`) and each creature permanent as it is
     cast are an opponent's creature entering; each spell the pod casts
     (`opponents.pod_cast`, on any player's turn, yours included) is an
     opponent's spell, with its kind -- so Kambal's "noncreature" is the
@@ -1488,10 +1475,8 @@ def pod_events_on(g) -> bool:
 
     JUDGEMENTS, said out loud. A pod token is a creature entering -- it is
     at a table, and a body carries no token flag in any case. A creature
-    piece enters as it is cast (KEPT BY THE OWNER 2026-11-29, "yes"; it is
-    most of what the switch adds on the creature side): one countered by `respond_to_pieces` (only
-    for an opponent going off) is counted anyway, an overstatement of the
-    0.6 or so creature pieces a game that are countered at all."""
+    permanent enters as it is cast (KEPT BY THE OWNER 2026-11-29, "yes"), so
+    one that is countered is counted anyway, an overstatement."""
     return g.cfg.get("karlov_pod_events", True)
 
 
@@ -1544,8 +1529,7 @@ def flat_activity(g, creatures, spells) -> None:
 def pod_bodies_entered(g, o, n) -> None:
     """`opponents.bodies_entered`'s hook: `n` of `o`'s bodies entered.
 
-    The counters here (`pod_bodies_heard`, `pod_spells_heard`,
-    `pod_pieces_entered`) count only what a payoff of their kind was out to
+    The counters here (`pod_bodies_heard`, `pod_spells_heard`) count only what a payoff of their kind was out to
     hear -- so a game in which no payoff heard anything has the OFF leg's
     output, key for key, and the identity check (`payoff_heard`) holds on
     every key. Every body and every spell is 16.8 and 25.6 a game
@@ -1561,19 +1545,13 @@ def pod_bodies_entered(g, o, n) -> None:
 
 
 def pod_spell_cast(g, o, what, piece) -> None:
-    """`opponents.pod_cast`'s hook: `o` cast a spell of kind `what`. A
-    creature route piece is also a creature entering (`pod_events_on`)."""
+    """`opponents.pod_cast`'s hook: `o` cast a spell of kind `what`
+    (`pod_events_on`)."""
     if not pod_events_on(g):
         return
-    creature = what == "body" or (what == "piece" and piece is not None
-                                  and piece.type == "Creature")
     if any(g.has(name) for name in OPP_SPELL_PAYOFFS):
         g.m["pod_spells_heard"] += 1
-    _opponent_spell(g, opp=o, noncreature=not creature)
-    if g.result is None and what == "piece" and creature:
-        if any(g.has(name) for name in OPP_ETB_PAYOFFS):
-            g.m["pod_pieces_entered"] += 1
-        creature_entered(g, mine=False, opp=o)
+    _opponent_spell(g, opp=o, noncreature=what != "body")
 
 
 def _opponent_spell(g, opp=None, noncreature=None) -> None:
@@ -1600,7 +1578,7 @@ def _opponent_spell(g, opp=None, noncreature=None) -> None:
 def seat_pod(g) -> bool:
     """Do karlov's stand-ins for the pod's turns run PER OPPONENT, inside its
     own turn (§0z179, `karlov_seat_pod`)? Only under the seat order."""
-    return (g.cfg.get("opponents", True) and g.cfg.get("pod_seat_turns", True)
+    return (g.cfg.get("opponents", True)
             and g.cfg.get("karlov_seat_pod", True))
 
 
@@ -1681,9 +1659,8 @@ def upkeep(g):
         # which runs the identical card -- the same drift §0u found in three
         # copies of the miracle discount, in a different place. §0i, §0z7.
         g.draw(1)
-        if g.cfg.get("charge_life_costs", True):
-            g.your_life -= 1
-            g.m["life_lost_to_own_cards"] += 1
+        g.your_life -= 1
+        g.m["life_lost_to_own_cards"] += 1
     if g.cfg.get("land_tax_shared", True):
         land_tax(g)                                  # §0z151
     elif g.has("Land Tax"):
@@ -1711,9 +1688,9 @@ def upkeep(g):
 
 def necro_floor(g) -> float:
     """The life Necropotence's buy keeps, by `necro_floor_mode` (§0z162):
-    "fixed" (the default) is `necro_life_floor` (10); "clock" is the pod's
-    clock, `opponents.clock_floor` with `necro_clock_pad` (1), the same
-    function and the same reading as Bolas's Citadel's floor (§0z161)."""
+    "fixed" (the default) is `necro_life_floor` (10); "clock" reads the
+    pod's next swing, `opponents.clock_floor` with `necro_clock_pad` (1), the
+    same function and the same reading as Bolas's Citadel's floor (§0z161)."""
     if turn_knob(g, "necro_floor_mode", "fixed") == "clock":
         return OPP.clock_floor(g, pad=turn_knob(g, "necro_clock_pad", 1.0))
     return turn_knob(g, "necro_life_floor", 10)
@@ -1772,8 +1749,7 @@ def necropotence_step(g):
     your last main phase you pay life for cards that reach your hand at the
     beginning of THIS turn's end step -- too late to cast this turn, which
     is why the pilot pays here rather than earlier. The amount is
-    `necropotence_cards`. Paying life is a COST, charged whatever
-    `charge_life_costs` says, as Bolas's Citadel's is. The cards are not
+    `necropotence_cards`. Paying life is a COST. The cards are not
     DRAWN, so Alhammarret's Archive does not double them and `cards_drawn`
     does not count them. The discard clause is live since §0z171: the
     cleanup step discards to seven, and `engine.put_discarded` exiles each
@@ -2025,7 +2001,7 @@ def check_combo(g):
             partner = True
     if partner and OPP.held_answers_on(g):
         # A6 (§0z221): the loop needs its first trigger, and a held answer
-        # goes in response at a piece. Re-check what is left after it.
+        # goes in response at a threat. Re-check what is left after it.
         OPP.held_answer_window(g, "combo", pieces=[
             p for p in g.board if p.card.name in COMBO_A_CARDS
             or p.card.name in COMBO_LOOP or p.card.name == "Vizkopa Guildmage"])
@@ -2662,12 +2638,11 @@ def citadel_pod_window(g, when: str) -> int:
 
     `when` is the window, and each matches the hand's (`opponents.py`):
 
-      "pieces"  a route piece is landing for an opponent who is GOING OFF
-                this round (`respond_to_pieces`'s window, before the clocks
-                fire): an answer on top that hits it is cast at it.
+      "pieces"  an opponent's combo is GOING OFF (`pod_wins.stopped`): an
+                answer on top that hits a piece of it is cast at it.
       "end"     the end of the pod's round (`end_step_answers`'s): an answer
-                on top is cast at a piece that is out (`end_step_target`'s
-                aim); any other instant on top -- Enlightened Tutor, Benevolent
+                on top is cast at what `answer_target` aims at; any other
+                instant on top -- Enlightened Tutor, Benevolent
                 Offering -- is cast for its own sake.
 
     An answer with nothing to hit is LEFT ON TOP: you draw it and hold it,
@@ -2676,8 +2651,7 @@ def citadel_pod_window(g, when: str) -> int:
     `citadel_value_floor`: going to 1 is a decision about winning on YOUR
     turn, and an instant on theirs does not win. A response is cast, so its
     cast triggers fire (Aetherflux counts the spells of THIS turn, the
-    pod's); the pod does not counter a response, as `respond_to_pieces`'
-    own responses are not countered. `citadel_pod_instants=False` is the old
+    pod's); the pod does not counter a response. `citadel_pod_instants=False` is the old
     main-phase-only dig."""
     if (not g.cfg.get("citadel_pod_instants", True) or g.result is not None
             or not g.has(CITADEL)):
@@ -2709,10 +2683,10 @@ def citadel_pod_window(g, when: str) -> int:
             break
         if when == "pieces":
             def aim():
-                return OPP.landing_piece(g, reach)
+                return OPP.W.target_now(g, reach)
         else:
             def aim():
-                return OPP.end_step_target(g, reach)
+                return OPP.answer_target(g, reach)
         if aim() is None:
             break
         g.library.pop()
@@ -2735,7 +2709,8 @@ def citadel_pod_window(g, when: str) -> int:
             if pick is None or not OPP.pay_ward(
                     g, OPP.aimed(*pick)):               # §0z343
                 break
-            OPP.remove_threat_piece(g, *pick)
+            OPP.remove_threat_piece(
+                g, *pick, OPP.PP.answer_fate(top.name, reach))
             OPP.pod_gift(g, pick[0], top.name)             # §0z241
         n += 1
     return n
@@ -3028,15 +3003,13 @@ def jitte_holder(g):
     existence (CR 400.7): unattached, no counters. The first version kept
     only the holder, so a returned Jitte rode the old holder free of its
     equip cost and took counters off its next attack. A holder that left
-    the battlefield is gone the same way. `jitte_stale_holder=True` restores
-    the old reading."""
+    the battlefield is gone the same way."""
     holder = getattr(g, "jitte_on", None)
     jp = jitte_perm(g)
     if holder is None or jp is None:
         return None
-    if (not g.cfg.get("jitte_stale_holder", False)
-            and (getattr(g, "jitte_bound", None) is not jp
-                 or not any(p is holder for p in g.board))):
+    if (getattr(g, "jitte_bound", None) is not jp
+            or not any(p is holder for p in g.board)):
         g.jitte_on = None
         g.jitte_bound = None
         g.jitte_counters = 0
@@ -3120,7 +3093,7 @@ def vizkopa_drains(g) -> int:
 
 def jitte_shrink(g) -> None:
     """The Jitte's "-1/-1 until end of turn" (§0z372). THE POLICY: only what
-    a removal spell would be spent on, a creature piece of a kill or an
+    a removal spell would be spent on, a creature of a combo or an
     engine, that the counters kill, the dearest first; every other counter
     is life (`jitte_minus` False: every counter). One with a ward is left
     alone: each counter would owe it again."""
@@ -3131,7 +3104,7 @@ def jitte_shrink(g) -> None:
         pick = OPP.answer_target(g, reach)
         if pick is not None and OPP.aimed(*pick).ward is None:
             need = OPP.aimed(*pick).toughness
-            OPP.remove_threat_piece(g, *pick)
+            OPP.remove_threat_piece(g, *pick, "dies")
         else:
             found = [(b.mv, -i, k, o) for i, o in enumerate(g.opponents)
                      if o.alive

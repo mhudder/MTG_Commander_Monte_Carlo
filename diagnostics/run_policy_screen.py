@@ -33,7 +33,6 @@ SHARED = {
     "your_chump_floor": [5, 20], "wipe_threshold": [1.0, 2.0],
     "wipe_gate_measure": ["power"], "counter_war_bar": [4.0, 8.0],
     "response_threat": [2.0, 6.0], "response_reserve": ["hold"],
-    "response_pieces": ["all"],
     "commander_aim": ["focus"], "split_blockers": ["untapped"],
     "answer_permanents": ["all"], "shock_life_floor": [5, 25],
     "pilot_life_value": [0.05], "mdfc_land_floor": [4, 6]}

@@ -2,7 +2,7 @@
 """§0z262: Teferi's Protection, its whole round, on the owner's policy.
 
     python -m tests.test_teferi
-    python -m tests.test_teferi --mutate   # 5 mutations, exact sets
+    python -m tests.test_teferi --mutate   # 4 mutations, exact sets
 
     "Until your next turn, your life total can't change and you gain
     protection from everything. All permanents you control phase out.
@@ -19,10 +19,10 @@ CASES (shilgengar; {2}{W} untapped unless said)
   T3 a wrath at two nontoken creatures: cast, the round live; at one: not
   T4 the round live: the pod's spot removal at you destroys nothing, and a
      wrath spares your creatures
-  T5 a drain kill at 30 life: cast, the round live, life unchanged, the
-     clock re-armed a round on
-  T6 the same kill at 50 life (over `kill_size` 40): not cast
-  T7 a combo kill: not stopped, the card stays in hand
+  T5 a combo's drain that would kill you: cast, the round live, your life
+     unchanged
+  T7 a combo that wins the game outright: not stopped, the card stays in
+     hand
   T8 the round ends as your next turn begins
   T9 the round live: the pod's chip damage leaves your life unchanged
 
@@ -32,8 +32,7 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   was `teferi_full=False`, Stage 3.4)        -> T2, T3, T5
   teferi_wipe_min at 1                       -> T1, T3
   phased_out always False                    -> T3, T4, T5, T8, T9
-  lethality ignored (kill_size 999)          -> T6
-  a combo kill treated as a drain            -> T7
+  a win read as a drain                      -> T7
 
 UNMUTATED (§0z15): none -- every case is reached by at least one.
 """
@@ -41,13 +40,13 @@ import sys
 
 import edhmc.engine as EN
 import edhmc.opponents as OPP
+import edhmc.pod_wins as W
 from tests import test_oracle_remainder as B
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
 EXTRA_CFG = {}
 CMD = B.LISTS["shilgengar"][1]
-ROUTES = ("drain", "combat")
 
 
 def check(label, got, want):
@@ -120,26 +119,16 @@ def run_cases():
 
     g = game()
     g.your_life = 30.0
-    o = g.opponents[0]
-    o.route = "drain"
-    saved = OPP.teferi_saves(g, o)
-    check("T5 a drain kill at 30: cast, live, life kept, re-armed",
-          (saved, live(g), g.your_life, o.kill_turn, g.hand),
-          (True, True, 30.0, OPP.pod_turn(g) + 1, []))
-
-    g = game()
-    g.your_life = 50.0
-    o = g.opponents[0]
-    o.route = "drain"
-    check("T6 at 50 life: not cast",
-          (OPP.teferi_saves(g, o), len(g.hand)), (False, 1))
+    W.give(g, g.opponents[0], "kill", None)
+    check("T5 a drain kill: cast, live, life kept",
+          (g.result, live(g), g.your_life, g.hand),
+          (None, True, 30.0, []))
 
     g = game()
     g.your_life = 30.0
-    o = g.opponents[0]
-    o.route = "combo"
-    check("T7 a combo kill: not stopped",
-          (OPP.teferi_saves(g, o), len(g.hand)), (False, 1))
+    W.give(g, g.opponents[0], "win", None)
+    check("T7 a win: not stopped",
+          (g.result, len(g.hand)), ("loss", 1))
 
     g = game()
     OPP.start_teferi(g)
@@ -167,7 +156,7 @@ def main() -> int:
 
     print("MUTATION RUN -- exact sets\n")
     real_phased = OPP.phased_out
-    real_saves = OPP.teferi_saves
+    real_give = W.give
 
     def set_cfg(v):
         EXTRA_CFG.clear()
@@ -179,13 +168,11 @@ def main() -> int:
     def set_phased(v):
         OPP.phased_out = v
 
-    def set_saves(v):
-        OPP.teferi_saves = v
+    def set_give(v):
+        W.give = v
 
-    def combo_as_drain(g, opp):
-        if getattr(opp, "route", None) == "combo":
-            opp.route = "drain"
-        return real_saves(g, opp)
+    def win_as_drain(g, o, what, combo):
+        real_give(g, o, "kill" if what == "win" else what, combo)
 
     muts = {
         "the old rule: an ordinary protection card": (
@@ -195,9 +182,8 @@ def main() -> int:
         "phased_out always False": (
             {"T3", "T4", "T5", "T8", "T9"}, set_phased, lambda g: False,
             real_phased),
-        "lethality ignored": ({"T6"}, set_cfg, {"kill_size": 999}, {}),
-        "a combo kill treated as a drain": (
-            {"T7"}, set_saves, combo_as_drain, real_saves),
+        "a win read as a drain": (
+            {"T7"}, set_give, win_as_drain, real_give),
     }
     bad = 0
     for label, (want, setter, value, restore) in muts.items():

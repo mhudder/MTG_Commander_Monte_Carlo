@@ -14,7 +14,7 @@ over pools built to reach the cases where the greedy colour phase decides.
 CASES
   A  `can_afford(cost, units)` is `can_pay(cost, units) is not None` on 20,000
      random pools and costs: mono, dual and five-colour units, empty units,
-     shared owners, both `legacy` and `surplus` settings, costs at and around
+     shared owners, both `surplus` settings, costs at and around
      the pool's size
   B  the shortcut falls back to the greedy when a unit makes two needed
      colours: {W,G} and {W,U} paying {W}{G} -- the greedy spends the {W,G} on
@@ -27,7 +27,7 @@ CASES
      the mode choice is under test, so no mutation of the shared-unit rule
      can reach C (written before the first run)
   D  `ManaUnits + []` is the pool it was added to -- units, owners, weights,
-     `legacy`, `surplus` -- which is why azusa's `main_phase` may skip it
+     `surplus` -- which is why azusa's `main_phase` may skip it
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   the shortcut ignores units shared between needed colours -> A, B
@@ -75,7 +75,6 @@ def random_pool(rng, size, palette=PALETTE):
     weights = [(rng.randrange(4), rng.randrange(3), rng.randrange(3))
                for _ in range(size)]
     return EN.ManaUnits(units, owners, weights,
-                        legacy=rng.random() < 0.2,
                         surplus=rng.random() < 0.8)
 
 
@@ -148,9 +147,8 @@ def run_cases():
     plus = pool + []
     check("D ManaUnits + [] is the same pool",
           (list(plus) == list(pool), plus.owners == pool.owners,
-           plus.weights == pool.weights, plus.legacy == pool.legacy,
-           plus.surplus == pool.surplus),
-          (True, True, True, True, True))
+           plus.weights == pool.weights, plus.surplus == pool.surplus),
+          (True, True, True, True))
     return set(FAIL)
 
 

@@ -115,7 +115,6 @@ def fresh_azusa(board=(), hand=(), library=None):
     g.turn = 7
     for o in g.opponents:
         o.life, o.creatures, o.bodies = 40.0, 0.0, []
-        o.pieces, o.piece_lands = (), []
     for c in board:
         g.board.append(EN.Permanent(card=c))
     return g

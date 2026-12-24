@@ -9,23 +9,24 @@ not on a cast alone.
     Angel of the Ruins: "When this creature enters, exile up to two target
     artifacts and/or enchantments."                    (Scryfall 2026-11-24)
 
-Both are route answers in the census (`opponents.ANSWERS`); on a CAST the
+Both are answers in the census (`opponents.ANSWERS`); on a CAST the
 ETB resolves from `opponents.countered` (`answer_pod_threat`). Every other
 entry -- the ultimate, Avacyn, Sun Titan, the upkeep and activated returns
 -- goes through `ShilgengarGame.make_permanent` without `cast=True`, and
 `opponents.answer_on_entry` resolves it there.
 
 CASES
-  A  Despair enters off the cast path, a creature piece out: the piece
+  A  Despair enters off the cast path, an opponent's creature out: it
      leaves, one entry answer
   B  Despair through `resolve` (the cast path, `cast=True`): no entry
-     answer, the piece stays -- the cast's ETB is `countered`'s, not this
+     answer, the creature stays -- the cast's ETB is `countered`'s, not this
   C  Ruins enters off the cast path, an artifact, an enchantment and a
-     creature piece out: the two noncreature pieces leave, the creature stays
-  D  Ruins with only a creature piece out: a whiff, counted, the piece stays
+     creature out: the two noncreature permanents leave, the creature stays
+  D  Ruins with only a creature out: a whiff, counted, the creature stays
   (E and F read `despair_etb_returns` / `ruins_etb_returns` False, the old
   cast-only ETBs; they went with the switches in Stage 3.4, §0z335.)
-  G  a real return path: Avacyn's end-step return of Despair takes the piece
+  G  a real return path: Avacyn's end-step return of Despair takes the
+     creature
   H  `check_etb_return_knobs`: the real set passes; a stray name and an ETB
      answer with no switch each raise
 
@@ -40,6 +41,8 @@ UNMUTATED (§0z15): none.
 import sys
 
 import edhmc.opponents as OPP
+import edhmc.pod_decks as PD
+import edhmc.pod_permanents as PP
 import edhmc.shilgengar as S
 from tests import test_oracle_remainder as B
 
@@ -47,9 +50,12 @@ MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
 DESPAIR = B.card("shilgengar", "Angel of Despair")
 RUINS = B.card("shilgengar", "Angel of the Ruins")
-CREATURE = OPP.ThreatPiece("Creature", 3, 3, 1)
-ARTIFACT = OPP.ThreatPiece("Artifact", 0, 3, 1)
-ENCHANTMENT = OPP.ThreatPiece("Enchantment", 0, 3, 1)
+CREATURE, ARTIFACT, ENCHANTMENT = "Creature", "Artifact", "Enchantment"
+# Cards of the pod's decks with no role of their own.
+PLAIN = {ARTIFACT: "Mindcrank", ENCHANTMENT: "Authority of the Consuls"}
+# The pod's real decks, any creature or permanent of theirs a target.
+TABLE = dict(pod_real_decks=True, pod_mana=True, pod_permanents=True,
+             answer_permanents="all")
 
 
 def check(label, got, want):
@@ -59,19 +65,36 @@ def check(label, got, want):
           + ("" if ok else f"   got {got!r}, want {want!r}"))
 
 
+def put(o, kind):
+    """A creature, or a real noncreature permanent, of opponent `o`."""
+    if kind == CREATURE:
+        o.bodies.append(OPP.PodBody(3, 3))
+        o.body_tapped.append(False)
+        o.creatures += 1.0
+        return
+    card = next(c for c in PD.cards() if c.name == PLAIN[kind])
+    perm = PP.PodPerm(card.data)
+    perm.card = card
+    o.perms.append(perm)
+
+
 def game(pieces, **kw):
-    """Your turn 3; opponent 0 holds `pieces`, every one out since round 0;
-    the other opponents hold none, so every aim is at opponent 0."""
-    g = B.fresh("shilgengar", **kw)
+    """Your turn 3; opponent 0 has `pieces` out and nothing else; the other
+    opponents have nothing, so every aim is at opponent 0."""
+    g = B.fresh("shilgengar", **{**TABLE, **kw})
     g.turn = 3
-    for i, o in enumerate(g.opponents):
-        o.pieces = tuple(pieces) if i == 0 else ()
-        o.piece_lands = [0] * len(o.pieces)
+    for o in g.opponents:
+        o.perms = []
+    for kind in pieces:
+        put(g.opponents[0], kind)
     return g, g.opponents[0]
 
 
 def out(g, o):
-    return tuple(o.pieces[k].type for k in OPP.present_pieces(g, o))
+    """What opponent `o` still has out, by card type."""
+    kind = {letter: t for t, letter in PP.LETTER.items()}
+    return (tuple(kind[p.types] for p in o.perms)
+            + (CREATURE,) * len(o.bodies))
 
 
 def raises(fn):
@@ -88,12 +111,12 @@ def run_cases():
 
     g, o = game((CREATURE,))
     g.make_permanent(DESPAIR)
-    check("A Despair off the cast path: the creature piece leaves",
+    check("A Despair off the cast path: the creature leaves",
           (out(g, o), g.m["entry_answers"]), ((), 1))
 
     g, o = game((CREATURE,))
     g.resolve(DESPAIR)
-    check("B Despair through resolve: no entry answer, the piece stays",
+    check("B Despair through resolve: no entry answer, the creature stays",
           (out(g, o), g.m["entry_answers"]), (("Creature",), 0))
 
     g, o = game((ARTIFACT, ENCHANTMENT, CREATURE))
@@ -103,14 +126,14 @@ def run_cases():
 
     g, o = game((CREATURE,))
     g.make_permanent(RUINS)
-    check("D Ruins with only a creature out: a whiff, the piece stays",
+    check("D Ruins with only a creature out: a whiff, it stays",
           (out(g, o), g.m["entry_answers_whiffed"]), (("Creature",), 1))
 
     g, o = game((CREATURE,))
     g.graveyard = [DESPAIR]
     g.avacyn_queue = [DESPAIR]
     g.avacyn_returns()
-    check("G Avacyn returns Despair: the piece leaves",
+    check("G Avacyn returns Despair: the creature leaves",
           (out(g, o), g.m["avacyn_returns"], g.m["entry_answers"]),
           ((), 1, 1))
 

@@ -101,7 +101,7 @@ def run_cases():
 
     g, o = game("Rhystic Study", mana=1.0, seat=0)
     O.pod_cast(g, o, "body")
-    O.pod_cast(g, o, "piece")
+    O.pod_cast(g, o, "perm")
     O.settle_pod_taxes(g, 0)
     check("A own turn: two spells, 1 left over -- one paid, one owed",
           (g.m["rhystic_paid"], O.pod_owed(g)["rhystic"], o.mana_left),
@@ -142,7 +142,7 @@ def run_cases():
     one_turn = O.pod_owed(g)["monologue"]
     g.turn = 7
     O.pod_cast(g, o, "body")
-    O.pod_cast(g, o, "piece")
+    O.pod_cast(g, o, "perm")
     check("E the second spell each turn: one a turn, a new turn another",
           [one_turn, O.pod_owed(g)["monologue"]], [1, 2])
 

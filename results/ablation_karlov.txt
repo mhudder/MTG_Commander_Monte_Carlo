@@ -101,8 +101,7 @@ card                                    damage T10          damage T20          
 Authority of the Consuls              +1.72+-0.16         +1.69+-0.19        +0.0177+-0.0031      both
       MODELLED: 'whenever a creature an opponent controls enters, you gain 1
       life', and 'creatures your opponents control enter tapped'
-      (`pod_statics.YOUR_TAPPERS`, §0z372). NOT: a creature piece of a kill route,
-      which is no body until it attacks. A floor.
+      (`pod_statics.YOUR_TAPPERS`, §0z372).
 Enlightened Tutor                     -1.45+-0.21         -1.87+-0.25        +0.0122+-0.0033      both
       MODELLED: an artifact or enchantment put on top, the shared want order's
       pick -- the missing half of the Exquisite Blood loop first, else priority.
@@ -117,14 +116,13 @@ Toxic Deluge                          +0.44+-0.12         +0.61+-0.15        +0.
       SYMMETRIC WIPE. Your half is faithful (destroyed through destroy(),
       honouring indestructible from this card's oracle text, §0z10); the
       opponents' half kills their bodies (§0z132, each a death the payoffs hear)
-      and, since POD_V4 is the default (§0z140), takes the route pieces it can
-      hit, which the wipe gate counts (§0z138), and what its text takes of their
-      other permanents (§0z344). The COST is modelled and the BENEFIT is an
+      and, since POD_V4 is the default (§0z140), takes what its text takes of
+      their other permanents (§0z344). The COST is modelled and the BENEFIT is an
       estimate.
 Umezawa's Jitte                       +0.35+-0.09         +0.42+-0.12        +0.0079+-0.0024      both
       MODELLED (item 24): equip {2} at the end of the first main phase, two charge
       counters whenever the holder attacks (it deals combat damage to a player or
-      to the pod's chump blocker), '-1/-1' on a kill piece or engine creature the
+      to the pod's chump blocker), '-1/-1' on a combo or engine creature the
       counters kill (`jitte_minus`, §0z372), and every other counter spent at once
       on 'you gain 2 life', one lifegain EVENT each. NOT: the +2/+2 mode (a policy
       choice -- an event is worth more here); and counters are lost with a holder
@@ -143,65 +141,53 @@ Blind Obedience                       +1.12+-0.13         +1.09+-0.15        +0.
       threat, which is how the table sees it, not the pilot's choice. 6 -> 9 moves
       it +0.0029 (T20 win rate, N=15,000 paired).
 Return to Dust                        +0.36+-0.09         +0.44+-0.11        +0.0068+-0.0022      both
-      MODELLED (§0z131; the default pod since §0z140): an answer to a kill ROUTE.
-      It removes a piece of an opponent's route of a kind its text can hit
-      (`opponents.ANSWERS`, derived from the removal census), which pushes that
-      kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. With no piece to hit it takes an opponent's engine instead,
-      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
-      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
-      (3), a judgement with no data that moves every answer's row by about a third
-      either way.
+      MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
+      its text can hit (`opponents.ANSWERS`, derived from the removal census), for
+      good: first a card of a combo that is most of the way there, else its
+      engine, permanent or creature; it is held until such a card is out, and an
+      instant answers a combo as it goes off. A plain body is never worth the card
+      (measured, §0z371).
 Swords to Plowshares                  +0.30+-0.11         +0.44+-0.14        +0.0067+-0.0026      both
-      MODELLED (§0z131; the default pod since §0z140): an answer to a kill ROUTE.
-      It removes a piece of an opponent's route of a kind its text can hit
-      (`opponents.ANSWERS`, derived from the removal census), which pushes that
-      kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. With no piece to hit it takes an opponent's engine instead,
-      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
-      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
-      (3), a judgement with no data that moves every answer's row by about a third
-      either way. NOT CHARGED: the life its controller gains (a route piece has no
-      power) -- a ceiling (§0z323).
+      MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
+      its text can hit (`opponents.ANSWERS`, derived from the removal census), for
+      good: first a card of a combo that is most of the way there, else its
+      engine, permanent or creature; it is held until such a card is out, and an
+      instant answers a combo as it goes off. A plain body is never worth the card
+      (measured, §0z371). NOT CHARGED: the life its controller gains -- a ceiling
+      (§0z323).
 Anguished Unmaking                    +0.28+-0.09         +0.44+-0.12        +0.0059+-0.0023      both
-      MODELLED (§0z131; the default pod since §0z140): an answer to a kill ROUTE.
-      It removes a piece of an opponent's route of a kind its text can hit
-      (`opponents.ANSWERS`, derived from the removal census), which pushes that
-      kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. With no piece to hit it takes an opponent's engine instead,
-      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
-      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
-      (3), a judgement with no data that moves every answer's row by about a third
-      either way.
+      MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
+      its text can hit (`opponents.ANSWERS`, derived from the removal census), for
+      good: first a card of a combo that is most of the way there, else its
+      engine, permanent or creature; it is held until such a card is out, and an
+      instant answers a combo as it goes off. A plain body is never worth the card
+      (measured, §0z371).
 Farewell                              +0.27+-0.08         +0.40+-0.12        +0.0059+-0.0022      both
       SYMMETRIC WIPE. Your half is faithful (destroyed through destroy(),
       honouring indestructible from this card's oracle text, §0z10); the
       opponents' half kills their bodies (§0z132, each a death the payoffs hear)
-      and, since POD_V4 is the default (§0z140), takes the route pieces it can
-      hit, which the wipe gate counts (§0z138), and what its text takes of their
-      other permanents (§0z344). The COST is modelled and the BENEFIT is an
+      and, since POD_V4 is the default (§0z140), takes what its text takes of
+      their other permanents (§0z344). The COST is modelled and the BENEFIT is an
       estimate.
 Austere Command                       +0.31+-0.08         +0.41+-0.11        +0.0055+-0.0018      both
       SYMMETRIC WIPE. Your half is faithful (destroyed through destroy(),
       honouring indestructible from this card's oracle text, §0z10); the
       opponents' half kills their bodies (§0z132, each a death the payoffs hear)
-      and, since POD_V4 is the default (§0z140), takes the route pieces it can
-      hit, which the wipe gate counts (§0z138), and what its text takes of their
-      other permanents (§0z344). The COST is modelled and the BENEFIT is an
+      and, since POD_V4 is the default (§0z140), takes what its text takes of
+      their other permanents (§0z344). The COST is modelled and the BENEFIT is an
       estimate.
 Damn                                  +0.19+-0.09         +0.30+-0.11        +0.0055+-0.0022      both
       SYMMETRIC WIPE, and since POD_V4 is the default (§0z138, §0z140) a SPOT
-      ANSWER: priced at {B}{B} against a creature route piece when the wipe gate
-      refuses the wrath or the overload cannot be paid. Your half of the wrath is
-      faithful; the pod's half kills its bodies (§0z132) and takes the route
-      pieces it can hit. The cost is modelled, the benefit an estimate.
+      ANSWER: priced at {B}{B} against a creature when the wipe gate refuses the
+      wrath or the overload cannot be paid. Your half of the wrath is faithful;
+      the pod's half kills its bodies (§0z132). The cost is modelled, the benefit
+      an estimate.
 Damnation                             +0.36+-0.09         +0.43+-0.12        +0.0054+-0.0023      both
       SYMMETRIC WIPE. Your half is faithful (destroyed through destroy(),
       honouring indestructible from this card's oracle text, §0z10); the
       opponents' half kills their bodies (§0z132, each a death the payoffs hear)
-      and, since POD_V4 is the default (§0z140), takes the route pieces it can
-      hit, which the wipe gate counts (§0z138), and what its text takes of their
-      other permanents (§0z344). The COST is modelled and the BENEFIT is an
+      and, since POD_V4 is the default (§0z140), takes what its text takes of
+      their other permanents (§0z344). The COST is modelled and the BENEFIT is an
       estimate.
 Vizkopa Guildmage                     +0.04+-0.13         -0.23+-0.15        +0.0047+-0.0025      both
       MODELLED: as the Exquisite Blood loop's other half. And both {1}{W}{B}
@@ -210,25 +196,19 @@ Vizkopa Guildmage                     +0.04+-0.13         -0.23+-0.15        +0.
       'whenever you gain life this turn, each opponent loses that much'. NOT:
       either at any other time. A floor.
 Path to Exile                         +0.13+-0.11         +0.24+-0.15        +0.0045+-0.0027      both
-      MODELLED (§0z131; the default pod since §0z140): an answer to a kill ROUTE.
-      It removes a piece of an opponent's route of a kind its text can hit
-      (`opponents.ANSWERS`, derived from the removal census), which pushes that
-      kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. With no piece to hit it takes an opponent's engine instead,
-      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
-      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
-      (3), a judgement with no data that moves every answer's row by about a third
-      either way.
+      MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
+      its text can hit (`opponents.ANSWERS`, derived from the removal census), for
+      good: first a card of a combo that is most of the way there, else its
+      engine, permanent or creature; it is held until such a card is out, and an
+      instant answers a combo as it goes off. A plain body is never worth the card
+      (measured, §0z371).
 Fracture                              +0.27+-0.08         +0.34+-0.11        +0.0035+-0.0021      both
-      MODELLED (§0z131; the default pod since §0z140): an answer to a kill ROUTE.
-      It removes a piece of an opponent's route of a kind its text can hit
-      (`opponents.ANSWERS`, derived from the removal census), which pushes that
-      kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. With no piece to hit it takes an opponent's engine instead,
-      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
-      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
-      (3), a judgement with no data that moves every answer's row by about a third
-      either way.
+      MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
+      its text can hit (`opponents.ANSWERS`, derived from the removal census), for
+      good: first a card of a combo that is most of the way there, else its
+      engine, permanent or creature; it is held until such a card is out, and an
+      instant answers a combo as it goes off. A plain body is never worth the card
+      (measured, §0z371).
 Sensei's Divining Top                 -0.16+-0.15         -0.29+-0.18        +0.0021+-0.0029       dmg
       MODELLED: '{1}: look at the top three, put them back in any order' ONCE A
       TURN before the draw (the owner's policy), paid from mana left up through

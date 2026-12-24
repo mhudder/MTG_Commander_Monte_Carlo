@@ -2,7 +2,7 @@
 """§0z268: Elesh Norn, Grand Cenobite's -2/-2 on the pod's survivors.
 
     python -m tests.test_norn_shrink
-    python -m tests.test_norn_shrink --mutate   # 5 mutations, exact sets
+    python -m tests.test_norn_shrink --mutate   # 4 mutations, exact sets
 
     "Vigilance. Other creatures you control get +2/+2. Creatures your
     opponents control get -2/-2."   ({5}{W}{W}; Scryfall 2026-11-27)
@@ -20,22 +20,17 @@ CASES (shilgengar; opponent 0's bodies (power, toughness) as built)
   C  a body that enters while she is out is shifted: (5,4) reads (3,2)
   D  your upkeep's static kill: a (2,2) that entered under her dies, a
      (4,3) does not
-  (E read `norn_shrink=False`, the old rule; it went with the switch in
-  Stage 3.4, §0z335.)
   F  power floors at 0: a (1,5) reads (0,3)
   G  Massacre Wurm under Norn kills what reads 2 or less: bases 3 and 4 die,
      a base 5 lives, reading (1,3)
-  H  a combat kill's force under Norn: base toughness 2 or less skipped,
-     each power 2 less
   I  the tapped flags stay with their bodies through the shift and back
   J  outside shilgengar there is no shift (rendmaw)
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
-  the shift never read (pod_pt_shift always none)  -> A, C, D, F, G, H
+  the shift never read (pod_pt_shift always none)  -> A, C, D, F, G
   the originals forgotten (no restore)             -> B
   power not floored at 0                           -> F
   the static kill ignores the shift (limit 2)      -> A, D
-  kill_force ignores the shift                     -> H
 
 UNMUTATED (§0z15): I and J hold under all.
 
@@ -131,13 +126,6 @@ def run_cases():
     check("G Massacre Wurm under Norn: bases 3 and 4 die", pt(g, o),
           [(1, 3)])
 
-    g, o = game([])
-    o.body_pool = (body(5, 2), body(4, 4), body(6, 6))
-    norn(g)
-    force = OPP.kill_force(g, o, 4)
-    check("H the kill force under Norn",
-          [(b.power, b.toughness) for b in force], [(2, 2), (4, 4)])
-
     g, o = game([(4, 5), (6, 6)])
     o.body_tapped = [True, False]
     perm = norn(g)
@@ -162,8 +150,7 @@ def main() -> int:
 
     print("MUTATION RUN -- exact sets\n")
     real = {n: getattr(OPP, n) for n in
-            ("pod_pt_shift", "_reshift", "_shift_body", "minus_two_pod",
-             "kill_force")}
+            ("pod_pt_shift", "_reshift", "_shift_body", "minus_two_pod")}
 
     def no_restore(o, shift):
         if not hasattr(o, "pt_base"):
@@ -182,26 +169,14 @@ def main() -> int:
     def limit_two(g, card, static=False):
         return real["minus_two_pod"](g, card, static=False)
 
-    def force_unshifted(g, opp, size):
-        hook = getattr(g, "pod_static_pt", None)
-        try:
-            if hook is not None:
-                g.pod_static_pt = lambda: OPP.NO_SHIFT
-            return real["kill_force"](g, opp, size)
-        finally:
-            if hook is not None:
-                del g.pod_static_pt
-
     muts = {
         "the shift never read": (
-            {"A", "C", "D", "F", "G", "H"}, "pod_pt_shift",
+            {"A", "C", "D", "F", "G"}, "pod_pt_shift",
             lambda g: OPP.NO_SHIFT),
         "the originals forgotten": ({"B"}, "_reshift", no_restore),
         "power not floored at 0": ({"F"}, "_shift_body", no_floor),
         "the static kill ignores the shift": ({"A", "D"}, "minus_two_pod",
                                               limit_two),
-        "kill_force ignores the shift": ({"H"}, "kill_force",
-                                         force_unshifted),
     }
     bad = 0
     for label, (want, name, value) in muts.items():

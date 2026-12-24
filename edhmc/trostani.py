@@ -124,23 +124,21 @@ Hollow's regeneration all need an opposing spell or a
 replacement this model does not represent. (The answers -- Swords to
 Plowshares, Path to Exile, Beast Within, Acidic Slime, Angel of Sanctions,
 Sundering Growth, and Aura Shards on every creature that enters, §0z347 -- hit
-the pod's route pieces and permanents.)
+the pod's creatures and permanents.)
 """
 
 from __future__ import annotations
 
 import dataclasses
 
-from edhmc.engine import (cleanup_step, late_land_drop, BaseGame, Board,
-                          Card, Permanent, Metrics, sun_titan_pick, lookahead_pick, cast_rank,
-                          can_pay, available_mana as shared_available_mana,
-                          spend, engine_cfg, choose_mode, CRNStreams,
-                          crn_shuffle, crn_random, make_rng, enter_loyalty,
-                          walker_ready, walker_dies_at_zero, fetch_basics,
-                          sakura_tribe_elder, coloured_tap_life, draw_is_safe,
-                          drew_from_empty, ManaUnits, BASIC_LANDS, colours_of,
-                          convoke_pool as shared_convoke_pool,
-                          x_plan as shared_x_plan, run_game)
+from edhmc.engine import (
+    late_land_drop, BaseGame, Board, Card, Permanent, Metrics, sun_titan_pick,
+    lookahead_pick, cast_rank, can_pay,
+    available_mana as shared_available_mana, spend, engine_cfg, choose_mode,
+    CRNStreams, crn_shuffle, crn_random, make_rng, enter_loyalty, walker_ready,
+    walker_dies_at_zero, fetch_basics, sakura_tribe_elder, coloured_tap_life,
+    draw_is_safe, drew_from_empty, ManaUnits, BASIC_LANDS,
+    convoke_pool as shared_convoke_pool, x_plan as shared_x_plan, run_game)
 from edhmc import opponents as OPP
 from edhmc import engine as EN       # §0z271: the one scry rule
 from edhmc.decks._evasion import FOREST, PLAINS, LEGENDARY
@@ -489,7 +487,7 @@ class TrostaniGame(BaseGame):
                 owners.append(o)
                 weights.append(w)
         return ManaUnits(list(units) + extra, units.owners + owners,
-                         units.weights + weights, units.legacy, units.surplus)
+                         units.weights + weights, surplus=units.surplus)
 
     def pay_from(self, cost, units, idx):
         """Tap what `can_pay` chose, and charge Talisman of Unity's damage."""
@@ -531,7 +529,7 @@ class TrostaniGame(BaseGame):
         their enter triggers, for effects that create several kinds at once
         (Wurmcoil's two Wurms) -- the caller fires `entered` on the lot."""
         groups = [(card, n)]
-        if card.is_creature and self.cfg.get("queen_soldier", True):
+        if card.is_creature:
             q = self.count("Queen Allenal of Ruadach")
             if q:
                 groups.append((SOLDIER, q))
@@ -644,8 +642,8 @@ class TrostaniGame(BaseGame):
                 self.add_counters(d, 1)
                 self.m["dovehawk_counters"] += 1
         # AURA SHARDS: "Whenever a creature you control enters, you may
-        # destroy target artifact or enchantment" (§0z347). A route piece
-        # first, then the pod's dearest such permanent, engine or not: the
+        # destroy target artifact or enchantment" (§0z347). The pod's
+        # dearest such permanent, engine or not: the
         # trigger costs nothing and the next creature brings another.
         for _ in range(self.count("Aura Shards")):
             self.m["shards_triggers"] += 1
@@ -908,13 +906,11 @@ class TrostaniGame(BaseGame):
         # A pilot does not pay the last life point for a land: five games in
         # 2,000 ended that way before this guard (the pod's chip damage is an
         # expectation, so life can sit below 1 without being 0).
-        if (self.cfg.get("charge_life_costs", True)
-                and not EN.would_pay_life(self, 1)):
+        if not EN.would_pay_life(self, 1):
             return
         self.board.remove(perm)
         self.graveyard.append(perm.card)
-        if self.cfg.get("charge_life_costs", True):
-            EN.pay_life(self, 1)
+        EN.pay_life(self, 1)
         self.m["fetches_cracked"] += 1
         self.fetch_land(lambda c: any(c.name in k for k in kinds),
                         from_effect=True)
@@ -1698,7 +1694,7 @@ class TrostaniGame(BaseGame):
 
     def attack_share(self, i):
         """The share of opponent `i`'s swing aimed at you: THE SAME SELECTION
-        `opponents.incidental_damage` makes -- `combat_targeting` picks the
+        `opponents.chip_share` makes -- `combat_targeting` picks the
         share, the monarch floors it. Written twice is §0u's shape, so
         `tests/test_trostani.py` T checks the two agree on random boards."""
         opp = self.opponents[i]
@@ -1714,7 +1710,7 @@ class TrostaniGame(BaseGame):
         LUMINARCH ASCENSION's "if you didn't lose life this turn".
 
         The pod's chip damage is an EXPECTATION spread over every opponent
-        with a creature (`incidental_damage`), so read literally it costs you
+        with a creature (`chip_damage_seat`), so read literally it costs you
         life on every turn from the third, and the card never gets a counter
         (0.24 a game, measured 2026-10-01 -- the engine had made it a blank).
         At a table each opponent's attack goes at ONE player: it comes at you

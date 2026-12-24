@@ -2,7 +2,7 @@
 """Item 62: the pod's creatures have keywords and its players commanders (§0z341).
 
     python -m tests.test_pod_keywords
-    python -m tests.test_pod_keywords --mutate    # 14 mutations, exact sets
+    python -m tests.test_pod_keywords --mutate    # 13 mutations, exact sets
 
 Rules read: 702.2b (deathtouch), 702.4/510.4 (double strike), 702.7 (first
 strike), 702.9b/702.17b (flying, reach), 702.15b (lifelink), 702.19b
@@ -52,8 +52,8 @@ CASES
   R  the board cap is seven, and eight with the commander out
   S  the commanders are the census's, the same for a seed, and one of power
      2 or less is a utility creature
-  T  A COMBAT KILL's force has its keywords: a 40-power trampler chumped by
-     your 1/1 deals 39, a plain one 0
+  T  THE KILLING ATTACK is judged by its keywords: a 40-power trampler
+     chumped by your 1/1 kills you at 39 life and not at 40, a plain one not
   U  the forecast reads them: a chumped 6/6 trampler is worth 4 of damage
      at 12 life, a double striker its power twice
 
@@ -71,7 +71,6 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   the commander is not blocked first                 -> P
   the board cap ignores the commander                -> R
   the pod's blockers have no keywords                -> I, J
-  a kill's force has no keywords                     -> T
 """
 import random
 import sys
@@ -79,6 +78,7 @@ from collections import Counter
 
 import edhmc.engine as EN
 import edhmc.opponents as OPP
+import edhmc.pod_kills as KL
 import edhmc.rendmaw as RM_
 from edhmc.decks import _pod_bodies as PB
 from edhmc.decks import rendmaw_v12 as RM
@@ -372,14 +372,13 @@ def run_cases():
            all(c.utility == (c.power <= 2) and c.cmdr for c in flat),
            len(set(flat)) > 60), (True, True, True, True))
 
-    def kill(*kw):
-        g, o = game(body(1, 1))
-        o.route = "combat"
+    def kills(life, *kw):
+        g, o = game(body(40, 40, *kw), life=life)
         mine(g, 1)
-        OPP.route_kill(g, o, force=[body(40, 40, *kw)])
-        return g.your_life
-    check("T a combat kill's trampler goes over your chump",
-          (kill("trample"), kill()), (1.0, 40.0))
+        return KL.kills_you(g, o, o.bodies, [0])
+    check("T a killing trampler goes over your chump",
+          (kills(39.0, "trample"), kills(40.0, "trample"), kills(39.0)),
+          (True, False, False))
 
     def worth(b, **kw):
         g, o = game(b, **kw)
@@ -447,11 +446,6 @@ def main() -> int:
             ({"R"}, "board_cap", lambda g, o: OPP.BOARD_CAP),
         "the pod's blockers have no keywords":
             ({"I", "J"}, "available_blockers", plain_blockers),
-        "a kill's force has no keywords":
-            ({"T"}, "_kill_atks",
-             lambda g, force: [real_atk(k, ("kill", k),
-                                        b._replace(kw=frozenset()))
-                               for k, b in enumerate(force)]),
     }
     bad = 0
     for label, (want, name, fn) in muts.items():

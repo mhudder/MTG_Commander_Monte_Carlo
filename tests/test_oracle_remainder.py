@@ -28,8 +28,8 @@ CASES
   M  karlov: Land Tax takes the basic of the colour you are short of, any
      basic, and shuffles
   N  lorehold: Smothering Tithe makes a Treasure per living opponent
-  O  shilgengar: Massacre Wurm's -2/-2 takes a toughness-2 creature route
-     piece, as rendmaw's does
+  O  shilgengar: Massacre Wurm's -2/-2 kills the pod's toughness-2
+     creatures and no larger one, as rendmaw's does
   P  shilgengar: Elesh Norn gives the commander +2/+2
   Q  shilgengar: Elesh Norn entering kills the pod's toughness-2 bodies
   R  karlov: with Kalitas out, the pod's dying creatures become Zombies for
@@ -43,10 +43,10 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   cast_triggers_countered=False  -> E, F, G, H
   commander_cast_triggers=False  -> I
   modal_land_face=False          -> J
-  spell_life_costs=False         -> K, L
+  no spell costs you life        -> K, L
   land_tax_shared=False          -> M
   lorehold's old Tithe (a flat 2) -> N   (was `tithe_shared=False`, Stage 3.4)
-  wurm_route_pieces=False        -> O
+  Massacre Wurm's -2/-2 does nothing -> O
   has() blind to Elesh Norn      -> P, Q   (was `norn_text=False`, Stage 3.4)
   kalitas_text=False             -> R
   sorin_power=False              -> S
@@ -134,7 +134,6 @@ def fresh(deck, board=(), hand=(), sick=(), **kw):
         o.life = 40.0
         o.creatures = 0.0
         o.bodies = []
-        o.pieces, o.piece_lands = (), []
     for x in board:
         g.board.append(EN.Permanent(card=x, sick=x in sick))
     return g
@@ -263,12 +262,13 @@ def run_cases():
     check("N Smothering Tithe: a Treasure per living opponent",
           g.m["treasures_made"] - before, 3)
     g = fresh("shilgengar")
-    o = g.opponents[0]
-    o.pieces = (OPP.ThreatPiece("Creature", 2, 2, 1),)
-    o.piece_lands = [0]
+    for o in g.opponents:
+        o.bodies = [OPP.PodBody(2, 2), OPP.PodBody(5, 4)]
+        o.creatures = 2.0
     g.resolve(card("shilgengar", "Massacre Wurm"))
-    check("O shilgengar's Wurm takes a toughness-2 creature route piece",
-          OPP.present_pieces(g, o), [])
+    check("O shilgengar's Wurm kills the toughness-2 creatures",
+          [[b.toughness for b in o.bodies] for o in g.opponents],
+          [[5], [5], [5]])
 
     # -- Elesh Norn, Kalitas, Sorin -------------------------------------------
     scmd = LISTS["shilgengar"][1]
@@ -330,6 +330,21 @@ def main() -> int:
             or OPP._vault_active(g))
         return lambda: setattr(OPP, "deathtouch_of", real)
 
+    def no_wurm():
+        real = OPP.minus_two_pod
+        OPP.minus_two_pod = lambda g, card, static=False: (
+            real(g, card, static) if static else 0)
+        return lambda: setattr(OPP, "minus_two_pod", real)
+
+    def free_spells():
+        real, paid = OPP.spell_life_loss, EN.pay_life
+        OPP.spell_life_loss = lambda g, card: None
+        EN.pay_life = lambda g, n: None
+
+        def undo():
+            OPP.spell_life_loss, EN.pay_life = real, paid
+        return undo
+
     def old_tithe():
         real = LO.tithe_treasures
         LO.tithe_treasures = lambda g: 2 if g.has("Smothering Tithe") else 0
@@ -342,10 +357,10 @@ def main() -> int:
         ({"cast_triggers_countered": False}, {"E", "F", "G", "H"}),
         ({"commander_cast_triggers": False}, {"I"}),
         ({"modal_land_face": False}, {"J"}),
-        ({"spell_life_costs": False}, {"K", "L"}),
+        ({}, {"K", "L"}, free_spells),
         ({"land_tax_shared": False}, {"M"}),
         ({}, {"N"}, old_tithe),
-        ({"wurm_route_pieces": False}, {"O"}),
+        ({}, {"O"}, no_wurm),
         ({}, {"P", "Q"}, no_norn),
         ({"kalitas_text": False}, {"R"}),
         ({"sorin_power": False}, {"S"}),

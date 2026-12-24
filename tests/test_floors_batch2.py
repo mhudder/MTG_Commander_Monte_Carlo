@@ -115,6 +115,13 @@ def perm(c, **kw):
     return EN.Permanent(card=c, base_p=c.power, base_t=c.toughness, **kw)
 
 
+def chip_round(g):
+    """Each living opponent's attack at you, in seat order."""
+    for i, o in enumerate(g.opponents):
+        if o.alive:
+            OPP.chip_damage_seat(g, i)
+
+
 # --------------------------------------------------------------- rendmaw
 def rgame(*cards, lands=(), **cfg):
     g = RM_.Game(list(RDECK), RCMD, dict(DEFAULT_CFG, **cfg),
@@ -244,7 +251,7 @@ def case_shilgengar():
         o.creatures = 5.0
     through = OPP.damage_through(g, [g.board[1]], g.opponents[0])
     life = g.your_life
-    OPP.incidental_damage(g)
+    chip_round(g)
     check("M Emissary: nothing blocks, nothing chips",
           (through, g.your_life - life), (6.0, 0))
     g = sgame(emissary, body("Big", 6, 6), emissary_type="none")

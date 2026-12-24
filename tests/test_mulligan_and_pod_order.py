@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""§0z30 — one opening hand and one pod-phase order for six engines.
+"""§0z30 — one opening hand and one pod-phase order for every engine.
 
     python -m tests.test_mulligan_and_pod_order
     python -m tests.test_mulligan_and_pod_order --mutate   # 5 mutations, exact sets
@@ -15,11 +15,9 @@ and that had drifted (M1 and M2 of the 2026-09-17 review):
                       games, 0.1-0.4% of the time. Only lorehold counted an
                       MDFC's land face for the keep decision, and three other
                       decks carry MDFCs.
-  the pod phase       four engines ran chip damage -> clocks -> removal; karlov
-                      and tivit ran removal first, so in those two a wrath
-                      could clear your board before the clock read it, and
-                      the opponents' creatures grew BEFORE they dealt chip
-                      damage rather than after.
+  the pod phase       the opponents' turns ran in a different order in
+                      different engines, so the same wrath and attack fell
+                      on a different board.
 
 Both now live in one place -- `engine.london_mulligan` and
 `opponents.pod_phase` -- and this file asserts the properties that
@@ -31,9 +29,10 @@ list (`build_pending`, the list the tables are measured on):
   C  at most three reshuffles, every seed                  (the fifth hand)
   D  the four-hand path is actually reached                (or A-C prove nothing)
   E  a hand of one land and one MDFC is a keep             (the MDFC rule)
-  F  the pod phase runs damage, clocks, removal, in that order -- the old
-     round, `pod_seat_turns=False`; the seat order is test_pod_seat_turns
-  G  no engine calls the three pod functions itself        (the order is written once)
+  F  the pod phase takes each opponent's turn whole, in seat order: its
+     removal, its attack, its board's growth, with the engine's `before_act`
+     in the first one's main phase
+  G  no engine calls a seat's pod steps itself             (the order is written once)
 
 MUTATIONS, WRITTEN BEFORE THE RUN. Each restores one old copy into all six
 engines and must break EXACTLY the cases that distinguish it:
@@ -42,7 +41,7 @@ engines and must break EXACTLY the cases that distinguish it:
   lorehold's fallback (clear, never redraw)  -> B and C
   engine's fallback (a fifth hand)           -> C only
   the five engines' keep rule (no MDFC)      -> E only
-  karlov's pod order (removal first)         -> F only
+  a round by kind (every removal first)      -> F only
 
 THE FIRST EXPECTATION WAS WRONG, and the way it was wrong is the finding:
 it said A only, B only, C only. Every old copy ran `for mulls in range(4)`
@@ -148,11 +147,17 @@ def old_engine_style(g):
 
 
 def old_pod_order(g, before_act=None):
+    """A round by kind: every seat's removal, then every attack, then every
+    board's growth."""
     if before_act is not None:
         before_act(g)
-    OPP.opponents_act(g)
-    OPP.incidental_damage(g)
-    OPP.resolve_clocks(g)
+    rolls = g.opp_rolls[min(OPP.pod_turn(g), len(g.opp_rolls) - 1)]
+    for i in range(len(g.opponents)):
+        OPP.opponent_removal(g, i, rolls)
+    for i in range(len(g.opponents)):
+        OPP.chip_damage_seat(g, i)
+    for o in g.opponents:
+        OPP.pod_develop(g, o)
 
 
 MUTATIONS = {
@@ -164,7 +169,7 @@ MUTATIONS = {
         ("mulligan", old_engine_style),
     "the five engines' keep rule (no MDFC)":
         ("keep", lambda c: c.is_land),
-    "karlov's pod order (removal first)":
+    "a round by kind (every removal first)":
         ("pod", old_pod_order),
 }
 EXPECTED = {
@@ -172,7 +177,7 @@ EXPECTED = {
     "lorehold's fallback (clear, never redraw)": {"B", "C"},
     "engine's fallback (a fifth hand)": {"C"},
     "the five engines' keep rule (no MDFC)": {"E"},
-    "karlov's pod order (removal first)": {"F"},
+    "a round by kind (every removal first)": {"F"},
 }
 
 
@@ -263,36 +268,36 @@ def run_cases(mulligan_fn, keep_fn, pod_fn):
 
     # F: the order, observed through recorders on a real game.
     order = []
-    real = (OPP.incidental_damage, OPP.resolve_clocks, OPP.opponents_act)
+    real = (OPP.opponent_removal, OPP.chip_damage_seat, OPP.pod_develop)
     try:
-        OPP.incidental_damage = lambda g: order.append("damage")
-        OPP.resolve_clocks = lambda g: order.append("clocks")
-        OPP.opponents_act = lambda g: order.append("removal")
+        OPP.opponent_removal = lambda g, i, r: order.append(f"removal {i}")
+        OPP.chip_damage_seat = lambda g, i: order.append(f"attack {i}")
+        OPP.pod_develop = lambda g, o: order.append(
+            f"grow {g.opponents.index(o)}")
         deck, cmd = build_pending("karlov")
-        # THE OLD ROUND, by name: since §0z179 the default is three turns in
-        # seat order (`pod_seat_turns`, pinned by test_pod_seat_turns), and
-        # this case pins the round-by-kind order that `False` keeps.
+        # a pod with no deck (§0z348): its steps are the three recorded
         g = KV.KarlovGame(deck, cmd, dict(DEFAULT_CFG, watch=frozenset(),
-                                          pod_seat_turns=False), 1)
+                                          pod_real_decks=False), 1)
         g.opening_hand()
         g.turn = 5
         pod_fn(g, before_act=lambda g: order.append("activity"))
-        check("F pod phase: damage, clocks, then removal (activity just before it)",
-              order, ["damage", "clocks", "activity", "removal"])
+        check("F pod phase: each seat removes, attacks, grows, in seat order",
+              order, ["activity"] + [f"{x} {i}" for i in range(3)
+                                     for x in ("removal", "attack", "grow")])
     finally:
-        OPP.incidental_damage, OPP.resolve_clocks, OPP.opponents_act = real
+        OPP.opponent_removal, OPP.chip_damage_seat, OPP.pod_develop = real
 
-    # G: written once. No engine calls the three pod functions itself.
+    # G: written once. No engine calls a seat's pod steps itself.
     callers = []
     for name, mod in ENGINES.items():
         src = engine_source(mod)        # a subclass's base too, §0z325
-        for fn in ("OPP.incidental_damage(", "OPP.resolve_clocks(",
-                   "OPP.opponents_act("):
+        for fn in ("OPP.chip_damage_seat(", "OPP.opponent_removal(",
+                   "OPP.pod_develop("):
             if fn in src:
                 callers.append(f"{name}:{fn}")
         if "OPP.pod_phase(" not in src:
             callers.append(f"{name}: no OPP.pod_phase call")
-    check("G every engine calls OPP.pod_phase and none calls the three parts",
+    check("G every engine calls OPP.pod_phase and none calls its steps",
           callers, [])
     return {n[0] for n in FAILED_NAMES}
 

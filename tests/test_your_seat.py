@@ -3,34 +3,30 @@
 §0z362).
 
     python -m tests.test_your_seat
-    python -m tests.test_your_seat --mutate    # 8 mutations, exact
+    python -m tests.test_your_seat --mutate    # 7 mutations, exact
 
 CASES
   A  the seat is rolled: over 200 games each of the four, near a quarter each,
      and the same for both lists of a pair; a number sets it
   B  from seat s the last s opponents have had a turn before your first: a
      land, a card drawn, a row of mana; the rest have not
-  C  their kills and their pieces come a round sooner, the others' do not;
-     nobody attacks before their second turn
+  C  nobody attacks before their second turn
   D  a pod with no real decks starts after you, as it was written to
   E  its lands: what a reader of them asks for on your turn and on its own is
      what it has, whichever seat you took
-  F  a rival's threat: its creatures' power and what its cards score, its
-     kill's pieces with them; a mana rock is none; off, the clock's
+  F  a rival's threat: its creatures' power and what its cards score; a mana
+     rock is none; off, the turn count's
   G  Arasta hears the instant a deck casts and not its creature
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
-  you always go first                          -> A, B, C
+  you always go first                          -> A, B
   nobody plays before you                      -> B
-  their clocks do not move                     -> C
   the pod before plays too                     -> D
   an opponent's row is the round's             -> E
-  every rival is as scary as the clock says    -> F
-  a kill's piece frightens nobody              -> F
+  every rival is as scary as the turn says     -> F
+  a card scores nothing                        -> F
   a cast is a kind, not a card                 -> G
-The first two were written with E too: a reader and its rows then agree on a
-turn nobody had, which is all E asks. G cast its instant as "spot", a kind the
-old share knows; it is "spell" now.
+C has no mutation of its own.
 """
 import sys
 
@@ -54,13 +50,11 @@ def check(label, got, want):
 
 
 def started(seed=1, **cfg):
-    """A game whose opponents before you have had their first turn, and what
-    each opponent's clock was before."""
-    g = T.pod(seed=seed, **{"pod_card_kills": False, **cfg})     # §0z374
-    clock = [(o.kill_turn, list(o.piece_lands)) for o in g.opponents]
+    """A game whose opponents before you have had their first turn."""
+    g = T.pod(seed=seed, **cfg)
     EN.seal_rng(g)
     OPP.before_your_first_turn(g)
-    return g, clock
+    return g
 
 
 def run_cases():
@@ -70,42 +64,35 @@ def run_cases():
     # -- A
     n = [0] * 4
     for s in range(200):
-        n[int(started(s)[0].m["your_seat"])] += 1
+        n[int(started(s).m["your_seat"])] += 1
     g = T.lorehold()
     EN.seal_rng(g)
     OPP.before_your_first_turn(g)
     check("A the seat", (min(n) > 30, max(n) < 75,
-                         started(1)[0].m["your_seat"] == g.m["your_seat"],
-                         [int(started(s, your_seat=2)[0].m["your_seat"])
+                         started(1).m["your_seat"] == g.m["your_seat"],
+                         [int(started(s, your_seat=2).m["your_seat"])
                           for s in range(3)]), (True, True, True, [2] * 3))
 
     # -- B, C
-    turns, clocks, attacks = [], [], 0
+    turns, attacks = [], 0
     for seat in range(4):
         for s in range(20):
-            g, was = started(s, your_seat=seat)
+            g = started(s, your_seat=seat)
             turns.append([len(o.mana_rows) - 1 for o in g.opponents]
                          == [int(k >= 3 - seat) for k in range(3)])
-            # A clock no longer than 1 cannot come sooner than round 0.
-            clocks.append([(a - o.kill_turn, [x - y for x, y in zip(
-                b, o.piece_lands)]) for (a, b), o in zip(was, g.opponents)
-                if not o.clock_fired]
-                == [(int(k >= 3 - seat), [int(k >= 3 - seat)] * len(o.pieces))
-                    for k, o in enumerate(g.opponents) if not o.clock_fired])
             attacks += g.m["pod_attack_damage"] + g.m["pod_attacks"]
     check("B who has had a turn", all(turns), True)
-    check("C whose clock is sooner", (all(clocks), attacks), (True, 0))
+    check("C nobody attacks yet", attacks, 0)
 
     # -- D
-    g, was = started(3, your_seat=3, **{k: v for k, v in POD_PRE_0Z348.items()
-                                        if k != "your_seat"})
-    check("D the pod before", ([o.kill_turn for o in g.opponents],
-                               g.m["your_seat"]), ([k for k, _p in was], 0))
+    g = started(3, **{**POD_PRE_0Z348, "your_seat": 3})
+    check("D the pod before", ([o.ahead for o in g.opponents],
+                               g.m["your_seat"]), ([0, 0, 0], 0))
 
     # -- E
     got = []
     for seat in (0, 3):
-        g, _was = started(2, your_seat=seat)
+        g = started(2, your_seat=seat)
         g.board, g.turn = EN.Board(), 1
         for turn in (1, 2, 3):
             g.turn = turn
@@ -128,20 +115,14 @@ def run_cases():
 
     # -- F
     g, o = T.game(perms=["Sol Ring", "Phyrexian Arena"],
-                  bodies=["Llanowar Elves"], pod_card_kills=False)
+                  bodies=["Llanowar Elves"])
     plain = C.beast("Plain", p=4, t=4, mv=2)
     C.onto(o, plain)
     engine = PD.BUSY_THREAT + 3 * PD.BUSY_THREAT_PER_MV
     got = [round(OPP.rival_threat(g, o) - (1 + 4 + 4 * 0.8 + engine), 6)]
-    piece = o.pieces[0]._replace(mv=2, body=None)
-    o.pieces, o.piece_lands = (piece,), [1]
-    before = OPP.rival_threat(g, o)
-    o.piece_lands = [99]
-    got.append(round(before - OPP.rival_threat(g, o)
-                     - PD.BUSY_THREAT - 2 * PD.BUSY_THREAT_PER_MV, 6))
     g, o = T.game(pod_threat_from_board=False)
     got.append(OPP.rival_threat(g, o) == OPP.opponent_threat(o, 6))
-    check("F a rival's threat", got, [0, 0, True])
+    check("F a rival's threat", got, [0, True])
 
     # -- G
     got = []
@@ -168,19 +149,11 @@ def main():
         g.cfg = dict(g.cfg, your_seat=0)
         real_first(g)
 
-    def clocks(g):
-        was = [(o.kill_turn, list(o.piece_lands)) for o in g.opponents]
-        real_first(g)
-        for o, (k, p) in zip(g.opponents, was):
-            o.kill_turn, o.piece_lands = k, p
-
     def anyone(g):
-        for o in g.opponents:
-            o.kill_turn -= 1
         real_first(g)
-        if g.opponents[0].deck is not None:
+        if g.opponents[0].deck is None:
             for o in g.opponents:
-                o.kill_turn += 1
+                o.ahead = 1
 
     def round_row(g, o, t=None):
         ahead, o.ahead = o.ahead, 0
@@ -189,22 +162,20 @@ def main():
         finally:
             o.ahead = ahead
     muts = {
-        "you always go first": ({"A", "B", "C"}, [
+        "you always go first": ({"A", "B"}, [
             (OPP, "before_your_first_turn", first)]),
         "nobody plays before you": ({"B"}, [
             (OPP, "_pod_seat_round", lambda g, before_act=None, seats=None:
              None if seats is not None else real_round(g, before_act))]),
-        "their clocks do not move": ({"C"}, [
-            (OPP, "before_your_first_turn", clocks)]),
         "the pod before plays too": ({"D"}, [
             (OPP, "before_your_first_turn", anyone)]),
         "an opponent's row is the round's": ({"E"}, [
             (OPP, "pod_mana_row", round_row)]),
-        "every rival is as scary as the clock says": ({"F"}, [
+        "every rival is as scary as the turn says": ({"F"}, [
             (OPP, "rival_threat",
              lambda g, o: OPP.opponent_threat(o, OPP.pod_turn(g)))]),
-        "a kill's piece frightens nobody": ({"F"}, [
-            (PD, "piece_threat", lambda p: 0.0)]),
+        "a card scores nothing": ({"F"}, [
+            (PD, "spell_threat", lambda card: 0.0)]),
         "a cast is a kind, not a card": ({"G"}, [
             (OPP, "pod_cast", lambda g, o, what, piece=None, card=None:
              real_cast(g, o, what, piece))]),

@@ -25,10 +25,6 @@ CASES
   D  15 + 5 = 20: alive
   E  a BLOCKED commander deals no commander damage (its 1/1 partner connects)
   F  a non-commander creature's damage is not commander damage
-  (G read `commander_damage=False`, the old engine; it and its mutation, "the
-  knob is ignored", went with the switch in Stage 3.4, §0z335. The rule is
-  pinned by C and the first and third mutations.)
-  H  the single-swing path (`combat_split=False`) credits the player hit
   I  `scale` does not inflate it: scale 2 takes 10 life and credits 5
   J  a hit that is lethal by life AND by commander damage is a life kill --
      the counter is the rule's own contribution only
@@ -44,7 +40,7 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   count credits it 1. E is the case for a blocked commander AND a live
   partner, which makes it a check on both halves; the set is {E, F}.
 
-UNMUTATED, and written down (§0z15): B, D and H are the positive and boundary
+UNMUTATED, and written down (§0z15): B and D are the positive and boundary
 cases the mutations are measured against; I has no seam -- the scale is
 simply never passed to `commander_hit`, which is the point of the case.
 """
@@ -140,9 +136,6 @@ def run_cases():
     hit(g, [creature("Big", 9)])
     check("F a non-commander's damage is not commander damage",
           sum(o.cmdr_damage for o in g.opponents), 0.0)
-    g = game(combat_split=False, combat_defender="target")
-    check("H the single-swing path credits the player hit",
-          hit(g, [commander()]).cmdr_damage, 5.0)
     g = game()
     o = hit(g, [commander()], scale=2.0)
     check("I scale 2: 10 life, 5 commander damage", (o.life, o.cmdr_damage),

@@ -2,54 +2,35 @@
 """§0z179: the pod's round as three turns, in seat order.
 
     python -m tests.test_pod_seat_turns
-    python -m tests.test_pod_seat_turns --mutate   # 3 mutations, exact sets
+    python -m tests.test_pod_seat_turns --mutate   # 4 mutations, exact sets
 
-`opponents.pod_phase` ran the round by KIND -- every opponent's chip damage,
-then every clock, then every opponent's removal -- so no opponent's turn was
-a unit. Under `pod_seat_turns` each opponent takes its turn whole, in seat
-order: main 1 (its pieces and your responses, its kill if due, then its
-removal), combat (its chip damage, its goaded Birds), main 2 (its board
-grows), end step. Each case drives the real `pod_phase` on a karlov game at
-pod turn 5, with the per-seat functions wrapped to record what ran, in order.
+Each opponent takes its turn whole, in seat order (`opponents.pod_phase`,
+500.1): main 1 (its removal), combat (its attack at you, its goaded Birds),
+main 2 (its board grows), end step; the round closes with your held answers.
+Each case drives the real `pod_phase` on a karlov game at pod turn 5, on a
+pod with no deck (§0z348), with the per-seat functions wrapped to record
+what ran, in order.
 
 CASES
-  A  three living opponents: pieces, clock, removal, chip, goad, grow, end
-     for seat 0, then seat 1, then seat 2, then the held answers
-  B  `before_act` (karlov's `opponent_activity`) runs ONCE, after seat 0's
-     kill and before seat 0's removal
-  C  NEIGHBOUR: `pod_seat_turns=False` is the old round -- every seat's
-     pieces at once first, and no per-seat clock or chip at all
+  A  three living opponents: removal, chip, goad, grow, end for seat 0,
+     then seat 1, then seat 2, then the held answers
+  B  `before_act` (karlov's `opponent_activity`) runs ONCE, in seat 0's
+     main phase, before its removal
   D  an eliminated opponent takes no turn: no step of seat 1 runs
-  E  a kill that ends the game ends the round: nothing runs after it
-  F  each seat's chip damage reads the board it STARTED its turn with -- its
-     own growth comes after
-  G  NEIGHBOUR: `pod_seat_grow="start"` grows the board first, before its
-     pieces and its kill
+  E  a game that ends in seat 0's combat ends the round: nothing runs after
+  F  each seat's attack reads the board it STARTED its turn with -- its own
+     growth comes after
   H  `g.pod_seat` names the seat whose step is running, and is None after
   I  before pod turn 3: boards grow, no removal runs, and each seat has its
-     end step (§0z185; until then this case pinned NO end step -- the gate
-     §0z184's finding 3 was about -- and its want changed with the rule)
-  J  NEIGHBOUR: `pod_end_steps_early=False` is the old gate: no end step
-     before pod turn 3
+     end step (513.1, §0z185)
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
-  pod_seat_turns=False everywhere        -> A, B, E, F, G, H
-  pod_seat_grow="start" everywhere       -> A, F
-  dead_opponents_act=True everywhere     -> D
+  the seats go round in reverse order           -> A, B
+  each board grows before its combat too        -> A, F, I
+  an eliminated player keeps its seat           -> D
+  a finished game does not end the round        -> E
 
-THE FIRST RUN FAILED B, AND THE TEST WAS WRONG: its `before_act` lambda
-appended to the `log` name that existed when it was CALLED -- case A's list,
-since B's is bound only when `run_round` returns. `run_round` records the
-activity into its own log now. The first mutation run also crashed on H
-(`g.pod_seat` is never set by the old round) instead of failing it; H reads
-it with `getattr` now. And the second mutation then passed F, which it must
-break: the pieces step OVERWROTE the turn-start board that the growth step had
-recorded, so with growth first "the start" was the grown board. The first
-step to run records it now, and the second keeps it. The expected sets above
-are as first written.
-
-UNMUTATED (§0z15): C and G are the knobs' neighbours; I holds in both
-rounds (the turn-3 gate is the same line's twin in each).
+UNMUTATED (§0z15): H (`g.pod_seat` is set inside the round itself).
 """
 import sys
 
@@ -63,14 +44,12 @@ DEFAULT_CFG = dict(DEFAULT_CFG, pod_real_decks=False)
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
-EXTRA_CFG = {}          # a mutation's cfg overrides, under each case's own
 
 DECK, CMD = build_pending("karlov")
-NAMES = ("respond_to_pieces", "resolve_clock_seat", "opponent_removal",
-         "chip_damage_seat", "goaded_combat", "grow_board",
-         "pod_end_step_hook", "end_step_answers")
-LABEL = dict(zip(NAMES, ("pieces", "clock", "removal", "chip", "goad",
-                         "grow", "end", "answers")))
+NAMES = ("opponent_removal", "chip_damage_seat", "goaded_combat",
+         "pod_develop", "pod_end_step_hook", "end_step_answers")
+LABEL = dict(zip(NAMES, ("removal", "chip", "goad", "grow", "end",
+                         "answers")))
 
 
 def check(label, got, want):
@@ -80,56 +59,52 @@ def check(label, got, want):
           + ("" if ok else f"   got {got!r}, want {want!r}"))
 
 
-def game(turn=5, **cfg):
+def game(turn=5):
     g = KV.KarlovGame(list(DECK), CMD,
-                      dict(DEFAULT_CFG, watch=frozenset(),
-                           **{**EXTRA_CFG, **cfg}), 1)
+                      dict(DEFAULT_CFG, watch=frozenset()), 1)
     g.opening_hand()
     g.turn = turn
-    for o in g.opponents:
-        o.kill_turn = 99                 # no clock fires unless a case says so
     return g
 
 
-def run_round(g, activity=False, on_clock=None):
+def run_round(g, activity=False, on_chip=None):
     """`pod_phase` with every per-seat step recorded. Returns (log, seats,
-    creatures): `log` the steps as "name seat", `seats` whether `g.pod_seat`
-    named the step's seat, `creatures` each chip step's attacker board and
-    each seat's board as its turn began."""
+    boards): `log` the steps as "name seat", `seats` whether `g.pod_seat`
+    named the step's seat, `boards` each seat's creatures as its turn began
+    (its untap step) and as it attacked."""
     log, seats, boards = [], [], {"start": {}, "chip": {}}
-    real = {n: getattr(OPP, n) for n in NAMES}
+    real = {n: getattr(OPP, n) for n in NAMES + ("pod_untap",)}
+
+    def untap(gg, seat):
+        real["pod_untap"](gg, seat)
+        boards["start"][seat] = gg.opponents[seat].creatures
 
     def wrap(name):
         def rec(*a, **kw):
             gg = a[0]
-            if name == "grow_board":
-                opp = a[1]          # grow_board(g, opp) since §0z265
-                seat = g.opponents.index(opp)
-            elif name in ("respond_to_pieces", "goaded_combat"):
+            if name == "pod_develop":
+                seat = gg.opponents.index(a[1])
+            elif name == "goaded_combat":
                 seat = kw.get("seat")
             elif name == "end_step_answers":
                 seat = None
             else:
                 seat = a[1]
-            # The board AS THE TURN BEGAN: the first of these two steps to
-            # run for the seat records it, and the second must not overwrite.
-            if (name in ("respond_to_pieces", "grow_board")
-                    and seat is not None):
-                boards["start"].setdefault(seat, g.opponents[seat].creatures)
             if name == "chip_damage_seat":
-                boards["chip"][seat] = g.opponents[seat].creatures
+                boards["chip"][seat] = gg.opponents[seat].creatures
             log.append(f"{LABEL[name]} {seat}")
             if seat is not None:
                 seats.append(getattr(gg, "pod_seat", None) == seat)
             out = real[name](*a, **kw)
-            if name == "resolve_clock_seat" and on_clock is not None:
-                on_clock(gg, seat)
+            if name == "chip_damage_seat" and on_chip is not None:
+                on_chip(gg, seat)
             return out
         return rec
 
     before_act = (lambda gg: log.append("activity")) if activity else None
     for n in NAMES:
         setattr(OPP, n, wrap(n))
+    OPP.pod_untap = untap
     try:
         OPP.pod_phase(g, before_act=before_act)
     finally:
@@ -139,8 +114,7 @@ def run_round(g, activity=False, on_clock=None):
 
 
 def seat_steps(i):
-    return [f"{x} {i}" for x in ("pieces", "clock", "removal", "chip", "goad",
-                                 "grow", "end")]
+    return [f"{x} {i}" for x in ("removal", "chip", "goad", "grow", "end")]
 
 
 def run_cases():
@@ -154,16 +128,8 @@ def run_cases():
 
     g = game()
     log, _, _ = run_round(g, activity=True)
-    at = log.index("activity") if "activity" in log else -1
-    check("B before_act once, after seat 0's kill, before its removal",
-          (log.count("activity"), log[at - 1:at + 2] if at > 0 else None),
-          (1, ["clock 0", "activity", "removal 0"]))
-
-    g = game(pod_seat_turns=False)
-    log, _, _ = run_round(g)
-    check("C pod_seat_turns=False: every seat's pieces first, no seat clock",
-          (log[0], any(x.startswith(("clock", "chip")) for x in log)),
-          ("pieces None", False))
+    check("B before_act once, in seat 0's main phase, before its removal",
+          (log.count("activity"), log[:2]), (1, ["activity", "removal 0"]))
 
     g = game()
     g.opponents[1].alive = False
@@ -174,25 +140,20 @@ def run_cases():
 
     g = game()
 
-    def kill_you(gg, seat):
+    def lose(gg, seat):
         if seat == 0:
             gg.result = "loss"
-    log, _, _ = run_round(g, on_clock=kill_you)
-    check("E a kill that ends the game ends the round",
+    log, _, _ = run_round(g, on_chip=lose)
+    check("E a game that ends in seat 0's combat ends the round",
           (log[-1] if log else None, "answers None" in log),
-          ("clock 0", False))
+          ("chip 0", False))
 
     g = game()
     log, _, boards = run_round(g)
-    check("F each seat's chip reads the board it started its turn with",
+    check("F each seat attacks with the board it started its turn with",
           (len(boards["chip"]) == 3
            and all(boards["chip"][i] == boards["start"][i] for i in range(3))),
           True)
-
-    g = game(pod_seat_grow="start")
-    log, _, _ = run_round(g)
-    check("G pod_seat_grow=start grows each board before its pieces",
-          log[:3], ["grow 0", "pieces 0", "clock 0"])
 
     g = game()
     log, seats, _ = run_round(g)
@@ -206,16 +167,25 @@ def run_cases():
           (sum(x.startswith("grow") for x in log),
            any(x.startswith("removal") for x in log),
            sum(x.startswith("end") for x in log)), (3, False, 3))
-
-    g = game(turn=2, pod_end_steps_early=False)
-    log, _, _ = run_round(g)
-    check("J pod_end_steps_early=False: no end step before pod turn 3",
-          any(x.startswith(("removal", "end")) for x in log), False)
     return set(FAIL)
 
 
+def reverse_seats(g):
+    for i in reversed(range(len(g.opponents))):
+        yield i, g.opponents[i], False
+
+
+def kept_seats(g):
+    for i, o in enumerate(g.opponents):
+        o.alive = True
+        yield i, o, False
+
+
+def grow_first(g, opp):
+    OPP.pod_develop(g, opp)          # looked up here, so the case records it
+
+
 def main() -> int:
-    global EXTRA_CFG
     if not MUTATE:
         print("§0z179: the pod's round as three turns, in seat order\n")
         run_cases()
@@ -224,21 +194,24 @@ def main() -> int:
 
     print("MUTATION RUN -- exact sets\n")
     muts = {
-        "pod_seat_turns=False everywhere":
-            ({"A", "B", "E", "F", "G", "H"}, {"pod_seat_turns": False}),
-        'pod_seat_grow="start" everywhere':
-            ({"A", "F"}, {"pod_seat_grow": "start"}),
-        "dead_opponents_act=True everywhere":
-            ({"D"}, {"dead_opponents_act": True}),
+        "the seats go round in reverse order":
+            ({"A", "B"}, "seat_turns", reverse_seats),
+        "each board grows before its combat too":
+            ({"A", "F", "I"}, "haste_develop", grow_first),
+        "an eliminated player keeps its seat":
+            ({"D"}, "seat_turns", kept_seats),
+        "a finished game does not end the round":
+            ({"E"}, "game_over", lambda g: False),
     }
     bad = 0
-    for label, (want, cfg) in muts.items():
+    for label, (want, name, fn) in muts.items():
         print(f"-- {label}")
-        EXTRA_CFG = cfg
+        real = getattr(OPP, name)
+        setattr(OPP, name, fn)
         try:
             broke = run_cases()
         finally:
-            EXTRA_CFG = {}
+            setattr(OPP, name, real)
         ok = broke == want
         bad += (not ok)
         print(f"   broke {sorted(broke) or 'nothing'}  expected "

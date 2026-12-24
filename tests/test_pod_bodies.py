@@ -195,8 +195,8 @@ def run_cases():
     a_off = OPP.make_pod(dict(cfg, pod_bodies=False), 77)
     a_on = OPP.make_pod(dict(cfg, pod_bodies=True), 77)
     same = (a_off[1] == a_on[1] and a_off[2] == a_on[2]
-            and [(o.kill_turn, o.has_blue) for o in a_off[0]]
-            == [(o.kill_turn, o.has_blue) for o in a_on[0]])
+            and [o.has_blue for o in a_off[0]]
+            == [o.has_blue for o in a_on[0]])
     check("A OFF changes nothing; ON adds a pool and nothing else",
           (same, all(not o.body_pool for o in a_off[0]),
            all(len(o.body_pool) == OPP.POD_BODY_POOL for o in a_on[0])),

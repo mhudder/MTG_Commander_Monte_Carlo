@@ -240,9 +240,8 @@ def run_cases():
     g = rgame(MARCH, ARASTA)
     g.pod_seat = 0
     OPP.pod_cast(g, g.opponents[0], "body")
-    OPP.pod_cast(g, g.opponents[0], "piece",
-                 OPP.ThreatPiece("Enchantment", 0, 3, 1))
-    check("C ON: a body and a piece on the caster's own turn: nothing",
+    OPP.pod_cast(g, g.opponents[0], "perm")
+    check("C ON: a body and a permanent on the caster's own turn: nothing",
           made(g), (0, 0))
 
     g = rgame(MARCH)

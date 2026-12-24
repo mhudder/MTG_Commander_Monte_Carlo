@@ -208,7 +208,7 @@ def run_cases():
     big = o.bodies
     check("F the vow", (free, KL.paid_for(g, o, big, [0], "you"),
                         KL.paid_for(g, o, big, [0], r), big[0].power,
-                        KL.target(g, o) is r),
+                        KL.lethal(g, o, ["you", r]) is r),
           ([0], [], [0], 51, True))
 
     got = []

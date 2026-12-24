@@ -2,7 +2,7 @@
 """Haste, flash, indestructible and ward on the pod's creatures (§0z343).
 
     python -m tests.test_pod_more_keywords
-    python -m tests.test_pod_more_keywords --mutate    # 8 mutations, exact
+    python -m tests.test_pod_more_keywords --mutate    # 7 mutations, exact
 
 The facts are each played card's own (`decks/_pod_bodies.py`). Haste is cast
 before combat and attacks that turn (702.10b), flash is held for another
@@ -12,9 +12,9 @@ creature (702.12b), and your targeted answer pays a ward or aims elsewhere
 
 CASES
   A  over 14,400 bodies each keyword comes as often as decks play it (within
-     0.012); with `pod_more_keywords` off none does, on the bodies, the
-     commanders or the route pieces, and nothing else about them moves; one
-     named is that one alone
+     0.012); with `pod_more_keywords` off none does, on the bodies or the
+     commanders, and nothing else about them moves; one named is that one
+     alone
   B  the census's reader: ward's mana, life, both, another cost, waterbend;
      a grant and a reminder text are not a ward
   C  an owed body is paid for like any other: with one body out, one owed and
@@ -35,12 +35,12 @@ CASES
      picks one that can die
   I  in combat an indestructible blocker and an indestructible attacker live
   J  your wipe gate expects the indestructible one to be left
-  K  a destroy answer cannot aim at an indestructible route piece, an exile
-     can; Damnation leaves it, -2/-2 takes it
-  L  ward {2} on a route piece: Beast Within with three lands is held, with
-     five it is cast, two more mana paid; an unwarded piece is preferred; a
-     life ward is paid in life, and not below the floor; another cost is
-     never paid; a vote does not target
+  K  a destroy answer cannot aim at an indestructible creature, an exile
+     can, and takes it
+  L  ward {2} on a creature: Beast Within with one land is held, with five it
+     is cast, two more mana paid; a life ward is paid in life, and not below
+     the floor; another cost is never paid; a vote does not target. What
+     Beast Within takes leaves its 3/3 Beast behind
   M  thirty whole games: every creature that enters from a pool was paid for
      at its own mana value
 
@@ -50,8 +50,7 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   a body enters whenever the cap is asked        -> C, D, E, F, M
   haste is not cast early                        -> D, E
   flash never comes                              -> F, G
-  nothing is indestructible                      -> H, I, J
-  a route piece's indestructible is not read     -> K
+  nothing is indestructible                      -> H, I, J, K
   every ward is payable                          -> L
 """
 import random
@@ -130,11 +129,6 @@ def strip(b):
     return b._replace(kw=b.kw - OPP.MORE_KEYWORDS, ward=None)
 
 
-def strip_piece(p):
-    return p._replace(hardy=False, ward=None,
-                      body=strip(p.body) if p.body else None)
-
-
 def run_cases():
     PASS.clear()
     FAIL.clear()
@@ -149,9 +143,6 @@ def run_cases():
         return [b for g in pods for o in g.opponents
                 for b in (*o.body_pool, o.commander)]
 
-    def pieces(pods):
-        return [p for g in pods for o in g.opponents
-                for r in (o.pieces, *o.rearm_routes) for p in r]
     bodies = [b for g in on for o in g.opponents for b in o.body_pool]
     total = sum(n for n, _r in PB.BODIES)
     near = [abs(sum(k in b.kw for b in bodies) / len(bodies)
@@ -162,14 +153,10 @@ def run_cases():
     alone = [b for b in every([pod(s, pod_more_keywords=("ward",))
                                for s in range(20)])]
     check("A as often as decks play them; off, gone, and nothing else moves",
-          (near, any(p.hardy for p in pieces(on)),
-           any(p.ward for p in pieces(on)),
-           [strip(b) for b in every(on)] == every(off),
-           [strip_piece(p) for p in pieces(on)]
-           == [p._replace(hardy=False) for p in pieces(off)],
+          (near, [strip(b) for b in every(on)] == every(off),
            any(b.ward for b in alone),
            any(b.kw & OPP.MORE_KEYWORDS for b in alone)),
-          ([True] * 4, True, True, True, True, True, False))
+          ([True] * 4, True, True, False))
 
     # -- B
     def ward(text):
@@ -214,7 +201,6 @@ def run_cases():
     def at_combat(pool):
         g, o = game(pool, 0, **grow(1))
         o.p["board"] = 1.0
-        o.kill_turn, o.piece_lands = 99, [99] * len(o.pieces)
         seen = []
         real = OPP.chip_damage_seat, OPP.opponent_removal, OPP.pod_untap
         OPP.chip_damage_seat = lambda g_, i: seen.append(mvs(o))
@@ -294,44 +280,40 @@ def run_cases():
            OPP.pod_left_for_gate(g, WIPE["Toxic Deluge"], o)), (1.0, 0.0))
 
     # -- K, L
-    def routes(pieces, lands=0, life=40):
-        g, o = game([], 0)
-        o.creatures = 0.0
-        o.pieces = tuple(pieces)
-        o.piece_lands = [0] * len(pieces)
+    def target(creature, lands=0, life=40):
+        g, o = game([], 0, [creature], pod_real_decks=True,
+                    answer_permanents="all")
+        o.perms = []
         g.your_life = life
         for _ in range(lands):
             g.board.append(EN.Permanent(card=LAND, sick=False))
         return g, o
-    creature = OPP.ThreatPiece("Creature", 2, 3, 1)
-    stone = creature._replace(hardy=True)
-    g, o = routes([stone])
-    check("K an indestructible piece",
+    stone = body(3, "indestructible")
+    g, o = target(stone)
+    check("K an indestructible creature",
           (OPP.answer_target(g, OPP.ANSWERS["Beast Within"]),
-           OPP.answer_target(g, OPP.ANSWERS["Path to Exile"]) == (o, 0),
-           OPP.wipe_takes(g, WIPE["Damnation"]),
-           len(OPP.wipe_takes(g, WIPE["Damnation"], scope="minus_2"))),
-          (None, True, [], 1))
+           OPP.answer_target(g, OPP.ANSWERS["Path to Exile"]) == (o, stone),
+           OPP.answer_pieces(g, "Path to Exile",
+                             OPP.ANSWERS["Path to Exile"]), mvs(o)),
+          (None, True, 1, []))
 
-    two = creature._replace(ward=(2, 0, False))
-
-    def cast(pieces, lands, life=40, reach=OPP.ANSWERS["Beast Within"]):
-        g, o = routes(pieces, lands, life)
+    def cast(ward, lands, life=40, reach=OPP.ANSWERS["Beast Within"]):
+        g, o = target(body(3)._replace(ward=ward), lands, life)
         held = OPP.hold_answer(g, BEAST)
         done = held or OPP.answer_pieces(g, "Beast Within", reach)
         return (held, done, sum(p.tapped for p in g.board), life - g.your_life,
-                [k for k, t in enumerate(o.piece_lands) if t > 0])
-    life3 = creature._replace(ward=(0, 3, False))
-    other = creature._replace(ward=(0, 0, True))
-    g, o = routes([other])
-    check("L a ward is paid, or the answer is held or aimed elsewhere",
-          (cast([two], 3), cast([two], 5), cast([two, creature], 9),
-           cast([life3], 3), cast([life3], 3, life=3), cast([other], 9),
+                mvs(o))
+    two, life3, other = (2, 0, False), (0, 3, False), (0, 0, True)
+    warded = body(3)._replace(ward=other)
+    g, o = target(warded)
+    check("L a ward is paid, or the answer is held",
+          (cast(two, 1), cast(two, 5), cast(life3, 3), cast(life3, 3, life=3),
+           cast(other, 9),
            OPP.answer_target(g, OPP.VOTE_ANSWERS["Council's Judgment"])
-           == (o, 0)),
-          ((True, True, 0, 0, []), (False, 1, 2, 0, [0]),
-           (False, 1, 0, 0, [1]), (False, 1, 0, 3, [0]),
-           (True, True, 0, 0, []), (True, True, 0, 0, []), True))
+           == (o, warded)),
+          ((True, True, 0, 0, [3]), (False, 1, 2, 0, [0]),
+           (False, 1, 0, 3, [0]), (True, True, 0, 0, [3]),
+           (True, True, 0, 0, [3]), True))
 
     # -- M
     owed, free = {}, []
@@ -394,7 +376,7 @@ def main() -> int:
         return 1 if FAIL else 0
 
     print("MUTATION RUN -- exact sets\n")
-    cap, real_hits = OPP.board_cap, OPP.hits
+    cap = OPP.board_cap
 
     def entering(g, o):
         count = o.creatures
@@ -416,10 +398,7 @@ def main() -> int:
         "flash never comes":
             ({"F", "G"}, OPP, "flash_in", lambda g, o, ambush=False: None),
         "nothing is indestructible":
-            ({"H", "I", "J"}, OPP, "hardy_body", lambda b: False),
-        "a piece's indestructible is not read":
-            ({"K"}, OPP, "hits",
-             lambda r, p: real_hits(r._replace(destroys=False), p)),
+            ({"H", "I", "J", "K"}, OPP, "hardy_body", lambda b: False),
         "every ward is payable":
             ({"L"}, OPP, "ward_cost_ok", lambda g, w, cost=None: True),
     }

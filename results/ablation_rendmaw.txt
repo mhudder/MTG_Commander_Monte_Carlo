@@ -103,38 +103,28 @@ Deathreap Ritual                      +0.43+-0.09         +0.68+-0.13        +0.
 Hagra Mauling                         +0.74+-0.13         +0.95+-0.17        +0.0113+-0.0030      both
       MODELLED: the back face, Hagra Broodpit (enters tapped, {T}: add {B}),
       played when the engine needs a land. And the front face's 'Destroy target
-      creature' as a route answer (`opponents.ANSWERS`), at a kill piece or an
-      engine creature.
+      creature' as an answer (`opponents.ANSWERS`), at a combo or engine creature.
 Eyeblight's Ending                    +0.42+-0.07         +0.58+-0.11        +0.0082+-0.0026      both
-      MODELLED (§0z131; the default pod since §0z140): an answer to a kill ROUTE.
-      It removes a piece of an opponent's route of a kind its text can hit
-      (`opponents.ANSWERS`, derived from the removal census), which pushes that
-      kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. With no piece to hit it takes an opponent's engine instead,
-      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
-      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
-      (3), a judgement with no data that moves every answer's row by about a third
-      either way.
+      MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
+      its text can hit (`opponents.ANSWERS`, derived from the removal census), for
+      good: first a card of a combo that is most of the way there, else its
+      engine, permanent or creature; it is held until such a card is out, and an
+      instant answers a combo as it goes off. A plain body is never worth the card
+      (measured, §0z371).
 Nameless Inversion                    +0.41+-0.08         +0.61+-0.12        +0.0077+-0.0024      both
-      MODELLED (§0z131; the default pod since §0z140): an answer to a kill ROUTE.
-      It removes a piece of an opponent's route of a kind its text can hit
-      (`opponents.ANSWERS`, derived from the removal census), which pushes that
-      kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. With no piece to hit it takes an opponent's engine instead,
-      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
-      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
-      (3), a judgement with no data that moves every answer's row by about a third
-      either way.
+      MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
+      its text can hit (`opponents.ANSWERS`, derived from the removal census), for
+      good: first a card of a combo that is most of the way there, else its
+      engine, permanent or creature; it is held until such a card is out, and an
+      instant answers a combo as it goes off. A plain body is never worth the card
+      (measured, §0z371).
 Assassin's Trophy                     +0.30+-0.08         +0.51+-0.12        +0.0067+-0.0025      both
-      MODELLED (§0z131; the default pod since §0z140): an answer to a kill ROUTE.
-      It removes a piece of an opponent's route of a kind its text can hit
-      (`opponents.ANSWERS`, derived from the removal census), which pushes that
-      kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. With no piece to hit it takes an opponent's engine instead,
-      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
-      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
-      (3), a judgement with no data that moves every answer's row by about a third
-      either way.
+      MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
+      its text can hit (`opponents.ANSWERS`, derived from the removal census), for
+      good: first a card of a combo that is most of the way there, else its
+      engine, permanent or creature; it is held until such a card is out, and an
+      instant answers a combo as it goes off. A plain body is never worth the card
+      (measured, §0z371).
 Woe Strider                           +0.40+-0.06         +0.56+-0.10        +0.0067+-0.0022      both
       MODELLED: the 3/2 and 'When this creature enters, create a 0/1 white Goat
       creature token' (`script="woe_strider"`, `engine.run_etb`); 'Sacrifice
@@ -147,29 +137,24 @@ Culling Ritual                        +0.37+-0.07         +0.49+-0.12        +0.
       SYMMETRIC WIPE. Your half is faithful (destroyed through destroy(),
       honouring indestructible from this card's oracle text, §0z10); the
       opponents' half kills their bodies (§0z132, each a death the payoffs hear)
-      and, since POD_V4 is the default (§0z140), takes the route pieces it can
-      hit, which the wipe gate counts (§0z138), and what its text takes of their
-      other permanents (§0z344). The COST is modelled and the BENEFIT is an
+      and, since POD_V4 is the default (§0z140), takes what its text takes of
+      their other permanents (§0z344). The COST is modelled and the BENEFIT is an
       estimate.
 Beast Within                          +0.29+-0.07         +0.47+-0.12        +0.0057+-0.0025      both
-      MODELLED (§0z131; the default pod since §0z140): an answer to a kill ROUTE.
-      It removes a piece of an opponent's route of a kind its text can hit
-      (`opponents.ANSWERS`, derived from the removal census), which pushes that
-      kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. With no piece to hit it takes an opponent's engine instead,
-      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
-      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
-      (3), a judgement with no data that moves every answer's row by about a third
-      either way.
+      MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
+      its text can hit (`opponents.ANSWERS`, derived from the removal census), for
+      good: first a card of a combo that is most of the way there, else its
+      engine, permanent or creature; it is held until such a card is out, and an
+      instant answers a combo as it goes off. A plain body is never worth the card
+      (measured, §0z371).
 Pygmy Kavu                            +0.29+-0.07         +0.35+-0.11        +0.0057+-0.0022      both
       MODELLED (§0z132; the default pod since §0z140): the body, and a card for
       each black creature the pod's bodies hold. Their colour is
       `pod_black_share`, a judgement: the row reads that knob.
 Haywire Mite                          +0.19+-0.06         +0.35+-0.09        +0.0053+-0.0021      both
       MODELLED since §0z347 (a row measured before it is a 1/1 body): {G} and its
-      sacrifice exile an artifact or enchantment piece of a kill route, seen in
-      main phase 1 or landing as the kill fires, and it gives 2 life whenever it
-      dies. NOT, by policy: the pod's other artifacts and enchantments
+      sacrifice exile an artifact or enchantment of the pod's, seen in main phase
+      1 or as a combo goes off, and it gives 2 life whenever it dies
       (`mite_policy`).
 Bow of Nylea                          +0.39+-0.06         +0.43+-0.10        +0.0049+-0.0023      both
       MODELLED: 'Attacking creatures you control have deathtouch'
@@ -180,9 +165,8 @@ Toxic Deluge                          +0.28+-0.07         +0.44+-0.11        +0.
       SYMMETRIC WIPE. Your half is faithful (destroyed through destroy(),
       honouring indestructible from this card's oracle text, §0z10); the
       opponents' half kills their bodies (§0z132, each a death the payoffs hear)
-      and, since POD_V4 is the default (§0z140), takes the route pieces it can
-      hit, which the wipe gate counts (§0z138), and what its text takes of their
-      other permanents (§0z344). The COST is modelled and the BENEFIT is an
+      and, since POD_V4 is the default (§0z140), takes what its text takes of
+      their other permanents (§0z344). The COST is modelled and the BENEFIT is an
       estimate.
 Shigeki, Jukai Visionary              +0.01+-0.07         +0.14+-0.10        +0.0029+-0.0023      both
       MODELLED: the 1/3, which stays home, and '{1}{G}, {T}, return Shigeki to

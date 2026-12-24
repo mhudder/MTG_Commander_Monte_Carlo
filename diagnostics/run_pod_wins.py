@@ -3,10 +3,10 @@
 
     python -m diagnostics.run_pod_wins 200 485000      # games a deck, first seed
 
-Every active deck's `build_pending()` list, to turn 20, with `pod_card_kills`
-on. By bracket: the share of opponents that ever put a combo or a winning card
-together, on what turn, and what stopped the others; then the losses by route,
-and the combinations played most.
+Every active deck's `build_pending()` list, to turn 20. By bracket: the share
+of opponents that ever put a combo or a winning card together, on what turn,
+and what stopped the others; then the losses by route, and the combinations
+played most.
 """
 import collections
 import sys

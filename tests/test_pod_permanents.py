@@ -28,8 +28,8 @@ CASES
   I  each sweeper takes what its text names
   J  Farewell adds the mode that costs the pod more than you, and yours go
      with it; the wipe gate counts both sides
-  K  an answer with no piece to hit takes the dearest engine; "off" holds it,
-     "all" takes a rock; a piece in reach comes first
+  K  an answer takes the dearest engine; "off" holds it,
+     "all" takes a rock
   L  a rival's artifact removal takes the dearest, its sweeper all but the
      walker
   M  Strip Mine takes a land's mana; The Wrath of Khan the permanent it misses
@@ -55,7 +55,6 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
 """
 import random
 import sys
-from types import SimpleNamespace as NS
 
 import edhmc.engine as EN
 import edhmc.opponents as OPP
@@ -122,11 +121,10 @@ def pod(seed=1, module=RM_, deck=DECK, cmd=CMD, **cfg):
 
 def game(names=(), living=1, mana=0, bodies=(), turn=6, **cfg):
     """`living` opponents, the first with these permanents and bodies; no
-    route piece, commander or held counterspell anywhere."""
+    commander or held counterspell anywhere."""
     g = pod(**cfg)
     g.board, g.turn, g.hand = EN.Board(), turn, []
     for k, o in enumerate(g.opponents):
-        o.piece_lands, o.kill_turn = [99] * len(o.pieces), 99
         o.commander = None
         o.perms, o.perm_hand, o.goaded_birds = [], [], 0.0
         o.perm_draws, o.rock_casts, o.mana_lost = {}, {}, 0.0
@@ -361,12 +359,8 @@ def run_cases():
            ("", False, False, ["elspeth", "signet"], 2)))
 
     # -- K
-    def answer(theirs, policy="engines", piece=False):
+    def answer(theirs, policy="engines"):
         g, o = game(theirs, answer_permanents=policy)
-        if piece:
-            o.piece_lands = [0] + o.piece_lands[1:]
-            o.pieces = (o.pieces[0]._replace(
-                type="Artifact", hardy=False, ward=None),) + tuple(o.pieces[1:])
         card = CARDS["Beast Within"]
         held = OPP.hold_answer(g, card)
         n = OPP.answer_pieces(g, card.name, OPP.ANSWERS[card.name])
@@ -374,10 +368,10 @@ def run_cases():
     check("K a spare answer takes an engine",
           (answer(["study", "tithe", "horn"]), answer(["horn", "signet"]),
            answer(["study"], "off"), answer(["horn", "signet"], "all"),
-           answer(["forge"]), answer(["study"], piece=True)),
+           answer(["forge"])),
           ((False, 1, ["horn", "study"]), (True, 0, ["horn", "signet"]),
            (True, 0, ["study"]), (False, 1, ["signet"]),
-           (True, 0, ["forge"]), (False, 1, ["study"])))
+           (True, 0, ["forge"])))
 
     # -- L
     def rival(sweeper):

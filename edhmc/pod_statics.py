@@ -248,7 +248,9 @@ def cost(o, card) -> int:
 def free(o, card) -> bool:
     """"If you control a commander, you may cast this spell without paying
     its mana cost." """
-    return (any(s[0] == "free" and s[1] == "commander" for s in card.statics)
+    return (bool(card.statics)
+            and any(s[0] == "free" and s[1] == "commander"
+                    for s in card.statics)
             and "pod_free_spells" in o.deck.tricks
             and any(b.cmdr for b in o.bodies))
 

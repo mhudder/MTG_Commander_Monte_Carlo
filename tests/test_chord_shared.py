@@ -196,7 +196,7 @@ def _no_land_guard(g, units, precombat):
         owners.append(p)
     return EN.ManaUnits(list(units) + extra_, units.owners + owners,
                         units.weights + [(9, 0, 0)] * len(extra_),
-                        units.legacy, units.surplus)
+                        surplus=units.surplus)
 
 
 def main() -> int:

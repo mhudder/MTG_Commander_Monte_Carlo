@@ -4,8 +4,8 @@
     python -m tests.test_turn_fixes
     python -m tests.test_turn_fixes --mutate   # 5 mutations, exact sets
 
-  3. The pod's END STEPS on pod turns 1 and 2 (`pod_end_steps_early`): the
-     hook sat under removal's pod-turn-3 gate.
+  3. The pod has its END STEPS on pod turns 1 and 2 too (513.1), before
+     removal's pod-turn-3 gate opens.
   4. Rendmaw's "at the beginning of EACH upkeep" cards at each opponent's
      upkeep (`rendmaw_seat_upkeeps`, `Game.pod_upkeep`): Tendershoot Dryad
      made the round's four Saprolings at your upkeep; Ophiomancer checked
@@ -17,9 +17,7 @@
 
 CASES
   A  seat order, pod turn 1: opponents 0, 1, 2 each have an end step
-  B  NEIGHBOUR: `pod_end_steps_early=False`: none on pod turn 1
-  C  NEIGHBOUR: pod turn 3: all three, with the switch on or off
-  D  the old round (`pod_seat_turns=False`), pod turn 1: all three
+  C  NEIGHBOUR: pod turn 3: all three
   E  Tendershoot: your upkeep makes ONE Saproling, each opponent's upkeep
      one more -- four a round
   F  NEIGHBOUR: `rendmaw_seat_upkeeps=False`: four at your upkeep, none at
@@ -32,13 +30,13 @@ CASES
   J  NEIGHBOUR: `cross_turn_untaps=False`: H adds nothing, I counts it
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
-  pod_end_steps_early=False everywhere      -> A, D
+  the pod's end step only from pod turn 3   -> A
   rendmaw_seat_upkeeps=False everywhere     -> E, G
   cross_turn_untaps=False everywhere        -> H, I
   Game.pod_upkeep is a no-op                -> E, G
   lorehold.cross_turn_count returns 0       -> H
 
-UNMUTATED (§0z15): B, C, F and J are the neighbours. The fifth mutation
+UNMUTATED (§0z15): C, F and J are the neighbours. The fifth mutation
 leaves I standing because the float's exclusion reads the tag itself, not
 the count -- so a count that stopped counting would show in H alone.
 """
@@ -78,7 +76,7 @@ def rendmaw(turn=1, **kw):
     g.board = E.Board()
     g.turn = turn
     for o in g.opponents:
-        o.kill_turn, o.life = 99, float(10 ** 9)
+        o.life = float(10 ** 9)
     return g
 
 
@@ -118,19 +116,21 @@ def lorehold(**kw):
     return g
 
 
+_end_hook = OPP.pod_end_step_hook
+
+
+def late_end_steps(g, i):
+    if OPP.pod_turn(g) >= 3:
+        _end_hook(g, i)
+
+
 def run_cases():
     PASS.clear()
     FAIL.clear()
 
     check("A seat order, pod turn 1: three end steps", end_steps(1),
           [0, 1, 2])
-    check("B pod_end_steps_early=False: none on pod turn 1",
-          end_steps(1, pod_end_steps_early=False), [])
-    check("C pod turn 3: three, switch on or off",
-          (end_steps(3), end_steps(3, pod_end_steps_early=False)),
-          ([0, 1, 2], [0, 1, 2]))
-    check("D the old round, pod turn 1: three end steps",
-          end_steps(1, pod_seat_turns=False), [0, 1, 2])
+    check("C pod turn 3: three end steps", end_steps(3), [0, 1, 2])
 
     g = rendmaw(turn=4)
     g.board.append(Permanent(card=card(REND, "Tendershoot Dryad"), sick=False))
@@ -196,8 +196,8 @@ def main() -> int:
 
     print("MUTATION RUN -- exact sets\n")
     muts = {
-        "pod_end_steps_early=False everywhere":
-            ({"A", "D"}, None, {"pod_end_steps_early": False}),
+        "the pod's end step only from pod turn 3":
+            ({"A"}, (OPP, "pod_end_step_hook", late_end_steps), {}),
         "rendmaw_seat_upkeeps=False everywhere":
             ({"E", "G"}, None, {"rendmaw_seat_upkeeps": False}),
         "cross_turn_untaps=False everywhere":

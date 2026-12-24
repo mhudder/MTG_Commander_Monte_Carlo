@@ -14,8 +14,8 @@ CASES
      the graveyard, nothing saved, and a Teferi's Protection countered did not
      phase you out or go to exile; without mana or a counterspell it cannot,
      and it is asked once about each spell
-  E  a rival counters the piece of an opponent about to win, not of one that is
-     not, and that opponent may fight back; the piece leaves its route
+  E  a rival counters the spell that would win an opponent the game, not a
+     small one it does not fear, and the caster may fight back
   F  a rival counters a wrath by the board it would lose; with no board, never;
      the creatures live
   G  Greater Good: the biggest of your doomed creatures first, their power
@@ -42,6 +42,8 @@ import sys
 import edhmc.azusa as AZ_
 import edhmc.engine as EN
 import edhmc.opponents as OPP
+import edhmc.pod_decks as PD
+import edhmc.pod_wins as W
 import edhmc.shilgengar as SH_
 import edhmc.stack as ST
 import edhmc.tivit as TV_
@@ -89,7 +91,6 @@ def game(deck="tivit", hand=(), lands=0, board=(), counters=(0, 0, 0),
         g.board.append(EN.Permanent(card=CARD[n], sick=False))
     for o, k in zip(g.opponents, counters):
         o.counters_left, o.mana_left, o.held_rolls = k, mana, None
-        o.piece_lands, o.kill_turn = [99] * len(o.pieces), 99
         o.bodies, o.body_tapped, o.creatures = [], [], 0.0
         o.perms, o.commander = [], None
     g.event_caster = g.opponents[0]
@@ -169,18 +170,19 @@ def cases():
            (True, True, [], 1), 1))
 
     # -- E
-    def going_off(kill, counters):
+    table = {c.name: c for c in PD.cards()}
+
+    def cast(ask, name, counters):
         g = game(counters=counters)
-        o = g.opponents[0]
-        t = OPP.pod_turn(g)
-        o.piece_lands[0], o.kill_turn = t, kill + t
-        n = OPP.respond_to_pieces(g)
-        return n, o.piece_lands[0] > t, [x.counters_left for x in g.opponents]
+        stopped = ask(g, g.opponents[0], table[name])
+        return stopped, [x.counters_left for x in g.opponents]
+    win, small = (W.countered, "Grave Titan"), (PD.rivals_counter,
+                                                "Llanowar Elves")
     check("E a rival stops a win",
-          (going_off(0, (0, 0, 1)), going_off(3, (0, 0, 1)),
-           going_off(0, (1, 1, 0)), going_off(0, (1, 1, 1))),
-          ((1, True, [0, 0, 0]), (0, False, [0, 0, 1]),
-           (0, False, [0, 0, 0]), (1, True, [0, 0, 0])))
+          (cast(*win, (0, 0, 1)), cast(*small, (0, 0, 1)),
+           cast(*win, (1, 1, 0)), cast(*win, (1, 1, 1))),
+          ((True, [0, 0, 0]), (False, [0, 0, 1]),
+           (False, [0, 0, 0]), (True, [0, 0, 0])))
 
     # -- F
     def wrath(power, counters=(0, 1, 0)):

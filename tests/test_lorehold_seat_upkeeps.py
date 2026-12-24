@@ -6,31 +6,27 @@
 
 Lorehold, the Historian: "At the beginning of each opponent's upkeep, you
 may discard a card. If you do, draw a card." -- and the first card drawn on a
-turn is a miracle. The three windows a round ran AFTER the pod's whole round,
-so a wrath miracled on an opponent's upkeep could not stop that opponent's
-kill, and an upkeep went missing whenever Lorehold or the opponent did not
-survive the round. Under the seat order (§0z179) they run inside it, through
-`LoreholdGame.pod_upkeep`, before that opponent's pieces, kill and removal;
-with Lorehold not out, a draw land's draw does (`draw_land_window`).
+turn is a miracle. Each window opens in that opponent's own upkeep, before
+its main phase (§0z179), through `LoreholdGame.pod_upkeep`; with Lorehold
+not out, a draw land's draw does (`draw_land_window`).
 
 Each case drives `lorehold.take_turn` at pod turn 5 with `your_turn` stubbed
 out (the round and what follows it are the subject), and records each window
 with the seat whose turn it opened in (`g.pod_seat`, None outside the round).
 
 CASES
-  A  each seat's window opens before that seat's pieces: 0, 1, 2 in order
+  A  each seat's window opens before that seat's removal: 0, 1, 2 in order
   B  exactly one window per seat, all inside the round, none after it
   C  NEIGHBOUR: `lorehold_seat_upkeeps=False` opens the three after the
-     round, as it was
+     round
   D  Lorehold not out, two draw lands ready: their windows open at seats 0
      and 1, inside the round, and both lands are used
-  E  NEIGHBOUR: `pod_seat_turns=False` (the old round) opens them after it
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   lorehold_seat_upkeeps=False everywhere   -> A, B, D
   LoreholdGame.pod_upkeep is a no-op       -> A, B, D
 
-UNMUTATED (§0z15): C and E are the neighbours. The two mutations break the
+UNMUTATED (§0z15): C is the neighbour. The two mutations break the
 same cases for different reasons -- the first moves the windows after the
 round, the second loses them (take_turn no longer runs them after it either)
 -- and B's count is what tells them apart in the output.
@@ -38,7 +34,7 @@ round, the second loses them (take_turn no longer runs them after it either)
 import sys
 
 import edhmc.lorehold as L
-import edhmc.opponents as OPP
+import edhmc.pod_decks as PD
 from edhmc.engine import Card, Permanent
 from edhmc.experiment import DEFAULT_CFG
 from edhmc.pending import build_pending
@@ -65,19 +61,19 @@ def game(commander=True, **cfg):
     g.turn = 5
     g.commander_cast = commander
     for o in g.opponents:
-        o.kill_turn, o.life = 99, float(10 ** 9)
+        o.life = float(10 ** 9)
     return g
 
 
 def play(g):
     """`take_turn` with your turn stubbed; returns the log of windows (as
-    "window <seat>" / "land <seat>") and of each seat's pieces step. Your
+    "window <seat>" / "land <seat>") and of each seat's removal step. Your
     turn is `play_your_turn` on the game's class since §0z328 -- where it is
     LOOKED UP -- so the stub goes there; it holds no reserve, as the module
     `your_turn` stub returned 0."""
     log = []
     real = (L.LoreholdGame.play_your_turn, L.rummage_window,
-            L.draw_land_window, OPP.respond_to_pieces)
+            L.draw_land_window, PD.removal)
 
     def rw(gg, cross_turn):
         log.append(f"window {getattr(gg, 'pod_seat', None)}")
@@ -89,9 +85,9 @@ def play(g):
             log.append(f"land {getattr(gg, 'pod_seat', None)}")
         return opened
 
-    def pieces(gg, seat=None):
-        log.append(f"pieces {seat}")
-        return real[3](gg, seat=seat)
+    def removal(gg, seat):
+        log.append(f"removal {seat}")
+        return real[3](gg, seat)
 
     def no_turn(gg, extra=False):
         gg.reserve_now = 0
@@ -99,12 +95,12 @@ def play(g):
 
     L.LoreholdGame.play_your_turn = no_turn
     L.rummage_window, L.draw_land_window = rw, dl
-    OPP.respond_to_pieces = pieces
+    PD.removal = removal
     try:
         L.take_turn(g)
     finally:
         L.LoreholdGame.play_your_turn, L.rummage_window, \
-            L.draw_land_window, OPP.respond_to_pieces = real
+            L.draw_land_window, PD.removal = real
     return log
 
 
@@ -113,10 +109,10 @@ def run_cases():
     FAIL.clear()
 
     log = play(game())
-    order = [x for x in log if x.split()[0] in ("window", "pieces")]
-    check("A each seat's window before that seat's pieces",
-          order, ["window 0", "pieces 0", "window 1", "pieces 1",
-                  "window 2", "pieces 2"])
+    order = [x for x in log if x.split()[0] in ("window", "removal")]
+    check("A each seat's window before that seat's removal",
+          order, ["window 0", "removal 0", "window 1", "removal 1",
+                  "window 2", "removal 2"])
 
     log = play(game())
     wins = [x for x in log if x.startswith("window")]
@@ -140,9 +136,6 @@ def run_cases():
           ([x for x in log if x.startswith("land")], g.draw_lands_ready),
           (["land 0", "land 1"], []))
 
-    log = play(game(pod_seat_turns=False))
-    check("E pod_seat_turns=False: the windows open after the round",
-          [x for x in log if x.startswith("window")], ["window None"] * 3)
     return set(FAIL)
 
 

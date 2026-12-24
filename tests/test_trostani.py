@@ -42,8 +42,8 @@ CASES
   S  Mimic Vat imprints a nontoken Sun Titan that dies, out of the graveyard
   T  Luminarch's `attack_share` is the share the pod's chip damage charges:
      over 200 random boards without the crown, the sum of creatures x rate x
-     share x power over the opponents equals the life `incidental_damage`
-     takes, to 1e-9; with the crown, every share is floored at
+     share x power over the opponents equals the life their attacks take
+     (`chip_damage_seat`, the formula form, `you_block` off), to 1e-9; with the crown, every share is floored at
      `monarch_attack_floor`. (Monarch boards are summed in
      tests/test_life_policies.py A: losing the crown used to `break` the
      pod's loop, found here and reported with §0z96, fixed in §0z97.)
@@ -284,7 +284,7 @@ def run_cases():
     import random
     rnd, worst = random.Random(11), 0.0
     for _ in range(200):
-        g = fresh()
+        g = fresh(you_block=False)     # the attack as the formula summed
         g.turn = rnd.randint(3, 15)
         g.m["extra_turns_taken"] = 0
         g.monarch = False
@@ -298,7 +298,9 @@ def run_cases():
         want = sum(o.creatures * rate * g.attack_share(i) * o.p.get("power", 1.0)
                    for i, o in enumerate(g.opponents) if o.alive)
         before = g.your_life = 1e6
-        OPP.incidental_damage(g)
+        for i, o in enumerate(g.opponents):
+            if o.alive:
+                OPP.chip_damage_seat(g, i)
         worst = max(worst, abs((before - g.your_life) - want))
     g.monarch = True
     floored = all(g.attack_share(i) >= 0.75 for i, o in enumerate(g.opponents)

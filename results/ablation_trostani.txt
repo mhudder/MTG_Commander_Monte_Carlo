@@ -118,22 +118,18 @@ Archon of Valor's Reach               +0.62+-0.06         +0.95+-0.12        +0.
       spells here (§4). Vigilance is inert, since your creatures never block. A
       floor.
 Acidic Slime                          +0.33+-0.10         +0.37+-0.14        +0.0021+-0.0022       dmg
-      MODELLED (§0z131; the default pod since §0z140): an answer to a kill ROUTE.
-      It removes a piece of an opponent's route of a kind its text can hit
-      (`opponents.ANSWERS`, derived from the removal census), which pushes that
-      kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. With no piece to hit it takes an opponent's engine instead,
-      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
-      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
-      (3), a judgement with no data that moves every answer's row by about a third
-      either way.
+      MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
+      its text can hit (`opponents.ANSWERS`, derived from the removal census), for
+      good: first a card of a combo that is most of the way there, else its
+      engine, permanent or creature; it is held until such a card is out, and an
+      instant answers a combo as it goes off. A plain body is never worth the card
+      (measured, §0z371).
 Wrath of God                          +0.34+-0.10         +0.62+-0.18        +0.0020+-0.0026       dmg
       SYMMETRIC WIPE. Your half is faithful (destroyed through destroy(),
       honouring indestructible from this card's oracle text, §0z10); the
       opponents' half kills their bodies (§0z132, each a death the payoffs hear)
-      and, since POD_V4 is the default (§0z140), takes the route pieces it can
-      hit, which the wipe gate counts (§0z138), and what its text takes of their
-      other permanents (§0z344). The COST is modelled and the BENEFIT is an
+      and, since POD_V4 is the default (§0z140), takes what its text takes of
+      their other permanents (§0z344). The COST is modelled and the BENEFIT is an
       estimate.
 Mimic Vat                             +0.23+-0.08         +0.32+-0.14        +0.0019+-0.0023       dmg
       MODELLED: imprinting YOUR nontoken creatures as they die and the {3},{T}
@@ -145,42 +141,31 @@ Blade of Selves                       +0.76+-0.11         +0.73+-0.16        -0.
       exiled at end of combat. The copies join the one attack the pod model
       declares rather than each being forced at its own opponent (§0v).
 Path to Exile                         +0.04+-0.06         -0.00+-0.10        -0.0001+-0.0014        --
-      MODELLED (§0z131; the default pod since §0z140): an answer to a kill ROUTE.
-      It removes a piece of an opponent's route of a kind its text can hit
-      (`opponents.ANSWERS`, derived from the removal census), which pushes that
-      kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. With no piece to hit it takes an opponent's engine instead,
-      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
-      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
-      (3), a judgement with no data that moves every answer's row by about a third
-      either way.
+      MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
+      its text can hit (`opponents.ANSWERS`, derived from the removal census), for
+      good: first a card of a combo that is most of the way there, else its
+      engine, permanent or creature; it is held until such a card is out, and an
+      instant answers a combo as it goes off. A plain body is never worth the card
+      (measured, §0z371).
 Beast Within                          +0.20+-0.09         +0.16+-0.13        -0.0003+-0.0020       dmg
-      MODELLED (§0z131; the default pod since §0z140): an answer to a kill ROUTE.
-      It removes a piece of an opponent's route of a kind its text can hit
-      (`opponents.ANSWERS`, derived from the removal census), which pushes that
-      kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. With no piece to hit it takes an opponent's engine instead,
-      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
-      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
-      (3), a judgement with no data that moves every answer's row by about a third
-      either way.
+      MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
+      its text can hit (`opponents.ANSWERS`, derived from the removal census), for
+      good: first a card of a combo that is most of the way there, else its
+      engine, permanent or creature; it is held until such a card is out, and an
+      instant answers a combo as it goes off. A plain body is never worth the card
+      (measured, §0z371).
 Lightning Greaves                     +0.13+-0.08         +0.05+-0.14        -0.0003+-0.0021        --
       MODELLED: shroud on Trostani (`shroud_sources`). NOT: haste -- the Greaves
       never move off the commander, so a Soul of Eternity cast this turn does not
       swing. A floor.
 Swords to Plowshares                  +0.12+-0.07         +0.06+-0.09        -0.0005+-0.0013        --
-      MODELLED (§0z131; the default pod since §0z140): an answer to a kill ROUTE.
-      It removes a piece of an opponent's route of a kind its text can hit
-      (`opponents.ANSWERS`, derived from the removal census), which pushes that
-      kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. With no piece to hit it takes an opponent's engine instead,
-      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
-      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
-      (3), a judgement with no data that moves every answer's row by about a third
-      either way. NOT CHARGED: the life its controller gains (a route piece has no
-      power) -- a ceiling (§0z323).
+      MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
+      its text can hit (`opponents.ANSWERS`, derived from the removal census), for
+      good: first a card of a combo that is most of the way there, else its
+      engine, permanent or creature; it is held until such a card is out, and an
+      instant answers a combo as it goes off. A plain body is never worth the card
+      (measured, §0z371). NOT CHARGED: the life its controller gains -- a ceiling
+      (§0z323).
 Aura Shards                           +0.19+-0.10         +0.09+-0.15        -0.0021+-0.0022        --
       MODELLED since §0z347 (a row measured before it is a blank's): each creature
-      of yours that enters destroys an artifact or enchantment, a kill route's
-      piece first, else the pod's dearest. The delay a piece costs is
-      `threat_rebuild_max` (3), a judgement with no data.
+      of yours that enters destroys an artifact or enchantment of the pod's.

@@ -1,54 +1,43 @@
 #!/usr/bin/env python3
-"""A combat kill is that opponent's attack, with its own creatures (§0z346).
+"""An attack that kills somebody is made with everything (§0z363, §0z346).
 
     python -m tests.test_combat_kills
     python -m tests.test_combat_kills --mutate    # 11 mutations, exact
 
-Opponent 0's route is COMBAT and its kill is due on turn 6; its creatures are
-set by hand (3/3s that cost 3). X is the creatures it controls, so four 3/3s
-attack as 7/7 tramplers, 28 power.
+`pod_kills.overrun` with `pod_alpha_strikes` in the opponent's tricks and an
+empty hand: the board as it stands. Opponent 0's creatures are set by hand,
+on turn 6; four 3/3s are 12 power.
 
 CASES
-  A  four 3/3s kill you at 28 life and not at 29: held, the clock a round on,
-     and the finisher not spent
-  B  the kill is in the COMBAT step: the main phase resolves nothing, and with
-     no creatures there is no kill at all
-  C  one attack a turn: a kill replaces the ordinary attack, the attackers are
-     tapped after it, and the finisher is spent (`clock_rearm` rounds on)
-  D  blocks count, trample too: a 5/5 blocker saves you at 28, a 0/1 at 28 also
-     saves you by one, and neither at 23
+  A  four 3/3s kill you at 12 life and not at 13; no creatures, no attack
+  C  one attack a turn: the kill replaces the ordinary attack, and the
+     attackers are tapped after it
+  D  blocks count, trample too: against four 7/7 tramplers a 5/5 blocker and
+     a 0/1 blocker each save you at 28, and neither at 23
   E  you are not lethal, a rival is: the rival dies of its life total, by the
-     attack, and "whenever an opponent loses life" sees it
-  F  a tax: with mana for three of the four you live at 28 and die at 21, and
+     attack, and "whenever an opponent loses life" sees it; a rival one life
+     above the board's damage is left alone
+  F  a tax: with mana for three of the four you live at 10 and die at 9, and
      the mana is spent
   G  Serra's Emissary, and a round phased out: it does not attack you
-  H  Teferi's Protection in hand is cast at a kill above `kill_size` too; you
-     live, and the finisher is spent
-  I  an opponent going in casts no wrath first; one whose attack kills nobody
-     does
-  J  its last piece landing this turn is answered when it kills somebody, not
-     when it kills nobody
-  K  NEIGHBOUR: a DRAIN kill still resolves in the main phase; and a tapped,
-     stunned creature does not attack
-
-  L  the route's own creature pieces attack from the turn after they land, count
-     for X, and die as creatures do
-  M  `kill_pump` is what each attacker gets past X
+  H  Teferi's Protection in hand is cast at the attack that would kill you;
+     you live, and the attackers are tapped
+  K  a stunned creature stays home, and so does a tapped one in a later
+     combat of the turn; before the first, the untap step has untapped it
   N  a creature that arrives during the attack is behind the dead and lives
      (§0z370: the list of the dead ran out at it)
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
-  the overrun gives nothing            -> all but B and G
+  no attack is ever lethal             -> A, C, D, E, F, H, K, N
   no trample                           -> D
-  it attacks whether or not it kills   -> A, C, E, F, G, I, J, K, L, M
-  the finisher is never spent          -> A, C, H, M
+  your blockers are not read           -> D
+  it attacks whether or not it kills   -> A, E, F, G, K
   taxes are free                       -> F
-  the main phase resolves it           -> all but G
-  it wraths before going in            -> I
-  no kill is idle                      -> J
-  Teferi reads kill_size only          -> H
-  a stunned creature attacks           -> K
-  the route's creatures stay home      -> L
+  Teferi's Protection is never cast    -> H
+  Serra's Emissary is not seen         -> G
+  a phased-out round is not seen       -> G
+  a tapped or stunned creature counts  -> K
+  the strike sends everything          -> K
   the dead are a list that runs out    -> N
 """
 import copy
@@ -56,11 +45,11 @@ import sys
 
 import edhmc.engine as EN
 import edhmc.opponents as OPP
+import edhmc.pod_combats as CB
 import edhmc.pod_kills as KL
 import edhmc.shilgengar as SH_
 from edhmc.decks import shilgengar_v1 as SH
 from edhmc.decks import tivit_v1 as TV
-import edhmc.tivit as TV_
 from edhmc.experiment import DEFAULT_CFG
 
 MUTATE = "--mutate" in sys.argv
@@ -78,8 +67,8 @@ def check(label, got, want):
           + ("" if ok else f"   got {got!r}, want {want!r}"))
 
 
-def body(p=3, t=3):
-    return OPP.PodBody(t, 3, False, p, False, False, False, frozenset(),
+def body(p=3, t=3, *kw):
+    return OPP.PodBody(t, 3, False, p, False, False, False, frozenset(kw),
                        False, False)
 
 
@@ -89,14 +78,11 @@ def creature(p, t, name="Soldier"):
         sick=False, is_token=True)
 
 
-def game(life, n=4, route="combat", board=(), rivals=(), hand=(), mana=0.0,
-         aim=-1.0, tivit=False, **cfg):
-    """`aim` -1 picks you, 2 a rival. `rivals` are the lives of the rest."""
-    deck, cmd = TV.build() if tivit else (DECK, CMD)
-    cls = TV_.TivitGame if tivit else SH_.ShilgengarGame
-    g = cls(list(deck), cmd,
-            dict(DEFAULT_CFG, **{"kill_pump": 0,
-                                 "pod_card_kills": False, **cfg}), 1)
+def game(life, n=4, board=(), rivals=(), hand=(), mana=0.0, aim=-1.0,
+         each=None):
+    """`aim` -1 picks you, 2 a rival. `rivals` are the lives of the rest.
+    Opponent 0 has `n` copies of `each` (a 3/3)."""
+    g = SH_.ShilgengarGame(list(DECK), CMD, dict(DEFAULT_CFG), 1)
     g.board, g.graveyard = EN.Board(), []
     for x in board:
         g.board.append(x if isinstance(x, EN.Permanent) else
@@ -107,15 +93,16 @@ def game(life, n=4, route="combat", board=(), rivals=(), hand=(), mana=0.0,
     for o in g.opponents:
         o.bodies, o.body_tapped, o.creatures = [], [], 0.0
         o.perms, o.commander, o.counters_left = [], None, 0
-        o.alive, o.life, o.kill_turn, o.mana_left = False, 0.0, 99, 0.0
-        o.piece_lands = [1] * len(o.pieces)
-        o.pieces = [p._replace(body=None) for p in o.pieces]
+        o.alive, o.life, o.mana_left = False, 0.0, 0.0
+        o.sick.clear()
+        o.deck.hand, o.deck.graveyard = [], []
     for o, l in zip(g.opponents[1:], rivals):
         o.alive, o.life = True, float(l)
     o = g.opponents[0]
-    o.alive, o.life, o.kill_turn, o.clock_fired = True, 40.0, 6, False
-    o.bodies, o.body_tapped = [body() for _ in range(n)], [False] * n
-    o.creatures, o.mana_left, o.route = float(n), mana, route
+    o.alive, o.life = True, 40.0
+    o.bodies = [each or body() for _ in range(n)]
+    o.body_tapped = [False] * n
+    o.creatures, o.mana_left = float(n), mana
     g.opp_rolls = [[[aim] * OPP.N_SLOTS for _ in g.opponents]
                    for _ in range(30)]
     return g, o
@@ -128,125 +115,82 @@ def run_cases():
     # -- A
     def swing(life, n=4, **kw):
         g, o = game(life, n, **kw)
-        did = KL.attack(g, 0)
-        return did, g.result, g.m["loss_route"], g.your_life, o.kill_turn
-    check("A the attack kills or is held",
-          (swing(28), swing(29)),
-          ((True, "loss", 2, 0.0, 10), (False, None, 0, 29.0, 7)))
-
-    # -- B
-    g, o = game(28)
-    OPP.resolve_clock_seat(g, 0)
-    check("B it waits for combat, and needs creatures",
-          (g.result, o.clock_fired, swing(1, 0)),
-          (None, False, (False, None, 0, 1.0, 7)))
+        did = KL.overrun(g, 0)
+        return did, g.result, g.m["loss_route"], g.your_life
+    check("A lethal at the board's damage, and no further",
+          (swing(12), swing(13), swing(1, 0)),
+          ((True, "loss", 1, 0.0), (False, None, 0, 13.0),
+           (False, None, 0, 1.0)))
 
     # -- C
-    g, o = game(100, rivals=(28,), aim=2.0, pod_attack_rate=1.0)
+    g, o = game(100, rivals=(12,), aim=2.0)
     OPP.chip_damage_seat(g, 0)
-    check("C one attack, tapped, spent",
-          (g.opponents[1].alive, g.your_life, o.body_tapped, o.kill_turn,
-           g.m["pod_attacks"]),
-          (False, 100.0, [True] * 4, 10, 0))
+    check("C one attack, tapped",
+          (g.opponents[1].alive, g.your_life, o.body_tapped,
+           g.m["pod_alpha_kills"], g.m["pod_attacks"]),
+          (False, 100.0, [True] * 4, 1, 0))
 
     # -- D: 28 power; a 5/5 absorbs 5 of it, a 0/1 absorbs 1
+    big = body(7, 7, "trample")
     check("D blocks and trample",
-          [swing(k, board=[creature(*pt)])[1]
+          [swing(k, board=[creature(*pt)], each=big)[1]
            for k in (28, 23) for pt in ((5, 5), (0, 1))],
           [None, None, "loss", "loss"])
 
     # -- E
-    heard = []
-    g, o = game(100, rivals=(28, 60))
-    real, OPP.lost_life = OPP.lost_life, lambda g, ls: heard.extend(
-        x for _o, x in ls)
-    try:
-        did = KL.attack(g, 0)
-    finally:
-        OPP.lost_life = real
+    def rival(life):
+        heard = []
+        g, o = game(100, rivals=(life, 60))
+        real, OPP.lost_life = OPP.lost_life, lambda g, ls: heard.extend(
+            x for _o, x in ls)
+        try:
+            did = KL.overrun(g, 0)
+        finally:
+            OPP.lost_life = real
+        return did, [x.alive for x in g.opponents], heard, g.your_life
     check("E a rival it can kill",
-          (did, [x.alive for x in g.opponents], heard, g.your_life),
-          (True, [True, False, True], [28.0], 100.0))
+          (rival(12), rival(13)),
+          ((True, [True, False, True], [12.0], 100.0),
+           (False, [True, True, True], [], 100.0)))
 
     # -- F: {2} each
     def taxed(life):
         g, o = game(life, board=[prison()], mana=6.0)
-        KL.attack(g, 0)
+        KL.overrun(g, 0)
         return g.result, o.mana_left
-    check("F a tax", (taxed(28), taxed(21)), ((None, 6.0), ("loss", 0.0)))
+    check("F a tax", (taxed(10), taxed(9)), ((None, 6.0), ("loss", 0.0)))
 
     # -- G
     g, o = game(5, board=[creature(6, 6, "Serra's Emissary")])
     g2, o2 = game(5)
     g2.teferi_turn = g2.turn
     check("G it cannot hurt you",
-          [(KL.attack(x, 0), x.result) for x in (g, g2)],
+          [(KL.overrun(x, 0), x.result) for x in (g, g2)],
           [(False, None)] * 2)
 
-    # -- H: nine 3/3s are 12/12s, 108 power
-    g, o = game(50, 9, hand=["Teferi's Protection"], board=lands(5))
-    KL.attack(g, 0)
+    # -- H
+    g, o = game(12, hand=["Teferi's Protection"], board=lands(5))
+    did = KL.overrun(g, 0)
     check("H Teferi's Protection",
-          (g.result, g.your_life, g.m["teferi_kill_cast"], o.kill_turn),
-          (None, 50.0, 1, 10))
+          (did, g.result, g.your_life, g.m["teferi_kill_cast"],
+           o.body_tapped),
+          (True, None, 12.0, 1, [True] * 4))
 
-    # -- I
-    def wrath(life):
-        cast = []
+    # -- K: three of the four are 9 power
+    def held(life, mark, fights=0):
         g, o = game(life)
-        saved = OPP.board_wipe, OPP.spot_removal, OPP.ae_removal
-        OPP.board_wipe = lambda g, o, r: cast.append(1)
-        OPP.spot_removal = OPP.ae_removal = lambda *a: None
-        try:
-            OPP.opponent_removal(g, 0, g.opp_rolls[6], False)
-        finally:
-            OPP.board_wipe, OPP.spot_removal, OPP.ae_removal = saved
-        return len(cast)
-    check("I no wrath before going in", (wrath(28), wrath(29)), (0, 1))
-
-    # -- J
-    def piece(life):
-        g, o = game(life, hand=["Counterspell"], board=lands(4), tivit=True)
-        o.piece_lands[0] = OPP.pod_turn(g)
-        return OPP.respond_to_pieces(g, seat=0)
-    check("J what is worth answering", (piece(28), piece(29)), (1, 0))
-
-    # -- K
-    g, o = game(40, route="drain")
-    OPP.resolve_clock_seat(g, 0)
-    g2, o2 = game(28)
-    o2.body_tapped[0] = OPP.STUNNED
-    did = KL.attack(g2, 0)
-    g3, o3 = game(21)
-    o3.body_tapped[0] = OPP.STUNNED
-    check("K a drain kill; a stunned creature",
-          (g.result, did, KL.attack(g3, 0), g3.result),
-          ("loss", False, True, "loss"))
-
-    # -- L: three 3/3s and the route's own make four
-    def route(lands, dies=()):
-        g, o = game(28, 3)
-        o.pieces[0] = o.pieces[0]._replace(body=body())
-        o.piece_lands[0] = lands
-        died = []
-        g.on_pod_creature_deaths = lambda o, n: died.append(n)
-        real = OPP._attack_you
-        if dies:
-            OPP._attack_you = lambda g, o, b, ks, dead: dead.update(dies)
-        try:
-            KL.attack(g, 0)
-        finally:
-            OPP._attack_you = real
-        return g.result, len(o.bodies), o.body_tapped, sum(died)
-    check("L the route's own creatures attack",
-          (route(5), route(6), route(5, {0, 3})),
-          (("loss", 3, [True] * 3, 0), (None, 3, [False] * 3, 0),
-           (None, 2, [False] * 2, 2)))
-    check("M `kill_pump` more", (swing(40), swing(40, kill_pump=3)),
-          ((False, None, 0, 40.0, 7), (True, "loss", 2, 0.0, 10)))
+        o.body_tapped[0] = mark
+        o.deck.fight_no = fights
+        return (KL.overrun(g, 0), g.result,
+                g.m["pod_combat_kill_attackers"])
+    check("K a stunned or tapped creature stays home",
+          (held(12, OPP.STUNNED), held(9, OPP.STUNNED), held(12, True, 1),
+           held(9, True, 1), held(12, True)),
+          ((False, None, 0), (True, "loss", 3), (False, None, 0),
+           (True, "loss", 3), (True, "loss", 4)))
 
     # -- N: it enters while they fight, the second of the four dies
-    g, o = game(28)
+    g, o = game(12)
     real = OPP._attack_you
 
     def enters(g, o, b, ks, dead):
@@ -255,7 +199,7 @@ def run_cases():
         o.creatures += 1
     OPP._attack_you = enters
     try:
-        KL.attack(g, 0)
+        KL.overrun(g, 0)
         got = [b.power for b in o.bodies]
     except StopIteration:
         got = "ran out"
@@ -278,65 +222,58 @@ def lands(n):
 
 def main() -> int:
     if not MUTATE:
-        print("A combat kill as a combat (§0z346)\n")
+        print("An attack that kills somebody (§0z363)\n")
         run_cases()
         print(f"\n{len(PASS)} passed, {len(FAIL)} failed")
         return 1 if FAIL else 0
 
     print("MUTATION RUN -- exact sets\n")
-    save = OPP.teferi_saves
+    facts = OPP._body_facts
 
-    def flat(bodies, x):
-        return [b._replace(power=b.power + x, toughness=b.toughness + x)
-                for b in bodies]
-
-    def anyone(g, o):
-        others = [x for x in g.opponents if x is not o and x.alive]
-        return "you" if o.bodies else (others or [None])[0]
+    def flat(*a, **kw):
+        return [x._replace(trample=False) for x in facts(*a, **kw)]
 
     def runs_out(places):
         flags = iter([k in places for k in range(4)])
         return lambda b: next(flags)
 
     muts = {
-        "the overrun gives nothing":
-            ({"A", "C", "D", "E", "F", "H", "I", "J", "K", "L", "M", "N"},
-             KL, "pump",
-             lambda g, o, bodies: 0),
-        "no trample": ({"D"}, KL, "pumped", flat),
+        "no attack is ever lethal":
+            ({"A", "C", "D", "E", "F", "H", "K", "N"}, KL, "lethal",
+             lambda g, o, order, card=None, todo=(): None),
+        "no trample": ({"D"}, OPP, "_body_facts", flat),
+        "your blockers are not read":
+            ({"D"}, OPP, "your_blockers", lambda g: []),
         "it attacks whether or not it kills":
-            ({"A", "C", "E", "F", "G", "I", "J", "K", "L", "M"}, KL, "target",
-             anyone),
-        "the finisher is never spent":
-            ({"A", "C", "H", "M"}, KL, "spent", lambda g, o: None),
+            ({"A", "E", "F", "G", "K"}, KL, ("kills_you", "kills_rival"),
+             lambda *a: True),
         "taxes are free": ({"F"}, KL, "tax_at", lambda g, who: 0.0),
-        "the main phase resolves it":
-            ({"A", "B", "C", "D", "E", "F", "H", "I", "J", "K", "L", "M", "N"},
-             KL, "by_combat", lambda g, o: False),
-        "it wraths before going in":
-            ({"I"}, KL, "going_in", lambda g, o: False),
-        "no kill is idle": ({"J"}, KL, "idle", lambda g, o: False),
-        "Teferi reads kill_size only":
-            ({"H"}, OPP, "teferi_saves",
-             lambda g, o, lethal=False: save(g, o)),
-        "the route's creatures stay home":
-            ({"L"}, KL, "army",
-             lambda g, o: (OPP.pod_bodies(g, o), len(o.bodies))),
-        "the dead are a list that runs out":
-            ({"N"}, OPP, "at_places", runs_out),
-        "a stunned creature attacks":
+        "Teferi's Protection is never cast":
+            ({"H"}, OPP, "teferi_saves", lambda g, o: False),
+        "Serra's Emissary is not seen":
+            ({"G"}, OPP, "protected_from_creatures", lambda g: False),
+        "a phased-out round is not seen":
+            ({"G"}, OPP, "phased_out", lambda g: False),
+        "a tapped or stunned creature counts":
+            ({"K"}, CB, "spent", lambda o, k: False),
+        "the strike sends everything":
             ({"K"}, KL, "attackers",
              lambda o, bodies: OPP.combat_bodies(bodies)),
+        "the dead are a list that runs out":
+            ({"N"}, OPP, "at_places", runs_out),
     }
     bad = 0
-    for label, (want, where, name, fn) in muts.items():
+    for label, (want, where, names, fn) in muts.items():
         print(f"-- {label}")
-        orig = getattr(where, name)
-        setattr(where, name, fn)
+        names = (names,) if isinstance(names, str) else names
+        orig = [getattr(where, n) for n in names]
+        for n in names:
+            setattr(where, n, fn)
         try:
             broke = run_cases()
         finally:
-            setattr(where, name, orig)
+            for n, f in zip(names, orig):
+                setattr(where, n, f)
         ok = broke == want
         bad += (not ok)
         print(f"   broke {sorted(broke) or 'nothing'}  expected "

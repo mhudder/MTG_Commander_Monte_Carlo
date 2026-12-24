@@ -135,16 +135,13 @@ import inspect
 import random
 import re
 
-from edhmc.engine import (cleanup_step, late_land_main2, backwoods_pool,
-                          BaseGame, draw_is_safe, lookahead_pick, cast_rank,
-                          Metrics, london_mulligan, Board, Card, Permanent,
-                          can_pay, available_mana, spend, devotion, ManaUnits,
-                          tap_reluctance, hand_colour_demand, engine_cfg,
-                          choose_mode, choose_mode_cost, can_afford,
-                          CRNStreams, crn_random, crn_randrange, crn_shuffle,
-                          make_rng, tutor_take, sylvan_library,
-                          abundance_draw, remove_card, spell_mastery,
-                          convoke_pool, x_plan, x_cost, largest_x, run_game)
+from edhmc.engine import (
+    late_land_main2, backwoods_pool, BaseGame, draw_is_safe, lookahead_pick,
+    cast_rank, Metrics, Board, Card, Permanent, can_pay, available_mana, spend,
+    devotion, ManaUnits, engine_cfg, choose_mode_cost, can_afford, CRNStreams,
+    crn_shuffle, make_rng, tutor_take, sylvan_library, abundance_draw,
+    remove_card, spell_mastery, convoke_pool, x_plan, x_cost, largest_x,
+    run_game)
 from edhmc.decks._evasion import ELF_ELEMENTAL, FOREST, HUMAN, PLANT, LAND_RULES
 from edhmc import opponents as OPP
 from edhmc import pod_decks as PD
@@ -535,16 +532,6 @@ class AzusaGame(BaseGame):
         # Read once; see ashaya_lands() for why this one and not the others.
         self._ashaya_cfg = cfg.get("ashaya_lands", True)
         cfg.setdefault("land_animation", "full")     # "full"|"legacy"|"off"
-        cfg.setdefault("animated_lands_block", True)
-        cfg.setdefault("rude_awakening_modes", True)
-
-        # 2026-09-08: ONE ATTACK AT THE WHOLE POD, not at one player, and the
-        # damage metric bounded at what could actually have mattered. Lives in
-        # experiment.DEFAULT_CFG and opponents.combat_damage now that all six
-        # engines are wired to it -- this line only covers a cfg built by hand
-        # without DEFAULT_CFG. Worth +0.0583 +-0.0038 (T10) / +0.0624 +-0.0040
-        # (T20) on this deck. See run_combat_split.py and combat_split.txt.
-        cfg.setdefault("combat_split", True)
         # FloatingMana, not frozensets, since §0z37 -- each point needs
         # somewhere to record that it was spent. Cleared with the turn.
         self.bonus_mana: list = []              # Lotus Cobra: this PHASE only
@@ -740,11 +727,6 @@ class AzusaGame(BaseGame):
         """
         if not targets or self.cfg.get("land_animation", "full") != "full":
             return
-        if not self.cfg.get("animated_lands_block", True):
-            # Isolates the "they block during the pod's round" half of Sylvan
-            # Awakening from the "they attack" half, so the two can be
-            # measured separately rather than as one lump.
-            through_pod_round = False
         self.animations.append({
             "power": power, "toughness": toughness, "haste": haste,
             "trample": trample, "indestructible": indestructible,
@@ -987,8 +969,7 @@ class AzusaGame(BaseGame):
         idx = [i for i, o in enumerate(u.owners)
                if type(o) is FloatingMana and not o.tapped]
         return ManaUnits([u[i] for i in idx], [u.owners[i] for i in idx],
-                         [u.weights[i] for i in idx], legacy=u.legacy,
-                         surplus=u.surplus)
+                         [u.weights[i] for i in idx], surplus=u.surplus)
 
     def floating_sink(self, where: str) -> None:
         """The pool is about to empty (CR 500.5): spend what floats on the
@@ -1296,7 +1277,7 @@ class AzusaGame(BaseGame):
         if not extra:
             return units
         return ManaUnits(list(units) + extra, units.owners + owners,
-                         units.weights + weights, units.legacy, units.surplus)
+                         units.weights + weights, surplus=units.surplus)
 
     def extra_mana(self, perm):
         """`engine.available_mana`'s hook: what this deck's doublers add on
@@ -1955,11 +1936,8 @@ class AzusaGame(BaseGame):
         two true fetches do not, and pay 1 life (charged, below; this said
         "unmodelled" until §0z209 item 13)."""
         # A TRUE FETCH PAYS 1 LIFE (§0z115): "{T}, Pay 1 life, Sacrifice this
-        # land" -- the number from its oracle text (`LAND_RULES`), behind
-        # `charge_life_costs`. Never the last life point.
+        # land" -- the number from its oracle text (`LAND_RULES`). Never the last life point.
         life = LAND_RULES.get(fetchland_card.name, {}).get("fetch", (0,))[0]
-        if not (life and self.cfg.get("charge_life_costs", True)):
-            life = 0
         if life and not EN.would_pay_life(self, life):
             return
         if life:
@@ -2619,7 +2597,7 @@ class AzusaGame(BaseGame):
             tapped = card.tapped
             if card.name == "Castle Garenbrig" and not self.forests():
                 tapped = True
-            perm = self.make_permanent(card, sick=False, tapped=tapped)
+            self.make_permanent(card, sick=False, tapped=tapped)
             self.land_entered(card, played=True)
             if card.script in FETCH_SCRIPTS:
                 self.crack_fetch(card)
@@ -3019,16 +2997,14 @@ class AzusaGame(BaseGame):
         The old rule destroyed your nonland artifacts and enchantments on
         the battlefield and nothing else (`bane_text=False`). §0z258 adds,
         each counted and each a +1/+1 counter:
-        - the pod's artifact and enchantment ROUTE PIECES (the sweeper's
-          `artifacts_enchantments` scope, `opponents.wipe_threat_pieces`),
-          each back by the rebuild delay as every answered piece is;
+        - the pod's artifacts and enchantments (the sweeper's
+          `artifacts_enchantments` scope, `opponents.wipe_permanents`);
         - your Treasures (`TreasureMana` in `bonus_mana`; Tireless
           Provisioner's Food is played as its Treasure) and Clues, which this
           engine keeps off the battlefield;
         - a land that is an artifact or enchantment (Scene of the Crime): a
           land death (`land_died`), as its own sacrifice is.
-        The same sweep takes the pod's other artifacts and enchantments
-        (§0z344). The pilot still casts it with no gate on either side
+        The pilot still casts it with no gate on either side
         -- a policy, unchanged."""
         def is_ae(p):
             return "Artifact" in p.card.types or "Enchantment" in p.card.types
@@ -3047,8 +3023,8 @@ class AzusaGame(BaseGame):
         if new:
             if self.cfg.get("bane_response", True):
                 self.bane_respond()
-            pieces = OPP.wipe_threat_pieces(self, perm.card,
-                                            scope="artifacts_enchantments")
+            pieces = OPP.wipe_permanents(self, perm.card,
+                                         scope="artifacts_enchantments")
             treasures = [f for f in self.bonus_mana
                          if isinstance(f, TreasureMana) and not f.tapped]
             self.bonus_mana = [f for f in self.bonus_mana
@@ -3117,11 +3093,6 @@ class AzusaGame(BaseGame):
         is a REPLACEMENT cost, not an additional one. This is an extra
         payment made on resolution, the same shape as Seer's Sundial's {2}.
         """
-        if not self.cfg.get("rude_awakening_modes", True):
-            for p in self.board:                  # the pre-2026-09-07 engine:
-                if p.card.is_land:                # untap, and nothing else
-                    p.tapped = False
-            return
         both = self.pay({"gen": 2, "G": 1})
         if both:
             self.m["entwines"] += 1
@@ -4747,7 +4718,7 @@ class AzusaGame(BaseGame):
         # ONE life -- and this is one of the very few life payments in this
         # project that is actually charged. §0i is the standing finding that
         # life-loss drawbacks are free here; `your_life` is real, it is read at
-        # the end of every turn by `incidental_damage`, and nothing stopped
+        # the end of every turn by `opponents.life_check`, and nothing stopped
         # this card paying properly, so it does.
         #
         # It runs AFTER the main phase, so the {3} is genuinely spare mana: a
@@ -5192,7 +5163,7 @@ class AzusaGame(BaseGame):
         # THE POD'S THREE UPKEEPS. `pod_phase` is one block standing for the
         # whole round (§0z30), so the three opponents' upkeep triggers are
         # taken here, BEFORE it: the tokens exist while the pod acts, which
-        # means they are bodies in `board_threat` drawing removal and clocks
+        # means they are bodies in `board_threat` drawing removal and attacks
         # at you. A real cost of the card, and the model sees it.
         if not azusa_seat_upkeeps(self):
             self.verdant_kraken_tokens(3)   # each opponent's own, under §0z179
@@ -5201,10 +5172,9 @@ class AzusaGame(BaseGame):
 
 def azusa_seat_upkeeps(g) -> bool:
     """Do the pod's upkeep triggers (Verdant Kraken) run AT each opponent's
-    upkeep, one per opponent who takes a turn (§0z179, `azusa_seat_upkeeps`)?
-    Only under the seat order. The old round made three a round, before it,
-    however many opponents were left."""
-    return (g.cfg.get("opponents", True) and g.cfg.get("pod_seat_turns", True)
+    upkeep, one per opponent who takes a turn (§0z179,
+    `azusa_seat_upkeeps`)?"""
+    return (g.cfg.get("opponents", True)
             and g.cfg.get("azusa_seat_upkeeps", True))
 
 

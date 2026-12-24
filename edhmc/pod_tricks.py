@@ -79,8 +79,7 @@ def has(o, knob) -> bool:
 
 
 def _pd():
-    from edhmc import pod_decks as PD
-    return PD
+    return OPP.PD
 
 
 def cards_of(g, o) -> list:
@@ -153,7 +152,7 @@ def boost(g, o, keep) -> bool:
     have = o.mana_left - keep
     rites = [(c, sum(size(o, e[1], c) for e in c.effects["cast"]
                      if e[0] == "mana"))
-             for c in d.hand if is_ritual(o, c) and not PD.reserved(o, c)]
+             for c in d.hand if is_ritual(o, c)]
     altar = next(((c, e) for c, e in outlets(g, o) if e[0] == "mana"), None) \
         if has(o, "pod_sac_outlets") else None
     food = [b for b in OPP.pod_bodies(g, o) if b.card is None
@@ -175,8 +174,7 @@ def boost(g, o, keep) -> bool:
                                 for _ in range(n)]
             + [CO.ANY] * (each * len(food))) if d.coloured else None
     wants = [(SX.cost(o, c), c.mv, c) for c in d.hand
-             if c.kind in ("creature", "perm", "spell")
-             and not PD.reserved(o, c) and not is_ritual(o, c)
+             if c.kind in ("creature", "perm", "spell") and not is_ritual(o, c)
              and worth_casting(g, o, c)]
     price = commander_price(g, o)
     if price is not None:
@@ -263,14 +261,13 @@ def worth_casting(g, o, card) -> bool:
 def pitch(g, o, card):
     """The cards it would exile to cast `card`, or None: the colour asked for,
     the ones it misses least."""
-    PD = _pd()
     e = next((e for e in card.statics if e[0] == "free"
               and e[1] != "commander"), None)
     if e is None or not has(o, "pod_free_spells") or o.life <= e[3] + 5 or (
             e[1] == "notmine" and OPP.on_own_turn(g, o)):
         return None
     able = sorted((c for c in o.deck.hand if c is not card and c.kind != "land"
-                   and c.colours & e[2] and not PD.reserved(o, c)),
+                   and c.colours & e[2]),
                   key=lambda c: (c.kind in ("answer", "counter"), c.mv))
     return able[:e[4]] if len(able) >= e[4] else None
 
@@ -316,7 +313,6 @@ def save(g, o, stake, fate, targeted=True, creature=True, many=False,
             or SX.quiet(g, but=o)):
         return None
     held = [c for c in o.deck.hand if c.kind == "protect"
-            and not PD.reserved(o, c)
             and works(c, fate, targeted, creature, many) and CO.can_pay(o, c)]
     if not held:
         return None
@@ -388,16 +384,6 @@ def spared(g, o, thing, fate, targeted=True, by=None) -> bool:
     return body and cash_in(g, o, [thing], fate) > 0
 
 
-def piece_spared(g, o, k, fate, targeted) -> bool:
-    """The same for piece `k` of its route."""
-    p = o.pieces[k]
-    if o.deck is None or not save(g, o, _pd().piece_threat(p), fate, targeted,
-                                  p.body is not None):
-        return False
-    g.m["pod_saved"] += 1
-    return True
-
-
 def tap(o, k) -> None:
     """Its creature `k` is tapped until its next untap step."""
     o.body_tapped += [False] * (k + 1 - len(o.body_tapped))
@@ -440,7 +426,7 @@ def last_stand(g, o, damage) -> bool:
             or SX.quiet(g, but=o)):
         return False
     card = next((c for c in o.deck.hand if c.kind == "protect"
-                 and "life" in c.data[1] and not PD.reserved(o, c)
+                 and "life" in c.data[1]
                  and CO.can_pay(o, c)), None)
     if card is None:
         return False

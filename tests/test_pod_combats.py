@@ -59,7 +59,6 @@ def turn(*perms, bodies=(), hand=(), lands=0, life=200.0, rivals=0, tapped=(),
         if x.deck is not None:
             x.deck.hand = []
     g.your_life, g.turn = life, 8
-    o.kill_turn = 99
     o.deck.hand = [CARD[c] for c in hand]
     o.deck.library = [CARD["Forest"]] * 0 + [beast("Card", 0, 1, mv=30)
                                              for _ in range(9)]

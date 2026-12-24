@@ -29,12 +29,9 @@ from edhmc.decks.rendmaw_v12 import (NOXIOUS_GEARHULK, BABA_LYSAGA,
     BATCH_2026_09_16 as RENDMAW_2026_09_16,
     BATCH_2026_10_10 as RENDMAW_2026_10_10)
 from edhmc.decks.tivit_v1 import BATCH_2026_09_16 as TIVIT_2026_09_16
-from edhmc.decks.lorehold_v17 import (GALVANOTH, RADIANT_SCROLLWIELDER,
-                                      GOLDSPAN_DRAGON,
-                                      SUNBIRDS_INVOCATION, BRASSS_BOUNTY,
-                                      UNDERWORLD_BREACH,
-                                      CALDERA_PYREMAW, INVINCIBLE_HYMN,
-                                      REVERSE_THE_SANDS,
+from edhmc.decks.lorehold_v17 import (
+    GALVANOTH, RADIANT_SCROLLWIELDER, GOLDSPAN_DRAGON, SUNBIRDS_INVOCATION,
+    BRASSS_BOUNTY, UNDERWORLD_BREACH, INVINCIBLE_HYMN, REVERSE_THE_SANDS,
     BATCH_2026_09_16 as LOREHOLD_2026_09_16,
     BATCH_2026_10_09_SPELLS as LOREHOLD_2026_10_09_SPELLS)
 from edhmc.decks.karlov_v2 import (HELIOD_SUN_CROWNED, EXEMPLAR_OF_LIGHT,

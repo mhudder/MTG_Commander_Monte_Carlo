@@ -2,7 +2,7 @@
 """An opponent wins with the cards it holds (queue item 65, §0z374).
 
     python -m tests.test_pod_wins
-    python -m tests.test_pod_wins --mutate    # 20 mutations, exact
+    python -m tests.test_pod_wins --mutate    # 19 mutations, exact
 
 Opponent 0 holds the cards a case names; its combos are those EDHREC lists of
 just these cards (`arm`). Mana is a count of lands, of any colour.
@@ -31,8 +31,6 @@ CASES
   L  a swarm is a hundred creatures on its board
   M  your answer takes half a combo before a dearer engine
   N  Chain of Smog is kept for Witherbloom Apprentice, and wins with it
-  O  no clock: no route, no piece, and a kill turn that has come is nothing;
-     the pod before has them
   P  milled: every library but its own
   Q  a combo that is one card short needs the tutor FIRST: it is cast before
      a dearer spell
@@ -55,7 +53,6 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   a mana loop is always worth it           -> K
   a swarm is ten                           -> L
   the table sees no combo                  -> M
-  the route stays                          -> O
   nobody is milled                         -> P
   no tutor comes first                     -> Q
 """
@@ -301,19 +298,6 @@ def run_cases():
     W.go(g, o)
     check("N kept for the combo", (kept, state(g)), ([], ("loss", 7, 0)))
 
-    # -- O
-    got = []
-    for on in (True, False):
-        g = T.pod(pod_card_kills=on)
-        g.turn, g.in_pod_phase = 6, True
-        for x in g.opponents:
-            x.kill_turn, x.route = 1, "combo"
-        OPP.resolve_clock_seat(g, 0)
-        got.append((any(x.pieces for x in g.opponents),
-                    g.result is not None
-                    or not all(x.alive for x in g.opponents)))
-    check("O no clock", got, [(False, False), (True, True)])
-
     # -- P
     g, o = pod(5, ["Altar of Dementia"], bodies=["Luminous Broodmoth"])
     g.library = [CARD["Forest"]] * 5
@@ -333,7 +317,7 @@ def run_cases():
 
 
 def mutate():
-    give, deal = W.give, W.deal
+    give = W.give
 
     def met(g, o, need, real=W.met):
         return need[0] == "awake" or real(g, o, need)
@@ -346,11 +330,6 @@ def mutate():
             if what != word:
                 give(g, o, what, combo)
         return out
-
-    def routed(o, cards):
-        kept = o.route, o.pieces, o.piece_lands, o.rearm_routes
-        deal(o, cards)
-        o.route, o.pieces, o.piece_lands, o.rearm_routes = kept
 
     def no(*_a, **_k):
         return False
@@ -378,7 +357,6 @@ def mutate():
         "a mana loop is always worth it": ("K", W, "outlet", yes),
         "a swarm is ten": ("L", W, "HORDE", 10),
         "the table sees no combo": ("M", W, "hot", no),
-        "the route stays": ("O", W, "deal", routed),
         "nobody is milled": ("P", W, "give", without("mill")),
         "no tutor comes first": ("Q", W, "dig", no),
     }

@@ -575,7 +575,6 @@ def check_architecture_names_modules(docs: dict[str, str]) -> Result:
                     continue
                 if versioned.match(f):
                     continue
-                stem = f.rsplit(".", 1)[0]
                 # The FILE name, `<stem>.py`, not the bare word: `registry`
                 # was matched by the sentence "until a single registry
                 # exists" while edhmc/registry.py was unnamed (2026-09-17,

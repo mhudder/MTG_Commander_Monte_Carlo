@@ -90,15 +90,15 @@ Angel of the Ruins) or plain removal (Path to Exile, Swords to Plowshares,
 Anguished Unmaking, Generous Gift, Despark, Vindicate, Mortify, Utter End) —
 opponents' boards are a blocker count, so none of it has a legal target, same
 as every other deck in this project. [SUPERSEDED, §0z252: since item 24 the
-plain removal and Angel of Despair's and Angel of the Ruins' ETBs are route
+plain removal and Angel of Despair's and Angel of the Ruins' ETBs are
 answers (`opponents.ANSWERS`), the Angels' on every entry; Angel of
-Serenity's exile is a census route answer since §0z263 (read by hand,
+Serenity's exile is a census answer since §0z263 (read by hand,
 §0z255, until then).
 `tools/ablation.py`'s notes are the current word.] Revel in Riches needs opponents'
 creatures to die as discrete events, which nothing here tracks. Angel of
 Suffering's damage-prevention-into-mill replacement effect was deliberately
-NOT modelled: it is not clear how it should interact with `resolve_clocks`
-elimination (a game-loss check, not a damage event), and guessing that
+NOT modelled: it is not clear how it should interact with a game-loss check
+that is not a damage event, and guessing that
 interaction risks silently making the deck unkillable. See `KNOWN_BLIND` in
 `ablation.py` for the full, reasoned list.
 
@@ -117,8 +117,7 @@ per living opponent per round, no roll, because "opponents nearly always have a
 better use for two mana early" — was written when a Treasure was inert, and it
 is now three mana a turn in a model where the opponents never pay the {2}. That
 assumption has gone from harmless to load-bearing and it is the first thing to
-suspect if this card's row looks too good. `treasures_as_mana=False` restores
-the old behaviour exactly. SINCE ITEM 52 (§0z246) THE OPPONENTS DO PAY:
+suspect if this card's row looks too good. SINCE ITEM 52 (§0z246) THE OPPONENTS DO PAY:
 each draw step's {2}, from what they have left over after their turn's
 spending -- the assumption above is `pod_mana`'s OFF rule.
 
@@ -140,23 +139,16 @@ WIN CONDITIONS
 
 from __future__ import annotations
 
-import random
 
-from edhmc.engine import (cycle_step, cleanup_step, late_land_drop,
-                          remove_card, charge_coloured_pain,
-                          vault_of_the_archangel, damage_you, midnight_reaper,
-                          sun_titan_pick, vault_active, castle_locthwain,
-                          BaseGame, lookahead_pick, cast_rank, Metrics,
-                          london_mulligan, Board, Card, Permanent,
-                          available_mana, spend, play_land, engine_cfg,
-                          choose_mode_cost, tithe_treasures, land_types,
-                          lazy_pay_of, draw_is_safe,
-                          CRNStreams, crn_random, crn_randrange, crn_shuffle,
-                          make_rng, enter_loyalty, thomil_step,
-                          lord_of_the_pit_card, lord_of_the_pit_upkeep,
-                          pearl_collector_trigger, pearl_collector_lifelink,
-                          perpetual_lifelink, counts_as_land_in_hand,
-                          largest_x, x_cost, run_game)
+from edhmc.engine import (
+    cycle_step, late_land_drop, remove_card, charge_coloured_pain,
+    vault_of_the_archangel, midnight_reaper, sun_titan_pick, vault_active,
+    castle_locthwain, BaseGame, lookahead_pick, cast_rank, Metrics, Board,
+    Card, Permanent, available_mana, spend, play_land, engine_cfg,
+    choose_mode_cost, tithe_treasures, land_types, lazy_pay_of, draw_is_safe,
+    CRNStreams, make_rng, enter_loyalty, thomil_step, lord_of_the_pit_card,
+    lord_of_the_pit_upkeep, pearl_collector_trigger, pearl_collector_lifelink,
+    perpetual_lifelink, counts_as_land_in_hand, largest_x, x_cost, run_game)
 from edhmc import opponents as OPP
 from edhmc import engine as EN       # §0z271: the one scry rule
 from edhmc.decks._evasion import HUMAN   # Herald of War (§0z84)
@@ -950,8 +942,7 @@ class ShilgengarGame(BaseGame):
         # Phyrexian Tower ("{T}, Sacrifice a creature: Add {B}{B}" -- the
         # {B}{B} is not modelled: this engine floats no mana). Used only
         # when no free outlet is live; Shilgengar's own makes Blood.
-        land_outlets = [] if free_outlet or not self.cfg.get(
-            "land_outlets", True) else [
+        land_outlets = [] if free_outlet else [
             q for q in self.board if q.card.name in ("High Market",
                                                      "Phyrexian Tower")
             and not q.tapped]
@@ -1132,12 +1123,10 @@ class ShilgengarGame(BaseGame):
         the graveyard. The plan used to treat every real card as returning --
         true until finality exiled, and the §0z42 shape the day it did: the
         rule changed what a sacrifice buys and the pilot kept its old
-        arithmetic. `finality_aware_ult=False` restores that arithmetic (§0z82).
+        arithmetic.
         """
         if perm.is_token:
             return False
-        if not self.cfg.get("finality_aware_ult", True):
-            return True
         return not self.exiled_instead_of_dying(perm)
 
     def ult_plan(self):
@@ -1191,9 +1180,6 @@ class ShilgengarGame(BaseGame):
     # as a unit of any colour appended AFTER the real mana, which is what lets
     # `pay()` below tell the two apart -- the same device
     # `azusa.main_phase` uses for Castle Garenbrig's restricted pool.
-    #
-    # `treasures_as_mana=False` restores the pre-2026-09-10 behaviour and
-    # reproduces every shilgengar number published before that date.
     ANY = frozenset({"W", "U", "B", "R", "G", "C"})
 
     def spendable_treasures(self):
@@ -1226,8 +1212,6 @@ class ShilgengarGame(BaseGame):
         more Treasure generation would flip this and the seam should already
         exist when it does.
         """
-        if not self.cfg.get("treasures_as_mana", True):
-            return 0
         if (self.cfg.get("treasure_hoard", False)
                 and self.has("Revel in Riches") and self.treasures < 10):
             return 0
@@ -1536,12 +1520,8 @@ class ShilgengarGame(BaseGame):
         # body of toughness 2 or less, and the drain is paid by
         # `on_pod_creature_deaths` -- the same hook a pod wrath reaches,
         # which the card's "whenever" also covers. Off, the share above.
-        if OPP.pod_bodies_on(self) and self.cfg.get("wurm_route_pieces",
-                                                     True):
+        if OPP.pod_bodies_on(self):
             OPP.minus_two_pod(self, card)        # rendmaw's rule, §0z151
-        for o in (OPP.living(self) if OPP.pod_bodies_on(self)
-                  and not self.cfg.get("wurm_route_pieces", True) else ()):
-            OPP.kill_pod_bodies(self, o, lambda b: b.toughness <= 2)
         for o in ([] if OPP.pod_bodies_on(self) else OPP.living(self)):
             killed = min(o.creatures, o.creatures * share + 1)
             o.creatures = max(0.0, o.creatures - killed)
@@ -1899,7 +1879,7 @@ class ShilgengarGame(BaseGame):
                 self.m["speaker_angels"] += 1
 
     def pod_end_step(self, i):
-        """An opponent's END STEP (`opponents.opponents_act`, under
+        """An opponent's END STEP (`opponents._pod_seat_round`, under
         `pod_bodies`). RESPLENDENT ANGEL: "At the beginning of EACH end step,
         if you gained 5 or more life this turn" -- that opponent's turn
         counts too (§0z153, `resplendent_each_end`): the life gained since the

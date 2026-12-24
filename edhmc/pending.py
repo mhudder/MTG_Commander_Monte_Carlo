@@ -69,7 +69,7 @@ AND THE SIMULATED/STAGED SPLIT, plus PREPARED (2026-09-29, §0z79), which
     SIMULATED  a head-to-head against a named cut, with NO decision.
                `SIMULATED: list[Simulated]`. A staged Change is a head-to-head
                plus a decision, and its head-to-head half is DERIVED
-               (`Change.simulated`); `simulations()` returns both kinds.
+               (`Change.simulated`).
 
 `docs/LEDGER_STATES.md` is the vocabulary, and `check_docs` fails if it omits
 a state implemented here. The order is PROPOSED -> PREPARED -> MEASURED ->
@@ -376,13 +376,6 @@ def funnel() -> dict[str, list[tuple[str, str]]]:
     return out
 
 
-def simulations() -> list[Simulated]:
-    """Every head-to-head the ledger holds: the unstaged ones, and the
-    derived halves of every staged, committed and withdrawn Change."""
-    return list(SIMULATED) + [c.simulated
-                              for c in CHANGES + COMMITTED + WITHDRAWN]
-
-
 def check_proposals(strict: bool = True):
     """Every live PROPOSED entry is colour-legal, verified, and not already in.
 
@@ -675,7 +668,6 @@ def check_alt_cost_coverage():
     off the engines' source, so an engine that stops calling `choose_mode`
     fails here rather than quietly dropping a cost.
     """
-    import inspect
     # DERIVED from the registry (2026-10-01): the hand-written six-engine
     # dict this replaced refused the seventh deck's first hybrid card.
     engines = {name: spec.engine_module for name, spec in REGISTRY.items()}
@@ -739,7 +731,6 @@ def check_loyalty_coverage():
     tracked. That is a blind spot and it is written down (§0z15): the first
     run of this check found all three, which nobody had listed.
     """
-    import inspect
     from edhmc.engine import PLANESWALKER_LOYALTY, WALKER_READERS
     if set(PLANESWALKER_LOYALTY) != set(WALKER_READERS):
         raise AssertionError(
@@ -829,7 +820,6 @@ def check_cycling_coverage():
     TROSTANI IS EXEMPT while SUSPENDED: its Scattered Groves has its own rule
     (`TrostaniGame`'s mana sink) -- a second copy of the policy, said here
     and in §0z226, to be unified when the deck returns."""
-    import inspect
     from edhmc.decks._evasion import CYCLING
     sources = {name: engine_source(spec.engine_module)
                for name, spec in REGISTRY.items()}

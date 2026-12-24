@@ -13,7 +13,7 @@ CASES
   E  your turn, made on the first opponent's upkeep: after that turn, before
      the second's; the pod's clock does not move
   F  a spell's extra turn, made on an opponent's turn, follows that turn
-  G  an opponent's: one more turn for its clock; a dead player takes none
+  G  an opponent's: one more turn of its own; a dead player takes none
   H  your bid: the Top's dearest of three for {1}; Penance from five mana value,
      not from four; Scroll Rack swaps; no mana, no spin
   I  it triggers in your upkeep and in each opponent's, and not when it is gone
@@ -137,12 +137,11 @@ def run_cases():
     check("F a spell's", round_of(game(), {1: "spell"}), [0, 1, YOU, 2])
 
     g = game()
-    due = [o.kill_turn for o in g.opponents]
     got = round_of(g, {0: 1})
-    clocks = [(a - o.kill_turn, o.ahead) for a, o in zip(due, g.opponents)]
+    own = [o.ahead for o in g.opponents]
     g = game(living=2)
-    check("G an opponent's", (got, clocks, round_of(g, {0: 2})),
-          ([0, 1, 1, 2], [(0, 0), (1, 1), (0, 0)], [0, 1]))
+    check("G an opponent's", (got, own, round_of(g, {0: 2})),
+          ([0, 1, 1, 2], [0, 1, 0], [0, 1]))
 
     got = []
     for board, hand, mana in ((("Sensei's Divining Top",), (), 1),

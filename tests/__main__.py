@@ -99,6 +99,13 @@ def run(module: str, mutate: bool) -> tuple[bool, str, str, float]:
 
 def main() -> int:
     args = sys.argv[1:]
+    known = {"--mutate", "-k", "-j"}
+    odd = [a for i, a in enumerate(args) if a not in known
+           and (i == 0 or args[i - 1] not in ("-k", "-j"))]
+    if odd:                     # `--help` ran the whole suite (§0z376)
+        print(__doc__)
+        print(f"not an option: {' '.join(odd)}")
+        return 2
     mutate = "--mutate" in args
     substr = ""
     if "-k" in args:

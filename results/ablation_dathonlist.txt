@@ -74,31 +74,29 @@ Every gap below UNDERSTATES, so these rows are floors. NEVER CUT ON ONE.
 ====================================================================================
 card                                    damage T10          damage T20             win rate    signal
 Kiora Bests the Sea God               +3.00+-0.16         +2.77+-0.19        +0.0391+-0.0042      both
-      PARTLY: its removal chapter is a route answer (`answer_chapter` ->
+      PARTLY: its removal chapter is an answer (`answer_chapter` ->
       `opponents.answer_pieces`, the census's reading of the clause), as every
-      deck's removal is under POD_V4 (see ROUTE_ANSWER_REASON); a body that is no
-      route piece is not aimed at. I's 8/8 (a token: never the pod's target) and
-      II's stun of one opponent's bodies (§0z291) are modelled; the tapped rocks'
-      mana and the permanent III gains are not.
+      deck's removal is under POD_V4 (see ROUTE_ANSWER_REASON). I's 8/8 (a token:
+      never the pod's target) and II's stun of one opponent's bodies (§0z291) are
+      modelled; the tapped rocks' mana and the permanent III gains are not.
 The Wrath of Khan                     +2.33+-0.16         +2.59+-0.21        +0.0355+-0.0044      both
-      PARTLY: its removal chapter is a route answer (`answer_chapter` ->
+      PARTLY: its removal chapter is an answer (`answer_chapter` ->
       `opponents.answer_pieces`, the census's reading of the clause), as every
-      deck's removal is under POD_V4 (see ROUTE_ANSWER_REASON); a body that is no
-      route piece is not aimed at. II's loot and III's edict, read as a land each
-      opponent sacrifices (§0z291), are modelled; I's borrowed attacker is not.
+      deck's removal is under POD_V4 (see ROUTE_ANSWER_REASON). II's loot and
+      III's edict, read as a land each opponent sacrifices (§0z291), are modelled;
+      I's borrowed attacker is not.
 Summon: Bahamut                       +2.64+-0.15         +2.34+-0.18        +0.0342+-0.0040      both
-      PARTLY: its removal chapter is a route answer (`answer_chapter` ->
+      PARTLY: its removal chapter is an answer (`answer_chapter` ->
       `opponents.answer_pieces`, the census's reading of the clause), as every
-      deck's removal is under POD_V4 (see ROUTE_ANSWER_REASON); a body that is no
-      route piece is not aimed at. IV's damage and III's draw are modelled.
+      deck's removal is under POD_V4 (see ROUTE_ANSWER_REASON). IV's damage and
+      III's draw are modelled.
 Summon: Kujata                        +3.41+-0.17         +2.92+-0.20        +0.0340+-0.0043      both
-      PARTLY: its removal chapter is a route answer (`answer_chapter` ->
+      PARTLY: its removal chapter is an answer (`answer_chapter` ->
       `opponents.answer_pieces`, the census's reading of the clause), as every
-      deck's removal is under POD_V4 (see ROUTE_ANSWER_REASON); a body that is no
-      route piece is not aimed at. I is that route answer, up to two creature
-      pieces of toughness 3 or less (§0z322); II's can't-block takes the pod's
-      three biggest untapped bodies; the 7/5 trample haste body and III's draw and
-      damage are modelled.
+      deck's removal is under POD_V4 (see ROUTE_ANSWER_REASON). I is that answer,
+      up to two creatures of toughness 3 or less (§0z322); II's can't-block takes
+      the pod's three biggest untapped bodies; the 7/5 trample haste body and
+      III's draw and damage are modelled.
 The Legend of Kyoshi                  +3.00+-0.17         +2.51+-0.20        +0.0319+-0.0044      both
       PARTLY: I's draws, II's earthbend (a land creature the pod's wraths and
       removal see, §0z291), Avatar Kyoshi's body, X mana and the lands' trample
@@ -108,9 +106,8 @@ Blasphemous Act                       +2.15+-0.15         +2.34+-0.19        +0.
       SYMMETRIC WIPE. Your half is faithful (destroyed through destroy(),
       honouring indestructible from this card's oracle text, §0z10); the
       opponents' half kills their bodies (§0z132, each a death the payoffs hear)
-      and, since POD_V4 is the default (§0z140), takes the route pieces it can
-      hit, which the wipe gate counts (§0z138), and what its text takes of their
-      other permanents (§0z344). The COST is modelled and the BENEFIT is an
+      and, since POD_V4 is the default (§0z140), takes what its text takes of
+      their other permanents (§0z344). The COST is modelled and the BENEFIT is an
       estimate.
 Maximum Carnage                       +2.95+-0.16         +2.47+-0.19        +0.0292+-0.0042      both
       PARTLY: II's {R}{R}{R} and III's 5 to each opponent are modelled; I, which
@@ -119,11 +116,10 @@ There and Back Again                  +2.62+-0.16         +2.33+-0.20        +0.
       PARTLY: II's Mountain and Smaug (6/6 flying haste; dies, fourteen Treasures)
       are modelled; I's can't-block and the Ring are not.
 Summon: Valefor                       +2.72+-0.16         +2.46+-0.20        +0.0273+-0.0041      both
-      PARTLY: its removal chapter is a route answer (`answer_chapter` ->
+      PARTLY: its removal chapter is an answer (`answer_chapter` ->
       `opponents.answer_pieces`, the census's reading of the clause), as every
-      deck's removal is under POD_V4 (see ROUTE_ANSWER_REASON); a body that is no
-      route piece is not aimed at. The 5/4 flier, I's bounce of each opponent's
-      greatest-mana-value creature (a body or a piece) and II-IV's stuns are
+      deck's removal is under POD_V4 (see ROUTE_ANSWER_REASON). The 5/4 flier, I's
+      bounce of each opponent's greatest-mana-value creature and II-IV's stuns are
       modelled (§0z291).
 Azusa's Many Journeys                 +2.58+-0.16         +2.22+-0.20        +0.0263+-0.0041      both
       PARTLY: the chapters and Likeness of the Seeker's 3/3 body are modelled; its
@@ -140,65 +136,57 @@ Jugan Defends the Temple              +2.27+-0.15         +1.87+-0.18        +0.
       (§0z322) are modelled; Remnant of the Rising Star's 'you may pay {X}' is
       always declined. Understates.
 Chaos Warp                            +1.14+-0.12         +1.28+-0.17        +0.0208+-0.0037      both
-      MODELLED (§0z131; the default pod since §0z140): an answer to a kill ROUTE.
-      It removes a piece of an opponent's route of a kind its text can hit
-      (`opponents.ANSWERS`, derived from the removal census), which pushes that
-      kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. With no piece to hit it takes an opponent's engine instead,
-      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
-      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
-      (3), a judgement with no data that moves every answer's row by about a third
-      either way. The permanent the revealed card may put onto the battlefield is
-      NOT charged: a ceiling.
+      MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
+      its text can hit (`opponents.ANSWERS`, derived from the removal census), for
+      good: first a card of a combo that is most of the way there, else its
+      engine, permanent or creature; it is held until such a card is out, and an
+      instant answers a combo as it goes off. A plain body is never worth the card
+      (measured, §0z371). The permanent the revealed card may put onto the
+      battlefield is NOT charged: a ceiling.
 Cyclonic Rift                         +0.87+-0.13         +1.09+-0.16        +0.0196+-0.0036      both
-      MODELLED (§0z131; the default pod since §0z140): an answer to a kill ROUTE.
-      It removes a piece of an opponent's route of a kind its text can hit
-      (`opponents.ANSWERS`, derived from the removal census), which pushes that
-      kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. With no piece to hit it takes an opponent's engine instead,
-      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
-      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
-      (3), a judgement with no data that moves every answer's row by about a third
-      either way. Its overload ({6}{U}, every nonland permanent) is never cast.
+      MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
+      its text can hit (`opponents.ANSWERS`, derived from the removal census), for
+      good: first a card of a combo that is most of the way there, else its
+      engine, permanent or creature; it is held until such a card is out, and an
+      instant answers a combo as it goes off. A plain body is never worth the card
+      (measured, §0z371). Its overload ({6}{U}, every nonland permanent) is never
+      cast.
 Beast Within                          +0.88+-0.12         +0.88+-0.17        +0.0139+-0.0035      both
-      MODELLED (§0z131; the default pod since §0z140): an answer to a kill ROUTE.
-      It removes a piece of an opponent's route of a kind its text can hit
-      (`opponents.ANSWERS`, derived from the removal census), which pushes that
-      kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. With no piece to hit it takes an opponent's engine instead,
-      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
-      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
-      (3), a judgement with no data that moves every answer's row by about a third
-      either way. Its controller gets the 3/3 Beast (§0z347).
+      MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
+      its text can hit (`opponents.ANSWERS`, derived from the removal census), for
+      good: first a card of a combo that is most of the way there, else its
+      engine, permanent or creature; it is held until such a card is out, and an
+      instant answers a combo as it goes off. A plain body is never worth the card
+      (measured, §0z371). Its controller gets the 3/3 Beast (§0z347).
 Sanctum Weaver                        +1.02+-0.18         +0.73+-0.22        +0.0123+-0.0047      both
       PARTLY: X mana of the colour the hand wants more of; what the payment that
       taps it does not spend is lost, where a pilot floats it for the next spell.
       Understates.
 Counterspell                          +0.81+-0.11         +0.70+-0.15        +0.0119+-0.0034      both
       MODELLED (§0z134; the default pod since §0z140): cast on the pod's turn from
-      mana held up, against its removal, its wraths and its route pieces, at its
-      real cost and tempo. NOT, by policy: the pod's other spells (its creatures,
-      draw and ramp). A floor.
+      mana held up, against its removal, its wraths and its wins, at its real cost
+      and tempo. NOT, by policy: the pod's other spells (its creatures, draw and
+      ramp). A floor.
 Destiny Spinner                       +0.55+-0.17         +0.51+-0.21        +0.0093+-0.0045      both
       PARTLY: 'can't be countered' is modelled (`opponents.uncounterable`); the
       land animation is not.
 Rhystic Study                         +0.48+-0.18         +0.46+-0.22        +0.0090+-0.0046      both
-      MODELLED (§0z246, item 52): every spell the pod casts -- route pieces,
-      bodies, removal, wipes, counterspells -- and whether its caster pays {1},
-      from what it has left over after its turn's spending and the mana it keeps
-      up for yours. The draws are taken in your upkeep. The pod plays real decks
-      (§0z348), so its draw and ramp spells count too.
+      MODELLED (§0z246, item 52): every spell the pod casts -- creatures, removal,
+      wipes, counterspells -- and whether its caster pays {1}, from what it has
+      left over after its turn's spending and the mana it keeps up for yours. The
+      draws are taken in your upkeep. The pod plays real decks (§0z348), so its
+      draw and ramp spells count too.
 Arcane Denial                         +0.74+-0.12         +0.64+-0.15        +0.0081+-0.0035      both
       MODELLED (§0z134; the default pod since §0z140): cast on the pod's turn from
-      mana held up, against its removal, its wraths and its route pieces, at its
-      real cost and tempo. NOT, by policy: the pod's other spells (its creatures,
-      draw and ramp). A floor. Its draws, yours and theirs, are not modelled.
+      mana held up, against its removal, its wraths and its wins, at its real cost
+      and tempo. NOT, by policy: the pod's other spells (its creatures, draw and
+      ramp). A floor. Its draws, yours and theirs, are not modelled.
 Swan Song                             +0.87+-0.14         +0.54+-0.17        +0.0078+-0.0037      both
       MODELLED (§0z134; the default pod since §0z140): cast on the pod's turn from
-      mana held up, against its removal, its wraths and its route pieces, at its
-      real cost and tempo. NOT, by policy: the pod's other spells (its creatures,
-      draw and ramp). A floor. It counters an enchantment, instant or sorcery, and
-      its caster gets the 2/2 flying Bird (§0z347).
+      mana held up, against its removal, its wraths and its wins, at its real cost
+      and tempo. NOT, by policy: the pod's other spells (its creatures, draw and
+      ramp). A floor. It counters an enchantment, instant or sorcery, and its
+      caster gets the 2/2 flying Bird (§0z347).
 Weaver of Harmony                     +0.35+-0.17         +0.32+-0.20        +0.0069+-0.0045      both
       PARTLY: the +1/+1 and its copy of a Saga chapter are modelled; its copies of
       Enchantress's Presence, Eidolon of Blossoms and Mystic Remora's triggers are

@@ -134,7 +134,7 @@ class Run:
     # parameter created by the fact that opponents have no win condition, and
     # it systematically favours slow, accumulating cards. A conclusion is only
     # trustworthy if its SIGN and RANK survive the whole range.
-    horizons: tuple = (20,)   # with the opponent clock, games end around T12
+    horizons: tuple = (20,)   # games end on their own around T10
     # See blank_like(). True isolates a card's text from its type line.
     blank_keeps_types: bool = False
     # ONE RUN, EVERY HORIZON (§0z93): play each game to the longest horizon

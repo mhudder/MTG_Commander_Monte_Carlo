@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""§0z263 (was §0z255): Angel of Serenity's ETB, a census route answer.
+"""§0z263 (was §0z255): Angel of Serenity's ETB, a census answer.
 
     python -m tests.test_serenity
     python -m tests.test_serenity --mutate   # 4 mutations, exact sets
@@ -16,12 +16,12 @@ characters, not twelve, so `opponents.ANSWERS` has it: its cast answers
 from `countered` (`answer_pod_threat`), every other entry from
 `answer_on_entry` (shilgengar's `ETB_RETURN_KNOBS`; no switch since Stage 3.4).
 
-CASES (opponent 0 holds the pieces, out since round 0; the others none)
-  A  the cast's answer, an artifact piece first and three creature pieces:
-     the three creatures leave, the artifact stays
-  B  a return (`make_permanent`), one creature piece: it leaves
-  C  four creature pieces, a return: exactly three leave
-  D  only an artifact piece, a return: nothing leaves; the entry counted
+CASES (opponent 0 has the permanents out; the others nothing)
+  A  the cast's answer, an artifact and three creatures out: the three
+     creatures leave, the artifact stays
+  B  a return (`make_permanent`), one creature: it leaves
+  C  four creatures, a return: exactly three leave
+  D  only an artifact, a return: nothing leaves; the entry counted
   (E read `serenity_etb_returns=False`, the old cast-only ETB; it went with
   the switch in Stage 3.4, §0z335.)
   F  the census clause reads three creature targets (`answer_reach`)
@@ -41,6 +41,8 @@ UNMUTATED (§0z15): none.
 import sys
 
 import edhmc.opponents as OPP
+import edhmc.pod_decks as PD
+import edhmc.pod_permanents as PP
 import edhmc.shilgengar as S
 from edhmc.decks import _removal
 from tests import test_oracle_remainder as B
@@ -50,8 +52,12 @@ PASS, FAIL = [], []
 EXTRA_CFG = {}
 NAME = "Angel of Serenity"
 REAL_KNOBS = dict(S.ETB_RETURN_KNOBS)
-CREATURE = OPP.ThreatPiece("Creature", 3, 3, 1)
-ARTIFACT = OPP.ThreatPiece("Artifact", 0, 3, 1)
+CREATURE, ARTIFACT, ENCHANTMENT = "Creature", "Artifact", "Enchantment"
+# Cards of the pod's decks with no role of their own.
+PLAIN = {ARTIFACT: "Mindcrank", ENCHANTMENT: "Authority of the Consuls"}
+# The pod's real decks, any creature or permanent of theirs a target.
+TABLE = dict(pod_real_decks=True, pod_mana=True, pod_permanents=True,
+             answer_permanents="all")
 
 
 def check(label, got, want):
@@ -61,17 +67,34 @@ def check(label, got, want):
           + ("" if ok else f"   got {got!r}, want {want!r}"))
 
 
+def put(o, kind):
+    """A creature, or a real noncreature permanent, of opponent `o`."""
+    if kind == CREATURE:
+        o.bodies.append(OPP.PodBody(3, 1))       # cheaper than the rest
+        o.body_tapped.append(False)
+        o.creatures += 1.0
+        return
+    card = next(c for c in PD.cards() if c.name == PLAIN[kind])
+    perm = PP.PodPerm(card.data)
+    perm.card = card
+    o.perms.append(perm)
+
+
 def game(pieces, **cfg):
-    g = B.fresh("shilgengar", **{**EXTRA_CFG, **cfg})
+    g = B.fresh("shilgengar", **{**TABLE, **EXTRA_CFG, **cfg})
     g.turn = 3
-    for i, o in enumerate(g.opponents):
-        o.pieces = tuple(pieces) if i == 0 else ()
-        o.piece_lands = [0] * len(o.pieces)
+    for o in g.opponents:
+        o.perms = []
+    for kind in pieces:
+        put(g.opponents[0], kind)
     return g, g.opponents[0]
 
 
 def out(g, o):
-    return tuple(o.pieces[k].type for k in OPP.present_pieces(g, o))
+    """What opponent `o` still has out, by card type."""
+    kind = {letter: t for t, letter in PP.LETTER.items()}
+    return (tuple(kind[p.types] for p in o.perms)
+            + (CREATURE,) * len(o.bodies))
 
 
 def angel():
@@ -84,16 +107,16 @@ def run_cases():
 
     g, o = game((ARTIFACT, CREATURE, CREATURE, CREATURE))
     OPP.answer_pod_threat(g, angel())
-    check("A the cast: three creature pieces leave, the artifact stays",
+    check("A the cast: three creatures leave, the artifact stays",
           out(g, o), ("Artifact",))
 
     g, o = game((CREATURE,))
     g.make_permanent(angel())
-    check("B a return: the creature piece leaves", out(g, o), ())
+    check("B a return: the creature leaves", out(g, o), ())
 
     g, o = game((CREATURE,) * 4)
     g.make_permanent(angel())
-    check("C four creature pieces: three leave", out(g, o), ("Creature",))
+    check("C four creatures: three leave", out(g, o), ("Creature",))
 
     g, o = game((ARTIFACT,))
     g.make_permanent(angel())

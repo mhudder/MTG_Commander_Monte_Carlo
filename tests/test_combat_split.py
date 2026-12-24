@@ -29,9 +29,9 @@ MUTATE = "--mutate" in sys.argv
 class FakeGame:
     """The smallest object `combat_damage` actually reads."""
 
-    def __init__(self, lives, blockers=0.0, split=True):
+    def __init__(self, lives, blockers=0.0):
         # the pre-flip pod, stated (§0z204): A1 evaluates blocks here
-        self.cfg = {"combat_split": split, **POD_PRE_COMBAT}
+        self.cfg = dict(POD_PRE_COMBAT)
         self.opponents = [
             OPP.Opponent(bracket=3, has_blue=False, creatures=blockers,
                          life=float(l))
@@ -66,7 +66,7 @@ if MUTATE:
     _real = OPP.combat_damage
 
     def _exact(g, attackers):
-        if not attackers or not g.cfg.get("combat_split", False):
+        if not attackers:
             return _real(g, attackers)
         living = sorted(OPP.living(g), key=lambda o: o.life)
         if not living:
@@ -125,13 +125,6 @@ def _c1():
 def _c2():
     g = FakeGame([40, 40, 40])
     OPP.combat_damage(g, bodies(1, 5000))
-    return alive(g) == 2, f"{alive(g)} alive"
-
-
-@case("the OLD path is unchanged: everything at one player")
-def _c3():
-    g = FakeGame([40, 40, 40], split=False)
-    OPP.combat_damage(g, bodies(5000, 1))
     return alive(g) == 2, f"{alive(g)} alive"
 
 

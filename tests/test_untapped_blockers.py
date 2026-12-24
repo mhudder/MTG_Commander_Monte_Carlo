@@ -130,7 +130,7 @@ def game(cls=K.KarlovGame, deck=KARLOV, opp_creatures=7.0, opp_life=1e9,
     g.board = E.Board()
     g.turn = turn
     for o in g.opponents:
-        o.kill_turn, o.life, o.creatures = 99, float(opp_life), opp_creatures
+        o.life, o.creatures = float(opp_life), opp_creatures
     return g
 
 

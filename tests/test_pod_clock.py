@@ -4,44 +4,30 @@
     python -m tests.test_pod_clock
     python -m tests.test_pod_clock --mutate   # 3 mutations, exact sets
 
-Time Sieve's priority move flipped sign between horizons (§0z44), and the
-guess written down was "extra turns count against the horizon". Two things
-were wrong, and both were the same concept modelled two ways:
+An extra turn of yours gives no opponent a turn. So:
 
-  - every pod timer read `g.turn`, which a tivit extra turn advances, so an
-    extra turn brought each opponent's KILL a round closer while giving them
-    no turn to take it in. `opponents.pod_turn(g)` is your turns minus the
-    extra turns taken (`pod_clock_rounds`).
-  - tivit counted extra turns against the horizon and lorehold did not, so
-    T10 meant ten of your turns in one engine and ten rounds in the other.
-    Both count rounds now (`horizon_counts`), and tivit's chain is bounded by
-    `extra_turns_round_cap` instead.
+  - every pod timer reads `opponents.pod_turn(g)`, your turns minus the
+    extra turns taken (`pod_clock_rounds`), not `g.turn`, which a tivit
+    extra turn advances;
+  - the horizon counts rounds (`horizon_counts`), in tivit as in lorehold,
+    and tivit's chain of extra turns is bounded by `extra_turns_round_cap`.
 
 CASES
   A  pod_turn: turn 10 with 3 extra turns taken is pod turn 7
   B  NEIGHBOUR: `pod_clock_rounds=False` reads g.turn (10)
-  C  a clock armed for turn 8 does NOT fire on your turn 9 when two of your
-     turns were extra -- the pod has lived through 7
-  D  a clock that fires re-arms from the POD's turn: fired at pod turn 8
-     (your turn 10, two extra) it re-arms for 8 + clock_rearm = 12
   E  five extra turns at played 19 of 20: all five are taken, and the
      horizon still reads 19 -- an extra turn is not a round
   F  a hundred extra turns queued: the chain stops at extra_turns_round_cap
      (40), not at the horizon
   G  NEIGHBOUR: lorehold, whose extra turns never advanced g.turn, reads
      pod_turn == g.turn
-  H  NEIGHBOUR: `horizon_counts="turns"` is the old rule -- one of the five
-     is taken and the horizon reads 20
+  H  NEIGHBOUR: `horizon_counts="turns"` counts your turns -- one of the
+     five is taken and the horizon reads 20
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
-  pod_turn reads g.turn                      -> A, C, D
+  pod_turn reads g.turn                      -> A
   the horizon counts your turns              -> E, F
   the chain has no cap                       -> F
-
-CASE C FAILED ITS FIRST MUTATION RUN ON THE TEST, NOT THE ENGINE: it read
-`clock_fired`, which a clock that kills an opponent sets and then CLEARS when
-it re-arms -- so a fired clock and a waiting one looked the same. It reads the
-kill turn, who is alive and the result now.
 
 UNMUTATED (§0z15): B, G, H are neighbours and knobs.
 """
@@ -72,9 +58,7 @@ LDECK, LCMD = LM.build()
 
 def tgame(turn=10, taken=0, **cfg):
     g = T.TivitGame(list(TDECK), TCMD,
-                    {**DEFAULT_CFG, "combat_kills": False,   # §0z346
-                     "pod_card_kills": False,            # §0z374
-                     **EXTRA_CFG, **cfg}, 3)
+                    {**DEFAULT_CFG, **EXTRA_CFG, **cfg}, 3)
     g.turn = turn
     g.m["extra_turns_taken"] = taken
     return g
@@ -95,27 +79,6 @@ def run_cases():
     g = tgame(10, 3, pod_clock_rounds=False)
     check("B pod_clock_rounds=False reads g.turn", OPP.pod_turn(g), 10)
 
-    g = tgame(9, 2)
-    opp = g.opponents[0]
-    opp.kill_turn, opp.clock_fired = 8, False
-    for o in g.opponents[1:]:
-        o.kill_turn = 99
-    OPP.resolve_clocks(g)
-    check("C a turn-8 clock waits out two extra turns",
-          (opp.kill_turn, sum(o.alive for o in g.opponents), g.result),
-          (8, 3, None))
-
-    g = tgame(10, 2)
-    opp = g.opponents[0]
-    opp.kill_turn, opp.clock_fired = 8, False
-    for o in g.opponents[1:]:
-        o.kill_turn = 99
-    OPP.resolve_clocks(g)
-    rearm = g.cfg.get("clock_rearm", 4)
-    # Resolution picks a victim by threat; if it picked YOU the game is over
-    # and nothing re-arms. The seed puts it on an opponent -- say so.
-    check("D the clock re-arms from the pod's turn",
-          (g.result, opp.kill_turn), (None, 8 + rearm))
 
     real = T.take_turn
     T.take_turn = stub_turn
@@ -156,7 +119,7 @@ def main() -> int:
     print("MUTATION RUN -- exact sets\n")
     muts = {
         "pod_turn reads g.turn":
-            ({"A", "C", "D"}, (OPP, "pod_turn", lambda g: g.turn), {}),
+            ({"A"}, (OPP, "pod_turn", lambda g: g.turn), {}),
         "the horizon counts your turns":
             ({"E", "F"}, None, {"horizon_counts": "turns"}),
         "the chain has no cap":

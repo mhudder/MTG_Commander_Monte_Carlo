@@ -11,9 +11,8 @@ Kalitas, Enduring Tenacity) and so move with `edhmc/karlov.py`.
     python -m tests.test_shared_review --mutate   # 7 mutations, exact sets
 
 CASES:
-  SR1  `response_costs`: Anguished Unmaking cast on the pod's turn
-       (`_cast_response`) loses its 3 life and is reported to the engine's
-       `response_cast` hook (it charged nothing and reported nothing)
+  SR1  Anguished Unmaking cast on the pod's turn (`_cast_response`) loses
+       its 3 life and is reported to the engine's `response_cast` hook
   SR1b Malakir Rebirth, a protection spell whose life `protection_life`
        already pays, loses 2 there, not 4
   SR2  `deluge_life_cap`: Toxic Deluge at 5 life under the old X (every
@@ -37,7 +36,7 @@ CASES:
   SR7  the same with Kalitas, Traitor of Ghet and Damnation: one Zombie per
        pod body is on the battlefield after
   SR8  `return_to_dust_two`: Return to Dust on your turn takes an artifact
-       AND an enchantment piece; on the pod's turn one
+       AND an enchantment; on the pod's turn one
   SR9  `returned_not_graveyard`: a creature whose death hook returns it to
        the battlefield is not ALSO put in the graveyard
   SR9b a death hook that makes a same-name TOKEN is not a return: the card
@@ -46,7 +45,7 @@ CASES:
        enchantment, not in the graveyard
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
-  response_costs False (cfg)           -> SR1
+  a pod-turn cast loses no life        -> SR1
   deluge_life_cap False (cfg)          -> SR2, SR3
   deluge_x_pod False (cfg)             -> SR2b   (added with SR2b, before its run)
   farewell_exiles False (cfg)          -> SR4, SR5
@@ -54,10 +53,9 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   return_to_dust_two False (cfg)       -> SR8
   returned_not_graveyard False (cfg)   -> SR9, SR10
 UNMUTATED (§0z15): SR1b pins that the response path does not charge a
-protection spell's life twice; the guard has no switch, and with
-`response_costs` off nothing is charged a second time either, so the knob
-cannot break it. SR9b is a guard against a false return, which the knob
-off cannot break either (the graveyard copy is the old rule).
+protection spell's life twice; the guard has no switch, and the SR1 mutation
+drops only a spell's own life loss. SR9b is a guard against a false return,
+which the knob off cannot break either (the graveyard copy is the old rule).
 """
 import dataclasses
 import sys
@@ -65,6 +63,8 @@ import sys
 import edhmc.engine as EN
 import edhmc.karlov as KA
 import edhmc.opponents as OPP
+import edhmc.pod_decks as PD
+import edhmc.pod_permanents as PP
 from edhmc.decks import karlov_v2 as KV
 from edhmc.decks import shilgengar_v1 as SV
 from edhmc.experiment import DEFAULT_CFG
@@ -96,8 +96,7 @@ def creature(name, p, t):
 
 
 def game(board=(), life=40.0):
-    cfg = dict(DEFAULT_CFG, turns=20, counter_threshold=99,
-               pod_card_kills=False, **CFG)                # §0z374
+    cfg = dict(DEFAULT_CFG, turns=20, counter_threshold=99, **CFG)
     g = KA.KarlovGame(list(DECK), CMD, cfg, 4242)
     g.board = EN.Board()
     g.hand, g.graveyard = [], []
@@ -111,7 +110,7 @@ def game(board=(), life=40.0):
         o.life, o.creatures = 40.0, 0.0
         o.bodies, o.body_tapped, o.next_body = [], [], 0
         o.body_pool = ()
-        o.pieces, o.piece_lands = (), []
+        o.perms = []
     for x in board:
         c = card(x) if isinstance(x, str) else x
         g.board.append(EN.Permanent(card=c, sick=False, base_p=c.power,
@@ -138,7 +137,7 @@ def run_cases():
     PASS.clear()
     FAIL.clear()
 
-    # ---- S1 `response_costs` -------------------------------------------
+    # ---- S1 a cast on the pod's turn ----------------------------------
     g = game()
     au = card("Anguished Unmaking")
     g.hand = [au]
@@ -225,13 +224,15 @@ def run_cases():
     removed = []
     for pod_turn in (False, True):
         g = game()
-        o = g.opponents[0]
-        o.pieces = (OPP.ThreatPiece("Artifact", 1, 3, 1),
-                    OPP.ThreatPiece("Enchantment", 1, 3, 1))
-        o.piece_lands = [0, 0]
+        g.cfg["answer_permanents"] = "all"   # any permanent is a target
+        for name in ("Mindcrank", "Authority of the Consuls"):
+            thing = next(c for c in PD.cards() if c.name == name)
+            perm = PP.PodPerm(thing.data)
+            perm.card = thing
+            g.opponents[0].perms.append(perm)
         g.in_pod_phase = pod_turn
         removed.append(OPP.answer_pod_threat(g, card("Return to Dust")))
-    check("SR8 Return to Dust: two pieces on your turn, one on the pod's",
+    check("SR8 Return to Dust: two targets on your turn, one on the pod's",
           removed, [2, 1])
 
     # ---- S6 `returned_not_graveyard` -----------------------------------
@@ -269,7 +270,7 @@ def main():
     if not MUTATE:
         return 1 if run_cases() else 0
     muts = [
-        ("response_costs False", {"SR1"}, {"response_costs": False}),
+        ("a pod-turn cast loses no life", {"SR1"}, {}),
         ("deluge_life_cap False", {"SR2", "SR3"}, {"deluge_life_cap": False}),
         ("deluge_x_pod False", {"SR2b"}, {"deluge_x_pod": False}),
         ("farewell_exiles False", {"SR4", "SR5"}, {"farewell_exiles": False}),
@@ -283,9 +284,13 @@ def main():
     for label, want, cfg in muts:
         CFG.clear()
         CFG.update(cfg)
+        real = OPP.spell_life_loss
+        if not cfg:                       # the rule with no switch: patched
+            OPP.spell_life_loss = lambda g, card: None
         try:
             got = run_cases()
         finally:
+            OPP.spell_life_loss = real
             CFG.clear()
         ok = got == want
         bad += not ok

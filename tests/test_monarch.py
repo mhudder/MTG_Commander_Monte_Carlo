@@ -18,7 +18,8 @@ THE MODELLING DECISION, said out loud because CLAUDE.md requires it. "A
 creature deals combat damage to you" has no object-level answer in this engine:
 the opponents' boards are a float count (§4), not permanents, so there is no
 creature to connect. The crown is therefore lost ON THE PATH THAT ALREADY
-MODELS THEIR CREATURES GETTING THROUGH -- inside `incidental_damage`, off the
+MODELS THEIR CREATURES GETTING THROUGH -- each opponent's combat step
+(`chip_damage_seat`, its formula form, `you_block` off), off the
 same threat-weighted `share` that decides how much of their swing is aimed at
 you. The knob is `monarch_loss_scale` and its default is `incidental_rate`
 itself (0.45), because that constant already means "how much of a swing lands"
@@ -52,7 +53,7 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   monarch_start_turn grants the crown every turn       -> N
 
 WHAT HAS NO MUTATION, written down rather than left to be found (§0z15).
-Case E is guarded by `incidental_damage`'s own early return on
+Case E is guarded by `chip_damage_seat`'s own early return on
 `first_attack_turn`, which is shared with the damage path and cannot be
 switched off without either reimplementing that function in this file or
 changing the case's own input. So E is pinned as a regression case with no
@@ -74,8 +75,9 @@ import edhmc.opponents as OPP
 from edhmc.decks import rendmaw_v12 as M
 from edhmc.experiment import DEFAULT_CFG
 
-# These cases set the pod's board by hand: a pod with no deck (§0z348).
-DEFAULT_CFG = dict(DEFAULT_CFG, pod_real_decks=False)
+# These cases set the pod's board by hand: a pod with no deck (§0z348), its
+# attack the formula that carries the crown's roll (no blocks of yours).
+DEFAULT_CFG = dict(DEFAULT_CFG, pod_real_decks=False, you_block=False)
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -100,10 +102,17 @@ def fresh(creatures=0.0, turn=8, **cfg):
     return g
 
 
+def chip_round(g):
+    """Each living opponent's attack at you, in seat order."""
+    for i, o in enumerate(g.opponents):
+        if o.alive:
+            OPP.chip_damage_seat(g, i)
+
+
 def spy_rolls():
     """Wrap `crn_random` and record the names it is asked for.
 
-    `opponents.incidental_damage` imports it from the module at CALL time, so
+    `opponents._chip_seat` imports it from the module at CALL time, so
     replacing `EN.crn_random` is seen -- which is why that import is local.
     `test_floating_mana` learned the inverse the hard way: a mutation aimed at
     a name already bound into a file reaches nothing.
@@ -151,28 +160,28 @@ def run_cases():
     # the CASE is "does the path fire", not "at what rate".
     g = fresh(creatures=3.0, monarch_loss_scale=100.0)
     OPP.become_monarch(g)
-    OPP.incidental_damage(g)
+    chip_round(g)
     check("D the crown passes when the pod's creatures get through",
           (g.monarch, g.m["monarch_lost"]), (False, 1))
 
     # ---- E: nobody attacks before first_attack_turn ----------------------
     g = fresh(creatures=3.0, turn=1, monarch_loss_scale=100.0)
     OPP.become_monarch(g)
-    OPP.incidental_damage(g)
+    chip_round(g)
     check("E the crown cannot pass before first_attack_turn",
           (g.monarch, g.m["monarch_lost"]), (True, 0))
 
     # ---- F: an empty board takes nothing ---------------------------------
     g = fresh(creatures=0.0, monarch_loss_scale=100.0)
     OPP.become_monarch(g)
-    OPP.incidental_damage(g)
+    chip_round(g)
     check("F the crown cannot pass to opponents with no creatures",
           (g.monarch, g.m["monarch_lost"]), (True, 0))
 
     # ---- G: the draws stop when the crown is gone ------------------------
     g = fresh(creatures=3.0, monarch_loss_scale=100.0)
     OPP.become_monarch(g)
-    OPP.incidental_damage(g)          # crown lost here
+    chip_round(g)          # crown lost here
     before = len(g.hand)
     OPP.monarch_end_step(g)           # next end step
     check("G once the crown is gone the draws stop",
@@ -182,12 +191,12 @@ def run_cases():
     seen, real = spy_rolls()
     try:
         g = fresh(creatures=3.0)
-        OPP.incidental_damage(g)      # monarch is False
+        chip_round(g)      # monarch is False
         without = [n for n in seen if n.startswith("monarch")]
         seen.clear()
         g = fresh(creatures=3.0, monarch_loss_scale=100.0)
         OPP.become_monarch(g)
-        OPP.incidental_damage(g)
+        chip_round(g)
         with_crown = [n for n in seen if n.startswith("monarch")]
     finally:
         EN.crn_random = real
@@ -227,13 +236,13 @@ def run_cases():
 
     g = with_board(7)
     plain = g.your_life
-    OPP.incidental_damage(g)
+    chip_round(g)
     without = plain - g.your_life
 
     g = with_board(7)
     OPP.become_monarch(g)
     held = g.your_life
-    OPP.incidental_damage(g)
+    chip_round(g)
     with_crown = held - g.your_life
     check("K the crown overrides a developed board's deterrence",
           (with_crown > without * 2.0, round(without, 3)),
@@ -248,7 +257,7 @@ def run_cases():
     rate = g.cfg.get("incidental_rate", 0.45)
     want = sum(4.0 * rate * 0.75 * o.p.get("power", 1.0) for o in g.opponents)
     start = g.your_life
-    OPP.incidental_damage(g)
+    chip_round(g)
     check("L the attack floor is applied as a floor on the share",
           round(start - g.your_life, 6), round(want, 6))
 
@@ -265,7 +274,7 @@ def run_cases():
     g = fresh(creatures=4.0, turn=5, monarch_start_turn=5,
               monarch_loss_scale=100.0)
     OPP.monarch_end_step(g)           # granted
-    OPP.incidental_damage(g)          # and immediately taken
+    chip_round(g)          # and immediately taken
     g.turn = 6
     OPP.monarch_end_step(g)           # must NOT be handed back
     check("N monarch_start_turn does not hand the crown back after it is lost",
@@ -274,6 +283,7 @@ def run_cases():
 
 
 def main() -> int:
+    global chip_round
     if not MUTATE:
         print("the monarch -- the crown's draw and the combat that takes it\n")
         run_cases()
@@ -282,7 +292,7 @@ def main() -> int:
 
     print("MUTATION RUN -- exact sets\n")
     real_end = OPP.monarch_end_step
-    real_inc = OPP.incidental_damage
+    real_inc = chip_round
     real_crn = EN.crn_random
     real_share = OPP.monarch_attack_share
     expected = {
@@ -317,7 +327,7 @@ def main() -> int:
                 held = g.monarch
                 real_inc(g)
                 g.monarch = held               # the crown is never taken
-            OPP.incidental_damage = keeps
+            chip_round = keeps
         elif label == "the pass check ignores whether they have creatures":
             def ungated(g):
                 real_inc(g)
@@ -326,7 +336,7 @@ def main() -> int:
                 if g.monarch and g.turn >= g.cfg.get("first_attack_turn", 3):
                     g.monarch = False
                     g.m["monarch_lost"] += 1
-            OPP.incidental_damage = ungated
+            chip_round = ungated
         elif label == "the monarch is attacked no more than anyone else":
             # ONLY the floor, which is why it is its own function.
             OPP.monarch_attack_share = lambda g, share: share
@@ -349,12 +359,12 @@ def main() -> int:
                 for i in range(len(g.opponents)):
                     EN.crn_random(g, f"monarch{i}")
                 real_inc(g)
-            OPP.incidental_damage = always_rolls
+            chip_round = always_rolls
         try:
             broke = run_cases()
         finally:
             OPP.monarch_end_step = real_end
-            OPP.incidental_damage = real_inc
+            chip_round = real_inc
             OPP.monarch_attack_share = real_share
             EN.crn_random = real_crn
         ok = broke == expected[label]

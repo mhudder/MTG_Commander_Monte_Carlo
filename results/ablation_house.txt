@@ -75,8 +75,7 @@ Vexing Puzzlebox                      +3.17+-0.21         +3.21+-0.22        +0.
       -- no ruling covers it.
 Ruinous Ultimatum                     +1.47+-0.12         +2.20+-0.16        +0.0289+-0.0032      both
       A one-sided wipe of nonland permanents (`resolve_own_wipe`, spare_own; scope
-      'nonland'): the pod's bodies and every route piece out, and its other
-      permanents with them (§0z344).
+      'nonland'): the pod's creatures and its other permanents (§0z344).
 Comet, Stellar Pup                    +2.15+-0.15         +2.25+-0.16        +0.0249+-0.0032      both
       MODELLED: a 0 each turn (main phase 1, or main 2 the turn it is cast), every
       row, a 6's two more, loyalty to 0. NOT: the pod attacking or burning him --
@@ -103,29 +102,23 @@ Mondrak, Glory Dominus                +1.16+-0.14         +1.03+-0.15        +0.
       MODELLED: the token doubling (Delina copies it too: the cap guards the
       simulator, `token_cap`). NOT: its indestructible counter.
 Chaos Warp                            +0.73+-0.10         +1.26+-0.15        +0.0129+-0.0033      both
-      MODELLED (§0z131; the default pod since §0z140): an answer to a kill ROUTE.
-      It removes a piece of an opponent's route of a kind its text can hit
-      (`opponents.ANSWERS`, derived from the removal census), which pushes that
-      kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. With no piece to hit it takes an opponent's engine instead,
-      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
-      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
-      (3), a judgement with no data that moves every answer's row by about a third
-      either way. The permanent the revealed card may put onto the battlefield is
-      NOT charged: a ceiling.
+      MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
+      its text can hit (`opponents.ANSWERS`, derived from the removal census), for
+      good: first a card of a combo that is most of the way there, else its
+      engine, permanent or creature; it is held until such a card is out, and an
+      instant answers a combo as it goes off. A plain body is never worth the card
+      (measured, §0z371). The permanent the revealed card may put onto the
+      battlefield is NOT charged: a ceiling.
 Berserker's Frenzy                    +1.03+-0.11         +1.03+-0.13        +0.0114+-0.0029      both
       MODELLED: cast before combat for its roll (two d20, the lower ignored: one
       result). NOT: the blocks it dictates.
 Generous Gift                         +0.62+-0.10         +1.14+-0.14        +0.0113+-0.0031      both
-      MODELLED (§0z131; the default pod since §0z140): an answer to a kill ROUTE.
-      It removes a piece of an opponent's route of a kind its text can hit
-      (`opponents.ANSWERS`, derived from the removal census), which pushes that
-      kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. With no piece to hit it takes an opponent's engine instead,
-      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
-      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
-      (3), a judgement with no data that moves every answer's row by about a third
-      either way. Its controller gets the 3/3 Elephant (§0z347).
+      MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
+      its text can hit (`opponents.ANSWERS`, derived from the removal census), for
+      good: first a card of a combo that is most of the way there, else its
+      engine, permanent or creature; it is held until such a card is out, and an
+      instant answers a combo as it goes off. A plain body is never worth the card
+      (measured, §0z371). Its controller gets the 3/3 Elephant (§0z347).
 Clown Car                             +0.98+-0.11         +0.99+-0.14        +0.0105+-0.0030      both
       MODELLED: X d6 for every land and rock left (`x_min` 2), a Clown Robot per
       odd, a counter per even. NOT: crewing it -- a floor.
@@ -133,16 +126,13 @@ Chaos Channeler                       +0.73+-0.10         +0.75+-0.12        +0.
       MODELLED: the roll on attack and the cards exiled, playable this turn (the
       Saga engine's `playable`). NOT: a land among them, which is not played.
 Swords to Plowshares                  +0.45+-0.10         +0.91+-0.13        +0.0100+-0.0030      both
-      MODELLED (§0z131; the default pod since §0z140): an answer to a kill ROUTE.
-      It removes a piece of an opponent's route of a kind its text can hit
-      (`opponents.ANSWERS`, derived from the removal census), which pushes that
-      kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. With no piece to hit it takes an opponent's engine instead,
-      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
-      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
-      (3), a judgement with no data that moves every answer's row by about a third
-      either way. NOT CHARGED: the life its controller gains (a route piece has no
-      power) -- a ceiling (§0z323).
+      MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
+      its text can hit (`opponents.ANSWERS`, derived from the removal census), for
+      good: first a card of a combo that is most of the way there, else its
+      engine, permanent or creature; it is held until such a card is out, and an
+      instant answers a combo as it goes off. A plain body is never worth the card
+      (measured, §0z371). NOT CHARGED: the life its controller gains -- a ceiling
+      (§0z323).
 Professional Face-Breaker             +1.04+-0.11         +1.04+-0.13        +0.0096+-0.0027      both
       MODELLED: menace body, a Treasure when your creatures connect. NOT:
       'Sacrifice a Treasure: exile the top card, play it this turn'.
@@ -163,15 +153,12 @@ Lightfoot Rogue                       +1.03+-0.12         +0.88+-0.14        +0.
       MODELLED: the body and its attack roll. NOT: the deathtouch, power and first
       strike the roll grants.
 Path to Exile                         +0.33+-0.09         +0.76+-0.14        +0.0065+-0.0031      both
-      MODELLED (§0z131; the default pod since §0z140): an answer to a kill ROUTE.
-      It removes a piece of an opponent's route of a kind its text can hit
-      (`opponents.ANSWERS`, derived from the removal census), which pushes that
-      kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. With no piece to hit it takes an opponent's engine instead,
-      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
-      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
-      (3), a judgement with no data that moves every answer's row by about a third
-      either way.
+      MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
+      its text can hit (`opponents.ANSWERS`, derived from the removal census), for
+      good: first a card of a combo that is most of the way there, else its
+      engine, permanent or creature; it is held until such a card is out, and an
+      instant answers a combo as it goes off. A plain body is never worth the card
+      (measured, §0z371).
 Wand of Wonder                        +0.52+-0.09         +0.47+-0.12        +0.0064+-0.0028      both
       MODELLED: {4}, {T}: the d20. NOT: the opponents' instants and sorceries it
       casts -- a floor.
@@ -191,15 +178,12 @@ Teferi's Protection                   +0.35+-0.08         +0.40+-0.11        +0.
       still fire, and your life GAIN that round is not stopped; a combo kill is
       not stopped, rightly.
 Anguished Unmaking                    +0.54+-0.10         +0.77+-0.15        +0.0026+-0.0031       dmg
-      MODELLED (§0z131; the default pod since §0z140): an answer to a kill ROUTE.
-      It removes a piece of an opponent's route of a kind its text can hit
-      (`opponents.ANSWERS`, derived from the removal census), which pushes that
-      kill back by a pre-rolled rebuild delay, and it is held until such a piece
-      is out. With no piece to hit it takes an opponent's engine instead,
-      permanent or creature (`answer_permanents`, §0z344, §0z349); a plain body is
-      never worth the card (measured, §0z371). The delay is `threat_rebuild_max`
-      (3), a judgement with no data that moves every answer's row by about a third
-      either way.
+      MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
+      its text can hit (`opponents.ANSWERS`, derived from the removal census), for
+      good: first a card of a combo that is most of the way there, else its
+      engine, permanent or creature; it is held until such a card is out, and an
+      instant answers a combo as it goes off. A plain body is never worth the card
+      (measured, §0z371).
 
 ====================================================================================
 MODEL-BLIND — a low score is evidence about the MODEL, not the card

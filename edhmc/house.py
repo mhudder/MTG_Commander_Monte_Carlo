@@ -79,8 +79,7 @@ import dataclasses
 from edhmc import dice as D
 from edhmc import engine as EN
 from edhmc import opponents as OPP
-from edhmc import saga as SG
-from edhmc.engine import (Card, ManaUnits, can_pay, crn_randrange, run_game)
+from edhmc.engine import ManaUnits, can_pay, crn_randrange, run_game
 from edhmc.saga import SagaGame, tok, TREASURE, CLUE, FOOD, ANY
 
 HOUSE = "Mr. House, President and CEO"
@@ -341,7 +340,7 @@ class HouseGame(SagaGame):
         if not extra:
             return units
         return ManaUnits(list(units) + extra, units.owners + owners,
-                         units.weights + weights, units.legacy, units.surplus)
+                         units.weights + weights, surplus=units.surplus)
 
     def pay_from(self, cost, units, idx):
         """The Saga engine's payment, then what tapping did: TALISMAN_PAIN,
@@ -369,9 +368,6 @@ class HouseGame(SagaGame):
                 self.puzzlebox_roll()
 
     def talisman_pain(self, cost, idx, units):
-        if not (self.cfg.get("charge_life_costs", True)
-                and self.cfg.get("talisman_coloured_tap", True)):
-            return 0.0
         owners = getattr(units, "owners", None) or []
         lost = 0.0
         for i, pip in EN.pip_assignment(cost, idx):
@@ -455,7 +451,7 @@ class HouseGame(SagaGame):
         return sum(1 for p in self.board if "Artifact" in p.card.types) >= 3
 
     def creature_answer(self, name, max_t=99, destroys=False):
-        """A spell that removes one creature: a route's creature piece
+        """A spell that removes one creature: a pod creature
         (`answer_pieces`, under `pod_threats`) or else the pod's biggest
         body it can kill. Only for cards the census does not read; a
         census card is answered by `countered` already (§0z131). `destroys`:
@@ -1016,7 +1012,7 @@ class HouseGame(SagaGame):
             sub = ManaUnits([units[i] for i in other],
                             [units.owners[i] for i in other],
                             [units.weights[i] for i in other],
-                            units.legacy, units.surplus)
+                            surplus=units.surplus)
             idx = can_pay({"gen": 4 - k}, sub)
             if idx is not None:
                 pay = [other[i] for i in idx] + tre[:k]
@@ -1119,9 +1115,7 @@ class HouseGame(SagaGame):
         super().on_pod_cast(o, what, piece)
         if not self.has("Maddening Hex") or o is not self.hexed:
             return
-        creature = what == "body" or (what == "piece" and piece is not None
-                                      and "Creature" in str(piece))
-        if creature or not o.alive:
+        if what == "body" or not o.alive:
             return
         r = self.roll(6, 1, "hex")[0]
         self.m["hex_damage"] += self.burn_one(r, target=o)

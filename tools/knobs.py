@@ -75,7 +75,7 @@ ACKNOWLEDGED = {
         "live defect -- calling an engine's `simulate(cfg={})` directly, as a "
         "new diagnostic easily might, silently gives rendmaw and lorehold a "
         "ten-turn game and everything else a twenty-turn one, and `make_pod` "
-        "would size the opponents' clock grid for the wrong horizon. Fixing "
+        "would size the opponents' grid of rolls for the wrong horizon. Fixing "
         "it means picking one default, which is an engine decision with a "
         "measurement attached, not a documentation change."),
 }
@@ -94,11 +94,8 @@ ACKNOWLEDGED = {
 LEGACY = {
     "another_creature_clause": "karlov's lifegain triggers firing on the commander's own entry",
     "ashaya_lands": "azusa lands not counting as creatures under Ashaya (pre-§0z18)",
-    "combat_split": "the whole attack at one defender (pre-§0v)",
     "crn_streams": "mid-game randomness read in order from the game RNG (pre-§0z17)",
     "land_animation": "the pre-2026-09-10 land-animation policy (\"legacy\")",
-    "mana_colour_legacy": "count-based colour payment (pre-§0z8)",
-    "pod_damage_full_pod": "pod damage divided by the living count instead of the full pod",
     "pod_reads_battlefield_creatures": "the pod reading creature TYPE LINES instead of the battlefield",
     "ramp_rank_bonus": "rendmaw's +3 cast rank for a `ramp` card through turn 5 (pre-§0z193)",
 }

@@ -99,7 +99,6 @@ def fresh(board=(), library=(), life=40.0, default_floor=False, **kw):
         g.board.append(EN.Permanent(card=c, sick=False))
     for o in g.opponents:
         o.life = 40.0
-        o.piece_lands = [99] * len(o.pieces)       # no route piece is out yet
     return g
 
 
@@ -203,14 +202,14 @@ def run_cases():
         for o in g.opponents:
             o.creatures = 4.0
         return g
-    # N pins the FORMULA path (`incidental_damage` is the legacy whole-pod
-    # chip, reached only with `pod_seat_turns` False), so it states the
-    # pre-flip pod (§0z204). Under A2 the read is the bodies', which sit
-    # below the formula once `pod_attack_rate`'s cap at 1 binds (§0z199).
-    # O holds on either pod and runs on the default.
+    # N pins the FORMULA path (the pod's chip without your blocks), so it
+    # states the pre-combat pod (§0z204). Under A2 the read is the bodies',
+    # which sit below the formula once `pod_attack_rate`'s cap at 1 binds
+    # (§0z199). O holds on either pod and runs on the default.
     g = clocked(40.0, **POD_PRE_COMBAT)
     want = OPP.predicted_chip(g, 1)
-    OPP.incidental_damage(g)
+    for i in range(len(g.opponents)):
+        OPP.chip_damage_seat(g, i)
     check("N predicted chip is the chip the pod deals",
           (want > 0, round(40.0 - g.your_life, 9)), (True, round(want, 9)))
 

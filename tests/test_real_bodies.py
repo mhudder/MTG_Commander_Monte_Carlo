@@ -2,11 +2,11 @@
 """The pod's creatures are real cards at real prices (§0z342).
 
     python -m tests.test_real_bodies
-    python -m tests.test_real_bodies --mutate    # 8 mutations, exact sets
+    python -m tests.test_real_bodies --mutate    # 7 mutations, exact sets
 
-Each body, each creature route piece and each commander is a played card
-whole (`decks/_pod_bodies.py`), drawn as often as decks play it, and an
-opponent casts the dearest creature in hand that its mana pays for
+Each body and each commander is a played card whole
+(`decks/_pod_bodies.py`), drawn as often as decks play it, and an opponent
+casts the dearest creature in hand that its mana pays for
 (`opponents.curve_body`), each at its own mana value.
 
 CASES
@@ -22,8 +22,6 @@ CASES
   D  5 mana, two due, [4, 6, 1]: the 4 and the 1 are cast and paid for
   E  1 mana and [6, 6, 6]: nothing enters, the body is owed, the mana kept;
      NEIGHBOUR: with the switch off a 4-mana body is charged the 1 (§0z264)
-  F  a creature route piece is a census card's toughness and mana value;
-     every other piece is what it was with the switch off
   G  commanders come as often as they lead decks: the 40 rows that lead
      most, 43% of the decks and 13% of the rows, are within 0.04 of 43%
   H  the pilot's forecast of a later round: 1 source buys 1/3.6 of a body,
@@ -38,7 +36,6 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   the next body in order, never the best fit    -> C, D
   a hand of the whole pool                      -> C, E
   a body costs nothing                          -> D, E
-  the pieces stay rolled                        -> F
   the forecast ignores mana                     -> H
   a swap copies instead of exchanging           -> C, J
   the reader does not strip reminder text       -> I
@@ -170,24 +167,6 @@ def run_cases():
           (charge([6, 6, 6], 1, 1), capped()),
           ((0.0, 1, 1.0, []), (1.0, 0.0)))
 
-    sizes = {(r[2], r[0]) for _n, r in PB.BODIES}
-    same = real = True
-    for s in range(60):
-        for a, b in zip(pod(s).opponents,
-                        pod(s, pod_real_bodies=False).opponents):
-            for ps, qs in zip((a.pieces, *a.rearm_routes),
-                              (b.pieces, *b.rearm_routes)):
-                for p, q in zip(ps, qs):
-                    if p.type == "Creature":
-                        real &= ((p.toughness, p.mv) in sizes
-                                 and (p.type, p.lead) == (q.type, q.lead))
-                    else:
-                        same &= p == q
-    fives = sum(p.mv >= 5 for s in range(60) for o in pod(s).opponents
-                for p in o.pieces if p.type == "Creature")
-    check("F creature pieces are cards, the others unmoved",
-          (real, same, fives > 0), (True, True, True))
-
     top = sorted(PB.COMMANDERS_PLAYED, reverse=True)[:40]
     top_keys = {(r[0], r[1], r[2], r[3] or r[4], r[5], r[7], r[8])
                 for _n, r in top}
@@ -268,8 +247,6 @@ def main() -> int:
         "a hand of the whole pool": ({"C", "E"}, OPP, "curve_body",
                                      whole_pool),
         "a body costs nothing": ({"D", "E"}, OPP, "pod_spend", free),
-        "the pieces stay rolled":
-            ({"F"}, OPP, "real_row", None),
         "the forecast ignores mana":
             ({"H"}, OPP, "forecast_growth",
              lambda g, o: OPP.growth_rate(g) * o.p["board"]),
@@ -280,12 +257,6 @@ def main() -> int:
     bad = 0
     for label, (want, where, name, fn) in muts.items():
         print(f"-- {label}")
-        if fn is None:          # the pieces' own switch, off for them alone
-            where, name = OPP, "roll_threat_routes"
-            routes = OPP.roll_threat_routes
-
-            def fn(cfg, seed, opps):
-                routes(dict(cfg, pod_real_bodies=False), seed, opps)
         orig = getattr(where, name)
         setattr(where, name, fn)
         try:

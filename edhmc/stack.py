@@ -7,7 +7,7 @@ counterspell in the game goes through `resolves`, yours and the pod's:
 
   - the pod counters YOUR SPELL (`opponents._countered`), and you may counter
     the counterspell with one from your hand (`you_answer`);
-  - you answer the pod's removal, wrath, route piece or kill
+  - you answer the pod's removal, wrath or winning spell
     (`opponents._cast_response`), and the opponent whose spell it was may
     counter your answer;
   - A RIVAL counters the piece of an opponent about to win (`rivals_stop`), or

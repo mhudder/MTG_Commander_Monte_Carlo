@@ -15,8 +15,9 @@ and Bane of Progress's wipe to their text (azusa).
     enchantments. Put a +1/+1 counter on this creature for each permanent
     destroyed this way."                               (Scryfall 2026-11-25)
 
-CASES (your turn 3; opponent 0 holds the pieces, out since round 0)
-  T1 Terastodon PUT in (`etb(cast=False)`), an artifact piece out: it leaves
+CASES (your turn 3; opponent 0 has the permanents out)
+  T1 Terastodon PUT in (`etb(cast=False)`), an artifact out: it leaves, and
+     its controller has the Elephant
   T2 Terastodon CAST (`etb(cast=True)`): no entry answer -- `countered`'s
   T3 a COPY (`is_copy=True`): it answers
   (T4, `terastodon_etb_returns=False` as a neighbour, went with the switch
@@ -25,13 +26,13 @@ CASES (your turn 3; opponent 0 holds the pieces, out since round 0)
   C1 Craterhoof: a creature present gets +X; a token made after gets 0
   C2 ... the present one tramples, the token made after does not
   C3 NEIGHBOUR: craterhoof_snapshot=False -- the later token gets +X too
-  B1 Bane: the pod's artifact and enchantment pieces leave, the creature
-     piece stays; each is a counter
+  B1 Bane: the pod's artifacts and enchantments leave, the creature
+     stays; each is a counter
   B2 ... two Treasures, no other mana: the pilot floats them (no counter)
   B3 ... two Clues and {2} untapped: one cracked, one destroyed (a counter)
   B4 ... Scene of the Crime dies, to the graveyard, a counter
-  B5 NEIGHBOUR: bane_text=False -- the old rule: pieces, Treasures, Clues
-     and the artifact land all stay, no counter
+  B5 NEIGHBOUR: bane_text=False -- the old rule: their permanents, your
+     Treasures, Clues and artifact land all stay, no counter
   Q  §0z259: three Clues and {2} untapped -- `crack_clues` cracks ONE, not
      every Clue for the same {2}
 
@@ -39,7 +40,7 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   every switch off                               -> C1, C2, B1, B2, B3, B4
     (T1 and T3 left this set with `terastodon_etb_returns`, §0z335)
   bane_respond does nothing                      -> B2, B3
-  wipe_threat_pieces does nothing                -> B1
+  wipe_permanents does nothing                   -> B1
   craterhoof_reaches always True                 -> C2
   ETB_ANSWER_KNOBS empty                         -> T1, T3, K
   clue_pay_once=False everywhere                 -> B3, Q
@@ -51,6 +52,7 @@ import sys
 import edhmc.azusa as AZ
 import edhmc.engine as EN
 import edhmc.opponents as OPP
+import edhmc.pod_permanents as PP
 from edhmc.azusa import AzusaGame
 from edhmc.experiment import DEFAULT_CFG
 from edhmc.pending import build_pending
@@ -60,9 +62,7 @@ PASS, FAIL = [], []
 EXTRA_CFG = {}
 OFF = {"craterhoof_snapshot": False, "bane_text": False}
 DECK, CMD = build_pending("azusa")
-CREATURE = OPP.ThreatPiece("Creature", 3, 3, 1)
-ARTIFACT = OPP.ThreatPiece("Artifact", 0, 3, 1)
-ENCHANTMENT = OPP.ThreatPiece("Enchantment", 0, 3, 1)
+CREATURE, ARTIFACT, ENCHANTMENT = "Creature", "Artifact", "Enchantment"
 
 
 def check(label, got, want):
@@ -81,10 +81,22 @@ def take(g, name):
     raise LookupError(name)
 
 
+def put(o, kind):
+    """A creature or a plain noncreature permanent of opponent `o`."""
+    if kind == CREATURE:
+        o.bodies.append(OPP.PodBody(3, 3, False, 3, False, False, False,
+                                    frozenset(), False, False))
+        o.body_tapped.append(False)
+        o.creatures += 1.0
+    else:
+        o.perms.append(PP.PodPerm((PP.LETTER[kind], 3, "other", 0, 0, False)))
+
+
 def game(pieces=(), **cfg):
     g = AzusaGame(list(DECK), CMD,
                   dict(DEFAULT_CFG, turns=20, watch=frozenset(),
-                       pod_card_kills=False,     # its pieces: §0z374
+                       pod_real_decks=False,     # their boards: set here
+                       answer_permanents="all",  # any of them is a target
                        **{**EXTRA_CFG, **cfg}), 1234)
     g.opening_hand()
     g.library.extend(g.hand)
@@ -93,15 +105,17 @@ def game(pieces=(), **cfg):
     g.bonus_mana = []
     g.clues = 0
     g.turn = 3
-    for i, o in enumerate(g.opponents):
-        o.pieces = tuple(pieces) if i == 0 else ()
-        o.piece_lands = [0] * len(o.pieces)
+    for kind in pieces:
+        put(g.opponents[0], kind)
     return g
 
 
 def out(g):
+    """What opponent 0 still has out, by card type."""
     o = g.opponents[0]
-    return tuple(o.pieces[k].type for k in OPP.present_pieces(g, o))
+    kind = {letter: t for t, letter in PP.LETTER.items()}
+    return (tuple(kind[p.types] for p in o.perms)
+            + (CREATURE,) * len(o.bodies))
 
 
 def enter(g, name, **kw):
@@ -138,7 +152,8 @@ def run_cases():
 
     g = game((ARTIFACT,))
     enter(g, "Terastodon", cast=False)
-    check("T1 Terastodon put in: the artifact piece leaves", out(g), ())
+    check("T1 Terastodon put in: the artifact leaves, an Elephant stays",
+          out(g), ("Creature",))
 
     g = game((ARTIFACT,))
     enter(g, "Terastodon", cast=True)
@@ -147,7 +162,7 @@ def run_cases():
 
     g = game((ARTIFACT,))
     enter(g, "Terastodon", is_copy=True)
-    check("T3 a copy answers", out(g), ())
+    check("T3 a copy answers", out(g), ("Creature",))
 
     check("K the switch set is checked against the census",
           (not raises(AZ.check_etb_answer_knobs),
@@ -174,7 +189,7 @@ def run_cases():
 
     g = game((ARTIFACT, ENCHANTMENT, CREATURE))
     bane = enter(g, "Bane of Progress")
-    check("B1 Bane: the A/E pieces leave, the creature stays; 2 counters",
+    check("B1 Bane: their A and E leave, the creature stays; 2 counters",
           (out(g), bane.counters), (("Creature",), 2))
 
     g = game()
@@ -230,7 +245,7 @@ def main() -> int:
 
     print("MUTATION RUN -- exact sets\n")
     real_respond = AzusaGame.bane_respond
-    real_wtp = OPP.wipe_threat_pieces
+    real_wtp = OPP.wipe_permanents
     real_reaches = AzusaGame.craterhoof_reaches
     real_knobs = dict(AZ.ETB_ANSWER_KNOBS)
 
@@ -242,7 +257,7 @@ def main() -> int:
         AzusaGame.bane_respond = v
 
     def set_wtp(v):
-        OPP.wipe_threat_pieces = v
+        OPP.wipe_permanents = v
 
     def set_reaches(v):
         AzusaGame.craterhoof_reaches = v
@@ -256,7 +271,7 @@ def main() -> int:
             {"C1", "C2", "B1", "B2", "B3", "B4"}, set_cfg, OFF, {}),
         "bane_respond does nothing": (
             {"B2", "B3"}, set_respond, lambda self: None, real_respond),
-        "wipe_threat_pieces does nothing": (
+        "wipe_permanents does nothing": (
             {"B1"}, set_wtp, lambda g, card, scope=None, x=None: 0, real_wtp),
         "craterhoof_reaches always True": (
             {"C2"}, set_reaches, lambda self, perm: True, real_reaches),

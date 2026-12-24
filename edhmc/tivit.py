@@ -36,14 +36,14 @@ WHAT IS DELIBERATELY NOT MODELLED, so no one reads a zero as a verdict:
     KNOWN_BLIND, not because the cards are bad.
   * The choice of WHICH permanent a vote exiles (Council's Judgment), and
     Vault 11's votes -- except under `pod_threats`, where both vote on a
-    route piece (§0z138).
+    pod permanent (§0z138).
   * (Ward {3} IS modelled since §0z224: `opponents.ward_choice` -- the pod
     pays it with `ward_pay_share`, else aims elsewhere.) Ghostly Prison and
     Propaganda as attack taxes -- the
     opponent model's combat is a share, not a set of declared attackers.
-    Under `pod_threats` a combat route's kill is an attack, and the Prisons
-    tax it and the pod's chip damage (`opponents.attack_tax_through`,
-    §0z138). Both Prisons are `fog`-tagged, a tag nothing reads.
+    Under `pod_threats` the Prisons tax the pod's attacks at you
+    (`opponents.attack_tax_through`, §0z138). Both Prisons are `fog`-tagged, a
+    tag nothing reads.
   * Illusion of Choice's card draw is modelled; its vote control is the point
     and IS modelled (see voting.vote_control).
 
@@ -53,18 +53,14 @@ edhmc/voting.py. Read that before trusting any number about a vote card.
 
 from __future__ import annotations
 
-import random
 
-from edhmc.engine import (monologue_treasures, cycle_step, cleanup_step,
-                          late_land_drop, remove_card, BaseGame, finish,
-                          lookahead_pick, cast_rank, Metrics, london_mulligan,
-                          Board, Card, Permanent, can_pay, play_land,
-                          engine_cfg, choose_mode_cost, lazy_pay_of,
-                          can_afford, largest_x, x_cost, CRNStreams,
-                          crn_random, crn_randrange, crn_shuffle, make_rng,
-                          enter_loyalty, walker_ready, walker_dies_at_zero,
-                          draw_is_safe, is_artifact, run_game, spend,
-                          charge_coloured_pain, ManaUnits)
+from edhmc.engine import (
+    monologue_treasures, cycle_step, late_land_drop, remove_card, BaseGame,
+    finish, lookahead_pick, cast_rank, Metrics, Board, Card, Permanent,
+    can_pay, play_land, engine_cfg, choose_mode_cost, lazy_pay_of, can_afford,
+    largest_x, x_cost, CRNStreams, crn_randrange, crn_shuffle, make_rng,
+    enter_loyalty, walker_ready, walker_dies_at_zero, draw_is_safe,
+    is_artifact, run_game, spend, charge_coloured_pain)
 from edhmc import engine as EN
 from edhmc import opponents as OPP
 from edhmc import pod_copies as CP
@@ -242,8 +238,8 @@ class TivitGame(BaseGame):
 
     def on_creature_exiled(self, n):
         """A creature exiled from the battlefield, from shared code
-        (`opponents.piece_exiled`: your exile answers on a creature route
-        piece): §0z269."""
+        (`opponents.piece_exiled`: your exile answers on a pod creature):
+        §0z269."""
         soulherder_counters(self, n)
 
     def on_token_left(self, perm):
@@ -572,7 +568,6 @@ ROUTE_REVEL = 2          # Revel in Riches, ten Treasures
 ROUTE_MECHANIZED = 3     # Mechanized Production, eight of a name
 ROUTE_DRAIN = 4          # Marionette / Disciple / Mirkwood / Kambal
 ROUTE_TORMENT = 5        # Torment of Hailfire
-ROUTE_TIME_SIEVE = 6     # extra turns until the pod is dead
 
 
 # ---------------------------------------------------------------------------
@@ -1000,7 +995,7 @@ def shared_pool(g, powerstones: bool = False):
             units = EN.ManaUnits([units[i] for i in keep],
                                  [units.owners[i] for i in keep],
                                  [units.weights[i] for i in keep],
-                                 legacy=units.legacy, surplus=units.surplus)
+                                 surplus=units.surplus)
         for i, o in enumerate(units.owners):
             if o is mystery:
                 units[i] = MYSTERY_MANA
@@ -1170,8 +1165,8 @@ def soulherder_counters(g, n=1) -> None:
     Any creature, anyone's. Read where the model exiles one: every blink
     (`blink_tivit` -- Ephemerate and its rebound, Soulherder's own end
     step, Teleportation Circle, Conjurer's Closet, Displacer Kitten,
-    Deadeye Navigator, Venser's +1), and your exile answers on a creature
-    route piece (`opponents.piece_exiled`: Path to Exile, Swords to
+    Deadeye Navigator, Venser's +1), and your exile answers on a pod
+    creature (`opponents.piece_exiled`: Path to Exile, Swords to
     Plowshares, Trial of a Time Lord, Council's Judgment). Blind: the pod's
     removal exiling your creatures (it rolls destroy or not, never exile
     as such), and Farewell, which exiles Soulherder with the rest.
@@ -1715,13 +1710,6 @@ def resolve(g, card):
             # each of the pod's opponents. This used to scale by the LIVING
             # count, which cancelled the divisor `pod_size` has now fixed -- so
             # tivit was right and the other five engines were wrong.
-            #
-            # IT MULTIPLIES BY THE SAME `pod_size` THE DIVISOR USES, which is
-            # what keeps `pod_damage_full_pod=False` an honest restoration:
-            # numerator and divisor move together, so this site yields 4.0
-            # apiece under BOTH settings and tivit reproduces bit-identically
-            # either way. Writing `len(g.opponents)` here instead would have
-            # made the knob restore a third behaviour that never shipped.
             g.deal_pod_damage(4.0 * OPP.pod_size(g))
     elif s == "capital_punishment":
         # "Each opponent sacrifices a creature for each death vote and discards
@@ -1736,7 +1724,7 @@ def resolve(g, card):
     elif s == "trial" and g.cfg.get("saga_chapters", True):
         pass              # its vote is chapter IV, three draw steps away (§0z83)
     elif s == "councils_judgment" and OPP.vote_answers_on(g):
-        V.judgment(g)                       # §0z138: the vote exiles a piece
+        V.judgment(g)                       # §0z138: the vote exiles a card
     elif s == "bite" and PD.on(g.cfg):                       # §0z348
         # "If sickness gets more votes, creatures your opponents control get
         # -2/-2 until end of turn. If psychosis gets more votes or the vote is
@@ -2235,9 +2223,8 @@ def upkeep(g):
         make_token(g, "Treasure", n)
         # "...each opponent MAY create a Treasure token": each taker's own
         # Treasure, mana for the pod since item 50 (§0z245).
-        if g.cfg.get("pod_gifts_symmetric", True):
-            for o in takers:
-                OPP.pod_gift(g, o, "Tempting Contract", announce=False)
+        for o in takers:
+            OPP.pod_gift(g, o, "Tempting Contract", announce=False)
         pod_tokens_enter(g, "Treasure", len(takers))      # §0z267, one batch
     if g.has("Master of Ceremonies"):
         # "Each opponent chooses money, friends, or secrets. For each player
@@ -2252,11 +2239,10 @@ def upkeep(g):
         # chooser's own Treasure, mana for the pod since item 50 (§0z245).
         # Its Citizen ("friends") since §0z347; its card ("secrets") since
         # §0z348, with real decks.
-        if g.cfg.get("pod_gifts_symmetric", True):
-            for o, x in zip(living, pick):
-                if x == 0:
-                    OPP.pod_gift(g, o, "Master of Ceremonies",
-                                 announce=False)
+        for o, x in zip(living, pick):
+            if x == 0:
+                OPP.pod_gift(g, o, "Master of Ceremonies",
+                             announce=False)
         for o, x in zip(living, pick):
             if x == 1:
                 OPP.pod_tokens_given(g, o, "Master of Ceremonies",
@@ -2273,7 +2259,7 @@ def upkeep(g):
     # Treasure." From the pod's own casting since item 52 (§0z246, with
     # `pod_mana`); off, the old per-round rate.
     make_token(g, "Treasure", monologue_treasures(g))
-    if OPP.pod_tax_on(g, g.cfg.get("rhystic_from_pod", True)):
+    if OPP.pod_mana_on(g):
         # "Whenever an opponent casts a spell, you may draw a card unless
         # that player pays {1}" (§0z246): each spell the pod cast since your
         # last upkeep that it did not pay for from what it had left over.
@@ -2343,7 +2329,7 @@ def coercive_carnage(g) -> None:
         OPP.resolve_own_wipe(g)
         # The pod's noncreature pieces are nonland permanents too (item 24,
         # change 2; a no-op unless `pod_threats`).
-        OPP.wipe_threat_pieces(g, None, scope="nonland")
+        OPP.wipe_permanents(g, None, scope="nonland")
         for p in [p for p in g.board if not p.card.is_land
                   and not p.card.is_creature]:
             OPP.destroy(g, p, destroys=True)
@@ -2783,10 +2769,10 @@ def walker_step(g) -> None:
 
 def venser_bounces(g) -> bool:
     """THE PILOT'S RULE for Venser's -2 instead of the +1 (`venser_minus`,
-    §0z347): "complete", when an opponent has every piece of its route out,
-    or when Tivit is not there to blink and there is something to return;
-    "pieces", when any opponent has a route piece out; "idle", only without
-    Tivit; "off", never."""
+    §0z347): "complete" (the default), when an opponent has out a card
+    its combo needs (`pod_wins.hot`), or when Tivit is not there to
+    blink and there is something to return; "idle", only without Tivit;
+    "off", never."""
     policy = g.cfg.get("venser_minus", "complete")
     if policy == "off":
         return False
@@ -2795,9 +2781,7 @@ def venser_bounces(g) -> bool:
         return any(OPP.bounce_target(g, o) for o in foes)
     if policy == "idle":
         return False
-    return any(OPP.bounce_target(g, o, pieces_only=True) is not None
-               and (policy == "pieces" or
-                    len(OPP.present_pieces(g, o)) == len(o.pieces))
+    return any(OPP.bounce_target(g, o, combo_only=True) is not None
                for o in foes)
 
 
@@ -2882,8 +2866,7 @@ def take_turn(g, extra=False):
 
 def pod_round(g):
     """The three opponents' turns, as the one block every engine runs (§0z30):
-    damage, clocks, THEN removal. This engine ran removal first until
-    2026-09-17."""
+    `opponents.pod_phase`."""
     if g.cfg.get("opponents", True):
         g.m["pod_rounds"] += 1
         OPP.pod_phase(g)
@@ -2898,7 +2881,7 @@ def play_round(g, played, budget):
     CR 500.7: an extra turn is added DIRECTLY AFTER the turn that made it, so
     the opponents act after the whole chain, on the board the LAST extra turn
     left (§0z176). The pod's round used to come between your turn and its
-    extra turns -- its removal and its kill clocks got a look at your board
+    extra turns -- its removal and its kills got a look at your board
     before the turns you had just bought. Lorehold was fixed for the same
     thing in §0z153; §0z116's table said this engine already took them this
     way, and it did not. No switch since Stage 3.4 (§0z335)."""

@@ -187,16 +187,16 @@ THE SIX §0z290 LEFT BLIND (§0z291)
     phase (`pod_main`), each one more roll of its interaction
     (`opponents.extra_card`, `pod_extra_cards`).
   * CHANNEL (Boseiju, Who Endures; Otawara, Soaring City): an answer, before
-    the land drop, once `channel_min_lands` (5) lands are out and a piece
+    the land drop, once `channel_min_lands` (5) lands are out and a target
     it can hit is out (`channel_step`); Boseiju's opponent gets its land.
-  * VALEFOR I bounces each opponent's greatest-mana-value creature, a body
-    or a route piece (`opponents.bounce_greatest_mv`).
+  * VALEFOR I bounces each opponent's greatest-mana-value creature
+    (`opponents.bounce_greatest_mv`).
 
 WHAT IS MODEL-BLIND OR PARTLY MODELLED (§4)
 -------------------------------------------
-  * Chapters on an opponent's permanents reach the pod only as route pieces
+  * Chapters on an opponent's permanents reach the pod as answers
     (`answer_chapter`, under `pod_threats`); the "until this Saga leaves"
-    return is not modelled (the piece stays gone).
+    return is not modelled (the permanent stays gone).
   * Elspeth Conquers Death II (a tax), Fall of Gil-galad III (a fight and a
     death-draw grant), Amok Time I and Magus Sisters' fight (fights), Kraven's
     Last Hunt I's damage, the Binding of the Titans II's exile, Love Song's
@@ -893,7 +893,7 @@ class SagaGame(BaseGame):
         return ManaUnits(list(self.floating) + base + extra,
                          [None] * k + b_owners + owners,
                          [(-1, 0, 0)] * k + b_weights + weights,
-                         units.legacy, units.surplus)
+                         surplus=units.surplus)
 
     def one_colour(self):
         """"Any one color": the commander's colour the hand wants most,
@@ -1518,7 +1518,7 @@ class SagaGame(BaseGame):
 
     def answer_chapter(self, saga, reach=None, text=None):
         """A chapter that removes an opponent's permanent reaches the pod as
-        a route piece (`opponents.answer_pieces`), under `pod_threats` only.
+        an answer (`opponents.answer_pieces`), under `pod_threats` only.
         `reach` is read from the chapter's OWN text by the census's reader
         (`answer_reach`) unless the text needs a stated one."""
         if not OPP.pod_threats_on(self):
@@ -2056,8 +2056,10 @@ class SagaGame(BaseGame):
     def census_blind(self, card) -> bool:
         """Held, never cast: one of `CENSUS_BLIND` that the census has not
         read (no `_removal.COUNTERS` or `INTERACTION` entry, §0z313)."""
+        if card.name not in CENSUS_BLIND:
+            return False
         from edhmc.decks import _removal as RM
-        return (card.name in CENSUS_BLIND and card.name not in RM.COUNTERS
+        return (card.name not in RM.COUNTERS
                 and card.name not in RM.INTERACTION)
 
     def has_target(self, card) -> bool:
@@ -2212,7 +2214,7 @@ class SagaGame(BaseGame):
             self.m["remora_sacrificed"] += 1
             self.age.pop(id(r), None)
             self.sacrifice(r)
-        if OPP.pod_tax_on(self, self.cfg.get("rhystic_from_pod", True)):
+        if OPP.pod_mana_on(self):
             for _ in range(OPP.take_owed(self, "rhystic")):
                 if not self.may_draw(1):
                     break
@@ -2229,17 +2231,14 @@ class SagaGame(BaseGame):
             self.m["remora_draws"] += 1
 
     def on_pod_cast(self, o, what, piece):
-        """MYSTIC REMORA, under `pod_mana` (`remora_from_pod`): a noncreature
-        spell -- every kind but a body and a creature piece -- owes a draw
+        """MYSTIC REMORA, under `pod_mana`: a noncreature
+        spell -- every kind but a body -- owes a draw
         unless `o` pays {4} from what it has left over. On `o`'s own turn
         that is known only at its end step (`pod_end_step`), as Rhystic
         Study's is."""
-        if not (self.has("Mystic Remora")
-                and OPP.pod_tax_on(self, self.cfg.get("remora_from_pod",
-                                                      True))):
+        if not (self.has("Mystic Remora") and OPP.pod_mana_on(self)):
             return
-        if what == "body" or (what == "piece" and piece is not None
-                              and piece.type == "Creature"):
+        if what == "body":
             return
         n = self.count("Mystic Remora")
         if OPP.on_own_turn(self, o):
@@ -2270,10 +2269,10 @@ class SagaGame(BaseGame):
         shuffle." OTAWARA, SOARING CITY: "Channel -- {3}{U}, Discard this
         card: Return target artifact, creature, enchantment, or planeswalker
         to its owner's hand." Each "costs {1} less to activate for each
-        legendary creature you control." A route answer, as a removal spell
+        legendary creature you control." An answer, as a removal spell
         is (`answer_pieces`); Otawara's bounce is replayed as a removal is.
         THE PILOT'S RULE: before the land drop, once `channel_min_lands` (5)
-        lands are out and a piece it can hit is out -- otherwise it is a land
+        lands are out and a target it can hit is out -- otherwise it is a land
         like any other. Main phase only: the channel's instant speed in the
         pod's turns is not modelled (understates)."""
         if not OPP.pod_threats_on(self):
@@ -2289,7 +2288,7 @@ class SagaGame(BaseGame):
             reach = OPP.Reach(types, 1, 99, 0)
             cost = dict(cost)
             cost["gen"] = max(0, cost["gen"] - legends)
-            pick = OPP.answer_target(self, reach, cost)
+            pick = OPP.answer_target(self, reach)
             if pick is None or self.result is not None:
                 continue
             if not self.pay(cost):
@@ -3406,8 +3405,7 @@ def _fenrir_3(g, s):
     # tied for the greatest power." §0z322: against the pod's BODIES, which
     # carry power since §0z200 -- the old reading ("the pod's bodies have no
     # power", a creature of power `fenrir_power` 4 or more) is
-    # `fenrir_vs_bodies` False, and the fallback off `pod_bodies`. BLIND TO
-    # a creature route piece, which carries toughness and no power.
+    # `fenrir_vs_bodies` False, and the fallback off `pod_bodies`.
     mine = max((g.power_of(p) for p in g.creatures()), default=None)
     if mine is None:
         return
@@ -3731,10 +3729,9 @@ def _behold_2(g, s):
 
 def _kujata_1(g, s):
     # "Lightning -- This creature deals 3 damage to each of up to two target
-    # creatures." §0z322: a route answer, as Burn, Burn, Tree and Fern I, The
-    # Wrath of Khan I and The Flux I are -- up to two creature pieces of
-    # toughness 3 or less (a stated reach). It was `_blind`. A body that is
-    # no route piece is not its target here, as it is not theirs.
+    # creatures." §0z322: an answer, as Burn, Burn, Tree and Fern I, The
+    # Wrath of Khan I and The Flux I are -- up to two creatures of
+    # toughness 3 or less (a stated reach). It was `_blind`.
     g.answer_chapter(s, reach=OPP.Reach(frozenset({"Creature"}), 2, 3, 0,
                                            destroys=True))
 
@@ -3802,7 +3799,7 @@ def _roku_1(g, s):
 
 def _kiora_3(g, s):
     # "Gain control of target permanent an opponent controls. Untap it." A
-    # route piece of any type leaves its route: a stated reach. What you
+    # permanent of any type leaves its side: a stated reach. What you
     # gain is not an object here (§4).
     g.answer_chapter(s, reach=OPP.Reach(frozenset(OPP.PIECE_TYPES), 1, 99, 0))
 
@@ -3888,12 +3885,11 @@ def _agt_4(g, s):
 def _valefor_1(g, s):
     # "Sonic Wings -- Each opponent chooses a creature with the greatest mana
     # value among creatures they control. Return those creatures to their
-    # owners' hands." Each opponent's choice among its bodies and its
-    # creature route pieces, by mana value (`opponents.bounce_greatest_mv`,
+    # owners' hands." Each opponent's choice among its bodies,
+    # by mana value (`opponents.bounce_greatest_mv`,
     # §0z291).
     for o in OPP.living(g):
-        if OPP.bounce_greatest_mv(g, o) == "piece":
-            g.m["chapter_answers"] += 1
+        OPP.bounce_greatest_mv(g, o)
 
 
 def _stun(g, s):
@@ -3974,7 +3970,7 @@ def _stun_two(g, s):
 
 def _scroll_1(g, s):
     # "Gain control of up to one target artifact for as long as you control
-    # this Saga. The Ring tempts you." The artifact leaves its route: a
+    # this Saga. The Ring tempts you." The artifact leaves its side: a
     # stated reach (the return when the Saga goes is not modelled, as no
     # such return is, §4). The Ring's tempting is blind: no Ring-bearer here.
     g.answer_chapter(s, reach=OPP.Reach(frozenset({"Artifact"}), 1, 99, 0))
@@ -3990,14 +3986,13 @@ def _war_victims(g) -> list:
 def _war_1(g, s):
     # "This Saga deals 2 damage to each creature and each opponent." Your
     # creatures of toughness 2 or less die (`_war_victims`), the pod's bodies
-    # of toughness 2 or less die, and the creature route pieces it reaches go
-    # (`wipe_threat_pieces`, "damage_2": toughness 2 or less); 2 to each
+    # of toughness 2 or less die, and the other permanents it reaches go; 2 to each
     # opponent.
     for p in _war_victims(g):
         OPP.destroy(g, p, destroys=True)
         g.m["war_own_deaths"] += 1
     if OPP.pod_bodies_on(g):
-        OPP.wipe_threat_pieces(g, s.card, scope="damage_2")
+        OPP.wipe_permanents(g, s.card, scope="damage_2")
         for o in OPP.living(g):
             g.m["war_pod_deaths"] += OPP.kill_pod_bodies(
                 g, o, lambda b: b.toughness <= 2, destroy=True)
@@ -4218,7 +4213,8 @@ CHAPTERS.update({
                                 3: _kiora_3},
     # III: "Each opponent sacrifices a nontoken permanent of their choice":
     # read as what each opponent can best spare: a permanent that does
-    # nothing for it, else a land (`opponents.pod_edict`, §0z291, §0z344); its routes never lose a piece to it (`ANSWER_NOT_MODELLED`).
+    # nothing for it, else a land (`opponents.pod_edict`, §0z291, §0z344); no
+    # creature is read as its choice.
     "The Wrath of Khan": {1: _khan_1, 2: _khan_2,
                           3: lambda g, s: OPP.pod_edict(g)},
     "Year of Hell": {1: _year_of_hell, 2: _year_of_hell, 3: _year_of_hell},

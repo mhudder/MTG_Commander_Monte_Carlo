@@ -3,7 +3,7 @@
 `pod_responses`, OFF by default).
 
     python -m tests.test_pod_responses
-    python -m tests.test_pod_responses --mutate   # 9 mutations, exact sets
+    python -m tests.test_pod_responses --mutate   # 6 mutations, exact sets
 
 Texts as the census and `PROTECTION` quote them: Counterspell ("counter
 target spell"), Dovin's Veto ("counter target noncreature spell"), Muddle
@@ -21,33 +21,20 @@ CASES
   D  Counterspell against the pod's spot removal: countered when the target
      is worth it (threat >= 4), held when it is not
   E  a countered wrath never resolves: your creature and the pod's survive
-  F  a route piece being cast: Swords exiles a creature piece before the
-     kill; Dovin's Veto counters an artifact piece and not a creature one;
-     Muddle the Mixture counters neither
-  G  the end of the pod's round: Path to Exile at a creature piece that is
-     out, with the mana left
+  G  the end of the pod's round: Path to Exile at a creature that is out,
+     with the mana left
   H  `response_reserve="hold"`: with four Islands, a three-drop is held so
      Counterspell stays castable; with five it is not; "leftover" never holds
   I  OFF: `try_protect` is the old rule -- the roll and four lands, mana
      untouched
-  J  a removal once the pod's round is open counts from the NEXT round: the
-     same piece, removed with the same delay, comes back one round later
-     than when it is removed in your turn (`next_pod_round`)
-  K  a piece landing for an opponent who is NOT going off this round is left
-     alone (Swords stays in hand); `response_pieces="all"` answers it
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   nothing is a pure response                        -> A, B, H *
   held mana is free (response_pay always pays)      -> C
   counters ignore the target's worth                -> D
   a countered wrath resolves like phasing out       -> D, E *
-  counters counter anything                         -> F
   the end of the round answers nothing              -> G
   the reserve never holds                           -> H
-  (added with J, before its run)
-  the pod's round is never open                     -> J
-  (added with K, before its run)
-  every landing piece is answered                   -> K
   * TWO SETS WERE WRITTEN TOO NARROW and are corrected after the first run,
     a transcript and not a prediction (§0z14). The first was A, B: the
     reserve keeps mana for a held PURE response, so with none it holds
@@ -80,7 +67,6 @@ DEFAULT_CFG = dict(DEFAULT_CFG, **_PRE_ITEM50)
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
-P = OPP.ThreatPiece
 
 
 def check(label, got, want):
@@ -106,8 +92,6 @@ def ready(g):
     g.your_life = 40.0
     for o in g.opponents:
         o.life, o.creatures, o.alive, o.counters_left = 40.0, 3.0, True, 0
-        o.route, o.pieces, o.piece_lands = "combat", (), []
-        o.rebuild_pool, o.next_rebuild, o.kill_turn = (2,), 0, 30
     return g
 
 
@@ -189,34 +173,16 @@ def run_cases():
            g.m["wipes_countered"]),
           (True, [3.0, 3.0, 3.0], 1))
 
-    swords = find(KM, "Swords to Plowshares")
-    veto = find(TM, "Dovin's Veto")
-    muddle = find(TM, "Muddle the Mixture")
-    out = []
-    for card, land, piece in ((swords, "Plains", "Creature"),
-                              (veto, "Hallowed Fountain", "Artifact"),
-                              (veto, "Hallowed Fountain", "Creature"),
-                              (muddle, "Island", "Artifact")):
-        g = tgame(pod_threats=True)
-        lands(g, TM, land, 2)
-        o = g.opponents[1]
-        o.pieces = (P(piece, 3, 3, 0),)
-        o.piece_lands, o.kill_turn = [6], 6     # lands and wins THIS round
-        g.hand = [card]
-        OPP.respond_to_pieces(g)
-        out.append(o.kill_turn > 6)
-    check("F a piece being cast: Swords, Veto on noncreature, never Muddle",
-          out, [True, True, False, False])
-
     path = find(KM, "Path to Exile")
-    g = tgame(pod_threats=True)
+    # The pod's real decks here: your answer takes a creature of theirs.
+    g = tgame(pod_real_decks=True, pod_mana=True, answer_permanents="all")
     lands(g, TM, "Plains", 1)
     o = g.opponents[2]
-    o.pieces, o.piece_lands, o.kill_turn = (P("Creature", 3, 3, 2),), [4], 7
+    o.bodies, o.body_tapped, o.creatures = [OPP.PodBody(3, 3)], [False], 1.0
     g.hand = [path]
     OPP.end_step_answers(g)
-    check("G the end of the round: Path at a piece that is out",
-          (path in g.hand, o.kill_turn > 7), (False, True))
+    check("G the end of the round: Path at a creature that is out",
+          (path in g.hand, len(o.bodies)), (False, 0))
 
     three = EN.Card(name="Three", types=frozenset({"Creature"}),
                     cost={"gen": 3}, power=3, toughness=3)
@@ -235,31 +201,6 @@ def run_cases():
     check("I OFF: the old roll and four lands, tapped or not",
           OPP.try_protect(g, 0.1, "wipe"), "indestructible")
 
-    out = []
-    for opened in (False, True):
-        g = tgame(pod_threats=True)
-        o = g.opponents[0]
-        o.pieces, o.piece_lands, o.kill_turn = (P("Creature", 3, 3, 1),), [5], 7
-        o.rebuild_pool = (2,)
-        if opened:
-            g.pod_round_of = g.turn
-        OPP.remove_threat_piece(g, o, 0)
-        out.append((o.piece_lands[0], o.kill_turn))
-    check("J the pod's round open: the rebuild counts from the next round",
-          out, [(7, 8), (8, 9)])
-
-    out = []
-    for policy in ("going_off", "all"):
-        g = tgame(pod_threats=True, response_pieces=policy)
-        lands(g, TM, "Plains", 1)
-        o = g.opponents[1]
-        o.pieces, o.piece_lands, o.kill_turn = (P("Creature", 3, 3, 3),), [6], 9
-        g.hand = [swords]
-        OPP.respond_to_pieces(g)
-        out.append(swords in g.hand)
-    check("K a piece from an opponent not going off: held; 'all' answers it",
-          out, [True, False])
-
     return set(FAIL)
 
 
@@ -273,16 +214,6 @@ def main() -> int:
     print("MUTATION RUN -- exact sets\n")
     real_cast = OPP._cast_response
     real_event = OPP.respond_to_event
-
-    real_pieces = OPP.respond_to_pieces
-
-    def greedy_pieces(g):
-        cfg = g.cfg
-        g.cfg = dict(cfg, response_pieces="all")
-        try:
-            return real_pieces(g)
-        finally:
-            g.cfg = cfg
 
     def free_cast(g, card, kind, *_):
         g.hand.remove(card)
@@ -306,17 +237,10 @@ def main() -> int:
             ({"D"}, OPP, "respond_to_event", worthless_target),
         "a countered wrath resolves like phasing out":
             ({"D", "E"}, OPP, "respond_to_event", wipe_as_phasing),
-        "counters counter anything":
-            ({"F"}, OPP, "counter_hits", lambda name, spell:
-             name in OPP._removal.COUNTERS),
         "the end of the round answers nothing":
             ({"G"}, OPP, "end_step_answers", lambda g: 0),
         "the reserve never holds":
             ({"H"}, OPP, "reserve_holds", lambda g, c: False),
-        "the pod's round is never open":
-            ({"J"}, OPP, "next_pod_round", lambda g: OPP.pod_turn(g)),
-        "every landing piece is answered":
-            ({"K"}, OPP, "respond_to_pieces", greedy_pieces),
     }
     bad = 0
     for label, (want, mod, name, fn) in muts.items():

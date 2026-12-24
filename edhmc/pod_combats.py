@@ -13,7 +13,7 @@ the card untaps it, or it has vigilance.
 IT PAYS for one -- a sorcery of its hand, Aggravated Assault, Hellkite Charger --
 when its attack got through and what could attack again has at least the power
 the mana could have cast (`worth`), before the creatures of its second main
-phase. A route's card is the route's.
+phase.
 
 JUDGEMENTS, said out loud. Attack triggers resolve after the damage
 (`pod_decks.after_combat`), so the first strike Karlach gives is not read. A
@@ -34,8 +34,7 @@ ENERGY = (2, 8)                # Lightning Runner's: gained, and the price
 
 
 def _pd():
-    from edhmc import pod_decks as PD
-    return PD
+    return OPP.PD
 
 
 def on(o) -> bool:
@@ -145,8 +144,7 @@ def buy(g, o) -> None:
     plans = []
     for c in d.hand:
         for e in c.effects.get("cast", ()):
-            if e[0] == "combat" and not PD.reserved(o, c) \
-                    and CO.can_pay(o, c):
+            if e[0] == "combat" and CO.can_pay(o, c):
                 plans.append((SX.cost(o, c) + e[4], c, e))
     from edhmc import pod_tricks as TR
     for c in TR.cards_of(g, o):

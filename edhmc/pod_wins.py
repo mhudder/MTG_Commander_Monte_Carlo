@@ -57,16 +57,15 @@ _COMBOS, _TUTORS, _WINS, _BY_DECK = [], {}, {}, {}
 
 
 def _pd():
-    from edhmc import pod_decks as PD
-    return PD
+    return OPP.PD
 
 
 def on(cfg) -> bool:
-    return bool(OPP.pod_knob(cfg, "pod_card_kills") and _pd().on(cfg))
+    return _pd().on(cfg)
 
 
 def active(o) -> bool:
-    return o.deck is not None and o.deck.wins
+    return o.deck is not None
 
 
 class Combo:
@@ -116,11 +115,9 @@ def of_deck(head, cards) -> tuple:
 
 
 def deal(o, cards) -> None:
-    """Before the game: no clock and no route, the combos of its deck."""
+    """Before the game: the combos of its deck."""
     d = o.deck
-    d.wins = True
     d.combos, d.in_hand = of_deck(d.head, cards)
-    o.route, o.pieces, o.piece_lands, o.rearm_routes = None, (), [], ()
 
 
 # --------------------------------------------------------------------------
@@ -275,7 +272,6 @@ def _on_board(g, o) -> list:
 
 def go(g, o) -> None:
     """Whatever wins now, or leads to it: until nothing does."""
-    d = o.deck
     if not active(o):
         return
     for _ in range(12):
@@ -467,11 +463,11 @@ def seen_coming(g, o, card) -> bool:
 def view(thing):
     """This body or permanent as your answers read a target."""
     if isinstance(thing, OPP.PodBody):
-        return OPP.ThreatPiece("Creature", thing.toughness, thing.mv, 0,
+        return OPP.ThreatPiece("Creature", thing.toughness, thing.mv,
                                OPP.hardy_body(thing), thing.ward, thing)
     kind = next((k for k, letter in OPP.PP.LETTER.items()
                  if letter in thing.types), "Artifact")
-    return OPP.ThreatPiece(kind, 0, thing.mv, 0, thing.hardy)
+    return OPP.ThreatPiece(kind, 0, thing.mv, thing.hardy)
 
 
 def out_still(g, o, thing) -> bool:
@@ -562,7 +558,7 @@ def give(g, o, what, combo) -> None:
             if r is not o and not r.shield:
                 r.life = 0.0
         OPP._check_eliminations(g)
-        if g.result is None and not OPP.teferi_saves(g, o, lethal=True):
+        if g.result is None and not OPP.teferi_saves(g, o):
             you_lose(g, o)
     elif what == "mill":
         for r in OPP.living(g):
@@ -613,7 +609,7 @@ def you_lose(g, o, route=7) -> None:
 def kill_one(g, o) -> None:
     who = OPP.KL.order_of(g, o)[0]
     if who == "you":
-        if not OPP.teferi_saves(g, o, lethal=True):
+        if not OPP.teferi_saves(g, o):
             you_lose(g, o)
     elif not who.shield:
         who.life = 0.0
@@ -699,7 +695,7 @@ def finish(g, o) -> bool:
         OPP._check_eliminations(g)
         g.m["pod_finisher_kills"] += len(dead)
         if g.result is None and "you" in dead \
-                and not OPP.teferi_saves(g, o, lethal=True):
+                and not OPP.teferi_saves(g, o):
             you_lose(g, o, 8)
         return True
     return False

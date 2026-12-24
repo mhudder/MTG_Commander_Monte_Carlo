@@ -40,7 +40,7 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   named_land_mana says nothing (every land makes 1)   -> A, D, E, F
   tap_reluctance forgets the Tomb                     -> C
   can_pay ranks colour surplus ahead of pain           -> C
-  charge_life_costs = False                           -> B
+  the damage to you is not dealt                      -> B
   beacon_min_tax = 99                                 -> I
   shilgengar's land hook does nothing                 -> H
   FETCH_SCRIPTS is the true fetches only              -> Q
@@ -341,11 +341,16 @@ def main() -> int:
         AZ.FETCH_SCRIPTS = frozenset({"fetch"})
         return lambda: setattr(AZ, "FETCH_SCRIPTS", old)
 
+    def m_no_damage():
+        old = EN.damage_you
+        EN.damage_you = lambda g, n: 0.0
+        return lambda: setattr(EN, "damage_you", old)
+
     mutations = [
         ("named_land_mana says nothing", m_named, {"A", "D", "E", "F"}),
         ("tap_reluctance forgets the Tomb", m_reluct, {"C"}),
         ("can_pay ranks surplus ahead of pain", m_surplus, {"C"}),
-        ("charge_life_costs = False", m_cfg(charge_life_costs=False), {"B"}),
+        ("the damage to you is not dealt", m_no_damage, {"B"}),
         ("beacon_min_tax = 99", m_cfg(beacon_min_tax=99), {"I"}),
         ("shilgengar's land hook does nothing", m_shil, {"H"}),
         ("FETCH_SCRIPTS is the true fetches only", m_fetch, {"Q"}),

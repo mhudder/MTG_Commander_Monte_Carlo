@@ -96,11 +96,16 @@ def run_cases():
 
     # `pod_mana` named off: it is the default since §0z243 (set after the
     # flip, no expectation changed)
-    off = O.make_pod(dict(DEFAULT_CFG, turns=20, pod_mana=False), 77)
-    on = O.make_pod(dict(DEFAULT_CFG, turns=20, pod_mana=True), 77)
-    again = O.make_pod(dict(DEFAULT_CFG, turns=20, pod_mana=True), 77)
+    # a pod with no deck (§0z348): the one this library is rolled for
+    cfg = dict(DEFAULT_CFG, turns=20, pod_real_decks=False)
+    off = O.make_pod(dict(cfg, pod_mana=False), 77)
+    on = O.make_pod(dict(cfg, pod_mana=True), 77)
+    again = O.make_pod(dict(cfg, pod_mana=True), 77)
+
+    def pod(opps):
+        return [(o.bracket, o.has_blue, o.counters_left) for o in opps]
     check("B CRN: the same pod and grid on or off, the same rows again",
-          ([o.kill_turn for o in off[0]] == [o.kill_turn for o in on[0]]
+          (pod(off[0]) == pod(on[0])
            and off[1] == on[1] and off[2] == on[2]
            and [o.mana_rows for o in on[0]]
            == [o.mana_rows for o in again[0]]

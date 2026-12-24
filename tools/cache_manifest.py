@@ -9,12 +9,13 @@ hazard was bounded, because a fresh clone had no cache to go stale. Committing
 them removes that safety net, so the provenance has to be written down.
 
 The fingerprint is a hash of the SOURCE FILES that can change a simulation
-result. If it differs from the value recorded here, the cache is stale for that
-deck and must be deleted before resuming -- `./regen_tables.sh` does that by
-default.
+result. If it differs from the value recorded here, the cache is SUSPECT for
+that deck: `tools.check_unchanged_decks` says whether its numbers moved
+(`--verified` records that they did not), and only a deck that moved is
+rebuilt (§0z23).
 
-    python cache_manifest.py            # print the current state
-    python cache_manifest.py --write    # regenerate ABLATION_CACHES.md
+    python -m tools.cache_manifest            # print the current state
+    python -m tools.cache_manifest --write    # regenerate ABLATION_CACHES.md
 """
 
 from __future__ import annotations

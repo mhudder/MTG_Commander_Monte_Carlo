@@ -3,14 +3,12 @@
 the pod's mana, by the owner's rule.
 
     python -m tests.test_pod_tax
-    python -m tests.test_pod_tax --mutate   # 5 mutations, exact sets
+    python -m tests.test_pod_tax --mutate   # 4 mutations, exact sets
 
-The rule's two halves are called directly: `taxed_attack` (which declared
-attackers the pod pays for) on values a case names, with a tax of {2} and
-your life as the case says; and `tax_kill` (a combat kill under the tax) on
-a game of tivit's list (the shared engine's `Game`; only the pod's functions
-run) with Ghostly Prison out, opponent 0's body pool set to five
-10/10s so its kill force is four of them, and no blockers on your side.
+`taxed_attack` (which declared attackers the pod pays for) is called
+directly on values a case names, with a tax of {2} and your life as the case
+says. An attack that would kill you pays by `pod_kills.paid_for`
+(tests/test_combat_kills.py, F).
 
 CASES
   A  `got_through`: a 6-power trampler blocked by a 2-toughness body gets 4
@@ -22,32 +20,21 @@ CASES
      (4.5 covers 4) -- the 1.5 is below the bar, and lethal pays anyway
   E  lethal but mana 2: the two cannot be afforded, so the bar's rule: the 3
   F  `tax_damage_per_mana` 2.0: a 3 is not worth {2} (the bar is 4): nothing
-  H1 a kill with 0 mana and rivals alive: deflected
-  H2 a kill on your 15 life with 5 mana: pays {4} for the two 10/10s that
-     are lethal, and attacks with those two
-  H3 a kill with 2 mana and NOBODY else alive: pays what it can, one 10/10
-  H4 a kill on your 15 life with 10 mana and ONE blocker of yours: alone,
-     each 10/10 is blocked (value 0); planned as a group, the blocker takes
-     one, so THREE are lethal -- it pays {6} and attacks with three
-     (ADDED AFTER THE FIRST MEASUREMENT, with the group rule: see below)
+  H4 your 15 life, 10 mana and ONE blocker of yours: alone, each of five
+     10/10s is blocked (value 0); planned as a group, the blocker takes one,
+     so THREE are lethal -- it pays for three
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
-  no lethal exception (lethal_subset finds none)  -> D, H2, H4
+  no lethal exception (lethal_subset finds none)  -> D, H4
   the bar ignored (tax_damage_per_mana 0)          -> B, F
-  the mana ignored (TAX_NEEDS_MANA False)          -> C, E, H1, H3
-  a kill never deflects (TAX_KILL_DEFLECTS False)  -> H1
+  the mana ignored (TAX_NEEDS_MANA False)          -> C, E
   lethal judged alone (LETHAL_JOINT False)         -> H4
 
-THE FIRST MEASUREMENT FOUND THE RULE WRONG, NOT A CASE (§0z238): the lethal
-test summed each attacker's damage ALONE, so a taxed kill paid for 2.3
-attackers that killed you in 10 of 41 games -- and where every attacker is
-blocked alone, for none. It plans the GROUP's blocks now; H4 and the
-LETHAL_JOINT mutation pin that, and "the mana ignored" gains H3, where
-paying what it can is now gated by the mana (it sent the whole lethal
-force free before). Written before the re-run.
+The lethal test plans your blocks of the GROUP (§0z238): summing each
+attacker's damage alone pays for too few, or for none where every attacker
+is blocked alone. H4 and the LETHAL_JOINT mutation pin that.
 
-UNMUTATED (§0z15): A is 702.19b's arithmetic; H3 has nobody to deflect to
-under every rule here.
+UNMUTATED (§0z15): A is 702.19b's arithmetic.
 """
 import random
 import sys
@@ -76,28 +63,6 @@ class G:
     def __init__(self, life, **cfg):
         self.your_life = life
         self.cfg = {**DEFAULT_CFG, **cfg, **EXTRA_CFG}
-
-
-def tivit_game(mana, rivals=True):
-    deck, cmd = TV.build()
-    g = RM.Game(list(deck), cmd,
-                {**DEFAULT_CFG, "pod_mana": True, "pod_tax_mana": True,
-                 **EXTRA_CFG}, random.Random(1), seed_for_pod=1)
-    g.board = EN.Board()
-    g.hand, g.graveyard = [], []
-    g.turn = 8
-    g.your_life = 15.0
-    prison = next(c for c in list(deck) if c.name == "Ghostly Prison")
-    g.board.append(EN.Permanent(card=prison, sick=False))
-    o = g.opponents[0]
-    o.body_pool = tuple(O.PodBody(10, 4, False, 10) for _ in range(5))
-    o.next_body = 0
-    o.mana_left = mana
-    others = g.opponents[1:] if rivals else []
-    if not rivals:
-        for x in g.opponents[1:]:
-            x.alive = False
-    return g, o, others
 
 
 def run_cases():
@@ -130,23 +95,13 @@ def run_cases():
           O.taxed_attack(G(40.0, tax_damage_per_mana=2.0), {1: 3.0}, 10.0,
                          2.0), [])
 
-    g, o, others = tivit_game(0.0)
-    check("H1 0 mana, rivals alive: deflected",
-          O.tax_kill(g, o, others)[0], True)
-    g, o, others = tivit_game(5.0)
-    deflected, force = O.tax_kill(g, o, others)
-    check("H2 5 mana on 15 life: pays {4}, attacks with two 10/10s",
-          (deflected, len(force or ()), o.mana_left), (False, 2, 1.0))
-    g, o, others = tivit_game(2.0, rivals=False)
-    deflected, force = O.tax_kill(g, o, others)
-    check("H3 2 mana, nobody else: pays what it can, one 10/10",
-          (deflected, len(force or ()), o.mana_left), (False, 1, 0.0))
-    g, o, others = tivit_game(10.0)
-    wall = next(c for c in g.library if c.is_creature and c.toughness == 2)
-    g.board.append(EN.Permanent(card=wall, sick=False))
-    deflected, force = O.tax_kill(g, o, others)
-    check("H4 one blocker: three 10/10s are lethal as a group, {6}",
-          (deflected, len(force or ()), o.mana_left), (False, 3, 4.0))
+    g0.board = EN.Board([small])
+    g0.your_life = 15.0
+    atks = O._body_facts([O.PodBody(10, 4, False, 10)] * 5, range(5))
+    values = O.attack_values(g0, atks)
+    check("H4 one blocker: three 10/10s are lethal as a group",
+          (set(values.values()), O.taxed_attack(g0, values, 10.0, 2.0, atks)),
+          ({0.0}, [0, 1, 2]))
     return set(FAIL)
 
 
@@ -161,11 +116,11 @@ def main() -> int:
     print("MUTATION RUN -- exact sets\n")
     muts = {
         "no lethal exception": (
-            {"D", "H2", "H4"}, {}, [("lethal_subset", lambda g, values, atks=None: None)]),
+            {"D", "H4"}, {},
+            [("lethal_subset", lambda g, values, atks=None: None)]),
         "the bar ignored": ({"B", "F"}, {"tax_damage_per_mana": 0.0}, []),
-        "the mana ignored": ({"C", "E", "H1", "H3"}, {},
+        "the mana ignored": ({"C", "E"}, {},
                              [("TAX_NEEDS_MANA", False)]),
-        "a kill never deflects": ({"H1"}, {}, [("TAX_KILL_DEFLECTS", False)]),
         "lethal judged alone": ({"H4"}, {}, [("LETHAL_JOINT", False)]),
     }
     bad = 0

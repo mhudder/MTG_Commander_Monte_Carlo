@@ -10,8 +10,6 @@ one pod action called directly. A case reads what was charged.
 
 CASES
   A  its untap step: `mana_left` is its row's `spare` on the pod's turn
-  B  route pieces: the one landing THIS turn (mana value 3) is charged, the
-     one that landed last turn is not -- 10 -> 7
   C  a wipe that fires is charged WIPE_SPELL_MV (the census's 4.5)
   D  spot removal aimed at a RIVAL is charged SPOT_SPELL_MV (3) -- the
      owner, 2026-11-20: the pod casts it either way
@@ -29,7 +27,7 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   a deficit is not clamped              -> H
   a body costs the pool's mean          -> G
 
-UNMUTATED (§0z15): A, B, C and F read rules no mutation here touches; I is
+UNMUTATED (§0z15): A, C and F read rules no mutation here touches; I is
 off under every rule.
 """
 import random
@@ -90,14 +88,6 @@ def run_cases():
     O.pod_untap(g, 0)
     check("A the untap step: its row's spare",
           o.mana_left, O.pod_mana_row(g, o).spare)
-
-    g, o = game(turn=5)
-    o.pieces = (O.ThreatPiece("Creature", 2, 3, 1),
-                O.ThreatPiece("Creature", 2, 2, 1))
-    o.piece_lands = [5, 4]
-    O.charge_pieces(g, o)
-    check("B the piece landing this turn, 10 -> 7",
-          (o.mana_left, spent(g, "piece")), (7.0, 3.0))
 
     g, o = game(turn=6)
     O.board_wipe(g, o, rolls(r2=0.0))

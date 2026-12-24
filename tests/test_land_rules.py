@@ -46,7 +46,7 @@ CASES
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   every land enters as its module's `tapped`
   (`land_etb_rules`' stand-in, Stage 3.4)          -> D, E, F, G
-  painland_life=False       -> H, I, J
+  no land's tap costs life  -> H, I, J
   the old fetch rule (no crack, no fetch life;
   `land_fetch`'s stand-in since Stage 3.4, §0z335) -> K, L, Q
   the karoo bounces nothing (`karoo_bounce`'s)    -> M
@@ -406,13 +406,13 @@ def run_cases():
 
 def _old_azusa_crack(self, card):
     """azusa's fetch under the old rule: cracked, but its life not
-    charged (the switch zeroed it, as `charge_life_costs=False` does)."""
-    keep = self.cfg.get("charge_life_costs", True)
-    self.cfg["charge_life_costs"] = False
+    charged."""
+    real = EN.pay_life
+    EN.pay_life = lambda g, n: None
     try:
         REAL_CRACK(self, card)
     finally:
-        self.cfg["charge_life_costs"] = keep
+        EN.pay_life = real
 
 
 REAL_CRACK = AZ.AzusaGame.crack_fetch
@@ -440,6 +440,16 @@ OLD_FETCH = [(EN, "crack_land_fetch", lambda g, perm, rule: None),
              (EN, "fetch_waits", lambda g, card: False)]
 
 
+# A painland's and a horizon land's tap cost nothing; the Talismans and
+# Ancient Tomb still do.
+NO_LAND_PAIN = [
+    (EN, "PAIN_ON_COLOURED_TAP",
+     {k: v for k, v in EN.PAIN_ON_COLOURED_TAP.items()
+      if k not in EN.LAND_RULES}),
+    (EN, "ALWAYS_PAIN",
+     {k: v for k, v in EN.ALWAYS_PAIN.items() if k == "Ancient Tomb"})]
+
+
 def main() -> int:
     if not MUTATE:
         print("Land rules (§0z115)\n")
@@ -450,7 +460,7 @@ def main() -> int:
         ({}, {"D", "E", "F", "G"}, [(EN, "land_enters_tapped",
                                      lambda g, card, preview=False:
                                      bool(card.tapped))]),
-        ({"painland_life": False}, {"H", "I", "J"}),
+        ({}, {"H", "I", "J"}, NO_LAND_PAIN),
         ({}, {"K", "L", "Q"}, OLD_FETCH),
         ({}, {"M"}, [(EN, "karoo_bounce", lambda g, perm: None)]),
         ({}, {"N", "O", "P"}, [(EN, "land_colours",

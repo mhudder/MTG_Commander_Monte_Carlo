@@ -274,8 +274,7 @@ class Game(BaseGame):
 
         # Filigree Familiar: "When this creature dies, draw a card." NOT a
         # "may" -- it draws even from a thin library (§0z85).
-        if (perm is not None and perm.card.name == "Filigree Familiar"
-                and self.cfg.get("familiar_text", True)):
+        if perm is not None and perm.card.name == "Filigree Familiar":
             self.draw(1)
             self.m["familiar_draws"] += 1
 
@@ -288,7 +287,7 @@ class Game(BaseGame):
         # (§0z83). A "may", so declined when it would draw the last card --
         # the §0z42 rule for optional draws.
         if (perm is not None and perm.card.name == "Solemn Simulacrum"
-                and self.cfg.get("solemn_text", True) and len(self.library) > 1):
+                and len(self.library) > 1):
             self.draw(1)
             self.m["solemn_death_draws"] += 1
 
@@ -328,9 +327,7 @@ class Game(BaseGame):
         # loss is nearly free here, so declining is modelled only as a floor.
         # `erebos_life_floor` is a judgement call, said out loud. The number
         # this card scores is a CEILING for that reason.
-        if self.cfg.get("erebos_death_draw", True) \
-                and OPP.watching(self, "Erebos, Bleak-Hearted", perm,
-                                 another=True):
+        if OPP.watching(self, "Erebos, Bleak-Hearted", perm, another=True):
             floor = self.cfg.get("erebos_life_floor", 10)
             for _ in range(int(n)):
                 if self.your_life - 2 < floor or not EN.can_pay_life(self, 2):
@@ -343,8 +340,8 @@ class Game(BaseGame):
         EN.midnight_reaper(self, n, perm)       # item 24
 
     def pod_end_step(self, i: int) -> None:
-        """Opponent `i`'s end step, called by `opponents_act` under
-        `pod_bodies` only (§0z132)."""
+        """Opponent `i`'s end step, called by
+        `opponents._pod_seat_round` under `pod_bodies` only (§0z132)."""
         deathreap_end_step(self, i)
 
     def pod_upkeep(self, i: int) -> None:
@@ -432,8 +429,6 @@ class Game(BaseGame):
         Essence, Skullclamp and Baba Lysaga eating a NONTOKEN creature -- and
         none of those cards is in any list.
         """
-        if not self.cfg.get("artifact_recursion", True):
-            return
         if not EN.is_artifact(self, dead):
             return
 
@@ -578,19 +573,14 @@ class Game(BaseGame):
         if self.turn > 1 or self.cfg.get("on_the_draw", True):
             self.draw(1)
 
-    @property
-    def pod_pieces_per_seat(self) -> bool:
-        """`pod_pieces_window` in every seat's main phase, at its piece."""
-        return True
-
     def pod_pieces_window(self) -> None:
-        """Haywire Mite at a piece landing for an opponent going off, on
-        the mana you held up (§0z347)."""
+        """Haywire Mite at a piece of the loop an opponent is going off
+        with, on the mana you held up (§0z347)."""
         haywire_mite(self, "pod")
 
     def turn_main1(self):
         EN.play_land(self)
-        haywire_mite(self, "main")      # a route piece out: exiled, §0z347
+        haywire_mite(self, "main")      # a target out: exiled, §0z347
         twitching_doll_sacrifice(self)  # sorcery speed, before anything taps it
         main_phase(self, precombat=True)  # anthems / pump only
         whip_of_erebos(self)            # sorcery speed, before the swing, §0z85
@@ -798,7 +788,6 @@ def rendmaw_pod_casts_on(g) -> bool:
     (`opponents.on_own_turn`). Without either, the flat stand-ins run."""
     return (bool(g.cfg.get("rendmaw_pod_casts", True))
             and g.cfg.get("opponents", True)
-            and g.cfg.get("pod_seat_turns", True)
             and OPP.pod_mana_on(g))
 
 
@@ -815,11 +804,11 @@ def pod_cast_heard(g, o, what: str) -> None:
     has no seat there.
 
     ARASTA OF THE ENDLESS WEB: "an instant or sorcery spell" -- a body is a
-    creature spell and a route piece a permanent (`ROUTE_PIECES` has no
-    instant), so neither. Of the answers, the census's share that are
-    instants or sorceries (`_pod_mana.POD_SPELL_SHARE`, GENERATED; every
-    counterspell is one), rolled on Arasta's own stream: the pod's answer
-    is a count, not a card, so which it was is not known. A real deck's card
+    creature spell, so not one. Of the answers,
+    the census's share that are instants or sorceries
+    (`_pod_mana.POD_SPELL_SHARE`, GENERATED; every counterspell is one), rolled
+    on Arasta's own stream: the pod's answer is a count, not a card, so which
+    it was is not known. A real deck's card
     (§0z359) says it itself.
 
     `pod_casts_heard` counts the casts that met either card on the
@@ -1277,7 +1266,7 @@ def altar_enable(g: Game, units, precombat: bool):
     the appended units are ownerless, which is exactly right -- nothing on the
     battlefield taps for them, the sacrifice already paid for them.
     """
-    if not g.cfg.get("altar_mana", True) or not g.has("Ashnod's Altar"):
+    if not g.has("Ashnod's Altar"):
         return None
     fodder = altar_fodder(g, units)
     if not fodder:
@@ -1553,8 +1542,8 @@ def meathook_etb(g, card, x) -> None:
 
     The pod's side the way Massacre Wurm's -2/-2 is (`minus_two_pod`):
     under `pod_bodies` every body of toughness X or less dies, each a death
-    event (Meathook's "you gain 1", Blood Artist), and the creature route
-    pieces X reaches go (`wipe_threat_pieces`, scope "minus_x"). Off
+    event (Meathook's "you gain 1", Blood Artist), (`wipe_permanents`,
+    scope "minus_x"). Off
     `pod_bodies` the pod's side is nothing, as for the Wurm. Your side: each
     creature of toughness X or less dies in ONE event (`simultaneous`, CR
     603.10a) -- -X/-X is not destruction, so indestructible never saves
@@ -1566,7 +1555,7 @@ def meathook_etb(g, card, x) -> None:
     if x <= 0:
         return
     if OPP.pod_bodies_on(g):
-        OPP.wipe_threat_pieces(g, card, scope="minus_x", x=x)
+        OPP.wipe_permanents(g, card, scope="minus_x", x=x)
         for o in OPP.living(g):
             g.m["meathook_pod_killed"] += OPP.kill_pod_bodies(
                 g, o, lambda b: b.toughness <= x)
@@ -1658,7 +1647,7 @@ def rendmaw_seat_upkeeps(g) -> bool:
     Dryad, Ophiomancer) trigger AT each opponent's upkeep, inside the pod's
     seat round (§0z184 finding 4, §0z185; `rendmaw_seat_upkeeps`)? Only under
     the seat order; the old round has no opponent upkeeps to hang them on."""
-    return (g.cfg.get("opponents", True) and g.cfg.get("pod_seat_turns", True)
+    return (g.cfg.get("opponents", True)
             and g.cfg.get("rendmaw_seat_upkeeps", True))
 
 
@@ -1706,19 +1695,18 @@ def upkeep(g: Game):
             # Rogue creature token with flying, AND YOU LOSE 1 LIFE."
             #
             # THE LIFE WAS FREE UNTIL 2026-09-10 (§0i, §0z7). Under pod v1 that
-            # was defensible -- your life total was inert and 100% of losses
-            # were an opponent's clock -- but pod v3 made life decide roughly a
-            # third of them, and this card pays every upkeep from the turn it
-            # lands, so it was the largest uncosted drawback in any list and
+            # was defensible -- your life total was inert -- but pod v3 made
+            # life decide roughly a third of them, and this card pays every
+            # upkeep from the turn it lands, so it was the largest uncosted
+            # drawback in any list and
             # its +0.0205 (Rendmaw's #5 card) was a ceiling.
             #
             # Charged here rather than tracked as a counter, because
-            # `opponents.incidental_damage` reads `your_life` at the end of
-            # every turn and is where the loss check lives.
+            # `opponents.life_check` reads `your_life` and is where the loss
+            # check lives.
             g.make_tokens(1, 1, 1, "Faerie")
-            if g.cfg.get("charge_life_costs", True):
-                g.your_life -= 1
-                g.m["life_lost_to_own_cards"] += 1
+            g.your_life -= 1
+            g.m["life_lost_to_own_cards"] += 1
         elif s == "ophiomancer":
             ophiomancer_snake(g)
         elif s == "tendershoot":
@@ -1914,21 +1902,18 @@ def haywire_mite(g, when) -> None:
     (`Game.on_creature_death`) and "{G}, Sacrifice this creature: Exile
     target noncreature artifact or noncreature enchantment."
 
-    THE PILOT'S RULE, `mite_policy`: "pieces" exiles a route piece when it
-    sees one -- in main phase 1, before the turn's mana goes ("main"), as it
-    lands for an opponent whose kill fires this round ("pod"), or at your end
-    step. "engines" takes an opponent's engine too at that end step, on mana
-    the turn left (`pod_permanents.answer_perm`): no better at 5,000 seeds.
+    THE PILOT'S RULE: it exiles what is worth a card (`answer_target`) when it
+    sees one -- in main phase 1, before the turn's mana goes ("main"), or at
+    your end step -- and a piece of a combo going off ("pod"). `mite_policy`
     "off" keeps the body."""
-    policy = g.cfg.get("mite_policy", "pieces")
-    if policy == "off" or not OPP.pod_threats_on(g):
+    if (g.cfg.get("mite_policy", "pieces") == "off"
+            or not OPP.pod_threats_on(g)):
         return
     reach, cost = OPP.ABILITY_ANSWERS["Haywire Mite"], {"G": 1}
     for p in [p for p in g.board if p.card.name == "Haywire Mite"]:
-        aim = OPP.landing_piece if when == "pod" else OPP.answer_target
-        pick = aim(g, reach, cost)
-        if pick is None and (when != "end" or policy != "engines"
-                             or OPP.PP.answer_perm(g, reach) is None):
+        pick = (OPP.W.target_now(g, reach, cost) if when == "pod"
+                else OPP.answer_target(g, reach))
+        if pick is None:
             return
         if not g.pay(cost):
             return
@@ -2003,12 +1988,9 @@ def whip_of_erebos(g) -> None:
     POLICY: before combat, the highest-power creature card, so the haste
     swing is the payoff; its ETB fires too (a Grave Titan's Zombies stay).
     The mana comes out of the turn BEFORE the postcombat main phase, which is
-    §0z73's cost and why the default is measured. `whip_reanimate=False`
-    keeps the lifelink and drops this. The returned creature is exiled at
+    §0z73's cost and why the default is measured. The returned creature is exiled at
     your end step, and `Game.exiled_instead_of_dying` exiles it if it would
     die first -- no death trigger, no graveyard."""
-    if not (g.cfg.get("whip_text", True) and g.cfg.get("whip_reanimate", True)):
-        return
     whip = next((p for p in g.board if p.card.name == "Whip of Erebos"
                  and not p.tapped), None)
     pool = [c for c in g.graveyard if c.is_creature]
@@ -2119,12 +2101,7 @@ def chef_and_backwoods(g, units) -> None:
     # model-blind. Its card draw is a TRIGGER, not an activation, and is handled
     # in `Game.on_creature_death`: it needs no sacrifice at all, which is a
     # different and much better card in a deck that loses a dozen tokens a game.
-    # `erebos_death_draw=False` puts Erebos back in this condition, which is
-    # what every table before 2026-09-06 was measured with.
-    sackers = g.has("Dockside Chef") or (
-        not g.cfg.get("erebos_death_draw", True)
-        and g.has("Erebos, Bleak-Hearted"))
-    if sackers:
+    if g.has("Dockside Chef"):
         chaff = [p for p in g.board if p.is_token and not p.sick
                  and g.power_of(p) <= 2]
         if chaff and pay_from(g, units, {"gen": 1, "B": 1}):
@@ -2193,9 +2170,7 @@ def wickerfolk_option(g, units):
     option, ((card, pay, "graveyard"), cost), or None. Its mana cost is the
     card's own, reduced as any artifact spell is (Foundry Inspector). The
     life is paid above `wickerfolk_life_floor` (10, erebos_life_floor's
-    judgement). `wickerfolk_gy=False` turns the clause off."""
-    if not g.cfg.get("wickerfolk_gy", True):
-        return None
+    judgement)."""
     card = next((c for c in g.graveyard if c.name == WICKERFOLK), None)
     if card is None or wickerfolk_fodder(g) is None:
         return None
@@ -2362,12 +2337,7 @@ def attack_triggers(g: Game, attackers: list[Permanent]):
     The tokens are created AFTER attackers are chosen and are not themselves
     attacking, which is correct: an attack trigger resolves in the declare
     attackers step, long after the game has locked in who is swinging.
-
-    Gated on cfg["attack_triggers"] so the tables measured before 2026-09-05
-    stay reproducible.
     """
-    if not g.cfg.get("attack_triggers", True):
-        return
     for p in attackers:
         n = p.card.script
         if n == "grave_titan":
@@ -2423,7 +2393,7 @@ def deathreap_end_step(g, opp_index=None) -> None:
     Four end steps a round. Yours is read at the end of `take_turn`, after
     the end-step outlets that do most of your killing -- §0z121's first
     defect was a check that ran before them. Each opponent's is read after
-    that opponent acts in `opponents_act` (the `pod_end_step` hook), not
+    that opponent acts in `_pod_seat_round` (the `pod_end_step` hook), not
     nested under your turn's flag (§0z121's second). "This turn" is every
     death at the table since the last end step: yours, and the pod's bodies
     -- chump blockers, sweepers, edicts, the pod's wraths.

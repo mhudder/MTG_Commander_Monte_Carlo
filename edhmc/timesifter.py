@@ -13,9 +13,9 @@ So while it stays, no turn is anybody's by right: every turn makes the next.
 THE ROUND STANDS STILL MEANWHILE. An extra turn is taken right after the one
 that made it, the latest made first (500.7): `after_turn` is asked at the end of
 each turn of the round, yours and each opponent's, and plays what is owed before
-the next seat. An opponent's is a whole turn, one more for its clock and its
-mana (`Opponent.ahead`); yours does not move the pod's clock (§0z86). When
-nothing is owed the round goes on where it was, which is the last ruling.
+the next seat. An opponent's is a whole turn, one more for its turn count and
+its mana (`Opponent.ahead`); yours does not move the pod's turn count (§0z86).
+When nothing is owed the round goes on where it was, which is the last ruling.
 
 THE PILOT (`timesifter_setup`): with the trigger on the stack, a card put on top
 of your library is a bid. Sensei's Divining Top puts the dearest of three there.
@@ -167,8 +167,6 @@ def after_turn(g) -> None:
 def their_turn(g, i) -> None:
     o = g.opponents[i]
     o.ahead += 1
-    o.kill_turn -= 1
-    o.piece_lands = [t - 1 for t in o.piece_lands]
     g.m["pod_turns_owed"] += 1
     OPP._pod_seat_round(g, seats=(i,), closing=False)
 

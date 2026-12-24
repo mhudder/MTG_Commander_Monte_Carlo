@@ -25,7 +25,6 @@ CASES (the payoff is placed FIRST on the board, so the wipe removes it first)
   E  shilgengar wipe: Grim Haruspex and two nontoken creatures -- two draws
   F  karlov wipe: Blood Artist, Syr Konrad and one creature -- Blood Artist
      sees three deaths, Syr Konrad two (not his own); 3 + 2*3 = 9 pod damage
-  G  `death_lookback=False`: A's wipe drains nothing, as before §0z76
   H  after the wipe the simultaneous context is closed (`g.dying` is None)
   I  the wipe itself (`opponents.board_wipe`) opens the context: A through
      the real wipe path
@@ -38,7 +37,7 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   watching ignores the dying permanent itself    -> A, C, F, I
   the "another" flag is ignored                  -> B, D, E, F
 
-UNMUTATED (§0z15): G is the knob reproducing the old engine; H is a
+UNMUTATED (§0z15): H is a
 property of the context manager; J is a name fix with no seam.
 """
 import random
@@ -146,9 +145,8 @@ def run_cases():
     wipe(g)
     check("F karlov wipe: 3 drains + 2 Konrad triggers x3 = 9",
           round(g.m["damage"], 6), 9.0)
-    g = rgame(artist, *others(3), death_lookback=False)
+    g = rgame(artist, *others(3))
     wipe(g)
-    check("G death_lookback off: nothing, as before", g.m["drain_damage"], 0)
     check("H the context is closed after the wipe",
           getattr(g, "dying", None), None)
     g = rgame(artist, *others(3))
@@ -184,9 +182,6 @@ def main() -> int:
             g.dying = saved
 
     def no_self(g, name, perm=None, another=False):
-        n = g.count(name) if not g.cfg.get("death_lookback", True) else None
-        if n is not None:
-            return n
         n = g.count(name)
         seen = {id(p) for p in g.board}
         for p in getattr(g, "dying", None) or ():

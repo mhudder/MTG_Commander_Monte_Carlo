@@ -652,7 +652,7 @@ def mana_census(oracle, table, counters, per_deck):
 
 
 def render_mana(mc, per_deck):
-    from edhmc.registry import DECKS, POD_DECKS   # drafts out, §0z286
+    from edhmc.registry import POD_DECKS   # drafts out, §0z286
     decks = list(POD_DECKS)
     rocks, lramp, drops = mc["per"]("rock"), mc["per"]("land"), mc["per"]("drop")
     c = mc["costs"]

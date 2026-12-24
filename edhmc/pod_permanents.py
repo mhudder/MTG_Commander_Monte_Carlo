@@ -74,8 +74,7 @@ def on(cfg) -> bool:
 
 def table() -> dict:
     """The census as running totals of copies per deck, rocks and the rest
-    apart, in `ORDERS` shuffled orders of the cards, and each route-piece
-    type's cards. Built once."""
+    apart, in `ORDERS` shuffled orders of the cards. Built once."""
     if not _TABLE:
         from edhmc.decks import _pod_permanents as C
         for key, keep in (("rock", lambda r: r[2] == "mana"),
@@ -88,10 +87,6 @@ def table() -> dict:
                 orders.append((list(itertools.accumulate(
                     n for n, _row in cards)), [row for _n, row in cards]))
             _TABLE[key] = orders
-        for name, letter in LETTER.items():
-            _TABLE[name] = OPP._running(
-                [(n, r) for n, r in C.PERMANENTS
-                 if letter in r[0] and r[2] not in ("spent", "mana")])
     return _TABLE
 
 
@@ -122,15 +117,6 @@ def library(cfg, seed, i, template) -> list:
         rocks)
     return ([c for c in keep if c == "land"] + rocks
             + [c for c in keep if c == "ramp"] + perms + ["other"] * others)
-
-
-def real_piece(piece, r):
-    """A route piece that is no creature is a played card too: its mana value
-    and whether destruction leaves it (as §0z342 for the creatures)."""
-    if piece.type not in LETTER:
-        return piece
-    row = OPP._weighted(table()[piece.type], r)
-    return piece._replace(mv=row[1], hardy=row[5])
 
 
 # --------------------------------------------------------------------------
@@ -283,6 +269,19 @@ def body_shift(g, o, extra=None) -> tuple:
     """`opponents.pod_pt_shift`, this opponent's own anthems, its creatures'
     included, and its lords and what its creatures wear (`pod_statics`)."""
     dp, dt = OPP.pod_pt_shift(g)[:2]
+    d = o.deck
+    if d is not None and extra is None and not d.pumps and not d.worn:
+        # Nothing of its own moves a body (most boards, most of the time).
+        for p in o.perms:
+            c = p.card
+            if p.role == "anthem" or (c is not None and "static" in c.effects):
+                break
+        else:
+            for b in o.bodies:
+                if b.card is not None and "static" in b.card.effects:
+                    break
+            else:
+                return SX.Shift(dp, dt, ())
     for p in o.perms:
         if p.role == "anthem":
             dp, dt = dp + p.a, dt + p.b
@@ -385,8 +384,7 @@ def modes(g, card) -> str:
     the noncreature modes the pilot adds: each whose toll on the pod beats
     yours by the wipe gate's own ratio (`wipe_threshold`). Read once for one
     casting (`g.wipe_modes`, set as it resolves)."""
-    if (card is None or card.name != "Farewell" or not on(g.cfg)
-            or not g.cfg.get("farewell_modes", True)):
+    if card is None or card.name != "Farewell" or not on(g.cfg):
         return ""
     held = getattr(g, "wipe_modes", None)
     if held is not None:
@@ -455,7 +453,7 @@ def gate(g, card) -> tuple:
 # Your answers, and the pod's own
 # --------------------------------------------------------------------------
 def answer_perm(g, reach, anything=False):
-    """(opponent, permanent) an answer with no route piece to hit is spent
+    """(opponent, permanent) your answer is spent
     on, or None: the dearest of what the pilot finds worth a card
     (`answer_permanents`: "engines", `ENGINES`; "all", any; "off").
     `anything`: this answer costs no card, so any will do (§0z347)."""
@@ -507,7 +505,7 @@ def answer_fate(name, reach) -> str:
 
 
 def answered(g, name, reach, anything=False) -> bool:
-    """Your answer `name` takes a permanent no kill route needs."""
+    """Your answer `name` takes a creature or permanent of the pod's."""
     pick = answer_perm(g, reach, anything)
     if pick is None:
         return False
@@ -518,6 +516,7 @@ def answered(g, name, reach, anything=False) -> bool:
         if TR.spared(g, o, p, answer_fate(name, reach), reach.targets):
             return True                              # saved, §0z363
         PD.take(g, o, p, answer_fate(name, reach), by_you=True)
+        OPP.piece_exiled(g, o, p, name)                      # §0z269
         g.m["pod_engines_answered"] += 1
         OPP.pod_gift(g, o, name)
         return True
@@ -553,7 +552,7 @@ def destroy_land(g, nonbasic) -> bool:
     deck's lands."""
     from edhmc.decks import _pod_mana as M
     from edhmc.decks import _pod_permanents as C
-    if not on(g.cfg) or not g.cfg.get("strip_pod_lands", True):
+    if not on(g.cfg):
         return False
     t = OPP.pod_turn(g) - 1
     best = max(OPP.living(g), key=lambda o: OPP.pod_lands(g, o, t),

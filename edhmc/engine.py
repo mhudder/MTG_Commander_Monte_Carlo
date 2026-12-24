@@ -12,13 +12,12 @@ and all four were):
              them (§0z198), and your untapped creatures block the attacks
              the pod declares (§0z199).
   THE POD    is `edhmc.opponents`, shared by every engine: three opponents
-             with kill clocks built from route pieces (§0z140), life, bodies
+             that win with their cards (§0z374), life, bodies
              that attack you and each other (§0z200), removal and board
              wipes in each seat's main phase, and counterspells as you cast.
              The contract between it and an engine is `BaseGame`.
-  NOT MODELLED  the pod's permanents beyond bodies and route pieces, any
-             interaction outside its own main phase but a counterspell
-             (§0z197 A6), politics, the stack, and your own decision skill
+  NOT MODELLED  interaction outside an opponent's own main phase but a
+             counterspell (§0z197 A6), politics, and your own decision skill
              beyond the written policies. Absolute numbers are a fact about
              the model's fit (§0z195). Use the *paired difference* between
              two configurations, never the absolute value.
@@ -41,10 +40,10 @@ import hashlib
 import copy
 import random
 from dataclasses import dataclass, field, replace as _replace
-from typing import Callable, Optional
+from typing import Optional
 
 from edhmc import opponents as OPP
-from edhmc.decks._evasion import FLYING_TOKENS, FOREST as _FOREST
+from edhmc.decks._evasion import FOREST as _FOREST
 from edhmc.decks._evasion import LAND_RULES, LAND_TYPES, MODAL_LANDS
 from edhmc.decks._evasion import DEFENDER, INSECT_SPIDER, CREATURE_SUBTYPES
 from edhmc.decks._evasion import NO_MAX_HAND_SIZE
@@ -390,19 +389,15 @@ def is_battlefield_creature(g, p: Permanent) -> bool:
                               to be re-asked at every call site rather than
                               answered once at ETB.
 
-    The NEVER stamp is applied at ETB and gated on
-    cfg["battlefield_creature_types"], so every table measured before
-    2026-09-05 reproduces with the flag off. The devotion clause is gated
-    separately on cfg["devotion_creature_types"] -- two different errors that
-    happen to be the same question, and a table measured before one of them
-    must be able to turn just that one off. See KNOWN_ISSUES.
+    The NEVER stamp is applied at ETB, under
+    cfg["battlefield_creature_types"].
     """
     if not p.card.is_creature:
         return False
     if p.impending and g.turn < p.impending:
         return False
     cond = DEVOTION_CONDITIONAL_CREATURES.get(p.card.name)
-    if cond is not None and g.cfg.get("devotion_creature_types", True):
+    if cond is not None:
         color, need, _clause = cond
         if devotion(g, color) < need:
             return False
@@ -716,7 +711,7 @@ def convoke_pool(g, units, precombat):
         owners.append(p)
     return ManaUnits(list(units) + extra, units.owners + owners,
                      units.weights + [(9, 0, 0)] * len(extra),
-                     units.legacy, units.surplus)
+                     surplus=units.surplus)
 
 
 def x_plan(g, card, units):
@@ -829,19 +824,13 @@ class ManaUnits(list):
     pool whose extra entries have NO owner, which is exactly what a Treasure
     or Castle Garenbrig's restricted mana is -- the caller taps those itself.
     """
-    __slots__ = ("owners", "weights", "legacy", "surplus")
+    __slots__ = ("owners", "weights", "surplus")
 
-    def __init__(self, units=(), owners=None, weights=None, legacy=False,
-                 surplus=True):
+    def __init__(self, units=(), owners=None, weights=None, surplus=True):
         super().__init__(units)
         self.owners = list(owners) if owners is not None else [None] * len(self)
         self.weights = (list(weights) if weights is not None
                         else [(9, 0, 0)] * len(self))
-        # `mana_colour_legacy` has to switch BOTH halves or it is not the old
-        # behaviour: the scarcity rule in can_pay and the owner tapping in
-        # spend. can_pay has no game to read a cfg from, so the flag rides on
-        # the pool.
-        self.legacy = legacy
         # False = honour the assignment but leave the CHOICE of
         # assignment exactly as it was. See §0z8.
         self.surplus = surplus
@@ -857,7 +846,7 @@ class ManaUnits(list):
         return ManaUnits(list(self) + list(other),
                          self.owners + [None] * len(other),
                          self.weights + [self.FOREIGN] * len(other),
-                         self.legacy, self.surplus)
+                         surplus=self.surplus)
 
     # THE PARALLEL LISTS MUST SURVIVE IN-PLACE MUTATION. `lorehold.main_phase`
     # does `units.extend(...)` to add its Treasures, which on a plain list is
@@ -1017,8 +1006,7 @@ def _can_pay(cost: dict, units: list[frozenset],
 
     remaining = list(range(len(units)))
     used: list[int] = []
-    legacy = getattr(units, "legacy", False)
-    if weights is None and not legacy:
+    if weights is None:
         weights = getattr(units, "weights", None)
     # Tolerant of a short list as well as of none at all: a caller that built
     # its own pool gets the neutral weight rather than an IndexError, so a
@@ -1063,12 +1051,18 @@ def _can_pay(cost: dict, units: list[frozenset],
     for color in ("W", "U", "B", "R", "G", "C"):
         need = cost.get(color, 0)
         for _ in range(need):
-            cands = [i for i in remaining if color in units[i]]
-            if not cands:
-                return None
             # free mana first, then the least flexible source that works,
             # then the cheapest one to lose among those
-            take(min(cands, key=lambda i: (owner_free(i), lw[i])))
+            best = key = None
+            for i in remaining:
+                if color in units[i] and (best is None or lw[i] < key[1]
+                                          or used_owners):
+                    k = (owner_free(i) if used_owners else 1, lw[i])
+                    if best is None or k < key:
+                        best, key = i, k
+            if best is None:
+                return None
+            take(best)
 
     gen = cost.get("gen", 0)
     if gen > len(remaining):
@@ -1076,12 +1070,6 @@ def _can_pay(cost: dict, units: list[frozenset],
     # Every path below pays `gen` from `remaining` and cannot fail, so the
     # answer to "can it be paid" is settled here (`can_afford`, §0z147).
     if afford_only:
-        return used
-
-    if legacy:
-        # The pre-2026-09-11 generic rule: least flexible leftovers.
-        remaining.sort(key=lambda i: len(units[i]))
-        used.extend(remaining[:gen])
         return used
 
     if not getattr(units, "surplus", True):
@@ -1386,8 +1374,8 @@ def pip_assignment(cost: dict, pay_idx: list[int]) -> list[tuple]:
     """Which COLOURED PIP each of `can_pay`'s chosen indices was spent on.
 
     `can_pay` takes the coloured pips first, in COLORS order, and appends the
-    generic picks afterwards — true of all three of its branches (the default
-    surplus rule, `legacy`, and `surplus=False`). So the pip an index covered
+    generic picks afterwards — true of both its branches (the default
+    surplus rule and `surplus=False`). So the pip an index covered
     is recoverable from the return value POSITIONALLY, with no change to
     `can_pay`'s signature and no second copy of its choice.
 
@@ -1415,27 +1403,12 @@ def coloured_tap_life(g, cost: dict, pay_idx: list[int], units) -> float:
     written while a gap was open does not fix itself when the gap closes, and
     neither does a KNOWN_ISSUE that says something is hard.
 
-    Gated on `charge_life_costs` — the knob §0z7 put Bitterblossom and
-    Phyrexian Arena behind, because it is the same question about the same
-    pod model.
     """
-    # TWO SWITCHES, ON PURPOSE. `charge_life_costs` is the family flag §0z7
-    # put Bitterblossom and Phyrexian Arena behind and PREDATES this fix, so
-    # reverting this one through it would revert those too and no measurement
-    # of this change alone would be possible. `talisman_coloured_tap` is this
-    # change's own switch; the family flag still overrides it.
     if isinstance(pay_idx, Payment):
         pay_idx.charged = True         # whoever asked charges it; spend won't
-    if not g.cfg.get("charge_life_costs", True):
-        return 0.0
     owners = getattr(units, "owners", None)
     if owners is None:
         return 0.0                     # a pool the caller built; no permanents
-    # A THIRD SWITCH since §0z115: the painlands are generated from oracle
-    # text and measured on their own (`painland_life`), the Talismans keep
-    # theirs, and `charge_life_costs` above overrides both.
-    talismans = g.cfg.get("talisman_coloured_tap", True)
-    lands = g.cfg.get("painland_life", True)
     lost = 0.0
     for i, pip in pip_assignment(cost, pay_idx):
         if i >= len(owners) or owners[i] is None:
@@ -1445,8 +1418,6 @@ def coloured_tap_life(g, cost: dict, pay_idx: list[int], units) -> float:
             continue
         hurt = PAIN_ON_COLOURED_TAP.get(card.name)
         if hurt is None or pip not in hurt[1]:
-            continue
-        if not (lands if card.is_land else talismans):
             continue
         lost += hurt[0]
     return lost
@@ -1576,7 +1547,7 @@ class BaseGame:
     #
     # The whole lifecycle is in `opponents.py` beside the damage path it is
     # tied to (`monarch_end_step`, and the pass check inside
-    # `incidental_damage`), because who holds the crown is decided by the
+    # `_chip_seat`), because who holds the crown is decided by the
     # pod's combat and nothing else.
     #
     # NOTHING GRANTS THIS YET. No card in any of the six lists makes you the
@@ -1689,8 +1660,7 @@ class BaseGame:
     pod_upkeep = None                 # (i): your step in opponent i's upkeep
     pod_main = None                   # (i): your step in opponent i's main phase
     pod_end_step = None               # (i): opponent i's end step, under pod_bodies (§0z132)
-    pod_pieces_window = None          # (): after respond_to_pieces, a response from outside the hand (§0z160)
-    pod_pieces_per_seat = None        # truthy: run that window in every seat
+    pod_pieces_window = None          # (): a combo is going off, and your answer is not in hand (§0z160)
     pod_static_pt = None              # (): a static P/T shift on the pod's bodies
     pod_event_depth = 0               # nested triggers of the pod's (`pod_events`)
     pod_draws_told = 0                # your draws its cards have heard of
@@ -2277,6 +2247,61 @@ DEFAULT_TURNS = 10
 # `run_game`: a removed key would otherwise be ignored, and an old
 # diagnostic's arm would silently measure the same game twice.
 REMOVED_SWITCHES = {
+    "charge_life_costs": "§0z7 (119.4: a life cost is paid)",
+    "talisman_coloured_tap": "§0z13 (card text: a Talisman's coloured tap deals 1 damage)",
+    "painland_life": "§0z115 (card text: a painland's coloured tap deals 1 damage)",
+    "spell_life_costs": "§0z323 (card text: a spell's \"you lose N life\")",
+    "response_costs": "§0z323 (601.2: a spell cast on the pod's turn is cast like any other)",
+    "mana_colour_legacy": "§0z8 (601.2h: a payment taps the mana it was assigned)",
+    "combat_split": "§0v (508.1b: each attacker is declared at a player)",
+    "combat_defender": "§0v (read only by combat_split's old path)",
+    "pod_damage_full_pod": "§0z9 (card text: \"each opponent loses N\" is N apiece)",
+    "dead_opponents_act": "§0z133 (800.4a: a player who has left takes no turn)",
+    "pod_end_steps_early": "§0z185 (513.1: every turn has an end step)",
+    "death_lookback": "§0z76 (603.10a: a leaves-the-battlefield trigger looks back)",
+    "damn_overload": "§0z118 (702.96a: Damn is a wipe only when overloaded)",
+    "vote_answers": "§0z138 (card text: Council's Judgment and Vault 11's votes)",
+    "whip_text": "§0z85 (card text: Whip of Erebos's lifelink)",
+    "whip_reanimate": "§0z85 (card text: Whip of Erebos's reanimation)",
+    "rhystic_from_pod": "§0z246 (card text: Rhystic Study on the pod's own casts)",
+    "remora_from_pod": "§0z246 (card text: Mystic Remora on the pod's own casts)",
+    "pod_gifts_symmetric": "§0z245 (card text: each opponent's own Treasure)",
+    "solemn_text": "§0z83 (card text: Solemn Simulacrum's land and draw)",
+    "familiar_text": "§0z85 (card text: Filigree Familiar's life and draw)",
+    "erebos_death_draw": "§0l (card text: Erebos draws on a death)",
+    "artifact_recursion": "§0z19 (card text: rendmaw's artifacts that return)",
+    "altar_mana": "§3 (card text: Ashnod's Altar's mana can be spent)",
+    "wickerfolk_gy": "§0z125 (card text: Wickerfolk Indomitable's graveyard cast)",
+    "attack_triggers": "§0g (card text: \"enters or attacks\")",
+    "welcome_mana": "§0z124 (card text: Explosive Welcome's mana)",
+    "queen_soldier": "§0z96 (card text: Queen Allenal's Soldier)",
+    "devotion_creature_types": "§0l (card text: \"as long as your devotion ... isn't a creature\")",
+    "everywhere_enters_tapped": "§0g (card text: Overlord's land enters tapped)",
+    "everywhere_is_token": "§0g (card text: Overlord's land is a token)",
+    "farewell_modes": "§0z344 (card text: Farewell's modes)",
+    "strip_pod_lands": "§0z344 (card text: \"destroy target land\" at the pod)",
+    "land_outlets": "§0z112 (card text: High Market and Phyrexian Tower)",
+    "finality_aware_ult": "§0z82 (122.1h: a finality counter exiles)",
+    "treasures_as_mana": "docs/HISTORY.md, 2026-09-10 (111.10a: a Treasure is one mana)",
+    "jitte_stale_holder": "§0z136 (400.7: a returned Jitte is a new object)",
+    "rude_awakening_modes": "docs/HISTORY.md, 2026-09-07 (card text: Rude Awakening's modes and entwine)",
+    "animated_lands_block": "docs/HISTORY.md, 2026-09-07 (card text: Sylvan Awakening lasts until your next turn)",
+    "pod_seat_turns": "§0z376 (500.1: an opponent's turn is taken whole, in seat order)",
+    "pod_seat_grow": "§0z376 (500.1: its creatures come after its combat)",
+    "pod_card_kills": "§0z374 (104.2: an opponent wins with its cards, no turn is rolled)",
+    "clock_shift": "§0z376 (read only by the rolled kill turn, §0z374)",
+    "threat_clock_shift": "§0z376 (read only by the rolled kill turn, §0z374)",
+    "clock_rearm": "§0z376 (read only by the rolled kill turn, §0z374)",
+    "rearm_rule": "§0z376 (read only by the rolled kill turn, §0z374)",
+    "threat_rebuild_max": "§0z376 (read only by the rolled kill turn, §0z374)",
+    "route_kills": "§0z376 (read only by the rolled kill turn, §0z374)",
+    "combat_kills": "§0z376 (read only by the rolled kill turn, §0z374)",
+    "kill_size": "§0z376 (read only by the rolled kill turn, §0z374)",
+    "kill_pump": "§0z376 (read only by the rolled kill turn, §0z374)",
+    "response_pieces": "§0z376 (read only by the rolled kill turn, §0z374)",
+    "pod_gate_pieces": "§0z376 (read only by the rolled kill turn, §0z374)",
+    "wipe_gate_pieces": "§0z376 (read only by the rolled kill turn, §0z374)",
+    "wipe_gate_piece_weight": "§0z376 (read only by the rolled kill turn, §0z374)",
     "land_creature_sick": "§0z332 (302.6: a sick land creature taps for nothing)",
     "fetch_phantom_mana": "§0z332 (a land with no mana ability offers none)",
     "eot_at_cleanup": "§0z187 (514.2: until-end-of-turn effects end in your cleanup)",
@@ -2325,6 +2350,7 @@ REMOVED_SWITCHES = {
     "despair_etb_returns": "§0z335 (card text: Angel of Despair's ETB on every entry)",
     "ruins_etb_returns": "§0z335 (card text: Angel of the Ruins' ETB on every entry)",
     "serenity_etb_returns": "§0z335 (card text: Angel of Serenity's ETB on every entry)",
+    "wurm_route_pieces": "§0z151 (card text: Massacre Wurm's -2/-2 reaches every creature)",
     "wurm_etb_returns": "§0z335 (card text: Massacre Wurm's ETB on every entry)",
     "titan_etb_returns": "§0z335 (card text: Sun Titan's ETB on every entry)",
     "cyberdrive_text": "§0z186 (card text: Cyberdrive Awakener's animation)",
@@ -2477,6 +2503,9 @@ def tap_reluctance(g: BaseGame, p: Permanent) -> tuple:
     return (3, g.power_of(p))
 
 
+PIPS = frozenset("WUBRGC")
+
+
 def hand_colour_demand(g: BaseGame) -> dict:
     """How many coloured pips of each colour the cards in hand still want.
 
@@ -2496,9 +2525,8 @@ def hand_colour_demand(g: BaseGame) -> dict:
     for c in getattr(g, "hand", ()):
         if c.is_land:
             continue
-        for color in ("W", "U", "B", "R", "G", "C"):
-            n = c.cost.get(color, 0)
-            if n:
+        for color, n in c.cost.items():
+            if n and color in PIPS:
                 demand[color] = demand.get(color, 0) + n
     return demand
 
@@ -2575,7 +2603,7 @@ def backwoods_pool(units, land):
 # The enters-tapped conditions and the shocklands' 2 life, a fetchland's
 # search, a karoo's bounce, and Tainted Field's Swamp and Temple of the False
 # God's five had switches that restored the pre-§0z115 behaviour; they were
-# removed in Stage 3.4 (§0z335). `painland_life` (above) is the one left.
+# removed in Stage 3.4 (§0z335).
 
 BASIC_NAMES = frozenset({"Plains", "Island", "Swamp", "Mountain", "Forest",
                          "Wastes"})
@@ -2675,8 +2703,6 @@ def land_enters_tapped(g, card, preview: bool = False) -> bool:
     if kind == "tapped":
         return True
     if kind == "shock":
-        if not g.cfg.get("charge_life_costs", True):
-            return False
         if (g.your_life - 2 < g.cfg.get("shock_life_floor", 15)
                 or not can_pay_life(g, 2)):
             return True
@@ -2804,8 +2830,7 @@ def crack_land_fetch(g, perm, rule) -> None:
                 and set(land_types(c)) & set(types)]
     else:
         pool = [c for c in g.library if c.is_land and c.name in BASIC_NAMES]
-    charge = g.cfg.get("charge_life_costs", True) and life
-    if not pool or (charge and not would_pay_life(g, life)):
+    if not pool or (life and not would_pay_life(g, life)):
         return
     have: dict = {}
     for p in g.board:
@@ -2822,7 +2847,7 @@ def crack_land_fetch(g, perm, rule) -> None:
     pick = max(pool, key=score)
     g.board.remove(perm)
     g.graveyard.append(perm.card)
-    if charge:
+    if life:
         pay_life(g, life)
         g.m["life_lost_to_own_cards"] += life
         g.m["fetch_life"] += life
@@ -3111,7 +3136,6 @@ def available_mana(g: BaseGame) -> list[frozenset]:
                 add(any_color, 1, p)
 
     return ManaUnits(units, owners, weights,
-                     legacy=g.cfg.get("mana_colour_legacy", False),
                      surplus=g.cfg.get("mana_surplus", True))
 
 
@@ -3237,7 +3261,6 @@ def pool_after(units, pay_idx) -> "ManaUnits":
     weights = getattr(units, "weights", None) or [ManaUnits.FOREIGN] * len(units)
     return ManaUnits([units[i] for i in keep], [owners[i] for i in keep],
                      [weights[i] for i in keep],
-                     getattr(units, "legacy", False),
                      getattr(units, "surplus", True))
 
 
@@ -3322,11 +3345,11 @@ def damage_you(g, n: float) -> float:
     §0z42 a library milled empty loses on the next draw.
 
     The one rule for every site that DEALS damage to you: the pod's combat
-    (`opponents.incidental_damage`, and under `pod_threats` a combat
-    route's kill), painlands and Talismans (`charge_coloured_pain`), Ancient
-    Tomb (`on_mana_tap`), shilgengar's Midnight Reaper. Life LOSS (Phyrexian
-    Arena, Dark Prophecy) and life PAYMENTS (fetches, the horizon lands) are
-    not damage and do not come here."""
+    (`opponents.chip_damage_seat` and its attacks), painlands and Talismans
+    (`charge_coloured_pain`), Ancient Tomb (`on_mana_tap`), shilgengar's
+    Midnight Reaper. Life LOSS (Phyrexian Arena, Dark Prophecy) and life
+    PAYMENTS (fetches, the horizon lands) are not damage and do not come
+    here."""
     if n <= 0 or not g.has("Angel of Suffering"):
         return n
     owed = getattr(g, "angel_mill_owed", 0.0) + 2.0 * n
@@ -3354,12 +3377,9 @@ def on_mana_tap(g, p: Permanent):
     # ANCIENT TOMB (§0z113) AND THE HORIZON LANDS (§0z115): a land that hurts
     # on EVERY tap ("{T}: Add {C}{C}. This land deals 2 damage to you.";
     # "{T}, Pay 1 life: Add {R} or {W}.") pays here, once per TAP, so both
-    # of `spend`'s paths charge it. Behind `charge_life_costs`, the family
-    # switch; the horizon lands also behind `painland_life`, their own.
+    # of `spend`'s paths charge it.
     dmg = ALWAYS_PAIN.get(card.name) if card is not None else None
-    if (dmg and g.cfg.get("charge_life_costs", True)
-            and (card.name == "Ancient Tomb"
-                 or g.cfg.get("painland_life", True))):
+    if dmg:
         if card.name == "Ancient Tomb":       # DAMAGE; the rest pay life
             dmg = damage_you(g, dmg)
             g.your_life -= dmg
@@ -3415,8 +3435,6 @@ def spend(g: BaseGame, pay_idx: list[int], units: list[frozenset]):
     g.m["mana_spent"] += n
 
     owners = getattr(units, "owners", None)
-    if g.cfg.get("mana_colour_legacy", False):
-        owners = None           # the pre-2026-09-11 rule, for §0z8's harness
     if owners is not None and len(owners) == len(units):
         tapped = []
         for i in pay_idx:
@@ -3562,8 +3580,7 @@ def run_etb(g: BaseGame, perm: Permanent):
         g.m["mycoloth_devoured"] += len(eaten)
     elif s == "stampede":
         pass
-    elif s == "draw1" and not (perm.card.name == "Solemn Simulacrum"
-                               and g.cfg.get("solemn_text", True)):
+    elif s == "draw1" and perm.card.name != "Solemn Simulacrum":
         g.draw(1)
     elif s == "draw2":
         g.draw(2)
@@ -3580,21 +3597,20 @@ def run_etb(g: BaseGame, perm: Permanent):
             remove_card(g.graveyard, best)
             g.hand.append(best)
             g.m["gloomshrieker_returns"] += 1
-    if perm.card.name == "Filigree Familiar" and g.cfg.get("familiar_text", True):
+    if perm.card.name == "Filigree Familiar":
         # "When this creature enters, you gain 2 life. When this creature
         # dies, draw a card." (Scryfall, 2026-09-29; §0z85.) The draw is in
         # `Game.on_creature_death`. It was a 2/2 with nothing (§0z78's
         # "inert" list: a channel existed and nothing fired it).
         g.your_life += 2
         g.m["familiar_life"] += 2
-    if perm.card.name == "Solemn Simulacrum" and g.cfg.get("solemn_text", True):
+    if perm.card.name == "Solemn Simulacrum":
         # "When this creature enters, you may search your library for a basic
         # land card, put that card onto the battlefield tapped, then shuffle.
         # When this creature dies, you may draw a card." (Scryfall,
         # 2026-09-29.) It was SCRIPTED as `draw1` -- a draw on ENTERING, and
         # no land at all: neither clause as printed (§0z83, Twitching Doll's
         # §0z58 shape). The death draw is in `Game.on_creature_death`.
-        # `solemn_text=False` restores the draw on entering.
         fetch_basics(g, 1)
     if g.has("The Great Henge") and is_battlefield_creature(g, perm) and not perm.is_token:
         g.draw(1)
@@ -3882,9 +3898,10 @@ def land_tax(g) -> int:
     them, put them into your hand, then shuffle."
 
     The pod has no lands, so the best opponent's count is one a round on the
-    POD'S clock, plateauing at `opp_land_plateau` (8) -- karlov's assumption,
-    which Polluted Bonds reads too. The two copies disagreed: lorehold's
-    plateau was 10, it took only Plains in a deck that runs Mountains, and
+    POD'S turn count, plateauing at `opp_land_plateau` (8) -- karlov's
+    assumption, which Polluted Bonds reads too. The two copies disagreed:
+    lorehold's plateau was 10, it took only Plains in a deck that runs
+    Mountains, and
     neither shuffled. ANY basic now, each pick the colour your lands and hand
     make least of; and the shuffle, through its own CRN stream (§0z17), which
     costs a stacked top in the deck built on one. Returns how many it found.
@@ -4318,7 +4335,8 @@ def turn_knob(g, name, default):
 def library_floor(g) -> float:
     """The life Sylvan Library's payments keep, by `library_floor_mode`
     (§0z163): "fixed" (the default) is `library_life_floor` (20); "clock"
-    is the pod's clock, `opponents.clock_floor` -- `library_clock_mult` (1)
+    reads the pod's next swing, `opponents.clock_floor` -- `library_clock_mult`
+    (1)
     x the next `library_clock_rounds` (1) rounds' visible chip +
     `library_clock_pad` (1) -- the same function the Citadel and
     Necropotence read (§0z161, §0z162)."""
@@ -4566,8 +4584,7 @@ def make_everywhere(g: BaseGame):
     g.board.append(Permanent(
         card=Card(name="Everywhere token", types=frozenset({"Land"}),
                   is_land=False),
-        tapped=g.cfg.get("everywhere_enters_tapped", True), sick=False,
-        is_token=g.cfg.get("everywhere_is_token", True)))
+        tapped=True, sick=False, is_token=True))
 
 
 def creature_types(g, perm) -> set:

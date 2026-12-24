@@ -17,8 +17,8 @@ CASES
      winning goes to HAND, uncast
   C  lorehold discover 10 hitting Farewell while winning puts it in hand
      ("cast it ... or put it into your hand")
-  D  karlov Bolas's Citadel with Damn on top while winning: the dig STOPS,
-     Damn stays on top, and `citadel_wipe_held` counts it
+  D  karlov Bolas's Citadel with Farewell on top while winning: the dig
+     STOPS, Farewell stays on top, and `citadel_wipe_held` counts it
   E  NEIGHBOUR: the same miracle while LOSING casts Farewell
 
 THE MEASURE (§0z106), each case with `wipe_gate_measure` set explicitly:
@@ -133,22 +133,16 @@ def run_cases():
     check("C discover puts a refused wipe into hand",
           (FAREWELL in g.hand, g.m["discover_to_hand"]), (True, 1))
 
-    # `damn_overload=False` (§0z118): off the top, Damn cannot be overloaded
-    # and the dig stops at it WHATEVER the gate says -- so D pins the gate
-    # only with that rule off. (The first mutation run after §0z118 found D
-    # holding under `wipe_gate_all_casts=False`; this is why.)
-    g = KA.KarlovGame(list(KDECK), KCMD,
-                      dict(DEFAULT_CFG, **{**EXTRA, "damn_overload": False}),
-                      1)
+    g = KA.KarlovGame(list(KDECK), KCMD, dict(DEFAULT_CFG, **EXTRA), 1)
     g.board = EN.Board()
     g.hand, g.graveyard = [], []
     g.board.append(EN.Permanent(card=CITADEL, sick=False))
     g.your_life = 40.0
-    g.library = filler(5) + [DAMN]
+    g.library = filler(5) + [FAREWELL]
     table(g, True)
     KA.citadel_step(g)
     check("D the Citadel's dig stops at a refused wipe",
-          (g.library[-1] is DAMN, g.m["citadel_wipe_held"]), (True, 1))
+          (g.library[-1] is FAREWELL, g.m["citadel_wipe_held"]), (True, 1))
 
     g = lorehold(False)
     g.library.append(FAREWELL)

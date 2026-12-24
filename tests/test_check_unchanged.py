@@ -63,11 +63,11 @@ def run_cases():
 
     head = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True,
                           text=True).stdout.strip()
-    p = CU.provenance(7, 10, {"rearm_rule": "reland"})
+    p = CU.provenance(7, 10, {"altar_death_step": "two"})
     check("A provenance: HEAD, dirty flag, N, turns, cfg",
           (p["commit"], isinstance(p["dirty"], bool), p["n"], p["turns"],
            p["cfg"]),
-          (head, True, 7, 10, {"rearm_rule": "'reland'"}))
+          (head, True, 7, 10, {"altar_death_step": "'two'"}))
 
     check("B a matching pair passes, a differing cfg included",
           CU.check_sides(side(OLD), side(OTHER, dirty=True,

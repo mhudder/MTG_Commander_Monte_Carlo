@@ -2,7 +2,7 @@
 """Each opponent plays a real deck from a hand (§0z348-§0z352).
 
     python -m tests.test_pod_decks
-    python -m tests.test_pod_decks --mutate    # 18 mutations, exact
+    python -m tests.test_pod_decks --mutate    # 17 mutations, exact
 
 CASES
   A  each opponent has a commander and 99 cards of one deck of its bracket,
@@ -26,7 +26,6 @@ CASES
   K  a creature's text: enters (a card), dies and others' deaths (a drain),
      each turn; off, nothing
   L  a permanent's text: an Arena is a card, a planeswalker pays its loyalty
-  M  a route's cards are not cast or discarded, and leave as they come down
   N  a creature that was there attacks on turn 2; `first_attack_turn` stops it
   O  you attack a planeswalker you can finish, for no life; never when the
      attack kills the player
@@ -51,7 +50,6 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   a wrath is always worth it                    -> I, L
   a counterspell hits anything                  -> J
   no text does anything                         -> K, L, T
-  its route is any other card                   -> M
   no turn is too early                          -> N
   you never attack a planeswalker               -> O
   no damage is marked                           -> P
@@ -113,16 +111,15 @@ def lorehold():
 
 def game(hand=(), living=1, lands=0, bodies=(), perms=(), turn=6, g=None,
          library=None, **cfg):
-    """`living` opponents with empty hands and boards and no route; the first
+    """`living` opponents with empty hands and boards; the first
     holds `hand` and has `lands` lands, untapped, these bodies and perms."""
     g = g or pod(**cfg)
     g.board, g.turn, g.hand = EN.Board(), turn, []
     for k, o in enumerate(g.opponents):
-        o.piece_lands, o.kill_turn = [99] * len(o.pieces), 99
         o.commander = None
         o.perms, o.goaded_birds = [], 0.0
         o.bodies, o.body_tapped, o.creatures = [], [], 0.0
-        o.deck.hand, o.deck.graveyard, o.deck.pieces = [], [], []
+        o.deck.hand, o.deck.graveyard = [], []
         o.deck.lands = 0
         if k >= living:
             o.alive, o.life = False, 0.0
@@ -199,16 +196,7 @@ def run_cases():
           ({99}, True, True, True, True, True, True, [None] * 3))
 
     # -- B
-    sizes, exact, hook, played = [], [], OPP.pod_end_step_hook, {}
-    real_piece = PD.play_piece
-
-    def piece(g, o, k):
-        # With its graveyard: casting one can make its owner discard.
-        before = len(everything(o)) + len(o.deck.graveyard)
-        real_piece(g, o, k)
-        played[id(o)] = (played.get(id(o), 0) + before - len(everything(o))
-                         - len(o.deck.graveyard))
-
+    sizes, exact, hook, exiled = [], [], OPP.pod_end_step_hook, {}
     def count(g, i):
         o = g.opponents[i]
         if o.alive:
@@ -219,7 +207,7 @@ def run_cases():
                  + sum(b.card is not None and not b.cmdr and (
                      not b.card.taken or b.card.owner is o     # its Clone
                      and b.card.kind != "token") for b in o.bodies)
-                 + played.get(id(o), 0))
+                 + exiled.get(id(o), 0))
             sizes.append(n)
             if OPP.pod_turn(g) <= 2:
                 exact.append(n)
@@ -228,16 +216,15 @@ def run_cases():
 
     def put(g, o, card, where):
         if where == "exile" and not card.taken:
-            played[id(o)] = played.get(id(o), 0) + 1
+            exiled[id(o)] = exiled.get(id(o), 0) + 1
         return real_put(g, o, card, where)
-    OPP.pod_end_step_hook, PD.play_piece, PD.put = count, piece, put
+    OPP.pod_end_step_hook, PD.put = count, put
     try:
         for s in range(24):
-            played.clear()
+            exiled.clear()
             RM_.simulate(list(DECK), CMD, dict(DEFAULT_CFG, turns=12), s)
     finally:
-        OPP.pod_end_step_hook, PD.play_piece, PD.put = (hook, real_piece,
-                                                        real_put)
+        OPP.pod_end_step_hook, PD.put = hook, real_put
     check("B no card is made or lost",
           (max(sizes) <= 99, set(exact) == {99}, len(sizes) > 300),
           (True, True, True))
@@ -385,18 +372,6 @@ def run_cases():
     PD.main1(g, 0)
     check("L a permanent's text",
           (arena, o.perms[0].a, len(o.bodies)), (1, 5, 3))
-
-    # -- M
-    g, o = game(["Grave Titan"] + ["Forest"] * 8, lands=9,
-                library=["Forest"] * 3)
-    o.deck.pieces = [o.deck.hand[0], None]
-    own_turn(g)
-    PD.main2(g, o)
-    PD.cleanup(g, o)
-    kept = "Grave Titan" in names(o.deck.hand)
-    PD.play_piece(g, o, 0)
-    check("M its route waits in hand", (kept, names(o.deck.hand)),
-          (True, ["Forest"] * 6))
 
     # -- N
     def turn2(**cfg):
@@ -556,8 +531,6 @@ def main():
             ({"J"}, PD, "counter_for", any_counter),
         "no text does anything":
             ({"K", "L", "T"}, PD, "trigger", lambda *a, **k: None),
-        "its route is any other card":
-            ({"M"}, PD, "reserved", lambda o, c: False),
         "no turn is too early":
             ({"N"}, OPP, "first_attack", lambda g: 1),
         "you never attack a planeswalker":

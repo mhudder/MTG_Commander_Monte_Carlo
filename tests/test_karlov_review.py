@@ -151,17 +151,16 @@ def run_cases():
 
     g = game(CMD.name, lands=("Plains", "Swamp"))
     perm(g, CMD.name).counters = 6          # Archangel of Thune's
-    real = (OPP.end_step_target, OPP.remove_threat_piece, OPP.pod_threats_on)
-    o = types.SimpleNamespace(pieces=(OPP.ThreatPiece("Creature", 2, 2, 1),))
-    picks = [(o, 0)]
-    OPP.end_step_target = lambda gg, reach, cost: (picks.pop() if picks
-                                                   else None)
-    OPP.remove_threat_piece = lambda gg, o, i: None
+    real = (OPP.answer_target, OPP.remove_threat_piece, OPP.pod_threats_on)
+    o = types.SimpleNamespace()
+    picks = [(o, OPP.PodBody(2, 2))]
+    OPP.answer_target = lambda gg, reach: picks.pop() if picks else None
+    OPP.remove_threat_piece = lambda gg, o, body: None
     OPP.pod_threats_on = lambda gg: True
     try:
         n = K.karlov_exile_step(g)
     finally:
-        OPP.end_step_target, OPP.remove_threat_piece, OPP.pod_threats_on = real
+        OPP.answer_target, OPP.remove_threat_piece, OPP.pod_threats_on = real
     check("KR5 the exile pays with counters on his permanent",
           (n, perm(g, CMD.name).counters), (1, 0))
 

@@ -24,14 +24,15 @@
    draws a flat 7 and this draws only what it discarded, so `wheel` would
    OVERSTATE the card. The case below pins the difference.
 
-`--mutate` restores `charge_life_costs=False` and
-`borrowed_knowledge_discard=False` and asserts exactly the dependent cases
-fail.
+`--mutate` makes a coloured tap cost no life and sets
+`borrowed_knowledge_discard`, `apex_ten_mana` and `mother_lode_discover`
+False, and asserts exactly the dependent cases fail.
 """
 import random
 import sys
 
 import edhmc.lorehold as L
+import edhmc.engine as EN
 from edhmc.engine import Card, Permanent, pip_assignment, coloured_tap_life
 from edhmc.decks.lorehold_v17 import build
 from edhmc.experiment import DEFAULT_CFG
@@ -40,9 +41,12 @@ from edhmc.experiment import DEFAULT_CFG
 DEFAULT_CFG = dict(DEFAULT_CFG, pod_real_decks=False)
 
 MUTATE = "--mutate" in sys.argv
-MUT = {"charge_life_costs": False, "borrowed_knowledge_discard": False,
+MUT = {"borrowed_knowledge_discard": False,
        "apex_ten_mana": False, "mother_lode_discover": False}
 PASS, FAIL = [], []
+if MUTATE:
+    # A Talisman's coloured tap charges nothing, where each payer looks it up
+    EN.coloured_tap_life = L.coloured_tap_life = lambda g, cost, idx, units: 0.0
 
 
 def check(label, got, want):
@@ -237,7 +241,7 @@ def test_mother_lode():
 def main():
     print(__doc__.split("\n\n")[0])
     if MUTATE:
-        print("\nMUTATION RUN: charge_life_costs=False, "
+        print("\nMUTATION RUN: coloured taps free, "
               "borrowed_knowledge_discard=False\n")
     test_talisman()
     test_pip_assignment_is_positional()

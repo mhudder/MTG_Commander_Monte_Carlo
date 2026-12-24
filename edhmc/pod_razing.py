@@ -36,8 +36,7 @@ THIRD = -3
 
 
 def _pd():
-    from edhmc import pod_decks as PD
-    return PD
+    return OPP.PD
 
 
 def on(g) -> bool:

@@ -1,14 +1,11 @@
 #!/usr/bin/env python3
-"""Opponent threats as objects that carry the clock (item 24, change 2;
-`pod_threats`, OFF by default).
+"""Your answers at the pod's creatures and permanents (item 24, change 2;
+`pod_threats`).
 
     python -m tests.test_pod_threats
-    python -m tests.test_pod_threats --mutate   # 9 mutations, exact sets
+    python -m tests.test_pod_threats --mutate   # 7 mutations, exact sets
 
-Each opponent's `kill_turn` stays the roll it always was; under
-`pod_threats` it is also a ROUTE of pre-rolled pieces (type, toughness,
-mana value, lead), and removing a piece sends it back to be rebuilt, which
-pushes the kill. Your spot answers' reach is DERIVED from the census clause
+Your spot answers' reach is DERIVED from the census clause
 (`edhmc/decks/_removal.py`, generated from Scryfall). Texts as the census
 quotes them: Swords to Plowshares ("exile target creature"), Beast Within
 ("destroy target permanent"), Despark ("target permanent with mana value 4
@@ -18,57 +15,32 @@ two target artifacts and/or enchantments"), Massacre Wurm ("-2/-2"), Ondu
 Inversion ("destroy all nonland permanents"), Coercive Portal ("destroy
 all nonland permanents").
 
-CASES
-  A  OFF changes nothing in `make_pod`; ON adds routes and draws nothing
-     from the pod's stream (same kill turns, same grid)
-  B  routes: a combat route's first piece is a creature, leads lie in the
-     kind's range, every piece lands `lead` before the kill, delays lie in
-     1..`threat_rebuild_max`, and the roll repeats per seed
-  C  a piece is out from the pod turn AFTER it lands; a dead opponent has
-     none
-  D  removing a piece: it comes back `d` rounds on (pre-rolled), the kill
-     moves to its return plus its lead; a far-out clock does not move
+CASES (their boards set by hand, any permanent a target)
   E  `answer_reach` reads the census clauses -- types, "up to", mana value
      and +X/-N conditions -- and raises on a clause naming no type
-  F  the pilot aims at the opponent with the most pieces OUT, then the
-     higher bracket; a creature answer passes over a route of artifacts
+  F  the pilot aims at an engine before a dearer permanent, the dearest of
+     the engines, then the higher bracket; a creature answer passes over
+     artifacts
   G  a spell that resolves through `countered` answers (Beast Within); a
      countered one does not
-  H  the hold: Swords waits while no creature piece is out and fires when
-     one is; a creature that answers is never held; threat_hold=False and
-     OFF never hold
-  I  your sweepers: Damnation takes creature pieces only, Massacre Wurm
-     toughness 2 or less, Ondu Inversion everything
-  J  OFF: `countered` and `resolve_own_wipe` leave pieces and clocks alone
-  K  tivit's Coercive Portal (carnage) takes noncreature pieces too
+  H  the hold: Swords waits while no creature is out and fires when one is;
+     a creature that answers is never held; threat_hold=False and OFF never
+     hold
+  I  your sweepers: Damnation takes creatures only, Massacre Wurm toughness
+     2 or less, Ondu Inversion everything
+  J  OFF: `countered` answers nothing
+  K  tivit's Coercive Portal (carnage) takes noncreature permanents too
   L  rendmaw's main phase holds Beast Within with nothing out and casts it
-     at a piece once one is out (the end-to-end hold and answer)
-  M  the retune (§0z132): `threat_clock_shift` 2 brings every kill two
-     rounds earlier and its pieces with it; 0.5 brings some one earlier and
-     none more; routes and delays do not move
+     at a permanent once one is out (the end-to-end hold and answer)
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
-  a removed piece does not push the kill            -> D, G, L *
-  the pilot aims at the fewest pieces out           -> F
+  the pilot reads no permanent as an engine         -> F
   answer_reach ignores conditions (mv, toughness)   -> E
   countered no longer answers                       -> G, L
   never hold                                        -> H, L
-  every sweeper takes every piece                   -> I
-  the Portal takes creature pieces only             -> K
-  a piece is out on the turn it lands               -> C, L *
+  every sweeper takes every permanent               -> I
+  the Portal takes creatures only                   -> K
   the hold ignores what is out (always holds)       -> H, L
-  (§0z132, written before its run)
-  the clock shift is ignored                        -> M
-  * TWO PREDICTIONS WERE WRONG, corrected after the first run and recorded
-    here as a transcript, not a prediction (§0z14). The first was written
-    as D, G, I, K, L: I and K read which pieces are OUT, not the clock, so a
-    mutation that only freezes `kill_turn` cannot reach them -- the sweeper
-    cases pin reach, D pins the push. The second was written as C alone: L's
-    first step holds Beast Within BECAUSE a piece landing this pod turn is
-    not out yet, so it reads the same rule C does.
-
-UNMUTATED (§0z15): A and B are properties of `roll_threat_routes`, read by
-the plain run; J is the OFF path.
 """
 import random
 import sys
@@ -76,28 +48,20 @@ import sys
 import edhmc.engine as EN
 import edhmc.rendmaw as RM_
 import edhmc.opponents as OPP
+import edhmc.pod_permanents as PP
 import edhmc.tivit as T
 from edhmc.decks import rendmaw_v12 as RM
 from edhmc.decks import tivit_v1 as TM
 from edhmc.decks import karlov_v2 as KM
 from edhmc.decks import lorehold_v17 as LM
-from edhmc.experiment import DEFAULT_CFG, POD_PRE_V4
-
-# Written on the pod before §0z140 and pinning that pod's mechanism: the
-# old pod named, so POD_V4 becoming the default does not move it.
-DEFAULT_CFG = dict(DEFAULT_CFG, **POD_PRE_V4)
-
-# §0z243: THE POD BEFORE ITEM 50'S FLIP, NAMED. This file pins a mechanism
-# that is not the pod's mana, on opponents set up by hand with none; under
-# the flipped pod its event would be gated by that mana instead. Set after
-# the flip, no expectation changed; the mana model's own tests are
-# tests/test_pod_*.py.
-from edhmc.experiment import POD_PRE_ITEM50 as _PRE_ITEM50  # noqa: E402
-DEFAULT_CFG = dict(DEFAULT_CFG, **_PRE_ITEM50)
+from edhmc.experiment import DEFAULT_CFG
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
-P = OPP.ThreatPiece
+# Their noncreature permanents on, any of them a target; no decks, so their
+# boards are what a case puts there (a creature target needs the decks).
+TABLE = dict(pod_real_decks=False, pod_mana=True, pod_permanents=True,
+             answer_permanents="all", pod_answer_mana=False)
 
 
 def check(label, got, want):
@@ -114,13 +78,19 @@ def find(module, name):
     return next(c for c in pool if c.name == name)
 
 
-def route(o, pieces, lands, kill, pool=(2,)):
-    o.route = "combat"
-    o.pieces = tuple(pieces)
-    o.piece_lands = list(lands)
-    o.kill_turn = kill
-    o.rebuild_pool, o.next_rebuild = tuple(pool), 0
-    o.clock_fired = False
+def perm(mv=2, role="other", letter="A"):
+    return PP.PodPerm((letter, mv, role, 1, 0, False))
+
+
+def creature(o, toughness=3):
+    o.bodies.append(OPP.PodBody(toughness, 3))
+    o.body_tapped.append(False)
+    o.creatures += 1.0
+
+
+def out(o):
+    """(the toughness of each creature, how many other permanents)."""
+    return sorted(b.toughness for b in o.bodies), len(o.perms)
 
 
 def ready(g):
@@ -132,23 +102,24 @@ def ready(g):
     g.your_life = 40.0
     for o in g.opponents:
         o.life, o.creatures, o.alive, o.counters_left = 40.0, 0.0, True, 0
-        route(o, (), (), 99)
+        o.perms, o.bodies, o.body_tapped = [], [], []
     return g
 
 
 def rgame(**cfg):
     deck, cmd = RM.build()
     return ready(RM_.Game(list(deck), cmd,
-                         dict(DEFAULT_CFG, **dict(dict(pod_threats=True),
-                                                  **cfg)),
+                         dict(DEFAULT_CFG, **{**TABLE, "pod_threats": True,
+                                              **cfg}),
                          random.Random(1), seed_for_pod=1))
 
 
 def tgame(**cfg):
     deck, cmd = TM.build()
     return ready(T.TivitGame(list(deck), cmd,
-                             dict(DEFAULT_CFG, **dict(dict(pod_threats=True),
-                                                      **cfg)),
+                             dict(DEFAULT_CFG, **{**TABLE,
+                                                  "pod_threats": True,
+                                                  **cfg}),
                              1))
 
 
@@ -159,56 +130,6 @@ def land(name):
 def run_cases():
     global PASS, FAIL
     PASS, FAIL = [], []
-    cfg = dict(DEFAULT_CFG)
-
-    off = OPP.make_pod(dict(cfg, pod_threats=False), 77)
-    on = OPP.make_pod(dict(cfg, pod_threats=True), 77)
-    same = (off[1] == on[1] and off[2] == on[2]
-            and [(o.kill_turn, o.has_blue, o.archetype) for o in off[0]]
-            == [(o.kill_turn, o.has_blue, o.archetype) for o in on[0]])
-    check("A OFF changes nothing; ON adds routes and nothing else",
-          (same, all(not o.pieces for o in off[0]),
-           all(len(o.pieces) == 2 for o in on[0])),
-          (True, True, True))
-
-    ok_b = True
-    for seed in range(40):
-        for o in OPP.make_pod(dict(cfg, pod_threats=True), seed)[0]:
-            slots, (lo, hi) = OPP.ROUTE_PIECES[o.route]
-            ok_b &= all(lo <= p.lead <= hi for p in o.pieces)
-            ok_b &= o.piece_lands == [o.kill_turn - p.lead for p in o.pieces]
-            ok_b &= o.route != "combat" or o.pieces[0].type == "Creature"
-            ok_b &= all(1 <= d <= 3 for d in o.rebuild_pool)
-    a = [(o.route, o.pieces, o.rebuild_pool)
-         for o in OPP.make_pod(dict(cfg, pod_threats=True), 5)[0]]
-    b = [(o.route, o.pieces, o.rebuild_pool)
-         for o in OPP.make_pod(dict(cfg, pod_threats=True), 5)[0]]
-    wide = OPP.make_pod(dict(cfg, pod_threats=True, threat_rebuild_max=6),
-                        5)[0]
-    check("B routes: kinds, leads, landings, delays; per-seed repeat",
-          (ok_b, a == b, max(d for o in wide for d in o.rebuild_pool) > 3),
-          (True, True, True))
-
-    g = rgame()
-    o, dead = g.opponents[0], g.opponents[1]
-    route(o, (P("Creature", 3, 3, 2), P("Artifact", 1, 2, 1)), (5, 6), 8)
-    route(dead, (P("Creature", 3, 3, 2),), (2,), 8)
-    dead.alive = False
-    check("C out from the pod turn after landing; the dead have none",
-          (OPP.present_pieces(g, o), OPP.present_pieces(g, dead)),
-          ([0], []))
-
-    g = rgame()
-    o, far = g.opponents[0], g.opponents[1]
-    route(o, (P("Creature", 3, 3, 2), P("Artifact", 1, 2, 1)), (4, 5), 7,
-          pool=(2, 3))
-    route(far, (P("Creature", 3, 3, 1),), (4,), 15, pool=(1,))
-    m1 = OPP.remove_threat_piece(g, o, 0)       # back on 6+2-1=7, ready 9
-    m2 = OPP.remove_threat_piece(g, far, 0)     # back on 6, ready 7 < 15
-    check("D a removal pushes the kill to return + lead; a far clock holds",
-          (m1, o.kill_turn, o.piece_lands, o.next_rebuild, m2, far.kill_turn,
-           g.m["threat_rounds_delayed"]),
-          (2, 9, [7, 5], 1, 0, 15, 2))
 
     R = OPP.answer_reach
     try:
@@ -230,50 +151,50 @@ def run_cases():
           (["Creature"], 4, 3, ["Artifact", "Enchantment", "Planeswalker"], 3,
            2, True))
 
-    g = rgame()
+    g = rgame(pod_real_decks=True)
     o0, o1, o2 = g.opponents
-    route(o0, (P("Creature", 3, 3, 2), P("Creature", 2, 2, 2)), (3, 9), 11)
-    route(o1, (P("Creature", 3, 3, 2), P("Enchantment", 2, 2, 2)), (3, 4), 11)
-    route(o2, (P("Artifact", 3, 3, 2), P("Artifact", 2, 2, 2)), (3, 4), 11)
-    swords = OPP.ANSWERS["Swords to Plowshares"]
+    o0.bracket, o1.bracket, o2.bracket = 2, 2, 3
+    o0.perms = [perm(mv=2, role="draw")]
+    o1.perms = [perm(mv=4, role="draw")]
+    o2.perms = [perm(mv=9)]
+    creature(o2)
     beast = OPP.ANSWERS["Beast Within"]
-    t_sw = OPP.answer_target(g, swords)
     t_bw = OPP.answer_target(g, beast)
-    check("F aim: most pieces out, then bracket; reach decides",
-          ((g.opponents.index(t_sw[0]), t_sw[1]),
-           (g.opponents.index(t_bw[0]), t_bw[1])),
-          ((1, 0), (2, 0)))
+    first = (g.opponents.index(t_bw[0]), t_bw[1].mv)
+    o2.perms.append(perm(mv=4, role="draw"))
+    t_tie = OPP.answer_target(g, beast)
+    t_sw = OPP.answer_target(g, OPP.ANSWERS["Swords to Plowshares"])
+    check("F aim: an engine, the dearest, the bracket; reach decides",
+          (first, (g.opponents.index(t_tie[0]), t_tie[1].mv),
+           (g.opponents.index(t_sw[0]), t_sw[1] is o2.bodies[0])),
+          ((1, 4), (2, 4), (2, True)))
 
     bw = find(RM, "Beast Within")
     g = rgame()
     o = g.opponents[2]
-    route(o, (P("Creature", 3, 3, 2), P("Artifact", 1, 2, 1)), (4, 5), 7)
+    o.perms = [perm()]
     got = OPP.countered(g, bw, 0)
-    kill_after = o.kill_turn
     g2 = rgame()
     o2 = g2.opponents[2]
-    route(o2, (P("Creature", 3, 3, 2), P("Artifact", 1, 2, 1)), (4, 5), 7)
+    o2.perms = [perm()]
     for opp in g2.opponents:
         opp.counters_left = 5
     g2.counter_rolls = [[[0.0] * 3 for _ in range(OPP.N_COUNTER_SLOTS)]
                         for _ in range(40)]
     hard = EN.Card(name=bw.name, types=bw.types, cost=bw.cost, threat=9.0)
     got2 = OPP.countered(g2, hard, 0)
-    check("G a resolving answer removes a piece; a countered one does not",
-          (got, kill_after > 7, g.m["threat_pieces_removed"],
-           got2, o2.kill_turn, g2.m["threat_pieces_removed"]),
-          (False, True, 1, True, 7, 0))
+    check("G a resolving answer removes it; a countered one does not",
+          (got, len(o.perms), got2, len(o2.perms)), (False, 0, True, 1))
 
     sw = find(KM, "Swords to Plowshares")
     angel = EN.Card(name="Angel of Despair", types=frozenset({"Creature"}))
-    g = rgame()
+    g = rgame(pod_real_decks=True)
     o = g.opponents[0]
-    route(o, (P("Artifact", 3, 3, 2),), (4,), 9)
+    o.perms = [perm()]
     held_none = OPP.hold_answer(g, sw)
     held_angel = OPP.hold_answer(g, angel)
-    route(o, (P("Creature", 3, 3, 2),), (4,), 9)
+    creature(o)
     held_out = OPP.hold_answer(g, sw)
-    route(o, (P("Artifact", 3, 3, 2),), (4,), 9)
     naive = OPP.hold_answer(rgame(threat_hold=False), sw)
     off_hold = OPP.hold_answer(rgame(pod_threats=False), sw)
     check("H hold while nothing it hits is out; bodies, naive, OFF never",
@@ -283,115 +204,70 @@ def run_cases():
     damnation = find(KM, "Damnation")
     wurm = find(RM, "Massacre Wurm")
     ondu = find(LM, "Ondu Inversion")
-    lands = (3, 3, 3)
-    pcs = (P("Creature", 2, 2, 2), P("Creature", 5, 5, 2),
-           P("Enchantment", 1, 1, 2))
-    out = []
+    def board(o):
+        creature(o, 2)
+        creature(o, 5)
+        o.perms = [perm(letter="E")]
+    out_ = []
     for card in (damnation, wurm, ondu):
         g = rgame()
         o = g.opponents[0]
-        route(o, pcs, lands, 20)
+        board(o)
         OPP.resolve_own_wipe(g, spare_own=True, card=card)
-        out.append(OPP.present_pieces(g, o))
+        out_.append(out(o))
     check("I Damnation creatures, Massacre Wurm t<=2, Ondu everything",
-          out, [[2], [1, 2], []])
+          out_, [([], 1), ([5], 1), ([], 0)])
 
     g = rgame(pod_threats=False)
     o = g.opponents[2]
-    route(o, pcs, lands, 8)
+    o.perms = [perm()]
     OPP.countered(g, bw, 0)
-    OPP.resolve_own_wipe(g, spare_own=True, card=damnation)
-    check("J OFF: no answer, no sweep reaches a piece",
-          (o.piece_lands, o.kill_turn), ([3, 3, 3], 8))
+    check("J OFF: the answer takes nothing", len(o.perms), 1)
 
     g = tgame()
     o = g.opponents[0]
-    route(o, pcs, lands, 20)
+    board(o)
     T.coercive_carnage(g)
-    check("K Coercive Portal's carnage takes noncreature pieces too",
-          OPP.present_pieces(g, o), [])
+    check("K Coercive Portal's carnage takes noncreature permanents too",
+          out(o), ([], 0))
 
     g = rgame()
     g.board = EN.Board([land("Forest") for _ in range(3)])
     g.commander_cast = True
     g.hand = [bw]
     o = g.opponents[0]
-    route(o, (P("Creature", 3, 3, 2),), (6,), 8)     # lands on THIS pod turn
     RM_.main_phase(g)
     held = bw in g.hand
-    g.turn = 7
+    o.perms = [perm()]
     for p in g.board:
         p.tapped = False
     RM_.main_phase(g)
-    check("L rendmaw holds Beast Within, then casts it at the piece",
-          (held, bw in g.hand, o.kill_turn > 8),
-          (True, False, True))
-
-    base = OPP.make_pod(dict(cfg, pod_threats=True), 11)[0]
-    two = OPP.make_pod(dict(cfg, pod_threats=True, threat_clock_shift=2.0),
-                       11)[0]
-    half = [o.kill_turn for seed in range(30) for o in OPP.make_pod(
-        dict(cfg, pod_threats=True, threat_clock_shift=0.5), seed)[0]]
-    flat = [o.kill_turn for seed in range(30) for o in OPP.make_pod(
-        dict(cfg, pod_threats=True), seed)[0]]
-    steps = {a - b for a, b in zip(flat, half)}
-    check("M the clock shift: 2 rounds earlier, pieces too; 0.5 some by 1",
-          ([a.kill_turn - b.kill_turn for a, b in zip(base, two)],
-           all(b.piece_lands == [b.kill_turn - p.lead for p in b.pieces]
-               for b in two),
-           [(a.route, a.pieces, a.rebuild_pool) for a in base]
-           == [(b.route, b.pieces, b.rebuild_pool) for b in two],
-           steps),
-          ([2, 2, 2], True, True, {0, 1}))
+    check("L rendmaw holds Beast Within, then casts it at the permanent",
+          (held, bw in g.hand, len(o.perms)), (True, False, 0))
 
     return set(FAIL)
 
 
 def main() -> int:
     if not MUTATE:
-        print("Opponent threats that carry the clock (item 24, change 2)\n")
+        print("Your answers at the pod's board (item 24, change 2)\n")
         run_cases()
         print(f"\n{len(PASS)} passed, {len(FAIL)} failed")
         return 1 if FAIL else 0
 
     print("MUTATION RUN -- exact sets\n")
-    real_remove = OPP.remove_threat_piece
-    real_roll = OPP.roll_threat_routes
     real_reach = OPP.answer_reach
-    real_wipe = OPP.wipe_threat_pieces
-
-    def no_push(g, o, k):
-        kill = o.kill_turn
-        real_remove(g, o, k)
-        o.kill_turn = kill
-        return 0
-
-    def fewest(g, reach, cost=None):
-        best, key = None, None
-        for i, o in enumerate(g.opponents):
-            present = OPP.present_pieces(g, o)
-            ok = [k for k in present if OPP.hits(reach, o.pieces[k])]
-            if ok and (key is None or len(present) < key):
-                best, key = (o, ok[0]), len(present)
-        return best
+    real_wipe = OPP.wipe_permanents
 
     def no_conditions(clause):
         r = real_reach(clause)
         return r._replace(max_toughness=99, min_mv=0)
 
     # Stand-ins copy the signature, `x` too (§0z248).
-    def all_pieces(g, card, scope=None, x=None):
-        return real_wipe(g, card, scope="nonland")
-
     def portal_creatures(g, card, scope=None, x=None):
-        return real_wipe(g, card, scope=None if scope == "nonland" else scope,
-                         x=x)
-
-    def same_turn(g, o):
-        if not o.alive:
-            return []
-        t = OPP.pod_turn(g)
-        return [k for k, lands in enumerate(o.piece_lands) if lands <= t]
+        if scope == "nonland":
+            return 0
+        return real_wipe(g, card, scope=scope, x=x)
 
     def always_hold(g, card):
         if not OPP.pod_threats_on(g) or not g.cfg.get("threat_hold", True):
@@ -401,28 +277,22 @@ def main() -> int:
         return card.name in OPP.ANSWERS
 
     muts = {
-        "a removed piece does not push the kill":
-            ({"D", "G", "L"}, OPP, "remove_threat_piece", no_push),
-        "the pilot aims at the fewest pieces out":
-            ({"F"}, OPP, "answer_target", fewest),
+        "the pilot reads no permanent as an engine":
+            ({"F"}, PP, "ENGINES", frozenset()),
         "answer_reach ignores conditions":
             ({"E"}, OPP, "answer_reach", no_conditions),
         "countered no longer answers":
             ({"G", "L"}, OPP, "answer_pod_threat", lambda g, card: 0),
         "never hold":
             ({"H", "L"}, OPP, "hold_answer", lambda g, card: False),
-        "every sweeper takes every piece":
-            ({"I"}, OPP, "wipe_threat_pieces", all_pieces),
-        "the Portal takes creature pieces only":
-            ({"K"}, OPP, "wipe_threat_pieces", portal_creatures),
-        "a piece is out on the turn it lands":
-            ({"C", "L"}, OPP, "present_pieces", same_turn),
+        "every sweeper takes every permanent":
+            ({"I"}, PP, "swept",
+             lambda g, card, scope, x=None: [
+                 (o, p) for o in OPP.living(g) for p in o.perms]),
+        "the Portal takes creatures only":
+            ({"K"}, OPP, "wipe_permanents", portal_creatures),
         "the hold ignores what is out":
             ({"H", "L"}, OPP, "hold_answer", always_hold),
-        "the clock shift is ignored":
-            ({"M"}, OPP, "roll_threat_routes",
-             lambda cfg, seed, opps: real_roll(
-                 dict(cfg, threat_clock_shift=0.0), seed, opps)),
     }
     bad = 0
     for label, (want, mod, name, fn) in muts.items():

@@ -27,18 +27,15 @@ MIRACLE WINDOWS PER ROUND
 
 from __future__ import annotations
 
-import random
 
-from edhmc.engine import (cleanup_step, late_land_drop, BaseGame, finish,
-                          drew_from_empty, draw_is_safe, lookahead_pick,
-                          cast_rank, Metrics, london_mulligan, Board, Card,
-                          Permanent, can_pay, available_mana, spend,
-                          play_land, coloured_tap_life, enter_land,
-                          after_land_enters, engine_cfg, choose_mode_cost,
-                          lazy_pay_of, CRNStreams, crn_random, crn_randrange,
-                          crn_shuffle, make_rng, tutor_take, remove_card,
-                          land_tax, tithe_treasures, monologue_treasures,
-                          turn_knob, spell_mastery, run_game)
+from edhmc.engine import (
+    cleanup_step, late_land_drop, BaseGame, finish, drew_from_empty,
+    draw_is_safe, lookahead_pick, cast_rank, Metrics, Board, Card, Permanent,
+    can_pay, available_mana, spend, play_land, coloured_tap_life, enter_land,
+    after_land_enters, engine_cfg, choose_mode_cost, lazy_pay_of, CRNStreams,
+    crn_random, crn_randrange, crn_shuffle, make_rng, tutor_take, remove_card,
+    land_tax, tithe_treasures, monologue_treasures, turn_knob, spell_mastery,
+    run_game)
 from edhmc import engine as EN
 from edhmc import opponents as OPP
 from edhmc import pod_decks as PD
@@ -533,7 +530,7 @@ class LoreholdGame(BaseGame):
         # come after the pod acted, with no upkeep, draw step or land drop
         # (`extra_turn_full=False`, §0z153; removed with no switch in Stage
         # 3.4, §0z335). `g.turn` advances, so `extra_turns_taken` keeps the
-        # pod's clock in rounds (`pod_turn`, §0z86).
+        # pod's turn count in rounds (`pod_turn`, §0z86).
         while g.m["extra_turns"] > 0 and g.result is None:
             g.m["extra_turns"] -= 1
             g.m["extra_turns_taken"] += 1
@@ -562,8 +559,8 @@ class LoreholdGame(BaseGame):
             g.play_your_turn(extra=True)
 
         # WAS THE RESERVE WORTH HOLDING? The windows it is held for open AFTER
-        # `opponents_act`, so a Lorehold answered in between takes them with it and
-        # the mana was declined for nothing. Counted rather than argued.
+        # the pod's removal, so a Lorehold answered in between takes them with
+        # it and the mana was declined for nothing. Counted rather than argued.
         if not seat_up:
             _before = g.m["miracles_cast"]
             opponent_upkeep_windows(g)
@@ -2314,8 +2311,7 @@ def explosive_welcome(g):
             if o is not None:
                 deal_pod_damage(g, amount, each=False, hits=1, spell=True,
                                 target=o)
-    if (g.in_main and g.cfg.get("welcome_mana", True)
-            and (g.apex_mana == 0 or g.apex_color == "R")):
+    if g.in_main and (g.apex_mana == 0 or g.apex_color == "R"):
         g.apex_color = "R"
         g.apex_mana += 3
         g.m["welcome_mana_added"] += 3
@@ -3531,7 +3527,7 @@ def seat_upkeeps(g) -> bool:
     at each opponent's upkeep (§0z179, `lorehold_seat_upkeeps`)? Only under
     the seat order: the old round has no opponent's upkeep to open them in,
     and they ran after it."""
-    return (g.cfg.get("opponents", True) and g.cfg.get("pod_seat_turns", True)
+    return (g.cfg.get("opponents", True)
             and g.cfg.get("lorehold_seat_upkeeps", True))
 
 

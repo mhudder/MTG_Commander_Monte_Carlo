@@ -45,7 +45,8 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   attacks, a blanked wrath spares the pod)
                          -> A, B, C, D, E, U, V   (was
                             `protect_events=False`, Stage 3.4)
-  damn_overload=False    -> F, G
+  Damn is a wrath at its printed cost
+                         -> F, G
   the old per-token Kambal drain -> H   (was `kambal_batch=False`, Stage 3.4)
   Primal Vigor doubles nothing -> I, J   (was `vigor_counters=False`, Stage 3.4)
   own_wipe_scope=False   -> K, L, M, N, T
@@ -438,6 +439,11 @@ def main() -> int:
             RM.steel_overseer, RM.activations = real
         return undo
 
+    def no_overload():
+        real = OPP.OVERLOAD_WIPES
+        OPP.OVERLOAD_WIPES = {}
+        return lambda: setattr(OPP, "OVERLOAD_WIPES", real)
+
     def no_vigor():
         real = EN.plus_counters
         EN.plus_counters = lambda g, n: n
@@ -447,7 +453,7 @@ def main() -> int:
     # switch Stage 3.4 removed (§0z335) and returns its undo.
     mutations = [
         ({}, {"A", "B", "C", "D", "E", "U", "V"}, old_protection),
-        ({"damn_overload": False}, {"F", "G"}),
+        ({}, {"F", "G"}, no_overload),
         ({}, {"H"}, old_kambal),
         ({}, {"I", "J"}, no_vigor),
         ({"own_wipe_scope": False}, {"K", "L", "M", "N", "T"}),
