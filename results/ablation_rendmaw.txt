@@ -1,9 +1,9 @@
 
 Horizons: (10, 20).  N = 15,000 paired games per card, seeds 5000..19999.
 All figures are paired differences with 95% CIs.
-BASELINE: the list as staged wins 0.1297 at T10, 0.3402 at T20. Row SIZES are relative to it; signs carry (§0z195).
+BASELINE: the list as staged wins 0.0989 at T10, 0.3006 at T20. Row SIZES are relative to it; signs carry (§0z195).
 
-NOISE FLOOR: the median win-rate CI half-width over this deck is +-0.0026.
+NOISE FLOOR: the median win-rate CI half-width over this deck is +-0.0024.
 Two cards closer together than that are not ranked by this table, however their
 point estimates happen to fall. Halving it costs FOUR TIMES the games.
 Rows are listed by win rate at T20, the objective; inside the noise
@@ -28,104 +28,108 @@ list of names to ablate() to score a package together.
 MODEL-EVALUATED — a low score is evidence about the card
 ====================================================================================
 card                                    damage T10          damage T20             win rate    signal
-March of the World Ooze               +2.13+-0.16         +2.33+-0.20        +0.0309+-0.0035      both
-Beastmaster Ascension                 +1.45+-0.16         +1.37+-0.18        +0.0262+-0.0034      both
-      THREAT-SENSITIVE (§0z194): this row rests partly on the card's hand-typed
-      threat, which is how the table sees it, not the pilot's choice. 6 -> 3 moves
-      it +0.0057 (T20 win rate, N=15,000 paired).
-Tendershoot Dryad                     +1.29+-0.12         +1.52+-0.15        +0.0222+-0.0028      both
+March of the World Ooze               +1.88+-0.15         +2.08+-0.19        +0.0289+-0.0033      both
+Sol Ring                              +2.53+-0.19         +2.68+-0.43        +0.0225+-0.0033      both
+Tendershoot Dryad                     +1.16+-0.12         +1.44+-0.15        +0.0209+-0.0026      both
       THREAT-SENSITIVE (§0z194): this row rests partly on the card's hand-typed
       threat, which is how the table sees it, not the pilot's choice. 6.5 -> 3.5
       moves it +0.0031 (T20 win rate, N=15,000 paired).
-Sol Ring                              +2.59+-0.20         +2.36+-0.22        +0.0215+-0.0036      both
-Whip of Erebos                        +0.41+-0.07         +0.81+-0.12        +0.0161+-0.0027      both
-Massacre Wurm                         +0.71+-0.08         +0.86+-0.11        +0.0159+-0.0024      both
-The Meathook Massacre                 +1.10+-0.10         +1.48+-0.14        +0.0158+-0.0028      both
-Grave Titan                           +0.68+-0.08         +0.88+-0.12        +0.0137+-0.0026      both
-Overlord of the Hauntwoods            +0.84+-0.12         +1.05+-0.16        +0.0136+-0.0029      both
-Bitterblossom                         +1.22+-0.14         +1.21+-0.17        +0.0131+-0.0031      both
-Blood Artist                          +0.96+-0.11         +1.18+-0.15        +0.0122+-0.0028      both
-Verdurous Gearhulk                    +1.04+-0.12         +1.30+-0.16        +0.0119+-0.0031      both
-Ohran Frostfang                       +0.44+-0.08         +0.50+-0.12        +0.0117+-0.0027      both
-Golgari Signet                        +1.03+-0.14         +1.06+-0.18        +0.0104+-0.0031      both
-Arcane Signet                         +0.99+-0.14         +0.95+-0.18        +0.0093+-0.0032      both
-Grist, the Hunger Tide                +0.21+-0.10         +0.37+-0.15        +0.0091+-0.0029      both
+Beastmaster Ascension                 +1.09+-0.15         +0.91+-0.18        +0.0207+-0.0031      both
+      THREAT-SENSITIVE (§0z194): this row rests partly on the card's hand-typed
+      threat, which is how the table sees it, not the pilot's choice. 6 -> 3 moves
+      it +0.0057 (T20 win rate, N=15,000 paired).
+Blood Artist                          +1.04+-0.11         +1.28+-0.15        +0.0170+-0.0028      both
+Whip of Erebos                        +0.40+-0.07         +0.92+-0.14        +0.0164+-0.0025      both
+Grave Titan                           +0.58+-0.08         +1.12+-0.35        +0.0158+-0.0025      both
+The Meathook Massacre                 +1.10+-0.10         +1.41+-0.15        +0.0151+-0.0027      both
+Overlord of the Hauntwoods            +0.67+-0.11         +0.89+-0.17        +0.0136+-0.0027      both
+Golgari Signet                        +1.06+-0.14         +1.18+-0.18        +0.0120+-0.0029      both
+Massacre Wurm                         +0.68+-0.08         +0.89+-0.11        +0.0118+-0.0021      both
+Bitterblossom                         +1.16+-0.14         +1.24+-0.18        +0.0117+-0.0030      both
+Grist, the Hunger Tide                +0.28+-0.10         +0.60+-0.15        +0.0117+-0.0026      both
       THREAT-SENSITIVE (§0z194): this row rests partly on the card's hand-typed
       threat, which is how the table sees it, not the pilot's choice. 6.5 -> 3.5
       moves it +0.0036 (T20 win rate, N=15,000 paired).
-Solemn Simulacrum                     +0.54+-0.09         +0.63+-0.13        +0.0090+-0.0027      both
-Arasta of the Endless Web             +0.58+-0.07         +0.61+-0.10        +0.0087+-0.0022      both
-Twitching Doll                        +0.59+-0.13         +0.52+-0.16        +0.0083+-0.0031      both
-Enduring Vitality                     +0.73+-0.12         +0.65+-0.16        +0.0077+-0.0030      both
-The Great Henge                       -0.06+-0.08         +0.10+-0.12        +0.0069+-0.0026       win
-Biotransference                       +0.37+-0.06         +0.41+-0.10        +0.0068+-0.0020      both
-Roaming Throne                        +0.65+-0.10         +0.64+-0.14        +0.0061+-0.0028      both
-Steel Overseer                        +0.22+-0.10         +0.21+-0.14        +0.0058+-0.0028      both
-Coat of Arms                          +0.07+-0.12         +0.06+-0.15        +0.0055+-0.0029       win
+Ohran Frostfang                       +0.35+-0.08         +0.48+-0.11        +0.0115+-0.0025      both
+Verdurous Gearhulk                    +0.85+-0.11         +1.11+-0.16        +0.0108+-0.0029      both
+Arasta of the Endless Web             +0.57+-0.07         +0.81+-0.11        +0.0105+-0.0022      both
+Arcane Signet                         +0.97+-0.14         +0.94+-0.18        +0.0090+-0.0029      both
+Twitching Doll                        +0.51+-0.12         +0.61+-0.18        +0.0089+-0.0029      both
+Sakura-Tribe Elder                    +0.44+-0.11         +0.51+-0.16        +0.0079+-0.0028      both
+Biotransference                       +0.32+-0.06         +0.55+-0.30        +0.0072+-0.0021      both
+Metallic Mimic                        +0.27+-0.10         +0.32+-0.14        +0.0071+-0.0027      both
+Solemn Simulacrum                     +0.55+-0.09         +0.68+-0.13        +0.0070+-0.0024      both
+Filigree Familiar                     +0.30+-0.07         +0.49+-0.10        +0.0061+-0.0022      both
+Roaming Throne                        +0.53+-0.10         +0.71+-0.30        +0.0059+-0.0026      both
+Foundry Inspector                     +0.57+-0.08         +0.62+-0.12        +0.0059+-0.0024      both
+Gloomshrieker                         +0.39+-0.06         +0.50+-0.10        +0.0057+-0.0021      both
+Junk Diver                            +0.21+-0.06         +0.27+-0.10        +0.0052+-0.0021      both
+Steel Overseer                        +0.21+-0.10         +0.18+-0.51        +0.0047+-0.0026       win
+Primal Vigor                          +0.03+-0.07         +0.17+-0.11        +0.0047+-0.0022      both
+Ophiomancer                           +0.30+-0.10         +0.38+-0.15        +0.0045+-0.0027      both
+Village Rites                         +0.02+-0.09         +0.09+-0.14        +0.0041+-0.0025       win
+Heroic Intervention                   +0.26+-0.07         +0.36+-0.10        +0.0040+-0.0022      both
+Scrap Trawler                         +0.28+-0.06         +0.39+-0.10        +0.0039+-0.0021      both
+Myr Retriever                         +0.14+-0.05         +0.15+-0.09        +0.0039+-0.0019      both
+Idol of Oblivion                      +0.01+-0.09         +0.12+-0.12        +0.0037+-0.0023      both
+The Great Henge                       -0.17+-0.08         -0.05+-0.12        +0.0033+-0.0024       win
+Dryad of the Ilysian Grove            +0.15+-0.10         +0.19+-0.14        +0.0032+-0.0027      both
+Palladium Myr                         +0.38+-0.09         +0.35+-0.14        +0.0031+-0.0025      both
+Enduring Vitality                     +0.47+-0.11         +0.47+-0.40        +0.0030+-0.0028      both
+Copper Myr                            +0.25+-0.11         +0.47+-0.40        +0.0029+-0.0027      both
+Overwhelming Stampede                 +0.00+-0.11         -0.16+-0.24        +0.0026+-0.0028        --
+Erebos, Bleak-Hearted                 -0.10+-0.07         -0.24+-0.12        +0.0026+-0.0024      both
+Burnished Hart                        +0.21+-0.06         +0.36+-0.41        +0.0025+-0.0021       win
+Leaden Myr                            +0.20+-0.10         +0.13+-0.15        +0.0021+-0.0025        --
+Dockside Chef                         +0.07+-0.05         +0.03+-0.07        +0.0012+-0.0017        --
+Midnight Reaper                       +0.19+-0.07         +0.18+-0.11        +0.0007+-0.0022       dmg
+Ornithopter of Paradise               -0.09+-0.11         -0.06+-0.23        +0.0006+-0.0027        --
+Ashnod's Altar                        +0.04+-0.04         +0.01+-0.07        -0.0001+-0.0015        --
+Coat of Arms                          -0.13+-0.11         -0.27+-0.15        -0.0003+-0.0026       dmg
       THREAT-SENSITIVE (§0z194): this row rests partly on the card's hand-typed
       threat, which is how the table sees it, not the pilot's choice. 8 -> 5 moves
       it +0.0045; 8 -> 11 moves it -0.0061 (T20 win rate, N=15,000 paired).
-Gloomshrieker                         +0.44+-0.07         +0.55+-0.10        +0.0052+-0.0024      both
-Filigree Familiar                     +0.34+-0.06         +0.44+-0.10        +0.0045+-0.0022      both
-Village Rites                         +0.04+-0.09         +0.00+-0.13        +0.0044+-0.0027       win
-Foundry Inspector                     +0.59+-0.09         +0.57+-0.12        +0.0043+-0.0026      both
-Primal Vigor                          +0.06+-0.07         +0.09+-0.11        +0.0043+-0.0023       win
-Scrap Trawler                         +0.37+-0.07         +0.37+-0.10        +0.0037+-0.0022      both
-Ophiomancer                           +0.30+-0.10         +0.36+-0.14        +0.0036+-0.0028      both
-Palladium Myr                         +0.40+-0.09         +0.35+-0.13        +0.0035+-0.0025      both
-Heroic Intervention                   +0.29+-0.07         +0.32+-0.11        +0.0033+-0.0022      both
-Myr Retriever                         +0.16+-0.05         +0.18+-0.08        +0.0033+-0.0019      both
-Metallic Mimic                        +0.31+-0.11         +0.15+-0.14        +0.0029+-0.0028      both
-Midnight Reaper                       +0.20+-0.06         +0.25+-0.10        +0.0027+-0.0022      both
-Junk Diver                            +0.25+-0.06         +0.30+-0.10        +0.0026+-0.0022      both
-Dryad of the Ilysian Grove            +0.16+-0.10         +0.19+-0.14        +0.0025+-0.0027       dmg
-Burnished Hart                        +0.21+-0.06         +0.21+-0.09        +0.0023+-0.0020      both
-Leaden Myr                            +0.11+-0.12         +0.19+-0.15        +0.0022+-0.0027       dmg
-Sakura-Tribe Elder                    +0.37+-0.12         +0.33+-0.16        +0.0021+-0.0031       dmg
-Ornithopter of Paradise               +0.01+-0.11         -0.03+-0.15        +0.0017+-0.0028        --
-Dockside Chef                         +0.05+-0.06         +0.04+-0.08        +0.0016+-0.0018        --
-Copper Myr                            +0.09+-0.11         +0.01+-0.15        +0.0014+-0.0027        --
-Erebos, Bleak-Hearted                 -0.11+-0.08         -0.23+-0.13        +0.0014+-0.0026       dmg
-Idol of Oblivion                      -0.04+-0.09         +0.00+-0.12        +0.0013+-0.0025        --
-Overwhelming Stampede                 -0.16+-0.12         -0.16+-0.16        +0.0003+-0.0030       dmg
-Ashnod's Altar                        +0.05+-0.04         -0.01+-0.08        -0.0005+-0.0016        --
 
 ====================================================================================
 PARTLY MODELLED — a HIGH score is evidence; a LOW score is NOT.
 Every gap below UNDERSTATES, so these rows are floors. NEVER CUT ON ONE.
 ====================================================================================
 card                                    damage T10          damage T20             win rate    signal
-Deathreap Ritual                      +0.43+-0.09         +0.68+-0.13        +0.0136+-0.0026      both
+Deathreap Ritual                      +0.36+-0.08         +0.62+-0.12        +0.0129+-0.0024      both
       MODELLED (§0z132; the default pod since §0z140): a card at each of the four
       end steps in which a creature died, the pod's bodies included. NOT: the pod
       killing its own creatures, which is the `opp_death_rate` knob -- a judgement
       on that side.
-Hagra Mauling                         +0.74+-0.13         +0.95+-0.17        +0.0113+-0.0030      both
+Hagra Mauling                         +0.54+-0.13         +0.72+-0.17        +0.0113+-0.0029      both
       MODELLED: the back face, Hagra Broodpit (enters tapped, {T}: add {B}),
       played when the engine needs a land. And the front face's 'Destroy target
       creature' as an answer (`opponents.ANSWERS`), at a combo or engine creature.
-Eyeblight's Ending                    +0.42+-0.07         +0.58+-0.11        +0.0082+-0.0026      both
+Eyeblight's Ending                    +0.40+-0.07         +0.65+-0.12        +0.0083+-0.0023      both
       MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
       its text can hit (`opponents.ANSWERS`, derived from the removal census), for
       good: first a card of a combo that is most of the way there, else its
       engine, permanent or creature; it is held until such a card is out, and an
       instant answers a combo as it goes off. A plain body is never worth the card
       (measured, §0z371).
-Nameless Inversion                    +0.41+-0.08         +0.61+-0.12        +0.0077+-0.0024      both
+Pygmy Kavu                            +0.22+-0.07         +0.35+-0.10        +0.0074+-0.0022      both
+      MODELLED (§0z132; the default pod since §0z140): the body, and a card for
+      each black creature the pod's bodies hold. Their colour is
+      `pod_black_share`, a judgement: the row reads that knob.
+Toxic Deluge                          +0.27+-0.06         +0.42+-0.11        +0.0067+-0.0021      both
+      SYMMETRIC WIPE. Your half is faithful (destroyed through destroy(),
+      honouring indestructible from this card's oracle text, §0z10); the
+      opponents' half kills their bodies (§0z132, each a death the payoffs hear)
+      and, since POD_V4 is the default (§0z140), takes what its text takes of
+      their other permanents (§0z344). The COST is modelled and the BENEFIT is an
+      estimate.
+Beast Within                          +0.28+-0.06         +0.38+-0.11        +0.0065+-0.0023      both
       MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
       its text can hit (`opponents.ANSWERS`, derived from the removal census), for
       good: first a card of a combo that is most of the way there, else its
       engine, permanent or creature; it is held until such a card is out, and an
       instant answers a combo as it goes off. A plain body is never worth the card
       (measured, §0z371).
-Assassin's Trophy                     +0.30+-0.08         +0.51+-0.12        +0.0067+-0.0025      both
-      MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
-      its text can hit (`opponents.ANSWERS`, derived from the removal census), for
-      good: first a card of a combo that is most of the way there, else its
-      engine, permanent or creature; it is held until such a card is out, and an
-      instant answers a combo as it goes off. A plain body is never worth the card
-      (measured, §0z371).
-Woe Strider                           +0.40+-0.06         +0.56+-0.10        +0.0067+-0.0022      both
+Woe Strider                           +0.35+-0.05         +0.52+-0.09        +0.0061+-0.0020      both
       MODELLED: the 3/2 and 'When this creature enters, create a 0/1 white Goat
       creature token' (`script="woe_strider"`, `engine.run_etb`); 'Sacrifice
       another creature' as a free outlet beside Ashnod's Altar for Blood Artist
@@ -133,51 +137,47 @@ Woe Strider                           +0.40+-0.06         +0.56+-0.10        +0.
       and escape ({3}{B}{B}, exile four other cards: cast from the graveyard with
       two +1/+1 counters, `engine.woe_strider_escape_option`, §0z227). NOT: the
       scry (item 4). A floor.
-Culling Ritual                        +0.37+-0.07         +0.49+-0.12        +0.0058+-0.0023      both
-      SYMMETRIC WIPE. Your half is faithful (destroyed through destroy(),
-      honouring indestructible from this card's oracle text, §0z10); the
-      opponents' half kills their bodies (§0z132, each a death the payoffs hear)
-      and, since POD_V4 is the default (§0z140), takes what its text takes of
-      their other permanents (§0z344). The COST is modelled and the BENEFIT is an
-      estimate.
-Beast Within                          +0.29+-0.07         +0.47+-0.12        +0.0057+-0.0025      both
+Nameless Inversion                    +0.35+-0.07         +0.45+-0.12        +0.0057+-0.0022      both
       MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
       its text can hit (`opponents.ANSWERS`, derived from the removal census), for
       good: first a card of a combo that is most of the way there, else its
       engine, permanent or creature; it is held until such a card is out, and an
       instant answers a combo as it goes off. A plain body is never worth the card
       (measured, §0z371).
-Pygmy Kavu                            +0.29+-0.07         +0.35+-0.11        +0.0057+-0.0022      both
-      MODELLED (§0z132; the default pod since §0z140): the body, and a card for
-      each black creature the pod's bodies hold. Their colour is
-      `pod_black_share`, a judgement: the row reads that knob.
-Haywire Mite                          +0.19+-0.06         +0.35+-0.09        +0.0053+-0.0021      both
-      MODELLED since §0z347 (a row measured before it is a 1/1 body): {G} and its
-      sacrifice exile an artifact or enchantment of the pod's, seen in main phase
-      1 or as a combo goes off, and it gives 2 life whenever it dies
-      (`mite_policy`).
-Bow of Nylea                          +0.39+-0.06         +0.43+-0.10        +0.0049+-0.0023      both
-      MODELLED: 'Attacking creatures you control have deathtouch'
-      (`opponents.deathtouch_of`) -- worth +0.0004 ±0.0004 at T20, since a chump
-      blocker dies without it. NOT: the four {1}{G}, {T} modes (a counter, 2 to a
-      flier, 3 life, four cards back under the library). A floor.
-Toxic Deluge                          +0.28+-0.07         +0.44+-0.11        +0.0040+-0.0023      both
+Culling Ritual                        +0.37+-0.07         +0.49+-0.11        +0.0053+-0.0023      both
       SYMMETRIC WIPE. Your half is faithful (destroyed through destroy(),
       honouring indestructible from this card's oracle text, §0z10); the
       opponents' half kills their bodies (§0z132, each a death the payoffs hear)
       and, since POD_V4 is the default (§0z140), takes what its text takes of
       their other permanents (§0z344). The COST is modelled and the BENEFIT is an
       estimate.
-Shigeki, Jukai Visionary              +0.01+-0.07         +0.14+-0.10        +0.0029+-0.0023      both
+Assassin's Trophy                     +0.24+-0.08         +0.37+-0.13        +0.0052+-0.0023      both
+      MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
+      its text can hit (`opponents.ANSWERS`, derived from the removal census), for
+      good: first a card of a combo that is most of the way there, else its
+      engine, permanent or creature; it is held until such a card is out, and an
+      instant answers a combo as it goes off. A plain body is never worth the card
+      (measured, §0z371).
+Bow of Nylea                          +0.33+-0.06         +0.45+-0.10        +0.0049+-0.0021      both
+      MODELLED: 'Attacking creatures you control have deathtouch'
+      (`opponents.deathtouch_of`) -- worth +0.0004 ±0.0004 at T20, since a chump
+      blocker dies without it. NOT: the four {1}{G}, {T} modes (a counter, 2 to a
+      flier, 3 life, four cards back under the library). A floor.
+Shigeki, Jukai Visionary              -0.02+-0.07         +0.16+-0.11        +0.0042+-0.0022      both
       MODELLED: the 1/3, which stays home, and '{1}{G}, {T}, return Shigeki to
       hand: reveal four, a land onto the battlefield tapped, the rest to the
       graveyard' at the end step, while the library holds more than
       `shigeki_min_library`. NOT: Channel -- '{X}{X}{G}{G}, discard: return X
       nonlegendary cards from your graveyard to your hand'. A floor.
+Haywire Mite                          -0.15+-0.09         +0.02+-0.13        +0.0017+-0.0025        --
+      MODELLED since §0z347 (a row measured before it is a 1/1 body): {G} and its
+      sacrifice exile an artifact or enchantment of the pod's, seen in main phase
+      1 or as a combo goes off, and it gives 2 life whenever it dies
+      (`mite_policy`).
 
 ====================================================================================
 MODEL-BLIND — a low score is evidence about the MODEL, not the card
 ====================================================================================
 card                                    damage T10          damage T20             win rate    signal
-Lignify                               +0.22+-0.06         +0.20+-0.09        +0.0031+-0.0019      both
-Reap                                  +0.15+-0.05         +0.15+-0.08        +0.0016+-0.0017       dmg
+Lignify                               +0.19+-0.06         +0.18+-0.09        +0.0020+-0.0018      both
+Reap                                  +0.10+-0.05         +0.11+-0.09        +0.0014+-0.0016       dmg
