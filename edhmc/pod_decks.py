@@ -39,6 +39,7 @@ import edhmc.pod_statics as SX
 import edhmc.pod_theft as TH
 from edhmc import pod_copies as CP
 from edhmc import pod_tricks as TR
+from edhmc import pod_wins as W
 
 RAMP_UNTIL = 7
 KEEP_UP_FROM = 6
@@ -102,7 +103,8 @@ class Deck:
                  "copies", "temps", "pumps", "extra", "fought", "later",
                  "made", "mark", "fights", "fight_no", "fight_by", "swung",
                  "landed", "stopped", "at_most", "energy", "fields",
-                 "against")
+                 "against", "wins", "combos", "in_hand", "went", "endless",
+                 "all_in", "approached")
 
     def __init__(self, head, hand, library):
         self.head, self.hand, self.library = head, hand, library
@@ -141,6 +143,10 @@ class Deck:
         self.swung, self.landed, self.stopped = [], [], []   # one, who
         self.at_most = False    # attacked, dealt damage, was blocked, and
         #                         whether at the player with the most life
+        self.wins = False       # `pod_wins`: is it on, its deck's combos, the
+        self.combos, self.in_hand = (), ()   # cards they want in hand; which
+        W.new_turn(self)        # it tried this turn, has it a mana loop, is
+        self.approached = False  # it going off, and Approach once cast
 
 
 def on(cfg) -> bool:
@@ -231,7 +237,9 @@ def deal(cfg, seed, opps) -> None:
         if OPP.pod_knob(cfg, "pod_commanders"):
             o.commander = head.leader
         o.mana_rows = [OPP.PodMana(0.0, 0, 0.0, 0.0)]
-        if o.pieces:
+        if W.on(cfg):
+            W.deal(o, [table[k] for k in lst])
+        elif o.pieces:
             o.pieces, o.deck.pieces = route_cards(o, r)
             o.rearm_routes = tuple(
                 tuple(as_piece(p, pick_type(o.deck.library, p.type, r))
@@ -316,6 +324,8 @@ def draw(g, o, n=1) -> None:
         if not o.alive:
             return
         if not d.library:
+            if W.empties(g, o):
+                return
             g.m["pod_decked"] += 1
             o.life = 0.0
             OPP._check_eliminations(g)
@@ -478,6 +488,7 @@ def untap(g, o) -> None:
     d.before, d.drew, d.struck = d.drew, 0, ([], [])
     d.fired, d.pumps, d.fought = {}, [], False
     CB.new_turn(d)
+    W.new_turn(d)
     d.booted, d.dropped = False, 0
     held, o.treasures = o.treasures, (min(o.treasures, max(0.0, o.mana_left))
                                       if OPP.TREASURE_KEPT else 0.0)
@@ -522,11 +533,17 @@ def main1(g, i) -> None:
     OPP.GF.channel(g, i)                               # §0z368
     if not o.alive or OPP.game_over(g):
         return
+    W.go(g, o)                          # with its land drop still to make
+    if not o.alive or OPP.game_over(g):
+        return
     play_lands(g, o)
     RZ.strip(g, i)                                     # §0z366
     if not o.alive or OPP.game_over(g):
         return
     ramp(g, o)
+    W.go(g, o)                                         # §0z374
+    if not o.alive or OPP.game_over(g):
+        return
     note_row(o)
     if text_on(g, "perm"):
         walkers(g, o)
@@ -671,7 +688,7 @@ def cast(g, o, card) -> None:
     EV.tell(g, "cast", o, EV.of_card(card))
     if OPP.game_over(g) or not o.alive:
         return
-    if rivals_counter(g, o, card):
+    if rivals_counter(g, o, card) or W.seen_coming(g, o, card):
         d.graveyard.append(card)
         return
     if card.kind == "creature":
@@ -694,6 +711,7 @@ def cast(g, o, card) -> None:
             fetch_lands(g, o, card.data)
         d.graveyard.append(card)
         trigger(g, o, card, "cast", x)
+        W.resolved(g, o, card)
 
 
 def enter(g, o, card, body=None) -> None:
@@ -737,7 +755,8 @@ def options(g, o, mana) -> list:
             and not any(c is h for h in o.deck.held)
             and (c.kind != "creature" or lives(g, o, c))
             and (c.kind != "spell" or TH.wanted(g, o, c))
-            and (not c.tricky or TR.worth_casting(g, o, c))]
+            and (not c.tricky or TR.worth_casting(g, o, c))
+            and not W.saved(g, o, c)]
 
 
 def keep_up(g, o) -> float:
@@ -823,6 +842,8 @@ def main2(g, o) -> None:
             keep += card.mv
             continue
         cast(g, o, card)
+    if o.alive and not OPP.game_over(g):
+        W.go(g, o)                                     # §0z374
     if o.alive and not OPP.game_over(g):
         play_lands(g, o)               # a drop that came with a card of now
         SX.dress(g, o, keep)
@@ -945,7 +966,7 @@ def best_of_rivals(g, o, a, source=None):
                   and (b.ward is None or not b.ward[2]
                        and b.ward[0] <= o.mana_left)] + [
                 p for p in r.perms if hits_perm(p, a)]:
-            w = worth_of(x)
+            w = worth_of(x) + 6.0 * W.hot(g, r, x)     # §0z374
             if w > out[2]:
                 out = (r, x, w)
         if "L" in a[2] and not a[5] and RZ.on(g) \
@@ -1285,7 +1306,7 @@ def resolve(g, o, e, x=0, card=None) -> None:
     elif what == "life":
         OPP.pod_gain_life(g, o, n, "text_life")
     elif what == "tutor":
-        tutor(g, o)
+        tutor(g, o, card)
     elif what == "ramp":
         fetch_lands(g, o, n)
     elif what == "grow":
@@ -1362,9 +1383,26 @@ def ping_player(g, o, r, n) -> None:
     OPP.lost_life(g, [(r, loss)])
 
 
-def tutor(g, o) -> None:
+def tutor(g, o, by=None) -> None:
+    """`by`, the card that searches: it finds what its text lets it, first the
+    card a winning combo lacks (§0z374)."""
     d = o.deck
     most = d.lands + rock_mana(o) + 1
+    if d.wins:
+        reach = W.reach_of(by)
+        card = W.missing_one(g, o, reach)
+        if card is None:
+            fits = [c for c in d.library if W.finds(reach, c)
+                    and (c.kind == "land") == (reach[0] == "?")]
+            card = max((c for c in fits if c.kind == "land" or c.mv <= most
+                        and (c.effects or c.kind in ("creature", "answer",
+                                                     "counter"))),
+                       key=lambda c: c.mv, default=None)
+        if card is not None:
+            drop(d.library, card)
+            d.hand.append(card)
+            g.m["pod_tutored"] += 1
+        return
     fits = [c for c in d.library if c.kind != "land" and c.mv <= most
             and (c.effects or c.kind in ("creature", "answer", "counter"))]
     if fits:
@@ -1465,6 +1503,7 @@ def has_text(g, p) -> bool:
 def upkeep(g, i) -> None:
     """What its creatures and permanents do once a turn of its."""
     o = g.opponents[i]
+    W.upkeep(g, o)                                     # §0z374
     for b in list(OPP.pod_bodies(g, o)):
         if b.card is not None:
             trigger(g, o, b.card, "turn")
@@ -1534,7 +1573,10 @@ def spend_abilities(g, o, keep) -> None:
     for e, card in sorted(have, key=lambda t: -t[0][1]):
         if OPP.game_over(g) or not o.alive:
             return
-        if e[1] <= o.mana_left - keep:
+        for _ in range(W.PLENTY if o.deck.endless else 1):
+            if e[1] > o.mana_left - keep or OPP.game_over(g) or (
+                    e[0] == "draw" and len(o.deck.library) < 3):
+                break
             o.mana_left -= e[1]
             g.m["pod_text_act"] += 1
             resolve(g, o, (e[0],) + tuple(e[2:]), 0, card)

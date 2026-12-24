@@ -89,7 +89,7 @@ def prepare(g, dead=()):
 
 def azusa_tokens(dead=(), **cfg):
     g = prepare(AZ.AzusaGame(list(AZ_DECK), AZ_CMD,
-                             dict(DEFAULT_CFG, watch=frozenset(),
+                             dict(DEFAULT_CFG, watch=frozenset(), pod_card_kills=False,
                                   **{**EXTRA_CFG, **cfg}), 2), dead)
     g.board.append(Permanent(card=Card(name="Verdant Kraken",
                                        types=frozenset({"Creature"}),
@@ -113,7 +113,7 @@ def karlov_turn(**cfg):
     # own events replace the flat creatures and spells by default.
     cfg = {"karlov_pod_events": False, **cfg}
     g = prepare(KV.KarlovGame(list(KV_DECK), KV_CMD,
-                              dict(DEFAULT_CFG, watch=frozenset(),
+                              dict(DEFAULT_CFG, watch=frozenset(), pod_card_kills=False,
                                    **{**EXTRA_CFG, **cfg}), 2))
     g.monarch = True
     log = {"ginger": [], "creature": [], "spell": [], "activity": []}
@@ -159,7 +159,7 @@ def karlov_turn(**cfg):
 def citadel_aim(**cfg):
     """(at seat 1's turn, outside the round) -- the aim for seat 0's piece."""
     g = prepare(KV.KarlovGame(list(KV_DECK), KV_CMD,
-                              dict(DEFAULT_CFG, watch=frozenset(),
+                              dict(DEFAULT_CFG, watch=frozenset(), pod_card_kills=False,
                                    **{**EXTRA_CFG, **cfg}), 2))
     g.turn = 5
     t = OPP.pod_turn(g)

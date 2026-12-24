@@ -73,6 +73,7 @@ LDECK, LCMD = LM.build()
 def tgame(turn=10, taken=0, **cfg):
     g = T.TivitGame(list(TDECK), TCMD,
                     {**DEFAULT_CFG, "combat_kills": False,   # §0z346
+                     "pod_card_kills": False,            # §0z374
                      **EXTRA_CFG, **cfg}, 3)
     g.turn = turn
     g.m["extra_turns_taken"] = taken

@@ -84,6 +84,7 @@ def take(g, name):
 def game(pieces=(), **cfg):
     g = AzusaGame(list(DECK), CMD,
                   dict(DEFAULT_CFG, turns=20, watch=frozenset(),
+                       pod_card_kills=False,     # its pieces: §0z374
                        **{**EXTRA_CFG, **cfg}), 1234)
     g.opening_hand()
     g.library.extend(g.hand)

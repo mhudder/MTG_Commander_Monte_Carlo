@@ -56,7 +56,7 @@ def check(label, got, want):
 def started(seed=1, **cfg):
     """A game whose opponents before you have had their first turn, and what
     each opponent's clock was before."""
-    g = T.pod(seed=seed, **cfg)
+    g = T.pod(seed=seed, **{"pod_card_kills": False, **cfg})     # §0z374
     clock = [(o.kill_turn, list(o.piece_lands)) for o in g.opponents]
     EN.seal_rng(g)
     OPP.before_your_first_turn(g)
@@ -127,8 +127,8 @@ def run_cases():
                              for x in got), True)
 
     # -- F
-    g, o = T.game(perms=["Sol Ring", "Phyrexian Arena"], bodies=["Llanowar "
-                                                                 "Elves"])
+    g, o = T.game(perms=["Sol Ring", "Phyrexian Arena"],
+                  bodies=["Llanowar Elves"], pod_card_kills=False)
     plain = C.beast("Plain", p=4, t=4, mv=2)
     C.onto(o, plain)
     engine = PD.BUSY_THREAT + 3 * PD.BUSY_THREAT_PER_MV

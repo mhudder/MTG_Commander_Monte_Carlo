@@ -95,7 +95,8 @@ def game(life, n=4, route="combat", board=(), rivals=(), hand=(), mana=0.0,
     deck, cmd = TV.build() if tivit else (DECK, CMD)
     cls = TV_.TivitGame if tivit else SH_.ShilgengarGame
     g = cls(list(deck), cmd,
-            dict(DEFAULT_CFG, **{"kill_pump": 0, **cfg}), 1)
+            dict(DEFAULT_CFG, **{"kill_pump": 0,
+                                 "pod_card_kills": False, **cfg}), 1)
     g.board, g.graveyard = EN.Board(), []
     for x in board:
         g.board.append(x if isinstance(x, EN.Permanent) else

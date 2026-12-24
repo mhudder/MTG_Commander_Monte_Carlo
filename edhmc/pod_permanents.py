@@ -31,6 +31,7 @@ import edhmc.opponents as OPP
 import edhmc.pod_statics as SX
 from edhmc import pod_decks as PD
 from edhmc import pod_tricks as TR
+from edhmc import pod_wins as W
 
 # What a card of the pod's library is to `opponents.land_drops`: a string, so
 # every rule there reads it as before, that also says which card it is.
@@ -470,22 +471,26 @@ def answer_perm(g, reach, anything=False):
             continue
         if "Creature" in reach.types and o.deck is not None:  # §0z349
             for b in OPP.pod_bodies(g, o):
-                if ((policy != "all" and not PD.engine_body(g, b))
+                hot = W.hot(g, o, b)                             # §0z374
+                if ((policy != "all" and not hot
+                     and not PD.engine_body(g, b))
                         or b.toughness > reach.max_toughness
                         or b.mv < reach.min_mv
                         or (reach.destroys and OPP.hardy_body(b))
                         or (reach.targets and not OPP.aimable(
                             g, b, reach.name))):
                     continue
-                kk = (PD.engine_body(g, b), b.mv, o.bracket, -i)
+                kk = (hot, PD.engine_body(g, b), b.mv, o.bracket, -i)
                 if key is None or kk > key:
                     best, key = (o, b), kk
         for p in o.perms:
             if (not letters & set(p.types) or p.mv < reach.min_mv
-                    or (reach.destroys and p.hardy)
-                    or (policy != "all" and p.role not in ENGINES)):
+                    or (reach.destroys and p.hardy)):
                 continue
-            kk = (p.role in ENGINES, p.mv, o.bracket, -i)
+            hot = W.hot(g, o, p)
+            if policy != "all" and not hot and p.role not in ENGINES:
+                continue
+            kk = (hot, p.role in ENGINES, p.mv, o.bracket, -i)
             if key is None or kk > key:
                 best, key = (o, p), kk
     return best

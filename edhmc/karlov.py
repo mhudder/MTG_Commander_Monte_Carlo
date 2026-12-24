@@ -990,7 +990,7 @@ def karlov_exile_step(g) -> int:
         if own < 6:
             me.counters -= 6 - own
             g.m["exile_other_counters"] += 6 - own
-        if not OPP.pay_ward(g, pick[0].pieces[pick[1]]):       # §0z343
+        if not OPP.pay_ward(g, OPP.aimed(*pick)):       # §0z343
             break
         OPP.remove_threat_piece(g, *pick)
         g.m["karlov_exiles"] += 1
@@ -2733,7 +2733,7 @@ def citadel_pod_window(g, when: str) -> int:
         for _ in range(reach.n):
             pick = aim()
             if pick is None or not OPP.pay_ward(
-                    g, pick[0].pieces[pick[1]]):               # §0z343
+                    g, OPP.aimed(*pick)):               # §0z343
                 break
             OPP.remove_threat_piece(g, *pick)
             OPP.pod_gift(g, pick[0], top.name)             # §0z241
@@ -3129,8 +3129,8 @@ def jitte_shrink(g) -> None:
         reach = OPP.Reach(frozenset({"Creature"}), 1, g.jitte_counters, 0,
                           False, True, name)
         pick = OPP.answer_target(g, reach)
-        if pick is not None and pick[0].pieces[pick[1]].ward is None:
-            need = pick[0].pieces[pick[1]].toughness
+        if pick is not None and OPP.aimed(*pick).ward is None:
+            need = OPP.aimed(*pick).toughness
             OPP.remove_threat_piece(g, *pick)
         else:
             found = [(b.mv, -i, k, o) for i, o in enumerate(g.opponents)

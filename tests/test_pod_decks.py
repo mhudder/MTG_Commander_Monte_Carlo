@@ -40,29 +40,26 @@ CASES
      the end of it, in all four of them
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
-  every deck is one class                       -> A, B (*)
+  every deck is one class                       -> A
   a card drawn stays in the library             -> B, D, K, R
   every land enters untapped                    -> C
   nobody loses to an empty library              -> D
-  it casts for free                             -> B, C, E, J (*)
-  nothing of yours is worth an answer           -> B, F, G (*)
+  it casts for free                             -> C, E, J
+  nothing of yours is worth an answer           -> F, G
   an answer does not leave the hand             -> B, F, G, I, J
   it never waits                                -> G
-  a wrath is always worth it                    -> B, I, L  (B since §0z360:
-    a Farewell cast on turn 2 exiles cards, and B counts those turns exactly)
+  a wrath is always worth it                    -> I, L
   a counterspell hits anything                  -> J
   no text does anything                         -> K, L, T
-  its route is any other card                   -> B, M  (B since §0z363: a
-    piece cast early was exiled by turn 2, and B does not count exile)
+  its route is any other card                   -> M
   no turn is too early                          -> N
   you never attack a planeswalker               -> O
   no damage is marked                           -> P
   hexproof is nothing                           -> Q
   the pod never draws for your cards            -> R
   a trigger does not wait for the combat        -> T
-(*) B joined after §0z368, the engine leaking no card: each run has one early
-Swords or Path on a rival's creature (exile, which B does not count) or one early
-copy of the owner's own creature (which it counts as a card).
+B counts exile since §0z374: it had joined five of these sets, each time for one
+early Swords or Farewell.
 Five sets were corrected after the first run, each to what the cases read: K
 and R count the library, J the mana paid, G the hand and B every zone; H is a
 rival's creature, which `threat_of` does not price; and Elspeth's -3 (L) is
@@ -227,13 +224,20 @@ def run_cases():
             if OPP.pod_turn(g) <= 2:
                 exact.append(n)
         hook(g, i)
-    OPP.pod_end_step_hook, PD.play_piece = count, piece
+    real_put = PD.put
+
+    def put(g, o, card, where):
+        if where == "exile" and not card.taken:
+            played[id(o)] = played.get(id(o), 0) + 1
+        return real_put(g, o, card, where)
+    OPP.pod_end_step_hook, PD.play_piece, PD.put = count, piece, put
     try:
         for s in range(24):
             played.clear()
             RM_.simulate(list(DECK), CMD, dict(DEFAULT_CFG, turns=12), s)
     finally:
-        OPP.pod_end_step_hook, PD.play_piece = hook, real_piece
+        OPP.pod_end_step_hook, PD.play_piece, PD.put = (hook, real_piece,
+                                                        real_put)
     check("B no card is made or lost",
           (max(sizes) <= 99, set(exact) == {99}, len(sizes) > 300),
           (True, True, True))
@@ -533,27 +537,27 @@ def main():
                      and c.mv <= o.mana_left), None)
 
     muts = {
-        "every deck is one class": ({"A", "B"}, PD, "classes", one_class),
+        "every deck is one class": ({"A"}, PD, "classes", one_class),
         "a card drawn stays in the library": ({"B", "D", "K", "R"}, PD, "draw", copies),
         "every land enters untapped": ({"C"}, PD, "land_to_play", untapped),
         "nobody loses to an empty library": ({"D"}, PD, "draw", no_loss),
         "it casts for free":
-            ({"B", "C", "E", "J"}, OPP, "pod_spend",
+            ({"C", "E", "J"}, OPP, "pod_spend",
              lambda g, o, amount, what, floor=0.0, piece=None, card=None:
              None),
         "nothing of yours is worth an answer":
-            ({"B", "F", "G"}, OPP, "threat_of", lambda g, p: 0.0),
+            ({"F", "G"}, OPP, "threat_of", lambda g, p: 0.0),
         "an answer does not leave the hand":
             ({"B", "F", "G", "I", "J"}, PD, "spend_answer", kept),
         "it never waits": ({"G"}, PD, "waits_free", lambda g, o, c: False),
         "a wrath is always worth it":
-            ({"B", "I", "L"}, PD, "wrath_wanted", lambda g, o, a: True),
+            ({"I", "L"}, PD, "wrath_wanted", lambda g, o, a: True),
         "a counterspell hits anything":
             ({"J"}, PD, "counter_for", any_counter),
         "no text does anything":
             ({"K", "L", "T"}, PD, "trigger", lambda *a, **k: None),
         "its route is any other card":
-            ({"B", "M"}, PD, "reserved", lambda o, c: False),
+            ({"M"}, PD, "reserved", lambda o, c: False),
         "no turn is too early":
             ({"N"}, OPP, "first_attack", lambda g: 1),
         "you never attack a planeswalker":

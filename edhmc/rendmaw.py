@@ -1937,7 +1937,7 @@ def haywire_mite(g, when) -> None:
         g.m[f"mite_exiles_{when}"] += 1
         if when == "pod":
             o, k = pick
-            if OPP.pay_ward(g, o.pieces[k]):
+            if OPP.pay_ward(g, OPP.aimed(o, k)):
                 OPP.remove_threat_piece(g, o, k)
         else:
             OPP.ability_answers(g, "Haywire Mite")

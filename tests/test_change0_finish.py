@@ -93,13 +93,15 @@ def clean(g):
 
 def agame(**cfg):
     deck, cmd = AM.build()
-    g = AZ.AzusaGame(list(deck), cmd, dict(DEFAULT_CFG, **cfg), 1)
+    g = AZ.AzusaGame(list(deck), cmd, dict(
+        DEFAULT_CFG, **{"pod_card_kills": False, **cfg}), 1)   # §0z374
     return clean(g)
 
 
 def sgame(**cfg):
     deck, cmd = SM.build()
-    g = SH.ShilgengarGame(list(deck), cmd, dict(DEFAULT_CFG, **cfg), 1)
+    g = SH.ShilgengarGame(list(deck), cmd, dict(
+        DEFAULT_CFG, **{"pod_card_kills": False, **cfg}), 1)   # §0z374
     return clean(g)
 
 

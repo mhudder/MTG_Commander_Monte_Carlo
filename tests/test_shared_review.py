@@ -96,7 +96,8 @@ def creature(name, p, t):
 
 
 def game(board=(), life=40.0):
-    cfg = dict(DEFAULT_CFG, turns=20, counter_threshold=99, **CFG)
+    cfg = dict(DEFAULT_CFG, turns=20, counter_threshold=99,
+               pod_card_kills=False, **CFG)                # §0z374
     g = KA.KarlovGame(list(DECK), CMD, cfg, 4242)
     g.board = EN.Board()
     g.hand, g.graveyard = [], []

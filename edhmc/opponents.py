@@ -46,6 +46,7 @@ from edhmc import pod_statics as SX               # §0z360; so does this
 from edhmc import pod_events as EV                # §0z357; reads this module
 from edhmc import pod_theft as TH                 # §0z356; so does this
 from edhmc import pod_tricks as TR                # §0z363; so does this
+from edhmc import pod_wins as W                  # §0z374; so does this
 from edhmc import pod_combats as CB               # §0z365; and this
 from edhmc import pod_razing as RZ                # §0z366; and this
 from edhmc import pod_poison as PO                # §0z367; and this
@@ -861,6 +862,9 @@ POD_DEFAULTS = {
     "pod_free_spells": True,
     "pod_protects": True,
     "pod_overruns": True,
+    # An opponent wins with the cards it holds, its combos and finishers, and
+    # no turn is rolled (§0z374)
+    "pod_card_kills": True,
     "pod_alpha_strikes": True,      # an attack that kills as its board stands
     "pod_extra_turns": True,
     "pod_sac_outlets": True,
@@ -1007,6 +1011,12 @@ def bounce_target(g, o, pieces_only=False):
         for k in present_pieces(g, o):
             if aims_at(g, ANY_PERMANENT, o.pieces[k]):
                 return "piece", k
+    if pieces_only and W.on(g.cfg):                              # §0z374
+        return next(
+            ((kind, k if kind == "body" else x) for kind, where in (
+                ("body", pod_bodies(g, o)), ("perm", o.perms))
+             for k, x in enumerate(where) if W.hot(g, o, x)
+             and (kind == "perm" or aimable(g, x))), None)
     if pieces_only:
         return None
     best = [(p.mv, 1, "perm", p) for p in o.perms if PP.on(g.cfg)]
@@ -2323,6 +2333,7 @@ def cast_pod_commander(g, o) -> bool:
         g.m["pod_commander_recasts"] += 1 if o.cmdr_casts > 1 else 0
         EV.tell(g, "cast", o, EV.of_card(o.commander.card, legend=True))
         if game_over(g) or not o.alive or PD.rivals_counter(
+                g, o, o.commander.card) or W.seen_coming(
                 g, o, o.commander.card):
             return True                   # 903.9a: back to the command zone
     pod_bodies(g, o)                      # reconciled before the insert
@@ -2531,6 +2542,12 @@ def unfired_first(g, o) -> bool:
     return rearm_rule(g) != "prefer_unfired" or o.rearms == 0
 
 
+def aimed(o, k):
+    """What a pick (opponent, k) of `answer_target` and its kin names, read
+    as a target: route piece k, or the body or permanent itself (§0z374)."""
+    return o.pieces[k] if isinstance(k, int) else W.view(k)
+
+
 def present_pieces(g, o) -> list:
     """Indices of `o`'s pieces on the battlefield during YOUR turn: played on
     an earlier pod turn and not since removed. A dead opponent has none."""
@@ -2551,13 +2568,19 @@ def next_pod_round(g) -> int:
     return pod_turn(g) + (1 if opened is not None and opened == g.turn else 0)
 
 
-def remove_threat_piece(g, o, k) -> int:
+def remove_threat_piece(g, o, k, fate="exile") -> int:
     """Piece k of `o` leaves the battlefield. It is replayed `d` rounds on
     (pre-rolled, 1..`threat_rebuild_max`): d=1 is the pod's very next turns
     (`next_pod_round`).
     The kill needs it back for its `lead`, so `kill_turn` becomes at least
     its return plus its lead. Returns the rounds the kill moved (0 when the
-    clock was far enough out that the rebuild fits inside it)."""
+    clock was far enough out that the rebuild fits inside it). A body or a
+    permanent (§0z374) leaves by `fate`."""
+    if not isinstance(k, int):
+        if W.out_still(g, o, k):
+            PD.take(g, o, k, fate, by_you=True)
+            g.m["threat_pieces_removed"] += 1
+        return 0
     pool = o.rebuild_pool
     d = pool[o.next_rebuild % len(pool)]
     o.next_rebuild += 1
@@ -2763,6 +2786,8 @@ def answer_target(g, reach: Reach, cost=None):
     "prefer_unfired"`, an unfired clock before all of those (§0z137). A
     warded piece only when the pilot can pay, `cost` (the answer's own, while
     it is not paid) included, and after the others of its route (§0z343)."""
+    if W.on(g.cfg):
+        return PP.answer_perm(g, reach)                          # §0z374
     best, key = None, None
     for i, o in enumerate(g.opponents):
         present = present_pieces(g, o)
@@ -2845,7 +2870,7 @@ def piece_exiled(g, o, k, name: str) -> None:
         return
     entry = _removal.INTERACTION.get(name)
     if (entry is None or "exile" not in entry[2]
-            or o.pieces[k].type != "Creature"):
+            or aimed(o, k).type != "Creature"):
         return
     hook(1)
 
@@ -2869,7 +2894,7 @@ def answer_pieces(g, name: str, reach: Reach, anything=False) -> int:
     §0z255, until the census read the card, §0z263.)"""
     done = 0
     for _ in range(reach.n):
-        pick = answer_target(g, reach)
+        pick = None if W.on(g.cfg) else answer_target(g, reach)
         if pick is None and PP.answered(g, name, reach, anything):  # §0z344
             done += 1
             continue
@@ -3452,7 +3477,8 @@ def teferi_saves(g, opp, lethal=False) -> bool:
     known to kill you, whatever your life (§0z346)."""
     if any(c.name == TEFERI for c in g.hand):
         g.m["teferi_seen"] += 1              # §0z262: the reach
-    if getattr(opp, "route", None) not in ("drain", "combat"):
+    if getattr(opp, "route", None) not in ("drain", "combat") and not (
+            lethal and W.on(g.cfg)):
         return False
     if not phased_out(g):
         card = next((c for c in g.hand if c.name == TEFERI), None)
@@ -3824,6 +3850,8 @@ def landing_piece(g, reach: Reach, cost=None):
     (`pod_pieces_window`): a piece landing THIS pod turn for an opponent
     whose kill fires this round, that `reach` hits. The Citadel's
     (karlov, §0z160) and Haywire Mite's (rendmaw, §0z347)."""
+    if W.on(g.cfg):
+        return W.target_now(g, reach, cost)                      # §0z374
     t = pod_turn(g)
     seat = getattr(g, "pod_seat", None)
     if not getattr(g, "pod_pieces_per_seat", False):
@@ -3847,6 +3875,8 @@ def end_step_target(g, reach: Reach, cost=None):
     every end-of-round answer -- the held instants here and Karlov's own
     exile (`karlov.karlov_exile_step`, §0z155) -- so the two cannot drift.
     `cost`: the answer's own, not paid yet (§0z343, ward)."""
+    if W.on(g.cfg):
+        return PP.answer_perm(g, reach)                          # §0z374
     t = pod_turn(g)
     return max(((o, k) for o in living(g)
                 for k, lands in enumerate(o.piece_lands)
@@ -3873,6 +3903,9 @@ def end_step_answers(g) -> int:
             continue
         done = 0
         for _ in range(reach.n):
+            if W.on(g.cfg):
+                done += PP.answered(g, c.name, reach)
+                continue
             pick = end_step_target(g, reach)
             if pick is None or not pay_ward(g, pick[0].pieces[pick[1]]):
                 break
@@ -9364,6 +9397,8 @@ def _clock_seat(g, i, rolls_t) -> bool:
     """One opponent's clock (`resolve_clocks`'s loop body). True when it
     killed YOU, which ends the round."""
     opp = g.opponents[i]
+    if W.on(g.cfg):
+        return False                                             # §0z374
     if (not opp.alive or opp.clock_fired or pod_turn(g) < opp.kill_turn
             or g.result is not None or KL.by_combat(g, opp)):    # §0z346
         return False

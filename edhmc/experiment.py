@@ -405,6 +405,7 @@ POD_PRE_0Z348 = {
 # turns, outlets, copies, nor sizes that count, and land counts alone decide a
 # mulligan. What the census reads has no switch.
 POD_PRE_0Z363 = {
+    "pod_card_kills": False,
     "pod_extra_combats": False,
     "pod_destroys_lands": False,
     "pod_poison": False,
@@ -423,8 +424,15 @@ POD_PRE_0Z363 = {
     "threat_clock_shift": 0.7,
 }
 
+# The pod before §0z374: a turn rolled before the game says when an opponent
+# wins, by the pieces of a route.
+POD_PRE_0Z374 = {
+    "pod_card_kills": False,
+}
+
 # The pod before §0z365-§0z368: one combat a turn, and no gifts.
 POD_PRE_0Z365 = {
+    "pod_card_kills": False,
     "pod_extra_combats": False,
     "pod_destroys_lands": False,
     "pod_poison": False,

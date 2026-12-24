@@ -1679,10 +1679,37 @@ class AzusaGame(BaseGame):
         for _ in range(self.count("Seer's Sundial")):
             # "you MAY pay {2}" -- a pilot declines it rather than deck
             # (engine.draw_is_safe, queued item 17).
-            if not draw_is_safe(self, 1):
+            if not draw_is_safe(self, 1) or not self.sundial_pays():
                 break
             if self.pay({"gen": 2}):
+                self.m["sundial_draws"] += 1
                 self.draw(1)
+
+    def sundial_pays(self) -> bool:
+        """Does the pilot pay Seer's Sundial's {2} for this land? THE PILOT'S
+        RULE, `sundial_pay` (§0z375): "spare", not when a spell in hand it
+        could cast now could not be cast after -- the lands come before the
+        spells, and paying for each one ate the turn. "first", not when that
+        is so of the spell it would cast first; "always", as before; "never"."""
+        rule = self.cfg.get("sundial_pay", "spare")
+        if rule in ("always", "never"):
+            return rule == "always"
+        units = self.available_mana()
+        pay = can_pay({"gen": 2}, units)
+        if pay is None:
+            return True                            # nothing to decide
+        left = [u for i, u in enumerate(units) if i not in set(pay)]
+        wants = [c for c in self.hand if not c.is_land
+                 and can_pay(self.cost_of(c), units) is not None]
+        if not self.commander_cast and can_pay(
+                self.commander_cost(), units) is not None:
+            wants = [self.commander] if rule == "first" else (
+                wants + [self.commander])
+        elif rule == "first" and wants:
+            wants = [max(wants, key=lambda c: cast_rank(self, c))]
+        return all(can_pay(self.commander_cost() if c is self.commander
+                           else self.cost_of(c), left) is not None
+                   for c in wants)
 
     def animist_reveal(self):
         """Nissa, Resurgent Animist's second-resolution reveal.
