@@ -31364,6 +31364,9 @@ other way, a small condition ("you have a way to draw a card") counts as met. A 
 first player who can. Endless creatures are a hundred on its board, which makes about
 one azusa game in seventy take a second or more.
 
+The notes under the tables still describe the pod they measured; the new wording is
+`results/ablation_reasons_0z374.patch`, applied at the rebuild (item 66).
+
 **Two bugs the tests found:** Approach's 7 life was gained twice, and the count of cards
 in `test_pod_decks` missed exile, which five of its mutation sets had absorbed.
 
