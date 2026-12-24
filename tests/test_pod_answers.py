@@ -3,22 +3,19 @@
 left untapped.
 
     python -m tests.test_pod_answers
-    python -m tests.test_pod_answers --mutate   # 3 mutations, exact sets
+    python -m tests.test_pod_answers --mutate   # 2 mutations, exact sets
 
 Each case: a rendmaw game on emptied opponents, your battlefield set by
 hand, opponent 0 given the mana the case names, and one pod action called
-directly. A counterspell that needs its cost is `test_pod_decks` J.
+directly. A counterspell that needs its cost is `test_pod_decks` J; a ward is
+`test_ward`.
 
 CASES
-  A  ward reads mana: Tivit's {3} on a 3-mana removal needs 6 -- with 5
-     left it is not paid, with 6 it is (on pod turn 6, where a reading by
-     the turn pays it either way)
   D  no turn gate: on pod turn 2 with 2 mana left, a Counterspell is cast
   E  a held answer (Krosan Grip, 3) at your end step: 2 mana left, not cast,
      the permanent stays; 3 left, cast and charged
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
-  ward reads the turn (WARD_READS_MANA False)        -> A
   counterspells wait for pod turn 3                  -> D
   held answers ignore mana (`can_pay`)               -> E
 """
@@ -62,12 +59,6 @@ def run_cases():
     PASS.clear()
     FAIL.clear()
 
-    got = []
-    for m in (5.0, 6.0):
-        g, o = game(m)
-        got.append(O.ward_payable(g, 3, o))
-    check("A Tivit's {3}: not with 5 left, paid with 6", got, [False, True])
-
     g, o = game(2.0, turn=2)
     P.holds(o, "Counterspell", lands=2)
     g.counter_rolls = [[[0.0] * 3 for _ in range(O.N_COUNTER_SLOTS)]
@@ -109,7 +100,6 @@ def main() -> int:
         return real(o, *a, **k)
 
     muts = {
-        "ward reads the turn": ({"A"}, O, "WARD_READS_MANA", False),
         "counterspells wait for pod turn 3": (
             {"D"}, PD, "counter_for", late_counters),
         "held answers ignore mana": (

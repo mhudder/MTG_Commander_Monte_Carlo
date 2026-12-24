@@ -165,7 +165,7 @@ def channel(g, i) -> None:
         what = (e[0],) + tuple(e[2:])
         if what[0] == "answer" and max(
                 PD.best_of_yours(g, what[1:], card),
-                PD.best_of_rivals(g, o, what[1:], card)[2]) < float(
+                PD.best_of_rivals(g, o, what[1:], card, e[1])[2]) < float(
                     g.cfg.get("pod_answer_bar", 3.0)):
             continue
         o.mana_left -= e[1]

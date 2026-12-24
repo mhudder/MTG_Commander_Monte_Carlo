@@ -432,6 +432,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z377](#0z377) | FIXED / DONE | **A deck could be dealt another deck's combos**: 1-2% of the games late in a long run played differently, since §0z374. Fixed and pinned. Ablation forks a game at the first question the blank answers differently: same rows, faster |
 | [0z378](#0z378) | DONE | **The seven tables rebuilt at `9c24651`**: opponents win with their own cards, so every deck wins 4 to 10 points less. One significant row changed sign: azusa's Seer's Sundial, now +0.0047. |
 | [0z379](#0z379) | DONE | **The older pod is gone from the code**: creatures, permanents, mana and answers drawn from averages, which no game had used since every opponent got a real deck (§0z348). Every deck plays identically. |
+| [0z380](#0z380) | FIXED / DONE | **A wipe takes the artifact tokens kept as a count, and a ward is paid on top of the spell's own cost**, on both sides of the table. No rebuild: every table is from before it. |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -31592,3 +31593,68 @@ answers with no card behind them.
 
 **Two gaps it brought to light, neither fixed here** (queue item 67): the rules an old
 branch carried and the new one never got.
+
+<a id="0z380"></a>
+
+## 0z380. FIXED / DONE -- counted artifact tokens, and what a ward costs
+
+2026-12-24. Queue item 67, the two gaps §0z379 brought to light. The owner: "go ahead with
+the fix for the two gaps, but dont rebuild". Both are rules, so neither has a switch.
+
+**1. A wipe that takes artifacts takes artifact tokens** (111.1: a token is a permanent; its
+mana value is 0). Treasures, Clues, Food, Blood and Powerstones that an engine keeps as a
+number survived every Vandalblast, Farewell and Austere Command an opponent cast, since
+§0z348. They now go when the card reaches artifacts of mana value 0
+(`opponents.sweep_counted_tokens`), in the same event as everything else, so tivit's
+Nadier's Nightblade and Marionette Master hear them even as they die with it.
+Indestructible for the event, or Avacyn, saves them from "destroy" and not from exile. The
+same rule was missing in three more places, and is one function now:
+
+- the Treasures an OPPONENT holds, under any player's artifact wipe, yours included. The
+  mana goes too: what it had not spent of it;
+- your own Farewell, whose artifact mode left your Treasures. The pilot now counts them
+  (one mana each) as it picks the modes, or the rule would only have cost it games;
+- tivit's Powerstones, which the code before §0z348 had also forgotten.
+
+NOT modelled: cracking them in response. A Clue or a Treasure can always be sacrificed
+first, so this is a floor for you.
+
+**2. A ward is paid on top of what the spell costs** (702.21a, 601.2h). The question was
+asked at an average removal spell's 3 mana (`_removal.SPOT_SPELL_MV`). Now it is the card's
+own cost, and four things follow:
+
+- a one-mana answer pays Tivit's ward {3} from 4 mana, not 6, and a five-mana one needs 8;
+- an ability that costs nothing more pays the ward alone. It was charged for a 3-mana spell;
+- the ward is paid AFTER the spell is cast. It was taken first, which could leave the spell
+  short of its own cost;
+- an opponent that cannot pay looks for your best permanent it CAN pay for, a cheaper ward
+  included, not only one without a ward.
+
+Aimed at a RIVAL's creature the ward was compared with the mana before the spell was paid
+for, an ability's ward was never paid, and a ward in life was free. One rule now
+(`pod_decks.ward_open`, `settle_ward`), as yours is read (§0z359).
+
+`ward_pay_rule` and `ward_pay_share` (the first build's roll, §0z224) are gone: whether it
+pays is its mana. The average went with its census, since nothing else read it (§0z12).
+
+**What it does.** 2,500 games a deck, seeds 5000.., staged lists, T20, against `b2da653`
+(`results/two_gaps_20261224.txt`):
+
+| deck | games changed | T20 win rate | your tokens swept, a game |
+|---|---|---|---|
+| tivit | 17.0% | -0.0084 +-0.0073 | 1.00 |
+| shilgengar | 14.0% | -0.0048 +-0.0051 | 1.61 (Blood) |
+| azusa | 10.0% | -0.0004 +-0.0032 | 0.27 |
+| lorehold | 9.5% | +0.0008 +-0.0038 | 0.10 |
+| rendmaw | 7.2% | +0.0008 +-0.0033 | 0.01 |
+| karlov | 5.8% | -0.0012 +-0.0024 | 0.02 |
+| dathonlist | 4.8% | -0.0016 +-0.0025 | 0 |
+
+The two decks that keep piles of tokens are the two that lose, tivit past its bar and only
+just. Tivit's ward is paid 0.21 times a game against 0.18, and stops a spell 0.13 times
+against 0.18: more of the pod's answers are cheap than dear.
+
+Every table is from before this, so each is SUSPECT and only a rebuild clears it (queue item
+68, the owner's call).
+
+`tests/test_counted_tokens.py` (new), `tests/test_ward.py` (rewritten on real cards).

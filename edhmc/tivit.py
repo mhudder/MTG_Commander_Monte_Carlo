@@ -38,7 +38,7 @@ WHAT IS DELIBERATELY NOT MODELLED, so no one reads a zero as a verdict:
     Vault 11's votes -- except under `pod_threats`, where both vote on a
     pod permanent (§0z138).
   * (Ward {3} IS modelled since §0z224: `opponents.ward_choice` -- the pod
-    pays it with `ward_pay_share`, else aims elsewhere.) Ghostly Prison and
+    pays it on top of its spell, else aims elsewhere.) Ghostly Prison and
     Propaganda as attack taxes -- the
     opponent model's combat is a share, not a set of declared attackers.
     Under `pod_threats` the Prisons tax the pod's attacks at you
@@ -245,6 +245,22 @@ class TivitGame(BaseGame):
     def on_token_left(self, perm):
         """Exiled or bounced by the pod: Nadier's Nightblade (§0z340)."""
         creature_token_left(self, 1)
+
+    def sweep_artifact_tokens(self, to_graveyard):
+        """Every pile goes (`opponents.sweep_counted_tokens`, §0z380). They
+        LEAVE, so Nadier's Nightblade pays for each; Disciple of the Vault
+        and Marionette Master pay if they reach the graveyard. Not a
+        sacrifice: no Mirkwood Bats, no Havengul count."""
+        n = sum(self.tokens.values())
+        if n <= 0:
+            return 0
+        for k in self.tokens:
+            self.tokens[k] = 0
+        self.treasures_tapped = self.powerstones_tapped = 0
+        token_left_drain(self, n)
+        if to_graveyard:
+            _artifacts_left(self, n)
+        return n
 
     def on_pod_permanent_died(self, o, p):
         """`pod_permanents.leave`: an opponent's permanent went to its

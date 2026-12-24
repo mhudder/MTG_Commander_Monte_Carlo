@@ -1675,6 +1675,7 @@ class BaseGame:
     on_pod_bodies_entered = None      # (o, n): bodies entered (bodies_entered, §0z281)
     on_pod_lands_entered = None       # (o, n): a land your removal gave o (pod_gift)
     on_pod_creature_deaths = None     # (o, n): o's creatures died -- bodies killed, or goaded chump-blockers (§0z132)
+    sweep_artifact_tokens = None      # (to_graveyard) -> n: a wipe takes the artifact tokens you keep as a count (sweep_counted_tokens, §0z340, §0z380)
     on_pod_permanent_died = None      # (o, p): an opponent's artifact, enchantment or planeswalker went to its graveyard (pod_permanents.leave, §0z344)
     on_opponent_lost_life = None      # (o, loss): once per opponent, after lost_life lands the event (§0z90)
     opponent_cast_on_your_turn = None  # (i): opponent i countered on your turn (countered, §0z47)
@@ -2458,6 +2459,8 @@ REMOVED_SWITCHES = {
     "wurm_kill_share": "§0z151 (-2/-2 asks each creature)",
     "held_answers": "§0z379 (an instant in hand has no other window on your turn)",
     "pod_extra_cards": "§0z379 (a card an opponent draws goes to its hand)",
+    "ward_pay_rule": "§0z380 (702.21a: a ward is paid from its mana, on top of the spell)",
+    "ward_pay_share": "§0z380 (702.21a: a ward is paid from its mana, on top of the spell)",
     "destroy_share": "§0z348 (each answer of the pod's is a card with a text)",
     "destroy_share_split": "§0z348 (each answer of the pod's is a card with a text)",
     "destroy_share_spot": "§0z348 (each answer of the pod's is a card with a text)",

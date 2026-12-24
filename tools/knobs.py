@@ -123,9 +123,6 @@ DEAD_ON_DEFAULT = {
                           "read by the formula chip (`chip_formula_equiv`, a "
                           "counter) and the prediction for an opponent with "
                           "no creature yet",
-    "ward_pay_share": "read only under `ward_pay_rule='share'`, the first "
-                      "ward build (§0z224); dead by construction on both "
-                      "pods",
     "blocker_toughness": "retired by item 44's flip (§0z204); read only by "
                          "`POD_PRE_COMBAT`",
     "pod_block_policy": "retired by item 44's flip (§0z204); read only by "

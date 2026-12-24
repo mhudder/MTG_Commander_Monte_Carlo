@@ -210,7 +210,9 @@ def worth(mv) -> float:
 
 
 def _your_worth(g, letters) -> float:
-    return sum(worth(p.card.mv) for p in g.board
+    """What a mode takes from you. An artifact token kept as a count is a mana
+    or a card not cracked yet: one mana."""
+    return worth(OPP.counted_tokens(g) if "A" in letters else 0) + sum(worth(p.card.mv) for p in g.board
                if not p.card.is_land and not p.is_token
                and not OPP.is_creature_now(g, p)
                and any(w in p.card.types for w, k in LETTER.items()
@@ -257,6 +259,10 @@ def swept(g, card, scope, x=None) -> list:
     return [(o, p) for o in OPP.living(g) for p in o.perms if goes(p)]
 
 
+TOKEN_SCOPES = ("nonland", "mv2", "artifacts_creatures",
+                "artifacts_enchantments")
+
+
 def sweep(g, card, scope, x=None) -> int:
     """Your sweeper takes them. Returns how many left."""
     if card is not None and OPP.wipe_exiles(g, card):
@@ -266,6 +272,9 @@ def sweep(g, card, scope, x=None) -> int:
     n = sum(leave(g, o, p, fate) for o, p in list(swept(g, card, scope, x))
             if not TR.braced(o, card, creature=False))
     g.m["pod_perms_swept"] += n
+    if scope in TOKEN_SCOPES or "A" in modes(g, card):       # §0z380
+        n += sum(OPP.rival_treasures_lost(g, o) for o in OPP.living(g)
+                 if not TR.braced(o, card, creature=False))
     return n
 
 

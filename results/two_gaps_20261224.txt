@@ -1,0 +1,11 @@
+The two gaps of queue item 67 (§0z380): counted artifact tokens under a wipe, a ward on top of the
+spell's own cost. 2,500 games a deck, seeds 5000.., staged lists, T20, against b2da653, python 3.13.18.
+
+deck        games changed   win before  after   change             per game: your tokens swept, wards paid / not paid for, opponents' Treasures swept
+rendmaw         7.2%        0.2848     0.2856  +0.0008 +-0.0033    0.006   0.036 / 0.015 (before 0.027 / 0.027)   0.081
+lorehold        9.5%        0.4224     0.4232  +0.0008 +-0.0038    0.101   0.000 / 0.005 (before 0.000 / 0.005)   0.144
+karlov          5.8%        0.5676     0.5664  -0.0012 +-0.0024    0.016   0.000 / 0.000 (before 0.000 / 0.000)   0.053
+tivit          17.0%        0.5552     0.5468  -0.0084 +-0.0073*   1.000   0.211 / 0.134 (before 0.180 / 0.181)   0.147
+shilgengar     14.0%        0.4244     0.4196  -0.0048 +-0.0051    1.606   0.000 / 0.000 (before 0.000 / 0.000)   0.037
+azusa          10.0%        0.4916     0.4912  -0.0004 +-0.0032    0.267   0.000 / 0.000 (before 0.000 / 0.000)   0.173
+dathonlist      4.8%        0.4848     0.4832  -0.0016 +-0.0025    0.000   0.000 / 0.000 (before 0.000 / 0.000)   0.092

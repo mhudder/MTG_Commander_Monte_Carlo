@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""§0z224: ward against the pod's spot removal.
+"""§0z224, §0z380: ward (702.21a) against the pod's removal, at you and at
+each other.
 
     python -m tests.test_ward
-    python -m tests.test_ward --mutate   # 3 mutations, exact sets
+    python -m tests.test_ward --mutate   # 5 mutations, exact sets
 
-Each case fires opponent 0's Vindicate at you (A6's holding not asked) at a
-battlefield set by hand: Tivit, Seller of Secrets (ward {3}) or Hexing
-Squelcher (ward -- pay 2 life) as the most threatening permanent, and a lesser
-permanent beside it where a case says.
+Each case has opponent 0 aim one answer at a battlefield set by hand: Tivit,
+Seller of Secrets (ward {3}) or Hexing Squelcher (ward -- pay 2 life) as the
+most threatening permanent, and a lesser one beside it where a case says. The
+ward is paid on top of what the card in its hand costs.
 
 CASES
-  A  Tivit, `ward_pay_share` 1: the ward is paid, Tivit dies
-  B  Tivit and a lesser creature, share 0: the pod cannot pay and re-aims --
-     the lesser creature dies, Tivit lives
-  C  Tivit alone, share 0: no other target, the removal is not cast
+  A  Vindicate (3) with 6 untapped: the ward is paid, Tivit dies, 0 left
+  B  ...with 5, and a lesser creature: re-aimed, the lesser dies
+  C  ...with 5, Tivit alone: not cast -- still in its hand, 5 untapped
   D  Hexing Squelcher, the opponent at 40: it pays 2 life (38) and the
      Squelcher dies
   E  Hexing Squelcher and a lesser ARTIFACT, the opponent at 2: paying would
@@ -21,35 +21,39 @@ CASES
      by the Squelcher's grant, G)
   G  Squelcher's GRANT: another creature of yours, the top threat, has
      "Ward--Pay 2 life": the opponent pays 2 (38) and it dies
-  H  THE DEFAULT RULE, the pod's untapped mana: 5 untapped, the removal
-     costs `SPOT_SPELL_MV` (3) and the ward 3 more -- unpaid, re-aimed: the
-     lesser dies, Tivit lives
-  I  6 untapped: 3 + 3 is affordable, the ward is paid, Tivit dies
-  (A-C pin the first build's roll, `ward_pay_rule` "share".)
+  H  a ONE-mana answer (Swords to Plowshares) with 4 untapped: paid, Tivit
+     leaves (an average spell's 3 said no)
+  I  a FIVE-mana answer with 7: not cast, 8 are needed (3 said yes)
+  J  an ABILITY costs nothing more: 3 untapped pay the ward alone
+  M  Vindicate with 5, Tivit and a creature with ward {2}: re-aimed at the
+     ward it can pay
+  K  at a RIVAL: its creature has ward {2}; Vindicate with 4 is not cast, with
+     5 it is, the creature dies and 0 is left
+  L  a rival's "ward--pay 3 life" is paid in life: 37, the creature dies
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
-  no ward read (`ward_of` None)                -> B, C, D, E, G, H
-  an unpaid ward counters instead of re-aiming -> B, E, H
-  the removal spell costs nothing              -> H
-
-UNMUTATED (§0z15): A is Tivit dying under both rules; I is the
-ward paid, which no mutation stops.
+  no ward read (`ward_of` None)        -> A, B, C, D, E, G, H, I, J, M
+  an unpaid ward counters instead of re-aiming -> B, E, M
+  every spell costs the average 3 (the old rule) -> H, I, J
+  a rival's ward forgets the spell's cost        -> K
+  a rival's ward is never paid                   -> K, L
 """
 import sys
 
 import edhmc.engine as EN
 import edhmc.lorehold as LH
 import edhmc.opponents as OPP
+import edhmc.pod_decks as PD
 import edhmc.tivit as TV
-from edhmc.decks import _removal as _REM
 from edhmc.decks import lorehold_v17 as LM
 from edhmc.decks import tivit_v1 as TM
 from edhmc.experiment import DEFAULT_CFG
 from tests import _pod as P
 
 MUTATE = "--mutate" in sys.argv
+FIVE = next(c.name for c in PD.cards() if c.kind == "answer" and c.mv == 5
+            and c.data[0] == "one" and "C" in c.data[2] and c.data[4] >= 99)
 PASS, FAIL = [], []
-EXTRA_CFG = {}
 
 
 def check(label, got, want):
@@ -76,15 +80,11 @@ def prep(g):
     return opp, rolls
 
 
-def tivit(share, **cfg):
-    """`share` set: the first build's roll (`ward_pay_rule` "share"), which
-    A-C pin; `share` None: the default, the pod's untapped mana (H, I)."""
+def tivit(card, mana):
     deck, cmd = TM.build()
-    rule = ({} if share is None
-            else dict(ward_pay_rule="share", ward_pay_share=share))
-    g = TV.TivitGame(list(deck), cmd,
-                     dict(DEFAULT_CFG, **{**rule, **EXTRA_CFG, **cfg}), 1)
+    g = TV.TivitGame(list(deck), cmd, dict(DEFAULT_CFG), 1)
     opp, rolls = prep(g)
+    P.holds(opp, card, lands=mana)
     t = EN.Permanent(card=cmd, sick=False)
     g.board.append(t)
     return g, opp, rolls, t
@@ -93,7 +93,7 @@ def tivit(share, **cfg):
 def squelcher(life):
     deck, cmd = LM.build()
     g = LH.LoreholdGame(list(deck), cmd,
-                        dict(DEFAULT_CFG, **EXTRA_CFG), 1)
+                        dict(DEFAULT_CFG), 1)
     opp, rolls = prep(g)
     card = next(c for c in deck if c.name == "Hexing Squelcher")
     q = EN.Permanent(card=card, sick=False)
@@ -110,19 +110,21 @@ def run_cases():
     PASS.clear()
     FAIL.clear()
 
-    g, opp, rolls, t = tivit(1.0)
+    g, opp, rolls, t = tivit("Vindicate", 6)
     fire(g, opp, rolls)
-    check("A share 1: the ward is paid, Tivit dies", t in g.board, False)
+    check("A 6 untapped, 3 + 3: paid, Tivit dies",
+          (t in g.board, opp.mana_left), (False, 0.0))
 
-    g, opp, rolls, t = tivit(0.0)
+    g, opp, rolls, t = tivit("Vindicate", 5)
     low = lesser(g)
     fire(g, opp, rolls)
-    check("B share 0: re-aimed -- the lesser dies, Tivit lives",
+    check("B 5 untapped: re-aimed -- the lesser dies, Tivit lives",
           (t in g.board, low in g.board), (True, False))
 
-    g, opp, rolls, t = tivit(0.0)
+    g, opp, rolls, t = tivit("Vindicate", 5)
     fire(g, opp, rolls)
-    check("C share 0, Tivit alone: nothing cast", t in g.board, True)
+    check("C 5 untapped, Tivit alone: not cast",
+          (t in g.board, len(opp.deck.hand), opp.mana_left), (True, 1, 5.0))
 
     g, opp, rolls, q = squelcher(40)
     fire(g, opp, rolls)
@@ -148,22 +150,51 @@ def run_cases():
     check("G Squelcher's grant: 2 life paid for Big, which dies",
           (opp.life, big in g.board, q in g.board), (38.0, False, True))
 
-    for lands, want in ((5, (True, False)), (6, (False, True))):
-        g, opp, rolls, t = tivit(None)
-        P.holds(opp, "Vindicate", lands=lands)
-        low = lesser(g)
-        fire(g, opp, rolls)
-        check(("H 5 untapped, a 3-mana removal and ward {3} (6 > 5): "
-               "re-aimed" if lands == 5 else
-               "I 6 untapped (3 + 3): the ward is paid, Tivit dies"),
-              (t in g.board, low in g.board), want)
+    g, opp, rolls, t = tivit("Swords to Plowshares", 4)
+    fire(g, opp, rolls)
+    check("H a one-mana answer, 4 untapped: paid",
+          (t in g.board, opp.mana_left), (False, 0.0))
+
+    g, opp, rolls, t = tivit(FIVE, 7)
+    fire(g, opp, rolls)
+    check("I a five-mana answer, 7 untapped: not cast",
+          (t in g.board, len(opp.deck.hand)), (True, 1))
+
+    g, opp, rolls, t = tivit("Vindicate", 3)
+    OPP._spot_at_you(g, rolls, opp=opp, source=opp.deck.hand[0],
+                     answer=(opp.deck.hand[0].data, "ability"))
+    check("J an ability, 3 untapped: the ward alone is paid",
+          (t in g.board, opp.mana_left), (False, 0.0))
+
+    g, opp, rolls, t = tivit("Vindicate", 5)
+    throne = EN.Permanent(card=EN.Card(
+        name="Roaming Throne", types=frozenset({"Creature"}), power=4,
+        toughness=4, threat=1.0), sick=False)
+    g.board.append(throne)
+    fire(g, opp, rolls)
+    check("M 5 untapped, a ward {2} beside Tivit's {3}: re-aimed at it",
+          (t in g.board, throne in g.board, opp.mana_left),
+          (True, False, 0.0))
+
+    got = []
+    for mana, ward in ((4, (2, 0, False)), (5, (2, 0, False)),
+                       (3, (0, 3, False))):
+        g, opp, rolls, _t = tivit("Vindicate", mana)
+        g.board = EN.Board()
+        opp.life = 40.0
+        P.field(g.opponents[1], P.body(6, 6, mv=6, ward=ward))
+        PD.answer(g, 0, opp.deck.hand[0])
+        got.append((len(g.opponents[1].bodies), len(opp.deck.hand),
+                    opp.mana_left, opp.life))
+    check("K a rival's ward {2} on a 3-mana spell: not with 4, with 5",
+          got[:2], [(1, 1, 4.0, 40.0), (0, 0, 0.0, 40.0)])
+    check("L a rival's ward in life: paid", got[2], (0, 0, 0.0, 37.0))
     return set(FAIL)
 
 
 def main() -> int:
-    global EXTRA_CFG
     if not MUTATE:
-        print("§0z224: ward against the pod's spot removal\n")
+        print("§0z224, §0z380: ward against the pod's removal\n")
         run_cases()
         print(f"\n{len(PASS)} passed, {len(FAIL)} failed")
         return 1 if FAIL else 0
@@ -171,29 +202,33 @@ def main() -> int:
     print("MUTATION RUN -- exact sets\n")
     real = OPP.ward_choice
 
-    def counter_not_reaim(g, opp, victim, targets):
-        got = real(g, opp, victim, targets)
+    def counter_not_reaim(g, opp, victim, targets, cost):
+        got = real(g, opp, victim, targets, cost)
         return None if got is not victim else got
 
+    pays, opens = OPP.ward_payable, PD.ward_open
     muts = {
-        "no ward read": ({"B", "C", "D", "E", "G", "H"}, {}, [
+        "no ward read": (set("ABCDEGHIJM"), [
             (OPP, "ward_of", lambda g, perm: None)]),
-        "an unpaid ward counters instead of re-aiming": ({"B", "E", "H"}, {}, [
+        "an unpaid ward counters instead of re-aiming": ({"B", "E", "M"}, [
             (OPP, "ward_choice", counter_not_reaim)]),
-        "the removal spell costs nothing": ({"H"}, {}, [
-            (_REM, "SPOT_SPELL_MV", 0.0)]),
+        "every spell costs the average 3": ({"H", "I", "J"}, [
+            (OPP, "ward_payable",
+             lambda g, opp, perm, cost: pays(g, opp, perm, 3.0))]),
+        "a rival's ward forgets the spell's cost": ({"K"}, [
+            (PD, "ward_open", lambda o, b, cost: opens(o, b, 0))]),
+        "a rival's ward is never paid": ({"K", "L"}, [
+            (PD, "settle_ward", lambda g, o, thing: None)]),
     }
     bad = 0
-    for label, (want, cfg, patches) in muts.items():
+    for label, (want, patches) in muts.items():
         print(f"-- {label}")
-        EXTRA_CFG = dict(cfg)
         saved = [(obj, name, getattr(obj, name)) for obj, name, _ in patches]
         for obj, name, val in patches:
             setattr(obj, name, val)
         try:
             broke = run_cases()
         finally:
-            EXTRA_CFG = {}
             for obj, name, val in saved:
                 setattr(obj, name, val)
         ok = broke == want

@@ -4566,3 +4566,19 @@ at `9c24651`, took 2h05 against 4h10 before. The queue item, as it stood:
     the notes under the tables are already the new pod's. The last took 4h10, one session
     a deck. **The owner's call.** The staged swaps
     (lorehold's two) are worth a fresh reading after it.
+
+## 2026-12-24: two gaps in the pod's answers (item 67, §0z380)
+
+The owner: "go ahead with the fix for the two gaps, but dont rebuild". Each turned out to be
+wider than its queue line: the same rule was missing on the opponents' side of the table.
+Rebuild: item 68. The queue item, as it stood:
+
+67. **TWO GAPS IN WHAT THE POD'S ANSWERS DO (§0z379).** Both move games, so each is
+    measured and then waits for a rebuild.
+    - **A wrath that takes artifacts spares the tokens you keep as a COUNT** --
+      Treasures, Clues, Blood, Food (rendmaw, lorehold, tivit, azusa) -- since §0z348.
+      The old code swept them: `git show 9c24651:edhmc/opponents.py`
+      (`sweep_counted_tokens`), tivit's `sweep_tokens`, azusa's `sweep_artifact_tokens`.
+    - **Whether a ward can be paid is asked at an average spell's cost** (3 mana,
+      `_removal.SPOT_SPELL_MV`, `opponents.ward_payable`), not at the cost of the card in
+      its hand: a one-mana answer is held back when it could have paid.

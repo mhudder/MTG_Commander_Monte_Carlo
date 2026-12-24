@@ -729,12 +729,7 @@ cloud container has no scipy), `python -m edhmc.pending`, and
       a swap, not a row (§0e).
     - **Promotion** (deleting the DRAFT entry) puts its removal in the census
       and moves every deck's pod: the owner's call, and a rebuild.
-67. **TWO GAPS IN WHAT THE POD'S ANSWERS DO (§0z379).** Both move games, so each is
-    measured and then waits for a rebuild.
-    - **A wrath that takes artifacts spares the tokens you keep as a COUNT** --
-      Treasures, Clues, Blood, Food (rendmaw, lorehold, tivit, azusa) -- since §0z348.
-      The old code swept them: `git show 9c24651:edhmc/opponents.py`
-      (`sweep_counted_tokens`), tivit's `sweep_tokens`, azusa's `sweep_artifact_tokens`.
-    - **Whether a ward can be paid is asked at an average spell's cost** (3 mana,
-      `_removal.SPOT_SPELL_MV`, `opponents.ward_payable`), not at the cost of the card in
-      its hand: a one-mana answer is held back when it could have paid.
+68. **REBUILD THE SEVEN TABLES (§0z380, 2026-12-24).** The two gaps of item 67 are fixed
+    and move games in every deck, so all seven caches are SUSPECT and only a rebuild clears
+    them (§0z27). The parallel-rebuild skill; the last took 2h05 (§0z378). **The owner's
+    call** ("dont rebuild"): engine changes that come first ride along.

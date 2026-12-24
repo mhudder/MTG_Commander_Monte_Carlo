@@ -850,9 +850,32 @@ def worth_of(x) -> float:
     return x.mv * 0.5 + 2.0 * (x.role in PP.ENGINES)
 
 
-def best_of_rivals(g, o, a, source=None):
+def ward_open(o, b, cost) -> bool:
+    """Can and would `o` pay a rival creature's ward, (mana, life, another
+    cost), on top of a spell that costs it `cost` (702.21a)? As
+    `opponents.ward_payable` reads yours; no other cost is modelled."""
+    return b.ward is None or (
+        not b.ward[2] and b.ward[1] < o.life
+        and b.ward[0] + cost <= o.mana_left + 1e-9)
+
+
+def settle_ward(g, o, thing) -> None:
+    """The spell is cast, the ward triggers, and `o` pays."""
+    if not isinstance(thing, OPP.PodBody) or thing.ward is None:
+        return
+    mana, life, _other = thing.ward
+    if mana:
+        OPP.charge_ward(g, o, float(mana))
+    if life:
+        o.life -= life
+        g.m["ward_life_paid"] += life
+        OPP.lost_life(g, [(o, float(life))])
+
+
+def best_of_rivals(g, o, a, source=None, cost=0):
     """(rival, its body or permanent, worth), the best this answer hits.
-    `source`: the card it is, or whose ability."""
+    `source`: the card it is, or whose ability; `cost`: what it still has to
+    pay to cast it, before any ward."""
     out = (None, None, 0.0)
     source = CO.NOTHING if source is None else source.quality
     for r in OPP.living(g):
@@ -860,8 +883,7 @@ def best_of_rivals(g, o, a, source=None):
             continue
         for x in [b for b in OPP.pod_bodies(g, r) if hits_body(g, b, a)
                   and "hexproof" not in b.kw and not CO.body_guarded(b, source)
-                  and (b.ward is None or not b.ward[2]
-                       and b.ward[0] <= o.mana_left)] + [
+                  and ward_open(o, b, cost)] + [
                 p for p in r.perms if hits_perm(p, a)]:
             w = worth_of(x) + 6.0 * W.hot(g, r, x)     # §0z374
             if w > out[2]:
@@ -941,7 +963,8 @@ def answer(g, i, card) -> None:
     bar = float(g.cfg.get("pod_answer_bar", 3.0)) if a[2] != "L" else 1.0
     others = [x for j, x in enumerate(g.opponents) if j != i and x.alive]
     mine = best_of_yours(g, a, card)
-    rival, thing, theirs = best_of_rivals(g, o, a, card)
+    cost = SX.cost(o, card)
+    rival, thing, theirs = best_of_rivals(g, o, a, card, cost)
     at_you = r[3] < OPP.your_share(g, o, others)
     if mine < bar and theirs < bar:
         return
@@ -954,9 +977,8 @@ def answer(g, i, card) -> None:
             return
         OPP._spot_at_you(g, r, opp=o, answer=(card, kind))
         return
-    spend_answer(g, o, card, SX.cost(o, card), kind)
-    if isinstance(thing, OPP.PodBody) and thing.ward is not None:
-        o.mana_left = max(0.0, o.mana_left - thing.ward[0])
+    spend_answer(g, o, card, cost, kind)
+    settle_ward(g, o, thing)
     g.m["pod_answers_at_rival"] += 1
     if OPP.ST.rivals_stop(g, o, card.name,
                           lambda x: theirs if x is rival else 0.0):
@@ -1115,10 +1137,13 @@ def sweep(g, o, a, r, name, spell=True) -> None:
                 x.goaded_birds = 0.0
             for p in [p for p in x.perms if hits_perm(p, a)]:
                 PP.leave(g, x, p, a[1])
+            if tokens:
+                OPP.rival_treasures_lost(g, x)
             if "L" in a[2] and RZ.on(g):
                 RZ.lose(g, x, 99)
+    tokens = "A" in a[2] and a[5] <= 0                       # §0z380
     OPP.resolve_wrath(g, o, r, a[1], boards=boards, spell=spell, name=name,
-                      yours=lambda p: hits_yours(g, p, a))
+                      yours=lambda p: hits_yours(g, p, a), tokens=tokens)
 
 
 # --------------------------------------------------------------------------
@@ -1360,6 +1385,7 @@ def free_answer(g, o, a, card=None) -> None:
     if at_you and mine > 0:
         OPP._spot_at_you(g, r, opp=o, answer=(a, "ability"), source=card)
     elif not at_you and theirs > 0:
+        settle_ward(g, o, thing)
         if thing is not RZ.LAND and TR.spared(g, rival, thing, a[1], by=o):
             return
         power = OPP.GF.power_of(g, thing)

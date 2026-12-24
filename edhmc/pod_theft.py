@@ -315,12 +315,14 @@ def wanted(g, o, card) -> bool:
     """Is there something worth a stealing spell (`pod_answer_bar`)? One with
     no steal in it is not asked."""
     from edhmc import pod_decks as PD
+    from edhmc import pod_statics as SX
     e = next((e for e in card.effects.get("cast", ()) if e[0] == "steal"),
              None)
     if e is None:
         return True
     a = ("one", "steal", e[1], 1, 99, 0, 0)
-    return max(PD.best_of_yours(g, a), PD.best_of_rivals(g, o, a, card)[2]
+    return max(PD.best_of_yours(g, a), PD.best_of_rivals(
+        g, o, a, card, SX.cost(o, card))[2]
                ) >= float(g.cfg.get("pod_answer_bar", 3.0))
 
 

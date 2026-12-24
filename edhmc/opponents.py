@@ -909,7 +909,6 @@ def pod_gift(g, o, card_name: str, announce: bool = True) -> None:
 
 
 POD_SPEND_CLAMP = True        # a deficit stops at 0: charged, not gated
-WARD_READS_MANA = True        # §0z239: a ward is paid from mana left
 KEEP_ANSWER_UP = True         # §0z239: decision 4's hold-up before bodies
 
 
@@ -2291,61 +2290,51 @@ def ward_of(g, perm):
     return None
 
 
-def ward_payable(g, n, opp=None) -> bool:
-    """Can the pod pay a MANA ward of `n` on top of its removal spell?
-
-    "mana" (the default, the owner, 2026-11-17, §0z224): the pod has no mana
-    model, so its mana is read the way the counterspell ramp reads it -- an
-    opponent on pod turn t has t mana, one land a turn -- and its removal
-    spell costs `_removal.SPOT_SPELL_MV` (3.0, generated: the median mana value
-    of the spot-removal spells in the six lists). It pays when t >= cost + n:
-    Tivit's ward {3} from the pod's turn 6, Roaming Throne's {2} from turn 5.
-    Deterministic; no roll. The same mana assumption the pod already makes,
-    not a second number -- and still an assumption: the pod's real mana is
-    queue item 50.
-    "share": the first build's rule, a roll against `ward_pay_share` (0.5)."""
-    if g.cfg.get("ward_pay_rule", "mana") == "share":
-        from edhmc.engine import crn_random
-        return crn_random(g, "ward_pay") < g.cfg.get("ward_pay_share", 0.5)
-    from edhmc.decks._removal import SPOT_SPELL_MV
-    if opp is not None and WARD_READS_MANA:
-        # §0z239: the spell and the ward, from what it has untapped NOW --
-        # on your turn, what it left at the end of its own (502.3)
-        return opp.mana_left >= SPOT_SPELL_MV + n - 1e-9
-    return pod_turn(g) >= SPOT_SPELL_MV + n
+def ward_payable(g, opp, perm, cost) -> bool:
+    """Can and would `opp` pay the ward of your permanent, if it has one, on
+    top of a spell that costs it `cost` (702.21a, 601.2h)? Mana from what it
+    has untapped now; life if that leaves it any. An ability costs nothing
+    more, so its `cost` is 0. The average removal spell's cost stood here
+    until §0z380."""
+    w = ward_of(g, perm)
+    if w is None:
+        return True
+    if isinstance(w, tuple):
+        return opp.life > w[1]
+    return opp.mana_left >= cost + w - 1e-9
 
 
-def ward_choice(g, opp, victim, targets):
+def ward_choice(g, opp, victim, targets, cost):
     """WARD (702.21a: "Whenever this permanent becomes the target of a spell
     or ability an opponent controls, counter it unless that player pays
     [cost]"), for the pod's spot removal (§0z224; Tivit's ward {3}, Roaming
-    Throne's {2}, Hexing Squelcher's 2 life). Whether the pod can pay a MANA
-    ward is `ward_payable` (its mana by its turn, §0z224). A pod that cannot
-    pay does what a
-    player does before casting: aims at your best target WITHOUT ward instead,
-    and holds the removal if there is none. A LIFE ward is paid unless the
-    life would kill the payer (then it re-aims), and the loss is an opponent
-    losing life (`lost_life`). Returns the victim, or None to cast nothing."""
-    w = ward_of(g, victim)
-    if w is None:
+    Throne's {2}, Hexing Squelcher's 2 life). A pod that cannot pay
+    (`ward_payable`) does what a player does before casting: aims at your
+    best target it can pay for instead, and holds the removal if there is
+    none. Returns the victim, or None to cast nothing; `settle_ward` pays."""
+    if ward_payable(g, opp, victim, cost):
         return victim
-    if isinstance(w, tuple):
-        n = float(w[1])
-        if opp is not None and opp.life > n:
-            opp.life -= n
-            g.m["ward_life_paid"] += n
-            lost_life(g, [(opp, n)])
-            return victim
-    elif ward_payable(g, w, opp):
-        g.m["ward_paid"] += 1
-        charge_ward(g, opp, float(w))                        # §0z237
-        return victim
-    rest = [p for p in targets if p is not victim and ward_of(g, p) is None]
+    rest = [p for p in targets if ward_payable(g, opp, p, cost)]
     g.m["ward_redirects"] += 1
     if not rest:
         g.m["ward_answers_held_back"] += 1
         return None
     return max(rest, key=lambda p: threat_of(g, p))
+
+
+def settle_ward(g, opp, victim) -> None:
+    """The spell is cast, the ward triggers, and `opp` pays."""
+    w = ward_of(g, victim)
+    if w is None:
+        return
+    if isinstance(w, tuple):
+        lose = float(w[1])
+        opp.life -= lose
+        g.m["ward_life_paid"] += lose
+        lost_life(g, [(opp, lose)])
+    else:
+        g.m["ward_paid"] += 1
+        charge_ward(g, opp, float(w))                        # §0z237
 
 
 def untargetable(g, perm) -> bool:
@@ -2408,11 +2397,13 @@ def _spot_at_you(g, rolls, opp, answer, victim=None, source=None) -> None:
         return
     if victim is None or victim not in targets:
         victim = max(targets, key=lambda p: threat_of(g, p))
-    victim = ward_choice(g, opp, victim, targets)
+    cost = 0 if what == "ability" else SX.cost(opp, card)
+    victim = ward_choice(g, opp, victim, targets, cost)
     if victim is None:
         return
     if what != "ability":
-        PD.spend_answer(g, opp, card, SX.cost(opp, card), what)
+        PD.spend_answer(g, opp, card, cost, what)
+    settle_ward(g, opp, victim)
     if mother_protects(g, victim):        # her {T}, §0z118
         return
     # Optional protocol hook (§0z261): a creature that protects ITSELF at
@@ -2462,11 +2453,12 @@ def leaves_by(g, perm, fate) -> bool:
 
 @at_once
 def resolve_wrath(g, opp, rolls, fate, boards, yours, spell=True,
-                  name="a wrath") -> None:
+                  name="a wrath", tokens=False) -> None:
     """`opp`'s wrath, cast and paid for, resolves unless it is stopped. The
     card says what it takes (§0z348): `boards()` clears the opponents',
     `yours(p)` names your permanents, `fate` is how they leave (`leaves_by`).
-    `spell` False: an ability, which no counterspell stops."""
+    `spell` False: an ability, which no counterspell stops. `tokens`: it takes
+    artifacts of mana value 0, so the tokens you keep as a count go too."""
     g.event_caster = opp                               # §0z241
     if spell and ST.rivals_stop(g, opp, name, lambda r: ST.board_stake(g, r)):
         g.m["rivals_stopped_wipe"] += 1                # §0z345
@@ -2502,7 +2494,10 @@ def resolve_wrath(g, opp, rolls, fate, boards, yours, spell=True,
             g, [p for p in g.board if is_creature_now(g, p)
                 and not p.card.is_land and yours(p)], fate)
     with simultaneous(g), event_indestructible(g, how == "indestructible"):
-        for p in [p for p in g.board if yours(p)]:
+        doomed = [p for p in g.board if yours(p)]
+        if tokens:                       # first: what hears them may die too
+            g.m["pod_wipe_tokens"] += sweep_counted_tokens(g, fate)
+        for p in doomed:
             leaves_by(g, p, fate)
     boards()
     g.m["wipes_suffered"] += 1
@@ -2891,19 +2886,59 @@ def gyre_x(g) -> int:
                if c.types & INSTANT_SORCERY)
 
 
-def own_wipe_treasures(g, card) -> int:
-    """Treasures kept as a COUNT (rendmaw, lorehold) that the sweeper
-    destroys -- they are artifacts of mana value 0. Zeroed; how many."""
-    if own_wipe_scope(g, card) not in ("nonland", "artifacts_creatures",
-                                       "mv2"):
+COUNTED_TOKENS = ("treasures", "tapped_treasures", "clues", "blood")
+
+
+def counted_tokens(g) -> int:
+    """The artifact tokens you keep as a COUNT, not as permanents: tivit's
+    piles, the others' Treasures, Clues and Blood."""
+    piles = getattr(g, "tokens", None)
+    if isinstance(piles, dict):
+        return sum(piles.values())
+    return sum(k for k in (getattr(g, a, 0) for a in COUNTED_TOKENS)
+               if type(k) is int and k > 0)
+
+
+def sweep_counted_tokens(g, fate) -> int:
+    """An effect that takes every artifact, or every nonland permanent, takes
+    those tokens: a token has mana value 0 (§0z340, §0z380). `fate` is
+    `leaves_by`'s; indestructible survives only "destroy". An engine that
+    hears them leave, or keeps them another way, answers
+    `sweep_artifact_tokens` (tivit, azusa). Returns how many. NOT modelled:
+    your response, cracking them for what they do -- a floor for you."""
+    if fate == "destroy" and (getattr(g, "protected_event", False)
+                              or any(g.has(n) for n in GRANTS_INDESTRUCTIBLE)):
         return 0
-    n = 0
-    for attr in ("treasures", "tapped_treasures"):
-        k = getattr(g, attr, 0)
-        if isinstance(k, int) and k > 0:
-            n += k
-            setattr(g, attr, 0)
+    own = getattr(g, "sweep_artifact_tokens", None)
+    if own is not None:
+        return own(fate in ("destroy", "dies"))
+    n = counted_tokens(g)
+    for a in COUNTED_TOKENS:
+        if type(getattr(g, a, None)) is int:
+            setattr(g, a, 0)
     return n
+
+
+def rival_treasures_lost(g, o) -> int:
+    """The same effect takes `o`'s Treasures, and with them the mana it had
+    not made yet (`mana_left` counts it). Returns how many."""
+    n = int(min(o.treasures, max(0.0, o.mana_left)) + 1e-9)
+    o.treasures = 0.0
+    o.mana_left -= n
+    g.m["pod_treasures_swept"] += n
+    return n
+
+
+def own_wipe_tokens(g, card, modes) -> int:
+    """How many of your counted artifact tokens your own sweeper takes.
+    `modes`: Farewell's, as chosen before anything left."""
+    if (own_wipe_scope(g, card) not in ("nonland", "artifacts_creatures",
+                                        "mv2")
+            and "A" not in modes):
+        return 0
+    return sweep_counted_tokens(
+        g, "exile" if wipe_exiles(g, card)
+        else "destroy" if wipe_destroys(card) else "dies")
 
 
 def wipe_destroys(card) -> bool:
@@ -7063,12 +7098,12 @@ def resolve_own_wipe(g, spare_own=False, card=None):
         continue
     if victims is None and not spare_own:
         victims = own_wipe_victims(g, card, paid)
-    g.wipe_modes = None
+    modes, g.wipe_modes = g.wipe_modes, None
     if spare_own:
         return
     destroys = wipe_destroys(card)
     exiles = wipe_exiles(g, card)                # §0z323, Farewell
-    killed = own_wipe_treasures(g, card)
+    killed = own_wipe_tokens(g, card, modes)
     with simultaneous(g):
         for p in victims:
             if early and not any(p is q for q in g.board):
