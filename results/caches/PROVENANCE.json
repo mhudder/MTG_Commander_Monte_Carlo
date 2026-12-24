@@ -1043,10 +1043,11 @@
     "verified": []
   },
   "ablation_cache_dathonlist_10-20_n15000_medblank.json": {
-    "built_at": "472ae0316d860350",
-    "built_commit": "ce283ae",
-    "built_utc": "2026-12-23T20:04:36Z",
+    "built_at": "20100a90f5dad156",
+    "built_commit": "9c24651",
+    "built_utc": "2026-12-24T20:08:34Z",
     "deck": "dathonlist",
+    "parts": 2,
     "superseded": [
       {
         "built_at": "1c290e9dca4700c7",
@@ -1156,6 +1157,13 @@
             "utc": "2026-12-23T15:21:12Z"
           }
         ]
+      },
+      {
+        "built_at": "472ae0316d860350",
+        "built_commit": "ce283ae",
+        "built_utc": "2026-12-23T20:04:36Z",
+        "deck": "dathonlist",
+        "verified": []
       }
     ],
     "verified": []
@@ -1222,9 +1230,9 @@
     ]
   },
   "ablation_cache_karlov_10-20_n15000_medblank.json": {
-    "built_at": "b5f603942ac9ad8c",
-    "built_commit": "ce283ae",
-    "built_utc": "2026-12-23T19:48:51Z",
+    "built_at": "73af38f7eb2bf741",
+    "built_commit": "9c24651",
+    "built_utc": "2026-12-24T19:48:28Z",
     "deck": "karlov",
     "superseded": [
       {
@@ -2095,14 +2103,21 @@
             "utc": "2026-12-23T15:21:11Z"
           }
         ]
+      },
+      {
+        "built_at": "b5f603942ac9ad8c",
+        "built_commit": "ce283ae",
+        "built_utc": "2026-12-23T19:48:51Z",
+        "deck": "karlov",
+        "verified": []
       }
     ],
     "verified": []
   },
   "ablation_cache_lorehold_10-20_n15000_medblank.json": {
-    "built_at": "7efcbef728015fe2",
-    "built_commit": "ce283ae",
-    "built_utc": "2026-12-23T19:51:24Z",
+    "built_at": "3f5d1cf760b889e7",
+    "built_commit": "9c24651",
+    "built_utc": "2026-12-24T20:02:42Z",
     "deck": "lorehold",
     "superseded": [
       {
@@ -3004,14 +3019,21 @@
             "utc": "2026-12-23T10:57:50Z"
           }
         ]
+      },
+      {
+        "built_at": "7efcbef728015fe2",
+        "built_commit": "ce283ae",
+        "built_utc": "2026-12-23T19:51:24Z",
+        "deck": "lorehold",
+        "verified": []
       }
     ],
     "verified": []
   },
   "ablation_cache_rendmaw_10-20_n15000_medblank.json": {
-    "built_at": "92ecf95e7c2e685b",
-    "built_commit": "ce283ae",
-    "built_utc": "2026-12-23T19:48:00Z",
+    "built_at": "b461510cc7bd8af8",
+    "built_commit": "9c24651",
+    "built_utc": "2026-12-24T19:50:59Z",
     "deck": "rendmaw",
     "superseded": [
       {
@@ -3951,14 +3973,21 @@
             "utc": "2026-12-23T15:21:11Z"
           }
         ]
+      },
+      {
+        "built_at": "92ecf95e7c2e685b",
+        "built_commit": "ce283ae",
+        "built_utc": "2026-12-23T19:48:00Z",
+        "deck": "rendmaw",
+        "verified": []
       }
     ],
     "verified": []
   },
   "ablation_cache_shilgengar_10-20_n15000_medblank.json": {
-    "built_at": "99e24f5206ce98ca",
-    "built_commit": "ce283ae",
-    "built_utc": "2026-12-23T19:47:49Z",
+    "built_at": "9c2d1fc796957e80",
+    "built_commit": "9c24651",
+    "built_utc": "2026-12-24T19:52:39Z",
     "deck": "shilgengar",
     "superseded": [
       {
@@ -4856,14 +4885,21 @@
             "utc": "2026-12-23T15:21:11Z"
           }
         ]
+      },
+      {
+        "built_at": "99e24f5206ce98ca",
+        "built_commit": "ce283ae",
+        "built_utc": "2026-12-23T19:47:49Z",
+        "deck": "shilgengar",
+        "verified": []
       }
     ],
     "verified": []
   },
   "ablation_cache_tivit_10-20_n15000_medblank.json": {
-    "built_at": "f93776bb9f632756",
-    "built_commit": "ce283ae",
-    "built_utc": "2026-12-23T19:49:16Z",
+    "built_at": "7e918c76d6e5e49a",
+    "built_commit": "9c24651",
+    "built_utc": "2026-12-24T19:50:41Z",
     "deck": "tivit",
     "superseded": [
       {
@@ -5818,6 +5854,13 @@
             "utc": "2026-12-23T15:21:11Z"
           }
         ]
+      },
+      {
+        "built_at": "f93776bb9f632756",
+        "built_commit": "ce283ae",
+        "built_utc": "2026-12-23T19:49:16Z",
+        "deck": "tivit",
+        "verified": []
       }
     ],
     "verified": []

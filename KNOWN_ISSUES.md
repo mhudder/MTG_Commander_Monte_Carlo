@@ -430,6 +430,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z375](#0z375) | BUILT / OPEN | **Seer's Sundial (azusa) is paid from spare mana only** (`sundial_pay`): draws are premium there, its {2} is what sinks it; about a blank, +0.006 to +0.008 |
 | [0z376](#0z376) | DONE / OPEN | **The code review**: `validate` could not fail; the old kill clock and 56 switches removed; games 9-25% faster; five small bugs (Soulherder, Vault 11, Jitte, Citadel, Venser) |
 | [0z377](#0z377) | FIXED / DONE | **A deck could be dealt another deck's combos**: 1-2% of the games late in a long run played differently, since §0z374. Fixed and pinned. Ablation forks a game at the first question the blank answers differently: same rows, faster |
+| [0z378](#0z378) | OPEN | **The seven tables rebuilt at `9c24651`** (azusa still to merge): opponents win with their own cards, so every deck wins 1 to 10 points less; no significant row changed sign. |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -31512,3 +31513,40 @@ tivit 92.7 -> 52.4 s, dathonlist 164 -> 74 s, on a machine doing other work.
 `tests/test_ablation_skip.py`, `test_baseline_store.py`. Some engine code asks for one
 fact at a time now, the cheap ones first, because sorting a hand by every field of its
 cards is a question the blank always answers differently: 250 games of 11 lists identical.
+
+<a id="0z378"></a>
+
+## 0z378. OPEN -- the seven tables rebuilt on opponents who win with their cards
+
+2026-12-24. Queue item 66, nine Sonnet legs at `9c24651` (dathonlist and azusa in two
+parts each), Python 3.13.18, numpy 2.5.3, N=15,000, from empty caches. AZUSA IS NOT MERGED YET: its
+first part is still running. The rebuild before it took 4h10 (§0z370). The moves are §0z374's (combos,
+finishers and win cards instead of a rolled kill turn) and, in azusa, §0z375's.
+
+| deck | T20 win rate, old | new | rows moved past both bars |
+|---|---|---|---|
+| karlov | 0.627 | 0.576 | 7 of 64 |
+| tivit | 0.632 | 0.555 | 3 of 64 |
+| rendmaw | 0.340 | 0.301 | 9 of 64 |
+| shilgengar | 0.501 | 0.443 | 2 of 61 |
+| lorehold | 0.488 | 0.426 | 5 of 65 |
+| dathonlist | 0.583 | 0.487 | 7 of 62 |
+| azusa | | not in yet | |
+
+**No row that was significant on both sides changed sign, in any of the six**, and the rows kept
+their size (0.92 to 1.02 of the old ones, by regression). "Past both bars" is a move larger
+than the two bars combined; about 5% of rows would show one by chance.
+
+What moved, with the reading that fits the change (games end sooner and to a card you can
+answer), none of them measured on its own:
+
+- **Slow engines fell**: dathonlist's Cultivate (+0.018 to +0.008) and Eidolon of Blossoms
+  (+0.007 to zero), rendmaw's Beastmaster Ascension (+0.026 to +0.021) and Coat of Arms
+  (+0.006 to zero).
+- **Early or board-wide cards rose**: rendmaw's Sakura-Tribe Elder (+0.002 to +0.008),
+  karlov's Soul Warden and Authority of the Consuls, lorehold's Land Tax, Ondu Inversion
+  and Olórin's Searing Light (each about +0.007).
+- **Two rows are below zero past their bar**: tivit's Coercive Portal (-0.0053 +-0.0031)
+  and karlov's Sensei's Divining Top (-0.0035 +-0.0029). Of some 440 rows about ten would
+  read below zero by chance if every card were a blank, so only the Portal, which was
+  already the bottom of its table, is evidence of a cut. A swap is the test (§0e).

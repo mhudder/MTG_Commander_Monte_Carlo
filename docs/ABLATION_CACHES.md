@@ -55,7 +55,7 @@ python -m tools.cache_manifest --write
 and only that deck.** `./tools/regen_tables.sh` still deletes every
 cache by default; `--resume` does not.
 
-Generated at `fe08b63`.
+Generated at `a0fdea0`.
 
 **9 caches tracked.** Each row below carries the fingerprint it was BUILT at and its state against the live one; the provenance of each is in `results/caches/NOTES.json`.
 
@@ -88,26 +88,26 @@ the fingerprint above mean anything.
 | cache | deck | cards | built at | built | state |
 |---|---|---|---|---|---|
 | `ablation_cache_azusa_10-20_n15000_medblank.json` | azusa | 58 | `5000f4e18d3ef355` | `ce283ae` | **SUSPECT** |
-| `ablation_cache_dathonlist_10-20_n15000_medblank.json` | dathonlist | 62 | `472ae0316d860350` | `ce283ae` | **SUSPECT** |
+| `ablation_cache_dathonlist_10-20_n15000_medblank.json` | dathonlist | 62 | `20100a90f5dad156` | `9c24651` | **CURRENT** |
 | `ablation_cache_house_10-20_n15000_medblank.json` | house | 62 | `de5675857fbc4741` | `0da151e` | **SUSPECT** |
-| `ablation_cache_karlov_10-20_n15000_medblank.json` | karlov | 64 | `b5f603942ac9ad8c` | `ce283ae` | **SUSPECT** |
-| `ablation_cache_lorehold_10-20_n15000_medblank.json` | lorehold | 65 | `7efcbef728015fe2` | `ce283ae` | **SUSPECT** |
-| `ablation_cache_rendmaw_10-20_n15000_medblank.json` | rendmaw | 64 | `92ecf95e7c2e685b` | `ce283ae` | **SUSPECT** |
-| `ablation_cache_shilgengar_10-20_n15000_medblank.json` | shilgengar | 64 | `99e24f5206ce98ca` | `ce283ae` | **SUSPECT** |
-| `ablation_cache_tivit_10-20_n15000_medblank.json` | tivit | 64 | `f93776bb9f632756` | `ce283ae` | **SUSPECT** |
+| `ablation_cache_karlov_10-20_n15000_medblank.json` | karlov | 64 | `73af38f7eb2bf741` | `9c24651` | **CURRENT** |
+| `ablation_cache_lorehold_10-20_n15000_medblank.json` | lorehold | 65 | `3f5d1cf760b889e7` | `9c24651` | **CURRENT** |
+| `ablation_cache_rendmaw_10-20_n15000_medblank.json` | rendmaw | 64 | `b461510cc7bd8af8` | `9c24651` | **CURRENT** |
+| `ablation_cache_shilgengar_10-20_n15000_medblank.json` | shilgengar | 64 | `9c2d1fc796957e80` | `9c24651` | **CURRENT** |
+| `ablation_cache_tivit_10-20_n15000_medblank.json` | tivit | 64 | `7e918c76d6e5e49a` | `9c24651` | **CURRENT** |
 | `ablation_cache_trostani_10-20_n15000_medblank.json` | trostani | 61 | `f14c8abaffff896a` | `bd9e7ae` | **SUSPENDED** |
 
 ### State of each cache
 
 - **`ablation_cache_azusa_10-20_n15000_medblank.json`** — SUSPECT. built at `5000f4e18d3ef355`, live is `365e60b1331330a9`. The fingerprint moved and nothing has checked whether the NUMBERS did. Run `tools/check_unchanged_decks.py` against a worktree at `ce283ae`; if bit-identical, record it with `python -m tools.cache_manifest --verified ablation_cache_azusa_10-20_n15000_medblank.json "..."`. Only regenerate if the baseline actually moved.
-- **`ablation_cache_dathonlist_10-20_n15000_medblank.json`** — SUSPECT. built at `472ae0316d860350`, live is `20100a90f5dad156`. The fingerprint moved and nothing has checked whether the NUMBERS did. Run `tools/check_unchanged_decks.py` against a worktree at `ce283ae`; if bit-identical, record it with `python -m tools.cache_manifest --verified ablation_cache_dathonlist_10-20_n15000_medblank.json "..."`. Only regenerate if the baseline actually moved.
+- **`ablation_cache_dathonlist_10-20_n15000_medblank.json`** — CURRENT. built at `20100a90f5dad156`, which is live.
 - **`ablation_cache_house_10-20_n15000_medblank.json`** — SUSPECT. built at `de5675857fbc4741`, live is `48cf82489177e518`. The fingerprint moved and nothing has checked whether the NUMBERS did. Run `tools/check_unchanged_decks.py` against a worktree at `0da151e`; if bit-identical, record it with `python -m tools.cache_manifest --verified ablation_cache_house_10-20_n15000_medblank.json "..."`. Only regenerate if the baseline actually moved.
   - verified at `3e5790e8ee4497ed` (`6995fb2`, 2026-12-20T04:20:27Z): Queue item 61 (§0z336): tools/ablation.py moved by note TEXT only -- five PARTLY_MODELLED strings reworded to drop removed switch names (nylea_any_land; serenity/despair/ruins_etb_returns; teferi_full) and two comments; the old and new files parse to the same AST with string constants blanked, 1157 strings each, 5 differing, all notes. The table re-rendered from this cache, differs from the committed table ONLY in the note lines named (no numeric row touched), and was replaced with the re-render. No simulation code moved; no rebuild (§0z27).
-- **`ablation_cache_karlov_10-20_n15000_medblank.json`** — SUSPECT. built at `b5f603942ac9ad8c`, live is `73af38f7eb2bf741`. The fingerprint moved and nothing has checked whether the NUMBERS did. Run `tools/check_unchanged_decks.py` against a worktree at `ce283ae`; if bit-identical, record it with `python -m tools.cache_manifest --verified ablation_cache_karlov_10-20_n15000_medblank.json "..."`. Only regenerate if the baseline actually moved.
-- **`ablation_cache_lorehold_10-20_n15000_medblank.json`** — SUSPECT. built at `7efcbef728015fe2`, live is `3f5d1cf760b889e7`. The fingerprint moved and nothing has checked whether the NUMBERS did. Run `tools/check_unchanged_decks.py` against a worktree at `ce283ae`; if bit-identical, record it with `python -m tools.cache_manifest --verified ablation_cache_lorehold_10-20_n15000_medblank.json "..."`. Only regenerate if the baseline actually moved.
-- **`ablation_cache_rendmaw_10-20_n15000_medblank.json`** — SUSPECT. built at `92ecf95e7c2e685b`, live is `b461510cc7bd8af8`. The fingerprint moved and nothing has checked whether the NUMBERS did. Run `tools/check_unchanged_decks.py` against a worktree at `ce283ae`; if bit-identical, record it with `python -m tools.cache_manifest --verified ablation_cache_rendmaw_10-20_n15000_medblank.json "..."`. Only regenerate if the baseline actually moved.
-- **`ablation_cache_shilgengar_10-20_n15000_medblank.json`** — SUSPECT. built at `99e24f5206ce98ca`, live is `9c2d1fc796957e80`. The fingerprint moved and nothing has checked whether the NUMBERS did. Run `tools/check_unchanged_decks.py` against a worktree at `ce283ae`; if bit-identical, record it with `python -m tools.cache_manifest --verified ablation_cache_shilgengar_10-20_n15000_medblank.json "..."`. Only regenerate if the baseline actually moved.
-- **`ablation_cache_tivit_10-20_n15000_medblank.json`** — SUSPECT. built at `f93776bb9f632756`, live is `7e918c76d6e5e49a`. The fingerprint moved and nothing has checked whether the NUMBERS did. Run `tools/check_unchanged_decks.py` against a worktree at `ce283ae`; if bit-identical, record it with `python -m tools.cache_manifest --verified ablation_cache_tivit_10-20_n15000_medblank.json "..."`. Only regenerate if the baseline actually moved.
+- **`ablation_cache_karlov_10-20_n15000_medblank.json`** — CURRENT. built at `73af38f7eb2bf741`, which is live.
+- **`ablation_cache_lorehold_10-20_n15000_medblank.json`** — CURRENT. built at `3f5d1cf760b889e7`, which is live.
+- **`ablation_cache_rendmaw_10-20_n15000_medblank.json`** — CURRENT. built at `b461510cc7bd8af8`, which is live.
+- **`ablation_cache_shilgengar_10-20_n15000_medblank.json`** — CURRENT. built at `9c2d1fc796957e80`, which is live.
+- **`ablation_cache_tivit_10-20_n15000_medblank.json`** — CURRENT. built at `7e918c76d6e5e49a`, which is live.
 - **`ablation_cache_trostani_10-20_n15000_medblank.json`** — SUSPENDED. built at `f14c8abaffff896a`, live is `3083676b3b380b67`, and the deck is SUSPENDED (`edhmc/registry.py`): the owner, 2026-10-08: out of every review and re-measure for the near future. Table as rebuilt at bd9e7ae (§0z119). Its numbers describe `bd9e7ae`, not HEAD. Unsuspend it before trusting or resuming onto this cache.
 
 ## What each fingerprint covers
