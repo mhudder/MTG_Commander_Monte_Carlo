@@ -27,7 +27,7 @@ from multiprocessing import Pool
 
 import numpy as np
 
-from diagnostics.run_answer_worth import answers_in
+from diagnostics.archive.run_answer_worth import answers_in
 from diagnostics.run_shared_code_shift import parse_cfg
 from edhmc.registry import ACTIVE, DECKS as REGISTRY
 

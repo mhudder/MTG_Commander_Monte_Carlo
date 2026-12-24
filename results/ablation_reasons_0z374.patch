@@ -1,8 +1,6 @@
-diff --git a/tools/ablation.py b/tools/ablation.py
-index 406e2f6..aa5a93d 100644
---- a/tools/ablation.py
-+++ b/tools/ablation.py
-@@ -1550,8 +1550,7 @@ PARTLY_MODELLED = {
+--- a/tools/card_notes.py
++++ b/tools/card_notes.py
+@@ -1364,8 +1364,7 @@
              "other entry (the ultimate, Avacyn, Sun Titan's and the other "
              "returns) since §0z252. It is NOT held: it enters when it is cast "
              "or returned, piece out or not. With no piece it takes an engine "
@@ -12,7 +10,7 @@ index 406e2f6..aa5a93d 100644
          "Angel of the Ruins":
              "MODELLED: the 5/7 flying artifact creature, and Plainscycling "
              "{2} (`engine.cycle_step`, §0z226: cycled for a Plains card when "
-@@ -1562,7 +1561,7 @@ PARTLY_MODELLED = {
+@@ -1376,7 +1375,7 @@
              "item 24, and on every other entry since §0z252. It is NOT held: "
              "it enters when it is cast or returned, piece out or not. With no "
              "piece it takes the pod's engine artifacts and enchantments "
@@ -21,7 +19,7 @@ index 406e2f6..aa5a93d 100644
          "Angelic Arbiter":
              "MODELLED: the 5/6 flier. NOT: 'Each opponent who cast a spell "
              "this turn can't attack; each who attacked can't cast spells'. "
-@@ -1622,18 +1621,15 @@ PARTLY_MODELLED = {
+@@ -1436,18 +1435,15 @@
  # POD_V4 IS THE DEFAULT POD (§0z140), and these cards left KNOWN_BLIND with it.
  # One reason per mechanism, so the 39 rows say one thing each way (§0u).
  ROUTE_ANSWER_REASON = (
@@ -47,7 +45,7 @@ index 406e2f6..aa5a93d 100644
      "at its real cost and tempo. NOT, by policy: the pod's other spells (its "
      "creatures, draw and ramp). A floor.")
  ATTACK_TAX_REASON = (
-@@ -1687,9 +1683,7 @@ _POD_V4_PARTLY = {
+@@ -1501,9 +1497,7 @@
                       "MODELLED since §0z347 (a row measured before it is a "
                       "blank's): each creature of yours that enters destroys "
                       "an artifact or enchantment, a kill route's piece "

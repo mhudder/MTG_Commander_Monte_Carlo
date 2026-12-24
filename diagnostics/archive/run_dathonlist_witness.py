@@ -14,7 +14,7 @@ differ.
 """
 import sys
 
-from diagnostics import run_dathonlist_lock as LOCK
+from diagnostics.archive import run_dathonlist_lock as LOCK
 
 ARMS = {"default": {}, "return_by_row=True": {"return_by_row": True}}
 

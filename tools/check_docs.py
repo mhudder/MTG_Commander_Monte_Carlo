@@ -246,7 +246,11 @@ def check_commands_exist(docs: dict[str, str]) -> Result:
             parts = mod.split(".")
             target = os.path.join(*parts) + ".py"
             pkg = os.path.join(*parts, "__init__.py")
-            if not (os.path.isfile(target) or os.path.isfile(pkg)):
+            # A script that finished its question moved to the archive (§0z376).
+            old = os.path.join("diagnostics", "archive", parts[-1] + ".py")
+            if not (os.path.isfile(target) or os.path.isfile(pkg)
+                    or parts[0] in ("diagnostics", "tools")
+                    and os.path.isfile(old)):
                 bad.append(f"{path}: python -m {mod}")
     return Result("every `python -m` command in the docs resolves",
                   not bad, "; ".join(sorted(set(bad))))

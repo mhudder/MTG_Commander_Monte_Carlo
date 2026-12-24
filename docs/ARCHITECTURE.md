@@ -52,7 +52,9 @@ Read this before changing code: what else a change touches.
                           (tier 2, --smoke)? A blind card must play IDENTICALLY to a
                           matched blank under CRN (§0z66)
    ─ deferrals.py         where a main phase holds a spell back (§0z165)
-   ─ compare_decks.py / fit_pod.py / tutor_policy.py / build_tivit_xlsx.py   older one-purpose tools
+   ─ card_notes.py        what the engines do with each card: the notes a table prints.
+                          Data, in no fingerprint (§0z376)
+   ─ tutor_policy.py   an older one-purpose tool
    ─ regen_tables.sh      every deck's table at the common N, in series
    ─ rebuild_deck.sh      ONE deck's table, as one leg of a parallel rebuild: checks
                           out a commit, rebuilds, stamps a provenance SHARD, pushes

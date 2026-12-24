@@ -686,6 +686,11 @@ def render_commands() -> str:
             mut = "yes" if implements_mutate(os.path.join(d, name + ".py")) else ""
             w(f"| `python -m {d}.{name}` | {mut} | {doc[:110]} |")
         w("")
+    archived = [f for f in os.listdir(os.path.join("diagnostics", "archive"))
+                if f.endswith(".py") and f != "__init__.py"]
+    w(f"{len(archived)} finished scripts are in `diagnostics/archive/`, kept as "
+      f"a record and not kept working (its `__init__.py` says how to run one).")
+    w("")
     shell = sorted(f for f in os.listdir("tools") if f.endswith(".sh")) \
         if os.path.isdir("tools") else []
     for f in shell:
