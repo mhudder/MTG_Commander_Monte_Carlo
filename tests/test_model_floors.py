@@ -134,6 +134,7 @@ def play(deck_name, nothing, n, clock=None):
     cfg = dict(DEFAULT_CFG, turns=20, watch=frozenset())
     if _INNER[0] is not _REAL_SEAT:
         clock = AIMED_CLOCK
+        cfg["pod_card_kills"] = False      # the pod that has a clock, §0z374
     if clock is not None:
         cfg["threat_clock_shift"] = clock
     sim = DECKS[deck_name].sim

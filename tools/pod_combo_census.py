@@ -344,6 +344,37 @@ def win_of(card):
     return None
 
 
+# A card that turns over: EDHREC does not say which side its combo is of. The
+# side is read off the card: () its front, None one no opponent here is seen to
+# turn, else the mana and the needs of turning it (left out of a combo whose own
+# mana has them already). `build` raises on a card this does not name.
+TURNED = {
+    "Aang, Swift Savior": (),                    # its airbend, on the front
+    "Sephiroth, Fabled SOLDIER": (),             # its drain, on the front
+    "Avatar Aang": None,                         # all four bends in one turn
+    "Kefka, Court Mage": ("{8}", ()),            # "an opponent loses life"
+    "Terra, Magical Adept": ("{4}{R}{G}", ("awake",)),       # the Saga
+    "Poppet Stitcher": ("", ("bodies", 3)),      # upkeep, three tokens
+}
+
+
+def turned(cards, turns, pre, mana, needs):
+    """(mana, needs) with the turning over paid, or None."""
+    text = " ".join(line for _z, line in pre)
+    for c in cards:
+        if c not in turns or TURNED[c] == ():
+            continue
+        if TURNED[c] is None:
+            return None
+        cost, need = TURNED[c]
+        if cost and cost in text:
+            continue
+        mana += mana_of(cost)
+        if need:
+            needs += ((need[0], c) if need[0] == "awake" else need,)
+    return mana, tuple(dict.fromkeys(needs))
+
+
 def build():
     """(combos, tutors, wins, report)"""
     from edhmc.decks._pod_decks import CARDS, DECKS
@@ -353,6 +384,8 @@ def build():
              for b in DECKS for d in DECKS[b]]
     with open(SNAPSHOT) as f:
         rows = json.load(f)["combos"]
+    texts = list(D.scryfall(names))
+    turns = {front(c["name"]) for c in texts if c.get("layout") == "transform"}
     combos, why = [], collections.Counter()
     for _id, cards, results, pre in rows:
         cards = [front(c) for c in cards]
@@ -367,16 +400,25 @@ def build():
             why["unread, by decks"] += used
             why["? " + re.sub(r"\W+", " ", got)[:60]] += used
             continue
+        where, mana, needs = got
+        unnamed = (turns & set(cards)) - set(TURNED)
+        if unnamed:
+            raise SystemExit(f"name the side its combo is of in TURNED: "
+                             f"{sorted(unnamed)}")
+        got = turned(cards, turns, pre, mana, needs)
+        if got is None:
+            why["a side nobody turns"] += 1
+            continue
+        mana, needs = got
         why["read"] += 1
         why["read, by decks"] += used
-        where, mana, needs = got
         combos.append((tuple((real[n], z) for n, z in where), mana,
                        tuple((w, real[a[0]]) if w in ("awake", "head") else (w, *a)
                              for w, *a in needs), what))
     tutors, wins = {}, {}
     tutoring = {c[0] for c in CARDS if any(
         "tutor" in e for e in c[5])}
-    for card in D.scryfall(names):
+    for card in texts:
         n = real.get(front(card["name"]))
         if n is None:
             continue

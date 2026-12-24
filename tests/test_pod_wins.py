@@ -2,7 +2,7 @@
 """An opponent wins with the cards it holds (queue item 65, §0z374).
 
     python -m tests.test_pod_wins
-    python -m tests.test_pod_wins --mutate    # 19 mutations, exact
+    python -m tests.test_pod_wins --mutate    # 20 mutations, exact
 
 Opponent 0 holds the cards a case names; its combos are those EDHREC lists of
 just these cards (`arm`). Mana is a count of lands, of any colour.
@@ -10,7 +10,7 @@ just these cards (`arm`). Mana is a count of lands, of any colour.
 CASES
   A  the census: every combo a deck has is of its cards, and the reader takes
      zones, mana, a tapped creature and a land drop, and refuses a card it
-     cannot name
+     cannot name; a card that turns over pays for it once
   B  Exquisite Blood out, Sanguine Bond in hand: at 5 lands everybody else is
      dead, at 4 nobody. With Teferi's Protection live you are not
   C  Hidetsugu needs to tap: not the turn it enters, then yes
@@ -39,6 +39,7 @@ CASES
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   any card is in any combo                 -> A
+  a card has one side                      -> A
   Teferi's Protection stops nothing        -> B
   a creature need not be awake             -> C
   you never counter                        -> D
@@ -148,8 +149,12 @@ def run_cases():
         (["Carrion Feeder"], [[["B"], "All permanents on the battlefield "
                                "(Persist Creature without a -1/-1 counter on "
                                "it on the battlefield)."]]))]
-    check("A the census", (ok, found > 100, read[:2], type(read[2])), (
-        180, True, [
+    kefka, terra = "Kefka, Court Mage", "Terra, Magical Adept"
+    turn = [CENSUS.turned([c], {c}, pre, 0, ()) for c, pre in (
+        (kefka, []), ("Avatar Aang", []), (terra, []),
+        (terra, [[["M"], "{4}{R}{G} available"]]))]
+    check("A the census", (turn, ok, found > 100, read[:2], type(read[2])), (
+        [(8, ()), None, (6, (("awake", terra),)), (0, ())], 180, True, [
             ((("Krenko, Mob Boss", "B"), ("Umbral Mantle", "B")), 3,
              (("awake", "Krenko, Mob Boss"),)),
             ((("Scapeshift", "H"),), 0, (("drop",),))], str))
@@ -354,6 +359,9 @@ def mutate():
         return True
     muts = {
         "any card is in any combo": ("A", W, "of_deck", of_deck),
+        "a card has one side": ("A", CENSUS, "turned",
+                                lambda cards, turns, pre, mana, needs:
+                                (mana, needs)),
         "Teferi's Protection stops nothing": ("B", OPP, "teferi_saves", no),
         "a creature need not be awake": ("C", W, "met", met),
         "you never counter": ("D", W, "you_counter", no),
