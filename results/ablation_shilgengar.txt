@@ -1,9 +1,9 @@
 
 Horizons: (10, 20).  N = 15,000 paired games per card, seeds 5000..19999.
 All figures are paired differences with 95% CIs.
-BASELINE: the list as staged wins 0.1157 at T10, 0.5009 at T20. Row SIZES are relative to it; signs carry (§0z195).
+BASELINE: the list as staged wins 0.1002 at T10, 0.4433 at T20. Row SIZES are relative to it; signs carry (§0z195).
 
-NOISE FLOOR: the median win-rate CI half-width over this deck is +-0.0028.
+NOISE FLOOR: the median win-rate CI half-width over this deck is +-0.0026.
 Two cards closer together than that are not ranked by this table, however their
 point estimates happen to fall. Halving it costs FOUR TIMES the games.
 Rows are listed by win rate at T20, the objective; inside the noise
@@ -28,99 +28,105 @@ list of names to ablate() to score a package together.
 MODEL-EVALUATED — a low score is evidence about the card
 ====================================================================================
 card                                    damage T10          damage T20             win rate    signal
-Lyra Dawnbringer                      +1.63+-0.13         +2.32+-0.19        +0.0352+-0.0034      both
+Lyra Dawnbringer                      +1.58+-0.13         +2.44+-0.21        +0.0340+-0.0032      both
       THREAT-SENSITIVE (§0z194): this row rests partly on the card's hand-typed
       threat, which is how the table sees it, not the pilot's choice. 8 -> 5 moves
       it +0.0028; 8 -> 11 moves it -0.0035 (T20 win rate, N=15,000 paired).
-Archangel of Thune                    +1.58+-0.14         +1.72+-0.18        +0.0281+-0.0033      both
+Archangel of Thune                    +1.50+-0.14         +1.83+-0.19        +0.0298+-0.0032      both
       THREAT-SENSITIVE (§0z194): this row rests partly on the card's hand-typed
       threat, which is how the table sees it, not the pilot's choice. 8 -> 11
       moves it -0.0036 (T20 win rate, N=15,000 paired).
-Sol Ring                              +2.39+-0.19         +2.39+-0.24        +0.0242+-0.0037      both
-Emeria's Call // Emeria, Shattered Skyclave        +1.04+-0.14         +1.54+-0.21        +0.0211+-0.0033      both
-Avacyn, Angel of Hope                 +1.08+-0.11         +1.57+-0.17        +0.0209+-0.0030      both
-Orzhov Signet                         +1.33+-0.15         +1.56+-0.21        +0.0175+-0.0034      both
-Righteous Valkyrie                    +1.01+-0.12         +1.15+-0.17        +0.0165+-0.0031      both
-Massacre Wurm                         +1.81+-0.12         +1.80+-0.17        +0.0165+-0.0031      both
-Talisman of Hierarchy                 +1.39+-0.15         +1.61+-0.21        +0.0155+-0.0034      both
-Mind Stone                            +1.02+-0.14         +1.22+-0.20        +0.0152+-0.0033      both
-Fellwar Stone                         +1.32+-0.15         +1.43+-0.21        +0.0142+-0.0033      both
-Arcane Signet                         +1.10+-0.15         +1.24+-0.20        +0.0130+-0.0033      both
-Sun Titan                             +0.62+-0.07         +0.97+-0.12        +0.0128+-0.0024      both
-Marble Diamond                        +1.15+-0.14         +1.27+-0.20        +0.0125+-0.0032      both
-Kokusho, the Evening Star             +1.17+-0.10         +1.28+-0.16        +0.0124+-0.0028      both
+Sol Ring                              +2.31+-0.19         +2.39+-0.24        +0.0242+-0.0034      both
+Avacyn, Angel of Hope                 +0.88+-0.10         +1.35+-0.16        +0.0197+-0.0027      both
+Emeria's Call // Emeria, Shattered Skyclave        +0.86+-0.14         +1.40+-0.21        +0.0193+-0.0032      both
+Massacre Wurm                         +1.91+-0.13         +1.74+-0.18        +0.0180+-0.0028      both
+Righteous Valkyrie                    +0.89+-0.12         +0.92+-0.22        +0.0157+-0.0029      both
+Talisman of Hierarchy                 +1.28+-0.15         +1.46+-0.21        +0.0155+-0.0032      both
+Orzhov Signet                         +1.19+-0.14         +1.36+-0.21        +0.0143+-0.0032      both
+Resplendent Angel                     +0.95+-0.11         +0.96+-0.17        +0.0137+-0.0029      both
+Sun Titan                             +0.65+-0.07         +1.08+-0.13        +0.0137+-0.0024      both
+Mind Stone                            +0.85+-0.13         +1.11+-0.20        +0.0135+-0.0031      both
+Fellwar Stone                         +1.22+-0.14         +1.36+-0.20        +0.0133+-0.0031      both
+Giada, Font of Hope                   +0.81+-0.12         +0.94+-0.18        +0.0124+-0.0028      both
+Kokusho, the Evening Star             +1.20+-0.10         +1.38+-0.16        +0.0123+-0.0027      both
       THREAT-SENSITIVE (§0z194): this row rests partly on the card's hand-typed
       threat, which is how the table sees it, not the pilot's choice. 8.5 -> 5.5
       moves it -0.0029; 8.5 -> 11.5 moves it +0.0039 (T20 win rate, N=15,000
       paired).
-Giada, Font of Hope                   +1.01+-0.12         +1.07+-0.18        +0.0121+-0.0031      both
-Resplendent Angel                     +0.98+-0.11         +0.82+-0.16        +0.0116+-0.0030      both
-Requiem Angel                         +0.80+-0.08         +1.04+-0.13        +0.0114+-0.0024      both
-Twilight Shepherd                     +0.59+-0.07         +1.00+-0.13        +0.0113+-0.0024      both
-Blood Artist                          +0.75+-0.10         +0.82+-0.15        +0.0101+-0.0027      both
-Bishop of Wings                       +0.45+-0.08         +0.56+-0.12        +0.0101+-0.0025      both
-Flawless Maneuver                     +0.93+-0.11         +1.05+-0.17        +0.0096+-0.0028      both
-Herald of War                         +0.66+-0.08         +0.82+-0.13        +0.0088+-0.0025      both
-Zulaport Cutthroat                    +0.78+-0.09         +0.75+-0.13        +0.0078+-0.0023      both
-      THREAT-SENSITIVE (§0z194): this row rests partly on the card's hand-typed
-      threat, which is how the table sees it, not the pilot's choice. 6 -> 9 moves
-      it +0.0031 (T20 win rate, N=15,000 paired).
-Lyra, Archangel of Dawn               +0.95+-0.12         +0.79+-0.16        +0.0074+-0.0030      both
-Phyrexian Arena                       +0.42+-0.11         +0.56+-0.17        +0.0073+-0.0031      both
-Black Market Connections              +1.82+-0.17         +1.18+-0.20        +0.0071+-0.0033      both
+Blood Artist                          +0.78+-0.11         +0.98+-0.16        +0.0123+-0.0027      both
+Arcane Signet                         +1.10+-0.15         +1.26+-0.21        +0.0114+-0.0031      both
+Marble Diamond                        +0.97+-0.14         +1.21+-0.21        +0.0113+-0.0031      both
+Requiem Angel                         +0.70+-0.07         +0.98+-0.12        +0.0113+-0.0023      both
+Twilight Shepherd                     +0.54+-0.07         +0.89+-0.12        +0.0111+-0.0022      both
+Bishop of Wings                       +0.49+-0.08         +0.64+-0.12        +0.0109+-0.0023      both
+Revel in Riches                       +0.21+-0.07         +0.18+-0.13        +0.0103+-0.0022      both
+Flawless Maneuver                     +0.86+-0.11         +0.87+-0.16        +0.0091+-0.0026      both
+Herald of War                         +0.63+-0.08         +0.70+-0.12        +0.0087+-0.0024      both
+Black Market Connections              +1.59+-0.16         +1.11+-0.20        +0.0085+-0.0030      both
       THREAT-SENSITIVE (§0z194): this row rests partly on the card's hand-typed
       threat, which is how the table sees it, not the pilot's choice. 6.5 -> 9.5
       moves it +0.0043 (T20 win rate, N=15,000 paired). The move could carry it
       across zero.
-Reya Dawnbringer                      +0.22+-0.04         +0.38+-0.09        +0.0070+-0.0017      both
-Wayfarer's Bauble                     +0.68+-0.12         +0.78+-0.17        +0.0068+-0.0028      both
-Revel in Riches                       +0.28+-0.07         +0.13+-0.13        +0.0065+-0.0023       win
-Speaker of the Heavens                +0.31+-0.09         +0.35+-0.12        +0.0062+-0.0022      both
-Grim Haruspex                         +0.33+-0.08         +0.36+-0.14        +0.0051+-0.0025      both
-Pitiless Plunderer                    +0.19+-0.07         +0.33+-0.13        +0.0045+-0.0024      both
-Emeria Shepherd                       +0.34+-0.05         +0.37+-0.10        +0.0038+-0.0021      both
-Midnight Reaper                       +0.42+-0.09         +0.39+-0.14        +0.0036+-0.0026      both
-Youthful Valkyrie                     +0.56+-0.09         +0.46+-0.13        +0.0035+-0.0025      both
-Dark Prophecy                         +0.09+-0.05         +0.12+-0.11        +0.0031+-0.0022      both
-Priest of Fell Rites                  +0.32+-0.08         +0.36+-0.13        +0.0027+-0.0025      both
-Skullclamp                            +0.10+-0.07         +0.05+-0.11        +0.0007+-0.0019        --
-Bloodghast                            +0.31+-0.08         +0.18+-0.13        -0.0008+-0.0024       dmg
-Viscera Seer                          -0.05+-0.08         -0.12+-0.12        -0.0011+-0.0021       dmg
+Wayfarer's Bauble                     +0.54+-0.10         +0.69+-0.17        +0.0078+-0.0026      both
+Phyrexian Arena                       +0.36+-0.11         +0.43+-0.17        +0.0069+-0.0028      both
+Speaker of the Heavens                +0.26+-0.08         +0.33+-0.12        +0.0069+-0.0021      both
+Emeria Shepherd                       +0.34+-0.05         +0.38+-0.28        +0.0065+-0.0019      both
+Zulaport Cutthroat                    +0.78+-0.09         +0.68+-0.14        +0.0062+-0.0023      both
+      THREAT-SENSITIVE (§0z194): this row rests partly on the card's hand-typed
+      threat, which is how the table sees it, not the pilot's choice. 6 -> 9 moves
+      it +0.0031 (T20 win rate, N=15,000 paired).
+Lyra, Archangel of Dawn               +0.80+-0.12         +0.62+-0.16        +0.0057+-0.0028      both
+Youthful Valkyrie                     +0.54+-0.09         +0.54+-0.14        +0.0045+-0.0024      both
+Priest of Fell Rites                  +0.31+-0.08         +0.48+-0.14        +0.0045+-0.0023      both
+Pitiless Plunderer                    +0.15+-0.07         +0.22+-0.12        +0.0045+-0.0022      both
+Midnight Reaper                       +0.38+-0.09         +0.24+-0.29        +0.0044+-0.0024       win
+Reya Dawnbringer                      +0.21+-0.04         +0.33+-0.08        +0.0035+-0.0016      both
+Grim Haruspex                         +0.22+-0.08         +0.19+-0.13        +0.0029+-0.0024      both
+Dark Prophecy                         +0.09+-0.05         +0.15+-0.10        +0.0018+-0.0019       dmg
+Skullclamp                            +0.06+-0.06         +0.06+-0.10        +0.0005+-0.0017        --
+Bloodghast                            +0.20+-0.08         +0.16+-0.13        -0.0004+-0.0023       dmg
+Viscera Seer                          -0.12+-0.08         -0.17+-0.12        -0.0004+-0.0020       dmg
 
 ====================================================================================
 PARTLY MODELLED — a HIGH score is evidence; a LOW score is NOT.
 Every gap below UNDERSTATES, so these rows are floors. NEVER CUT ON ONE.
 ====================================================================================
 card                                    damage T10          damage T20             win rate    signal
-Serra's Emissary                      +1.57+-0.12         +2.57+-0.20        +0.0355+-0.0033      both
+Serra's Emissary                      +1.56+-0.12         +2.60+-0.20        +0.0362+-0.0032      both
       MODELLED: the 7/7 flier, and protection from the chosen card type as
       `emissary_type` 'Creature' (§0z84): the pod's creatures cannot block yours
       and their combat damage does not reach you. A combat kill is an attack by
       those creatures (§0z346), so it is stopped too. NOT: a drain or a combo,
       rightly.
-Elesh Norn, Grand Cenobite            +1.64+-0.13         +2.28+-0.20        +0.0329+-0.0034      both
+Angel of Suffering                    +1.17+-0.12         +1.67+-0.18        +0.0314+-0.0032      both
+      MODELLED (§0z135): every point of damage dealt to you -- the pod's combat,
+      painlands, Midnight Reaper -- prevented, and twice it milled
+      (`engine.damage_you`). NOT: life LOSS and life payments. A floor.
+Elesh Norn, Grand Cenobite            +1.51+-0.13         +2.06+-0.19        +0.0309+-0.0032      both
       MODELLED: +2/+2 to your other creatures, the commander included (§0z151),
       and -2/-2 killing the pod's bodies of toughness 2 or less as she enters and
       at each upkeep (`minus_two_pod`). Its survivors keep the -2/-2 in every
       block and attack (`pod_pt_shift`, §0z268).
-Angel of Suffering                    +1.24+-0.12         +1.70+-0.17        +0.0301+-0.0032      both
-      MODELLED (§0z135): every point of damage dealt to you -- the pod's combat,
-      painlands, Midnight Reaper -- prevented, and twice it milled
-      (`engine.damage_you`). NOT: life LOSS and life payments. A floor.
-Smothering Tithe                      +1.48+-0.16         +1.71+-0.22        +0.0211+-0.0034      both
+Smothering Tithe                      +1.36+-0.16         +1.64+-0.22        +0.0204+-0.0032      both
       MODELLED (§0z246, item 52): each opponent's draw step -- every turn, its
       first included (103.8c) -- and whether it pays the {2}, from what it has
       left over after its turn's spending and the mana it keeps up for yours.
       Draws of its own spells and engines count too (§0z348); lorehold's draws you
       force (Reforge the Soul) are never paid, the owner's 2026-10-22 call, a
       small ceiling.
-Angel of Serenity                     +0.58+-0.07         +1.17+-0.13        +0.0193+-0.0027      both
+Angel of Serenity                     +0.59+-0.07         +1.21+-0.15        +0.0182+-0.0025      both
       MODELLED: the 5/6 flier, and its ETB at up to three of the pod's creatures
       -- a census answer since §0z263 (`opponents.ANSWERS`; §0z255 read it by
       hand), on its cast and on every other entry (§0z349). NOT: the graveyard
       half, never taken in a deck that reanimates (a policy); the return to hand
       tied to the Angel leaving. A floor.
-Angel of the Ruins                    +0.86+-0.10         +1.44+-0.17        +0.0186+-0.0030      both
+Agadeem's Awakening // Agadeem, the Undercrypt        +0.87+-0.13         +1.31+-0.21        +0.0171+-0.0032      both
+      MODELLED: the back face, played as a land; the front face (§0z248,
+      `agadeem_x`): creatures of different mana values X or less from your
+      graveyard, X the largest the mana affords above the ultimate's reserve. NOT:
+      a pilot casting it to hold a land drop back, or X chosen below the largest.
+      A floor.
+Angel of the Ruins                    +0.81+-0.10         +1.29+-0.17        +0.0171+-0.0028      both
       MODELLED: the 5/7 flying artifact creature, and Plainscycling {2}
       (`engine.cycle_step`, §0z226: cycled for a Plains card when the hand holds
       no land and the Angel cannot be cast next turn), and its ETB, 'exile up to
@@ -128,20 +134,7 @@ Angel of the Ruins                    +0.86+-0.10         +1.44+-0.17        +0.
       artifacts and enchantments (`opponents.ANSWERS`) -- on its cast since item
       24, and on every other entry since §0z252. It is NOT held: it enters when it
       is cast or returned (§0z344).
-Agadeem's Awakening // Agadeem, the Undercrypt        +0.97+-0.13         +1.36+-0.21        +0.0170+-0.0034      both
-      MODELLED: the back face, played as a land; the front face (§0z248,
-      `agadeem_x`): creatures of different mana values X or less from your
-      graveyard, X the largest the mana affords above the ultimate's reserve. NOT:
-      a pilot casting it to hold a land drop back, or X chosen below the largest.
-      A floor.
-Angel of Despair                      +0.58+-0.07         +0.97+-0.13        +0.0134+-0.0025      both
-      MODELLED: the 5/5 flier, and 'When this creature enters, destroy target
-      permanent' as an answer (`opponents.ANSWERS`, Vindicate's rule) -- on its
-      cast since item 24, and on every other entry (the ultimate, Avacyn, Sun
-      Titan's and the other returns) since §0z252. It is NOT held: it enters when
-      it is cast or returned, and takes one of the opponents' creatures or
-      permanents (§0z344, §0z349).
-Teferi's Protection                   +0.53+-0.08         +0.96+-0.15        +0.0126+-0.0026      both
+Teferi's Protection                   +0.58+-0.09         +1.05+-0.16        +0.0141+-0.0025      both
       MODELLED (§0z262): its whole round -- your life cannot change (the pod's
       kills by drain or combat, its attacks and chip damage), and your permanents
       are phased out of its removal and wraths -- on the owner's policy: cast at a
@@ -150,14 +143,35 @@ Teferi's Protection                   +0.53+-0.08         +0.96+-0.15        +0.
       each a small ceiling: your phased-out permanents' own triggers that round
       still fire, and your life GAIN that round is not stopped; a combo kill is
       not stopped, rightly.
-Wrath of God                          +0.40+-0.08         +0.78+-0.15        +0.0112+-0.0027      both
+Wrath of God                          +0.45+-0.08         +0.99+-0.16        +0.0130+-0.0026      both
       SYMMETRIC WIPE. Your half is faithful (destroyed through destroy(),
       honouring indestructible from this card's oracle text, §0z10); the
       opponents' half kills their bodies (§0z132, each a death the payoffs hear)
       and, since POD_V4 is the default (§0z140), takes what its text takes of
       their other permanents (§0z344). The COST is modelled and the BENEFIT is an
       estimate.
-Swords to Plowshares                  +0.33+-0.09         +0.82+-0.16        +0.0101+-0.0029      both
+Angel of Despair                      +0.49+-0.06         +0.79+-0.12        +0.0101+-0.0022      both
+      MODELLED: the 5/5 flier, and 'When this creature enters, destroy target
+      permanent' as an answer (`opponents.ANSWERS`, Vindicate's rule) -- on its
+      cast since item 24, and on every other entry (the ultimate, Avacyn, Sun
+      Titan's and the other returns) since §0z252. It is NOT held: it enters when
+      it is cast or returned, and takes one of the opponents' creatures or
+      permanents (§0z344, §0z349).
+Vindicate                             +0.42+-0.09         +0.80+-0.16        +0.0096+-0.0026      both
+      MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
+      its text can hit (`opponents.ANSWERS`, derived from the removal census), for
+      good: first a card of a combo that is most of the way there, else its
+      engine, permanent or creature; it is held until such a card is out, and an
+      instant answers a combo as it goes off. A plain body is never worth the card
+      (measured, §0z371).
+Utter End                             +0.46+-0.08         +0.59+-0.36        +0.0095+-0.0025      both
+      MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
+      its text can hit (`opponents.ANSWERS`, derived from the removal census), for
+      good: first a card of a combo that is most of the way there, else its
+      engine, permanent or creature; it is held until such a card is out, and an
+      instant answers a combo as it goes off. A plain body is never worth the card
+      (measured, §0z371).
+Swords to Plowshares                  +0.38+-0.11         +0.85+-0.17        +0.0094+-0.0028      both
       MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
       its text can hit (`opponents.ANSWERS`, derived from the removal census), for
       good: first a card of a combo that is most of the way there, else its
@@ -165,81 +179,67 @@ Swords to Plowshares                  +0.33+-0.09         +0.82+-0.16        +0.
       instant answers a combo as it goes off. A plain body is never worth the card
       (measured, §0z371). NOT CHARGED: the life its controller gains -- a ceiling
       (§0z323).
-Utter End                             +0.49+-0.07         +0.88+-0.14        +0.0098+-0.0027      both
+Despark                               +0.41+-0.09         +0.79+-0.17        +0.0089+-0.0028      both
       MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
       its text can hit (`opponents.ANSWERS`, derived from the removal census), for
       good: first a card of a combo that is most of the way there, else its
       engine, permanent or creature; it is held until such a card is out, and an
       instant answers a combo as it goes off. A plain body is never worth the card
       (measured, §0z371).
-Angelic Arbiter                       +0.47+-0.06         +0.69+-0.11        +0.0095+-0.0022      both
-      MODELLED: the 5/6 flier. NOT: 'Each opponent who cast a spell this turn
-      can't attack; each who attacked can't cast spells'. The pod casts and
-      attacks with real cards now, so it is MODELABLE: which half an opponent
-      gives up is a policy nobody has written. A restriction on the pod only helps
-      you. A floor.
-Mortify                               +0.41+-0.08         +0.78+-0.15        +0.0090+-0.0028      both
+Mortify                               +0.40+-0.08         +0.71+-0.15        +0.0087+-0.0025      both
       MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
       its text can hit (`opponents.ANSWERS`, derived from the removal census), for
       good: first a card of a combo that is most of the way there, else its
       engine, permanent or creature; it is held until such a card is out, and an
       instant answers a combo as it goes off. A plain body is never worth the card
       (measured, §0z371).
-Damn                                  +0.27+-0.08         +0.72+-0.15        +0.0090+-0.0027      both
+Damn                                  +0.43+-0.09         +0.78+-0.16        +0.0086+-0.0027      both
       SYMMETRIC WIPE, and since POD_V4 is the default (§0z138, §0z140) a SPOT
       ANSWER: priced at {B}{B} against a creature when the wipe gate refuses the
       wrath or the overload cannot be paid. Your half of the wrath is faithful;
       the pod's half kills its bodies (§0z132). The cost is modelled, the benefit
       an estimate.
-Vindicate                             +0.41+-0.09         +0.81+-0.15        +0.0080+-0.0027      both
-      MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
-      its text can hit (`opponents.ANSWERS`, derived from the removal census), for
-      good: first a card of a combo that is most of the way there, else its
-      engine, permanent or creature; it is held until such a card is out, and an
-      instant answers a combo as it goes off. A plain body is never worth the card
-      (measured, §0z371).
-Despark                               +0.38+-0.09         +0.77+-0.16        +0.0080+-0.0027      both
-      MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
-      its text can hit (`opponents.ANSWERS`, derived from the removal census), for
-      good: first a card of a combo that is most of the way there, else its
-      engine, permanent or creature; it is held until such a card is out, and an
-      instant answers a combo as it goes off. A plain body is never worth the card
-      (measured, §0z371).
-Malakir Rebirth // Malakir Mire        +0.54+-0.12         +0.65+-0.19        +0.0071+-0.0030      both
+Malakir Rebirth // Malakir Mire        +0.58+-0.13         +0.81+-0.19        +0.0085+-0.0028      both
       MODELLED: the back face, played as a land; the front face (§0z251) as a
       protection spell held for the pod's spot removal at one of your creatures, 2
       life paid, priced as indestructible (`opponents.PROTECTION`). NOT: its edge
       over indestructible (an edict, damage, -X/-X), one creature saved from a
       wrath, the return tapped and its ETB again. A floor.
-Path to Exile                         +0.21+-0.10         +0.55+-0.17        +0.0061+-0.0030      both
+Angelic Arbiter                       +0.41+-0.06         +0.64+-0.10        +0.0080+-0.0021      both
+      MODELLED: the 5/6 flier. NOT: 'Each opponent who cast a spell this turn
+      can't attack; each who attacked can't cast spells'. The pod casts and
+      attacks with real cards now, so it is MODELABLE: which half an opponent
+      gives up is a policy nobody has written. A restriction on the pod only helps
+      you. A floor.
+Path to Exile                         +0.27+-0.11         +0.56+-0.18        +0.0057+-0.0029      both
       MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
       its text can hit (`opponents.ANSWERS`, derived from the removal census), for
       good: first a card of a combo that is most of the way there, else its
       engine, permanent or creature; it is held until such a card is out, and an
       instant answers a combo as it goes off. A plain body is never worth the card
       (measured, §0z371).
-Generous Gift                         +0.24+-0.09         +0.46+-0.16        +0.0056+-0.0029      both
+Generous Gift                         +0.32+-0.09         +0.49+-0.16        +0.0047+-0.0026      both
       MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
       its text can hit (`opponents.ANSWERS`, derived from the removal census), for
       good: first a card of a combo that is most of the way there, else its
       engine, permanent or creature; it is held until such a card is out, and an
       instant answers a combo as it goes off. A plain body is never worth the card
       (measured, §0z371).
-Anguished Unmaking                    +0.34+-0.09         +0.53+-0.16        +0.0042+-0.0029      both
-      MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
-      its text can hit (`opponents.ANSWERS`, derived from the removal census), for
-      good: first a card of a combo that is most of the way there, else its
-      engine, permanent or creature; it is held until such a card is out, and an
-      instant answers a combo as it goes off. A plain body is never worth the card
-      (measured, §0z371).
-Voldaren Bloodcaster // Bloodbat Summoner        +0.43+-0.08         +0.29+-0.14        +0.0001+-0.0025       dmg
+Voldaren Bloodcaster // Bloodbat Summoner        +0.45+-0.09         +0.38+-0.14        +0.0031+-0.0023      both
       MODELLED: the flier, and a Blood token when it or another nontoken creature
       you control dies; the transform at five Blood to Bloodbat Summoner, a 3/3
       flier, and its Bat each combat -- a Blood token made a 2/2 flying, hasty Bat
       that is still Blood for Shilgengar's ultimate (§0z229). NOT: the Blood
       token's own '{1}, {T}, Discard a card, Sacrifice: Draw a card' (item 11). A
       floor.
-Cartel Aristocrat                     +0.15+-0.08         +0.12+-0.12        -0.0004+-0.0022       dmg
+Anguished Unmaking                    +0.32+-0.09         +0.35+-0.15        +0.0022+-0.0026       dmg
+      MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
+      its text can hit (`opponents.ANSWERS`, derived from the removal census), for
+      good: first a card of a combo that is most of the way there, else its
+      engine, permanent or creature; it is held until such a card is out, and an
+      instant answers a combo as it goes off. A plain body is never worth the card
+      (measured, §0z371).
+Cartel Aristocrat                     +0.15+-0.07         +0.08+-0.12        -0.0010+-0.0020        --
       MODELLED: 'Sacrifice another creature' -- a free outlet -- and the
       protection against the pod's spot removal aimed at it (§0z261,
       `cartel_protects`: a token or the lowest threat sacrificed, the removal
