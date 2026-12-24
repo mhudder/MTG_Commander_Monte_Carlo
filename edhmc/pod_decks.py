@@ -6,9 +6,7 @@ library, a hand, a graveyard and a mana base made of those cards, and does
 only what they let it: a creature, a removal spell or a wrath is a card it
 drew and paid for (402, 601), a card an engine draws is a card in its hand
 (121), it discards to seven (514.1), and one that must draw from an empty
-library loses (104.3c). `pod_real_decks` False is the pod before, whose
-creatures came from a pool that never ran out and whose removal was a rate a
-turn.
+library loses (104.3c).
 
 ITS TURN, in `opponents._pod_seat_round`'s order: `untap`, `upkeep`,
 `draw_step`, `main1` (land, ramp, planeswalkers), `removal`,
@@ -148,8 +146,7 @@ class Deck:
 
 
 def on(cfg) -> bool:
-    return bool(OPP.pod_knob(cfg, "pod_real_decks") and PP.on(cfg)
-                and OPP.pod_knob(cfg, "pod_bodies"))
+    return True
 
 
 def cards() -> list:
@@ -228,11 +225,7 @@ def deal(cfg, seed, opps) -> None:
                                        table[k].heard) | set(head.heard)
         o.deck.statics = bool(OPP.pod_knob(cfg, "pod_static_text"))
         o.deck.tribe = SX.tribe_of([table[k] for k in lst])
-        o.counters_left = 0
-        o.body_pool = ()
-        o.commander = None
-        if OPP.pod_knob(cfg, "pod_commanders"):
-            o.commander = head.leader
+        o.commander = head.leader
         o.mana_rows = [OPP.PodMana(0.0, 0, 0.0, 0.0)]
         W.deal(o, [table[k] for k in lst])
 
@@ -327,7 +320,7 @@ def put(g, o, card, zone) -> None:
 def to_hand(g, o, body) -> None:
     """A creature of `o`'s is returned to its hand; a token is gone (111.7), a
     commander in the command zone (903.9b)."""
-    if o.deck is not None and body.card is not None and not body.cmdr:
+    if body.card is not None and not body.cmdr:
         put(g, o, body.card, "hand")
 
 
@@ -375,45 +368,41 @@ def forecast(g, o) -> float:
 
 
 # --------------------------------------------------------------------------
-# What YOUR cards do to the pod's (none of it without `pod_real_decks`)
+# What YOUR cards do to the pod's
 # --------------------------------------------------------------------------
 def they_draw(g, n, who=None) -> None:
     """"Each player draws", "you and that player each draw": the opponents'
     half. `who` names them, or every living one."""
     for o in OPP.living(g) if who is None else who:
-        if o.deck is not None:
-            g.m["pod_cards_given"] += n
-            draw(g, o, n)
+        g.m["pod_cards_given"] += n
+        draw(g, o, n)
 
 
 def they_discard(g, n) -> None:
     for o in OPP.living(g):
-        if o.deck is not None:
-            discard(g, o, n)
+        discard(g, o, n)
 
 
 def they_wheel(g, n) -> None:
     """"Each player discards their hand, then draws `n`"."""
     for o in OPP.living(g):
-        if o.deck is not None:
-            discard(g, o, len(o.deck.hand))
-            draw(g, o, n)
+        discard(g, o, len(o.deck.hand))
+        draw(g, o, n)
 
 
 def they_mill(g, n) -> dict:
     """The top `n` of each library into its graveyard: {seat: the cards}."""
     out = {}
     for i, o in enumerate(g.opponents):
-        if o.alive and o.deck is not None:
+        if o.alive:
             out[i], o.deck.library[:n] = o.deck.library[:n], []
             o.deck.graveyard += out[i]
     return out
 
 
 def biggest_hand(g) -> int:
-    """The cards in the fullest hand of the pod, 0 without real decks."""
-    return max((len(o.deck.hand) for o in OPP.living(g)
-                if o.deck is not None), default=0)
+    """The cards in the fullest hand of the pod."""
+    return max((len(o.deck.hand) for o in OPP.living(g)), default=0)
 
 
 # --------------------------------------------------------------------------
@@ -432,10 +421,9 @@ def untap(g, o) -> None:
                                       if OPP.TREASURE_KEPT else 0.0)
     EV.tell(g, "ysac", o, EV.Spell("A", token=True, kin=("treasure",)),
             int(held - o.treasures))
-    o.mana_lost = 0.0                      # read off the permanents, below
     rocks = rock_mana(o) - o.rocks_tapped
     o.rocks_tapped = 0.0
-    lands = max(0.0, d.lands + o.gift_lands - o.lands_lost)
+    lands = max(0.0, d.lands + o.gift_lands)
     o.mana_left = (max(0.0, lands + rocks) + o.treasures
                    + OPP.mana_creature_mana(g, o))
     d.made = o.mana_left - o.treasures
@@ -483,8 +471,7 @@ def main1(g, i) -> None:
     if not o.alive or OPP.game_over(g):
         return
     note_row(o)
-    if text_on(g, "perm"):
-        walkers(g, o)
+    walkers(g, o)
     TR.mana_abilities(g, o)
 
 
@@ -535,7 +522,7 @@ def ramp(g, o) -> None:
         if not opts:
             break
         cast(g, o, min(opts, key=lambda c: (c.mv, c.kind == "ramp")))
-    if text_on(g, "creature") and d.lands + rock_mana(o) < RAMP_UNTIL:
+    if d.lands + rock_mana(o) < RAMP_UNTIL:
         for b in list(OPP.pod_bodies(g, o)):
             for _what, cost, n in (b.card.effects.get("sac", ())
                                    if b.card is not None else ()):
@@ -694,7 +681,7 @@ def keep_up(g, o) -> float:
     row = OPP.pod_mana_row(g, o)
     costs = [c.mv for c in o.deck.hand if c.kind == "counter"
              and not SX.free(o, c)] + TR.held_for(g, o)
-    if not costs or row is None or row.sources < KEEP_UP_FROM \
+    if not costs or row.sources < KEEP_UP_FROM \
             or SX.refreshes(o):
         return 0.0
     return float(min(costs))
@@ -749,9 +736,8 @@ def main2(g, o) -> None:
     d = o.deck
     d.held = []
     keep = keep_up(g, o)
-    flash = OPP.tempo_on(g)
     if o.mana_left - keep >= (OPP.commander_cost(g, o) or 99):
-        if flash and "flash" in o.commander.kw:
+        if "flash" in o.commander.kw:
             o.flash_commander = True
             keep += OPP.commander_cost(g, o)
         else:
@@ -767,7 +753,7 @@ def main2(g, o) -> None:
             break
         card = max(opts, key=lambda c: (bool(c.effects) or c.kind != "spell",
                                         c.mv))
-        if flash and card.kind == "creature" and "flash" in card.body.kw:
+        if card.kind == "creature" and "flash" in card.body.kw:
             d.held.append(card)
             keep += card.mv
             continue
@@ -1027,8 +1013,7 @@ def held_window(g, i, when, pieces, seen) -> None:
 def engine_body(g, b) -> bool:
     """Is this creature worth a card of yours for what its text does
     (§0z349)? One that does something every turn, attack or death."""
-    return (b.card is not None and text_on(g, "creature")
-            and b.card.busy)
+    return (b.card is not None and b.card.busy)
 
 
 def take(g, r, thing, fate, by_you=False, thief=None) -> None:
@@ -1157,20 +1142,10 @@ def counter_for(o, creature=False, instant=False, enchantment=False,
 # --------------------------------------------------------------------------
 # What a card's text does
 # --------------------------------------------------------------------------
-def text_on(g, kind) -> bool:
-    """`pod_creature_text`, `pod_permanent_text`: does the text of its
-    creatures, of its other permanents, do anything? A spell's always does."""
-    if kind == "creature":
-        return bool(OPP.pod_knob(g.cfg, "pod_creature_text"))
-    if kind == "perm":
-        return bool(OPP.pod_knob(g.cfg, "pod_permanent_text"))
-    return True
-
-
 def trigger(g, o, card, when, x=0) -> None:
     """The effects `card` has at `when`, in the order it prints them."""
     todo = card.effects.get(when)
-    if not todo or not text_on(g, card.kind) or EV.used_up(g, o, card):
+    if not todo or EV.used_up(g, o, card):
         return
     n = SX.times(o, card, when) if when != "cast" else 1
     g.m["pod_triggers_again"] += n - 1
@@ -1396,7 +1371,7 @@ def free_answer(g, o, a, card=None) -> None:
 
 def has_text(g, p) -> bool:
     """Does what this permanent does come from its text, not its role?"""
-    return bool(text_on(g, "perm") and p.card.effects)
+    return bool(p.card.effects)
 
 
 def upkeep(g, i) -> None:
@@ -1407,16 +1382,15 @@ def upkeep(g, i) -> None:
         if b.card is not None:
             trigger(g, o, b.card, "turn")
             once_a_turn(g, o, b.card)
-    if text_on(g, "perm"):
-        for p in list(o.perms):
-            if any(p is q for q in o.perms):
-                trigger(g, o, p.card, "turn")
-                once_a_turn(g, o, p.card)
+    for p in list(o.perms):
+        if any(p is q for q in o.perms):
+            trigger(g, o, p.card, "turn")
+            once_a_turn(g, o, p.card)
 
 
 def once_a_turn(g, o, card) -> None:
     """The pod before §0z357: what an ability hears happened once, unpaid."""
-    if card.heard and text_on(g, card.kind) and not OPP.pod_knob(
+    if card.heard and not OPP.pod_knob(
             g.cfg, "pod_event_triggers"):
         for told in card.heard.values():
             for e, *_what in told:
@@ -1464,11 +1438,10 @@ def spend_abilities(g, o, keep) -> None:
     """Main phase 2's last mana: each ability that costs mana once, the
     dearest first."""
     have = [(e, b.card) for b in list(OPP.pod_bodies(g, o))
-            if b.card is not None and text_on(g, "creature")
+            if b.card is not None
             for e in b.card.effects.get("act", ())]
-    if text_on(g, "perm"):
-        have += [(e, p.card) for p in o.perms
-                 for e in p.card.effects.get("act", ())]
+    have += [(e, p.card) for p in o.perms
+             for e in p.card.effects.get("act", ())]
     for e, card in sorted(have, key=lambda t: -t[0][1]):
         if OPP.game_over(g) or not o.alive:
             return
@@ -1499,8 +1472,6 @@ def fought(o, bodies, ks, hit, most=False, who=None) -> None:
 def after_combat(g, o) -> None:
     """Their "whenever this attacks" and "deals combat damage" abilities. Read
     once the damage is dealt, so what one kills has blocked: a floor."""
-    if o.deck is None:
-        return
     o.deck.fought = True
     attacked, hit = o.deck.struck
     o.deck.struck = ([], [])
@@ -1520,7 +1491,7 @@ def after_combat(g, o) -> None:
     for b in hit:
         if b.card is not None:
             trigger(g, o, b.card, "hit")
-    if hit and text_on(g, "perm"):
+    if hit:
         for p in list(o.perms):
             if p.role != "equip" or p.on is not None:
                 trigger(g, o, p.card, "hit")
@@ -1550,8 +1521,7 @@ def death_triggers(g, o, dead) -> None:
         for w in list(OPP.pod_bodies(g, o)) + [b]:
             if w.card is not None and "death" in w.card.effects:
                 trigger(g, o, w.card, "death")
-        if text_on(g, "perm"):
-            for p in list(o.perms):
-                trigger(g, o, p.card, "death")
+        for p in list(o.perms):
+            trigger(g, o, p.card, "death")
         if OPP.game_over(g):
             return

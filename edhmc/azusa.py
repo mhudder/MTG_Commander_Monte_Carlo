@@ -39,8 +39,8 @@ getting right rather than approximating.
 WHAT IS MODEL-BLIND AND WHY (see `KNOWN_BLIND["azusa"]` in `ablation.py` for
 the complete, reasoned list)
 -----------------------------------------------------------------------------
-The pod's lands are a count (`Opponent.lands_lost` is what Wasteland, Strip
-Mine, Dust Bowl and Tectonic Edge take off it, §0z344); its creatures (§0z342)
+The pod's lands are its deck's (Wasteland, Strip Mine, Dust Bowl and Tectonic
+Edge each take one, §0z344); its creatures (§0z342)
 and its artifacts, enchantments and planeswalkers (§0z344) are objects your
 answers aim at. Each has a library, a hand and a graveyard (§0z348), so an
 opponent drawing a card (Mind's Eye) is an event.
@@ -3039,15 +3039,6 @@ class AzusaGame(BaseGame):
         self.m["bane_destroyed"] += n
         return n
 
-    def sweep_artifact_tokens(self, to_graveyard) -> int:
-        """The pod's artifact sweeper: the Treasures (in `bonus_mana`) and
-        the Clues, as Bane of Progress takes them (§0z340)."""
-        kept = [f for f in self.bonus_mana if not isinstance(f, TreasureMana)]
-        n = len(self.bonus_mana) - len(kept) + getattr(self, "clues", 0)
-        self.bonus_mana = kept
-        self.clues = 0
-        return n
-
     def bane_respond(self) -> None:
         """THE PILOT'S RESPONSE to Bane of Progress's ETB, which goes on the
         stack (603.3) with you holding priority (§0z258, `bane_response`;
@@ -3511,15 +3502,13 @@ class AzusaGame(BaseGame):
         draw step that follows this upkeep -- every turn, its first included
         (103.8c) -- and you pay from what you left untapped on your own turn
         (502.3: it stays untapped through theirs), a Treasure included, when
-        the draw is safe (§0z42). `pod_mana` off is the old engine, where the card did
-        nothing (its own switch is removed, §0z335)."""
-        if not (self.has("Mind's Eye") and OPP.pod_mana_on(self)
-                and self.opponents[i].alive):
+        the draw is safe (§0z42)."""
+        if not (self.has("Mind's Eye") and self.opponents[i].alive):
             return
         # Its draw step's card, and with a real deck those it drew by its
         # spells and engines since its last turn (§0z348).
         o = self.opponents[i]
-        for _ in range(1 if o.deck is None else max(1, o.deck.before)):
+        for _ in range(max(1, o.deck.before)):
             self.m["minds_eye_triggers"] += 1
             if not draw_is_safe(self, 1) or not self.pay({"gen": 1}):
                 return
@@ -4993,14 +4982,12 @@ class AzusaGame(BaseGame):
                 living = OPP.living(self)
                 if living:
                     victim = min(living, key=lambda o: o.life)
-                    if OPP.RZ.on(self) and victim.deck is not None:
+                    if OPP.RZ.on(self):
                         OPP.RZ.rival_gives(self, victim, 4)       # §0z366
-                    elif OPP.pod_bodies_on(self):
+                    else:
                         # "sacrifices": the defender gives up its smallest,
                         # and each is a death (item 24, change 1)
                         OPP.kill_pod_count(self, victim, 4, biggest=False)
-                    else:
-                        victim.creatures = max(0.0, victim.creatures - 4)
         # MOLE MAN'S MOLOIDS: "Whenever this token attacks, you MAY mill a
         # card." A POLICY (§0z101): mill only while a land in the graveyard is
         # playable AND a land drop is still unused this turn, so a land milled

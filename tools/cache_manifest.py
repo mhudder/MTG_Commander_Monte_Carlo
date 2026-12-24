@@ -40,15 +40,8 @@ CACHE_DIR = os.path.join("results", "caches")
 # regeneration gave Bloodthirsty Conqueror the flying it had always had and
 # no fingerprint moved (§0z29) -- a behaviour change the provenance scheme
 # could not see.
-# decks/_removal.py is the same shape (§0z87): the pod's destroy share per
-# kind of answer, generated from a census of the six lists, read by
-# `opponents.destroy`. Regenerating it moves every deck that holds an
-# indestructible permanent, so it is here from the day it was written.
-# decks/_pod_mana.py (§0z235) is the pod's library and its answers' costs,
-# read by `opponents.roll_pod_mana` since §0z236: here from that change, as
-# its own docstring promised.
-# decks/_pod_bodies.py (§0z341) is the pod's creatures' keywords and its
-# commanders, read by `opponents.roll_body_pools`: here from the start.
+# decks/_removal.py is the same shape (§0z87): what each answer in our lists
+# does, read by `opponents`. So are the pod's own generated files, `_pod_*.py`.
 SHARED = ["edhmc/opponents.py", "edhmc/experiment.py", "edhmc/engine.py",
           "edhmc/decks/_evasion.py", "edhmc/decks/_removal.py",
           "edhmc/decks/_pod_mana.py", "edhmc/decks/_pod_bodies.py",

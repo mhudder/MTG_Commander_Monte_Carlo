@@ -406,9 +406,7 @@ class HouseGame(SagaGame):
         if OPP.pod_threats_on(self) and \
                 OPP.answer_target(self, CREATURE) is not None:
             return True
-        if OPP.pod_bodies_on(self):
-            return any(OPP.pod_bodies(self, o) for o in OPP.living(self))
-        return any(o.creatures >= 1 for o in OPP.living(self))
+        return any(OPP.pod_bodies(self, o) for o in OPP.living(self))
 
     def fodder(self):
         """What a sacrifice cost takes: a Food, Clue or Treasure, then the
@@ -466,32 +464,21 @@ class HouseGame(SagaGame):
             if pick is not None:
                 self.answered_from = pick[0]
                 return OPP.answer_pieces(self, name, reach) > 0
-        if OPP.pod_bodies_on(self):
-            cands = [(o, b) for o in OPP.living(self)
-                     for b in OPP.pod_bodies(self, o) if b.toughness <= max_t
-                     and not (destroys and OPP.hardy_body(b))
-                     and OPP.ward_cost_ok(self, b.ward)]
-            if cands:
-                o, b = max(cands, key=lambda ob: ob[1].power)
-                if not OPP.pay_ward(self, b):
-                    return False
-                self.answered_from = o
-                OPP.kill_pod_bodies(self, o, lambda x: x is b)
-                return True
-            return False
-        foes = [o for o in OPP.living(self) if o.creatures >= 1]
-        if foes:
-            max(foes, key=lambda o: o.creatures).creatures -= 1
+        cands = [(o, b) for o in OPP.living(self)
+                 for b in OPP.pod_bodies(self, o) if b.toughness <= max_t
+                 and not (destroys and OPP.hardy_body(b))
+                 and OPP.ward_cost_ok(self, b.ward)]
+        if cands:
+            o, b = max(cands, key=lambda ob: ob[1].power)
+            if not OPP.pay_ward(self, b):
+                return False
+            self.answered_from = o
+            OPP.kill_pod_bodies(self, o, lambda x: x is b)
             return True
         return False
 
     def edict(self, o):
-        if OPP.pod_bodies_on(self):
-            return OPP.kill_pod_count(self, o, 1)
-        if o.creatures >= 1:
-            o.creatures -= 1
-            return 1
-        return 0
+        return OPP.kill_pod_count(self, o, 1)
 
     def die(self, perm):
         """`perm` dies to damage (Reckless Endeavor)."""
@@ -565,9 +552,8 @@ class HouseGame(SagaGame):
                       if self.toughness_of(p) <= dmg]:
                 self.die(p)
             for o in OPP.living(self):
-                if OPP.pod_bodies_on(self):
-                    OPP.kill_pod_bodies(self, o, lambda x: x.toughness <= dmg,
-                                        destroy=True)
+                OPP.kill_pod_bodies(self, o, lambda x: x.toughness <= dmg,
+                                    destroy=True)
             self.tokens(TREASURE, t)
         elif n == "Berserker's Frenzy":
             self.roll(20, 2, n, keep=1)          # "ignore the lower roll"

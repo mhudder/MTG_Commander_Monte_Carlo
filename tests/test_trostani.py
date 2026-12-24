@@ -69,6 +69,7 @@ import edhmc.opponents as OPP
 from edhmc.decks import trostani_v1 as TM
 from edhmc.engine import Board, Permanent
 from edhmc.experiment import DEFAULT_CFG
+from tests import _pod as P
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -85,7 +86,8 @@ def check(label, got, want):
 
 
 def fresh(**cfg):
-    g = T.TrostaniGame(list(DECK), CMD, dict(DEFAULT_CFG, turns=20, **cfg), 1)
+    g = P.quiet(T.TrostaniGame(list(DECK), CMD,
+                               dict(DEFAULT_CFG, turns=20, **cfg), 1))
     g.board, g.hand, g.graveyard = Board(), [], []
     g.your_life = 40.0
     g.turn = 5
@@ -186,7 +188,7 @@ def run_cases():
     g.before_wipe()
     with OPP.simultaneous(g):
         for p in [p for p in g.board if OPP.is_creature_now(g, p)]:
-            OPP.destroy(g, p, 0.0, kind="wipe")
+            OPP.destroy(g, p, destroys=True)
     check("I Spirit sacrificed; three tokens survive a destroy-wrath",
           (g.has("Selfless Spirit"), len(tokens(g))), (False, 3))
 
@@ -203,9 +205,7 @@ def run_cases():
         put(g, "Defense of the Heart")
         g.library = [BY_NAME["Soul of Eternity"], BY_NAME["Seedborn Muse"],
                      BY_NAME["Plains"]]
-        for o in g.opponents:
-            o.creatures = 0.0
-        g.opponents[1].creatures = float(n)
+        P.field(g.opponents[1], *[P.body(2, 2)] * n)
         g.upkeep()
         return (g.has("Defense of the Heart"),
                 sum(1 for p in g.board if p.card.is_creature))
@@ -291,11 +291,12 @@ def run_cases():
         for _ in range(rnd.randint(0, 6)):
             g.board.append(Permanent(card=T.SOLDIER, sick=False, is_token=True,
                                      base_p=1, base_t=1))
-        for o in g.opponents:
-            o.creatures = float(rnd.randint(0, 7))
-            o.alive = rnd.random() < 0.85
+        for i, o in enumerate(g.opponents):
+            P.field(o, *[P.body(2, 2)] * rnd.randint(0, 7))
+            if rnd.random() >= 0.85:
+                P.out(g, i)
         rate = g.cfg.get("incidental_rate", 0.45)
-        want = sum(o.creatures * rate * g.attack_share(i) * o.p.get("power", 1.0)
+        want = sum(o.creatures * rate * g.attack_share(i) * o.power
                    for i, o in enumerate(g.opponents) if o.alive)
         before = g.your_life = 1e6
         for i, o in enumerate(g.opponents):

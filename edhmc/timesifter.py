@@ -34,8 +34,6 @@ MOST_TURNS = 60             # in one round: a guard, counted when it bites
 
 def upkeep(g) -> None:
     """The beginning of an upkeep, anybody's: once for each Timesifter."""
-    if any(o.deck is None for o in g.opponents):
-        return                             # the old pod has no libraries
     for _ in range(sum(p.card.name == NAME for p in g.board)):
         g.m["timesifter_triggers"] += 1
         bid(g)

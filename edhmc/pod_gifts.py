@@ -156,7 +156,7 @@ def channel(g, i) -> None:
     """Main phase 1, before its land drop: a land in its hand discarded for
     what it does, when its other lands are enough and it is worth it."""
     PD, o = _pd(), g.opponents[i]
-    if not on(g) or o.deck is None or o.deck.lands < ENOUGH_LANDS:
+    if not on(g) or o.deck.lands < ENOUGH_LANDS:
         return
     for card in [c for c in o.deck.hand if "channel" in c.effects]:
         e = card.effects["channel"][0]

@@ -1,47 +1,36 @@
 #!/usr/bin/env python3
-"""What creatures do Commander decks play, and what commanders lead them?
+"""How much creature does a Commander deck's creature slot buy?
 
     python -m tools.pod_body_census            # print the census
     python -m tools.pod_body_census --write    # regenerate edhmc/decks/_pod_bodies.py
     python -m tools.pod_body_census --fetch    # refresh the EDHREC deck counts
 
-The pod is three unknown decks (queue item 62), so its creatures and its
-commanders are drawn from what Commander players play: every card's text and
-numbers from Scryfall, how many decks play it from EDHREC (a committed
-SNAPSHOT, `results/edhrec_pod_census.json`: only `--fetch` contacts the
-site). Not this project's own lists, which `removal_census` reads: those are
-one owner's decks and lean on their own themes, and the pod is somebody else.
-
-  BODIES     the `TOP_REAL` most-played creatures, each weighted by the number
-             of decks that play it, so a draw is a creature slot of a random
-             deck. Counting each card once made the pod's creatures half a
-             mana too dear: the most-played are the cheap ones (§0z342).
-  COMMANDERS_PLAYED   the 500 commanders that led most decks in the past two
-             years, weighted by those decks.
-  BODY_KEYWORDS, COMMANDERS   §0z341's pod, whose sizes were rolled and whose
-             commanders were ranked by the card's play, each counted once.
+Two averages over the `TOP_REAL` most-played creatures, each weighted by the
+number of decks that play it (§0z342): the power a creature slot attacks
+with, and the power a mana buys. Every card's text and numbers are Scryfall's,
+its decks EDHREC's (a committed SNAPSHOT, `results/edhrec_pod_census.json`:
+only `--fetch` contacts the site). The opponents' creatures themselves are
+the cards of their real decks (`tools.pod_deck_census`), which reads each one
+with this file's `read`, `more` and `front`.
 
 READ THE CARD'S OWN KEYWORD LINES (`tag_flying.own_keyword`), not Scryfall's
 `keywords` array: the array names a keyword the card only grants, or gains
 until end of turn (§0z325).
 
 WHAT IS AN APPROXIMATION, SAID: the counts are EDHREC's (decks people post
-online); creatures past the cut are not drawn; a card with a * or no printed
+online); creatures past the cut are not read; a card with a * or no printed
 power, or toughness 0 (X, or counters it enters with), is left out.
 """
 import json
 import re
 import sys
 import time
-import urllib.parse
 import urllib.request
-from collections import Counter
 
 from tools.tag_flying import own_keyword
 
 OUT = "edhmc/decks/_pod_bodies.py"
 HEADERS = {"User-Agent": "EDHMC/1.0", "Accept": "application/json"}
-TOP_CREATURES = 2000
 TOP_COMMANDERS = 500
 TOP_REAL = 4000
 SNAPSHOT = "results/edhrec_pod_census.json"
@@ -51,11 +40,8 @@ EDHREC = "https://json.edhrec.com/pages/"
 # defender (a utility body already stays home).
 KEYWORDS = ("trample", "menace", "deathtouch", "first strike",
             "double strike", "lifelink", "vigilance")
-BUCKETS = ((0, 1), (2, 2), (3, 4), (5, 99))      # power, inclusive
 
-
-# THE FOUR KEYWORDS OF §0z343, in `BODIES` and `COMMANDERS_PLAYED` alone:
-# §0z341's tables above stay the pod they were measured as.
+# With ward, §0z343's four.
 MORE_KEYWORDS = ("haste", "flash", "indestructible")
 WARD = re.compile(r"(?mi)^(?:[^\n\"]*, )?ward(?: (?=\{)|\u2014)([^\n]*)$")
 
@@ -90,20 +76,6 @@ def more(card) -> tuple:
     one = dict(front(card), card_faces=None)
     return (tuple(k for k in MORE_KEYWORDS if own_keyword(one, k)),
             ward_cost(one))
-
-
-def search(query, n):
-    out = []
-    url = "https://api.scryfall.com/cards/search?" + urllib.parse.urlencode(
-        {"q": query, "order": "edhrec", "unique": "cards"})
-    while url and len(out) < n:
-        with urllib.request.urlopen(
-                urllib.request.Request(url, headers=HEADERS)) as r:
-            page = json.load(r)
-        out += page["data"]
-        url = page.get("next_page")
-        time.sleep(0.12)
-    return out[:n]
 
 
 def _get(url, body=None):
@@ -201,126 +173,48 @@ def read(card):
                  or own_keyword(one, "defender")))
 
 
-def bucket(power):
-    return next(i for i, (lo, hi) in enumerate(BUCKETS) if lo <= power <= hi)
-
-
-def census():
-    raw = search("t:creature legal:commander -is:digital", TOP_CREATURES)
-    creatures = [r for r in map(read, raw) if r]
+def census() -> list:
     with open(SNAPSHOT) as f:
         snap = json.load(f)
-    real = played(by_name(snap["creatures"]), snap["creatures"])
-    leaders = played(by_name(snap["commanders"]), snap["commanders"])
-    raw_c = search("is:commander legal:commander t:creature", TOP_COMMANDERS)
-    commanders = [r for r in map(read, raw_c) if r]
-    table = {}
-    for mv, p, t, fly, reach, black, kws, _mana, _home in creatures:
-        table.setdefault((fly or reach, bucket(p)), Counter())[kws] += 1
-    evasive = [r for r in creatures if r[3] or r[4]]
-    only = sum(1 for r in evasive if not r[3]) / len(evasive)
-    return creatures, commanders, table, only, real, leaders
+    return played(by_name(snap["creatures"]), snap["creatures"])
 
 
-def before_more(row) -> tuple:
-    """`row` as §0z342 read it: without `MORE_KEYWORDS` and ward."""
-    return (row[:6] + (tuple(k for k in row[6] if k not in MORE_KEYWORDS),)
-            + row[7:9])
+def numbers(rows) -> tuple:
+    """(the power a creature slot attacks with, 0 for one that stays home;
+    the power a mana buys), over [(decks, row)]."""
+    return (sum(n * r[1] for n, r in rows if not r[8])
+            / sum(n for n, _r in rows),
+            sum(n * r[1] for n, r in rows) / sum(n * r[0] for n, r in rows))
 
 
-def pooled(rows) -> list:
-    """[(decks, row)], the cards that read alike added together. In
-    §0z342's order, the cards it could not tell apart side by side, so a
-    draw from this list with §0z343's facts left out is the draw it made."""
-    out, old = Counter(), Counter()
-    for n, row in rows:
-        out[row] += n
-        old[before_more(row)] += n
-    return [(n, row) for n, row in sorted(
-        ((n, row) for row, n in out.items()),
-        key=lambda x: (old[before_more(x[1])], before_more(x[1]),
-                       x[0], repr(x[1])))]
+def render(rows) -> str:
+    swing, power = numbers(rows)
+    return '''"""GENERATED by `python -m tools.pod_body_census --write`. Do not hand-edit.
 
+Two averages over the creatures Commander decks play, weighted by the decks
+that play each (§0z342).
+"""
 
-def render(creatures, commanders, table, only, real, leaders) -> str:
-    n = len(creatures)
-    share = {k: sum(k in r[6] for r in creatures) / n for k in KEYWORDS}
-    lines = [
-        '"""GENERATED by `python -m tools.pod_body_census --write`. '
-        'Do not hand-edit.',
-        "",
-        "The pod's creatures' keywords and its commanders (queue item 62,",
-        "§0z341), read from Scryfall: the most-played Commander creatures and",
-        "commanders in EDHREC order. The tool's docstring says what is",
-        "approximate. Read by `opponents.roll_body_pools`.",
-        '"""',
-        "",
-        f"CREATURES_READ = {n}      # of the {TOP_CREATURES} most played",
-        f"COMMANDERS_READ = {len(commanders)}      # of the "
-        f"{TOP_COMMANDERS} most played",
-        "",
-        "# Share of the creatures read that carry each, for the reader:",
-        *(f"#   {k:14s} {share[k]:.3f}" for k in KEYWORDS),
-        "",
-        "# Power, inclusive: a body's row in `BODY_KEYWORDS`.",
-        f"POWER_BUCKETS = {BUCKETS!r}",
-        "",
-        "# Of the creatures that can block a flier, the share that only reach.",
-        f"REACH_ONLY_SHARE = {only:.4f}",
-        "",
-        "# (can it block a flier, power bucket) -> [(keywords, how many)].",
-        "BODY_KEYWORDS = {",
-    ]
-    for key in sorted(table):
-        lines.append(f"    {key!r}: [")
-        for kws, k in sorted(table[key].items(), key=lambda x: (-x[1], x[0])):
-            lines.append(f"        ({kws!r}, {k}),")
-        lines.append("    ],")
-    lines += ["}", "",
-              "# (decks that play it, (mana value, power, toughness, flies, "
-              "reaches, black,",
-              "# keywords, taps for mana, stays home, ward)): the pod's "
-              "creatures, whole.",
-              "# Ward is (mana, life, whether it asks for anything else) or "
-              "None.", "BODIES = ["]
-    lines += [f"    {r!r}," for r in pooled(real)]
-    lines += ["]", "",
-              "# (decks it leads, the same ten facts): the pod's commanders.",
-              "COMMANDERS_PLAYED = ["]
-    lines += [f"    {r!r}," for r in pooled(leaders)]
-    lines += ["]", "", "# §0z341's commanders, the first seven facts.",
-              "COMMANDERS = ["]
-    lines += [f"    {c!r}," for c in sorted(c[:7] for c in commanders)]
-    lines += ["]", ""]
-    return "\n".join(lines)
+# The power a creature slot attacks with, 0 for a creature that stays home.
+# Read by `opponents`, for creatures an opponent has yet to cast.
+MEAN_SWING = %r
+
+# The power a mana buys as a creature. Read by `pod_permanents.worth`.
+POWER_PER_MANA = %r
+''' % (swing, power)
 
 
 def main() -> int:
     if "--fetch" in sys.argv:
         fetch()
-    found = census()
-    text = render(*found)
+    rows = census()
     if "--write" in sys.argv:
         with open(OUT, "w") as f:
-            f.write(text)
+            f.write(render(rows))
         print(f"wrote {OUT}")
-    for name, rows in (("creatures", found[4]), ("commanders", found[5])):
-        total = sum(n for n, _r in rows)
-
-        def mean(fact):
-            return sum(n * fact(r) for n, r in rows) / total
-        print(f"{name}: {len(rows)} read, weighted by decks")
-        for what, fact in (
-                ("mana value", lambda r: r[0]), ("power", lambda r: r[1]),
-                ("toughness", lambda r: r[2]), ("flies", lambda r: r[3]),
-                ("blocks fliers", lambda r: r[3] or r[4]),
-                ("black", lambda r: r[5]),
-                ("taps for mana", lambda r: r[7]),
-                ("stays home", lambda r: r[8]),
-                *((k, lambda r, k=k: k in r[6])
-                  for k in KEYWORDS + MORE_KEYWORDS),
-                ("ward", lambda r: r[9] is not None)):
-            print(f"  {what:14s} {mean(fact):.3f}")
+    swing, power = numbers(rows)
+    print(f"{len(rows)} creatures read: a slot swings for {swing:.3f}, "
+          f"a mana buys {power:.3f} power")
     return 0
 
 

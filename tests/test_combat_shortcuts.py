@@ -34,7 +34,6 @@ import sys
 
 import edhmc.opponents as OPP
 import edhmc.pod_colours as CO
-import edhmc.pod_decks as PD
 import edhmc.pod_permanents as PP
 import edhmc.pod_statics as SX
 from edhmc.experiment import DEFAULT_CFG
@@ -75,11 +74,10 @@ def whole_shift(g, o, extra=None):
     for p in o.perms:
         if p.role == "anthem":
             dp, dt = dp + p.a, dt + p.b
-    if o.deck is not None and PD.text_on(g, "creature"):
-        for b in o.bodies:
-            for e in b.card.effects.get("static", ()) if b.card else ():
-                if e[0] == "anthem":
-                    dp, dt = dp + e[1], dt + e[2]
+    for b in o.bodies:
+        for e in b.card.effects.get("static", ()) if b.card else ():
+            if e[0] == "anthem":
+                dp, dt = dp + e[1], dt + e[2]
     return SX.Shift(dp, dt, SX.rules(o, g, extra))
 
 

@@ -2,32 +2,26 @@
 """Haste, flash, indestructible and ward on the pod's creatures (§0z343).
 
     python -m tests.test_pod_more_keywords
-    python -m tests.test_pod_more_keywords --mutate    # 7 mutations, exact
+    python -m tests.test_pod_more_keywords --mutate    # 5 mutations, exact
 
-The facts are each played card's own (`decks/_pod_bodies.py`). Haste is cast
-before combat and attacks that turn (702.10b), flash is held for another
-player's turn (702.8a), destruction and damage leave an indestructible
+Haste is cast before combat and attacks that turn (702.10b), flash is held for
+another player's turn (702.8a), destruction and damage leave an indestructible
 creature (702.12b), and your targeted answer pays a ward or aims elsewhere
 (702.21a).
 
+One opponent alive. Its hand is the played cards a case names, its mana what
+the case gives it.
+
 CASES
-  A  over 14,400 bodies each keyword comes as often as decks play it (within
-     0.012); with `pod_more_keywords` off none does, on the bodies or the
-     commanders, and nothing else about them moves; one named is that one
-     alone
   B  the census's reader: ward's mana, life, both, another cost, waterbend;
      a grant and a reminder text are not a ward
-  C  an owed body is paid for like any other: with one body out, one owed and
-     one due, [6, 2] in the pool and 2 mana, the 2 enters and the 6 is still to come
-     (the cap was read on the grown count, so the 6 entered free, §0z342)
-  D  haste is cast before combat only when it is the turn's choice: on 3 mana
-     [haste 2, 4] casts it, on 4 mana the 4 is worth more, and with the
-     commander castable for 3 of the 4 its mana is kept; what was cast early
-     is not grown again in main phase 2
+  D  a haste creature is cast before combat and a plain one is not: on 3 mana
+     [haste 2, plain 4] casts the 2; with the commander castable for 3 of the
+     4 its mana is kept, and the commander is cast after combat
   E  in a whole turn the haste body is there at combat, a plain one is not
   F  flash waits: main phase 2 casts the plain 2 and keeps 3 mana up; before
      its next turn the flash 3 enters and is paid for; if the mana went to
-     something else it stays owed
+     something else it stays in hand
   G  attacked, it is an ambush blocker; one that stays home is not
   H  a wrath that destroys leaves the indestructible, one that exiles or
      gives -X/-X does not; your Damnation and Toxic Deluge likewise; a
@@ -41,43 +35,41 @@ CASES
      is cast, two more mana paid; a life ward is paid in life, and not below
      the floor; another cost is never paid; a vote does not target. What
      Beast Within takes leaves its 3/3 Beast behind
-  M  thirty whole games: every creature that enters from a pool was paid for
-     at its own mana value
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
-  the switch does nothing                        -> A
   the reader sees only mana wards                -> B
-  a body enters whenever the cap is asked        -> C, D, E, F, M
   haste is not cast early                        -> D, E
   flash never comes                              -> F, G
   nothing is indestructible                      -> H, I, J, K
   every ward is payable                          -> L
 """
+import copy
 import random
 import re
 import sys
 
 import edhmc.engine as EN
 import edhmc.opponents as OPP
+import edhmc.pod_decks as PD
 import edhmc.rendmaw as RM_
-from edhmc.decks import _pod_bodies as PB
 from edhmc.decks import karlov_v2 as KV
 from edhmc.decks import rendmaw_v12 as RM
 from edhmc.experiment import DEFAULT_CFG
+from tests import _pod as P
 from tools import pod_body_census as CENSUS
-
-# These cases set the pod's board by hand: a pod with no deck (§0z348).
-DEFAULT_CFG = dict(DEFAULT_CFG, pod_real_decks=False)
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
-FOUR = ("haste", "flash", "indestructible")
 DECK, CMD = RM.build()
 WIPE = {c.name: c for c in KV.build()[0]
         if c.name in ("Damnation", "Toxic Deluge")}
 BEAST = next(c for c in DECK if c.name == "Beast Within")
 LAND = EN.Card(name="Forest", types=frozenset({"Land"}), is_land=True,
                produces=frozenset("G"))
+HASTE2, HASTE3 = "Strangleroot Geist", "Geier Reach Bandit"
+PLAIN2, PLAIN3 = "Goblin Wardriver", "Treasure Nabber"
+PLAIN4 = "Emet-Selch of the Third Seat"
+FLASH3 = "Endurance"
 
 
 def check(label, got, want):
@@ -87,76 +79,30 @@ def check(label, got, want):
           + ("" if ok else f"   got {got!r}, want {want!r}"))
 
 
-def pod(seed, **cfg):
-    return RM_.Game(list(DECK), CMD, dict(DEFAULT_CFG, **cfg),
-                    random.Random(1), seed_for_pod=seed)
+def body(mv, *kw, p=2, t=2):
+    return P.body(p, t, mv, kw=frozenset(kw))
 
 
-def body(mv, *kw, p=2, t=2, home=False, cmdr=False):
-    return OPP.PodBody(t, mv, False, p, home, False, False, frozenset(kw),
-                       False, cmdr)
-
-
-def game(pool, mana, out=(), **cfg):
-    """One living opponent with `out` on the battlefield and `pool` next."""
-    g = pod(1, **cfg)
+def game(*out, hand=(), mana=0, commander=None, **cfg):
+    """One living opponent with `out` on the battlefield."""
+    g = P.quiet(RM_.Game(list(DECK), CMD, dict(DEFAULT_CFG, **cfg),
+                         random.Random(1), seed_for_pod=1))
     g.board, g.turn, g.hand = EN.Board(), 6, []
-    for x in g.opponents[1:]:
-        x.alive, x.life, x.creatures = False, 0.0, 0.0
+    P.out(g, 1, 2)
     o = g.opponents[0]
-    # A commander it cannot pay for: without one, `board_cap` never reads the
-    # bodies, and what goes wrong when it does was not seen (§0z343).
-    o.commander, o.goaded_birds = body(99, cmdr=True), 0.0
-    for i, b in enumerate(pool):
-        o.body_pool[i]
-        o.body_pool._drawn[i] = b
-    o.bodies, o.body_tapped = list(out), [False] * len(out)
-    o.next_body = o.body_debt = 0
-    o.creatures, o.mana_left = float(len(out)), float(mana)
+    o.commander, o.goaded_birds = commander, 0.0
+    P.holds(o, *hand, lands=mana)
+    P.field(o, *out)
     return g, o
 
 
-def grow(n):
-    """The board grows by exactly `n` this turn."""
-    return dict(pod_growth_rate=float(n))
-
-
 def mvs(o):
-    return [b.mv for b in o.bodies]
-
-
-def strip(b):
-    return b._replace(kw=b.kw - OPP.MORE_KEYWORDS, ward=None)
+    return sorted(b.mv for b in o.bodies)
 
 
 def run_cases():
     PASS.clear()
     FAIL.clear()
-    OPP._REAL_ROWS.clear()
-    OPP._REAL_LEADERS.clear()
-
-    # -- A
-    on = [pod(s) for s in range(50)]
-    off = [pod(s, pod_more_keywords=False) for s in range(50)]
-
-    def every(pods):
-        return [b for g in pods for o in g.opponents
-                for b in (*o.body_pool, o.commander)]
-
-    bodies = [b for g in on for o in g.opponents for b in o.body_pool]
-    total = sum(n for n, _r in PB.BODIES)
-    near = [abs(sum(k in b.kw for b in bodies) / len(bodies)
-                - sum(n for n, r in PB.BODIES if k in r[6]) / total) < 0.012
-            for k in FOUR]
-    near.append(abs(sum(b.ward is not None for b in bodies) / len(bodies)
-                    - sum(n for n, r in PB.BODIES if r[9]) / total) < 0.012)
-    alone = [b for b in every([pod(s, pod_more_keywords=("ward",))
-                               for s in range(20)])]
-    check("A as often as decks play them; off, gone, and nothing else moves",
-          (near, [strip(b) for b in every(on)] == every(off),
-           any(b.ward for b in alone),
-           any(b.kw & OPP.MORE_KEYWORDS for b in alone)),
-          ([True] * 4, True, True, False))
 
     # -- B
     def ward(text):
@@ -171,70 +117,53 @@ def run_cases():
           [(2, 0, False), (1, 0, False), (0, 3, False), (2, 2, False),
            (0, 0, True), (4, 0, False), None, None])
 
-    # -- C
-    g, o = game([body(6), body(2), body(9), body(9)], 2, [body(1)])
-    o.body_debt, o.creatures = 1, 2.0
-    OPP.charge_growth(g, o, 1.0)
-    OPP.pod_bodies(g, o)
-    check("C the body that enters is the one it paid for",
-          (mvs(o), o.mana_left, o.body_debt,
-           6 in [b.mv for b in o.body_pool[o.next_body:o.next_body + 3]]),
-          ([1, 2], 0.0, 1, True))
-
     # -- D
-    def haste(pool, mana, commander=None):
-        g, o = game(pool, mana, **grow(1))
-        o.p["board"] = 1.0
-        o.commander = commander or o.commander
-        OPP.haste_develop(g, o)
+    def haste(mana, *hand, commander=None):
+        g, o = game(hand=hand, mana=mana, commander=commander)
+        PD.haste(g, o)
         early = mvs(o)
-        OPP.pod_develop(g, o)
-        OPP.pod_bodies(g, o)
-        return early, sorted(mvs(o)), o.mana_left
-    pool = [body(2, "haste"), body(4), body(9), body(9)]
-    check("D cast before combat when it is the turn's choice, once",
-          (haste(pool, 3), haste(pool, 4),
-           haste(pool, 4, body(3, cmdr=True))),
+        PD.main2(g, o)
+        return early, mvs(o), o.mana_left
+    check("D haste before combat, a plain one after, the commander's mana kept",
+          (haste(3, HASTE2, PLAIN4), haste(4, PLAIN4),
+           haste(4, HASTE2, commander=P.CARD[PLAIN3].leader)),
           (([2], [2], 1.0), ([], [4], 0.0), ([], [3], 1.0)))
 
     # -- E
-    def at_combat(pool):
-        g, o = game(pool, 0, **grow(1))
-        o.p["board"] = 1.0
+    def at_combat(card):
+        g, o = game(hand=[card])
         seen = []
-        real = OPP.chip_damage_seat, OPP.opponent_removal, OPP.pod_untap
+        real = OPP.chip_damage_seat, PD.removal, OPP.pod_untap
         OPP.chip_damage_seat = lambda g_, i: seen.append(mvs(o))
-        OPP.opponent_removal = lambda *a: None
+        PD.removal = lambda *a: None
         OPP.pod_untap = lambda g_, i: setattr(o, "mana_left", 3.0)
         try:
             OPP._pod_seat_round(g)
         finally:
-            (OPP.chip_damage_seat, OPP.opponent_removal,
-             OPP.pod_untap) = real
-        return seen, mvs(OPP_bodies(g, o))
+            OPP.chip_damage_seat, PD.removal, OPP.pod_untap = real
+        return seen, mvs(o)
     check("E at combat the haste body is there, a plain one comes after",
-          (at_combat([body(3, "haste"), body(9), body(9)]),
-           at_combat([body(3), body(9), body(9)])),
+          (at_combat(HASTE3), at_combat(PLAIN3)),
           (([[3]], [3]), ([[]], [3])))
 
     # -- F
     def flash(spent=0.0):
-        g, o = game([body(3, "flash"), body(2), body(9), body(9)], 5,
-                    **grow(2))
-        o.p["board"] = 1.0
-        OPP.pod_develop(g, o)
-        first = mvs(OPP_bodies(g, o)), o.mana_left, o.body_debt
+        g, o = game(hand=[FLASH3, PLAIN2], mana=5)
+        PD.main2(g, o)
+        first = mvs(o), o.mana_left, len(o.deck.held)
         o.mana_left -= spent
         OPP.flash_in(g, o)
-        return first, mvs(OPP_bodies(g, o)), o.mana_left, o.body_debt
-    check("F held with its mana, cast before its next turn, or owed",
+        return first, mvs(o), o.mana_left, len(o.deck.hand)
+    check("F held with its mana, cast before its next turn, or kept",
           (flash(), flash(1.0)),
           ((([2], 3.0, 1), [2, 3], 0.0, 0), (([2], 3.0, 1), [2], 2.0, 1)))
 
     # -- G
     def ambush(home):
-        g, o = game([body(3, "flash", p=5, t=5, home=home)], 3)
-        o.flash_held = o.body_debt = 1
+        g, o = game(mana=3)
+        card = copy.copy(P.CARD[FLASH3])
+        card.body = card.body._replace(utility=home)
+        o.deck.hand, o.deck.held = [card], [card]
         mine = EN.Permanent(card=EN.Card(
             name="Bear", types=frozenset({"Creature"}), power=2,
             toughness=2), sick=False, base_p=2, base_t=2)
@@ -250,13 +179,17 @@ def run_cases():
     hard = body(5, "indestructible", t=1)
 
     def after(fn):
-        g, o = game([], 0, [hard, body(1, t=3), body(2, t=4)])
+        g, o = game(hard, body(1, t=3), body(2, t=4))
         fn(g, o)
         return mvs(o), o.creatures
+
+    def theirs(name):
+        return lambda g, o: PD.sweep(g, o, P.CARD[name].data,
+                                     [0.99] * OPP.N_SLOTS, name)
     check("H who survives what",
-          (after(lambda g, o: OPP.pod_wipe_board(g, o, "destroy")),
-           after(lambda g, o: OPP.pod_wipe_board(g, o, "exile")),
-           after(lambda g, o: OPP.pod_wipe_board(g, o, "dies")),
+          (after(theirs("Wrath of God")),
+           after(theirs("Farewell")),
+           after(theirs("Toxic Deluge")),
            after(lambda g, o: OPP.own_wipe_pod_kill(g, WIPE["Damnation"], o)),
            after(lambda g, o: OPP.own_wipe_pod_kill(
                g, WIPE["Toxic Deluge"], o)),
@@ -266,7 +199,7 @@ def run_cases():
            ([1, 2], 2.0), ([5], 1.0)))
 
     # -- I
-    g, o = game([], 0, [body(5, "indestructible", t=1), body(1, t=1)])
+    g, o = game(body(5, "indestructible", t=1), body(1, t=1))
     blks = OPP.available_blockers(g, o)[0]
     big = OPP._pod_atk(0, "big", body(9, p=9, t=9))
     hardy = OPP._pod_atk(0, "h", body(5, "indestructible", t=1))
@@ -274,16 +207,14 @@ def run_cases():
                           OPP._kills(hardy, [big_blocker()])), ([1], False))
 
     # -- J
-    g, o = game([], 0, [hard, body(1), body(2)])
+    g, o = game(hard, body(1), body(2))
     check("J the gate expects one left, or none",
           (OPP.pod_left_for_gate(g, WIPE["Damnation"], o),
            OPP.pod_left_for_gate(g, WIPE["Toxic Deluge"], o)), (1.0, 0.0))
 
     # -- K, L
     def target(creature, lands=0, life=40):
-        g, o = game([], 0, [creature], pod_real_decks=True,
-                    answer_permanents="all")
-        o.perms = []
+        g, o = game(creature, answer_permanents="all")
         g.your_life = life
         for _ in range(lands):
             g.board.append(EN.Permanent(card=LAND, sick=False))
@@ -315,53 +246,7 @@ def run_cases():
            (False, 1, 0, 3, [0]), (True, True, 0, 0, [3]),
            (True, True, 0, 0, [3]), True))
 
-    # -- M
-    owed, free = {}, []
-    spend, read, cast_c = OPP.pod_spend, OPP.pod_bodies, OPP.cast_pod_commander
-    leader = [False]
-
-    def pay(g, o, n, what, **kw):
-        if what == "body" and not leader[0]:
-            owed.setdefault(id(o), []).append(n)
-        return spend(g, o, n, what, **kw)
-
-    def lead(g, o):
-        leader[0] = True
-        try:
-            return cast_c(g, o)
-        finally:
-            leader[0] = False
-
-    def entering(g, o):
-        n = o.next_body
-        out = read(g, o)
-        for j in range(n, o.next_body):
-            mv = o.body_pool[j % len(o.body_pool)].mv
-            if mv in owed.get(id(o), ()):
-                owed[id(o)].remove(mv)
-            elif mv:
-                free.append(mv)
-        entered[0] += o.next_body - n
-        return out
-    entered = [0]
-    OPP.pod_spend, OPP.pod_bodies, OPP.cast_pod_commander = pay, entering, lead
-    try:
-        for seed in range(30):
-            owed.clear()
-            RM_.simulate(DECK, CMD, dict(DEFAULT_CFG, turns=20,
-                                         watch=frozenset()), 9000 + seed)
-    finally:
-        (OPP.pod_spend, OPP.pod_bodies, OPP.cast_pod_commander) = (
-            spend, read, cast_c)
-    check("M every creature that enters was paid for",
-          (free, entered[0] > 200), ([], True))
     return set(FAIL)
-
-
-def OPP_bodies(g, o):
-    """`o` once its bodies are reconciled to its count."""
-    OPP.pod_bodies(g, o)
-    return o
 
 
 def big_blocker():
@@ -376,25 +261,12 @@ def main() -> int:
         return 1 if FAIL else 0
 
     print("MUTATION RUN -- exact sets\n")
-    cap = OPP.board_cap
-
-    def entering(g, o):
-        count = o.creatures
-        o.creatures = count + 1
-        OPP.pod_bodies(g, o)
-        o.creatures = count
-        return cap(g, o)
-
     muts = {
-        "the switch does nothing":
-            ({"A"}, OPP, "more_keywords", lambda cfg: OPP.MORE_KEYWORDS),
         "only mana wards are read":
             ({"B"}, CENSUS, "WARD",
              re.compile(r"(?mi)^(?:[^\n\"]*, )?ward (?=\{)([^\n]*)$")),
-        "a body enters whenever the cap is asked":
-            ({"C", "D", "E", "F", "M"}, OPP, "board_cap", entering),
         "haste is not cast early":
-            ({"D", "E"}, OPP, "haste_develop", lambda g, o: None),
+            ({"D", "E"}, PD, "haste", lambda g, o: None),
         "flash never comes":
             ({"F", "G"}, OPP, "flash_in", lambda g, o, ambush=False: None),
         "nothing is indestructible":
@@ -415,8 +287,6 @@ def main() -> int:
         bad += (not ok)
         print(f"   broke {sorted(broke) or 'nothing'}  expected "
               f"{sorted(want)}  {'OK' if ok else '!!! UNEXPECTED'}\n")
-    OPP._REAL_ROWS.clear()
-    OPP._REAL_LEADERS.clear()
     print(f"{len(muts) - bad} passed, {bad} failed "
           f"({len(muts)} mutations, exact sets)")
     return 1 if bad else 0

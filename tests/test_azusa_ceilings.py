@@ -55,6 +55,7 @@ import edhmc.opponents as OPP
 import edhmc.pod_permanents as PP
 from edhmc.azusa import AzusaGame
 from edhmc.experiment import DEFAULT_CFG
+from tests import _pod as P
 from edhmc.pending import build_pending
 
 MUTATE = "--mutate" in sys.argv
@@ -84,20 +85,22 @@ def take(g, name):
 def put(o, kind):
     """A creature or a plain noncreature permanent of opponent `o`."""
     if kind == CREATURE:
-        o.bodies.append(OPP.PodBody(3, 3, False, 3, False, False, False,
-                                    frozenset(), False, False))
+        o.bodies.append(P.body(3, 3, mv=3))
         o.body_tapped.append(False)
         o.creatures += 1.0
     else:
-        o.perms.append(PP.PodPerm((PP.LETTER[kind], 3, "other", 0, 0, False)))
+        perm = PP.PodPerm((PP.LETTER[kind], 3, "other", 0, 0, False))
+        # the card it goes to the graveyard as
+        perm.card = P.CARD["Mind Stone" if kind == ARTIFACT
+                           else "Rhystic Study"]
+        o.perms.append(perm)
 
 
 def game(pieces=(), **cfg):
-    g = AzusaGame(list(DECK), CMD,
-                  dict(DEFAULT_CFG, turns=20, watch=frozenset(),
-                       pod_real_decks=False,     # their boards: set here
-                       answer_permanents="all",  # any of them is a target
-                       **{**EXTRA_CFG, **cfg}), 1234)
+    g = P.quiet(AzusaGame(list(DECK), CMD,
+                          dict(DEFAULT_CFG, turns=20, watch=frozenset(),
+                               answer_permanents="all",  # any is a target
+                               **{**EXTRA_CFG, **cfg}), 1234))
     g.opening_hand()
     g.library.extend(g.hand)
     g.hand = []

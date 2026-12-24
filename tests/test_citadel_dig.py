@@ -51,6 +51,7 @@ import edhmc.karlov as K
 import edhmc.opponents as OPP
 from edhmc.experiment import DEFAULT_CFG, POD_PRE_COMBAT
 from edhmc.pending import build_pending
+from tests import _pod as P
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -87,7 +88,7 @@ def fresh(board=(), library=(), life=40.0, default_floor=False, **kw):
     if not default_floor:
         kw.setdefault("citadel_floor_mode", "fixed")
     cfg = dict(DEFAULT_CFG, turns=20, opponents=False, **{**kw, **CFG})
-    g = K.KarlovGame(list(DECK), CMD, cfg, 1)
+    g = P.quiet(K.KarlovGame(list(DECK), CMD, cfg, 1))
     g.board = EN.Board()
     g.hand, g.graveyard = [], []
     g.library = list(library)
@@ -200,7 +201,7 @@ def run_cases():
         g = fresh(life=life, **kw)
         g.turn = 5
         for o in g.opponents:
-            o.creatures = 4.0
+            P.field(o, *[P.body(2, 2)] * 4)
         return g
     # N pins the FORMULA path (the pod's chip without your blocks), so it
     # states the pre-combat pod (§0z204). Under A2 the read is the bodies',
@@ -216,7 +217,8 @@ def run_cases():
     g = clocked(40.0, citadel_floor_mode="clock", citadel_clock_pad=1.0)
     chip = OPP.predicted_chip(g, 1)
     check("O the clock floor is the chip on the table plus the pad",
-          round(K.citadel_value_floor(g), 9), round(chip + 1.0, 9))
+          (chip > 0, round(K.citadel_value_floor(g), 9)),
+          (True, round(chip + 1.0, 9)))
 
     g = fresh(turn_cfg=(3, {"citadel_life_floor": 2.0}))
     on2 = K.citadel_value_floor(g)

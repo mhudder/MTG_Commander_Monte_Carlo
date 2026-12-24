@@ -14,11 +14,8 @@ counterspell in the game goes through `resolves`, yours and the pod's:
     the wrath that would take its own board, and that opponent may fight back;
   - and so on, until everybody passes.
 
-Off (`pod_stack` False) every answer resolves unanswered, as it always did.
-
-THE JUDGEMENTS, said out loud. An opponent answers a spell at its own counter
-rate (`opponents.pod_rate`), as it answers yours in your main phase, by what
-hangs on the spell (`stake`, out of 9), with a counterspell it still holds and
+THE JUDGEMENTS, said out loud. An opponent answers a spell, as it answers yours in
+your main phase, by what hangs on the spell (`stake`, out of 9), with a counterspell it still holds and
 the mana it has untapped; it is asked once about each spell. A player only
 answers an answer to its OWN spell, and an opponent's spell only when that
 opponent is about to win or is about to destroy its board: the table's other
@@ -48,14 +45,14 @@ class Spell:
         self.by, self.name, self.kind = by, name, kind
         self.stake, self.fixed, self.passed = stake, fixed, []
         self.types = types          # its card types, as `pod_decks` letters
-        self.card = None            # an opponent's own card (`pod_gifts`)
+        self.card = None            # an opponent's own card
 
     def __repr__(self):
         return f"<{'you' if self.by is None else 'pod'}: {self.name}>"
 
 
 def on(g) -> bool:
-    return bool(OPP.pod_knob(g.cfg, "pod_stack") and OPP.responses_on(g))
+    return bool(OPP.responses_on(g))
 
 
 def pile(g) -> list:
@@ -120,35 +117,21 @@ def fixed_of(g, card) -> bool:
 def opponent_answers(g, o, spell):
     """`o` counters `spell`, or None: with a counterspell left, its mana
     untapped, at its rate and by what hangs on it. Asked once a spell."""
-    from edhmc.decks._pod_mana import COUNTER_SPELL_MV
     from edhmc.engine import crn_random
-    held = None
-    if o.deck is not None:                                    # §0z348
-        held = PD.counter_for(o, creature="C" in spell.types,
-                              instant=bool(set("IS") & set(spell.types)),
-                              enchantment="E" in spell.types, g=g,
-                              stake=spell.stake)
-        if held is None or not o.alive or any(o is x for x in spell.passed):
-            return None
-    elif (not o.alive or o.counters_left <= 0
-            or any(o is x for x in spell.passed)
-            or (OPP.answer_mana_on(g)
-                and o.mana_left < COUNTER_SPELL_MV - 1e-9)):
+    held = PD.counter_for(o, creature="C" in spell.types,
+                          instant=bool(set("IS") & set(spell.types)),
+                          enchantment="E" in spell.types, g=g,
+                          stake=spell.stake)
+    if held is None or not o.alive or any(o is x for x in spell.passed):
         return None
     spell.passed.append(o)
     i = next(k for k, x in enumerate(g.opponents) if x is o)
     g.m["stack_answers_offered"] += 1
-    p = min(1.0, spell.stake / TOP) * (
-        1.0 if held is not None else OPP.pod_rate(g, o, "counter"))
-    if crn_random(g, f"stack{i}") >= p:
+    if crn_random(g, f"stack{i}") >= min(1.0, spell.stake / TOP):
         return None
     g.m["stack_answers_pod"] += 1
-    if held is not None:
-        PD.spend_answer(g, o, held, SX.cost(o, held), "counter")
-        PD.trigger(g, o, held, "cast")
-    else:
-        o.counters_left -= 1
-        OPP.pod_spend(g, o, COUNTER_SPELL_MV, "counter")
+    PD.spend_answer(g, o, held, SX.cost(o, held), "counter")
+    PD.trigger(g, o, held, "cast")
     out = Spell(o, "a counterspell", "counter", spell.stake)
     out.card = held
     return out
@@ -214,8 +197,6 @@ def board_stake(g, r) -> float:
     """What a wrath costs `r`: half the power of its creatures, to the top
     of the scale -- its best creatures' worth on the scale `counter_threat`
     reads yours by."""
-    if not OPP.pod_bodies_on(g):
-        return min(TOP, r.creatures)
     return min(TOP, sum(b.power for b in OPP.pod_bodies(g, r)) / 2.0)
 
 

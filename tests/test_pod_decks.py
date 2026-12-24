@@ -7,7 +7,7 @@
 CASES
   A  each opponent has a commander and 99 cards of one deck of its bracket,
      the same ones for the same seed, its opening seven in hand; control decks
-     hold more answers than the rest, aggro ones more power; off, no deck
+     hold more answers than the rest, aggro ones more power
   B  no card is made or lost: at every end step of 24 whole games library,
      hand, graveyard, lands and battlefield are at most 99, and exactly 99
      until something of its is exiled
@@ -24,7 +24,7 @@ CASES
      indestructible body stays; damage reads toughness
   J  a counterspell must be in hand, paid for, and able to hit the spell
   K  a creature's text: enters (a card), dies and others' deaths (a drain),
-     each turn; off, nothing
+     each turn
   L  a permanent's text: an Arena is a card, a planeswalker pays its loyalty
   N  a creature that was there attacks on turn 2; `first_attack_turn` stops it
   O  you attack a planeswalker you can finish, for no life; never when the
@@ -191,9 +191,8 @@ def run_cases():
            mean("control", lambda o: held(o, "answer", "counter")) > 2,
            mean("aggro", lambda o: sum(
                c.body.power for c in everything(o)
-               if c.body is not None and not c.body.utility)) > 15,
-           [o.deck for o in pod(pod_real_decks=False).opponents]),
-          ({99}, True, True, True, True, True, True, [None] * 3))
+               if c.body is not None and not c.body.utility)) > 15),
+          ({99}, True, True, True, True, True, True))
 
     # -- B
     sizes, exact, hook, exiled = [], [], OPP.pod_end_step_hook, {}
@@ -261,8 +260,7 @@ def run_cases():
            len(o.deck.library)), (True, False, 7, 3, 4))
 
     # -- E
-    g, o = game(["Grave Titan", "Blood Artist", "Llanowar Elves"], lands=3,
-                pod_creature_text=False)
+    g, o = game(["Grave Titan", "Blood Artist", "Llanowar Elves"], lands=3)
     own_turn(g)
     PD.main2(g, o)
     check("E dearest first, paid, and no more",
@@ -347,21 +345,18 @@ def run_cases():
          (False, ["Counterspell"], 1.0), (False, ["Negate"], 2.0)])
 
     # -- K
-    def text(on):
+    def text():
         g, o = game(["Elvish Visionary"], living=2, lands=2,
-                    library=["Forest"] * 9, bodies=["Zulaport Cutthroat"],
-                    pod_creature_text=on)
+                    library=["Forest"] * 9, bodies=["Zulaport Cutthroat"])
         own_turn(g)
         PD.main2(g, o)
         drew = len(o.deck.library)
         PD.kill_body(g, o, o.bodies[-1])
         life = g.your_life, g.opponents[1].life, o.life
-        g, o = game(library=["Forest"] * 9, bodies=["Oloro, Ageless Ascetic"],
-                    pod_creature_text=on)
+        g, o = game(library=["Forest"] * 9, bodies=["Oloro, Ageless Ascetic"])
         PP.upkeep(g, 0)
         return drew, life, o.life
-    check("K a creature's text", [text(True), text(False)],
-          [(8, (39.0, 39.0, 41.0), 42.0), (9, (40.0, 40.0, 40.0), 40.0)])
+    check("K a creature's text", text(), (8, (39.0, 39.0, 41.0), 42.0))
 
     # -- L
     g, o = game(library=["Forest"] * 9, perms=["Phyrexian Arena"])

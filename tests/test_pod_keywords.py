@@ -1,27 +1,19 @@
 #!/usr/bin/env python3
-"""Item 62: the pod's creatures have keywords and its players commanders (§0z341).
+"""The keywords of the pod's creatures, and its commanders (§0z341).
 
     python -m tests.test_pod_keywords
-    python -m tests.test_pod_keywords --mutate    # 13 mutations, exact sets
+    python -m tests.test_pod_keywords --mutate    # 11 mutations, exact sets
 
 Rules read: 702.2b (deathtouch), 702.4/510.4 (double strike), 702.7 (first
 strike), 702.9b/702.17b (flying, reach), 702.15b (lifelink), 702.19b
 (trample), 702.20b (vigilance), 702.111b (menace), 903.8 (the command zone
 and its tax), 903.9 (back to it), 903.10a (21 from one commander).
 
-§0z341's own draw (A, B, S): `pod_real_bodies` off throughout, since §0z342
-draws each body whole (`tests/test_real_bodies.py`).
-
 One opponent alive with the bodies named, every body attacks
 (`pod_attack_rate` 1), you at 40 unless named. A body is written
 power/toughness.
 
 CASES
-  A  the switches: off, no body has a keyword and no opponent a commander;
-     on, every body is the body it was but for its keywords (CRN)
-  B  the rolled keywords are the census's: over 14,400 bodies each keyword's
-     share is within 0.01 of the table's, and trample is commoner on ground
-     bodies of power 5+ than on small ones
   C  MENACE: a 3/3 menace body walks past your one 6/6 (3 through); at 3
      life two of your creatures block it (0 through)
   D  TRAMPLE: at 12 life your 2/2 chumps a 6/6: 4 through, not 0
@@ -49,47 +41,42 @@ CASES
      life (`loss_route` 5); 17 and 3 does not
   P  ...so at 18 your UTILITY creature chumps it; at 0 it does not
   Q  between rivals: 18 and 3 eliminates the rival, at 37 life
-  R  the board cap is seven, and eight with the commander out
-  S  the commanders are the census's, the same for a seed, and one of power
-     2 or less is a utility creature
+  S  each opponent's commander is its deck's, and the same for a seed
   T  THE KILLING ATTACK is judged by its keywords: a 40-power trampler
      chumped by your 1/1 kills you at 39 life and not at 40, a plain one not
   U  the forecast reads them: a chumped 6/6 trampler is worth 4 of damage
      at 12 life, a double striker its power twice
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
-  no body has a keyword (`roll_keywords`)            -> A, B
   trample gets nothing past a blocker                -> D, T, U
   double strike deals once                           -> G, U
   the pod gains no life                              -> H, I
   attacking always taps                              -> K
   every body that reaches flies                      -> L
   the commander costs the same every time            -> N
-  the commander is never cast                        -> M, N, R
+  the commander is never cast                        -> M, N
   commander damage to you is not counted             -> O
   a rival's is not read                              -> Q
   the commander is not blocked first                 -> P
-  the board cap ignores the commander                -> R
   the pod's blockers have no keywords                -> I, J
+
+UNMUTATED (§0z15): C, E, F and S.
 """
 import random
 import sys
-from collections import Counter
 
 import edhmc.engine as EN
 import edhmc.opponents as OPP
 import edhmc.pod_kills as KL
 import edhmc.rendmaw as RM_
-from edhmc.decks import _pod_bodies as PB
 from edhmc.decks import rendmaw_v12 as RM
 from edhmc.experiment import DEFAULT_CFG
-
-# These cases set the pod's board by hand: a pod with no deck (§0z348).
-DEFAULT_CFG = dict(DEFAULT_CFG, pod_real_decks=False)
+from tests import _pod as P
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
-B = OPP.PodBody
+# a vanilla 4/4 of mana value 4 as the commander
+CMD = P.CARD["Leyline Tyrant"].leader._replace(kw=frozenset(), reach=False)
 
 
 def check(label, got, want):
@@ -101,36 +88,28 @@ def check(label, got, want):
 
 def body(p, t, *kw, mv=2, reach=False, utility=False, only=False,
          cmdr=False):
-    return B(t, mv, False, p, utility, reach, False, frozenset(kw), only,
-             cmdr)
+    return P.body(p, t, mv, reach=reach, utility=utility,
+                  kw=frozenset(kw))._replace(reach_only=only, cmdr=cmdr)
 
 
 def fresh(seed=1, **cfg):
     deck, cmd = RM.build()
-    g = RM_.Game(list(deck), cmd, dict(DEFAULT_CFG, pod_attack_rate=1.0,
-                                       pod_hold_back=False,
-                                       pod_real_bodies=False, **cfg),
-                 random.Random(1), seed_for_pod=seed)
-    return g
+    return RM_.Game(list(deck), cmd, dict(DEFAULT_CFG, pod_attack_rate=1.0,
+                                          pod_hold_back=False, **cfg),
+                    random.Random(1), seed_for_pod=seed)
 
 
 def game(*bodies, life=40.0, theirs=40.0, rivals=0, **cfg):
-    g = fresh(**cfg)
+    g = P.quiet(fresh(**cfg))
     g.board = EN.Board()
     g.hand, g.graveyard = [], []
     g.library = [EN.Card(name=f"L{i}", types=frozenset({"Creature"}))
                  for i in range(30)]
     g.turn, g.your_life, g.monarch = 6, life, False
-    for k, o in enumerate(g.opponents):
-        o.commander = None
-        o.bodies, o.body_tapped, o.next_body = [], [], 0
-        o.creatures = 0.0
-        if k > rivals:
-            o.alive, o.life = False, 0.0
+    P.out(g, *range(rivals + 1, 3))
     o = g.opponents[0]
-    o.life, o.creatures = theirs, float(len(bodies))
-    o.body_pool = tuple(bodies) or (body(1, 1),)
-    OPP.pod_bodies(g, o)
+    o.life = theirs
+    P.field(o, *bodies)
     return g, o
 
 
@@ -169,42 +148,6 @@ def commander(g, o, c):
 def run_cases():
     PASS.clear()
     FAIL.clear()
-
-    off = fresh(pod_keywords=False, pod_commanders=False)
-    on = fresh()
-    bare = [b._replace(kw=frozenset(), reach_only=False)
-            for o in on.opponents for b in o.body_pool]
-    check("A off: no keyword, no commander; on: the same bodies, some with",
-          (any(b.kw or b.reach_only for o in off.opponents
-               for b in o.body_pool),
-           [o.commander for o in off.opponents],
-           bare == [b for o in off.opponents for b in o.body_pool],
-           any(b.kw for o in on.opponents for b in o.body_pool),
-           all(o.commander is not None for o in on.opponents)),
-          (False, [None] * 3, True, True, True))
-
-    bodies = [b for s in range(50) for o in fresh(seed=s).opponents
-              for b in o.body_pool]
-    # What the table gives THESE bodies: each at its own row.
-    want = Counter()
-    for b in bodies:
-        k = next(i for i, (_l, hi) in enumerate(PB.POWER_BUCKETS)
-                 if b.power <= hi)
-        rows = PB.BODY_KEYWORDS[(b.reach, k)]
-        total = sum(n for _k, n in rows)
-        for kws, n in rows:
-            for w in kws:
-                want[w] += n / total
-    got = Counter(w for b in bodies for w in b.kw)
-    off_by = max(abs(got[w] - want[w]) / len(bodies) for w in want)
-    big = [("trample" in b.kw) for b in bodies if b.power >= 5
-           and not b.reach]
-    small = [("trample" in b.kw) for b in bodies if b.power <= 2
-             and not b.reach]
-    check("B the rolled shares are the census's, trample on big bodies",
-          (len(bodies), off_by < 0.01,
-           sum(big) / len(big) > 3 * sum(small) / len(small)),
-          (14400, True, True))
 
     check("C menace: past one blocker; at 3 life two block",
           (attacked(body(3, 3, "menace"), you=[(6,)])[0],
@@ -284,7 +227,6 @@ def run_cases():
           (flier(reach), flier(body(2, 2, reach=True)),
            OPP.available_blockers(g, o)[0][0].reach), (40.0, 38.0, True))
 
-    CMD = body(4, 4, mv=4, cmdr=True)
 
     def cast(mana, casts=0):
         g, o = game(body(1, 1))
@@ -349,28 +291,16 @@ def run_cases():
     check("Q between rivals: 21 eliminates at 37 life",
           (rival(18.0), rival(17.0)), ((False, 37.0, 1), (True, 37.0, 0)))
 
-    def capped(with_commander):
-        g, o = game(*[body(1, 1)] * 7)
-        if with_commander:
-            commander(g, o, CMD)
-            o.mana_left = 4.0
-            OPP.cast_pod_commander(g, o)
-        for _ in range(3):
-            OPP.grow_board(g, o)
-        return o.creatures
-    check("R the cap: seven, eight with the commander out",
-          (capped(False), capped(True)), (7.0, 8.0))
-
-    pods = [[o.commander for o in fresh(seed=s).opponents] for s in range(60)]
-    again = [[o.commander for o in fresh(seed=s).opponents]
-             for s in range(60)]
-    known = {(c[0], c[1], c[2]) for c in PB.COMMANDERS}
-    flat = [c for p in pods for c in p]
-    check("S the census's commanders, the same per seed, small ones stay home",
-          (pods == again, all((c.mv, c.power, c.toughness) in known
-                              for c in flat),
-           all(c.utility == (c.power <= 2) and c.cmdr for c in flat),
-           len(set(flat)) > 60), (True, True, True, True))
+    def dealt(seed):
+        return [(o.commander, o.deck.head.leader)
+                for o in fresh(seed=seed).opponents]
+    pods = [dealt(s) for s in range(60)]
+    again = [dealt(s) for s in range(60)]
+    flat = [c for p in pods for c, _head in p]
+    check("S each deck's commander, the same per seed",
+          (pods == again, all(c is head for p in pods for c, head in p),
+           all(c.cmdr for c in flat), len(set(flat)) > 60),
+          (True, True, True, True))
 
     def kills(life, *kw):
         g, o = game(body(40, 40, *kw), life=life)
@@ -394,7 +324,7 @@ def run_cases():
 
 def main() -> int:
     if not MUTATE:
-        print("Item 62: pod keywords and pod commanders (§0z341)\n")
+        print("The pod's keywords and commanders (§0z341)\n")
         run_cases()
         print(f"\n{len(PASS)} passed, {len(FAIL)} failed")
         return 1 if FAIL else 0
@@ -420,10 +350,6 @@ def main() -> int:
         return [b._replace(fs=False, dt=False, link=False) for b in out], cap
 
     muts = {
-        "no body has a keyword":
-            ({"A", "B"}, "roll_keywords",
-             lambda r, p, reach: (r.random(), r.random(),
-                                  (frozenset(), False))[2]),
         "trample gets nothing past a blocker":
             ({"D", "T", "U"}, "got_through", no_trample),
         "double strike deals once": ({"G", "U"}, "got_through", once),
@@ -435,15 +361,13 @@ def main() -> int:
         "the commander costs the same every time":
             ({"N"}, "COMMANDER_TAX", 0.0),
         "the commander is never cast":
-            ({"M", "N", "R"}, "cast_pod_commander", lambda g, o: False),
+            ({"M", "N"}, "cast_pod_commander", lambda g, o: False),
         "commander damage to you is not counted":
             ({"O"}, "commander_hits_you", lambda g, o, n: None),
         "a rival's is not read":
             ({"Q"}, "commander_damage_lethal",
              lambda g, o: o.cmdr_damage >= 21),
         "the commander is not blocked first": ({"P"}, "_pod_atk", no_must),
-        "the board cap ignores the commander":
-            ({"R"}, "board_cap", lambda g, o: OPP.BOARD_CAP),
         "the pod's blockers have no keywords":
             ({"I", "J"}, "available_blockers", plain_blockers),
     }

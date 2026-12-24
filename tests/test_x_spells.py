@@ -76,9 +76,7 @@ from edhmc.azusa import AzusaGame
 from edhmc.engine import Card, Permanent
 from edhmc.experiment import DEFAULT_CFG
 from edhmc.pending import build_pending
-
-# These cases set the pod's board by hand: a pod with no deck (§0z348).
-DEFAULT_CFG = dict(DEFAULT_CFG, pod_real_decks=False)
+from tests import _pod as P
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -124,7 +122,7 @@ def lands(spec):
 
 def azusa(hand, forests, library, **cfg):
     deck, cmd = DECKS["azusa"]
-    g = AzusaGame(list(deck), cmd, cfg_of(cfg), 1234)
+    g = P.quiet(AzusaGame(list(deck), cmd, cfg_of(cfg), 1234))
     g.opening_hand()
     g.board = EN.Board()
     g.board.extend(lands([("Forest", "G", forests)]))
@@ -183,7 +181,7 @@ def run_cases():
           (True, False))
 
     deck, cmd = DECKS["tivit"]
-    g = T.TivitGame(list(deck), cmd, cfg_of({}), 7)
+    g = P.quiet(T.TivitGame(list(deck), cmd, cfg_of({}), 7))
     g.board = EN.Board()
     g.board.extend(lands([("Swamp", "B", 4)]))
     g.hand, g.graveyard, g.library = [named("tivit", "Torment of Hailfire")], \
@@ -199,7 +197,7 @@ def run_cases():
 
     def karlov(**cfg):
         deck, cmd = DECKS["karlov"]
-        g = K.KarlovGame(list(deck), cmd, cfg_of(cfg), 1)
+        g = P.quiet(K.KarlovGame(list(deck), cmd, cfg_of(cfg), 1))
         g.board = EN.Board()
         g.board.extend(lands([("Plains", "W", 3), ("Swamp", "B", 6)]))
         g.hand, g.graveyard = [named("karlov", "Debt to the Deathless")], []
@@ -220,8 +218,8 @@ def run_cases():
 
     def rendmaw(**cfg):
         deck, cmd = DECKS["rendmaw"]
-        g = RM.Game(list(deck), cmd, cfg_of(cfg), __import__("random").Random(1),
-                    seed_for_pod=1)
+        g = P.quiet(RM.Game(list(deck), cmd, cfg_of(cfg),
+                            __import__("random").Random(1), seed_for_pod=1))
         g.board = EN.Board()
         g.board.extend(lands([("Swamp", "B", 6)]))
         bear = Permanent(card=Card(name="Test Bear",
@@ -237,9 +235,8 @@ def run_cases():
         g.turn, g.commander_cast, g.your_life = 2, True, 40.0
         for o in g.opponents:
             o.life = 40.0
-            o.bodies = [OPP.PodBody(1, 1), OPP.PodBody(2, 2), OPP.PodBody(3, 3)]
-            o.body_tapped = [False] * 3
-            o.creatures = 3.0
+            P.field(o, OPP.PodBody(1, 1), OPP.PodBody(2, 2),
+                    OPP.PodBody(3, 3))
         RM.main_phase(g)
         return g, bear, bird
 
@@ -261,7 +258,7 @@ def run_cases():
 
     def shilgengar(**cfg):
         deck, cmd = DECKS["shilgengar"]
-        g = S.ShilgengarGame(list(deck), cmd, cfg_of(cfg), 1)
+        g = P.quiet(S.ShilgengarGame(list(deck), cmd, cfg_of(cfg), 1))
         g.board = EN.Board()
         g.board.extend(lands([("Swamp", "B", 6)]))
         g.hand = [named("shilgengar", S.AGADEEM)]

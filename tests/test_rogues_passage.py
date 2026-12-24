@@ -41,11 +41,13 @@ from edhmc import engine as EN
 from edhmc import karlov as KA
 from edhmc import opponents as OPP
 from edhmc.decks import karlov_v2
-from edhmc.experiment import DEFAULT_CFG, POD_PRE_V4
+from edhmc.experiment import DEFAULT_CFG
+from tests import _pod as P
 
-# Written on the pod before §0z140 and pinning that pod's mechanism: the
-# old pod named, so POD_V4 becoming the default does not move it.
-DEFAULT_CFG = dict(DEFAULT_CFG, **POD_PRE_V4)
+# The blocker count's rule: no blocks evaluated (§0z198 off), and a pod that
+# blocks with every creature it may (§0z132's "always").
+DEFAULT_CFG = dict(DEFAULT_CFG, attacker_deaths=False,
+                   pod_block_policy="always")
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -72,7 +74,8 @@ def land(colour):
 
 
 def game(blockers=3.0, spare=4):
-    g = KA.KarlovGame(list(KDECK), KCMD, dict(DEFAULT_CFG, **EXTRA), 1)
+    g = P.quiet(KA.KarlovGame(list(KDECK), KCMD,
+                              dict(DEFAULT_CFG, **EXTRA), 1))
     g.board = EN.Board()
     g.hand, g.graveyard = [], []
     g.turn = 5
@@ -80,7 +83,7 @@ def game(blockers=3.0, spare=4):
     for _ in range(spare):
         g.board.append(EN.Permanent(card=land("W"), sick=False))
     for o in g.opponents:
-        o.alive, o.creatures, o.goaded_birds = True, blockers, 0
+        P.field(o, *[P.body(2, 2)] * int(blockers))
     return g
 
 

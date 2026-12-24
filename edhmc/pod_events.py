@@ -222,12 +222,10 @@ def nth_draw(g, by, k) -> bool:
 def hear(g, o, when, by, what, n, before=(), amount=0) -> None:
     PD = OPP.PD
     cards = []
-    if PD.text_on(g, "creature"):
-        cards += [b.card for b in OPP.pod_bodies(g, o)
-                  if b.card is not None and when in b.card.effects]
-    if PD.text_on(g, "perm"):
-        cards += [p.card for p in o.perms
-                  if p.card is not None and when in p.card.effects]
+    cards += [b.card for b in OPP.pod_bodies(g, o)
+              if b.card is not None and when in b.card.effects]
+    cards += [p.card for p in o.perms
+              if p.card is not None and when in p.card.effects]
     for card in cards:
         if when == "enters" and what is not None and what.card is card:
             continue                             # "another creature"
@@ -322,15 +320,13 @@ def pays(g, o, tax) -> bool:
 
 def end_of_your_turn(g) -> None:
     """Your draws since the last time, then what you owe."""
-    if not any(o.deck is not None and o.deck.listens for o in g.opponents):
+    if not any(o.deck.listens for o in g.opponents):
         return
     drawn, g.pod_draws_told = g.m["cards_drawn"] - g.pod_draws_told, \
         g.m["cards_drawn"]
     tell(g, "draw", None, n=int(drawn))
     look(g)
     for o in g.opponents:
-        if o.deck is None:
-            continue
         owed, o.deck.owed = o.deck.owed, []
         for card, e, tax, that_player in owed:
             if OPP.game_over(g):
@@ -347,7 +343,7 @@ def look(g) -> None:
     what the pod has that hears it: your creatures that entered or died, life
     lost. Whatever enters is heard, a land too (§0z363). Asked at the end of each turn, so these triggers come late, and what
     entered and died in between is not seen: a floor."""
-    ears = [o for o in g.opponents if o.deck is not None and o.alive
+    ears = [o for o in g.opponents if o.alive
             and o.deck.listens & SEEN]
     if not ears:
         return

@@ -68,8 +68,7 @@ THE SIX §0z290 LEFT BLIND (§0z291):
      controller's next untap, then untaps
   KI Kiora II stuns every body of the opponent with the most power
   ED The Wrath of Khan III: each opponent sacrifices a land
-  YH Year of Hell: each opponent's card is played in its next main phase,
-     not before the pod's third turn
+  YH Year of Hell: each opponent draws a card, into its hand
   CH Otawara is channelled as an answer once five lands are out, not
      before
   VB Valefor I: each opponent returns its greatest-mana-value creature
@@ -168,7 +167,7 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   earthbend_attacks False (cfg)                    -> EB2
   untap_bodies ignores a stun                      -> ST, KI
   edict_takes "off" (cfg)                          -> ED
-  pod_extra_cards False (cfg)                      -> YH
+  pod_decks.they_draw does nothing                 -> YH
   channel_min_lands 99 (cfg)                       -> CH
   bounce_greatest_mv bounces nothing               -> VB
   the engine's animated_lands hook says none       -> EW
@@ -203,15 +202,14 @@ import sys
 
 import edhmc.engine as EN
 import edhmc.opponents as OPP
+import edhmc.pod_decks as PD
 import edhmc.pod_permanents as PP
 import edhmc.saga as SA
 import edhmc.sagas as S
 from edhmc.decks import dathonlist_v1 as DL
 from edhmc.experiment import DEFAULT_CFG
 from edhmc.decks._return_rank import RANK as _RANK
-
-# These cases set the pod's board by hand: a pod with no deck (§0z348).
-DEFAULT_CFG = dict(DEFAULT_CFG, pod_real_decks=False)
+from tests import _pod as P
 
 # The list's return rank AS GENERATED (tools.return_rank, from its table),
 # copied before any mutation clears it: RW's expected card is derived from
@@ -255,9 +253,10 @@ def check(label, got, want):
 
 
 def game(dathon=False, lands=0, **cfg):
-    g = SA.SagaGame(list(DECK), CMD,
-                    # A mutation's knob (CFG) wins over a case's own.
-                    dict(DEFAULT_CFG, turns=20, **QUIET, **{**cfg, **CFG}), 1)
+    g = P.quiet(SA.SagaGame(
+        list(DECK), CMD,
+        # A mutation's knob (CFG) wins over a case's own.
+        dict(DEFAULT_CFG, turns=20, **QUIET, **{**cfg, **CFG}), 1))
     g.board = EN.Board()
     g.hand, g.graveyard, g.lore = [], [], {}
     g.turn = 3
@@ -571,8 +570,6 @@ def run_cases():
           ([False, False, False], [True, True, True], [True, True, False]))
 
     g = game()
-    for o in g.opponents:
-        o.creatures = 0
     act = CARD["Blasphemous Act"]
     bare = g.cost_of(act)["gen"]
     put(g, "Birds of Paradise")
@@ -654,10 +651,8 @@ def run_cases():
 
     g = game()
     o = g.opponents[0]
-    o.creatures = 2.0
+    P.field(o, P.body(2, 2), P.body(3, 3))
     bodies = OPP.pod_bodies(g, o)
-    for q in g.opponents[1:]:
-        q.creatures = 0.0
     stunned = OPP.stun_best_body(g)
     k = max(range(len(bodies)), key=lambda i: (bodies[i].power,
                                                bodies[i].toughness))
@@ -671,9 +666,8 @@ def run_cases():
           (True, False, (True, False), False))
 
     g = game()
-    for q, n in zip(g.opponents, (1.0, 3.0, 0.0)):
-        q.creatures = n
-        OPP.pod_bodies(g, q)
+    for q, n in zip(g.opponents, (1, 3, 0)):
+        P.field(q, *[P.body(2, 2)] * n)
     g.enter_permanent(CARD["Kiora Bests the Sea God"])
     S.put_lore(g, [p for p in g.board
                    if p.card.name == "Kiora Bests the Sea God"][0], 1)
@@ -688,27 +682,22 @@ def run_cases():
 
     g = game()
     s = g.enter_permanent(CARD["The Wrath of Khan"])
+    for q in g.opponents:
+        P.holds(q, lands=3)
     o = g.opponents[0]
     t = OPP.pod_turn(g)
     lands = OPP.pod_lands(g, o, t)
     S.put_lore(g, s, 2)
     check("ED Wrath of Khan III: each opponent sacrifices a land",
-          ([q.lands_lost for q in g.opponents],
+          ([q.deck.lands for q in g.opponents],
            round(lands - OPP.pod_lands(g, o, t), 6)),
-          ([1.0, 1.0, 1.0], 1.0))
+          ([2, 2, 2], 1.0))
 
     g = game()
     g.enter_permanent(CARD["Year of Hell"])
-    owed = dict(g.pod_cards_owed)
-    g.turn = 2
-    g.pod_main(0)
-    early = dict(g.pod_cards_owed)
-    g.turn = 6
-    g.pod_main(0)
-    check("YH Year of Hell: each opponent's card is played in its next main "
-          "phase, from the pod's third turn",
-          (owed, early, g.pod_cards_owed, g.m["pod_extra_cards_played"]),
-          ({0: 1, 1: 1, 2: 1}, {0: 1, 1: 1, 2: 1}, {1: 1, 2: 1}, 1))
+    check("YH Year of Hell: each opponent draws a card, into its hand",
+          ([len(q.deck.hand) for q in g.opponents], g.m["pod_cards_given"]),
+          ([1, 1, 1], 3))
 
     def channel_game(lands):
         g = game()
@@ -717,9 +706,9 @@ def run_cases():
             g.board.append(EN.Permanent(card=CARD["Forest"], sick=False))
         g.board.append(EN.Permanent(card=LANDS[6], sick=False))   # {U}
         g.hand = [CARD["Otawara, Soaring City"]]
-        for o in g.opponents:                  # one thing worth a card
-            o.perms, o.bodies, o.body_tapped, o.creatures = [], [], [], 0.0
-        g.opponents[0].perms = [PP.PodPerm(("A", 3, "draw", 0, 0, False))]
+        perm = PP.PodPerm(("A", 3, "draw", 0, 0, False))  # worth a card
+        perm.card = P.CARD["Mind Stone"]
+        g.opponents[0].perms = [perm]
         return g
     g = channel_game(5)
     target = OPP.answer_target(g, OPP.Reach(frozenset(OPP.PIECE_TYPES), 1,
@@ -736,8 +725,7 @@ def run_cases():
 
     g = game(pod_threats=False)
     for q in g.opponents:
-        q.creatures = 2.0
-        OPP.pod_bodies(g, q)
+        P.field(q, P.body(2, 2), P.body(3, 3, mv=4))
     SA._valefor_1(g, None)
     check("VB Valefor I: each opponent returns its greatest-mana-value "
           "creature", [q.creatures for q in g.opponents], [1.0, 1.0, 1.0])
@@ -1152,6 +1140,11 @@ def main():
     def no_bounce():
         OPP.bounce_greatest_mv = lambda g, o: ""
 
+    real_they = PD.they_draw
+
+    def no_draw():
+        PD.they_draw = lambda g, n, who=None: None
+
     real_anim = SA.SagaGame.animated_lands
     real_paced = SA.SagaGame.paced
 
@@ -1252,7 +1245,7 @@ def main():
          None),
         ("untap_bodies ignores a stun", {"ST", "KI"}, None, untap_all),
         ("edict_takes off", {"ED"}, {"edict_takes": "off"}, None),
-        ("pod_extra_cards False", {"YH"}, {"pod_extra_cards": False}, None),
+        ("they_draw does nothing", {"YH"}, None, no_draw),
         ("channel_min_lands 99", {"CH"}, {"channel_min_lands": 99}, None),
         ("bounce_greatest_mv bounces nothing", {"VB"}, None, no_bounce),
         ("animated_lands says none", {"EW"}, None, no_animated),
@@ -1304,6 +1297,7 @@ def main():
             SA.SagaGame.cascade = real_cascade
             SA.SagaGame.exiled_instead_of_dying = real_final
             OPP.untap_bodies = real_untap
+            PD.they_draw = real_they
             OPP.bounce_greatest_mv = real_bounce
             OPP.untargetable = real_untargetable
             SA.SagaGame.animated_lands = real_anim

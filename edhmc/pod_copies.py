@@ -154,7 +154,7 @@ def gain(g, o, e) -> float:
             b.mv for b in OPP.pod_bodies(g, o))
         others = [sum(c.mv for c in dead(r)) - sum(
             b.mv for b in OPP.pod_bodies(g, r))
-                  for r in OPP.living(g) if r is not o and r.deck is not None]
+                  for r in OPP.living(g) if r is not o]
         others.append(sum(c.mv for c in dead_yours(g)) - sum(
             p.card.mv for p in g.board if p.card.is_creature))
         return mine - max(others)
@@ -188,7 +188,7 @@ def raised(g, o, e) -> None:
     picks = [(o, sorted(dead(o, most), key=lambda c: -c.mv)[:e[1]])]
     if whose in ("all", "each"):
         picks += [(r, dead(r, most)) for r in OPP.living(g)
-                  if r is not o and r.deck is not None]
+                  if r is not o]
     yours = dead_yours(g) if whose in ("all", "each") else []
     for r, cards in picks:
         for c in cards:

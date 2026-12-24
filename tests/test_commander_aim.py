@@ -27,8 +27,8 @@ CASES
   F1 aware: a defender on 16 with two blockers blocks the commander, not the
      4/4 beside it -- they survive
   F2 unaware: the same defender chumps the 4/4 and dies to the commander
-  G  aware, but the hit would not reach 21 (on 10): the defender blocks by
-     power per blocker as before -- the commander connects
+  G  aware, but the hit would not reach 21 (on 10): the defender blocks as
+     it otherwise would -- the commander connects
   H  an aimed swing is counted (`commander_aimed`)
   I  lethal, but the target has two blockers and knows 104.3j: NOT aimed --
      the commander stays in the plan (opponent 0's group) and opponent 1,
@@ -37,7 +37,9 @@ CASES
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   the commander is never aimed                       -> B, C, D, H
   lethal aims at the LEAST life                      -> C
-  no defender knows 104.3j                           -> F1
+  no defender knows 104.3j                           -> F1, I
+    (I: a defender at 40 has no other reason to block the commander with
+    2/2s, so without the rule it is aimed)
   every defender blocks the commander first, lethal or not -> G
   the aim ignores whether the commander gets through  -> I
 
@@ -58,11 +60,8 @@ import edhmc.engine as EN
 import edhmc.rendmaw as RM_
 import edhmc.opponents as OPP
 from edhmc.decks import rendmaw_v12 as RM
-from edhmc.experiment import DEFAULT_CFG, POD_PRE_V4
-
-# Written on the pod before §0z140 and pinning that pod's mechanism: the
-# old pod named, so POD_V4 becoming the default does not move it.
-DEFAULT_CFG = dict(DEFAULT_CFG, **POD_PRE_V4)
+from edhmc.experiment import DEFAULT_CFG
+from tests import _pod as P
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -90,10 +89,11 @@ def game(lives=(30, 40, 40), cmdr=(0, 0, 0), blockers=(0, 0, 0), **cfg):
     g = RM_.Game(list(DECK), CMD, dict(DEFAULT_CFG, block_share=1.0,
                                       flier_block_share=0.3, **cfg),
                 random.Random(1), seed_for_pod=1)
+    P.quiet(g)
     g.board = EN.Board()
     for o, life, c, b in zip(g.opponents, lives, cmdr, blockers):
         o.life, o.cmdr_damage = float(life), float(c)
-        o.creatures, o.goaded_birds = float(b), 0.0
+        P.field(o, *[P.body(2) for _ in range(b)])
     return g
 
 
@@ -195,7 +195,7 @@ def main() -> int:
         "lethal aims at the least life":
             ({"C"}, "commander_target", least_life),
         "no defender knows 104.3j":
-            ({"F1"}, "commander_must_block", lambda g, p, d: False),
+            ({"F1", "I"}, "commander_must_block", lambda g, p, d: False),
         "every defender blocks the commander first":
             ({"G"}, "commander_must_block", always_block),
         "the aim ignores whether the commander gets through":

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Queue item 56 (§0z284): three cards that read a per-round constant where
-the pod now has an event or a property, each behind its own switch, OFF.
+"""Queue item 56 (§0z284): three cards that read the pod's own events and
+board, in place of a per-round constant.
 
     python -m tests.test_pod_flat_rates
-    python -m tests.test_pod_flat_rates --mutate   # 12 mutations
+    python -m tests.test_pod_flat_rates --mutate   # 10 mutations
 
     Texts, Scryfall, verified 2026-11-30:
     Arasta of the Endless Web  Reach / Whenever an opponent casts an INSTANT
@@ -24,26 +24,23 @@ the pod now has an event or a property, each behind its own switch, OFF.
                          they exiled.
 
 THE SWITCHES: `rendmaw_pod_casts` (Arasta and March hear
-`opponents.pod_cast`), `pod_land_counts` (Land Tax and Polluted Bonds read
-the pod's land drops, `opponents.pod_lands`), `searing_light_bodies`
-(Searing Light reads the pod's bodies).
+`opponents.pod_cast`) and `pod_land_counts` (Land Tax and Polluted Bonds read
+the pod's land drops, `opponents.pod_lands`). Searing Light reads the pod's
+creatures, with no switch. Arasta's "instant or sorcery" is pinned by
+`test_your_seat` G.
 
 CASES
   A  OFF: the pod's casts reach neither Arasta nor March
   B  ON: a counterspell on YOUR turn: one Elephant, one Spider (every
      counterspell is an instant)
-  C  ON: a body and a route piece, each on its caster's OWN turn, March and
-     Arasta out: nothing (its own turn; a creature spell; a permanent)
-  D  ON: seat 1's removal on seat 0's turn, March out: one Elephant
-  E  ON: 400 spot-removal casts, Arasta out: about POD_SPELL_SHARE["spot"]
-     (0.6863) of them make a Spider -- between 235 and 315
+  C  ON: a creature and a permanent, each on its caster's OWN turn, March and
+     Arasta out: nothing (its own turn; neither an instant nor a sorcery)
+  D  ON: seat 1's spell on seat 0's turn, March out: one Elephant
   F  ON: `countered` with March and Arasta out: ONE Elephant and ONE
      Spider -- the counterspell is heard through `pod_cast`, not again
      through `opponent_cast_on_your_turn`
   G  upkeep with Arasta out: OFF rolls its stream once; ON does not, and
      counts the replaced roll
-  H  ON with the pod's mana model off: the flat stand-ins -- `countered`
-     makes an Elephant through the old hook, and upkeep rolls
   I  OFF, Land Tax on turn 6 with 5 lands: the flat plateau (6) is more:
      three basics
   J  ON, the same: the best opponent's row at turn 5 is 4 lands: nothing;
@@ -54,41 +51,34 @@ CASES
      the plateau (row 9 -> 10): one drain
   N  ON, your Path to Exile gives seat 2 a land: Bonds drains seat 2
   O  OFF: the gift is not heard; the seat round is the flat one drain
-  P  ON, Searing Light with spell mastery: seat 0 (powers 2, 5, 1) exiles
-     the 5 and takes 5; nothing DIED (`pod_bodies_killed`)
-  Q  ON: a 0-power body exiled deals nothing; a seat with 0.7 creatures
-     (no whole one) exiles nothing and takes nothing
-  R  ON without spell mastery: the 5 still leaves, nobody takes damage
-  S  OFF: the count path -- one creature each, the newest leaving, and
-     2.5 to every living player
+  P  Searing Light with spell mastery: seat 0 (powers 2, 5, 1) exiles the 5
+     and takes 5; nothing DIED (`pod_bodies_killed`)
+  Q  a 0-power creature exiled deals nothing; a seat with no creature exiles
+     nothing and takes nothing
+  R  without spell mastery: the 5 still leaves, nobody takes damage
   T  ON with none of the cards out: no change and no reach
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
-  pod_cast_heard does nothing                     -> B, D, E, F
+  pod_cast_heard does nothing                     -> B, D, F
   March ignores whose turn it is                  -> C
-  Arasta hears every kind (a share of 1 each)     -> C, E
+  Arasta hears every cast as an instant           -> C
   the counterspell hook is not silenced under ON  -> F
-  rendmaw_pod_casts ignores the mana model        -> H
   pod_lands ignores the lands your removal gave   -> J
   pod_lands reads the turn after                  -> J, L, M
   the gift hook is gone                           -> N
   Searing Light exiles the newest body            -> P, R
   Searing Light's exile is a death                -> P
-  searing_light_bodies never on                   -> P, Q, R
-  every switch always on                          -> A, G, H, I, O, S
+  every switch always on                          -> A, G, I, O
 
 UNMUTATED, and written down (§0z15): T is a negative case, each of its
 halves broken by the mutation that would make a card fire without being
 out (none is written: `g.has` is the engines' own gate). There is no K:
 a dead opponent's lands are not read (`living`), which no mutation here
-breaks without breaking every pod read. The OFF legs as a whole are pinned
-by identity, not by a case: the staged lists played at the commit before
-and after, every output key (§0z126, §0z284).
+breaks without breaking every pod read. Q has no mutation of its own.
 """
 import random
 import sys
 
-import edhmc.decks._pod_mana as PM
 import edhmc.engine as EN
 import edhmc.rendmaw as RM_
 import edhmc.karlov as K
@@ -98,6 +88,7 @@ from edhmc.decks import karlov_v2 as KM
 from edhmc.decks import lorehold_v17 as LM
 from edhmc.decks import rendmaw_v12 as RM
 from edhmc.experiment import DEFAULT_CFG
+from tests import _pod as P
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -132,9 +123,10 @@ SPELL = EN.Card(name="Big Spell", types=frozenset({"Sorcery"}),
 # rendmaw: Arasta and March
 # ---------------------------------------------------------------------------
 def rgame(*cards, on=True, **cfg):
-    g = RM_.Game(list(RDECK), RCMD,
-                dict(DEFAULT_CFG, turns=20, rendmaw_pod_casts=on, **cfg),
-                random.Random(1), seed_for_pod=1)
+    g = P.quiet(RM_.Game(
+        list(RDECK), RCMD,
+        dict(DEFAULT_CFG, turns=20, rendmaw_pod_casts=on, **cfg),
+        random.Random(1), seed_for_pod=1))
     g.board = EN.Board()
     for c in cards:
         g.board.append(EN.Permanent(card=c, sick=False))
@@ -142,10 +134,6 @@ def rgame(*cards, on=True, **cfg):
     g.counter_rolls = [[[0.0] * len(g.opponents)
                         for _ in range(OPP.N_COUNTER_SLOTS)]
                        for _ in range(40)]
-    for o in g.opponents:
-        o.counters_left = 1
-        o._pcache = dict(o.p, counter=1.0)
-        o.mana_left = 10.0
     return g
 
 
@@ -155,6 +143,11 @@ def tokens(g, name):
 
 def made(g):
     return (tokens(g, "Elephant"), tokens(g, "Spider"))
+
+
+def cast(g, seat, what, name):
+    """Seat `seat` casts the card `name`, a spell of kind `what`."""
+    OPP.pod_cast(g, g.opponents[seat], what, card=P.CARD[name])
 
 
 # ---------------------------------------------------------------------------
@@ -199,22 +192,19 @@ def olives(g):
 # lorehold: Olórin's Searing Light
 # ---------------------------------------------------------------------------
 def body(power):
-    return OPP.PodBody(3, 2, False, power, power == 0, False, False)
+    return P.body(power, 3, utility=power == 0)
 
 
-def lgame(on=True, mastery=True):
-    g = L.LoreholdGame(list(LDECK), LCMD,
-                       dict(DEFAULT_CFG, turns=20, searing_light_bodies=on), 1)
+def lgame(mastery=True):
+    g = P.quiet(L.LoreholdGame(list(LDECK), LCMD,
+                               dict(DEFAULT_CFG, turns=20), 1))
     g.board = EN.Board()
     g.graveyard = ([c for c in LDECK if "Sorcery" in c.types][:2]
                    if mastery else [])
-    pools = [(body(2), body(5), body(1)), (body(0),), (body(4),)]
-    counts = [3.0, 1.0, 0.7]
-    for o, pool, n in zip(g.opponents, pools, counts):
+    boards = [(body(2), body(5), body(1)), (body(0),), ()]
+    for o, bodies in zip(g.opponents, boards):
         o.life = 40.0
-        o.body_pool = pool
-        o.bodies, o.body_tapped, o.next_body = [], [], 0
-        o.creatures = n
+        P.field(o, *bodies)
     return g
 
 
@@ -228,42 +218,30 @@ def run_cases():
 
     # -- rendmaw ------------------------------------------------------------
     g = rgame(MARCH, ARASTA, on=False)
-    OPP.pod_cast(g, g.opponents[0], "spot")
-    OPP.pod_cast(g, g.opponents[0], "counter")
+    cast(g, 0, "spot", "Swords to Plowshares")
+    cast(g, 0, "counter", "Counterspell")
     check("A OFF: the pod's casts reach neither", made(g), (0, 0))
 
     g = rgame(MARCH, ARASTA)
-    OPP.pod_cast(g, g.opponents[0], "counter")
+    cast(g, 0, "counter", "Counterspell")
     check("B ON: a counterspell on your turn: Elephant and Spider",
           (made(g), g.m["pod_casts_heard"]), ((1, 1), 1))
 
     g = rgame(MARCH, ARASTA)
     g.pod_seat = 0
-    OPP.pod_cast(g, g.opponents[0], "body")
-    OPP.pod_cast(g, g.opponents[0], "perm")
-    check("C ON: a body and a permanent on the caster's own turn: nothing",
+    cast(g, 0, "body", "Llanowar Elves")
+    cast(g, 0, "perm", "Thousand-Year Elixir")
+    check("C ON: a creature and a permanent on the caster's own turn: nothing",
           made(g), (0, 0))
 
     g = rgame(MARCH)
     g.pod_seat = 0
-    OPP.pod_cast(g, g.opponents[1], "body")
+    cast(g, 1, "body", "Llanowar Elves")
     check("D ON: seat 1's spell on seat 0's turn: one Elephant",
           made(g), (1, 0))
 
-    g = rgame(ARASTA)
-    for _ in range(400):
-        OPP.pod_cast(g, g.opponents[0], "spot")
-    n = g.m["arasta_pod_spiders"]
-    check(f"E ON: 400 spot casts make {n} Spiders, about 0.6863 of them",
-          235 <= n <= 315, True)
-
     g = rgame(MARCH, ARASTA)
-    for o in g.opponents:                    # one counterspell at the table
-        o.deck.hand = []
-    from edhmc.pod_decks import cards
-    g.opponents[0].deck.hand = [next(c for c in cards()
-                                     if c.name == "Counterspell")]
-    g.opponents[0].deck.coloured = False
+    P.holds(g.opponents[0], "Counterspell", lands=2)
     got = OPP.countered(g, SPELL, 0)
     check("F ON: countered -- one Elephant, one Spider, heard once",
           (got, made(g)), (True, (1, 1)))
@@ -277,13 +255,6 @@ def run_cases():
                      g.m["arasta_rolls_replaced"]))
     check("G upkeep: OFF rolls once; ON replaces the roll", used,
           [(1, 0), (0, 1)])
-
-    g = rgame(MARCH, ARASTA, pod_mana=False)
-    OPP.countered(g, SPELL, 0)
-    g.hand, g.library = [], list(RDECK)
-    RM_.upkeep(g)
-    check("H ON, mana model off: the flat stand-ins run",
-          (tokens(g, "Elephant"), g.crn.used.get("arasta", 0)), (1, 1))
 
     # -- karlov: Land Tax ---------------------------------------------------
     g = with_lands(kgame(LAND_TAX, on=False), 5)
@@ -328,28 +299,21 @@ def run_cases():
     g = lgame()
     L.apply_spell_effects(g, SEARING)
     o0 = g.opponents[0]
-    check("P ON: seat 0 exiles its 5 and takes 5; nothing died",
+    check("P seat 0 exiles its 5 and takes 5; nothing died",
           (powers(g, o0), o0.creatures, o0.life, g.m["pod_bodies_killed"]),
           ([2, 1], 2.0, 35.0, 0))
 
     g = lgame()
     L.apply_spell_effects(g, SEARING)
     o1, o2 = g.opponents[1], g.opponents[2]
-    check("Q ON: a 0-power body deals 0; 0.7 creatures exiles nothing",
+    check("Q a 0-power body deals 0; no creature exiles nothing",
           (o1.creatures, o1.life, o2.creatures, o2.life),
-          (0.0, 40.0, 0.7, 40.0))
+          (0.0, 40.0, 0.0, 40.0))
 
     g = lgame(mastery=False)
     L.apply_spell_effects(g, SEARING)
-    check("R ON, no spell mastery: the 5 leaves, no damage",
+    check("R no spell mastery: the 5 leaves, no damage",
           (powers(g, g.opponents[0]), olives(g)), ([2, 1], [40.0] * 3))
-
-    g = lgame(on=False)
-    L.apply_spell_effects(g, SEARING)
-    check("S OFF: one creature each, the newest leaving; 2.5 to each",
-          (powers(g, g.opponents[0]), [o.creatures for o in g.opponents],
-           olives(g)),
-          ([2, 5], [2.0, 0.0, 0.0], [37.5] * 3))
 
     # -- none of the cards out ------------------------------------------------
     g = rgame()
@@ -367,7 +331,7 @@ def run_cases():
 
 def main() -> int:
     if not MUTATE:
-        print("Queue item 56: three flat rates on the pod's own events\n")
+        print("Queue item 56: three cards on the pod's own events\n")
         run_cases()
         print(f"\n{len(PASS)} passed, {len(FAIL)} failed")
         return 1 if FAIL else 0
@@ -405,21 +369,23 @@ def main() -> int:
         real_kill(g, o, lambda x, it=iter(range(len(bodies))): next(it) == k)
         return b
 
-    every = {k: 1.0 for k in OPP.POD_SPELL_KINDS}
+    real_heard = RM_.pod_cast_heard
+
+    def as_instant(g, o, what):
+        o.cast_card = P.CARD["Counterspell"]
+        real_heard(g, o, what)
+
     on = lambda g: True                                        # noqa: E731
     muts = {
         "pod_cast_heard does nothing":
-            ({"B", "D", "E", "F"}, [(RM_, "pod_cast_heard",
+            ({"B", "D", "F"}, [(RM_, "pod_cast_heard",
                                      lambda g, o, what: None)]),
         "March ignores whose turn it is":
             ({"C"}, [(OPP, "on_own_turn", lambda g, o: False)]),
-        "Arasta hears every kind":
-            ({"C", "E"}, [(PM, "POD_SPELL_SHARE", every)]),
+        "Arasta hears every cast as an instant":
+            ({"C"}, [(RM_, "pod_cast_heard", as_instant)]),
         "the counterspell hook is not silenced under ON":
             ({"F"}, [(RM_.Game, "opponent_cast_on_your_turn", old_hook)]),
-        "rendmaw_pod_casts ignores the mana model":
-            ({"H"}, [(RM_, "rendmaw_pod_casts_on",
-                      lambda g: bool(g.cfg.get("rendmaw_pod_casts")))]),
         "pod_lands ignores the lands your removal gave":
             ({"J"}, [(OPP, "pod_lands", no_gift)]),
         "pod_lands reads the turn after":
@@ -432,14 +398,10 @@ def main() -> int:
             ({"P", "R"}, [(OPP, "exile_greatest_power", newest)]),
         "Searing Light's exile is a death":
             ({"P"}, [(OPP, "exile_greatest_power", as_death)]),
-        "searing_light_bodies never on":
-            ({"P", "Q", "R"}, [(L, "searing_light_bodies_on",
-                                lambda g: False)]),
         "every switch always on":
-            ({"A", "G", "H", "I", "O", "S"},
+            ({"A", "G", "I", "O"},
              [(RM_, "rendmaw_pod_casts_on", on),
-              (OPP, "pod_land_counts_on", on),
-              (L, "searing_light_bodies_on", on)]),
+              (OPP, "pod_land_counts_on", on)]),
     }
     bad = 0
     for label, (want, patches) in muts.items():

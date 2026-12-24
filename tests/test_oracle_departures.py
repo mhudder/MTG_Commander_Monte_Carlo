@@ -5,8 +5,9 @@ turns, the Reservoir's timing, both Sorins -- fixed in §0z153.
     python -m tests.test_oracle_departures
     python -m tests.test_oracle_departures --mutate   # 25 mutations, exact sets
 
-On the default pod (POD_V4). Built on `tests.test_oracle_remainder`'s games,
-so a mutation set there (`B.CFG`) reaches every engine here.
+On opponents set up by hand (`tests._pod`). Built on
+`tests.test_oracle_remainder`'s games, so a mutation set there (`B.CFG`)
+reaches every engine here.
 
 CASES
   A  lorehold: an extra turn is a whole turn taken before the pod's round
@@ -84,6 +85,7 @@ import edhmc.lorehold as LO
 import edhmc.opponents as OPP
 import edhmc.tivit as TI
 from edhmc.pending import build_pending
+from tests import _pod as P
 from tests import test_oracle_remainder as B
 
 MUTATE = "--mutate" in sys.argv
@@ -113,8 +115,9 @@ def fresh_azusa(board=(), hand=(), library=None):
                  else [B.filler(i) for i in range(30)])
     g.your_life = 40.0
     g.turn = 7
+    P.quiet(g)
     for o in g.opponents:
-        o.life, o.creatures, o.bodies = 40.0, 0.0, []
+        o.life = 40.0
     for c in board:
         g.board.append(EN.Permanent(card=c))
     return g
@@ -215,7 +218,7 @@ def run_cases():
     # -- lorehold, tivit ----------------------------------------------------------
     g = fresh("lorehold")
     for o in g.opponents:
-        o.creatures = 3.0
+        P.field(o, P.body(2), P.body(2), P.body(2))
     check("N lorehold: Blasphemous Act counts the pod's nine",
           LO.reduce_cost(g, card("lorehold", "Blasphemous Act")).get("gen"),
           0)
@@ -240,8 +243,7 @@ def run_cases():
     check("S tivit: Messenger Jays discards what it draws", len(g.hand), 0)
     g = fresh("tivit")
     for o in g.opponents:
-        o.bodies = [OPP.PodBody(1, 1), OPP.PodBody(3, 3)]
-        o.creatures = 2.0
+        P.field(o, P.body(1), P.body(3))
     TI.resolve(g, card("tivit", "Tyrant's Choice"))
     check("T tivit: the pod votes death and sacrifices its smallest",
           ([[b.toughness for b in o.bodies] for o in g.opponents],

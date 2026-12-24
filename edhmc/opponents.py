@@ -29,13 +29,13 @@ import re
 import functools
 from contextlib import contextmanager
 from collections import namedtuple
-from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 # GENERATED from Scryfall by tools.removal_census: the destroy share per
 # kind of pod answer (§0z87). In every cache fingerprint.
 from edhmc.decks import _removal
 from edhmc.decks import _evasion
+from edhmc.decks._pod_bodies import MEAN_SWING
 from edhmc.decks._pod_mana import POD_GIFTS
 from edhmc import pod_permanents as PP            # §0z344; it reads this module
 from edhmc import stack as ST                     # §0z345; so does this
@@ -76,74 +76,26 @@ def at_once(step):
         return out
     return run
 
-# Per-opponent, per-turn probabilities, once that opponent has mana (turn >= 3).
-# CORRECTED 2026-11-21 (§0z242): this said "roughly 4 spot removal spells and
-# ~1 board wipe reaching the table per game" over turns 3-10, the target the
-# rates were first set to. MEASURED, the pod every table runs casts 3.0 spot
-# removal, 1.1 A/E removal, 0.34 wipes and 0.72 counterspells a game in pod
-# turns 3-10 (`diagnostics/run_pod_interaction.py`): spot runs its design,
-# 0.50 a round, and falls as games end; wipes are a third of the old claim.
-# The pod has been re-fitted to the tables since (§0z195). Under item 50's
-# mana model the rates are scaled to keep THOSE counts (`pod_rate`).
-# `clock` is read by nothing since §0z374; `make_pod` still draws one roll
-# from it, so every later roll stays where it was.
-BRACKETS = {
-    2: dict(spot=0.10, ae=0.030, wipe=0.015, blue=0.40, counter=0.06,
-            counters_held=1, board=0.8, clock=(13, 18)),
-    3: dict(spot=0.16, ae=0.060, wipe=0.025, blue=0.50, counter=0.13,
-            counters_held=1, board=1.0, clock=(10, 14)),
-    4: dict(spot=0.24, ae=0.100, wipe=0.040, blue=0.60, counter=0.22,
-            counters_held=2, board=1.2, clock=(8, 12)),
-}
+# `make_pod` draws one roll from this range (the turn an opponent once won on)
+# and reads it nowhere (§0z374), so that every later roll stays where it was.
+OLD_CLOCK = {2: (13, 18), 3: (10, 14), 4: (8, 12)}
 
 # ---------------------------------------------------------------------------
-# Archetypes (2026-09-04) — heterogeneity, NOT a recalibration
+# Archetypes
 # ---------------------------------------------------------------------------
-# A bracket says how POWERFUL an opponent is. It says nothing about what KIND
-# of deck they are, and that is what decides whether your life total is under
-# pressure. Three bracket-3 control decks and three bracket-3 aggro decks are
-# the same pod to the old model and completely different games to play.
-#
-# THE DISCIPLINE HERE. Every multiplier below is normalised so its WEIGHTED
-# MEAN across archetypes is exactly 1. The
-# average pod is therefore identical to the no-archetype pod BY CONSTRUCTION,
-# and anything that moves in the results is variance between pods rather than
-# the pod quietly getting harder or easier. That matters: it means archetypes
-# can be adopted without silently re-baselining the calibration the rest of the
-# project rests on.
-#
-# The raw numbers are judgement, not measurement — no survey data on the EDH
-# archetype mix was found. They are knobs: cfg["archetype_weights"] overrides
-# the mix. What is NOT a judgement call is the normalisation, which is what
-# keeps them honest.
+# A bracket says how POWERFUL an opponent is; its archetype, what KIND of deck
+# it plays: `pod_decks` deals it a real deck of that class, and its attack
+# reads its `power` multiplier. The multipliers are normalised so their
+# WEIGHTED MEAN is exactly 1: archetypes add variance between pods, not
+# strength. The raw numbers and the mix are judgement
+# (cfg["archetype_weights"] overrides the mix).
 ARCHETYPE_WEIGHTS = {"aggro": 0.25, "midrange": 0.40, "control": 0.25,
                      "combo": 0.10}
 
-_ARCHETYPES_RAW = {
-    # board  = creature development rate       power = damage per creature
-    # spot/ae/wipe/counter = interaction density
-    "aggro":    dict(board=1.45, power=1.35, spot=0.65, ae=0.60, wipe=0.40,
-                     counter=0.35),
-    "midrange": dict(board=1.00, power=1.00, spot=1.00, ae=1.00, wipe=1.00,
-                     counter=1.00),
-    "control":  dict(board=0.55, power=0.80, spot=1.55, ae=1.60, wipe=1.90,
-                     counter=1.90),
-    "combo":    dict(board=0.45, power=0.70, spot=0.75, ae=0.80, wipe=0.70,
-                     counter=1.30),
-}
-
-
-def _normalise(raw, weights):
-    """Scale each multiplier so its weighted mean is exactly 1."""
-    out = {a: dict(v) for a, v in raw.items()}
-    for k in next(iter(raw.values())):
-        mean = sum(weights[a] * raw[a][k] for a in raw)
-        for a in out:
-            out[a][k] = raw[a][k] / mean if mean else 1.0
-    return out
-
-
-ARCHETYPES = _normalise(_ARCHETYPES_RAW, ARCHETYPE_WEIGHTS)
+_POWER_RAW = {"aggro": 1.35, "midrange": 1.0, "control": 0.80, "combo": 0.70}
+ARCHETYPE_POWER = {a: v / sum(ARCHETYPE_WEIGHTS[k] * _POWER_RAW[k]
+                              for k in _POWER_RAW)
+                   for a, v in _POWER_RAW.items()}
 
 
 def pick_archetype(roll: float, weights=None) -> str:
@@ -164,17 +116,12 @@ N_COUNTER_SLOTS = 10  # spells we might cast in one turn
 @dataclass
 class Opponent:
     bracket: int
-    has_blue: bool
-    # None = archetypes disabled, and then `p` is the bare bracket dict, byte
-    # for byte what it was before this existed.
-    archetype: object = None
+    archetype: object = None            # None: archetypes are off
     creatures: float = 0.0
-    counters_left: int = 0
     life: float = 40.0
     alive: bool = True
     # Rendmaw gives EVERY player a goaded 2/2 flying Bird on each trigger.
-    # Kept separate from `creatures` so the natural-board cap in
-    # the natural-board cap cannot silently clip them away.
+    # Kept separate from `creatures`: they are yours to goad, not its deck's.
     goaded_birds: float = 0.0
     # Combat damage YOUR COMMANDER has dealt this player (CR 104.3j: 21 or
     # more from the same commander and they lose). §0z65.
@@ -186,19 +133,14 @@ class Opponent:
     # nothing else. The token is LEGENDARY and you only ever control one, so
     # this is a flag and not a count.
     cursed: bool = False
-    # THE POD'S CREATURES AS BODIES (item 24, change 1; `pod_bodies`, OFF).
-    # `creatures` stays the one COUNT every existing reader uses; `bodies`
-    # is the floor of it as objects, reconciled on read (`pod_bodies`), and
-    # `body_pool` the sequence they are drawn from in order (a `BodyPool`,
-    # rolled as it is read: §0z144; a test may set a plain tuple).
+    # ITS CREATURES (`PodBody`), and how many: `pod_bodies` cuts the list to the
+    # count where a path took one from the count alone.
     bodies: list = field(default_factory=list)
     # A2 (§0z199, `you_block`): `body_tapped[k]` -- body k attacked on this
     # opponent's turn and stays tapped until its next untap step (502.3), so
     # it does not block on yours. Kept beside `bodies` by `pod_bodies` and
     # `kill_pod_bodies`, the only two writers; a shorter list reads untapped.
     body_tapped: list = field(default_factory=list)
-    body_pool: Sequence = ()
-    next_body: int = 0
     # §0z347: the bodies that entered on this opponent's OWN turn before its
     # combat -- its token makers', your answer's Beast -- which cannot attack
     # until its next (302.6). Emptied at its untap step.
@@ -206,18 +148,16 @@ class Opponent:
     # Turns it has had more than the rounds say: 1 if it is seated before you
     # (§0z362).
     ahead: int = 0
-    # ITEM 50 (§0z236, `pod_mana`): this opponent's mana on each of its
-    # turns, `PodMana` rows pre-rolled from its own library (`roll_pod_mana`).
+    # Its mana on each of its turns, a `PodMana` row a turn
+    # (`pod_decks.note_row`).
     mana_rows: tuple = ()
-    # ITEM 50, step 2 (§0z237): the mana this opponent has untapped now --
-    # its row's `spare` at its untap step, less what it has spent since.
+    # The mana this opponent has untapped now (§0z237).
     mana_left: float = 0.0
     # §0z241 (`pod_gifts`): lands your removal handed it (each a source on
     # every later turn) and the Treasures it holds (one-shot, 111.10a).
     gift_lands: float = 0.0
     treasures: float = 0.0
     # §0z291: lands your edict made it sacrifice (`pod_edict`).
-    lands_lost: float = 0.0
     # ITEM 52, PART A (§0z246): the spells this opponent has cast THIS turn
     # (`cast_turn` names the turn: the game turn and the seat, or "you"),
     # and the Rhystic Study triggers of its own turn, settled at its end
@@ -226,18 +166,11 @@ class Opponent:
     casts: int = 0
     cast_card: object = None           # the card just cast, if it is one
     rhystic_pending: int = 0
-    # ITEM 52 (§0z247, `pod_develop_gated`): bodies it could not pay for,
-    # cast first on its next turn.
-    body_debt: int = 0
-    # §0z343 (`pod_more_keywords`): the haste bodies it cast this turn before
-    # combat, already counted out of this turn's growth; the flash bodies at
-    # the head of its pool it holds, and whether it holds its commander, to
-    # cast at the end of the turn before its own (`flash_in`).
-    grown_early: int = 0
-    flash_held: int = 0
+    # Does it hold its flash commander, to cast at the end of the turn before
+    # its own (`pod_decks.flash_in`)?
     flash_commander: bool = False
     # ITEM 62 (§0z341, `pod_commanders`): its commander -- a `PodBody` with
-    # `cmdr` set, rolled by `roll_pod_commanders`, or None -- how often it
+    # `cmdr` set, or None -- how often it
     # has been cast from the command zone (903.8), and the combat damage it
     # has dealt you and, by victim, that rivals' commanders have dealt THIS
     # player (903.10a: 21 from one commander loses the game).
@@ -246,23 +179,12 @@ class Opponent:
     cmdr_to_you: float = 0.0
     poison: int = 0                                 # §0z367
     rival_cmdr: dict = field(default_factory=dict)
-    # ITEM 62 (§0z344, `pod_permanents`): its artifacts, enchantments and
-    # planeswalkers on the battlefield and in hand (`pod_permanents.PodPerm`);
-    # the turn each card of its library arrives and each rock of its mana row
-    # is cast, up to which turn both are read, and the rocks not heard yet;
-    # the mana its row still counts from rocks it lost, or that are tapped for
-    # one turn; and the cards its engines drew this turn.
+    # Its artifacts, enchantments and planeswalkers on the battlefield
+    # (`pod_permanents.PodPerm`, §0z344), and the mana its rocks tapped for one
+    # turn would have made.
     perms: list = field(default_factory=list)
-    perm_hand: list = field(default_factory=list)
-    perm_draws: dict = field(default_factory=dict)
-    rock_casts: dict = field(default_factory=dict)
-    perm_turn: int = 0
-    rocks_new: int = 0
-    mana_lost: float = 0.0
     rocks_tapped: float = 0.0
-    engine_cards: int = 0
-    # ITEM 62 (§0z348, `pod_real_decks`): its library, hand, graveyard and
-    # lands (`pod_decks.Deck`), or None with the switch off.
+    # Its library, hand, graveyard and lands (`pod_decks.Deck`, §0z348).
     deck: object = None
     commander_away: bool = False        # stolen (§0z356)
     # §0z363 (`pod_tricks`): "life" or "ring", what protects it until its next
@@ -272,23 +194,11 @@ class Opponent:
     phased: object = None
     braced: object = None
 
-    _pcache: object = None
-
     @property
-    def p(self) -> dict:
-        """Bracket crossed with archetype. Memoised — this is a hot path."""
-        if self._pcache is None:
-            base = BRACKETS[self.bracket]
-            if self.archetype is None:
-                self._pcache = dict(base, power=1.0)
-            else:
-                mult = ARCHETYPES[self.archetype]
-                d = dict(base)
-                for k in ("spot", "ae", "wipe", "counter", "board"):
-                    d[k] = base[k] * mult[k]
-                d["power"] = mult["power"]
-                self._pcache = d
-        return self._pcache
+    def power(self) -> float:
+        """How hard its creatures attack, by its archetype."""
+        return 1.0 if self.archetype is None else ARCHETYPE_POWER[
+            self.archetype]
 
 
 def make_pod(cfg: dict, seed: int) -> tuple[list[Opponent], list, list]:
@@ -301,15 +211,15 @@ def make_pod(cfg: dict, seed: int) -> tuple[list[Opponent], list, list]:
     arch_weights = cfg.get("archetype_weights") or ARCHETYPE_WEIGHTS
     opps = []
     for b in brackets:
-        blue = r.random() < BRACKETS[b]["blue"]
+        # Was it blue, and once, below, the turn this opponent won on
+        # (§0z374). Nothing reads either; the draws stay, so every roll after
+        # them is the one it always was.
+        r.random()
         arch = pick_archetype(r.random(), arch_weights) if use_arch else None
         opps.append(Opponent(
-            bracket=b, has_blue=blue, archetype=arch,
-            counters_left=BRACKETS[b]["counters_held"] if blue else 0,
+            bracket=b, archetype=arch,
             life=float(cfg.get("starting_life", 40))))
-        # Once the turn this opponent won on (§0z374). Nothing reads it; the
-        # draw stays, so every roll after it is the one it always was.
-        r.randint(*BRACKETS[b]["clock"])
+        r.randint(*OLD_CLOCK[b])
 
     # THE GRID IS SIZED INDEPENDENTLY OF THE HORIZON (§0z93). It used to be
     # `turns + 2` rows, and the counter rolls are drawn AFTER the main rolls,
@@ -324,222 +234,24 @@ def make_pod(cfg: dict, seed: int) -> tuple[list[Opponent], list, list]:
              for _ in range(turns)]
     counter_rolls = [[[r.random() for _ in opps] for _ in range(N_COUNTER_SLOTS)]
                      for _ in range(turns)]
-    real = PD.on(cfg)
-    if pod_knob(cfg, "pod_bodies") and not real:
-        roll_body_pools(cfg, seed, opps)
-    if real:                                   # item 62: §0z348
-        PD.deal(cfg, seed, opps)
-    elif pod_knob(cfg, "pod_mana"):            # item 50, step 1: §0z236
-        roll_pod_mana(cfg, seed, opps, turns)
+    PD.deal(cfg, seed, opps)
     return opps, rolls, counter_rolls
 
 
 # ---------------------------------------------------------------------------
-# The pod's creatures as bodies (item 24, change 1)
+# The pod's creatures as bodies
 # ---------------------------------------------------------------------------
-# §4: "opponents' boards are a blocker count". The count stays -- chip
-# damage, blocking and the threat model all read it, and none of them is
-# touched here -- and under `pod_bodies` each opponent's creatures are ALSO
-# bodies with a toughness and a mana value, for the effects that ask about
-# one: a sweeper of X damage or -X/-X, "mana value 2 or less", and every
-# "whenever a creature an opponent controls dies".
-#
-# SINCE §0z342 EACH BODY IS A PLAYED CREATURE, WHOLE (`pod_real_bodies`,
-# `decks/_pod_bodies.py`), and none of the spreads below is read for one:
-# `pod_black_share`, `pod_utility_share`, `pod_utility_power_max`,
-# `pod_body_power_max`, `flier_block_share` and `pod_body_mv_cap` move no
-# game. What follows is the pod with the switch off.
-#
-# THE DISTRIBUTION IS THE OLD JUDGEMENTS, NOT A NEW ONE. Toughness is uniform
-# on 1..`gyre_full_x` (6): exactly the spread `gyre_share` already assumed,
-# so the expected kill of an X-damage sweeper is unchanged. Mana value is
-# uniform on 1..round(2 / `culling_pod_share`) (4 at the default 0.5): so
-# P(mana value <= 2) is exactly `culling_pod_share`. What bodies add is that
-# the SAME creature answers every question -- a Massacre Wurm and a Gyre see
-# one board -- and that each death is an event.
-#
-# CRN. Each opponent's pool is rolled from its own stream, and the k-th
-# body that opponent ever fields is the same body on both branches. Nothing
-# here touches `make_pod`'s stream, so `pod_bodies=False` plays every game
-# bit-for-bit as before.
-#
-# THE POOL IS ROLLED LAZILY (§0z144), body k when it is first asked for. A
-# game fields 2.5 bodies per opponent on average (18 at most, over 1,800
-# games of six decks), and rolling all 96 up front was most of POD_V4's extra
-# cost per game. Each body is drawn from the same two streams in the same
-# order the eager roll used -- toughness then mana value from the first, the
-# black roll from the second -- so body k is the body it always was, and
-# `tests/test_pod_bodies.py` case X pins it against the eager roll.
-# POWER, UTILITY AND REACH (§0z198, queue item 44 A1; `attacker_deaths`, OFF):
-# rolled only when the pool is built with the switch on, from a THIRD stream,
-# so toughness, mana value and black are the bodies they always were and,
-# with the switch off, every body equals the three-field body it replaced
-# (the defaults below). See `BodyPool.__getitem__` for the judgements.
-# KEYWORDS, FLIGHT AND THE COMMANDER (§0z341, queue item 62): `kw` is the
-# body's combat keywords, `reach_only` says its `reach` is reach and not
-# flying (it blocks a flier and does not fly), `cmdr` marks its controller's
-# commander. All three default to the body they replaced.
+# One creature of the pod's: a played card (`card`, `pod_decks.Card`), a token,
+# or its controller's commander (`cmdr`). `utility` stays home from combat;
+# `reach` can block a flier, and `reach_only` says that is reach and not
+# flying; `mana` taps for mana; `kw` is its combat keywords; `kin` its
+# creature types.
 PodBody = namedtuple("PodBody", "toughness mv black power utility reach mana "
                                 "kw reach_only cmdr ward card kin",
                      defaults=(False, 0, False, False, False,
                                frozenset(), False, False, None, None, ()))
-# §0z343 (the owner, 2026-12-22: "add haste, flash, indestructible and ward to
-# the pod's creatures"). `pod_more_keywords` is True, False, or the names of
-# the ones that are on, so each can be measured alone.
-MORE_KEYWORDS = frozenset({"haste", "flash", "indestructible", "ward"})
-POD_BODY_POOL = 96       # bodies per opponent per game; drawn cyclically past it
 
 
-class BodyPool(Sequence):
-    """One opponent's `POD_BODY_POOL` bodies, each rolled the first time it
-    is read (§0z144). Reads like the tuple it replaced -- `len`, indexing,
-    iteration, `==` -- so `pod_bodies` and every test that sets a tuple pool
-    by hand work unchanged."""
-    __slots__ = ("_r", "_rb", "_rc", "_rm", "_rk", "_mana", "_combat",
-                 "_tmax", "_mvmax", "_black", "_drawn", "_rr", "_kws",
-                 "_more")
-
-    def __init__(self, seed, i, tmax, mvmax, black, combat=None, mana=None,
-                 keywords=False, real=False, more=MORE_KEYWORDS):
-        self._r = random.Random((seed * 1000003) ^ (0xB0D1E5 + 7919 * i))
-        # BLACK, for Pygmy Kavu (§0z132): from a SECOND stream, so toughness
-        # and mana value are the bodies change 1 rolled, unchanged. Each body
-        # is black with `pod_black_share` (0.25) -- A JUDGEMENT: black is in
-        # a bit under half of Commander decks, and not every creature in
-        # them is black.
-        self._rb = random.Random((seed * 1000003) ^ (0xB1AC4 + 7919 * i))
-        self._tmax, self._mvmax, self._black = tmax, mvmax, black
-        # COMBAT, for A1 (§0z198): `(power_max, utility_share,
-        # utility_power_max, reach_share)` or None. A THIRD stream, so the
-        # first two -- and every body they made -- are untouched.
-        self._combat = combat
-        self._rc = (random.Random((seed * 1000003) ^ (0xC0BA7 + 7919 * i))
-                    if combat is not None else None)
-        # MANA CREATURES, item 52 (§0z247): the chance a UTILITY body taps for
-        # mana, or None. A FOURTH stream, one draw a body, so the first three
-        # streams -- and every body they made -- are untouched.
-        self._mana = mana if combat is not None else None
-        self._rm = (random.Random((seed * 1000003) ^ (0x3A7A + 7919 * i))
-                    if self._mana is not None else None)
-        # KEYWORDS, item 62 (§0z341): a FIFTH stream, two draws a body, so
-        # the first four -- and every body they made -- are untouched.
-        self._rk = (random.Random((seed * 1000003) ^ (0x4E7D3 + 7919 * i))
-                    if keywords and combat is not None else None)
-        # REAL CREATURES (§0z342, `pod_real_bodies`): each body is a played
-        # creature, whole, from a SIXTH stream; none of the others is read.
-        self._rr = (random.Random((seed * 1000003) ^ (0x8EA1 + 7919 * i))
-                    if real and combat is not None else None)
-        self._kws, self._more = keywords, more
-        self._drawn = []
-
-    def __len__(self):
-        return POD_BODY_POOL
-
-    def bring(self, j, i):
-        """Body j comes before bodies i..j-1, their order kept."""
-        for k in range(j, i, -1):
-            self.swap(k - 1, k)
-
-    def swap(self, i, j):
-        """Bodies i and j change places: the opponent cast j before i
-        (`curve_body`). Both are rolled already or are rolled now, in order,
-        so no body changes, only when it comes."""
-        i, j = i % POD_BODY_POOL, j % POD_BODY_POOL
-        self[max(i, j)]
-        self._drawn[i], self._drawn[j] = self._drawn[j], self._drawn[i]
-
-    def __getitem__(self, k):
-        if isinstance(k, slice):
-            return tuple(self[j] for j in range(*k.indices(POD_BODY_POOL)))
-        if k < 0:
-            k += POD_BODY_POOL
-        if not 0 <= k < POD_BODY_POOL:
-            raise IndexError(k)
-        drawn = self._drawn
-        while len(drawn) <= k:
-            if self._rr is not None:
-                drawn.append(real_body(real_row(self._rr), self._kws,
-                                       self._mana is not None,
-                                       more=self._more))
-                continue
-            r = self._r
-            t = r.randint(1, self._tmax)
-            mv = r.randint(1, self._mvmax)
-            black = self._rb.random() < self._black
-            if self._combat is None:
-                drawn.append(PodBody(t, mv, black))
-                continue
-            # THREE JUDGEMENTS, no data (§0z198), each a knob: a body is a
-            # UTILITY creature (a mana creature, an engine, a card-draw one)
-            # with `pod_utility_share` (0.3), and then has power 0..
-            # `pod_utility_power_max` (2); otherwise its power is uniform on
-            # 1..`pod_body_power_max` (6, toughness's range, so a combat
-            # body is as big as it is tough on average). It can block a
-            # flier with `flier_block_share` (0.3), the share the count's
-            # rule already used. Always three draws a body, in this order.
-            pmax, ushare, umax, rshare = self._combat
-            rc = self._rc
-            utility = rc.random() < ushare
-            power = rc.randint(0, umax) if utility else rc.randint(1, pmax)
-            reach = rc.random() < rshare
-            mana = (self._rm is not None and self._rm.random() < self._mana
-                    and utility)
-            kw, only = frozenset(), False
-            if self._rk is not None:
-                kw, only = roll_keywords(self._rk, power, reach)
-            drawn.append(PodBody(t, mv, black, power, utility, reach, mana,
-                                 kw, only))
-        return drawn[k]
-
-    def __eq__(self, other):
-        if not isinstance(other, Sequence):
-            return NotImplemented
-        return tuple(self) == tuple(other)
-
-    __hash__ = None
-
-    def __repr__(self):
-        return f"BodyPool({len(self._drawn)} of {POD_BODY_POOL} rolled)"
-
-
-def _keyword_table():
-    """`_pod_bodies.BODY_KEYWORDS` as {(evasive, power bucket): (total,
-    [(running count, frozenset)])}, built once."""
-    from edhmc.decks._pod_bodies import BODY_KEYWORDS
-    out = {}
-    for key, rows in BODY_KEYWORDS.items():
-        run, acc = 0, []
-        for kws, n in rows:
-            run += n
-            acc.append((run, frozenset(kws)))
-        out[key] = (run, acc)
-    return out
-
-
-_KEYWORD_TABLE: dict = {}
-
-
-def roll_keywords(r, power, reach) -> tuple:
-    """A body's (keywords, reach only) by the census of played creatures
-    (`tools.pod_body_census`, §0z341), given its power and whether it can
-    block a flier. Always two draws."""
-    from edhmc.decks._pod_bodies import POWER_BUCKETS, REACH_ONLY_SHARE
-    if not _KEYWORD_TABLE:
-        _KEYWORD_TABLE.update(_keyword_table())
-    u, v = r.random(), r.random()
-    b = next(i for i, (_lo, hi) in enumerate(POWER_BUCKETS) if power <= hi)
-    total, acc = _KEYWORD_TABLE[(reach, b)]
-    kw = next(k for run, k in acc if u * total < run)
-    return kw, reach and v < REACH_ONLY_SHARE
-
-
-def real_bodies_on(cfg) -> bool:
-    return bool(pod_knob(cfg, "pod_real_bodies")) and body_power_on(cfg)
-
-
-_REAL_ROWS: list = []      # `_running` of the census, built once
-_REAL_LEADERS: list = []
-_REAL_SWING: list = []
 
 
 def _running(rows) -> list:
@@ -556,116 +268,16 @@ def _weighted(running, r):
     return running[bisect.bisect_right(running, u, key=lambda x: x[0])][1]
 
 
-def real_row(r) -> tuple:
-    """One creature slot of a random deck: a row of the census
-    (`_pod_bodies.BODIES`), as likely as decks play it. One draw."""
-    if not _REAL_ROWS:
-        from edhmc.decks._pod_bodies import BODIES
-        _REAL_ROWS.extend(_running(BODIES))
-    return _weighted(_REAL_ROWS, r)
-
-
-def more_keywords(cfg) -> frozenset:
-    """Which of `MORE_KEYWORDS` the pod's creatures have: none without
-    `pod_keywords`, or without real creatures to read them from."""
-    on = pod_knob(cfg, "pod_more_keywords")
-    if not on or not pod_knob(cfg, "pod_keywords") or not real_bodies_on(cfg):
-        return frozenset()
-    return MORE_KEYWORDS if on is True else MORE_KEYWORDS & frozenset(on)
-
-
-def real_swing() -> float:
-    """The power a creature slot of a random deck attacks with: the census's
-    mean over `BODIES`, 0 for the ones that stay home. Derived once."""
-    if not _REAL_SWING:
-        from edhmc.decks._pod_bodies import BODIES
-        _REAL_SWING.append(sum(n * r[1] for n, r in BODIES if not r[8])
-                           / sum(n for n, _r in BODIES))
-    return _REAL_SWING[0]
-
-
-def tempo_on(g) -> bool:
-    """Can a pod creature be cast at another time than main phase 2 -- haste
-    before combat, flash on another player's turn? Only when the pod takes
-    turns, pays for its creatures, and casts them there."""
-    return (bool(more_keywords(g.cfg) & {"haste", "flash"})
-            and pod_bodies_on(g) and pod_mana_on(g)
-            and bool(pod_knob(g.cfg, "pod_develop_gated")))
-
-
 def hardy_body(b) -> bool:
     """Does destruction leave this body (702.12b)?"""
     return "indestructible" in b.kw
 
 
-def real_body(row, keywords=True, mana=True, cmdr=False,
-              more=MORE_KEYWORDS) -> "PodBody":
-    """A census row as a body: `pod_keywords` and `pod_mana_creatures` off
-    leave their fact out, as they do on a rolled body; `more` names those of
-    `MORE_KEYWORDS` it keeps."""
+def real_body(row, cmdr=False) -> "PodBody":
+    """A creature's census row (`decks/_pod_decks.py`) as a body."""
     mv, p, t, fly, reach, black, kws, taps, home, ward = row
-    kws = frozenset(kws) if keywords else frozenset()
-    return PodBody(t, mv, black, p, home, fly or reach, mana and taps,
-                   kws - (MORE_KEYWORDS - more),
-                   bool(keywords and reach and not fly), cmdr,
-                   ward if keywords and "ward" in more else None)
-
-
-def roll_pod_commanders(cfg, seed, opps) -> None:
-    """ITEM 62 (§0z341, `pod_commanders`): each opponent's commander, one of
-    the census's (`_pod_bodies.COMMANDERS`), each equally likely, from its
-    OWN stream. A commander whose power is a utility creature's
-    (`pod_utility_power_max`) stays home as one does. With `pod_keywords`
-    off it has flying or reach and nothing else."""
-    if not (pod_knob(cfg, "pod_commanders") and pod_knob(cfg, "pod_bodies")
-            and body_power_on(cfg)):
-        return
-    from edhmc.decks._pod_bodies import COMMANDERS
-    umax = int(cfg.get("pod_utility_power_max", 2))
-    kws_on = pod_knob(cfg, "pod_keywords")
-    real = real_bodies_on(cfg)
-    if real and not _REAL_LEADERS:
-        from edhmc.decks._pod_bodies import COMMANDERS_PLAYED
-        _REAL_LEADERS.extend(_running(COMMANDERS_PLAYED))
-    for i, o in enumerate(opps):
-        r = random.Random((seed * 1000003) ^ (0xC0DE5 + 7919 * i))
-        if real:                   # §0z342: as often as it leads a deck
-            o.commander = real_body(_weighted(_REAL_LEADERS, r), kws_on,
-                                    bool(pod_knob(cfg, "pod_mana_creatures")),
-                                    cmdr=True, more=more_keywords(cfg))
-            continue
-        mv, p, t, fly, reach, black, kws = COMMANDERS[
-            r.randrange(len(COMMANDERS))]
-        o.commander = PodBody(t, mv, black, p, p <= umax, fly or reach, False,
-                              frozenset(kws) if kws_on else frozenset(),
-                              kws_on and not fly and reach, True)
-
-
-def roll_body_pools(cfg, seed, opps) -> None:
-    tmax = max(1, int(cfg.get("gyre_full_x", 6)))
-    share = cfg.get("culling_pod_share", 0.5)
-    mvmax = max(1, int(round(2 / share))) if share > 0 else 1
-    black = cfg.get("pod_black_share", 0.25)
-    combat = None
-    if body_power_on(cfg):                               # §0z198, §0z199
-        combat = (max(1, int(cfg.get("pod_body_power_max", tmax))),
-                  cfg.get("pod_utility_share", 0.3),
-                  max(0, int(cfg.get("pod_utility_power_max", 2))),
-                  cfg.get("flier_block_share", 0.30))
-    mana = None
-    if combat is not None and pod_knob(cfg, "pod_mana_creatures"):  # §0z247
-        # The census's share of the lists' creatures that tap for mana,
-        # GENERATED (`_pod_mana.POD_MANA_CREATURE_SHARE`), given that a body
-        # is a utility one: every mana creature is a utility creature (it
-        # does not attack, `combat_bodies`, so it never has to choose).
-        from edhmc.decks._pod_mana import POD_MANA_CREATURE_SHARE
-        ushare = combat[1]
-        mana = min(1.0, POD_MANA_CREATURE_SHARE / ushare) if ushare > 0 else 0.0
-    for i, o in enumerate(opps):
-        o.body_pool = BodyPool(seed, i, tmax, mvmax, black, combat, mana,
-                               bool(pod_knob(cfg, "pod_keywords")),
-                               real_bodies_on(cfg), more_keywords(cfg))
-    roll_pod_commanders(cfg, seed, opps)
+    return PodBody(t, mv, black, p, home, fly or reach, taps, frozenset(kws),
+                   bool(reach and not fly), cmdr, ward)
 
 
 # POD_V4 IS THE DEFAULT POD (§0z140, the owner, 2026-10-15). Item 24's
@@ -673,104 +285,19 @@ def roll_body_pools(cfg, seed, opps) -> None:
 # `pod_knob`, so the default cannot be said twice (§0u).
 # `experiment.POD_PRE_V4` turns them off.
 POD_DEFAULTS = {
-    "pod_bodies": True,
     "pod_threats": True,
     "pod_responses": True,
-    # §0z264, the owner, 2026-11-26: "take the cost cap". An arriving body
-    # costs at most its opponent's sources this turn.
-    "pod_body_mv_cap": True,
-    # §0z265-§0z266: the board's growth a turn, `pod_growth_rate` x `board`
-    # (`growth_rate`). 0.91 since §0z266, item 52's re-fit: with the gate
-    # on and no reserve before bodies, the rate that holds the mean T20 at
-    # the old pod's 0.4871 (0.7 before). 1.6 since §0z342: real creatures at
-    # real prices, so this is how many it wants, and its mana the limit.
-    "pod_growth_rate": 1.6,
-    # ITEM 44'S COMBAT, THE DEFAULT SINCE §0z204 (the owner, 2026-11-14: "go
-    # ahead and start on the flip and re-fit"). A1 your attackers die to the
-    # pod's blockers (§0z198), A2 you block and the pod declares its attacks
-    # (§0z199), A4 rivals lose life to each other (§0z200), and the pod keeps
-    # blockers home (§0z202) -- built OFF, flipped together.
-    # `experiment.POD_PRE_COMBAT` turns them off.
+    # ITEM 44'S COMBAT (§0z204): your attackers die to the pod's blockers
+    # (§0z198), you block and the pod declares its attacks (§0z199), rivals
+    # lose life to each other (§0z200), and the pod keeps blockers home
+    # (§0z202). `experiment.POD_PRE_COMBAT` turns them off.
     "attacker_deaths": True,
     "you_block": True,
     "rival_combat": True,
     "pod_hold_back": True,
-    # ITEM 45, THE DEFAULT SINCE §0z222 (the owner, 2026-11-16: "flip,
-    # re-fit, rebuild"). A5 the pod attacks your
-    # walkers, A6 held answers (hold only to gain) -- built OFF in §0z221,
-    # flipped together.
+    # ITEM 45 (§0z222): the pod attacks your walkers, and holds an answer
+    # only to gain by it.
     "pod_attacks_walkers": True,
-    "held_answers": True,
-    # ITEM 50, THE POD'S MANA, THE DEFAULT SINCE §0z243 (the owner,
-    # 2026-11-21: "go ahead with 1 to 3": flip, re-fit, stranded knobs) --
-    # built OFF one rule at a time (§0z236-§0z241), flipped together with the
-    # rates rescaled (`POD_RATE_SCALE`, §0z242). `experiment.POD_PRE_ITEM50`
-    # turns it off. Step 1 (§0z236): each opponent's library and
-    # land drops. Step 2 (§0z237): what it spends on its own turn, charged,
-    # not gated.
-    "pod_mana": True,
-    # Step 3 (§0z238): Ghostly Prison and Propaganda paid from that mana, by
-    # the owner's rule (an attacker is paid for when the damage it gets
-    # through is worth the mana; a lethal attack always, if it can).
-    "pod_tax_mana": True,
-    # Step 4 (§0z239): the answers it casts on YOUR turn -- counterspells,
-    # held answers (A6), the ward they pay -- read the mana it left untapped
-    # at the end of its own turn (502.3), not a ramp or its turn number.
-    "pod_answer_mana": True,
-    # Step 5 (§0z240): its OWN-turn removal and wipes are cast only when it
-    # has their cost untapped -- the last gate before the flip.
-    "pod_removal_mana": True,
-    # Step 6 (§0z241): your removal that hands the pod mana -- Path to
-    # Exile's and Assassin's Trophy's basic land, An Offer You Can't
-    # Refuse's two Treasures -- gives it to the opponent it hit.
-    "pod_gifts": True,
-    # ITEM 52 (§0z247): the pod's MANA CREATURES, THE DEFAULT SINCE
-    # 2026-11-22 (the owner: "mana creatures only") -- a share of its utility
-    # bodies taps for one mana from its controller's next untap (302.6), and
-    # dies with the body; -0.0032 on the mean, inside every deck's bar, so no
-    # re-fit. Its
-    # DEVELOPMENT GATED by mana -- a body cast only when its
-    # mana is there -- is ON SINCE §0z266 (the owner, 2026-11-26: "turn on
-    # item 52"; "drop the reserve before bodies"), the pod re-fitted by
-    # `pod_growth_rate`.
-    "pod_mana_creatures": True,
-    "pod_develop_gated": True,
-    # §0z266: under the gate, a body is cast from ALL the mana left, not
-    # from the mana above `answer_reserve` -- the reserve still floors what
-    # its bodies are charged ungated, and still holds for removal. True is
-    # §0z264's split, the reserve before bodies.
-    "pod_gate_reserve": False,
-    # ITEM 62 (§0z341, the owner, 2026-12-21: "proceed with item #2, the pod
-    # creature keywords and pod commanders"): its creatures carry the
-    # keywords played creatures do, and each opponent has a commander it
-    # casts, recasts for {2} more each time, and can kill you with (21,
-    # 903.10a).
-    "pod_keywords": True,
-    "pod_commanders": True,
-    # §0z342 (the owner, 2026-12-22: "draw the pod's creatures from the real
-    # card data"): each body is a played
-    # creature whole -- its cost, size, flight, colour and keywords -- and
-    # the pod casts what it can pay for (`curve_body`).
-    "pod_real_bodies": True,
-    # §0z343 (the owner, 2026-12-22: "add haste, flash, indestructible and ward
-    # to the pod's creatures"): haste is cast before combat and attacks, flash
-    # is held for another player's turn, destruction leaves an indestructible
-    # creature, and your targeted answer pays a ward or aims elsewhere.
-    "pod_more_keywords": True,
-    # §0z344 (the owner, 2026-12-22: "start on the pod's other permanents as
-    # real objects"): its artifacts, enchantments and planeswalkers are played
-    # cards of its own library, cast, kept, used and lost
-    # (`edhmc.pod_permanents`).
-    "pod_permanents": True,
-    # §0z345 (the owner, 2026-12-22: "a proper stack"): a counterspell and an
-    # answer are spells that can be answered in turn (`edhmc.stack`).
-    "pod_stack": True,
-    # §0z348-§0z350 (the owner, 2026-12-22: "yes, build all of those in that
-    # order"): each opponent plays a real deck from a hand (`edhmc.pod_decks`),
-    # its creatures' text works, and so does that of its other permanents.
-    "pod_real_decks": True,
-    "pod_creature_text": True,
-    "pod_permanent_text": True,
     # §0z353-§0z357 (the owner, 2026-12-22: "fix those gaps"): it counters a
     # rival's spell as it does yours, needs the colours its cards cost
     # (`edhmc.pod_colours`), and its abilities trigger each time (`pod_events`).
@@ -778,11 +305,8 @@ POD_DEFAULTS = {
     "pod_coloured_mana": True,
     "pod_event_triggers": True,
     # 103.1: the starting player is chosen at random. None rolls your seat;
-    # 0 to 3 is a seat, 0 going first (§0z362). It needs the pod's real decks:
-    # the older pod's rows are written for a table you start.
+    # 0 to 3 is a seat, 0 going first (§0z362).
     "your_seat": None,
-    # The table reads a rival's board (§0z359).
-    "pod_threat_from_board": True,
     # What their cards do by being there (`pod_statics`, §0z360).
     "pod_static_text": True,
     # §0z363, `pod_tricks` and `pod_copies`: rituals, untapped lands and mana
@@ -811,10 +335,6 @@ POD_DEFAULTS = {
 
 def pod_knob(cfg, name):
     return cfg.get(name, POD_DEFAULTS[name])
-
-
-def pod_bodies_on(g) -> bool:
-    return bool(pod_knob(g.cfg, "pod_bodies"))
 
 
 NO_SHIFT = (0, 0, ())
@@ -864,42 +384,27 @@ def same_body(o, k, new) -> None:
     for p in o.perms:
         if p.on is old:
             p.on = new
-    for where in (o.sick, *(o.deck.struck if o.deck is not None else ())):
+    for where in (o.sick, *(o.deck.struck)):
         for j, b in enumerate(where):
             if b is old:
                 where[j] = new
 
 
 def pod_bodies(g, o) -> list:
-    """This opponent's creatures as bodies, reconciled to the COUNT: a body
-    per whole creature. New creatures take the next bodies of the pool; when
-    the count falls by a path that names no body (an elimination, a legacy
-    write), the newest leave first. Callers read; they kill through
-    `kill_pod_bodies`.
+    """This opponent's creatures. When the count falls by a path that names
+    no body (an elimination), the newest leave first. Callers read; they kill
+    through `kill_pod_bodies`.
 
     Every body is read under the game's static shift (`pod_pt_shift`,
-    §0z268): the ones on the battlefield when it changes, and each new one
-    as it enters -- here, the one place a body enters or is read from."""
-    shift = (PP.body_shift(g, o) if o.perms or o.deck is not None
-             else pod_pt_shift(g))
+    §0z268): the ones on the battlefield when it changes, here, and each new
+    one by what puts it there (`pod_decks.enter`, `pod_token`)."""
+    shift = PP.body_shift(g, o)
     if shift != getattr(o, "pt_shift", NO_SHIFT):
         _reshift(o, shift)
     n = int(o.creatures + 1e-9)
-    pool = o.body_pool
-    while len(o.bodies) < n and pool:
-        b = pool[o.next_body % len(pool)]
-        o.bodies.append(b if shift == NO_SHIFT else _shift_body(o, b, shift))
-        o.next_body += 1
     del o.bodies[n:]
     del o.body_tapped[n:]                     # §0z199: the flags follow
     return o.bodies
-
-
-def body_power_on(cfg) -> bool:
-    """Do the pod's bodies carry their own power (§0z198)? Only when the
-    pool is rolled with the combat stream -- `attacker_deaths` or
-    `you_block`; otherwise every body's power is the namedtuple's 0."""
-    return bool(pod_knob(cfg, "attacker_deaths") or pod_knob(cfg, "you_block"))
 
 
 def exile_greatest_power(g, o):
@@ -942,10 +447,9 @@ def bounce_target(g, o, combo_only=False):
                 ("body", pod_bodies(g, o)), ("perm", o.perms))
              for k, x in enumerate(where) if W.hot(g, o, x)
              and (kind == "perm" or aimable(g, x))), None)
-    best = [(p.mv, 1, "perm", p) for p in o.perms if PP.on(g.cfg)]
-    if pod_bodies_on(g):
-        best += [(b.mv, 0, "body", k) for k, b in enumerate(pod_bodies(g, o))
-                 if aimable(g, b)]
+    best = [(p.mv, 1, "perm", p) for p in o.perms]
+    best += [(b.mv, 0, "body", k) for k, b in enumerate(pod_bodies(g, o))
+             if aimable(g, b)]
     top = max(best, key=lambda t: t[:2], default=None)
     return None if top is None or top[0] <= 0 else top[2:]
 
@@ -972,7 +476,7 @@ def bounce_greatest_mv(g, o) -> bool:
     """§0z291, Summon: Valefor I: "Each opponent chooses a creature with the
     greatest mana value among creatures they control. Return those
     creatures to their owners' hands." Did `o` have one?"""
-    bodies = pod_bodies(g, o) if pod_bodies_on(g) else []
+    bodies = pod_bodies(g, o)
     if not bodies:
         return False
     k = max(range(len(bodies)), key=lambda i: bodies[i].mv)
@@ -1103,15 +607,13 @@ def kill_pod_bodies(g, o, dies=None, exiled=False, destroy=False) -> int:
         o.creatures = max(0.0, o.creatures - n)
     if n and exiled:
         g.m["pod_bodies_exiled"] += n
-        if o.deck is not None:
-            PD.exiled(g, o, gone)
+        PD.exiled(g, o, gone)
     elif n:
         g.m["pod_bodies_killed"] += n
         hook = getattr(g, "on_pod_creature_deaths", None)
         if hook is not None:
             hook(o, n)
-        if o.deck is not None:                 # §0z348: 700.4, and their text
-            PD.died(g, o, gone)
+        PD.died(g, o, gone)
     return n
 
 
@@ -1126,60 +628,17 @@ ThreatPiece = namedtuple("ThreatPiece", "type toughness mv hardy ward body",
 
 
 # ---------------------------------------------------------------------------
-# THE POD'S MANA, STEP 1: ITS LIBRARY AND LAND DROPS (queue item 50, §0z236)
+# The pod's opening hands, and its mana turn by turn
 # ---------------------------------------------------------------------------
-# Each opponent draws from a library built from the census
-# (`decks/_pod_mana.py`, GENERATED from the seven lists, §0z235): 99 cards,
-# POD_LANDS lands, POD_ROCKS mana rocks, POD_LAND_RAMP land ramp, the rest
-# spells this model rolls instead of drawing (§0z234, out of scope: 402.2).
-# Everything below is the comprehensive rules (the .docx, §0z234):
-#
-#   seven cards (903.7); the owner's MULLIGAN RULE (2026-11-20): keep 2-5
-#     lands in the first seven, else the FREE mulligan (103.5c); after it
-#     keep any hand with at least 2 lands, else mulligan again, never below
-#     five cards -- each counted mulligan bottoms one card (103.5)
-#   a draw on EVERY turn, the first included (103.8c, 800.7)
-#   one land a turn, from hand, on its own turn (305.2, 305.3)
-#   everything untaps in its untap step (502.3)
-#   a mana rock taps the turn it is cast: 302.6 is a CREATURE rule
-#   a land-ramp land enters tapped (the census: every land ramp in the
-#     lists does), so it is mana from the next turn
-#
-# THE JUDGEMENTS, said out loud: RAMP FIRST -- a pilot casts ramp in main
-# phase 1 on the first turn it can, the cheapest first and a rock before a
-# land ramp of the same cost; and EVERY LAND FROM HAND ENTERS UNTAPPED (the
-# census does not read tapped lands yet: a CEILING on the pod's early mana).
-# The bottoming choice of a counted mulligan: lands if the hand holds more
-# than four, else spells.
-#
-# CRN (§0z17). Each opponent's library is shuffled from ITS OWN stream,
-# seeded from the game seed and its seat, and nothing here touches
-# `make_pod`'s stream: the k-th land an opponent draws is the same land in
-# both legs, and `pod_mana=False` plays every game as before. Nothing reads
-# the rows in a game yet; the gates that will are item 50's next steps.
+# Seven cards (903.7); THE OWNER'S MULLIGAN RULE (2026-11-20): keep 2-5 lands
+# in the first seven, else the FREE mulligan (103.5c); after it keep any hand
+# with at least 2 lands, else mulligan again, never below five cards -- each
+# counted mulligan bottoms one card (103.5), a land if the hand holds more
+# than four. `PodMana` is a row a turn (`pod_decks.note_row`).
 PodMana = namedtuple("PodMana", "lands rocks sources spare")
 POD_HAND = 7
 POD_MIN_HAND = 5
 FREE_MULLIGANS = 1    # 103.5c: in multiplayer the first one is free, yours too (§0z340)
-POD_FIRST_DRAW = True     # 103.8c: in multiplayer the first turn draws too
-ROCK_TAPS_ON_CAST = True  # 302.6 is a creature rule: a rock taps at once
-RAMP_LAND_TAPPED = True   # every land ramp in the lists puts its land tapped
-
-
-def pod_library_template() -> list:
-    """The pod's 99 cards by kind, from the census, in a fixed order the
-    shuffle then permutes."""
-    from edhmc.decks import _pod_mana as M
-    if M.POD_EXTRA_DROPS:
-        raise ValueError("_pod_mana.POD_EXTRA_DROPS is nonzero and the pod's "
-                         "library does not read extra land drops yet")
-    n = M.POD_LIBRARY
-    lib = (["land"] * M.POD_LANDS + ["rock"] * M.POD_ROCKS
-           + ["ramp"] * M.POD_LAND_RAMP)
-    if len(lib) > n:
-        raise ValueError(f"the census puts {len(lib)} lands and ramp in a "
-                         f"{n}-card library")
-    return lib + ["other"] * (n - len(lib))
 
 
 def _bottom(hand: list, k: int) -> tuple:
@@ -1216,135 +675,19 @@ def opening_hand(r, template, playable=None) -> tuple:
     raise AssertionError("unreachable: the last hand is always kept")
 
 
-def _rock(card, costs) -> tuple:
-    """(mana value, net mana) of a rock: its own when it is a card of the
-    pod's (`pod_permanents.LibCard`, §0z344), else the census's median."""
-    row = getattr(card, "row", None)
-    return costs[:2] if row is None else (row[1], row[3])
-
-
-def land_drops(hand, library, rounds: int, costs, log=None) -> tuple:
-    """The opponent's mana on each of its turns 1..`rounds`: row t is
-    `PodMana(lands, rocks, sources, spare)` -- lands and rocks on its
-    battlefield at the end of turn t, the mana `sources` it has in main
-    phase 1 after its land drop, and the `spare` left after its ramp. Row 0
-    is before its first turn. `costs` is (rock mv, rock net, land-ramp
-    cost, land-ramp lands). `log` (§0z344) is ({turn: cards seen}, {turn:
-    rocks cast}), filled for the cards that are the pod's own."""
-    _mv, _net, ramp_cost, ramp_lands = costs
-    hand, library = list(hand), list(library)
-    lands, rocks, rock_mana = 0.0, 0, 0.0
-    rows = [PodMana(0.0, 0, 0.0, 0.0)]
-    seen = list(hand)
-    for t in range(rounds):
-        if library and (t or POD_FIRST_DRAW):    # 103.8c: every turn draws
-            hand.append(library.pop(0))
-            seen.append(hand[-1])
-        if log is not None:
-            log[0][t + 1] = [c for c in seen if c == "other"
-                             and getattr(c, "row", None) is not None]
-        seen = []
-        if "land" in hand:                       # 305.2: one land a turn
-            hand.remove("land")
-            lands += 1
-        sources = lands + rock_mana
-        mana = sources
-        while True:                              # ramp first, cheapest first
-            opts = [(_rock(c, costs)[0], 0, -_rock(c, costs)[1], k)
-                    for k, c in enumerate(hand) if c == "rock"]
-            if "ramp" in hand:
-                opts.append((ramp_cost, 1, 0, hand.index("ramp")))
-            opts = [o for o in opts if o[0] <= mana + 1e-9]
-            if not opts:
-                break
-            cost, _, _, k = min(opts)
-            kind = hand.pop(k)
-            mana -= cost
-            if kind == "rock":
-                rocks += 1
-                net = _rock(kind, costs)[1]
-                rock_mana += net
-                if log is not None:
-                    log[1].setdefault(t + 1, []).append(kind)
-                if ROCK_TAPS_ON_CAST:            # 302.6 is a creature rule
-                    mana += net
-            else:
-                lands += ramp_lands              # enters tapped: next turn
-                if not RAMP_LAND_TAPPED:
-                    mana += ramp_lands
-        rows.append(PodMana(lands, rocks, sources, mana))
-    return tuple(rows)
-
-
-def roll_pod_mana(cfg, seed, opps, rounds: int) -> None:
-    """Each opponent's land drops (§0z236), from its own stream."""
-    from edhmc.decks import _pod_mana as M
-    template = pod_library_template()
-    costs = (M.ROCK_MV, M.ROCK_NET, M.LAND_RAMP_COST, M.LAND_RAMP_LANDS)
-    for i, o in enumerate(opps):
-        r = random.Random((seed * 1000003) ^ (0x3A9A1A + 7919 * i))
-        hand, library = opening_hand(r, PP.library(cfg, seed, i, template))
-        if not PP.on(cfg):
-            o.mana_rows = land_drops(hand, library, rounds, costs)
-            continue
-        log = {}, {}
-        o.mana_rows = land_drops(hand, library, rounds, costs, log)
-        o.perm_draws, o.rock_casts = log                         # §0z344
-
-
-# THE RESCALE (§0z242), fitted to keep today's interaction under the mana
-# model: spot removal, A/E removal, wipes and counterspells cast in pod turns
-# 3-10 per game (3.05 / 1.07 / 0.34 / 0.71 against 3.04 / 1.07 / 0.34 / 0.72).
-POD_RATE_SCALE = {"spot": 1.15, "ae": 1.41, "wipe": 1.44, "counter": 1.05}
-
-
-def pod_rate(g, opp, kind: str) -> float:
-    """Opponent `opp`'s per-turn rate of `kind` (spot, ae, wipe, counter):
-    its bracket-and-archetype rate, scaled under the mana model by
-    `pod_rate_scale` -- {kind: factor}, `POD_RATE_SCALE` by default since
-    the flip (§0z243), None for none.
-    DECISION 5 (§0z234, §0z242): the rates stood for drawing the card AND
-    having the mana; gated by real mana they count the mana half twice, so
-    they are scaled to restore the interaction today's pod casts (the
-    owner, 2026-11-21: "today's counts")."""
-    rate = opp.p[kind]
-    scale = g.cfg.get("pod_rate_scale", POD_RATE_SCALE)
-    if scale and pod_mana_on(g):
-        rate *= scale.get(kind, 1.0)
-    return rate
-
-
-def pod_mana_on(g) -> bool:
-    return bool(pod_knob(g.cfg, "pod_mana"))
-
-
 def pod_mana_row(g, o, t=None):
     """Opponent `o`'s mana on its turn `t` (default the pod's turn now,
-    `pod_turn`): a `PodMana` row, the last one past the pre-rolled rounds.
-    None with `pod_mana` off. ON YOUR TURN t the opponent has had t-1 turns
+    `pod_turn`): a `PodMana` row. ON YOUR TURN t the opponent has had t-1 turns
     (§0z234): a reader there asks for row t-1."""
-    rows = getattr(o, "mana_rows", ())
-    if not rows:
-        return None
+    rows = o.mana_rows
     t = pod_turn(g) if t is None else t
-    if o.deck is not None:
-        t += o.ahead                 # its own turns, one more than the rounds
+    t += o.ahead                 # its own turns, one more than the rounds
     return rows[max(0, min(t, len(rows) - 1))]
 
 
 # ---------------------------------------------------------------------------
-# THE POD'S MANA, STEP 2: WHAT IT SPENDS ON ITS OWN TURN (§0z237)
+# What the pod's lands and mana are, for your cards that read them
 # ---------------------------------------------------------------------------
-# The owner, 2026-11-20 (decisions 3 and 4, §0z234; and "agreed, start the
-# spending step"): development is CHARGED, NOT GATED, in the turn's order --
-# main 1 its removal (at you OR a rival: the pod casts
-# it either way); combat its attack taxes (a later step); main 2 its bodies,
-# each at the mana value of the body that arrives. What is left untapped at
-# its end step is what it holds for your turn (502.3). Charged, not gated:
-# when the calibrated pod develops past its mana, `mana_left` stops at 0 and
-# the deficit is counted (`pod_overspent`), which is how far the pod's
-# schedule outruns its library. NOTHING READS `mana_left` YET: the gates are
-# the next steps, so a game plays the same with this on or off.
 def pod_land_counts_on(g) -> bool:
     """QUEUE ITEM 56 (§0z284, `pod_land_counts`, ON since §0z359): do
     the cards that read an opponent's LANDS -- Land Tax (karlov, lorehold;
@@ -1353,20 +696,15 @@ def pod_land_counts_on(g) -> bool:
     `opp_land_plateau`, one land a round until 8? Needs the pod's mana
     model, which is where the land drops live."""
     return (bool(g.cfg.get("pod_land_counts", True))     # item 56, §0z284
-            and g.cfg.get("opponents", True) and pod_mana_on(g))
+            and g.cfg.get("opponents", True))
 
 
 def pod_lands(g, o, t: int) -> float:
     """The lands opponent `o` controls at the end of its turn `t`: its
-    pre-rolled row's (the land drops and the land ramp, §0z236) and the
-    lands your removal gave it (`gift_lands`, §0z241). ON YOUR TURN t it
-    has had t-1 turns (`pod_mana_row`): a reader there asks for t-1.
-    Only your edict takes a land from the pod (`lands_lost`, §0z291)."""
-    row = pod_mana_row(g, o, max(0, t))
-    have = (row.lands if row is not None else 0.0) + o.gift_lands
-    if o.lands_lost:
-        have = max(0.0, have - o.lands_lost)
-    return have
+    deck's and the lands your removal gave it (`gift_lands`, §0z241). ON YOUR
+    TURN t it has had t-1 turns (`pod_mana_row`): a reader there asks for
+    t-1."""
+    return pod_mana_row(g, o, max(0, t)).lands + o.gift_lands
 
 
 def pod_lands_dropped(g, o, t: int) -> int:
@@ -1408,31 +746,28 @@ def pod_token(g, o, kind, p, t, fly=False, n=1, announce=True,
     tells `pod_tokens_enter` (Kambal), `heard` the count's own hook
     (`bodies_entered`)."""
     before = o.creatures
-    if pod_bodies_on(g):
-        bodies = pod_bodies(g, o)
-        shift = (PP.body_shift(g, o) if o.perms or o.deck is not None
-             else pod_pt_shift(g))
-        seat = getattr(g, "pod_seat", None)
-        for _ in range(n):
-            body = PodBody(t, 0, False, p, p <= 1 and not fly, fly, kin=kin)
-            if shift != NO_SHIFT:
-                body = _shift_body(o, body, shift)
-            bodies.append(body)
-            if seat is not None and g.opponents[seat] is o \
-                    and "haste" not in body.kw:
-                o.sick.append(body)
+    bodies = pod_bodies(g, o)
+    shift = PP.body_shift(g, o)
+    seat = getattr(g, "pod_seat", None)
+    for _ in range(n):
+        body = PodBody(t, 0, False, p, p <= 1 and not fly, fly, kin=kin)
+        if shift != NO_SHIFT:
+            body = _shift_body(o, body, shift)
+        bodies.append(body)
+        if seat is not None and g.opponents[seat] is o \
+                and "haste" not in body.kw:
+            o.sick.append(body)
     o.creatures += n
     hook = getattr(g, "pod_tokens_enter", None)
     if announce and hook is not None:
         hook(kind, n, p, t)
     if heard:
         bodies_entered(g, o, before)
-    if o.deck is not None:
-        if n > 0 and pod_bodies_on(g) and SX.enters_tapped(g, o):  # §0z363
-            for k in range(max(0, len(o.bodies) - n), len(o.bodies)):
-                TR.tap(o, k)
-        EV.tell(g, "enters", o, EV.of_body(PodBody(t, 0, False, p, kin=kin,
-                                                   reach=fly)), n)
+    if n > 0 and SX.enters_tapped(g, o):  # §0z363
+        for k in range(max(0, len(o.bodies) - n), len(o.bodies)):
+            TR.tap(o, k)
+    EV.tell(g, "enters", o, EV.of_body(PodBody(t, 0, False, p, kin=kin,
+                                               reach=fly)), n)
 
 
 def aimable(g, b, name=None) -> bool:
@@ -1466,44 +801,25 @@ def is_sick(o, body) -> bool:
 
 
 def pod_untap(g, i) -> None:
-    """Opponent `i`'s untap step (502.3): its mana is its row's `spare` --
-    what its lands and rocks make this turn, less its ramp (§0z236) -- plus
-    the lands your removal gave it and the Treasures it still holds
-    (§0z241). A Treasure is spent LAST, so the ones kept are the mana it
-    left unspent, up to how many it had."""
-    g.opponents[i].sick.clear()                               # 302.6
-    if not pod_mana_on(g):
-        return
+    """Opponent `i`'s untap step (502.3, `pod_decks.untap`)."""
     o = g.opponents[i]
-    if o.deck is not None:                                    # §0z348
-        PD.untap(g, o)
-        return
-    row = pod_mana_row(g, o)
-    o.treasures = (min(o.treasures, max(0.0, o.mana_left)) if TREASURE_KEPT
-                   else 0.0)
-    lands = (row.spare if row is not None else 0.0) + o.gift_lands
-    short = o.lands_lost + PP.untap(g, o)                 # §0z291, §0z344
-    if short:
-        lands = max(0.0, lands - short)
-    o.mana_left = lands + o.treasures + mana_creature_mana(g, o)
+    o.sick.clear()                                            # 302.6
+    PD.untap(g, o)
 
 
 MANA_CREATURE_MANA = 1.0       # §0z247: each taps for one -- a judgement
 
 
 def mana_creature_mana(g, o) -> float:
-    """ITEM 52 (§0z247, `pod_mana_creatures`): the mana `o`'s mana creatures
+    """ITEM 52 (§0z247): the mana `o`'s mana creatures
     make this turn. Every body on its battlefield at its untap step has been
     under its control since the turn began -- bodies arrive later in it, or
     on another player's turn (§0z343) -- so each taps (302.6). One mana each (`MANA_CREATURE_MANA`, a
     judgement: ten of the census's eleven make one). A body that died made
     none: the count is the board's."""
-    if not pod_knob(g.cfg, "pod_mana_creatures") or not pod_bodies_on(g):
-        return 0.0
     n = sum(1 for b in pod_bodies(g, o) if b.mana)
-    if o.deck is not None:                                       # §0z363
-        n = (sum(SX.tap_mana(o, b) for b in o.bodies if b.mana)
-             + SX.tapped_for_mana(g, o) + SX.more_mana(o, n))
+    n = (sum(SX.tap_mana(o, b) for b in o.bodies if b.mana)
+         + SX.tapped_for_mana(g, o) + SX.more_mana(o, n))
     if n:
         g.m["pod_mana_creature_mana"] += n * MANA_CREATURE_MANA
     return n * MANA_CREATURE_MANA
@@ -1518,19 +834,16 @@ def give_land(g, o, n, tapped) -> None:
     """`n` lands enter under `o`'s control from your effect: `pod_gift`'s
     land branch, and Boseiju, Who Endures's search (§0z291), which no
     census reads."""
-    if o.deck is not None:                  # searched for: it must be there
-        n = PD.take_lands(g, o, n)
-        if not n:
-            return
+    n = PD.take_lands(g, o, n)
+    if not n:
+        return
     o.gift_lands += n
     seat = getattr(g, "pod_seat", None)
     if ((not tapped or not GIFT_LAND_TAPPED_READ) and seat is not None
             and g.opponents[seat] is o):
         o.mana_left += n
-        if o.deck is not None:
-            CO.add(o, o.deck.sources[-1], n)
-    if o.deck is not None:
-        EV.tell(g, "landfall", o, n=n)
+        CO.add(o, o.deck.sources[-1], n)
+    EV.tell(g, "landfall", o, n=n)
     # The land ENTERS under `o`'s control: the engine's optional
     # `on_pod_lands_entered(o, n)` hears it (item 56: karlov's Polluted
     # Bonds under `pod_land_counts`, §0z284).
@@ -1546,9 +859,9 @@ def pod_edict(g) -> int:
     -- the opponent
     chooses (`ANSWER_NOT_MODELLED`'s edicts). Its choice is read as a LAND
     (`edict_takes` "land"): the permanent a player loses least to, and the
-    one this model can charge -- a source fewer on every later turn
-    (`lands_lost`, under `pod_mana`). "off" is the old blind chapter."""
-    if g.cfg.get("edict_takes", "land") != "land" or not pod_mana_on(g):
+    one this model can charge -- a source fewer on every later turn.
+    "off" is a chapter that does nothing."""
+    if g.cfg.get("edict_takes", "land") != "land":
         g.m["edicts_blind"] += 1
         return 0
     n = 0
@@ -1558,57 +871,19 @@ def pod_edict(g) -> int:
             PP.leave(g, o, spare, "dies")
             g.m["pod_perms_sacrificed"] += 1
             continue
-        RZ.one_lost(g, o)
+        RZ.lose(g, o)
         n += 1
     g.m["pod_lands_sacrificed"] += n
     return n
-
-
-def extra_card(g, i) -> bool:
-    """§0z291: a card YOUR effect made opponent `i` draw (Year of Hell's "Each
-    player draws a card"), played in its next main phase. The pod has no
-    hand: its interaction is a roll a turn against its rates, and a rate a
-    turn is a rate a card in a game drawing a card a turn. So the card is
-    ONE MORE ROLL of that turn's interaction -- the wrath, the spot removal,
-    the artifact-enchantment removal -- through the same functions, mana
-    and all, on addressed draws (§0z17). What it is NOT: a land drop.
-    `pod_extra_cards` False is the old
-    rule: the card is never played. Returns whether it was."""
-    if not g.cfg.get("pod_extra_cards", True):
-        g.m["pod_extra_cards_blind"] += 1
-        return False
-    g.m["pod_extra_cards_played"] += 1
-    if g.opponents[i].deck is not None:                       # §0z348: 121.1
-        PD.draw(g, g.opponents[i])
-        return True
-    play_extra(g, i, f"pod_extra{i}")
-    return True
-
-
-def play_extra(g, i, stream: str) -> None:
-    """`extra_card`'s one more roll of opponent `i`'s interaction, on its own
-    addressed `stream`; also the cards its engines draw (§0z344)."""
-    from edhmc.engine import crn_random
-    opp = g.opponents[i]
-    others = [o for j, o in enumerate(g.opponents) if j != i and o.alive]
-    r = tuple(crn_random(g, f"{stream}_{k}") for k in range(8))
-    board_wipe(g, opp, r)
-    if g.result is None:
-        spot_removal(g, opp, others, r)
-    if g.result is None:
-        ae_removal(g, opp, others, r)
 
 
 def pod_gift(g, o, card_name: str, announce: bool = True) -> None:
     """Your `card_name` resolved against opponent `o`: the mana its text
     hands `o` (`_pod_mana.POD_GIFTS`, generated, §0z241). A basic land is a
     source from its next untap, and at once if untapped on `o`'s own turn;
-    Treasure is mana at once and kept until spent. Counted
-    (`pod_gifts_due`) whenever `pod_mana` is on, so a measurement reads
-    the reach in both legs; given only with `pod_gifts`.
+    Treasure is mana at once and kept until spent.
 
-    A Treasure gift is a TOKEN the opponent creates, whatever the mana
-    model: `announce` hands it to the game's `pod_tokens_enter` (tivit's
+    A Treasure gift is a TOKEN the opponent creates: `announce` hands it to the game's `pod_tokens_enter` (tivit's
     Kambal, §0z267); a caller that gives a batch one opponent at a time
     passes False and announces the batch itself. A CREATURE token the text
     gives (`pod_tokens_given`, §0z347) is given here too."""
@@ -1619,10 +894,10 @@ def pod_gift(g, o, card_name: str, announce: bool = True) -> None:
         hook = getattr(g, "pod_tokens_enter", None)
         if hook is not None:
             hook("Treasure", gift[1])
-    if o is None or gift is None or not pod_mana_on(g):
+    if o is None or gift is None:
         return
     g.m["pod_gifts_due"] += 1
-    if not pod_knob(g.cfg, "pod_gifts") or not GIFTS_GIVEN:
+    if not GIFTS_GIVEN:
         return
     kind, n, tapped, _clause = gift
     g.m[f"pod_gift_{kind}"] += n
@@ -1635,54 +910,15 @@ def pod_gift(g, o, card_name: str, announce: bool = True) -> None:
 
 POD_SPEND_CLAMP = True        # a deficit stops at 0: charged, not gated
 WARD_READS_MANA = True        # §0z239: a ward is paid from mana left
-COUNTER_READS_MANA = True     # §0z239: a counterspell needs its cost left
-HELD_READS_MANA = True        # §0z239: a held answer needs its cost left
 KEEP_ANSWER_UP = True         # §0z239: decision 4's hold-up before bodies
-WIPE_READS_MANA = True        # §0z240: a wipe needs its cost untapped
-SPOT_READS_MANA = True        # §0z240: so does spot removal
-AE_READS_MANA = True          # §0z240: and artifact/enchantment removal
-ARRIVALS_BY_IDENTITY = True   # a body costs ITS mana value, not the mean
-
-
-def removal_mana_on(g) -> bool:
-    return bool(pod_knob(g.cfg, "pod_removal_mana")) and pod_mana_on(g)
-
-
-def can_cast(g, o, cost: float, what: str, seam: bool = True) -> bool:
-    """May `o` cast removal of `cost` now (§0z240)? Where it is SHORT, that
-    is counted (`removal_short_<what>`) whether or not the gate is on, so
-    the gate's reach is read in both legs of a measurement; with the gate
-    off -- or `o` unknown, or `pod_mana` off -- it casts anyway, as before."""
-    if o is None or not pod_mana_on(g):
-        return True
-    if o.mana_left >= cost - 1e-9:
-        return True
-    g.m[f"removal_short_{what}"] += 1
-    if removal_mana_on(g) and seam:
-        g.m[f"removal_unpaid_{what}"] += 1
-        return False
-    return True
-
-
-def answer_mana_on(g) -> bool:
-    return bool(pod_knob(g.cfg, "pod_answer_mana")) and pod_mana_on(g)
 
 
 def answer_reserve(g, o) -> float:
-    """What `o` keeps up for YOUR turn before its bodies (§0z239): a
-    counterspell's cost while it has one left -- decision 4, "a blue
-    opponent with a counterspell left keeps its cost up before bodies" --
-    and a held answer's cost while it holds one, the same reading of what
-    holding is. 0 off `pod_answer_mana`."""
-    if not answer_mana_on(g) or not KEEP_ANSWER_UP:
+    """What `o` keeps up for YOUR turn before its bodies (§0z239,
+    `pod_decks.keep_up`)."""
+    if not KEEP_ANSWER_UP:
         return 0.0
-    if o.deck is not None:
-        return PD.keep_up(g, o)
-    from edhmc.decks._pod_mana import COUNTER_SPELL_MV
-    keep = COUNTER_SPELL_MV if o.counters_left > 0 else 0.0
-    if getattr(o, "held_rolls", None):
-        keep += _removal.SPOT_SPELL_MV
-    return keep
+    return PD.keep_up(g, o)
 
 
 def pod_spend(g, o, amount: float, what: str, floor: float = 0.0,
@@ -1692,7 +928,7 @@ def pod_spend(g, o, amount: float, what: str, floor: float = 0.0,
     mana it keeps up for your turn (`answer_reserve`, §0z239). `piece` is
     the permanent cast, `card` the card itself where a real deck holds one
     (§0z359)."""
-    if o is None or amount <= 0 or not pod_mana_on(g):
+    if o is None or amount <= 0:
         return
     g.m[f"pod_spent_{what}"] += amount
     floor = min(floor, o.mana_left)
@@ -1719,10 +955,8 @@ def pod_spend(g, o, amount: float, what: str, floor: float = 0.0,
 # paying a tax never costs it a play. Its own turn's triggers are settled
 # at its end step, when that is known (Tithe's draw first, the draw step
 # being first); a trigger on YOUR turn is paid at once, from what is left
-# after the spell. What you are owed is collected where the flat rates
-# were taken, in your upkeep (`pod_owed`), so the timing is today's.
-# Each card behind its own switch, all needing `pod_mana`; off, the flat
-# rate exactly.
+# after the spell. What you are owed is collected in your upkeep
+# (`pod_owed`).
 POD_SPELL_KINDS = frozenset({"body", "spot", "ae", "wipe", "counter",
                              "perm", "rock",
                              # An instant or sorcery that is none of these: a
@@ -1785,9 +1019,7 @@ def pod_cast(g, o, what: str, piece=None, card=None) -> None:
     Regent under `karlov_pod_events`; item 56: rendmaw's Arasta of the
     Endless Web and March of the World Ooze under `rendmaw_pod_casts`).
     `what` is the kind, one of
-    POD_SPELL_KINDS -- "body" is a creature spell, the rest are noncreature. ONLY UNDER THE POD'S MANA MODEL: every
-    call comes through `pod_spend`, which returns before it when
-    `pod_mana_on` is off."""
+    POD_SPELL_KINDS -- "body" is a creature spell, the rest are noncreature."""
     if what not in POD_SPELL_KINDS:
         return
     o.cast_card = card
@@ -1797,10 +1029,10 @@ def pod_cast(g, o, what: str, piece=None, card=None) -> None:
     if o.cast_turn != turn:
         o.cast_turn, o.casts = turn, 0
     o.casts += 1
-    if o.casts == 2 and g.has("Monologue Tax") and pod_mana_on(g):
+    if o.casts == 2 and g.has("Monologue Tax"):
         pod_owed(g)["monologue"] += 1                    # "their second spell"
         g.m["monologue_triggers"] += 1
-    if g.has("Rhystic Study") and pod_mana_on(g):
+    if g.has("Rhystic Study"):
         if own:
             o.rhystic_pending += 1                       # settled at its end
         else:
@@ -1815,67 +1047,13 @@ def settle_pod_taxes(g, i) -> None:
     Smothering Tithe's trigger is its draw step's -- every turn, its first
     included (103.8c) -- and so is paid first; then Rhystic Study's for the
     spells of its turn. What it does not pay is owed to you."""
-    if not pod_mana_on(g):
-        return
     o = g.opponents[i]
-    if g.has("Smothering Tithe") and pod_mana_on(g):
-        drew = o.deck.drew if o.deck is not None else 1       # §0z348
+    if g.has("Smothering Tithe"):
+        drew = o.deck.drew       # §0z348
         pod_owed(g)["tithe"] += _pay_unless(g, o, drew, 2.0, "tithe")
     n, o.rhystic_pending = o.rhystic_pending, 0
     if n:
         pod_owed(g)["rhystic"] += _pay_unless(g, o, n, 1.0, "rhystic")
-
-
-def _arrival_mvs(g, o, before: float) -> list:
-    """The mana values of the bodies that arrive as `o`'s count grows from
-    `before`: the bodies `pod_bodies` would reconcile into positions
-    floor(before)..floor(now)-1, read WITHOUT reconciling (the pool is
-    rolled by index, so reading body k changes nothing). With no pool, the
-    pool's mean, (1 + mvmax) / 2."""
-    n0, n1 = int(before + 1e-9), int(o.creatures + 1e-9)
-    if n1 <= n0:
-        return []
-    pool = o.body_pool
-    if not pool or not ARRIVALS_BY_IDENTITY:
-        share = g.cfg.get("culling_pod_share", 0.5)
-        mvmax = max(1, int(round(2 / share))) if share > 0 else 1
-        return [(1 + mvmax) / 2.0] * (n1 - n0)
-    have = len(o.bodies)
-    cap = None
-    if pod_knob(g.cfg, "pod_body_mv_cap"):
-        # §0z264, the owner's question (queue item 53): a body's mana value
-        # is rolled 1..mvmax whatever the turn, so on the pod's turns 1-3
-        # most arrivals cost more than every source it has -- the cause of
-        # the gate's weakening (`diagnostics.diag_pod_mana_budget`). Capped,
-        # the cost CHARGED is at most what the opponent's sources make this
-        # turn (lands, rocks, mana creatures; at least 1) -- a curve, in
-        # place of a cost no deck casts on turn 1. The body's other reads
-        # of `mv` (a wipe's "mana value 2 or less", Culling the Weak) are
-        # unchanged: only the price. A deterministic transform, no new roll.
-        row = pod_mana_row(g, o)
-        # The mana bodies ALREADY on its battlefield (`o.bodies[:n0]`,
-        # reconciled at its untap), read with no side effect: NOT
-        # `mana_creature_mana`, which reconciles the pool (advancing
-        # `next_body`) and counts a metric -- the first cut called it, and
-        # moved which bodies arrived (§0z265).
-        mana_bodies = (sum(1 for b in o.bodies[:n0] if b.mana)
-                       if pod_knob(g.cfg, "pod_mana_creatures")
-                       and pod_bodies_on(g) else 0)
-        cap = max(1.0, (row.sources if row is not None else 1.0)
-                  + mana_bodies * MANA_CREATURE_MANA)
-    out = []
-    for p in range(n0, n1):
-        body = (o.bodies[p] if p < have
-                else pool[(o.next_body + p - have) % len(pool)])
-        mv = float(body.mv)
-        out.append(min(mv, cap) if cap is not None else mv)
-    return out
-
-
-def charge_at_rival(g, o, cost: float, what: str) -> None:
-    """Removal `o` casts at a RIVAL: the pod pays for it whoever it hits
-    (the owner, 2026-11-20, §0z237)."""
-    pod_spend(g, o, cost, what)
 
 
 def charge_ward(g, o, n: float) -> None:
@@ -1885,14 +1063,10 @@ def charge_ward(g, o, n: float) -> None:
 
 def bodies_entered(g, o, before: float) -> None:
     """`o`'s bodies that ENTERED as its count grew from `before` this turn
-    (main phase 2) -- after
-    `charge_growth`, so a body the gate held back
-    (`body_debt`) has not entered and a debt body cast now has: the integer
-    crossings of the count, `_arrival_mvs`' rounding. The engine's own ETB
+    (main phase 2): the integer crossings of the count. The engine's own ETB
     triggers hang on `g.on_pod_bodies_entered(o, n)`, optional (queue item
     54: karlov's soul sisters, Suture Priest and Authority of the Consuls
-    under `karlov_pod_events`). Read off the count, so it holds with the
-    pod's mana model off too. A pod body carries no token flag, so nothing
+    under `karlov_pod_events`). A pod body carries no token flag, so nothing
     here can tell a token from a cast creature -- and for "whenever a
     creature enters" nothing needs to."""
     hook = getattr(g, "on_pod_bodies_entered", None)
@@ -1901,102 +1075,6 @@ def bodies_entered(g, o, before: float) -> None:
     n = int(o.creatures + 1e-9) - int(before + 1e-9)
     if n > 0:
         hook(o, n)
-
-
-def curve_body(g, o, at: int, mana: float):
-    """§0z342: WHICH CREATURE `o` CASTS NEXT, a real one at its real price:
-    of the next `pod_body_hand` (4) bodies of its pool -- the creature cards
-    in its hand, A JUDGEMENT: about 30 creatures in 99 cards is two in an
-    opening seven and one more every third draw -- the most expensive that
-    `mana` pays for. It comes to position `at`; the ones passed over stay in
-    hand. None when it can pay for none. This is what the price cap of §0z264
-    stood in for: a body rolled 1..4 mana whatever the turn had to be
-    discounted, and a real seven-drop would have come on turn 1 for one."""
-    pool = o.body_pool
-    size = len(pool)
-    hand = max(1, int(g.cfg.get("pod_body_hand", 4)))
-    can = [j for j in range(at, at + hand)
-           if pool[j % size].mv <= mana + 1e-9]
-    if not can:
-        return None
-    j = max(can, key=lambda j: (pool[j % size].mv, -j))
-    if j != at:
-        pool.swap(at, j)
-    return pool[at % size]
-
-
-def charge_growth(g, o, before: float, reserve: float = 0.0) -> None:
-    """Main phase 2: `o`'s new bodies, each at its own mana value.
-
-    ITEM 52 (§0z247, `pod_develop_gated`, on since §0z266): a body is CAST
-    only from the mana `o` has left -- since §0z266 all of it; with
-    `pod_gate_reserve` only what is above what it keeps up for your turn
-    (`answer_reserve`, §0z247's order: removal, bodies, the
-    rest held). The first it
-    cannot pay for waits, and the ones behind it with it -- the pool is the
-    order its creatures come in -- and they are cast first on its next
-    turn, before that turn's new ones (`body_debt`). Off: charged, never
-    gated (§0z237). `reserve` is mana held for a flash commander; a flash
-    body is held the same way, first in the pool, owed until `flash_in`
-    (§0z343)."""
-    if not pod_mana_on(g):
-        return
-    keep = answer_reserve(g, o)
-    if not pod_knob(g.cfg, "pod_develop_gated"):
-        for mv in _arrival_mvs(g, o, before):
-            pod_spend(g, o, mv, "body", floor=keep)
-        return
-    if not pod_knob(g.cfg, "pod_gate_reserve"):
-        keep = 0.0          # §0z266: the gate's bodies without the reserve
-    if o.body_debt:
-        # The cap is read with the count it had before it grew: `board_cap`
-        # reconciles the bodies to the count, and on the grown count the
-        # pool's next body entered here, unpaid and unchosen (§0z343).
-        grown, o.creatures = o.creatures, before
-        cap = board_cap(g, o)
-        o.creatures = min(cap, grown + o.body_debt)
-        o.body_debt = 0
-    if real_bodies_on(g.cfg) and isinstance(o.body_pool, BodyPool):
-        due = int(o.creatures + 1e-9) - int(before + 1e-9)
-        first = o.next_body + int(before + 1e-9) - len(o.bodies)
-        paid = held = 0
-        keep += reserve
-        tempo = tempo_on(g)
-        while paid + held < due:
-            body = curve_body(g, o, first + paid + held, o.mana_left - keep)
-            if body is None:
-                break
-            if tempo and "flash" in body.kw and "haste" not in body.kw:
-                held += 1
-                keep += body.mv
-                continue
-            if held:
-                o.body_pool.bring(first + paid + held, first + paid)
-            pod_spend(g, o, float(body.mv), "body", floor=keep)
-            if body.mv <= 0:
-                pod_cast(g, o, "body")       # free, and still cast
-            paid += 1
-        if due > paid:
-            o.creatures -= due - paid
-            o.body_debt = due - paid
-            g.m["pod_bodies_delayed"] += due - paid - held
-        o.flash_held = held
-        return
-    arrivals = _arrival_mvs(g, o, before)
-    paid = 0
-    for mv in arrivals:
-        if o.mana_left - keep < mv - 1e-9:
-            break
-        pod_spend(g, o, mv, "body", floor=keep)
-        paid += 1
-    unpaid = len(arrivals) - paid
-    if unpaid:
-        o.creatures -= unpaid
-        o.body_debt = unpaid
-        g.m["pod_bodies_delayed"] += unpaid
-
-
-BOARD_CAP = 7.0          # bodies the growth rule develops an opponent to
 
 
 def commander_out(g, o) -> bool:
@@ -2008,17 +1086,6 @@ def commander_out(g, o) -> bool:
         b.cmdr for b in pod_bodies(g, o)))
 
 
-def board_cap(g, o) -> float:
-    """The growth rule's cap: seven bodies, the commander beside them (it is
-    cast by its own rule, `cast_pod_commander`, not grown). It stops growth;
-    it takes nothing away, so a board your tokens put past it is its own cap
-    (§0z347: a full board lost a creature for being given one)."""
-    if o.deck is not None:
-        return float("inf")                  # its hand is the cap (§0z348)
-    return max(BOARD_CAP + (1.0 if commander_out(g, o) else 0.0),
-               float(int(o.creatures + 1e-9)))
-
-
 COMMANDER_TAX = 2.0      # 903.8: {2} more for each earlier cast
 
 
@@ -2026,20 +1093,15 @@ def commander_cost(g, o, shift=None):
     """What `o`'s commander costs now if it would cast it now -- in the
     command zone, the mana there, no static (`shift`, `pod_pt_shift`) that
     kills it as it enters -- else None (`cast_pod_commander`)."""
-    if o.commander is None or not pod_bodies_on(g) or commander_out(g, o):
+    if o.commander is None or commander_out(g, o):
         return None
     if o.commander.toughness + (shift or PP.body_shift(g, o))[1] <= 0:
         return None
     cost = o.commander.mv + COMMANDER_TAX * o.cmdr_casts
-    if o.deck is not None:                                    # §0z360
-        cost += SX.cost(o, o.commander.card) - o.commander.card.mv
-    if pod_mana_on(g):
-        keep = (answer_reserve(g, o)
-                if pod_knob(g.cfg, "pod_gate_reserve") else 0.0)
-        if o.deck is not None and not CO.can_pay(o, o.commander.card):
-            return None
-        return None if o.mana_left - keep < cost - 1e-9 else cost
-    return None if pod_turn(g) < cost else cost
+    cost += SX.cost(o, o.commander.card) - o.commander.card.mv
+    if not CO.can_pay(o, o.commander.card):
+        return None
+    return None if o.mana_left < cost - 1e-9 else cost
 
 
 def cast_pod_commander(g, o) -> bool:
@@ -2048,29 +1110,27 @@ def cast_pod_commander(g, o) -> bool:
     there -- its mana value and {2} for each time it was cast before (903.8).
     Paid like a body (`pod_spend`: a creature spell to every trigger of
     yours), from the same mana, so the turn it is cast its other bodies
-    wait. Without the pod's mana model it comes when its cost is a turn
-    number. Not cast into a static that would kill it as it enters.
+    wait. Not cast into a static that would kill it as it enters.
 
     YOUR ANSWER TO IT IS NOT MODELLED AS A COUNTERSPELL: yours counter a
     spell that wins (`pod_wins.you_counter`)."""
-    if o.commander is None or not pod_bodies_on(g) or commander_out(g, o):
+    if o.commander is None or commander_out(g, o):
         return False
     shift = PP.body_shift(g, o)
     cost = commander_cost(g, o, shift)
     if cost is None:
         return False
     before = o.creatures
-    if o.deck is not None:
-        CO.pay(o, o.commander.card)
-        pod_spend(g, o, cost, "body")
-        o.cmdr_casts += 1
-        g.m["pod_commander_casts"] += 1
-        g.m["pod_commander_recasts"] += 1 if o.cmdr_casts > 1 else 0
-        EV.tell(g, "cast", o, EV.of_card(o.commander.card, legend=True))
-        if game_over(g) or not o.alive or PD.rivals_counter(
-                g, o, o.commander.card) or W.seen_coming(
-                g, o, o.commander.card):
-            return True                   # 903.9a: back to the command zone
+    CO.pay(o, o.commander.card)
+    pod_spend(g, o, cost, "body")
+    o.cmdr_casts += 1
+    g.m["pod_commander_casts"] += 1
+    g.m["pod_commander_recasts"] += 1 if o.cmdr_casts > 1 else 0
+    EV.tell(g, "cast", o, EV.of_card(o.commander.card, legend=True))
+    if game_over(g) or not o.alive or PD.rivals_counter(
+            g, o, o.commander.card) or W.seen_coming(
+            g, o, o.commander.card):
+        return True                   # 903.9a: back to the command zone
     pod_bodies(g, o)                      # reconciled before the insert
     # FIRST in the list, because a count that falls by a path naming no body
     # takes the newest: the commander is the last to go that way.
@@ -2078,156 +1138,27 @@ def cast_pod_commander(g, o) -> bool:
                     else _shift_body(o, o.commander, shift))
     o.body_tapped.insert(0, False)
     o.creatures += 1.0
-    if o.deck is None:
-        o.cmdr_casts += 1
-        g.m["pod_commander_casts"] += 1
-        g.m["pod_commander_recasts"] += 1 if o.cmdr_casts > 1 else 0
-        pod_spend(g, o, cost, "body")
     if on_own_turn(g, o) and "haste" not in o.bodies[0].kw:   # 302.6
         o.sick.append(o.bodies[0])
     bodies_entered(g, o, before)
-    if o.deck is not None:                                    # §0z348
-        PD.trigger(g, o, o.commander.card, "etb")
-        EV.tell(g, "enters", o, EV.of_card(
-            o.commander.card, True, next((b.power for b in o.bodies if b.cmdr),
-                                         None)))
+    PD.trigger(g, o, o.commander.card, "etb")
+    EV.tell(g, "enters", o, EV.of_card(
+        o.commander.card, True, next((b.power for b in o.bodies if b.cmdr),
+                                     None)))
     return True
-
-
-def curve_plan(g, o, at: int, due: int, mana: float) -> list:
-    """The pool indices of the up to `due` bodies `o` would cast from `mana`,
-    in order, by `curve_body`'s rule -- read, with nothing moved."""
-    pool = o.body_pool
-    hand = max(1, int(g.cfg.get("pod_body_hand", 4)))
-    row, picks = list(range(at, at + hand + due)), []
-    for _ in range(due):
-        can = [j for j in row[:hand]
-               if pool[j % len(pool)].mv <= mana + 1e-9]
-        if not can:
-            break
-        j = max(can, key=lambda j: pool[j % len(pool)].mv)
-        picks.append(j)
-        mana -= pool[j % len(pool)].mv
-        row.remove(j)
-    return picks
-
-
-def haste_develop(g, o) -> None:
-    """§0z343, HASTE (702.10b): `o` casts, in its main phase BEFORE combat,
-    those of this turn's creatures that have it, so they attack this turn.
-    Which creatures the turn's are is main phase 2's own choice made early
-    (`curve_plan`), its commander first; the rest still wait for main phase 2,
-    where a player who tells you nothing casts them. A body cast here is
-    this turn's growth, taken off main phase 2's (`grown_early`), or one
-    owed from an earlier turn (`body_debt`)."""
-    if not tempo_on(g):
-        return
-    keep = answer_reserve(g, o) if pod_knob(g.cfg, "pod_gate_reserve") else 0.0
-    cost = commander_cost(g, o)
-    if cost is not None:
-        if "haste" in o.commander.kw:
-            cast_pod_commander(g, o)
-            g.m["pod_haste_casts"] += 1
-        else:
-            keep += cost                        # main phase 2's, or its flash
-    if not isinstance(o.body_pool, BodyPool):
-        return
-    pod_bodies(g, o)                                        # reconciled
-    want = min(board_cap(g, o),
-               o.creatures + growth_rate(g) * o.p["board"])
-    want = min(board_cap(g, o), want + o.body_debt)
-    due = int(want + 1e-9) - int(o.creatures + 1e-9)
-    while due > 0:
-        at = o.next_body
-        j = next((j for j in curve_plan(g, o, at, due, o.mana_left - keep)
-                  if "haste" in o.body_pool[j % len(o.body_pool)].kw), None)
-        if j is None:
-            return
-        o.body_pool.bring(j, at)
-        if o.body_debt:
-            o.body_debt -= 1
-        else:
-            o.grown_early += 1
-        enter_pool_body(g, o, keep)
-        g.m["pod_haste_casts"] += 1
-        due -= 1
-
-
-def enter_pool_body(g, o, keep=0.0) -> None:
-    """`o` casts the next body of its pool now, outside `charge_growth`:
-    paid, entered, and heard."""
-    body = o.body_pool[o.next_body % len(o.body_pool)]
-    before = o.creatures
-    pod_spend(g, o, float(body.mv), "body", floor=keep)
-    if body.mv <= 0:
-        pod_cast(g, o, "body")
-    o.creatures += 1.0
-    pod_bodies(g, o)
-    bodies_entered(g, o, before)
 
 
 def flash_in(g, o, ambush=False) -> None:
     """§0z343, FLASH (702.8a): `o` casts the creatures it held in its main
-    phase 2 (`charge_growth`, `pod_develop`), from the mana it left up.
+    phase 2, from the mana it left up.
     WHEN IS A PILOT'S RULE: when you attack it, once attackers are declared
     -- `ambush`, a blocker you did not see -- and otherwise at the end step
     of the turn before its own, past your sorcery-speed wipes. A creature
     that stays home is not an ambusher. One the mana no longer pays for (it
     countered a spell, or paid a ward) is owed, and planned again on its
     turn. Not used: a flash creature cast in answer to anything else."""
-    if o.deck is not None:                                    # §0z348
-        PD.flash_in(g, o, ambush)
-        return
-    if not (o.flash_held or o.flash_commander):
-        return
-    if o.alive and o.life > 0:
-        if o.flash_commander and not (ambush and o.commander.utility) \
-                and cast_pod_commander(g, o):
-            o.flash_commander = False
-            g.m["pod_flash_casts"] += 1
-            g.m["pod_flash_ambushes"] += int(ambush)
-        pod_bodies(g, o)
-        while o.flash_held and o.body_debt:
-            body = o.body_pool[o.next_body % len(o.body_pool)]
-            if ("flash" not in body.kw or body.mv > o.mana_left + 1e-9
-                    or (ambush and body.utility)):
-                break
-            o.flash_held -= 1
-            o.body_debt -= 1
-            enter_pool_body(g, o)
-            g.m["pod_flash_casts"] += 1
-            g.m["pod_flash_ambushes"] += int(ambush)
-    if not ambush:
-        o.flash_held, o.flash_commander = 0, False
-
-
-def pod_develop(g, o) -> None:
-    """An opponent's development: its commander if it can cast it, then its
-    board's growth, each body paid for and each heard as it enters. One with
-    flash is held, its mana with it (`flash_in`, §0z343)."""
-    reserve = 0.0
-    if tempo_on(g) and o.commander is not None and "flash" in o.commander.kw \
-            and commander_cost(g, o) is not None:
-        o.flash_commander = True
-        reserve = commander_cost(g, o)
-    else:
-        cast_pod_commander(g, o)
-    if real_bodies_on(g.cfg) and pod_bodies_on(g):
-        pod_bodies(g, o)                 # reconciled: `curve_body` counts them
-    if o.perm_hand:                      # §0z344: the dearer of the two first
-        PP.develop(g, o, reserve, max(1.0, PP.dearest_body(g, o)))
-    grown_from = o.creatures
-    early, o.grown_early = o.grown_early, 0
-    grow_board(g, o, early)              # its haste bodies are growth had
-    if early:
-        o.creatures = max(o.creatures, grown_from)
-    charge_growth(g, o, grown_from, reserve)
-    if o.perm_hand:                      # and what is left buys the rest
-        held = sum(o.body_pool[(o.next_body + int(o.creatures + 1e-9)
-                                - len(o.bodies) + k) % len(o.body_pool)].mv
-                   for k in range(o.flash_held))
-        PP.develop(g, o, reserve + held)
-    bodies_entered(g, o, grown_from)
+    PD.flash_in(g, o, ambush)
+    return
 
 
 def pod_threats_on(g) -> bool:
@@ -2295,7 +1226,6 @@ PIECE_TYPES = ("Creature", "Artifact", "Enchantment", "Planeswalker")
 Reach = namedtuple("Reach", "types n max_toughness min_mv destroys targets "
                             "name", defaults=(False, True, None))
 # "Target nonland permanent", returned: every piece type (§0z347, Venser's -2).
-ANY_PERMANENT = Reach(frozenset(PIECE_TYPES), 1, 99, 0)
 
 
 def _destroys(clause: str) -> bool:
@@ -2753,9 +1683,7 @@ def rival_threat(g, o) -> float:
     read off its board on the same scale (§0z359) -- its creatures' power, and
     what each card of its on the battlefield scores (`pod_decks.spell_threat`,
     your scores' line), the pieces of its kill too. Mana sources are left out of both: yours carry no
-    score. `opponent_threat`'s turn count stands in for a pod with no cards."""
-    if o.deck is None or not pod_knob(g.cfg, "pod_threat_from_board"):
-        return opponent_threat(o, pod_turn(g))
+    score."""
     bodies = pod_bodies(g, o)
     return (sum(b.power for b in bodies)
             + sum(PD.spell_threat(b.card) for b in bodies
@@ -2763,11 +1691,6 @@ def rival_threat(g, o) -> float:
             + sum(PD.spell_threat(p.card) for p in o.perms
                   if p.card is not None and p.role != "mana")
 )
-
-
-def opponent_threat(opp: Opponent, turn: int) -> float:
-    """A generic opponent's perceived threat level, for target selection."""
-    return 4.0 * (turn + opp.ahead) * opp.p["board"]
 
 
 def your_share(g, opp: Opponent, others: list[Opponent]) -> float:
@@ -2913,10 +1836,9 @@ def mother_attack(g, attackers: list) -> bool:
 #
 #   "blank"           the event does not happen to you: hexproof, phasing,
 #                     protection from the answer's colour
-#   "indestructible"  the event happens, and `destroy` prices each permanent's
-#                     survival by `destroy_share_for` exactly as it prices a
-#                     printed indestructible -- an exile or an edict still
-#                     takes it
+#   "indestructible"  the event happens, and each permanent survives it as one
+#                     printed indestructible does -- an exile or an edict
+#                     still takes it
 #
 # "creature": the grant covers one creature, or creatures only -- it answers a
 # spot removal only when the victim is a creature.
@@ -3352,19 +2274,6 @@ def reserve_holds(g, card) -> bool:
 # Interaction events
 # ---------------------------------------------------------------------------
 
-def spot_removal(g, opp, others, rolls):
-    if rolls[0] >= pod_rate(g, opp, "spot"):
-        return
-    if rolls[3] >= your_share(g, opp, others):
-        if can_cast(g, opp, _removal.SPOT_SPELL_MV, "spot",
-                    SPOT_READS_MANA):                         # §0z240
-            charge_at_rival(g, opp, _removal.SPOT_SPELL_MV, "spot")
-        return                            # aimed at a rival instead
-    if pod_holds_answer(g, opp, rolls):   # A6, §0z221
-        return
-    _spot_at_you(g, rolls, opp=opp)
-
-
 def ward_of(g, perm):
     """A permanent's own ward (§0z224, `_evasion.WARD`, generated): N for
     "Ward {N}", ("life", N) for "Ward--Pay N life", None without. The pod's
@@ -3399,7 +2308,7 @@ def ward_payable(g, n, opp=None) -> bool:
         from edhmc.engine import crn_random
         return crn_random(g, "ward_pay") < g.cfg.get("ward_pay_share", 0.5)
     from edhmc.decks._removal import SPOT_SPELL_MV
-    if opp is not None and answer_mana_on(g) and WARD_READS_MANA:
+    if opp is not None and WARD_READS_MANA:
         # §0z239: the spell and the ward, from what it has untapped NOW --
         # on your turn, what it left at the end of its own (502.3)
         return opp.mana_left >= SPOT_SPELL_MV + n - 1e-9
@@ -3481,36 +2390,28 @@ def _spot_targets(g, types="") -> list:
     return targets
 
 
-def _spot_at_you(g, rolls, victim=None, opp=None, answer=None,
-                 source=None) -> None:
-    """The second half of `spot_removal`, at you: the victim is your most
-    threatening legal target unless a held answer (A6) names one; a warded
-    victim is paid for or re-aimed (§0z224). `answer` (§0z348): the card of
-    the pod's hand it is, with its counter's name, or an ability's text;
-    `source`, whose ability."""
-    card, what = answer or (None, "spot")
+def _spot_at_you(g, rolls, opp, answer, victim=None, source=None) -> None:
+    """An opponent's answer aimed at you: `answer` is the card of its hand,
+    with its counter's name, or an ability's text (`source`, whose). The
+    victim is your most threatening legal target unless a held answer (A6)
+    names one; a warded victim is paid for or re-aimed (§0z224)."""
+    card, what = answer
     text = getattr(card, "data", card)
     if phased_out(g):
         g.m["teferi_spared"] += 1             # §0z262: nothing to target
         return
-    targets = _spot_targets(g, text[2] if text is not None else "")
-    if text is not None:
-        by = source or (card if text is not card else None)
-        targets = [p for p in targets if PD.hits_yours(g, p, text)
-                   and PD.aims(p, by)]
+    targets = _spot_targets(g, text[2])
+    by = source or (card if text is not card else None)
+    targets = [p for p in targets if PD.hits_yours(g, p, text)
+               and PD.aims(p, by)]
     if not targets:
-        return
-    if text is None and not can_cast(g, opp, _removal.SPOT_SPELL_MV, "spot",
-                                     SPOT_READS_MANA):        # §0z240
         return
     if victim is None or victim not in targets:
         victim = max(targets, key=lambda p: threat_of(g, p))
     victim = ward_choice(g, opp, victim, targets)
     if victim is None:
         return
-    if text is None:
-        pod_spend(g, opp, _removal.SPOT_SPELL_MV, "spot")   # §0z237
-    elif what != "ability":
+    if what != "ability":
         PD.spend_answer(g, opp, card, SX.cost(opp, card), what)
     if mother_protects(g, victim):        # her {T}, §0z118
         return
@@ -3533,26 +2434,24 @@ def _spot_at_you(g, rolls, victim=None, opp=None, answer=None,
     targeted = getattr(g, "on_targeted", None)
     if targeted is not None:
         targeted(victim)
-    fate = text[1] if text is not None else pod_answer_fate(g, "spot",
-                                                            rolls[7])
+    fate = text[1]
     if how is None and is_creature_now(g, victim) and ST.sacrifice_in_response(
             g, [victim], fate):
         g.m["removal_fizzled"] += 1                    # 608.2b, §0z345
         return
     power = GF.power_of(g, victim)
     with event_indestructible(g, how == "indestructible"):
-        if (destroy(g, victim, rolls[7], kind="spot") if text is None
-                else leaves_by(g, victim, fate)):
+        if leaves_by(g, victim, fate):
             g.m["ae_removal_eaten" if what == "ae" else "removal_eaten"] += 1
-            if text is not None:
-                GF.give(g, g, by, power)                   # §0z368
-    if text is not None and what != "ability":
+            GF.give(g, g, by, power)                       # §0z368
+    if what != "ability":
         PD.trigger(g, opp, card, "cast")
 
 
 def leaves_by(g, perm, fate) -> bool:
     """Your permanent leaves by the fate the pod's own card names (§0z348):
-    `pod_answer_fate`'s words, known and not rolled."""
+    "destroy", "dies" (a sacrifice, -X/-X), "exile", "hand", "library", or
+    one of `pod_theft.FATES`."""
     if fate in ("destroy", "dies"):
         return destroy(g, perm, destroys=fate == "destroy")
     if fate in TH.FATES:                                  # §0z356
@@ -3561,117 +2460,13 @@ def leaves_by(g, perm, fate) -> bool:
     return leave_undying(g, perm, fate)
 
 
-def ae_removal(g, opp, others, rolls):
-    """Naturalize / Vandalblast effects, plus the occasional sweeper."""
-    if rolls[1] >= pod_rate(g, opp, "ae"):
-        return
-    from edhmc.decks._pod_mana import AE_SPELL_MV
-    if rolls[3] >= your_share(g, opp, others):
-        if can_cast(g, opp, AE_SPELL_MV, "ae", AE_READS_MANA):   # §0z240
-            charge_at_rival(g, opp, AE_SPELL_MV, "ae")       # §0z237
-            PP.rival_ae(g, opp, others, rolls)               # §0z344
-        return
-    targets = [p for p in g.board
-               if ("Artifact" in p.card.types or "Enchantment" in p.card.types)
-               and not p.card.is_land and worth_a_card(g, p)
-               and not untargetable(g, p)]                    # §0z291
-    if targets and phased_out(g):
-        g.m["teferi_spared"] += 1             # §0z262: phased out
-        return
-    if not targets:
-        return
-    if not can_cast(g, opp, AE_SPELL_MV, "ae", AE_READS_MANA):   # §0z240
-        return
-    pod_spend(g, opp, AE_SPELL_MV, "ae")                     # §0z237
-    g.event_caster = opp                               # §0z241
-    how = try_protect(g, rolls[5], "ae")
-    if how in ("blank", "countered"):
-        return
-    sweeper = (opp.bracket >= 3 and rolls[4] < 0.20)
-    with event_indestructible(g, how == "indestructible"):
-        if sweeper:
-            # "Each artifact and enchantment": it targets nothing, so the
-            # worthless tokens go too -- on the board, or kept as a count
-            # (`sweep_counted_tokens`), §0z340. Hexproof is still spared, as
-            # before: it is not decided whether this is an overload or a list
-            # of targets. The cast itself needs a target worth a card.
-            fate = pod_answer_fate(g, "wipe", rolls[7])
-            for p in targets + [p for p in g.board if p.is_token
-                                and ("Artifact" in p.card.types
-                                     or "Enchantment" in p.card.types)
-                                and not worth_a_card(g, p)
-                                and not untargetable(g, p)]:
-                if destroy(g, p, rolls[7], kind="wipe"):
-                    g.m["ae_removal_eaten"] += 1
-            if fate != "destroy" or not getattr(g, "protected_event", False):
-                g.m["ae_tokens_swept"] += sweep_counted_tokens(
-                    g, fate in ("destroy", "dies"))
-        else:
-            victim = max(targets, key=lambda p: threat_of(g, p))
-            if destroy(g, victim, rolls[7], kind="ae"):
-                g.m["ae_removal_eaten"] += 1
-
-
-def sweep_counted_tokens(g, to_graveyard: bool) -> int:
-    """The artifact tokens an engine keeps as a COUNT -- Treasures, Clues,
-    Blood -- under the pod's artifact sweeper (§0z340). An engine that keeps
-    them another way, or hears them leave, answers `sweep_artifact_tokens`
-    (tivit, azusa). Returns how many. NOT modelled: your response, cracking
-    them for what they do -- a floor for you."""
-    own = getattr(g, "sweep_artifact_tokens", None)
-    if own is not None:
-        return own(to_graveyard)
-    n = 0
-    for attr in ("treasures", "tapped_treasures", "clues", "blood"):
-        k = getattr(g, attr, 0)
-        if isinstance(k, int) and k > 0:
-            n += k
-            setattr(g, attr, 0)
-    return n
-
-
-def wipe_phased_out(g, fate="dies") -> None:
-    """A wrath your protection blanked. Phasing out (Teferi's Protection,
-    Perch Protection) saves YOUR permanents; the wrath still resolves for
-    everyone else (§0z118). The old early return spared the pod's creatures
-    too."""
-    for o in g.opponents:
-        pod_wipe_board(g, o, fate)
-        o.goaded_birds = 0.0
-    g.m["wipes_suffered"] += 1
-
-
-def board_wipe(g, opp, rolls):
-    """Wraths scale with how wide the table's biggest board has gotten."""
-    if pod_turn(g) < g.cfg.get("first_wipe_turn", 5):
-        return
-    n = sum(1 for p in g.board if is_creature_now(g, p))
-    width_mult = 1.0 + min(0.75, max(0, n - 4) * 0.08)
-    if rolls[2] >= pod_rate(g, opp, "wipe") * width_mult:
-        return
-    from edhmc.decks._pod_mana import WIPE_SPELL_MV
-    if not can_cast(g, opp, WIPE_SPELL_MV, "wipe", WIPE_READS_MANA):
-        return                                               # §0z240
-    pod_spend(g, opp, WIPE_SPELL_MV, "wipe")                 # §0z237
-    resolve_wrath(g, opp, rolls, pod_answer_fate(g, "wipe", rolls[7]))
-
-
 @at_once
-def resolve_wrath(g, opp, rolls, fate, boards=None, yours=None, spell=True,
+def resolve_wrath(g, opp, rolls, fate, boards, yours, spell=True,
                   name="a wrath") -> None:
-    """`opp`'s wrath, cast and paid for, resolves unless it is stopped, by
-    `fate` (`pod_answer_fate`, §0z340). A card of its hand (§0z348) says what
-    it takes: `boards()` clears the opponents', `yours(p)` names your
-    permanents; without them it is every creature. `spell` False: an
-    ability, which no counterspell stops."""
-    def theirs():
-        if boards is not None:
-            boards()
-            return
-        for o in g.opponents:
-            pod_wipe_board(g, o, fate)
-            o.goaded_birds = 0.0          # a wrath kills the Birds too
-
+    """`opp`'s wrath, cast and paid for, resolves unless it is stopped. The
+    card says what it takes (§0z348): `boards()` clears the opponents',
+    `yours(p)` names your permanents, `fate` is how they leave (`leaves_by`).
+    `spell` False: an ability, which no counterspell stops."""
     g.event_caster = opp                               # §0z241
     if spell and ST.rivals_stop(g, opp, name, lambda r: ST.board_stake(g, r)):
         g.m["rivals_stopped_wipe"] += 1                # §0z345
@@ -3680,7 +2475,7 @@ def resolve_wrath(g, opp, rolls, fate, boards=None, yours=None, spell=True,
         # §0z262: your permanents are phased out; the wrath resolves for
         # everyone else, as the "blank" branch below has it.
         g.m["teferi_spared"] += 1
-        theirs()
+        boards()
         g.m["wipes_suffered"] += 1
         return
     how = try_protect(g, rolls[5], "wipe", spell=spell)
@@ -3690,11 +2485,10 @@ def resolve_wrath(g, opp, rolls, fate, boards=None, yours=None, spell=True,
         g.m["wipes_countered"] += 1
         return
     if how == "blank":
-        if boards is None:
-            wipe_phased_out(g, fate)
-        else:
-            boards()
-            g.m["wipes_suffered"] += 1
+        # Phasing out saves YOUR permanents; the wrath still resolves for
+        # everyone else (§0z118).
+        boards()
+        g.m["wipes_suffered"] += 1
         return
     # Optional protocol hook (2026-10-01, trostani): a response FROM THE
     # BATTLEFIELD -- Selfless Spirit, King Darien -- that grants indestructible
@@ -3706,33 +2500,12 @@ def resolve_wrath(g, opp, rolls, fate, boards=None, yours=None, spell=True,
     if how is None:                                    # §0z345
         ST.sacrifice_in_response(
             g, [p for p in g.board if is_creature_now(g, p)
-                and not p.card.is_land and (yours is None or yours(p))], fate)
+                and not p.card.is_land and yours(p)], fate)
     with simultaneous(g), event_indestructible(g, how == "indestructible"):
-        if yours is None:
-            for p in ([p for p in g.board if is_creature_now(g, p)]
-                      + animated_lands(g)):                   # §0z291
-                destroy(g, p, rolls[7], kind="wipe")
-        else:
-            for p in [p for p in g.board if yours(p)]:
-                leaves_by(g, p, fate)
-    theirs()
+        for p in [p for p in g.board if yours(p)]:
+            leaves_by(g, p, fate)
+    boards()
     g.m["wipes_suffered"] += 1
-
-
-def pod_wipe_board(g, o, fate="dies") -> None:
-    """An opponent's wrath kills every opponent's creatures. On the count
-    that is a 0; under `pod_bodies` each is a death a "whenever a creature
-    an opponent controls dies" card sees (item 24, change 1). Only a LIVING
-    opponent's creatures die: a dead player's board is already gone.
-    `fate` is what this wrath does (`pod_answer_fate`): one that exiles is
-    no death (§0z340), and one that destroys leaves the indestructible
-    (§0z343)."""
-    if pod_bodies_on(g) and o.alive:
-        kill_pod_bodies(g, o, exiled=fate == "exile",
-                        destroy=fate == "destroy")
-        o.creatures = float(len(o.bodies))
-        return
-    o.creatures = 0.0
 
 
 # Cards that grant indestructible to OTHER permanents you control, for as
@@ -3833,12 +2606,6 @@ def own_wipe_castable(g, card) -> bool:
 # YOUR OWN SWEEPERS, classified by whether INDESTRUCTIBLE stops them. Each
 # entry quotes the clause that decides it -- not a judgement call, and not
 # guessed: every line below was read from `api.scryfall.com` on 2026-09-11.
-#
-# The opponents' interaction is a generic "answer" and is priced statistically
-# by `destroy_share`, because the model does not know whether a given opponent
-# held a Doom Blade or a Swords. YOUR OWN wipe is a named card whose text is
-# right there, so pricing it by the same coin flip would be modelling as
-# unknown something the deck list states.
 #
 # CHECKED, not merely asserted -- see check_wipe_coverage(). A `wipe`-tagged
 # card in a deck that is in neither set raises, because the failure mode is a
@@ -4010,28 +2777,12 @@ def own_wipe_victims(g, card, deluge_at=None) -> list:
     return creatures
 
 
-def own_wipe_pod_left(g, card, creatures: float) -> float:
-    """How many of an opponent's creatures survive your sweeper. Their
-    board is a count, so Culling Ritual's "mana value 2 or less" is a share,
-    `culling_pod_share` (0.5) -- A JUDGEMENT, NOT A CENSUS: the pod's
-    commanders and finishers are dear, its tokens and dorks are cheap."""
-    scope = own_wipe_scope(g, card)
-    if scope == "keep_one":
-        return min(creatures, 1.0)
-    if scope == "mv2":
-        return creatures * (1.0 - g.cfg.get("culling_pod_share", 0.5))
-    if scope == "damage_x":
-        return creatures * (1.0 - gyre_share(g))
-    return 0.0
-
-
 def kill_pod_count(g, o, n, biggest=True, destroy=False) -> int:
     """Kill `n` of this opponent's creatures by a path that names how many
     and not which -- an edict, a fight, annihilator, Sadistic Shell Game --
-    under `pod_bodies`: the toughest first when `biggest` (the pilot's pick,
+    the toughest first when `biggest` (the pilot's pick,
     and what an opponent's best blocker is), else the smallest (what an
-    opponent SACRIFICES). Each is a death event. Off, the caller keeps its
-    own arithmetic on the count; this is never called. (Item 24, change 1.)
+    opponent SACRIFICES). Each is a death event.
     `destroy` (§0z343): the path destroys or deals damage, so the pilot picks
     among the ones that can die; a sacrifice takes any."""
     bodies = pod_bodies(g, o)
@@ -4056,7 +2807,7 @@ def kill_pod_count(g, o, n, biggest=True, destroy=False) -> int:
 
 
 def own_wipe_body_rule(g, card):
-    """Under `pod_bodies`: which of an opponent's bodies your sweeper kills --
+    """Which of an opponent's bodies your sweeper kills --
     ONE rule for the wipe gate and the resolution. X damage kills toughness
     X or less, -2/-2 toughness 2 or less, "mana value 2 or less" its own
     words; Promise of Loyalty ("keep_one") keeps the toughest; every other
@@ -4076,13 +2827,12 @@ def own_wipe_body_rule(g, card):
 
 def minus_two_pod(g, card, static=False) -> int:
     """"Creatures your opponents control get -2/-2" -- Massacre Wurm's ETB in
-    shilgengar and Elesh Norn's static (§0z151). Under `pod_bodies` the bodies
+    shilgengar and Elesh Norn's static (§0z151). The bodies
     of toughness 2 or less die, each a death event
     (`wipe_permanents`, scope "minus_2") -- the rule
     rendmaw's Wurm already got through `resolve_own_wipe`. Norn's survivors
     read the -2/-2 through `pod_pt_shift` (§0z268); a Wurm's survivors' -2/-2
-    until end of turn is not modelled. Off `pod_bodies`, nothing: each caller
-    keeps its own count rule. Returns the bodies killed.
+    until end of turn is not modelled. Returns the bodies killed.
 
     `static` (§0z268): Elesh Norn's -2/-2, which the bodies already carry
     when `pod_pt_shift` reads it -- so it kills what that shift took to 0
@@ -4090,8 +2840,6 @@ def minus_two_pod(g, card, static=False) -> int:
     is not static: it kills toughness 2 or less as the bodies stand (on top
     of Norn's), and its survivors' -2/-2 until end of turn is not
     modelled."""
-    if not pod_bodies_on(g):
-        return 0
     wipe_permanents(g, card, scope="minus_2")
     limit = 2 + pod_pt_shift(g)[1] if static else 2
     return sum(kill_pod_bodies(g, o, lambda b: b.toughness <= limit)
@@ -4114,7 +2862,7 @@ VOW = "vow counter"
 
 
 def own_wipe_pod_kill(g, card, o) -> float:
-    """Resolve your sweeper against one opponent under `pod_bodies`. Returns
+    """Resolve your sweeper against one opponent. Returns
     how many of their creatures died."""
     before = o.creatures
     if TR.braced(o, card):                         # §0z363
@@ -4141,20 +2889,6 @@ def gyre_x(g) -> int:
     it resolves (it is on the stack, not in the yard)."""
     return sum(1 for c in g.graveyard
                if c.types & INSTANT_SORCERY)
-
-
-def gyre_share(g) -> float:
-    """IMMOLATING GYRE's X, as the share of a pod board it kills.
-
-    X is read from the graveyard as the spell resolves (it is on the stack,
-    not in the yard). The pod's creatures are a COUNT with no toughness (§4),
-    so how many X damage kills is `gyre_full_x` (6) -- A JUDGEMENT, NOT A
-    CENSUS: the X at which every one of them dies, with toughness spread
-    evenly from 1 to it, so the share is X / gyre_full_x, capped at 1.
-    Under `pod_bodies` the wipe asks each body (`own_wipe_body_rule`)."""
-    x = gyre_x(g)
-    full = g.cfg.get("gyre_full_x", 6)
-    return min(1.0, x / full) if full > 0 else 1.0
 
 
 def own_wipe_treasures(g, card) -> int:
@@ -4246,54 +2980,6 @@ def watching(g, name, perm=None, another=False) -> int:
     return max(0, n)
 
 
-def destroy_share_for(g, kind) -> float:
-    """The fraction of the pod's answers of this KIND that DESTROY -- which
-    indestructible survives -- rather than exile, bounce, tuck, sacrifice or
-    shrink, which it does not (§0z87).
-
-    It was one hand-written 0.60 for every kind (queued item 7). The shares
-    now come from `decks/_removal.py`, a census of the interaction the six
-    lists at this table actually run, read from Scryfall by
-    `tools.removal_census` -- spot removal 0.45, wipes 0.52. Both are BELOW
-    0.60: the old constant overvalued indestructible.
-
-    `kind` is "spot", "wipe" or "ae" (the artifact-and-enchantment event,
-    which takes the spot share: its own sample is four cards). None, and
-    `destroy_share_split=False`, read the flat `destroy_share` as before.
-    """
-    if kind is None or not g.cfg.get("destroy_share_split", True):
-        return g.cfg.get("destroy_share", 0.60)
-    if kind == "wipe":
-        return g.cfg.get("destroy_share_wipe", _removal.DESTROY_SHARE_WIPE)
-    if kind == "ae":
-        return g.cfg.get("destroy_share_ae", _removal.DESTROY_SHARE_AE)
-    return g.cfg.get("destroy_share_spot", _removal.DESTROY_SHARE_SPOT)
-
-
-def pod_answer_fate(g, kind, roll) -> str:
-    """What this anonymous answer of the pod's DOES to what it hits:
-    "destroy", "dies" (a sacrifice, -X/-X), "exile", "hand" or "library"
-    (§0z340). ONE roll decides it, the one that already priced indestructible
-    (§0z87): below `destroy_share_for` it destroys; the rest of the line is
-    split by how the census's other answers make a permanent leave
-    (`_removal.OTHER_FATES`). So a wrath is one card for the whole table, and
-    no new number was rolled.
-
-    Until §0z340 every one of them put your permanent into the graveyard and
-    fired its death triggers, though 25 of the census's 56 spot answers and 3
-    of its 29 wipes do not (700.4)."""
-    share = destroy_share_for(g, kind)
-    if roll < share:
-        return "destroy"
-    fates = _removal.OTHER_FATES.get(kind) or _removal.OTHER_FATES["spot"]
-    at = (roll - share) / (1.0 - share) * sum(fates.values())
-    for fate, n in fates.items():
-        if at < n:
-            return fate
-        at -= n
-    return "dies"                    # share 1.0 with a roll of 1.0: no others
-
-
 def is_hardy(g, perm) -> bool:
     """Is this permanent indestructible right now -- printed, or granted by
     a card on your battlefield (Avacyn)? ONE rule, read by `destroy` and by
@@ -4306,49 +2992,14 @@ def is_hardy(g, perm) -> bool:
     return indestructible_of(g, perm) or granted
 
 
-def destroy(g, perm, roll=None, destroys=None, kind=None):
-    """Remove a permanent the pod answered.
-
-    `roll` is one of that opponent's pre-rolled numbers, supplied only so that
-    INDESTRUCTIBLE can mean something. The opponent model does not distinguish
-    a Swords to Plowshares from a Doom Blade — everything is a generic "answer"
-    — so indestructible is priced statistically: `destroy_share_for(g, kind)`
-    is the fraction of the pod's interaction of that kind that is literally
-    "destroy" (Doom Blade, Naturalize, most wraths) as opposed to exile,
-    bounce, -X/-X or an edict, which an indestructible permanent does not
-    survive.
-
-    It was one assumed 0.60; it is a census per kind now (§0z87), and still a
-    knob, so a card whose evaluation swings on it should be reported with
-    that said out loud. Callers that pass no roll destroy unconditionally.
-
-    `destroys` OVERRIDES that coin flip with knowledge. It is for effects whose
-    source is a named card in your own list rather than an abstract opponent
-    answer, where the text is known and pricing it statistically would be
-    modelling as unknown something that is written down:
-
-        True    a destruction effect; indestructible ALWAYS saves.
-        False   exile, sacrifice or -X/-X; indestructible NEVER saves.
-        None    an anonymous answer; priced by `roll` against
-                `destroy_share_for(g, kind)`.
-
-    AN ANONYMOUS ANSWER (`kind` and `roll`, no `destroys`) IS NOT ALWAYS A
-    DEATH: `pod_answer_fate` says whether it destroys, shrinks, exiles,
-    bounces or tucks, and the last three leave by `leave_undying` (§0z340).
-    Combat and your own sweepers pass `destroys`.
-    """
+def destroy(g, perm, destroys=False):
+    """Your permanent dies. `destroys`: by an effect that DESTROYS or deals
+    lethal damage, which indestructible survives (702.12b); False is a
+    sacrifice or -X/-X, which it does not. Exile, bounce and tuck are
+    `leave_undying`. Returns whether it left the battlefield."""
     if perm not in g.board:
         return False
-    if destroys is None and kind is not None and roll is not None:
-        fate = pod_answer_fate(g, kind, roll)
-        if fate not in ("destroy", "dies"):
-            g.m[f"pod_answer_{fate}"] += 1
-            return leave_undying(g, perm, fate)
-    hardy = is_hardy(g, perm)
-    if destroys is not None:
-        if hardy and destroys:
-            return False
-    elif hardy and roll is not None and roll < destroy_share_for(g, kind):
+    if destroys and is_hardy(g, perm):
         return False
     g.board.remove(perm)
     # FINALITY (§0z75): "If a creature with a finality counter on it would
@@ -4409,82 +3060,13 @@ def destroy(g, perm, roll=None, destroys=None, kind=None):
     return True
 
 
-def acting(g) -> list:
-    """The opponents who take turns (§0z133). For a count of the pod's TURNS
-    (lorehold's windows), not of who an effect can reach."""
-    return living(g)
-
-
-def growth_rate(g) -> float:
-    """§0z265: bodies an opponent adds a turn per unit of its `board` --
-    `pod_growth_rate`. The ONE read: `grow_board` asks it, and the two
-    forecasts of later rounds do through `forecast_growth`, so a re-fit
-    cannot move the growth and leave the forecast behind."""
-    return float(pod_knob(g.cfg, "pod_growth_rate"))
-
-
-REAL_BODY_MV = 3.6    # `_pod_bodies.BODIES`' mean mana value, by decks
+REAL_BODY_MV = 3.6    # a played creature's mean mana value, by decks (§0z342)
 
 
 def forecast_growth(g, opp) -> float:
-    """The bodies a pilot expects `opp` to add in a later round: its growth,
-    and with real creatures (§0z342) no more than its mana buys -- the rate
-    is then how many it WANTS to cast, and mostly its mana is what stops it."""
-    if opp.deck is not None:
-        return PD.forecast(g, opp)                            # §0z348
-    grown = growth_rate(g) * opp.p["board"]
-    if real_bodies_on(g.cfg) and pod_mana_on(g):
-        row = pod_mana_row(g, opp)
-        if row is not None:
-            grown = min(grown, row.sources / REAL_BODY_MV)
-    return grown
-
-
-def grow_board(g, opp, early=0) -> None:
-    """An opponent develops its board: `growth_rate` of its archetype's
-    `board` a turn, capped at seven bodies' worth. `early` of them it has
-    already (`haste_develop`): taken off here, after the cap has read the
-    bodies on the count that is true (§0z343)."""
-    opp.creatures = min(board_cap(g, opp), opp.creatures - early
-                        + growth_rate(g) * opp.p["board"])
-
-
-def held_answers_on(g) -> bool:
-    return bool(pod_knob(g.cfg, "held_answers"))
-
-
-def pod_holds_answer(g, opp, rolls) -> bool:
-    """A6, HELD ANSWERS (the owner, 2026-11-16, §0z221; `held_answers`,
-    False is the old rule exactly). Spot removal that would be cast at you in
-    this opponent's main phase is HELD into your turn with
-    `held_answer_share` (0.5) -- A JUDGEMENT, no data: the share of the pod's
-    spot removal that is instant-speed and that a player keeps up. One held
-    answer an opponent; its row's protect and destroy rolls go with it, so the
-    answer is the same answer, cast later. Removal is moved, never added: what
-    is still held at your end step is cast then (`held_answer_window`)."""
-    if not held_answers_on(g) or getattr(opp, "held_rolls", None):
-        return False
-    from edhmc.engine import crn_random
-    i = g.opponents.index(opp)
-    if crn_random(g, f"held_answer{i}") >= g.cfg.get("held_answer_share", 0.5):
-        return False
-    targets = _spot_targets(g)
-    best = max((threat_of(g, p) for p in targets), default=0.0)
-    # HOLD ONLY TO GAIN (the owner, 2026-11-16, after the first build made
-    # the pod worse): an answer is held only when the best target it could
-    # hit now is WEAK -- below `held_answer_bar` (6.0, the middle of the
-    # threat scale; a judgement, no data). A good target is answered now, as
-    # before; holding is for waiting out a board with nothing worth it.
-    # `held_answer_bar` None is the first build's rule (hold whatever the
-    # board).
-    bar = g.cfg.get("held_answer_bar", 6.0)
-    if bar is not None and best >= bar:
-        g.m["answers_not_held_good_target"] += 1
-        return False
-    opp.held_rolls = list(rolls)
-    opp.held_threat = best
-    g.m["answers_held"] += 1
-    return True
+    """The bodies a pilot expects `opp` to add in a later round: what
+    its hand and its mana allow (`pod_decks.forecast`)."""
+    return PD.forecast(g, opp)
 
 
 def held_answer_window(g, when, pieces=()) -> None:
@@ -4502,60 +3084,19 @@ def held_answer_window(g, when, pieces=()) -> None:
 
     A held answer is the removal it was, at a later time and a better
     target; it does nothing else."""
-    if not held_answers_on(g) or g.result is not None:
+    if g.result is not None:
         return
     seen = getattr(g, "held_seen", None)
     for i, opp in enumerate(g.opponents):
-        if opp.deck is not None:                              # §0z348
-            if opp.alive and g.result is None:
-                PD.held_window(g, i, when, pieces, seen)
-            continue
-        rolls = getattr(opp, "held_rolls", None)
-        if not rolls or not opp.alive:
-            continue
-        targets = _spot_targets(g)
-        if when == "combo":
-            cands = [p for p in pieces if p in targets]
-        elif when == "combat":
-            cands = [p for p in targets if seen is not None
-                     and id(p) not in seen
-                     and threat_of(g, p) >= getattr(opp, "held_threat", 0.0)]
-        else:
-            cands = targets
-        if not cands:
-            continue
-        victim = max(cands, key=lambda p: threat_of(g, p))
-        if (answer_mana_on(g) and HELD_READS_MANA
-                and opp.mana_left < _removal.SPOT_SPELL_MV - 1e-9):
-            # §0z239: it tapped below the answer's cost on its own turn, and
-            # nothing untaps before its next (502.3): the answer is not cast
-            opp.held_rolls = None
-            g.m["answers_held_unpaid"] += 1
-            continue
-        opp.held_rolls = None
-        g.m[f"answers_spent_{when}"] += 1
-        _spot_at_you(g, rolls, victim=victim, opp=opp)
-        if g.result is not None:
-            return
-
-
-def opponent_removal(g, i, rolls_t) -> None:
-    """Opponent `i`'s wrath, spot removal and artifact/enchantment removal,
-    on its pre-rolled row, in its main phase (`_pod_seat_round`)."""
-    opp = g.opponents[i]
-    others = [o for j, o in enumerate(g.opponents)
-              if j != i and o.alive]
-    r = rolls_t[i]
-    board_wipe(g, opp, r)
-    spot_removal(g, opp, others, r)
-    ae_removal(g, opp, others, r)
+        if opp.alive and g.result is None:
+            PD.held_window(g, i, when, pieces, seen)
 
 
 def pod_end_step_hook(g, i) -> None:
     """That opponent's END STEP, an event only under `pod_bodies`, where a
     death on their turn is one (§0z132; rendmaw's Deathreap Ritual)."""
     end = getattr(g, "pod_end_step", None)
-    if end is not None and g.opponents[i].alive and pod_bodies_on(g):
+    if end is not None and g.opponents[i].alive:
         end(i)
 
 
@@ -4782,10 +3323,7 @@ def deluge_pod_x(g) -> int:
     `deluge_x`'s pod half, the X the wipe gate casts it for."""
     x = 0
     for o in living(g):
-        if pod_bodies_on(g):
-            x = max([x] + [b.toughness for b in pod_bodies(g, o)])
-        elif o.creatures >= 1:
-            x = max(x, int(g.cfg.get("deluge_pod_toughness", 4)))
+        x = max([x] + [b.toughness for b in pod_bodies(g, o)])
     return x
 
 
@@ -4834,8 +3372,7 @@ def deluge_short(g) -> bool:
 
 
 def _countered(g, card, spell_index: int) -> bool:
-    by_mana = answer_mana_on(g) and COUNTER_READS_MANA       # §0z239
-    if (pod_turn(g) < 3 and not by_mana) or spell_index >= N_COUNTER_SLOTS:
+    if spell_index >= N_COUNTER_SLOTS:
         return False
     threat = counter_threat(g, card)
     if threat < g.cfg.get("counter_threshold", 4.0):
@@ -4843,41 +3380,22 @@ def _countered(g, card, spell_index: int) -> bool:
 
     shielded = uncounterable(g, card)
     rolls = g.counter_rolls[min(pod_turn(g), len(g.counter_rolls) - 1)][spell_index]
-    mana_gate = min(1.0, (pod_turn(g) - 2) / 4.0)
-    from edhmc.decks._pod_mana import COUNTER_SPELL_MV
-    if by_mana:
-        # §0z239: the ramp stood in for mana; under the switch the mana it
-        # left untapped decides, below
-        mana_gate = 1.0
     for i, opp in enumerate(g.opponents):
-        held = None
-        if opp.deck is not None:                              # §0z348
-            held = PD.counter_for(
-                opp, creature="Creature" in card.types,
-                instant=bool(card.types & INSTANT_SORCERY),
-                enchantment="Enchantment" in card.types, g=g,
-                stake=threat) if opp.alive else None
-            if held is None:
-                continue
-        elif opp.counters_left <= 0 or not opp.alive:
+        held = PD.counter_for(
+            opp, creature="Creature" in card.types,
+            instant=bool(card.types & INSTANT_SORCERY),
+            enchantment="Enchantment" in card.types, g=g,
+            stake=threat) if opp.alive else None
+        if held is None:
             continue
-        elif by_mana and opp.mana_left < COUNTER_SPELL_MV - 1e-9:
-            continue
-        p = min(1.0, threat / 9.0) * (
-            1.0 if held is not None
-            else pod_rate(g, opp, "counter") * mana_gate)
-        if rolls[i] < p:
+        if rolls[i] < min(1.0, threat / 9.0):
             if shielded:
                 # The table does not spend a counterspell on a spell that
                 # can't be countered: it keeps it for the next one.
                 g.m["counters_shielded"] += 1
                 return False
-            if held is not None:
-                PD.spend_answer(g, opp, held, SX.cost(opp, held), "counter")
-                PD.trigger(g, opp, held, "cast")
-            else:
-                opp.counters_left -= 1  # counterspells are a finite resource
-                pod_spend(g, opp, COUNTER_SPELL_MV, "counter")      # §0z239
+            PD.spend_answer(g, opp, held, SX.cost(opp, held), "counter")
+            PD.trigger(g, opp, held, "cast")
             # An opponent has just cast a spell ON YOUR TURN -- the only
             # opponent spell this model places there: removal and wipes
             # happen in `_pod_seat_round`, which is the opponents' own turns.
@@ -5113,7 +3631,7 @@ def pod_blocker_deaths(g, o, blocked) -> int:
     defender's board chump every combat, a rule written when a chump cost
     nothing. `pod_blocker_deaths=False` keeps bodies without these deaths,
     so the two can be measured apart (§0z132; §0z42's shape)."""
-    if (not pod_bodies_on(g) or not blocked or not o.alive
+    if (not blocked or not o.alive
             or not g.cfg.get("pod_blocker_deaths", True)):
         return 0
     bodies = pod_bodies(g, o)
@@ -5203,7 +3721,7 @@ def chump(items, budget, blocked=None, need=None):
 # ---------------------------------------------------------------------------
 # Until this, a block only ABSORBED: `chump` chose which of your attackers
 # were stopped, and no blocker ever dealt its power back (§0z197 A1). Under
-# the switch, and only on `pod_bodies` (the bodies carry the power), each
+# the switch each
 # defender EVALUATES its blocks from what it can see (the owner, 2026-11-13:
 # "the opponents play as close to optimally as possible"), in this order:
 #
@@ -5244,7 +3762,7 @@ def chump(items, budget, blocked=None, need=None):
 def trades_on(g) -> bool:
     """A1's switch (§0z198): your attackers can die to the pod's blockers.
     Needs `pod_bodies`, which carries the blockers' power."""
-    return bool(pod_knob(g.cfg, "attacker_deaths")) and pod_bodies_on(g)
+    return bool(pod_knob(g.cfg, "attacker_deaths"))
 
 
 def first_strike_of(g, perm) -> bool:
@@ -5726,7 +4244,7 @@ def resolve_trades(g, defender, assigned) -> tuple:
 # ---------------------------------------------------------------------------
 # Until this, an opponent's attack at you was a formula -- `chip_amount`, an
 # expectation dealt every pod turn -- and your creatures only lowered its
-# share (§0z197 A2). Under the switch, on `pod_bodies`, each opponent's
+# share (§0z197 A2). Under the switch each opponent's
 # combat step (`chip_damage_seat`) is a combat:
 #
 #   WHO ATTACKS.  Each of its untapped combat bodies (never a utility one)
@@ -5769,8 +4287,8 @@ def resolve_trades(g, defender, assigned) -> tuple:
 # reads high -- a cautious pilot, said.
 
 def you_block_on(g) -> bool:
-    """A2's switch (§0z199). Needs `pod_bodies` (the attackers are bodies)."""
-    return bool(pod_knob(g.cfg, "you_block")) and pod_bodies_on(g)
+    """A2's switch (§0z199)."""
+    return bool(pod_knob(g.cfg, "you_block"))
 
 
 def body_tapped(o, i) -> bool:
@@ -5927,7 +4445,7 @@ def pod_attack_rate(g, opp, combat_power) -> float:
     if combat_power <= 0:
         return 0.0
     return min(1.0, g.cfg.get("incidental_rate", 0.45)
-               * opp.p.get("power", 1.0) * opp.creatures / combat_power)
+               * opp.power * opp.creatures / combat_power)
 
 
 def _pod_atk(k, ref, b, dealt=0.0, left=None) -> "_Atk":
@@ -6588,7 +5106,7 @@ def cost_aware_blocking(g) -> bool:
     """Does the pod weigh a chump block's cost? Only when it HAS one: under
     `pod_bodies` with `pod_blocker_deaths` (§0z132). `pod_block_policy=
     "always"` keeps the old rule, chump with every blocker, for measuring."""
-    return (pod_bodies_on(g) and g.cfg.get("pod_blocker_deaths", True)
+    return (g.cfg.get("pod_blocker_deaths", True)
             and g.cfg.get("pod_block_policy", "cost") == "cost")
 
 
@@ -6983,8 +5501,6 @@ def damage_single(g, n, target=None) -> float:
 
 def left_the_game(g, o) -> None:
     """800.4a, once no combat is counting bodies (`at_once`)."""
-    if o.deck is None:
-        return
     if getattr(g, "deaths_waiting", None) is not None:
         g.deaths_waiting.append((TH.left_the_game, (g, o)))
     else:
@@ -7272,12 +5788,12 @@ def combat_damage(g, attackers: list, scale: float = 1.0,
     lost_life(g, losses)                  # §0z90
     # The blockers died in the same damage step; their death triggers resolve
     # with the rest, after it -- and a defender the swing killed has no board
-    # left to die (`pod_wipe_board`'s rule). A no-op off `pod_bodies`.
+    # left to die (a dead player's creatures are gone, not killed).
     if trades:
         # A1 (§0z198): the blockers your attackers kill and the attackers
         # theirs kill, from the same blocks the damage read. A defender the
-        # swing killed has no board left to die (`pod_wipe_board`'s rule),
-        # and its blocks killed nothing of yours: it was dead first only in
+        # swing killed has no board left to die (a dead player's creatures are
+        # gone, not killed), and its blocks killed nothing of yours: it was dead first only in
         # the bookkeeping, so its blockers' damage still landed -- 510.2,
         # all combat damage at once. Both sides resolve.
         for opp, blocks in assigned:
@@ -7285,8 +5801,7 @@ def combat_damage(g, attackers: list, scale: float = 1.0,
     else:
         for opp, blocked in chumped:
             pod_blocker_deaths(g, opp, blocked)
-    if pod_bodies_on(g):
-        _check_eliminations(g)
+    _check_eliminations(g)
     g.m["raw_damage"] += raw
     g.m["combat_kills"] += before_alive - len(living(g))
     g.m["attack_targets"] += len(groups)
@@ -7604,16 +6119,14 @@ def pod_phase(g, before_act=None):
     """`_pod_phase` with A6's second edge (§0z221): the board your next turn
     starts from is remembered after it, so a held answer can tell a permanent
     that entered this turn. The first edge, the answers cast in your end
-    step, is in your end step since §0z340 (`BaseGame.play_your_turn`). A
-    no-op unless `held_answers`."""
+    step, is in your end step since §0z340 (`BaseGame.play_your_turn`)."""
     g.in_pod_phase = True                   # §0z323, `return_to_dust_two`
     try:
         _pod_phase(g, before_act)
         life_check(g)
     finally:
         g.in_pod_phase = False
-    if held_answers_on(g):
-        g.held_seen = {id(p): p for p in g.board}   # held, so no id is reused
+    g.held_seen = {id(p): p for p in g.board}   # held, so no id is reused
 
 
 def _pod_phase(g, before_act=None):
@@ -7641,8 +6154,7 @@ def before_your_first_turn(g) -> None:
     the last s of them, whose first turns are the pod's round 0, so they are
     one turn ahead (`Opponent.ahead`) of the round (`pod_turn`)."""
     seat = pod_knob(g.cfg, "your_seat")
-    if (not g.cfg.get("opponents", True) or not g.opponents
-            or any(o.deck is None for o in g.opponents)):
+    if not g.cfg.get("opponents", True) or not g.opponents:
         return
     if seat is None:
         from edhmc.engine import crn_randrange
@@ -7654,8 +6166,7 @@ def before_your_first_turn(g) -> None:
     for o in g.opponents[first:]:
         o.ahead = 1
     _pod_seat_round(g, seats=range(first, len(g.opponents)))
-    if held_answers_on(g):
-        g.held_seen = {id(p): p for p in g.board}
+    g.held_seen = {id(p): p for p in g.board}
 
 
 MOST_EXTRA_TURNS = 3        # in a row, of one opponent's
@@ -7671,8 +6182,7 @@ def close_round(g) -> None:
     """The end of the last turn before yours, and your untap step."""
     end_step_answers(g)
     for o in g.opponents:              # Seedborn Muse, §0z363
-        if o.deck is not None:
-            SX.untaps(g, o)
+        SX.untaps(g, o)
 
 
 def seat_turns(g):
@@ -7682,7 +6192,7 @@ def seat_turns(g):
     for i, o in enumerate(g.opponents):
         yield i, o, False
         for _ in range(MOST_EXTRA_TURNS):
-            if o.deck is None or not o.alive or o.deck.extra <= 0:
+            if not o.alive or o.deck.extra <= 0:
                 break
             o.deck.extra -= 1
             g.m["pod_extra_turns"] += 1
@@ -7697,14 +6207,12 @@ def _pod_seat_round(g, before_act=None, seats=None, closing=True) -> None:
       upkeep   the engine's `g.pod_upkeep(i)`, if it has one: what YOU do
                at the beginning of that opponent's upkeep
       main 1   the engine's `g.pod_main(i)` if it has one, then its removal
-               (from its hand, `pod_decks.removal`; without a real deck,
-               `opponent_removal` from pod turn 3), then its haste creatures
+               (`pod_decks.removal`), then its haste creatures
       combat   its attack at you (`chip_damage_seat`) and its goaded Birds
                (`goaded_combat`), from the board it STARTED the turn with:
                what it casts this turn is summoning-sick
-      main 2   what it casts after combat (`pod_decks.main2`, or
-               `pod_develop` without a real deck)
-      end      its end step (`pod_end_step_hook`, under `pod_bodies`)
+      main 2   what it casts after combat (`pod_decks.main2`)
+      end      its end step (`pod_end_step_hook`)
 
     and the round closes with the held answers (`end_step_answers`), the end
     of the last seat's turn. `g.pod_seat` names the seat whose turn it is
@@ -7713,7 +6221,6 @@ def _pod_seat_round(g, before_act=None, seats=None, closing=True) -> None:
     hang on `g.pod_upkeep(i)` and `g.pod_main(i)`, both optional. `closing`
     False is a turn in the middle of one (§0z364): the round it is in does
     what a round's end does."""
-    rolls_t = g.opp_rolls[min(pod_turn(g), len(g.opp_rolls) - 1)]
     watch = g.cfg.get("watch", ())
     before = {p.card.name for p in g.board if p.card.name in watch}
     first = True
@@ -7735,12 +6242,11 @@ def _pod_seat_round(g, before_act=None, seats=None, closing=True) -> None:
             g.pod_seat = i
             pod_untap(g, i)                   # 502.3; §0z237
             for o in g.opponents:             # Seedborn Muse, §0z363
-                if o is not opp and o.deck is not None:
+                if o is not opp:
                     SX.untaps(g, o)
             PP.upkeep(g, i)                   # §0z344: what its engines give
             if game_over(g):
                 break
-            real = opp.deck is not None       # §0z348
             # -- upkeep: the engine's own "at the beginning of each opponent's
             # upkeep" (optional; lorehold's windows, §0z179) ------------------
             upkeep = getattr(g, "pod_upkeep", None)
@@ -7748,17 +6254,13 @@ def _pod_seat_round(g, before_act=None, seats=None, closing=True) -> None:
                 upkeep(i)
                 if game_over(g):
                     break
-            if real:
-                PD.draw_step(g, i)                                    # 504.1
-                PD.main1(g, i)
-                if game_over(g):
-                    break
-                if not opp.alive:
-                    continue
-            # -- main phase 1 ---------------------------------------------------
-            PP.heard_rocks(g, opp)            # §0z344: cast this turn
+            PD.draw_step(g, i)                                    # 504.1
+            PD.main1(g, i)
             if game_over(g):
                 break
+            if not opp.alive:
+                continue
+            # -- main phase 1 ---------------------------------------------------
             if first and before_act is not None:
                 before_act(g)
                 if game_over(g):
@@ -7771,17 +6273,10 @@ def _pod_seat_round(g, before_act=None, seats=None, closing=True) -> None:
                 main(i)
                 if game_over(g):
                     break
-            if real:
-                PD.removal(g, i)              # §0z348: from its hand
-            elif pod_turn(g) >= 3 and opp.alive:
-                opponent_removal(g, i, rolls_t)
-                PP.play_drawn(g, i)           # §0z344: the cards they drew
+            PD.removal(g, i)              # §0z348: from its hand
             if game_over(g):
                 break
-            if real:
-                PD.haste(g, opp)
-            else:
-                haste_develop(g, opp)         # §0z343: attacks this turn
+            PD.haste(g, opp)
             if game_over(g):
                 break
             # -- combat ---------------------------------------------------------
@@ -7797,24 +6292,20 @@ def _pod_seat_round(g, before_act=None, seats=None, closing=True) -> None:
             if game_over(g):
                 break
             # -- main phase 2, end step -----------------------------------------
-            if real:
-                PD.main2(g, opp)
-                while CB.another(g, opp, main=True):
-                    chip_damage_seat(g, i)
-                    if not game_over(g):
-                        PD.after_combat(g, opp)
-                if game_over(g):
-                    break
-            else:
-                pod_develop(g, opp)
+            PD.main2(g, opp)
+            while CB.another(g, opp, main=True):
+                chip_damage_seat(g, i)
+                if not game_over(g):
+                    PD.after_combat(g, opp)
+            if game_over(g):
+                break
             # THE END STEP IS EVERY TURN'S (§0z184 finding 3, §0z185).
             settle_pod_taxes(g, i)            # §0z246: its end step
             pod_end_step_hook(g, i)
-            if real:
-                PD.cleanup(g, opp)
-                EV.look(g)                # §0z361: your creatures, life lost
-                if game_over(g):
-                    break
+            PD.cleanup(g, opp)
+            EV.look(g)                # §0z361: your creatures, life lost
+            if game_over(g):
+                break
     finally:
         g.pod_seat = None
     if game_over(g) or not closing:
@@ -8008,7 +6499,7 @@ def first_attack(g) -> int:
     deck (§0z351) it is the first and the creatures decide. `first_attack_turn`
     sets one, and 3 stands for it where the pod's board was a count."""
     turn = g.cfg.get("first_attack_turn")
-    return turn if turn is not None else 0 if PD.on(g.cfg) else 3
+    return turn if turn is not None else 0
 
 
 def chip_damage_seat(g, i) -> None:
@@ -8060,7 +6551,7 @@ def chip_amount(g, opp, share, creatures=None) -> float:
     `creatures` asks about a board other than today's (`predicted_chip`)."""
     rate = g.cfg.get("incidental_rate", 0.45)
     n = opp.creatures if creatures is None else creatures
-    return n * rate * share * opp.p.get("power", 1.0) * attack_tax_through(g)
+    return n * rate * share * opp.power * attack_tax_through(g)
 
 
 def planned_attack(g):
@@ -8170,7 +6661,7 @@ def predicted_from_bodies(g, rounds: int = 1) -> float:
             row = pod_mana_row(g, opp)
             atks = _body_facts(bodies, combat, 0.0, PO.left(g, g))
             values = attack_values(g, atks)
-            paid = taxed_attack(g, values, row.spare if row else 0.0, tax,
+            paid = taxed_attack(g, values, row.spare, tax,
                                 atks)
             est = sum(p * values[k] for k in paid)
         for k in ([] if tax > 0 else combat):
@@ -8182,16 +6673,14 @@ def predicted_from_bodies(g, rounds: int = 1) -> float:
         for r in range(rounds):
             if t0 + r < first:
                 continue
-            nr = min(board_cap(g, opp),
-                     n0 + forecast_growth(g, opp) * r)
+            nr = n0 + forecast_growth(g, opp) * r
             if n0 >= 1.0:
                 total += est * nr / n0
             else:
                 # No body to read: the formula, but no more than its bodies
                 # will have to swing with (`pod_attack_rate`'s cap, §0z343).
                 swing = chip_amount(g, opp, share, nr)
-                if real_bodies_on(g.cfg):
-                    swing = min(swing, nr * real_swing() * share * through)
+                swing = min(swing, nr * MEAN_SWING * share * through)
                 total += swing
     return total
 
@@ -8223,7 +6712,7 @@ def _predicted_chip(g, rounds: int = 1) -> float:
     next `rounds` rounds would deal you if nothing changed -- every living
     opponent's creatures, your share of their attention as your board stands
     now, and their power, all of which are on the table. Each later round
-    adds the pod's forecast growth (`forecast_growth`, up to `board_cap`).
+    adds the pod's forecast growth (`forecast_growth`).
     Prevention is not counted (Angel of Suffering mills
     instead), so this is what an unprotected life total must cover.
 
@@ -8255,8 +6744,7 @@ def _formula_chip(g, rounds: int = 1) -> float:
                 continue
             others = [o for j, o in enumerate(g.opponents)
                       if j != i and o.alive]
-            n = min(board_cap(g, opp),
-                    opp.creatures + forecast_growth(g, opp) * r)
+            n = opp.creatures + forecast_growth(g, opp) * r
             total += chip_amount(g, opp, chip_share(g, opp, others), n)
     return total
 
@@ -8294,8 +6782,7 @@ def attack_tax_through(g) -> float:
     return (1.0 - d) ** (tax / 2.0)
 
 
-# THE TAXES PAID FROM THE POD'S MANA (queue item 50, step 3, §0z238;
-# `pod_tax_mana`, with `pod_mana`). The owner, 2026-11-20: "Propaganda and
+# THE TAXES PAID FROM THE POD'S MANA (queue item 50, step 3, §0z238). The owner, 2026-11-20: "Propaganda and
 # Ghostly Prison should be weighed against damage to be dealt (1 damage is
 # not worth the mana, 20 trample damage is, for example)." The cost is
 # paid as attackers are declared and locked in, no partial payment
@@ -8335,8 +6822,7 @@ def tax_per_attacker(g) -> float:
 
 
 def tax_mana_on(g) -> bool:
-    return (bool(pod_knob(g.cfg, "pod_tax_mana")) and pod_mana_on(g)
-            and pod_threats_on(g))
+    return (pod_threats_on(g))
 
 
 def attack_values(g, atks) -> dict:
@@ -8408,14 +6894,12 @@ def pod_left_for_gate(g, card, o) -> float:
     """How many of `o`'s creatures the wipe gate expects to survive: the
     count's share rule, or under `pod_bodies` the bodies themselves -- the
     same rule `resolve_own_wipe` will apply (item 24, change 1)."""
-    if not pod_bodies_on(g):
-        return own_wipe_pod_left(g, card, o.creatures)
     rule = own_wipe_body_rule(g, card)
     if rule == "keep_one":
         return min(o.creatures, 1.0)
     spared = (sum(1 for b in pod_bodies(g, o) if hardy_body(b)
                   and (rule is None or rule(b)))
-              if wipe_destroys(card) and "indestructible" in more_keywords(g.cfg)
+              if wipe_destroys(card)
               else 0)                                 # §0z343
     if rule is None:
         return float(spared)
@@ -8480,7 +6964,7 @@ def should_cast_own_wipe(g, card=None) -> bool:
         mine = sum(max(0, g.power_of(p)) for p in dying)
         theirs = sum((o.creatures - (pod_left_for_gate(g, card, o)
                                      if measure == "cost" else 0.0))
-                     * o.p.get("power", 1.0) for o in living(g))
+                     * o.power for o in living(g))
     if measure == "cost":                            # §0z344: the rest
         more, cost = PP.gate(g, card)
         theirs, mine = theirs + more, mine + cost
@@ -8541,7 +7025,7 @@ def resolve_own_wipe(g, spare_own=False, card=None):
     than hard-coded.
 
     `card` is the sweeper being cast, so the branch is taken from ITS oracle
-    text rather than from `destroy_share`'s coin flip — see `wipe_destroys` and
+    text: see `wipe_destroys` and
     WIPE_IGNORES_INDESTRUCTIBLE. Coercive Portal's upkeep mode passes none and
     gets the destroys-branch default, which is what its text says.
 
@@ -8575,12 +7059,8 @@ def resolve_own_wipe(g, spare_own=False, card=None):
     others = wipe_permanents(g, card)
     pod_killed = 0.0
     for o in living(g):
-        if pod_bodies_on(g):                     # item 24, change 1
-            pod_killed += own_wipe_pod_kill(g, card, o)
-            continue
-        left = own_wipe_pod_left(g, card, o.creatures)
-        pod_killed += o.creatures - left
-        o.creatures = left
+        pod_killed += own_wipe_pod_kill(g, card, o)
+        continue
     if victims is None and not spare_own:
         victims = own_wipe_victims(g, card, paid)
     g.wipe_modes = None
@@ -8615,7 +7095,7 @@ def resolve_own_wipe(g, spare_own=False, card=None):
         # "Add {B} or {G} for each permanent destroyed this way": yours, and
         # the pod's creatures, rounded down, and its other permanents
         # (§0z344). The engine that runs the card spends it.
-        n = killed + int(pod_killed) + (others if PP.on(g.cfg) else 0)
+        n = killed + int(pod_killed) + (others)
         g.m["culling_mana"] += n
         add = getattr(g, "add_ritual_mana", None)
         if add is not None:

@@ -7,16 +7,15 @@
 CASES
   A  103.5c: your FIRST mulligan costs no card
   B  ...the second costs one (NEIGHBOUR: the London rule is still there)
-  C  one roll says what the pod's answer does: destroy, die, exile, bounce,
-     tuck, in the census's shares; indestructible survives only "destroy"
+  C  the card's fate says where yours goes: destroy, die, exile, bounce,
+     tuck; indestructible survives only "destroy"
   D  700.4: a creature the pod EXILES fires no Blood Artist and reaches no
      graveyard; NEIGHBOUR: a destroyed one does both
   E  bounced to the hand, tucked into the library; a bounced token is gone;
      a bounced commander is in the command zone at +2, not in the hand
-  F  a wrath that exiles kills none of the pod's bodies either
+  F  a wrath that exiles kills none of the pod's bodies, it exiles them
   G  a token can be aimed at; a hexproof one cannot, and nobody spends a
      card on a Treasure
-  H  the artifact sweeper takes the Treasures kept as a count
   I  the turn's end: monarch, the end step, the held answers, the cleanup,
      then the pod (513 before 514)
   J  704.5a: 0 life on your own turn has lost, and a later gain does not
@@ -44,9 +43,9 @@ CASES
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   no free mulligan                              -> A, B
-  every other answer is a death (the old rule)  -> C, D, E, F
+  every other answer is a death (the old rule)  -> C, D, E
+  a wrath's exile is a death                    -> F
   the pod cannot aim at a token (the old rule)  -> G
-  the sweeper leaves the counted tokens         -> H
   the old turn (no end-step windows, no stop)   -> I, M
   0 life is never checked                       -> J, K, L, M, R
   one event is not one event                    -> K
@@ -64,16 +63,14 @@ from types import SimpleNamespace
 
 import edhmc.engine as EN
 import edhmc.opponents as OPP
+import edhmc.pod_decks as PD
 import edhmc.rendmaw as RM_
 import edhmc.tivit as TI
 import edhmc.trostani as TR_
-from edhmc.decks import _removal
 from edhmc.experiment import DEFAULT_CFG
 from edhmc.registry import DECKS
+from tests import _pod as P
 from tests import test_oracle_remainder as B
-
-# These cases set the pod's board by hand: a pod with no deck (§0z348).
-DEFAULT_CFG = dict(DEFAULT_CFG, pod_real_decks=False)
 
 LAB = "Havengul Laboratory // Havengul Mystery"
 
@@ -97,28 +94,13 @@ def game(deck="rendmaw", cls=RM_.Game, **cfg):
     g.board = EN.Board()
     g.hand, g.graveyard = [], []
     g.turn = 6
-    return g
+    return P.quiet(g)                       # the pod's board is set by hand
 
 
 def body(name, p=2, t=2, types=("Creature",), token=False, **kw):
     c = EN.Card(name=name, types=frozenset(types), power=p, toughness=t, **kw)
     return EN.Permanent(card=c, base_p=p, base_t=t, sick=False,
                         is_token=token)
-
-
-def roll_for(kind, fate):
-    """The middle of `fate`'s stretch of the pre-rolled line."""
-    share = {"spot": _removal.DESTROY_SHARE_SPOT,
-             "wipe": _removal.DESTROY_SHARE_WIPE}[kind]
-    if fate == "destroy":
-        return share / 2
-    fates = _removal.OTHER_FATES[kind]
-    before = 0
-    for f, n in fates.items():
-        if f == fate:
-            return share + (1 - share) * (before + n / 2) / sum(fates.values())
-        before += n
-    raise KeyError(fate)
 
 
 def mulligan(hands):
@@ -147,19 +129,21 @@ def run_cases():
     check("B the second costs one card",
           mulligan(["SSSSSSS", "SSSSSSS", "LLLSSSS"]), 6)
 
-    g = game()
     got = {}
     for fate in ("destroy", "dies", "exile", "hand", "library"):
-        r = roll_for("spot", fate)
+        g = game()
         hardy = body("Hardy", indestructible=True)
         g.board.append(hardy)
-        OPP.destroy(g, hardy, r, kind="spot")
-        got[fate] = (OPP.pod_answer_fate(g, "spot", r), hardy in g.board)
-        if hardy in g.board:
-            g.board.remove(hardy)
-    check("C one roll, five fates; only `destroy` is survived", got,
-          {f: (f, f == "destroy")
-           for f in ("destroy", "dies", "exile", "hand", "library")})
+        OPP.leaves_by(g, hardy, fate)
+        got[fate] = (hardy in g.board, hardy.card in g.graveyard,
+                     hardy.card in g.hand,
+                     any(c is hardy.card for c in g.library))
+    check("C five fates; only `destroy` is survived", got,
+          {"destroy": (True, False, False, False),
+           "dies": (False, True, False, False),
+           "exile": (False, False, False, False),
+           "hand": (False, False, True, False),
+           "library": (False, False, False, True)})
 
     got = {}
     for fate in ("exile", "destroy"):
@@ -168,7 +152,7 @@ def run_cases():
         bear = body("Bear")
         g.board.append(bear)
         life = sum(o.life for o in g.opponents)
-        OPP.destroy(g, bear, roll_for("spot", fate), kind="spot")
+        OPP.leaves_by(g, bear, fate)
         got[fate] = (bear in g.board, bear.card in g.graveyard,
                      life > sum(o.life for o in g.opponents))
     check("D exiled: no graveyard, no drain; destroyed: both", got,
@@ -181,24 +165,21 @@ def run_cases():
     n = len(g.library)
     for p, fate in ((a, "hand"), (b, "library"), (t, "hand"), (cmd, "hand")):
         g.board.append(p)
-        OPP.destroy(g, p, roll_for("spot", fate), kind="spot")
+        OPP.leaves_by(g, p, fate)
     check("E hand, library, a token gone, the commander at +2",
           ([c.name for c in g.hand], len(g.library) - n, len(g.graveyard),
            len(g.board), g.commander_cast, g.commander_tax),
           (["A"], 1, 0, 0, False, 2))
 
     got = {}
-    for fate in ("exile", "destroy"):
-        g = game(pod_bodies=True, pod_responses=False)
+    for fate, wrath in (("exile", "Final Judgment"),
+                        ("destroy", "Crux of Fate")):
+        g = game()
         for o in g.opponents:
-            o.creatures = 3.0
-        opp = g.opponents[0]
-        opp.p["wipe"] = 9.0
-        opp.mana_left = opp.mana = 99.0
-        rolls = [0.0] * OPP.N_SLOTS
-        rolls[7] = roll_for("wipe", fate)
-        OPP.board_wipe(g, opp, rolls)
-        got[fate] = (g.m["pod_bodies_exiled"] > 0, g.m["pod_bodies_killed"] > 0)
+            P.field(o, P.body(2), P.body(2), P.body(2))
+        PD.sweep(g, g.opponents[0], P.CARD[wrath].data, [0.0] * 8, wrath)
+        got[fate] = (g.m["pod_bodies_exiled"] > 0,
+                     g.m["pod_bodies_killed"] > 0)
     check("F an exiling wrath kills nobody's creatures", got,
           {"exile": (True, False), "destroy": (False, True)})
 
@@ -210,18 +191,6 @@ def run_cases():
         g.board.append(p)
     check("G a token is a target; not a hexproof one, not a Treasure",
           [p.card.name for p in OPP._spot_targets(g)], ["Beast token"])
-
-    g = game(pod_responses=False)
-    g.board.append(body("Relic", 0, 0, types=("Artifact",)))
-    g.treasures = 5
-    opp = g.opponents[0]
-    opp.bracket, opp.p["ae"] = 4, 9.0
-    opp.mana_left = opp.mana = 99.0
-    rolls = [0.0] * OPP.N_SLOTS
-    rolls[3] = -1.0                         # aimed at you
-    OPP.ae_removal(g, opp, g.opponents[1:], rolls)
-    check("H the sweeper takes the Relic and the counted Treasures",
-          (len(g.board), g.treasures, g.m["ae_tokens_swept"]), (0, 0, 5))
 
     log = []
     g = game()
@@ -408,6 +377,15 @@ def main() -> int:
 
     print("MUTATION RUN -- exact sets\n")
     real_life = EN.BaseGame.your_life
+    real_kill = OPP.kill_pod_bodies
+
+    real_leaves = OPP.leaves_by
+
+    def only_deaths(g, perm, fate):
+        return real_leaves(g, perm, "destroy" if fate == "destroy" else "dies")
+
+    def never_exiled(g, o, *a, **k):
+        return real_kill(g, o, *a, **dict(k, exiled=False))
 
     def eager(self, n):
         self._life = n
@@ -417,13 +395,11 @@ def main() -> int:
     muts = {
         "no free mulligan": ({"A", "B"}, OPP, "FREE_MULLIGANS", 0),
         "every other answer is a death": (
-            {"C", "D", "E", "F"}, OPP, "pod_answer_fate",
-            lambda g, kind, roll: ("destroy" if roll < OPP.destroy_share_for(
-                g, kind) else "dies")),
+            {"C", "D", "E"}, OPP, "leaves_by", only_deaths),
         "the pod cannot aim at a token": (
             {"G"}, OPP, "worth_a_card", lambda g, p: not p.is_token),
-        "the sweeper leaves the counted tokens": (
-            {"H"}, OPP, "sweep_counted_tokens", lambda g, to_graveyard: 0),
+        "a wrath's exile is a death": (
+            {"F"}, OPP, "kill_pod_bodies", never_exiled),
         "the old turn": ({"I", "M"}, EN.BaseGame, "play_your_turn", old_turn),
         "0 life is never checked": (
             {"J", "K", "L", "M", "R"}, OPP, "life_check", lambda g: None),

@@ -431,6 +431,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z376](#0z376) | DONE / OPEN | **The code review**: `validate` could not fail; the old kill clock and 56 switches removed; games 9-25% faster; five small bugs (Soulherder, Vault 11, Jitte, Citadel, Venser) |
 | [0z377](#0z377) | FIXED / DONE | **A deck could be dealt another deck's combos**: 1-2% of the games late in a long run played differently, since §0z374. Fixed and pinned. Ablation forks a game at the first question the blank answers differently: same rows, faster |
 | [0z378](#0z378) | DONE | **The seven tables rebuilt at `9c24651`**: opponents win with their own cards, so every deck wins 4 to 10 points less. One significant row changed sign: azusa's Seer's Sundial, now +0.0047. |
+| [0z379](#0z379) | DONE | **The older pod is gone from the code**: creatures, permanents, mana and answers drawn from averages, which no game had used since every opponent got a real deck (§0z348). Every deck plays identically. |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -31552,3 +31553,42 @@ answer), none of them measured on its own:
   and karlov's Sensei's Divining Top (-0.0035 +-0.0029). Of some 440 rows about ten would
   read below zero by chance if every card were a blank, so only the Portal, which was
   already the bottom of its table, is evidence of a cut. A swap is the test (§0e).
+
+<a id="0z379"></a>
+
+## 0z379. DONE -- the older pod is gone from the code
+
+2026-12-24. Since §0z348 every opponent plays a real deck, and its creatures, permanents,
+mana, removal, wipes and counterspells are that deck's cards. The model before it was
+still in the code behind `pod_real_decks`: creatures drawn from a pool, land drops rolled
+ahead, a chance each turn that an answer was cast, and a share that said how often an
+answer destroys. It is removed, with every setting only it read. They are in
+`engine.REMOVED_SWITCHES`, so a run that names one stops and says why.
+
+**No game moved.** The whole output of 250 games on each of eleven lists, seeds 700000..,
+is identical to `9c24651`, but for one count: rendmaw draws fewer random numbers, because
+Arasta no longer rolls for whether a card it can read is an instant. A trace of 400 games a
+deck then listed the shared functions none of them runs, which found one more layer:
+answers with no card behind them.
+
+| | before | after |
+|---|---|---|
+| `opponents.py` | 8,622 lines | 7,102 |
+| `pod_permanents.py` | 728 | 536 |
+| `_pod_bodies.py`, `_pod_permanents.py`, `_pod_mana.py` | 218 KB | 28 KB |
+
+- **The generated files keep the four averages still read**: the power a creature slot
+  attacks with and the power a mana buys (a forecast and a price), the usual equip cost,
+  and the nonbasic share of a deck's lands. Rendered from the committed rows, exactly equal.
+- **`tests/_pod.py`** builds the boards the tests used to get from settings.
+- `run_pod_interaction` and `run_rebuild_movers` compared the old pod with the new one:
+  `diagnostics/archive/`. To run the old pod, check out `9c24651`.
+- **Two settings went with it because off no longer meant anything**: `held_answers` (an
+  instant in hand has no other window on your turn) and `pod_extra_cards`.
+- **Tests**: 83 files moved to real cards on boards set by hand; `test_pod_cost_cap` and
+  `test_pod_rate` tested only removed code and are gone.
+- **KEPT**: the settings of the combat model before bodies fought (`rival_combat`,
+  `you_block`, `attacker_deaths`, `pod_hold_back`), which are the same kind of leftover.
+
+**Two gaps it brought to light, neither fixed here** (queue item 67): the rules an old
+branch carried and the new one never got.

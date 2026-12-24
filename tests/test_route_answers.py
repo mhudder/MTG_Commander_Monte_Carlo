@@ -15,8 +15,8 @@ votes"; Ghostly Prison and Propaganda "Creatures can't attack you unless
 their controller pays {2} for each creature they control that's attacking
 you".
 
-CASES (the pod's real decks, their boards set by hand, any permanent of
-theirs a target)
+CASES (emptied opponents, their boards set by hand, any permanent of theirs
+a target)
   A  Damn's single-target reach comes from its census clause (a creature);
      the mode is ready only under `pod_threats`, with the knob on, and with a
      creature of theirs out
@@ -52,7 +52,6 @@ import sys
 
 import edhmc.engine as EN
 import edhmc.opponents as OPP
-import edhmc.pod_decks as PD
 import edhmc.pod_permanents as PP
 import edhmc.tivit as T
 import edhmc.voting as V
@@ -60,20 +59,12 @@ from edhmc.decks import _evasion
 from edhmc.decks import karlov_v2 as KM
 from edhmc.decks import tivit_v1 as TM
 from edhmc.experiment import DEFAULT_CFG, POD_PRE_COMBAT
-
-# §0z243: THE POD BEFORE ITEM 50'S FLIP, NAMED. This file pins a mechanism
-# that is not the pod's mana, on opponents set up by hand with none; under
-# the flipped pod its event would be gated by that mana instead. Set after
-# the flip, no expectation changed; the mana model's own tests are
-# tests/test_pod_*.py.
-from edhmc.experiment import POD_PRE_ITEM50 as _PRE_ITEM50  # noqa: E402
-DEFAULT_CFG = dict(DEFAULT_CFG, **_PRE_ITEM50)
+from tests import _pod as P
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
-# The pod's real decks, any creature or permanent of theirs a target.
-TABLE = dict(pod_real_decks=True, pod_mana=True, pod_permanents=True,
-             answer_permanents="all")
+# Any creature or permanent of theirs a target.
+TABLE = dict(answer_permanents="all")
 
 
 def check(label, got, want):
@@ -91,24 +82,18 @@ def find(module, name):
 
 
 def creature(o, n=1):
-    for _ in range(n):
-        o.bodies.append(OPP.PodBody(3, 3, False, 3))
-        o.body_tapped.append(False)
-        o.creatures += 1.0
+    P.field(o, *o.bodies, *[P.body(3, 3, mv=3)] * n)
 
 
 def artifact(o):
-    card = next(c for c in PD.cards() if c.name == "Mindcrank")
-    perm = PP.PodPerm(card.data)
-    perm.card = card
-    o.perms.append(perm)
+    P.perms(o, "Mindcrank")
 
 
 def tgame(**cfg):
     deck, cmd = TM.build()
-    g = T.TivitGame(list(deck), cmd,
-                    dict(DEFAULT_CFG, **{**TABLE, "pod_threats": True, **cfg}),
-                    1)
+    g = P.quiet(T.TivitGame(
+        list(deck), cmd,
+        dict(DEFAULT_CFG, **{**TABLE, "pod_threats": True, **cfg}), 1))
     g.board = EN.Board()
     g.hand, g.graveyard = [], []
     g.library = [EN.Card(name=f"L{i}", types=frozenset({"Creature"}))
@@ -117,8 +102,7 @@ def tgame(**cfg):
     g.your_life = 40.0
     g.commander_cast = True
     for o in g.opponents:
-        o.life, o.creatures, o.alive, o.counters_left = 40.0, 0.0, True, 0
-        o.perms, o.bodies, o.body_tapped = [], [], []
+        o.life, o.alive = 40.0, True
     return g
 
 
@@ -243,11 +227,10 @@ def run_cases():
     for d in (0.0, 0.5):
         # The formula chip (the pre-combat pod): the share let through
         # scales it exactly, which a combat with blocks would not.
-        g = tgame(attack_tax_deflect=d, **{**POD_PRE_COMBAT,
-                                           "pod_real_decks": False})
+        g = tgame(attack_tax_deflect=d, **POD_PRE_COMBAT)
         put(g, TM, "Ghostly Prison")
-        for i, x in enumerate(g.opponents):
-            x.creatures = 4.0
+        for x in g.opponents:
+            creature(x, 4)
         for i in range(len(g.opponents)):
             OPP.chip_damage_seat(g, i)
         lost.append(40.0 - g.your_life)

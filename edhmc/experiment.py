@@ -80,7 +80,6 @@ DEFAULT_CFG = {
     "derived_blocking": True,   # False -> fall back to flat block_rate
     "block_rate": 0.30,         # only used when derived_blocking is False
     "block_share": 0.60,
-    "first_wipe_turn": 5,
 
     # Creatures hit whoever cannot block (`opponents.combat_share`).
     "combat_targeting": "open",
@@ -90,9 +89,6 @@ DEFAULT_CFG = {
     # §0z343). At 4.0 nearly every body that could attack does, unless the pod
     # holds it back (`pod_hold_back`). `monarch_loss_scale` defaults to it.
     "incidental_rate": 4.0,
-    # The creature cards an opponent with no real deck picks its next cast from
-    # (§0z344).
-    "pod_body_hand": 4,
     "archetypes": True,           # aggro / midrange / control / combo pods
 
     "hold_up_rate": 0.60,       # P(you held up Heroic Intervention)
@@ -119,41 +115,12 @@ POD_V4 = dict(_POD_DEFAULTS)
 # Item 44's combat off (§0z204): your attackers never die, you never block,
 # the pod's attack at you is a formula (`chip_amount`).
 POD_PRE_COMBAT = {
-    "pod_real_decks": False,
     "attack_pod_walkers": False,
     "attacker_deaths": False,
     "you_block": False,
     "rival_combat": False,
     "pod_hold_back": False,
     "incidental_rate": 0.78,
-}
-
-# Item 50 off (§0z243): the pod has no mana, and its answers are flat rates.
-POD_PRE_ITEM50 = {
-    "pod_real_decks": False,
-    "attack_pod_walkers": False,
-    "pod_mana": False,
-    "pod_answer_mana": False,
-    "pod_tax_mana": False,
-    "pod_removal_mana": False,
-    "pod_gifts": False,
-    "pod_rate_scale": None,
-    "incidental_rate": 1.94,
-}
-
-# Its real decks off (§0z348): creatures from a pool, removal at a rate.
-POD_PRE_0Z348 = {
-    "pod_real_decks": False,
-    "attack_pod_walkers": False,
-}
-
-# No bodies, no answers aimed at the pod, no responses (§0z140).
-POD_PRE_V4 = {
-    "pod_real_decks": False,
-    "attack_pod_walkers": False,
-    "pod_bodies": False,
-    "pod_threats": False,
-    "pod_responses": False,
 }
 
 # The X spells before item 45's flip (§0z248, the owner, 2026-11-22: "flip

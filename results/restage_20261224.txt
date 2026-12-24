@@ -1,0 +1,7 @@
+Lorehold's two staged swaps, re-measured 2026-12-24 (§0z378). diagnostics.run_restage 15000
+arms L, L_noCaldera, L_noSunbird; the code of 9c24651 with the older pod removed (§0z379,
+which plays every game the same); python 3.13.18. In context: the staged list against the
+same list with the cut card put back.
+
+lorehold -Penance +Caldera Pyremaw                    T10 +0.0214 +-0.0034*  T20 +0.0275 +-0.0038*  dmgT20 +2.36 +-0.26
+lorehold -Scroll Rack +Sunbird's Invocation           T10 +0.0171 +-0.0038*  T20 +0.0234 +-0.0042*  dmgT20 +1.95 +-0.29

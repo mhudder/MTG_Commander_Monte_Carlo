@@ -2,9 +2,10 @@
 """Pins `opponents.combat_damage`'s assignment rule — the one that splits an
 attack across the pod and assigns removal insurance.
 
-    python test_combat_split.py            # all cases MUST pass
-    python test_combat_split.py --mutate    # insurance off; exactly the
-                                            # DISCRIMINATING cases MUST fail
+    python -m tests.test_combat_split          # all cases MUST pass
+    python -m tests.test_combat_split --mutate  # insurance off; exactly the
+                                                # DISCRIMINATING cases MUST
+                                                # fail
 
 THE MUTATION CHECK IS THE POINT. A check that cannot fail reads like assurance
 and is worse than none -- the same reason `diag_azusa_animation.py` carries one.
@@ -17,35 +18,32 @@ guess was wrong -- 123 bodies is enough under EITHER rule, so that case is a
 boundary check and not a discriminator. Anyone adding a case now has to decide
 which kind it is, and the check catches them if they decide wrong.
 """
+import random
 import sys
 
-from edhmc.engine import Card, Metrics, Permanent
+from edhmc.engine import Board, Card, Permanent
 from edhmc import opponents as OPP
-from edhmc.experiment import POD_PRE_COMBAT
+from edhmc import rendmaw as RM_
+from edhmc.decks import rendmaw_v12 as RM
+from edhmc.experiment import DEFAULT_CFG, POD_PRE_COMBAT
+from tests import _pod as P
 
 MUTATE = "--mutate" in sys.argv
+DECK, CMD = RM.build()
 
 
-class FakeGame:
-    """The smallest object `combat_damage` actually reads."""
-
-    def __init__(self, lives, blockers=0.0):
-        # the pre-flip pod, stated (§0z204): A1 evaluates blocks here
-        self.cfg = dict(POD_PRE_COMBAT)
-        self.opponents = [
-            OPP.Opponent(bracket=3, has_blue=False, creatures=blockers,
-                         life=float(l))
-            for l in lives
-        ]
-        self.m = Metrics()      # a plain dict KeyErrors on the first += (§0z31)
-        self.result = None
-        self.your_life = 40.0
-
-    def has(self, name):
-        return False
-
-    def power_of(self, perm):
-        return perm.card.power
+def pod_game(lives, blockers=0):
+    """Three opponents at these life totals, each with `blockers` creatures,
+    on the count's own blocking rule (`POD_PRE_COMBAT`: the split of the
+    attack, not A1's evaluated blocks, §0z204)."""
+    g = P.quiet(RM_.Game(list(DECK), CMD,
+                         dict(DEFAULT_CFG, **POD_PRE_COMBAT),
+                         random.Random(1), seed_for_pod=1))
+    g.board = Board()
+    for o, life in zip(g.opponents, lives):
+        o.life = float(life)
+        P.field(o, *[P.body(1, 1)] * blockers)
+    return g
 
 
 def bodies(n, power):
@@ -116,14 +114,14 @@ def case(name, discriminates=False):
 
 @case("a wide board of 1/1s kills the WHOLE pod in one attack")
 def _c1():
-    g = FakeGame([40, 40, 40])
+    g = pod_game([40, 40, 40])
     OPP.combat_damage(g, bodies(5000, 1))
     return alive(g) == 0 and g.result == "win", f"{alive(g)} alive, {g.result}"
 
 
 @case("ONE huge creature still kills only one player (it attacks one player)")
 def _c2():
-    g = FakeGame([40, 40, 40])
+    g = pod_game([40, 40, 40])
     OPP.combat_damage(g, bodies(1, 5000))
     return alive(g) == 2, f"{alive(g)} alive"
 
@@ -133,14 +131,14 @@ def _c2():
 def _c4():
     # 40 damage each would kill all three with 120 bodies exactly. Insurance
     # needs 41 apiece, so the third player survives at 2 life.
-    g = FakeGame([40, 40, 40])
+    g = pod_game([40, 40, 40])
     OPP.combat_damage(g, bodies(120, 1))
     return alive(g) == 1, f"{alive(g)} alive, lives {[o.life for o in g.opponents]}"
 
 
 @case("and at 121 it still costs one", discriminates=True)
 def _c5():
-    g = FakeGame([40, 40, 40])
+    g = pod_game([40, 40, 40])
     OPP.combat_damage(g, bodies(121, 1))
     return alive(g) == 1, f"{alive(g)} alive, lives {[o.life for o in g.opponents]}"
 
@@ -152,7 +150,7 @@ def _c5b():
     # third player is not SECURED (41 would need 123) but the 40 leftover
     # bodies are dumped on them and 40 is exactly lethal. So the insurance
     # costs one kill over a 2-body window (120, 121), not an unbounded one.
-    g = FakeGame([40, 40, 40])
+    g = pod_game([40, 40, 40])
     OPP.combat_damage(g, bodies(122, 1))
     return alive(g) == 0, f"{alive(g)} alive, lives {[o.life for o in g.opponents]}"
 
@@ -161,7 +159,7 @@ def _c5b():
 def _c6():
     # 5 creatures each * 0.60 block_share = 3 blockers apiece. Killing one
     # player needs 41 connecting + 3 eaten = 44 bodies; 44 kills exactly one.
-    g = FakeGame([40, 40, 40], blockers=5.0)
+    g = pod_game([40, 40, 40], blockers=5)
     OPP.combat_damage(g, bodies(44, 1))
     return alive(g) == 2, f"{alive(g)} alive, lives {[o.life for o in g.opponents]}"
 

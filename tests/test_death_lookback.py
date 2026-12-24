@@ -26,8 +26,8 @@ CASES (the payoff is placed FIRST on the board, so the wipe removes it first)
   F  karlov wipe: Blood Artist, Syr Konrad and one creature -- Blood Artist
      sees three deaths, Syr Konrad two (not his own); 3 + 2*3 = 9 pod damage
   H  after the wipe the simultaneous context is closed (`g.dying` is None)
-  I  the wipe itself (`opponents.board_wipe`) opens the context: A through
-     the real wipe path
+  I  the wipe itself (`pod_decks.sweep`, an opponent's Crux of Fate) opens
+     the context: A through the real wipe path
   J  Voldaren Bloodcaster's trigger fires. It was checked as "Voldaren
      Bloodcaster" against a card named "Voldaren Bloodcaster // Bloodbat
      Summoner" and had never fired once.
@@ -47,19 +47,13 @@ import edhmc.engine as EN
 import edhmc.rendmaw as RM_
 import edhmc.karlov as K
 import edhmc.opponents as OPP
+import edhmc.pod_decks as PD
 import edhmc.shilgengar as SH
 from edhmc.decks import karlov_v2 as KM
 from edhmc.decks import rendmaw_v12 as RM
 from edhmc.decks import shilgengar_v1 as SM
 from edhmc.experiment import DEFAULT_CFG
-
-# §0z243: THE POD BEFORE ITEM 50'S FLIP, NAMED. This file pins a mechanism
-# that is not the pod's mana, on opponents set up by hand with none; under
-# the flipped pod its event would be gated by that mana instead. Set after
-# the flip, no expectation changed; the mana model's own tests are
-# tests/test_pod_*.py.
-from edhmc.experiment import POD_PRE_ITEM50 as _PRE_ITEM50  # noqa: E402
-DEFAULT_CFG = dict(DEFAULT_CFG, **_PRE_ITEM50)
+from tests import _pod as P
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -89,6 +83,7 @@ def setup(g, *cards):
     g.hand, g.graveyard = [], []
     g.library = [body(f"L{i}") for i in range(30)]
     g.turn = 6
+    P.quiet(g)
     for o in g.opponents:
         o.life = 40.0
     for c in cards:
@@ -150,9 +145,9 @@ def run_cases():
     check("H the context is closed after the wipe",
           getattr(g, "dying", None), None)
     g = rgame(artist, *others(3))
-    rolls = [0.0] * 8
-    rolls[5] = rolls[7] = 1.0
-    OPP.board_wipe(g, g.opponents[0], rolls)
+    rolls = [1.0] * 8                  # no protection
+    crux = P.CARD["Crux of Fate"]
+    PD.sweep(g, g.opponents[0], crux.data, rolls, crux.name)
     check("I the real wipe path: four drains", g.m["drain_damage"], 4.0)
     sdeck, scmd = SM.build()
     g = setup(SH.ShilgengarGame(list(sdeck), scmd, dict(DEFAULT_CFG), 7),

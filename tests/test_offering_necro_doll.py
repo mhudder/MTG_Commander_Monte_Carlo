@@ -68,6 +68,7 @@ import edhmc.opponents as OPP
 from edhmc.decks import karlov_v2 as KM
 from edhmc.decks import rendmaw_v12 as RM
 from edhmc.experiment import DEFAULT_CFG
+from tests import _pod as P
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -97,16 +98,17 @@ FILLER = [EN.Card(name=f"Filler {i}", types=frozenset({"Sorcery"}),
 
 
 def kgame(*cards, life=40.0, hand=0, lib=30, **cfg):
-    g = K.KarlovGame(list(KDECK), KCMD, dict(DEFAULT_CFG, turns=20, **cfg), 4242)
+    g = P.quiet(K.KarlovGame(list(KDECK), KCMD,
+                             dict(DEFAULT_CFG, turns=20, **cfg), 4242))
     g.board = EN.Board()
     g.hand = list(FILLER[:hand])
     g.library = list(FILLER[:lib])
     g.your_life = life
     g.turn = 6
     for i, o in enumerate(g.opponents):
-        o.creatures = float(2 + i)          # 2, 3, 4
         o.life = 40.0
-        o._pcache = dict(o.p, board=1.0 + i)   # threat rises with i
+        # 2, 3, 4 creatures, of power 1, 2, 3: threat rises with i
+        P.field(o, *[P.body(1 + i)] * (2 + i))
     for c in cards:
         g.board.append(EN.Permanent(card=c, sick=False))
     return g
@@ -122,8 +124,9 @@ def offering(*cards):
 
 
 def rgame(*cards, **cfg):
-    g = RM_.Game(list(RDECK), RCMD, dict(DEFAULT_CFG, turns=20, **cfg),
-                random.Random(1), seed_for_pod=1)
+    g = P.quiet(RM_.Game(list(RDECK), RCMD,
+                         dict(DEFAULT_CFG, turns=20, **cfg),
+                         random.Random(1), seed_for_pod=1))
     g.board = EN.Board()
     for o in g.opponents:
         o.life = 40.0
@@ -201,7 +204,7 @@ def main() -> int:
 
     print("MUTATION RUN -- exact sets\n")
     def swapped(g):
-        return max(OPP.living(g), key=lambda o: OPP.opponent_threat(o, g.turn))
+        return max(OPP.living(g), key=lambda o: OPP.rival_threat(g, o))
 
     def no_floor(g):
         # The life floor dropped and NOTHING else: the decking reserve

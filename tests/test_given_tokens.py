@@ -3,21 +3,19 @@
 answers that are not a cast (Aura Shards, Haywire Mite, Venser's -2).
 
     python -m tests.test_given_tokens
-    python -m tests.test_given_tokens --mutate   # 9 mutations, exact sets
+    python -m tests.test_given_tokens --mutate   # 8 mutations, exact sets
 
-Each case: a game on turn 6 with every opponent's board and permanents
-emptied, and only what the case names put back; any of them is a target of
-yours (`answer_permanents` "all"). J and L are on the pod's real decks.
+Each case: a game on turn 6 with every opponent emptied (`_pod.quiet`), and
+only what the case names put back; any of it is a target of yours
+(`answer_permanents` "all").
 
 CASES
-  A  Beast Within's Beast is a 3/3 of its own: one body more, 3/3, and the
-     next creature of its pool still to come (not taken unpaid)
+  A  Beast Within's Beast is a 3/3 of its own: one body more, 3/3, and no
+     card of its deck behind it
   B  Beast Within cast at an artifact: that opponent gets the Beast, no one
      else
   C  Terastodon with one opponent's two artifacts out: two Elephants there
      (one for each permanent destroyed), none elsewhere
-  D  a full board of seven given a Beast has eight, and still eight after
-     its growth
   E  a Bird given on its own turn (Swan Song) cannot attack that turn; after
      its next untap step it can
   F  Master of Ceremonies: seat 0 money, 1 friends, 2 secrets: only seat 1 a
@@ -38,9 +36,8 @@ CASES
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   the token is a count, not a body (the old Benevolent Offering)
                                                   -> A, B, C, E, F, G
-      (D counts creatures; M's hook is fed by the same function, but the
-      stand-in still announces)
-  the growth cap takes the eighth creature        -> D
+      (M's hook is fed by the same function, but the stand-in still
+      announces)
   nothing is ever sick                            -> E
   the Citizen is given by `pod_gift` too          -> F
   Shards aims only at engines                     -> H
@@ -67,9 +64,7 @@ import edhmc.trostani as TR_
 from edhmc.experiment import DEFAULT_CFG
 from edhmc.pending import build_pending
 from edhmc.decks import tivit_v1
-
-# These cases set the pod's board by hand: a pod with no deck (§0z348).
-DEFAULT_CFG = dict(DEFAULT_CFG, pod_real_decks=False)
+from tests import _pod as P
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -100,19 +95,18 @@ def game(deck, *board, seat=None, **cfg):
                   random.Random(1), seed_for_pod=1)
          if deck == "rendmaw" else
          GAME[deck](list(cards), cmd, dict(DEFAULT_CFG, **cfg), 1))
+    P.quiet(g)
     g.board, g.hand, g.graveyard = EN.Board(), [], []
     for x in board:
         g.board.append(perm(x))
     g.turn, g.pod_seat = 6, seat
     for o in g.opponents:
-        o.bodies, o.body_tapped, o.creatures = [], [], 0.0
-        o.perms, o.commander, o.next_body = [], None, 0
         o.mana_left = 0.0
     return g
 
 
-def rock(hardy=False):
-    return PP.PodPerm(("A", 2, "other", 0, 0, hardy))
+# A permanent that does nothing for its controller, and one like it for Shards.
+ROCK = "Thousand-Year Elixir"
 
 
 def creature(o):
@@ -139,29 +133,20 @@ def run_cases():
     g = game("azusa")
     o = g.opponents[0]
     OPP.pod_gift(g, o, "Beast Within")
-    check("A the Beast is a 3/3 of its own", (sizes(g)[0], o.next_body),
-          ([(3, 3)], 0))
+    check("A the Beast is a 3/3 of its own",
+          (sizes(g)[0], [b.card for b in o.bodies]), ([(3, 3)], [None]))
 
     g = game("azusa")
-    g.opponents[1].perms = [rock()]
+    P.perms(g.opponents[1], ROCK)
     OPP.answer_pod_threat(g, BY_NAME["Beast Within"])
     check("B Beast Within at a rock: its controller's Beast", sizes(g),
           [[], [(3, 3)], []])
 
     g = game("azusa")
-    g.opponents[2].perms = [rock(), rock()]
+    P.perms(g.opponents[2], ROCK, ROCK)
     OPP.answer_pod_threat(g, BY_NAME["Terastodon"])
     check("C Terastodon: an Elephant for each one destroyed", sizes(g),
           [[], [], [(3, 3), (3, 3)]])
-
-    g = game("azusa")
-    o = g.opponents[0]
-    o.creatures = 7.0
-    OPP.pod_gift(g, o, "Beast Within")
-    given = o.creatures
-    OPP.grow_board(g, o)
-    check("D a full board keeps the one you gave it", (given, o.creatures),
-          (8.0, 8.0))
 
     g = game("azusa", seat=0)
     o = g.opponents[0]
@@ -190,15 +175,13 @@ def run_cases():
                              rolled=r)
     check("G Livestock's table", sizes(g)[0], [(4, 4), (2, 2), (0, 1)])
 
-    def shards(thing):
+    def shards(name):
         g = game("trostani", "Aura Shards", answer_permanents="engines")
-        o = g.opponents[0]
-        o.perms = [thing]
+        o = P.perms(g.opponents[0], name)
         g.put_creature(copy.copy(BY_NAME["Trostani, Selesnya's Voice"]))
         return len(o.perms)
-    study = PP.PodPerm(("E", 3, "draw", 1, 0, False))
     check("H Aura Shards: any permanent it can destroy",
-          (shards(study), shards(rock()), shards(rock(hardy=True))),
+          (shards("Rhystic Study"), shards(ROCK), shards("Darksteel Ingot")),
           (0, 0, 1))
 
     def mite(target, lands=1, **cfg):
@@ -214,18 +197,18 @@ def run_cases():
                 sum(p.tapped for p in g.board))
 
     def artifact(o):
-        o.perms = [rock()]
+        P.perms(o, ROCK)
     check("I Haywire Mite exiles an artifact for {G}",
           (mite(artifact), mite(artifact, lands=0)),
           ((True, 2, ["Haywire Mite"], 1), (False, 0, [], 0)))
-    check("J not a creature", mite(creature, pod_real_decks=True),
+    check("J not a creature", mite(creature),
           (False, 0, [], 0))
 
     def in_loop(going_off):
         g = game("rendmaw", "Haywire Mite", seat=1)
         g.board.append(forest())
-        o, thing = g.opponents[1], rock()
-        o.perms = [thing]
+        o = P.perms(g.opponents[1], ROCK)
+        thing = o.perms[0]
         g.going_off = (o, [thing]) if going_off else None
         g.pod_pieces_window()
         return not o.perms
@@ -234,8 +217,7 @@ def run_cases():
 
     def venser(*names):
         g = game("tivit", "Venser, Visionary Traveler",
-                 "Tivit, Seller of Secrets", pod_real_decks=True,
-                 answer_permanents="engines")
+                 "Tivit, Seller of Secrets", answer_permanents="engines")
         next(p for p in g.board if "Venser" in p.card.name).counters = 4
         combo = next(c for c in W.load()
                      if sorted(x.name for x in c.out) == sorted(COMBO))
@@ -246,14 +228,11 @@ def run_cases():
                 thing = PP.PodPerm(card.data)
                 thing.card = card
                 o.perms.append(thing)
-        g.opponents[1].perms = [rock()]
+        P.perms(g.opponents[1], "Mindcrank")
         # A dearer permanent beside the combo: it is not what goes back.
         dear = PP.PodPerm(("A", 12, "other", 0, 0, False))
-        dear.card = next(c for c in PD.cards() if c.name == "Mindcrank")
+        dear.card = P.CARD["Mindcrank"]
         o.perms.append(dear)
-        g.opponents[1].perms[0].card = next(c for c in PD.cards()
-                                            if c.name == "Mindcrank")
-        g.opponents[2].perms = []
         TI_.walker_step(g)
         v = next(p for p in g.board if "Venser" in p.card.name)
         return (v.counters, g.venser_return,
@@ -271,8 +250,9 @@ def run_cases():
     return set(FAIL)
 
 
-def counted(g, o, kind, p, t, fly=False, n=1, announce=True, heard=True):
-    """The old path: the count alone, so the next creatures of its pool."""
+def counted(g, o, kind, p, t, fly=False, n=1, announce=True, heard=True,
+            kin=()):
+    """The count alone, with no body behind it."""
     o.creatures += n
     hook = getattr(g, "pod_tokens_enter", None)
     if announce and hook is not None:
@@ -303,8 +283,6 @@ def main() -> int:
     muts = {
         "the token is a count, not a body": (
             set("ABCEFG"), [(OPP, "pod_token", counted)]),
-        "the growth cap takes the eighth creature": (
-            {"D"}, [(OPP, "board_cap", lambda g, o: 7.0)]),
         "nothing is ever sick": ({"E"}, [(OPP, "is_sick",
                                           lambda o, b: False)]),
         "the Citizen is given by pod_gift too": (

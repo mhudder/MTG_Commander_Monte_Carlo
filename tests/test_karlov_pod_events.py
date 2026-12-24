@@ -5,7 +5,7 @@ spells (`opponents.pod_cast`) -- in place of the flat rates
 `opp_creatures_per_turn` and `opp_spells_per_turn`.
 
     python -m tests.test_karlov_pod_events
-    python -m tests.test_karlov_pod_events --mutate   # 9 mutations
+    python -m tests.test_karlov_pod_events --mutate   # 8 mutations
 
     Texts, Scryfall, verified 2026-11-29:
     Soul Warden          Whenever another creature enters, you gain 1 life.
@@ -32,8 +32,6 @@ CASES
   I  ON: Kambal on a noncreature permanent by seat 1: seat 1 loses 2
   K  ON: Sunscorch Regent on a body: +1 counter, +1 life
   L  OFF: the cast hook is inert -- Sunscorch hears nothing
-  M  ON with the pod's mana model off: the spells keep the flat rate (four,
-     Sunscorch), the creatures are still the pod's (Warden hears none)
   N  ON: `pod_spend` -> `pod_cast` -> the hook: Kambal hears a real spend
   P  OPP_SPELL_PAYOFFS is exactly the set of cards, in karlov's list and its
      catalog, for which `_opponent_spell` changes a life total or a counter
@@ -47,8 +45,7 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   every pod spell read as noncreature            -> H
   drain ignores "that player"                    -> G, I, N
   damage_single ignores its target               -> E, G, I, N
-  the flat creatures still run under the switch  -> B, M
-  the spells never fall back with the mana off   -> M
+  the flat creatures still run under the switch  -> B
   OPP_SPELL_PAYOFFS is empty                     -> P, Q
   the switch is always on                        -> A, F, L
 
@@ -186,11 +183,6 @@ def run_cases():
     g.on_pod_cast(g.opponents[0], "spot", None)
     check("L OFF: the cast hook is inert",
           (regent(g).counters, g.your_life), (0, 40.0))
-    g = kgame(sunscorch, warden, pod_mana=False)
-    seat_round(g)
-    check("M ON, pod mana off: four flat spells, no flat creature",
-          (regent(g).counters, g.your_life), (4, 44.0))
-
     # -- the wiring in opponents.py -----------------------------------------------
     g = kgame(kambal, low2=True)
     OPP.pod_spend(g, g.opponents[1], 2, "spot")
@@ -263,9 +255,7 @@ def main() -> int:
             ({"E", "G", "I", "N"}, OPP, "damage_single",
              lambda g, n, target=None: real_single(g, n)),
         "the flat creatures still run under the switch":
-            ({"B", "M"}, K, "flat_activity", flat_always),
-        "the spells never fall back with the mana off":
-            ({"M"}, OPP, "pod_mana_on", lambda g: True),
+            ({"B"}, K, "flat_activity", flat_always),
         "OPP_SPELL_PAYOFFS is empty":
             ({"P", "Q"}, K, "OPP_SPELL_PAYOFFS", ()),
         "the switch is always on":

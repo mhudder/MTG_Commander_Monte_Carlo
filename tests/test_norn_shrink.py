@@ -7,17 +7,16 @@
     "Vigilance. Other creatures you control get +2/+2. Creatures your
     opponents control get -2/-2."   ({5}{W}{W}; Scryfall 2026-11-27)
 
-The kill of toughness 2 or less was modelled (§0z151); the survivors kept
-their power and toughness. Since §0z268 every pod body is read under the
-game's static shift (`opponents.pod_pt_shift`, shilgengar's
-`pod_static_pt`): applied in `pod_bodies`, where every body enters and is
-read, and undone when Norn leaves.
+The kill of toughness 2 or less is §0z151's. The survivors are read under
+the game's static shift (§0z268, `opponents.pod_pt_shift`, shilgengar's
+`pod_static_pt`): every pod body takes it where it enters and in
+`pod_bodies`, and it is undone when Norn leaves.
 
 CASES (shilgengar; opponent 0's bodies (power, toughness) as built)
   A  Norn enters over (3,1), (4,3), (6,5): the 1 dies; the rest read (2,1),
      (4,3)
   B  Norn leaves: over (4,5), (6,6), the survivors read (4,5), (6,6) again
-  C  a body that enters while she is out is shifted: (5,4) reads (3,2)
+  C  a token that enters while she is out is shifted: (5,4) reads (3,2)
   D  your upkeep's static kill: a (2,2) that entered under her dies, a
      (4,3) does not
   F  power floors at 0: a (1,5) reads (0,3)
@@ -33,16 +32,11 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   the static kill ignores the shift (limit 2)      -> A, D
 
 UNMUTATED (§0z15): I and J hold under all.
-
-BEFORE THE FIRST RUN (§0z11) the sets were re-read against the cases and
-four slips fixed: B continued A's game (its own game now, toughness 5+ so
-the fourth mutation's kill does not reach it); G's survivor is (1,3), not
-(1,1); I read the sizes after the restore (now the flags only); and D
-breaks under the first mutation (its survivor reads (2,1) only shifted).
 """
 import sys
 
 import edhmc.opponents as OPP
+from tests import _pod as P
 from tests import test_oracle_remainder as B
 
 MUTATE = "--mutate" in sys.argv
@@ -59,19 +53,11 @@ def check(label, got, want):
           + ("" if ok else f"   got {got!r}, want {want!r}"))
 
 
-def body(p, t, utility=False):
-    return OPP.PodBody(t, 2, False, p, utility, False, False)
-
-
 def game(pts, deck="shilgengar", **cfg):
     g = B.fresh(deck, **{**EXTRA_CFG, **cfg})
     g.turn = 4
-    for i, o in enumerate(g.opponents):
-        o.body_pool = tuple(body(p, t) for p, t in pts) if i == 0 else ()
-        o.bodies, o.body_tapped, o.next_body = [], [], 0
-        o.creatures = float(len(pts)) if i == 0 else 0.0
-        o.pt_shift, o.pt_base = OPP.NO_SHIFT, {}
     o = g.opponents[0]
+    P.field(o, *(P.body(p, t) for p, t in pts))
     OPP.pod_bodies(g, o)
     return g, o
 
@@ -102,14 +88,12 @@ def run_cases():
 
     g, o = game([(4, 3)])
     norn(g)
-    o.body_pool = o.body_pool + (body(5, 4),)
-    o.creatures += 1.0
-    check("C an entering body is shifted", pt(g, o)[-1], (3, 2))
+    OPP.pod_token(g, o, "Soldier", 5, 4)
+    check("C an entering token is shifted", pt(g, o)[-1], (3, 2))
 
     g, o = game([(4, 3)])
     norn(g)
-    o.body_pool = o.body_pool + (body(2, 2),)
-    o.creatures += 1.0
+    OPP.pod_token(g, o, "Soldier", 2, 2)
     OPP.pod_bodies(g, o)
     g.m["norn_kills"] = 0
     g.upkeep() if hasattr(g, "upkeep") else None

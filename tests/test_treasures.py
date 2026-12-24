@@ -104,8 +104,6 @@ def game(*cards, treasures=0):
     g.treasures = treasures
     g.commander_cast = True
     g.turn = 6
-    for o in g.opponents:
-        o.counters_left = 0
     for c in cards:
         g.board.append(EN.Permanent(card=c, sick=False))
     return g

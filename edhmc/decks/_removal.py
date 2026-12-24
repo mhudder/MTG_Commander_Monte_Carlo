@@ -3,22 +3,7 @@
 Every targeted answer and every wipe in the six current lists, classified
 from Scryfall oracle text: 'destroy' is destroy or damage (indestructible
 survives), 'other' is exile, bounce, tuck, shuffle, sacrifice or -X/-X
-(it does not). `opponents.destroy` prices indestructible with the two
-shares below (§0z87)."""
-
-# counted once per deck that runs the card: spot 26 of 56 destroy; wipe 17 of 29 destroy; ae 5 of 7 destroy
-# a kind with fewer than 10 cards takes the SPOT share (ae has 7)
-DESTROY_SHARE_SPOT = 0.4643
-DESTROY_SHARE_WIPE = 0.5862
-DESTROY_SHARE_AE = 0.4643
-
-# of the 'other' answers, how the permanent leaves (§0z340): only
-# 'dies' (a sacrifice, -X/-X) is dying (700.4). fate -> cards, per kind
-OTHER_FATES = {
-    'spot': {'dies': 5, 'exile': 22, 'hand': 1, 'library': 2},
-    'wipe': {'dies': 9, 'exile': 3, 'hand': 0, 'library': 0},
-    'ae': {'dies': 5, 'exile': 22, 'hand': 1, 'library': 2},
-}
+(it does not) (§0z87)."""
 
 # the median mana value of the spot-removal SPELLS (instants and sorceries), 38 counted
 # once per deck that runs one: what the pod's spot removal costs, read by

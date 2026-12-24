@@ -2,7 +2,7 @@
 """Voice of the Blessed's third clause: indestructible at ten counters (8b).
 
     python -m tests.test_voice_of_the_blessed
-    python -m tests.test_voice_of_the_blessed --mutate   # 3 mutations, exact sets
+    python -m tests.test_voice_of_the_blessed --mutate   # 3 mutations, exact
 
     {W}{W} 2/2 Creature — Spirit Cleric  (Scryfall, verified 2026-09-25)
     Whenever you gain life, put a +1/+1 counter on this creature.
@@ -24,23 +24,20 @@ covers spot removal, the pod's wipes and your own wipes.
 CASES
   A  nine counters: a destroy kills it           -- the threshold is ten
   B  ten counters: a destroy does NOT            -- the clause
-  C  ten counters: an exile-type answer still kills it (indestructible
-     never saves exile, sacrifice or -X/-X; `destroy_share` prices which)
-  D  ten counters, your own KNOWN destroy (destroys=True): survives
-  E  ten counters, your own KNOWN exile (destroys=False): dies
+  E  ten counters: an exile, a sacrifice or -X/-X (`destroys=False`) still
+     kills it: indestructible saves only from destruction
   F  a card that is NOT Voice, at ten counters: dies -- the rule is Voice's
   G  NEIGHBOUR, re-checked per §0z28: four-counter flying still holds, and
      three counters still does not fly
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
-  the ten-counter clause is removed             -> B and D
+  the ten-counter clause is removed             -> B
   the threshold is four counters, not ten       -> A
   any creature with ten counters is indestructible -> F
 
-C and E carry no mutation of their own, and that is written down (§0z15):
-they pin that the new clause did not widen indestructible past destruction,
-and both are guarded by `destroy()`'s existing roll/`destroys` logic, which
-this change did not touch.
+E carries no mutation of its own, and that is written down (§0z15): it pins
+that the clause does not reach past destruction, which `destroy()`'s own
+`destroys` argument guards.
 """
 import sys
 
@@ -52,7 +49,6 @@ from edhmc.experiment import DEFAULT_CFG
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
-DESTROY, EXILE = 0.0, 0.99      # rolls either side of destroy_share (0.60)
 
 
 def check(label, got, want):
@@ -88,16 +84,14 @@ def run_cases():
     PASS, FAIL = [], []
     other = EN.Card(name="Plain Bear", types=frozenset({"Creature"}),
                     power=2, toughness=2)
-    check("A nine counters: a destroy kills it", survives(9, roll=DESTROY), False)
-    check("B ten counters: a destroy does not", survives(10, roll=DESTROY), True)
-    check("C ten counters: an exile-type answer still kills it",
-          survives(10, roll=EXILE), False)
-    check("D ten counters vs your own known destroy: survives",
+    check("A nine counters: a destroy kills it",
+          survives(9, destroys=True), False)
+    check("B ten counters: a destroy does not",
           survives(10, destroys=True), True)
-    check("E ten counters vs your own known exile: dies",
+    check("E ten counters: an exile still kills it",
           survives(10, destroys=False), False)
     check("F a non-Voice creature at ten counters: dies",
-          survives(10, card=other, roll=DESTROY), False)
+          survives(10, card=other, destroys=True), False)
     g4, p4 = game_with(voice_card(), 4)
     g3, p3 = game_with(voice_card(), 3)
     check("G neighbour: flying at four counters, not at three",
@@ -115,7 +109,7 @@ def main() -> int:
     print("MUTATION RUN -- exact sets\n")
     real = OPP.indestructible_of
     expected = {
-        "the ten-counter clause is removed": {"B", "D"},
+        "the ten-counter clause is removed": {"B"},
         "the threshold is four counters, not ten": {"A"},
         "any creature with ten counters is indestructible": {"F"},
     }

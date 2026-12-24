@@ -107,8 +107,7 @@ THE OWNER'S DATHON LIST (§0z290, `decks/dathonlist_v1.py`)
     ("whenever an opponent casts a NONCREATURE spell ... unless that player
     pays {4}"), each settled as Rhystic's is: at once on your turn and a
     rival's, at its end step on its own (`on_pod_cast`, `pod_end_step`).
-    Both are optional draws (§0z42). Remora reads the pod's spells only
-    under `pod_mana`; off, it draws nothing (a floor).
+    Both are optional draws (§0z42).
   * SYLVAN LIBRARY is the shared rule (`engine.sylvan_library`).
   * THE LAND AURAS (Wild Growth, Utopia Sprawl, Fertile Ground) enchant
     the untapped unenchanted land, a basic first (Utopia: a Forest), and
@@ -183,9 +182,7 @@ THE SIX §0z290 LEFT BLIND (§0z291)
   * THE EDICT (The Wrath of Khan III): each opponent sacrifices a LAND, its
     least loss and the one the pod's mana can feel (`opponents.pod_edict`,
     `edict_takes`).
-  * YEAR OF HELL's cards for the opponents: owed to each one's next main
-    phase (`pod_main`), each one more roll of its interaction
-    (`opponents.extra_card`, `pod_extra_cards`).
+  * YEAR OF HELL's cards for the opponents: each draws one, into its hand.
   * CHANNEL (Boseiju, Who Endures; Otawara, Soaring City): an answer, before
     the land drop, once `channel_min_lands` (5) lands are out and a target
     it can hit is out (`channel_step`); Boseiju's opponent gets its land.
@@ -533,7 +530,6 @@ class SagaGame(BaseGame):
         self.aesir: dict = {}                       # id(saga) -> exiled card
         self.agt: dict = {}                         # id(saga) -> exiled cards
         self.earthbent: dict = {}                   # id(land) -> land, 701.66a
-        self.pod_cards_owed: dict = {}              # seat -> cards it drew
         self.precombat = False                      # main phase 1 to combat
 
         cfg.setdefault("shroud_sources", ())
@@ -2215,16 +2211,10 @@ class SagaGame(BaseGame):
             self.m["remora_sacrificed"] += 1
             self.age.pop(id(r), None)
             self.sacrifice(r)
-        if OPP.pod_mana_on(self):
-            for _ in range(OPP.take_owed(self, "rhystic")):
-                if not self.may_draw(1):
-                    break
-                self.m["rhystic_draws"] += 1
-        elif self.has("Rhystic Study"):
-            # The old rule, tivit's: a flat rate when the pod has no mana.
-            n = int(self.cfg.get("rhystic_rate", 1))
-            if self.may_draw(n):
-                self.m["rhystic_draws"] += n
+        for _ in range(OPP.take_owed(self, "rhystic")):
+            if not self.may_draw(1):
+                break
+            self.m["rhystic_draws"] += 1
         n, self.remora_owed = self.remora_owed, 0
         for _ in range(n):
             if not self.may_draw(1):
@@ -2232,12 +2222,12 @@ class SagaGame(BaseGame):
             self.m["remora_draws"] += 1
 
     def on_pod_cast(self, o, what, piece):
-        """MYSTIC REMORA, under `pod_mana`: a noncreature
+        """MYSTIC REMORA: a noncreature
         spell -- every kind but a body -- owes a draw
         unless `o` pays {4} from what it has left over. On `o`'s own turn
         that is known only at its end step (`pod_end_step`), as Rhystic
         Study's is."""
-        if not (self.has("Mystic Remora") and OPP.pod_mana_on(self)):
+        if not (self.has("Mystic Remora")):
             return
         if what == "body":
             return
@@ -2247,20 +2237,6 @@ class SagaGame(BaseGame):
             self.remora_pending[i] = self.remora_pending.get(i, 0) + n
         else:
             self.remora_owed += OPP._pay_unless(self, o, n, 4.0, "remora")
-
-    def pod_main(self, i):
-        """Opponent `i`'s main phase (the optional protocol hook): the cards
-        your effects made it draw (Year of Hell), each played as one more
-        roll of its interaction (`opponents.extra_card`, §0z291), from the
-        pod's third turn -- its own removal's gate."""
-        n = self.pod_cards_owed.get(i, 0)
-        if not n or OPP.pod_turn(self) < 3:
-            return
-        del self.pod_cards_owed[i]
-        for _ in range(n):
-            if self.result is not None:
-                return
-            OPP.extra_card(self, i)
 
     def channel_step(self):
         """CHANNEL (§0z291). BOSEIJU, WHO ENDURES: "Channel -- {1}{G}, Discard
@@ -2299,9 +2275,7 @@ class SagaGame(BaseGame):
             self.m["channels"] += 1
             self.m["chapter_answers"] += OPP.answer_pieces(self, c.name,
                                                            reach)
-            if gift and OPP.pod_mana_on(self) \
-                    and OPP.pod_knob(self.cfg, "pod_gifts") \
-                    and OPP.GIFTS_GIVEN:
+            if gift and OPP.GIFTS_GIVEN:
                 OPP.give_land(self, pick[0], 1, False)    # "may search"
                 self.m["pod_gift_land"] += 1
 
@@ -3406,11 +3380,11 @@ def _fenrir_3(g, s):
     # tied for the greatest power." §0z322: against the pod's BODIES, which
     # carry power since §0z200 -- the old reading ("the pod's bodies have no
     # power", a creature of power `fenrir_power` 4 or more) is
-    # `fenrir_vs_bodies` False, and the fallback off `pod_bodies`.
+    # `fenrir_vs_bodies` False.
     mine = max((g.power_of(p) for p in g.creatures()), default=None)
     if mine is None:
         return
-    if g.cfg.get("fenrir_vs_bodies", True) and OPP.pod_bodies_on(g):
+    if g.cfg.get("fenrir_vs_bodies", True):
         theirs = max((b.power for o in OPP.living(g)
                       for b in OPP.pod_bodies(g, o)), default=None)
         if theirs is None or mine >= theirs:
@@ -3832,17 +3806,12 @@ def _khan_2(g, s):
 def _year_of_hell(g, s):
     # "Each player draws a card. This Saga deals 2 damage to each player."
     # Your draw, and the damage to you (the shared rule, `damage_you`) and
-    # to each opponent. Each opponent's card is owed to its next main phase
-    # (`pod_main`, `opponents.extra_card`, §0z291). Your 2 first: the
+    # to each opponent. Your 2 first: the
     # conservative order when both would die.
     g.draw(1)
-    for i, o in enumerate(g.opponents):
-        if o.deck is not None:                 # into its hand, now (§0z348)
-            if o.alive:
-                PD.they_draw(g, 1, [o])
-        elif o.alive:
-            g.pod_cards_owed[i] = g.pod_cards_owed.get(i, 0) + 1
-            g.m["pod_cards_given"] += 1
+    for o in g.opponents:
+        if o.alive:
+            PD.they_draw(g, 1, [o])
     if g.result is not None:
         return
     hit = EN.damage_you(g, 2)
@@ -3992,11 +3961,10 @@ def _war_1(g, s):
     for p in _war_victims(g):
         OPP.destroy(g, p, destroys=True)
         g.m["war_own_deaths"] += 1
-    if OPP.pod_bodies_on(g):
-        OPP.wipe_permanents(g, s.card, scope="damage_2")
-        for o in OPP.living(g):
-            g.m["war_pod_deaths"] += OPP.kill_pod_bodies(
-                g, o, lambda b: b.toughness <= 2, destroy=True)
+    OPP.wipe_permanents(g, s.card, scope="damage_2")
+    for o in OPP.living(g):
+        g.m["war_pod_deaths"] += OPP.kill_pod_bodies(
+            g, o, lambda b: b.toughness <= 2, destroy=True)
     g.deal_pod_damage(2 * OPP.pod_size(g), each=True)
 
 

@@ -3,7 +3,7 @@
 §0z362).
 
     python -m tests.test_your_seat
-    python -m tests.test_your_seat --mutate    # 7 mutations, exact
+    python -m tests.test_your_seat --mutate    # 6 mutations, exact
 
 CASES
   A  the seat is rolled: over 200 games each of the four, near a quarter each,
@@ -11,19 +11,17 @@ CASES
   B  from seat s the last s opponents have had a turn before your first: a
      land, a card drawn, a row of mana; the rest have not
   C  nobody attacks before their second turn
-  D  a pod with no real decks starts after you, as it was written to
   E  its lands: what a reader of them asks for on your turn and on its own is
      what it has, whichever seat you took
   F  a rival's threat: its creatures' power and what its cards score; a mana
-     rock is none; off, the turn count's
+     rock is none
   G  Arasta hears the instant a deck casts and not its creature
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   you always go first                          -> A, B
   nobody plays before you                      -> B
-  the pod before plays too                     -> D
   an opponent's row is the round's             -> E
-  every rival is as scary as the turn says     -> F
+  every rival is scary alike                   -> F
   a card scores nothing                        -> F
   a cast is a kind, not a card                 -> G
 C has no mutation of its own.
@@ -34,7 +32,6 @@ import edhmc.engine as EN
 import edhmc.opponents as OPP
 import edhmc.pod_decks as PD
 import edhmc.rendmaw as RM
-from edhmc.experiment import POD_PRE_0Z348
 from tests import test_pod_colours as C
 from tests import test_pod_decks as T
 
@@ -84,11 +81,6 @@ def run_cases():
     check("B who has had a turn", all(turns), True)
     check("C nobody attacks yet", attacks, 0)
 
-    # -- D
-    g = started(3, **{**POD_PRE_0Z348, "your_seat": 3})
-    check("D the pod before", ([o.ahead for o in g.opponents],
-                               g.m["your_seat"]), ([0, 0, 0], 0))
-
     # -- E
     got = []
     for seat in (0, 3):
@@ -120,9 +112,7 @@ def run_cases():
     C.onto(o, plain)
     engine = PD.BUSY_THREAT + 3 * PD.BUSY_THREAT_PER_MV
     got = [round(OPP.rival_threat(g, o) - (1 + 4 + 4 * 0.8 + engine), 6)]
-    g, o = T.game(pod_threat_from_board=False)
-    got.append(OPP.rival_threat(g, o) == OPP.opponent_threat(o, 6))
-    check("F a rival's threat", got, [0, True])
+    check("F a rival's threat", got, [0])
 
     # -- G
     got = []
@@ -149,12 +139,6 @@ def main():
         g.cfg = dict(g.cfg, your_seat=0)
         real_first(g)
 
-    def anyone(g):
-        real_first(g)
-        if g.opponents[0].deck is None:
-            for o in g.opponents:
-                o.ahead = 1
-
     def round_row(g, o, t=None):
         ahead, o.ahead = o.ahead, 0
         try:
@@ -167,13 +151,10 @@ def main():
         "nobody plays before you": ({"B"}, [
             (OPP, "_pod_seat_round", lambda g, before_act=None, seats=None:
              None if seats is not None else real_round(g, before_act))]),
-        "the pod before plays too": ({"D"}, [
-            (OPP, "before_your_first_turn", anyone)]),
         "an opponent's row is the round's": ({"E"}, [
             (OPP, "pod_mana_row", round_row)]),
-        "every rival is as scary as the turn says": ({"F"}, [
-            (OPP, "rival_threat",
-             lambda g, o: OPP.opponent_threat(o, OPP.pod_turn(g)))]),
+        "every rival is scary alike": ({"F"}, [
+            (OPP, "rival_threat", lambda g, o: 6.0)]),
         "a card scores nothing": ({"F"}, [
             (PD, "spell_threat", lambda card: 0.0)]),
         "a cast is a kind, not a card": ({"G"}, [

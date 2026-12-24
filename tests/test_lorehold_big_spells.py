@@ -20,8 +20,8 @@ CASES
   G  Welcome's {R}{R}{R}: kept in a main phase, lost outside one (500.5)
   H  GIDEON'S PHALANX: four 2/2 Knights, not flying; spell mastery counted
   I  RAPHAEL'S TECHNIQUE: the hand of three to the graveyard, seven drawn
-  J  IMMOLATING GYRE, X = 3, `gyre_full_x` 6: half of each pod board dies,
-     and your own creature survives (one-sided)
+  J  IMMOLATING GYRE, X = 3: each pod creature of toughness 3 dies, the 4
+     survives, and your own creature survives (one-sided)
   K  Gyre, X = 7: every pod creature dies
   L  PROFOUND JOURNEY: Sol Ring and a Mountain in the graveyard -- Sol Ring
      returns, the Mountain stays
@@ -36,7 +36,7 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   `damage_single` ignores `target`                  -> E
   REBOUND is empty                                  -> M
   `reanimation_target` finds nothing                -> L, M, O
-  `gyre_share` is always 1                          -> J
+  `gyre_x` is always 99                             -> J
   `enters_battlefield` puts the card down, no ETBs  -> O
 
 UNMUTATED (§0z15): B, D, H, I and K have no seam of their own here -- the
@@ -51,11 +51,8 @@ import edhmc.engine as EN
 import edhmc.lorehold as L
 import edhmc.opponents as OPP
 from edhmc.decks import lorehold_v17 as LM
-from edhmc.experiment import DEFAULT_CFG, POD_PRE_V4
-
-# Written on the pod before §0z140 and pinning that pod's mechanism: the
-# old pod named, so POD_V4 becoming the default does not move it.
-DEFAULT_CFG = dict(DEFAULT_CFG, **POD_PRE_V4)
+from edhmc.experiment import DEFAULT_CFG
+from tests import _pod as P
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -96,14 +93,14 @@ def filler(n):
 
 
 def game(**cfg):
-    g = L.LoreholdGame(list(DECK), CMD, dict(DEFAULT_CFG, **cfg), 1)
+    g = P.quiet(L.LoreholdGame(list(DECK), CMD, dict(DEFAULT_CFG, **cfg), 1))
     g.board = L.Board()
     g.hand, g.graveyard, g.dream_exile = [], [], []
     g.library = filler(20)
-    g.turn = 1                      # before the pod's counterspells start
+    g.turn = 1
     g.treasures = 0
     for o in g.opponents:
-        o.life, o.alive, o.creatures = 40.0, True, 0.0
+        o.life = 40.0
     return g
 
 
@@ -135,7 +132,7 @@ def run_cases():
     L.apply_spell_effects(g, FURY)
     toks = [p for p in g.board if p.is_token]
     g2 = game()
-    g2.opponents[0].life, g2.opponents[0].alive = 0.0, False
+    P.out(g2, 0)
     L.apply_spell_effects(g2, FURY)
     check("C Furygale: six 3/3 unsick fliers; four with one opponent dead",
           (len(toks), {(p.card.power, p.card.toughness, p.card.flying,
@@ -189,18 +186,18 @@ def run_cases():
     g = game()
     g.graveyard.extend(sorceries(3))
     for o in g.opponents:
-        o.creatures = 4.0
+        P.field(o, P.body(3, 3), P.body(4, 4))
     mine = EN.Permanent(card=MONK, sick=False)
     g.board.append(mine)
     L.apply_spell_effects(g, GYRE)
-    check("J Gyre, X = 3 of 6: half of each pod board, yours spared",
-          (tuple(o.creatures for o in g.opponents), mine in g.board),
-          ((2.0, 2.0, 2.0), True))
+    check("J Gyre, X = 3: the 3s die, the 4s live, yours spared",
+          ([[b.toughness for b in o.bodies] for o in g.opponents],
+           mine in g.board), ([[4], [4], [4]], True))
 
     g = game()
     g.graveyard.extend(sorceries(7))
     for o in g.opponents:
-        o.creatures = 4.0
+        P.field(o, P.body(4, 4), P.body(7, 7))
     L.apply_spell_effects(g, GYRE)
     check("K Gyre, X = 7: every pod creature dies",
           tuple(o.creatures for o in g.opponents), (0.0, 0.0, 0.0))
@@ -263,8 +260,8 @@ MUTATIONS = [
     ("REBOUND is empty", L, "REBOUND", lambda _o: frozenset(), {"M"}),
     ("`reanimation_target` finds nothing", L, "reanimation_target",
      lambda _o: (lambda g: None), {"L", "M", "O"}),
-    ("`gyre_share` is always 1", OPP, "gyre_share",
-     lambda _o: (lambda g: 1.0), {"J"}),
+    ("`gyre_x` is always 99", OPP, "gyre_x",
+     lambda _o: (lambda g: 99), {"J"}),
     ("`enters_battlefield` puts the card down, no ETBs", L,
      "enters_battlefield", _no_etb, {"O"}),
 ]

@@ -45,7 +45,7 @@ Three opponents voting as a bloc is close to a worst case: real tables are not
 coordinated, players vote for what benefits them, and a table that has not
 identified you as the threat often votes with you. Any card whose evaluation
 swings on this knob must be reported with the knob said out loud -- the same
-rule `Card.indestructible` and `destroy_share` already carry.
+rule every judgement knob carries.
 
 VOTE COUNTS. You get one vote, plus one for each source of an extra:
 

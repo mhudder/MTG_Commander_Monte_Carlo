@@ -81,7 +81,6 @@ import sys
 import edhmc.engine as E
 import edhmc.karlov as K
 import edhmc.opponents as OPP
-import edhmc.shilgengar as S
 import edhmc.tivit as T
 from edhmc.engine import Card, Permanent
 from edhmc.experiment import DEFAULT_CFG, POD_PRE_COMBAT
@@ -91,6 +90,7 @@ from edhmc.experiment import DEFAULT_CFG, POD_PRE_COMBAT
 # test_pod_hold_back and test_predicted_bodies.
 PRE_COMBAT_CFG = dict(DEFAULT_CFG, **POD_PRE_COMBAT)
 from edhmc.pending import build_pending
+from tests import _pod as P
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -125,12 +125,13 @@ def named(deck, name):
 def game(cls=K.KarlovGame, deck=KARLOV, opp_creatures=7.0, opp_life=1e9,
          turn=5, **kw):
     lst, cmd = deck
-    g = cls(list(lst), cmd, cfg(**kw), 3)
+    g = P.quiet(cls(list(lst), cmd, cfg(**kw), 3))
     g.opening_hand()
     g.board = E.Board()
     g.turn = turn
     for o in g.opponents:
-        o.life, o.creatures = float(opp_life), opp_creatures
+        o.life = float(opp_life)
+        P.field(o, *[P.body(2, 2)] * int(opp_creatures))
     return g
 
 

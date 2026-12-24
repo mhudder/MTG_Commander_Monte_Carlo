@@ -1,44 +1,32 @@
 """THE POD'S OTHER PERMANENTS AS OBJECTS (queue item 62, §0z344).
 
-Each opponent's artifacts, enchantments and planeswalkers are cards of its own
-library (`decks/_pod_permanents.py`, GENERATED from what Commander decks
-play): drawn on the turn the shuffle says, cast for their real cost from the
-same mana as its creatures, kept on the battlefield, doing what their text
-does for it each turn, and gone when something destroys them. Its mana rocks
+Each opponent's artifacts, enchantments and planeswalkers are cards of its
+deck (`pod_decks`): cast for their cost, kept on the battlefield, doing what
+their text does for it, and gone when something destroys them. Its mana rocks
 are the same objects: one that leaves takes its mana along.
-
-`opponents.py` calls in here at one place per step and keeps the turn's
-order; everything is off with `pod_permanents` False, bit for bit.
 
 THE JUDGEMENTS, said out loud. A repeating trigger ("whenever ...") goes off
 once on each of its controller's turns, never more, so an engine is worth its
-upkeep-trigger twin; a planeswalker is a card a turn; a card drawn is one
-more roll of that turn's interaction (§0z291's rule); nothing of the pod's
+upkeep-trigger twin; a planeswalker is a card a turn; nothing of the pod's
 that reads as "other" does anything for it. NOT MODELLED: your creatures
-attacking the pod's planeswalkers, haste and hexproof from boots, colour
-identity (each card is drawn as often as a random deck plays it), and an
+attacking the pod's planeswalkers without their text, and an
 Equipment's or Aura's bonus while its creature blocks: it is read on its
 controller's own attacks, a floor on the pod.
 
-CRN: the cards and their order come from the opponent's own streams before
-the game, so both legs meet the same ones; what is cast depends on its mana.
 """
-import bisect
-import itertools
-import random
 
 import edhmc.opponents as OPP
 import edhmc.pod_statics as SX
 from edhmc import pod_decks as PD
 from edhmc import pod_tricks as TR
 from edhmc import pod_wins as W
-
-# What a card of the pod's library is to `opponents.land_drops`: a string, so
-# every rule there reads it as before, that also says which card it is.
-
+from edhmc.decks._pod_bodies import POWER_PER_MANA
+from edhmc.decks._pod_mana import POD_LANDS
+from edhmc.decks._pod_permanents import EQUIP_COST, NONBASIC_LANDS
 
 class LibCard(str):
-    """"rock" or "other" with the census row it stands for."""
+    """A card of a library being dealt, as `opponents._opening` reads it --
+    "land", "rock", "ramp" or "other" -- with the card it stands for."""
     def __new__(cls, kind, row):
         s = super().__new__(cls, kind)
         s.row = row
@@ -63,108 +51,33 @@ class PodPerm:
 ENGINES = frozenset({"draw", "walker", "treasure", "tokens", "drain",
                      "anthem", "tax"})
 LETTER = {"Artifact": "A", "Enchantment": "E", "Planeswalker": "P"}
-ORDERS = 64                             # shuffles of the cards, by `suite`
-_TABLE = {}
-
-
-def on(cfg) -> bool:
-    return bool(OPP.pod_knob(cfg, "pod_permanents")
-                and OPP.pod_knob(cfg, "pod_mana"))
-
-
-def table() -> dict:
-    """The census as running totals of copies per deck, rocks and the rest
-    apart, in `ORDERS` shuffled orders of the cards. Built once."""
-    if not _TABLE:
-        from edhmc.decks import _pod_permanents as C
-        for key, keep in (("rock", lambda r: r[2] == "mana"),
-                          ("other", lambda r: r[2] != "mana")):
-            cards = [(n / C.DECKS_COUNTED, r) for n, r in C.PERMANENTS
-                     if keep(r)]
-            r, orders = random.Random(344), []
-            for _ in range(ORDERS):
-                r.shuffle(cards)
-                orders.append((list(itertools.accumulate(
-                    n for n, _row in cards)), [row for _n, row in cards]))
-            _TABLE[key] = orders
-    return _TABLE
-
-
-def suite(r, kind) -> list:
-    """One deck's cards of this kind: ONE random point and every whole copy
-    past it, down a shuffled list of the cards, so each card is in as many of
-    the decks drawn as of the decks counted, never twice (a rock in 84% of
-    decks was twice in 7% of them with a random point per copy), and the size
-    of the suite is a real deck's."""
-    ends, rows = table()[kind][r.randrange(ORDERS)]
-    out, u = [], r.random()
-    while u < ends[-1]:
-        out.append(LibCard(kind, rows[bisect.bisect_right(ends, u)]))
-        u += 1.0
-    return out
-
-
-def library(cfg, seed, i, template) -> list:
-    """`opponents.pod_library_template` with opponent `i`'s own cards in it:
-    its rocks in place of the census's median four, its other permanents in
-    place of as many cards the model does not name."""
-    if not on(cfg):
-        return template
-    r = random.Random((seed * 1000003) ^ (0x9E3A1 + 7919 * i))
-    rocks, perms = suite(r, "rock"), suite(r, "other")
-    keep = [c for c in template if c != "rock"]
-    others = keep.count("other") - len(perms) + template.count("rock") - len(
-        rocks)
-    return ([c for c in keep if c == "land"] + rocks
-            + [c for c in keep if c == "ramp"] + perms + ["other"] * others)
 
 
 # --------------------------------------------------------------------------
 # Its turn
 # --------------------------------------------------------------------------
-def untap(g, o) -> float:
-    """At its untap step: the cards it has drawn since, and the rocks its
-    mana row casts this turn, come in. Returns the mana missing from that
-    row: rocks you destroyed, or tapped for a turn."""
-    if not on(g.cfg):
-        return 0.0
-    t = OPP.pod_turn(g)
-    while o.perm_turn < t:
-        o.perm_turn += 1
-        o.perm_hand += [PodPerm(c.row) for c in o.perm_draws.get(
-            o.perm_turn, ())]
-        for c in o.rock_casts.get(o.perm_turn, ()):
-            o.perms.append(PodPerm(c.row))
-            o.rocks_new += 1
-    short, o.rocks_tapped = o.mana_lost + o.rocks_tapped, 0.0
-    return short
-
-
 def upkeep(g, i) -> None:
     """What its permanents give it this turn, and the rocks its row cast are
     heard as spells. The cards they draw are played in main phase 1
     (`play_drawn`)."""
     o = g.opponents[i]
-    if not on(g.cfg) or not o.alive:
+    if not o.alive:
         return
-    drain = made = 0
-    o.engine_cards = 0
-    real = o.deck is not None
-    if real:
-        PD.upkeep(g, i)
+    drain = made = drawn = 0
+    PD.upkeep(g, i)
     for p in list(o.perms):
-        if real and PD.has_text(g, p):       # its own text did it, above
+        if PD.has_text(g, p):       # its own text did it, above
             continue
         if p.role in ("draw", "walker"):
-            o.engine_cards += 1
+            drawn += 1
         elif p.role == "treasure":
             made += p.a
         elif p.role == "drain":
             drain += p.a
-        elif p.role == "tokens" and OPP.pod_bodies_on(g):
+        elif p.role == "tokens":
             _token(g, o, p)
-    if real and o.engine_cards:
-        PD.draw(g, o, o.engine_cards)
+    if drawn:
+        PD.draw(g, o, drawn)
     if made:
         o.treasures += made
         o.mana_left += made
@@ -196,73 +109,10 @@ def _drain(g, o, n) -> None:
 
 def _token(g, o, p) -> None:
     """A creature token of the size its maker prints, beside its cards."""
-    if len(OPP.pod_bodies(g, o)) >= OPP.board_cap(g, o) or p.b <= 0:
+    if p.b <= 0:
         return
     g.m["pod_perm_tokens"] += 1
     OPP.pod_token(g, o, "Token", p.a, p.b, n=SX.tokens(o, 1))  # §0z347
-
-
-def heard_rocks(g, o) -> None:
-    """The rocks its row cast this turn are spells (601.2i)."""
-    n, o.rocks_new = o.rocks_new, 0
-    for p in o.perms[len(o.perms) - n:] if n else ():
-        g.m["pod_rocks_cast"] += 1
-        OPP.pod_cast(g, o, "rock", p)
-
-
-def play_drawn(g, i) -> None:
-    """The cards its engines drew: each one more roll of this turn's
-    interaction (`opponents.play_extra`). From its third turn, as its own
-    removal is."""
-    o = g.opponents[i]
-    n, o.engine_cards = getattr(o, "engine_cards", 0), 0
-    n *= g.cfg.get("pod_engine_cards", 1.0)
-    if OPP.pod_turn(g) < 3 or not o.alive:
-        return
-    for k in range(int(n + 1e-9)):
-        if g.result is not None:
-            return
-        g.m["pod_engine_cards_played"] += 1
-        OPP.play_extra(g, i, f"pod_engine{i}")
-
-
-def develop(g, o, reserve=0.0, least=0.0) -> None:
-    """Main phase 2: it casts the permanents in its hand that cost at least
-    `least`, dearest first, from the mana above `reserve` and, as before its
-    creatures, what it keeps up for your turn (`opponents.answer_reserve`)."""
-    if not o.perm_hand:
-        return
-    reserve += kept_up(g, o)
-    for p in sorted(o.perm_hand, key=lambda p: -p.mv):
-        if p.mv < least or p.mv > o.mana_left - reserve + 1e-9:
-            continue
-        o.perm_hand.remove(p)
-        g.m["pod_perms_cast"] += 1
-        if p.mv > 0:
-            OPP.pod_spend(g, o, float(p.mv), "perm", floor=reserve, piece=p)
-        else:
-            OPP.pod_cast(g, o, "perm", p)
-        if p.role == "spent":
-            continue
-        o.perms.append(p)
-        if p.role == "mana":                  # a rock back from its hand
-            o.mana_lost -= p.a
-            o.mana_left += p.a
-
-
-def kept_up(g, o) -> float:
-    return (OPP.answer_reserve(g, o)
-            if OPP.pod_knob(g.cfg, "pod_gate_reserve") else 0.0)
-
-
-def dearest_body(g, o) -> float:
-    """The mana value of the creature it would cast next, 0 for none: a
-    permanent that costs as much goes first, a cheaper one waits."""
-    if not isinstance(o.body_pool, OPP.BodyPool) or not OPP.pod_bodies_on(g):
-        return 0.0
-    plan = OPP.curve_plan(g, o, o.next_body, 1,
-                          o.mana_left - kept_up(g, o))
-    return float(o.body_pool[plan[0] % len(o.body_pool)].mv) if plan else 0.0
 
 
 def body_shift(g, o, extra=None) -> tuple:
@@ -285,12 +135,11 @@ def body_shift(g, o, extra=None) -> tuple:
     for p in o.perms:
         if p.role == "anthem":
             dp, dt = dp + p.a, dt + p.b
-    if o.deck is not None and PD.text_on(g, "creature"):      # a lord, §0z349
-        for b in o.bodies:
-            if b.card is not None and "static" in b.card.effects:
-                for e in b.card.effects["static"]:
-                    if e[0] == "anthem":
-                        dp, dt = dp + e[1], dt + e[2]
+    for b in o.bodies:
+        if b.card is not None and "static" in b.card.effects:
+            for e in b.card.effects["static"]:
+                if e[0] == "anthem":
+                    dp, dt = dp + e[1], dt + e[2]
     return SX.Shift(dp, dt, SX.rules(o, g, extra))
 
 
@@ -301,14 +150,13 @@ def armed(g, o, bodies, combat) -> list:
     whose creature is gone goes with it (704.5m)."""
     if not o.perms or not combat:
         return bodies
-    from edhmc.decks._pod_permanents import EQUIP_COST
     best = max(combat, key=lambda k: bodies[k].power)
     out = bodies
     for p in list(o.perms):
         if p.role not in ("equip", "aura") or not (p.a or p.b):
             continue
         at = next((k for k, b in enumerate(bodies) if b is p.on), None)
-        kws = SX.wear(p) if o.deck is not None and o.deck.statics else None
+        kws = SX.wear(p) if o.deck.statics else None
         if at is None:
             if p.role == "aura" and p.on is not None:
                 leave(g, o, p, "dies")
@@ -341,17 +189,12 @@ def leave(g, o, p, fate) -> bool:
             return False
         fate = "dies"
     o.perms.remove(p)
-    if p.on is not None and o.deck is not None:
+    if p.on is not None:
         o.deck.worn += 1                       # what it granted is gone
     p.on = None
-    if p.role == "mana":
-        o.mana_lost += p.a
-    if o.deck is not None:                                    # §0z348
-        PD.perm_left(g, o, p, fate)
-    elif fate == "hand":
-        o.perm_hand.append(p)
+    PD.perm_left(g, o, p, fate)
     if (p.role == "anthem" or p.card is not None and any(
-            s[0] == "lord" for s in p.card.statics)) and OPP.pod_bodies_on(g):
+            s[0] == "lord" for s in p.card.statics)):
         OPP.kill_pod_bodies(g, o, lambda b: b.toughness <= 0)
     if fate == "dies":
         hook = getattr(g, "on_pod_permanent_died", None)
@@ -362,12 +205,8 @@ def leave(g, o, p, fate) -> bool:
 
 def worth(mv) -> float:
     """A permanent in the wipe gate's unit, a creature's power: what its mana
-    would have bought as one (the census's power per mana)."""
-    if "power" not in _TABLE:
-        from edhmc.decks._pod_bodies import BODIES
-        _TABLE["power"] = (sum(n * r[1] for n, r in BODIES)
-                           / sum(n * r[0] for n, r in BODIES))
-    return _TABLE["power"] * mv
+    would have bought as one."""
+    return POWER_PER_MANA * mv
 
 
 def _your_worth(g, letters) -> float:
@@ -384,7 +223,7 @@ def modes(g, card) -> str:
     the noncreature modes the pilot adds: each whose toll on the pod beats
     yours by the wipe gate's own ratio (`wipe_threshold`). Read once for one
     casting (`g.wipe_modes`, set as it resolves)."""
-    if card is None or card.name != "Farewell" or not on(g.cfg):
+    if card is None or card.name != "Farewell":
         return ""
     held = getattr(g, "wipe_modes", None)
     if held is not None:
@@ -401,8 +240,6 @@ def modes(g, card) -> str:
 def swept(g, card, scope, x=None) -> list:
     """(opponent, permanent) for each one this sweeper's text takes, by
     `opponents.wipe_takes`'s scopes."""
-    if not on(g.cfg):
-        return []
     letters = modes(g, card)
 
     def goes(p):
@@ -422,8 +259,6 @@ def swept(g, card, scope, x=None) -> list:
 
 def sweep(g, card, scope, x=None) -> int:
     """Your sweeper takes them. Returns how many left."""
-    if not on(g.cfg):
-        return 0
     if card is not None and OPP.wipe_exiles(g, card):
         fate = "exile"
     else:
@@ -437,8 +272,7 @@ def sweep(g, card, scope, x=None) -> int:
 def gate(g, card) -> tuple:
     """What this sweeper takes besides creatures, (theirs, yours), in the
     wipe gate's unit (`wipe_gate_perms`)."""
-    if (card is None or not on(g.cfg)
-            or not g.cfg.get("wipe_gate_perms", True)):
+    if (card is None or not g.cfg.get("wipe_gate_perms", True)):
         return 0.0, 0.0
     scope = OPP.own_wipe_scope(g, card)
     theirs = sum(worth(p.mv) for _o, p in swept(g, card, scope))
@@ -458,7 +292,7 @@ def answer_perm(g, reach, anything=False):
     (`answer_permanents`: "engines", `ENGINES`; "all", any; "off").
     `anything`: this answer costs no card, so any will do (§0z347)."""
     policy = g.cfg.get("answer_permanents", "engines")
-    if not on(g.cfg) or policy == "off":
+    if policy == "off":
         return None
     if anything:
         policy = "all"
@@ -467,7 +301,7 @@ def answer_perm(g, reach, anything=False):
     for i, o in enumerate(g.opponents):
         if not o.alive:
             continue
-        if "Creature" in reach.types and o.deck is not None:  # §0z349
+        if "Creature" in reach.types:  # §0z349
             for b in OPP.pod_bodies(g, o):
                 hot = W.hot(g, o, b)                             # §0z374
                 if ((policy != "all" and not hot
@@ -528,32 +362,11 @@ def answered(g, name, reach, anything=False) -> bool:
     return True
 
 
-def rival_ae(g, opp, others, rolls) -> None:
-    """The artifact and enchantment removal `opp` aimed at a rival takes that
-    rival's dearest such permanent; a sweeper, every one of every rival's."""
-    if not on(g.cfg):
-        return
-    pool = [(p.mv, -k, o, p) for k, o in enumerate(others) for p in o.perms
-            if p.types != "P"]
-    if not pool:
-        return
-    sweeper = opp.bracket >= 3 and rolls[4] < 0.20
-    fate = OPP.pod_answer_fate(g, "wipe" if sweeper else "ae", rolls[7])
-    if not sweeper:
-        pool = [max(pool, key=lambda t: t[:2])]
-    for _mv, _k, o, p in pool:
-        g.m["pod_perms_lost_to_pod"] += leave(g, o, p, fate)
-
-
 def destroy_land(g, nonbasic) -> bool:
     """Your "destroy target land" (or nonbasic land) at the opponent with the
-    most lands: a source fewer for the rest of the game
-    (`Opponent.lands_lost`). A nonbasic is there in its share of a real
+    most lands: a source fewer for the rest of the
+    game. A nonbasic is there in its share of a real
     deck's lands."""
-    from edhmc.decks import _pod_mana as M
-    from edhmc.decks import _pod_permanents as C
-    if not on(g.cfg):
-        return False
     t = OPP.pod_turn(g) - 1
     best = max(OPP.living(g), key=lambda o: OPP.pod_lands(g, o, t),
                default=None)
@@ -561,10 +374,10 @@ def destroy_land(g, nonbasic) -> bool:
         return False
     n = OPP.pod_lands(g, best, t)
     if nonbasic:
-        n = int(n * C.NONBASIC_LANDS / M.POD_LANDS)
+        n = int(n * NONBASIC_LANDS / POD_LANDS)
     if n < 1:
         return False
-    OPP.RZ.one_lost(g, best)
+    OPP.RZ.lose(g, best)
     g.m["pod_lands_destroyed"] += 1
     return True
 
@@ -572,16 +385,12 @@ def destroy_land(g, nonbasic) -> bool:
 def spare_permanent(g, o):
     """What `o` sacrifices when it must lose a nontoken permanent of its
     choice: its cheapest one that does nothing for it, or None."""
-    if not on(g.cfg):
-        return None
     return min((p for p in o.perms if p.role == "other"),
                key=lambda p: p.mv, default=None)
 
 
 def sacrifice_body(g, o) -> bool:
     """`o` sacrifices its smallest creature. Whether it had one."""
-    if not OPP.pod_bodies_on(g):
-        return False
     bodies = OPP.pod_bodies(g, o)
     if not bodies:
         return False
@@ -605,7 +414,7 @@ def torment(g, x) -> None:
             p = spare_permanent(g, o)
             if p is None and doomed:
                 p = min(o.perms, key=lambda p: p.mv, default=None)
-            if o.deck is not None and (p is None or p.role != "other") \
+            if (p is None or p.role != "other") \
                     and PD.discard(g, o):                     # §0z348
                 pass
             elif p is not None:
@@ -620,8 +429,7 @@ def torment(g, x) -> None:
 
 def tap_rocks(g, o) -> None:
     """Its rocks are tapped through its next untap step."""
-    if on(g.cfg):
-        o.rocks_tapped = float(sum(p.a for p in o.perms if p.role == "mana"))
+    o.rocks_tapped = float(sum(p.a for p in o.perms if p.role == "mana"))
 
 
 # --------------------------------------------------------------------------
@@ -645,7 +453,7 @@ def walker_attack(g, o, group, scale=1.0, cmdr=None):
     A5). It still does what every other attacker does: the defending player
     blocks it as before. (walker, the ids of the attackers sent), or None. A
     commander aimed at the player goes at the player."""
-    if not group or not on(g.cfg) or not g.cfg.get("attack_pod_walkers", True):
+    if not group or not g.cfg.get("attack_pod_walkers", True):
         return None
     if sum(g.power_of(p) for p in group) * scale >= o.life:
         return None
@@ -695,7 +503,7 @@ def open_defenders(alive) -> list:
 def affordable(g, attackers) -> list:
     """The attackers you can send: all, unless every living opponent taxes
     them; then the strongest your untapped mana pays for (508.1a, 508.1j)."""
-    if not attackers or not on(g.cfg):
+    if not attackers:
         return attackers
     alive = OPP.living(g)
     if not alive or any(not tax_of(o) for o in alive):

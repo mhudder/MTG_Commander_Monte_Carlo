@@ -50,20 +50,14 @@ import sys
 import edhmc.engine as EN
 import edhmc.rendmaw as RM_
 import edhmc.opponents as OPP
+import edhmc.pod_decks as PD
 import edhmc.tivit as T
+from tests import _pod as P
 from edhmc.decks import karlov_v2 as KM
 from edhmc.decks import lorehold_v17 as LM
 from edhmc.decks import rendmaw_v12 as RM
 from edhmc.decks import tivit_v1 as TM
 from edhmc.experiment import DEFAULT_CFG
-
-# §0z243: THE POD BEFORE ITEM 50'S FLIP, NAMED. This file pins a mechanism
-# that is not the pod's mana, on opponents set up by hand with none; under
-# the flipped pod its event would be gated by that mana instead. Set after
-# the flip, no expectation changed; the mana model's own tests are
-# tests/test_pod_*.py.
-from edhmc.experiment import POD_PRE_ITEM50 as _PRE_ITEM50  # noqa: E402
-DEFAULT_CFG = dict(DEFAULT_CFG, **_PRE_ITEM50)
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -84,6 +78,8 @@ def find(module, name):
 
 
 def ready(g):
+    """Emptied opponents, three 3/3 creatures each."""
+    P.quiet(g)
     g.board = EN.Board()
     g.hand, g.graveyard = [], []
     g.library = [EN.Card(name=f"L{i}", types=frozenset({"Creature"}))
@@ -91,7 +87,8 @@ def ready(g):
     g.turn = 6
     g.your_life = 40.0
     for o in g.opponents:
-        o.life, o.creatures, o.alive, o.counters_left = 40.0, 3.0, True, 0
+        o.life, o.alive = 40.0, True
+        P.field(o, *[P.body(3, 3)] * 3)
     return g
 
 
@@ -165,20 +162,19 @@ def run_cases():
     lands(g, TM, "Island", 2)
     mine = body(g, 5.0)
     g.hand = [counter]
-    g.opp_rolls = [[[0.0] * OPP.N_SLOTS for _ in g.opponents]
-                   for _ in range(30)]
-    OPP.board_wipe(g, g.opponents[0], g.opp_rolls[6][0])
+    PD.sweep(g, g.opponents[0], P.CARD["Wrath of God"].data, [0.0] * 8,
+             "Wrath of God")
     check("E a countered wrath never resolves: nobody's creatures die",
-          (mine in g.board, [o.creatures for o in g.opponents],
+          (mine in g.board, [len(o.bodies) for o in g.opponents],
            g.m["wipes_countered"]),
-          (True, [3.0, 3.0, 3.0], 1))
+          (True, [3, 3, 3], 1))
 
     path = find(KM, "Path to Exile")
-    # The pod's real decks here: your answer takes a creature of theirs.
-    g = tgame(pod_real_decks=True, pod_mana=True, answer_permanents="all")
+    g = tgame(answer_permanents="all")
     lands(g, TM, "Plains", 1)
-    o = g.opponents[2]
-    o.bodies, o.body_tapped, o.creatures = [OPP.PodBody(3, 3)], [False], 1.0
+    for x in g.opponents[:2]:
+        P.field(x)
+    o = P.field(g.opponents[2], P.body(3, 3))
     g.hand = [path]
     OPP.end_step_answers(g)
     check("G the end of the round: Path at a creature that is out",

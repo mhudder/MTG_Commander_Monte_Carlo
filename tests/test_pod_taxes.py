@@ -15,16 +15,17 @@ after its turn's spending and the mana it keeps up for yours
 (`opponents.pod_spare`).
 
 Each case drives `opponents.pod_cast` / `settle_pod_taxes` (or the engine
-function that reads them) on a tivit game with `pod_mana` on, opponent 0
-holding the mana the case names and no counterspell left unless it says.
+function that reads them) on a tivit game with emptied opponents, opponent 0
+holding the mana the case names and no counterspell unless it says.
 
 CASES
   A  Rhystic, opponent 0's OWN turn, two spells, 1 left over at its end
      step: it pays for one; you are owed one draw
   B  Rhystic on YOUR turn: with nothing left over you are owed the draw at
      once (B1); with 3 left over it pays, and has 2 (B2)
-  C  the mana it keeps up is not left over: a counterspell left (its cost,
-     2, kept up) and 2 untapped -- it cannot pay, you are owed the draw
+  C  the mana it keeps up is not left over: a Counterspell in hand (its
+     cost, 2, kept up from six lands) and 2 untapped -- it cannot pay, you
+     are owed the draw
   D  Tithe at its end step: 3 left over pays the {2} and has 1 (D1); 1
      left over does not, you are owed a Treasure (D2); Tithe and one
      Rhystic trigger on 2 left over -- Tithe's draw step comes first, so
@@ -32,9 +33,6 @@ CASES
   E  Monologue Tax: the second spell of a turn owes a Treasure, the third
      does not; a second spell on a NEW turn owes another
   F  `engine.tithe_treasures` hands over what is owed, then nothing
-  G  `pod_mana` off is the flat rates: Tithe one a living opponent (3),
-     Monologue Tax `monologue_tax_rate` (2) (the cards' own switches,
-     `tithe_from_pod` and `monologue_from_pod`, went in Stage 3.4, §0z335)
   H  Mind's Eye, azusa, at an opponent's upkeep: an untapped Forest pays
      {1} and you draw (H1); everything tapped, no draw (H2)
   J  a TAX is not a spell: `pod_spend(..., "tax")` triggers no Rhystic
@@ -47,9 +45,9 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   a tax counts as a spell (POD_SPELL_KINDS + tax)  -> J
   what is owed is never cleared (take_owed keeps it) -> F
 
-UNMUTATED (§0z15): B1, D2, E, G and H; E and H are their own rules (the
-second-spell count, your own mana), G the old rates, B1 and D2 cases where
-nothing is paid under every rule here.
+UNMUTATED (§0z15): B1, D2, E and H; E and H are their own rules (the
+second-spell count, your own mana), B1 and D2 cases where nothing is paid
+under every rule here.
 """
 import sys
 
@@ -59,9 +57,7 @@ import edhmc.opponents as O
 import edhmc.tivit as TI
 from edhmc.decks import azusa_v1 as AV, lorehold_v17 as LV, tivit_v1 as TV
 from edhmc.experiment import DEFAULT_CFG
-
-# These cases set the pod's board by hand: a pod with no deck (§0z348).
-DEFAULT_CFG = dict(DEFAULT_CFG, pod_real_decks=False)
+from tests import _pod as P
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -80,15 +76,14 @@ def card(module, name):
 
 def game(*names, mana=0.0, seat=None, **cfg):
     deck, cmd = TV.build()
-    g = TI.TivitGame(list(deck), cmd,
-                     {**DEFAULT_CFG, "pod_mana": True, **cfg}, 1)
+    g = P.quiet(TI.TivitGame(list(deck), cmd, {**DEFAULT_CFG, **cfg}, 1))
     g.board = EN.Board()
     g.hand, g.graveyard = [], []
     g.turn = 6
     g.pod_seat = seat
     for o in g.opponents:
-        o.mana_left, o.counters_left = mana, 0
-        o.held_rolls = None
+        o.mana_left = mana
+        o.deck.drew = 1                      # its draw step's card
     for n in names:
         mod = LV if n == "Smothering Tithe" else TV
         g.board.append(EN.Permanent(card(mod, n), sick=False))
@@ -117,7 +112,7 @@ def run_cases():
           (O.pod_owed(g)["rhystic"], o.mana_left), (0, 2.0))
 
     g, o = game("Rhystic Study", mana=2.0)
-    o.counters_left = 1
+    P.holds(o, "Counterspell", lands=6, mana=2.0)
     O.pod_cast(g, o, "spot")
     check("C a counterspell's cost kept up is not left over: owed",
           (O.pod_owed(g)["rhystic"], o.mana_left), (1, 2.0))
@@ -152,14 +147,9 @@ def run_cases():
     check("F tithe_treasures hands over what is owed, then nothing",
           [EN.tithe_treasures(g), EN.tithe_treasures(g)], [2, 0])
 
-    g, o = game("Smothering Tithe", "Monologue Tax", pod_mana=False)
-    check("G pod_mana off: the flat rates",
-          [EN.tithe_treasures(g), EN.monologue_treasures(g)], [3, 2])
-
     def azusa(untapped):
         deck, cmd = AV.build()
-        a = AZ.AzusaGame(list(deck), cmd, {**DEFAULT_CFG, "pod_mana": True},
-                         1)
+        a = P.quiet(AZ.AzusaGame(list(deck), cmd, dict(DEFAULT_CFG), 1))
         a.board = EN.Board()
         a.hand, a.graveyard = [], []
         a.turn = 6

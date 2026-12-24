@@ -39,14 +39,7 @@ import edhmc.lorehold as L
 import edhmc.opponents as OPP
 from edhmc.decks import lorehold_v17 as LM
 from edhmc.experiment import DEFAULT_CFG
-
-# §0z243: THE POD BEFORE ITEM 50'S FLIP, NAMED. This file pins a mechanism
-# that is not the pod's mana, on opponents set up by hand with none; under
-# the flipped pod its event would be gated by that mana instead. Set after
-# the flip, no expectation changed; the mana model's own tests are
-# tests/test_pod_*.py.
-from edhmc.experiment import POD_PRE_ITEM50 as _PRE_ITEM50  # noqa: E402
-DEFAULT_CFG = dict(DEFAULT_CFG, **_PRE_ITEM50)
+from tests import _pod as P
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -71,7 +64,7 @@ def game(**cfg):
                          cost={"gen": 1}) for i in range(20)]
     g.turn = 8
     g.m["approach_casts"] = 0
-    return g
+    return P.quiet(g)
 
 
 def share(g):
@@ -83,8 +76,7 @@ def countered(g, card):
     g.counter_rolls = [[[0.95] * len(g.opponents)
                         for _ in range(OPP.N_COUNTER_SLOTS)] for _ in range(40)]
     for o in g.opponents:
-        o.counters_left = 1
-        o._pcache = dict(o.p, counter=1.0)
+        P.holds(o, "Counterspell", lands=2)
     return OPP.countered(g, card, 0)
 
 

@@ -121,7 +121,7 @@ class Game(BaseGame):
         self.beast_active = False
         self.stampede_bonus = 0
         self.creature_died_this_turn = False
-        # Every creature death at the table, yours and (under `pod_bodies`)
+        # Every creature death at the table, yours and
         # the pod's, and where the last end step left the count (§0z132).
         self.table_deaths = 0
         self.deaths_mark = 0
@@ -341,7 +341,7 @@ class Game(BaseGame):
 
     def pod_end_step(self, i: int) -> None:
         """Opponent `i`'s end step, called by
-        `opponents._pod_seat_round` under `pod_bodies` only (§0z132)."""
+        `opponents._pod_seat_round` (§0z132)."""
         deathreap_end_step(self, i)
 
     def pod_upkeep(self, i: int) -> None:
@@ -360,8 +360,8 @@ class Game(BaseGame):
                 self.m["seat_snakes"] += 1
 
     def on_pod_creature_deaths(self, o, n: int) -> None:
-        """`n` of opponent `o`'s creatures died -- an event only under
-        `pod_bodies` (item 24, change 1; `opponents.kill_pod_bodies`). Three
+        """`n` of opponent `o`'s creatures died
+        (`opponents.kill_pod_bodies`). Three
         cards in this list read it, every text verified 2026-10-13:
 
           Blood Artist          "Whenever this creature or ANOTHER creature
@@ -783,12 +783,9 @@ def rendmaw_pod_casts_on(g) -> bool:
     casts (`opponents.pod_cast`) in place of the flat stand-ins -- Arasta's
     per-round `opp_instant_rate` roll and both cards' counterspell hook?
 
-    Needs the pod's mana model, which is the only path to `pod_cast`, and
-    the seat order, which is how a cast knows whose turn it is
-    (`opponents.on_own_turn`). Without either, the flat stand-ins run."""
+    Off, the flat stand-ins run."""
     return (bool(g.cfg.get("rendmaw_pod_casts", True))
-            and g.cfg.get("opponents", True)
-            and OPP.pod_mana_on(g))
+            and g.cfg.get("opponents", True))
 
 
 def pod_cast_heard(g, o, what: str) -> None:
@@ -804,12 +801,8 @@ def pod_cast_heard(g, o, what: str) -> None:
     has no seat there.
 
     ARASTA OF THE ENDLESS WEB: "an instant or sorcery spell" -- a body is a
-    creature spell, so not one. Of the answers,
-    the census's share that are instants or sorceries
-    (`_pod_mana.POD_SPELL_SHARE`, GENERATED; every counterspell is one), rolled
-    on Arasta's own stream: the pod's answer is a count, not a card, so which
-    it was is not known. A real deck's card
-    (§0z359) says it itself.
+    creature spell, so not one; any other
+    card says it itself (§0z359).
 
     `pod_casts_heard` counts the casts that met either card on the
     battlefield, only under the switch: the reach of §0z284's identity."""
@@ -823,11 +816,8 @@ def pod_cast_heard(g, o, what: str) -> None:
     if march and not OPP.on_own_turn(g, o):
         march_elephant(g)
     if arasta:
-        from edhmc.decks._pod_mana import POD_SPELL_SHARE
         card = getattr(o, "cast_card", None)
-        share = (POD_SPELL_SHARE.get(what, 0.0) if card is None
-                 else 2.0 * bool({"I", "S"} & set(card.types)))    # it is one
-        if share > 0 and EN.crn_random(g, "arasta_pod") < share:
+        if card is not None and {"I", "S"} & set(card.types):
             g.m["arasta_pod_spiders"] += 1
             arasta_spider(g)
 
@@ -1541,10 +1531,9 @@ def meathook_etb(g, card, x) -> None:
     end of turn." (Scryfall, 2026-11-22.) Item 45, §0z248, `meathook_x`.
 
     The pod's side the way Massacre Wurm's -2/-2 is (`minus_two_pod`):
-    under `pod_bodies` every body of toughness X or less dies, each a death
+    every body of toughness X or less dies, each a death
     event (Meathook's "you gain 1", Blood Artist), (`wipe_permanents`,
-    scope "minus_x"). Off
-    `pod_bodies` the pod's side is nothing, as for the Wurm. Your side: each
+    scope "minus_x"). Your side: each
     creature of toughness X or less dies in ONE event (`simultaneous`, CR
     603.10a) -- -X/-X is not destruction, so indestructible never saves
     (`destroy(..., destroys=False)`) -- and Meathook, on the battlefield,
@@ -1554,11 +1543,10 @@ def meathook_etb(g, card, x) -> None:
     g.m["meathook_x"] += x
     if x <= 0:
         return
-    if OPP.pod_bodies_on(g):
-        OPP.wipe_permanents(g, card, scope="minus_x", x=x)
-        for o in OPP.living(g):
-            g.m["meathook_pod_killed"] += OPP.kill_pod_bodies(
-                g, o, lambda b: b.toughness <= x)
+    OPP.wipe_permanents(g, card, scope="minus_x", x=x)
+    for o in OPP.living(g):
+        g.m["meathook_pod_killed"] += OPP.kill_pod_bodies(
+            g, o, lambda b: b.toughness <= x)
     victims = [p for p in g.board if EN.is_battlefield_creature(g, p)
                and g.toughness_of(p) <= x]
     with OPP.simultaneous(g):
@@ -1853,17 +1841,6 @@ def activations(g: Game):
     if early:
         village_rites(g, units)
 
-    # Deathreap Ritual: a card at EACH end step where a creature died. Four
-    # end steps a round in a four-player game, and creatures die constantly.
-    # Under `pod_bodies` it is read at the real end steps instead
-    # (`deathreap_end_step`, §0z132); this is the old reading, kept as it
-    # was so every table that measured it reproduces.
-    if (g.has("Deathreap Ritual") and g.creature_died_this_turn
-            and not OPP.pod_bodies_on(g)):
-        g.draw(1 + sum(1 for i in range(3)
-                       if EN.crn_random(g, f"deathreap{i}")
-                       < g.cfg.get("opp_death_rate", 0.55)))
-
     if early:
         chef_and_backwoods(g, units)
 
@@ -1875,8 +1852,7 @@ def resolve_wipe_spell(g, card) -> None:
     creature an opponent controls dies" sees the deaths it causes. This
     engine resolves the sweep before the permanent joins `g.board`, so the
     source is named in `g.etb_source` for the length of the sweep, and
-    `on_pod_creature_deaths` counts it (item 24, change 1; the deaths are
-    events only under `pod_bodies`)."""
+    `on_pod_creature_deaths` counts it (item 24, change 1)."""
     g.etb_source = card if card.is_permanent else None
     try:
         OPP.resolve_own_wipe(g, spare_own="onesided" in card.tags, card=card)
@@ -2386,7 +2362,7 @@ def take_turn(g):
 
 
 def deathreap_end_step(g, opp_index=None) -> None:
-    """DEATHREAP RITUAL under `pod_bodies` (§0z132), text verified against
+    """DEATHREAP RITUAL (§0z132), text verified against
     Scryfall 2026-10-13: "Morbid -- At the beginning of each end step, if a
     creature died this turn, you may draw a card."
 
@@ -2403,12 +2379,11 @@ def deathreap_end_step(g, opp_index=None) -> None:
     opponent's turn with no modelled death the old `opp_death_rate` roll
     stands in for it. That overstates a little (it is the TOTAL rate, now
     added to events), and it is why the card is PARTLY MODELLED, not
-    evaluated. Off `pod_bodies` this does nothing: `activations` keeps the
-    old reading."""
+    evaluated."""
     if (opp_index is not None and OPP.pod_turn(g) < 3
             and (g.has("Deathreap Ritual") or g.table_deaths != g.deaths_mark)):
         g.m["early_end_step_acts"] += 1         # §0z185's reach
-    if not OPP.pod_bodies_on(g) or not g.has("Deathreap Ritual"):
+    if not g.has("Deathreap Ritual"):
         g.deaths_mark = g.table_deaths
         return
     died = g.table_deaths > g.deaths_mark

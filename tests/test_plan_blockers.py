@@ -46,6 +46,7 @@ import edhmc.rendmaw as RM_
 import edhmc.opponents as OPP
 from edhmc.decks import rendmaw_v12 as RM
 from edhmc.experiment import DEFAULT_CFG
+from tests import _pod as P
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -62,23 +63,18 @@ def check(label, got, want):
 
 def game(tapped=0, mine=(), **cfg):
     deck, cmd = RM.build()
-    base = dict(DEFAULT_CFG, pod_bodies=True, attacker_deaths=True,
-                you_block=True, block_share=0.6)
-    g = RM_.Game(list(deck), cmd, dict(base, **cfg), random.Random(1),
-                seed_for_pod=1)
+    base = dict(DEFAULT_CFG, attacker_deaths=True, you_block=True,
+                block_share=0.6)
+    g = P.quiet(RM_.Game(list(deck), cmd, dict(base, **cfg), random.Random(1),
+                         seed_for_pod=1))
     g.board = EN.Board()
     g.turn = 6
     g.your_life = 40.0
     g.monarch = False
     o, o1 = g.opponents[0], g.opponents[1]
-    for x in g.opponents[2:]:
-        x.alive, x.life, x.creatures = False, 0.0, 0.0
-    o.life, o.creatures, o.goaded_birds = 4.0, 5.0, 0.0
-    o.body_pool, o.bodies, o.next_body = tuple([TWO] * 5), [], 0
-    OPP.pod_bodies(g, o)
-    o.body_tapped = [i < tapped for i in range(5)]
-    o1.life, o1.creatures, o1.goaded_birds = 40.0, 0.0, 0.0
-    o1.body_pool, o1.bodies, o1.next_body, o1.body_tapped = (), [], 0, []
+    P.out(g, 2)
+    o.life, o1.life = 4.0, 40.0
+    P.field(o, *[TWO] * 5, tapped=range(tapped))
     for c in mine:
         g.board.append(EN.Permanent(card=c, sick=False))
     return g, o

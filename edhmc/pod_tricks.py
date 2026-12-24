@@ -75,7 +75,7 @@ def knobs(cfg) -> frozenset:
 
 
 def has(o, knob) -> bool:
-    return o.deck is not None and knob in o.deck.tricks
+    return knob in o.deck.tricks
 
 
 def _pd():
@@ -85,10 +85,8 @@ def _pd():
 def cards_of(g, o) -> list:
     """The cards of its creatures and permanents whose text is on."""
     PD, out = _pd(), []
-    if PD.text_on(g, "creature"):
-        out += [b.card for b in OPP.pod_bodies(g, o) if b.card is not None]
-    if PD.text_on(g, "perm"):
-        out += [p.card for p in o.perms if p.card is not None]
+    out += [b.card for b in OPP.pod_bodies(g, o) if b.card is not None]
+    out += [p.card for p in o.perms if p.card is not None]
     return out
 
 
@@ -339,8 +337,7 @@ def save_in_combat(g, o, dying, by=None) -> bool:
     """Combat is about to kill these bodies of `o`'s: a protection spell that
     makes them indestructible or phases them out (§0z368, 510.2). Cast once
     blocks are known, so it saves them and changes no damage dealt."""
-    if not dying or not OPP.pod_knob(g.cfg, "pod_saves_in_combat") \
-            or o.deck is None:
+    if not dying or not OPP.pod_knob(g.cfg, "pod_saves_in_combat"):
         return False
     if save(g, o, max(map(stake_of, dying)), "destroy", targeted=False,
             many=len(dying) > 1, by=by) is None:
@@ -375,8 +372,6 @@ def braced(o, card, creature=True) -> bool:
 def spared(g, o, thing, fate, targeted=True, by=None) -> bool:
     """One body or permanent of `o`'s is about to go by `fate`: it is saved,
     or sacrificed first, and the spell finds nothing (608.2b)."""
-    if o.deck is None:
-        return False
     body = isinstance(thing, OPP.PodBody)
     if save(g, o, stake_of(thing), fate, targeted, body, by=by):
         g.m["pod_saved"] += 1
@@ -387,7 +382,7 @@ def spared(g, o, thing, fate, targeted=True, by=None) -> bool:
 def tap(o, k) -> None:
     """Its creature `k` is tapped until its next untap step."""
     o.body_tapped += [False] * (k + 1 - len(o.body_tapped))
-    o.body_tapped[k] = o.body_tapped[k] or True
+    o.body_tapped[k] = True
 
 
 def phase_out(g, o) -> None:
@@ -503,7 +498,7 @@ def pumped_by(o, bodies, e, card, x=0, fight=()) -> list:
 def on_attack(g, o, bodies, ks) -> list:
     """`bodies` with what their attack triggers give them (508.1m: before
     blocks), and their damage doubled where something doubles it."""
-    if o.deck is None or not ks:
+    if not ks:
         return bodies
     fight, out = [bodies[k] for k in ks], bodies
 
@@ -530,12 +525,11 @@ def on_attack(g, o, bodies, ks) -> list:
         return [j for j in ks if EV.fits(whom, EV.of_body(bodies[j]), o)]
     if has(o, "pod_overruns"):
         PD = _pd()
-        if PD.text_on(g, "creature"):
-            for k in ks:
-                c = bodies[k].card
-                for e in c.effects.get("attack", ()) if c is not None else ():
-                    if e[0] == "pump":
-                        give(aimed(e[4], k, c), e, c)
+        for k in ks:
+            c = bodies[k].card
+            for e in c.effects.get("attack", ()) if c is not None else ():
+                if e[0] == "pump":
+                    give(aimed(e[4], k, c), e, c)
         for c in cards_of(g, o):
             for when in ("swing", "attacks"):
                 for told in c.heard.get(when, ()):

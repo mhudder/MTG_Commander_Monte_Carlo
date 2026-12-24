@@ -246,9 +246,6 @@ class TivitGame(BaseGame):
         """Exiled or bounced by the pod: Nadier's Nightblade (§0z340)."""
         creature_token_left(self, 1)
 
-    def sweep_artifact_tokens(self, to_graveyard):
-        return sweep_tokens(self, to_graveyard)
-
     def on_pod_permanent_died(self, o, p):
         """`pod_permanents.leave`: an opponent's permanent went to its
         graveyard."""
@@ -611,8 +608,7 @@ def make_token(g, kind, n=1, tapped=False):
 
 def on_pod_creature_deaths(g, o, n):
     """REVEL IN RICHES (verified 2026-10-13): "Whenever a creature an
-    opponent controls dies, create a Treasure token." An event only under
-    `pod_bodies` (item 24, change 1); through `make_token`, so Anointed
+    opponent controls dies, create a Treasure token." Through `make_token`, so Anointed
     Procession doubles it and Academy Manufactor sees it."""
     k = int(n) * g.count("Revel in Riches")
     if k:
@@ -690,23 +686,6 @@ def on_tokens_created(g, n):
         g.m["token_drain"] += dmg
         if g.result == "win":
             g.m["win_route"] = ROUTE_DRAIN
-
-
-def sweep_tokens(g, to_graveyard) -> int:
-    """The pod's artifact sweeper takes every Treasure, Clue and Food
-    (§0z340). They LEAVE, so Nadier's Nightblade pays for each; Disciple of
-    the Vault and Marionette Master pay if they reach the graveyard. Not a
-    sacrifice: no Mirkwood Bats, no Havengul count."""
-    n = sum(g.tokens[k] for k in TOKEN_KINDS)
-    if n <= 0:
-        return 0
-    for k in TOKEN_KINDS:
-        g.tokens[k] = 0
-    g.treasures_tapped = 0
-    token_left_drain(g, n)
-    if to_graveyard:
-        _artifacts_left(g, n)
-    return n
 
 
 def sacrifice_tokens(g, kind, n, tapped_first=True) -> int:
@@ -1290,7 +1269,7 @@ def deadeye_loop(g):
         blink_tivit(g, "Deadeye Navigator")
         g.m["deadeye_activations"] += 1
         n += 1
-        if n == 1 and OPP.held_answers_on(g):
+        if n == 1:
             # A6 (§0z221): a held answer in response to the FIRST
             # activation, which resolves; the loop stops if a piece dies.
             OPP.held_answer_window(g, "combo", pieces=[
@@ -1716,16 +1695,15 @@ def resolve(g, card):
         # a card for each taxes vote." You vote death; a vote against you is
         # taxes. With real decks (§0z348); before, only the vote payoffs.
         death, taxes = V.dilemma(g, "capital")
-        if PD.on(g.cfg):
-            for o in OPP.living(g):
-                for _ in range(death):
-                    PP.sacrifice_body(g, o)
-            PD.they_discard(g, taxes)
+        for o in OPP.living(g):
+            for _ in range(death):
+                PP.sacrifice_body(g, o)
+        PD.they_discard(g, taxes)
     elif s == "trial" and g.cfg.get("saga_chapters", True):
         pass              # its vote is chapter IV, three draw steps away (§0z83)
     elif s == "councils_judgment" and OPP.vote_answers_on(g):
         V.judgment(g)                       # §0z138: the vote exiles a card
-    elif s == "bite" and PD.on(g.cfg):                       # §0z348
+    elif s == "bite":                       # §0z348
         # "If sickness gets more votes, creatures your opponents control get
         # -2/-2 until end of turn. If psychosis gets more votes or the vote is
         # tied, each opponent discards two cards." You vote psychosis.
@@ -1782,10 +1760,7 @@ def resolve(g, card):
             if not fed:
                 break
             victim = max(fed, key=lambda o: o.creatures)
-            if OPP.pod_bodies_on(g):             # item 24: DESTROY, a death
-                OPP.kill_pod_count(g, victim, 1, destroy=True)
-            else:
-                victim.creatures -= 1.0
+            OPP.kill_pod_count(g, victim, 1, destroy=True)
             g.m["shell_game_kills"] += 1
     elif s == "tempt_bunnies":
         takers = V.tempting_takers(g)
@@ -1870,8 +1845,7 @@ def resolve(g, card):
         # "Repeat X times: each opponent loses 3 unless they sacrifice a
         # nonland permanent or discard." They sacrifice what they can spare
         # (`pod_permanents.torment`, §0z344); their cards in hand are not
-        # modelled, so this is a CEILING. Without `pod_permanents` the life
-        # is the only branch.
+        # modelled, so this is a CEILING.
         x = card.mv - 2
         cast = g.cast_x
         if cast is not None and cast[0] is card:      # item 45, §0z248
@@ -1881,10 +1855,7 @@ def resolve(g, card):
         # A POD TOTAL -- 3X from each of the pod's opponents. See the
         # Tyrant's Choice site above for why this reads `pod_size` and not
         # `living` or a bare `len(g.opponents)`.
-        if PP.on(g.cfg):
-            PP.torment(g, x)
-        else:
-            g.deal_pod_damage(3.0 * x * OPP.pod_size(g))
+        PP.torment(g, x)
         if g.result == "win":
             g.m["win_route"] = ROUTE_TORMENT
 
@@ -1963,10 +1934,7 @@ def tyrants_choice(g) -> None:
         return
     g.m["tyrant_sacrifices"] += 1
     for o in OPP.living(g):
-        if OPP.pod_bodies_on(g):
-            OPP.kill_pod_count(g, o, 1, biggest=False)
-        else:
-            o.creatures = max(0.0, o.creatures - 1)
+        OPP.kill_pod_count(g, o, 1, biggest=False)
 
 
 # SAGAS WITH A VOTE (§0z83), on the shared Saga rules since §0z321
@@ -2257,24 +2225,16 @@ def upkeep(g):
         g.draw(sum(1 for x in pick if x == 2))
         PD.they_draw(g, 1, [o for o, x in zip(living, pick) if x == 2])
     # "Whenever an opponent casts their SECOND spell each turn, create a
-    # Treasure." From the pod's own casting since item 52 (§0z246, with
-    # `pod_mana`); off, the old per-round rate.
+    # Treasure." From the pod's own casting (§0z246).
     make_token(g, "Treasure", monologue_treasures(g))
-    if OPP.pod_mana_on(g):
-        # "Whenever an opponent casts a spell, you may draw a card unless
-        # that player pays {1}" (§0z246): each spell the pod cast since your
-        # last upkeep that it did not pay for from what it had left over.
-        for _ in range(OPP.take_owed(g, "rhystic")):
-            if not spock_draw_safe(g, 1):    # "you MAY draw a card"
-                break
-            g.draw(1)
-            g.m["rhystic_draws"] += 1
-    elif g.has("Rhystic Study"):
-        # The old rule: a flat rate, written when whether a table pays was a
-        # social fact the model had no way to see.
-        n = int(g.cfg.get("rhystic_rate", 1))
-        if spock_draw_safe(g, n):            # "you MAY draw a card"
-            g.draw(n)
+    # "Whenever an opponent casts a spell, you may draw a card unless
+    # that player pays {1}" (§0z246): each spell the pod cast since your
+    # last upkeep that it did not pay for from what it had left over.
+    for _ in range(OPP.take_owed(g, "rhystic")):
+        if not spock_draw_safe(g, 1):    # "you MAY draw a card"
+            break
+        g.draw(1)
+        g.m["rhystic_draws"] += 1
     if g.has("Coercive Portal"):
         # Will of the council: draw, or sacrifice it and destroy all nonland
         # permanents. Ties go to HOMAGE, the draw -- which is the mode you

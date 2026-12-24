@@ -56,6 +56,7 @@ import edhmc.shilgengar as SH
 from edhmc.decks import azusa_v1 as AM
 from edhmc.decks import shilgengar_v1 as SM
 from edhmc.experiment import DEFAULT_CFG
+from tests import _pod as P
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -80,8 +81,10 @@ def clean(g):
                  for i in range(40)]
     g.turn = 6
     g.your_life = 30.0
+    P.quiet(g)
     for o in g.opponents:
-        o.life, o.creatures, o.alive = 40.0, 3.0, True
+        o.life = 40.0
+        P.field(o, *[P.body(3, 3)] * 3)
     return g
 
 
@@ -138,8 +141,7 @@ def run_cases():
     check("D damage_you: passes without the Angel; with it 0, milled 2x",
           (without, out), (3, [0.0, 6, 0.0, 0.0, 8]))
 
-    # A pod with no deck: its three creatures a side come from the pool.
-    g = sgame(combat_targeting="open", pod_real_decks=False)
+    g = sgame(combat_targeting="open")
     put(g, angel)
     lib = len(g.library)
     for i in range(len(g.opponents)):

@@ -9,19 +9,17 @@
     Treasure Vault   {T}: Add {C}. {X}{X}, {T}, Sacrifice this land: Create X
                      Treasure tokens.              (Scryfall, verified)
 
-Two floors named in §0z68/§0z69. The pod's spot removal targets Goldspan and
-made no Treasure: `opponents.spot_removal` now calls the optional protocol
-hook `g.on_targeted(victim)`, which lorehold implements. And the Vault's {C}
-was spent in the main phase before its end-of-turn crack could happen:
-`engine.vault_held` keeps it out of `rendmaw_mana` while a token doubler is
-out (`vault_hold="doubler"`). That mode MEASURED WORSE than spending the
-{C} (§0z77), so the default is "never"; D and E pass "doubler" explicitly.
+The pod's spot removal targets a permanent: `opponents._spot_at_you` calls
+the optional protocol hook `g.on_targeted(victim)`, which lorehold implements
+(§0z77). And the Vault's {C} spent in the main phase cannot also pay for the
+end-of-turn crack: `engine.vault_held` keeps it out of `rendmaw_mana` while a
+token doubler is out (`vault_hold="doubler"`). That mode MEASURED WORSE than
+spending the {C} (§0z77), so the default is "never"; D and E pass "doubler"
+explicitly.
 
 CASES
   A  the pod's spot removal targets Goldspan: one Treasure
   B  it targets a bigger threat instead: no Treasure
-  (C, `goldspan_targeted=False`, went with the switch in Stage 3.4,
-     §0z335; "the targeting hook does nothing" is the old Goldspan)
   D  hold "doubler", Primal Vigor out: the Vault's {C} is not in the pool
   E  hold "doubler", no doubler: it is
   F  hold "always", no doubler: it is not
@@ -47,14 +45,7 @@ import edhmc.opponents as OPP
 from edhmc.decks import lorehold_v17 as LM
 from edhmc.decks import rendmaw_v12 as RM
 from edhmc.experiment import DEFAULT_CFG
-
-# §0z243: THE POD BEFORE ITEM 50'S FLIP, NAMED. This file pins a mechanism
-# that is not the pod's mana, on opponents set up by hand with none; under
-# the flipped pod its event would be gated by that mana instead. Set after
-# the flip, no expectation changed; the mana model's own tests are
-# tests/test_pod_*.py.
-from edhmc.experiment import POD_PRE_ITEM50 as _PRE_ITEM50  # noqa: E402
-DEFAULT_CFG = dict(DEFAULT_CFG, **_PRE_ITEM50)
+from tests import _pod as P
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -83,10 +74,9 @@ def lgame(*cards, **cfg):
 
 
 def removal(g):
-    rolls = [0.0] * 8
-    rolls[5] = rolls[7] = 1.0          # no protection; destroys
-    opp = g.opponents[0]
-    OPP.spot_removal(g, opp, g.opponents[1:], rolls)
+    opp = P.holds(P.quiet(g).opponents[0], "Vindicate", lands=3)
+    rolls = [1.0] * 8                  # no protection
+    OPP._spot_at_you(g, rolls, opp=opp, answer=(opp.deck.hand[0], "spot"))
 
 
 def rgame(*cards, **cfg):

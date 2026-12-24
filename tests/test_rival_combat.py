@@ -64,6 +64,7 @@ import edhmc.rendmaw as RM_
 import edhmc.opponents as OPP
 from edhmc.decks import rendmaw_v12 as RM
 from edhmc.experiment import DEFAULT_CFG
+from tests import _pod as P
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -90,10 +91,10 @@ def aimed_away():
 
 def game(attackers, rival=(), rival_life=40.0, **cfg):
     deck, cmd = RM.build()
-    base = dict(DEFAULT_CFG, pod_bodies=True, attacker_deaths=True,
-                you_block=True, rival_combat=True, pod_attack_rate=1.0)
-    g = RM_.Game(list(deck), cmd, dict(base, **cfg), random.Random(1),
-                seed_for_pod=1)
+    base = dict(DEFAULT_CFG, attacker_deaths=True, you_block=True,
+                rival_combat=True, pod_attack_rate=1.0)
+    g = P.quiet(RM_.Game(list(deck), cmd, dict(base, **cfg), random.Random(1),
+                         seed_for_pod=1))
     g.board = EN.Board()
     g.hand, g.graveyard = [], []
     g.library = [EN.Card(name=f"L{i}", types=frozenset({"Creature"}))
@@ -101,13 +102,11 @@ def game(attackers, rival=(), rival_life=40.0, **cfg):
     g.turn = 6
     g.your_life = 40.0
     g.monarch = False
-    a, r, dead = g.opponents
-    dead.alive, dead.life, dead.creatures = False, 0.0, 0.0
+    P.out(g, 2)
+    a, r, _dead = g.opponents
     for o, pool, life in ((a, attackers, 40.0), (r, rival, rival_life)):
-        o.alive, o.life, o.creatures = True, life, float(len(pool))
-        o.body_pool, o.bodies, o.next_body = tuple(pool), [], 0
-        o.body_tapped = []
-        o.goaded_birds = 0.0
+        o.life = life
+        P.field(o, *pool)
     return g, a, r
 
 
@@ -166,7 +165,8 @@ def run_cases():
 
     g, a, r = game([THREE])
     o1, o2 = r, g.opponents[2]
-    o1.creatures, o2.creatures = 0.0, 3.0
+    P.field(o1)
+    P.field(o2, *[P.body(2, 2)] * 3)
     picks = (OPP.rival_target(g, [o1, o2], 0.5) is o1,
              OPP.rival_target(g, [o1, o2], 0.9) is o2)
     check("I the rival is picked by openness", picks, (True, True))

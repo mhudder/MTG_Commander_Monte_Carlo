@@ -1683,7 +1683,6 @@ class BaseGame:
     after_died = None                 # (perm): once the dead creature's card IS in the graveyard -- what moves it back out (persist, §0z84)
     on_creature_exiled = None         # (perm): exiled, not died
     on_token_left = None              # (perm): a token of yours left without dying (leave_undying, §0z340)
-    sweep_artifact_tokens = None      # (to_graveyard) -> n: the pod's sweeper takes the artifact tokens you keep as a count (sweep_counted_tokens, §0z340)
     exiled_if_it_leaves = None        # (perm): a bounce or a tuck exiles it instead (Whip of Erebos; leave_undying, §0z340)
     exiled_instead_of_dying = None    # (perm): destroy asks after removing it; True = exiled, no graveyard, NO death trigger (finality, §0z75)
     artifact_died = None              # (card): an artifact of yours went to the graveyard (recursion)
@@ -2429,6 +2428,54 @@ REMOVED_SWITCHES = {
     "rogues_passage": "§0z107 (card text: Rogue's Passage)",
     "dice_replacements": "§0z325 (card text: Barbarian Class and Wyll add a die)",
     "luminarch_per_opponent": "§0z96 (card text: Luminarch Ascension per opponent's turn)",
+    # The pod before its real decks (§0z379): creatures from a generated pool,
+    # answers at a rate, mana from a rolled row.
+    "pod_real_decks": "§0z348 (each opponent plays a real deck from a hand)",
+    "pod_bodies": "§0z140 (the pod's creatures are objects)",
+    "pod_real_bodies": "§0z342 (each is a card somebody plays)",
+    "pod_creature_text": "§0z349 (and does what its text says)",
+    "pod_permanent_text": "§0z350 (so do its other permanents)",
+    "pod_permanents": "§0z344 (artifacts, enchantments, planeswalkers)",
+    "pod_keywords": "§0z341",
+    "pod_more_keywords": "§0z343",
+    "pod_commanders": "§0z341 (903: each opponent has a commander)",
+    "pod_stack": "§0z345 (405: a counterspell can be answered)",
+    "pod_mana": "§0z236 (its lands and rocks are cards it drew)",
+    "pod_mana_creatures": "§0z247",
+    "pod_tax_mana": "§0z238 (601.2h, 508.1d: it pays from that mana)",
+    "pod_answer_mana": "§0z239",
+    "pod_removal_mana": "§0z240",
+    "pod_develop_gated": "§0z247",
+    "pod_gate_reserve": "§0z266 (read only by the generated pod)",
+    "pod_body_mv_cap": "§0z264 (read only by the generated pod)",
+    "pod_growth_rate": "§0z266 (read only by the generated pod)",
+    "pod_rate_scale": "§0z242 (read only by the generated pod)",
+    "pod_gifts": "§0z241 (your removal's gift goes to its player)",
+    "searing_light_bodies": "§0z284 (card text: the exiled creature's own power)",
+    "opp_avg_power": "§0z284 (read only by the count of creatures)",
+    "gyre_full_x": "§0z132 (damage asks each creature's toughness)",
+    "culling_pod_share": "§0z132 (mana value asks each creature)",
+    "wurm_kill_share": "§0z151 (-2/-2 asks each creature)",
+    "held_answers": "§0z379 (an instant in hand has no other window on your turn)",
+    "pod_extra_cards": "§0z379 (a card an opponent draws goes to its hand)",
+    "destroy_share": "§0z348 (each answer of the pod's is a card with a text)",
+    "destroy_share_split": "§0z348 (each answer of the pod's is a card with a text)",
+    "destroy_share_spot": "§0z348 (each answer of the pod's is a card with a text)",
+    "destroy_share_wipe": "§0z348 (each answer of the pod's is a card with a text)",
+    "destroy_share_ae": "§0z348 (each answer of the pod's is a card with a text)",
+    "pod_threat_from_board": "§0z359 (a rival's board is read, as yours is)",
+    "deluge_pod_toughness": "§0z132 (read only without the pod's creatures)",
+    "rhystic_rate": "§0z246 (read only without the pod's mana)",
+    "monologue_tax_rate": "§0z246 (read only without the pod's mana)",
+    "first_wipe_turn": "§0z348 (a wipe is a card of a hand)",
+    "held_answer_share": "§0z348 (so is a held answer)",
+    "pod_engine_cards": "§0z344 (read only by the generated pod)",
+    "pod_black_share": "§0z342 (read only by the generated pod)",
+    "pod_utility_share": "§0z342 (read only by the generated pod)",
+    "pod_utility_power_max": "§0z342 (read only by the generated pod)",
+    "pod_body_power_max": "§0z342 (read only by the generated pod)",
+    "pod_body_hand": "§0z342 (read only by the generated pod)",
+    "pod_creature_card_share": "§0z342 (read only by the generated pod)",
 }
 
 
@@ -3548,14 +3595,11 @@ def run_etb(g: BaseGame, perm: Permanent):
         # fights one of them. Sized off the pod's own board development.
         # "Target opponent": a LIVING one under §0z133 -- seat 0 even when
         # dead, and the smallest board including the dead, were the old rule.
-        foes = OPP.acting(g) or g.opponents
+        foes = OPP.living(g) or g.opponents
         n = int(max(1, min(o.creatures for o in foes)))
         g.make_tokens(n, 4, 4, "Horror")
         for o in foes[:1]:
-            if OPP.pod_bodies_on(g):             # item 24: fights are deaths
-                OPP.kill_pod_count(g, o, n, destroy=True)
-            else:
-                o.creatures = max(0.0, o.creatures - n)
+            OPP.kill_pod_count(g, o, n, destroy=True)
     elif s == "mycoloth":
         # DEVOUR 2: "As this creature enters, you MAY sacrifice any number of
         # creatures. It enters with twice that many +1/+1 counters on it."
@@ -3958,33 +4002,18 @@ def land_tax(g) -> int:
 def tithe_treasures(g) -> int:
     """SMOTHERING TITHE, one rule for lorehold and shilgengar (§0z151):
     "Whenever an opponent draws a card, that player may pay
-    {2}. If the player doesn't, you create a Treasure token." Since item 52
-    (§0z246, with `pod_mana`): each opponent's draw step, unpaid from what
-    it had left over, since your last upkeep. `pod_mana` off, the old
-    rule: one Treasure per LIVING opponent per round, each declining to pay
-    (shilgengar's reading); lorehold's older copy made a flat 2 whoever was
-    alive. Returns how many to make; the caller adds them its own way."""
-    if OPP.pod_mana_on(g):
-        # §0z246: each opponent's draw, unpaid from what it had left over
-        # (`opponents.settle_pod_taxes`), since your last upkeep.
-        return OPP.take_owed(g, "tithe")
-    if not g.has("Smothering Tithe"):
-        return 0
-    return len(OPP.living(g))
+    {2}. If the player doesn't, you create a Treasure token." Returns how many to make; the caller adds them its own way."""
+    # §0z246: each opponent's draw, unpaid from what it had left over
+    # (`opponents.settle_pod_taxes`), since your last upkeep.
+    return OPP.take_owed(g, "tithe")
 
 
 def monologue_treasures(g) -> int:
     """MONOLOGUE TAX, one rule for tivit and lorehold (§0z246): "Whenever an
     opponent casts their second spell each turn, you create a Treasure
-    token." With `pod_mana`, the opponents who
-    cast a second spell in a turn since your last upkeep
-    (`opponents.pod_cast`); otherwise the flat `monologue_tax_rate` (2) a
-    round. Returns how many to make; the caller makes them its own way."""
-    if OPP.pod_mana_on(g):
-        return OPP.take_owed(g, "monologue")
-    if not g.has("Monologue Tax"):
-        return 0
-    return g.cfg.get("monologue_tax_rate", 2)
+    token." The opponents who cast a second spell in a turn since your last
+    upkeep (`opponents.pod_cast`)."""
+    return OPP.take_owed(g, "monologue")
 
 
 def sun_titan_pick(graveyard, exclude=()) -> Optional[Card]:
@@ -4627,8 +4656,6 @@ def pygmy_kavu(g) -> int:
     enters, draw a card for each black creature your opponents control."
     Under `pod_bodies` the pod's creatures have a colour (the card's own,
     §0z342); off it they do not, and the card is a body, as it always was."""
-    if not OPP.pod_bodies_on(g):
-        return 0
     n = sum(1 for o in OPP.living(g) for b in OPP.pod_bodies(g, o)
             if b.black)
     if n:

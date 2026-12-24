@@ -48,6 +48,7 @@ from edhmc import opponents as OPP
 from edhmc.decks import karlov_v2, lorehold_v17, rendmaw_v12
 from edhmc.experiment import DEFAULT_CFG
 from edhmc.pending import DECKS as CATALOG
+from tests import _pod as P
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -85,11 +86,12 @@ def table(g, winning):
     for _ in range(5 if winning else 0):
         g.board.append(EN.Permanent(card=BODY, sick=False, base_p=2, base_t=2))
     for o in g.opponents:
-        o.alive, o.creatures = True, (1.0 if winning else 5.0)
+        P.field(o, *[P.body(1, 1)] * (1 if winning else 5))
 
 
 def lorehold(winning):
-    g = LO.LoreholdGame(list(LDECK), LCMD, dict(DEFAULT_CFG, **EXTRA), 1)
+    g = P.quiet(LO.LoreholdGame(list(LDECK), LCMD,
+                                dict(DEFAULT_CFG, **EXTRA), 1))
     g.board = LO.Board()
     g.hand, g.graveyard, g.dream_exile = [], [], []
     g.library = filler(20)
@@ -109,8 +111,8 @@ def gate(g, card, measure):
 
 def seats(g, n):
     for o in g.opponents:
-        o.alive, o.creatures = True, float(n)
-        o.archetype, o._pcache = None, None   # bare bracket: power 1.0
+        o.archetype = None                   # power 1.0
+        P.field(o, *[P.body(1, 1)] * n)
 
 
 def run_cases():
@@ -133,7 +135,8 @@ def run_cases():
     check("C discover puts a refused wipe into hand",
           (FAREWELL in g.hand, g.m["discover_to_hand"]), (True, 1))
 
-    g = KA.KarlovGame(list(KDECK), KCMD, dict(DEFAULT_CFG, **EXTRA), 1)
+    g = P.quiet(KA.KarlovGame(list(KDECK), KCMD,
+                              dict(DEFAULT_CFG, **EXTRA), 1))
     g.board = EN.Board()
     g.hand, g.graveyard = [], []
     g.board.append(EN.Permanent(card=CITADEL, sick=False))
@@ -164,8 +167,7 @@ def run_cases():
     g = lorehold(True)
     seats(g, 3)
     for o in g.opponents:       # named: Massacre Wurm's -2/-2 kills them
-        o.bodies, o.body_tapped, o.next_body = [], [], 0
-        o.body_pool = (OPP.PodBody(2, 2, False, 2, False, False, False),) * 8
+        P.field(o, *[P.body(2, 2)] * 3)
     check("G cost: a one-sided wipe passes where a symmetric one does not",
           [gate(g, WURM, "cost"), gate(g, DAMN, "cost")], [True, False])
 

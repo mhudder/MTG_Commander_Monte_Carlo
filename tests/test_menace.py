@@ -41,11 +41,13 @@ import edhmc.engine as EN
 import edhmc.rendmaw as RM_
 import edhmc.opponents as OPP
 from edhmc.decks import rendmaw_v12 as RM
-from edhmc.experiment import DEFAULT_CFG, POD_PRE_V4
+from edhmc.experiment import DEFAULT_CFG
+from tests import _pod as P
 
-# Written on the pod before §0z140 and pinning that pod's mechanism: the
-# old pod named, so POD_V4 becoming the default does not move it.
-DEFAULT_CFG = dict(DEFAULT_CFG, **POD_PRE_V4)
+# The blocker count's rule: no blocks evaluated (§0z198 off), and a pod that
+# blocks with every creature it may (§0z132's "always").
+DEFAULT_CFG = dict(DEFAULT_CFG, attacker_deaths=False,
+                   pod_block_policy="always")
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -68,12 +70,12 @@ def creature(name, power, flying=False):
 def game(blockers, fshare=0.0):
     """A defender with exactly `blockers` blockers, `fshare` of them able to
     catch a flier."""
-    g = RM_.Game(list(DECK), CMD, dict(DEFAULT_CFG, block_share=1.0,
-                                      flier_block_share=fshare),
-                random.Random(1), seed_for_pod=1)
+    g = P.quiet(RM_.Game(list(DECK), CMD,
+                         dict(DEFAULT_CFG, block_share=1.0,
+                              flier_block_share=fshare),
+                         random.Random(1), seed_for_pod=1))
     g.board = EN.Board()
-    d = g.opponents[0]
-    d.creatures, d.goaded_birds = float(blockers), 0.0
+    d = P.field(g.opponents[0], *[P.body(2, 2)] * blockers)
     return g, d
 
 
@@ -142,7 +144,7 @@ def main() -> int:
     # `need` since §0z132 (`opponents.chump`'s fourth argument, a cost-aware
     # pod's "stop chumping once safe"). The stand-ins took three arguments
     # and every mutation here raised TypeError until §0z141; `need` is None
-    # on this file's pod (POD_PRE_V4), and is passed through or honoured.
+    # on this file's pod ("always"), and is passed through or honoured.
     def chump_no_cost(items, budget, blocked=None, need=None):
         return real_chump([(it[0], 1) + tuple(it[2:]) for it in items],
                           budget, blocked, need)

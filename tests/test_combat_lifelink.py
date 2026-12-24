@@ -39,9 +39,8 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
 UNMUTATED (§0z15): D's scan is mutated in spirit by deleting a call, which
 is the defect it exists for; it is a source read and its mutation would
 mutate the test. BLIND TO: the first-strike zeroing in `combat_damage`
-(an attacker killed by first-striking blockers deals nothing) -- the pod's
-bodies have no first strike, so no game reaches it; it is written down, not
-pinned.
+(an attacker killed by first-striking blockers deals nothing) -- no case
+here gives a blocker first strike; it is written down, not pinned.
 """
 import glob
 import os
@@ -54,6 +53,7 @@ import edhmc.opponents as OPP
 from edhmc.decks import _evasion as EV
 from edhmc.decks import rendmaw_v12 as RM
 from edhmc.experiment import DEFAULT_CFG
+from tests import _pod as P
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -70,9 +70,9 @@ def check(label, got, want):
 
 def rgame():
     deck, cmd = RM.build()
-    cfg = dict(DEFAULT_CFG, pod_bodies=True, attacker_deaths=True,
-               block_share=1.0)
-    g = RM_.Game(list(deck), cmd, cfg, random.Random(1), seed_for_pod=1)
+    cfg = dict(DEFAULT_CFG, attacker_deaths=True, block_share=1.0)
+    g = P.quiet(RM_.Game(list(deck), cmd, cfg, random.Random(1),
+                         seed_for_pod=1))
     g.board = EN.Board()
     g.hand, g.graveyard = [], []
     g.library = [EN.Card(name=f"L{i}", types=frozenset({"Creature"}))
@@ -83,12 +83,10 @@ def rgame():
 
 
 def solo(g, pool, life=40.0):
-    for o in g.opponents[1:]:
-        o.alive, o.life, o.creatures = False, 0.0, 0.0
+    P.out(g, 1, 2)
     o = g.opponents[0]
-    o.life, o.creatures = life, float(len(pool))
-    o.body_pool, o.bodies, o.next_body = tuple(pool), [], 0
-    return o
+    o.life = life
+    return P.field(o, *pool)
 
 
 def creature(g, power, name=None, lifelink=False, threat=5.0):

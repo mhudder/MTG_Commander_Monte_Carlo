@@ -119,7 +119,7 @@ is now three mana a turn in a model where the opponents never pay the {2}. That
 assumption has gone from harmless to load-bearing and it is the first thing to
 suspect if this card's row looks too good. SINCE ITEM 52 (§0z246) THE OPPONENTS DO PAY:
 each draw step's {2}, from what they have left over after their turn's
-spending -- the assumption above is `pod_mana`'s OFF rule.
+spending.
 
 WIN CONDITIONS
 --------------
@@ -616,8 +616,7 @@ class ShilgengarGame(BaseGame):
                 self.blood_created()
 
     def on_pod_creature_deaths(self, o, n):
-        """`n` of opponent `o`'s creatures died -- an event only under
-        `pod_bodies` (item 24, change 1). Blood Artist ("this creature or
+        """`n` of opponent `o`'s creatures died. Blood Artist ("this creature or
         ANOTHER creature dies": any player's), Massacre Wurm ("THAT player
         loses 2 life") and Revel in Riches ("create a Treasure token") --
         texts verified 2026-10-13. Massacre Wurm's own -2/-2 reaches here
@@ -1509,28 +1508,10 @@ class ShilgengarGame(BaseGame):
         """MASSACRE WURM: "When this creature enters, creatures your opponents
         control get -2/-2 until end of turn." Out of `resolve` (§0z254), so a
         Wurm that enters any other way fires it too (`wurm_etb_returns`)."""
-        # ETB "-2/-2 to opponents' creatures" is a per-permanent effect on
-        # a board this model represents as a float. Approximated as a
-        # cull proportional to the float, with the death-drain paid on
-        # the creatures assumed killed — a wrath-adjacent effect, not a
-        # precise one. Said out loud rather than guessed silently.
-        share = self.cfg.get("wurm_kill_share", 0.35)
-        losses = []
-        # UNDER `pod_bodies` (item 24, change 1) the -2/-2 kills each
-        # body of toughness 2 or less, and the drain is paid by
-        # `on_pod_creature_deaths` -- the same hook a pod wrath reaches,
-        # which the card's "whenever" also covers. Off, the share above.
-        if OPP.pod_bodies_on(self):
-            OPP.minus_two_pod(self, card)        # rendmaw's rule, §0z151
-        for o in ([] if OPP.pod_bodies_on(self) else OPP.living(self)):
-            killed = min(o.creatures, o.creatures * share + 1)
-            o.creatures = max(0.0, o.creatures - killed)
-            if killed > 0:
-                loss = OPP.life_loss(o, 2.0 * killed)      # §0z74
-                o.life -= loss
-                losses.append((o, loss))
-        OPP._check_eliminations(self)
-        OPP.lost_life(self, losses)       # §0z90: no hook here today
+        # The -2/-2 kills each body of toughness 2 or less, and the drain is
+        # paid by `on_pod_creature_deaths` -- the same hook a pod wrath
+        # reaches, which the card's "whenever" also covers.
+        OPP.minus_two_pod(self, card)        # rendmaw's rule, §0z151
 
     # -- casting and turn loop -----------------------------------------------
 
@@ -1879,8 +1860,8 @@ class ShilgengarGame(BaseGame):
                 self.m["speaker_angels"] += 1
 
     def pod_end_step(self, i):
-        """An opponent's END STEP (`opponents._pod_seat_round`, under
-        `pod_bodies`). RESPLENDENT ANGEL: "At the beginning of EACH end step,
+        """An opponent's END STEP (`opponents._pod_seat_round`).
+        RESPLENDENT ANGEL: "At the beginning of EACH end step,
         if you gained 5 or more life this turn" -- that opponent's turn
         counts too (§0z153, `resplendent_each_end`): the life gained since the
         previous end step, yours or theirs."""

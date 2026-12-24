@@ -38,12 +38,12 @@ written.
 """
 import sys
 
-import edhmc.azusa as AZ
 import edhmc.engine as EN
 import edhmc.opponents as OPP
 from edhmc.azusa import AzusaGame
 from edhmc.experiment import DEFAULT_CFG
 from edhmc.pending import build_pending
+from tests import _pod as P
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -73,9 +73,9 @@ def body(name, p, t):
 
 
 def game(creatures=((2, 4),), forests=(True,), utility=False, **cfg):
-    g = AzusaGame(list(DECK), CMD,
-                  dict(DEFAULT_CFG, turns=20, watch=frozenset(),
-                       **{**EXTRA_CFG, **cfg}), 1234)
+    g = P.quiet(AzusaGame(list(DECK), CMD,
+                          dict(DEFAULT_CFG, turns=20, watch=frozenset(),
+                               **{**EXTRA_CFG, **cfg}), 1234))
     g.opening_hand()
     g.board = EN.Board()
     g.turn = 6
@@ -89,11 +89,8 @@ def game(creatures=((2, 4),), forests=(True,), utility=False, **cfg):
                             tapped=True)
         g.board.append(perm)
         mine.append(perm)
-    for i, o in enumerate(g.opponents):
-        o.body_pool = (OPP.PodBody(3, 2, False, 0 if utility else 3,
-                                   utility, False, False),)
-        o.bodies, o.body_tapped, o.next_body = [], [], 0
-        o.creatures = 1.0
+    for o in g.opponents:
+        P.field(o, P.body(0 if utility else 3, 3, utility=utility))
     g.hand = []                  # after the takes: the opening hand had some
     g.pod_seat = 0
     return g, mine

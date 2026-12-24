@@ -2,7 +2,7 @@
 """The owner's multi-type batch for rendmaw (§0z125).
 
     python -m tests.test_rendmaw_multitype
-    python -m tests.test_rendmaw_multitype --mutate   # 10 mutations, exact sets
+    python -m tests.test_rendmaw_multitype --mutate   # 10 mutations, exact
 
 Five candidates, every one two card types (so every cast is a Rendmaw
 trigger). Oracle text verbatim on each Proposal in edhmc/pending.py:
@@ -115,8 +115,6 @@ def game(*cards, life=40.0):
     g.commander_cast = True
     g.turn = 6
     g.your_life = life
-    for o in g.opponents:
-        o.counters_left = 0
     for c in cards:
         g.board.append(EN.Permanent(card=c, sick=False))
     return g

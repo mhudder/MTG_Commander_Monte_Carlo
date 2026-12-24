@@ -49,8 +49,8 @@ the mutation fired an ETB in the SETUP. They now build it by hand
 import sys
 
 import edhmc.engine as EN
-import edhmc.opponents as OPP
 import edhmc.shilgengar as S
+from tests import _pod as P
 from tests import test_oracle_remainder as B
 
 MUTATE = "--mutate" in sys.argv
@@ -72,8 +72,7 @@ def card(name):
 def game(board=(), **cfg):
     g = B.fresh("shilgengar", board=list(board), **{**EXTRA_CFG, **cfg})
     for o in g.opponents:
-        o.bodies = [OPP.PodBody(2, 2), OPP.PodBody(5, 4)]
-        o.creatures = 2.0
+        P.field(o, P.body(2), P.body(5, mv=4))
     return g
 
 

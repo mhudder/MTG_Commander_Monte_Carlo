@@ -48,6 +48,7 @@ import edhmc.rendmaw as RM_
 import edhmc.opponents as OPP
 from edhmc.decks import rendmaw_v12 as RM
 from edhmc.experiment import DEFAULT_CFG
+from tests import _pod as P
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -63,10 +64,10 @@ def check(label, got, want):
 
 def game(pool, life=14.0, mine=(5,), **cfg):
     deck, cmd = RM.build()
-    base = dict(DEFAULT_CFG, pod_bodies=True, attacker_deaths=True,
-                you_block=True, pod_hold_back=True, pod_attack_rate=1.0)
-    g = RM_.Game(list(deck), cmd, dict(base, **cfg), random.Random(1),
-                seed_for_pod=1)
+    base = dict(DEFAULT_CFG, attacker_deaths=True, you_block=True,
+                pod_hold_back=True, pod_attack_rate=1.0)
+    g = P.quiet(RM_.Game(list(deck), cmd, dict(base, **cfg), random.Random(1),
+                         seed_for_pod=1))
     g.board = EN.Board()
     g.hand, g.graveyard = [], []
     g.library = [EN.Card(name=f"L{i}", types=frozenset({"Creature"}))
@@ -74,12 +75,10 @@ def game(pool, life=14.0, mine=(5,), **cfg):
     g.turn = 6
     g.your_life = 40.0
     g.monarch = False
-    for o in g.opponents[1:]:
-        o.alive, o.life, o.creatures = False, 0.0, 0.0
+    P.out(g, 1, 2)
     o = g.opponents[0]
-    o.life, o.creatures = life, float(len(pool))
-    o.body_pool, o.bodies, o.next_body = tuple(pool), [], 0
-    o.body_tapped = []
+    o.life = life
+    P.field(o, *pool)
     for n, power in enumerate(mine):
         c = EN.Card(name=f"Y{n}", types=frozenset({"Creature"}),
                     power=power, toughness=power)

@@ -55,9 +55,8 @@ HERDER = "Soulherder"
 CREATURE, ARTIFACT, ENCHANTMENT = "Creature", "Artifact", "Enchantment"
 # Cards of the pod's decks with no role of their own.
 PLAIN = {ARTIFACT: "Mindcrank", ENCHANTMENT: "Authority of the Consuls"}
-# The pod's real decks, any creature or permanent of theirs a target.
-TABLE = dict(pod_real_decks=True, pod_mana=True, pod_permanents=True,
-             answer_permanents="all")
+# Any creature or permanent of theirs a target.
+TABLE = dict(answer_permanents="all")
 
 
 def check(label, got, want):

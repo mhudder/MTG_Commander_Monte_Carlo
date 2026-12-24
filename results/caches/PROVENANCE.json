@@ -1048,7 +1048,14 @@
         "verified": []
       }
     ],
-    "verified": []
+    "verified": [
+      {
+        "commit": "b92fad1",
+        "evidence": "2026-12-24, the older pod removed (\u00a70z379): the whole output of 2,500 games (every key but the count of random draws, which fell in rendmaw), seeds 5000.., staged list, T20, IDENTICAL to 61d8b86, whose engine files are 9c24651's.",
+        "fingerprint": "c2a65a13e9cfadde",
+        "utc": "2026-12-24T21:48:47Z"
+      }
+    ]
   },
   "ablation_cache_dathonlist_10-20_n15000_medblank.json": {
     "built_at": "20100a90f5dad156",
@@ -1174,7 +1181,14 @@
         "verified": []
       }
     ],
-    "verified": []
+    "verified": [
+      {
+        "commit": "b92fad1",
+        "evidence": "2026-12-24, the older pod removed (\u00a70z379): the whole output of 2,500 games (every key but the count of random draws, which fell in rendmaw), seeds 5000.., staged list, T20, IDENTICAL to 61d8b86, whose engine files are 9c24651's.",
+        "fingerprint": "2f9ecae3a9b28361",
+        "utc": "2026-12-24T21:48:47Z"
+      }
+    ]
   },
   "ablation_cache_house_10-20_n15000_medblank.json": {
     "built_at": "de5675857fbc4741",
@@ -2120,7 +2134,14 @@
         "verified": []
       }
     ],
-    "verified": []
+    "verified": [
+      {
+        "commit": "b92fad1",
+        "evidence": "2026-12-24, the older pod removed (\u00a70z379): the whole output of 2,500 games (every key but the count of random draws, which fell in rendmaw), seeds 5000.., staged list, T20, IDENTICAL to 61d8b86, whose engine files are 9c24651's.",
+        "fingerprint": "76e344e2e3e6a34f",
+        "utc": "2026-12-24T21:48:46Z"
+      }
+    ]
   },
   "ablation_cache_lorehold_10-20_n15000_medblank.json": {
     "built_at": "3f5d1cf760b889e7",
@@ -3036,7 +3057,14 @@
         "verified": []
       }
     ],
-    "verified": []
+    "verified": [
+      {
+        "commit": "b92fad1",
+        "evidence": "2026-12-24, the older pod removed (\u00a70z379): the whole output of 2,500 games (every key but the count of random draws, which fell in rendmaw), seeds 5000.., staged list, T20, IDENTICAL to 61d8b86, whose engine files are 9c24651's.",
+        "fingerprint": "ba16fc7fe0fb2731",
+        "utc": "2026-12-24T21:48:45Z"
+      }
+    ]
   },
   "ablation_cache_rendmaw_10-20_n15000_medblank.json": {
     "built_at": "b461510cc7bd8af8",
@@ -3990,7 +4018,14 @@
         "verified": []
       }
     ],
-    "verified": []
+    "verified": [
+      {
+        "commit": "b92fad1",
+        "evidence": "2026-12-24, the older pod removed (\u00a70z379): the whole output of 2,500 games (every key but the count of random draws, which fell in rendmaw), seeds 5000.., staged list, T20, IDENTICAL to 61d8b86, whose engine files are 9c24651's.",
+        "fingerprint": "1fbfae510829bb87",
+        "utc": "2026-12-24T21:48:45Z"
+      }
+    ]
   },
   "ablation_cache_shilgengar_10-20_n15000_medblank.json": {
     "built_at": "9c2d1fc796957e80",
@@ -4902,7 +4937,14 @@
         "verified": []
       }
     ],
-    "verified": []
+    "verified": [
+      {
+        "commit": "b92fad1",
+        "evidence": "2026-12-24, the older pod removed (\u00a70z379): the whole output of 2,500 games (every key but the count of random draws, which fell in rendmaw), seeds 5000.., staged list, T20, IDENTICAL to 61d8b86, whose engine files are 9c24651's.",
+        "fingerprint": "3855b4d169ffb049",
+        "utc": "2026-12-24T21:48:46Z"
+      }
+    ]
   },
   "ablation_cache_tivit_10-20_n15000_medblank.json": {
     "built_at": "7e918c76d6e5e49a",
@@ -5871,7 +5913,14 @@
         "verified": []
       }
     ],
-    "verified": []
+    "verified": [
+      {
+        "commit": "b92fad1",
+        "evidence": "2026-12-24, the older pod removed (\u00a70z379): the whole output of 2,500 games (every key but the count of random draws, which fell in rendmaw), seeds 5000.., staged list, T20, IDENTICAL to 61d8b86, whose engine files are 9c24651's.",
+        "fingerprint": "a2ab02b94c9f740e",
+        "utc": "2026-12-24T21:48:46Z"
+      }
+    ]
   },
   "ablation_cache_trostani_10-20_n15000_medblank.json": {
     "built_at": "f14c8abaffff896a",

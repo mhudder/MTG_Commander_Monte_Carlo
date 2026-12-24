@@ -15,7 +15,8 @@ two target artifacts and/or enchantments"), Massacre Wurm ("-2/-2"), Ondu
 Inversion ("destroy all nonland permanents"), Coercive Portal ("destroy
 all nonland permanents").
 
-CASES (their boards set by hand, any permanent a target)
+CASES (their boards set by hand on emptied opponents, any permanent a
+target)
   E  `answer_reach` reads the census clauses -- types, "up to", mana value
      and +X/-N conditions -- and raises on a clause naming no type
   F  the pilot aims at an engine before a dearer permanent, the dearest of
@@ -50,6 +51,7 @@ import edhmc.rendmaw as RM_
 import edhmc.opponents as OPP
 import edhmc.pod_permanents as PP
 import edhmc.tivit as T
+from tests import _pod as P
 from edhmc.decks import rendmaw_v12 as RM
 from edhmc.decks import tivit_v1 as TM
 from edhmc.decks import karlov_v2 as KM
@@ -58,10 +60,11 @@ from edhmc.experiment import DEFAULT_CFG
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
-# Their noncreature permanents on, any of them a target; no decks, so their
-# boards are what a case puts there (a creature target needs the decks).
-TABLE = dict(pod_real_decks=False, pod_mana=True, pod_permanents=True,
-             answer_permanents="all", pod_answer_mana=False)
+TABLE = dict(answer_permanents="all")      # any permanent a target
+# Cards of the pod's: an engine of 2 and of 4, a dear one that is none, and
+# one that does nothing for its controller.
+SMALL, BIG, DEAR = "Folk Hero", "Smothering Tithe", "Dracogenesis"
+BIG2, ROCK = "Struggle for Project Purity", "Thousand-Year Elixir"
 
 
 def check(label, got, want):
@@ -78,14 +81,8 @@ def find(module, name):
     return next(c for c in pool if c.name == name)
 
 
-def perm(mv=2, role="other", letter="A"):
-    return PP.PodPerm((letter, mv, role, 1, 0, False))
-
-
 def creature(o, toughness=3):
-    o.bodies.append(OPP.PodBody(toughness, 3))
-    o.body_tapped.append(False)
-    o.creatures += 1.0
+    P.field(o, *o.bodies, P.body(2, toughness, mv=3))
 
 
 def out(o):
@@ -94,6 +91,7 @@ def out(o):
 
 
 def ready(g):
+    P.quiet(g)
     g.board = EN.Board()
     g.hand, g.graveyard = [], []
     g.library = [EN.Card(name=f"L{i}", types=frozenset({"Creature"}))
@@ -101,8 +99,7 @@ def ready(g):
     g.turn = 6
     g.your_life = 40.0
     for o in g.opponents:
-        o.life, o.creatures, o.alive, o.counters_left = 40.0, 0.0, True, 0
-        o.perms, o.bodies, o.body_tapped = [], [], []
+        o.life, o.alive = 40.0, True
     return g
 
 
@@ -151,17 +148,17 @@ def run_cases():
           (["Creature"], 4, 3, ["Artifact", "Enchantment", "Planeswalker"], 3,
            2, True))
 
-    g = rgame(pod_real_decks=True)
+    g = rgame()
     o0, o1, o2 = g.opponents
     o0.bracket, o1.bracket, o2.bracket = 2, 2, 3
-    o0.perms = [perm(mv=2, role="draw")]
-    o1.perms = [perm(mv=4, role="draw")]
-    o2.perms = [perm(mv=9)]
+    P.perms(o0, SMALL)
+    P.perms(o1, BIG)
+    P.perms(o2, DEAR)
     creature(o2)
     beast = OPP.ANSWERS["Beast Within"]
     t_bw = OPP.answer_target(g, beast)
     first = (g.opponents.index(t_bw[0]), t_bw[1].mv)
-    o2.perms.append(perm(mv=4, role="draw"))
+    P.perms(o2, BIG2)
     t_tie = OPP.answer_target(g, beast)
     t_sw = OPP.answer_target(g, OPP.ANSWERS["Swords to Plowshares"])
     check("F aim: an engine, the dearest, the bracket; reach decides",
@@ -171,14 +168,12 @@ def run_cases():
 
     bw = find(RM, "Beast Within")
     g = rgame()
-    o = g.opponents[2]
-    o.perms = [perm()]
+    o = P.perms(g.opponents[2], ROCK)
     got = OPP.countered(g, bw, 0)
     g2 = rgame()
-    o2 = g2.opponents[2]
-    o2.perms = [perm()]
+    o2 = P.perms(g2.opponents[2], ROCK)
     for opp in g2.opponents:
-        opp.counters_left = 5
+        P.holds(opp, "Counterspell", lands=2)
     g2.counter_rolls = [[[0.0] * 3 for _ in range(OPP.N_COUNTER_SLOTS)]
                         for _ in range(40)]
     hard = EN.Card(name=bw.name, types=bw.types, cost=bw.cost, threat=9.0)
@@ -188,9 +183,8 @@ def run_cases():
 
     sw = find(KM, "Swords to Plowshares")
     angel = EN.Card(name="Angel of Despair", types=frozenset({"Creature"}))
-    g = rgame(pod_real_decks=True)
-    o = g.opponents[0]
-    o.perms = [perm()]
+    g = rgame()
+    o = P.perms(g.opponents[0], ROCK)
     held_none = OPP.hold_answer(g, sw)
     held_angel = OPP.hold_answer(g, angel)
     creature(o)
@@ -207,7 +201,7 @@ def run_cases():
     def board(o):
         creature(o, 2)
         creature(o, 5)
-        o.perms = [perm(letter="E")]
+        P.perms(o, "Aura Shards")
     out_ = []
     for card in (damnation, wurm, ondu):
         g = rgame()
@@ -219,8 +213,7 @@ def run_cases():
           out_, [([], 1), ([5], 1), ([], 0)])
 
     g = rgame(pod_threats=False)
-    o = g.opponents[2]
-    o.perms = [perm()]
+    o = P.perms(g.opponents[2], ROCK)
     OPP.countered(g, bw, 0)
     check("J OFF: the answer takes nothing", len(o.perms), 1)
 
@@ -238,7 +231,7 @@ def run_cases():
     o = g.opponents[0]
     RM_.main_phase(g)
     held = bw in g.hand
-    o.perms = [perm()]
+    P.perms(o, ROCK)
     for p in g.board:
         p.tapped = False
     RM_.main_phase(g)

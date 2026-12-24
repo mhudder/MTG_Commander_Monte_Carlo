@@ -6,27 +6,27 @@
 
 Each opponent takes its turn whole, in seat order (`opponents.pod_phase`,
 500.1): main 1 (its removal), combat (its attack at you, its goaded Birds),
-main 2 (its board grows), end step; the round closes with your held answers.
-Each case drives the real `pod_phase` on a karlov game at pod turn 5, on a
-pod with no deck (§0z348), with the per-seat functions wrapped to record
-what ran, in order.
+main 2 (its creatures are cast), end step; the round closes with your held
+answers. Each case drives the real `pod_phase` on a karlov game at pod turn
+5, each opponent with two creatures, a land and a Llanowar Elves in hand,
+with the per-seat functions wrapped to record what ran, in order.
 
 CASES
-  A  three living opponents: removal, chip, goad, grow, end for seat 0,
+  A  three living opponents: removal, chip, goad, main 2, end for seat 0,
      then seat 1, then seat 2, then the held answers
   B  `before_act` (karlov's `opponent_activity`) runs ONCE, in seat 0's
      main phase, before its removal
   D  an eliminated opponent takes no turn: no step of seat 1 runs
   E  a game that ends in seat 0's combat ends the round: nothing runs after
   F  each seat's attack reads the board it STARTED its turn with -- its own
-     growth comes after
+     main phase 2 comes after
   H  `g.pod_seat` names the seat whose step is running, and is None after
-  I  before pod turn 3: boards grow, no removal runs, and each seat has its
-     end step (513.1, §0z185)
+  I  before pod turn 3 too, each seat casts and has its end step (513.1,
+     §0z185)
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   the seats go round in reverse order           -> A, B
-  each board grows before its combat too        -> A, F, I
+  each seat casts before its combat too         -> A, F, I
   an eliminated player keeps its seat           -> D
   a finished game does not end the round        -> E
 
@@ -36,20 +36,20 @@ import sys
 
 import edhmc.karlov as KV
 import edhmc.opponents as OPP
+import edhmc.pod_decks as PD
 from edhmc.experiment import DEFAULT_CFG
 from edhmc.pending import build_pending
-
-# These cases set the pod's board by hand: a pod with no deck (§0z348).
-DEFAULT_CFG = dict(DEFAULT_CFG, pod_real_decks=False)
+from tests import _pod as P
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
 
 DECK, CMD = build_pending("karlov")
-NAMES = ("opponent_removal", "chip_damage_seat", "goaded_combat",
-         "pod_develop", "pod_end_step_hook", "end_step_answers")
-LABEL = dict(zip(NAMES, ("removal", "chip", "goad", "grow", "end",
-                         "answers")))
+# (module, function, the word the log says)
+STEPS = ((PD, "removal", "removal"), (OPP, "chip_damage_seat", "chip"),
+         (OPP, "goaded_combat", "goad"), (PD, "main2", "grow"),
+         (OPP, "pod_end_step_hook", "end"),
+         (OPP, "end_step_answers", "answers"))
 
 
 def check(label, got, want):
@@ -60,8 +60,11 @@ def check(label, got, want):
 
 
 def game(turn=5):
-    g = KV.KarlovGame(list(DECK), CMD,
-                      dict(DEFAULT_CFG, watch=frozenset()), 1)
+    g = P.quiet(KV.KarlovGame(list(DECK), CMD,
+                              dict(DEFAULT_CFG, watch=frozenset()), 1))
+    for o in g.opponents:
+        P.field(o, P.body(1, 1), P.body(1, 1))
+        P.holds(o, "Llanowar Elves", lands=1)
     g.opening_hand()
     g.turn = turn
     return g
@@ -73,16 +76,17 @@ def run_round(g, activity=False, on_chip=None):
     named the step's seat, `boards` each seat's creatures as its turn began
     (its untap step) and as it attacked."""
     log, seats, boards = [], [], {"start": {}, "chip": {}}
-    real = {n: getattr(OPP, n) for n in NAMES + ("pod_untap",)}
+    real = {(m, n): getattr(m, n) for m, n, _ in STEPS}
+    real[OPP, "pod_untap"] = OPP.pod_untap
 
     def untap(gg, seat):
-        real["pod_untap"](gg, seat)
+        real[OPP, "pod_untap"](gg, seat)
         boards["start"][seat] = gg.opponents[seat].creatures
 
-    def wrap(name):
+    def wrap(module, name, word):
         def rec(*a, **kw):
             gg = a[0]
-            if name == "pod_develop":
+            if name == "main2":
                 seat = gg.opponents.index(a[1])
             elif name == "goaded_combat":
                 seat = kw.get("seat")
@@ -92,24 +96,24 @@ def run_round(g, activity=False, on_chip=None):
                 seat = a[1]
             if name == "chip_damage_seat":
                 boards["chip"][seat] = gg.opponents[seat].creatures
-            log.append(f"{LABEL[name]} {seat}")
+            log.append(f"{word} {seat}")
             if seat is not None:
                 seats.append(getattr(gg, "pod_seat", None) == seat)
-            out = real[name](*a, **kw)
+            out = real[module, name](*a, **kw)
             if name == "chip_damage_seat" and on_chip is not None:
                 on_chip(gg, seat)
             return out
         return rec
 
     before_act = (lambda gg: log.append("activity")) if activity else None
-    for n in NAMES:
-        setattr(OPP, n, wrap(n))
+    for m, n, word in STEPS:
+        setattr(m, n, wrap(m, n, word))
     OPP.pod_untap = untap
     try:
         OPP.pod_phase(g, before_act=before_act)
     finally:
-        for n, f in real.items():
-            setattr(OPP, n, f)
+        for (m, n), f in real.items():
+            setattr(m, n, f)
     return log, seats, boards
 
 
@@ -163,10 +167,9 @@ def run_cases():
 
     g = game(turn=2)
     log, _, _ = run_round(g)
-    check("I before pod turn 3: boards grow, no removal, three end steps",
+    check("I before pod turn 3: three second main phases, three end steps",
           (sum(x.startswith("grow") for x in log),
-           any(x.startswith("removal") for x in log),
-           sum(x.startswith("end") for x in log)), (3, False, 3))
+           sum(x.startswith("end") for x in log)), (3, 3))
     return set(FAIL)
 
 
@@ -181,8 +184,8 @@ def kept_seats(g):
         yield i, o, False
 
 
-def grow_first(g, opp):
-    OPP.pod_develop(g, opp)          # looked up here, so the case records it
+def cast_first(g, opp):
+    PD.main2(g, opp)                 # looked up here, so the case records it
 
 
 def main() -> int:
@@ -195,23 +198,23 @@ def main() -> int:
     print("MUTATION RUN -- exact sets\n")
     muts = {
         "the seats go round in reverse order":
-            ({"A", "B"}, "seat_turns", reverse_seats),
-        "each board grows before its combat too":
-            ({"A", "F", "I"}, "haste_develop", grow_first),
+            ({"A", "B"}, OPP, "seat_turns", reverse_seats),
+        "each seat casts before its combat too":
+            ({"A", "F", "I"}, PD, "haste", cast_first),
         "an eliminated player keeps its seat":
-            ({"D"}, "seat_turns", kept_seats),
+            ({"D"}, OPP, "seat_turns", kept_seats),
         "a finished game does not end the round":
-            ({"E"}, "game_over", lambda g: False),
+            ({"E"}, OPP, "game_over", lambda g: False),
     }
     bad = 0
-    for label, (want, name, fn) in muts.items():
+    for label, (want, module, name, fn) in muts.items():
         print(f"-- {label}")
-        real = getattr(OPP, name)
-        setattr(OPP, name, fn)
+        real = getattr(module, name)
+        setattr(module, name, fn)
         try:
             broke = run_cases()
         finally:
-            setattr(OPP, name, real)
+            setattr(module, name, real)
         ok = broke == want
         bad += (not ok)
         print(f"   broke {sorted(broke) or 'nothing'}  expected "

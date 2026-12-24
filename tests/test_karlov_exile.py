@@ -5,8 +5,9 @@ creature." -- queue item 5's last karlov line, the owner's policy (§0z155).
     python -m tests.test_karlov_exile
     python -m tests.test_karlov_exile --mutate   # 2 mutations, exact sets
 
-On the default pod (POD_V4). Every case calls `karlov.karlov_exile_step` as
-`take_turn` does, after the pod's round has opened (`pod_round_of`).
+On opponents set up by hand (`tests._pod`). Every case calls
+`karlov.karlov_exile_step` as `take_turn` does, after the pod's round has
+opened (`pod_round_of`).
 
 CASES
   A  twelve counters, {W}{B} untapped, an opponent's creature out: one
@@ -42,9 +43,8 @@ KARLOV = B.LISTS["karlov"][1]
 CREATURE, ARTIFACT, ENCHANTMENT = "Creature", "Artifact", "Enchantment"
 # Cards of the pod's decks with no role of their own.
 PLAIN = {ARTIFACT: "Mindcrank", ENCHANTMENT: "Authority of the Consuls"}
-# The pod's real decks, any creature or permanent of theirs a target.
-TABLE = dict(pod_real_decks=True, pod_mana=True, pod_permanents=True,
-             answer_permanents="all")
+# Any creature or permanent of theirs a target.
+TABLE = dict(answer_permanents="all")
 
 
 def check(label, got, want):

@@ -2,7 +2,7 @@
 """§0z30 — one opening hand and one pod-phase order for every engine.
 
     python -m tests.test_mulligan_and_pod_order
-    python -m tests.test_mulligan_and_pod_order --mutate   # 5 mutations, exact sets
+    python -m tests.test_mulligan_and_pod_order --mutate   # 5 mutations, exact
 
 WHAT IS BEING PINNED. Two blocks that every engine carried its own copy of,
 and that had drifted (M1 and M2 of the 2026-09-17 review):
@@ -27,12 +27,12 @@ list (`build_pending`, the list the tables are measured on):
   A  hand + library is the whole deck, every seed          (the 106-card bug)
   B  the kept hand has at least four cards, every seed     (the empty hand)
   C  at most three reshuffles, every seed                  (the fifth hand)
-  D  the four-hand path is actually reached                (or A-C prove nothing)
+  D  the four-hand path is actually reached        (or A-C prove nothing)
   E  a hand of one land and one MDFC is a keep             (the MDFC rule)
   F  the pod phase takes each opponent's turn whole, in seat order: its
-     removal, its attack, its board's growth, with the engine's `before_act`
-     in the first one's main phase
-  G  no engine calls a seat's pod steps itself             (the order is written once)
+     removal, its attack, its second main phase, with the engine's
+     `before_act` in the first one's main phase
+  G  no engine calls a seat's pod steps itself     (the order is written once)
 
 MUTATIONS, WRITTEN BEFORE THE RUN. Each restores one old copy into all six
 engines and must break EXACTLY the cases that distinguish it:
@@ -70,10 +70,12 @@ import edhmc.tivit as TV
 import edhmc.shilgengar as SH
 import edhmc.azusa as AZ
 import edhmc.opponents as OPP
+import edhmc.pod_decks as PD
 from edhmc.engine import Card
 from edhmc.experiment import DEFAULT_CFG
 from edhmc.pending import build_pending
 from edhmc.registry import DECKS as REGISTRY
+from tests import _pod as P
 
 MUTATE = "--mutate" in sys.argv
 SEEDS = 6000          # per engine; the four-hand path is ~0.1-0.4% of seeds
@@ -148,16 +150,15 @@ def old_engine_style(g):
 
 def old_pod_order(g, before_act=None):
     """A round by kind: every seat's removal, then every attack, then every
-    board's growth."""
+    second main phase."""
     if before_act is not None:
         before_act(g)
-    rolls = g.opp_rolls[min(OPP.pod_turn(g), len(g.opp_rolls) - 1)]
     for i in range(len(g.opponents)):
-        OPP.opponent_removal(g, i, rolls)
+        PD.removal(g, i)
     for i in range(len(g.opponents)):
         OPP.chip_damage_seat(g, i)
     for o in g.opponents:
-        OPP.pod_develop(g, o)
+        PD.main2(g, o)
 
 
 MUTATIONS = {
@@ -268,31 +269,29 @@ def run_cases(mulligan_fn, keep_fn, pod_fn):
 
     # F: the order, observed through recorders on a real game.
     order = []
-    real = (OPP.opponent_removal, OPP.chip_damage_seat, OPP.pod_develop)
+    real = (PD.removal, OPP.chip_damage_seat, PD.main2)
     try:
-        OPP.opponent_removal = lambda g, i, r: order.append(f"removal {i}")
+        PD.removal = lambda g, i: order.append(f"removal {i}")
         OPP.chip_damage_seat = lambda g, i: order.append(f"attack {i}")
-        OPP.pod_develop = lambda g, o: order.append(
-            f"grow {g.opponents.index(o)}")
+        PD.main2 = lambda g, o: order.append(
+            f"main2 {g.opponents.index(o)}")
         deck, cmd = build_pending("karlov")
-        # a pod with no deck (§0z348): its steps are the three recorded
-        g = KV.KarlovGame(deck, cmd, dict(DEFAULT_CFG, watch=frozenset(),
-                                          pod_real_decks=False), 1)
+        g = P.quiet(KV.KarlovGame(
+            deck, cmd, dict(DEFAULT_CFG, watch=frozenset()), 1))
         g.opening_hand()
         g.turn = 5
         pod_fn(g, before_act=lambda g: order.append("activity"))
-        check("F pod phase: each seat removes, attacks, grows, in seat order",
+        check("F pod phase: each seat removes, attacks, casts, in seat order",
               order, ["activity"] + [f"{x} {i}" for i in range(3)
-                                     for x in ("removal", "attack", "grow")])
+                                     for x in ("removal", "attack", "main2")])
     finally:
-        OPP.opponent_removal, OPP.chip_damage_seat, OPP.pod_develop = real
+        PD.removal, OPP.chip_damage_seat, PD.main2 = real
 
     # G: written once. No engine calls a seat's pod steps itself.
     callers = []
     for name, mod in ENGINES.items():
         src = engine_source(mod)        # a subclass's base too, §0z325
-        for fn in ("OPP.chip_damage_seat(", "OPP.opponent_removal(",
-                   "OPP.pod_develop("):
+        for fn in ("OPP.chip_damage_seat(", "PD.removal(", "PD.main2("):
             if fn in src:
                 callers.append(f"{name}:{fn}")
         if "OPP.pod_phase(" not in src:

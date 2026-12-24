@@ -3,16 +3,12 @@
 
     python -m diagnostics.run_restage 15000 OUTDIR [ARM ...]
     python -m diagnostics.run_restage --report OUTDIR
-    python -m diagnostics.run_restage --pod=pre_v4 15000 OUTDIR [ARM ...]
 
 RESUMABLE (2026-12-20): each of an arm's eight seed chunks is saved as it
 finishes (OUTDIR/chunks/<arm>_T<h>_n<N>_c<k>of8.npy, written to a temporary
 name and renamed), a chunk already on disk is not played again, and an
 arm's column is assembled as soon as its eight chunks are in. A run stopped
 at any point loses only the chunks in flight: re-run the same command.
-
-`--pod=pre_v4` plays every arm on `experiment.POD_PRE_V4`, the pod before
-§0z140, so a swap's move across the adoption is measured at one commit.
 
 Each arm is `build_pending(deck)` with some slots rewritten, run for N games
 at T10 and T20 on seeds 5000..; per-seed columns go to OUTDIR/<arm>_T<h>.npy
@@ -139,13 +135,11 @@ def build(arm):
 
 
 def job(a):
-    arm, turns, lo, hi, pod = a
+    arm, turns, lo, hi = a
     from edhmc.registry import DECKS as R
     from edhmc import experiment as X
     deck_name, deck, cmd = build(arm)
     cfg = dict(X.DEFAULT_CFG, turns=turns, watch=frozenset())
-    if pod == "pre_v4":
-        cfg.update(X.POD_PRE_V4)
     return [[float(R[deck_name].sim(deck, cmd, cfg, 5000 + s).get(m, 0)) for m in MET]
             for s in range(lo, hi)]
 
@@ -155,10 +149,6 @@ if __name__ == "__main__":
         report(sys.argv[2])
         sys.exit(0)
     args = sys.argv[1:]
-    pod = None
-    if args[0].startswith("--pod="):
-        pod = args.pop(0).split("=", 1)[1]
-        assert pod == "pre_v4", f"unknown pod {pod!r}"
     n, outdir = int(args[0]), args[1]
     arms = args[2:] or list(ARMS)
     for a in arms:
@@ -166,10 +156,9 @@ if __name__ == "__main__":
     CH = 8
     chunks = os.path.join(outdir, "chunks")
     os.makedirs(chunks, exist_ok=True)
-    tag = "" if pod is None else f"_{pod}"
 
     def chunk_path(a, t, k):
-        return os.path.join(chunks, f"{a}_T{t}_n{n}{tag}_c{k}of{CH}.npy")
+        return os.path.join(chunks, f"{a}_T{t}_n{n}_c{k}of{CH}.npy")
 
     def assemble(a, t):
         """The arm's column, once all CH chunks are on disk; else nothing."""
@@ -186,7 +175,7 @@ if __name__ == "__main__":
 
     todo = [(a, t, k) for a in arms for t in (10, 20) for k in range(CH)
             if not os.path.exists(chunk_path(a, t, k))]
-    tasks = [(a, t, k * n // CH, (k + 1) * n // CH, pod) for a, t, k in todo]
+    tasks = [(a, t, k * n // CH, (k + 1) * n // CH) for a, t, k in todo]
     print(f"{len(tasks)} chunks to play, "
           f"{len(arms) * 2 * CH - len(tasks)} already on disk", flush=True)
     with Pool(4, maxtasksperchild=1) as p:

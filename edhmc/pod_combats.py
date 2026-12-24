@@ -38,7 +38,7 @@ def _pd():
 
 
 def on(o) -> bool:
-    return o.deck is not None and "pod_extra_combats" in o.deck.tricks
+    return "pod_extra_combats" in o.deck.tricks
 
 
 def new_turn(d) -> None:
@@ -47,7 +47,7 @@ def new_turn(d) -> None:
 
 def first(o) -> bool:
     """Is its next combat the turn's first, with an untap step behind it?"""
-    return o.deck is None or o.deck.fight_no == 0
+    return o.deck.fight_no == 0
 
 
 def spent(o, k) -> bool:

@@ -78,10 +78,8 @@ import edhmc.saga as SA
 import edhmc.sagas as S
 from edhmc.decks import dathonlist_v1 as DL
 from edhmc.experiment import DEFAULT_CFG
+from tests import _pod as P
 from edhmc.ledger import dathonlist as LD
-
-# These cases set the pod's board by hand: a pod with no deck (§0z348).
-DEFAULT_CFG = dict(DEFAULT_CFG, pod_real_decks=False)
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -100,8 +98,9 @@ def check(label, got, want):
 
 
 def game(dathon=False, lands=0, land="Forest", **cfg):
-    g = SA.SagaGame(list(DECK), CMD,
-                    dict(DEFAULT_CFG, turns=20, **QUIET, **{**cfg, **CFG}), 1)
+    g = P.quiet(SA.SagaGame(
+        list(DECK), CMD,
+        dict(DEFAULT_CFG, turns=20, **QUIET, **{**cfg, **CFG}), 1))
     g.board = EN.Board()
     g.hand, g.graveyard, g.lore = [], [], {}
     g.turn = 3
@@ -251,10 +250,9 @@ def run_cases():
 
 
 def pod(g, counts):
-    """The opponents' creature counts, as bodies."""
+    """The opponents' creature counts, as bodies of toughness 1, 4 and 2."""
     for q, n in zip(g.opponents, counts):
-        q.creatures = float(n)
-        OPP.pod_bodies(g, q)
+        P.field(q, *[P.body(t, t) for t in (1, 4, 2)][:n])
 
 
 def chapter(g, name, n, perm=None):

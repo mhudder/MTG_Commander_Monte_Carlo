@@ -74,6 +74,7 @@ import edhmc.opponents as OPP
 from edhmc.decks import karlov_v2 as KM
 from edhmc.experiment import DEFAULT_CFG
 from edhmc.ledger.karlov import CATALOG
+from tests import _pod as P
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -98,16 +99,17 @@ def kcard(name):
 def kgame(*cards, turn=6, **cfg):
     """The flat land drops these cases were written for (§0z359)."""
     cfg.setdefault("pod_land_counts", False)
-    g = K.KarlovGame(list(KDECK), KCMD, dict(DEFAULT_CFG, turns=20, **cfg), 4242)
+    g = P.quiet(K.KarlovGame(list(KDECK), KCMD,
+                             dict(DEFAULT_CFG, turns=20, **cfg), 4242))
     g.board = EN.Board()
     g.hand = []
     g.library = list(FILLER)
     g.your_life = 40.0
     g.turn = turn
     for i, o in enumerate(g.opponents):
-        o.creatures = float(2 + i)              # 2, 3, 4
         o.life = 40.0
-        o._pcache = dict(o.p, board=1.0 + i)    # threat rises with i
+        # 2, 3, 4 creatures, of power 1, 2, 3: threat rises with i
+        P.field(o, *[P.body(1 + i)] * (2 + i))
     for c in cards:
         g.board.append(EN.Permanent(card=c, sick=False))
     return g
@@ -178,8 +180,7 @@ def run_cases():
     check("I round 9, past the plateau: nothing",
           (olives(g), g.m["bonds_triggers"]), ([40.0] * 3, 0))
     g = kgame(KM.POLLUTED_BONDS)
-    g.opponents[2].alive = False
-    g.opponents[2].life = 0.0
+    P.out(g, 2)
     K.polluted_bonds(g)
     check("J a dead opponent makes no drop: two triggers",
           g.m["bonds_triggers"], 2)
@@ -250,7 +251,7 @@ def main() -> int:
     real_watching = OPP.watching
 
     def most_threatening(g):
-        return max(OPP.living(g), key=lambda o: OPP.opponent_threat(o, g.turn))
+        return max(OPP.living(g), key=lambda o: OPP.rival_threat(g, o))
 
     def bonds_one(g):
         if g.has("Polluted Bonds") and OPP.pod_turn(g) <= 8:

@@ -63,11 +63,13 @@ import edhmc.tivit as T
 from edhmc.decks import karlov_v2 as KM
 from edhmc.decks import rendmaw_v12 as RM
 from edhmc.decks import tivit_v1 as TM
-from edhmc.experiment import DEFAULT_CFG, POD_PRE_V4
+from edhmc.experiment import DEFAULT_CFG
+from tests import _pod as P
 
-# Written on the pod before §0z140 and pinning that pod's mechanism: the
-# old pod named, so POD_V4 becoming the default does not move it.
-DEFAULT_CFG = dict(DEFAULT_CFG, **POD_PRE_V4)
+# The blocker count's rule: no blocks evaluated, and a pod that blocks with
+# every creature it may.
+DEFAULT_CFG = dict(DEFAULT_CFG, attacker_deaths=False, you_block=False,
+                   pod_block_policy="always")
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -99,7 +101,8 @@ K_["Bloodthirsty Conqueror"] = KM.BLOODTHIRSTY_CONQUEROR \
 
 
 def kgame(*names, **cfg):
-    g = K.KarlovGame(list(KDECK), KCMD, {**DEFAULT_CFG, **EXTRA_CFG, **cfg}, 3)
+    g = P.quiet(K.KarlovGame(list(KDECK), KCMD,
+                             {**DEFAULT_CFG, **EXTRA_CFG, **cfg}, 3))
     g.board = EN.Board()
     g.hand, g.graveyard = [], []
     g.turn = 5
@@ -142,7 +145,8 @@ TDECK, TCMD = TM.build()
 
 def tivit_combat(hit_tivit, **cfg):
     """Tivit and a token attack; a stubbed pod reports who connected."""
-    g = T.TivitGame(list(TDECK), TCMD, {**DEFAULT_CFG, **EXTRA_CFG, **cfg}, 3)
+    g = P.quiet(T.TivitGame(list(TDECK), TCMD,
+                            {**DEFAULT_CFG, **EXTRA_CFG, **cfg}, 3))
     g.board = EN.Board()
     g.hand, g.graveyard = [], []
     g.turn = 5
@@ -179,8 +183,9 @@ TRAMPLER = next(n for n in ("Rampaging Baloths", "Verdurous Gearhulk",
 
 
 def rgame(**cfg):
-    g = RM_.Game(list(RDECK), RCMD, {**DEFAULT_CFG, **EXTRA_CFG, **cfg},
-                random.Random(1), seed_for_pod=1)
+    g = P.quiet(RM_.Game(list(RDECK), RCMD,
+                         {**DEFAULT_CFG, **EXTRA_CFG, **cfg},
+                         random.Random(1), seed_for_pod=1))
     g.board = EN.Board()
     g.turn = 6
     return g
@@ -188,8 +193,7 @@ def rgame(**cfg):
 
 def one_blocker(g):
     """A defender whose board yields exactly one ground blocker."""
-    d = g.opponents[0]
-    d.creatures, d.goaded_birds = 2.0, 0.0
+    d = P.field(g.opponents[0], P.body(2, 2), P.body(2, 2))
     assert OPP._blocker_counts(g, d) == (1, 0)
     return d
 

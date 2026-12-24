@@ -4,9 +4,9 @@
     python -m tests.test_oracle_remainder
     python -m tests.test_oracle_remainder --mutate   # 12 mutations, exact sets
 
-On the default pod (POD_V4). A counterspell is FORCED where a case needs one:
-`counter_threshold` 0, every counter roll 0, and each opponent holding
-counters at `p["counter"]` 1.
+On opponents set up by hand (`tests._pod`). A counterspell is FORCED where a
+case needs one: `counter_threshold` 0, every counter roll 0, and each opponent
+holding Counterspells and the mana for them.
 
 CASES
   A  tivit: Void Rend ("This spell can't be countered") is not countered, the
@@ -27,7 +27,8 @@ CASES
   L  karlov: Toxic Deluge pays X life, X the toughest creature it kills
   M  karlov: Land Tax takes the basic of the colour you are short of, any
      basic, and shuffles
-  N  lorehold: Smothering Tithe makes a Treasure per living opponent
+  N  lorehold: Smothering Tithe makes a Treasure for each opponent's draw
+     they did not pay {2} for, collected in your upkeep
   O  shilgengar: Massacre Wurm's -2/-2 kills the pod's toughness-2
      creatures and no larger one, as rendmaw's does
   P  shilgengar: Elesh Norn gives the commander +2/+2
@@ -45,12 +46,12 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   modal_land_face=False          -> J
   no spell costs you life        -> K, L
   land_tax_shared=False          -> M
-  lorehold's old Tithe (a flat 2) -> N   (was `tithe_shared=False`, Stage 3.4)
+  lorehold's old Tithe (a flat 2) -> N
   Massacre Wurm's -2/-2 does nothing -> O
-  has() blind to Elesh Norn      -> P, Q   (was `norn_text=False`, Stage 3.4)
+  has() blind to Elesh Norn      -> P, Q
   kalitas_text=False             -> R
   sorin_power=False              -> S
-  Bow of Nylea grants no deathtouch -> T   (was `bow_deathtouch=False`)
+  Bow of Nylea grants no deathtouch -> T
 
 UNMUTATED (§0z15): D is the positive control C is measured against -- a
 creature of another type is countered whether or not Cavern is read.
@@ -67,15 +68,8 @@ import edhmc.opponents as OPP
 import edhmc.shilgengar as SH
 import edhmc.tivit as TI
 from edhmc.experiment import DEFAULT_CFG
-
-# §0z243: THE POD BEFORE ITEM 50'S FLIP, NAMED. This file pins a mechanism
-# that is not the pod's mana, on opponents set up by hand with none; under
-# the flipped pod its event would be gated by that mana instead. Set after
-# the flip, no expectation changed; the mana model's own tests are
-# tests/test_pod_*.py.
-from edhmc.experiment import POD_PRE_ITEM50 as _PRE_ITEM50  # noqa: E402
-DEFAULT_CFG = dict(DEFAULT_CFG, **_PRE_ITEM50)
 from edhmc.pending import build_pending
+from tests import _pod as P
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -130,10 +124,9 @@ def fresh(deck, board=(), hand=(), sick=(), **kw):
     g.your_life = 40.0
     g.turn = 7
     g.commander_cast = False
+    P.quiet(g)
     for o in g.opponents:
         o.life = 40.0
-        o.creatures = 0.0
-        o.bodies = []
     for x in board:
         g.board.append(EN.Permanent(card=x, sick=x in sick))
     return g
@@ -146,8 +139,12 @@ def force_counters(g):
                         for _ in range(OPP.N_COUNTER_SLOTS)]
                        for _ in range(60)]
     for o in g.opponents:
-        o.counters_left = 9
-        o._pcache = dict(o.p, counter=1.0)
+        P.holds(o, *["Counterspell"] * 9, lands=18)
+
+
+def counters_held(g):
+    return sum(c.name == "Counterspell"
+               for o in g.opponents for c in o.deck.hand)
 
 
 def lands(deck, *names):
@@ -167,9 +164,9 @@ def run_cases():
     # -- can't be countered ---------------------------------------------------
     g = fresh("tivit")
     force_counters(g)
-    held = sum(o.counters_left for o in g.opponents)
+    held = counters_held(g)
     got = (OPP.countered(g, card("tivit", "Void Rend"), 0),
-           sum(o.counters_left for o in g.opponents) == held,
+           counters_held(g) == held,
            g.m["counters_shielded"])
     check("A Void Rend: not countered, the counter kept, the save counted",
           got, (False, True, 1))
@@ -248,6 +245,7 @@ def run_cases():
     # -- one rule each: Land Tax, Smothering Tithe, Massacre Wurm --------------
     g = fresh("karlov", board=lands("karlov", "Plains", "Plains")
               + [card("karlov", "Land Tax")])
+    P.holds(g.opponents[0], lands=5)          # an opponent has more lands
     g.library = ([filler(i) for i in range(10)] + [card("karlov", "Swamp")]
                  + lands("karlov", "Plains", "Plains", "Plains"))
     KA.upkeep(g)
@@ -258,13 +256,13 @@ def run_cases():
           (["Plains", "Plains", "Swamp"], True))
     g = fresh("lorehold", board=[card("lorehold", "Smothering Tithe")])
     before = g.m["treasures_made"]
+    OPP.pod_phase(g)          # each draws; with one land none can pay {2}
     LO.take_turn(g)
-    check("N Smothering Tithe: a Treasure per living opponent",
+    check("N Smothering Tithe: a Treasure per opponent's unpaid draw",
           g.m["treasures_made"] - before, 3)
     g = fresh("shilgengar")
     for o in g.opponents:
-        o.bodies = [OPP.PodBody(2, 2), OPP.PodBody(5, 4)]
-        o.creatures = 2.0
+        P.field(o, P.body(2), P.body(5, mv=4))
     g.resolve(card("shilgengar", "Massacre Wurm"))
     check("O shilgengar's Wurm kills the toughness-2 creatures",
           [[b.toughness for b in o.bodies] for o in g.opponents],
@@ -281,8 +279,7 @@ def run_cases():
           (scmd.power + 2, scmd.toughness + 2))
     g = fresh("shilgengar")
     for o in g.opponents:
-        o.bodies = [OPP.PodBody(2, 2), OPP.PodBody(5, 4)]
-        o.creatures = 2.0
+        P.field(o, P.body(2), P.body(5, mv=4))
     g.make_permanent(card("shilgengar", "Elesh Norn, Grand Cenobite"))
     # §0z268: the survivor, toughness 5, reads her -2/-2 -- 3.
     check("Q Elesh Norn entering kills the toughness-2 bodies",
@@ -291,8 +288,7 @@ def run_cases():
     g = fresh("karlov", board=[card("karlov", "Kalitas, Traitor of Ghet"),
                                card("karlov", "Blood Artist")])
     o = g.opponents[0]
-    o.bodies = [OPP.PodBody(3, 3), OPP.PodBody(4, 4)]
-    o.creatures = 2.0
+    P.field(o, P.body(3), P.body(4, mv=4))
     OPP.kill_pod_bodies(g, o)
     check("R Kalitas: two Zombies, and Blood Artist hears nothing",
           (sum(1 for p in g.board if p.card.name == "Zombie token"),

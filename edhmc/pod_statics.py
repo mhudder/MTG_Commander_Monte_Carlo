@@ -33,7 +33,7 @@ CLAMPS = 3                     # creatures killed for cards, a turn
 
 def of(o) -> list:
     """[(the ability, its card)] of what is on `o`'s battlefield."""
-    if o.deck is None or not o.deck.statics:
+    if not o.deck.statics:
         return []
     return [(s, x.card) for x in (*o.perms, *o.bodies)
             if x.card is not None and x.card.statics for s in x.card.statics]
@@ -59,15 +59,15 @@ def rules(o, g=None, extra=None) -> tuple:
     here = of(o)
     out = [(s[4], s[1], s[2], s[3], c if s[5] else None)
            for s, c in here if s[0] == "lord"]
-    if o.deck is not None and "pod_more_statics" in o.deck.tricks:
+    if "pod_more_statics" in o.deck.tricks:
         if extra is not None and extra.statics:
             here = here + [(s, extra) for s in extra.statics]
         out += dict.fromkeys(("count", s[1], s[2], c if s[2] else None, count(
             o, s[1], s[2], c, g=g, extra=extra))
             for s, c in here if s[0] == "size")
-    if o.deck is not None and o.deck.pumps:
+    if o.deck.pumps:
         out += o.deck.pumps
-    if out or (o.deck is not None and o.deck.worn):
+    if out or (o.deck.worn):
         out.append(("worn", o.deck.worn))
     return tuple(out)
 
@@ -122,7 +122,7 @@ def count(o, what, other=False, card=None, fight=(), g=None,
         return sum(bool(set("IS") & set(c.types)) for c in d.graveyard)
     if what in ("alldead", "allcards"):
         n = sum(what == "allcards" or c.body is not None for r in (
-            g.opponents if g is not None else [o]) if r.deck is not None
+            g.opponents if g is not None else [o])
                 for c in r.deck.graveyard)
         return n + (sum(what == "allcards" or c.is_creature
                         for c in g.graveyard) if g is not None else 0)
@@ -153,7 +153,7 @@ def shrunk(g, o) -> None:
 def worn_by(o) -> dict:
     """{id of a body: the keywords its Equipment and Auras give it}."""
     out = {}
-    if o.deck is not None and o.deck.statics:
+    if o.deck.statics:
         for p in o.perms:
             if p.on is not None and p.card is not None:
                 for s in p.card.statics:
@@ -282,7 +282,7 @@ def top_spell(o) -> list:
 
 def sure(o, card) -> bool:
     """Can this spell of its not be countered?"""
-    if o.deck is None or not o.deck.statics:
+    if not o.deck.statics:
         return False
     if ("sure", "self") in card.statics:
         return True
@@ -410,7 +410,7 @@ def refreshes(o) -> bool:
 def doubling(o, combat) -> int:
     """How many times over a source of its deals its damage to a player."""
     n = 1
-    if o.deck is not None and "pod_more_statics" in o.deck.tricks:
+    if "pod_more_statics" in o.deck.tricks:
         for s, _c in of(o):
             if s[0] == "double" and s[2] in (
                     ("source", "creature", "combat") if combat
@@ -432,8 +432,7 @@ def enters_tapped(g, who, letters="C") -> bool:
             g.has(name) and set(taps) & set(letters)
             for name, taps in YOUR_TAPPERS.items()):
         return True
-    return any(r is not who and r.alive and r.deck is not None
-               and "pod_more_statics" in r.deck.tricks
+    return any(r is not who and r.alive and "pod_more_statics" in r.deck.tricks
                and any(s[0] == "tapped" and set(s[1]) & set(letters)
                        for s, _c in of(r)) for r in g.opponents)
 

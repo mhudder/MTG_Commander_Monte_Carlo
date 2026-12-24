@@ -217,9 +217,8 @@ SCRIPTED_LOREHOLD = {
     # Dawn's Truce: held up in `protection_cards` and spent by
     # `opponents.try_protect` on the events its text answers (§0z118):
     # hexproof blanks a spot or artifact removal; against a wrath the gift is
-    # promised and everything is indestructible, priced by `destroy_share`.
-    # The gift's card to an opponent is the §4 abstraction: the pod has no
-    # hand.
+    # promised and everything is indestructible, which exile ignores.
+    # The gift's card to an opponent is not given.
     "Land Tax", "Dawn's Truce",
     # Dragon's Rage Channeler (was PARTLY, §0z83): surveil, and delirium's
     # flying AND +2/+2 through one `opponents.delirium`. "Attacks each combat
@@ -887,7 +886,7 @@ PARTLY_MODELLED = {
             "-- +1 to each opponent's creature count and three opponent "
             "creatures entering for the soul sisters, and 'whenever a "
             "creature an opponent controls dies, put a +1/+1 counter on this "
-            "creature' (`on_pod_creature_deaths`, under the pod's bodies; "
+            "creature' (`on_pod_creature_deaths`, "
             "this label called it unmodelled until §0z323).",
         # §0z323: listed as SCRIPTED with a clause the engine does not run.
         "Authority of the Consuls":
@@ -1029,7 +1028,7 @@ PARTLY_MODELLED = {
             "-- a floor. Pilot rules: token lands and Ashaya creature-lands "
             "are not tapped under it.",
         # §0z114; the reasons corrected 2026-11-15 (§0z209 items 10-12):
-        # annihilator sacrifices bodies under `pod_bodies`.
+        # annihilator sacrifices creatures.
         "Kozilek, Butcher of Truth":
             "MODELLED: the cast draw; annihilator 4 as the defender's four "
             "smallest BODIES sacrificed, each a death (`kill_pod_count`). "
@@ -1456,7 +1455,7 @@ _POD_V4_PARTLY = {
         "Pygmy Kavu":
             "MODELLED (§0z132; the default pod since §0z140): the body, and a "
             "card for each black creature the pod's bodies hold. Their colour "
-            "is `pod_black_share`, a judgement: the row reads that knob.",
+            "is their card's.",
     },
     "lorehold": {n: _R for n in ("Swords to Plowshares", "Path to Exile",
                                  "Chaos Warp", "Generous Gift")},
@@ -1901,14 +1900,12 @@ KNOWN_BLIND = {
         # the end-step outlets, and the pod's three draws are nested under
         # it), and it plays identically to its blank on test_blind_labels' 40
         # seeds -- so it carries no BLIND_BUT_LIVE reason.
-        # UNDER `pod_bodies` (§0z132) it is read at all four real end steps
+        # It is read (§0z132) at all four real end steps
         # and hears the pod's deaths; the pod killing its own creatures is
         # still the `opp_death_rate` knob, so it would be PARTLY MODELLED
         # there. The label is the default pod's, which is what the tables use.
         # Pygmy Kavu: "draw a card for each black creature your opponents
-        # control". Under `pod_bodies` the bodies have a colour
-        # (`pod_black_share`, a judgement) and `engine.pygmy_kavu` draws
-        # (§0z132); on the default pod they have none, so it is a body.
+        # control": `engine.pygmy_kavu` counts the black ones (§0z132).
         'Reap',
     },
     "lorehold": {

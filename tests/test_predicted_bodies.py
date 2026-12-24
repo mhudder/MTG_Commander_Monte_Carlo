@@ -24,7 +24,8 @@ CASES
   D  ON, your 6/6 TAPPED: reads 3
   E  ON, a utility body never attacks: reads 0
   F  ON, two rounds: this round's 3, and next round's scaled by the pod's
-     growth (1 body -> 1 + `pod_growth_rate` x board)
+     growth (`forecast_growth`: a deck of creatures with the lands for
+     them adds one a round, so 1 body -> 2, and 3 + 6)
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   the read ignores your blockers           -> C
@@ -42,9 +43,7 @@ import edhmc.rendmaw as RM_
 import edhmc.opponents as OPP
 from edhmc.decks import rendmaw_v12 as RM
 from edhmc.experiment import DEFAULT_CFG
-
-# These cases set the pod's board by hand: a pod with no deck (§0z348).
-DEFAULT_CFG = dict(DEFAULT_CFG, pod_real_decks=False)
+from tests import _pod as P
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -60,20 +59,18 @@ def check(label, got, want):
 
 def game(pool, mine=(), tapped=False, **cfg):
     deck, cmd = RM.build()
-    base = dict(DEFAULT_CFG, pod_bodies=True, attacker_deaths=True,
-                you_block=True, pod_attack_rate=1.0)
-    g = RM_.Game(list(deck), cmd, dict(base, **cfg), random.Random(1),
-                seed_for_pod=1)
+    base = dict(DEFAULT_CFG, attacker_deaths=True, you_block=True,
+                pod_attack_rate=1.0)
+    g = P.quiet(RM_.Game(list(deck), cmd, dict(base, **cfg), random.Random(1),
+                         seed_for_pod=1))
     g.board = EN.Board()
     g.turn = 6
     g.your_life = 40.0
     g.monarch = False
-    for o in g.opponents[1:]:
-        o.alive, o.life, o.creatures = False, 0.0, 0.0
+    P.out(g, 1, 2)
     o = g.opponents[0]
-    o.life, o.creatures = 40.0, float(len(pool))
-    o.body_pool, o.bodies, o.next_body = tuple(pool), [], 0
-    o.body_tapped = []
+    o.life = 40.0
+    P.field(o, *pool)
     for n, power in enumerate(mine):
         c = EN.Card(name=f"Y{n}", types=frozenset({"Creature"}),
                     power=power, toughness=power)
@@ -110,9 +107,13 @@ def run_cases():
     check("E ON, a utility body never attacks: reads 0", read(g), 0.0)
 
     g, o = game([THREE])
-    grown = min(7.0, 1.0 + OPP.growth_rate(g) * o.p["board"])
+    # A deck of creatures and lands to cast them: one more body a round
+    # (`pod_decks.forecast`), so the next round's 3 is read twice over.
+    o.deck.library = [next(c for c in P.CARD.values()
+                           if c.kind == "creature")] * 10
+    o.deck.lands = 20
     check("F ON, two rounds: 3, then 3 scaled by the pod's growth",
-          read(g, 2), round(3.0 + 3.0 * grown, 9))
+          read(g, 2), 9.0)
 
     return set(FAIL)
 

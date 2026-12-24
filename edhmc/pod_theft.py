@@ -159,7 +159,7 @@ def to_you(g, o) -> bool:
             if x.card is None or not x.card.taken]             # "owned by"
     best = max(mine, key=lambda x: _your_worth(g, o, x), default=None)
     if best is None or _your_worth(g, o, best) <= 0:
-        if o.deck is None or o.deck.lands <= 0:
+        if o.deck.lands <= 0:
             return False
         held = len(o.deck.graveyard)
         PR.lose(g, o)
@@ -284,7 +284,7 @@ def left_the_game(g, o) -> None:
     TR.phase_in(g, o)
     _let_go(g, o, lambda c: True, True)
     for r in g.opponents:
-        if r is not o and r.deck is not None:
+        if r is not o:
             _let_go(g, r, lambda c: c.owner is o, False)
 
 

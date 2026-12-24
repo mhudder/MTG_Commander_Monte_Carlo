@@ -5,7 +5,7 @@ queue item 44; `attacker_deaths`, OFF until the batch flips together).
     python -m tests.test_attacker_deaths
     python -m tests.test_attacker_deaths --mutate   # 8 mutations, exact sets
 
-Under the switch, on `pod_bodies`, each defender EVALUATES its blocks
+Under the switch each defender EVALUATES its blocks
 (`opponents.plan_blocks`): a free kill, a trade it wins on value, a block
 its creature survives, and chumps only under pressure -- utility creatures
 only when the swing is lethal. A blocker's power is dealt back, a first
@@ -41,8 +41,6 @@ CASES
      one 6/6 body at 3 life both go, because the second one kills
   K  your COMMANDER (Rendmaw, 5/5 menace) chumped by two 9-toughness bodies
      at 5 life dies, and goes to the command zone with its tax
-  L  the pool under the switch: toughness, mana value and black are the
-     switch-off bodies, body for body; power, utility and reach in range
 
   -- added with the lifelink pilot (§0z201, 2026-11-13) --
   M  `pilot_life_value` 1: a doomed 3/3 lifelinker worth 2 is SENT (its 3
@@ -62,9 +60,8 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   (§0z201, written before its run)
   the pilot's life is never counted (`life_worth` 0) -> M
 
-UNMUTATED (§0z15): A is the OFF path, read by the plain run; L is a
-property of `roll_body_pools`. Neither is blind to a defect in the plan:
-it is what they do not read.
+UNMUTATED (§0z15): A is the OFF path, read by the plain run. It is not
+blind to a defect in the plan: it is what it does not read.
 """
 import random
 import sys
@@ -74,9 +71,7 @@ import edhmc.rendmaw as RM_
 import edhmc.opponents as OPP
 from edhmc.decks import rendmaw_v12 as RM
 from edhmc.experiment import DEFAULT_CFG
-
-# These cases set the pod's board by hand: a pod with no deck (§0z348).
-DEFAULT_CFG = dict(DEFAULT_CFG, pod_real_decks=False)
+from tests import _pod as P
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -92,10 +87,9 @@ def check(label, got, want):
 
 def rgame(**cfg):
     deck, cmd = RM.build()
-    base = dict(DEFAULT_CFG, pod_bodies=True, attacker_deaths=True,
-                block_share=1.0)
-    g = RM_.Game(list(deck), cmd, dict(base, **cfg), random.Random(1),
-                seed_for_pod=1)
+    base = dict(DEFAULT_CFG, attacker_deaths=True, block_share=1.0)
+    g = P.quiet(RM_.Game(list(deck), cmd, dict(base, **cfg), random.Random(1),
+                         seed_for_pod=1))
     g.board = EN.Board()
     g.hand, g.graveyard = [], []
     g.library = [EN.Card(name=f"L{i}", types=frozenset({"Creature"}))
@@ -106,12 +100,10 @@ def rgame(**cfg):
 
 
 def solo(g, pool, life=40.0):
-    for o in g.opponents[1:]:
-        o.alive, o.life, o.creatures = False, 0.0, 0.0
+    P.out(g, 1, 2)
     o = g.opponents[0]
-    o.life, o.creatures = life, float(len(pool))
-    o.body_pool, o.bodies, o.next_body = tuple(pool), [], 0
-    return o
+    o.life = life
+    return P.field(o, *pool)
 
 
 def attacker(g, power, tough=None, name=None, threat=0.0, **kw):
@@ -218,27 +210,6 @@ def run_cases():
     check("K your commander dies in combat and goes to the command zone",
           (alive(g, cmd), g.commander_cast, g.commander_tax - tax,
            g.m["commander_died_in_combat"]), (False, False, 2, 1))
-
-    same, ranged = True, True
-    for seed in (1, 77, 5003):
-        off = OPP.make_pod(dict(DEFAULT_CFG, pod_bodies=True,
-                                attacker_deaths=False, you_block=False),
-                           seed)[0]
-        # the rolled pool's own rule: §0z342 draws each body whole
-        on = OPP.make_pod(dict(DEFAULT_CFG, pod_bodies=True,
-                               pod_real_bodies=False,
-                               attacker_deaths=True), seed)[0]
-        for o_off, o_on in zip(off, on):
-            for k in range(40):
-                b0, b1 = o_off.body_pool[k], o_on.body_pool[k]
-                # PodBody gained `mana` (§0z247), False on a switch-off body:
-                # the old fields are compared, the new ones (§0z341's too) as
-                # their defaults.
-                same &= b0 == OPP.PodBody(b1.toughness, b1.mv, b1.black)
-                ranged &= ((0 <= b1.power <= 2) if b1.utility
-                           else (1 <= b1.power <= 6))
-    check("L under the switch the old fields are the old bodies; power ranged",
-          (same, ranged), (True, True))
 
     got = []
     for value, link in ((1.0, True), (0.0, True), (1.0, False)):

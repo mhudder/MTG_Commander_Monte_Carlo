@@ -15,12 +15,11 @@ is built and pinned first, so the cards arrive at a tested mechanism instead
 of making one live.
 
 THE MODELLING DECISION, said out loud because CLAUDE.md requires it. "A
-creature deals combat damage to you" has no object-level answer in this engine:
-the opponents' boards are a float count (§4), not permanents, so there is no
-creature to connect. The crown is therefore lost ON THE PATH THAT ALREADY
-MODELS THEIR CREATURES GETTING THROUGH -- each opponent's combat step
-(`chip_damage_seat`, its formula form, `you_block` off), off the
-same threat-weighted `share` that decides how much of their swing is aimed at
+creature deals combat damage to you" has no object-level answer in the
+formula's attack (`you_block` off): no creature of theirs connects. The crown
+is therefore lost ON THE PATH THAT ALREADY MODELS THEIR CREATURES GETTING
+THROUGH -- each opponent's combat step (`chip_damage_seat`), off the same
+threat-weighted `share` that decides how much of their swing is aimed at
 you. The knob is `monarch_loss_scale` and its default is `incidental_rate`
 itself (0.45), because that constant already means "how much of a swing lands"
 and a second uncalibrated number meaning the same thing is §0u's shape.
@@ -31,8 +30,9 @@ CASES
   A  not the monarch: the end step draws nothing and writes no counter
   B  `become_monarch` takes the crown, and taking it twice is one event
   C  the monarch draws exactly one card at its own end step
-  D  the crown PASSES when the pod has creatures and is past first_attack_turn
-  E  the crown cannot pass before `first_attack_turn` -- nobody is attacking
+  D  the crown PASSES when the pod has creatures
+  E  the crown cannot pass before `first_attack_turn` (set to 3 here) --
+     nobody is attacking
   F  the crown cannot pass to an opponent with no creatures
   G  once the crown is gone the draws stop
   H  NOT holding the crown consumes NO monarch roll -- the six decks are unmoved
@@ -74,10 +74,11 @@ import edhmc.rendmaw as RM
 import edhmc.opponents as OPP
 from edhmc.decks import rendmaw_v12 as M
 from edhmc.experiment import DEFAULT_CFG
+from tests import _pod as P
 
-# These cases set the pod's board by hand: a pod with no deck (§0z348), its
-# attack the formula that carries the crown's roll (no blocks of yours).
-DEFAULT_CFG = dict(DEFAULT_CFG, pod_real_decks=False, you_block=False)
+# The pod's attack here is the formula, which carries the crown's roll (no
+# blocks of yours).
+DEFAULT_CFG = dict(DEFAULT_CFG, you_block=False)
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -93,12 +94,12 @@ def check(label, got, want):
 def fresh(creatures=0.0, turn=8, **cfg):
     """A real game with a controlled pod, so `your_share` has a board to read."""
     deck, cmd = M.build()
-    g = RM.Game(deck, cmd, dict(DEFAULT_CFG, turns=20, **cfg),
-                random.Random(99), 1234)
+    g = P.quiet(RM.Game(deck, cmd, dict(DEFAULT_CFG, turns=20, **cfg),
+                        random.Random(99), 1234))
     g.turn = turn
-    g.opponents = [OPP.Opponent(bracket=3, has_blue=False,
-                                creatures=creatures, life=40.0)
-                   for _ in range(3)]
+    for o in g.opponents:
+        o.archetype, o.life = None, 40.0         # power 1.0
+        P.field(o, *[P.body(2, 2)] * int(creatures))
     return g
 
 
@@ -165,7 +166,8 @@ def run_cases():
           (g.monarch, g.m["monarch_lost"]), (False, 1))
 
     # ---- E: nobody attacks before first_attack_turn ----------------------
-    g = fresh(creatures=3.0, turn=1, monarch_loss_scale=100.0)
+    g = fresh(creatures=3.0, turn=1, monarch_loss_scale=100.0,
+              first_attack_turn=3)
     OPP.become_monarch(g)
     chip_round(g)
     check("E the crown cannot pass before first_attack_turn",
@@ -255,7 +257,7 @@ def run_cases():
     g = fresh(creatures=4.0, monarch_loss_scale=0.0, monarch_attack_floor=0.75)
     OPP.become_monarch(g)
     rate = g.cfg.get("incidental_rate", 0.45)
-    want = sum(4.0 * rate * 0.75 * o.p.get("power", 1.0) for o in g.opponents)
+    want = sum(4.0 * rate * 0.75 * o.power for o in g.opponents)
     start = g.your_life
     chip_round(g)
     check("L the attack floor is applied as a floor on the share",

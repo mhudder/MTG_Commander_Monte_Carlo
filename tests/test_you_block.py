@@ -5,7 +5,7 @@ item 44; `you_block`, OFF until the batch flips together).
     python -m tests.test_you_block
     python -m tests.test_you_block --mutate   # 10 mutations, exact sets
 
-Under the switch, on `pod_bodies`, an opponent's combat step is a combat
+Under the switch an opponent's combat step is a combat
 (`opponents.seat_attack`): its untapped combat bodies attack you (at
 `pod_attack_rate`, which every case here sets to 1, aimed by `chip_share`,
 which is 1 with one opponent alive), it keeps home a body your blocks would
@@ -78,6 +78,7 @@ import edhmc.opponents as OPP
 from edhmc.decks import _evasion as EV
 from edhmc.decks import rendmaw_v12 as RM
 from edhmc.experiment import DEFAULT_CFG
+from tests import _pod as P
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -93,10 +94,10 @@ def check(label, got, want):
 
 def game(life=40.0, pool=(), **cfg):
     deck, cmd = RM.build()
-    base = dict(DEFAULT_CFG, pod_bodies=True, attacker_deaths=True,
-                you_block=True, pod_attack_rate=1.0, block_share=1.0)
-    g = RM_.Game(list(deck), cmd, dict(base, **cfg), random.Random(1),
-                seed_for_pod=1)
+    base = dict(DEFAULT_CFG, attacker_deaths=True, you_block=True,
+                pod_attack_rate=1.0, block_share=1.0)
+    g = P.quiet(RM_.Game(list(deck), cmd, dict(base, **cfg), random.Random(1),
+                         seed_for_pod=1))
     g.board = EN.Board()
     g.hand, g.graveyard = [], []
     g.library = [EN.Card(name=f"L{i}", types=frozenset({"Creature"}))
@@ -104,13 +105,10 @@ def game(life=40.0, pool=(), **cfg):
     g.turn = 6
     g.your_life = life
     g.monarch = False
-    for o in g.opponents[1:]:
-        o.alive, o.life, o.creatures = False, 0.0, 0.0
+    P.out(g, 1, 2)
     o = g.opponents[0]
-    o.life, o.creatures = 40.0, float(len(pool))
-    o.body_pool, o.bodies, o.next_body = tuple(pool), [], 0
-    o.body_tapped = []
-    return g, o
+    o.life = 40.0
+    return g, P.field(o, *pool)
 
 
 def mine(g, power, tough=None, name=None, tapped=False, **kw):
@@ -250,9 +248,9 @@ def run_cases():
 
     # A rate low enough to show: the default sits at the cap here since
     # §0z343 (4.0), where "always attack" is the same number.
-    g, o = game(pool=[THREE], pod_attack_rate=None, incidental_rate=0.8)
-    o.creatures = 2.0
-    want = min(1.0, g.cfg["incidental_rate"] * o.p["power"] * 2.0 / 4.0)
+    g, o = game(pool=[THREE, THREE], pod_attack_rate=None,
+                incidental_rate=0.8)
+    want = min(1.0, g.cfg["incidental_rate"] * o.power * 2.0 / 4.0)
     check("O the bridge is rate x power x count / the combat power",
           round(OPP.pod_attack_rate(g, o, 4), 9), round(want, 9))
 

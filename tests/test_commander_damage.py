@@ -11,7 +11,7 @@ The project did not model this at all. Now `damage_through` can report which
 attackers got through a defender's blocks (`unblocked`), `commander_hit` reads
 the commander's power among them, each `Opponent` accumulates `cmdr_damage`,
 and `_check_eliminations` removes a player at 21. Only YOUR commander is
-tracked; the opponents are an abstract board.
+tracked.
 
 The fixture is rendmaw's commander, a 5/5 with MENACE -- so a block on it
 costs the defender two blockers, which E relies on.
@@ -23,7 +23,8 @@ CASES
   B  an unblocked commander hit credits its power (5)
   C  16 + 5 = 21: eliminated at 30 life, counted as a commander-damage kill
   D  15 + 5 = 20: alive
-  E  a BLOCKED commander deals no commander damage (its 1/1 partner connects)
+  E  a BLOCKED commander deals no commander damage (its flying 1/1 partner
+     connects)
   F  a non-commander creature's damage is not commander damage
   I  `scale` does not inflate it: scale 2 takes 10 life and credits 5
   J  a hit that is lethal by life AND by commander damage is a life kill --
@@ -31,7 +32,7 @@ CASES
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   21 never eliminates (commander_damage_lethal False) -> C
-  blocks are not reported (chump ignores `blocked`)    -> A, E
+  blocks are not reported (every attacker unblocked)   -> A, E
   every unblocked attacker counts as the commander     -> E, F
   commander damage checked BEFORE life                 -> J
 
@@ -51,11 +52,8 @@ import edhmc.engine as EN
 import edhmc.rendmaw as RM_
 import edhmc.opponents as OPP
 from edhmc.decks import rendmaw_v12 as RM
-from edhmc.experiment import DEFAULT_CFG, POD_PRE_V4
-
-# Written on the pod before §0z140 and pinning that pod's mechanism: the
-# old pod named, so POD_V4 becoming the default does not move it.
-DEFAULT_CFG = dict(DEFAULT_CFG, **POD_PRE_V4)
+from edhmc.experiment import DEFAULT_CFG
+from tests import _pod as P
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -81,14 +79,16 @@ def commander():
 
 
 def game(blockers=0, **cfg):
-    """Three opponents on 40 with `blockers` creatures each; opponent 0 on
+    """Three opponents on 40 with `blockers` 2/2 creatures each; opponent 0 on
     30, so every plan and every single swing reaches them first."""
     g = RM_.Game(list(DECK), CMD, dict(DEFAULT_CFG, block_share=1.0,
                                       flier_block_share=0.3, **cfg),
                 random.Random(1), seed_for_pod=1)
+    P.quiet(g)
     g.board = EN.Board()
     for o in g.opponents:
-        o.life, o.creatures, o.goaded_birds = 40.0, float(blockers), 0.0
+        o.life = 40.0
+        P.field(o, *[P.body(2) for _ in range(blockers)])
     g.opponents[0].life = 30.0
     return g
 
@@ -129,9 +129,10 @@ def run_cases():
     g.opponents[0].cmdr_damage = 15.0
     check("D 15 + 5 = 20: alive", hit(g, [commander()]).alive, True)
     g = game(blockers=2)
-    o = hit(g, [commander(), creature("Pip", 1)])
+    g.opponents[0].life = 12.0      # the pressure floor: it must chump
+    o = hit(g, [commander(), creature("Pip", 1, flying=True)])
     check("E a blocked commander deals none; its partner connects",
-          (o.cmdr_damage, o.life), (0.0, 29.0))
+          (o.cmdr_damage, o.life), (0.0, 11.0))
     g = game()
     hit(g, [creature("Big", 9)])
     check("F a non-commander's damage is not commander damage",
@@ -157,13 +158,14 @@ def main() -> int:
 
     print("MUTATION RUN -- exact sets\n")
     real = {n: getattr(OPP, n) for n in
-            ("commander_damage_lethal", "chump", "commander_hit",
+            ("commander_damage_lethal", "_trade_through", "commander_hit",
              "_check_eliminations")}
 
-    # `need` is `chump`'s fourth argument since §0z132; this stand-in took
-    # three and raised TypeError until §0z141.
-    def chump_silent(items, budget, blocked=None, need=None):
-        return real["chump"](items, budget, None, need)
+    def blocks_silent(g, attackers, defender, unblocked, assign=None):
+        got = real["_trade_through"](g, attackers, defender, None, assign)
+        if unblocked is not None:
+            unblocked.extend(attackers)
+        return got
 
     def every_attacker(g, through):
         return float(sum(g.power_of(p) for p in through))
@@ -182,7 +184,7 @@ def main() -> int:
         "21 never eliminates":
             ({"C"}, "commander_damage_lethal", lambda g, o: False),
         "blocks are not reported":
-            ({"A", "E"}, "chump", chump_silent),
+            ({"A", "E"}, "_trade_through", blocks_silent),
         "every unblocked attacker counts as the commander":
             ({"E", "F"}, "commander_hit", every_attacker),
         "commander damage checked before life":

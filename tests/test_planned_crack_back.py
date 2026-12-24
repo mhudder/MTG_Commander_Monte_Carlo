@@ -54,6 +54,7 @@ from edhmc.experiment import DEFAULT_CFG, POD_PRE_COMBAT
 # test_pod_hold_back and test_predicted_bodies.
 PRE_COMBAT_CFG = dict(DEFAULT_CFG, **POD_PRE_COMBAT)
 from edhmc.pending import build_pending
+from tests import _pod as P
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -83,13 +84,14 @@ def game(*bodies, declared=False, **kw):
     """A karlov main phase 1 (pod turn 5, opponents with seven creatures and
     no kill), your board `bodies`."""
     lst, cmd = KARLOV
-    g = K.KarlovGame(list(lst), cmd, cfg(**kw), 3)
+    g = P.quiet(K.KarlovGame(list(lst), cmd, cfg(**kw), 3))
     g.opening_hand()
     g.board = E.Board()
     g.turn = 5
     g.your_life = 1e6
     for o in g.opponents:
-        o.life, o.creatures = 1e9, 7.0
+        o.life = 1e9
+        P.field(o, *[P.body(2, 2)] * 7)
     g.board.extend(bodies)
     g.combat_declared = declared
     return g
@@ -154,7 +156,8 @@ def run_cases():
           [p.card.name for p in send or ()], ["Five"])
 
     lst, cmd = REND
-    rg = RM.Game(list(lst), cmd, cfg(), E.make_rng(3, cfg()), seed_for_pod=3)
+    rg = P.quiet(RM.Game(list(lst), cmd, cfg(), E.make_rng(3, cfg()),
+                         seed_for_pod=3))
     rg.opening_hand()
     rg.board = E.Board([body()])
     check("H no hook (rendmaw): no planned attack",

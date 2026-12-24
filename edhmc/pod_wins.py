@@ -65,7 +65,7 @@ def on(cfg) -> bool:
 
 
 def active(o) -> bool:
-    return o.deck is not None
+    return True
 
 
 class Combo:

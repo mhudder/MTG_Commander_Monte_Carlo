@@ -28,11 +28,11 @@ is the old rule.
 import random
 import sys
 
-import edhmc.engine as EN
 import edhmc.rendmaw as RM_
 import edhmc.opponents as OPP
 from edhmc.decks import rendmaw_v12 as RM
 from edhmc.experiment import DEFAULT_CFG
+from tests import _pod as P
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -48,16 +48,14 @@ def check(label, got, want):
 
 def game(bodies=(), **cfg):
     deck, cmd = RM.build()
-    g = RM_.Game(list(deck), cmd, dict(DEFAULT_CFG, **{**EXTRA_CFG, **cfg}),
-                random.Random(1), seed_for_pod=1)
+    g = P.quiet(RM_.Game(list(deck), cmd,
+                         dict(DEFAULT_CFG, **{**EXTRA_CFG, **cfg}),
+                         random.Random(1), seed_for_pod=1))
     a, v, other = g.opponents
     for o, life in ((a, 40.0), (v, 40.0), (other, 50.0)):
-        o.life, o.alive, o.goaded_birds = life, True, 0.0
-        o.bodies, o.body_tapped, o.next_body = [], [], 0
-        o.creatures, o.body_pool = 0.0, ()
+        o.life = life
     a.goaded_birds = 3.0
-    v.body_pool = tuple(bodies)
-    v.creatures = float(len(bodies))
+    P.field(v, *bodies)
     return g, a, v
 
 

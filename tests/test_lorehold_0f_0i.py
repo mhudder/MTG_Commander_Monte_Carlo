@@ -17,8 +17,8 @@
 2. BORROWED KNOWLEDGE DISCARDS (§0f).
    "Choose one - * Discard your hand, then draw cards equal to the number of
    cards in target opponent's hand. * Discard your hand, then draw cards equal
-   to the number of cards discarded this way." Mode 2, because mode 1 has no
-   opponent hand to count (§4).
+   to the number of cards discarded this way." The opponents here hold no
+   cards, so mode 2 is the one that draws.
 
    NOTE WHAT §0f GETS WRONG: it prescribes reusing the `wheel` script. A wheel
    draws a flat 7 and this draws only what it discarded, so `wheel` would
@@ -28,7 +28,6 @@
 `borrowed_knowledge_discard`, `apex_ten_mana` and `mother_lode_discover`
 False, and asserts exactly the dependent cases fail.
 """
-import random
 import sys
 
 import edhmc.lorehold as L
@@ -36,9 +35,7 @@ import edhmc.engine as EN
 from edhmc.engine import Card, Permanent, pip_assignment, coloured_tap_life
 from edhmc.decks.lorehold_v17 import build
 from edhmc.experiment import DEFAULT_CFG
-
-# These cases set the pod's board by hand: a pod with no deck (§0z348).
-DEFAULT_CFG = dict(DEFAULT_CFG, pod_real_decks=False)
+from tests import _pod as P
 
 MUTATE = "--mutate" in sys.argv
 MUT = {"borrowed_knowledge_discard": False,
@@ -65,7 +62,8 @@ LODE = [c for c in DECK if c.name == "Hit the Mother Lode"][0]
 
 def game(**extra):
     cfg = dict(DEFAULT_CFG, **(MUT if MUTATE else {}), **extra)
-    g = L.LoreholdGame(list(DECK), CMD, cfg, 1)
+    # opponents with empty hands: Borrowed Knowledge's other mode draws none
+    g = P.quiet(L.LoreholdGame(list(DECK), CMD, cfg, 1))
     g.hand = []
     g.board = L.Board()
     return g

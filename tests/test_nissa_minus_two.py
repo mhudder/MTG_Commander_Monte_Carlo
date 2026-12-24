@@ -58,6 +58,7 @@ import edhmc.opponents as OPP
 from edhmc.azusa import AzusaGame
 from edhmc.experiment import DEFAULT_CFG
 from edhmc.pending import build_pending
+from tests import _pod as P
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -78,20 +79,16 @@ def game(loyalty, power, blocker=None, **cfg):
     # of §0z276, when it was off); pod_attack_rate=1 makes the forecast a
     # third of the body's power.
     cfg = {"nissa_minus_two": True, "pod_attack_rate": 1.0, **cfg}
-    g = AzusaGame(list(DECK), CMD,
-                  dict(DEFAULT_CFG, turns=20, watch=frozenset(),
-                       **{**EXTRA_CFG, **cfg}), 1234)
+    g = P.quiet(AzusaGame(list(DECK), CMD,
+                          dict(DEFAULT_CFG, turns=20, watch=frozenset(),
+                               **{**EXTRA_CFG, **cfg}), 1234))
     g.opening_hand()
     g.board = EN.Board()
     g.turn = 6
     nissa = EN.Permanent(card=AZ.NISSA_SAGE_ANIMIST, sick=False,
                          counters=loyalty)
     g.board.append(nissa)
-    for i, o in enumerate(g.opponents):
-        o.body_pool = ((OPP.PodBody(4, 2, False, power, False, False,
-                                    False),) if i == 0 else ())
-        o.bodies, o.body_tapped, o.next_body = [], [], 0
-        o.creatures = 1.0 if i == 0 else 0.0
+    P.field(g.opponents[0], P.body(power, 4))
     if blocker is not None:
         p, t = blocker
         g.board.append(EN.Permanent(card=EN.Card(

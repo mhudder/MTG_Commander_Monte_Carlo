@@ -91,7 +91,7 @@ def overrun(g, i) -> bool:
     hand that makes it one (Craterhoof Behemoth, Akroma's Will), cast first.
     Judged with blocks."""
     o = g.opponents[i]
-    if o.deck is None or not o.alive:
+    if not o.alive:
         return False
     PD = TR._pd()
     plans = [(0, None, ())] if TR.has(o, "pod_alpha_strikes") else []

@@ -87,11 +87,13 @@ from edhmc import azusa as AZ
 from edhmc import lorehold as LO
 from edhmc.decks import (shilgengar_v1, karlov_v2, tivit_v1, azusa_v1,
                          rendmaw_v12, lorehold_v17)
-from edhmc.experiment import DEFAULT_CFG, POD_PRE_V4
+from edhmc.experiment import DEFAULT_CFG
+from tests import _pod as P
 
-# Written on the pod before §0z140 and pinning that pod's mechanism: the
-# old pod named, so POD_V4 becoming the default does not move it.
-DEFAULT_CFG = dict(DEFAULT_CFG, **POD_PRE_V4)
+# The blocker count's rule: no blocks evaluated, no block of yours, and a pod
+# that blocks with every creature it may.
+DEFAULT_CFG = dict(DEFAULT_CFG, attacker_deaths=False, you_block=False,
+                   pod_block_policy="always")
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -110,7 +112,7 @@ def cfg(**k):
 
 def fresh(cls, module, **k):
     deck, cmd = module.build()
-    g = cls(list(deck), cmd, cfg(**k), 7)
+    g = P.quiet(cls(list(deck), cmd, cfg(**k), 7))
     g.board = EN.Board()
     g.hand, g.graveyard = [], []
     g.turn = 5
@@ -196,7 +198,7 @@ def seluma_cases():
                      if c.name == "Serra's Emissary")
         g.graveyard.append(angel)
         for o in g.opponents:
-            o.creatures = blockers
+            P.field(o, *[P.body(2, 2)] * int(blockers))
         g.board.append(perm(shilgengar_v1.SELUMA_LIGHT_OF_AYSEN))
         g.combat()
         check(label, (g.m["seluma_returns"],
@@ -205,7 +207,8 @@ def seluma_cases():
 
 def rendmaw_game(**k):
     deck, cmd = rendmaw_v12.build()
-    g = RM.Game(list(deck), cmd, cfg(**k), random.Random(1), seed_for_pod=1)
+    g = P.quiet(RM.Game(list(deck), cmd, cfg(**k), random.Random(1),
+                        seed_for_pod=1))
     g.board = EN.Board()
     g.hand, g.graveyard = [], []
     g.library = [EN.Card(name=f"F{i}", types=frozenset({"Sorcery"}),

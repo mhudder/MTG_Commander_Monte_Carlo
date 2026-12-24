@@ -481,11 +481,10 @@ def removal_sets() -> tuple[set[str], set[str]]:
 def check_removal_current(live: set[str], scanned: set[str]) -> Result:
     """decks/_removal.py was regenerated after the last card was added.
 
-    The pod's destroy shares are a census of this table's own interaction
-    (§0z87), read from Scryfall, so nothing here can re-derive them. It can
-    check the census saw every card: a removal spell staged without
-    regenerating the file is an answer the shares do not count. The §0z29
-    shape, pointed at a second generated file.
+    What each answer in the lists does is read from Scryfall (§0z87), so
+    nothing here can re-derive it. It can check the census saw every card: a
+    removal spell staged without regenerating the file is an answer the
+    engine cannot read. The §0z29 shape, pointed at a second generated file.
     """
     name = "decks/_removal.py was regenerated after the last deck change"
     if not scanned:
@@ -505,7 +504,7 @@ def check_removal_current(live: set[str], scanned: set[str]) -> Result:
 
 def pod_mana_sets():
     """(committed module lists today, `_pod_mana.MODULE_LISTS`) -- the lists
-    the pod's land and ramp counts were read from (§0z235)."""
+    its land counts and gifts were read from (§0z235)."""
     from tools.removal_census import module_lists
     try:
         from edhmc.decks import _pod_mana
@@ -518,12 +517,10 @@ def check_pod_mana_current(mod_live: dict, mod_file: dict, rlive: set[str],
                            pscanned: set[str]) -> Result:
     """decks/_pod_mana.py was regenerated after the last deck change.
 
-    The pod's library (§0z235) counts each COMMITTED list's lands and ramp,
-    and its answers' costs read the module-or-staged lists. A card committed
-    to a deck, or staged, without `removal_census --write` is a land count
-    or a cost the pod does not see. Both halves are compared without the
-    network: the module lists name for name, the staged names against the
-    file's SCANNED. BLIND TO (§0z15): a card whose oracle text changed on
+    It counts each COMMITTED list's lands, and reads every module or staged
+    card for mana it hands an opponent (§0z235). Both halves are compared
+    without the network: the module lists name for name, the staged names
+    against the file's SCANNED. BLIND TO (§0z15): a card whose oracle text changed on
     Scryfall -- only a rerun reads that."""
     name = "decks/_pod_mana.py was regenerated after the last deck change"
     if not mod_file:
@@ -532,8 +529,8 @@ def check_pod_mana_current(mod_live: dict, mod_file: dict, rlive: set[str],
     bits = [f"{d}'s committed list changed" for d in sorted(set(mod_live)
             | set(mod_file)) if mod_live.get(d) != mod_file.get(d)]
     if rlive != pscanned:
-        bits.append("the staged or module names changed since the costs "
-                    "were read")
+        bits.append("the staged or module names changed since the "
+                    "gifts were read")
     return Result(name, not bits, "; ".join(bits)
                   + ("  -- run `python -m tools.removal_census --write` "
                      "(needs Scryfall)" if bits else ""))

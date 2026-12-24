@@ -23,8 +23,7 @@ mattering. `KNOBS.md` says where a knob is READ; only playing the games
 says whether the read still reaches anything.
 
 `--old=NAME` names the `experiment` preset the "old" pod is (default
-`POD_PRE_COMBAT`, as every earlier call ran): `POD_PRE_ITEM50` for item 50's
-flip (§0z243).
+`POD_PRE_COMBAT`).
 """
 import ast
 import hashlib

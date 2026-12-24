@@ -68,6 +68,7 @@ import edhmc.pod_permanents as PP
 from edhmc.decks import karlov_v2 as KV
 from edhmc.decks import shilgengar_v1 as SV
 from edhmc.experiment import DEFAULT_CFG
+from tests import _pod as P
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -97,7 +98,7 @@ def creature(name, p, t):
 
 def game(board=(), life=40.0):
     cfg = dict(DEFAULT_CFG, turns=20, counter_threshold=99, **CFG)
-    g = KA.KarlovGame(list(DECK), CMD, cfg, 4242)
+    g = P.quiet(KA.KarlovGame(list(DECK), CMD, cfg, 4242))
     g.board = EN.Board()
     g.hand, g.graveyard = [], []
     g.library = [EN.Card(name=f"Filler {i}", types=frozenset({"Sorcery"}),
@@ -107,10 +108,7 @@ def game(board=(), life=40.0):
     g.commander_cast = False
     g.commander_tax = 0
     for o in g.opponents:
-        o.life, o.creatures = 40.0, 0.0
-        o.bodies, o.body_tapped, o.next_body = [], [], 0
-        o.body_pool = ()
-        o.perms = []
+        o.life = 40.0
     for x in board:
         c = card(x) if isinstance(x, str) else x
         g.board.append(EN.Permanent(card=c, sick=False, base_p=c.power,
@@ -122,11 +120,8 @@ def game(board=(), life=40.0):
 
 def bodies(g, toughness, n, seats=(0, 1, 2)):
     for i in seats:
-        o = g.opponents[i]
-        o.body_pool = tuple(OPP.PodBody(toughness, 2) for _ in range(n))
-        o.bodies, o.body_tapped, o.next_body = [], [], 0
-        o.creatures = float(n)
-        OPP.pod_bodies(g, o)
+        P.field(g.opponents[i],
+                *[OPP.PodBody(toughness, 2) for _ in range(n)])
 
 
 def names(g, pred=lambda p: True):

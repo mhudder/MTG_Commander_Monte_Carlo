@@ -71,11 +71,13 @@ import edhmc.shilgengar as SH
 from edhmc.decks import karlov_v2 as KM
 from edhmc.decks import rendmaw_v12 as RM
 from edhmc.decks import shilgengar_v1 as SM
-from edhmc.experiment import DEFAULT_CFG, POD_PRE_V4
+from edhmc.experiment import DEFAULT_CFG
+from tests import _pod as P
 
-# Written on the pod before §0z140 and pinning that pod's mechanism: the
-# old pod named, so POD_V4 becoming the default does not move it.
-DEFAULT_CFG = dict(DEFAULT_CFG, **POD_PRE_V4)
+# The blocker count's rule, and the chip formula: no blocks evaluated, no
+# block of yours, and a pod that blocks with every creature it may.
+DEFAULT_CFG = dict(DEFAULT_CFG, attacker_deaths=False, you_block=False,
+                   pod_block_policy="always")
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -124,8 +126,8 @@ def chip_round(g):
 
 # --------------------------------------------------------------- rendmaw
 def rgame(*cards, lands=(), **cfg):
-    g = RM_.Game(list(RDECK), RCMD, dict(DEFAULT_CFG, **cfg),
-                random.Random(1), seed_for_pod=1)
+    g = P.quiet(RM_.Game(list(RDECK), RCMD, dict(DEFAULT_CFG, **cfg),
+                         random.Random(1), seed_for_pod=1))
     g.board = EN.Board()
     g.hand, g.graveyard = [], []
     g.library = ([land("Forest", "G")] * 3 + [land("Swamp", "B")] * 3
@@ -134,7 +136,6 @@ def rgame(*cards, lands=(), **cfg):
     g.turn = 6
     for o in g.opponents:
         o.life = 40.0
-        o.creatures = 0.0
     for c in list(lands) + list(cards):
         g.board.append(perm(c))
     return g
@@ -202,7 +203,8 @@ def case_rendmaw():
 
 # ------------------------------------------------------------ shilgengar
 def sgame(*cards, **cfg):
-    g = SH.ShilgengarGame(list(SDECK), SCMD, dict(DEFAULT_CFG, turns=20, **cfg), 7)
+    g = P.quiet(SH.ShilgengarGame(list(SDECK), SCMD,
+                                  dict(DEFAULT_CFG, turns=20, **cfg), 7))
     g.board = EN.Board()
     g.hand, g.graveyard = [], []
     g.library = [body(f"L{i}") for i in range(20)]
@@ -248,7 +250,7 @@ def case_shilgengar():
     emissary = S_["Serra's Emissary"]
     g = sgame(emissary, body("Big", 6, 6))
     for o in g.opponents:
-        o.creatures = 5.0
+        P.field(o, *[P.body(2, 2)] * 5)
     through = OPP.damage_through(g, [g.board[1]], g.opponents[0])
     life = g.your_life
     chip_round(g)
@@ -256,7 +258,7 @@ def case_shilgengar():
           (through, g.your_life - life), (6.0, 0))
     g = sgame(emissary, body("Big", 6, 6), emissary_type="none")
     for o in g.opponents:
-        o.creatures = 5.0
+        P.field(o, *[P.body(2, 2)] * 5)
     through = OPP.damage_through(g, [g.board[1]], g.opponents[0])
     check("O emissary_type none: the blockers stop it", through < 6.0, True)
 
@@ -264,7 +266,8 @@ def case_shilgengar():
 # ----------------------------------------------------------------- karlov
 def case_karlov():
     lurrus = K_["Lurrus of the Dream-Den"]
-    g = K.KarlovGame(list(KDECK), KCMD, dict(DEFAULT_CFG, turns=20), 7)
+    g = P.quiet(K.KarlovGame(list(KDECK), KCMD,
+                             dict(DEFAULT_CFG, turns=20), 7))
     g.board = EN.Board()
     g.hand, g.graveyard = [], []
     g.library = [body(f"L{i}") for i in range(20)]

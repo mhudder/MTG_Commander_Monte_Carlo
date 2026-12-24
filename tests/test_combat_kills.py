@@ -92,7 +92,7 @@ def game(life, n=4, board=(), rivals=(), hand=(), mana=0.0, aim=-1.0,
     g.in_pod_phase, g.pod_round_of = True, 6
     for o in g.opponents:
         o.bodies, o.body_tapped, o.creatures = [], [], 0.0
-        o.perms, o.commander, o.counters_left = [], None, 0
+        o.perms, o.commander = [], None
         o.alive, o.life, o.mana_left = False, 0.0, 0.0
         o.sick.clear()
         o.deck.hand, o.deck.graveyard = [], []

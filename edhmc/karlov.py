@@ -66,7 +66,6 @@ from edhmc import pod_decks as PD
 # gains you that much, one lifegain EVENT per trigger (its switch removed,
 # §0z335).
 COMBO_A_CARDS = ("Exquisite Blood", "Bloodthirsty Conqueror")
-COMBO_A = COMBO_A_CARDS[0]      # kept: two call sites and the docstring cite it
 
 
 def has_combo_a(g) -> bool:
@@ -426,8 +425,7 @@ class KarlovGame(BaseGame):
                 gain_life(self, loss)
 
     def on_pod_creature_deaths(self, o, n):
-        """`n` of opponent `o`'s creatures died -- an event only under
-        `pod_bodies` (item 24, change 1). Texts verified 2026-10-13:
+        """`n` of opponent `o`'s creatures died. Texts verified 2026-10-13:
 
           Blood Artist          "this creature or ANOTHER creature dies":
                                 any player's -- a drain, two events.
@@ -443,7 +441,7 @@ class KarlovGame(BaseGame):
         creature never dies, so none of the triggers above hear it, and you
         get a Zombie each. THE POD'S BODIES CARRY NO TOKEN FLAG, so every one
         is read as nontoken -- an overstatement against a token-heavy pod,
-        said out loud. Off `pod_bodies` there are no deaths to replace."""
+        said out loud."""
         if self.has("Kalitas, Traitor of Ghet") \
                 and self.cfg.get("kalitas_text", True):
             self.make_tokens(int(n), 2, 2, "Zombie")
@@ -1469,9 +1467,7 @@ def pod_events_on(g) -> bool:
     (`opponents.pod_cast`, on any player's turn, yours included) is an
     opponent's spell, with its kind -- so Kambal's "noncreature" is the
     spell's type, not a 0.55 roll; and "that player" is the opponent who
-    did it. The spells need the pod's mana model (`pod_cast` is called
-    only under it): with it off the spells keep the flat rate and only
-    the creatures are the pod's.
+    did it.
 
     JUDGEMENTS, said out loud. A pod token is a creature entering -- it is
     at a table, and a body carries no token flag in any case. A creature
@@ -1511,7 +1507,7 @@ def flat_activity(g, creatures, spells) -> None:
     replace them -- the creatures always, the spells while the pod's mana
     model is on -- and a slot they would have filled with a payoff out is
     counted as reach."""
-    real_spells = pod_events_on(g) and OPP.pod_mana_on(g)
+    real_spells = pod_events_on(g)
     if pod_events_on(g):
         if creatures:
             payoff_heard(g, OPP_ETB_PAYOFFS)
@@ -1999,7 +1995,7 @@ def check_combo(g):
     if not partner and g.has("Vizkopa Guildmage"):
         if g.can_afford({"gen": 1, "W": 1, "B": 1}):
             partner = True
-    if partner and OPP.held_answers_on(g):
+    if partner:
         # A6 (§0z221): the loop needs its first trigger, and a held answer
         # goes in response at a threat. Re-check what is left after it.
         OPP.held_answer_window(g, "combo", pieces=[
@@ -2334,15 +2330,10 @@ def konrad_mill_one(g) -> None:
     top = g.library.pop()
     g.graveyard.append(top)
     konrad_card(g, top)
-    if PD.on(g.cfg):                       # its real top card, §0z348
-        for cards in PD.they_mill(g, 1).values():
-            for _ in [c for c in cards if "C" in c.types]:
-                konrad_card(g, KONRAD_POD_CREATURE)
-        return
-    share = g.cfg.get("pod_creature_card_share", 0.33)
-    for _ in OPP.living(g):
-        if crn_random(g, "konrad_mill") < share:
+    for cards in PD.they_mill(g, 1).values():
+        for _ in [c for c in cards if "C" in c.types]:
             konrad_card(g, KONRAD_POD_CREATURE)
+    return
 
 
 def top_perm(g):

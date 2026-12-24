@@ -4,6 +4,8 @@
     python -m tests.test_oracle_batch
     python -m tests.test_oracle_batch --mutate   # 8 mutations, exact sets
 
+On opponents set up by hand (`tests._pod`).
+
 CASES
   A  karlov: Mother of Runes in HAND answers nothing -- her text is a {T}
      ability on the battlefield
@@ -43,18 +45,15 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   the old protection rule (every card blanks every
   event, Mother a hand card and a shroud source who
   attacks, a blanked wrath spares the pod)
-                         -> A, B, C, D, E, U, V   (was
-                            `protect_events=False`, Stage 3.4)
+                         -> A, B, C, D, E, U, V   
   Damn is a wrath at its printed cost
                          -> F, G
-  the old per-token Kambal drain -> H   (was `kambal_batch=False`, Stage 3.4)
-  Primal Vigor doubles nothing -> I, J   (was `vigor_counters=False`, Stage 3.4)
+  the old per-token Kambal drain -> H
+  Primal Vigor doubles nothing -> I, J
   own_wipe_scope=False   -> K, L, M, N, T
-  Giada's counters only on tokens -> O   (was `giada_text=False`, Stage
-      3.4; the first stand-in also zeroed the tokens' and broke P -- the
-      stand-in was wrong, not the set)
+  Giada's counters only on tokens -> O
   the old Overseer (free, untapped, after combat)
-                         -> Q, R   (was `overseer_taps=False`, Stage 3.4)
+                         -> Q, R
   gsz_shuffle=False      -> S
 
 UNMUTATED (§0z15): P -- the token path gave Giada's counters before the fix
@@ -69,22 +68,12 @@ import edhmc.rendmaw as RM
 import edhmc.karlov as KA
 import edhmc.lorehold as LO
 import edhmc.opponents as OPP
+import edhmc.pod_decks as PD
 import edhmc.shilgengar as SH
 import edhmc.tivit as TI
-from edhmc.experiment import DEFAULT_CFG, POD_PRE_V4
-
-# Written on the pod before §0z140 and pinning that pod's mechanism: the
-# old pod named, so POD_V4 becoming the default does not move it.
-DEFAULT_CFG = dict(DEFAULT_CFG, **POD_PRE_V4)
-
-# §0z243: THE POD BEFORE ITEM 50'S FLIP, NAMED. This file pins a mechanism
-# that is not the pod's mana, on opponents set up by hand with none; under
-# the flipped pod its event would be gated by that mana instead. Set after
-# the flip, no expectation changed; the mana model's own tests are
-# tests/test_pod_*.py.
-from edhmc.experiment import POD_PRE_ITEM50 as _PRE_ITEM50  # noqa: E402
-DEFAULT_CFG = dict(DEFAULT_CFG, **_PRE_ITEM50)
+from edhmc.experiment import DEFAULT_CFG
 from edhmc.pending import build_pending
+from tests import _pod as P
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -139,9 +128,9 @@ def fresh(deck, board=(), hand=(), sick=()):
     g.library = [filler(i) for i in range(30)]
     g.your_life = 40.0
     g.turn = 5
+    P.quiet(g)
     for o in g.opponents:
         o.life = 40.0
-        o.creatures = 0.0
     for c in board:
         g.board.append(EN.Permanent(card=c, sick=c in sick))
     return g
@@ -149,6 +138,11 @@ def fresh(deck, board=(), hand=(), sick=()):
 
 def lands(deck, *names):
     return [card(deck, n) for n in names]
+
+
+def bears(o, n):
+    """`o`'s creatures: `n` of them, 2/2."""
+    P.field(o, *[P.body(2) for _ in range(n)])
 
 
 def perm(g, name):
@@ -167,11 +161,13 @@ def run_cases():
     five = lands("lorehold", *["Plains"] * 5)
     g = fresh("lorehold", board=five + [body("Bear")],
               hand=[card("lorehold", "Sejiri Shelter")])
+    g.float_mana = 5          # held up through the pod's turn
     check("B Sejiri Shelter: a creature's spot removal, never a wrath",
           (OPP.try_protect(g, 0.0, "wipe"),
            OPP.try_protect(g, 0.0, "spot", perm(g, "Bear"))),
           (None, "blank"))
     g = fresh("lorehold", board=five, hand=[card("lorehold", "Dawn's Truce")])
+    g.float_mana = 5
     check("C Dawn's Truce against a wrath: indestructible, not a blank",
           OPP.try_protect(g, 0.0, "wipe"), "indestructible")
     mother = card("karlov", "Mother of Runes")
@@ -194,7 +190,7 @@ def run_cases():
     g.cfg["mother_use"] = "attack"
     g.commander_cast = True
     for o in g.opponents:
-        o.creatures = 5.0
+        bears(o, 5)
     attacker = perm(g, kcmd.name)
     OPP.mother_attack(g, [attacker])
     check("V mother_use='attack': the commander, about to be chump-blocked, "
@@ -211,8 +207,9 @@ def run_cases():
               hand=[card("shilgengar", "Teferi's Protection")])
     g.turn = 10
     for o in g.opponents:
-        o.creatures = 4.0
-    OPP.board_wipe(g, g.opponents[0], [0.0] * 8)
+        bears(o, 4)
+    crux = P.CARD["Crux of Fate"]
+    PD.sweep(g, g.opponents[0], crux.data, [0.0] * 8, crux.name)
     check("U Teferi's Protection: you phase out, the pod's creatures die",
           ([p.card.name for p in g.board if not p.card.is_land],
            [o.creatures for o in g.opponents]),
@@ -225,7 +222,7 @@ def run_cases():
         g = fresh("karlov", board=lands("karlov", *names), hand=[damn])
         g.commander_cast = True
         for o in g.opponents:
-            o.creatures = 3.0
+            bears(o, 3)
         KA.main_phase(g)
         tapped.append((damn in g.hand, g.m["own_wipes_cast"],
                        sum(p.tapped for p in g.board if p.card.is_land)))
@@ -247,9 +244,7 @@ def run_cases():
     g = fresh("rendmaw", board=[card("rendmaw", "Primal Vigor"),
                                 card("rendmaw", "Steel Overseer"), myr])
     # Both paths, so exactly one activation runs under the rule or its old
-    # stand-in (`overseer_taps` until Stage 3.4): I pins Vigor, not the tap (the first run of
-    # this mutation list expected I to hold under `overseer_taps=False`; it
-    # broke, because only `steel_overseer` was called).
+    # stand-in: I pins Vigor, not the tap.
     RM.steel_overseer(g)
     RM.activations(g)
     check("I Primal Vigor doubles Steel Overseer's counter",
@@ -298,7 +293,7 @@ def run_cases():
     g = fresh("lorehold", board=[lore, body("Bear", 5)])
     g.commander_cast = True
     for o in g.opponents:
-        o.creatures = 3.0
+        bears(o, 3)
     OPP.resolve_own_wipe(g, card=card("lorehold", "Promise of Loyalty"))
     check("N Promise of Loyalty: you keep the commander, they keep one",
           (sorted(p.card.name for p in g.board),
@@ -307,8 +302,8 @@ def run_cases():
     g = fresh("rendmaw", board=[rendmaw])
     g.commander_cast = True
     for o in g.opponents:
-        o.creatures = 2.0
-        o._pcache = dict(o.p, power=1.0)
+        bears(o, 2)
+        o.archetype = None                  # an attack multiplier of 1
     check("T the gate casts Culling Ritual over Rendmaw: it spares her",
           OPP.should_cast_own_wipe(g, card("rendmaw", "Culling Ritual")),
           True)
@@ -357,8 +352,7 @@ def main() -> int:
     import edhmc.shilgengar as SG
 
     def old_kambal():
-        # the old per-token drain, no life (`kambal_batch=False` until
-        # Stage 3.4, §0z335)
+        # the old per-token drain, no life
         real = TI.on_tokens_created
 
         def per_token(g, n):
@@ -393,8 +387,19 @@ def main() -> int:
         who attacks and taps for nothing, and a blanked wrath spares the
         pod."""
         names = ("try_protect", "mother_protects", "mother_attack",
-                 "holds_back", "commander_shrouded", "wipe_phased_out")
+                 "holds_back", "commander_shrouded", "resolve_wrath")
         real = {n: getattr(OPP, n) for n in names}
+
+        blanked = []
+
+        def resolve_wrath(g, o, rolls, fate, boards, yours, **kw):
+            blanked.clear()
+
+            def unless_blanked():
+                if not blanked:
+                    boards()
+            return real["resolve_wrath"](g, o, rolls, fate, unless_blanked,
+                                         yours, **kw)
 
         def try_protect(g, roll, event=None, victim=None, spell=True):
             cfg = g.cfg
@@ -402,7 +407,10 @@ def main() -> int:
             if isinstance(g, KA.KarlovGame) and old == ():
                 cfg["protection_cards"] = ("Mother of Runes",)
             try:
-                return real["try_protect"](g, roll, None, victim)
+                how = real["try_protect"](g, roll, None, victim)
+                if how == "blank":
+                    blanked.append(event)
+                return how
             finally:
                 cfg["protection_cards"] = old
 
@@ -415,7 +423,7 @@ def main() -> int:
         OPP.mother_attack = lambda g, attackers: False
         OPP.holds_back = lambda g, perm: False
         OPP.commander_shrouded = shrouded
-        OPP.wipe_phased_out = lambda g, fate="dies": None
+        OPP.resolve_wrath = resolve_wrath
 
         def undo():
             for n, f in real.items():

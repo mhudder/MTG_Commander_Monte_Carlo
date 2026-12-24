@@ -63,7 +63,7 @@ def your_lands(g) -> int:
 
 
 def rival_land_worth(o) -> float:
-    n = o.deck.lands if o.deck is not None else 0
+    n = o.deck.lands
     return 0.0 if n < 1 else 1.5 + 1.5 * (n <= FEW)
 
 
@@ -85,9 +85,6 @@ def lose(g, o, n=1, back=False) -> int:
     """`n` of opponent `o`'s lands are gone, the least useful colour first;
     `back`: it finds a basic for each, tapped. How many went."""
     d = o.deck
-    if d is None:
-        o.lands_lost += n
-        return n
     n = min(int(n), d.lands)
     for _ in range(n):
         d.lands -= 1
@@ -107,14 +104,6 @@ def lose(g, o, n=1, back=False) -> int:
     return n
 
 
-def one_lost(g, o) -> None:
-    """A land of `o`'s is gone, whatever kind of opponent it is."""
-    if o.deck is not None and on(g):
-        lose(g, o)
-    else:
-        o.lands_lost += 1
-
-
 def gone(o, card) -> None:
     """`o` sacrifices this land of its battlefield."""
     d = o.deck
@@ -131,7 +120,7 @@ def gone(o, card) -> None:
 def strip(g, i) -> None:
     """Main phase 1: a land that destroys a land, on one worth its own."""
     o = g.opponents[i]
-    if not on(g) or o.deck is None:
+    if not on(g):
         return
     PD = _pd()
     for card in [c for c in o.deck.fields if "strip" in c.effects]:

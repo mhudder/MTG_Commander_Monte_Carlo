@@ -10,12 +10,11 @@
     Whenever an opponent casts a spell, if it's not their turn, you create a
     3/3 green Elephant creature token.
 
-HOW IT IS WIRED. The only opponent spell this model puts on YOUR turn is a
-counterspell, and it is cast inside `opponents.countered`. That function now
-calls `g.opponent_cast_on_your_turn(i)` when an engine defines it -- the
-optional hook `engine.BaseGame` declares -- and only rendmaw's
-`Game` does, which runs `engine.march_elephant`. The token goes through
-`make_tokens`, the one token path, so the doublers apply to it.
+HOW IT IS WIRED. An opponent's cast reaches rendmaw's `Game.on_pod_cast`
+(`opponents.pod_cast`), and `rendmaw.pod_cast_heard` runs
+`engine.march_elephant` when it is not the caster's turn (§0z284). The spell
+here is a counterspell aimed at yours, so it is your turn. The token goes
+through `make_tokens`, the one token path, so the doublers apply to it.
 
 CASES
   A  March out, an opponent counters: one Elephant, and it is 6/6
@@ -30,9 +29,7 @@ CASES
   G  ARASTA OF THE ENDLESS WEB, the same event's other reader in this deck:
      "Whenever an opponent casts an instant or sorcery spell, create a 1/2
      green Spider creature token with reach." A counterspell is an instant,
-     so it makes a Spider. Before §0z47 Arasta read only its per-round
-     `opp_instant_rate` roll and a counterspell made nothing -- the rule
-     written twice (§0u), found while writing the first.
+     so it makes a Spider.
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   march_elephant does nothing                    -> A, D
@@ -40,8 +37,8 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   the Elephant bypasses make_tokens              -> D
   arasta_spider does nothing                     -> G
 
-UNMUTATED, and written down (§0z15): C is guarded by `countered`'s own roll,
-which this change did not touch; E is a census of classes; F is the
+UNMUTATED, and written down (§0z15): C is guarded by `countered`'s own
+roll; E is a census of classes; F is the
 neighbour whose return value the hook must not change.
 """
 import random
@@ -52,15 +49,8 @@ import edhmc.rendmaw as RM
 import edhmc.opponents as OPP
 from edhmc.decks import rendmaw_v12 as M
 from edhmc.experiment import DEFAULT_CFG
-
-# §0z243: THE POD BEFORE ITEM 50'S FLIP, NAMED. This file pins a mechanism
-# that is not the pod's mana, on opponents set up by hand with none; under
-# the flipped pod its event would be gated by that mana instead. Set after
-# the flip, no expectation changed; the mana model's own tests are
-# tests/test_pod_*.py.
-from edhmc.experiment import POD_PRE_ITEM50 as _PRE_ITEM50  # noqa: E402
-DEFAULT_CFG = dict(DEFAULT_CFG, **_PRE_ITEM50)
 from edhmc.registry import DECKS as REGISTRY
+from tests import _pod as P
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -81,20 +71,24 @@ def check(label, got, want):
 
 
 def game(*cards, counter=True):
-    g = RM.Game(list(DECK), CMD, dict(DEFAULT_CFG, turns=20),
-                random.Random(1), seed_for_pod=1)
+    g = P.quiet(RM.Game(list(DECK), CMD, dict(DEFAULT_CFG, turns=20),
+                        random.Random(1), seed_for_pod=1))
     g.board = EN.Board()
     for c in cards:
         g.board.append(EN.Permanent(card=c, sick=False))
     g.turn = 8
-    roll = 0.0 if counter else 1.0      # p is forced to 1.0; `rolls[i] < p`
+    roll = 0.0 if counter else 1.0      # `rolls[i] < threat / 9`, 1.0 here
     g.counter_rolls = [[[roll] * len(g.opponents)
                         for _ in range(OPP.N_COUNTER_SLOTS)]
                        for _ in range(40)]
     for o in g.opponents:
-        o.counters_left = 1
-        o._pcache = dict(o.p, counter=1.0)
+        P.holds(o, "Counterspell", lands=2)
     return g
+
+
+def counters_held(g):
+    return sum(c.name == "Counterspell"
+               for o in g.opponents for c in o.deck.hand)
 
 
 def elephants(g):
@@ -128,10 +122,10 @@ def run_cases():
                  is not None),
           ["edhmc.rendmaw.Game"])
     g = game(MARCH)
-    left = sum(o.counters_left for o in g.opponents)
+    left = counters_held(g)
     got = OPP.countered(g, SPELL, 0)
     check("F the counter still counts",
-          (got, left - sum(o.counters_left for o in g.opponents)), (True, 1))
+          (got, left - counters_held(g)), (True, 1))
     g = game(ARASTA)
     OPP.countered(g, SPELL, 0)
     check("G Arasta out, a counter: one Spider",
@@ -160,6 +154,13 @@ def main() -> int:
     print("MUTATION RUN -- exact sets\n")
     real = RM.march_elephant
     real_arasta = RM.arasta_spider
+    real_heard = RM.pod_cast_heard
+
+    def heard_without_march(g, o, what):
+        real_heard(g, o, what)
+        if not g.has("March of the World Ooze"):
+            g.make_tokens(1, 3, 3, "Elephant")
+            g.m["march_elephants"] += 1
     expected = {
         "march_elephant does nothing": {"A", "D"},
         "the Elephant is made without March on board": {"B"},
@@ -168,17 +169,16 @@ def main() -> int:
     }
     muts = {
         "march_elephant does nothing": lambda g: None,
-        "the Elephant is made without March on board":
-            lambda g: (g.make_tokens(1, 3, 3, "Elephant"),
-                       g.m.__setitem__("march_elephants",
-                                       g.m["march_elephants"] + 1)),
+        "the Elephant is made without March on board": None,
         "the Elephant bypasses make_tokens": direct_elephant,
         "arasta_spider does nothing": None,
     }
     bad = 0
     for label, fn in muts.items():
         print(f"-- {label}")
-        if fn is None:
+        if label == "the Elephant is made without March on board":
+            RM.pod_cast_heard = heard_without_march
+        elif fn is None:
             RM.arasta_spider = lambda g: None
         else:
             RM.march_elephant = fn
@@ -187,6 +187,7 @@ def main() -> int:
         finally:
             RM.march_elephant = real
             RM.arasta_spider = real_arasta
+            RM.pod_cast_heard = real_heard
         ok = broke == expected[label]
         bad += (not ok)
         print(f"   broke {sorted(broke) or 'nothing'}  expected "

@@ -20,7 +20,7 @@ DIFFERENT WAYS").
    the other five were being wronged by. See `opponents.pod_size`.
 
 2. YOUR OWN SWEEPER IGNORED INDESTRUCTIBLE; THE POD'S DID NOT.
-   `resolve_own_wipe` called `board.remove()` directly while `board_wipe` went
+   `resolve_own_wipe` called `board.remove()` directly while the pod's went
    through `destroy()`. Same effect, two rules, decided by who cast it. Live in
    two of six BUILT lists — shilgengar (Avacyn + Damn/Wrath of God) and rendmaw
    (Erebos + Culling Ritual) — and Avacyn is the sharp case: she grants
@@ -30,9 +30,8 @@ DIFFERENT WAYS").
    with the real keyword; note it is a karlov CANDIDATE, not a karlov deck
    member, so the fix is inert in that list until it is staged in.
 
-   The branch is taken from the SWEEPER'S OWN ORACLE TEXT, not from
-   `destroy_share`'s coin flip, because your own wipe is a named card whose
-   text the deck list states. Every classification in
+   The branch is taken from the SWEEPER'S OWN ORACLE TEXT: your own wipe is a
+   named card whose text the deck list states. Every classification in
    `opponents.WIPE_IGNORES_INDESTRUCTIBLE` / `WIPE_DESTROYS` was read from
    api.scryfall.com on 2026-09-11 and is quoted beside the name.
 
@@ -222,10 +221,9 @@ def test_pod_wipe_and_own_wipe_agree():
     g = game()
     for c in board:
         g.board.append(Permanent(card=c, sick=False))
-    # The pod's destroy-effect branch: roll below destroy_share == "it said
-    # destroy", which is what a Wrath is.
+    # A Wrath of the pod's says destroy.
     for p in list(g.board):
-        OPP.destroy(g, p, roll=0.0)
+        OPP.destroy(g, p, destroys=True)
     theirs = sorted(p.card.name for p in g.board)
     mine = wipe_board("Wrath of God", board)
     check("a destroy-wipe spares Heliod from either side of the table",

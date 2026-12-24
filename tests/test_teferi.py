@@ -28,8 +28,7 @@ CASES (shilgengar; {2}{W} untapped unless said)
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   the old rule: Teferi's Protection an ordinary
-  protection card (`OPP.TEFERI` matching nothing;
-  was `teferi_full=False`, Stage 3.4)        -> T2, T3, T5
+  protection card (`OPP.TEFERI` matching nothing) -> T2, T3, T5
   teferi_wipe_min at 1                       -> T1, T3
   phased_out always False                    -> T3, T4, T5, T8, T9
   a win read as a drain                      -> T7
@@ -40,7 +39,9 @@ import sys
 
 import edhmc.engine as EN
 import edhmc.opponents as OPP
+import edhmc.pod_decks as PD
 import edhmc.pod_wins as W
+from tests import _pod as P
 from tests import test_oracle_remainder as B
 
 MUTATE = "--mutate" in sys.argv
@@ -72,8 +73,7 @@ def game(n_creatures=0, mana=True, commander=False, **cfg):
     board = B.lands("shilgengar", "Plains", "Plains", "Plains") if mana else []
     if commander:
         board = board + [CMD]
-    g = B.fresh("shilgengar", board=board,
-                **{"pod_mana": False, **EXTRA_CFG, **cfg})
+    g = B.fresh("shilgengar", board=board, **{**EXTRA_CFG, **cfg})
     for i in range(n_creatures):
         g.board.append(creature(f"Body {i}"))
     g.hand = [card(TEFERI)]
@@ -108,11 +108,13 @@ def run_cases():
     g = game(2)
     OPP.start_teferi(g)
     mine = [p for p in g.board if p.card.is_creature]
-    OPP._spot_at_you(g, [0.0] * 8, opp=g.opponents[0])
+    o = P.holds(g.opponents[0], "Swords to Plowshares", "Crux of Fate",
+                lands=8)
+    swords, crux = o.deck.hand
+    OPP._spot_at_you(g, [0.0] * 8, opp=o, answer=(swords, "spot"))
     after_spot = sum(1 for p in mine if p in g.board)
-    o = g.opponents[0]
-    o.creatures = 2.0
-    OPP.board_wipe(g, o, [0.0] * 8)
+    P.field(o, P.body(2), P.body(2))
+    PD.sweep(g, o, crux.data, [0.0] * 8, crux.name)
     check("T4 the round live: spot and wrath leave your creatures",
           (after_spot, sum(1 for p in mine if p in g.board), o.creatures),
           (2, 2, 0.0))
@@ -140,7 +142,7 @@ def run_cases():
     g = game()
     OPP.start_teferi(g)
     o = g.opponents[0]
-    o.creatures = 6.0
+    P.field(o, *[P.body(3) for _ in range(6)])
     life = g.your_life
     OPP._chip_seat(g, 0, 1.0)
     check("T9 chip damage leaves your life", g.your_life, life)

@@ -32,6 +32,7 @@ import edhmc.trostani as T
 from edhmc.decks import trostani_v1 as TM
 from edhmc.engine import Board
 from edhmc.experiment import DEFAULT_CFG
+from tests import _pod as P
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -48,18 +49,18 @@ def check(label, got, want):
 
 
 def fresh(**cfg):
-    g = T.TrostaniGame(list(DECK), CMD,
-                       # the pod's attack as the formula these cases sum: no
-                       # blocks of yours (§0z199)
-                       dict(DEFAULT_CFG, turns=20, you_block=False,
-                            **{**cfg, **EXTRA}), 1)
+    g = P.quiet(T.TrostaniGame(
+        list(DECK), CMD,
+        # the pod's attack as the formula these cases sum: no blocks of
+        # yours (§0z199)
+        dict(DEFAULT_CFG, turns=20, you_block=False, **{**cfg, **EXTRA}), 1))
     g.board, g.hand, g.graveyard = Board(), [], []
     g.your_life = 1e6
     g.turn = 6
     g.turn_key = (6, 0)
     g.m["extra_turns_taken"] = 0
-    for o, n in zip(g.opponents, (3.0, 4.0, 5.0)):
-        o.alive, o.creatures = True, n
+    for o, n in zip(g.opponents, (3, 4, 5)):
+        P.field(o, *[P.body(2, 2)] * n)
     return g
 
 
@@ -70,7 +71,7 @@ def chip_sum(g, crown_seat):
     total = 0.0
     for i, o in enumerate(g.opponents):
         g.monarch = crown_seat is not None and i <= crown_seat
-        total += o.creatures * rate * g.attack_share(i) * o.p.get("power", 1.0)
+        total += o.creatures * rate * g.attack_share(i) * o.power
     return total
 
 

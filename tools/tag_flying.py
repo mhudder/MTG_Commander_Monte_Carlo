@@ -33,7 +33,7 @@ fliers is the abstract `flier_block_share`. Your creatures' reach is inert.
 
 INDESTRUCTIBLE, added 2026-09-06, for exactly the reason above
 --------------------------------------------------------------
-`Card.indestructible` has existed since 2026-09-04, priced by `destroy_share`,
+`Card.indestructible` has existed since 2026-09-04,
 and was INERT: no card in any committed list carried it, only the Heliod
 candidate, by hand. Fixing Erebos, Bleak-Hearted made it live for the first
 time — and hand-setting one card is precisely the partial-tag bias this script
@@ -535,7 +535,7 @@ def main():
                and (own_keyword(c, "Trample")
                     or not re.search(r"(gains?|have|has) trample",
                                      (c.get("oracle_text") or "").lower()))}
-    # DEATHTOUCH, 2026-10-13 (item 24, §0z132): under `pod_bodies` a blocker
+    # DEATHTOUCH, 2026-10-13 (item 24, §0z132): a blocker
     # an attacker with deathtouch damages dies, whatever its toughness.
     # Trample's rule exactly: creatures, unconditional, grants excluded
     # (Ohran Frostfang's "attacking creatures you control have deathtouch" is

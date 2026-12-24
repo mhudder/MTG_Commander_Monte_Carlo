@@ -383,14 +383,11 @@ class LoreholdGame(BaseGame):
                 g.m["land_tax_fetches"] += len(basics)
         # Smothering Tithe / Monologue Tax upkeep value -- the POD's draws and
         # spells since your last upkeep. On an extra turn too since §0z364:
-        # one can follow a turn of the pod's. `pod_mana` off is a flat rate a
-        # round, which an extra turn has not got.
-        flat = extra and not OPP.pod_mana_on(g)
-        if not flat:
-            n = tithe_treasures(g)                       # §0z151
-            g.treasures += n
-            g.m["treasures_made"] += n
-        n = 0 if flat else monologue_treasures(g)    # §0z246, one rule
+        # one can follow a turn of the pod's.
+        n = tithe_treasures(g)                           # §0z151
+        g.treasures += n
+        g.m["treasures_made"] += n
+        n = monologue_treasures(g)                       # §0z246, one rule
         if n:
             g.treasures += n
             g.m["treasures_made"] += n
@@ -1728,20 +1725,8 @@ def gamble(g) -> None:
         g.m["gamble_lost_pick"] += 1
 
 
-def searing_light_bodies_on(g) -> bool:
-    """QUEUE ITEM 56 (§0z284, `searing_light_bodies`, ON since §0z359):
-    does Olórin's Searing Light read the pod's BODIES -- each opponent
-    exiles its greatest-power body, and spell mastery deals that body's own
-    power to that player -- in place of the count (one creature each) and
-    `opp_avg_power` (2.5 a player)? Needs `pod_bodies` and bodies that carry
-    power (`opponents.body_power_on`)."""
-    return (bool(g.cfg.get("searing_light_bodies", True))
-            and g.cfg.get("opponents", True) and OPP.pod_bodies_on(g)
-            and OPP.body_power_on(g.cfg))
-
-
 def searing_light_bodies(g) -> None:
-    """OLÓRIN'S SEARING LIGHT under `searing_light_bodies` (item 56):
+    """OLÓRIN'S SEARING LIGHT (item 56, §0z284):
     "Each opponent exiles a creature with the greatest power among
     creatures that player controls. Spell mastery -- ... deals damage to
     each opponent equal to the power of the creature they exiled."
@@ -1852,41 +1837,21 @@ def apply_spell_effects(g, card, is_copy=False, was_cast=True,
         g.paradigm[card.name] = card
     elif sc == "gyre":
         # IMMOLATING GYRE: its counters only -- the damage is the `wipe` tag
-        # below (`resolve_own_wipe`, one-sided, `opponents.gyre_share`).
+        # below (`resolve_own_wipe`, one-sided).
         # Read BEFORE the wipe, so `gyre_pod_killed` is what X took.
-        share = OPP.gyre_share(g)
         g.m["gyre_resolved"] += 1
         g.m["gyre_x"] += sum(1 for c in g.graveyard
                              if c.types & INSTANT_SORCERY)
-        if OPP.pod_bodies_on(g):          # §0z342: the bodies X kills
-            x = OPP.gyre_x(g)
-            g.m["gyre_pod_killed"] += sum(
-                b.toughness <= x for o in OPP.living(g)
-                for b in OPP.pod_bodies(g, o))
-        else:
-            g.m["gyre_pod_killed"] += share * sum(o.creatures
-                                                  for o in OPP.living(g))
+        x = OPP.gyre_x(g)
+        g.m["gyre_pod_killed"] += sum(
+            b.toughness <= x for o in OPP.living(g)
+            for b in OPP.pod_bodies(g, o))
     elif sc == "searing_light":
         # "Each opponent exiles a creature with the greatest power among
         # creatures that player controls." An edict, NOT a board wipe — it was
         # tagged ("wipe", "onesided") and routed through resolve_own_wipe,
         # which is a different effect entirely.
-        if searing_light_bodies_on(g):
-            searing_light_bodies(g)            # item 56, §0z284
-        else:
-            for o in OPP.living(g):
-                o.creatures = max(0.0, o.creatures - 1)
-            # Spell mastery: with 2+ instants/sorceries in the graveyard it also
-            # deals damage equal to each exiled creature's power. The opponent
-            # model has no per-creature power, so use the pod's average body.
-            if spell_mastery(g):
-                # A POD TOTAL for `opp_avg_power` apiece. `pod_size`, not `living`:
-                # deal_pod_damage divides by the same quantity, so building the
-                # numerator from the other one is what made the tivit sites look
-                # like they were moving when only the harness was.
-                deal_pod_damage(g, g.cfg.get("opp_avg_power", 2.5)
-                                * OPP.pod_size(g), hits=OPP.pod_size(g),
-                                spell=True)
+        searing_light_bodies(g)
     elif sc == "invincible_hymn":
         # "Count the number of cards in your library. Your life total BECOMES
         # that number." Not lifegain — a set, and it can go down.
@@ -1993,8 +1958,7 @@ def apply_spell_effects(g, card, is_copy=False, was_cast=True,
         #  number of cards in TARGET OPPONENT'S HAND. • Discard your hand,
         #  then draw cards equal to the NUMBER OF CARDS DISCARDED THIS WAY."
         #
-        # The better of the two since §0z348 (the pod has hands to count);
-        # MODE 2 without `pod_real_decks`.
+        # The better of the two since §0z348 (the pod has hands to count).
         #
         # IT WAS `draw2`, AND KNOWN_ISSUES §0f PRESCRIBES THE WRONG FIX. That
         # section says to reuse the `wheel` script above; a wheel draws a flat
@@ -2172,8 +2136,8 @@ def jeskas_will(g):
         - Exile the top three cards of your library. You may play them this
           turn.
 
-    BOTH MODES WITH LOREHOLD OUT SINCE §0z348: the pod has hands to count
-    (`pod_real_decks`), and the mana is floating {R} (`apex_mana`), spent on
+    BOTH MODES WITH LOREHOLD OUT SINCE §0z348: the pod has hands to count,
+    and the mana is floating {R} (`apex_mana`), spent on
     the three cards first and lost with the turn. Without her, the second
     mode: this pilot never takes the mana alone, a floor.
 
@@ -2897,12 +2861,11 @@ def volcanic_vision(g):
         return
     g.m["vision_returns"] += 1
     g.m["vision_mv"] += best.free_mv
-    # THE DAMAGE HALF, UNDER `pod_bodies` ONLY (item 24, change 1).
-    if OPP.pod_bodies_on(g):
-        dmg = best.free_mv
-        for o in OPP.living(g):
-            g.m["vision_pod_killed"] += OPP.kill_pod_bodies(
-                g, o, lambda b: b.toughness <= dmg, destroy=True)
+    # THE DAMAGE HALF (item 24, change 1).
+    dmg = best.free_mv
+    for o in OPP.living(g):
+        g.m["vision_pod_killed"] += OPP.kill_pod_bodies(
+            g, o, lambda b: b.toughness <= dmg, destroy=True)
 
 
 def regrow_best_spell(g):
@@ -3302,7 +3265,7 @@ def draw_land_windows(g):
     if not ready or g.result is not None:
         return
     if not g.commander_cast:
-        for _ in OPP.acting(g):          # each opponent's TURN, §0z133
+        for _ in OPP.living(g):          # each opponent's TURN, §0z133
             if not draw_land_window(g, ready):
                 break
         return
@@ -3360,7 +3323,7 @@ def opponent_upkeep_windows(g):
     if not g.commander_cast:
         return
     cross_turn = sum(1 for p in g.board if "cross_turn" in p.card.tags)
-    for _ in OPP.acting(g):          # each opponent's TURN, §0z133
+    for _ in OPP.living(g):          # each opponent's TURN, §0z133
         rummage_window(g, cross_turn)
 
 
