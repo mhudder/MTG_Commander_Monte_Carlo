@@ -1,9 +1,10 @@
 {
   "ablation_cache_azusa_10-20_n15000_medblank.json": {
-    "built_at": "5000f4e18d3ef355",
-    "built_commit": "ce283ae",
-    "built_utc": "2026-12-23T19:59:10Z",
+    "built_at": "365e60b1331330a9",
+    "built_commit": "9c24651",
+    "built_utc": "2026-12-24T21:16:39Z",
     "deck": "azusa",
+    "parts": 2,
     "superseded": [
       {
         "built_at": "9574b38be817712d",
@@ -1038,6 +1039,13 @@
             "utc": "2026-12-23T15:21:11Z"
           }
         ]
+      },
+      {
+        "built_at": "5000f4e18d3ef355",
+        "built_commit": "ce283ae",
+        "built_utc": "2026-12-23T19:59:10Z",
+        "deck": "azusa",
+        "verified": []
       }
     ],
     "verified": []

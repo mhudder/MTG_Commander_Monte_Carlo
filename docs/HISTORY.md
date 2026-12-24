@@ -4551,3 +4551,18 @@ The queue item, as it stood:
       rebuild without the owner.
     - K6. Seer's Sundial (azusa -0.0069 +-0.0035): it pays {2} at every land, before
       the turn's spells are cast. Suspected, not measured.
+
+## 2026-12-24: the seven tables rebuilt (item 66, §0z376, §0z377, §0z378)
+
+The owner: "yes, go ahead and start the rebuild. Can you simultaneously work on the replay
+shortcut, the extra game skipping and the older creature model?" The first nine legs all
+stopped on the skip's own audit, which found a fault of §0z374's (§0z377). The next nine,
+at `9c24651`, took 2h05 against 4h10 before. The queue item, as it stood:
+
+66. **REBUILD THE SEVEN TABLES (§0z374, 2026-12-24).** Opponents win with their own
+    cards and azusa pays Seer's Sundial from spare mana, so every deck moved, by 0 to 11
+    points, and all seven caches are SUSPECT: only a rebuild clears them (§0z27). The
+    parallel-rebuild skill, dathonlist and azusa split over several sessions (§0z376);
+    the notes under the tables are already the new pod's. The last took 4h10, one session
+    a deck. **The owner's call.** The staged swaps
+    (lorehold's two) are worth a fresh reading after it.

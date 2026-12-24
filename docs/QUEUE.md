@@ -729,10 +729,3 @@ cloud container has no scipy), `python -m edhmc.pending`, and
       a swap, not a row (§0e).
     - **Promotion** (deleting the DRAFT entry) puts its removal in the census
       and moves every deck's pod: the owner's call, and a rebuild.
-66. **REBUILD THE SEVEN TABLES (§0z374, 2026-12-24).** Opponents win with their own
-    cards and azusa pays Seer's Sundial from spare mana, so every deck moved, by 0 to 11
-    points, and all seven caches are SUSPECT: only a rebuild clears them (§0z27). The
-    parallel-rebuild skill, dathonlist and azusa split over several sessions (§0z376);
-    the notes under the tables are already the new pod's. The last took 4h10, one session
-    a deck. **The owner's call.** The staged swaps
-    (lorehold's two) are worth a fresh reading after it.
