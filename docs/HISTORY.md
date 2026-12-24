@@ -4511,3 +4511,15 @@ though the first mulligan is free. "go ahead with the two fixes you highlighted"
 rule, and the notes under the tables, a third of which blamed limits the pod lost in
 item 62; seven cards got their missing clauses on the way. The pod was re-fitted, and
 its kill turns now carry no correction. The rebuild waits for the owner (item 63).
+
+## 2026-12-23: Immolating Gyre committed, the seven tables rebuilt (item 63, §0z373)
+
+The owner: "Commit immolating gyre for boros charm, but not the others. Then go ahead
+with the rebuild". Seven legs at `ce283ae`, 4h10 for the slowest, none failed. Caldera
+Pyremaw and Sunbird's Invocation stay staged, and are in lorehold's table. The queue
+item, as it stood:
+
+63. **REBUILD THE SEVEN TABLES (§0z372, 2026-12-23).** The free mulligan, seven
+    cards' clauses and the re-fit moved every deck, so all seven caches are SUSPECT
+    and only a rebuild clears them (§0z27). The parallel-rebuild skill; the last one
+    took five hours, the slowest deck's. **The owner's call.** Item 64 is closed.

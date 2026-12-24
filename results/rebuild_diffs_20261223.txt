@@ -1,0 +1,67 @@
+THE REBUILD AT ce283ae (§0z373): each deck's new table against the one it replaced (49a9868; karlov d52304d).
+T20 win rate, N=15,000 paired a row, seeds 5000..19999. 'moved' = past the wider of the two bars.
+
+== rendmaw rows 64  T20 0.3549->0.3402  T10 0.1231->0.1297  moved 6  sign flips []  new [] gone []
+   -0.0055 Sakura-Tribe Elder                 +0.0077+-0.0030 -> +0.0021+-0.0031
+   -0.0047 Grave Titan                        +0.0183+-0.0027 -> +0.0137+-0.0026
+   -0.0040 Idol of Oblivion                   +0.0053+-0.0025 -> +0.0013+-0.0025
+   +0.0031 Coat of Arms                       +0.0024+-0.0029 -> +0.0055+-0.0029
+   -0.0029 Massacre Wurm                      +0.0187+-0.0026 -> +0.0159+-0.0024
+   +0.0025 Bow of Nylea                       +0.0024+-0.0022 -> +0.0049+-0.0023
+   negative & sig: []
+== lorehold rows 65  T20 0.4757->0.4879  T10 0.2908->0.3086  moved 11  sign flips []  new [] gone []
+   -0.0070 Land Tax                           +0.0176+-0.0040 -> +0.0106+-0.0050
+   +0.0068 Enlightened Tutor                  +0.0001+-0.0038 -> +0.0069+-0.0039
+   +0.0058 Artist's Talent                    +0.0008+-0.0041 -> +0.0066+-0.0041
+   +0.0052 Promise of Loyalty                 +0.0106+-0.0029 -> +0.0158+-0.0030
+   -0.0047 Blasphemous Act                    +0.0181+-0.0034 -> +0.0134+-0.0034
+   -0.0044 Volcanic Vision                    +0.0268+-0.0031 -> +0.0224+-0.0032
+   +0.0044 Rise of the Eldrazi                +0.0463+-0.0036 -> +0.0507+-0.0038
+   +0.0037 Path to Exile                      +0.0058+-0.0031 -> +0.0095+-0.0032
+   +0.0037 Storm-Kiln Artist                  +0.0023+-0.0029 -> +0.0060+-0.0029
+   negative & sig: []
+== karlov rows 64  T20 0.6242->0.6272  T10 0.3825->0.4085  moved 11  sign flips []  new [] gone []
+   -0.0042 Sol Ring                           +0.0184+-0.0037 -> +0.0142+-0.0039
+   +0.0039 Vizkopa Guildmage                  +0.0008+-0.0023 -> +0.0047+-0.0025
+   -0.0035 Fountain of Renewal                +0.0096+-0.0025 -> +0.0061+-0.0025
+   -0.0034 Ranger of Eos                      +0.0125+-0.0027 -> +0.0091+-0.0025
+   -0.0033 Suture Priest                      +0.0077+-0.0026 -> +0.0044+-0.0026
+   -0.0031 Sunscorch Regent                   +0.0099+-0.0022 -> +0.0068+-0.0022
+   -0.0031 Fracture                           +0.0066+-0.0022 -> +0.0035+-0.0021
+   -0.0029 Well of Lost Dreams                +0.0028+-0.0024 -> -0.0001+-0.0023
+   -0.0027 Damnation                          +0.0081+-0.0022 -> +0.0054+-0.0023
+   negative & sig: []
+== tivit rows 64  T20 0.6092->0.6316  T10 0.4425->0.4699  moved 8  sign flips []  new [] gone []
+   +0.0064 Trial of a Time Lord               +0.0075+-0.0026 -> +0.0139+-0.0029
+   -0.0049 Tempt with Bunnies                 +0.0200+-0.0032 -> +0.0151+-0.0031
+   +0.0047 Expropriate                        +0.0169+-0.0022 -> +0.0215+-0.0024
+   -0.0039 Magister of Worth                  +0.0033+-0.0023 -> -0.0007+-0.0024
+   -0.0038 Kambal, Profiteering Mayor         +0.0213+-0.0033 -> +0.0175+-0.0032
+   +0.0035 Plea for Power                     +0.0129+-0.0029 -> +0.0165+-0.0030
+   -0.0033 Propaganda                         +0.0139+-0.0027 -> +0.0106+-0.0025
+   -0.0032 Trap the Trespassers               +0.0038+-0.0021 -> +0.0006+-0.0021
+   negative & sig: [('Coercive Portal', -0.0069)]
+== shilgengar rows 64  T20 0.5153->0.5009  T10 0.1062->0.1157  moved 5  sign flips []  new [] gone []
+   +0.0035 Angel of Suffering                 +0.0266+-0.0031 -> +0.0301+-0.0032
+   -0.0035 Emeria Shepherd                    +0.0073+-0.0021 -> +0.0038+-0.0021
+   -0.0033 Vindicate                          +0.0113+-0.0027 -> +0.0080+-0.0027
+   -0.0028 Angel of Despair                   +0.0162+-0.0026 -> +0.0134+-0.0025
+   -0.0026 Revel in Riches                    +0.0091+-0.0023 -> +0.0065+-0.0023
+   negative & sig: []
+== azusa rows 58  T20 0.5448->0.5379  T10 0.3384->0.3493  moved 6  sign flips []  new [] gone []
+   -0.0053 Courser of Kruphix                 +0.0280+-0.0038 -> +0.0227+-0.0038
+   +0.0043 Crop Rotation                      +0.0034+-0.0039 -> +0.0077+-0.0038
+   -0.0038 Ancient Greenwarden                +0.0236+-0.0037 -> +0.0198+-0.0037
+   +0.0035 Cultivate                          +0.0083+-0.0034 -> +0.0117+-0.0034
+   +0.0033 Realms Uncharted                   +0.0101+-0.0032 -> +0.0134+-0.0033
+   -0.0029 Mind's Eye                         +0.0119+-0.0028 -> +0.0089+-0.0027
+   negative & sig: [("Seer's Sundial", -0.0069)]
+== dathonlist rows 62  T20 0.5969->0.5829  T10 0.2943->0.3031  moved 3  sign flips []  new [] gone []
+   +0.0084 Exploration                        +0.0143+-0.0052 -> +0.0227+-0.0052
+   +0.0054 Pia, Aether Ascetic                -0.0019+-0.0046 -> +0.0035+-0.0046
+   +0.0051 Chaos Warp                         +0.0157+-0.0036 -> +0.0208+-0.0037
+   negative & sig: []
+
+The return ranking (Eternal Witness, Regrowth), old against new, seeds 451000..454999:
+azusa N=4000 old 0.5385 new 0.5377 diff -0.0008 +-0.0019 games moved 15
+dathonlist N=4000 old 0.5753 new 0.5760 diff +0.0008 +-0.0027 games moved 31

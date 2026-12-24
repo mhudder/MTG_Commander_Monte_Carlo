@@ -31260,3 +31260,37 @@ the censuses were regenerated. Its last reading, on the engine the tables are bu
 **-Penance +Caldera Pyremaw and -Scroll Rack +Sunbird's Invocation stay STAGED.** The
 tables measure `build_pending`, so lorehold's rows and baseline are of a list that
 holds both cards and neither cut.
+
+### The rebuild: seven legs at `ce283ae`, N=15,000
+
+| deck | baseline T20 | baseline T10 | rows past their wider bar |
+|---|---|---|---|
+| rendmaw | 0.3549 -> 0.3402 | 0.1231 -> 0.1297 | 6 of 64 |
+| lorehold | 0.4757 -> 0.4879 | 0.2908 -> 0.3086 | 11 of 65 |
+| karlov | 0.6242 -> 0.6272 | 0.3825 -> 0.4085 | 11 of 64 |
+| tivit | 0.6092 -> 0.6316 | 0.4425 -> 0.4699 | 8 of 64 |
+| shilgengar | 0.5153 -> 0.5009 | 0.1062 -> 0.1157 | 5 of 64 |
+| azusa | 0.5448 -> 0.5379 | 0.3384 -> 0.3493 | 6 of 58 |
+| dathonlist | 0.5969 -> 0.5829 | 0.2943 -> 0.3031 | 3 of 62 |
+
+**No row significant in both tables changed sign.** `results/rebuild_diffs_20261223.txt`.
+The re-fit holds the mean, so a deck's change is against the others' (§0z195).
+
+The moves with a mechanism are where §0z371 and §0z372 put them:
+- **Enlightened Tutor +0.0001 -> +0.0069 +-0.0039** for lorehold: the tutor by turn.
+- Trial of a Time Lord +0.0075 -> +0.0139 and Expropriate +0.0169 -> +0.0215 (tivit),
+  Vizkopa Guildmage +0.0008 -> +0.0047 (karlov): their missing clauses.
+- Magister of Worth +0.0033 -> -0.0007: its grace now gives the pod its creatures back.
+- Not traced: Land Tax +0.0176 -> +0.0106 (lorehold), Exploration +0.0143 -> +0.0227
+  (dathonlist), Sakura-Tribe Elder +0.0077 -> +0.0021 (rendmaw). The free mulligan
+  touches all three; nobody has measured that it is the cause.
+
+Only two rows are significantly NEGATIVE in seven tables: Coercive Portal -0.0069
++-0.0031 (tivit) and Seer's Sundial -0.0069 +-0.0035 (azusa).
+
+Eternal Witness and Regrowth pick by the new rows (`return_rank`): azusa -0.0008
++-0.0019, dathonlist +0.0008 +-0.0027 (seeds 451000..454999), so the caches stand.
+
+**Wall time 4h10**, the Dathon list's leg (19:42 to 23:52 UTC); azusa 2h56, lorehold
+1h27, tivit 0h59, the others 0h41 to 0h46. No leg failed. All seven on python 3.13.18,
+numpy 2.5.3. House's draft table was not rebuilt and stays SUSPECT.

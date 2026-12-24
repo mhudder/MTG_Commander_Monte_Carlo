@@ -39,8 +39,8 @@ is Stage 3.4's); **Stage 3.2** is DONE (the contract is `engine.BaseGame`);
 group on the owner's word; six pilot policies kept). Stage 3 is complete.
 **Stage 4 DONE 2026-12-19** (§0z336): the freeze lifted, eight tables
 rebuilt at `0da151e`, nothing moved by the refactor beyond its bars.
-Item 59 is closed (`docs/HISTORY.md`). So is item 62. Item 64 too (§0z372). **Next is the
-owner's: item 63, one rebuild; item 65 is the larger project.**
+Item 59 is closed (`docs/HISTORY.md`). So is item 62. Items 63 (the rebuild, §0z373)
+and 64 (§0z372) too. **Next is the owner's: item 65, the larger project.**
 
 **Start here.** Set on 2026-11-15, when the owner asked for both reviews
 (§0z192, §0z197) to be checked against the work since and the rest put in
@@ -729,10 +729,6 @@ cloud container has no scipy), `python -m edhmc.pending`, and
       a swap, not a row (§0e).
     - **Promotion** (deleting the DRAFT entry) puts its removal in the census
       and moves every deck's pod: the owner's call, and a rebuild.
-63. **REBUILD THE SEVEN TABLES (§0z372, 2026-12-23).** The free mulligan, seven
-    cards' clauses and the re-fit moved every deck, so all seven caches are SUSPECT
-    and only a rebuild clears them (§0z27). The parallel-rebuild skill; the last one
-    took five hours, the slowest deck's. **The owner's call.** Item 64 is closed.
 65. **THE KILL CLOCK FROM THE CARDS (§0z371).** An opponent's kill turn is rolled and
     fitted; its deck, hand and mana are real since §0z348. Building the kill from them
     would retire `threat_clock_shift` and `threat_rebuild_max`. A project of
