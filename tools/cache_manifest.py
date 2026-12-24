@@ -55,7 +55,7 @@ SHARED = ["edhmc/opponents.py", "edhmc/experiment.py", "edhmc/engine.py",
           "edhmc/decks/_pod_permanents.py", "edhmc/pod_permanents.py", "edhmc/stack.py", "edhmc/pod_kills.py",
           "edhmc/pod_colours.py", "edhmc/pod_events.py",
           "edhmc/pod_theft.py", "edhmc/pod_decks.py", "edhmc/decks/_pod_decks.py",
-          "ablation.py"]
+          "ablation.py", "tools/replay.py"]
 # Every module of the pod's, from the disk: seven written since §0z361 were
 # not in the list, so a change to one moved no fingerprint (§0z370).
 SHARED += sorted({f"edhmc/{f}" for f in os.listdir("edhmc")

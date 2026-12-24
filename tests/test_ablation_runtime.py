@@ -23,16 +23,16 @@ CASES
      is `"Enchantment" in types` for every card of every deck, and every
      card named as a basic (`engine.BASIC_NAMES`) is a land, which is what
      lets `land_tax` test `is_land` first
-  D  `ablation.longest_first`: a permutation of `todo`, ordered by
-     `games_to_play` from most to fewest, ties in deck order; `todo` as it
-     is without read masks; and `games_to_play` counts the games
-     `skip_plan` plays (the rule `skipping_columns` plays them by)
+  D  `ablation.in_share` (§0z376, §0z377): three sessions' shares, each worked
+     out from the games it plays itself, hold every card once; a session that
+     has some cards left takes the ones that were its own; without `part` it
+     is `todo`
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   a nested `same_attack_facts` reuses the outer scope's memo      -> A
   `UTILITY_LANDS` loses "Buried Ruin"                             -> B
   `Card.is_enchantment` is always False                           -> C
-  `longest_first` puts the fewest games first                     -> D
+  the shares are of the cards still to do, not of the deck        -> D
 
 UNMUTATED (§0z15): `utility_land_step`'s early return when no utility land is
 on the battlefield, which leaves nothing to break that B does not pin.
@@ -41,8 +41,6 @@ import ast
 import inspect
 import sys
 import textwrap
-
-import numpy as np
 
 import edhmc.azusa as AZ
 import edhmc.engine as EN
@@ -135,28 +133,17 @@ def case_c():
 
 
 def case_d():
-    run = AB.Run("karlov", 40, (10, 20), audit=4)
     deck, _ = build_pending("karlov")
-    rng = np.random.default_rng(307)
-    reads = rng.integers(0, 1 << 40, size=(40, len(deck)), dtype=np.int64)
-    reads[:, ::3] = 0                      # some cards read in no game
-    todo = [c.name for c in deck if not c.is_land]
-    order = AB.longest_first(run, todo, reads)
-    cost = [AB.games_to_play(run, deck, reads, n) for n in order]
-    pos = {n: i for i, n in enumerate(todo)}
-    ties_in_deck_order = all(
-        pos[a] < pos[b] for a, b, ca, cb in zip(order, order[1:], cost, cost[1:])
-        if ca == cb)
-    name = todo[0]
-    play, audit = AB.skip_plan(run, deck, AB.blanked(run, deck, name), name,
-                               reads)
-    check("D longest first: a permutation, most games first, ties in deck "
-          "order; as is without reads; the count is skip_plan's",
-          (sorted(order) == sorted(todo), cost == sorted(cost, reverse=True),
-           ties_in_deck_order, len(set(cost)) > 1,
-           AB.longest_first(run, todo, None) == todo,
-           AB.games_to_play(run, deck, reads, name) == len(play) + len(audit)),
-          (True, True, True, True, True, True))
+    names = [c.name for c in deck if not c.is_land]
+
+    def share(k, todo):
+        return AB.in_share(AB.Run("karlov", 6, (10, 20), part=(k, 3)), todo)
+    shares = [share(k, names) for k in (1, 2, 3)]
+    check("D the shares hold each card once, and a resumed share keeps its own",
+          (sorted(n for s in shares for n in s) == sorted(names),
+           share(2, names[::2]) == [n for n in names[::2] if n in shares[1]],
+           AB.in_share(AB.Run("karlov", 6, (10, 20)), names) == names),
+          (True, True, True))
 
 
 def run_cases():
@@ -190,10 +177,9 @@ def main() -> int:
         with real_scope():
             yield
 
-    real_first = AB.longest_first
-
-    def fewest_first(run, todo, reads):
-        return list(reversed(real_first(run, todo, reads)))
+    def of_the_rest(run, todo):
+        return (AB.share_of(dict.fromkeys(todo, 1), run.part) if run.part
+                else list(todo))
 
     muts = {
         "a nested `same_attack_facts` reuses the outer memo":
@@ -203,8 +189,8 @@ def main() -> int:
              AZ.UTILITY_LANDS - {"Buried Ruin"}),
         "`Card.is_enchantment` is always False":
             ({"C"}, EN.Card, "is_enchantment", property(lambda self: False)),
-        "`longest_first` puts the fewest games first":
-            ({"D"}, AB, "longest_first", fewest_first),
+        "the shares are of the cards still to do":
+            ({"D"}, AB, "in_share", of_the_rest),
     }
     bad = 0
     for label, (want, owner, name, value) in muts.items():

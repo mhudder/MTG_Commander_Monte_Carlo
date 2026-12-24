@@ -313,6 +313,9 @@ Each was expensive to learn. The `§` has the evidence; `docs/archive/CLAUDE_202
 - **A getter that reconciles state is a write** (§0z343): `pod_bodies` read
   while the count was inflated put unpaid creatures into play. Call one only
   when what it reconciles to is already true.
+- **A memory's key is everything its answer depends on** (§0z377). One keyed
+  on a deck's ends dealt it another deck's combos, and every A/A passed:
+  both legs play a seed in the same company.
 - **`id(obj)` is identity only while the object is alive** (§0z98).
   `engine.begin_game` holds every Card and Permanent for the game. Test a hold
   with a weak reference, never by waiting for an id to be reused (§0z100).

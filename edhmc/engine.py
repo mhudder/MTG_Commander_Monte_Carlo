@@ -673,12 +673,17 @@ def crn_randrange(g, name: str, n: int) -> int:
     return g.crn.randrange(name, n)
 
 
+# The tags that say a token's colours; "token" alone is a colourless one.
+COLOUR_TAGS = frozenset({"token", "col_none", "col_W", "col_U", "col_B",
+                         "col_R", "col_G", "col_C"})
+
+
 def colours_of(card: Card) -> frozenset:
     """A card's colours: a token's from its `col_` tags, a card's from its
     mana cost, hybrid spellings included (107.4e)."""
-    marked = {t[4:] for t in card.tags if t.startswith("col_")}
-    if marked or "token" in card.tags or "col_none" in card.tags:
-        return frozenset(c for c in marked if c != "none")
+    if card.tags & COLOUR_TAGS:
+        return frozenset(t[4:] for t in card.tags if t.startswith("col_")
+                         and t != "col_none")
     out = {c for c in "WUBRG" if card.cost.get(c)}
     for entry in card.alt_costs:
         if entry[1] == "hybrid":
@@ -724,16 +729,16 @@ def x_plan(g, card, units):
     priority, the order the pilot casts them from hand -- a judgement made
     for trostani's list and read here as it stands."""
     if card.name == "Chord of Calling":
-        base, pred = {"G": 3}, (lambda c: c.is_creature)
+        base, any_colour = {"G": 3}, True
     else:
-        base, pred = {"G": 1}, (lambda c: c.is_creature
-                                and "G" in colours_of(c))
-    pool = sorted((c for c in g.library if pred(c)),
-                  key=lambda c: (c.priority, c.mv), reverse=True)
+        base, any_colour = {"G": 1}, False
     floor = g.cfg.get("tutor_floor", 6)
+    # The floor before the sort, so a card below it is never ranked.
+    pool = sorted((c for c in g.library if c.is_creature
+                   and c.priority >= floor
+                   and (any_colour or "G" in colours_of(c))),
+                  key=lambda c: (c.priority, c.mv), reverse=True)
     for c in pool:
-        if c.priority < floor:
-            break
         cost = dict(base)
         x = int(c.free_mv)
         if x:
@@ -795,7 +800,7 @@ def spell_mastery(g) -> bool:
     Animist's Awakening would have been a third (§0u). Read on resolution,
     when the spell itself is on the stack and not yet in the graveyard."""
     return sum(1 for c in g.graveyard
-               if "Instant" in c.types or "Sorcery" in c.types) >= 2
+               if c.types & OPP.INSTANT_SORCERY) >= 2
 
 
 def crn_shuffle(g, name: str, seq: list) -> None:
@@ -4127,6 +4132,21 @@ def want_best(g, pool):
     lands = sum(1 for c in g.hand if c.is_land)
     mana = mana_next_turn(g, lands)
     return want_max(g, pool, lands, mana)
+
+
+def best_where(cards, pick, ok):
+    """`pick` of the `cards` that are `ok`, or None, asking `ok` only of the
+    ones `pick` prefers: the best card, then the next best, until one is. The
+    same card as `pick([c for c in cards if ok(c)])` when `pick` ranks a card
+    without regard to the others, and an ablation plays fewer games for it
+    (`tools.replay`): a card nobody would have taken is not asked what it is."""
+    rest = list(cards)
+    while rest:
+        c = pick(rest)
+        if ok(c):
+            return c
+        rest = [x for x in rest if x is not c]
+    return None
 
 
 # THE CLEANUP STEP (§0z171; queue item 30, found in §0z162). CR 514.1: "the

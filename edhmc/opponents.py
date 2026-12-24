@@ -53,6 +53,10 @@ from edhmc import pod_poison as PO                # §0z367; and this
 from edhmc import pod_gifts as GF                 # §0z368; and this
 from edhmc import timesifter as SIFT              # §0z364; so does this
 
+# Asked of a card's types in one question, not two (`tools.replay`): an instant
+# and the sorcery an ablation blanks it with answer it alike.
+INSTANT_SORCERY = frozenset({"Instant", "Sorcery"})
+
 
 def at_once(step):
     """Everything `step(g, ...)` kills dies together: the triggers wait until
@@ -2597,12 +2601,13 @@ def hold_answer(g, card) -> bool:
             return True
     if not pod_threats_on(g) or not g.cfg.get("threat_hold", True):
         return False
-    if "wipe" in card.tags or not ({"Instant", "Sorcery"} & card.types):
-        return False
     reach = ANSWERS.get(card.name)
     if reach is None and vote_answers_on(g):
         reach = VOTE_ANSWERS.get(card.name)       # §0z138: Council's Judgment
-    return reach is not None and answer_target(g, reach) is None
+    if (reach is None or "wipe" in card.tags
+            or not card.types & INSTANT_SORCERY):
+        return False
+    return answer_target(g, reach) is None
 
 
 def wipe_permanents(g, card, scope=None, x=None) -> int:
@@ -4135,7 +4140,7 @@ def gyre_x(g) -> int:
     """IMMOLATING GYRE's X: instants and sorceries in your graveyard, read as
     it resolves (it is on the stack, not in the yard)."""
     return sum(1 for c in g.graveyard
-               if "Instant" in c.types or "Sorcery" in c.types)
+               if c.types & INSTANT_SORCERY)
 
 
 def gyre_share(g) -> float:
@@ -4849,7 +4854,7 @@ def _countered(g, card, spell_index: int) -> bool:
         if opp.deck is not None:                              # §0z348
             held = PD.counter_for(
                 opp, creature="Creature" in card.types,
-                instant="Instant" in card.types or "Sorcery" in card.types,
+                instant=bool(card.types & INSTANT_SORCERY),
                 enchantment="Enchantment" in card.types, g=g,
                 stake=threat) if opp.alive else None
             if held is None:

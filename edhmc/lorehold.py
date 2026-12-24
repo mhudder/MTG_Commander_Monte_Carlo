@@ -40,6 +40,7 @@ from edhmc import engine as EN
 from edhmc import opponents as OPP
 from edhmc import pod_decks as PD
 from edhmc import timesifter as SIFT
+from edhmc.opponents import INSTANT_SORCERY
 from edhmc.decks._evasion import FLASHBACK, REBOUND
 
 # Cards that can put a chosen card from hand onto the top of your library.
@@ -416,7 +417,7 @@ class LoreholdGame(BaseGame):
         # same card, which is why set_top above knows about it.
         if g.has("Galvanoth") and g.library:
             top = g.library[-1]
-            if (("Instant" in top.types or "Sorcery" in top.types)
+            if ((top.types & INSTANT_SORCERY)
                     and (not g.cfg.get("wipe_gate_all_casts", True)
                          or pilot_may_cast(g, top))):      # "you MAY cast it"
                 g.library.pop()
@@ -852,7 +853,7 @@ def self_reduction(g, card) -> int:
     so with two in the yard the miracle is free."""
     if card.script == "furygale":
         return sum(1 for c in g.graveyard
-                   if "Instant" in c.types or "Sorcery" in c.types)
+                   if c.types & INSTANT_SORCERY)
     return 0
 
 
@@ -882,7 +883,7 @@ def reduce_cost(g, card, miracle=False, flashback=False):
         red += 1
     if card.name == "The Dawning Archaic":
         red += sum(1 for c in g.graveyard
-                   if "Instant" in c.types or "Sorcery" in c.types)
+                   if c.types & INSTANT_SORCERY)
     if card.name == "Blasphemous Act":
         # "{1} less for each creature on the battlefield" -- the pod's too.
         # Their creatures were a flat 3; since §0z153 they are counted: the
@@ -933,7 +934,7 @@ def miracle_value(g, card):
         return -1.0
     if g.has("Molecule Man"):
         return float(card.mv)                     # everything is castable for {0}
-    if "Instant" in card.types or "Sorcery" in card.types:
+    if card.types & INSTANT_SORCERY:
         cost = max(0, 2 - miracle_reduction(g, card))    # Lorehold's miracle {2}
         return float(card.mv) - cost
     if card.miracle_cost:
@@ -1002,7 +1003,7 @@ def set_top(g, pool=None, upkeep_free=False):
     # the mana cheated is its FULL mana value rather than value minus two. It
     # is the best thing a top-setter can be pointed at in this deck.
     def value_of(c):
-        if upkeep_free and ("Instant" in c.types or "Sorcery" in c.types):
+        if upkeep_free and (c.types & INSTANT_SORCERY):
             return float(c.mv)
         return miracle_value(g, c)
     for name, cost in TOP_SETTERS.items():
@@ -1464,7 +1465,7 @@ def on_cast_triggers(g, card, is_copy=False):
     Copies made by Arcane Bombardment are genuinely cast, so they set these off
     too — which is most of why the card snowballs in a deck like this.
     """
-    inst_sorc = ("Instant" in card.types or "Sorcery" in card.types)
+    inst_sorc = bool(card.types & INSTANT_SORCERY)
 
     if inst_sorc:
         # Guttersnipe: 2 damage to EACH opponent, so 6 a pop.
@@ -1550,7 +1551,7 @@ def arcane_bombardment(g):
     g.bombardment_fired_this_turn = True
 
     pool = [c for c in g.graveyard
-            if "Instant" in c.types or "Sorcery" in c.types]
+            if c.types & INSTANT_SORCERY]
     if pool:
         picked = pool[crn_randrange(g, "bombardment", len(pool))]
         remove_card(g.graveyard, picked)
@@ -1602,7 +1603,7 @@ def radiant_scrollwielder(g):
     if not g.has("Radiant Scrollwielder"):
         return
     pool = [c for c in g.graveyard
-            if "Instant" in c.types or "Sorcery" in c.types]
+            if c.types & INSTANT_SORCERY]
     if not pool:
         return
     picked = pool[crn_randrange(g, "scrollwielder", len(pool))]
@@ -1856,7 +1857,7 @@ def apply_spell_effects(g, card, is_copy=False, was_cast=True,
         share = OPP.gyre_share(g)
         g.m["gyre_resolved"] += 1
         g.m["gyre_x"] += sum(1 for c in g.graveyard
-                             if "Instant" in c.types or "Sorcery" in c.types)
+                             if c.types & INSTANT_SORCERY)
         if OPP.pod_bodies_on(g):          # §0z342: the bodies X kills
             x = OPP.gyre_x(g)
             g.m["gyre_pod_killed"] += sum(
@@ -1967,7 +1968,7 @@ def apply_spell_effects(g, card, is_copy=False, was_cast=True,
         # single-target mode only. Modelling it as always-overloaded (and at
         # the wrong overload cost) massively overstated the card.
         pool = [x for x in g.graveyard
-                if "Instant" in x.types or "Sorcery" in x.types]
+                if x.types & INSTANT_SORCERY]
         if g.last_paid < 9 and pool:
             pool = [max(pool, key=lambda x: x.mv)]   # single target
         for x in pool:
@@ -2464,7 +2465,7 @@ def past_in_flames(g, self_card=None, cap=None):
         units = g.available_mana()
         pool = [c for c in g.graveyard
                 if c is not self_card
-                and ("Instant" in c.types or "Sorcery" in c.types)]
+                and (c.types & INSTANT_SORCERY)]
         best = next((c for c in sorted(pool, key=lambda c: (-c.priority, -c.mv))
                      if can_pay(reduce_cost(g, c), units) is not None), None)
         if best is None:
@@ -2718,10 +2719,10 @@ def resolve_spell(g, card, paid, from_hand=True, exile=False, cheated=None):
         # pilot takes the one that gives the card back (616.1).
         g.rebound_exile.append(card)
         g.m["rebound_exiled"] += 1
-    elif exile and ("Instant" in card.types or "Sorcery" in card.types):
+    elif exile and (card.types & INSTANT_SORCERY):
         g.m["free_cast_exiled"] += 1   # "... exile it instead" (cast_free)
     elif (from_hand and g.has("Goliath Daydreamer")
-          and ("Instant" in card.types or "Sorcery" in card.types)):
+          and (card.types & INSTANT_SORCERY)):
         # GOLIATH DAYDREAMER, FIRST ABILITY -- AND IT IS A DRAWBACK HERE.
         #
         #   "Whenever you cast an instant or sorcery spell FROM YOUR HAND,
@@ -2755,7 +2756,7 @@ def resolve_spell(g, card, paid, from_hand=True, exile=False, cheated=None):
 
 def storm_kiln(g, card):
     """Storm-Kiln Artist: a Treasure per instant/sorcery cast (magecraft)."""
-    if ("Instant" in card.types or "Sorcery" in card.types) and \
+    if (card.types & INSTANT_SORCERY) and \
             g.has("Storm-Kiln Artist"):
         g.treasures += 1
         g.m["treasures_made"] += 1
@@ -2820,7 +2821,7 @@ def invoke_calamity(g, self_card=None):
     # failing on the second pick, which is a much later symptom than the bug.
     def eligible(c):
         return (c is not self_card
-                and ("Instant" in c.types or "Sorcery" in c.types))
+                and (c.types & INSTANT_SORCERY))
 
     pool = [("graveyard", c) for c in g.graveyard if eligible(c)]
     pool += [("hand", c) for c in g.hand if eligible(c)]
@@ -2910,7 +2911,7 @@ def regrow_best_spell(g):
     Monk's (§0z83) -- one function, so the two cannot pick differently.
     Returns the card, or None when the graveyard holds none."""
     pool = [c for c in g.graveyard
-            if "Instant" in c.types or "Sorcery" in c.types]
+            if c.types & INSTANT_SORCERY]
     if not pool:
         return None
     best = max(pool, key=lambda c: c.free_mv)
@@ -2928,7 +2929,7 @@ def dawning_archaic_pick(g):
     never had to make. And not a spell whose draws would deck you
     (`pilot_may_cast`), because the cast is a "may"."""
     pool = [c for c in g.graveyard
-            if ("Instant" in c.types or "Sorcery" in c.types)
+            if (c.types & INSTANT_SORCERY)
             and "wipe" not in c.tags and pilot_may_cast(g, c)]
     return max(pool, key=lambda c: c.free_mv, default=None)
 

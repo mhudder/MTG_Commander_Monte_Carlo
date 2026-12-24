@@ -59,11 +59,11 @@ python --version     # the legs' image must report the same
 fifth argument, `k/n`, and measures that share of the deck's cards. The shares
 come from the games each card plays, so they take about as long as each other,
 and joined they are the bytes one session would have written. Each leg pays
-for the baseline once (15,000 games, 5 to 10 minutes), so more than about four
-parts of one deck buy little. `docs/STATUS.md`'s last rebuild gives the hours:
-split until every leg is near the fastest whole deck. The split as measured on
-2026-12-24: dathonlist 4, azusa 3, lorehold 2, the others 1 (13 legs; if fewer
-can run at once, dathonlist 3, azusa 2 is 10).
+for the untouched games once (15,000 of them), so more than about four parts
+of one deck buy little. `docs/STATUS.md`'s last rebuild gives the hours:
+split until every leg is near the fastest whole deck. The split on
+2026-12-24: dathonlist 2, azusa 2, the others 1 (9 legs, the most Pro started
+at once).
 
 The plan's limits: no number of sessions is documented for Pro; all of them
 draw on one 5-hour and one weekly allowance, and the machine itself is not

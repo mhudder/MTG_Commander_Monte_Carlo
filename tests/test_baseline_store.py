@@ -1,47 +1,50 @@
 #!/usr/bin/env python3
-"""A restarted ablation reads its baseline back instead of re-playing it
-(§0z280).
+"""A restarted ablation reads its finished games back instead of playing them
+again (§0z280, §0z377).
 
     python -m tests.test_baseline_store
-    python -m tests.test_baseline_store --mutate   # 5 mutations, exact sets
+    python -m tests.test_baseline_store --mutate   # 6 mutations, exact sets
 
-`main` stores the whole baseline (every metric column, every horizon, the
-read masks) beside the cache, keyed on the code, the run and the
-interpreter; a resumed run reads it, replays a few of its games, and uses it;
-the store is deleted once the table is complete. All of it on karlov, N=24,
-T10+T20, one process, in a temporary directory -- no committed cache or
-provenance file is touched.
+`main` keeps each finished chunk of games beside the cache, keyed on the code,
+the run, its cards and the interpreter; a resumed run reads them, replays a few,
+and plays only the chunks it lacks; they are deleted once the table is
+complete. All of it on karlov, three cards, 10 seeds in chunks of 3, T10+T20,
+one process, in a temporary directory -- no committed cache or provenance file
+is touched.
 
 CASES
-  A  a stream with the store on writes it: the file's key is the run's, its
-     columns equal `columns_all` of the untouched deck, and its read masks
-     equal `measure_baseline`'s
-  B  a second stream with the store on does not measure the baseline (no
-     `measure_baseline` call), and its card row equals the row of a stream
-     with the store off, exactly, at both horizons
-  C  the key: a run at another N does not read the store; a store whose key
-     was altered is not read; the key moves when the content of a file it
-     covers moves
-  D  the replay check: a stored baseline altered at a checked seed raises;
-     one altered at a seed the check does not replay does NOT (D2 -- what
-     the check is blind to: it replays `STORE_CHECK_GAMES` games, not N)
-  E  `main` resuming a cache with one card left and a valid store measures
-     no baseline, prints the table, and deletes the store; with
-     ABLATE_KEEP_BASELINE=0 it measures the baseline
+  A  a stream with the store on writes one file a chunk, each with the run's
+     key, and their untouched rows are `columns_all`'s
+  B  a stream cut after two chunks and started again plays the other two only,
+     and its rows are those of a stream with the store off, exactly
+  C  the key: another N, other cards or a changed file each have another key;
+     a chunk whose key was altered is not read, and is deleted
+  D  the replay check: stored rows altered at a checked seed raise, the
+     untouched game's (D1) and a card's (D2); at a seed the check does not
+     replay they do NOT (D3 -- what it is blind to: it replays
+     `STORE_CHECK_GAMES` seeds, not N)
+  E  `main`, cut by its budget and run again, prints the table and deletes the
+     store, playing each chunk once; with ABLATE_KEEP_GAMES=0 it plays the
+     first ones again
 
 MUTATIONS, WRITTEN BEFORE THE FIRST RUN, exact sets:
-  `load_baseline_store` returns None (the store is never read) -> B, E
-  the key covers no file (only the run's parameters)           -> C
-  `check_baseline_store` checks nothing                        -> D
-  `drop_baseline_store` deletes nothing                        -> E
-  `save_baseline_store` writes nothing                         -> A, B, E
+  `load_chunks` finds nothing                          -> B, C, D1, D2, E
+  (D1 and D2 because they check what `load_chunks` returned. C was not in the
+  set written before the run: it also asks that a foreign chunk is deleted,
+  which is `load_chunks`'s work)
+  the key covers no file (only the run's parameters)   -> C
+  a chunk of another key is read                       -> C
+  `check_store` checks nothing                         -> D1, D2
+  `drop_store` deletes nothing                         -> E
+  `save_chunk` writes nothing                          -> A, B, D1, D2, E
+  (written with C, which saves its own chunk by the real function)
 
-UNMUTATED (§0z15): the multi-process path of `ablation_stream` (the same
-three calls, around a Pool) -- read, not executed here; a rebuild runs it.
+UNMUTATED (§0z15): the pool in `ablation_stream`, which is the same
+`_play_chunk` in several processes -- read, not executed here; a rebuild runs
+it.
 """
 import contextlib
 import io
-import json
 import os
 import shutil
 import sys
@@ -57,9 +60,12 @@ MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
 TMP = tempfile.mkdtemp(prefix="edhmc_store_")
 _REAL = {k: getattr(AB, k) for k in (
-    "load_baseline_store", "check_baseline_store", "drop_baseline_store",
-    "save_baseline_store", "measure_baseline", "parse_args",
-    "STORE_KEY_FILES", "baseline_store_key")}
+    "load_chunks", "check_store", "drop_store", "save_chunk", "parse_args",
+    "STORE_KEY_FILES", "store_key", "_play_chunk", "CHUNK_GAMES",
+    "build_pending", "check_scripted_coverage", "render_table")}
+DECK, CMD = build_pending("karlov")
+CARDS = [c.name for c in DECK if not c.is_land][:3]
+PLAYED = []
 
 
 class TmpRun(AB.Run):
@@ -74,150 +80,155 @@ def check(label, ok, detail=""):
           + ("" if ok else f"\n        {detail}"))
 
 
-CALLS = [0]
+def counting(args):
+    PLAYED.append(args[0])
+    return _REAL["_play_chunk"](args)
 
 
-def counting(*a, **k):
-    CALLS[0] += 1
-    return _REAL["measure_baseline"](*a, **k)
+def rows(run, store):
+    return dict(x for x in AB.ablation_stream(run, CARDS, 1, store=store) if x)
 
 
-def stream_row(run, card, store):
-    CALLS[0] = 0
-    out = dict(AB.ablation_stream(run, [card], 1, store=store))
-    return out[card], CALLS[0]
-
-
-def same_row(a, b):
-    return all(np.array_equal(np.asarray(a[t][m]), np.asarray(b[t][m]))
-               for t in a for m in a[t]) and set(a) == set(b)
+def empty():
+    shutil.rmtree(TMP)
+    os.makedirs(TMP)
+    del PLAYED[:]
 
 
 def run_cases():
     del PASS[:], FAIL[:]
-    for f in os.listdir(TMP):
-        os.remove(os.path.join(TMP, f))
-    AB.measure_baseline = counting
-    run = TmpRun("karlov", 24, (10, 20))
-    deck, cmd = build_pending("karlov")
-    card = next(c.name for c in deck if not c.is_land)
-    path = AB.baseline_store_path(run)
+    empty()
+    AB._play_chunk, AB.CHUNK_GAMES = counting, 3
+    run = TmpRun("karlov", 10, (10, 20), audit=0)
+    chunks = [0, 3, 6, 9]
+    where = AB.store_path(run)
 
     # A
-    row_on, _ = stream_row(run, card, True)
-    ok, detail = os.path.exists(path), "no store written"
+    on = rows(run, True)
+    files = sorted(os.listdir(where)) if os.path.isdir(where) else []
+    ok = files == sorted(f"{lo}.npz" for lo in chunks)
     if ok:
-        direct = AB.columns_all(run, deck, cmd, 0, run.n)
-        AB._worker_init(run, None)
-        _b, masks = _REAL["measure_baseline"](run, None, 1)
-        with np.load(path) as z:
-            ok = (str(z["key"]) == AB.baseline_store_key(run)
-                  and all(np.array_equal(z[f"col|{t}|{m}"], direct[t][m])
-                          for t in run.horizons for m in run.metrics)
-                  and np.array_equal(z["reads"], masks))
-        detail = "key, columns or read masks differ"
-    check("A the store is written with the run's key, columns and masks",
-          ok, detail)
+        got = []
+        for lo in chunks:
+            with np.load(os.path.join(where, f"{lo}.npz")) as z:
+                ok &= str(z["key"]) == AB.store_key(run, CARDS)
+                got.append(z["base"])
+        got = AB.as_columns(run, np.concatenate(got))
+        want = AB.columns_all(run, DECK, CMD, 0, run.n)
+        ok &= all(np.array_equal(got[t][m], want[t][m])
+                  for t in run.horizons for m in run.metrics)
+    check("A a file a chunk, with the run's key and the untouched rows", ok,
+          f"files {files}")
 
     # B
-    row_again, calls = stream_row(run, card, True)
-    row_off, _ = stream_row(run, card, False)
-    check("B a resumed stream reads the store, and its row is the fresh row",
-          calls == 0 and same_row(row_again, row_off) and same_row(row_on, row_off),
-          f"measure_baseline calls={calls}, rows equal="
-          f"{same_row(row_again, row_off)}")
+    empty()
+    stream = AB.ablation_stream(run, CARDS, 1, store=True)
+    next(stream), next(stream)
+    stream.close()
+    again = rows(run, True)
+    played = list(PLAYED)
+    off = rows(run, False)
+    check("B a cut stream plays only the chunks it lacks, to the same rows",
+          played == chunks and again == off == on,
+          f"played {played}, rows equal {again == off == on}")
 
     # C
-    AB._worker_init(run, None)
-    base, reads = _REAL["measure_baseline"](run, None, 1)
-    _REAL["save_baseline_store"](run, base, reads)
-    other_n = AB.load_baseline_store(TmpRun("karlov", 25, (10, 20))) is None
-    with np.load(path) as z:
-        arrays = {k: z[k] for k in z.files}
-    arrays["key"] = np.array("0" * 64)
-    np.savez_compressed(open(path, "wb"), **arrays)
-    tampered = AB.load_baseline_store(run) is None
+    key = AB.store_key(run, CARDS)
+    other = (AB.store_key(TmpRun("karlov", 11, (10, 20)), CARDS) != key
+             and AB.store_key(run, CARDS[:2]) != key)
     probe = os.path.join(TMP, "probe.py")
-    open(probe, "w").write("x = 1\n")
     AB.STORE_KEY_FILES = AB.STORE_KEY_FILES + (probe,)
-    k1 = AB.baseline_store_key(run)
-    open(probe, "w").write("x = 2\n")
-    k2 = AB.baseline_store_key(run)
-    AB.STORE_KEY_FILES = tuple(f for f in AB.STORE_KEY_FILES if f != probe)
-    check("C another N, an altered key, and a changed file each miss",
-          other_n and tampered and k1 != k2,
-          f"other N missed={other_n} tampered missed={tampered} "
-          f"key moved={k1 != k2}")
+    moved = []
+    for body in ("x = 1\n", "x = 2\n"):
+        with open(probe, "w") as fh:
+            fh.write(body)
+        moved.append(AB.store_key(run, CARDS))
+    AB.STORE_KEY_FILES = _REAL["STORE_KEY_FILES"]
+    _REAL["save_chunk"](run, "0" * 64, 6, {"base": np.zeros(1)})
+    there = os.path.exists(os.path.join(where, "6.npz"))
+    left = AB.load_chunks(run, key)
+    check("C another N, other cards, a changed file and an altered key miss",
+          other and moved[0] != moved[1] and there
+          and sorted(left) in ([0, 3, 9], [])
+          and not os.path.exists(os.path.join(where, "6.npz")),
+          f"other {other}, moved {moved[0] != moved[1]}, left {sorted(left)}")
 
     # D
-    idx = sorted(set(np.linspace(0, run.n - 1, AB.STORE_CHECK_GAMES)
-                     .astype(int).tolist()))
-    unchecked = next(i for i in range(run.n) if i not in idx)
+    empty()
+    rows(run, True)
+    at = sorted(set(np.linspace(0, run.n - 1, AB.STORE_CHECK_GAMES)
+                    .astype(int).tolist()))
+    free = next(i for i in range(run.n) if i not in at)
 
-    def altered(i):
-        b = {t: {m: base[t][m].copy() for m in run.metrics}
-             for t in run.horizons}
-        b[20][run.metrics[0]][i] += 1.0
-        return b
-    try:
-        AB.check_baseline_store(run, altered(idx[1]), reads)
-        caught = False
-    except RuntimeError:
-        caught = True
-    check("D1 a stored baseline altered at a checked seed raises", caught,
-          "no error")
-    try:
-        AB.check_baseline_store(run, altered(unchecked), reads)
-        blind = True
-    except RuntimeError:
-        blind = False
-    check("D2 one altered at an unchecked seed is not caught (the blind spot)",
-          blind, "raised: the check replays more than it says")
+    def raises(change):
+        done = AB.load_chunks(run, key)
+        if not done:
+            return False
+        change(done)
+        try:
+            AB.check_store(run, done)
+        except RuntimeError:
+            return True
+        return False
 
-    # E
-    for f in os.listdir(TMP):
-        os.remove(os.path.join(TMP, f))
-    nonlands = [c.name for c in deck if not c.is_land]
-    cell = {t: {m: [float(v) for v in row_off[t][m]] for m in row_off[t]}
-            for t in row_off}
-    fake = {n: cell for n in nonlands[:-1]}
-    fake[AB.BASELINE_KEY] = AB.baseline_record(base)
-    json.dump(fake, open(run.cache, "w"))
-    AB.save_baseline_store(run, base, reads)
+    def base(i):
+        def change(done):
+            if done:
+                done[i - i % 3]["base"][i % 3] += 1.0
+        return change
+
+    def cards(done):
+        for c in done.values():
+            for k in [k for k in c if k.startswith("r|")]:
+                c[k] = c[k] + 1.0
+    check("D1 an untouched row altered at a checked seed raises",
+          raises(base(at[1])), "no error")
+    check("D2 a card's rows altered raise", raises(cards), "no error")
+    check("D3 a row altered at an unchecked seed is not caught (blind)",
+          not raises(base(free)), "raised: it replays more than it says")
+
+    # E: `main` on a deck of three cards and its lands
+    small = [c for c in DECK if c.is_land or c.name in CARDS]
+    AB.build_pending = lambda deck: ((small, CMD) if AB.parse_args([]) is run
+                                     and sys._getframe(1).f_code.co_name
+                                     == "main" else (DECK, CMD))
     AB.parse_args = lambda argv: run
+    AB.check_scripted_coverage = lambda *a: None
+    AB.render_table = lambda *a: "TABLE"
     stamp, CM.stamp_built = CM.stamp_built, lambda *a, **k: None
-    env = {k: os.environ.get(k) for k in ("ABLATE_PROCS",
-                                          "ABLATE_KEEP_BASELINE")}
-    os.environ["ABLATE_PROCS"] = "1"
+    names = ("ABLATE_PROCS", "ABLATE_KEEP_GAMES", "ABLATE_BUDGET")
+    env = {k: os.environ.get(k) for k in names}
+
+    def twice(keep):
+        empty()
+        os.environ.update(ABLATE_PROCS="1", ABLATE_KEEP_GAMES=keep)
+        out = []
+        for budget in ("0", "3600"):
+            os.environ["ABLATE_BUDGET"] = budget
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf), \
+                    contextlib.redirect_stderr(io.StringIO()):
+                AB.main([])
+            out.append(buf.getvalue())
+        return out, list(PLAYED), os.path.exists(where)
     try:
-        CALLS[0] = 0
-        buf = io.StringIO()
-        with contextlib.redirect_stdout(buf), \
-                contextlib.redirect_stderr(io.StringIO()):
-            AB.main([])
-        read_back = CALLS[0] == 0 and "MODEL-EVALUATED" in buf.getvalue()
-        gone = not os.path.exists(path)
-        json.dump(fake, open(run.cache, "w"))
-        AB.save_baseline_store(run, base, reads)
-        os.environ["ABLATE_KEEP_BASELINE"] = "0"
-        CALLS[0] = 0
-        with contextlib.redirect_stdout(io.StringIO()), \
-                contextlib.redirect_stderr(io.StringIO()):
-            AB.main([])
-        off_measures = CALLS[0] == 1
+        kept, fresh = twice("1"), twice("0")
     finally:
         CM.stamp_built = stamp
-        AB.parse_args = _REAL["parse_args"]
         for k, v in env.items():
             if v is None:
                 os.environ.pop(k, None)
             else:
                 os.environ[k] = v
-    check("E main resumes on the store, completes, and deletes it; "
-          "ABLATE_KEEP_BASELINE=0 measures",
-          read_back and gone and off_measures,
-          f"read back={read_back} deleted={gone} off measures={off_measures}")
-    AB.measure_baseline = _REAL["measure_baseline"]
+        for k in ("build_pending", "parse_args", "check_scripted_coverage",
+                  "render_table"):
+            setattr(AB, k, _REAL[k])
+    check("E main cut and run again plays each chunk once, prints, and deletes "
+          "the store; ABLATE_KEEP_GAMES=0 plays from the start",
+          kept == (["", "TABLE"], chunks, False)
+          and fresh == (["", "TABLE"], [0] + chunks, False),
+          f"kept {kept}, fresh {fresh}")
+    AB._play_chunk, AB.CHUNK_GAMES = _REAL["_play_chunk"], _REAL["CHUNK_GAMES"]
     return set(FAIL)
 
 
@@ -226,26 +237,39 @@ def restore():
         setattr(AB, k, v)
 
 
+def any_key(run, key):
+    """`load_chunks` that does not look at the key."""
+    out = {}
+    where = AB.store_path(run)
+    for f in os.listdir(where) if os.path.isdir(where) else ():
+        with np.load(os.path.join(where, f)) as z:
+            out[int(f[:-4])] = {k: z[k] for k in z.files if k != "key"}
+    return out
+
+
 def main() -> int:
     try:
         if not MUTATE:
-            print("The stored baseline, write -> resume -> replay -> delete\n")
+            print("The stored games: write, cut, resume, replay, delete\n")
             run_cases()
             print(f"\n{len(PASS)} passed, {len(FAIL)} failed")
             return 1 if FAIL else 0
         print("MUTATION RUN -- exact sets\n")
         muts = {
-            "load_baseline_store returns None":
-                ({"B", "E"}, "load_baseline_store", lambda run: None),
+            "load_chunks finds nothing":
+                ({"B", "C", "D1", "D2", "E"}, "load_chunks", lambda run, key: {}),
             "the key covers no file":
-                ({"C"}, "baseline_store_key",
-                 lambda run: repr((run.deck, run.n, run.horizons))),
-            "check_baseline_store checks nothing":
-                ({"D1"}, "check_baseline_store", lambda *a: None),
-            "drop_baseline_store deletes nothing":
-                ({"E"}, "drop_baseline_store", lambda run: None),
-            "save_baseline_store writes nothing":
-                ({"A", "B", "E"}, "save_baseline_store", lambda *a: None),
+                ({"C"}, "store_key", lambda run, names: repr(
+                    (run.deck, run.n, run.horizons, names))),
+            "a chunk of another key is read":
+                ({"C"}, "load_chunks", any_key),
+            "check_store checks nothing":
+                ({"D1", "D2"}, "check_store", lambda *a: None),
+            "drop_store deletes nothing":
+                ({"E"}, "drop_store", lambda run: None),
+            "save_chunk writes nothing":
+                ({"A", "B", "D1", "D2", "E"}, "save_chunk",
+                 lambda *a: None),
         }
         bad = 0
         for label, (want, name, val) in muts.items():

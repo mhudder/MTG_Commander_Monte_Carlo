@@ -429,6 +429,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z374](#0z374) | BUILT / OPEN | **Opponents win with the cards they hold: 835 published combos, X spells, "you win the game"**; no kill turn is rolled. Mean T20 0.522 -> 0.462. All seven tables wait for a rebuild |
 | [0z375](#0z375) | BUILT / OPEN | **Seer's Sundial (azusa) is paid from spare mana only** (`sundial_pay`): draws are premium there, its {2} is what sinks it; about a blank, +0.006 to +0.008 |
 | [0z376](#0z376) | DONE / OPEN | **The code review**: `validate` could not fail; the old kill clock and 56 switches removed; games 9-25% faster; five small bugs (Soulherder, Vault 11, Jitte, Citadel, Venser) |
+| [0z377](#0z377) | FIXED / DONE | **A deck could be dealt another deck's combos**: 1-2% of the games late in a long run played differently, since §0z374. Fixed and pinned. Ablation forks a game at the first question the blank answers differently: same rows, faster |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -31459,3 +31460,55 @@ were ruled out in the review.
 **Open:** a held answer is cast at a creature with ward when its own cost leaves too
 little for the ward (`hold_answer`), and the pilot does not prefer a target without ward
 (`pod_permanents.answer_perm`). Neither is measured.
+
+<a id="0z377"></a>
+
+## 0z377. FIXED / DONE -- a game that depended on the games before it; and ablation that replays only what changes
+
+2026-12-24. The seven tables' rebuild was started at `fe08b63`. All nine legs that
+started stopped, in three decks, on "ABLATION SKIP UNSOUND" (§0z145): a game the blank
+could not change had changed. Nothing was published.
+
+### The fault was the pod's memory, not the skip
+
+`pod_wins.of_deck` remembered which combos a deck holds under its commander, its size and
+its first and last card. **98 groups of the census's decks share all four, and in 43 of
+them the combos differ.** So an opponent could be dealt another deck's combos, if that
+deck had come up earlier in the same process. The same seeds, whole output, late in a run
+of 900 games against a young process:
+
+| | lorehold | karlov | dathonlist | azusa |
+|---|---|---|---|---|
+| `fe08b63` | 3 of 150 differ | 2 | 2 | 2 |
+| fixed | 0 | 0 | 0 | 0 |
+
+It is worked out for every deck now, from an index by card, and never remembered.
+
+**What it touched.** Every number measured between `bb45043` (§0z374) and here, in one or
+two games of a hundred: §0z374's grade and §0z375's table. Both were read with error bars
+wider than that, and neither is re-measured. The committed tables are older and clean.
+
+**Why no check saw it.** An A/A control plays each seed twice in a row, in the same
+company, and an identity run plays both versions in the same order. The skip's audit was
+the first check to compare a game with the same game played in OTHER company.
+`tests/test_no_carryover.py` asks it directly: play some games, look at every
+module-level value of `edhmc`, play more, and nothing may have changed.
+
+### Ablation: play only what the blank changes
+
+The untouched game is played with every ablated card watched (`tools/replay.py`). A
+stand-in for each of its fields holds the card's value and the blank's, and answers a
+question itself while both give the same answer. At the first question they answer
+differently the process forks, and the child plays the blanked game on from there.
+
+- **A game the card cannot affect is never played again**, and now that is any game where
+  no question told them apart; it used to be any where no differing field was READ.
+- **A changed game is played from its first difference**, not from turn 1.
+- One game in 50 of both kinds is played whole as well and must match, or the run stops.
+- Work is split by seed, not by card, and finished chunks are kept for a restart.
+
+**No row moved**: tivit at N=100 and dathonlist at N=60 byte-identical to the old tool's.
+tivit 92.7 -> 52.4 s, dathonlist 164 -> 74 s, on a machine doing other work.
+`tests/test_ablation_skip.py`, `test_baseline_store.py`. Some engine code asks for one
+fact at a time now, the cheap ones first, because sorting a hand by every field of its
+cards is a question the blank always answers differently: 250 games of 11 lists identical.

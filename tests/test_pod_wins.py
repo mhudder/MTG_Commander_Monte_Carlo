@@ -123,7 +123,6 @@ def on_board(g, o):
 def run_cases():
     PASS.clear()
     FAIL.clear()
-    W._BY_DECK.clear()
 
     # -- A
     table = PD.cards()

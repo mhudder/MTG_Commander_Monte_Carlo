@@ -2044,10 +2044,11 @@ def check_tivit_chapters():
 
 
 def _tutor(g, pred):
-    pool = [c for c in g.library if pred(c) and not c.is_land]
-    if not pool:
+    best = EN.best_where([c for c in g.library if not c.is_land],
+                         lambda pool: max(pool, key=lambda c: c.priority),
+                         pred)
+    if best is None:
         return
-    best = max(pool, key=lambda c: c.priority)
     remove_card(g.library, best)
     g.hand.append(best)
 

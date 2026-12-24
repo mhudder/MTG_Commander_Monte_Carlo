@@ -55,7 +55,7 @@ def run_cases():
     deck, cmd = build_pending("karlov")
     card = next(c.name for c in deck if not c.is_land)
     stream = AB.ablation_stream(run, [card], 1)
-    first = next(stream)
+    first = next(x for x in stream if x)       # None after each chunk
     stream.close()
     direct = AB.columns_all(run, deck, cmd, 0, run.n)
     want = {str(t): float(np.mean(direct[t]["won"])) for t in run.horizons}

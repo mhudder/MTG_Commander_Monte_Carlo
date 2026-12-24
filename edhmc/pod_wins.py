@@ -53,7 +53,7 @@ WINNING = ("win", "kill", "fights", "hasty", "mill", "one", "swarm")
 RANK = WINNING + ("draw", "mana", "colourless", "grow", "life")
 PLENTY = 200                    # the mana, and how often an ability is used
 HORDE, BIG, AGES = 100, 100, 10000.0
-_COMBOS, _TUTORS, _WINS, _BY_DECK = [], {}, {}, {}
+_COMBOS, _TUTORS, _WINS, _BY_CARD = [], {}, {}, {}
 
 
 def _pd():
@@ -100,18 +100,22 @@ def load() -> list:
 
 def of_deck(head, cards) -> tuple:
     """(its combos, the best first; the cards a combo wants in hand). A combo
-    that names its commander is one only a deck it leads has."""
-    key = (id(head), len(cards), id(cards[0]), id(cards[-1]))
-    if key not in _BY_DECK:
-        have = {id(c) for c in cards} | {id(head)}
-        got = sorted((c for c in load()
-                      if all(id(x) in have for x, _z in c.where)
-                      and all(w != "head" or n[0] == head.name
-                              for w, *n in c.needs)),
-                     key=lambda c: (c.rank, len(c.where)))
-        _BY_DECK[key] = (got, {id(x) for c in got for x, z in c.where
-                               if "B" not in z and x.kind != "land"})
-    return _BY_DECK[key]
+    that names its commander is one only a deck it leads has.
+
+    WORKED OUT FOR EVERY DECK, never kept (§0z377): it was remembered by the
+    commander, the size and the first and last card, which two decks can
+    share, so one game in fifty of a long run gave a deck another's combos."""
+    if not _BY_CARD:
+        for k, c in enumerate(load()):
+            _BY_CARD.setdefault(id(c.where[0][0]), []).append((k, c))
+    have = {id(c) for c in cards} | {id(head)}
+    got = [(k, c) for i in have for k, c in _BY_CARD.get(i, ())
+           if all(id(x) in have for x, _z in c.where)
+           and all(w != "head" or n[0] == head.name for w, *n in c.needs)]
+    got = [c for _k, c in sorted(got, key=lambda kc: (
+        kc[1].rank, len(kc[1].where), kc[0]))]
+    return got, {id(x) for c in got for x, z in c.where
+                 if "B" not in z and x.kind != "land"}
 
 
 def deal(o, cards) -> None:

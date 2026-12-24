@@ -1181,11 +1181,13 @@ class SagaGame(BaseGame):
             # your library for an enchantment card, reveal it, put it into
             # your hand, then shuffle." The worst card for the want order's
             # best enchantment.
-            pool = [c for c in self.library if c.is_enchantment]
             gone = _worst(self)
-            if pool and gone is not None:
+            if gone is not None and any(c.is_enchantment
+                                        for c in self.library):
                 _discard(self, gone)
-                got = EN.want_best(self, pool)
+                got = EN.best_where(self.library,
+                                    lambda pool: EN.want_best(self, pool),
+                                    lambda c: c.is_enchantment)
                 self.take(self.library, got)
                 self.hand.append(got)
                 crn_shuffle(self, "pia", self.library)
@@ -1959,8 +1961,6 @@ class SagaGame(BaseGame):
         enters -- constellation (Setessan Champion; Eidolon of Blossoms,
         itself included) and, under `cast_guard_chapter`, a Saga's chapter
         I. The may-draws ask `draw_is_safe` themselves."""
-        if "Enchantment" not in card.types:
-            return 0
         n = 1 if self.commander_perm(DATHON) is not None else 0
         n += sum(k * self.count(name)
                  for name, (k, may, _life) in ENCHANTRESS.items()
@@ -1976,7 +1976,8 @@ class SagaGame(BaseGame):
         # text's count, an upper bound (`chapter_draws`).
         if self.cfg.get("cast_guard_chapter", True):
             n += chapter_draws(self, card, 1)
-        return n
+        # Asked last, and only when there is a draw to ask it about.
+        return n if n and "Enchantment" in card.types else 0
 
     def entry_draws(self, card) -> int:
         """The draws a permanent `card` entering forces: constellation if it

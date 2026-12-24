@@ -17,6 +17,7 @@ Read this before changing code: what else a change touches.
 ```
    tools/                 entry points, always `python -m tools.<name>` from the repo root
    ─ ablation.py          leave-one-out table for one deck; caches to results/caches/
+   ─ replay.py            a card standing in for its blank: forks a game at their first difference (§0z377)
    ─ candidates.py        value-over-a-blank for ADDITIONS, batches keyed by name
    ─ validate.py          A/A control + CRN audit; must print +0.00 everywhere
    ─ check_unchanged_decks.py  did a shared-code change move a deck's baseline?

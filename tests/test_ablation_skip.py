@@ -1,36 +1,33 @@
 #!/usr/bin/env python3
-"""Ablation plays only the games a blank can change (§0z145).
+"""The ablation plays only what a blank changes (§0z145, §0z377).
 
     python -m tests.test_ablation_skip
-    python -m tests.test_ablation_skip --mutate   # 9 mutations, exact sets
+    python -m tests.test_ablation_skip --mutate   # 12 mutations, exact sets
 
-The baseline records what each game read of each library card; a game that
-read no field on which the card and its blank differ is the baseline's game,
-and its row is copied instead of played. That is a speed change ONLY if every
-skipped row is the row playing it would have produced -- so this checks
-identity, not closeness.
+The untouched game is played once with every ablated card watched by stand-ins
+(`tools.replay`). A card the game never tells from its blank has the untouched
+game's row; for one it does, the process forks at that point and the child
+plays the blanked game on. That is a speed change ONLY if every row is the one
+playing both decks whole gives -- so this checks identity, not closeness.
 
 CASES
-  A  tracking is passive: the baseline played inside `tracking_reads` returns
-     the rows it returns without it (rendmaw, lorehold, azusa, tivit; 30
-     seeds), and `play` with a read list equals `columns_all`
-  B  skipping equals playing: for the most- and the least-skipped card of
-     rendmaw, lorehold, azusa and tivit, `skipping_columns` (no audit) equals
-     `columns_all` of the blanked deck on every metric at T10 and T20, 60
-     seeds -- and each skipped at least one game, so the case is not vacuous
-  C  the hook: a field read sets its bit; a property (`mv`) sets its OWN bit
-     and not the bit of the field it reads (`cost`, §0z146); `__dict__` and
-     a write set UNSAFE; the hook is gone after the block, and after one
-     that raised
-  D  `differs_mask`: a creature's blank differs on `name` and `priority`, not
-     on `cost`; every mask carries UNSAFE; and properties by VALUE (§0z146):
-     an Instant's Sorcery blank differs on `types` but not on `is_creature`;
-     an Artifact Creature's Creature blank differs on `types` and
-     `multitype`, not on `is_creature`
-  E  the audit catches a lie: reads claiming a card was never touched, with
-     every skipped game audited, raise instead of returning
-  F  `ablate` with the read masks returns what `ablate` without them returns
-     (rendmaw, the most-read card, default audit)
+  A  watching is passive: on rendmaw, lorehold, azusa and tivit (8 seeds) the
+     untouched rows, noted or branched, are `columns_all`'s, and noting and
+     branching touch the same cards
+  B  `ablation_stream`'s rows are `ablate`'s, which plays every game whole, for
+     every card of karlov (5 seeds) and of tivit (3), branched and not; some
+     games are not played, so the case is not vacuous
+  C  the hook: a field with the same value on the blank is no touch, nor a
+     property; a flag that differs, `__dict__` and a write are; the hook is
+     gone after the game, and after one that raised
+  D  stand-ins, question by question (`QUESTIONS`): one the card and its blank
+     answer alike does not touch, and gives the card's answer; one they answer
+     differently touches, and in a branch the child gets the BLANK's answer
+  E  the audit catches a lie: a watch that touches nothing, with every game
+     audited, raises instead of returning; and so does one that branches into
+     the wrong row
+  F  a stand-in used where it cannot be (`"".join`) and a branched game that
+     raises both fall back to whole play: the row is right and `fell` counts it
   G  `engine.remove_card` is `list.remove`: over 300 shuffled lists holding
      value-EQUAL copies (two basic Forests, two equal nonlands), removing
      each card in turn leaves the same objects in the same order, and a card
@@ -44,51 +41,52 @@ CASES
      uncastable one is not (§0z148)
   J  a game that raises stops the run and names its seed, a `StopIteration`
      too, which a pool's iterator would take for its end (§0z370)
+  K  `engine.best_where` is `pick` over the cards that are `ok`, the same
+     OBJECT or None, on 500 random pools with ties; and asks `ok` of no card
+     ranked below the one it returns
+  L  no engine asks `is None` of a card's `script`, `name`, `types`, `tags`,
+     `priority` or `threat`: an identity is the one question
+     a stand-in cannot see. The scan finds a planted one
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
-  the hook records no field reads                -> B, C, D, F
-  (D because `differs_mask` reads the same bit table; C and D take their
-  expected bits from `CARD_FIELDS`, which no mutation touches, so a zeroed
-  table cannot agree with itself)
-  `__dict__` counts as neutral                    -> C
-  `differs_mask` leaves out UNSAFE                -> D
-  `differs_mask` is 0: no game is played          -> B, D, F
-  (§0z146, written before its run)
-  properties are not tracked by value (no _PROP_BIT) -> C, D
-  `remove_card` removes the first card with the same is_land and cost
-                                                 -> G
-  (§0z148, both written before their run)
-  `want_max` keeps the LAST of the tied cards     -> H
-  `want_max` reads every card's tail (the plain max over `want_key`)
-                                                 -> I
-  a game's own error is passed on as it is        -> J
+  a question never touches                         -> B, D, F
+  a name the hook does not know is neutral         -> C
+  a write does not touch                           -> C
+  a branched question is answered as the card      -> B, D, F
+  the audit never audits                           -> E
+  a failed branch is taken for its row             -> F
+  `remove_card` removes the first card with the same is_land and cost -> G
+  `want_max` keeps the LAST of the tied cards      -> H
+  `want_max` reads every card's tail (the plain max over `want_key`) -> I
+  a game's own error is passed on as it is         -> J
+  `best_where` asks every card                     -> K
+  the scan looks at `script` only                  -> L
 
-  The first run of these broke two sets more than written. "No field reads"
-  broke I as well, rightly: I sees `priority` through the same hook, and
-  its set was not updated when I was added -- a transcript, not a
-  prediction (§0z14). And the first stand-in for "the last of the tied"
-  ranked every card by the full `want_key`, so it ALSO read every tail and
-  broke I: it was not the defect it named. Replaced by one that reads tails
-  inside the band only, and H written before its run.
+The first stand-in for "a write does not touch" DELETED the hook, so a
+branched child failed to delete it and D broke too: a crash, not the defect.
+It puts the plain `__setattr__` in its place now.
 
-UNMUTATED (§0z15): A is the neighbour -- tracking must change no game. E is
-the guard the mutations would hide behind if B and F audited, which is why B
-runs with `audit=0` and E alone tests the audit.
+UNMUTATED (§0z15): A is the neighbour -- watching must change no game. The
+module-level blindness `tools/replay.py` writes down (a cache that outlives
+its game) is what the audit games of a real run are for.
 """
+import ast
+import contextlib
+import glob
 import sys
-
-import numpy as np
 
 import edhmc.engine as EN
 import tools.ablation as AB
-from edhmc.experiment import repl_priority
+import tools.replay as RP
 from edhmc.pending import build_pending
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
+# {deck: seeds} for A and B; a mutation shows on fewer.
+A_SEEDS = 2 if MUTATE else 8
+B_SEEDS = {"karlov": 3} if MUTATE else {"karlov": 5, "tivit": 3}
 DECKS = ("rendmaw", "lorehold", "azusa", "tivit")
-LISTS = {d: build_pending(d) for d in DECKS}
-N = 60
+LISTS = {d: build_pending(d) for d in DECKS + ("karlov",)}
 
 
 def check(label, got, want):
@@ -98,138 +96,203 @@ def check(label, got, want):
           + ("" if ok else f"   got {got!r}, want {want!r}"))
 
 
-def same_cols(a, b, run):
-    return all(np.array_equal(a[t][m], b[t][m])
-               for t in run.horizons for m in run.metrics)
+def nonlands(deck):
+    return [c.name for c in deck if not c.is_land]
 
 
-def baseline_with_reads(run, cards, cmd, n):
-    reads = []
-    cols = AB.play(run, cards, cmd, range(n), reads)
-    return cols, np.array(reads, dtype=np.int64)
+def probe():
+    c = EN.Card(name="Probe", types=frozenset({"Artifact", "Creature"}),
+                cost={"G": 1, "gen": 2}, power=4, toughness=3, priority=6.0,
+                threat=7.0, tags=frozenset({"x", "deathtouch"}), script="boom",
+                flying=True)
+    return c, AB.blank_like(c, 3.0)
 
 
-def bit_of(name):
-    """A field's bit from `CARD_FIELDS`, not from the table under test."""
-    return 1 << AB.CARD_FIELDS.index(name)
+# (a question, does the blank answer it as the card does?)
+QUESTIONS = [
+    (lambda c: c.name == "Elk", True), (lambda c: c.name == "Probe", False),
+    (lambda c: "Probe" != c.name, False), (lambda c: "Elk" != c.name, True),
+    (lambda c: c.name in {"Elk", "Bear"}, True),
+    (lambda c: c.name in {"Elk", "Probe"}, False),
+    (lambda c: c.name in ("Elk", "Probe"), False),
+    (lambda c: {"Elk": 1}.get(c.name, 0), True),
+    (lambda c: {"Probe": 1}.get(c.name, 0), False),
+    (lambda c: f"cast {c.name}", False), (lambda c: "x" + c.name, False),
+    (lambda c: c.name.startswith("Pro"), False),
+    (lambda c: c.script == "zap", True), (lambda c: c.script == "boom", False),
+    (lambda c: bool(c.script), False),
+    (lambda c: {"zap": 3}.get(c.script, 0), True),
+    (lambda c: "Creature" in c.types, True),
+    (lambda c: "Artifact" in c.types, False),
+    (lambda c: bool(c.types & {"Creature", "Land"}), True),
+    (lambda c: bool({"Creature", "Land"} & c.types), True),
+    (lambda c: bool({"Artifact"} & c.types), False),
+    (lambda c: sorted(c.types | {"Artifact"}), True),
+    (lambda c: len(c.types), False), (lambda c: "y" in c.tags, True),
+    (lambda c: "x" in c.tags, False), (lambda c: sorted(c.tags), False),
+    (lambda c: c.tags.isdisjoint({"y"}), True),
+    (lambda c: c.is_creature, True), (lambda c: c.is_permanent, True),
+    (lambda c: c.multitype, False), (lambda c: c.flying, False),
+    (lambda c: c.mv, True), (lambda c: c.cost.get("G"), True),
+    (lambda c: c.priority > 9, True), (lambda c: 2.0 <= c.priority, True),
+    (lambda c: c.priority >= 5, False), (lambda c: 5 > c.priority, False),
+    (lambda c: c.priority + 1 > 9, True), (lambda c: 1 + c.power > 4, False),
+    (lambda c: max(c.power, 9), True), (lambda c: float(c.threat), False),
+    (lambda c: float(c.power - c.power), True),
+    (lambda c: c.power // 4 == 1, False), (lambda c: round(c.power * 0.0), True),
+    (lambda c: (c.priority, c.mv) < (9.0, 1), True),
+    (lambda c: (c.priority, c.mv) < (5.0, 1), False),
+    (lambda c: ["G"] * c.power, False), (lambda c: ["G"] * (c.power * 0), True),
+    (lambda c: {"y"} - c.types == {"y"}, True),
+    (lambda c: c.toughness > 0, True), (lambda c: abs(-c.toughness) > 1, False),
+]
 
 
-def prop_bit_of(name):
-    """A property's bit from `CARD_PROPS`, likewise."""
-    return 1 << (len(AB.CARD_FIELDS) + AB.CARD_PROPS.index(name))
+class Lies(RP.Watch):
+    """Touches nothing; or, with `rows`, says these cards' rows are those."""
+    rows = {}
+
+    def game(self, play):
+        return play(), dict(self.rows)
+
+
+def is_asked(src):
+    """Lines of `src` that ask an identity of a card's field, straight or
+    through a name bound to it in the same function."""
+    out = []
+    for fn in [n for n in ast.walk(ast.parse(src))
+               if isinstance(n, ast.FunctionDef)]:
+        held = {t.id for n in ast.walk(fn) if isinstance(n, ast.Assign)
+                and isinstance(n.value, ast.Attribute)
+                and n.value.attr in IS_FIELDS
+                for t in n.targets if isinstance(t, ast.Name)}
+        for n in ast.walk(fn):
+            if (isinstance(n, ast.Compare)
+                    and any(isinstance(o, (ast.Is, ast.IsNot)) for o in n.ops)
+                    and any((isinstance(x, ast.Attribute)
+                             and x.attr in IS_FIELDS)
+                            or (isinstance(x, ast.Name) and x.id in held)
+                            for x in [n.left, *n.comparators])):
+                out.append(n.lineno)
+    return out
+
+
+IS_FIELDS = {"script", "name", "types", "tags", "priority", "threat"}
 
 
 def run_cases():
     PASS.clear()
     FAIL.clear()
 
-    passive, play_eq, results = True, True, {}
-    for d in DECKS:
+    passive = same_cards = True
+    for d in DECKS[:1] if MUTATE else DECKS:
         cards, cmd = LISTS[d]
-        run = AB.Run(d, N, (10, 20), skip=True, audit=0)
-        plain = AB.columns_all(run, cards, cmd, 0, 30)
-        tracked, _ = baseline_with_reads(run, cards, cmd, 30)
-        passive &= same_cols(plain, tracked, run)
-        base, reads = baseline_with_reads(run, cards, cmd, N)
-        play_eq &= same_cols(base, AB.columns_all(run, cards, cmd, 0, N), run)
-        results[d] = (run, base, reads)
-    check("A tracking changes no game; play with reads is columns_all",
-          (passive, play_eq), (True, True))
+        run = AB.Run(d, A_SEEDS, (10, 20), audit=0)
+        names = nonlands(cards)
+        pairs = [(c, AB.blanked(run, cards, c.name)[i])
+                 for i, c in enumerate(cards) if not c.is_land]
+        whole = AB.columns_all(run, cards, cmd, 0, run.n)
+        want = [[[whole[t][m][i] for m in run.metrics] for t in run.horizons]
+                for i in range(run.n)]
+        noted, few = [[RP.Watch(some).game(
+            lambda: AB.game_row(run, cards, cmd, 5000 + i))
+            for i in range(run.n)] for some in (pairs, pairs[:6])]
+        branched = [RP.Branch(pairs[:6]).game(
+            lambda: AB.game_row(run, cards, cmd, 5000 + i))
+            for i in range(run.n)]
+        passive &= ([b for b, _ in noted] == want
+                    and [b for b, _ in branched] == want)
+        same_cards &= [set(t) for _, t in few] == [set(t) for _, t in branched]
+        assert len(names) == len(pairs)
+    check("A watching changes no game, and noting touches what branching does",
+          (passive, same_cards), (True, True))
 
-    identical, skipped_some = True, True
-    for d in DECKS:
+    same = some = True
+    for d, n in B_SEEDS.items():
         cards, cmd = LISTS[d]
-        run, base, reads = results[d]
-        skips = {}
-        for c in cards:
-            if c.is_land:
-                continue
-            slot = next(i for i, x in enumerate(cards) if x.name == c.name)
-            blank = AB.blanked(run, cards, c.name)[slot]
-            skips[c.name] = int(((reads[:, slot]
-                                  & AB.differs_mask(c, blank)) == 0).sum())
-        live = {k: v for k, v in skips.items() if v > 0}
-        picks = ({max(skips, key=skips.get), min(live, key=live.get)}
-                 if live else set())
-        skipped_some &= bool(picks)
-        for name in picks:
-            deck_b = AB.blanked(run, cards, name)
-            try:
-                got = AB.skipping_columns(run, cards, deck_b, cmd, name, base,
-                                          reads)
-                identical &= same_cols(got, AB.columns_all(
-                    run, deck_b, cmd, 0, N), run)
-            except RuntimeError:
-                identical = False
-    check("B skipping equals playing, and skips something",
-          (identical, skipped_some), (True, True))
+        for branch in (True, False):
+            run = AB.Run(d, n, (10, 20), branch=branch, audit=0)
+            got = dict(x for x in AB.ablation_stream(run, nonlands(cards), 1)
+                       if x)
+            base = AB.columns_all(run, cards, cmd, 0, n)
+            want = {k: AB.ablate(run, cards, cmd, k, base)
+                    for k in nonlands(cards)}
+            same &= {k: got.get(k) for k in want} == want
+        some &= any(all(v == (0.0, 0.0) for v in row["20"].values())
+                    for row in want.values())
+    check("B the stream's rows are whole play's, and some games are not played",
+          (same, some), (True, True))
 
-    probe = EN.Card(name="Probe", types=frozenset({"Creature"}),
-                    cost={"G": 1}, power=2)
-    with AB.tracking_reads() as seen:
-        probe.power
-        field_bit = seen.pop(id(probe), 0)
-        probe.mv
-        prop_bits = seen.pop(id(probe), 0)
-        probe.__dict__
-        dict_bits = seen.pop(id(probe), 0)
-        probe.tapped = False
-        write_bits = seen.pop(id(probe), 0)
+    c, b = probe()
+    w = RP.Watch([(c, b)])
+
+    def touches(ask):
+        return bool(w.game(lambda: ask(c))[1])
+    asked = [touches(lambda c: c.toughness < 99 and c.cost and c.is_creature),
+             touches(lambda c: c.mv), touches(lambda c: c.flying),
+             touches(lambda c: c.__dict__),
+             touches(lambda c: setattr(c, "tapped", False))]
     gone = "__getattribute__" not in vars(EN.Card)
     try:
-        with AB.tracking_reads():
-            raise KeyError("inside")
-    except KeyError:
+        w.game(lambda: [].pop())
+    except IndexError:
         pass
-    gone_after_raise = ("__getattribute__" not in vars(EN.Card)
-                        and "__setattr__" not in vars(EN.Card))
-    check("C the hook: fields, properties, __dict__, writes, removal",
-          (field_bit == bit_of("power"), prop_bits == prop_bit_of("mv"),
-           bool(dict_bits & AB.UNSAFE), bool(write_bits & AB.UNSAFE),
-           gone, gone_after_raise),
-          (True, True, True, True, True, True))
+    check("C the hook: equal fields, properties, flags, __dict__, writes",
+          (asked, gone, "__getattribute__" in vars(EN.Card)
+           or "__setattr__" in vars(EN.Card)),
+          ([False, False, True, True, True], True, False))
 
-    cards, _ = LISTS["rendmaw"]
-    creature = next(c for c in cards if c.is_creature and not c.is_land)
-    mask = AB.differs_mask(creature, AB.blank_like(creature,
-                                                    repl_priority(cards)))
-    instant = EN.Card(name="Probe Instant", types=frozenset({"Instant"}),
-                      cost={"R": 1})
-    artcre = EN.Card(name="Probe Golem",
-                     types=frozenset({"Artifact", "Creature"}),
-                     cost={"gen": 2}, power=1, toughness=1)
-    mi = AB.differs_mask(instant, AB.blank_like(instant, 3.0))
-    ma = AB.differs_mask(artcre, AB.blank_like(artcre, 3.0))
-    check("D differs_mask: fields, UNSAFE always, properties by value",
-          (bool(mask & bit_of("name")), bool(mask & bit_of("priority")),
-           bool(mask & bit_of("cost")), bool(mask & AB.UNSAFE),
-           bool(mi & bit_of("types")), bool(mi & prop_bit_of("is_creature")),
-           bool(ma & bit_of("types")), bool(ma & prop_bit_of("multitype")),
-           bool(ma & prop_bit_of("is_creature"))),
-          (True, creature.priority != repl_priority(cards), False, True,
-           True, False, True, True, False))
+    wrong = []
+    for k, (ask, alike) in enumerate(QUESTIONS):
+        c, b = probe()
+        real, blank = ask(c), ask(b)
+        noted = RP.Watch([(c, b)]).game(lambda: ask(c))
+        branched = RP.Branch([(c, b)]).game(lambda: ask(c))
+        want = {} if alike else {0: blank}
+        if ((real == blank) != alike or noted != (real, dict.fromkeys(want))
+                or branched != (real, want)):
+            wrong.append(k)
+    check(f"D {len(QUESTIONS)} questions, each touched only if answered "
+          f"differently, the branch answered by the blank", wrong, [])
 
-    run, base, reads = results["rendmaw"]
-    slot = int(np.argmax((reads != 0).sum(axis=0)))
-    name = cards[slot].name
-    liar = AB.Run("rendmaw", N, (10, 20), skip=True, audit=1)
-    try:
-        AB.skipping_columns(liar, cards, AB.blanked(liar, cards, name),
-                            LISTS["rendmaw"][1], name, base,
-                            np.zeros_like(reads))
-        raised = False
-    except RuntimeError:
-        raised = True
-    check("E the audit catches reads that lie", raised, True)
+    cards, cmd = LISTS["karlov"]
+    run = AB.Run("karlov", 4, (10, 20), audit=0)
+    names = nonlands(cards)[:20]
+    truth = [{n: AB.game_row(run, AB.blanked(run, cards, n) if n else cards,
+                             cmd, 5000 + i) for n in [None] + names}
+             for i in range(2)]
+    seed, hit = next((i, n) for i, rows in enumerate(truth)
+                     for n, row in rows.items() if row != rows[None])
+    want = {n: row for n, row in truth[seed].items() if n}
+    AB._worker_init(AB.Run("karlov", 4, (10, 20), audit=1), names)
+    caught = []
+    for rows in ({}, {names.index(hit): truth[seed][None]}):
+        AB._W["watch"] = lies = Lies([])
+        lies.rows = rows
+        try:
+            AB.play_seed(seed)
+            caught.append(False)
+        except RuntimeError as err:
+            caught.append("UNSOUND" in str(err))
+    check("E the audit catches a watch that lies, and a wrong row", caught,
+          [True, True])
 
-    full = AB.Run("rendmaw", N, (10, 20), skip=True)
-    cmd = LISTS["rendmaw"][1]
-    try:
-        with_reads = AB.ablate(full, cards, cmd, name, base, reads)
-    except RuntimeError:
-        with_reads = "raised"
-    check("F ablate with reads equals ablate without",
-          with_reads == AB.ablate(full, cards, cmd, name, base), True)
+    AB._worker_init(run, names)
+
+    class Breaks(Lies):
+        def game(self, play):
+            "".join([1])
+    AB._W["watch"] = Breaks([])
+    base, out, fell = AB.play_seed(seed)
+    joined = (base == truth[seed][None], out == want, fell)
+    c, b = probe()                       # the card's power is 4, the blank's 1
+    died = RP.Branch([(c, b)]).game(lambda: 1 / (c.power - 1))[1]
+    AB._W["watch"] = lies = Lies([])
+    lies.rows = {names.index(hit): died.get(0)}
+    _, out, fell = AB.play_seed(seed)
+    check("F what a stand-in cannot be, and a branch that raises, are played "
+          "whole", (joined, isinstance(died.get(0), str), out, fell),
+          ((True, True, 1), True, {hit: want[hit]}, 1))
     import random as _random
     rng = _random.Random(146)
 
@@ -302,21 +365,29 @@ def run_cases():
         same &= EN.want_max(g, pool, lands, mana) is want
     check("H want_max is max over want_key, the same card", same, True)
 
-    prio = bit_of("priority")
     forest, bear, elk, big = (land("Forest"), spell("Bear", 2, 3.0),
                               spell("Elk", 2, 2.0), spell("Big", 7, 9.0))
-    with AB.tracking_reads() as seen:
+    read = []
+    real_get = object.__getattribute__
+
+    def noting(self, name):
+        if name == "priority":
+            read.append(real_get(self, "name"))
+        return real_get(self, name)
+    EN.Card.__getattribute__ = noting
+    try:
         took_land = EN.want_max(Pilot(short=True), [bear, forest, big],
                                 0, 3) is forest
-        short_reads = [seen.get(id(c), 0) & prio for c in (bear, big)]
-        seen.clear()
+        short_reads = sorted(set(read))
+        read.clear()
         took_bear = EN.want_max(Pilot(short=False), [big, elk, forest, bear],
                                 1, 3) is bear
-        band_reads = [bool(seen.get(id(c), 0) & prio)
-                      for c in (bear, elk, big)]
+        band_reads = sorted(set(read))
+    finally:
+        del EN.Card.__getattribute__
     check("I want_max reads priority only inside the best band",
           (took_land, short_reads, took_bear, band_reads),
-          (True, [0, 0], True, [True, True, False]))
+          (True, [], True, ["Bear", "Elk"]))
 
     class Broken:
         deck = "broken"
@@ -325,7 +396,7 @@ def run_cases():
         def sim(*_a):
             return next(iter(()))
     try:
-        AB._games(Broken, [], None, {}, [7], None)
+        AB._game(Broken, [], None, {}, 5007)
         got = "nothing raised"
     except StopIteration:
         got = "StopIteration"
@@ -333,21 +404,46 @@ def run_cases():
         got = str(err)
     check("J an error names its seed", got,
           "broken, seed 5007: StopIteration()")
+
+    rng = _random.Random(377)
+    same = lazy = True
+    for _ in range(500):
+        pool = [spell(f"S{k}", 1, rng.choice((1.0, 2.0, 3.0)))
+                for k in range(rng.randrange(0, 9))]
+        good = {id(c) for c in pool if rng.random() < 0.4}
+        asked = []
+
+        def pick(cs):
+            return max(cs, key=lambda c: c.priority)
+
+        def ok(c):
+            asked.append(c)
+            return id(c) in good
+        got = EN.best_where(pool, pick, ok)
+        fit = [c for c in pool if id(c) in good]
+        same &= got is (pick(fit) if fit else None)
+        lazy &= got is None or all(c.priority >= got.priority for c in asked)
+    check("K best_where is pick over the fit cards, asking none below it",
+          (same, lazy), (True, True))
+
+    found = {f: is_asked(open(f, encoding="utf-8").read())
+             for f in sorted(glob.glob("edhmc/*.py"))}
+    planted = ("def f(c):\n    s = c.tags\n    if s is None:\n"
+               "        return c.priority is not None\n")
+    check("L no engine asks an identity of a card's field",
+          ({f: n for f, n in found.items() if n}, is_asked(planted)),
+          ({}, [3, 4]))
     return set(FAIL)
 
 
 def main() -> int:
     if not MUTATE:
-        print("Ablation skips the games a blank cannot change (§0z145)\n")
+        print("The ablation plays only what a blank changes (§0z377)\n")
         run_cases()
         print(f"\n{len(PASS)} passed, {len(FAIL)} failed")
         return 1 if FAIL else 0
 
     print("MUTATION RUN -- exact sets\n")
-    real_neutral = AB._NEUTRAL
-    real_bits = AB._FIELD_BIT
-    real_mask = AB.differs_mask
-
     def first_same_cost(cards, card):
         for i, c in enumerate(cards):
             if c is card or (c.is_land == card.is_land
@@ -365,21 +461,31 @@ def main() -> int:
     def plain_max(g, cards, lands, mana):
         return max(cards, key=lambda c: EN.want_key(g, c, lands, mana))
 
-    def no_unsafe(card, blank):
-        return real_mask(card, blank) & ~AB.UNSAFE
+    real_hooked, real_touch = RP.Watch.hooked, RP.StandIn.answer
+
+    @contextlib.contextmanager
+    def no_writes(self):
+        with real_hooked(self):
+            EN.Card.__setattr__ = object.__setattr__
+            yield
+
+    def as_the_card(self, r, b):
+        real_touch(self, r, r if type(b) is RP.Raised else b)
+        return r
 
     muts = {
-        "the hook records no field reads":
-            ({"B", "C", "D", "F", "I"}, "_FIELD_BIT",
-             {k: 0 for k in real_bits}),
-        "`__dict__` counts as neutral":
-            ({"C"}, "_NEUTRAL", real_neutral | {"__dict__"}),
-        "`differs_mask` leaves out UNSAFE":
-            ({"D"}, "differs_mask", no_unsafe),
-        "`differs_mask` is 0: no game is played":
-            ({"B", "D", "F"}, "differs_mask", lambda card, blank: 0),
-        "properties are not tracked by value":
-            ({"C", "D"}, "_PROP_BIT", {}),
+        "a question never touches":
+            ({"B", "D", "F"}, RP.StandIn, "answer", lambda self, r, b: r),
+        "a name the hook does not know is neutral":
+            ({"C"}, RP, "KNOWN", RP.KNOWN | {"__dict__"}),
+        "a write does not touch":
+            ({"C"}, RP.Watch, "hooked", no_writes),
+        "a branched question is answered as the card":
+            ({"B", "D", "F"}, RP.StandIn, "answer", as_the_card),
+        "the audit never audits":
+            ({"E"}, AB, "_audited", lambda run, name, i: False),
+        "a failed branch is taken for its row":
+            ({"F"}, AB, "isinstance", lambda x, kind: False),
         "`remove_card` removes the first card with the same is_land and cost":
             ({"G"}, EN, "remove_card", first_same_cost),
         "`want_max` keeps the last of the tied cards":
@@ -387,19 +493,26 @@ def main() -> int:
         "`want_max` reads every card's tail":
             ({"I"}, EN, "want_max", plain_max),
         "a game's own error is passed on as it is":
-            ({"J"}, "_game", lambda run, d, c, cfg, s: run.sim(d, c, cfg, s)),
+            ({"J"}, AB, "_game", lambda run, d, c, cfg, s: run.sim(d, c, cfg, s)),
+        "`best_where` asks every card":
+            ({"K"}, EN, "best_where", lambda cards, pick, ok:
+             (lambda fit: pick(fit) if fit else None)(
+                 [c for c in cards if ok(c)])),
+        "the scan looks at `script` only":
+            ({"L"}, sys.modules[__name__], "IS_FIELDS", {"script"}),
     }
     bad = 0
-    for label, spec in muts.items():
-        want, owner, name, value = (spec if len(spec) == 4
-                                    else (spec[0], AB) + tuple(spec[1:]))
+    for label, (want, owner, name, value) in muts.items():
         print(f"-- {label}")
-        orig = getattr(owner, name)
+        orig = getattr(owner, name, None)
         setattr(owner, name, value)
         try:
             broke = run_cases()
         finally:
-            setattr(owner, name, orig)
+            if orig is None:
+                delattr(owner, name)
+            else:
+                setattr(owner, name, orig)
         ok = broke == want
         bad += (not ok)
         print(f"   broke {sorted(broke) or 'nothing'}  expected "

@@ -35,62 +35,47 @@ Usage:  python ablation.py [deck] [n_games] [turns]
 
 RUNTIME
 -------
-Two things make this fast, and NEITHER changes a single simulated game.
+Three things make this fast, and NONE changes a number (§0z377).
 
-1. THE BASELINE IS SIMULATED ONCE, NOT ONCE PER CARD. Every card's paired
-   difference is `metric(real deck) - metric(deck with this slot blanked)`,
-   and the first term does not depend on which card is under test. The old
-   loop re-simulated the untouched deck for all 65 cards, so exactly half of
-   every run was spent recomputing one fixed number. Cards are never mutated
-   anywhere in edhmc and `simulate` copies the deck it is handed, so the
-   baseline really is identical — see the verification note below.
+1. THE UNTOUCHED DECK IS PLAYED ONCE A SEED, NOT ONCE A CARD. Every card's
+   paired difference is `metric(real deck) - metric(deck with this slot
+   blanked)`, and the first term does not depend on the card.
 
-2. CARDS ARE ABLATED IN PARALLEL. Each card is an independent, deterministic
-   function of (deck, seed), so the work splits across cores with no shared
-   state. `ABLATE_PROCS` sets the worker count and defaults to every core;
-   `ABLATE_PROCS=1` forces the old single-process path, which is the one to
-   use when debugging and which writes the identical cache.
+2. A GAME THE BLANK DOES NOT CHANGE IS NOT PLAYED AGAIN, AND ONE IT DOES IS
+   PLAYED FROM WHERE IT CHANGES (`tools/replay.py`). The untouched game is
+   played with every ablated card watched: until a question it asks is
+   answered differently by the card and by its blank, the blanked game is the
+   same game. At that point the process forks, and the child plays the blanked
+   game on. A share of both kinds is played whole as well (`ABLATE_AUDIT`, one
+   in 50) and must come back identical or the run stops. `ABLATE_BRANCH=0`,
+   and any system with no `os.fork`, plays a changed game from its start.
 
-3. A GAME THE BLANK CANNOT CHANGE IS NOT PLAYED AGAIN (§0z145). The baseline
-   records, per game, which fields of each library card the game READ. If
-   none of them differs between the card and its blank, the blanked game
-   reads the same values at the same points and is the same game, so its row
-   is the baseline's row. Only the other games are simulated, plus one
-   skipped game in `ABLATE_AUDIT` (50), which is played anyway and must come
-   back identical or the run stops. `ABLATE_SKIP=0` plays every game.
+3. SEEDS ARE PLAYED IN PARALLEL, in chunks of `CHUNK_GAMES`. `ABLATE_PROCS`
+   sets the worker count and defaults to every core; `ABLATE_PROCS=1` plays
+   them in this process, which is the one to use when debugging and which
+   writes the identical cache.
 
-4. A RESTART DOES NOT RE-PLAY THE BASELINE (§0z280). `main` stores the
-   whole baseline -- every metric column at every horizon, and the read
-   masks -- beside the cache (`<cache>.baseline.npz`, never committed),
-   keyed on every file under `edhmc/`, this file, the run's parameters and
-   the interpreter; a resumed run reads it back, plays a few of its games
-   again and stops unless they match, and the file is deleted once the
-   table is complete. Before it, each restart under `regen_tables.sh`'s
-   30-minute budget re-played the tracked baseline, which for azusa took
-   longer than the budget (§0z279). `ABLATE_KEEP_BASELINE=0` neither reads
-   nor writes it.
+A RESTART PLAYS ONLY THE CHUNKS IT LACKS (§0z280): each finished one is kept in
+`<cache>.games/` until the table is complete. `ABLATE_KEEP_GAMES=0` neither
+reads nor writes it.
 
-5. THE HEAVIEST CARDS GO FIRST (§0z307). Once the baseline is in, the read
-   masks say exactly how many games each card will play, and the pool is
-   handed the cards in that order, most first (`longest_first`), so the run
-   does not end on one long card with the other workers idle. The cache is
-   written in deck order, so its bytes do not depend on the order.
-
-VERIFIED OUTPUT-IDENTICAL. Both changes are pure scheduling: the same seeds
-feed the same engines and the arrays are subtracted in the same order, so the
-numbers are bit-for-bit what the serial code produced. The check that matters
-is not this comment — it is that regenerating a cache from empty reproduces
-the committed one to the last digit.
+VERIFIED OUTPUT-IDENTICAL. The check that matters is not this comment -- it is
+that `ablate`, which plays every game of both decks whole, gives the same rows
+to the last bit (`tests/test_ablation_skip.py`), and that a cache built from
+empty is the committed one.
 """
+import gc
+import glob
 import hashlib
 import json
 import os
+import shutil
 import sys
 import textwrap
 import time
+import zipfile
 import zlib
-from contextlib import contextmanager
-from dataclasses import dataclass, fields
+from dataclasses import dataclass
 from multiprocessing import Pool, cpu_count
 
 import numpy as np
@@ -106,6 +91,7 @@ from edhmc.engine import Card
 from edhmc.pending import build_pending
 from edhmc.registry import DECKS
 from edhmc.experiment import DEFAULT_CFG, BLANK_PRIORITY, repl_priority
+from tools import replay
 
 # Derived from edhmc/registry.py (§0z32): one place names an engine and its
 # metric columns, and a seventh deck cannot be simulated without a table
@@ -142,13 +128,14 @@ class Run:
     # running each horizon separately -- `tests/test_horizon_prefix.py` --
     # so it is NOT in the cache key. ABLATE_PREFIX=0 runs them separately.
     prefix: bool = True
-    # SKIP THE GAMES THE BLANK CANNOT CHANGE (§0z145). Bit-identical to
-    # playing them -- the skipped games are the baseline's games, read for
-    # read -- so it is NOT in the cache key either. ABLATE_SKIP=0 plays
-    # every game. `audit`: one skipped game in this many is played anyway
-    # and compared with the baseline, every metric at every horizon; a
+    # PLAY ONLY WHAT THE BLANK CHANGES (`tools.replay`, §0z377). Bit-identical
+    # to playing every game whole, so NOT in the cache key either.
+    # ABLATE_BRANCH=0 plays a game the blank changes from its start instead of
+    # from where it changes (as a system with no `os.fork` does). `audit`: one
+    # in this many of the games not played, and of the games branched, is
+    # played whole too and compared, every metric at every horizon; a
     # difference stops the run. 0 audits nothing.
-    skip: bool = True
+    branch: bool = hasattr(os, "fork")
     audit: int = 50
     # ONE DECK OVER SEVERAL SESSIONS (§0z376): (k, n) measures the k-th of n
     # shares of the deck's cards (`share_of`) into a cache of its own, which
@@ -203,9 +190,6 @@ def parse_args(argv) -> Run:
         if len(part) != 2 or not 1 <= part[0] <= part[1]:
             raise SystemExit(f"ABLATE_PART is k/n with 1 <= k <= n, not "
                              f"{os.environ['ABLATE_PART']!r}")
-        if os.environ.get("ABLATE_SKIP", "1") != "1":
-            raise SystemExit("ABLATE_PART shares the cards out by the games "
-                             "each one plays, which ABLATE_SKIP=0 never counts")
     deck = argv[0] if argv else "lorehold"
     n = int(argv[1]) if len(argv) > 1 else 4000
     horizons = (tuple(int(x) for x in argv[2].split(","))
@@ -213,7 +197,8 @@ def parse_args(argv) -> Run:
     return Run(deck, n, horizons,
                os.environ.get("BLANK_KEEPS_TYPES", "0") == "1",
                os.environ.get("ABLATE_PREFIX", "1") == "1",
-               os.environ.get("ABLATE_SKIP", "1") == "1",
+               (os.environ.get("ABLATE_BRANCH", "1") == "1"
+                and hasattr(os, "fork")),
                int(os.environ.get("ABLATE_AUDIT", "50")), part or None)
 METRIC_SETS = {name: spec.metrics for name, spec in DECKS.items()}
 
@@ -281,38 +266,38 @@ def columns_all(run, deck, commander, lo, hi):
     return play(run, deck, commander, range(lo, hi))
 
 
-def play(run, deck, commander, idx, reads=None):
+def play(run, deck, commander, idx):
     """{horizon: columns} for the games at seeds `5000 + i`, i in `idx`, in
-    that order: `columns_all` over any list of seeds.
-
-    `reads`, when a list, gets one row per game: for each slot of `deck`, the
-    `read_mask` of what the game read of that card (§0z145) -- OR'd over the
-    horizons when they are played separately."""
-    idx = list(idx)
-    top = max(run.horizons)
-    rest = tuple(t for t in run.horizons if t != top)
-    if not run.prefix or not rest:
-        out, masks = {}, None
+    that order: `columns_all` over any list of seeds."""
+    if not run.prefix:
+        out = {}
         for t in run.horizons:
             cfg = dict(DEFAULT_CFG, turns=t, watch=frozenset())
-            seen = [] if reads is not None else None
-            rows = _games(run, deck, commander, cfg, idx, seen)
+            rows = [_game(run, deck, commander, cfg, 5000 + i) for i in idx]
             out[t] = {m: np.array([r[m] for r in rows], float)
                       for m in run.metrics}
-            if seen is not None:
-                masks = seen if masks is None else [
-                    [a | b for a, b in zip(x, y)] for x, y in zip(masks, seen)]
-        if reads is not None:
-            reads.extend(masks)
         return out
-    cfg = dict(DEFAULT_CFG, turns=top, watch=frozenset(), snapshot_rounds=rest)
-    rows = _games(run, deck, commander, cfg, idx, reads)
-    out = {top: {m: np.array([r[m] for r in rows], float)
-                 for m in run.metrics}}
-    for t in rest:
-        out[t] = {m: np.array([r["at_rounds"][t][m] for r in rows], float)
-                  for m in run.metrics}
-    return out
+    rows = np.array([game_row(run, deck, commander, 5000 + i) for i in idx],
+                    float).reshape(-1, len(run.horizons), len(run.metrics))
+    return as_columns(run, rows)
+
+
+def as_columns(run, rows) -> dict:
+    """{horizon: {metric: column}} from an array of `game_row`s."""
+    return {t: {m: rows[:, h, k].copy() for k, m in enumerate(run.metrics)}
+            for h, t in enumerate(run.horizons)}
+
+
+def game_row(run, deck, commander, seed) -> list:
+    """One game to the longest horizon: a list of `run.metrics` for each of
+    `run.horizons`, the shorter ones off its snapshots (§0z93)."""
+    top = max(run.horizons)
+    rest = tuple(t for t in run.horizons if t != top)
+    cfg = dict(DEFAULT_CFG, turns=top, watch=frozenset(),
+               **({"snapshot_rounds": rest} if rest else {}))
+    r = _game(run, deck, commander, cfg, seed)
+    return [[float((r if t == top else r["at_rounds"][t])[m])
+             for m in run.metrics] for t in run.horizons]
 
 
 def _game(run, deck, commander, cfg, seed):
@@ -323,120 +308,6 @@ def _game(run, deck, commander, cfg, seed):
         return run.sim(deck, commander, cfg, seed)
     except Exception as err:
         raise RuntimeError(f"{run.deck}, seed {seed}: {err!r}") from err
-
-
-def _games(run, deck, commander, cfg, idx, reads):
-    if reads is None:
-        return [_game(run, deck, commander, cfg, 5000 + i) for i in idx]
-    slots = [id(c) for c in deck]
-    rows = []
-    with tracking_reads() as seen:
-        for i in idx:
-            seen.clear()
-            rows.append(_game(run, deck, commander, cfg, 5000 + i))
-            reads.append([seen.get(k, 0) for k in slots])
-    return rows
-
-
-# ---------------------------------------------------------------------------
-# Which games a blank cannot change (§0z145)
-# ---------------------------------------------------------------------------
-# A game is a deterministic function of what it reads. Blanking a card swaps
-# one object in the library for another; if the game never READ a field on
-# which the two differ, every read it made returns the same value on the
-# blank, the game takes the same path, and the blanked game IS the baseline
-# game -- the same row, to the last bit. So the baseline records what each
-# card's fields were read for, and `ablate` plays only the games where a
-# differing field was read.
-#
-# WHAT COUNTS AS A READ. Every attribute access on a Card goes through
-# `Card.__getattribute__`, which `tracking_reads` replaces for the baseline
-# only: a FIELD sets its bit; a method defined on Card itself (the dataclass
-# `__eq__`, `__repr__`...) sets nothing, because the fields IT reads go
-# through the same hook; `__class__` sets nothing, because the blank is a
-# Card too. A PROPERTY sets its OWN bit and nothing for the fields it reads
-# (§0z146): `differs_mask` compares the property's VALUE on card and blank,
-# so `is_creature` asked of a noncreature in the library, whose Sorcery
-# blank has other `types` but the same answer, no longer forces the game to
-# be played. ANY OTHER NAME -- `__dict__`, `__getstate__`,
-# `__deepcopy__`, an attribute set on a card mid-game -- sets UNSAFE, which
-# every card differs on, and so does any write. `dataclasses.replace` (a
-# token copy) reads every field and so reads `name`.
-#
-# WHAT IT IS BLIND TO, written down (§0z15): state about a card that outlives
-# its game -- a module-level cache keyed by card or by name, filled in one
-# game and read in the next without touching the card -- a Card PROPERTY
-# whose value is not a pure function of its own card's fields (each of
-# today's six is: `mv`, `free_mv`, `multitype`, `is_creature`,
-# `is_enchantment`, `is_permanent`) -- and anything keyed
-# on `id(card)` whose ORDER, not membership, decides play. Neither exists in
-# edhmc today (audited 2026-10-18). The audit games are the guard: one
-# skipped game in `run.audit` is played anyway and must match.
-CARD_FIELDS = tuple(f.name for f in fields(Card))
-CARD_PROPS = tuple(name for name, v in vars(Card).items()
-                   if isinstance(v, property))
-_FIELD_BIT = {name: 1 << k for k, name in enumerate(CARD_FIELDS)}
-_PROP_BIT = {name: 1 << (len(CARD_FIELDS) + k)
-             for k, name in enumerate(CARD_PROPS)}
-UNSAFE = 1 << (len(CARD_FIELDS) + len(CARD_PROPS))
-_NEUTRAL = frozenset(
-    {name for name, v in vars(Card).items()
-     if name not in _FIELD_BIT and callable(v)}
-    | {"__class__"})
-
-
-@contextmanager
-def tracking_reads():
-    """While open, every Card records what is read of it: yields the
-    {id(card): read_mask} dict, which the caller clears between games."""
-    seen = {}
-    ga = object.__getattribute__
-    sa = object.__setattr__
-    inside = [0]                  # > 0 while a property is being evaluated
-
-    def getattribute(self, name):
-        if inside[0]:
-            return ga(self, name)
-        pbit = _PROP_BIT.get(name)
-        if pbit is not None:
-            k = id(self)
-            seen[k] = seen.get(k, 0) | pbit
-            inside[0] += 1
-            try:
-                return ga(self, name)
-            finally:
-                inside[0] -= 1
-        bit = _FIELD_BIT.get(name)
-        if bit is None:
-            bit = 0 if name in _NEUTRAL else UNSAFE
-        if bit:
-            k = id(self)
-            seen[k] = seen.get(k, 0) | bit
-        return ga(self, name)
-
-    def setattr_(self, name, value):
-        k = id(self)
-        seen[k] = seen.get(k, 0) | UNSAFE
-        sa(self, name, value)
-
-    Card.__getattribute__ = getattribute
-    Card.__setattr__ = setattr_
-    try:
-        yield seen
-    finally:
-        del Card.__getattribute__
-        del Card.__setattr__
-
-
-def differs_mask(card, blank) -> int:
-    """The fields and properties on which `card` and its `blank` differ, plus
-    UNSAFE."""
-    mask = UNSAFE
-    for table in (_FIELD_BIT, _PROP_BIT):
-        for name, bit in table.items():
-            if getattr(card, name) != getattr(blank, name):
-                mask |= bit
-    return mask
 
 
 def paired(run, keep, drop):
@@ -456,148 +327,121 @@ def blanked(run, deck, card_name):
     return deck_b
 
 
-def ablate(run, deck, commander, card_name, baseline=None, reads=None):
-    """Returns {horizon: {metric: (mean_diff, ci)}}.
+def ablate(run, deck, commander, card_name, baseline=None):
+    """Returns {horizon: {metric: (mean_diff, ci)}}, every game of both decks
+    played whole: the slow way to one row, and what `ablation_stream`'s rows
+    must equal.
 
-    `baseline` is {turns: metric columns for the UNMODIFIED deck}. Passing it
-    is what saves half the work; omitting it measures the baseline here, which
-    is what the old code did for every card in turn.
-
-    `reads` is the baseline's read masks, one row per game and one column per
-    slot of `deck` (§0z145). Passing it with `baseline` plays only the games
-    the blank can change; the rest are the baseline's rows.
-    """
-    deck_b = blanked(run, deck, card_name)
+    `baseline` is {turns: metric columns for the UNMODIFIED deck}, measured
+    here if it is not passed."""
     if baseline is None:
         baseline = columns_all(run, deck, commander, 0, run.n)
-        reads = None
-    if reads is None:
-        drop = columns_all(run, deck_b, commander, 0, run.n)
-    else:
-        drop = skipping_columns(run, deck, deck_b, commander, card_name,
-                                baseline, reads)
+    drop = columns_all(run, blanked(run, deck, card_name), commander, 0, run.n)
     return {str(t): paired(run, baseline[t], drop[t]) for t in run.horizons}
 
 
-def skip_plan(run, deck, deck_b, card_name, reads):
-    """(the games ablating `card_name` must play, the skipped games it
-    audits): the seeds whose baseline read a field the blank differs on, and
-    one skipped game in `run.audit`."""
-    slot = next(i for i, c in enumerate(deck) if c.name == card_name)
-    must = (reads[:, slot] & differs_mask(deck[slot], deck_b[slot])) != 0
-    play_idx = np.flatnonzero(must)
-    audit = np.empty(0, dtype=play_idx.dtype)
-    if run.audit:
-        # Which skipped games are audited is fixed per card, so a rerun
-        # audits the same ones.
-        k = zlib.crc32(card_name.encode()) % run.audit
-        seeds = np.arange(len(must))
-        audit = np.flatnonzero(~must & (seeds % run.audit == k))
-    return play_idx, audit
-
-
-def skipping_columns(run, deck, deck_b, commander, card_name, baseline,
-                     reads):
-    """`columns_all(run, deck_b, ...)` over every seed, playing only the games
-    whose baseline read a field the blank differs on (§0z145), plus the audit
-    games. The other rows are the baseline's."""
-    play_idx, audit = skip_plan(run, deck, deck_b, card_name, reads)
-    idx = np.concatenate([play_idx, audit])
-    got = play(run, deck_b, commander, idx.tolist())
-    n_play = len(play_idx)
-    out = {}
-    for t in run.horizons:
-        out[t] = {}
-        for m in run.metrics:
-            col = baseline[t][m].copy()
-            col[play_idx] = got[t][m][:n_play]
-            if len(audit) and not np.array_equal(got[t][m][n_play:],
-                                                  baseline[t][m][audit]):
-                bad = audit[got[t][m][n_play:] != baseline[t][m][audit]]
-                raise RuntimeError(
-                    f"ABLATION SKIP UNSOUND (§0z145): blanking {card_name!r} "
-                    f"changed game(s) at seed(s) {[5000 + int(i) for i in bad[:5]]} "
-                    f"({m} at T{t}) that read no field the blank differs on. "
-                    f"Something reads a card without touching it -- find it; "
-                    f"ABLATE_SKIP=0 plays every game meanwhile.")
-            out[t][m] = col
-    return out
-
-
 # ---------------------------------------------------------------------------
-# Worker processes
+# One seed, every card (§0z377)
 # ---------------------------------------------------------------------------
-# Each worker builds the deck once and keeps the shared baseline, so a task is
-# just a card name. build_pending() is deterministic, so every worker holds an
-# equal deck and a card ablated in worker 7 scores exactly what it would have
-# scored in the parent.
+# The work is split by SEED, not by card: a worker plays the untouched deck's
+# game once with every ablated card watched (`tools.replay`), and each card
+# whose blank changes that game gets its own game from the point of the change.
+# A card its blank does not change has the untouched game's row. Every row of
+# the table is then a mean over the same seeds as before, to the last bit.
 
 _W = {}
 
 
-def _worker_init(run, baseline, reads=None):
+def _worker_init(run, names):
     # The run's parameters arrive as ONE OBJECT, the same one the parent
     # parsed, so a worker cannot measure a different deck or sample size than
-    # the parent asked for. (Until 2026-09-17 they were module globals derived
-    # from sys.argv at import and re-derived here; a worker only measures, so
-    # the classification sets it used to rebind as well are not needed.)
-    _W["run"] = run
-    _W["deck"], _W["commander"] = build_pending(run.deck)
-    _W["baseline"] = baseline
-    _W["reads"] = reads
+    # the parent asked for. `build_pending` is deterministic, so every worker
+    # holds an equal deck.
+    deck, commander = build_pending(run.deck)
+    _W.update(run=run, deck=deck, commander=commander, names=tuple(names),
+              decks={n: blanked(run, deck, n) for n in names})
+    pairs = []
+    for n in names:
+        slot = next(i for i, c in enumerate(deck) if c.name == n)
+        pairs.append((deck[slot], _W["decks"][n][slot]))
+    _W["watch"] = (replay.Branch if run.branch else replay.Watch)(pairs)
+    # What is loaded now is read by every forked game and freed by none:
+    # out of the collector's sight, its pages are not copied.
+    game_row(run, deck, commander, 5000)
+    gc.collect()
+    gc.freeze()
 
 
-def _baseline_chunk(args):
-    """A slice of the untouched deck's games, for every horizon, and with
-    `run.skip` what each game read of each card (§0z145)."""
+def _audited(run, name, i) -> bool:
+    """Fixed per card and seed, so a rerun audits the same games."""
+    return bool(run.audit) and (
+        (zlib.crc32(name.encode()) + i) % run.audit == 0)
+
+
+def play_seed(i):
+    """(the untouched game's row, {card: its blanked game's row} for the cards
+    whose blank the game tells apart, how many games fell back to being played
+    whole) at seed `5000 + i`."""
+    run, names, seed = _W["run"], _W["names"], 5000 + i
+    fell = 0
+
+    def whole(name=None):
+        return game_row(run, _W["decks"][name] if name else _W["deck"],
+                        _W["commander"], seed)
+    try:
+        base, got = _W["watch"].game(whole)
+    except Exception:
+        # A stand-in was used as a value it cannot be. The answer is still to
+        # be had, by playing everything; if the game itself is what fails,
+        # this raises with its seed.
+        base, got, fell = whole(), dict.fromkeys(range(len(names))), 1
+    out = {}
+    for k, name in enumerate(names):
+        row = got.get(k)
+        if k in got and (row is None or isinstance(row, str)):
+            fell += isinstance(row, str)       # the branched game raised
+            out[name] = whole(name)
+            continue
+        if k in got:
+            out[name] = row
+        if _audited(run, name, i) and whole(name) != (row if k in got
+                                                      else base):
+            raise RuntimeError(
+                f"ABLATION REPLAY UNSOUND (§0z377): without {name!r} the game "
+                f"at seed {seed} is not the one "
+                f"{'branched' if k in got else 'copied from the baseline'}. "
+                f"Something tells the card from its blank unseen -- find it.")
+    return base, out, fell
+
+
+def _play_chunk(args):
+    """The games [lo, hi): what `save_chunk` keeps."""
     lo, hi = args
     run = _W["run"]
-    reads = [] if run.skip else None
-    cols = play(run, _W["deck"], _W["commander"], range(lo, hi), reads)
-    return lo, cols, (np.array(reads, dtype=np.int64).reshape(hi - lo, -1)
-                      if reads is not None else None)
+    shape = (-1, len(run.horizons), len(run.metrics))
+    base, idx, rows, fell = [], {}, {}, 0
+    for i in range(lo, hi):
+        b, out, f = play_seed(i)
+        base.append(b)
+        fell += f
+        for name, row in out.items():
+            idx.setdefault(name, []).append(i)
+            rows.setdefault(name, []).append(row)
+    return lo, {"base": np.array(base, float).reshape(shape),
+                "fell": np.array(fell),
+                **{f"i|{n}": np.array(v, dtype=np.int64)
+                   for n, v in idx.items()},
+                **{f"r|{n}": np.array(v, float).reshape(shape)
+                   for n, v in rows.items()}}
 
 
-def _ablate_card(name):
-    return name, ablate(_W["run"], _W["deck"], _W["commander"], name,
-                        _W["baseline"], _W["reads"])
+# How many seeds one task plays: under a minute's work, so little is lost when
+# a run is cut, and the workers finish together.
+CHUNK_GAMES = 25
 
 
-def _chunks(n, parts):
-    """Split range(n) into `parts` contiguous slices, largest first remainder."""
-    step, extra = divmod(n, parts)
-    lo, out = 0, []
-    for k in range(parts):
-        hi = lo + step + (1 if k < extra else 0)
-        if hi > lo:
-            out.append((lo, hi))
-        lo = hi
-    return out
-
-
-def measure_baseline(run, pool, procs):
-    """The untouched deck, once per horizon, split over the pool, and the
-    read masks (None without `run.skip`).
-
-    Concatenating the slices reproduces the single-process array exactly —
-    seeds 5000..5000+N-1 in order, one float64 per game — so every downstream
-    mean and standard deviation is bit-identical.
-    """
-    slices = _chunks(run.n, procs)
-    parts = {t: {} for t in run.horizons}
-    masks = {}
-    runner = (pool.imap_unordered(_baseline_chunk, slices) if pool
-              else map(_baseline_chunk, slices))
-    for lo, by_t, reads in runner:
-        for t, cols in by_t.items():
-            parts[t][lo] = cols
-        masks[lo] = reads
-    baseline = {t: {m: np.concatenate([parts[t][lo][m] for lo, _ in slices])
-                    for m in run.metrics}
-                for t in run.horizons}
-    reads = (np.concatenate([masks[lo] for lo, _ in slices])
-             if run.skip else None)
-    return baseline, reads
+def _chunks(n, size) -> list:
+    return [(lo, min(n, lo + size)) for lo in range(0, n, size)]
 
 
 # THE BASELINE'S OWN NUMBERS, kept in the cache under a reserved key (queue
@@ -616,39 +460,37 @@ def baseline_record(baseline) -> dict:
             for m in ("won", "damage") if all(m in baseline[t] for t in baseline)}
 
 
-# THE BASELINE, KEPT BETWEEN RESTARTS (§0z280). The cache holds each card's
-# row and only the baseline's summary (BASELINE_KEY), so every resumed run
-# used to measure the baseline again, with read tracking (§0z145) -- about an
-# hour for azusa at `6c9a661`, longer than `regen_tables.sh`'s 30-minute
-# budget, so each restart saved about one card (§0z279). The store keeps the
-# baseline itself, beside the cache and never committed (.gitignore), for the
-# life of one table: `main` deletes it once no card is left.
+# THE GAMES, KEPT BETWEEN RESTARTS (§0z280, §0z377). A row needs every seed, so
+# the cache gets its rows only at the end; until then each finished chunk is a
+# file in `<cache>.games/`, never committed (.gitignore), for the life of one
+# table: `main` deletes them once no card is left.
 #
 # WHAT THE KEY COVERS: the content of every file under edhmc/ (engines, decks,
 # the ledger, generated sets such as decks/_return_rank.py, which no cache
-# fingerprint covers, §0z279), this file, the run's parameters and metrics,
-# and the interpreter and numpy versions (§0z119). Any change there and the
-# store is not read. WHAT IT IS BLIND TO (§0z15): anything a game reads from
-# outside those files. The spot check is the guard for that: a stored
-# baseline is used only once `STORE_CHECK_GAMES` of its games, spread over
-# the seeds, play back to the same rows and the same read masks.
+# fingerprint covers, §0z279), this file and `tools/replay.py`, the run's
+# parameters, metrics and cards, and the interpreter and numpy versions
+# (§0z119). Any change there and the store is thrown away. WHAT IT IS BLIND TO
+# (§0z15): anything a game reads from outside those files. The spot check is
+# the guard for that: stored games are used only once `STORE_CHECK_GAMES` of
+# them, spread over the seeds, play back to the same rows.
 STORE_CHECK_GAMES = 6
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-STORE_KEY_FILES = ("edhmc", os.path.join("tools", "ablation.py"))
+STORE_KEY_FILES = ("edhmc", os.path.join("tools", "ablation.py"),
+                   os.path.join("tools", "replay.py"))
 
 
-def baseline_store_path(run) -> str:
-    """`<cache>.baseline.npz`: one store per cache, so per deck, N, horizons
-    and blank mode."""
-    return run.cache[:-len(".json")] + ".baseline.npz"
+def store_path(run) -> str:
+    """`<cache>.games`: one store per cache, so per deck, N, horizons and
+    blank mode."""
+    return run.cache[:-len(".json")] + ".games"
 
 
-def baseline_store_key(run) -> str:
-    """The sha256 of everything the stored baseline depends on (see above)."""
+def store_key(run, names) -> str:
+    """The sha256 of everything the stored games depend on (see above)."""
     h = hashlib.sha256()
-    h.update(repr((run.deck, run.n, tuple(run.horizons), run.prefix,
-                   run.skip, tuple(run.metrics), sys.version,
-                   np.__version__)).encode())
+    h.update(repr((run.deck, run.n, tuple(run.horizons), tuple(run.metrics),
+                   run.blank_keeps_types, BLANK_PRIORITY, sorted(names),
+                   sys.version, np.__version__)).encode())
     paths = []
     for rel in STORE_KEY_FILES:
         full = os.path.join(_ROOT, rel)
@@ -668,74 +510,80 @@ def baseline_store_key(run) -> str:
 
 
 def store_enabled() -> bool:
-    return os.environ.get("ABLATE_KEEP_BASELINE", "1") == "1"
+    return os.environ.get("ABLATE_KEEP_GAMES", "1") == "1"
 
 
-def save_baseline_store(run, baseline, reads) -> None:
-    """Write the baseline and its read masks, atomically."""
-    arrays = {f"col|{t}|{m}": baseline[t][m]
-              for t in run.horizons for m in run.metrics}
-    if reads is not None:
-        arrays["reads"] = reads
-    path = baseline_store_path(run)
+def save_chunk(run, key, lo, chunk) -> None:
+    """Write one chunk of games, atomically."""
+    path = os.path.join(store_path(run), f"{lo}.npz")
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    tmp = path + ".tmp"
-    with open(tmp, "wb") as fh:
-        np.savez_compressed(fh, key=np.array(baseline_store_key(run)), **arrays)
-    os.replace(tmp, path)
+    with open(path + ".tmp", "wb") as fh:
+        np.savez_compressed(fh, key=np.array(key), **chunk)
+    os.replace(path + ".tmp", path)
 
 
-def load_baseline_store(run):
-    """(baseline, reads) from the store, or None if there is none or its key
-    is not this run's. Not yet checked: see `check_baseline_store`."""
-    path = baseline_store_path(run)
-    if not os.path.exists(path):
-        return None
-    try:
-        with np.load(path, allow_pickle=False) as z:
-            if str(z["key"]) != baseline_store_key(run):
-                return None
-            baseline = {t: {m: z[f"col|{t}|{m}"] for m in run.metrics}
-                        for t in run.horizons}
-            reads = z["reads"] if run.skip else None
-    except (KeyError, ValueError, OSError):
-        return None
-    return baseline, reads
+def load_chunks(run, key) -> dict:
+    """{lo: chunk} of the stored chunks this run wrote; the rest are deleted.
+    Not yet checked: see `check_store`."""
+    out = {}
+    for path in glob.glob(os.path.join(glob.escape(store_path(run)), "*.npz")):
+        try:
+            with np.load(path, allow_pickle=False) as z:
+                if str(z["key"]) != key:
+                    raise ValueError("another run's")
+                out[int(os.path.basename(path)[:-4])] = {
+                    k: z[k] for k in z.files if k != "key"}
+        except (KeyError, ValueError, OSError, zipfile.BadZipFile):
+            os.remove(path)
+    return out
 
 
-def check_baseline_store(run, baseline, reads) -> None:
-    """Play `STORE_CHECK_GAMES` of the stored baseline's games again, spread
-    over the seeds, and raise unless every metric at every horizon and every
-    read mask is the stored one."""
+def check_store(run, done) -> None:
+    """Play `STORE_CHECK_GAMES` of the stored seeds again, whole, spread over
+    them -- the untouched deck, and one card the seed was replayed for -- and
+    raise unless every metric at every horizon is the stored one."""
     deck, commander = build_pending(run.deck)
-    idx = sorted(set(np.linspace(0, run.n - 1, STORE_CHECK_GAMES)
-                     .astype(int).tolist()))
-    seen = [] if reads is not None else None
-    got = play(run, deck, commander, idx, seen)
-    bad = [f"{m} at T{t}" for t in run.horizons for m in run.metrics
-           if not np.array_equal(got[t][m], baseline[t][m][idx])]
-    if seen is not None and not np.array_equal(
-            np.array(seen, dtype=np.int64).reshape(len(idx), -1), reads[idx]):
-        bad.append("the read masks")
-    if bad:
-        raise RuntimeError(
-            f"STORED BASELINE DOES NOT REPLAY (§0z280): {', '.join(bad[:4])} "
-            f"differ at seeds {[5000 + i for i in idx]}. Something the games "
-            f"read is outside the store's key; find it. Delete "
-            f"{baseline_store_path(run)} (or set ABLATE_KEEP_BASELINE=0) to "
-            f"measure the baseline again meanwhile.")
+    at = [(lo, j) for lo in sorted(done) for j in range(len(done[lo]["base"]))]
+    for k in sorted(set(np.linspace(0, len(at) - 1, STORE_CHECK_GAMES)
+                        .astype(int).tolist())):
+        lo, j = at[k]
+        chunk, i = done[lo], lo + j
+        bad = game_row(run, deck, commander, 5000 + i) != chunk["base"][
+            j].tolist()
+        played = sorted(n[2:] for n in chunk if n.startswith("i|")
+                        and i in chunk[n])
+        if played and not bad:
+            name = played[k % len(played)]
+            row = chunk[f"r|{name}"][chunk[f"i|{name}"].tolist().index(i)]
+            bad = game_row(run, blanked(run, deck, name), commander,
+                           5000 + i) != row.tolist()
+        if bad:
+            raise RuntimeError(
+                f"STORED GAMES DO NOT REPLAY (§0z280) at seed {5000 + i}. "
+                f"Something the games read is outside the store's key; find "
+                f"it. Delete {store_path(run)} (or set ABLATE_KEEP_GAMES=0) "
+                f"to play them again meanwhile.")
 
 
-def drop_baseline_store(run) -> None:
-    path = baseline_store_path(run)
-    if os.path.exists(path):
-        os.remove(path)
+def drop_store(run) -> None:
+    if os.path.isdir(store_path(run)):
+        shutil.rmtree(store_path(run))
+
+
+# ---------------------------------------------------------------------------
+# One deck over several sessions
+# ---------------------------------------------------------------------------
+# What a card costs before its first game: small, and it keeps the cards that
+# play no game from all landing in one share.
+SHARE_OVERHEAD = 1
+# How many games say what each card costs. Every session plays the same ones.
+SHARE_GAMES = 60
 
 
 def share_of(costs, part) -> list:
     """The names in share `part` = (k, n) of `costs` {name: games it plays}:
     the dearest card goes to the share that has the least so far. Every
-    session works it out from the same baseline, so together they cover each
+    session works it out from the same games, so together they cover each
     card once; `cache_manifest.merge_parts` checks that they did."""
     k, n = part
     load, mine = [0] * n, []
@@ -747,91 +595,74 @@ def share_of(costs, part) -> list:
     return mine
 
 
-# What a card costs before its first game: small, and it keeps the cards that
-# play no game from all landing in one share.
-SHARE_OVERHEAD = 20
-
-
-def ablation_stream(run, todo, procs, store=False):
-    """Yield (card, {horizon: {metric: (diff, ci)}}) in completion order,
-    preceded by (BASELINE_KEY, `baseline_record`) once the baseline is in.
-
-    One pool measures the baseline; a second carries it to every worker in an
-    initializer, so it crosses the process boundary once per worker rather than
-    once per card. Breaking out of this generator closes both pools.
-
-    `store` (`main` passes it): read the baseline from the store when it is
-    this run's and replays, else measure it and write the store (§0z280).
-    """
-    store = store and store_enabled()
-    stored = load_baseline_store(run) if store else None
-    if stored is not None:
-        check_baseline_store(run, *stored)
-        print(f"  the baseline read from {baseline_store_path(run)} "
-              f"(§0z280)", file=sys.stderr)
-    if procs == 1:
-        _worker_init(run, None)
-        if stored is not None:
-            _W["baseline"], _W["reads"] = stored
-        else:
-            _W["baseline"], _W["reads"] = measure_baseline(run, None, 1)
-            if store:
-                save_baseline_store(run, _W["baseline"], _W["reads"])
-        yield BASELINE_KEY, baseline_record(_W["baseline"])
-        for name in in_share(run, todo, _W["reads"]):
-            yield _ablate_card(name)
-        return
-
-    if stored is not None:
-        baseline, reads = stored
-    else:
-        with Pool(procs, initializer=_worker_init,
-                  initargs=(run, None)) as scout:
-            baseline, reads = measure_baseline(run, scout, procs)
-        if store:
-            save_baseline_store(run, baseline, reads)
-    yield BASELINE_KEY, baseline_record(baseline)
-    todo = longest_first(run, in_share(run, todo, reads), reads)
-    with Pool(procs, initializer=_worker_init,
-              initargs=(run, baseline, reads)) as work:
-        yield from work.imap_unordered(_ablate_card, todo)
-
-
-def games_to_play(run, deck, reads, name) -> int:
-    """How many games ablating `name` plays: the ones its baseline read a
-    field its blank differs on (`skipping_columns`), plus the audit games."""
-    play_idx, audit = skip_plan(run, deck, blanked(run, deck, name), name,
-                                reads)
-    return len(play_idx) + len(audit)
-
-
-def in_share(run, todo, reads) -> list:
+def in_share(run, todo) -> list:
     """`todo`, or with `run.part` the ones of it in this share. The shares are
     of the WHOLE deck, so a resumed session keeps the one it had."""
     if not run.part:
         return list(todo)
-    deck, _ = build_pending(run.deck)
-    mine = set(share_of({c.name: games_to_play(run, deck, reads, c.name)
-                         for c in deck if not c.is_land}, run.part))
+    deck, commander = build_pending(run.deck)
+    names = [c.name for c in deck if not c.is_land]
+    watch = replay.Watch([(c, blanked(run, deck, c.name)[i])
+                          for i, c in enumerate(deck) if not c.is_land])
+    costs = dict.fromkeys(names, 0)
+    for i in range(min(run.n, SHARE_GAMES)):
+        for k in watch.game(lambda: game_row(run, deck, commander,
+                                             5000 + i))[1]:
+            costs[names[k]] += 1
+    mine = set(share_of(costs, run.part))
     return [n for n in todo if n in mine]
 
 
-def longest_first(run, todo, reads) -> list:
-    """`todo` with the cards that play the most games first.
+def ablation_stream(run, todo, procs, store=False):
+    """Yield None after each chunk of games, then (BASELINE_KEY,
+    `baseline_record`), then (card, {horizon: {metric: (diff, ci)}}) for each
+    of `todo` (of its share of them, with `run.part`). Breaking out of this
+    generator closes the pool.
 
-    The pool hands out one card at a time in this order, so a heavy card
-    dispatched last runs alone while the other workers sit idle; longest
-    first, the run ends on the light ones. A card plays between a few
-    hundred and all N games, so the difference is minutes on a slow deck.
-    The ORDER CHANGES NO NUMBER: each card is a deterministic function of
-    the deck and the seeds, and the cache is written in deck order (`main`).
-    Ties keep deck order. Without the skip's read masks every card plays
-    every game, and the order is left as it is."""
-    if reads is None or len(todo) < 2:
-        return list(todo)
-    deck, _ = build_pending(run.deck)
-    cost = {n: games_to_play(run, deck, reads, n) for n in todo}
-    return sorted(todo, key=lambda n: -cost[n])
+    `store` (`main` passes it): keep each finished chunk on disk, and start
+    from the ones there if they are this run's and replay (§0z280)."""
+    names = in_share(run, todo)
+    store = store and store_enabled()
+    key = store_key(run, names) if store else None
+    done = load_chunks(run, key) if store else {}
+    if done:
+        check_store(run, done)
+        print(f"  {len(done)} chunks of games read from {store_path(run)} "
+              f"(§0z280)", file=sys.stderr)
+    want = [c for c in _chunks(run.n, CHUNK_GAMES) if c[0] not in done]
+
+    def keep(results):
+        for lo, chunk in results:
+            done[lo] = chunk
+            if store:
+                save_chunk(run, key, lo, chunk)
+            yield None
+    if procs == 1:
+        if want:
+            _worker_init(run, names)
+        yield from keep(map(_play_chunk, want))
+    elif want:
+        with Pool(min(procs, len(want)), initializer=_worker_init,
+                  initargs=(run, names)) as pool:
+            yield from keep(pool.imap_unordered(_play_chunk, want))
+    parts = [done[lo] for lo, _ in _chunks(run.n, CHUNK_GAMES)]
+    if len(parts) * CHUNK_GAMES < run.n:
+        raise RuntimeError("chunks of games are missing")
+    fell = sum(int(c["fell"]) for c in parts)
+    if fell:
+        print(f"  {fell} watched game(s) raised and were played whole "
+              f"(`tools.replay`)", file=sys.stderr)
+    rows = np.concatenate([c["base"] for c in parts])
+    baseline = as_columns(run, rows)
+    yield BASELINE_KEY, baseline_record(baseline)
+    for name in names:
+        mine = rows.copy()
+        for c in parts:
+            if f"i|{name}" in c:
+                mine[c[f"i|{name}"]] = c[f"r|{name}"]
+        drop = as_columns(run, mine)
+        yield name, {str(t): paired(run, baseline[t], drop[t])
+                     for t in run.horizons}
 
 
 def known_names(deck_name, deck):
@@ -994,35 +825,36 @@ def main(argv=None):
         print(f"  {len(todo)} card(s) to measure on {procs} process(es)",
               file=sys.stderr)
         stream = ablation_stream(run, todo, procs, store=True)
-        cut = False
+        cut, chunks = False, 0
         try:
-            for name, cell in stream:
-                results[name] = cell
-                if name == BASELINE_KEY:   # recorded with the first card's save
+            for got in stream:
+                if got is None:                 # one more chunk of games
+                    chunks += 1
+                    if chunks % 40 == 0:
+                        print(f"  {chunks * CHUNK_GAMES} games of {run.n} in "
+                              f"{(time.time() - t0) / 60:.0f} min",
+                              file=sys.stderr, flush=True)
+                    if time.time() - t0 > budget:
+                        cut = True
+                        break
                     continue
+                results[got[0]] = got[1]
+            if not cut:
                 save()
-                print(f"  done {len(results) - (BASELINE_KEY in results)}/"
-                      f"{len(nonlands)}: {name}", file=sys.stderr)
-                if time.time() - t0 > budget:
-                    cut = True
-                    break
         finally:
             stream.close()             # shuts the pools down on the way out
     if run.part and (not todo or not cut):
         # The stream ran out: this share is measured. Its rows are no table;
         # `cache_manifest --merge-shards` makes the one cache out of the parts.
-        drop_baseline_store(run)
+        drop_store(run)
         rows = len(results) - (BASELINE_KEY in results)
         print(f"PART {run.part[0]}/{run.part[1]} COMPLETE: {rows} of "
               f"{len(nonlands)} cards")
         return
-    remaining = [n for n in nonlands if n not in results]
-    if not remaining:
-        drop_baseline_store(run)       # its table is complete (§0z280)
-    if remaining:
-        print(f"\n{len(remaining)} cards still to do — rerun to resume.",
-              file=sys.stderr)
+    if [n for n in nonlands if n not in results]:
+        print("\ngames still to play — rerun to resume.", file=sys.stderr)
         return
+    drop_store(run)                    # its table is complete (§0z280)
     sys.stdout.write(render_table(run, results, nonlands, partly))
 
 
