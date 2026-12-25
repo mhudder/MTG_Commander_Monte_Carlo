@@ -141,7 +141,8 @@ Chaos Warp                            +1.09+-0.12         +1.11+-0.16        +0.
       good: first a card of a combo that is most of the way there, else its
       engine, permanent or creature; it is held until such a card is out, and an
       instant answers a combo as it goes off. A plain body is never worth the card
-      (measured, §0z371). The permanent the revealed card may put onto the
+      (measured, §0z371). What its text gives the victim, a land, a token or life,
+      it gets (§0z241, §0z382). The permanent the revealed card may put onto the
       battlefield is NOT charged: a ceiling.
 Cyclonic Rift                         +0.77+-0.12         +0.96+-0.17        +0.0135+-0.0035      both
       MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
@@ -149,8 +150,9 @@ Cyclonic Rift                         +0.77+-0.12         +0.96+-0.17        +0.
       good: first a card of a combo that is most of the way there, else its
       engine, permanent or creature; it is held until such a card is out, and an
       instant answers a combo as it goes off. A plain body is never worth the card
-      (measured, §0z371). Its overload ({6}{U}, every nonland permanent) is never
-      cast.
+      (measured, §0z371). What its text gives the victim, a land, a token or life,
+      it gets (§0z241, §0z382). Its overload ({6}{U}, every nonland permanent) is
+      never cast.
 Sanctum Weaver                        +0.95+-0.19         +0.86+-0.23        +0.0129+-0.0045      both
       PARTLY: X mana of the colour the hand wants more of; what the payment that
       taps it does not spend is lost, where a pilot floats it for the next spell.
@@ -161,7 +163,8 @@ Beast Within                          +0.96+-0.12         +0.92+-0.15        +0.
       good: first a card of a combo that is most of the way there, else its
       engine, permanent or creature; it is held until such a card is out, and an
       instant answers a combo as it goes off. A plain body is never worth the card
-      (measured, §0z371). Its controller gets the 3/3 Beast (§0z347).
+      (measured, §0z371). What its text gives the victim, a land, a token or life,
+      it gets (§0z241, §0z382). Its controller gets the 3/3 Beast (§0z347).
 Arcane Denial                         +0.86+-0.13         +0.70+-0.16        +0.0108+-0.0033      both
       MODELLED (§0z134; the default pod since §0z140): cast on the pod's turn from
       mana held up, against its removal, its wraths and its wins, at its real cost

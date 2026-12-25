@@ -140,7 +140,8 @@ Krosan Grip                           +0.52+-0.31         +0.55+-0.51        +0.
       good: first a card of a combo that is most of the way there, else its
       engine, permanent or creature; it is held until such a card is out, and an
       instant answers a combo as it goes off. A plain body is never worth the card
-      (measured, §0z371).
+      (measured, §0z371). What its text gives the victim, a land, a token or life,
+      it gets (§0z241, §0z382).
 Greater Good                          +0.62+-0.38         +0.78+-0.44        +0.0067+-0.0025      both
       MODELLED since §0z345 (a row measured before it is a blank): in response to
       removal, a doomed creature of power 4 or more is sacrificed for its power in
@@ -159,7 +160,8 @@ Terastodon                            +0.47+-0.32         +0.67+-0.84        +0.
       good: first a card of a combo that is most of the way there, else its
       engine, permanent or creature; it is held until such a card is out, and an
       instant answers a combo as it goes off. A plain body is never worth the card
-      (measured, §0z371).
+      (measured, §0z371). What its text gives the victim, a land, a token or life,
+      it gets (§0z241, §0z382).
 Crop Rotation                         +0.86+-0.33         +2.11+-1.86        +0.0063+-0.0035      both
       MODELLED: a tapped land sacrificed (a land death: the graveyard, Titania)
       for `land_rank`'s land onto the battlefield, a fetch cracked at once -- two
@@ -172,16 +174,17 @@ Beast Within                          -0.66+-2.18         +0.20+-0.69        +0.
       good: first a card of a combo that is most of the way there, else its
       engine, permanent or creature; it is held until such a card is out, and an
       instant answers a combo as it goes off. A plain body is never worth the card
-      (measured, §0z371).
+      (measured, §0z371). What its text gives the victim, a land, a token or life,
+      it gets (§0z241, §0z382).
+Hall of Gemstone                      +0.31+-0.20         -1.24+-1.95        +0.0021+-0.0024        --
+      MODELLED (§0z382): each player's lands make one colour in each turn: green
+      in yours, so the pod's lands cannot pay for a blue or white instant then,
+      and in an opponent's the colour that casts the most of its hand. Colourless
+      mana, rocks, creatures and Treasures are not changed. An ability's cost has
+      no colour in this model: a floor.
 Storm Cauldron                        +0.33+-0.17         -0.35+-1.38        -0.0005+-0.0027        --
       MODELLED (§0z135): your extra land drop, and every land tapped for mana
       returning to hand to be replayed by the drops left -- one more mana and one
       more landfall a drop. NOT: the pod's half (their lands bounce too and they
       get the drop), which slows them -- a floor. Pilot rules: token lands and
       Ashaya creature-lands are not tapped under it.
-
-====================================================================================
-MODEL-BLIND — a low score is evidence about the MODEL, not the card
-====================================================================================
-card                                    damage T10          damage T20             win rate    signal
-Hall of Gemstone                      +0.31+-0.20         -1.24+-1.95        +0.0021+-0.0024        --

@@ -21,6 +21,7 @@ from __future__ import annotations
 from edhmc.decks._evasion import DEFENDER
 from edhmc.decks._evasion import FLYING_TOKENS
 from edhmc import opponents as OPP
+from edhmc import pod_yokes as YO
 from typing import Optional
 import random
 
@@ -131,6 +132,7 @@ class Game(BaseGame):
         self.noncreature_cast_this_turn = False
         self.boulders: list = []
         self.myriad_copies: list = []
+        self.lignified: list = []           # the Auras on something, §0z382
 
     # -- library ops ---------------------------------------------------------
 
@@ -349,6 +351,7 @@ class Game(BaseGame):
         rendmaw's two "at the beginning of EACH upkeep" cards, each copy in
         board order as `upkeep` takes them (§0z185, `rendmaw_seat_upkeeps`).
         A token made here is summoning-sick until your untap step."""
+        YO.lignify_check(self)
         if not rendmaw_seat_upkeeps(self):
             return
         for p in list(self.board):
@@ -566,6 +569,7 @@ class Game(BaseGame):
                 self.m["erebos_creature_turns"] += 1
 
     def turn_upkeep(self):
+        YO.lignify_check(self)
         upkeep(self)
         empty_mana_pool(self)           # Davvol's {B} does not survive a step
 
@@ -592,6 +596,7 @@ class Game(BaseGame):
         empty_mana_pool(self)
 
     def turn_main2(self):
+        YO.lignify_check(self)
         activations(self)               # Skullclamp, Idol, sac outlets
         EN.play_land(self)              # second drop (Dryad) once we know our needs
         main_phase(self)                # deploy the rest postcombat
@@ -1386,6 +1391,12 @@ def main_phase(g: Game, precombat: bool = False):
             # so the free one stays bit-identical to every table before §0z70.
             if not main_phase_may_cast(g, c):
                 continue
+            # NO TARGET, NO CAST (601.2c, §0z382): both resolved as blanks.
+            if c.name == "Reap" and len(reap_picks(g)) < g.cfg.get(
+                    "reap_min", 1):
+                continue
+            if c.name == "Lignify" and YO.lignify_target(g) is None:
+                continue
             if (c.name == "The Meathook Massacre"
                     and g.cfg.get("meathook_x", True)):            # §0z248, ON
                 # ITEM 45: its X chosen, and its ETB modelled on both sides
@@ -1476,6 +1487,11 @@ def main_phase(g: Game, precombat: bool = False):
         if alt_tag == "impending":
             # enters as a noncreature enchantment; the body arrives later
             g.m["impending_casts"] += 1
+        if card.name == "Reap":
+            for c in reap_picks(g):
+                EN.remove_card(g.graveyard, c)
+                g.hand.append(c)
+                g.m["reaped"] += 1
         if card.script == "repast":
             # Revitalizing Repast: "put a +1/+1 counter on target creature. It
             # gains indestructible until end of turn." The counter is permanent
@@ -1502,6 +1518,9 @@ def main_phase(g: Game, precombat: bool = False):
                   and g.cfg.get("battlefield_creature_types", True)):
                 perm.impending = NEVER
             EN.enter_loyalty(perm)          # Thomil (§0z74); no-op otherwise
+            if card.name == "Lignify" and not YO.lignify(g, perm):
+                g.graveyard.append(card)    # no target left, or its ward
+                continue
             if alt_tag == "escape":
                 # "This creature escapes with two +1/+1 counters on it."
                 perm.counters += EN.plus_counters(g, 2)
@@ -1512,6 +1531,32 @@ def main_phase(g: Game, precombat: bool = False):
                 meathook_etb(g, card, xs[id(card)])
         else:
             g.graveyard.append(card)
+
+
+def black_permanents(g, o) -> int:
+    """Opponent `o`'s black permanents: its creatures, its other permanents,
+    and the black Birds Rendmaw gave it."""
+    return (sum(b.black for b in OPP.pod_bodies(g, o))
+            + sum(p.card is not None and "B" in p.card.quality
+                  for p in o.perms) + int(o.goaded_birds + 1e-9))
+
+
+def reap_picks(g) -> list:
+    """REAP (§0z382; Scryfall 2026-12-25): "Return up to X target cards from
+    your graveyard to your hand, where X is the number of black permanents
+    target opponent controls as you cast this spell." The opponent with the
+    most, and the cards a tutor would take, best first. Reap itself is on the
+    stack, not in the graveyard. `reap_min`: how many make it worth casting."""
+    x = max((black_permanents(g, o) for o in OPP.living(g)), default=0)
+    pool = [c for c in g.graveyard if not c.is_land]
+    out = []
+    while pool and len(out) < x:
+        best = EN.want_best(g, pool)
+        if best is None:
+            break
+        EN.remove_card(pool, best)
+        out.append(best)
+    return out
 
 
 def meathook_x_ok(g, x) -> bool:
@@ -2374,12 +2419,11 @@ def deathreap_end_step(g, opp_index=None) -> None:
     death at the table since the last end step: yours, and the pod's bodies
     -- chump blockers, sweepers, edicts, the pod's wraths.
 
-    WHAT IS STILL A KNOB. The pod killing its OWN creatures -- their combat
-    and their removal on each other -- is not modelled (§4), so on an
-    opponent's turn with no modelled death the old `opp_death_rate` roll
-    stands in for it. That overstates a little (it is the TOTAL rate, now
-    added to events), and it is why the card is PARTLY MODELLED, not
-    evaluated."""
+    Each a death the game made (§0z382): the pod killing its own creatures
+    -- their combat, their removal and wraths on each other -- is heard like
+    any other since they are cards (§0z200, §0z348). A roll at 0.55 stood in
+    for those on a quiet turn until then and drew a third of the card's
+    draws."""
     if (opp_index is not None and OPP.pod_turn(g) < 3
             and (g.has("Deathreap Ritual") or g.table_deaths != g.deaths_mark)):
         g.m["early_end_step_acts"] += 1         # §0z185's reach
@@ -2388,9 +2432,6 @@ def deathreap_end_step(g, opp_index=None) -> None:
         return
     died = g.table_deaths > g.deaths_mark
     g.deaths_mark = g.table_deaths
-    if not died and opp_index is not None:
-        died = (EN.crn_random(g, f"deathreap{opp_index}")
-                < g.cfg.get("opp_death_rate", 0.55))
     if died and EN.draw_is_safe(g, 1):
         before = g.m["cards_drawn"]
         g.draw(1)

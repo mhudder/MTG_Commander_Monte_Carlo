@@ -55,6 +55,20 @@ def give(g, who, card, power=0, n=1) -> None:
             to_rival(g, who, what, k, e)
 
 
+_LIFE = {}
+
+
+def life_for(g, name, thing=None) -> float:
+    """The life your card `name` gives whoever controlled what it took: "Its
+    controller gains life equal to its power" (Swords to Plowshares, §0z382),
+    by the pod census's own reading of the same card."""
+    if not _LIFE:
+        _LIFE.update({c.name: e[1] for c in _pd().cards()
+                      for e in c.effects.get("gift", ()) if e[0] == "life"})
+    n = _LIFE.get(name, 0)
+    return float(max(0, power_of(g, thing)) if n == POWER else n)
+
+
 def to_rival(g, o, what, n, e) -> None:
     PD = _pd()
     if what == "token":

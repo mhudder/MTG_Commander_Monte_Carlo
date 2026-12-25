@@ -175,6 +175,9 @@ class LoreholdGame(BaseGame):
         self.dv_fired_this_turn = False
         self.monument_used = set()
         self.last_paid = 0
+        # The mana values of the spells cast this turn (Call Forth the
+        # Tempest, §0z382) and which turn that is.
+        self.mv_cast, self.mv_cast_turn = 0.0, None
         self.tutor_log = []
         # Sensei's Divining Top (item 24 change 4): the ids of the top three
         # as the pilot last ordered them, so a spin is not paid again for
@@ -459,6 +462,14 @@ class LoreholdGame(BaseGame):
             if late_land_drop(g):          # a land drawn in main 1, §0z182
                 main_phase(g, reserve=reserve_for(g))
         empty_pool(g, "main1")             # the end of main phase 1
+
+    def draw(self, n=1):
+        _draw_into_hand(self, n)
+
+    def top_wants_land(self) -> bool:
+        """With Lorehold out the next draw is a miracle window, and Top would
+        be the card in it."""
+        return not self.commander_cast
 
     def turn_combat(self):
         g = self
@@ -1071,7 +1082,7 @@ def sort_top_three(g, off_turn=False):
     pay a miracle after it (`1 + miracle_need`), since the order is a
     miracle order. A spin is SKIPPED, unpaid, when the top three are the
     cards the pilot already ordered (`top_known`): you know them. The {T}
-    draw ability is not modelled (a floor). `lorehold_top_cost=0` restores
+    draw ability is `engine.top_for`'s (§0z382). `lorehold_top_cost=0` restores
     the free sort exactly.
 
     THE PILOT'S TWO TOP DECISIONS, switches since §0z164 (the defaults are
@@ -1160,8 +1171,40 @@ def verge_rangers_filter(g):
 # Miracle window
 # ---------------------------------------------------------------------------
 
-def miracle_window(g, off_turn=False):
-    """Draw the first card of a turn and try to miracle it.
+def top_miracle(g) -> bool:
+    """AN OPPONENT'S UPKEEP WITH NO HAND TO RUMMAGE (§0z382): Sensei's
+    Divining Top's own draw is that turn's first, so a miracle window. Only
+    when the card on top is known to be a miracle this window can pay for:
+    Top goes on the library after it and is the next draw."""
+    if g.hand or EN.top_for(g, "miracle") is None:
+        return False
+    sort_top_three(g, off_turn=True)
+    card = EN.top_card_known(g)
+    if (card is None or miracle_value(g, card) <= 0
+            or not pilot_may_cast(g, card)
+            or miracle_need(g, card) > g.float_mana + g.treasures):
+        return False
+    top = EN.top_for(g, "miracle")
+    top.tapped = True
+    new_turn_flags(g)
+    g.m["top_taps"] += 1
+    g.m["top_taps_miracle"] += 1
+    miracle_window(g, off_turn=True, top=top)
+    return True
+
+
+def new_turn_flags(g) -> None:
+    """An opponent's turn is a new turn: the once-a-turn triggers reset."""
+    g.monument_used = set()          # a new turn = the modes reset
+    g.spells_this_turn = 0
+    g.noncreature_this_turn = 0
+    g.bombardment_fired_this_turn = False   # a new turn = a new trigger
+    g.dv_fired_this_turn = False
+
+
+def miracle_window(g, off_turn=False, top=None):
+    """Draw the first card of a turn and try to miracle it. `top`: the
+    Divining Top whose ability is the draw, on top of the library next.
 
     Returns (card_drawn, was_miracled) so callers can trace whether the card
     they deliberately put on top is the one that got cast.
@@ -1169,6 +1212,8 @@ def miracle_window(g, off_turn=False):
     sort_top_three(g, off_turn=off_turn)
     verge_rangers_filter(g)
     card = g.draw_card()
+    if top is not None:
+        EN.top_goes_up(g, top)
     if card is None:
         return None, False
     g.m["miracle_windows"] += 1
@@ -1753,6 +1798,11 @@ def apply_spell_effects(g, card, is_copy=False, was_cast=True,
                         from_hand=False):
     """The on-resolution half of a spell: damage, tokens, treasures, draw."""
     sc = card.script
+    if was_cast:
+        note_cast(g, card.free_mv if is_copy or not g.last_paid else card.mv)
+        cascades(g, card)
+    if card.name == "Call Forth the Tempest":
+        tempest(g, card.free_mv if was_cast else 0)
     if card.name == "Gamble":
         gamble(g)
     if sc in ("treasures", "draw2_treasure"):
@@ -2006,6 +2056,74 @@ def apply_spell_effects(g, card, is_copy=False, was_cast=True,
     deal_pod_damage(g, card.pod_damage, hits=1, spell=True)
     if is_copy and was_cast:
         on_cast_triggers(g, card, is_copy=True)
+
+
+def note_cast(g, mv) -> None:
+    """You cast a spell of this mana value, this turn: yours or an
+    opponent's, an extra turn being another."""
+    now = (g.turn, getattr(g, "pod_seat", None), g.m["extra_turns_taken"])
+    if g.mv_cast_turn != now:
+        g.mv_cast_turn, g.mv_cast = now, 0.0
+    g.mv_cast += mv
+
+
+def cascades(g, card) -> None:
+    """CALL FORTH THE TEMPEST (§0z382; Scryfall 2026-12-25): "Cascade,
+    cascade". Each triggers on the CAST and resolves before the spell, so a
+    countered one still cascades and what it finds counts for the damage."""
+    if card.name != "Call Forth the Tempest":
+        return
+    paid = g.last_paid
+    for _ in range(2):
+        if g.result is None:
+            cascade(g, card.free_mv)
+    g.last_paid = paid
+
+
+def cascade(g, mv) -> None:
+    """702.85a: exile from the top until a nonland card of LESSER mana value;
+    you may cast it free if the spell is lesser too; the rest go to the
+    bottom (in order, as `discover`'s do)."""
+    exiled, hit = [], None
+    while g.library:
+        c = g.library.pop()
+        if not c.is_land and c.free_mv < mv:
+            hit = c
+            break
+        exiled.append(c)
+    if hit is not None and not pilot_may_cast(g, hit):
+        exiled.append(hit)
+        hit = None
+        g.m["cascade_declined"] += 1
+    g.library[0:0] = exiled
+    if hit is None:
+        return
+    g.m["free_casts"] += 1
+    g.m["cascade_casts"] += 1
+    g.m["cascade_mv"] += hit.free_mv
+    cast_free(g, hit)
+
+
+def tempest(g, own) -> None:
+    """"Call Forth the Tempest deals damage to each creature your opponents
+    control equal to the total mana value of other spells you've cast this
+    turn." `own`: its own mana value, when it is one of them."""
+    note_cast(g, 0.0)
+    n = g.mv_cast - own
+    g.m["tempest_damage"] += n
+    g.m["tempest_pod_killed"] += burn_the_pod(g, n)
+
+
+def burn_the_pod(g, n) -> int:
+    """An instant or sorcery of yours deals `n` to each creature the pod
+    controls (Volcanic Vision, Call Forth the Tempest); returns how many die.
+    Radiant Scrollwielder's lifelink is on all of it."""
+    if n <= 0:
+        return 0
+    scrollwielder_lifelink(g, n * sum(len(OPP.pod_bodies(g, o))
+                                      for o in OPP.living(g)))
+    return sum(OPP.kill_pod_bodies(g, o, lambda b: b.toughness <= n,
+                                   destroy=True) for o in OPP.living(g))
 
 
 def discover(g, x: int):
@@ -2736,6 +2854,8 @@ def countered_cast_triggers(g, card, from_hand=True):
     """
     if not g.cfg.get("cast_triggers_countered", True):
         return
+    note_cast(g, card.mv)
+    cascades(g, card)
     on_cast_triggers(g, card)
     storm_kiln(g, card)
     if from_hand and g.has("Sunbird's Invocation") \
@@ -2862,10 +2982,7 @@ def volcanic_vision(g):
     g.m["vision_returns"] += 1
     g.m["vision_mv"] += best.free_mv
     # THE DAMAGE HALF (item 24, change 1).
-    dmg = best.free_mv
-    for o in OPP.living(g):
-        g.m["vision_pod_killed"] += OPP.kill_pod_bodies(
-            g, o, lambda b: b.toughness <= dmg, destroy=True)
+    g.m["vision_pod_killed"] += burn_the_pod(g, best.free_mv)
 
 
 def regrow_best_spell(g):
@@ -3089,6 +3206,7 @@ def command_beacon(g) -> bool:
     g.spells_this_turn += 1
     pay(g, cost, units)
     g.commander_tax -= 2
+    note_cast(g, g.commander.mv)
     if OPP.countered(g, g.commander, idx):
         g.commander_countered()
         return True
@@ -3129,6 +3247,7 @@ def _main_phase(g, reserve=0):
                 idx = g.spells_this_turn
                 g.spells_this_turn += 1
                 pay(g, ccost, units)
+                note_cast(g, g.commander.mv)
                 if OPP.countered(g, g.commander, idx):
                     g.commander_countered()
                     continue
@@ -3337,6 +3456,8 @@ def rummage_window(g, cross_turn) -> None:
     # with Library of Leng the discarded card can go on top and be drawn
     # straight back, which is library-neutral; the pilot here passes on
     # that too.
+    if not g.hand and top_miracle(g):
+        return
     if not g.hand or not draw_is_safe(g, 1):
         return
     # Discard the worst card (the pick lives in one function, which
@@ -3374,11 +3495,7 @@ def rummage_window(g, cross_turn) -> None:
         g.graveyard.append(worst)
     # Library of Leng redirects where the card goes, but it is still a
     # discard, so Monument to Endurance still triggers either way.
-    g.monument_used = set()          # a new turn = the modes reset
-    g.spells_this_turn = 0
-    g.noncreature_this_turn = 0
-    g.bombardment_fired_this_turn = False   # a new turn = a new trigger
-    g.dv_fired_this_turn = False
+    new_turn_flags(g)
     # A free top-setter can be used before EACH draw event, and Lorehold's
     # rummage supplies three extra ones per round on opponents' turns.
     # BUG FIXED 2026-09-05. `set_top` was called unconditionally, and it

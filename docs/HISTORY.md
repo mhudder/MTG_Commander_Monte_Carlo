@@ -4582,3 +4582,12 @@ Rebuild: item 68. The queue item, as it stood:
     - **Whether a ward can be paid is asked at an average spell's cost** (3 mana,
       `_removal.SPOT_SPELL_MV`, `opponents.ward_payable`), not at the cost of the card in
       its hand: a one-mana answer is held back when it could have paid.
+
+## 2026-12-25: the owner's items 1-6 (§0z382)
+
+The owner, after an engine review: "Go ahead with items 1-6, and just to confirm the top full
+text reads draw a card and put Sensei's Divining Top on top of it's owners library." Opponents
+vote for themselves; Top draws and is the next card drawn; six cards that did nothing work;
+Deathreap's invented deaths and Swords' missing life are fixed. Lorehold gains 4 points, all
+from Call Forth the Tempest. Not approved and not built: a target rule for the pod's attacks
+by threat. The rebuild is still item 68, the owner's call.

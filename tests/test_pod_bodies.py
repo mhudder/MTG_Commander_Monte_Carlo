@@ -314,7 +314,7 @@ def run_cases():
           (0.0, 4, 2))
 
     reap = find(RM, "Deathreap Ritual")
-    g = rgame(opp_death_rate=0.0)
+    g = rgame()
     put(g, reap)
     o = g.opponents[0]
     g.deaths_mark = g.table_deaths

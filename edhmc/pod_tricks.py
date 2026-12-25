@@ -261,6 +261,8 @@ def pitch(g, o, card):
     the ones it misses least."""
     e = next((e for e in card.statics if e[0] == "free"
               and e[1] != "commander"), None)
+    if o.yoke == "attack":                          # Angelic Arbiter, §0z382
+        return None
     if e is None or not has(o, "pod_free_spells") or o.life <= e[3] + 5 or (
             e[1] == "notmine" and OPP.on_own_turn(g, o)):
         return None

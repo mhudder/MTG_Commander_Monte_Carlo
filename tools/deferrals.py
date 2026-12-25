@@ -101,6 +101,14 @@ CLASSES: dict[str, tuple[str, str]] = {
     "rendmaw.main_phase | not main_phase_may_cast(g, c)": (
         "ROUTED", "Village Rites is cast by its sacrifice outlet, which pays "
         "its creature (§0z73)"),
+    "rendmaw.main_phase | c.name == 'Reap' and len(reap_picks(g)) < g.cfg.get('reap_min', 1)": (
+        "WASTE_GUARD", "Reap with nothing to return, or no black permanent to "
+        "count (§0z382)"),
+    "rendmaw.main_phase | c.name == 'Lignify' and YO.lignify_target(g) is None": (
+        "NOT_A_CHOICE", "an Aura with no creature to enchant (601.2c, "
+        "§0z382)"),
+    "tivit.main_phase | c.name == 'Trap the Trespassers' and YO.trap_pick(g) is None": (
+        "WASTE_GUARD", "no attacker of the pod's to stun (§0z382)"),
     # --- karlov -------------------------------------------------------------
     "karlov.main_phase | c.is_land": (
         "NOT_A_CHOICE", "a land is played by the land step"),

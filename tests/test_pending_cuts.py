@@ -78,9 +78,9 @@ def outcome(changes, candidates=()):
         return "refused", str(exc)
 
 
-# AZUSA SINCE §0z140: karlov has no KNOWN_BLIND card left once POD_V4 made
-# its removal live, and the cases need one.
-BLIND_DECK = "azusa"
+# LOREHOLD SINCE §0z382 (azusa from §0z140, karlov before): the cases need a
+# deck with a KNOWN_BLIND card left.
+BLIND_DECK = "lorehold"
 
 
 def a_blind_card():

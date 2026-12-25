@@ -96,10 +96,8 @@ Every gap below UNDERSTATES, so these rows are floors. NEVER CUT ON ONE.
 ====================================================================================
 card                                    damage T10          damage T20             win rate    signal
 Deathreap Ritual                      +0.36+-0.08         +0.62+-0.12        +0.0129+-0.0024      both
-      MODELLED (§0z132; the default pod since §0z140): a card at each of the four
-      end steps in which a creature died, the pod's bodies included. NOT: the pod
-      killing its own creatures, which is the `opp_death_rate` knob -- a judgement
-      on that side.
+      MODELLED: a card at each of the four end steps in which a creature died,
+      anybody's (§0z132, §0z382).
 Hagra Mauling                         +0.54+-0.13         +0.72+-0.17        +0.0113+-0.0029      both
       MODELLED: the back face, Hagra Broodpit (enters tapped, {T}: add {B}),
       played when the engine needs a land. And the front face's 'Destroy target
@@ -110,7 +108,8 @@ Eyeblight's Ending                    +0.40+-0.07         +0.65+-0.12        +0.
       good: first a card of a combo that is most of the way there, else its
       engine, permanent or creature; it is held until such a card is out, and an
       instant answers a combo as it goes off. A plain body is never worth the card
-      (measured, §0z371).
+      (measured, §0z371). What its text gives the victim, a land, a token or life,
+      it gets (§0z241, §0z382).
 Pygmy Kavu                            +0.22+-0.07         +0.35+-0.10        +0.0074+-0.0022      both
       MODELLED (§0z132; the default pod since §0z140): the body, and a card for
       each black creature the pod's bodies hold. Their colour is their card's.
@@ -127,7 +126,8 @@ Beast Within                          +0.28+-0.06         +0.38+-0.11        +0.
       good: first a card of a combo that is most of the way there, else its
       engine, permanent or creature; it is held until such a card is out, and an
       instant answers a combo as it goes off. A plain body is never worth the card
-      (measured, §0z371).
+      (measured, §0z371). What its text gives the victim, a land, a token or life,
+      it gets (§0z241, §0z382).
 Woe Strider                           +0.35+-0.05         +0.52+-0.09        +0.0061+-0.0020      both
       MODELLED: the 3/2 and 'When this creature enters, create a 0/1 white Goat
       creature token' (`script="woe_strider"`, `engine.run_etb`); 'Sacrifice
@@ -142,7 +142,8 @@ Nameless Inversion                    +0.35+-0.07         +0.45+-0.12        +0.
       good: first a card of a combo that is most of the way there, else its
       engine, permanent or creature; it is held until such a card is out, and an
       instant answers a combo as it goes off. A plain body is never worth the card
-      (measured, §0z371).
+      (measured, §0z371). What its text gives the victim, a land, a token or life,
+      it gets (§0z241, §0z382).
 Culling Ritual                        +0.37+-0.07         +0.49+-0.11        +0.0053+-0.0023      both
       SYMMETRIC WIPE. Your half is faithful (destroyed through destroy(),
       honouring indestructible from this card's oracle text, §0z10); the
@@ -156,7 +157,8 @@ Assassin's Trophy                     +0.24+-0.08         +0.37+-0.13        +0.
       good: first a card of a combo that is most of the way there, else its
       engine, permanent or creature; it is held until such a card is out, and an
       instant answers a combo as it goes off. A plain body is never worth the card
-      (measured, §0z371).
+      (measured, §0z371). What its text gives the victim, a land, a token or life,
+      it gets (§0z241, §0z382).
 Bow of Nylea                          +0.33+-0.06         +0.45+-0.10        +0.0049+-0.0021      both
       MODELLED: 'Attacking creatures you control have deathtouch'
       (`opponents.deathtouch_of`) -- worth +0.0004 ±0.0004 at T20, since a chump
@@ -168,15 +170,16 @@ Shigeki, Jukai Visionary              -0.02+-0.07         +0.16+-0.11        +0.
       graveyard' at the end step, while the library holds more than
       `shigeki_min_library`. NOT: Channel -- '{X}{X}{G}{G}, discard: return X
       nonlegendary cards from your graveyard to your hand'. A floor.
+Lignify                               +0.19+-0.06         +0.18+-0.09        +0.0020+-0.0018      both
+      MODELLED (§0z382): the pod's best creature is a 0/4 with no abilities until
+      the Aura leaves, and the Bird it makes as a two-type card. NOT: the +1/+1
+      counters the creature had, which go with its size. A slight ceiling.
 Haywire Mite                          -0.15+-0.09         +0.02+-0.13        +0.0017+-0.0025        --
       MODELLED since §0z347 (a row measured before it is a 1/1 body): {G} and its
       sacrifice exile an artifact or enchantment of the pod's, seen in main phase
       1 or as a combo goes off, and it gives 2 life whenever it dies
       (`mite_policy`).
-
-====================================================================================
-MODEL-BLIND — a low score is evidence about the MODEL, not the card
-====================================================================================
-card                                    damage T10          damage T20             win rate    signal
-Lignify                               +0.19+-0.06         +0.18+-0.09        +0.0020+-0.0018      both
 Reap                                  +0.10+-0.05         +0.11+-0.09        +0.0014+-0.0016       dmg
+      MODELLED (§0z382): X is the most black permanents one opponent controls, the
+      Birds Rendmaw gave it included; the best X cards of your graveyard that are
+      not lands come back. `reap_min`: how many make it worth casting.

@@ -163,36 +163,40 @@ Vindicate                             +0.42+-0.09         +0.80+-0.16        +0.
       good: first a card of a combo that is most of the way there, else its
       engine, permanent or creature; it is held until such a card is out, and an
       instant answers a combo as it goes off. A plain body is never worth the card
-      (measured, §0z371).
+      (measured, §0z371). What its text gives the victim, a land, a token or life,
+      it gets (§0z241, §0z382).
 Utter End                             +0.46+-0.08         +0.59+-0.36        +0.0095+-0.0025      both
       MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
       its text can hit (`opponents.ANSWERS`, derived from the removal census), for
       good: first a card of a combo that is most of the way there, else its
       engine, permanent or creature; it is held until such a card is out, and an
       instant answers a combo as it goes off. A plain body is never worth the card
-      (measured, §0z371).
+      (measured, §0z371). What its text gives the victim, a land, a token or life,
+      it gets (§0z241, §0z382).
 Swords to Plowshares                  +0.38+-0.11         +0.85+-0.17        +0.0094+-0.0028      both
       MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
       its text can hit (`opponents.ANSWERS`, derived from the removal census), for
       good: first a card of a combo that is most of the way there, else its
       engine, permanent or creature; it is held until such a card is out, and an
       instant answers a combo as it goes off. A plain body is never worth the card
-      (measured, §0z371). NOT CHARGED: the life its controller gains -- a ceiling
-      (§0z323).
+      (measured, §0z371). What its text gives the victim, a land, a token or life,
+      it gets (§0z241, §0z382).
 Despark                               +0.41+-0.09         +0.79+-0.17        +0.0089+-0.0028      both
       MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
       its text can hit (`opponents.ANSWERS`, derived from the removal census), for
       good: first a card of a combo that is most of the way there, else its
       engine, permanent or creature; it is held until such a card is out, and an
       instant answers a combo as it goes off. A plain body is never worth the card
-      (measured, §0z371).
+      (measured, §0z371). What its text gives the victim, a land, a token or life,
+      it gets (§0z241, §0z382).
 Mortify                               +0.40+-0.08         +0.71+-0.15        +0.0087+-0.0025      both
       MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
       its text can hit (`opponents.ANSWERS`, derived from the removal census), for
       good: first a card of a combo that is most of the way there, else its
       engine, permanent or creature; it is held until such a card is out, and an
       instant answers a combo as it goes off. A plain body is never worth the card
-      (measured, §0z371).
+      (measured, §0z371). What its text gives the victim, a land, a token or life,
+      it gets (§0z241, §0z382).
 Damn                                  +0.43+-0.09         +0.78+-0.16        +0.0086+-0.0027      both
       SYMMETRIC WIPE, and since POD_V4 is the default (§0z138, §0z140) a SPOT
       ANSWER: priced at {B}{B} against a creature when the wipe gate refuses the
@@ -206,25 +210,26 @@ Malakir Rebirth // Malakir Mire        +0.58+-0.13         +0.81+-0.19        +0
       over indestructible (an edict, damage, -X/-X), one creature saved from a
       wrath, the return tapped and its ETB again. A floor.
 Angelic Arbiter                       +0.41+-0.06         +0.64+-0.10        +0.0080+-0.0021      both
-      MODELLED: the 5/6 flier. NOT: 'Each opponent who cast a spell this turn
-      can't attack; each who attacked can't cast spells'. The pod casts and
-      attacks with real cards now, so it is MODELABLE: which half an opponent
-      gives up is a policy nobody has written. A restriction on the pod only helps
-      you. A floor.
+      MODELLED: the 5/6 flier, and that each opponent's turn is for attacking or
+      for casting (§0z382, `pod_yokes.arbiter`): it attacks when that kills
+      somebody or its ready power beats the mana it could spend
+      (`arbiter_attack_ratio`, a judgement).
 Path to Exile                         +0.27+-0.11         +0.56+-0.18        +0.0057+-0.0029      both
       MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
       its text can hit (`opponents.ANSWERS`, derived from the removal census), for
       good: first a card of a combo that is most of the way there, else its
       engine, permanent or creature; it is held until such a card is out, and an
       instant answers a combo as it goes off. A plain body is never worth the card
-      (measured, §0z371).
+      (measured, §0z371). What its text gives the victim, a land, a token or life,
+      it gets (§0z241, §0z382).
 Generous Gift                         +0.32+-0.09         +0.49+-0.16        +0.0047+-0.0026      both
       MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
       its text can hit (`opponents.ANSWERS`, derived from the removal census), for
       good: first a card of a combo that is most of the way there, else its
       engine, permanent or creature; it is held until such a card is out, and an
       instant answers a combo as it goes off. A plain body is never worth the card
-      (measured, §0z371).
+      (measured, §0z371). What its text gives the victim, a land, a token or life,
+      it gets (§0z241, §0z382).
 Voldaren Bloodcaster // Bloodbat Summoner        +0.45+-0.09         +0.38+-0.14        +0.0031+-0.0023      both
       MODELLED: the flier, and a Blood token when it or another nontoken creature
       you control dies; the transform at five Blood to Bloodbat Summoner, a 3/3
@@ -238,7 +243,8 @@ Anguished Unmaking                    +0.32+-0.09         +0.35+-0.15        +0.
       good: first a card of a combo that is most of the way there, else its
       engine, permanent or creature; it is held until such a card is out, and an
       instant answers a combo as it goes off. A plain body is never worth the card
-      (measured, §0z371).
+      (measured, §0z371). What its text gives the victim, a land, a token or life,
+      it gets (§0z241, §0z382).
 Cartel Aristocrat                     +0.15+-0.07         +0.08+-0.12        -0.0010+-0.0020        --
       MODELLED: 'Sacrifice another creature' -- a free outlet -- and the
       protection against the pod's spot removal aimed at it (§0z261,

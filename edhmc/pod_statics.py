@@ -395,8 +395,7 @@ def untaps(g, o) -> None:
         o.mana_left = max(old, min(o.deck.made, old + sum(
             p.a for p in o.perms if p.role == "mana")))
     if "creatures" in what or "permanents" in what:
-        o.body_tapped = [t if t == OPP.STUNNED else False
-                         for t in o.body_tapped]
+        o.body_tapped = [OPP.unstun(t) for t in o.body_tapped]
     g.m["pod_untapped_mana"] += o.mana_left - old
 
 

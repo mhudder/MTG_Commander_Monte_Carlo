@@ -51,6 +51,7 @@ from edhmc import pod_combats as CB               # §0z365; and this
 from edhmc import pod_razing as RZ                # §0z366; and this
 from edhmc import pod_poison as PO                # §0z367; and this
 from edhmc import pod_gifts as GF                 # §0z368; and this
+from edhmc import pod_yokes as YO                 # §0z382; and this
 from edhmc import timesifter as SIFT              # §0z364; so does this
 
 # Asked of a card's types in one question, not two (`tools.replay`): an instant
@@ -163,6 +164,7 @@ class Opponent:
     # and the Rhystic Study triggers of its own turn, settled at its end
     # step from what it has left over (`settle_pod_taxes`).
     cast_turn: tuple = ()
+    yoke: str = ""          # what Angelic Arbiter leaves it (`pod_yokes`)
     casts: int = 0
     cast_card: object = None           # the card just cast, if it is one
     rhystic_pending: int = 0
@@ -877,7 +879,8 @@ def pod_edict(g) -> int:
     return n
 
 
-def pod_gift(g, o, card_name: str, announce: bool = True) -> None:
+def pod_gift(g, o, card_name: str, announce: bool = True,
+             thing=None) -> None:
     """Your `card_name` resolved against opponent `o`: the mana its text
     hands `o` (`_pod_mana.POD_GIFTS`, generated, §0z241). A basic land is a
     source from its next untap, and at once if untapped on `o`'s own turn;
@@ -886,7 +889,11 @@ def pod_gift(g, o, card_name: str, announce: bool = True) -> None:
     A Treasure gift is a TOKEN the opponent creates: `announce` hands it to the game's `pod_tokens_enter` (tivit's
     Kambal, §0z267); a caller that gives a batch one opponent at a time
     passes False and announces the batch itself. A CREATURE token the text
-    gives (`pod_tokens_given`, §0z347) is given here too."""
+    gives (`pod_tokens_given`, §0z347) is given here too, and the life
+    (`pod_gifts.life_for`, §0z382), which may read `thing`, the creature or
+    permanent the card took."""
+    if o is not None:
+        pod_gain_life(g, o, GF.life_for(g, card_name, thing), "gift_life")
     if card_name not in POD_GIFTS:      # Master of Ceremonies: its caller's
         pod_tokens_given(g, o, card_name, announce=announce)
     gift = POD_GIFTS.get(card_name)
@@ -1429,6 +1436,10 @@ def piece_exiled(g, o, k, name: str) -> None:
     `on_creature_exiled(n)` hook is told (tivit's Soulherder). A piece
     countered on the stack never reaches here -- it was not on the
     battlefield."""
+    held = getattr(g, "exiled_by", None)            # tivit's Trial, §0z382
+    if held is not None and name in held and isinstance(k, PodBody) \
+            and k.card is not None and not k.cmdr:
+        held[name].append((o, k))
     hook = getattr(g, "on_creature_exiled", None)
     if hook is None:
         return
@@ -2430,6 +2441,9 @@ def _spot_at_you(g, rolls, opp, answer, victim=None, source=None) -> None:
             g, [victim], fate):
         g.m["removal_fizzled"] += 1                    # 608.2b, §0z345
         return
+    if _top_saved(g, [victim]):                        # §0z382
+        g.m["removal_fizzled"] += 1
+        return
     power = GF.power_of(g, victim)
     with event_indestructible(g, how == "indestructible"):
         if leaves_by(g, victim, fate):
@@ -2449,6 +2463,11 @@ def leaves_by(g, perm, fate) -> bool:
         return TH.from_you(g, g.event_caster, perm, fate)
     g.m[f"pod_answer_{fate}"] += 1
     return leave_undying(g, perm, fate)
+
+
+def _top_saved(g, doomed) -> bool:
+    from edhmc.engine import top_saved
+    return top_saved(g, doomed)
 
 
 @at_once
@@ -2493,6 +2512,7 @@ def resolve_wrath(g, opp, rolls, fate, boards, yours, spell=True,
         ST.sacrifice_in_response(
             g, [p for p in g.board if is_creature_now(g, p)
                 and not p.card.is_land and yours(p)], fate)
+    _top_saved(g, [p for p in g.board if yours(p)])            # §0z382
     with simultaneous(g), event_indestructible(g, how == "indestructible"):
         doomed = [p for p in g.board if yours(p)]
         if tokens:                       # first: what hears them may die too
@@ -4346,11 +4366,19 @@ def untap_bodies(o, n) -> None:
     """`o`'s untap step (502.3) for its `n` bodies: every one untaps but a
     STUNNED one, which stays tapped and loses the stun (122.1d)."""
     old = o.body_tapped
-    o.body_tapped = [k < len(old) and old[k] == STUNNED for k in range(n)]
+    o.body_tapped = [unstun(old[k]) if k < len(old) else False
+                     for k in range(n)]
 
 
-def stun_body(g, o, k) -> bool:
-    """Tap body k of `o` and keep it tapped through `o`'s next untap step."""
+def unstun(tapped):
+    """What a creature is after something would untap it: a stun counter goes
+    instead (122.1d)."""
+    return tapped - 1 if tapped >= STUNNED else False
+
+
+def stun_body(g, o, k, counters=1) -> bool:
+    """Tap body k of `o` and keep it tapped through `o`'s next untap step, or
+    as many of them as it has `counters`."""
     if not you_block_on(g):
         g.m["stuns_blind"] += 1
         return False
@@ -4359,7 +4387,7 @@ def stun_body(g, o, k) -> bool:
         return False
     if len(o.body_tapped) < n:
         o.body_tapped += [False] * (n - len(o.body_tapped))
-    o.body_tapped[k] = STUNNED
+    o.body_tapped[k] = max(1, int(o.body_tapped[k])) + counters
     g.m["bodies_stunned"] += 1
     return True
 
@@ -6290,6 +6318,7 @@ def _pod_seat_round(g, before_act=None, seats=None, closing=True) -> None:
                 if game_over(g):
                     break
             PD.draw_step(g, i)                                    # 504.1
+            YO.arbiter(g, opp)                                    # §0z382
             PD.main1(g, i)
             if game_over(g):
                 break
@@ -6311,7 +6340,9 @@ def _pod_seat_round(g, before_act=None, seats=None, closing=True) -> None:
             PD.removal(g, i)              # §0z348: from its hand
             if game_over(g):
                 break
-            PD.haste(g, opp)
+            YO.arbiter_gone(g, opp)
+            if opp.yoke != "cast":
+                PD.haste(g, opp)
             if game_over(g):
                 break
             # -- combat ---------------------------------------------------------
@@ -6327,6 +6358,7 @@ def _pod_seat_round(g, before_act=None, seats=None, closing=True) -> None:
             if game_over(g):
                 break
             # -- main phase 2, end step -----------------------------------------
+            YO.arbiter_gone(g, opp, attacked=bool(opp.deck.swung))
             PD.main2(g, opp)
             while CB.another(g, opp, main=True):
                 chip_damage_seat(g, i)
@@ -6338,6 +6370,7 @@ def _pod_seat_round(g, before_act=None, seats=None, closing=True) -> None:
             settle_pod_taxes(g, i)            # §0z246: its end step
             pod_end_step_hook(g, i)
             PD.cleanup(g, opp)
+            opp.yoke = ""
             EV.look(g)                # §0z361: your creatures, life lost
             if game_over(g):
                 break
@@ -6547,6 +6580,9 @@ def chip_damage_seat(g, i) -> None:
     if g.result is not None or pod_turn(g) < first_attack(g):
         return
     if not g.opponents[i].alive:
+        return
+    if g.opponents[i].yoke == "cast":             # Angelic Arbiter, §0z382
+        g.m["arbiter_no_attack"] += 1
         return
     if at_once(KL.overrun)(g, i):                 # §0z363: its attack is its kill
         life_check(g)
@@ -7090,6 +7126,7 @@ def resolve_own_wipe(g, spare_own=False, card=None):
     early = g.cfg.get("wipe_zombies_survive", True)
     g.wipe_modes = PP.modes(g, card)             # one choice, both sides, §0z344
     victims = own_wipe_victims(g, card, paid) if early else None
+    _top_saved(g, victims or ())                 # with it on the stack, §0z382
     TR.brace(g, card)                            # §0z363
     others = wipe_permanents(g, card)
     pod_killed = 0.0

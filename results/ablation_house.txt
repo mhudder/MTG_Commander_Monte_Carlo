@@ -107,7 +107,8 @@ Chaos Warp                            +0.73+-0.10         +1.26+-0.15        +0.
       good: first a card of a combo that is most of the way there, else its
       engine, permanent or creature; it is held until such a card is out, and an
       instant answers a combo as it goes off. A plain body is never worth the card
-      (measured, §0z371). The permanent the revealed card may put onto the
+      (measured, §0z371). What its text gives the victim, a land, a token or life,
+      it gets (§0z241, §0z382). The permanent the revealed card may put onto the
       battlefield is NOT charged: a ceiling.
 Berserker's Frenzy                    +1.03+-0.11         +1.03+-0.13        +0.0114+-0.0029      both
       MODELLED: cast before combat for its roll (two d20, the lower ignored: one
@@ -118,7 +119,8 @@ Generous Gift                         +0.62+-0.10         +1.14+-0.14        +0.
       good: first a card of a combo that is most of the way there, else its
       engine, permanent or creature; it is held until such a card is out, and an
       instant answers a combo as it goes off. A plain body is never worth the card
-      (measured, §0z371). Its controller gets the 3/3 Elephant (§0z347).
+      (measured, §0z371). What its text gives the victim, a land, a token or life,
+      it gets (§0z241, §0z382). Its controller gets the 3/3 Elephant (§0z347).
 Clown Car                             +0.98+-0.11         +0.99+-0.14        +0.0105+-0.0030      both
       MODELLED: X d6 for every land and rock left (`x_min` 2), a Clown Robot per
       odd, a counter per even. NOT: crewing it -- a floor.
@@ -131,8 +133,8 @@ Swords to Plowshares                  +0.45+-0.10         +0.91+-0.13        +0.
       good: first a card of a combo that is most of the way there, else its
       engine, permanent or creature; it is held until such a card is out, and an
       instant answers a combo as it goes off. A plain body is never worth the card
-      (measured, §0z371). NOT CHARGED: the life its controller gains -- a ceiling
-      (§0z323).
+      (measured, §0z371). What its text gives the victim, a land, a token or life,
+      it gets (§0z241, §0z382).
 Professional Face-Breaker             +1.04+-0.11         +1.04+-0.13        +0.0096+-0.0027      both
       MODELLED: menace body, a Treasure when your creatures connect. NOT:
       'Sacrifice a Treasure: exile the top card, play it this turn'.
@@ -158,7 +160,8 @@ Path to Exile                         +0.33+-0.09         +0.76+-0.14        +0.
       good: first a card of a combo that is most of the way there, else its
       engine, permanent or creature; it is held until such a card is out, and an
       instant answers a combo as it goes off. A plain body is never worth the card
-      (measured, §0z371).
+      (measured, §0z371). What its text gives the victim, a land, a token or life,
+      it gets (§0z241, §0z382).
 Wand of Wonder                        +0.52+-0.09         +0.47+-0.12        +0.0064+-0.0028      both
       MODELLED: {4}, {T}: the d20. NOT: the opponents' instants and sorceries it
       casts -- a floor.
@@ -183,7 +186,8 @@ Anguished Unmaking                    +0.54+-0.10         +0.77+-0.15        +0.
       good: first a card of a combo that is most of the way there, else its
       engine, permanent or creature; it is held until such a card is out, and an
       instant answers a combo as it goes off. A plain body is never worth the card
-      (measured, §0z371).
+      (measured, §0z371). What its text gives the victim, a land, a token or life,
+      it gets (§0z241, §0z382).
 
 ====================================================================================
 MODEL-BLIND — a low score is evidence about the MODEL, not the card

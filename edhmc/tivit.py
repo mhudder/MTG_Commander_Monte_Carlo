@@ -65,6 +65,7 @@ from edhmc import engine as EN
 from edhmc import opponents as OPP
 from edhmc import pod_copies as CP
 from edhmc import pod_decks as PD
+from edhmc import pod_yokes as YO
 from edhmc import pod_permanents as PP
 from edhmc import pod_theft as TH
 from edhmc import voting as V
@@ -97,6 +98,7 @@ class TivitGame(BaseGame):
         self.spells_this_turn = 0
         self.extra_turns = 0
         self.illusion_active = False
+        self.exiled_by = {TRIAL: []}    # §0z382, `opponents.piece_exiled`
         self.ephemerate_rebound = 0     # turn on which the rebound copy casts
         self.greaves_on_tivit = False   # §0z216: Greaves attached to Tivit
         self.pile_digging = False       # §0z218: no dig inside a dig
@@ -152,6 +154,10 @@ class TivitGame(BaseGame):
             "test_card_countered": 0,
             # --- the vote ---
             "votes_cast": 0, "dilemmas": 0, "councils": 0, "councils_won": 0,
+            "votes_with_you": 0,        # an opponent's vote that joined yours
+            "judgment_exiled": 0,       # Council's Judgment, everybody's picks
+            "trial_guilty": 0, "trial_returned": 0,      # §0z382
+            "trespassers_stunned": 0,   # Trap the Trespassers' counters
             "offers_taken": 0, "grudge_damage": 0.0, "unity_scrys": 0,
             "illusion_turns": 0,
             # --- the artifact engine ---
@@ -427,11 +433,13 @@ class TivitGame(BaseGame):
         self.tokens_at_start = dict(self.tokens)  # under your control since (§0z273)
 
     def turn_upkeep(self):
+        trial_ends(self)
         upkeep(self)
 
     def turn_draw(self):
         self.draw(1)
         saga_step(self)
+        trial_ends(self)
 
     def turn_main1(self):
         play_land(self)
@@ -1646,6 +1654,8 @@ def main_phase(g):
                 continue
             if OPP.hold_answer(g, c):      # item 24, change 2
                 continue
+            if c.name == "Trap the Trespassers" and YO.trap_pick(g) is None:
+                continue
             # A ONE-SHOT blink with nothing to blink is a wasted card. The
             # permanent blinkers (Soulherder, Teleportation Circle, ...) are
             # engines worth deploying before the commander lands; an instant is
@@ -1773,7 +1783,7 @@ def resolve(g, card):
         _tutor(g, lambda c: c.is_permanent and "Enchantment" in c.types)
     elif s == "plea":
         # Will of the council: an extra turn, or draw three.
-        if V.council(g):
+        if V.council(g, label="plea"):
             g.extra_turns += 1
             g.m["extra_turns"] += 1
         else:
@@ -1815,11 +1825,13 @@ def resolve(g, card):
         # "If sickness gets more votes, creatures your opponents control get
         # -2/-2 until end of turn. If psychosis gets more votes or the vote is
         # tied, each opponent discards two cards." You vote psychosis.
-        if V.council(g, tie_goes_to_you=True):
+        if V.council(g, tie_goes_to_you=True, label="bite"):
             PD.they_discard(g, 2)
         else:
             for o in OPP.living(g):
                 OPP.kill_pod_bodies(g, o, lambda b: b.toughness <= 2)
+    elif card.name == "Trap the Trespassers":
+        YO.trap(g)
     elif s in ("bite", "split_decision", "trial", "councils_judgment"):
         V.council(g)
     elif s == "magister":
@@ -1842,7 +1854,7 @@ def resolve(g, card):
         # permanent enters below, makes that exact rather than approximate.
         #
         # GRACE is each player's, the pod's graveyards too (§0z372).
-        if V.council(g, tie_goes_to_you=True):
+        if V.council(g, tie_goes_to_you=True, label="magister"):
             OPP.resolve_own_wipe(g, card=card)
             g.m["magister_wipes"] += 1
         else:
@@ -1897,7 +1909,7 @@ def resolve(g, card):
         # the vote cast and its result ignored, the best card returned.
         mine, against = V.council_votes(g)
         g.m["councils_won"] += int(mine > against)
-        V._vote_payoffs(g, against)
+        V._vote_payoffs(g, g.voted_against)
         pool = [c for c in g.graveyard
                 if c.types & {"Artifact", "Creature", "Enchantment"}]
         if pool:
@@ -2028,15 +2040,17 @@ def tyrants_choice(g) -> None:
     took the 4 life."""
     mine, theirs = V.my_votes(g), OPP.living(g)
     if V.vote_control(g):
-        death = 0
+        deaths = []
     else:
-        death = sum(1 for o in theirs if o.creatures >= 1)
+        deaths = [o for o in theirs if o.creatures >= 1]
+    death = len(deaths)
     torture = mine + len(theirs) - death
     g.m["votes_cast"] += torture + death
     g.m["councils"] += 1
     won = torture >= death                   # a tie is torture
     g.m["councils_won"] += int(won)
-    V._vote_payoffs(g, death)
+    g.m["votes_with_you"] += len(theirs) - death
+    V._vote_payoffs(g, deaths)
     if won:
         g.deal_pod_damage(4.0 * OPP.pod_size(g))
         return
@@ -2066,8 +2080,8 @@ def _chapter_by_cast(g, perm):
 def _chapter_exile(g, perm):
     """Trial of a Time Lord II and III (§0z372): "Exile target nontoken
     creature an opponent controls until this Saga leaves the battlefield".
-    It costs no card, so any creature will do. That they come back when a
-    vote of innocent ends it is not modelled: a small ceiling."""
+    It costs no card, so any creature will do. What it holds is on
+    `g.exiled_by` (`trial_ends`)."""
     if OPP.pod_threats_on(g):
         OPP.answer_pieces(g, perm.card.name, OPP.ANSWERS[perm.card.name],
                           anything=True)
@@ -2077,9 +2091,33 @@ def _chapter_vote(g, perm):
     """A voting chapter: Vault 11 II and III, Trial of a Time Lord IV."""
     if perm.card.name in OPP.VOTE_ANSWERS and OPP.vote_answers_on(g):
         V.dilemma_vault(g, perm.card.name)       # §0z138
-    else:
-        V.council(g)
+    elif V.council(g, label="trial"):
+        # "If guilty gets more votes, the owner of each card exiled with this
+        # Saga puts that card on the bottom of their library."
+        held, g.exiled_by[TRIAL] = g.exiled_by[TRIAL], []
+        for o, body in held:
+            if o.alive:
+                PD.put(g, o, body.card, "library")
+                g.m["trial_guilty"] += 1
     g.m["saga_votes"] += 1
+
+
+TRIAL = "Trial of a Time Lord"
+
+
+def trial_ends(g) -> None:
+    """TRIAL OF A TIME LORD left the battlefield, by its own end or an answer:
+    what it still holds comes back under its owner's control (§0z382; "until
+    this Saga leaves the battlefield", 610.3). Asked whenever a turn reaches
+    its upkeep and after the chapters: the return is that much late when an
+    opponent destroyed it. A commander went to the command zone (903.9a) and
+    is not held."""
+    if g.exiled_by[TRIAL] and not g.has(TRIAL):
+        held, g.exiled_by[TRIAL] = g.exiled_by[TRIAL], []
+        for o, body in held:
+            if o.alive and g.result is None:
+                g.m["trial_returned"] += 1
+                PD.enter(g, o, body.card)
 
 
 TIVIT_CHAPTERS = {
@@ -2350,7 +2388,7 @@ def upkeep(g):
         # Will of the council: draw, or sacrifice it and destroy all nonland
         # permanents. Ties go to HOMAGE, the draw -- which is the mode you
         # want, so this is one of the few councils where a tie is a win.
-        if V.council(g, tie_goes_to_you=True):
+        if V.council(g, tie_goes_to_you=True, label="portal"):
             g.draw(1)
         else:
             coercive_carnage(g)

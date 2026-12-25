@@ -5,7 +5,8 @@ owner, 2026-12-25).
     python -m diagnostics.run_portal_slot 15000 OUTDIR
     python -m diagnostics.run_portal_slot --report OUTDIR [--out=PATH]
 
-BASE is `build_pending("tivit")`; each ARM is that list with the card in
+BASE is `build_pending("tivit")` with Portal in its slot (the ledger has staged
+Tataru Taru there since); each ARM is that list with the card in
 Portal's exact position. Seeds 5000.., T20 with T10 read off the same game, so
 arm minus base is the real swap and arm minus arm is the head-to-head between
 two candidates for one slot (§0e). "declined" is Tataru Taru with
@@ -33,10 +34,14 @@ CHUNK, SEED0, TIMEOUT = 625, 5000, 1800
 
 
 def build(arm):
+    from edhmc.decks import tivit_v1
     from edhmc.experiment import _swap_many
     from edhmc.ledger.tivit import CATALOG
     from edhmc.pending import build_pending
     deck, cmd = build_pending("tivit")
+    if CUT not in {c.name for c in deck}:                # staged since
+        deck = _swap_many(deck, ["Tataru Taru"], [next(
+            c for c in tivit_v1.build()[0] if c.name == CUT)])
     if arm != "base":
         card = CATALOG[1][CARDS["Tataru" if arm == "declined" else arm]]
         deck = _swap_many(deck, [CUT], [card])

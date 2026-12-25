@@ -96,14 +96,14 @@ def run_cases():
 
     g = game("tivit", 6, [under, land("X"), spell("One", 1)],
              extra=["Model of Unity"])
-    V._vote_payoffs(g, 0)
+    V._vote_payoffs(g, [])
     check("D Model of Unity: the land under the top goes to the bottom",
           (names(g.library), g.m["unity_scrys"]),
           (["Land X", "Under", "One"], 1))
 
     g = game("tivit", 6, [under, land("X"), spell("One", 1)],
              extra=["Model of Unity"], unity_scry=False)
-    V._vote_payoffs(g, 0)
+    V._vote_payoffs(g, [])
     check("E unity_scry=False: counted, nothing moves",
           (names(g.library), g.m["unity_scrys"]),
           (["Under", "Land X", "One"], 1))

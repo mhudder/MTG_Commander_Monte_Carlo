@@ -72,7 +72,6 @@ Artist's Talent                       +0.24+-0.23         +0.17+-0.25        +0.
 Dragon's Rage Channeler               +0.33+-0.14         +0.29+-0.16        +0.0027+-0.0026      both
 Soulfire Eruption                     +0.75+-0.13         +0.73+-0.14        +0.0026+-0.0027       dmg
 Mother of Runes                       +0.09+-0.15         +0.00+-0.17        +0.0019+-0.0028        --
-Sensei's Divining Top                 -0.55+-0.25         -0.48+-0.27        +0.0007+-0.0042       dmg
 Faithless Looting                     +0.40+-0.25         +0.35+-0.28        -0.0005+-0.0044       dmg
 
 ====================================================================================
@@ -150,7 +149,8 @@ Chaos Warp                            +0.49+-0.15         +0.70+-0.18        +0.
       good: first a card of a combo that is most of the way there, else its
       engine, permanent or creature; it is held until such a card is out, and an
       instant answers a combo as it goes off. A plain body is never worth the card
-      (measured, §0z371).
+      (measured, §0z371). What its text gives the victim, a land, a token or life,
+      it gets (§0z241, §0z382).
 Enlightened Tutor                     +0.53+-0.23         +0.67+-0.25        +0.0086+-0.0037      both
       MODELLED: an artifact or enchantment from the library put ON TOP
       (`resolve_spell`'s tutor branch), which spends the next draw. NOT: the
@@ -164,8 +164,8 @@ Swords to Plowshares                  +0.49+-0.15         +0.66+-0.18        +0.
       good: first a card of a combo that is most of the way there, else its
       engine, permanent or creature; it is held until such a card is out, and an
       instant answers a combo as it goes off. A plain body is never worth the card
-      (measured, §0z371). NOT CHARGED: the life its controller gains -- a ceiling
-      (§0z323).
+      (measured, §0z371). What its text gives the victim, a land, a token or life,
+      it gets (§0z241, §0z382).
 Ultima                                +0.02+-0.15         +0.60+-0.18        +0.0083+-0.0029      both
       SYMMETRIC WIPE. Your half is faithful (destroyed through destroy(),
       honouring indestructible from this card's oracle text, §0z10); the
@@ -184,7 +184,13 @@ Path to Exile                         +0.29+-0.17         +0.57+-0.20        +0.
       good: first a card of a combo that is most of the way there, else its
       engine, permanent or creature; it is held until such a card is out, and an
       instant answers a combo as it goes off. A plain body is never worth the card
-      (measured, §0z371).
+      (measured, §0z371). What its text gives the victim, a land, a token or life,
+      it gets (§0z241, §0z382).
+Perch Protection                      +0.29+-0.08         +0.43+-0.11        +0.0049+-0.0018      both
+      Held up in `protection_cards` and spent by `try_protect`, which with the
+      gift is faithful: everything phases out. The opponent who threatens least
+      takes the extra turn promised (§0z368). NOT: the four 2/2 flying Birds. A
+      floor.
 Hexing Squelcher                      +0.41+-0.11         +0.34+-0.14        +0.0039+-0.0023      both
       MODELLED: 'This spell can't be countered' and 'Spells you control can't be
       countered' (`opponents.uncounterable`): the table keeps its counterspell for
@@ -197,7 +203,18 @@ Generous Gift                         +0.18+-0.15         +0.22+-0.17        +0.
       good: first a card of a combo that is most of the way there, else its
       engine, permanent or creature; it is held until such a card is out, and an
       instant answers a combo as it goes off. A plain body is never worth the card
-      (measured, §0z371).
+      (measured, §0z371). What its text gives the victim, a land, a token or life,
+      it gets (§0z241, §0z382).
+Call Forth the Tempest                +0.24+-0.06         +0.24+-0.07        +0.0032+-0.0013      both
+      MODELLED (§0z382): both cascades, on the cast, and the damage to each
+      creature of the pod's: the mana value of the turn's other spells, the
+      cascades' included.
+Sensei's Divining Top                 -0.55+-0.25         -0.48+-0.27        +0.0007+-0.0042       dmg
+      MODELLED: '{1}: look at the top three' before each miracle window that could
+      pay for one, and '{T}: draw a card, then put this on top' (§0z382,
+      `top_tap`): in response to its removal, for a land it knows is on top, and
+      as an opponent's turn's first draw with no hand to rummage. Top is then the
+      next draw. NOT: a miracle off the draw its removal provokes. A floor.
 
 ====================================================================================
 MODEL-BLIND — a low score is evidence about the MODEL, not the card
@@ -209,10 +226,4 @@ Sejiri Shelter                        +0.59+-0.22         +0.71+-0.24        +0.
       (§0z118 -- it used to blank a whole wrath). The pod's answer has no colour,
       so 'protection from the color of your choice' always stops it: a ceiling
       against an artifact or same-coloured answer.
-Perch Protection                      +0.29+-0.08         +0.43+-0.11        +0.0049+-0.0018      both
-      Held up in `protection_cards` and spent by `try_protect`, which with the
-      gift is faithful -- everything phases out. But the gift is an opponent's
-      EXTRA TURN, which the pod never takes (overstates), and the four 2/2 flying
-      Birds are never made (understates). Both directions, so not a floor.
 Bolt Bend                             +0.25+-0.10         +0.36+-0.12        +0.0047+-0.0019      both
-Call Forth the Tempest                +0.24+-0.06         +0.24+-0.07        +0.0032+-0.0013      both

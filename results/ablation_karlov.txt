@@ -131,7 +131,8 @@ Return to Dust                        +0.33+-0.08         +0.39+-0.11        +0.
       good: first a card of a combo that is most of the way there, else its
       engine, permanent or creature; it is held until such a card is out, and an
       instant answers a combo as it goes off. A plain body is never worth the card
-      (measured, §0z371).
+      (measured, §0z371). What its text gives the victim, a land, a token or life,
+      it gets (§0z241, §0z382).
 Damnation                             +0.37+-0.09         +0.48+-0.12        +0.0069+-0.0021      both
       SYMMETRIC WIPE. Your half is faithful (destroyed through destroy(),
       honouring indestructible from this card's oracle text, §0z10); the
@@ -160,8 +161,8 @@ Swords to Plowshares                  +0.29+-0.11         +0.50+-0.15        +0.
       good: first a card of a combo that is most of the way there, else its
       engine, permanent or creature; it is held until such a card is out, and an
       instant answers a combo as it goes off. A plain body is never worth the card
-      (measured, §0z371). NOT CHARGED: the life its controller gains -- a ceiling
-      (§0z323).
+      (measured, §0z371). What its text gives the victim, a land, a token or life,
+      it gets (§0z241, §0z382).
 Austere Command                       +0.31+-0.07         +0.40+-0.10        +0.0052+-0.0018      both
       SYMMETRIC WIPE. Your half is faithful (destroyed through destroy(),
       honouring indestructible from this card's oracle text, §0z10); the
@@ -198,21 +199,24 @@ Fracture                              +0.22+-0.09         +0.27+-0.11        +0.
       good: first a card of a combo that is most of the way there, else its
       engine, permanent or creature; it is held until such a card is out, and an
       instant answers a combo as it goes off. A plain body is never worth the card
-      (measured, §0z371).
+      (measured, §0z371). What its text gives the victim, a land, a token or life,
+      it gets (§0z241, §0z382).
 Path to Exile                         +0.25+-0.12         +0.38+-0.15        +0.0038+-0.0024      both
       MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
       its text can hit (`opponents.ANSWERS`, derived from the removal census), for
       good: first a card of a combo that is most of the way there, else its
       engine, permanent or creature; it is held until such a card is out, and an
       instant answers a combo as it goes off. A plain body is never worth the card
-      (measured, §0z371).
+      (measured, §0z371). What its text gives the victim, a land, a token or life,
+      it gets (§0z241, §0z382).
 Anguished Unmaking                    +0.34+-0.09         +0.37+-0.12        +0.0025+-0.0023      both
       MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
       its text can hit (`opponents.ANSWERS`, derived from the removal census), for
       good: first a card of a combo that is most of the way there, else its
       engine, permanent or creature; it is held until such a card is out, and an
       instant answers a combo as it goes off. A plain body is never worth the card
-      (measured, §0z371).
+      (measured, §0z371). What its text gives the victim, a land, a token or life,
+      it gets (§0z241, §0z382).
 Dawn of Hope                          -0.17+-0.09         -0.22+-0.12        -0.0012+-0.0022       dmg
       MODELLED: 'whenever you gain life, you may pay {2}; if you do, draw a card'
       (with the decking guard, §0z323). NOT: '{3}{W}: create a 1/1 white Soldier
@@ -225,5 +229,7 @@ Sensei's Divining Top                 -0.27+-0.15         -0.34+-0.18        -0.
       MODELLED: '{1}: look at the top three, put them back in any order' ONCE A
       TURN before the draw (the owner's policy), paid from mana left up through
       the pod's turn or else in the upkeep, in the shared want order (the missing
-      combo half first). NOT: '{T}: draw a card, then put this on top', and no
-      second spin after a shuffle. A floor.
+      combo half first); and '{T}: draw a card, then put this on top' (§0z382,
+      `top_tap`): in response to its removal, for a land or a castable spell the
+      spin left on top, and past a card the Citadel cannot play. Top is then the
+      next draw and is cast again. NOT: a second spin after a shuffle. A floor.

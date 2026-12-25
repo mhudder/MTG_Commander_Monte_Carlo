@@ -101,6 +101,8 @@ def fits(pool, needs) -> bool:
 
 def can_pay(o, card, mana=None) -> bool:
     """Can `o` cast this card for its cost with `mana` of what it has?"""
+    if o.yoke == "attack":                          # Angelic Arbiter, §0z382
+        return False
     if SX.cost(o, card) > (o.mana_left if mana is None else mana) + 1e-9:
         return False
     return (not o.deck.coloured or not card.needs or SX.free(o, card)

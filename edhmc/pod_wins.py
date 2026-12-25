@@ -522,7 +522,7 @@ def stopped(g, o, combo) -> bool:
                 OPP.remove_threat_piece(g, *pick, OPP.PP.answer_fate(
                     c.name, OPP.ANSWERS[c.name]))
                 OPP.piece_exiled(g, *pick, c.name)
-                OPP.pod_gift(g, o, c.name)
+                OPP.pod_gift(g, o, c.name, thing=pick[1])
             if broken():
                 g.m["pod_wins_stopped_by_you"] += 1
                 return True

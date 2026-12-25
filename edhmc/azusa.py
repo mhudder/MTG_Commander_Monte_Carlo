@@ -146,6 +146,7 @@ from edhmc.decks._evasion import ELF_ELEMENTAL, FOREST, HUMAN, PLANT, LAND_RULES
 from edhmc import opponents as OPP
 from edhmc import pod_decks as PD
 from edhmc import pod_permanents as PP
+from edhmc import pod_yokes as YO
 from edhmc import engine as EN
 
 # TOKENS ARE NOT CARDS, so they are not in the generated FOREST set and cannot
@@ -564,6 +565,7 @@ class AzusaGame(BaseGame):
 
         self.opponents, self.opp_rolls, self.counter_rolls = OPP.make_pod(cfg, seed)
         OPP.init_life(self)
+        self.hall_on = False                         # `pod_yokes.hall`
 
         self.m = Metrics({
             "damage": 0.0, "combat_damage": 0.0,
@@ -3499,6 +3501,7 @@ class AzusaGame(BaseGame):
         of EACH PLAYER'S upkeep" -- one token, at that upkeep, and its
         landfall's floating mana (Lotus Cobra) empties when the step does
         (CR 500.5, `empty_mana_pool`, §0z177)."""
+        YO.hall(self, self.opponents[i])             # Hall of Gemstone, §0z382
         if azusa_seat_upkeeps(self):
             self.verdant_kraken_tokens(1)
             self.empty_mana_pool("pod_upkeep")
@@ -5059,6 +5062,7 @@ class AzusaGame(BaseGame):
         # and YOURS is the one that happens here -- after the untap (so the
         # token that arrives is sick, 302.6) and before the draw. The pod's
         # three are taken where the pod's round is (`after_float`).
+        YO.hall(self)                                # Hall of Gemstone, §0z382
         self.verdant_kraken_tokens(1)
 
     def turn_draw(self):

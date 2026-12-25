@@ -910,7 +910,7 @@ def aims(p, source) -> bool:
 def removal(g, i) -> None:
     """Main phase 1: its wraths, then its spot removal, each a card."""
     o = g.opponents[i]
-    if not o.alive:
+    if not o.alive or o.yoke == "attack":           # Angelic Arbiter, §0z382
         return
     for card in [c for c in o.deck.hand if c.kind == "answer"]:
         a = card.data

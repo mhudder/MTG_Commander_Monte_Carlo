@@ -182,7 +182,7 @@ def run_cases():
            (["Stolen land"], 0, 0, 2, 0), ([], 0, 0, 0, 0),
            ["Stolen Plain"]])
 
-    g, o = table("tivit", living=3)
+    g, o = table("tivit", living=3, opp_vote_policy="adversarial")
     for r in g.opponents:
         T.give(r, PLAIN.body)
     TV.resolve(g, YOURS["Expropriate"])

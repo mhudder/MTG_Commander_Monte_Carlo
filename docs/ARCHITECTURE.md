@@ -130,6 +130,8 @@ Read this before changing code: what else a change touches.
    edhmc/pod_gifts.py     what its cards give their victim; channel lands (§0z368)
    edhmc/pod_wins.py      how it wins: combos, finishers, "you win the game", and
                           who stops it (§0z374); no kill turn is rolled
+   edhmc/pod_yokes.py     your cards that change what a player may do: Lignify,
+                          Hall of Gemstone, Angelic Arbiter, stun counters (§0z382)
    edhmc/timesifter.py    turns out of order: Timesifter's, and an extra turn of
                           yours made on an opponent's turn (§0z364)
    edhmc/pod_theft.py     what it takes control of, and how it comes back (§0z356)

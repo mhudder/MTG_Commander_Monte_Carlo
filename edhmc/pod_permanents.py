@@ -361,13 +361,13 @@ def answered(g, name, reach, anything=False) -> bool:
         PD.take(g, o, p, answer_fate(name, reach), by_you=True)
         OPP.piece_exiled(g, o, p, name)                      # §0z269
         g.m["pod_engines_answered"] += 1
-        OPP.pod_gift(g, o, name)
+        OPP.pod_gift(g, o, name, thing=p)
         return True
     if TR.spared(g, o, p, answer_fate(name, reach), reach.targets):
         return True
     leave(g, o, p, answer_fate(name, reach))
     g.m["pod_perms_answered"] += 1
-    OPP.pod_gift(g, o, name)
+    OPP.pod_gift(g, o, name, thing=p)
     return True
 
 

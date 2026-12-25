@@ -265,8 +265,8 @@ REAL_BOUNCE = OPP.bounce_target
 REAL_KAMBAL = TI_.pod_tokens_enter
 
 
-def gift_and_token(g, o, name, announce=True):
-    REAL_GIFT(g, o, name, announce)
+def gift_and_token(g, o, name, announce=True, thing=None):
+    REAL_GIFT(g, o, name, announce, thing)
     if name in OPP.POD_GIFTS:
         OPP.pod_tokens_given(g, o, name, announce=announce)
 

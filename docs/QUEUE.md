@@ -732,4 +732,5 @@ cloud container has no scipy), `python -m edhmc.pending`, and
 68. **REBUILD THE SEVEN TABLES (§0z380, 2026-12-24).** The two gaps of item 67 are fixed
     and move games in every deck, so all seven caches are SUSPECT and only a rebuild clears
     them (§0z27). The parallel-rebuild skill; the last took 2h05 (§0z378). **The owner's
-    call** ("dont rebuild"): engine changes that come first ride along.
+    call** ("dont rebuild"): engine changes that come first ride along. **§0z382 did**
+    (2026-12-25), and so does tivit's staged swap (§0z381).

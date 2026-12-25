@@ -200,6 +200,7 @@ class KarlovGame(BaseGame):
             "top_spins": 0, "top_spins_upkeep": 0, "tutored": 0,
         })
         self.top_turn = 0
+        self.top_known = ()             # ids a spin put on top, §0z382
         # Bolas's Citadel (§0z160): the life this turn began at (the all-in
         # policy reads it), the spells cast on the pod's turn (Aetherflux and
         # the counter roll's slot), and Necropotence's face-down cards, which
@@ -617,6 +618,13 @@ class KarlovGame(BaseGame):
                 return
         if self.cfg.get("walker_after_main", True):
             walker_step(self, late=True)    # a walker cast in main 2 (§0z323)
+
+        if EN.top_finds(self, "cast", lambda c: not c.is_land and can_pay(
+                reduce_cost(self, c), self.available_mana()) is not None):
+            main_phase(self)                # the card Top drew, §0z382
+
+    def top_wants_land(self) -> bool:
+        return True
 
     def turn_end(self):
         # Pearl Collector's lifelink sink, on mana the second main did not want.
@@ -2166,7 +2174,7 @@ def citadel_land_step(g):
 
 
 CITADEL = "Bolas's Citadel"
-TOP = "Sensei's Divining Top"
+TOP = EN.TOP
 
 
 def citadel_allin_now(g) -> bool:
@@ -2374,10 +2382,7 @@ def citadel_skip(g, floor: float) -> bool:
         return False
     top = top_perm(g)
     if top is not None and g.your_life - 1 >= floor:
-        top.tapped = True
-        g.draw(1)
-        g.board.remove(top)
-        g.library.append(top.card)
+        EN.tap_top(g, top, "citadel")
         g.m["citadel_skips_top"] += 1
         return True
     if g.has("Necropotence") and g.your_life - 1 >= floor:
@@ -2702,7 +2707,7 @@ def citadel_pod_window(g, when: str) -> int:
                 break
             OPP.remove_threat_piece(
                 g, *pick, OPP.PP.answer_fate(top.name, reach))
-            OPP.pod_gift(g, pick[0], top.name)             # §0z241
+            OPP.pod_gift(g, pick[0], top.name, thing=pick[1])  # §0z241
         n += 1
     return n
 
@@ -2833,8 +2838,8 @@ def top_spin(g, where: str) -> None:
     untapped through the pod's turn (called before the untap); `"upkeep"` is
     the fallback when nothing was left up, paid from this turn's mana and
     before Dark Confidant reveals. The order is the shared want order
-    (`engine.stack_top`). NOT modelled: "{T}: Draw a card, then put this
-    artifact on top" -- a floor.
+    (`engine.stack_top`). "{T}: Draw a card, then put this artifact on top"
+    is `engine.top_for`'s (§0z382).
     """
     if not g.has("Sensei's Divining Top") or g.top_turn == g.turn:
         return
@@ -2843,7 +2848,7 @@ def top_spin(g, where: str) -> None:
     if not pay_cost(g, {"gen": 1}):
         return
     g.top_turn = g.turn
-    stack_top(g, 3)
+    g.top_known = tuple(id(c) for c in stack_top(g, 3))
     g.m["top_spins"] += 1
     if where == "upkeep":
         g.m["top_spins_upkeep"] += 1

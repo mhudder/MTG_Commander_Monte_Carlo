@@ -434,6 +434,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z379](#0z379) | DONE | **The older pod is gone from the code**: creatures, permanents, mana and answers drawn from averages, which no game had used since every opponent got a real deck (§0z348). Every deck plays identically. |
 | [0z380](#0z380) | FIXED / DONE | **A wipe takes the artifact tokens kept as a count, and a ward is paid on top of the spell's own cost**, on both sides of the table. No rebuild: every table is from before it. |
 | [0z381](#0z381) | MEASURED | **Coercive Portal's slot in tivit**: Tataru Taru +0.0241, Mister Fantastic +0.0195, Stridehangar Automaton +0.0182 at T20; her lead over the other two needs the opponent to take her card. She is STAGED (the owner). |
+| [0z382](#0z382) | FIXED | **The owner's items 1-6**: opponents vote for themselves; Sensei's Divining Top draws and goes on the library; Tempest cascades (lorehold +0.041 at T20); Lignify, Reap, Trap, Hall, Arbiter; Swords' life. |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -31714,3 +31715,84 @@ own loss swings on `opp_vote_policy`, whose default has opponents vote against y
 
 **STAGED 2026-12-25 by the owner** ("Stage the swap"): -Coercive Portal +Tataru Taru, uncommitted,
 so tivit's table waits for a rebuild (§0z27), as every table already does (item 68).
+
+<a id="0z382"></a>
+
+## 0z382. FIXED -- the owner's items 1-6: votes, Top's draw, and six cards that did nothing
+
+2026-12-25. The owner: "Go ahead with items 1-6", from the engine review, and asked that
+Top's text be captured: "{1}: Look at the top three cards of your library, then put them back
+in any order. {T}: Draw a card, then put Sensei's Divining Top on top of its owner's library."
+Every text below is Scryfall's, the same day.
+
+**What was built**
+
+1. **Opponents vote in their own interest** (`voting.BALLOTS`, `voting.tally`), the new
+   default of `opp_vote_policy`. One rule a card, each asking the voter's own board and hand:
+   Expropriate, money unless it owns so much that you would take more from it, or unless
+   losing to your extra turn is worse; Capital Punishment and Bite, whichever half costs it
+   less; Magister, grace when that gains it more than the wipe; Trial, guilty unless the card
+   is its own. A vote for a permanent (Council's Judgment, Vault 11, Trap) is counted a
+   permanent at a time, nobody names its own, and every one tied for the most goes. Grudge
+   Keeper drains the players who voted against you. "adversarial", the old bloc, is kept.
+   Vault with no creature: everybody draws. Trial's exile returns when the Saga leaves.
+2. **Deathreap Ritual** (rendmaw) draws only in an end step in which a creature died. The roll
+   that added deaths nobody saw, and its knob `opp_death_rate`, are gone.
+3. **Your Swords to Plowshares gives life** equal to the creature's power (§0z368 did the
+   pod's; yours was missed).
+4. **Cards that did nothing**: Call Forth the Tempest cascades twice on the cast and burns for
+   the turn's other spells (`lorehold.cascades`, `tempest`); Trap the Trespassers stuns, a
+   counter a vote, one off at each untap (`pod_yokes.trap`); Reap returns a card for each
+   black permanent of one opponent's; Lignify makes the pod's best creature a 0/4 with no
+   abilities until it leaves; Hall of Gemstone makes every land tap for one colour in each
+   turn; Angelic Arbiter makes each opponent choose between attacking and casting.
+5. **Top's draw** (`engine.tap_top`), one rule for karlov and lorehold. The card is drawn,
+   Top leaves the battlefield and goes on the library, so **Top is the next card drawn** and
+   is cast again for {1}. The pilot does it (`top_tap`) in response to Top's removal or a
+   wrath, for a land it knows is on top, for a spell it can cast (karlov), and in lorehold as
+   an opponent's turn's first draw, for a miracle. Karlov's Citadel uses the same function.
+6. **Notes**: 20 card notes in `tools/card_notes.py` were out of date. Six settings that
+   change 0 of 800 games in the default pod are marked where they are defined
+   (`experiment.DEFAULT_CFG`); they still serve the tests that switch part of the pod off.
+
+**Measured**, old tree (`a2ff322`) against new, paired, seeds 700000.., N=5,000 (karlov and
+azusa 560000.., N=3,000), T20 with T10 read off it (`results/owner_items_20261225.txt`):
+
+| deck | T10 | T20 | from |
+|---|---|---|---|
+| lorehold | +0.0294 +-0.0064 | +0.0416 +-0.0074 | 0.424 |
+| rendmaw | +0.0016 +-0.0032 | +0.0136 +-0.0059 | 0.300 |
+| tivit | +0.0054 +-0.0054 | +0.0092 +-0.0059 | 0.576 |
+| shilgengar | -0.0008 +-0.0021 | +0.0050 +-0.0038 | 0.444 |
+| azusa | +0.0027 +-0.0028 | +0.0030 +-0.0041 | 0.478 |
+| karlov | +0.0013 +-0.0044 | -0.0023 +-0.0048 | 0.564 |
+
+**What each part is worth**, the new tree with that part off, at T20 (sign turned):
+
+- **Tempest +0.0410 +-0.0062, the whole of lorehold's gain**, and 0.031 of it the cascades.
+  It is cast in 531 of 3,000 games, 1.25 times each, most often for {2} as a miracle or for
+  nothing off Arcane Bombardment: two free spells below 8 with each cast, and 18.7 damage to
+  every creature of the pod's, killing 4.1. It played as an 8-mana blank before.
+- **Lignify +0.0120 +-0.0040, Reap +0.0046 +-0.0034**: rendmaw's gain.
+- **Top's draw: lorehold +0.0046 +-0.0042** (0.22 times a game, 0.135 of them to save it), so
+  just outside its bar; **karlov nothing** (-0.0020 +-0.0041, 0.27 times a game).
+
+**The knobs.** `opp_vote_policy`: the old bloc is 0.0090 +-0.0075 worse for tivit at T20 and
+level at T10, so its councils do not hang on the policy as they did (coin-flip votes had
+measured +0.060). `reap_min`, `lignify_min`, `arbiter_attack_ratio` (0.5 to 2.0) and karlov's
+`top_tap` moved nothing outside a bar at N=3,000.
+
+**Tivit's staged swap holds under the new votes** (§0z381 measured it against the old bloc,
+which helped the case against Portal): -Portal +Tataru Taru +0.0198 +-0.0064 at T20, +0.0334
++-0.0065 at T10, and still ahead of the Automaton (0.0082 +-0.0059) and Mister Fantastic
+(0.0088 +-0.0059). N=5,000, seeds 5000.., `results/portal_slot_interest_20261225.txt`. With her
+card refused she is +0.0154 +-0.0062, level with both, so `tataru_offer_taken` is still the
+knob.
+
+**Left out, said**: Lignify removes +1/+1 counters with the creature's size and is undone up
+to a turn late. Split Decision is still cast with no spell to name. Blasphemous Act does not
+use `burn_the_pod`, so no Scrollwielder lifelink there. Top's draw in response to removal on
+an opponent's turn is not offered as a miracle. You cast all your votes the same way.
+
+Pinned: `tests/test_votes_and_yokes.py`, 18 cases, 17 mutations, each exact. Every table was
+SUSPECT before this (item 68) and only the rebuild clears them.

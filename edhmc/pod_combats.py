@@ -54,7 +54,7 @@ def spent(o, k) -> bool:
     """Is body `k` tapped, now that its untap step is behind it?"""
     tapped = o.body_tapped
     return k < len(tapped) and bool(tapped[k]) and (
-        tapped[k] == OPP.STUNNED or not first(o))
+        tapped[k] >= OPP.STUNNED or not first(o))
 
 
 def allowed(g, o, card, limit) -> bool:
@@ -183,7 +183,7 @@ def another(g, o, main=False) -> bool:
     o.body_tapped += [False] * (len(bodies) - len(o.body_tapped))
     for k in untapped(o, bodies, untap, card):
         # 122.1d: a stun counter goes instead
-        o.body_tapped[k] = o.body_tapped[k] == OPP.STUNNED
+        o.body_tapped[k] = OPP.unstun(o.body_tapped[k])
     if untap == "others":                       # exerted: 701.39a
         for k, b in enumerate(bodies):
             if b.card is card:

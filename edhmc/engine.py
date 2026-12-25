@@ -3276,7 +3276,9 @@ def late_land_drop(g, step=None) -> bool:
         return False
     if g.result is not None or g.land_drops_used >= g.land_drops:
         return False
-    if not any(c.is_land or c.land_face for c in g.hand):
+    if not any(c.is_land or c.land_face for c in g.hand) and not (
+            getattr(g, "top_wants_land", lambda: False)()
+            and top_finds(g, "land", lambda c: c.is_land)):   # §0z382
         return False
     before = g.land_drops_used
     (step or play_land)(g)
@@ -4318,6 +4320,78 @@ def stack_top(g, n: int) -> list:
     order = want_order(g, top)
     g.library.extend(reversed(order))
     return order
+
+
+# --------------------------------------------------------------------------
+# SENSEI'S DIVINING TOP'S SECOND ABILITY (§0z382; Scryfall 2026-12-25): "{T}:
+# Draw a card, then put this artifact on top of its owner's library." A card
+# now, and Top itself is your NEXT draw, {1} to cast again: it is never a free
+# card but the last time. `top_tap` names the uses the pilot has for it:
+#   "save"     in response to what would remove it (the pod's removal or
+#              wrath, your own sweeper): the one use that costs nothing
+#   "land"     a land it knows is on top, with a land drop and no land in hand
+#   "cast"     karlov, main phase 2: a spell it knows is on top and can pay for
+#   "miracle"  lorehold, with no hand to rummage: the first draw of an
+#              opponent's turn, when the card on top is a miracle it can pay
+# Known means the last spin put it there (`g.top_known`, ids). The Citadel's
+# dig (`karlov.citadel_skip`) uses it on its own terms.
+# --------------------------------------------------------------------------
+TOP = "Sensei's Divining Top"
+TOP_USES = ("save", "land", "cast", "miracle")
+
+
+def top_for(g, use):
+    """An untapped Top the pilot would tap for `use`, or None."""
+    if use not in turn_knob(g, "top_tap", TOP_USES) or not draw_is_safe(g, 1):
+        return None
+    return next((p for p in g.board if p.card.name == TOP and not p.tapped
+                 and not p.is_token), None)
+
+
+def top_card_known(g):
+    """The card on top of the library, when a spin put it there."""
+    return (g.library[-1] if g.library
+            and id(g.library[-1]) in getattr(g, "top_known", ()) else None)
+
+
+def top_goes_up(g, top) -> None:
+    """"Then put this artifact on top of its owner's library": if it is still
+    on the battlefield."""
+    if any(p is top for p in g.board):
+        g.board.remove(top)
+        g.library.append(top.card)
+
+
+def tap_top(g, top, why) -> None:
+    """Tap it for a card; the card you draw next is Top."""
+    top.tapped = True
+    g.draw(1)
+    top_goes_up(g, top)
+    g.m["top_taps"] += 1
+    g.m[f"top_taps_{why}"] += 1
+
+
+def top_saved(g, doomed) -> bool:
+    """Something of `doomed` is a Top about to leave: respond."""
+    if not any(p.card.name == TOP for p in doomed):
+        return False
+    top = top_for(g, "save")
+    if top is None or not any(p is top for p in doomed):
+        return False
+    tap_top(g, top, "save")
+    return True
+
+
+def top_finds(g, use, ok) -> bool:
+    """Tap it for the card it knows is on top, if that is `ok`."""
+    card = top_card_known(g)
+    if card is None or not ok(card):
+        return False
+    top = top_for(g, use)
+    if top is None:
+        return False
+    tap_top(g, top, use)
+    return True
 
 
 def remove_card(cards: list, card) -> None:

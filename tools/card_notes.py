@@ -68,7 +68,7 @@ SCRIPTED_RENDMAW = {
     # Ashnod's Altar: "Sacrifice a creature: Add {C}{C}." Both halves now --
     # the deaths it manufactures for Blood Artist / Meathook, and the MANA,
     # which used to arrive after the main phase and so could not be spent.
-    # Deathreap Ritual LEFT 2026-10-08 for KNOWN_BLIND: see BLIND_BUT_LIVE.
+    # Deathreap Ritual: PARTLY_MODELLED.
     "Ashnod's Altar",
     # --- §7 closed for Rendmaw 2026-09-13 (§0z19) ---
     # "When this creature dies, return ANOTHER target artifact card from your
@@ -149,7 +149,8 @@ SCRIPTED_LOREHOLD = {
     # to have been evidence -- `pending.check_cuts_are_measured` refuses a
     # cut in no category (§0z31). A name here that is not in the measured
     # list is a NOTE, not a failure, by check_scripted_coverage's design.
-    "Sensei's Divining Top", "Library of Leng", "Penance", "Scroll Rack",
+    # (Sensei's Divining Top left for PARTLY_MODELLED, §0z382.)
+    "Library of Leng", "Penance", "Scroll Rack",
     # Replaced Penance in the 2026-09-05 re-staging, having beaten Galvanoth
     # head to head (+0.0093 win at 20 turns). Implemented in full in
     # lorehold.apply_spell_effects: a +1/+1 counter FIRST, then damage equal
@@ -848,9 +849,12 @@ PARTLY_MODELLED = {
             "MODELLED: '{1}: look at the top three, put them back in any "
             "order' ONCE A TURN before the draw (the owner's policy), paid from "
             "mana left up through the pod's turn or else in the upkeep, in the "
-            "shared want order (the missing combo half first). NOT: '{T}: "
-            "draw a card, then put this on top', and no second spin after a "
-            "shuffle. A floor.",
+            "shared want order (the missing combo half first); and '{T}: "
+            "draw a card, then put this on top' (§0z382, `top_tap`): in "
+            "response to its removal, for a land or a castable spell the "
+            "spin left on top, and past a card the Citadel cannot play. Top "
+            "is then the next draw and is cast again. NOT: a second spin "
+            "after a shuffle. A floor.",
         "Enlightened Tutor":
             "MODELLED: an artifact or enchantment put on top, the shared want "
             "order's pick -- the missing half of the Exquisite Blood loop "
@@ -1094,8 +1098,8 @@ PARTLY_MODELLED = {
             "GRACE -- 'EACH PLAYER returns each creature card from their "
             "graveyard to the battlefield' -- is everybody's: yours, and the "
             "creature cards of the pod's real graveyards (`pod_copies.grace`, "
-            "§0z372). Condemnation also needs vote control to land at all "
-            "under the adversarial `opp_vote_policy` default.",
+            "§0z372). An opponent votes grace when that gains it more "
+            "than the wipe does (§0z382).",
         # --- LEFT KNOWN_BLIND 2026-09-29 (§0z78). The vote is a clause of
         # its own: `voting.council` / `voting.dilemma` cast it correctly, and
         # Grudge Keeper, Model of Unity and the extra-vote creatures read it.
@@ -1123,18 +1127,19 @@ PARTLY_MODELLED = {
             "text does beyond its size, flying or mana. A floor.",
         "Council's Judgment":
             "MODELLED: the vote, and since POD_V4 is the default (§0z138, "
-            "§0z140) its exile: what `answer_target` aims at goes "
-            "unless the votes against outnumber yours, held while there is "
-            "none. Who wins is `opp_vote_policy`. A floor.",
+            "§0z140) its exile. You vote for what `answer_target` aims at, "
+            "each opponent for what it most wants gone of the others', never "
+            "yours (§0z382); every permanent tied for the most goes. Held "
+            "while there is nothing to aim at.",
         # --- rewritten §0z83: the votes are on their real chapters now ---
         "Vault 11: Voter's Dilemma":
             "MODELLED: chapter I's 1/1 Human Soldier per opponent, and the "
             "votes of chapters II and III on the draw steps they fall on "
             "(`saga_step`), then the sacrifice; since POD_V4 is the default "
-            "(§0z138, §0z140) each vote destroys a pod creature -- or, "
-            "outvoted or tied, YOUR most-wanted creature (the adversarial "
-            "`opp_vote_policy`). NOT: the draw mode. Knob-bound: it costs at "
-            "T10 under the adversarial vote.",
+            "(§0z138, §0z140) each destroys every creature tied for the most "
+            "votes: yours on a pod creature, each opponent's on the one it "
+            "most wants gone, yours included (§0z382). With no creature to "
+            "name, everybody draws.",
         "Trial of a Time Lord":
             "MODELLED: chapters I-III's 'exile target nontoken creature an "
             "opponent controls' as answers, I as it is cast "
@@ -1178,26 +1183,23 @@ PARTLY_MODELLED = {
             "never the three Servo artifacts, item 24) and the power a "
             "constant 4. Bounded both ways.",
         "Soulherder":
-            "MODELLED: the end-step blink of Tivit. NOT: 'whenever a creature "
-            "is exiled from the battlefield, put a +1/+1 counter on this "
-            "creature' -- every blink in the deck is one (item 9). The blink "
-            "targets, which Lightning Greaves' shroud forbids (item 1, open). "
-            "A floor on the counters.",
+            "MODELLED: the end-step blink of Tivit, and a +1/+1 counter for "
+            "each creature exiled from the battlefield (§0z269). NOT: any "
+            "other creature as the blink's target. A floor.",
         "Cyberdrive Awakener":
-            "MODELLED: the flier, and the ETB burst on its turn as 4 power "
-            "per token in the piles. NOT: 'other artifact creatures you "
-            "control have flying' (no `flying_granted`); the burst counts "
-            "summoning-sick tokens (a ceiling, §0z197 C) and skips the real "
-            "noncreature artifacts it animates (a floor). Bounded both ways "
-            "(item 12).",
+            "MODELLED: the flier, the flying it gives your other artifact "
+            "creatures, and the ETB's attackers: each token you had since "
+            "the turn began attacks as a 4/4 flier (§0z273). NOT: the real "
+            "noncreature artifacts it animates, which stay home. A floor.",
         "Tamiyo's Journal":
-            "MODELLED: 'at the beginning of your upkeep, investigate'. NOT: "
-            "'{T}, Sacrifice three Clues: Search your library for a card' -- "
-            "the Clues are cracked for cards instead (item 10). A floor.",
+            "MODELLED: 'at the beginning of your upkeep, investigate', and "
+            "'{T}, Sacrifice three Clues: Search your library for a card' at "
+            "your end step with three Clues left idle (§0z272). NOT: Clues "
+            "kept back for it. A floor.",
         "Model of Unity":
-            "MODELLED: '{T}: Add one mana of any color.' NOT: the scry 2 "
-            "after a vote -- `voting._vote_payoffs` counts `unity_scrys` and "
-            "nothing reads it (item 13). A floor.",
+            "MODELLED: '{T}: Add one mana of any color' and your scry 2 "
+            "after every vote (§0z271). NOT: the scry of an opponent who "
+            "voted with you: a slight ceiling.",
         "Monologue Tax":
             "MODELLED (§0z246, item 52): each opponent that casts a second "
             "spell in a turn -- its own or yours -- counted from the pod's "
@@ -1205,17 +1207,27 @@ PARTLY_MODELLED = {
             "plays real decks (§0z348), so its draw and ramp spells count "
             "too.",
         "Mechanized Production":
-            "MODELLED: a Treasure copy each upkeep and the win at eight "
-            "Treasures. The enchanted artifact is taken to be a Treasure "
-            "never spent (a ceiling: a spent one drops the Aura); eight Clues "
-            "or eight Food, which Academy Manufactor makes beside the "
-            "Treasures, do not win (a floor). Bounded both ways (item 15).",
+            "MODELLED (§0z270): it enchants your biggest pile of tokens, or a "
+            "real artifact with none; a copy each upkeep, and the win at "
+            "eight of a name. NOT: the pod's removal choosing it for the win "
+            "it threatens beyond its `threat` score.",
         "Havengul Laboratory // Havengul Mystery":
             "MODELLED: '{4}, {T}: Investigate' at the end step on the mana the "
-            "turn left (§0z112). NOT: the transform after three Clues "
-            "sacrificed in a turn, so neither the Mystery's return of a "
-            "creature card nor its '{T}, Pay 1 life: Add {B}' (item 11). A "
-            "floor.",
+            "turn left (§0z112); the transform after three Clues sacrificed "
+            "in a turn, the creature the Mystery returns, and its '{T}, Pay 1 "
+            "life: Add {B}' (§0z274).",
+        "Torment of Hailfire":
+            "MODELLED: X is every mana the turn affords (§0z248), and each "
+            "opponent chooses 3 life, a permanent or a card from its real "
+            "hand (§0z348). NOT: a Treasure's later "
+            "worth when X spends it. The opponents' choice is a policy: spare "
+            "cards first, and what they need only when it would kill them.",
+        "Trap the Trespassers":
+            "MODELLED (§0z382): a stun counter a vote, and tapped. You vote "
+            "for the pod's biggest attacker, each opponent for the rival "
+            "creature it fears most; cast in your main phase, so the "
+            "creatures neither block you nor attack next turn. NOT: held up "
+            "for an opponent's turn. A floor.",
     },
     "lorehold": {
         "Smothering Tithe":
@@ -1369,11 +1381,10 @@ PARTLY_MODELLED = {
             "and on every other entry since §0z252. It is NOT held: it enters "
             "when it is cast or returned (§0z344).",
         "Angelic Arbiter":
-            "MODELLED: the 5/6 flier. NOT: 'Each opponent who cast a spell "
-            "this turn can't attack; each who attacked can't cast spells'. "
-            "The pod casts and attacks with real cards now, so it is "
-            "MODELABLE: which half an opponent gives up is a policy nobody "
-            "has written. A restriction on the pod only helps you. A floor.",
+            "MODELLED: the 5/6 flier, and that each opponent's turn is for "
+            "attacking or for casting (§0z382, `pod_yokes.arbiter`): it "
+            "attacks when that kills somebody or its ready power beats the "
+            "mana it could spend (`arbiter_attack_ratio`, a judgement).",
         "Agadeem's Awakening // Agadeem, the Undercrypt":
             "MODELLED: the back face, played as a land; the front face "
             "(§0z248, `agadeem_x`): creatures of different mana values X or "
@@ -1432,7 +1443,8 @@ ROUTE_ANSWER_REASON = (
     "census), for good: first a card of a combo that is most of the way "
     "there, else its engine, permanent or creature; it is held until such a "
     "card is out, and an instant answers a combo as it goes off. A plain body "
-    "is never worth the card (measured, §0z371).")
+    "is never worth the card (measured, §0z371). What its text gives the "
+    "victim, a land, a token or life, it gets (§0z241, §0z382).")
 COUNTER_REASON = (
     "MODELLED (§0z134; the default pod since §0z140): cast on the pod's turn "
     "from mana held up, against its removal, its wraths and its wins, "
@@ -1454,17 +1466,43 @@ _POD_V4_PARTLY = {
             "pod's, seen in main phase 1 or as a combo goes off, and it gives "
             "2 life whenever it dies (`mite_policy`).",
         "Deathreap Ritual":
-            "MODELLED (§0z132; the default pod since §0z140): a card at each "
-            "of the four end steps in which a creature died, the pod's "
-            "bodies included. NOT: the pod killing its own creatures, which "
-            "is the `opp_death_rate` knob -- a judgement on that side.",
+            "MODELLED: a card at each of the four end steps in which a "
+            "creature died, anybody's (§0z132, §0z382).",
+        "Reap":
+            "MODELLED (§0z382): X is the most black permanents one opponent "
+            "controls, the Birds Rendmaw gave it included; the best X cards "
+            "of your graveyard that are not lands come back. `reap_min`: how "
+            "many make it worth casting.",
+        "Lignify":
+            "MODELLED (§0z382): the pod's best creature is a 0/4 with no "
+            "abilities until the Aura leaves, and the Bird it makes as a "
+            "two-type card. NOT: the +1/+1 counters the creature had, which "
+            "go with its size. A slight ceiling.",
         "Pygmy Kavu":
             "MODELLED (§0z132; the default pod since §0z140): the body, and a "
             "card for each black creature the pod's bodies hold. Their colour "
             "is their card's.",
     },
-    "lorehold": {n: _R for n in ("Swords to Plowshares", "Path to Exile",
-                                 "Chaos Warp", "Generous Gift")},
+    "lorehold": {
+        "Swords to Plowshares": _R, "Path to Exile": _R, "Chaos Warp": _R,
+        "Generous Gift": _R,
+        "Call Forth the Tempest":
+            "MODELLED (§0z382): both cascades, on the cast, and the damage to "
+            "each creature of the pod's: the mana value of the turn's other "
+            "spells, the cascades' included.",
+        "Perch Protection":
+            "Held up in `protection_cards` and spent by `try_protect`, which "
+            "with the gift is faithful: everything phases out. The opponent "
+            "who threatens least takes the extra turn promised (§0z368). NOT: "
+            "the four 2/2 flying Birds. A floor.",
+        "Sensei's Divining Top":
+            "MODELLED: '{1}: look at the top three' before each miracle "
+            "window that could pay for one, and '{T}: draw a card, then put "
+            "this on top' (§0z382, `top_tap`): in response to its removal, "
+            "for a land it knows is on top, and as an opponent's turn's first "
+            "draw with no hand to rummage. Top is then the next draw. NOT: a "
+            "miracle off the draw its removal provokes. A floor.",
+    },
     "karlov": {n: _R for n in ("Swords to Plowshares", "Path to Exile",
                                "Anguished Unmaking", "Fracture",
                                "Return to Dust")},
@@ -1478,7 +1516,16 @@ _POD_V4_PARTLY = {
                                    "Anguished Unmaking", "Generous Gift",
                                    "Despark", "Vindicate", "Mortify",
                                    "Utter End")},
-    "azusa": {n: _R for n in ("Terastodon", "Krosan Grip", "Beast Within")},
+    "azusa": {
+        "Terastodon": _R, "Krosan Grip": _R, "Beast Within": _R,
+        "Hall of Gemstone":
+            "MODELLED (§0z382): each player's lands make one colour in each "
+            "turn: green in yours, so the pod's lands cannot pay for a blue "
+            "or white instant then, and in an opponent's the colour that "
+            "casts the most of its hand. Colourless mana, rocks, creatures "
+            "and Treasures are not changed. An ability's cost has no colour "
+            "in this model: a floor.",
+    },
     # Suspended: its table is re-rendered for the label, its numbers stay
     # the old pod's until it is rebuilt.
     "trostani": {**{n: _R for n in ("Acidic Slime", "Swords to Plowshares",
@@ -1491,16 +1538,6 @@ _POD_V4_PARTLY = {
 for _deck, _rows in _POD_V4_PARTLY.items():
     assert not set(_rows) & set(PARTLY_MODELLED.get(_deck, {})), _deck
     PARTLY_MODELLED.setdefault(_deck, {}).update(_rows)
-# SWORDS TO PLOWSHARES' DRAWBACK IS NOT CHARGED (§0z323): "Its controller
-# gains life equal to its power." Nothing gives it, on any path, in any
-# deck: every Swords row is a CEILING by that.
-for _rows in PARTLY_MODELLED.values():
-    if "Swords to Plowshares" in _rows:
-        _rows["Swords to Plowshares"] = (
-            _rows["Swords to Plowshares"] + " NOT CHARGED: the life its "
-            "controller gains -- a ceiling (§0z323).")
-
-
 # THE SAGA DRAFT (§0z286). Every reason names the missing clause, and each
 # missing clause can only UNDERSTATE the card.
 # The four `_SAGA_TRAMPLE` Sagas, Triumph of Gerrard and Origin of Spider-Man
@@ -1888,38 +1925,14 @@ KNOWN_BLIND = {
         "Love Song of Night and Day",
     },
     "trostani": set(),      # (Aura Shards left in §0z347.)
-    "rendmaw": {
-        # Biotransference left 2026-10-07: implemented (§0z117).
-        # (Bow of Nylea left 2026-10-22 for PARTLY_MODELLED, §0z151.)
-        # (Haywire Mite left for PARTLY_MODELLED in §0z347.)
-        'Lignify',
-        # (Massacre Wurm left 2026-10-22 for SCRIPTED, §0z151.)
-        # (Midnight Reaper left 2026-10-13: implemented, item 24.)
-        # Deathreap Ritual joined 2026-10-08, by the owner's rule (§0z121):
-        # "At the beginning of EACH end step, if a creature died this turn"
-        # reads every player's creatures, and the pod's are a count with no
-        # deaths of their own -- chump blocks, their combat, their removal on
-        # each other (§4). The engine draws on YOUR creatures' deaths and
-        # stands in for the pod's three end steps with a flat
-        # `opp_death_rate`. As implemented it fires on 1.3% of the turns it is
-        # out (the check runs in `activations`, before the postcombat main and
-        # the end-step outlets, and the pod's three draws are nested under
-        # it), and it plays identically to its blank on test_blind_labels' 40
-        # seeds -- so it carries no BLIND_BUT_LIVE reason.
-        # It is read (§0z132) at all four real end steps
-        # and hears the pod's deaths; the pod killing its own creatures is
-        # still the `opp_death_rate` knob, so it would be PARTLY MODELLED
-        # there. The label is the default pod's, which is what the tables use.
-        # Pygmy Kavu: "draw a card for each black creature your opponents
-        # control": `engine.pygmy_kavu` counts the black ones (§0z132).
-        'Reap',
-    },
+    # EMPTY SINCE §0z382 (Lignify and Reap left it): `set()`, not `{}`, see
+    # karlov's.
+    "rendmaw": set(),
     "lorehold": {
         'Bolt Bend',
-        'Call Forth the Tempest',
+        # (Call Forth the Tempest and Perch Protection left in §0z382.)
         # (Gamble left 2026-10-14 for PARTLY_MODELLED, item 24's change 4.)
         # (Hexing Squelcher left 2026-10-22 for PARTLY_MODELLED, §0z151.)
-        'Perch Protection',
         'Sejiri Shelter',
         # (Improvisation Capstone and Restoration Seminar left 2026-10-13:
         # both effects and paradigm implemented, item 24.)
@@ -1931,84 +1944,12 @@ KNOWN_BLIND = {
     # Reclamation and Umezawa's Jitte on 2026-10-13, change 0; its five
     # removal spells on 2026-10-15, POD_V4.)
     "karlov": set(),
-    # Explicitly blind, with the reason. check_scripted_coverage() raises if a
-    # nonland card is in neither set, which is the guard against the 2026-09-04
-    # labelling bug -- but nothing can CHECK that a classification is TRUE, so
-    # these reasons are the record.
-    "tivit": {
-        # Opponents' boards are a blocker count, so nothing that removes a
-        # permanent can be evaluated at all. This is the deepest limitation in the
-        # project and it puts a third of this list here.
-        "Trap the Trespassers",
-        # The four counterspells are cast on the pod's turn under
-        # `pod_responses` (item 24 change 3, §0z134) -- against its removal,
-        # its wraths and its wins -- and the answers above under
-        # `pod_threats`. The labels are the DEFAULT pod's, which has neither.
-        # (Council's Judgment left for PARTLY_MODELLED on 2026-09-29, §0z78:
-        # its vote is cast and the vote payoffs see it.)
-        # THE FIVE SWEEPERS LEFT THIS SET ON 2026-09-12. They were grouped
-        # under "nothing that removes a permanent can be evaluated", which is
-        # true of Path to Exile and was never quite true of a board wipe: a
-        # wipe against an abstract creature COUNT is expressible — you set it
-        # to zero — and it was only blind because `tivit.resolve` had no
-        # `wipe` branch, so all five did nothing at all. They do now, so a
-        # row that prints "not measured" would be the §0f error inverted: a
-        # score that IS evidence, labelled as if it were not.
-        # Ward {3}, and an attack tax, cannot be expressed against an opponent
-        # model whose combat is a damage share rather than declared attackers.
-        # Under `pod_threats` the tax turns part of the pod's chip damage
-        # elsewhere (§0z138).
-        # BLIND DESPITE HAVING ENGINE CODE -- the engine acts on both, and
-        # neither row is a floor, so neither can be PARTLY MODELLED. Each
-        # carries its reason in BLIND_BUT_LIVE below.
-        #   Torment of Hailfire  a CEILING, not an estimate.
-        # (Rhystic Study left 2026-11-22 for PARTLY_MODELLED, §0z246: it
-        # reads the pod's own casting now.)
-        # EXPROPRIATE AND THE FIVE VOTE CARDS LEFT THIS SET on 2026-09-29
-        # (§0z78). They sat here with a comment saying their implementation
-        # "is not the card" -- true -- but every missing clause UNDERSTATES,
-        # which is the definition of PARTLY MODELLED, and the triage back-test
-        # (§0z66) proved each plays differently from its matched blank.
-        "Torment of Hailfire",
-    },
-    "azusa": {
-        # removal / land destruction aimed at opponents -- this project
-        # tracks no opponent land or permanent objects at all, only an
-        # aggregate creature count and a life total
-        # (Crop Rotation left 2026-10-14 for PARTLY_MODELLED, item 24's
-        # change 4: its land search is modelled, its land-destruction
-        # targets are not.)
-        # (Nissa, Worldwaker was here, on the grounds that nothing in this
-        # project tracks planeswalker loyalty. It does now -- see
-        # PLANESWALKERS in edhmc/azusa.py -- so she is SCRIPTED as of
-        # 2026-09-07.)
-        # (Mind's Eye left 2026-11-22 for PARTLY_MODELLED, §0z246: the pod
-        # draws every turn since item 50, and the card reads it.)
-        # (Memory Jar left 2026-11-17 for PARTLY_MODELLED, §0z228.)
-        # (Storm Cauldron left 2026-10-14 for PARTLY_MODELLED, §0z135.)
-        # (Sylvan Library left 2026-10-14 for SCRIPTED, item 24's change 4.
-        # Its old reason -- "modelled as reveal 3, keep 1, pay no life" --
-        # described no code in this engine.)
-        # symmetric mana-color-lock with no clear implementation path in an
-        # abstracted mana model, and situational even in paper play. ITEM 24
-        # (2026-10-13) looked again: on YOUR side it is close to nothing in a
-        # mono-green list -- you choose green on your upkeep, and you tap
-        # little on the pod's turns -- so what is missing is the pod's half
-        # (§4), and blind is the right label.
-        "Hall of Gemstone",
-        # (Greater Good left for PARTLY_MODELLED in §0z348: §0z345's response
-        # to removal had been acting on it.)
-        # (Abundance left 2026-10-14 for SCRIPTED, item 24's change 4. Its
-        # reason -- "replaces every draw() call ... too much retrofitting" --
-        # was a claim with a date on it (§0z13): every draw has gone through
-        # one `draw` since §0z32, so one override replaces them all.)
-        # (Quirion Ranger left 2026-10-13: its COST is the payoff -- a
-        # Forest back to hand is a spare land drop replayed, item 24.)
-        # (Sylvan Scrying left 2026-10-14 for PARTLY_MODELLED, item 24's
-        # change 4: `AzusaGame.land_rank` is the "best" target.)
-        # (Oblivion Stone was here, a fate-counter wipe the engine never
-        # played; the owner cut it for Ancient Greenwarden, 2026-09-30, §0z88.)
-    },
+    # EMPTY SINCE §0z382: Torment of Hailfire, Trap the Trespassers and
+    # azusa's Hall of Gemstone were the last. check_scripted_coverage() raises
+    # if a nonland card is in no set (the 2026-09-04 labelling bug); nothing
+    # can CHECK that a classification is TRUE.
+    "tivit": set(),
+    "azusa": set(),
     # EMPTY SINCE §0z140 -- `set()`, not `{}` (see karlov's). The comments
     # are the record of what left and why.
     # removal -- opponents' boards are a blocker count, so none of it has
@@ -2085,19 +2026,8 @@ BLIND_BUT_LIVE = {
             "The pod's answer has no colour, so 'protection from the color "
             "of your choice' always stops it: a ceiling against an artifact "
             "or same-coloured answer.",
-        "Perch Protection":
-            "Held up in `protection_cards` and spent by `try_protect`, which "
-            "with the gift is faithful -- everything phases out. But the "
-            "gift is an opponent's EXTRA TURN, which the pod never "
-            "takes (overstates), and the four 2/2 flying Birds are never made "
-            "(understates). Both directions, so not a floor.",
     },
-    "tivit": {
-        "Torment of Hailfire":
-            "X is fixed at 6 and every opponent takes the life branch, "
-            "because the pod has neither a hand nor permanents to give up "
-            "(§4). A CEILING -- a real opponent pays with cards for a while.",
-    },
+    "tivit": {},
     # (shilgengar's Angel of Suffering left 2026-10-14 for PARTLY_MODELLED,
     # §0z135: its text is modelled now.)
 }
