@@ -401,6 +401,7 @@ SCANNED = {
     'Talisman of Hierarchy',
     'Talisman of Unity',
     "Tamiyo's Journal",
+    'Tataru Taru',
     "Teferi's Protection",
     'Teleportation Circle',
     'Tempt with Bunnies',

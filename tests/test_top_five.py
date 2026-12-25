@@ -56,7 +56,11 @@ LISTS = {d: build_pending(d) for d in ("rendmaw", "lorehold", "shilgengar",
 
 
 def card(deck, name):
-    return next(c for c in LISTS[deck][0] if c.name == name)
+    # The staged list, else the module's: a card staged OUT (Coercive
+    # Portal, §0z381) keeps its text and its case here.
+    return next(c for c in LISTS[deck][0]
+                + build_pending(deck, apply_pending=False)[0]
+                if c.name == name)
 
 
 def check(label, got, want):

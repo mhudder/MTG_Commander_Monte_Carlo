@@ -68,6 +68,7 @@ import edhmc.tivit as TV
 import edhmc.voting as V
 from edhmc.engine import Permanent, Card
 from edhmc.experiment import DEFAULT_CFG
+from edhmc.decks import tivit_v1
 from edhmc.pending import build_pending
 from edhmc.tivit import TivitGame
 
@@ -101,6 +102,11 @@ def take(g, name):
             if c.name == name:
                 EN.remove_card(zone, c)
                 return c
+    # A card the ledger has staged OUT (Coercive Portal, §0z381) is still
+    # the module's, and its text is still pinned here.
+    for c in tivit_v1.build()[0]:
+        if c.name == name:
+            return c
     raise LookupError(name)
 
 

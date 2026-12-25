@@ -138,6 +138,13 @@ MEASURED: list[Candidate] = [
 
 
 CHANGES: list[Change] = [
+    Change(
+        deck="tivit", remove="Coercive Portal", add="Tataru Taru",
+        staged="2026-12-25",
+        rationale="STAGED BY THE OWNER 2026-12-25 (\"Stage the swap\"). Portal is the one row of tivit's table that is evidence of a cut (-0.0053 +-0.0031 at T20): opponents vote for carnage. Tataru is two mana that replaces herself and brings a Treasure when the opponent takes her card.",
+        evidence="REAL SWAP -Coercive Portal +Tataru Taru, IN CONTEXT (build_pending), N=15,000 paired, seeds 5000..19999, T10 read off the T20 game, python 3.13.18: +0.0419 +-0.0039 (significant) at T10 and +0.0241 +-0.0038 (significant) at T20.",
+        notes="§0z381. The best of three in one slot (§0e): +0.0059 +-0.0034 over Stridehangar Automaton and +0.0047 +-0.0034 over Mister Fantastic at T20, both clear at T10 too. THAT LEAD IS A KNOB: with `tataru_offer_taken` off (the opponent refuses her card) the swap is +0.0341 +-0.0038 at T10 and +0.0209 +-0.0037 at T20, level with the other two. The seeds are not the ones the shortlist was picked on.",
+    ),
 ]
 
 
@@ -212,12 +219,6 @@ WITHDRAWN: list[Change] = [
 
 
 SIMULATED: list[Simulated] = [
-    Simulated(
-        deck='tivit', remove='Coercive Portal', add='Tataru Taru',
-        measured='2026-12-25', source='results/portal_slot_20261225.txt',
-        result="REAL SWAP -Coercive Portal +Tataru Taru, IN CONTEXT (build_pending), N=15,000 paired, seeds 5000..19999, T10 read off the T20 game, python 3.13.18: +0.0419 +-0.0039 (significant) at T10 and +0.0241 +-0.0038 (significant) at T20.",
-        notes="§0z381. The best of three in one slot (§0e): +0.0059 +-0.0034 over Stridehangar Automaton and +0.0047 +-0.0034 over Mister Fantastic at T20, both clear at T10 too. THAT LEAD IS A KNOB: with `tataru_offer_taken` off (the opponent refuses her card) the swap is +0.0341 +-0.0038 at T10 and +0.0209 +-0.0037 at T20, level with the other two. The seeds are not the ones the shortlist was picked on. NOT STAGED: the owner's call.",
-    ),
     Simulated(
         deck='tivit', remove='Coercive Portal', add='Stridehangar Automaton',
         measured='2026-12-25', source='results/portal_slot_20261225.txt',
@@ -366,7 +367,7 @@ PROPOSED: list[Proposal] = [
         verified='2026-12-25',
         rationale="Two mana that replaces itself: her entry trigger draws you a card, and the opponent's half is a draw off its own turn, so she makes a Treasure at once; then one a turn off the pod's off-turn draws. Academy Manufactor triples each.",
         implement="DONE 2026-12-25. `tivit.tataru_enters` and `tataru_hears`, on a new shared hook, `on_pod_draw` (`pod_decks.draw`); `tataru_treasures`. The opponent's 'may' is a policy, `tataru_offer_taken`.",
-        rejected='SIMULATED 2026-12-25 and PROMOTED: the Simulated entry carries the number (§0z381). Closed rather than deleted so the verified oracle text stays where it was written.',
+        rejected='SIMULATED 2026-12-25 and STAGED: the Change in CHANGES carries the number (§0z381). Closed rather than deleted so the verified oracle text stays where it was written.',
         triage='LIVE',
         prepared='tests/test_portal_slot.py',
     ),

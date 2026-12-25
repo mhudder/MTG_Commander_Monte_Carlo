@@ -433,7 +433,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z378](#0z378) | DONE | **The seven tables rebuilt at `9c24651`**: opponents win with their own cards, so every deck wins 4 to 10 points less. One significant row changed sign: azusa's Seer's Sundial, now +0.0047. |
 | [0z379](#0z379) | DONE | **The older pod is gone from the code**: creatures, permanents, mana and answers drawn from averages, which no game had used since every opponent got a real deck (§0z348). Every deck plays identically. |
 | [0z380](#0z380) | FIXED / DONE | **A wipe takes the artifact tokens kept as a count, and a ward is paid on top of the spell's own cost**, on both sides of the table. No rebuild: every table is from before it. |
-| [0z381](#0z381) | MEASURED | **Coercive Portal's slot in tivit**: Tataru Taru +0.0241, Mister Fantastic +0.0195, Stridehangar Automaton +0.0182 at T20; her lead over the other two needs the opponent to take her card. Not staged. |
+| [0z381](#0z381) | MEASURED | **Coercive Portal's slot in tivit**: Tataru Taru +0.0241, Mister Fantastic +0.0195, Stridehangar Automaton +0.0182 at T20; her lead over the other two needs the opponent to take her card. She is STAGED (the owner). |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -31711,3 +31711,6 @@ comes with her and she is level with the other two. All three beat Portal either
 0.353 Treasures a game, 1.5 for each time she enters, one of them on entering. Part of every
 row is Portal leaving: in a 4,000-game screen a blank in its slot was +0.0055 at T20. Portal's
 own loss swings on `opp_vote_policy`, whose default has opponents vote against you.
+
+**STAGED 2026-12-25 by the owner** ("Stage the swap"): -Coercive Portal +Tataru Taru, uncommitted,
+so tivit's table waits for a rebuild (§0z27), as every table already does (item 68).
