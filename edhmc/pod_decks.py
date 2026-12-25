@@ -267,6 +267,9 @@ def draw(g, o, n=1) -> None:
         d.drew += 1
         g.m["pod_cards_drawn"] += 1
         EV.tell(g, "draw", o)
+        hook = getattr(g, "on_pod_draw", None)
+        if hook is not None:
+            hook(o)
 
 
 def discard(g, o, n=1) -> int:

@@ -416,3 +416,21 @@ LAND_CANDIDATES = (TREASURE_VAULT,)
 MR_SPOCK = C("Mr. Spock, Science Officer", "Creature", {"gen": 2, "U": 2},
              2, 4, priority=8, threat=8.0)
 STAR_TREK_CANDIDATES = (MR_SPOCK,)
+
+# ---------------------------------------------------------------------------
+# COERCIVE PORTAL'S SLOT, 2026-12-25 (§0z381). Oracle text from
+# api.scryfall.com the same day, verbatim on each Proposal in
+# edhmc/ledger/tivit.py.
+# "When Tataru Taru enters, you draw a card and target opponent may draw a
+# card." An opponent's draw off its own turn: a tapped Treasure, once a turn.
+TATARU_TARU = C("Tataru Taru", "Creature", {"gen": 1, "W": 1}, 0, 3,
+                priority=8.5, threat=5.5)
+# "...those tokens plus an additional 1/1 colorless Thopter artifact creature
+# token with flying." Before Tivit: it reads his votes.
+STRIDEHANGAR_AUTOMATON = C("Stridehangar Automaton", "Artifact/Creature",
+                           {"gen": 3}, 1, 4, priority=9, threat=6.5)
+# "Whenever one or more tokens you control enter, you may draw a card."
+MISTER_FANTASTIC = C("Mister Fantastic, Reed Richards", "Creature",
+                     {"gen": 3, "U": 1}, 2, 4, priority=8.5, threat=6.5)
+PORTAL_SLOT_CANDIDATES = (TATARU_TARU, STRIDEHANGAR_AUTOMATON,
+                          MISTER_FANTASTIC)

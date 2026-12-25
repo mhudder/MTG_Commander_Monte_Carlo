@@ -1672,6 +1672,7 @@ class BaseGame:
     pod_tokens_enter = None           # (kind, n[, p, t]): tokens entered under an opponent (pod_gift's Treasures)
     #   the pod's events reported to you
     on_pod_cast = None                # (o, what, piece): each pod spell (pod_cast, §0z281)
+    on_pod_draw = None                # (o): opponent o drew a card, each one, whoever's turn it is (pod_decks.draw, §0z381)
     on_pod_bodies_entered = None      # (o, n): bodies entered (bodies_entered, §0z281)
     on_pod_lands_entered = None       # (o, n): a land your removal gave o (pod_gift)
     on_pod_creature_deaths = None     # (o, n): o's creatures died -- bodies killed, or goaded chump-blockers (§0z132)

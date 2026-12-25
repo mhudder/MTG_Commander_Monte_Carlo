@@ -104,6 +104,7 @@ class TivitGame(BaseGame):
         self.cyberdrive_turn = -1       # turn Cyberdrive Awakener entered
         self.tokens_at_start = {}       # §0z273: the piles as the turn began
         self.animated = {}              # id -> (Permanent, pile) (§0z273)
+        self.tataru_turn = None         # the turn Tataru last triggered (§0z381)
         # §0z274: Havengul Laboratory's transform.
         self.clues_sacrificed_turn = 0  # since your untap
         self.havengul_mystery = None    # the land, while it is the Mystery
@@ -291,11 +292,15 @@ class TivitGame(BaseGame):
     def power_of(self, perm):
         if perm.card.name == self.URZA_CONSTRUCT:
             return perm.card.power + perm.counters + self.artifact_count()
+        if perm.card.name == THOPTER and self.has(STRIDEHANGAR):
+            return perm.card.power + perm.counters + 1
         return perm.card.power + perm.counters
 
     def toughness_of(self, perm):
         if perm.card.name == self.URZA_CONSTRUCT:
             return perm.card.toughness + perm.counters + self.artifact_count()
+        if perm.card.name == THOPTER and self.has(STRIDEHANGAR):
+            return perm.card.toughness + perm.counters + 1
         return perm.card.toughness + perm.counters
 
     def artifact_count(self) -> int:
@@ -320,11 +325,16 @@ class TivitGame(BaseGame):
             self.m["greaves_shroud_withheld"] += 1
         return False
 
+    def on_pod_draw(self, o):
+        """An opponent drew a card (`pod_decks.draw`): Tataru Taru hears it."""
+        tataru_hears(self, o)
+
     def on_pod_creature_deaths(self, o, n):
         """The `opponents.kill_pod_bodies` hook (item 24, change 1)."""
         on_pod_creature_deaths(self, o, n)
 
-    def make_tokens(self, n, p, t, subtype="", tapped=False, artifact=False):
+    def make_tokens(self, n, p, t, subtype="", tapped=False, artifact=False,
+                    flying=False):
         """Real creature tokens (Soldiers, Rabbits). NOT the artifact piles.
 
         `artifact` types the token as an Artifact Creature, which is what Sai's
@@ -344,11 +354,13 @@ class TivitGame(BaseGame):
         types = {"Creature", "Artifact"} if artifact else {"Creature"}
         for _ in range(n):
             tok = Card(name=f"{subtype or 'Token'} token",
-                       types=frozenset(types), power=p, toughness=t)
+                       types=frozenset(types), power=p, toughness=t,
+                       flying=flying)
             self.board.append(Permanent(card=tok, tapped=tapped, sick=True,
                                         is_token=True))
         self.soldier_tokens += n
-        on_tokens_created(self, n)
+        on_tokens_created(self, n + (extra_thopter(self, tapped)
+                                     if artifact and n > 0 else 0))
 
     # §0z214: Coercive Portal's carnage counts its own deaths with a look-back
     # (CR 603.10a), so the two hooks below stay quiet while it runs.
@@ -367,6 +379,12 @@ class TivitGame(BaseGame):
             return
         if perm is not None and perm.is_token:
             creature_token_left(self, n)
+            # An artifact creature TOKEN (a Thopter) goes to the graveyard
+            # too, so Disciple and Marionette hear it (§0z381). Cyberdrive's
+            # animated pile tokens are charged in `cyberdrive_revert`.
+            if (is_artifact(self, perm.card)
+                    and id(perm) not in self.animated):
+                _artifacts_left(self, n)
 
     def artifact_died(self, dead):
         """A NONTOKEN permanent of yours reached the graveyard
@@ -618,8 +636,76 @@ def make_token(g, kind, n=1, tapped=False):
     if tapped and "Treasure" in kinds:
         g.treasures_tapped += n
     g.m["artifacts_made"] += made
-    on_tokens_created(g, made)
+    on_tokens_created(g, made + extra_thopter(g, tapped))
     return made
+
+
+THOPTER = "Thopter token"
+STRIDEHANGAR = "Stridehangar Automaton"
+
+
+def extra_thopter(g, tapped=False) -> int:
+    """STRIDEHANGAR AUTOMATON (candidate, §0z381; Scryfall 2026-12-25): "If
+    one or more artifact tokens would be created under your control, those
+    tokens plus an additional 1/1 colorless Thopter artifact creature token
+    with flying are created instead." ONE Thopter per creation, however many
+    tokens it made, so every artifact-token path calls this once a batch and
+    reports the Thopter in the SAME event (Kambal once, Mirkwood Bats one
+    more). Its rulings: the Thopter shares "tapped", and with Anointed
+    Procession you choose the order -- the Thopter first, then the doubling,
+    so two. "Thopters you control get +1/+1" is `power_of` / `toughness_of`.
+    Returns how many entered."""
+    if not g.has(STRIDEHANGAR):
+        return 0
+    n = 2 if g.has("Anointed Procession") else 1
+    for _ in range(n):
+        g.board.append(Permanent(
+            card=Card(name=THOPTER, types=frozenset({"Artifact", "Creature"}),
+                      power=1, toughness=1, flying=True),
+            tapped=tapped, sick=True, is_token=True))
+    g.m["stridehangar_thopters"] += n
+    g.m["artifacts_made"] += n
+    return n
+
+
+TATARU = "Tataru Taru"
+
+
+def tataru_hears(g, o) -> None:
+    """TATARU TARU (candidate, §0z381; Scryfall 2026-12-25), Scions'
+    Secretary: "Whenever an opponent draws a card, if it isn't that player's
+    turn, create a tapped Treasure token. This ability triggers only once
+    each turn." The turn is `pod_seat`'s, or yours (None)."""
+    if not g.has(TATARU) or g.result is not None:
+        return
+    seat = getattr(g, "pod_seat", None)
+    if seat is not None and g.opponents[seat] is o:
+        return
+    key = kambal_turn_key(g)
+    if g.tataru_turn == key:
+        g.m["tataru_once"] += 1               # held by "once each turn"
+        return
+    g.tataru_turn = key
+    g.m["tataru_treasures"] += 1
+    make_token(g, "Treasure", 1, tapped=True)
+
+
+def tataru_enters(g) -> None:
+    """"When Tataru Taru enters, you draw a card and target opponent may draw
+    a card." On your turn their draw is her own trigger. The target is the
+    opponent nearest dying, whom a card helps least. THEIR "MAY" IS A POLICY:
+    `tataru_offer_taken` (True) -- they take the card, though it makes you a
+    Treasure -- unless it is the draw that would deck them."""
+    g.m["tataru_enters"] += 1
+    g.draw(1)
+    if g.result is not None or not g.cfg.get("tataru_offer_taken", True):
+        return
+    them = min(OPP.living(g), key=lambda o: o.life, default=None)
+    if them is not None and them.deck.library:
+        PD.they_draw(g, 1, [them])
+
+
+FANTASTIC = "Mister Fantastic, Reed Richards"
 
 
 def on_pod_creature_deaths(g, o, n):
@@ -702,6 +788,12 @@ def on_tokens_created(g, n):
         g.m["token_drain"] += dmg
         if g.result == "win":
             g.m["win_route"] = ROUTE_DRAIN
+    # MISTER FANTASTIC (candidate, §0z381; Scryfall 2026-12-25): "Whenever one
+    # or more tokens you control enter, you MAY draw a card" -- once a batch.
+    if g.has(FANTASTIC) and g.result is None and draw_is_safe(
+            g, 2 if g.cfg.get("spock_text", True) and g.has(SPOCK) else 1):
+        g.draw(1)
+        g.m["fantastic_draws"] += 1
 
 
 def sacrifice_tokens(g, kind, n, tapped_first=True) -> int:
@@ -1633,7 +1725,7 @@ def main_phase(g):
         # Hooked on the CAST, not the resolution, so a countered artifact
         # spell still makes the Thopter -- which is what the card says.
         if "Artifact" in card.types and g.has("Sai, Master Thopterist"):
-            g.make_tokens(1, 1, 1, "Thopter", artifact=True)
+            g.make_tokens(1, 1, 1, "Thopter", artifact=True, flying=True)
             g.m["sai_thopters"] += 1
         if card.name in g.cfg.get("watch", ()):
             g.m["cast_test_card"] = 1
@@ -2119,6 +2211,7 @@ def mech_upkeep(g) -> bool:
         else:
             g.mech_real_copies += 2 if g.has("Anointed Procession") else 1
             g.m["mech_copies"] += 1
+            on_tokens_created(g, extra_thopter(g))
     elif g.tokens.get(t, 0) <= 0:
         t = None
     elif t == "Powerstone":
@@ -2126,7 +2219,7 @@ def mech_upkeep(g) -> bool:
         g.tokens["Powerstone"] += n
         g.m["powerstones_made"] += n
         g.m["artifacts_made"] += n
-        on_tokens_created(g, n)
+        on_tokens_created(g, n + extra_thopter(g))
         g.m["mech_copies"] += 1
     else:
         make_token(g, t)
@@ -2154,6 +2247,8 @@ def run_etb(g, perm):
         g.deadeye_paired = g.has("Tivit, Seller of Secrets")
     elif s == "marionette":
         perm.counters += 3          # fabricate 3, taken as counters
+    elif perm.card.name == TATARU:
+        tataru_enters(g)
     elif perm.card.name == "Memnarch, the Warden":
         # MEMNARCH, THE WARDEN (Reality Fracture, preview text 2026-09-21):
         # "{10} 8/9 Legendary Artifact Creature. Indestructible. When Memnarch
@@ -2663,7 +2758,7 @@ def make_powerstones(g, n) -> int:
     g.powerstones_tapped += n            # they enter tapped
     g.m["powerstones_made"] += n
     g.m["artifacts_made"] += n
-    on_tokens_created(g, n)
+    on_tokens_created(g, n + extra_thopter(g, tapped=True))
     return n
 
 
@@ -2762,6 +2857,24 @@ def venser_bounces(g) -> bool:
                for o in foes)
 
 
+def sacrifice_thopters(g, perms) -> int:
+    """Thopter tokens to Time Sieve (§0z381): each is a creature token dying
+    (Nightblade), an artifact going to the graveyard (Disciple, Marionette)
+    and a token SACRIFICED, which Mirkwood Bats hears."""
+    for p in perms:
+        g.board.remove(p)
+        g.on_creature_death(1, p)
+    n = len(perms)
+    if n and g.has("Mirkwood Bats"):
+        dmg = 1.0 * n * OPP.pod_size(g)
+        g.deal_pod_damage(dmg)
+        g.m["token_drain"] += dmg
+        if g.result == "win":
+            g.m["win_route"] = ROUTE_DRAIN
+    g.m["sieve_thopters"] += n
+    return n
+
+
 def _sacrifice_five(g) -> bool:
     """Pay Time Sieve's "Sacrifice five artifacts" out of the token piles.
 
@@ -2772,7 +2885,10 @@ def _sacrifice_five(g) -> bool:
     the conservative direction item 8c named.
     """
     real = sieve_real_fuel(g)
-    if sum(g.tokens.values()) + len(real) < 5:
+    # Thopters are artifact tokens (§0z381): after the piles, a shortfall
+    # only, a 2/2 flier being worth more than a Clue; before real artifacts.
+    thopters = [p for p in g.board if p.card.name == THOPTER]
+    if sum(g.tokens.values()) + len(thopters) + len(real) < 5:
         return False
     need = 5
     # Powerstones (§0z74) go after Clues and before Treasures: restricted
@@ -2783,6 +2899,10 @@ def _sacrifice_five(g) -> bool:
         if kind == "Powerstone":
             g.powerstones_tapped = max(0, g.powerstones_tapped - gone)
         need -= gone
+        if need <= 0:
+            return True
+    if thopters:
+        need -= sacrifice_thopters(g, thopters[:need])
         if need <= 0:
             return True
     # Short of five tokens: real artifacts, only as many as needed (§0z71).

@@ -393,6 +393,12 @@ SCRIPTED_TIVIT = {
     # (`TivitGame.draw`), decking charged, optional draws guarded
     # (`spock_draw_safe`). The 2/4 body. Every clause.
     "Mr. Spock, Science Officer",
+    # COERCIVE PORTAL'S SLOT (candidates, §0z381), every clause: Tataru's draw,
+    # the opponent's (a policy, `tataru_offer_taken`) and her Treasures off the
+    # pod's real draws; the Automaton's Thopter in every artifact-token path,
+    # its +1/+1, Time Sieve; Mister Fantastic's draw a batch.
+    "Tataru Taru", "Stridehangar Automaton",
+    "Mister Fantastic, Reed Richards",
     # --- protection the opponent model respects ---
     "Lightning Greaves",
 }

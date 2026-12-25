@@ -339,6 +339,38 @@ PROPOSED: list[Proposal] = [
         triage='LIVE',
         rejected='MEASURED 2026-10-23 and PROMOTED: the Candidate in MEASURED carries the number (§0z159). Closed rather than deleted so the verified oracle text stays where it was written.',
     ),
+    # COERCIVE PORTAL'S SLOT, 2026-12-25 (§0z381). Oracle text from
+    # api.scryfall.com the same day.
+    Proposal(
+        deck='tivit', card='Tataru Taru', cost='{1}{W}',
+        identity='W', type_line='Legendary Creature — Dwarf Advisor',
+        oracle="When Tataru Taru enters, you draw a card and target opponent may draw a card.\nScions' Secretary — Whenever an opponent draws a card, if it isn't that player's turn, create a tapped Treasure token. This ability triggers only once each turn.",
+        verified='2026-12-25',
+        rationale="Two mana that replaces itself: her entry trigger draws you a card, and the opponent's half is a draw off its own turn, so she makes a Treasure at once; then one a turn off the pod's off-turn draws. Academy Manufactor triples each.",
+        implement="DONE 2026-12-25. `tivit.tataru_enters` and `tataru_hears`, on a new shared hook, `on_pod_draw` (`pod_decks.draw`); `tataru_treasures`. The opponent's 'may' is a policy, `tataru_offer_taken`.",
+        triage='LIVE',
+        prepared='tests/test_portal_slot.py',
+    ),
+    Proposal(
+        deck='tivit', card='Stridehangar Automaton', cost='{3}',
+        identity='', type_line='Artifact Creature — Construct',
+        oracle='Thopters you control get +1/+1.\nIf one or more artifact tokens would be created under your control, those tokens plus an additional 1/1 colorless Thopter artifact creature token with flying are created instead.',
+        verified='2026-12-25',
+        rationale="Every batch of artifact tokens Tivit's votes make carries a 2/2 flier with it, itself an artifact for Time Sieve, Marionette Master and Disciple of the Vault.",
+        implement='DONE 2026-12-25. `tivit.extra_thopter`, called once a batch by every artifact-token path; the +1/+1 in `power_of` / `toughness_of`; Thopters are Time Sieve fuel and their deaths artifact deaths; `stridehangar_thopters`.',
+        triage='LIVE',
+        prepared='tests/test_portal_slot.py',
+    ),
+    Proposal(
+        deck='tivit', card='Mister Fantastic, Reed Richards', cost='{3}{U}',
+        identity='U', type_line='Legendary Creature — Human Scientist Hero',
+        oracle='Reach\nWhenever one or more tokens you control enter, you may draw a card.',
+        verified='2026-12-25',
+        rationale="Tivit's votes make Treasures and Clues, two batches and two cards a vote; every other token maker in the list draws too.",
+        implement="DONE 2026-12-25. `tivit.on_tokens_created`, once a batch, guarded by `draw_is_safe` (a 'may'); `fantastic_draws`.",
+        triage='LIVE',
+        prepared='tests/test_portal_slot.py',
+    ),
 ]
 
 
@@ -357,4 +389,8 @@ CATALOG = (tivit_v1, {
     # LAND CANDIDATES, 2026-10-06 (§0z113).
     "Treasure Vault": tivit_v1.TREASURE_VAULT,
     # STAR TREK, 2026-10-23 (the owner's set review).
-    "Mr. Spock, Science Officer": tivit_v1.MR_SPOCK})
+    "Mr. Spock, Science Officer": tivit_v1.MR_SPOCK,
+    # COERCIVE PORTAL'S SLOT, 2026-12-25 (§0z381).
+    "Tataru Taru": tivit_v1.TATARU_TARU,
+    "Stridehangar Automaton": tivit_v1.STRIDEHANGAR_AUTOMATON,
+    "Mister Fantastic, Reed Richards": tivit_v1.MISTER_FANTASTIC})

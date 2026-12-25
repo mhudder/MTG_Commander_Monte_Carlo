@@ -6,7 +6,7 @@ catalog and ledger record (`edhmc.pending.legality_names`).
 NOT_COMMANDER_LEGAL: the ones Scryfall does not call "legal", with its status.
 `pending.validate` refuses a list holding one; the ledger counts it REJECTED.
 """
-CHECKED_ON = '2026-12-23'
+CHECKED_ON = '2026-12-25'
 
 NOT_COMMANDER_LEGAL = {
     'Pearl Collector': 'not_legal',
@@ -432,6 +432,7 @@ CHECKED = frozenset({
     "Mind's Eye",
     "Mirari's Wake",
     'Mirkwood Bats',
+    'Mister Fantastic, Reed Richards',
     'Misty Rainforest',
     "Mizzix's Mastery",
     'Model of Unity',
@@ -655,6 +656,7 @@ CHECKED = frozenset({
     'Storm Herd',
     'Storm-Kiln Artist',
     'Stormcarved Coast',
+    'Stridehangar Automaton',
     'Strip Mine',
     'Sulfur Falls',
     'Summon: Bahamut',
@@ -702,6 +704,7 @@ CHECKED = frozenset({
     'Talisman of Indulgence',
     'Talisman of Unity',
     "Tamiyo's Journal",
+    'Tataru Taru',
     'Tectonic Edge',
     "Teferi's Protection",
     'Teleportation Circle',

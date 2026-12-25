@@ -433,6 +433,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z378](#0z378) | DONE | **The seven tables rebuilt at `9c24651`**: opponents win with their own cards, so every deck wins 4 to 10 points less. One significant row changed sign: azusa's Seer's Sundial, now +0.0047. |
 | [0z379](#0z379) | DONE | **The older pod is gone from the code**: creatures, permanents, mana and answers drawn from averages, which no game had used since every opponent got a real deck (§0z348). Every deck plays identically. |
 | [0z380](#0z380) | FIXED / DONE | **A wipe takes the artifact tokens kept as a count, and a ward is paid on top of the spell's own cost**, on both sides of the table. No rebuild: every table is from before it. |
+| [0z381](#0z381) | IMPLEMENTED | **Three candidates for Coercive Portal's slot in tivit**: Tataru Taru, Stridehangar Automaton, Mister Fantastic, by their text and pinned; the 15,000-game swaps are running |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -31658,3 +31659,34 @@ Every table is from before this, so each is SUSPECT and only a rebuild clears it
 68, the owner's call).
 
 `tests/test_counted_tokens.py` (new), `tests/test_ward.py` (rewritten on real cards).
+
+<a id="0z381"></a>
+
+## 0z381. IMPLEMENTED -- Coercive Portal's slot in tivit: three candidates
+
+2026-12-25. Portal is the one row in tivit's table that is evidence of a cut (-0.0053
++-0.0031, §0z378). The owner asked for replacements that fit the artifact and council theme,
+proposed Tataru Taru, and asked for the comparison. Scryfall lists 24 voting cards in these
+colours; the deck runs 20 with its commander, and the rest are Council Guardian and three
+sorceries that need Planechase, so the candidates pay for what the votes make.
+
+**What was built**, every clause, text from Scryfall the same day (`tests/test_portal_slot.py`):
+
+- **Tataru Taru**: on entering you draw and an opponent may; a draw off its own turn makes a
+  tapped Treasure, once a turn. She hears the pod's real draws through a new shared hook,
+  `on_pod_draw` (`pod_decks.draw`). Their "may" is a policy, `tataru_offer_taken` (they take
+  it); the offer goes to the opponent nearest dying.
+- **Stridehangar Automaton**: one Thopter with each batch of artifact tokens, in the same
+  event (Kambal triggers once), tapped if the batch is; +1/+1 to Thopters; Time Sieve may eat
+  them, after the piles and before real artifacts.
+- **Mister Fantastic**: a card for each batch of tokens, not into the last `decking_reserve`.
+
+**Two old gaps closed on the way**, neither in any played list: Sai's Thopters did not fly
+(his row, 2026-09-16, is from before), and an artifact creature TOKEN that died was not heard
+by Disciple of the Vault or Marionette Master.
+
+Seven decks bit-identical on 400 games against `4f9022e` (`check_unchanged_decks`).
+
+**Read as floors**: a vote's Clues are one batch here, and its Treasures one; if each
+investigate is its own event, the Automaton and Mister Fantastic get more. Blink cards still
+choose Tivit only, so Tataru is never blinked.
