@@ -213,6 +213,24 @@ WITHDRAWN: list[Change] = [
 
 SIMULATED: list[Simulated] = [
     Simulated(
+        deck='tivit', remove='Coercive Portal', add='Tataru Taru',
+        measured='2026-12-25', source='results/portal_slot_20261225.txt',
+        result="REAL SWAP -Coercive Portal +Tataru Taru, IN CONTEXT (build_pending), N=15,000 paired, seeds 5000..19999, T10 read off the T20 game, python 3.13.18: +0.0419 +-0.0039 (significant) at T10 and +0.0241 +-0.0038 (significant) at T20.",
+        notes="§0z381. The best of three in one slot (§0e): +0.0059 +-0.0034 over Stridehangar Automaton and +0.0047 +-0.0034 over Mister Fantastic at T20, both clear at T10 too. THAT LEAD IS A KNOB: with `tataru_offer_taken` off (the opponent refuses her card) the swap is +0.0341 +-0.0038 at T10 and +0.0209 +-0.0037 at T20, level with the other two. The seeds are not the ones the shortlist was picked on. NOT STAGED: the owner's call.",
+    ),
+    Simulated(
+        deck='tivit', remove='Coercive Portal', add='Stridehangar Automaton',
+        measured='2026-12-25', source='results/portal_slot_20261225.txt',
+        result="REAL SWAP -Coercive Portal +Stridehangar Automaton, IN CONTEXT (build_pending), N=15,000 paired, seeds 5000..19999, T10 read off the T20 game, python 3.13.18: +0.0313 +-0.0037 (significant) at T10 and +0.0182 +-0.0037 (significant) at T20.",
+        notes="§0z381. Behind Tataru Taru in the same slot; level with Mister Fantastic at T20 (-0.0013 +-0.0028), behind him at T10 (-0.0037 +-0.0029). A FLOOR: a vote's Clues are one batch here. The seeds are not the ones the shortlist was picked on. NOT STAGED: the owner's call.",
+    ),
+    Simulated(
+        deck='tivit', remove='Coercive Portal', add='Mister Fantastic, Reed Richards',
+        measured='2026-12-25', source='results/portal_slot_20261225.txt',
+        result="REAL SWAP -Coercive Portal +Mister Fantastic, Reed Richards, IN CONTEXT (build_pending), N=15,000 paired, seeds 5000..19999, T10 read off the T20 game, python 3.13.18: +0.0350 +-0.0037 (significant) at T10 and +0.0195 +-0.0035 (significant) at T20.",
+        notes="§0z381. Behind Tataru Taru in the same slot; level with Stridehangar Automaton at T20. A FLOOR: a vote's Clues are one batch here. The seeds are not the ones the shortlist was picked on. NOT STAGED: the owner's call.",
+    ),
+    Simulated(
         deck='tivit', remove="Tamiyo's Journal", add='Venser, Visionary Traveler',
         measured='2026-11-29', source='results/remeasure_simulated_20261129.txt',
         result=("REAL SWAP -Tamiyo's Journal +Venser, Visionary Traveler, IN CONTEXT (build_pending), N=15,000 paired, seeds 5000..19999, T10 read off the T20 game, python 3.11.18: -0.0246 +-0.0031 (significant) at T10 and -0.0110 +-0.0027 (significant) at T20."),
@@ -348,6 +366,7 @@ PROPOSED: list[Proposal] = [
         verified='2026-12-25',
         rationale="Two mana that replaces itself: her entry trigger draws you a card, and the opponent's half is a draw off its own turn, so she makes a Treasure at once; then one a turn off the pod's off-turn draws. Academy Manufactor triples each.",
         implement="DONE 2026-12-25. `tivit.tataru_enters` and `tataru_hears`, on a new shared hook, `on_pod_draw` (`pod_decks.draw`); `tataru_treasures`. The opponent's 'may' is a policy, `tataru_offer_taken`.",
+        rejected='SIMULATED 2026-12-25 and PROMOTED: the Simulated entry carries the number (§0z381). Closed rather than deleted so the verified oracle text stays where it was written.',
         triage='LIVE',
         prepared='tests/test_portal_slot.py',
     ),
@@ -358,6 +377,7 @@ PROPOSED: list[Proposal] = [
         verified='2026-12-25',
         rationale="Every batch of artifact tokens Tivit's votes make carries a 2/2 flier with it, itself an artifact for Time Sieve, Marionette Master and Disciple of the Vault.",
         implement='DONE 2026-12-25. `tivit.extra_thopter`, called once a batch by every artifact-token path; the +1/+1 in `power_of` / `toughness_of`; Thopters are Time Sieve fuel and their deaths artifact deaths; `stridehangar_thopters`.',
+        rejected='SIMULATED 2026-12-25 and PROMOTED: the Simulated entry carries the number (§0z381). Closed rather than deleted so the verified oracle text stays where it was written.',
         triage='LIVE',
         prepared='tests/test_portal_slot.py',
     ),
@@ -368,6 +388,7 @@ PROPOSED: list[Proposal] = [
         verified='2026-12-25',
         rationale="Tivit's votes make Treasures and Clues, two batches and two cards a vote; every other token maker in the list draws too.",
         implement="DONE 2026-12-25. `tivit.on_tokens_created`, once a batch, guarded by `draw_is_safe` (a 'may'); `fantastic_draws`.",
+        rejected='SIMULATED 2026-12-25 and PROMOTED: the Simulated entry carries the number (§0z381). Closed rather than deleted so the verified oracle text stays where it was written.',
         triage='LIVE',
         prepared='tests/test_portal_slot.py',
     ),

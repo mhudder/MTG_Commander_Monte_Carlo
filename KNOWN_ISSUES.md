@@ -433,7 +433,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z378](#0z378) | DONE | **The seven tables rebuilt at `9c24651`**: opponents win with their own cards, so every deck wins 4 to 10 points less. One significant row changed sign: azusa's Seer's Sundial, now +0.0047. |
 | [0z379](#0z379) | DONE | **The older pod is gone from the code**: creatures, permanents, mana and answers drawn from averages, which no game had used since every opponent got a real deck (§0z348). Every deck plays identically. |
 | [0z380](#0z380) | FIXED / DONE | **A wipe takes the artifact tokens kept as a count, and a ward is paid on top of the spell's own cost**, on both sides of the table. No rebuild: every table is from before it. |
-| [0z381](#0z381) | IMPLEMENTED | **Three candidates for Coercive Portal's slot in tivit**: Tataru Taru, Stridehangar Automaton, Mister Fantastic, by their text and pinned; the 15,000-game swaps are running |
+| [0z381](#0z381) | MEASURED | **Coercive Portal's slot in tivit**: Tataru Taru +0.0241, Mister Fantastic +0.0195, Stridehangar Automaton +0.0182 at T20; her lead over the other two needs the opponent to take her card. Not staged. |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -31662,7 +31662,7 @@ Every table is from before this, so each is SUSPECT and only a rebuild clears it
 
 <a id="0z381"></a>
 
-## 0z381. IMPLEMENTED -- Coercive Portal's slot in tivit: three candidates
+## 0z381. MEASURED -- Coercive Portal's slot in tivit: three candidates
 
 2026-12-25. Portal is the one row in tivit's table that is evidence of a cut (-0.0053
 +-0.0031, §0z378). The owner asked for replacements that fit the artifact and council theme,
@@ -31690,3 +31690,24 @@ Seven decks bit-identical on 400 games against `4f9022e` (`check_unchanged_decks
 **Read as floors**: a vote's Clues are one batch here, and its Treasures one; if each
 investigate is its own event, the Automaton and Mister Fantastic get more. Blink cards still
 choose Tivit only, so Tataru is never blinked.
+
+**The swaps**, N=15,000 paired, seeds 5000.. (not the seeds the shortlist was picked on),
+`diagnostics/run_portal_slot.py`, `results/portal_slot_20261225.txt`:
+
+| -Coercive Portal, + | T10 | T20 |
+|---|---|---|
+| Tataru Taru | +0.0419 +-0.0039 | +0.0241 +-0.0038 |
+| Mister Fantastic | +0.0350 +-0.0037 | +0.0195 +-0.0035 |
+| Stridehangar Automaton | +0.0313 +-0.0037 | +0.0182 +-0.0037 |
+| Tataru Taru, her offer declined | +0.0341 +-0.0038 | +0.0209 +-0.0037 |
+
+Head to head in the one slot at T20 (§0e), Tataru beats the Automaton by 0.0059 +-0.0034 and
+Mister Fantastic by 0.0047 +-0.0034; those two are level (0.0013 +-0.0028).
+
+**Her lead is the knob `tataru_offer_taken`.** If the opponent refuses the card, no Treasure
+comes with her and she is level with the other two. All three beat Portal either way.
+
+**Why she wins is cheapness, not a Treasure engine.** She enters in 0.235 of games and makes
+0.353 Treasures a game, 1.5 for each time she enters, one of them on entering. Part of every
+row is Portal leaving: in a 4,000-game screen a blank in its slot was +0.0055 at T20. Portal's
+own loss swings on `opp_vote_policy`, whose default has opponents vote against you.
