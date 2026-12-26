@@ -2,7 +2,7 @@
 """The cost of a game, cut without changing one (§0z149).
 
     python -m tests.test_game_cost
-    python -m tests.test_game_cost --mutate   # 3 mutations, exact sets
+    python -m tests.test_game_cost --mutate   # 4 mutations, exact sets
 
 Every main phase priced every affordable card in hand and cast one; the
 battlefield's `remove` and `in` compared whole permanents field by field; and
@@ -18,13 +18,12 @@ CASES
      that object back; a second ask returns the first answer's object; and
      an option found affordable in its OWN pool (`pools`) is priced there --
      {G}{G}{G} against two Forests and a third in the creature pool
-  B  `Board._find` is `list.index`: over 300 shuffled boards holding EQUAL
-     but distinct permanents (one Card, the same fields), removing each
-     permanent in turn, and an equal copy that is not on the board, leaves
-     the same objects in the same order and the same `names` counts as a
-     plain list, and `in` agrees with the list's -- through `__contains__`'s
-     identity-first scan (item 55, §0z285); a Card (not a Permanent)
-     is not `in` a board, and removing it raises ValueError
+  B  a `Board` is a list of OBJECTS: over 300 shuffled boards holding
+     look-alikes (one Card, the same fields), removing each permanent in
+     turn leaves the same objects in the same order and the same `names`
+     counts as a plain list, and a look-alike that is not on the board is
+     not `in` it (identity since §0z389); a Card (not a Permanent) is not
+     `in` a board, and removing it raises ValueError
   C  `opponents.is_creature_now` reads `engine.is_battlefield_creature` at
      CALL time: after a first call, replacing the engine's function changes
      the answer; with `pod_reads_battlefield_creatures` off a creature card
@@ -32,13 +31,9 @@ CASES
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   `lazy_pay_of` prices every option against `pool`, ignoring `pools` -> A
-  `Board._find` matches identity only, never equality             -> B
-  `Board.__contains__` matches identity only (item 55, §0z285)   -> B
+  `Board.remove` takes the first that looks the same (before §0z389) -> B
+  `Board.__contains__` finds a look-alike (the same)              -> B
   `is_creature_now` keeps the FUNCTION from its first call         -> C
-
-  The first run of the second one CRASHED in B rather than failing it: the
-  identity-only board raised on removing the equal copy the list removed.
-  B now records that as a disagreement; the set was not changed.
 
 UNMUTATED (§0z15): `should_cast_own_wipe` building the whole-board list only
 under the measures that read it, and `available_mana` memoising the hand's
@@ -137,7 +132,7 @@ def run_cases():
                  + [perm(token, is_token=True, tapped=True)]
                  + [perm(other) for _ in range(2)] + [perm(other, sick=False)])
         rng.shuffle(cards)
-        absent = perm(token, is_token=True)     # equal to three, on no board
+        absent = perm(token, is_token=True)     # looks like three of them
         for target in list(cards) + [absent]:
             plain, board = list(cards), EN.Board(cards)
             same &= (target in plain) == (target in board)
@@ -156,7 +151,7 @@ def run_cases():
         raised = False
     except ValueError:
         raised = True
-    check("B Board._find is list.index, equal copies included",
+    check("B a Board holds objects, look-alikes told apart",
           (same, counted, token in board, raised), (True, True, False, True))
 
     g = type("G", (), {})()
@@ -190,11 +185,12 @@ def main() -> int:
     def lazy_ignores_pools(mode_cost, pool, pools=None, slot=1):
         return real_lazy(mode_cost, pool, None, slot)
 
-    def identity_only(self, perm):
-        for i, q in enumerate(list.__iter__(self)):
-            if q is perm:
-                return i
-        return -1
+    def alike(self, perm):
+        return next((q for q in self if (q.card, q.tapped, q.sick) == (
+            getattr(perm, "card", None), getattr(perm, "tapped", None),
+            getattr(perm, "sick", None))), None)
+
+    real_remove = EN.Board.remove
 
     kept = []
 
@@ -210,11 +206,12 @@ def main() -> int:
     muts = {
         "`lazy_pay_of` prices every option against `pool`":
             ({"A"}, EN, "lazy_pay_of", lazy_ignores_pools),
-        "`Board._find` matches identity only":
-            ({"B"}, EN.Board, "_find", identity_only),
-        "`Board.__contains__` matches identity only":
+        "`Board.remove` takes the first that looks the same":
+            ({"B"}, EN.Board, "remove",
+             lambda self, perm: real_remove(self, alike(self, perm))),
+        "`Board.__contains__` finds a look-alike":
             ({"B"}, EN.Board, "__contains__",
-             lambda self, perm: identity_only(self, perm) >= 0),
+             lambda self, perm: alike(self, perm) is not None),
         "`is_creature_now` keeps the function from its first call":
             ({"C"}, OPP, "is_creature_now", keeps_function),
     }

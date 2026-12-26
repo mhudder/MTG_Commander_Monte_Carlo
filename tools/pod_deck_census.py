@@ -368,7 +368,7 @@ BASIC_FETCH = re.compile(r"search your library for (?:a|up to two)[^.\n]*"
 
 # The triggers with a `when` of their own (`pod_deck_statics.heard_by`), and the
 # ones of them that carry no filter, the opponent's own death trigger.
-UNFILTERED = ("etb", "death")
+UNFILTERED = ("etb", "death", "dies")
 AMOUNT = -3                 # as much as was gained or lost
 THAT = ("ocast", "acast", "odraw", "oenters", "odies", "odiscard")
 TAXED = ("ocast", "acast", "odraw")
@@ -516,6 +516,8 @@ def clause_effects(text, x=False, when=None, tapped=False) -> list:
     out += PO.effects(text)
     out += [e for e in T.effects(text, when, tapped)
             if e[0] != "raise" or not any(o[0] == "recur" for o in out)]
+    if when == "enters" and "otherwise, put a +1/+1 counter on a" in text:
+        out = [("grow", 1) if e[0] == "token" else e for e in out]    # Wick
     if any(e[0] == "copythis" for e in out):     # Scute Swarm: one or other
         out = [e for e in out if e[0] != "token"]
     if when in THAT:                             # "that player", not a target
@@ -554,7 +556,10 @@ def when_of(line):
     if HITS.match(line):
         out.append(("hit", 0))
     if DEATHS.match(line):
-        out.append(("death", 0))
+        # Every creature's death: one that names nontokens, unread above, is
+        # not that; once a turn is what is left it (Taborax, §0z389).
+        if "nontoken" not in line.split(",")[0]:
+            out.append(("death", 0))
     elif DIES.match(line):
         out.append(("dies", 0))
     if out:

@@ -176,8 +176,8 @@ def heard_by(line) -> list:
             # The plain kind is `pod_decks.death_triggers`' own.
             mine = ("death", None) if filt in ("creature",) else ("ydies",
                                                                  filt)
-            if m["self"] and mine[0] == "ydies":
-                return [], ""
+            if m["self"] and mine[0] == "ydies":     # §0z389: "~ or another
+                return [mine, ("dies", None)], line[m.end():]     # nontoken"
             return [mine] + ([] if who else [("odies", filt)]), line[m.end():]
         return [("odies", filt)], line[m.end():]
     if SWING.match(line):

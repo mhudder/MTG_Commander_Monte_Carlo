@@ -32119,12 +32119,16 @@ What it found, by cause:
   creature arrived as one in three engines. It is the card's own power and toughness now.
 - A stolen */* creature is as large as it was; Wayfarer's Bauble, Momentous Fall, Skullclamp, Bolas's
   Citadel and Cauldron of Essence put their card in the graveyard, where it had vanished.
+- **Rats without end**: two of an opponent's cards were misread. "Totentanz or another NONTOKEN creature
+  you control dies" was every creature's death, so under Elesh Norn each dying Rat made another; Wick
+  made a Snail for each Rat, not one that grows. The census reads "~ or another ... dies" now, eleven
+  cards of the pod's (Cruel Celebrant, Undead Augur) that had heard only their own death.
 
 ### The reading
 
 Every nonland card of the eight lists, and azusa's lands, beside the code that names it and the note on it
 (`tools/card_notes.py`, corrected with them). Pinned in `tests/test_card_audit.py` (Mr. House, the
-Dathon list) and `tests/test_card_audit_more.py` (the other six): 32 cases, 25 mutations.
+Dathon list) and `tests/test_card_audit_more.py` (the other six): 33 cases, 26 mutations.
 
 - **Mr. House**: "a creature of their choice" is its smallest, "greatest power" its biggest; Danse
   Macabre returns anyone's dead to you; what Lightfoot Rogue, Celebr-8000 and Barbarian Class grant;
@@ -32171,10 +32175,56 @@ Paired, same seeds, win rate at T20 / T10. None is claimed past its bar.
 rather than two was -0.0013 +-0.0024, so it is not built.
 `spread_surplus` (on): attackers past what kills a player go at the next one.
 
-The total per deck against `70f5a45` is not measured yet.
+### What it all moved
+
+2,000 games of each staged list (`build_pending`), seeds 300000.., against `70f5a45`, paired: win rate at
+T20 / T10, and the games in which any output key differs.
+
+| deck | games moved | T20 | T10 |
+|---|---|---|---|
+| dathonlist | 1,204 | +0.0510 +-0.0133 | +0.0245 +-0.0107 |
+| lorehold | 1,094 | +0.0340 +-0.0131 | +0.0340 +-0.0128 |
+| tivit | 464 | +0.0275 +-0.0086 | +0.0435 +-0.0098 |
+| azusa | 1,110 | +0.0225 +-0.0124 | +0.0240 +-0.0111 |
+| karlov | 117 | +0.0005 +-0.0029 | +0.0005 +-0.0010 |
+| house | 947 | -0.0030 +-0.0114 | +0.0045 +-0.0087 |
+| rendmaw | 112 | -0.0035 +-0.0038 | -0.0025 +-0.0026 |
+| shilgengar | 945 | -0.0075 +-0.0070 | -0.0020 +-0.0044 |
+
+The four gains are cards that had been doing less than their text. Shilgengar's small loss is
+at the edge of its bar and not traced to a card.
+Every absolute win rate and every row printed before this section is the old engine's.
 
 ### The card database, `tools.card_db`
 
 32,653 Commander-legal cards with text, cheapest paper price, EDHREC popularity by commander and
 Scryfall's function tags, committed (`results/card_db.jsonl.gz`) and searched offline. `for_deck(deck)`
 is what a screen draws from.
+
+### The automatic screen, `tools.screen`
+
+A card's text, read by the pod census's own grammar (`tools.screen_read`), played by hooks round the
+engine (`tools.screen_play`), in one weak slot, on only the seeds that show that slot by the median
+game's depth (one in five for karlov, about one in two for lorehold). With no candidate every game is
+the engine's own, in all eight decks. Half or more of the text is read on about 1,500 of the 2,700
+best-known nonland cards.
+
+**Checked against §0z387's hand-written prototypes** (round 1, N = 3,000; the screen at 500 played
+games): 76 cards of seven decks, correlation inside a deck **+0.66**, and in five of the seven decks all
+three of the prototypes' best are in the screen's best five.
+
+| deck | cards | rank correlation | the best three found in its best five |
+|---|---|---|---|
+| shilgengar | 13 | +0.90 | 3 |
+| tivit | 11 | +0.80 | 2 |
+| rendmaw | 11 | +0.75 | 3 |
+| azusa | 10 | +0.70 | 3 |
+| house | 11 | +0.59 | 3 |
+| karlov | 9 | +0.35 | 2 |
+| lorehold | 11 | -0.34 | 0 |
+
+- **Lorehold's rows are not to be ranked at 500 games**: its bars are +-0.013 and its prototypes' whole
+  spread was 0.025; its engine moved most since those rows, too.
+- Dathon's candidates are nearly all Sagas, which the reader does not play: 1 of 19.
+- Two gaps the comparison found and closed: "if you gained 4 or more life this turn" was read as always
+  true, and a depth of 18 cards missed most of what a drawing deck does.

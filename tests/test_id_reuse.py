@@ -204,8 +204,11 @@ def main() -> int:
         used[id(perm)] = g.turn
         return True
 
-    def no_hold(self):
-        pass
+    def unheld(real):
+        def init(self):              # all it does but the hold
+            real(self)
+            EN._HELD.pop()
+        return init
 
     real_animate = AzusaGame.animate_lands
 
@@ -215,8 +218,8 @@ def main() -> int:
             last = self.animations[-1]
             last["targets"] = {i: None for i in last["targets"]}
 
-    central = [(EN.Permanent, "__post_init__", no_hold),
-               (EN.Card, "__post_init__", no_hold)]
+    central = [(kind, "__post_init__", unheld(kind.__post_init__))
+               for kind in (EN.Permanent, EN.Card)]
     muts = {
         "the central hold is off": ({"E", "F"}, central),
         "... and trostani holds nothing": (

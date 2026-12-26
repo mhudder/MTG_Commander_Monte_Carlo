@@ -3,7 +3,7 @@
 has Mr. House and the Dathon list): one state built by hand per clause.
 
     python -m tests.test_card_audit_more
-    python -m tests.test_card_audit_more --mutate   # 14 mutations, exact sets
+    python -m tests.test_card_audit_more --mutate   # 15 mutations, exact sets
 
 TIVIT
   A  Muddle the Mixture is discarded for Time Sieve; not with a Sieve out
@@ -34,6 +34,10 @@ KARLOV and RENDMAW
   P  Dawn of Hope: a lifelink Soldier for {3}{W}
   Q  Baba Lysaga taps, and you gain the 3; Cauldron of Essence's creature
      card goes to the graveyard
+THE POD'S
+  S  "~ or another nontoken creature dies" is not every creature's death; one
+     Snail grows, there is not a Snail for each Rat. (Taborax's, whose text
+     the grammar cannot finish, is the census's "once a turn".)
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets: beside each one below.
 """
@@ -51,6 +55,9 @@ import edhmc.tivit as TI
 from edhmc.experiment import DEFAULT_CFG
 from edhmc.pending import build_pending
 from tests import _pod as P
+from tools import card_db as DB
+from tools import pod_deck_census as PC
+from tools import pod_deck_statics as ST
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -143,7 +150,6 @@ def lorehold_cases():
     check("E Soulfire Eruption: 2, 5 and 7; playable through the next turn",
           (hit, kept, len(g.impulse)), ([2, 5, 7], [3, 3], 0))
 
-    import tools.card_db as DB
     says = {c.name for c in LIST["lorehold"][0] if c.types & LO.INSTANT_SORCERY
             and re.search(r"\bExile " + re.escape(c.name),
                           DB.find(c.name)["text"])}
@@ -251,6 +257,20 @@ def other_cases():
           (got, "Bear" in names(g.graveyard)), ((1, 3), True))
 
 
+def pod_cases():
+    ST.learn([dict(type_line="Creature \u2014 Rat Snail")])
+    def heard(name, what):
+        r = DB.find(name)
+        return sorted(e[0] for e in PC.effects_of(dict(
+            oracle_text=r["text"], type_line=r["type"], keywords=r["kw"]),
+            name) if e[1] == what)
+    check("S Totentanz: its own and nontokens'; Taborax once a turn",
+          (heard("Totentanz, Swarm Piper", "token"),
+           heard("Taborax, Hope's Demise", "grow"),
+           heard("Wick, the Whorled Mind", "grow")),
+          (["dies", "ydies"], ["turn"], ["enters"]))
+
+
 def run_cases():
     PASS.clear()
     FAIL.clear()
@@ -259,6 +279,7 @@ def run_cases():
     shilgengar_cases()
     azusa_cases()
     other_cases()
+    pod_cases()
     return set(FAIL)
 
 
@@ -293,6 +314,7 @@ MUTATIONS = {
                            lambda self: None, {"N"}),
     "a creature is no land": (AZ.AzusaGame, "creature_lands",
                               lambda self: [], {"O"}),
+    "no filter of a death is read": (ST, "DIE", re.compile("(?!)"), {"S"}),
     "Dawn of Hope only draws": (KA, "dawn_soldiers", lambda g: None, {"P"}),
 }
 
