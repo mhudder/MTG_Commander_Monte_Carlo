@@ -6,8 +6,8 @@
 
 `Card.priority` is the pilot's order: what is cast first when not everything
 can be, and what several picks (a tutor's, a recursion's) call best. §0z44
-moved one card at a time, 5,000 games a move. This moves EVERY nonland card in
-every game and reads each one's share, about a twelfth of the games for the
+moved one card at a time, 5,000 games a move. This moves EVERY nonland card
+and the commander in every game and reads each one's share, about a twelfth of the games for the
 same bar:
 
   slopes   a seed is played twice, every nonland card's priority up or down
@@ -36,6 +36,14 @@ SEEDS = {"slopes": 2_000_000, "climb": 2_400_000, "confirm": 2_600_000}
 OUT = "results/tune"
 
 
+def listed(deck):
+    """The list as staged with its commander last: when to cast it is an
+    order too."""
+    from edhmc.pending import build_pending
+    cards, cmd = build_pending(deck)
+    return [*cards, cmd]
+
+
 def nonlands(cards):
     return sorted({c.name for c in cards if not c.is_land})
 
@@ -50,10 +58,10 @@ def signs(seed, k):
     return np.random.default_rng(seed).integers(0, 2, k) * 2 - 1
 
 
-def play(deck, cards, cmd, seed, cfg=None):
+def play(deck, listed_, seed, cfg=None):
     from edhmc.experiment import DEFAULT_CFG
     from edhmc.registry import DECKS
-    r = DECKS[deck].sim(list(cards), cmd, dict(
+    r = DECKS[deck].sim(list(listed_[:-1]), listed_[-1], dict(
         DEFAULT_CFG, turns=20, snapshot_rounds=(10,), watch=frozenset(),
         **(cfg or {})), seed)
     return (float(r["won"] or 0), float(r["at_rounds"][10]["won"] or 0),
@@ -61,26 +69,24 @@ def play(deck, cards, cmd, seed, cfg=None):
 
 
 def _slopes(task):
-    from edhmc.pending import build_pending
     deck, step, lo, hi = task
-    cards, cmd = build_pending(deck)
+    cards = listed(deck)
     names, out = nonlands(cards), []
     for s in range(lo, hi):
         z = signs(s, len(names))
-        ends = [play(deck, moved(cards, dict(zip(names, step * k * z))), cmd, s)
+        ends = [play(deck, moved(cards, dict(zip(names, step * k * z))), s)
                 for k in (1.0, -1.0)]
         out.append(np.subtract(*ends))
     return np.array(out)
 
 
 def _arms(task):
-    from edhmc.pending import build_pending
     deck, sets, lo, hi = task
-    cards, cmd = build_pending(deck)
+    cards = listed(deck)
     lists = [cards] + [moved(cards, m) for m in sets]
     out = []
     for s in range(lo, hi):
-        got = [play(deck, c, cmd, s) for c in lists]
+        got = [play(deck, c, s) for c in lists]
         out.append([np.subtract(g, got[0]) for g in got[1:]])
     return np.array(out)
 
@@ -147,12 +153,11 @@ def main():
     saved = json.load(open(path)) if os.path.exists(path) else {}
     if "--report" in sys.argv:
         return report(deck, saved)
-    from edhmc.pending import build_pending
     jobs = int(sys.argv[sys.argv.index("-j") + 1]) if "-j" in sys.argv else 4
     n, n2, n3 = (int(opt.get(k, v)) for k, v in
                  (("pairs", 12000), ("n2", 3000), ("n3", 10000)))
     step = float(opt.get("step", 2))
-    names = nonlands(build_pending(deck)[0])
+    names = nonlands(listed(deck))
     os.makedirs(OUT, exist_ok=True)
 
     def save():

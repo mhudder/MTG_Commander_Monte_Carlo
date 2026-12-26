@@ -21,17 +21,15 @@ from multiprocessing import Pool
 
 import numpy as np
 
-from tools.tune import play
+from tools.tune import listed, play
 
 STAGES = ((1, 4), (5, 7), (8, 99))
 
 
 def job(task):
-    from edhmc.pending import build_pending
     deck, seed, force = task
-    cards, cmd = build_pending(deck)
     log = []
-    won = play(deck, cards, cmd, seed, {"fetch_force": force} if force
+    won = play(deck, listed(deck), seed, {"fetch_force": force} if force
                else {"fetch_log": log})
     first = {}
     for turn, source, names in log:

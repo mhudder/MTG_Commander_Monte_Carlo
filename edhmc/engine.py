@@ -640,15 +640,17 @@ def london_mulligan(g) -> None:
     A FREE SEVEN IS JUDGED HARDER (§0z372, the owner's yes 2026-12-23): with
     two lands it is kept only if they do something (`two_lander_works`). A
     pilot's choice, so a knob: `free_mulligan_two_lands=True` keeps any.
+    So is how many lands a hand is kept on: `mulligan_lands` (2, 5).
 
     `g.rng` is the ONLY randomness here and this is the last place it is
     allowed: `seal_rng` follows this call in every `simulate`. §0z17.
     """
     mulls = 0
+    least, most = g.cfg.get("mulligan_lands", (2, 5))
     for mulls in range(4):
         g.hand = [g.library.pop() for _ in range(7)]
         lands = sum(1 for c in g.hand if counts_as_land_in_hand(c))
-        keep = 2 <= lands <= 5
+        keep = least <= lands <= most
         if (lands == 2 and mulls < OPP.FREE_MULLIGANS
                 and not g.cfg.get("free_mulligan_two_lands", False)):
             keep = two_lander_works(g.hand)
