@@ -1,7 +1,7 @@
 
 Horizons: (10, 20).  N = 15,000 paired games per card, seeds 5000..19999.
 All figures are paired differences with 95% CIs.
-BASELINE: the list as staged wins 0.3722 at T10, 0.5761 at T20. Row SIZES are relative to it; signs carry (§0z195).
+BASELINE: the list as staged wins 0.3785 at T10, 0.6026 at T20. Row SIZES are relative to it; signs carry (§0z195).
 
 NOISE FLOOR: the median win-rate CI half-width over this deck is +-0.0025.
 Two cards closer together than that are not ranked by this table, however their
@@ -28,104 +28,117 @@ list of names to ablate() to score a package together.
 MODEL-EVALUATED — a low score is evidence about the card
 ====================================================================================
 card                                    damage T10          damage T20             win rate    signal
-Exquisite Blood                       -3.60+-0.25         -5.31+-0.62        +0.0475+-0.0040      both
+Exquisite Blood                       -3.78+-0.28         -5.52+-0.50        +0.0505+-0.0041      both
       THREAT-SENSITIVE (§0z194): this row rests partly on the card's hand-typed
       threat, which is how the table sees it, not the pilot's choice. 9 -> 6 moves
       it +0.0081; 9 -> 12 moves it -0.0022 (T20 win rate, N=15,000 paired).
-Bloodthirsty Conqueror                -1.90+-0.19         -2.69+-0.25        +0.0336+-0.0032      both
-Sorin, Vengeful Bloodlord             +1.17+-0.13         +1.32+-0.15        +0.0203+-0.0025      both
-Soul Warden                           +1.69+-0.18         +1.73+-0.21        +0.0194+-0.0033      both
+Bloodthirsty Conqueror                -1.99+-0.20         -2.87+-0.25        +0.0360+-0.0033      both
+Soul Warden                           +1.75+-0.19         +1.82+-0.22        +0.0203+-0.0034      both
       THREAT-SENSITIVE (§0z194): this row rests partly on the card's hand-typed
       threat, which is how the table sees it, not the pilot's choice. 6.5 -> 9.5
       moves it +0.0065 (T20 win rate, N=15,000 paired).
-Orzhov Signet                         +0.87+-0.18         +0.89+-0.22        +0.0190+-0.0032      both
-Sol Ring                              +1.01+-0.21         +1.02+-0.25        +0.0169+-0.0036      both
-Auriok Champion                       +1.20+-0.15         +1.33+-0.18        +0.0168+-0.0029      both
-Soul's Attendant                      +1.53+-0.18         +1.55+-0.21        +0.0167+-0.0032      both
-Archangel of Thune                    +1.21+-0.13         +1.32+-0.16        +0.0162+-0.0027      both
-Felidar Sovereign                     -1.09+-0.15         -1.70+-0.21        +0.0149+-0.0025      both
+Soul's Attendant                      +1.50+-0.18         +1.48+-0.22        +0.0185+-0.0034      both
+Sorin, Vengeful Bloodlord             +1.12+-0.12         +1.20+-0.16        +0.0171+-0.0025      both
+Orzhov Signet                         +0.84+-0.18         +0.78+-0.26        +0.0169+-0.0032      both
+Auriok Champion                       +1.18+-0.15         +1.27+-0.19        +0.0159+-0.0030      both
+Sol Ring                              +0.93+-0.21         +0.85+-0.25        +0.0149+-0.0038      both
+Felidar Sovereign                     -1.11+-0.15         -1.77+-0.21        +0.0148+-0.0025      both
       THREAT-SENSITIVE (§0z194): this row rests partly on the card's hand-typed
       threat, which is how the table sees it, not the pilot's choice. 8 -> 5 moves
       it +0.0029; 8 -> 11 moves it -0.0038 (T20 win rate, N=15,000 paired).
-South Wind Avatar                     +1.03+-0.13         +0.76+-0.15        +0.0149+-0.0025      both
-Bolas's Citadel                       +0.42+-0.13         -0.03+-0.16        +0.0135+-0.0025       win
+Sorin, Solemn Visitor                 +0.62+-0.13         +0.82+-0.17        +0.0141+-0.0028      both
+Archangel of Thune                    +1.23+-0.14         +1.35+-0.16        +0.0140+-0.0026      both
+Bolas's Citadel                       +0.43+-0.14         -0.09+-0.17        +0.0135+-0.0026       win
       THREAT-SENSITIVE (§0z194): this row rests partly on the card's hand-typed
       threat, which is how the table sees it, not the pilot's choice. 8.5 -> 5.5
       moves it +0.0035; 8.5 -> 11.5 moves it -0.0019 (T20 win rate, N=15,000
       paired).
-Benevolent Offering                   +0.97+-0.11         +1.26+-0.14        +0.0130+-0.0025      both
-Serra Ascendant                       +1.65+-0.16         +1.48+-0.39        +0.0128+-0.0028      both
-Sorin, Solemn Visitor                 +0.66+-0.13         +0.78+-0.16        +0.0127+-0.0027      both
-Kambal, Consul of Allocation          +1.51+-0.13         +1.50+-0.16        +0.0125+-0.0025      both
-Ranger of Eos                         +0.74+-0.12         +0.87+-0.16        +0.0115+-0.0025      both
-Land Tax                              +0.55+-0.16         +0.58+-0.19        +0.0113+-0.0028      both
-Cosmos Elixir                         +0.46+-0.09         +0.63+-0.12        +0.0107+-0.0022      both
-Exemplar of Light                     +0.43+-0.12         +0.31+-0.15        +0.0101+-0.0025      both
-Enduring Tenacity                     +0.40+-0.14         +0.05+-0.17        +0.0099+-0.0027       win
-Sunscorch Regent                      +0.63+-0.09         +0.80+-0.12        +0.0092+-0.0020      both
-Cliffhaven Vampire                    +0.67+-0.11         +0.42+-0.14        +0.0091+-0.0022      both
-Suture Priest                         +1.28+-0.14         +1.23+-0.16        +0.0084+-0.0026      both
-Voice of the Blessed                  +0.52+-0.08         +0.63+-0.11        +0.0083+-0.0019      both
-Debt to the Deathless                 +0.81+-0.09         +0.91+-0.11        +0.0081+-0.0018      both
-Pristine Talisman                     +0.47+-0.10         +0.49+-0.13        +0.0081+-0.0022      both
-Marauding Blight-Priest               +0.75+-0.13         +0.48+-0.15        +0.0075+-0.0024      both
-Starscape Cleric                      +1.13+-0.17         +0.76+-0.19        +0.0074+-0.0028      both
-Sun Titan                             +0.37+-0.07         +0.50+-0.10        +0.0067+-0.0020      both
-Fountain of Renewal                   +0.68+-0.11         +0.72+-0.14        +0.0067+-0.0024      both
-Lurrus of the Dream-Den               +0.48+-0.09         +0.58+-0.12        +0.0067+-0.0022      both
-Blood Artist                          +0.60+-0.11         +0.55+-0.14        +0.0053+-0.0025      both
-Phyrexian Arena                       +0.11+-0.09         +0.08+-0.12        +0.0053+-0.0022       win
-Phyrexian Reclamation                 +0.11+-0.08         +0.20+-0.11        +0.0051+-0.0020      both
-Syr Konrad, the Grim                  +0.56+-0.09         +0.61+-0.11        +0.0047+-0.0020      both
-Drana's Emissary                      +0.71+-0.09         +0.75+-0.11        +0.0045+-0.0018      both
-Elas il-Kor, Sadistic Pilgrim         +0.49+-0.11         +0.53+-0.14        +0.0044+-0.0024      both
-Sanguine Bond                         +0.07+-0.14         -0.31+-0.18        +0.0040+-0.0026      both
-Ajani's Mantra                        +0.42+-0.08         +0.45+-0.12        +0.0034+-0.0021      both
-Mother of Runes                       -0.04+-0.12         -0.07+-0.15        +0.0027+-0.0025       win
-Aetherflux Reservoir                  +0.62+-0.11         +0.50+-0.13        +0.0019+-0.0024       dmg
-Well of Lost Dreams                   -0.18+-0.09         -0.26+-0.13        +0.0014+-0.0022       dmg
+South Wind Avatar                     +0.95+-0.13         +0.69+-0.16        +0.0133+-0.0025      both
+Kambal, Consul of Allocation          +1.52+-0.14         +1.53+-0.16        +0.0129+-0.0025      both
+Serra Ascendant                       +1.64+-0.16         +1.56+-0.18        +0.0116+-0.0029      both
+Ranger of Eos                         +0.76+-0.13         +0.81+-0.16        +0.0110+-0.0025      both
+Benevolent Offering                   +0.91+-0.11         +1.12+-0.15        +0.0109+-0.0024      both
+Cosmos Elixir                         +0.49+-0.09         +0.64+-0.12        +0.0102+-0.0023      both
+Sunscorch Regent                      +0.63+-0.10         +0.78+-0.12        +0.0101+-0.0021      both
+Enduring Tenacity                     +0.46+-0.15         +0.02+-0.18        +0.0097+-0.0028       win
+Debt to the Deathless                 +0.77+-0.09         +0.92+-0.11        +0.0093+-0.0019      both
+Starscape Cleric                      +1.24+-0.17         +0.74+-0.19        +0.0086+-0.0029      both
+Land Tax                              +0.52+-0.17         +0.53+-0.20        +0.0086+-0.0028      both
+Pristine Talisman                     +0.50+-0.10         +0.54+-0.13        +0.0077+-0.0023      both
+Fountain of Renewal                   +0.68+-0.12         +0.67+-0.15        +0.0074+-0.0026      both
+Marauding Blight-Priest               +0.83+-0.13         +0.43+-0.16        +0.0074+-0.0025      both
+Cliffhaven Vampire                    +0.68+-0.11         +0.35+-0.15        +0.0073+-0.0022      both
+Exemplar of Light                     +0.43+-0.12         +0.30+-0.15        +0.0067+-0.0026      both
+Voice of the Blessed                  +0.53+-0.09         +0.60+-0.11        +0.0066+-0.0020      both
+Suture Priest                         +1.25+-0.14         +1.20+-0.18        +0.0065+-0.0027      both
+Sun Titan                             +0.36+-0.07         +0.45+-0.10        +0.0065+-0.0019      both
+Blood Artist                          +0.60+-0.11         +0.44+-0.27        +0.0060+-0.0025      both
+Phyrexian Arena                       +0.15+-0.09         +0.02+-0.13        +0.0059+-0.0022       win
+Elas il-Kor, Sadistic Pilgrim         +0.47+-0.11         +0.45+-0.15        +0.0053+-0.0026      both
+Lurrus of the Dream-Den               +0.36+-0.10         +0.38+-0.13        +0.0050+-0.0022      both
+Drana's Emissary                      +0.72+-0.09         +0.78+-0.11        +0.0045+-0.0019      both
+Syr Konrad, the Grim                  +0.59+-0.09         +0.57+-0.11        +0.0036+-0.0020      both
+Well of Lost Dreams                   -0.17+-0.10         -0.34+-0.13        +0.0033+-0.0023      both
       THREAT-SENSITIVE (§0z194): this row rests partly on the card's hand-typed
       threat, which is how the table sees it, not the pilot's choice. 7.5 -> 10.5
       moves it +0.0045 (T20 win rate, N=15,000 paired). The move could carry it
       across zero.
-Necropotence                          -0.32+-0.12         -0.71+-0.16        +0.0008+-0.0025       dmg
+Sanguine Bond                         +0.04+-0.14         -0.32+-0.18        +0.0032+-0.0028      both
+Phyrexian Reclamation                 +0.09+-0.09         +0.13+-0.12        +0.0031+-0.0021      both
+Ajani's Mantra                        +0.39+-0.08         +0.31+-0.12        +0.0025+-0.0021      both
+Necropotence                          -0.36+-0.12         -0.76+-0.17        +0.0011+-0.0026       dmg
       THREAT-SENSITIVE (§0z194): this row rests partly on the card's hand-typed
       threat, which is how the table sees it, not the pilot's choice. 8 -> 11
       moves it +0.0035 (T20 win rate, N=15,000 paired).
+Aetherflux Reservoir                  +0.68+-0.11         +0.52+-0.15        +0.0001+-0.0025       dmg
+Mother of Runes                       -0.09+-0.12         -0.13+-0.15        -0.0008+-0.0025        --
 
 ====================================================================================
 PARTLY MODELLED — a HIGH score is evidence; a LOW score is NOT.
 Every gap below UNDERSTATES, so these rows are floors. NEVER CUT ON ONE.
 ====================================================================================
 card                                    damage T10          damage T20             win rate    signal
-Authority of the Consuls              +2.05+-0.18         +2.10+-0.20        +0.0231+-0.0031      both
+Authority of the Consuls              +2.00+-0.18         +2.05+-0.21        +0.0243+-0.0031      both
       MODELLED: 'whenever a creature an opponent controls enters, you gain 1
       life', and 'creatures your opponents control enter tapped'
       (`pod_statics.YOUR_TAPPERS`, §0z372).
-Vito, Thorn of the Dusk Rose          +0.38+-0.15         +0.15+-0.18        +0.0109+-0.0027       win
-      MODELLED: 'whenever you gain life, target opponent loses that much life' the
-      Exquisite Blood loop, and '{3}{B}{B}: creatures you control gain lifelink
-      until end of turn' as two attackers without it are declared, on mana the
-      main phase left (`lifelink_abilities`, §0z372).
-Enlightened Tutor                     -1.32+-0.20         -1.72+-0.27        +0.0107+-0.0033      both
+Enlightened Tutor                     -1.35+-0.20         -1.92+-0.28        +0.0134+-0.0033      both
       MODELLED: an artifact or enchantment put on top, the shared want order's
       pick -- the missing half of the Exquisite Blood loop first, else priority.
       NOT: the answer a pilot fetches for the TABLE: the search does not read what
       the pod has out. A floor.
-Kalitas, Traitor of Ghet              +0.46+-0.08         +0.67+-0.11        +0.0097+-0.0020      both
+Vito, Thorn of the Dusk Rose          +0.40+-0.15         +0.10+-0.18        +0.0093+-0.0029       win
+      MODELLED: 'whenever you gain life, target opponent loses that much life' the
+      Exquisite Blood loop, and '{3}{B}{B}: creatures you control gain lifelink
+      until end of turn' as two attackers without it are declared, on mana the
+      main phase left (`lifelink_abilities`, §0z372).
+Kalitas, Traitor of Ghet              +0.55+-0.09         +0.72+-0.13        +0.0087+-0.0021      both
       MODELLED: the 3/4 lifelink body, and under POD_V4 the replacement -- a pod
       creature that would die is exiled and you get a 2/2 Zombie, so karlov's
       death triggers do not hear it (every pod body read as nontoken, an
       overstatement). NOT: '{2}{B}, sacrifice another Vampire or Zombie: two +1/+1
       counters'. A floor on that half.
-Toxic Deluge                          +0.50+-0.11         +0.78+-0.15        +0.0082+-0.0025      both
+Damnation                             +0.38+-0.09         +0.54+-0.12        +0.0073+-0.0023      both
       SYMMETRIC WIPE. Your half is faithful (destroyed through destroy(),
       honouring indestructible from this card's oracle text, §0z10); the
       opponents' half kills their bodies (§0z132, each a death the payoffs hear)
       and, since POD_V4 is the default (§0z140), takes what its text takes of
       their other permanents (§0z344). The COST is modelled and the BENEFIT is an
       estimate.
-Return to Dust                        +0.33+-0.08         +0.39+-0.11        +0.0075+-0.0021      both
+Farewell                              +0.19+-0.08         +0.33+-0.11        +0.0065+-0.0021      both
+      SYMMETRIC WIPE. Your half is faithful (destroyed through destroy(),
+      honouring indestructible from this card's oracle text, §0z10); the
+      opponents' half kills their bodies (§0z132, each a death the payoffs hear)
+      and, since POD_V4 is the default (§0z140), takes what its text takes of
+      their other permanents (§0z344). The COST is modelled and the BENEFIT is an
+      estimate.
+Damn                                  +0.26+-0.10         +0.43+-0.13        +0.0064+-0.0024      both
+      SYMMETRIC WIPE, and since POD_V4 is the default (§0z138, §0z140) a SPOT
+      ANSWER: priced at {B}{B} against a creature when the wipe gate refuses the
+      wrath or the overload cannot be paid. Your half of the wrath is faithful;
+      the pod's half kills its bodies (§0z132). The cost is modelled, the benefit
+      an estimate.
+Return to Dust                        +0.36+-0.08         +0.44+-0.11        +0.0061+-0.0021      both
       MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
       its text can hit (`opponents.ANSWERS`, derived from the removal census), for
       good: first a card of a combo that is most of the way there, else its
@@ -133,14 +146,36 @@ Return to Dust                        +0.33+-0.08         +0.39+-0.11        +0.
       instant answers a combo as it goes off. A plain body is never worth the card
       (measured, §0z371). What its text gives the victim, a land, a token or life,
       it gets (§0z241, §0z382).
-Damnation                             +0.37+-0.09         +0.48+-0.12        +0.0069+-0.0021      both
+Toxic Deluge                          +0.44+-0.11         +0.62+-0.15        +0.0060+-0.0025      both
       SYMMETRIC WIPE. Your half is faithful (destroyed through destroy(),
       honouring indestructible from this card's oracle text, §0z10); the
       opponents' half kills their bodies (§0z132, each a death the payoffs hear)
       and, since POD_V4 is the default (§0z140), takes what its text takes of
       their other permanents (§0z344). The COST is modelled and the BENEFIT is an
       estimate.
-Umezawa's Jitte                       +0.31+-0.10         +0.40+-0.13        +0.0066+-0.0022      both
+Swords to Plowshares                  +0.31+-0.12         +0.56+-0.15        +0.0059+-0.0025      both
+      MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
+      its text can hit (`opponents.ANSWERS`, derived from the removal census), for
+      good: first a card of a combo that is most of the way there, else its
+      engine, permanent or creature; it is held until such a card is out, and an
+      instant answers a combo as it goes off. A plain body is never worth the card
+      (measured, §0z371). What its text gives the victim, a land, a token or life,
+      it gets (§0z241, §0z382).
+Blind Obedience                       +1.19+-0.13         +0.79+-0.62        +0.0058+-0.0027      both
+      MODELLED: extort, and 'creatures your opponents control enter tapped' (see
+      Authority of the Consuls). NOT: their artifacts, whose mana is there the
+      turn they are cast. A floor.
+      THREAT-SENSITIVE (§0z194): this row rests partly on the card's hand-typed
+      threat, which is how the table sees it, not the pilot's choice. 6 -> 9 moves
+      it +0.0029 (T20 win rate, N=15,000 paired).
+Austere Command                       +0.29+-0.07         +0.35+-0.10        +0.0049+-0.0018      both
+      SYMMETRIC WIPE. Your half is faithful (destroyed through destroy(),
+      honouring indestructible from this card's oracle text, §0z10); the
+      opponents' half kills their bodies (§0z132, each a death the payoffs hear)
+      and, since POD_V4 is the default (§0z140), takes what its text takes of
+      their other permanents (§0z344). The COST is modelled and the BENEFIT is an
+      estimate.
+Umezawa's Jitte                       +0.30+-0.10         +0.31+-0.13        +0.0048+-0.0024      both
       MODELLED (item 24): equip {2} at the end of the first main phase, two charge
       counters whenever the holder attacks (it deals combat damage to a player or
       to the pod's chump blocker), '-1/-1' on a combo or engine creature the
@@ -148,14 +183,7 @@ Umezawa's Jitte                       +0.31+-0.10         +0.40+-0.13        +0.
       on 'you gain 2 life', one lifegain EVENT each. NOT: the +2/+2 mode (a policy
       choice -- an event is worth more here); and counters are lost with a holder
       that dies in the same combat damage. A floor.
-Farewell                              +0.18+-0.08         +0.36+-0.11        +0.0059+-0.0020      both
-      SYMMETRIC WIPE. Your half is faithful (destroyed through destroy(),
-      honouring indestructible from this card's oracle text, §0z10); the
-      opponents' half kills their bodies (§0z132, each a death the payoffs hear)
-      and, since POD_V4 is the default (§0z140), takes what its text takes of
-      their other permanents (§0z344). The COST is modelled and the BENEFIT is an
-      estimate.
-Swords to Plowshares                  +0.29+-0.11         +0.50+-0.15        +0.0059+-0.0025      both
+Fracture                              +0.24+-0.08         +0.23+-0.12        +0.0039+-0.0023      both
       MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
       its text can hit (`opponents.ANSWERS`, derived from the removal census), for
       good: first a card of a combo that is most of the way there, else its
@@ -163,61 +191,33 @@ Swords to Plowshares                  +0.29+-0.11         +0.50+-0.15        +0.
       instant answers a combo as it goes off. A plain body is never worth the card
       (measured, §0z371). What its text gives the victim, a land, a token or life,
       it gets (§0z241, §0z382).
-Austere Command                       +0.31+-0.07         +0.40+-0.10        +0.0052+-0.0018      both
-      SYMMETRIC WIPE. Your half is faithful (destroyed through destroy(),
-      honouring indestructible from this card's oracle text, §0z10); the
-      opponents' half kills their bodies (§0z132, each a death the payoffs hear)
-      and, since POD_V4 is the default (§0z140), takes what its text takes of
-      their other permanents (§0z344). The COST is modelled and the BENEFIT is an
-      estimate.
-Damn                                  +0.23+-0.09         +0.37+-0.13        +0.0049+-0.0022      both
-      SYMMETRIC WIPE, and since POD_V4 is the default (§0z138, §0z140) a SPOT
-      ANSWER: priced at {B}{B} against a creature when the wipe gate refuses the
-      wrath or the overload cannot be paid. Your half of the wrath is faithful;
-      the pod's half kills its bodies (§0z132). The cost is modelled, the benefit
-      an estimate.
-Blind Obedience                       +1.13+-0.13         +1.12+-0.16        +0.0047+-0.0026      both
-      MODELLED: extort, and 'creatures your opponents control enter tapped' (see
-      Authority of the Consuls). NOT: their artifacts, whose mana is there the
-      turn they are cast. A floor.
-      THREAT-SENSITIVE (§0z194): this row rests partly on the card's hand-typed
-      threat, which is how the table sees it, not the pilot's choice. 6 -> 9 moves
-      it +0.0029 (T20 win rate, N=15,000 paired).
-Vizkopa Guildmage                     -0.01+-0.13         -0.37+-0.42        +0.0045+-0.0024       win
+Path to Exile                         +0.25+-0.12         +0.43+-0.16        +0.0037+-0.0026      both
+      MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
+      its text can hit (`opponents.ANSWERS`, derived from the removal census), for
+      good: first a card of a combo that is most of the way there, else its
+      engine, permanent or creature; it is held until such a card is out, and an
+      instant answers a combo as it goes off. A plain body is never worth the card
+      (measured, §0z371). What its text gives the victim, a land, a token or life,
+      it gets (§0z241, §0z382).
+Anguished Unmaking                    +0.30+-0.09         +0.42+-0.12        +0.0035+-0.0024      both
+      MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
+      its text can hit (`opponents.ANSWERS`, derived from the removal census), for
+      good: first a card of a combo that is most of the way there, else its
+      engine, permanent or creature; it is held until such a card is out, and an
+      instant answers a combo as it goes off. A plain body is never worth the card
+      (measured, §0z371). What its text gives the victim, a land, a token or life,
+      it gets (§0z241, §0z382).
+Vizkopa Guildmage                     -0.07+-0.13         -0.48+-0.37        +0.0028+-0.0026      both
       MODELLED: as the Exquisite Blood loop's other half. And both {1}{W}{B}
       abilities as attacks are declared, on mana the main phase left
       (`lifelink_abilities`, §0z372): lifelink for the strongest attacker, then
       'whenever you gain life this turn, each opponent loses that much'. NOT:
       either at any other time. A floor.
-Swiftfoot Boots                       +0.21+-0.09         +0.33+-0.12        +0.0040+-0.0020      both
+Swiftfoot Boots                       +0.20+-0.10         +0.19+-0.12        +0.0021+-0.0022       dmg
       PARTLY: shroud for your best creature while the Boots are on the
       battlefield. NOT: the equip {1} (free here) and haste (never given). Bounded
       both ways: a free equip is a ceiling, no haste a floor.
-Fracture                              +0.22+-0.09         +0.27+-0.11        +0.0039+-0.0021      both
-      MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
-      its text can hit (`opponents.ANSWERS`, derived from the removal census), for
-      good: first a card of a combo that is most of the way there, else its
-      engine, permanent or creature; it is held until such a card is out, and an
-      instant answers a combo as it goes off. A plain body is never worth the card
-      (measured, §0z371). What its text gives the victim, a land, a token or life,
-      it gets (§0z241, §0z382).
-Path to Exile                         +0.25+-0.12         +0.38+-0.15        +0.0038+-0.0024      both
-      MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
-      its text can hit (`opponents.ANSWERS`, derived from the removal census), for
-      good: first a card of a combo that is most of the way there, else its
-      engine, permanent or creature; it is held until such a card is out, and an
-      instant answers a combo as it goes off. A plain body is never worth the card
-      (measured, §0z371). What its text gives the victim, a land, a token or life,
-      it gets (§0z241, §0z382).
-Anguished Unmaking                    +0.34+-0.09         +0.37+-0.12        +0.0025+-0.0023      both
-      MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
-      its text can hit (`opponents.ANSWERS`, derived from the removal census), for
-      good: first a card of a combo that is most of the way there, else its
-      engine, permanent or creature; it is held until such a card is out, and an
-      instant answers a combo as it goes off. A plain body is never worth the card
-      (measured, §0z371). What its text gives the victim, a land, a token or life,
-      it gets (§0z241, §0z382).
-Dawn of Hope                          -0.17+-0.09         -0.22+-0.12        -0.0012+-0.0022       dmg
+Dawn of Hope                          -0.19+-0.09         -0.23+-0.13        -0.0009+-0.0023       dmg
       MODELLED: 'whenever you gain life, you may pay {2}; if you do, draw a card'
       (with the decking guard, §0z323). NOT: '{3}{W}: create a 1/1 white Soldier
       creature token with lifelink'. A floor.
@@ -225,7 +225,7 @@ Dawn of Hope                          -0.17+-0.09         -0.22+-0.12        -0.
       threat, which is how the table sees it, not the pilot's choice. 6 -> 9 moves
       it +0.0047 (T20 win rate, N=15,000 paired). The move could carry it across
       zero.
-Sensei's Divining Top                 -0.27+-0.15         -0.34+-0.18        -0.0035+-0.0029      both
+Sensei's Divining Top                 -0.20+-0.16         -0.32+-0.19        -0.0015+-0.0030       dmg
       MODELLED: '{1}: look at the top three, put them back in any order' ONCE A
       TURN before the draw (the owner's policy), paid from mana left up through
       the pod's turn or else in the upkeep, in the shared want order (the missing
