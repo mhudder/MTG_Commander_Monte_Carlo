@@ -3,7 +3,7 @@
 (§0z360, §0z361).
 
     python -m tests.test_pod_statics
-    python -m tests.test_pod_statics --mutate    # 14 mutations, exact
+    python -m tests.test_pod_statics --mutate    # 15 mutations, exact
 
 CASES
   A  a lord grows its tribe and not itself or others; when it dies they shrink
@@ -29,6 +29,7 @@ CASES
   O  your creature that entered, your creature that died, the life you lost
   P  The One Ring: one card, then two, for as much life as counters
   Q  the census's reader, a text a rule
+  R  more tokens than any board holds stop at `MOST_BODIES` (§0z388)
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   every filter fits                             -> A, F, H, M, O
@@ -45,6 +46,7 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   the knob is not read                          -> L
   nobody counts the turn's events               -> N
   nobody looks at you                           -> O
+  a small bound on a board                      -> R
 """
 import sys
 
@@ -252,6 +254,13 @@ def run_cases():
     check("L off", (size(g, o, elf), SX.cost(o, dear), SX.land_drops(o),
                     SX.tokens(o, 1)), ([(3, 3)], 5, 1, 1))
 
+    # -- R
+    g, o = game()
+    OPP.pod_token(g, o, "Token", 1, 1, n=60)
+    few = len(o.bodies)
+    OPP.pod_token(g, o, "Token", 1, 1, n=2 ** 34)
+    check("R a board has a bound", (few, len(o.bodies)), (60, 1000))
+
     # -- M
     big, small = EV.of_card(beast(p=4, kin=("elf",))), EV.of_card(cat)
     token = EV.of_body(OPP.PodBody(1, 0, False, 1, kin=("elf",)))
@@ -388,6 +397,7 @@ def main():
                                   for s in x.card.statics])]),
         "nobody counts the turn's events": ({"N"}, [
             (EV, "so_far", lambda g, e, by, what, n: [])]),
+        "a small bound on a board": ({"R"}, [(OPP, "MOST_BODIES", 40)]),
         "nobody looks at you": ({"O"}, [(EV, "look", lambda g: None)]),
     }
     bad = 0

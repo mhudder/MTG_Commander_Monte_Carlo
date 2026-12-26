@@ -1077,6 +1077,12 @@
         "evidence": "\u00a70z388 (candidates only): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical",
         "fingerprint": "383a45f1cf71d63d",
         "utc": "2026-12-26T15:08:13Z"
+      },
+      {
+        "commit": "fa7ddce",
+        "evidence": "\u00a70z388 (opponents.MOST_BODIES, 1,000 creatures of one opponent): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., before and after: every output key identical",
+        "fingerprint": "9a9b3ee31dd015bd",
+        "utc": "2026-12-26T16:52:14Z"
       }
     ]
   },
@@ -1231,6 +1237,12 @@
         "evidence": "\u00a70z388 (candidates only): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical",
         "fingerprint": "073c5117d2068613",
         "utc": "2026-12-26T15:08:14Z"
+      },
+      {
+        "commit": "fa7ddce",
+        "evidence": "\u00a70z388 (opponents.MOST_BODIES, 1,000 creatures of one opponent): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., before and after: every output key identical",
+        "fingerprint": "f8fd435210c2a92d",
+        "utc": "2026-12-26T16:52:14Z"
       }
     ]
   },
@@ -1306,6 +1318,12 @@
         "evidence": "\u00a70z388 (candidates only): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical",
         "fingerprint": "811292c34621c2ea",
         "utc": "2026-12-26T15:08:14Z"
+      },
+      {
+        "commit": "fa7ddce",
+        "evidence": "\u00a70z388 (opponents.MOST_BODIES, 1,000 creatures of one opponent): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., before and after: every output key identical",
+        "fingerprint": "9922ac8a9190687d",
+        "utc": "2026-12-26T16:52:14Z"
       }
     ]
   },
@@ -2218,6 +2236,12 @@
         "evidence": "\u00a70z388 (candidates only): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical",
         "fingerprint": "3dcb5f8b3cb2e3bd",
         "utc": "2026-12-26T15:08:13Z"
+      },
+      {
+        "commit": "fa7ddce",
+        "evidence": "\u00a70z388 (opponents.MOST_BODIES, 1,000 creatures of one opponent): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., before and after: every output key identical",
+        "fingerprint": "2d6efd79f01208d3",
+        "utc": "2026-12-26T16:52:13Z"
       }
     ]
   },
@@ -3161,6 +3185,12 @@
         "evidence": "\u00a70z388 (candidates only): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical",
         "fingerprint": "8844c6bd94d9dbf9",
         "utc": "2026-12-26T15:08:12Z"
+      },
+      {
+        "commit": "fa7ddce",
+        "evidence": "\u00a70z388 (opponents.MOST_BODIES, 1,000 creatures of one opponent): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., before and after: every output key identical",
+        "fingerprint": "a84aeeb91c915a59",
+        "utc": "2026-12-26T16:52:12Z"
       }
     ]
   },
@@ -4148,6 +4178,12 @@
         "evidence": "\u00a70z388 (the gift tokens' colours, read only beside Creakwood Liege): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical",
         "fingerprint": "2d2cd24e09fe659b",
         "utc": "2026-12-26T15:16:56Z"
+      },
+      {
+        "commit": "fa7ddce",
+        "evidence": "\u00a70z388 (opponents.MOST_BODIES, 1,000 creatures of one opponent): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., before and after: every output key identical",
+        "fingerprint": "abf2119b55b2c61c",
+        "utc": "2026-12-26T16:52:13Z"
       }
     ]
   },
@@ -5088,6 +5124,12 @@
         "evidence": "\u00a70z388 (candidates only): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical",
         "fingerprint": "ce7e70b817bb5108",
         "utc": "2026-12-26T15:08:13Z"
+      },
+      {
+        "commit": "fa7ddce",
+        "evidence": "\u00a70z388 (opponents.MOST_BODIES, 1,000 creatures of one opponent): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., before and after: every output key identical",
+        "fingerprint": "fc688f2c06ab0a91",
+        "utc": "2026-12-26T16:52:13Z"
       }
     ]
   },
@@ -6084,6 +6126,12 @@
         "evidence": "\u00a70z388 (candidates only): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical",
         "fingerprint": "3120217391926aab",
         "utc": "2026-12-26T15:08:12Z"
+      },
+      {
+        "commit": "fa7ddce",
+        "evidence": "\u00a70z388 (opponents.MOST_BODIES, 1,000 creatures of one opponent): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., before and after: every output key identical",
+        "fingerprint": "84a1b92fe88a1571",
+        "utc": "2026-12-26T16:52:12Z"
       }
     ]
   },

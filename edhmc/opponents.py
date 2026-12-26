@@ -739,6 +739,9 @@ def pod_tokens_given(g, o, card_name: str, announce: bool = True,
     return n
 
 
+MOST_BODIES = 1000          # creatures of one opponent past which no token comes
+
+
 def pod_token(g, o, kind, p, t, fly=False, n=1, announce=True,
               heard=True, kin=()) -> None:
     """`n` `p`/`t` creature tokens enter under `o`'s control: bodies of their
@@ -746,9 +749,11 @@ def pod_token(g, o, kind, p, t, fly=False, n=1, announce=True,
     of 1 power stays home unless it flies. On `o`'s own turn it is sick
     (302.6), and every caller there comes before its combat. `announce`
     tells `pod_tokens_enter` (Kambal), `heard` the count's own hook
-    (`bodies_entered`)."""
+    (`bodies_entered`). `MOST_BODIES` is a bound on memory, not a rule: 34
+    doublers (a copied Exalted Sunborn) made 2^34 Gnomes (§0z388)."""
     before = o.creatures
     bodies = pod_bodies(g, o)
+    n = min(n, max(0, MOST_BODIES - len(bodies)))
     shift = PP.body_shift(g, o)
     seat = getattr(g, "pod_seat", None)
     for _ in range(n):

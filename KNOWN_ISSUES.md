@@ -32059,3 +32059,9 @@ What the engines gained, and the policies, said out loud:
 
 **Nothing in play moved**: 2,000 games of each of the eight lists (`build_pending`, T20 with the T10
 snapshot) at `3aa6ede` and here agree on every output key.
+
+**Found by the long run: a game that ate 13 GB** (shilgengar, seed 406738, its own list). An opponent
+with Doubling Season and Anointed Procession copied Exalted Sunborn up to 32 copies, and its next
+Gnome was 2^34 of them. Legal, but no machine holds it: `opponents.MOST_BODIES` (1,000) bounds one
+opponent's creatures, where `pod_copies.MOST` bounded copies alone. `tests/test_pod_statics.py` R.
+2,000 games of each of the eight lists are unmoved.
