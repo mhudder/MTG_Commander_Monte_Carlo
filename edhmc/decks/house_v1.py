@@ -1,6 +1,6 @@
 """
 Mr. House, President and CEO: the owner's draft 1, 37 lands (§0z324,
-§0z325), on the dice engine (`edhmc/house.py`).
+§0z325), five swaps since (§0z386), on the dice engine (`edhmc/house.py`).
 
     Mr. House, President and CEO     {R}{W}{B}     0/4
       Whenever you roll a 4 or higher, create a 3/3 colorless Robot artifact
@@ -19,8 +19,8 @@ A DRAFT (`registry.DRAFT`): out of every review and out of the pod's census
 (`tools.removal_census` reads `POD_DECKS`), so no other deck's pod moves
 with this list. Its removal the census does not read is answered by the
 engine itself (`HouseGame.creature_answer`); Swords to Plowshares, Path to
-Exile, Chaos Warp, Anguished Unmaking and Generous Gift are in other decks'
-lists, so the census reads them already. Like azusa it has no .xlsx: this
+Exile and Chaos Warp are in other decks' lists, so the census reads them
+already. Like azusa it has no .xlsx: this
 module is the system of record.
 
 Every card's cost, card types and power/toughness were generated from
@@ -56,7 +56,7 @@ def ARTIFACT_LAND(card):
     Fireweaver) and for metalcraft (Dispatch)."""
     return dataclasses.replace(card, types=frozenset({"Artifact", "Land"}))
 
-# Dice: rollers, re-rollers and roll payoffs (32) -- every roll of 4+ is a 3/3 Robot, 6+ adds a Treasure
+# Dice: rollers, re-rollers and roll payoffs (31) -- every roll of 4+ is a 3/3 Robot, 6+ adds a Treasure
 DICE = [
     C('Barbarian Class', 'Enchantment', {'R': 1}, priority=9, threat=4.0),
     C('Wyll, Blade of Frontiers', 'Creature', {'gen': 1, 'R': 1}, 1, 1, priority=9, threat=4.0),
@@ -87,18 +87,15 @@ DICE = [
     C('Six-Sided Die', 'Instant', {'gen': 2, 'B': 1}, priority=5),
     C('Night Shift of the Living Dead', 'Enchantment', {'gen': 3, 'B': 1}, priority=7),
     C('Reckless Endeavor', 'Sorcery', {'gen': 5, 'R': 2}, priority=3),
-    C('Sword of Hours', 'Artifact', {'gen': 2}, priority=4),
     C('Ancient Gold Dragon', 'Creature', {'gen': 5, 'W': 2}, 7, 10, priority=5, threat=6.0),
     C("Berserker's Frenzy", 'Instant', {'gen': 2, 'R': 1}, priority=4),
 ]
 
-# Robots, Treasures and artifact payoffs (13; Pitiless Plunderer cut for the 37th land)
+# Robots, Treasures and artifact payoffs (16; Pitiless Plunderer cut for the 37th land)
 ROBOTS = [
-    C('Academy Manufactor', 'Artifact/Creature', {'gen': 3}, 1, 3, priority=8, threat=4.0),
     C('Xorn', 'Creature', {'gen': 2, 'R': 1}, 3, 2, priority=8, threat=4.0),
     C('Jan Jansen, Chaos Crafter', 'Creature', {'R': 1, 'W': 1, 'B': 1}, 3, 3, priority=6, haste=True),
     C('Mirkwood Bats', 'Creature', {'gen': 3, 'B': 1}, 2, 3, priority=7),
-    C('Losheel, Clockwork Scholar', 'Creature', {'gen': 2, 'W': 1}, 2, 4, priority=7),
     C('Reckless Fireweaver', 'Creature', {'gen': 1, 'R': 1}, 1, 3, priority=7),
     C('Securitron Squadron', 'Artifact/Creature', {'gen': 1, 'W': 1}, 2, 2, priority=6),
     C('Goldspan Dragon', 'Creature', {'gen': 3, 'R': 2}, 4, 4, priority=7, threat=6.0, haste=True),
@@ -107,6 +104,12 @@ ROBOTS = [
     C('Anointed Procession', 'Enchantment', {'gen': 3, 'W': 1}, priority=8, threat=5.0),
     C('Smothering Tithe', 'Enchantment', {'gen': 3, 'W': 1}, priority=8, threat=5.0),
     C('Idol of Oblivion', 'Artifact', {'gen': 2}, priority=6),
+    # §0z386: what pays for the tokens coming and going
+    C("Nadier's Nightblade", 'Creature', {'gen': 2, 'B': 1}, 1, 3, priority=7),
+    C('Weftstalker Ardent', 'Creature', {'gen': 2, 'R': 1}, 2, 3, priority=7),
+    C('Marionette Apprentice', 'Creature', {'gen': 1, 'B': 1}, 1, 2, priority=7),
+    C('Impact Tremors', 'Enchantment', {'gen': 1, 'R': 1}, priority=7),
+    C('Ingenious Artillerist', 'Creature', {'gen': 2, 'R': 1}, 3, 1, priority=7),
 ]
 
 # Ramp (5)
@@ -125,14 +128,12 @@ DRAW = [
     C('Big Score', 'Instant', {'gen': 3, 'R': 1}, priority=5),
 ]
 
-# Interaction and protection (9)
+# Interaction and protection (7)
 INTERACTION = [
     C('Swords to Plowshares', 'Instant', {'W': 1}, priority=5),
     C('Path to Exile', 'Instant', {'W': 1}, priority=5),
     C('Dispatch', 'Instant', {'W': 1}, priority=5),
     C('Chaos Warp', 'Instant', {'gen': 2, 'R': 1}, priority=5),
-    C('Anguished Unmaking', 'Instant', {'gen': 1, 'W': 1, 'B': 1}, priority=5),
-    C('Generous Gift', 'Instant', {'gen': 2, 'W': 1}, priority=5),
     C('Ruinous Ultimatum', 'Sorcery', {'R': 2, 'W': 3, 'B': 2}, priority=4, tags=('wipe', 'onesided')),
     C("Teferi's Protection", 'Instant', {'gen': 2, 'W': 1}, priority=4),
     C('Lightning Greaves', 'Artifact', {'gen': 2}, priority=4),
@@ -175,6 +176,16 @@ BASICS = ([L("Plains", "W") for _ in range(4)]
 # can put it back.
 PITILESS_PLUNDERER = C("Pitiless Plunderer", "Creature", {"gen": 3, "B": 1},
                        1, 4, priority=6)
+
+# The five the owner cut on 2026-12-26 (§0z386), kept for a measurement and for
+# the token path's tests.
+CUT_20261226 = (
+    C('Sword of Hours', 'Artifact', {'gen': 2}, priority=4),
+    C('Academy Manufactor', 'Artifact/Creature', {'gen': 3}, 1, 3, priority=8, threat=4.0),
+    C('Losheel, Clockwork Scholar', 'Creature', {'gen': 2, 'W': 1}, 2, 4, priority=7),
+    C('Anguished Unmaking', 'Instant', {'gen': 1, 'W': 1, 'B': 1}, priority=5),
+    C('Generous Gift', 'Instant', {'gen': 2, 'W': 1}, priority=5),
+)
 
 
 def build():

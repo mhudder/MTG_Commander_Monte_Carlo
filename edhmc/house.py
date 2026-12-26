@@ -39,7 +39,10 @@ Manufactor (a Clue, Food or Treasure becomes one of each), then the doublers
 triggers on a token entering are `etb`'s: Reckless Fireweaver (an artifact),
 Losheel (an artifact creature, once a turn), Securitron Squadron (a creature
 token), Mirkwood Bats (any token, and any token sacrificed -- a spent Treasure,
-a cracked Clue, Food eaten).
+a cracked Clue, Food eaten), and the five of §0z386: Ingenious Artillerist (an
+artifact), Weftstalker Ardent (another creature or artifact), Impact Tremors (a
+creature), Nadier's Nightblade (a token leaving, however it leaves) and
+Marionette Apprentice (another creature or artifact into the graveyard).
 
 POLICIES, SAID OUT LOUD -- each a knob in docs/KNOBS.md
   * Mr. House's activation spends every Treasure it can, up to four
@@ -88,6 +91,7 @@ ROBOT_AT, TREASURE_AT = 4, 6      # "a 4 or higher" / "6 or higher"
 ROBOT = tok("Robot token", 3, 3, types="Artifact/Creature", tags=("robot",))
 CLOWN_ROBOT = tok("Clown Robot token", 1, 1, types="Artifact/Creature",
                   tags=("robot",))
+SERVO = tok("Servo token", 1, 1, types="Artifact/Creature")
 CONSTRUCT = tok("Construct token", 1, 1, types="Artifact/Creature")
 ZOMBIE = tok("Zombie Employee token", 2, 2)
 SQUIRREL = tok("Squirrel token", 1, 1)
@@ -263,6 +267,23 @@ class HouseGame(SagaGame):
         if "Artifact" in card.types:
             for _ in range(self.count("Reckless Fireweaver")):
                 self.m["fireweaver_damage"] += self.burn_each(1)
+            for _ in range(self.count("Ingenious Artillerist")):
+                # "Whenever one or more artifacts you control enter, this
+                # creature deals that much damage to each opponent": 1 each.
+                self.m["artillerist_damage"] += self.burn_each(1)
+        if "Artifact" in card.types or card.is_creature:
+            for p in [p for p in self.board
+                      if p.card.name == "Weftstalker Ardent"]:
+                # "Whenever ANOTHER creature or artifact you control enters,
+                # this creature deals 1 damage to each opponent."
+                if p is not perm:
+                    self.m["ardent_damage"] += self.burn_each(1)
+        if card.is_creature:
+            for _ in range(self.count("Impact Tremors")):
+                # "Whenever a creature you control enters, this enchantment
+                # deals 1 damage to each opponent."
+                self.m["tremors_damage"] += self.burn_each(1)
+        if "Artifact" in card.types:
             if card.is_creature and self.has("Losheel, Clockwork Scholar") \
                     and self.losheel_turn != self.turn:
                 # "Whenever one or more artifact creatures you control enter,
@@ -276,6 +297,10 @@ class HouseGame(SagaGame):
             self.loyalty[id(perm)] = EN.PLANESWALKER_LOYALTY[name]
         elif name == "Maddening Hex":
             self.hexed = self.hex_pick(None)
+        elif name == "Marionette Apprentice":
+            # "Fabricate 1": the Servo, always, not the counter -- a token
+            # here is worth more than +1/+1.
+            self.tokens(SERVO, 1)
         elif name == "Clown Car":
             # "roll X six-sided dice. For each odd result, create a 1/1 white
             # Clown Robot artifact creature token. For each even result, put a
@@ -290,11 +315,52 @@ class HouseGame(SagaGame):
         was = any(p is perm for p in self.board)
         super().sacrifice(perm)
         if was and perm.is_token:
-            self.token_sacrificed(1)
+            # A creature token's leaving was heard as its death.
+            self.token_sacrificed(1, left=not perm.card.is_creature)
 
-    def token_sacrificed(self, n):
+    def token_sacrificed(self, n, left=True):
+        """`n` tokens sacrificed. `left`: noncreature ones (Treasures, Clues,
+        Food), which nothing else reports as leaving."""
         for _ in range(self.count("Mirkwood Bats") * n):
             self.m["bats_drain"] += self.burn_each(1)
+        if left:
+            for _ in range(n):
+                self.token_left()
+                self.into_graveyard()
+
+    # -- what leaves the battlefield (§0z386) ----------------------------------
+
+    def token_left(self, perm=None):
+        """NADIER'S NIGHTBLADE: "Whenever a token you control leaves the
+        battlefield, each opponent loses 1 life and you gain 1 life." It
+        looks back (603.10a), so it hears a token that leaves with it."""
+        for _ in range(OPP.watching(self, "Nadier's Nightblade", perm)):
+            self.m["nightblade_drain"] += self.burn_each(1)
+            self.gain_life(1)
+
+    def into_graveyard(self, perm=None):
+        """MARIONETTE APPRENTICE: "Whenever another creature or artifact you
+        control is put into a graveyard from the battlefield, each opponent
+        loses 1 life." A token goes there too, before it ceases to exist."""
+        for _ in range(OPP.watching(self, "Marionette Apprentice", perm,
+                                    another=True)):
+            self.m["apprentice_drain"] += self.burn_each(1)
+
+    def on_token_left(self, perm):
+        """Exiled or bounced by the pod, or Delina's copy exiled."""
+        self.token_left(perm)
+
+    def on_token_died(self, perm):
+        """A Treasure, Clue or Food the pod destroyed."""
+        self.token_left(perm)
+        if "Artifact" in perm.card.types:
+            self.into_graveyard(perm)
+
+    def artifact_died(self, card):
+        """A nontoken permanent of yours reached the graveyard; a creature
+        was heard in `on_creature_death`."""
+        if "Artifact" in card.types and not card.is_creature:
+            self.into_graveyard()
 
     def haste_all(self):
         """Barbarian Class level 3: "Creatures you control have haste.\""""
@@ -303,8 +369,13 @@ class HouseGame(SagaGame):
 
     def on_creature_death(self, n=1, perm=None):
         super().on_creature_death(n, perm)
-        if perm is not None and not perm.is_token:
+        if perm is None:
+            return
+        if perm.is_token:
+            self.token_left(perm)
+        else:
             self.died_this_turn.append(perm.card)
+        self.into_graveyard(perm)
 
     def on_targeted(self, perm):
         """GOLDSPAN DRAGON: "Whenever this creature attacks or becomes the
@@ -827,6 +898,7 @@ class HouseGame(SagaGame):
         for p in self.delina_copies:                  # "At end of combat"
             if p in self.board:
                 self.board.remove(p)
+                self.on_token_left(p)
         self.delina_copies = []
         self.stamp_combat_lethal()
 
@@ -897,6 +969,7 @@ class HouseGame(SagaGame):
             if self.result is None and self.pay({"gen": 4}):
                 self.board.remove(p)
                 self.graveyard.append(p.card)
+                self.artifact_died(p.card)
                 self.treasure_chest()
         for p in [p for p in self.board
                   if p.card.name == "Vexing Puzzlebox"]:

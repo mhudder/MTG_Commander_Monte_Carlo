@@ -1714,6 +1714,9 @@ SCRIPTED_HOUSE = {
     "Big Score", "Black Market Connections", "Dispatch",
     # both abilities since §0z327, the trade a knob (`jan_mode`)
     "Jan Jansen, Chaos Crafter",
+    # §0z386: what pays for tokens and artifacts coming and going
+    "Nadier's Nightblade", "Marionette Apprentice", "Impact Tremors",
+    "Ingenious Artillerist",
 }
 _TP = next(r["Teferi's Protection"] for r in PARTLY_MODELLED.values()
            if "Teferi's Protection" in r)
@@ -1796,6 +1799,9 @@ PARTLY_MODELLED["house"] = {
         "MODELLED: a card when artifact creatures enter, once a turn. NOT: "
         "the prevention of combat damage to your attacking artifact "
         "creatures -- a floor.",
+    "Weftstalker Ardent":
+        "MODELLED: 1 damage to each opponent as another creature or artifact "
+        "of yours enters. NOT: warp {R}, the early one-turn cast -- a floor.",
     "Professional Face-Breaker":
         "MODELLED: menace body, a Treasure when your creatures connect. NOT: "
         "'Sacrifice a Treasure: exile the top card, play it this turn'.",

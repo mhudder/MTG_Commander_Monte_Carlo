@@ -1,0 +1,14 @@
+house N=5000 seeds 210000..214999 T20: win 0.3790 -> 0.4538  +0.0748 +-0.0105  dmg +9.32 +-0.69
+  nightblade_drain: 2.18 a game, in 13.48%; won there 38% -> 59%
+  ardent_damage: 4.81 a game, in 17.00%; won there 40% -> 55%
+  apprentice_drain: 2.96 a game, in 17.32%; won there 40% -> 54%
+  tremors_damage: 4.24 a game, in 17.22%; won there 40% -> 54%
+  artillerist_damage: 3.64 a game, in 15.04%; won there 41% -> 54%
+shilgengar N=5000 seeds 210000..214999 T20: win 0.4802 -> 0.4814  +0.0012 +-0.0015  dmg +0.03 +-0.05
+  shepherd_loops: 0.62 a game, in 1.80%; won there 81% -> 88%
+azusa N=5000 seeds 210000..214999 T20: win 0.4864 -> 0.4866  +0.0002 +-0.0015  dmg +1.19 +-1.78
+  ranger_loops: 2.75 a game, in 3.28%; won there 89% -> 90%
+
+azusa again on the prototype's seeds (200000..202999, N=3000): loop off 0.4797, on 0.4817,
++0.0020 +-0.0022; with no counterspell and no answer allowed against the loop, +0.0023.
+8 games won and 2 lost by it. The prototype said +0.0033 there; pooled over 8,000 games +0.0009.

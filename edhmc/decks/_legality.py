@@ -6,7 +6,7 @@ catalog and ledger record (`edhmc.pending.legality_names`).
 NOT_COMMANDER_LEGAL: the ones Scryfall does not call "legal", with its status.
 `pending.validate` refuses a list holding one; the ledger counts it REJECTED.
 """
-CHECKED_ON = '2026-12-25'
+CHECKED_ON = '2026-12-26'
 
 NOT_COMMANDER_LEGAL = {
     'Pearl Collector': 'not_legal',
@@ -350,9 +350,11 @@ CHECKED = frozenset({
     'Idyllic Tutor',
     'Illusion of Choice',
     'Immolating Gyre',
+    'Impact Tremors',
     'Improvisation Capstone',
     'Indatha Triome',
     'Inexorable Tide',
+    'Ingenious Artillerist',
     'Invincible Hymn',
     'Invoke Calamity',
     'Iron Mastiff',
@@ -399,7 +401,6 @@ CHECKED = frozenset({
     'Llanowar Wastes',
     'Longshot, Rebel Bowman',
     'Lorehold, the Historian',
-    'Losheel, Clockwork Scholar',
     'Lotus Cobra',
     'Love Song of Night and Day',
     'Luck Bobblehead',
@@ -414,6 +415,7 @@ CHECKED = frozenset({
     'Marauding Blight-Priest',
     'Marble Diamond',
     'March of the World Ooze',
+    'Marionette Apprentice',
     'Marionette Master',
     'Marsh Flats',
     'Massacre Wurm',
@@ -688,7 +690,6 @@ CHECKED = frozenset({
     'Swamp',
     'Swan Song',
     'Swiftfoot Boots',
-    'Sword of Hours',
     'Swords to Plowshares',
     'Sylvan Awakening',
     'Sylvan Caryatid',
@@ -816,6 +817,7 @@ CHECKED = frozenset({
     'Watery Grave',
     "Wayfarer's Bauble",
     'Weaver of Harmony',
+    'Weftstalker Ardent',
     'Welcome to Sweettooth',
     'Well of Lost Dreams',
     'Whip of Erebos',

@@ -3112,6 +3112,11 @@ def destroy(g, perm, destroys=False):
         after = getattr(g, "after_died", None)
         if after is not None and perm.card.is_creature:
             after(perm)
+    elif not is_creature_now(g, perm):
+        # A Treasure, a Clue or a Food kept as a permanent (§0z386).
+        token_died = getattr(g, "on_token_died", None)
+        if token_died is not None:
+            token_died(perm)
     return True
 
 

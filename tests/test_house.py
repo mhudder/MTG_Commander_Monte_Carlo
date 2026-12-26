@@ -2,7 +2,7 @@
 """The dice rules (`edhmc/dice.py`, CR 706) and Mr. House's engine (§0z325).
 
     python -m tests.test_house
-    python -m tests.test_house --mutate   # 6 mutations, exact sets
+    python -m tests.test_house --mutate   # 11 mutations, exact sets
 
 CASES
   A  Barbarian Class: one more die thrown, the lowest ignored (706.6)
@@ -17,6 +17,15 @@ CASES
   H  the token cap holds for Treasures as for creatures (Delina + Mondrak)
   I  Jan Jansen sacrifices the smallest artifact creature token for two
      Treasures; Xorn and Academy Manufactor make that three of each (§0z327)
+  J  Nadier's Nightblade (§0z386): a Robot sacrificed, a Treasure spent, a
+     Robot exiled, a Treasure destroyed -- one drain and one life each
+  K  Marionette Apprentice: a Servo as it enters; then a Robot sacrificed, a
+     Treasure spent and Sol Ring destroyed, one each; not a Robot exiled,
+     not its own death
+  L  Weftstalker Ardent: a Robot and a Treasure entering, not an enchantment,
+     not itself
+  M  Impact Tremors: a creature entering, not a Treasure
+  N  Ingenious Artillerist: a Treasure entering, not a Squirrel
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   the replacement adds no die (`extra_dice` 0)            -> A, D
@@ -28,6 +37,11 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   Night Shift is not once a turn                          -> E
   the activation spends no Treasure (`house_treasure_dice` off) -> G
   Jan Jansen never activates (`jan_mode` "off")            -> I
+  a sacrificed creature token is heard twice (the prototype) -> J, K
+  a token exiled is not heard                              -> J
+  a token destroyed is not heard                           -> J
+  a rock destroyed is not heard                            -> K
+  nothing burns                                            -> J, K, L, M, N
 
 UNMUTATED (§0z15): F and H pin `HouseGame.tokens`, which no mutation here
 touches; F's order is its own assertion (4/4/4 and 4/2/2 differ from every
@@ -37,7 +51,8 @@ import sys
 
 from edhmc import dice as D
 from edhmc import house as H
-from edhmc.decks.house_v1 import build
+from edhmc import opponents as OPP
+from edhmc.decks.house_v1 import build, CUT_20261226
 from edhmc.engine import begin_game
 from edhmc.experiment import DEFAULT_CFG
 from edhmc.saga import TREASURE, CLUE, FOOD
@@ -45,7 +60,7 @@ from edhmc.saga import TREASURE, CLUE, FOOD
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
 DECK, CMD = build()
-CARD = {c.name: c for c in DECK}
+CARD = {c.name: c for c in list(DECK) + list(CUT_20261226)}
 CARD[CMD.name] = CMD
 
 
@@ -145,6 +160,60 @@ def run_cases():
     check("I Jan: the Construct, not the Robot, for 3 Treasures, Clues, Food",
           (count(g, H.CONSTRUCT), robots(g), count(g, TREASURE),
            count(g, CLUE), count(g, FOOD)), (0, 1, 3, 3, 3))
+
+    def drained(g, step):
+        """What `step` costs each opponent, and what it gains you."""
+        them, you = [o.life for o in g.opponents], g.your_life
+        step()
+        lost = {a - o.life for a, o in zip(them, g.opponents)}
+        return lost.pop() if len(lost) == 1 else sorted(lost), \
+            g.your_life - you
+
+    def token(g, card):
+        return g.make_permanent(card, sick=False, is_token=True)
+
+    def enter(g, card, is_token=False):
+        g.etb(g.make_permanent(card, sick=False, is_token=is_token))
+
+    g = game("Nadier's Nightblade")
+    r1, r2, t1, t2 = (token(g, c) for c in (H.ROBOT, H.ROBOT, TREASURE,
+                                            TREASURE))
+    got = [drained(g, lambda: g.sacrifice(r1)),
+           drained(g, lambda: OPP.leave_undying(g, r2, "exile")),
+           drained(g, lambda: OPP.destroy(g, t1, destroys=True)),
+           drained(g, lambda: g.pay({"R": 1}))]
+    check("J Nightblade: sacrificed, exiled, destroyed, spent", got,
+          [(1, 1)] * 4)
+
+    g = game()
+    enter(g, CARD["Marionette Apprentice"])
+    servos = count(g, H.SERVO)
+    me = next(p for p in g.board if p.card.name == "Marionette Apprentice")
+    ring = g.make_permanent(CARD["Sol Ring"], sick=False)
+    r1, r2 = token(g, H.ROBOT), token(g, H.ROBOT)
+    got = [drained(g, lambda: g.sacrifice(r1))[0],
+           drained(g, lambda: OPP.destroy(g, ring, destroys=True))[0],
+           drained(g, lambda: OPP.leave_undying(g, r2, "exile"))[0]]
+    token(g, TREASURE)
+    got += [drained(g, lambda: g.pay({"R": 1}))[0],
+            drained(g, lambda: OPP.destroy(g, me, destroys=True))[0]]
+    check("K Apprentice: a Servo; sacrificed 1, Sol Ring 1, exiled 0, "
+          "spent 1, itself 0", (servos, got), (1, [1, 1, 0, 1, 0]))
+
+    for label, name, seen in (
+            ("L Ardent: itself 0, a Robot 1, a Treasure 1, an enchantment 0",
+             "Weftstalker Ardent", [0, 1, 1, 0]),
+            ("M Tremors: itself 0, a Robot 1, a Treasure 0, an enchantment 0",
+             "Impact Tremors", [0, 1, 0, 0]),
+            ("N Artillerist: itself 0, a Squirrel 0, a Treasure 1, an "
+             "enchantment 0", "Ingenious Artillerist", [0, 0, 1, 0])):
+        g = game()
+        body = H.SQUIRREL if name.startswith("Ingenious") else H.ROBOT
+        got = [drained(g, lambda: enter(g, CARD[name]))[0],
+               drained(g, lambda: enter(g, body, True))[0],
+               drained(g, lambda: enter(g, TREASURE, True))[0],
+               drained(g, lambda: enter(g, CARD["Anointed Procession"]))[0]]
+        check(label, got, seen)
     return set(FAIL)
 
 
@@ -169,6 +238,8 @@ class Patch:
         setattr(self.obj, self.attr, self.old)
 
 
+REAL_SACRIFICED = H.HouseGame.token_sacrificed
+
 MUTATIONS = {
     "the replacement adds no die": (D, "extra_dice", lambda g: 0, {"A", "D"}),
     "the ignored die is kept and triggers": (D, "throw", _keep_all,
@@ -179,6 +250,17 @@ MUTATIONS = {
     "the activation spends no Treasure": (DEFAULT_CFG, "house_treasure_dice",
                                           False, {"G"}),
     "Jan Jansen never activates": (DEFAULT_CFG, "jan_mode", "off", {"I"}),
+    "a sacrificed creature token is heard twice": (
+        H.HouseGame, "token_sacrificed",
+        lambda self, n, left=True: REAL_SACRIFICED(self, n), {"J", "K"}),
+    "a token exiled is not heard": (H.HouseGame, "on_token_left",
+                                    lambda self, perm: None, {"J"}),
+    "a token destroyed is not heard": (H.HouseGame, "on_token_died",
+                                       lambda self, perm: None, {"J"}),
+    "a rock destroyed is not heard": (H.HouseGame, "artifact_died",
+                                      lambda self, card: None, {"K"}),
+    "nothing burns": (H.HouseGame, "burn_each", lambda self, n: 0,
+                      {"J", "K", "L", "M", "N"}),
 }
 
 

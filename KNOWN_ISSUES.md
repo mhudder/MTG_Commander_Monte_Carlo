@@ -438,6 +438,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z383](#0z383) | FIXED | **Who the pod attacks**: a rival's tapped creatures no longer count as blockers, and `attack_threat_weight` (0.6, the owner's) of the choice goes to who is ahead. T20: +0.054 lorehold, +0.046 tivit, 0 azusa, dathonlist. |
 | [0z384](#0z384) | DONE | **The seven tables rebuilt at `4c92f57`**: two rows carry most of it, Call Forth the Tempest (lorehold) and Angelic Arbiter (shilgengar); no sign flipped. Tataru Taru's own row in tivit is +0.0109 |
 | [0z385](#0z385) | MEASURED / OPEN | **EDHREC's combos against every list, and new cards for Mr. House**: five cheap drains are +7 points; no House combo piece is worth a slot; azusa, shilgengar and rendmaw each miss a loop, the largest +0.3 points |
+| [0z386](#0z386) | DONE | **Mr. House's five drains committed, and two loops of creatures played**: House +7.5 points at T20; Twilight Shepherd persists again once Giada's counters cancel the -1/-1; both loops are inside their bars |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -31938,3 +31939,35 @@ have none, so a combo missing here is not proof there is none.
 - **Rendmaw's four pieces** were together in 0.25% of 2,000 games: not worth a measurement.
 
 Queued as item 69.
+
+<a id="0z386"></a>
+
+## 0z386. DONE -- Mr. House's five drains committed, and two loops of creatures played
+
+2026-12-26. The owner, on §0z385: "Yes, make the swaps, fix both combos and rebuild the tables".
+Every number: `results/combo_fixes_20261226.txt` (`diagnostics/run_combo_fixes.py`), paired, on
+seeds the prototypes never saw.
+
+**Mr. House: +0.0748 +-0.0105 at T20** (0.3790 -> 0.4538, N = 5,000). In: Nadier's Nightblade,
+Weftstalker Ardent, Marionette Apprentice, Impact Tremors, Ingenious Artillerist. Out: Sword of
+Hours, Academy Manufactor, Losheel, Anguished Unmaking, Generous Gift. Each drain is on the board
+in 13 to 17% of games and deals 2 to 5 damage a game. Warp on the Ardent is not modelled.
+
+What leaves the battlefield is heard in one place each (`HouseGame.token_left`,
+`into_graveyard`), so a sacrificed Robot is counted once; the prototype counted it twice. A
+Treasure, Clue or Food the pod destroys had no hook at all: `on_token_died`, new, declared on
+`BaseGame`, defined by house alone.
+
+**Twilight Shepherd, a rules error, no switch.** Persist asks whether the creature had a -1/-1
+counter as it died (702.79a), and a +1/+1 counter cancels one (704.5q). The engine remembered
+"has persisted once" for good. Now the net count is the answer, so Giada's counters let it
+return every time, and `shepherd_loop` (`shepherd_loop_cap`, 200) plays Giada + Shepherd + a
+free outlet: **+0.0012 +-0.0015**, 1.8% of games, those won 81% -> 88%.
+
+**Azusa's Ashaya + Quirion Ranger**, `ranger_loop` (`ranger_loop_cap`, 40 passes, "as many as it
+takes"): **+0.0002 +-0.0015**, 3.3% of games, those won 89% -> 90%. On the prototype's seeds it is
++0.0020 +-0.0022 where the prototype said +0.0033. **§0z327's lesson: a loop that assembles in
+games already won is worth nothing.** It plays because the deck can.
+
+Pinned: `tests/test_house.py` J to N, `tests/test_creature_loops.py`. Left unbuilt, as
+recommended: Rendmaw's Scrap Trawler loop and Azusa's Springheart + Dryad Arbor.

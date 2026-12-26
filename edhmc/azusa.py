@@ -164,6 +164,17 @@ FOREST_TOKENS = frozenset({"Forest Dryad token",
                            "Forest Tentacle token"})
 
 
+# What `ranger_loop` is worth running for: a landfall that adds up. Seer's
+# Sundial and Horn of Greed are not here (one costs {2}, one wants a land
+# played).
+LOOP_PAYOFFS = ("Lotus Cobra", "Tireless Provisioner", "Scute Swarm",
+                "Rampaging Baloths", "Avenger of Zendikar",
+                "Springheart Nantuko", "Greensleeves, Maro-Sorcerer",
+                "Mole Man, Moloid Master", "Mossborn Hydra",
+                "Tireless Tracker", "Courser of Kruphix",
+                "Nissa, Resurgent Animist", "Bristly Bill, Spine Sower")
+
+
 class FloatingMana:
     """One point of floating mana, with somewhere to record that it was spent.
 
@@ -577,6 +588,7 @@ class AzusaGame(BaseGame):
             "test_card_answered": 0, "test_card_removed": 0,
             "test_card_countered": 0,
             "lands_played": 0, "landfall_triggers": 0, "fetches_cracked": 0,
+            "ranger_loops": 0,                       # §0z386
             "quirion_bounces": 0, "quirion_tapped_bounces": 0,   # item 24
             # §0z18 -- Ashaya's second clause, counted so the mechanism can be
             # read directly rather than inferred from win rate.
@@ -2501,6 +2513,58 @@ class AzusaGame(BaseGame):
         old = max(pool, key=lambda c: c.mv)
         self.m["return_rule_differs"] += int(new is not old)   # the reach
         return new if self.cfg.get("return_by_row", True) else old
+
+    def ranger_loop(self) -> int:
+        """ASHAYA + QUIRION RANGER (§0z386). Ashaya makes every nontoken
+        creature you control a Forest, the Ranger too: "Return a Forest you
+        control to its owner's hand: Untap target creature." Return the
+        Ranger, untap a creature, tap it for {G} (305.6), cast the Ranger
+        with that {G}. She enters as a land, so each pass is a landfall, and
+        as a new object (400.7), so "only once each turn" starts again.
+
+        THE POLICY, said: at the end of either main phase, `ranger_loop_cap`
+        (40) passes -- "as many as it takes", 0 never loops -- if a
+        landfall payoff is out (LOOP_PAYOFFS). The creature tapped is the one
+        of least power that is not summoning sick (302.6), so the best
+        attacker keeps attacking. Each cast is a spell the pod may counter,
+        and the pod may answer the combo before the first pass (A6, §0z221)."""
+        n = 0
+        while self.result is None and n < self.cfg.get("ranger_loop_cap", 40):
+            if (not self.ashaya_lands() or self.cauldron_live()
+                    or not any(self.has(c) for c in LOOP_PAYOFFS)
+                    or not draw_is_safe(self, 1)):
+                break
+            ranger = next((p for p in self.board if not p.is_token
+                           and p.card.name == "Quirion Ranger"), None)
+            pool = [p for p in self.board if self.is_creature_land(p)
+                    and not p.sick and p is not ranger
+                    and (not p.card.mana_ability
+                         or "G" in p.card.produces)]
+            if (ranger is None or not pool
+                    or (n == 0 and getattr(self, "quirion_turn", None)
+                        == self.quirion_key())
+                    or self.cost_of(ranger.card) != {"G": 1}):
+                break
+            helper = min(pool, key=self.power_of)
+            if n == 0:
+                pieces = [ranger] + [p for p in self.board if p.card.name
+                                     == "Ashaya, Soul of the Wild"]
+                OPP.held_answer_window(self, "combo", pieces=pieces)
+                if any(p not in self.board for p in pieces + [helper]):
+                    break
+            self.board.remove(ranger)
+            helper.tapped = True              # untapped by her, tapped for {G}
+            self.m["mana_spent"] += 1
+            idx = self.spells_this_turn
+            self.spells_this_turn += 1
+            n += 1
+            self.creature_spell_cast(ranger.card)
+            if OPP.countered(self, ranger.card, idx):
+                self.spell_countered(ranger.card)
+                break
+            self.resolve(ranger.card)
+        self.m["ranger_loops"] += n
+        return n
 
     def quirion_key(self):
         """"Activate only once each turn": your turn, or the pod seat's
@@ -5082,6 +5146,8 @@ class AzusaGame(BaseGame):
         # Sorcery speed, before the main phase, so an untap mode feeds it.
         self.planeswalker_step()
         self.main_phase()
+        if self.ranger_loop() and self.result is None:        # §0z386
+            self.main_phase()
 
     def turn_combat(self):
         # Again, so a walker CAST this main phase still activates the turn she
@@ -5125,6 +5191,11 @@ class AzusaGame(BaseGame):
                 self.main_phase()
                 if self.result is not None:
                     return True
+        if self.ranger_loop():                                # §0z386
+            if self.result is None:
+                self.main_phase()
+            if self.result is not None:
+                return True
         self.empty_mana_pool("main2")       # the end of main phase 2: none for the pod
 
     def turn_end(self):

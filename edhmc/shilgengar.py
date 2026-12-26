@@ -256,11 +256,9 @@ class ShilgengarGame(BaseGame):
         # step reads its own slice of it. Kept whatever the switch.
         self.land_entry_log = []
         # Twilight Shepherd (§0z84): ids of cards put into the graveyard from
-        # the battlefield this turn (cleared by take_turn), and ids of
-        # Shepherds that have persisted once.
+        # the battlefield this turn (cleared by take_turn).
         self.to_yard_this_turn: set[int] = set()
         self.resplendent_pump = {}      # id -> perm, §0z261: +2/+2, lifelink
-        self.persisted: dict = {}
         # Avacyn, Angel of Horror (candidate, 2026-10-23): the cards her
         # trigger returns "at the beginning of the next end step".
         self.avacyn_queue: list = []
@@ -488,6 +486,8 @@ class ShilgengarGame(BaseGame):
         `make_angel_tokens` only, so a cast or reanimated Angel got none.
         That old rule has no switch since Stage 3.4 (§0z335). Counted before the newcomer is on
         the battlefield, so the board is what you "already control"."""
+        if getattr(self, "dying", None) is not None:
+            return 0       # inside a wipe (a persist): she may be dying too
         if (not card.is_creature or "angel" not in card.tags
                 or card.name == "Giada, Font of Hope"
                 or not self.has("Giada, Font of Hope")):
@@ -1084,13 +1084,14 @@ class ShilgengarGame(BaseGame):
         """Twilight Shepherd's PERSIST: "When this creature dies, if it had no
         -1/-1 counters on it, return it to the battlefield under its owner's
         control with a -1/-1 counter on it." (§0z84.) A -1/-1 counter is
-        written as -1 on `counters` (the +1/+1 count; the two annihilate as
-        the rules say) and remembered in `persisted`, because a returned
-        Shepherd that later gains a +1/+1 counter still HAS had one.
+        written as -1 on `counters`: +1/+1 and -1/-1 counters cancel in pairs
+        (704.5q), so the net below zero is a Shepherd that has one, and one a
+        +1/+1 counter has reached since persists again (§0z386; it was
+        remembered for good before, which 702.79a does not say).
         A finality Shepherd never gets here: it was exiled (§0z75)."""
         if (perm is None or perm.is_token
                 or perm.card.name != "Twilight Shepherd"
-                or id(perm) in self.persisted):
+                or perm.counters < 0):
             return False
         at = next((i for i, c in enumerate(self.graveyard) if c is perm.card),
                   None)
@@ -1098,10 +1099,61 @@ class ShilgengarGame(BaseGame):
             return False
         self.graveyard.pop(at)
         back = self.make_permanent(perm.card, sick=True, counters=-1)
-        self.persisted[id(back)] = back   # held, so the id is not reused
         self.m["shepherd_persists"] += 1
         self.creature_entered(back)
         return True
+
+    def shepherd_loop_wants(self) -> int:
+        """How many passes of `shepherd_loop` are worth making now."""
+        cap = self.cfg.get("shepherd_loop_cap", 200)
+        if self.has("Blood Artist") or self.has("Zulaport Cutthroat"):
+            return cap                        # until the table is dead
+        if any(self.has(n) for n in ("Bishop of Wings", "Pitiless Plunderer",
+                                     "Requiem Angel")):
+            return min(cap, 40)               # a board, or the mana
+        if self.commander_cast and self.blood_total() < 12:
+            return cap                        # two ultimates' Blood
+        return 0
+
+    def shepherd_loop(self) -> int:
+        """GIADA + TWILIGHT SHEPHERD + A FREE OUTLET (§0z386). The Shepherd
+        dies with no -1/-1 counter, persists back with one, and Giada's +1/+1
+        counters cancel it (704.5q): again, for nothing. The outlet is
+        Shilgengar, Viscera Seer or Cartel Aristocrat. Every pass is a death,
+        an Angel entering and, with Shilgengar, the Blood.
+
+        THE POLICY, said: in either main phase, as many passes as
+        `shepherd_loop_wants` says (`shepherd_loop_cap`, 200 with a drain; 0
+        never loops). It stops before a mandatory draw would deck you or cost
+        the last 10 life (Midnight Reaper, Grim Haruspex, Dark Prophecy). The
+        pod may answer the combo before the first pass (A6, §0z221)."""
+        n = 0
+        while self.result is None and n < self.shepherd_loop_wants():
+            shep = next((p for p in self.board
+                         if p.card.name == "Twilight Shepherd"
+                         and not p.is_token and p.counters >= 0
+                         and not self.exiled_instead_of_dying(p)), None)
+            outlet = (self.commander_cast or self.has("Viscera Seer")
+                      or self.has("Cartel Aristocrat"))
+            if shep is None or not outlet or not self.has("Giada, Font of Hope"):
+                break
+            draws = sum(self.count(c) for c in (
+                "Midnight Reaper", "Grim Haruspex", "Dark Prophecy"))
+            if draws and (not draw_is_safe(self, draws)
+                          or self.your_life - draws < 10):
+                break
+            if n == 0:
+                pieces = [p for p in self.board if p is shep
+                          or p.card.name in ("Giada, Font of Hope",
+                                             "Shilgengar, Sire of Famine")]
+                OPP.held_answer_window(self, "combo", pieces=pieces)
+                if any(p not in self.board for p in pieces):
+                    break
+            self.sacrifice(shep, to_shilgengar=self.commander_cast)
+            self.seer_scry()
+            n += 1
+        self.m["shepherd_loops"] += n
+        return n
 
     def shepherd_etb(self):
         """Twilight Shepherd: "When this creature enters, return to your hand
@@ -2033,6 +2085,8 @@ class ShilgengarGame(BaseGame):
         self.main_phase(reserve=self.ult_reserve())
         if late_land_drop(self, ShilgengarGame.land_step):   # drawn in main 1, §0z182
             self.main_phase(reserve=self.ult_reserve())
+        if self.shepherd_loop() and self.result is None:      # §0z386
+            self.main_phase(reserve=self.ult_reserve())
 
     def turn_combat(self):
         self.walker_step()
@@ -2053,6 +2107,8 @@ class ShilgengarGame(BaseGame):
         late_land_drop(self, ShilgengarGame.land_step)       # main 2 begins
         self.main_phase()
         if late_land_drop(self, ShilgengarGame.land_step):   # drawn in main 2
+            self.main_phase()
+        if self.shepherd_loop() and self.result is None:      # §0z386
             self.main_phase()
 
     def turn_end(self):

@@ -724,18 +724,12 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     - **What the model leaves out**, each a line in `tools/ablation.py`'s
       PARTLY_MODELLED["house"]: Wand of Wonder's casts, the equipment,
       Losheel's prevention, Comet never attacked.
-    - **Five cheap drains, +7 points (§0z385, 2026-12-26)**: measured as a
-      prototype, waiting for the owner; then one rebuild of its stale table.
-    - **Swaps for the owner's review**: the table's bottom (Academy
-      Manufactor, Xorn, Brazen Dwarf, Jan Jansen inside their bars), each as
-      a swap, not a row (§0e).
+    - **Swaps for the owner's review**: the table's bottom (Xorn, Brazen Dwarf,
+      Jan Jansen inside their bars), each as a swap, not a row (§0e).
     - **Promotion** (deleting the DRAFT entry) puts its removal in the census
       and moves every deck's pod: the owner's call, and a rebuild.
 
-69. **THREE LOOPS THE ENGINES DO NOT PLAY (§0z385, 2026-12-26).** The owner asked for the check;
-    building them is their call, and each moves its deck's table.
-    - **Shilgengar's Twilight Shepherd**: a rules error (702.79a, 704.5q), so no switch. Then the
-      loop's own policy: when to run it, and a stop when its draws would deck you.
-    - **Azusa's Ashaya + Quirion Ranger**, +0.3 points; Springheart Nantuko + Dryad Arbor is
-      smaller.
-    - **Rendmaw's Scrap Trawler loop**: 0.25% of games. Recommended: leave it.
+69. **TWO LOOPS THE ENGINES DO NOT PLAY (§0z385, 2026-12-26).** Shilgengar's Twilight Shepherd and
+    Azusa's Ashaya + Quirion Ranger are built (§0z386), each worth nothing measurable. Left, and
+    recommended to stay left: **Rendmaw's Scrap Trawler loop** (0.25% of games) and **Azusa's
+    Springheart Nantuko + Dryad Arbor** (smaller than the Ranger's).

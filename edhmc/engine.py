@@ -1685,6 +1685,7 @@ class BaseGame:
     after_died = None                 # (perm): once the dead creature's card IS in the graveyard -- what moves it back out (persist, §0z84)
     on_creature_exiled = None         # (perm): exiled, not died
     on_token_left = None              # (perm): a token of yours left without dying (leave_undying, §0z340)
+    on_token_died = None              # (perm): a NONCREATURE token of yours was destroyed (destroy, §0z386); a creature token is on_creature_death's
     exiled_if_it_leaves = None        # (perm): a bounce or a tuck exiles it instead (Whip of Erebos; leave_undying, §0z340)
     exiled_instead_of_dying = None    # (perm): destroy asks after removing it; True = exiled, no graveyard, NO death trigger (finality, §0z75)
     artifact_died = None              # (card): an artifact of yours went to the graveyard (recursion)
