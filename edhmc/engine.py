@@ -4476,10 +4476,15 @@ def fetch_note(g, source, pool) -> None:
         log.append((g.turn, source, sorted({c.name for c in pool})))
 
 
-def fetch_pick(g, source, pool, default):
+def fetch_pick(g, source, pool, default, ok=None):
     """What the search called `source` takes from `pool`: the first of
     `fetch_order` that is there, else `default(pool)`. A card that completes
-    the deck's engine (`want_tier`) is `default`'s and comes before the list."""
+    the deck's engine (`want_tier`) is `default`'s and comes before the list.
+    `ok`, what the search may find, is asked as `best_where` asks it."""
+    if ok is not None:
+        if not fetch_order(g, source) and g.cfg.get("fetch_log") is None:
+            return best_where(pool, default, ok)
+        pool = [c for c in pool if ok(c)]
     if not pool:
         return None
     fetch_note(g, source, pool)

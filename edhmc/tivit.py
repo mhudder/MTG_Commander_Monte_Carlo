@@ -2331,8 +2331,8 @@ def check_tivit_chapters():
 
 def _tutor(g, pred, source):
     best = EN.fetch_pick(
-        g, source, [c for c in g.library if not c.is_land and pred(c)],
-        lambda pool: max(pool, key=lambda c: c.priority))
+        g, source, [c for c in g.library if not c.is_land],
+        lambda pool: max(pool, key=lambda c: c.priority), pred)
     if best is None:
         return
     remove_card(g.library, best)
