@@ -4142,6 +4142,12 @@
         "evidence": "\u00a70z388 (candidates only): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical",
         "fingerprint": "22ac9a9e3d0cc44e",
         "utc": "2026-12-26T15:08:13Z"
+      },
+      {
+        "commit": "ef28e24",
+        "evidence": "\u00a70z388 (the gift tokens' colours, read only beside Creakwood Liege): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical",
+        "fingerprint": "2d2cd24e09fe659b",
+        "utc": "2026-12-26T15:16:56Z"
       }
     ]
   },

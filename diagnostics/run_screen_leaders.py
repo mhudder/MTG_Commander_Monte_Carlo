@@ -189,9 +189,16 @@ def main():
              for lo in range(SEED0, SEED0 + n, CHUNK)
              for d in decks for a in arms(d)]
     with Pool(4) as p:
-        jobs = [p.apply_async(job, (t,)) for t in tasks]
-        for j in jobs:
-            j.get(timeout=TIMEOUT)
+        jobs = [(t, p.apply_async(job, (t,))) for t in tasks]
+        lost = 0
+        for t, j in jobs:
+            try:
+                j.get(timeout=TIMEOUT)
+            except Exception as e:                # said, counted, not hidden
+                lost += 1
+                print(f"LOST {t[1:]}: {type(e).__name__} {e}", flush=True)
+    if lost:
+        sys.exit(f"{lost} chunk(s) lost; fix and run again to fill them")
     print(report(outdir), end="")
 
 

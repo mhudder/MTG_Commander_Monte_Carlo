@@ -7,7 +7,7 @@ be renamed without this file changing. That is §0q's rule (a
 hand-maintained name set is a claim, and claims rot) applied to
 configuration.
 
-Derived at `3aa6ede` from 70 engine sources.
+Derived at `ef28e24` from 70 engine sources.
 
 **436 knobs, 599 call sites.**
 
@@ -117,7 +117,7 @@ show up first.
 | `citadel_skip` | `True` | 2 | `edhmc/karlov.py:2329` | §0z138 | yes | yes |
 | `citadel_spin` | `True` | 1 | `edhmc/karlov.py:2432` |  | yes | yes |
 | `citadel_x0` | `True` | 3 | `edhmc/karlov.py:2296` | §0z138 | yes | yes |
-| `clamp_cap` | `4` | 1 | `edhmc/rendmaw.py:1844` |  | **no** | **never** |
+| `clamp_cap` | `4` | 1 | `edhmc/rendmaw.py:1850` |  | **no** | **never** |
 | `cleanup_keep_lands` | `0` | 2 | `edhmc/saga.py:1396` | §0z301 | yes | yes |
 | `cleanup_repeat_max` | `8` | 1 | `edhmc/engine.py:4273` | §0z171 | yes | yes |
 | `cloud_key_type` | `'Enchantment'` | 1 | `edhmc/saga.py:953` | §0z304 | yes | yes |
@@ -213,7 +213,7 @@ show up first.
 | `hand_cap` | `7` | 1 | `edhmc/lorehold.py:3193` |  | **no** | **never** |
 | `havengul_at` | `'end'` | 2 | `edhmc/tivit.py:2413` | §0z274 | yes | yes |
 | `held_answer_bar` | `6.0` | 2 | `edhmc/pod_decks.py:977` |  | yes | yes |
-| `high_market` | `True` | 1 | `edhmc/rendmaw.py:2135` | §0z115 | **no** | yes |
+| `high_market` | `True` | 1 | `edhmc/rendmaw.py:2141` | §0z115 | **no** | yes |
 | `hold_back` | `'lethal'` | 1 | `edhmc/opponents.py:6138` | §0z198 | yes | yes |
 | `hold_back_pad` | `10.0` | 3 | `edhmc/opponents.py:4733` | §0z191 | yes | yes |
 | `hold_min_value` | `99.0` | 1 | `edhmc/lorehold.py:3203` | §0z165 | yes | yes |
@@ -278,7 +278,7 @@ show up first.
 | `memory_jar_hand` | `2` | 1 | `edhmc/azusa.py:5338` | §0z335 | yes | yes |
 | `mind_stone_min_lands` | `6` | 1 | `edhmc/shilgengar.py:799` |  | yes | yes |
 | `miracle_reserve` | `0` | 1 | `edhmc/lorehold.py:3233` | §0z168 | yes | yes |
-| `mite_policy` | `'pieces'` | 1 | `edhmc/rendmaw.py:1995` | §0z347 | yes | yes |
+| `mite_policy` | `'pieces'` | 1 | `edhmc/rendmaw.py:2001` | §0z347 | yes | yes |
 | `modal_land_face` | `True` | 1 | `edhmc/engine.py:2820` | §0z151 | yes | yes |
 | `moloid_mill_floor` | `10` | 1 | `edhmc/azusa.py:5135` | §0z42 | yes | yes |
 | `momentous_biggest` | `True` | 2 | `edhmc/azusa.py:3985` | §0z42 | yes | yes |
@@ -385,7 +385,7 @@ show up first.
 | `rummage_pick` | `'miracle'` | 1 | `edhmc/lorehold.py:808` | §0z167 | yes | yes |
 | `sac_in_response` | `True` | 1 | `edhmc/stack.py:231` |  | **no** | **never** |
 | `sac_outlets_pay` | `True` | 4 | `edhmc/rendmaw.py:1106` | §0z70 | yes | yes |
-| `sac_outlets_timing` | `'end'` | 1 | `edhmc/rendmaw.py:1983` | §0z73 | yes | yes |
+| `sac_outlets_timing` | `'end'` | 1 | `edhmc/rendmaw.py:1989` | §0z73 | yes | yes |
 | `saga_chapters` | `True` | 3 | `edhmc/tivit.py:1903` | §0z153 | yes | yes |
 | `saga_late_land` | `True` | 1 | `edhmc/saga.py:1422` | §0z303 | yes | yes |
 | `scry_land_bottom` | `5` | 1 | `edhmc/engine.py:2106` | §0u | yes | **never** |
@@ -394,7 +394,7 @@ show up first.
 | `set_top_gate` | `0.0` | 1 | `edhmc/lorehold.py:1050` |  | yes | **never** |
 | `shepherd_loop_cap` | `200` | 1 | `edhmc/shilgengar.py:1123` |  | yes | yes |
 | `shepherd_plains` | `True` | 2 | `edhmc/shilgengar.py:2097` | §0z153 | yes | yes |
-| `shigeki_min_library` | `15` | 1 | `edhmc/rendmaw.py:2048` | §0z42 | **no** | yes |
+| `shigeki_min_library` | `15` | 1 | `edhmc/rendmaw.py:2054` | §0z42 | **no** | yes |
 | `shilgengar_sac_policy` | `'ultimate'` | 1 | `edhmc/shilgengar.py:1205` |  | **no** | yes |
 | `shilgengar_ult_min_gain` | `1` | 1 | `edhmc/shilgengar.py:1229` |  | yes | yes |
 | `shilgengar_ult_reserve` | `3` | 1 | `edhmc/shilgengar.py:1346` | §0t | yes | yes |
@@ -460,7 +460,7 @@ show up first.
 | `watch` | `()` | 13 | `edhmc/azusa.py:2668` | §0z149 | yes | yes |
 | `weaver_colour_legacy` | `False` | 1 | `edhmc/saga.py:808` | §0z322 | yes | yes |
 | `weaver_copies` | `False` | 5 | `edhmc/saga.py:1613` | §0z316 | yes | yes |
-| `wickerfolk_life_floor` | `10` | 1 | `edhmc/rendmaw.py:2262` |  | yes | yes |
+| `wickerfolk_life_floor` | `10` | 1 | `edhmc/rendmaw.py:2268` |  | yes | yes |
 | `wildspeaker_mode` | `'auto'` | 1 | `edhmc/azusa.py:3908` |  | **no** | yes |
 | `win_beats_reserve` | `True` | 1 | `edhmc/saga.py:2103` | §0z322 | yes | yes |
 | `wipe_gate_all_casts` | `True` | 7 | `edhmc/karlov.py:2321` | §0z104 | yes | yes |
@@ -470,7 +470,7 @@ show up first.
 | `wipe_response` | `True` | 1 | `edhmc/trostani.py:369` |  | **no** | **never** |
 | `wipe_threshold` | `1.4` | 2 | `edhmc/opponents.py:7087` | §0z344 | yes | yes |
 | `wipe_zombies_survive` | `True` | 1 | `edhmc/opponents.py:7170` | §0z323 | yes | yes |
-| `woe_strider_outlet` | `True` | 1 | `edhmc/rendmaw.py:2292` | §0z233 | yes | yes |
+| `woe_strider_outlet` | `True` | 1 | `edhmc/rendmaw.py:2298` | §0z233 | yes | yes |
 | `x_cap` | `8` | 1 | `edhmc/house.py:475` |  | yes | **never** |
 | `x_min` | `X_MIN[card.name]` | 1 | `edhmc/house.py:476` |  | yes | yes |
 | `you_block` | `True` | 1 | `edhmc/opponents.py:4351` | §0z199 | yes | yes |

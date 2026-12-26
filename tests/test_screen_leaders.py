@@ -37,7 +37,8 @@ CASES
   RM2  Creakwood Liege: a black Bird +1/+1, a black and green Insect +2/+2, a
        colourless Wurm and itself nothing, Dryad Arbor +1/+1
   RM3  its Worm in your upkeep, a 3/3 beside it
-  RM4  every token `rendmaw.py` and `run_etb` make has a colour on record
+  RM4  every token `rendmaw.py` and `run_etb` make, and every kind the pod's
+       removal gives you, has a colour on record
   RM5  the lethal death step counts the Archer
   HO1  Adeline: power is your creatures, herself included; toughness 4
   HO2  she stays home and one creature attacks: a tapped, attacking Human for
@@ -86,6 +87,7 @@ import edhmc.sagas as S
 import edhmc.shilgengar as SH
 import edhmc.tivit as TV
 from edhmc import opponents as OPP
+from edhmc import pod_decks as PD
 from edhmc.decks import (azusa_v1, dathonlist_v1, house_v1, lorehold_v17,
                          rendmaw_v12, shilgengar_v1, tivit_v1)
 from edhmc.engine import Card, Permanent
@@ -400,8 +402,12 @@ def rendmaw():
                     made.add(name)
             if only:
                 break
-    check("RM4 every token's colour is on record, and tokens were found",
-          (sorted(made - set(RM.TOKEN_COLOURS)), len(made) > 10), ([], True))
+    # ... and every kind the pod gives you, named as `pod_gifts.to_you` does.
+    gifts = {(e[5] or ("gift",))[0].title() for c in PD.cards()
+             for e in c.effects.get("gift", ()) if e[0] == "token"}
+    check("RM4 every token's colour is on record; makers and gifts found",
+          (sorted((made | gifts) - set(RM.TOKEN_COLOURS)), len(made) > 10,
+           "Beast" in gifts), ([], True, True))
     seen = []
     for archer in (False, True):
         g = g_()

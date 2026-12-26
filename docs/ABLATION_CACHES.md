@@ -55,7 +55,7 @@ python -m tools.cache_manifest --write
 and only that deck.** `./tools/regen_tables.sh` still deletes every
 cache by default; `--resume` does not.
 
-Generated at `3aa6ede`.
+Generated at `ef28e24`.
 
 **9 caches tracked.** Each row below carries the fingerprint it was BUILT at and its state against the live one; the provenance of each is in `results/caches/NOTES.json`.
 
@@ -112,9 +112,10 @@ the fingerprint above mean anything.
 - **`ablation_cache_lorehold_10-20_n15000_medblank.json`** — VERIFIED. built at `0da77c555a2c96c2`; fingerprint has since moved to `8844c6bd94d9dbf9` and was CHECKED at `3aa6ede` (2026-12-26T15:08:12Z): §0z388 (candidates only): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical
   - verified at `6abff6b1e42c71f8` (`236e761`, 2026-12-26T05:00:37Z): 2026-12-26: the list the cache measured (build_pending) played on 2,500 seeds (1234+) in a worktree at 4c92f57 and at 236e761: every output key identical in all 2,500 games (§0z386)
   - verified at `8844c6bd94d9dbf9` (`3aa6ede`, 2026-12-26T15:08:12Z): §0z388 (candidates only): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical
-- **`ablation_cache_rendmaw_10-20_n15000_medblank.json`** — VERIFIED. built at `f8de422826b73eb6`; fingerprint has since moved to `22ac9a9e3d0cc44e` and was CHECKED at `3aa6ede` (2026-12-26T15:08:13Z): §0z388 (candidates only): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical
+- **`ablation_cache_rendmaw_10-20_n15000_medblank.json`** — VERIFIED. built at `f8de422826b73eb6`; fingerprint has since moved to `2d2cd24e09fe659b` and was CHECKED at `ef28e24` (2026-12-26T15:16:56Z): §0z388 (the gift tokens' colours, read only beside Creakwood Liege): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical
   - verified at `364e840b2390b0c8` (`236e761`, 2026-12-26T05:00:37Z): 2026-12-26: the list the cache measured (build_pending) played on 2,500 seeds (1234+) in a worktree at 4c92f57 and at 236e761: every output key identical in all 2,500 games (§0z386)
   - verified at `22ac9a9e3d0cc44e` (`3aa6ede`, 2026-12-26T15:08:13Z): §0z388 (candidates only): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical
+  - verified at `2d2cd24e09fe659b` (`ef28e24`, 2026-12-26T15:16:56Z): §0z388 (the gift tokens' colours, read only beside Creakwood Liege): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical
 - **`ablation_cache_shilgengar_10-20_n15000_medblank.json`** — VERIFIED. built at `a01a1bfc48440597`; fingerprint has since moved to `ce7e70b817bb5108` and was CHECKED at `3aa6ede` (2026-12-26T15:08:13Z): §0z388 (candidates only): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical
   - verified at `ce7e70b817bb5108` (`3aa6ede`, 2026-12-26T15:08:13Z): §0z388 (candidates only): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical
 - **`ablation_cache_tivit_10-20_n15000_medblank.json`** — VERIFIED. built at `04b3d3a7b6fc01e2`; fingerprint has since moved to `3120217391926aab` and was CHECKED at `3aa6ede` (2026-12-26T15:08:12Z): §0z388 (candidates only): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical

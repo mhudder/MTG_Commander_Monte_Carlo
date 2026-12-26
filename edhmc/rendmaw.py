@@ -1725,14 +1725,18 @@ ARCHER = "Poison-Tip Archer"
 LIEGE = "Creakwood Liege"
 
 # The colours of every creature token this engine makes, from each maker's
-# text; the empty string is colourless. `token_colours` raises on a token
-# that is not here, and `tests/test_screen_leaders.py` reads every
-# `make_tokens` call for one.
+# text, and of every kind the pod's removal gives you (`pod_gifts`: Beast
+# Within's Beast); the empty string is colourless. `creature_colours` raises on
+# a token that is not here, and `tests/test_screen_leaders.py` reads every
+# maker and every gift for one. A "Bird" is Rendmaw's black one: Swan Song's
+# and Ravenform's blue ones share its name, a ceiling of one body.
 TOKEN_COLOURS = {
     "Bird": "B", "Zombie": "B", "Snake": "B", "Faerie": "B", "Necron": "B",
     "Dalek Squadron": "B", "Insect": "BG", "Worm": "BG", "Horror": "BG",
     "Saproling": "G", "Spider": "G", "Elephant": "G", "Plant": "G",
     "Goat": "W", "Wurm": "", "Ballistic Boulder": "",
+    "Beast": "G", "Ape": "G", "Frog": "G", "Ox": "G", "Human": "W",
+    "Elemental": "UR", "Salamander": "U", "Shapeshifter": "", "Golem": "",
 }
 
 
@@ -1744,6 +1748,8 @@ def creature_colours(perm):
         return ""                 # a land or Treasure somebody asked about
     if card.name == "Dryad Arbor":
         return "G"
+    if card.name.startswith("Stolen "):
+        return ""                 # what you stole (`pod_theft`): not kept
     if perm.is_token and not card.cost:
         return TOKEN_COLOURS[card.name.removesuffix(" token")]
     return EN.colours_of(card)
