@@ -69,7 +69,7 @@ def run_cases():
     FAIL.clear()
     k, a = P.known("karlov"), P.known("azusa")
     ring, bond, blood = sorted((k[n] for n in (
-        "Exquisite Blood", "Swords to Plowshares", "Soul Warden")),
+        "Exquisite Blood", "Suture Priest", "Path to Exile")),
         key=lambda c: c.priority)
     pool = [bond, blood, ring]         # the worst is last, the best second
 

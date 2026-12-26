@@ -7,9 +7,9 @@ be renamed without this file changing. That is §0q's rule (a
 hand-maintained name set is a claim, and claims rot) applied to
 configuration.
 
-Derived at `0b8fa58` from 70 engine sources.
+Derived at `274d133` from 70 engine sources.
 
-**446 knobs, 610 call sites.**
+**446 knobs, 611 call sites.**
 
 `CLAUDE.md`'s standing rule is to **say the knob out loud** when a
 card's evaluation swings on one — and to say it when it does NOT, which
@@ -190,8 +190,8 @@ show up first.
 | `fenrir_power` | `4` | 1 | `edhmc/saga.py:3497` | §0z200 | yes | **never** |
 | `fenrir_vs_bodies` | `True` | 1 | `edhmc/saga.py:3490` | §0z200 | yes | yes |
 | `fetch_force` | `<none>` | 2 | `edhmc/engine.py:4462` | §0z391 | **no** | yes |
-| `fetch_lists` | `<none>` | 1 | `edhmc/engine.py:4465` | §0z391 | **no** | **never** |
-| `fetch_log` | `<none>` | 1 | `edhmc/engine.py:4474` |  | **no** | yes |
+| `fetch_lists` | `<none>` | 1 | `edhmc/engine.py:4465` | §0z391 | **no** | yes |
+| `fetch_log` | `<none>` | 2 | `edhmc/engine.py:4474` |  | **no** | yes |
 | `first_attack_turn` | `<none>` | 1 | `edhmc/opponents.py:6695` | §0z351 | yes | yes |
 | `flashback_cap` | `6` | 1 | `edhmc/lorehold.py:2606` | §0u | yes | yes |
 | `flawless_free` | `True` | 1 | `edhmc/opponents.py:2161` |  | yes | yes |
@@ -253,12 +253,12 @@ show up first.
 | `landfall_each` | `True` | 2 | `edhmc/shilgengar.py:1858` | §0z208 | yes | yes |
 | `late_land_drop` | `True` | 3 | `edhmc/azusa.py:5324` | §0z182 | yes | yes |
 | `late_land_main2` | `True` | 1 | `edhmc/engine.py:3347` | §0z187 | yes | yes |
-| `library_clock_mult` | `1.0` | 1 | `edhmc/engine.py:4534` | §0z162 | **no** | yes |
-| `library_clock_pad` | `1.0` | 1 | `edhmc/engine.py:4533` | §0z162 | yes | yes |
-| `library_clock_rounds` | `1` | 1 | `edhmc/engine.py:4535` | §0z162 | **no** | yes |
-| `library_floor_mode` | `'fixed'` | 1 | `edhmc/engine.py:4531` | §0z162 | yes | yes |
-| `library_life_floor` | `20` | 2 | `edhmc/engine.py:4536` | §0z162 | yes | yes |
-| `library_pay_max` | `2` | 1 | `edhmc/engine.py:4573` | §0z163 | yes | yes |
+| `library_clock_mult` | `1.0` | 1 | `edhmc/engine.py:4539` | §0z162 | **no** | yes |
+| `library_clock_pad` | `1.0` | 1 | `edhmc/engine.py:4538` | §0z162 | yes | yes |
+| `library_clock_rounds` | `1` | 1 | `edhmc/engine.py:4540` | §0z162 | **no** | yes |
+| `library_floor_mode` | `'fixed'` | 1 | `edhmc/engine.py:4536` | §0z162 | yes | yes |
+| `library_life_floor` | `20` | 2 | `edhmc/engine.py:4541` | §0z162 | yes | yes |
+| `library_pay_max` | `2` | 1 | `edhmc/engine.py:4578` | §0z163 | yes | yes |
 | `life_cap` | `1000000000.0` | 1 | `edhmc/trostani.py:454` |  | yes | yes |
 | `life_guard` | `True` | 1 | `edhmc/engine.py:3092` | §0z340 | yes | yes |
 | `lifelink_abilities` | `True` | 1 | `edhmc/karlov.py:3100` | §0z372 | yes | yes |
@@ -323,7 +323,7 @@ show up first.
 | `own_wipe_scope` | `True` | 3 | `edhmc/lorehold.py:2094` | §0z118 | yes | yes |
 | `pace_casts` | `True` | 1 | `edhmc/saga.py:2131` | §0z322 | yes | yes |
 | `pace_until` | `0` | 1 | `edhmc/saga.py:2072` | §0z294 | yes | yes |
-| `pearl_lifelink_cap` | `2` | 1 | `edhmc/engine.py:4647` |  | **no** | **never** |
+| `pearl_lifelink_cap` | `2` | 1 | `edhmc/engine.py:4652` |  | **no** | **never** |
 | `petrified_field` | `True` | 1 | `edhmc/azusa.py:4983` | §0z115 | **no** | yes |
 | `pile_dig` | `True` | 2 | `edhmc/tivit.py:1680` | §0z217 | yes | yes |
 | `pile_dig_rounds` | `3` | 1 | `edhmc/tivit.py:1727` | §0z217 | yes | **never** |
@@ -449,7 +449,7 @@ show up first.
 | `trostani_held_window` | `False` | 1 | `edhmc/trostani.py:1613` | §0z328 | yes | **never** |
 | `trostani_hold_back` | `True` | 1 | `edhmc/trostani.py:1630` | §0z198 | yes | **never** |
 | `trostani_late_land` | `False` | 2 | `edhmc/trostani.py:1785` | §0z182 | yes | **never** |
-| `turn_cfg` | `<none>` | 1 | `edhmc/engine.py:4517` | §0z163 | yes | yes |
+| `turn_cfg` | `<none>` | 1 | `edhmc/engine.py:4522` | §0z163 | yes | yes |
 | `turns` | **conflicts** | 2 | `edhmc/engine.py:2563` | §0z93 | yes | yes |
 | `tutor_by_row` | `True` | 1 | `edhmc/azusa.py:3421` |  | yes | **never** |
 | `tutor_early_turns` | `4` | 1 | `edhmc/lorehold.py:3134` |  | yes | **never** |
@@ -548,12 +548,12 @@ docs knows they exist.
 
 ## The knobs nothing has ever set
 
-**69 of 446.** The name appears nowhere in
+**68 of 446.** The name appears nowhere in
 `tools/`, `diagnostics/` or `tests/`, so no run has ever moved it off
 its default. **A knob nobody has ever moved is a default nobody has
 ever measured.** `altar_keep` sat here for the life of the project;
 §0z20 swept it 6 → 0, found it was not load-bearing, and that is the
 result nobody would have believed unmeasured.
 
-`archetype_weights`, `archetypes`, `attack_pod_walkers`, `block_rate`, `bmc_floor`, `boseiju_top_lands`, `breach_cap`, `chong_mode`, `citadel_allin_floor`, `citadel_clock_min`, `citadel_clock_mult`, `clamp_cap`, `commander_attacks`, `dathon_max`, `dawn_draws_per_turn`, `delina_rolls`, `elspeth_ult`, `elspeth_ult_creatures`, `endeavor_gate`, `fenrir_power`, `fetch_lists`, `hand_cap`, `jan_robots`, `karmic_echo`, `lignify_min`, `locthwain_max_loss`, `magistrate_token_cap`, `mycoloth_devour`, `necro_decking_guard`, `night_shift`, `night_shift_floor`, `on_the_draw`, `opp_instant_rate`, `opp_vote_selfish_agree`, `pearl_lifelink_cap`, `pile_dig_rounds`, `pod_chump_floor`, `pod_colour_mulligans`, `pod_coloured_mana`, `pod_saves_in_combat`, `pod_wipe_margin`, `populate_soul_first`, `protect_min`, `ramp_rank_bonus`, `ramp_rank_turns`, `rank_deck`, `realms_late_lands`, `reservoir_floor`, `sac_in_response`, `scry_land_bottom`, `selenia_curse_target`, `set_top_gate`, `squad_max`, `surveil_land_floor`, `thomil_lord_fodder`, `timesifter_setup`, `treasure_hoard`, `trostani_attacks`, `trostani_held_window`, `trostani_hold_back`, `trostani_late_land`, `tutor_by_row`, `tutor_early_turns`, `venser_minus`, `want_land_target`, `wipe_gate_perms`, `wipe_response`, `x_cap`, `zuran_max_sacs`
+`archetype_weights`, `archetypes`, `attack_pod_walkers`, `block_rate`, `bmc_floor`, `boseiju_top_lands`, `breach_cap`, `chong_mode`, `citadel_allin_floor`, `citadel_clock_min`, `citadel_clock_mult`, `clamp_cap`, `commander_attacks`, `dathon_max`, `dawn_draws_per_turn`, `delina_rolls`, `elspeth_ult`, `elspeth_ult_creatures`, `endeavor_gate`, `fenrir_power`, `hand_cap`, `jan_robots`, `karmic_echo`, `lignify_min`, `locthwain_max_loss`, `magistrate_token_cap`, `mycoloth_devour`, `necro_decking_guard`, `night_shift`, `night_shift_floor`, `on_the_draw`, `opp_instant_rate`, `opp_vote_selfish_agree`, `pearl_lifelink_cap`, `pile_dig_rounds`, `pod_chump_floor`, `pod_colour_mulligans`, `pod_coloured_mana`, `pod_saves_in_combat`, `pod_wipe_margin`, `populate_soul_first`, `protect_min`, `ramp_rank_bonus`, `ramp_rank_turns`, `rank_deck`, `realms_late_lands`, `reservoir_floor`, `sac_in_response`, `scry_land_bottom`, `selenia_curse_target`, `set_top_gate`, `squad_max`, `surveil_land_floor`, `thomil_lord_fodder`, `timesifter_setup`, `treasure_hoard`, `trostani_attacks`, `trostani_held_window`, `trostani_hold_back`, `trostani_late_land`, `tutor_by_row`, `tutor_early_turns`, `venser_minus`, `want_land_target`, `wipe_gate_perms`, `wipe_response`, `x_cap`, `zuran_max_sacs`
 
