@@ -437,6 +437,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z382](#0z382) | FIXED | **The owner's items 1-6**: opponents vote for themselves; Sensei's Divining Top draws and goes on the library; Tempest cascades (lorehold +0.041 at T20); Lignify, Reap, Trap, Hall, Arbiter; Swords' life. |
 | [0z383](#0z383) | FIXED | **Who the pod attacks**: a rival's tapped creatures no longer count as blockers, and `attack_threat_weight` (0.6, the owner's) of the choice goes to who is ahead. T20: +0.054 lorehold, +0.046 tivit, 0 azusa, dathonlist. |
 | [0z384](#0z384) | DONE | **The seven tables rebuilt at `4c92f57`**: two rows carry most of it, Call Forth the Tempest (lorehold) and Angelic Arbiter (shilgengar); no sign flipped. Tataru Taru's own row in tivit is +0.0109 |
+| [0z385](#0z385) | MEASURED / OPEN | **EDHREC's combos against every list, and new cards for Mr. House**: five cheap drains are +7 points; no House combo piece is worth a slot; azusa, shilgengar and rendmaw each miss a loop, the largest +0.3 points |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -31879,3 +31880,61 @@ have a known cause where one was looked for:
   Judgment** (tivit), **Lignify** and **Reap** (rendmaw): not traced card by card.
 
 Rows are not ranked across this change: the pod attacks someone else now.
+
+<a id="0z385"></a>
+
+## 0z385. MEASURED / OPEN -- EDHREC's combos against every list, and new cards for Mr. House
+
+2026-12-26. The owner: "evaluate the Mr. House deck? Can you search for new potential cards?",
+then "going through the combos for Mr. House ... afterwards check the same for every deck in the
+repo, see if possible combos are being implemented correctly". Nothing here is staged or built.
+Every number: `results/house_candidates_20261226.txt`. The candidates are a prototype
+(`diagnostics/archive/house_candidates_20261226`), with no pinned tests: each needs the add-card
+skill before it is staged.
+
+### Mr. House
+
+**The list wins 0.37 at T20 on today's pod** (0.50 in its table, built on the pod before
+§0z374): its table is stale and wants one rebuild once the list settles.
+
+**What it lacks is a payoff for its tokens coming and going.** Each alone in a slot is worth 1.5
+to 2 points: Nadier's Nightblade, Weftstalker Ardent, Marionette Apprentice, Impact Tremors,
+Ingenious Artillerist. **All five together +0.077 +-0.013** (-Academy Manufactor, Losheel, Sword
+of Hours, Anguished Unmaking, Generous Gift), +0.069 on other seeds. Keeping the two removal
+spells and cutting Xorn and Wyll's Reversal instead: +0.065, 0.012 +-0.012 less. Akroma's Will and
+Exalted Sunborn on top: about +0.10 in all. **Sword of Hours and Wyll's Reversal are
+MODEL-BLIND**, so cutting them is the owner's judgement, not a finding.
+
+**None of EDHREC's 100 combos is complete in the list, and no card that completes one is worth a
+slot** (§0z327's lesson again). Aggravated Assault, Dragon Tempest, Port Razer, Gleaming
+Splendor and Plague of Vermin are all inside their bars, though each works on a forced board.
+Clock of Omens + Vexing Puzzlebox + Mr. House, with any doubler, never runs dry; it assembles
+too rarely to matter (+0.005 +-0.005).
+
+### The other decks
+
+Checked against 10,952 combos on EDHREC's commander and card pages (Commander Spellbook's own
+site is not reachable from a cloud session). A page lists at most 100, and 368 of 692 cards
+have none, so a combo missing here is not proof there is none.
+
+| deck | complete in the list | in the engine |
+|---|---|---|
+| karlov | 19: Exquisite Blood or Bloodthirsty Conqueror with nine partners; Top + Aetherflux + Citadel | **all**, each won on a forced board |
+| tivit | Time Sieve, Time Sieve + Manufactor, Deadeye Navigator | all, by reading (§0z217, §0z218) |
+| azusa | Ashaya + Quirion Ranger; Springheart Nantuko + Dryad Arbor + two landfall mana makers | **neither** |
+| shilgengar | Giada + Twilight Shepherd + a free outlet | **no** |
+| rendmaw | Scrap Trawler + Myr Retriever + Foundry Inspector + Ashnod's Altar | **no** |
+| lorehold, dathonlist, trostani, saga, dathon, house | none | -- |
+
+- **Azusa.** With Ashaya out every nontoken creature is a Forest: tap one for {G}, return the
+  Ranger to untap it, recast the Ranger with that {G}. A new object each time, so "only once
+  each turn" does not bind, and each pass is a landfall. The engine never bounces a
+  creature-land. **+0.0033 +-0.0023**; both are out in 5 to 7% of games, which it wins 84% of
+  already. The Springheart one was out in 3%, won 95%: not measured.
+- **Shilgengar is a rules error.** Persist asks whether the creature HAD a -1/-1 counter as it
+  died (702.79a), and Giada's +1/+1 counter has cancelled it by then (704.5q).
+  `shepherd_persists` remembers "it once had one" and refuses the second return. With the loop
+  played: **+0.0017 +-0.0017**, 1.6% of games.
+- **Rendmaw's four pieces** were together in 0.25% of 2,000 games: not worth a measurement.
+
+Queued as item 69.

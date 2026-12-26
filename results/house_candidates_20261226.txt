@@ -1,0 +1,73 @@
+MR. HOUSE: CANDIDATES AND COMBOS, AND THE OTHER DECKS' MISSING LOOPS (§0z385)
+Engine at 4c92f57, T20, paired on seeds, 95% bars. The candidates' code is a prototype:
+diagnostics/archive/house_candidates_20261226 (copy housex2/housex3 into edhmc/ to run).
+
+1. Each candidate in Sword of Hours' slot, N=6,000, seeds 50000+
+baseline 0.3712 slot seen in 0.327 games 1
+Exalted Sunborn                win +0.0277 ±0.0055* dmg +1.60 ±0.32
+Elspeth, Storm Slayer          win +0.0252 ±0.0055* dmg +2.30 ±0.36
+Akroma's Will                  win +0.0248 ±0.0048* dmg +1.86 ±0.28
+Nadier's Nightblade            win +0.0210 ±0.0051* dmg +1.54 ±0.31
+Weftstalker Ardent             win +0.0208 ±0.0051* dmg +2.46 ±0.31
+Marionette Apprentice          win +0.0173 ±0.0048* dmg +2.19 ±0.29
+Stridehangar Automaton         win +0.0167 ±0.0048* dmg +0.82 ±0.32
+Impact Tremors                 win +0.0157 ±0.0045* dmg +2.14 ±0.28
+Ingenious Artillerist          win +0.0152 ±0.0050* dmg +1.94 ±0.31
+Intangible Virtue              win +0.0123 ±0.0044* dmg +0.68 ±0.24
+Revel in Riches                win +0.0122 ±0.0049* dmg -1.87 ±0.32
+Ancient Brass Dragon           win +0.0092 ±0.0044* dmg +0.59 ±0.26
+Inspiring Leader               win +0.0088 ±0.0046* dmg +0.47 ±0.29
+Circuits Act                   win +0.0085 ±0.0044* dmg +1.06 ±0.26
+Magda, Brazen Outlaw           win +0.0082 ±0.0048* dmg +0.64 ±0.31
+Clowning Around                win +0.0077 ±0.0042* dmg +0.88 ±0.22
+Smaug the Magnificent          win +0.0073 ±0.0048* dmg +1.06 ±0.28
+Primary Unimatrix Adjunct      win +0.0063 ±0.0048* dmg +0.61 ±0.28
+Unwinding Clock                win +0.0060 ±0.0046* dmg +0.13 ±0.29
+Clock of Omens                 win +0.0050 ±0.0048* dmg -0.08 ±0.31
+Caretaker's Talent             win +0.0048 ±0.0049  dmg -0.21 ±0.31
+Voltaic Key                    win +0.0045 ±0.0038* dmg +0.45 ±0.22
+Manifold Key                   win +0.0045 ±0.0038* dmg +0.45 ±0.22
+Tezzeret, Cruel Captain        win +0.0042 ±0.0048  dmg +0.04 ±0.30
+Samut, Hazoret's Champion      win +0.0040 ±0.0046  dmg +1.10 ±0.28
+Crime Novelist                 win +0.0038 ±0.0046  dmg +0.17 ±0.27
+Alibou, Ancient Witness        win +0.0037 ±0.0046  dmg +0.49 ±0.28
+Strength-Testing Hammer        win +0.0033 ±0.0035  dmg +0.29 ±0.21
+Tempered Steel                 win +0.0020 ±0.0046  dmg +0.15 ±0.28
+Steel Overseer                 win +0.0007 ±0.0044  dmg +0.28 ±0.27
+Chira, All In                  win -0.0038 ±0.0047  dmg -0.06 ±0.29
+Thousand-Year Elixir           win -0.0058 ±0.0040* dmg -0.58 ±0.25
+Rising of the Day              win -0.0062 ±0.0045* dmg -0.21 ±0.28
+
+2. The cards that complete a combo, same slot, N=4,000, seeds 60000+
+Nadier's Nightblade            win +0.0175 +-0.0059*
+Plague of Vermin               win +0.0013 +-0.0042
+Aggravated Assault             win +0.0008 +-0.0053
+Gleaming Splendor              win +0.0005 +-0.0044
+Dragon Tempest                 win -0.0003 +-0.0046
+Port Razer                     win -0.0003 +-0.0053
+
+3. Nadier's Nightblade in each weak slot, N=3,000, seeds 80000+
+Academy Manufactor +0.0220 +-0.0071, Black Market Connections +0.0210 +-0.0066,
+Losheel +0.0197 +-0.0068, Anguished Unmaking +0.0193 +-0.0068, Sword of Hours
++0.0183 +-0.0072, Generous Gift +0.0180 +-0.0064, Wyll +0.0173 +-0.0069, Xorn
++0.0163 +-0.0066, Teferi's Protection +0.0157 +-0.0069, Wyll's Reversal +0.0150
++-0.0068, Swords +0.0110 +-0.0072, Dispatch +0.0087 +-0.0069
+
+4. Packages, slots Academy Manufactor, Losheel, Sword of Hours, Anguished Unmaking,
+   Generous Gift filled in that order, N=3,000, seeds 90000+
+baseline 0.3783 slot seen in 0.705 games 1
+Nadier's Nightblade+Weftstalker Ardent+Marionette Apprentice+Akroma's Will+Exalted Sunborn win +0.0863 ±0.0136* dmg +8.04 ±1.03
+Nadier's Nightblade+Weftstalker Ardent+Marionette Apprentice+Impact Tremors+Ingenious Artillerist win +0.0693 ±0.0131* dmg +8.46 ±1.01
+Nadier's Nightblade+Weftstalker Ardent+Marionette Apprentice+Clock of Omens win +0.0480 ±0.0120* dmg +4.85 ±0.97
+Nadier's Nightblade+Weftstalker Ardent+Marionette Apprentice           win +0.0433 ±0.0107* dmg +5.34 ±0.65
+
+5. Packages by what is cut, N=3,000, seeds 110000+, baseline 0.3747
+CORE = Nightblade, Weftstalker Ardent, Marionette Apprentice, Impact Tremors, Artillerist
+-Manufactor -Losheel -Sword of Hours -Unmaking -Generous Gift +CORE         0.4517 +0.0770 +-0.0132
+-Manufactor -Losheel -Sword of Hours -Xorn -Wyll's Reversal +CORE           0.4397 +0.0650 +-0.0129
+  ...also -BMC -Wyll +Akroma's Will +Intangible Virtue                      0.4703 +0.0957 +-0.0145
+  ...also -BMC -Wyll +Akroma's Will +Exalted Sunborn                        0.4780 +0.1033 +-0.0148
+
+6. The missing loops, engine against engine plus loop, N=3,000, seeds 200000+
+azusa       Ashaya + Quirion Ranger            0.4790 -> 0.4823  +0.0033 +-0.0023  fires in 4.9% of games
+shilgengar  Giada + Twilight Shepherd + outlet 0.4493 -> 0.4510  +0.0017 +-0.0017  fires in 1.6% of games
