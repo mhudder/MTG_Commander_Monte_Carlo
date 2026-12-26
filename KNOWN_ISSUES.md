@@ -32285,3 +32285,7 @@ styles (eg changing what tutors search for in each deck)".
   nothing: 300 games of each deck identical on every key.
 - **`diagnostics.run_fetch_fork`** plays a game that searched again, once for each card the search could
   have found, and reads the change by the turn of the first search.
+- **The tuner is a crash test too.** Karlov's first run ended in a recursion error: an opponent on
+  thousands of life (Staff of Domination's loop), and Aetherflux Reservoir's 50 paid back by
+  Bloodthirsty Conqueror, each shot resolved INSIDE the one before. A shot asked for while one resolves
+  waits its turn now (608.2). KR14 fires 800.

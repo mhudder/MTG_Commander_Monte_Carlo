@@ -1020,7 +1020,7 @@ def run_cases():
     for when in ("off", "main1"):
         moves[when] = sum(SA.simulate(slot, CMD, dict(
             DEFAULT_CFG, turns=20, **{"nesting_when": when, **CFG}),
-            seed)["nesting_moves"] for seed in range(5000, 5012))
+            seed)["nesting_moves"] for seed in range(5000, 5030))
     check("NG Nesting Grounds: a lore counter from the cheapest Saga onto "
           "the dearest, whose next chapter fires; one Saga, no move; the "
           "turn moves",

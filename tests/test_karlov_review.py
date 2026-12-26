@@ -24,6 +24,7 @@ CASES:
   KR11 Exquisite Blood + Sanguine Bond is declared before the damage: a win,
        route 2, with opponents at 200 life (it recursed)
   KR12 Well of Lost Dreams' "may" draw asks the decking guard
+  KR14 Aetherflux with Exquisite Blood fires shot after shot, not nested
   KR13 an instant cast on the pod's turn fires "whenever you cast a spell":
        Aetherflux Reservoir gains 1 (`response_cast`)
 
@@ -234,6 +235,19 @@ def run_cases():
     g.response_cast(card("Swords to Plowshares"))
     check("KR13 a pod-turn instant fires Aetherflux: +1 life",
           g.your_life, 21.0)
+
+    g = game("Aetherflux Reservoir", "Exquisite Blood", life=60.0)
+    for o in g.opponents[1:]:
+        o.life = 0.0
+        o.alive = False
+    g.opponents[0].life = 40000.0
+    try:
+        K.aetherflux_fire(g)
+        got = (g.result, g.m["win_route"], g.m["exquisite_gains"])
+    except RecursionError:
+        got = "RecursionError"
+    check("KR14 Aetherflux + Exquisite Blood: 800 shots, one after another, "
+          "the last a win before its gain (§0z391)", got, ("win", 4, 799))
     return set(FAIL)
 
 
@@ -303,7 +317,7 @@ def main():
          lambda: setattr(K, "karlov_cleanup", K.cleanup_step)),
         ("konrad_keeps_exile False", {"KR9"}, {"konrad_keeps_exile": False},
          None),
-        ("aetherflux's old route check", {"KR10"}, None,
+        ("aetherflux's old route check, each shot nested", {"KR10", "KR14"}, None,
          lambda: setattr(K, "aetherflux_fire", old_fire)),
         ("loop_before_damage False", {"KR11"}, {"loop_before_damage": False},
          None),

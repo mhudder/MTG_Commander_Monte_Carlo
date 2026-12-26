@@ -127,6 +127,7 @@ class KarlovGame(BaseGame):
         self.treasures = 0
         self.energy = 0                      # Guide of Souls
         self.life_gained_this_turn = 0.0     # Enlightened Confidant
+        self.reservoir_shots = 0             # asked for and not yet fired
         self.exemplar_drew_this_turn = False
         # Default before the first take_turn: the opening hand and every
         # mulligan draw happen before any draw step exists, and the Archive
@@ -1160,7 +1161,19 @@ def gain_life(g, amount, _depth=0):
 
 
 def aetherflux_fire(g):
-    """Aetherflux Reservoir's 50, when you have 51 or more life."""
+    """Aetherflux Reservoir's 50, when you have 51 or more life. With
+    Exquisite Blood's text each shot pays for the next: asked for while one is
+    resolving, a shot waits its turn (608.2), and is not nested in it (§0z391:
+    an opponent on ten thousand life was two hundred shots deep)."""
+    g.reservoir_shots += 1
+    if g.reservoir_shots > 1:
+        return
+    while g.reservoir_shots:
+        _aetherflux_shot(g)
+        g.reservoir_shots -= 1
+
+
+def _aetherflux_shot(g):
     if g.has("Aetherflux Reservoir") and g.your_life >= 51 and g.result is None:
         EN.pay_life(g, 50)
         g.m["damage"] += OPP.damage_single(g, 50)
