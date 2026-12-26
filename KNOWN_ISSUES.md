@@ -439,6 +439,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z384](#0z384) | DONE | **The seven tables rebuilt at `4c92f57`**: two rows carry most of it, Call Forth the Tempest (lorehold) and Angelic Arbiter (shilgengar); no sign flipped. Tataru Taru's own row in tivit is +0.0109 |
 | [0z385](#0z385) | MEASURED / OPEN | **EDHREC's combos against every list, and new cards for Mr. House**: five cheap drains are +7 points; no House combo piece is worth a slot; azusa, shilgengar and rendmaw each miss a loop, the largest +0.3 points |
 | [0z386](#0z386) | DONE | **Mr. House's five drains committed, and two loops of creatures played**: House +7.5 points at T20; Twilight Shepherd persists again once Giada's counters cancel the -1/-1; both loops are inside their bars |
+| [0z387](#0z387) | OPEN | **140 new cards screened on prototypes, nothing swapped**: every deck has one worth +0.013 to +0.040 at T20 on fresh seeds, Shilgengar's Angel of Destiny the largest; forced draw and mill lose games |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -31980,3 +31981,49 @@ no row moved past its old bar. The other five were not rebuilt: the list each ca
 2,500 seeds at `4c92f57` and here, every output key identical. **Dathon's needed one more step**:
 283 games differed, all from `decks/_return_rank.py`, which is regenerated from that very table
 after each rebuild (§0z277); with one rank file in both trees, none do.
+
+<a id="0z387"></a>
+
+## 0z387. OPEN -- 140 new cards screened, 15 to 20 a deck; nothing swapped
+
+2026-12-26. The owner: "For each deck, test approximately 15 new cards of your choosing", obscure
+ones encouraged. Every number: `results/card_screen_20261226.txt`. The cards are prototypes
+(`diagnostics/archive/card_screen_20261226`), each card's text as handlers around the committed
+engine; with no candidate the wrapped engine plays the unwrapped game exactly. No pinned tests:
+**a card to be committed goes through the add-card skill from step 1, and is measured again.**
+
+Round 1 was every card in one weak slot at N = 3,000. Round 2 re-measured the leaders at N = 10,000
+on seeds they were not picked on (§0z170), and these are its numbers: win rate at T20, the card in
+the named cut's slot, against the deck as it is.
+
+| deck | win | cut | leaders |
+|---|---|---|---|
+| Shilgengar | 0.471 | Dark Prophecy | Angel of Destiny +0.0400 +-0.0044, Valkyrie Harbinger +0.0336, Angel of Invention +0.0281, Linvala, the Preserver +0.0266, Vein Ripper +0.0261 |
+| Tivit | 0.629 | Lightning Greaves | Smothering Tithe +0.0339 +-0.0050, Alela +0.0155, Teysa, Opulent Oligarch +0.0145, Ethereal Investigator +0.0135, Marneus Calgar +0.0080 |
+| Dathon | 0.481 | Enchantress's Presence | Doubling Season +0.0312 +-0.0055, Fat Chocobo +0.0255, Flux Channeler +0.0247, Hunger Tide Rises +0.0228, Huntsman's Redemption +0.0207, Cave of Two Lovers +0.0197 |
+| Azusa | 0.489 | Abundance | Primeval Bounty +0.0263 +-0.0045, Lumra +0.0241, Scythecat Cub +0.0159, Multani +0.0150, Zopandrel +0.0146 |
+| Lorehold | 0.509 | Artist's Talent | Dance with Calamity +0.0220 +-0.0060, Impulsivity +0.0182, Increasing Devotion +0.0175, Thermo-Alchemist +0.0132, Firebrand Archer +0.0112 |
+| Rendmaw | 0.329 | Erebos, Bleak-Hearted | Poison-Tip Archer +0.0212 +-0.0038, Creakwood Liege +0.0187, Chatterfang +0.0127, Myr Battlesphere +0.0122, Shield Sphere +0.0090 |
+| Mr. House | 0.451 | Wyll, Blade of Frontiers | Adeline +0.0149 +-0.0040, Agate Instigator +0.0141, Purphoros +0.0108, Kambal +0.0060 |
+| Karlov | 0.607 | Mother of Runes | Ocelot Pride +0.0129 +-0.0034, Rhox Faithmender +0.0054, Revival // Revenge +0.0049, Crested Sunmare +0.0040 |
+
+**Neighbours in a cell are not ranked** (§0e), and their gains do not add: five six-mana Angels
+share one slot's worth of mana.
+
+- **Angel of Destiny is a second way to win.** In a round 1 sample her last clause fired on 46 of
+  the 56 casts, always at 55 life or more, and 24 of those ended the game. The prototype takes the
+  highest-life player any attacker hit, not strictly hers: a slight ceiling.
+- **Mandatory draw and mill lose games outright** (§0z42, §0z290): Elemental Bond in Azusa -0.0570
+  (decked in 53 of 70 newly lost games sampled), Icetill Explorer -0.0147 (45 of 70), Fateful
+  Discovery in Tivit -0.0123 (33 of 70).
+- **Dance with Calamity costs 8, and Lorehold's miracle asks 2.** The same discount carries
+  Increasing Devotion; Impulsivity has no miracle and recasts the best spell in a graveyard.
+- **Karlov is short of room, not of cards**: nineteen of its kind tried, one past +0.006.
+- Strionic Resonator is a blank in the Dathon list even once it stops paying before the turn's
+  spells (+0.0002 +-0.0057).
+- **Two of Dathon's leaders were in its drafts and left before anything was measured**: Flux
+  Channeler was the owner's cut (draft 5, "cut Flux Channeler and Inexorable Tide too"), and Summon:
+  Fat Chocobo went in draft 3 as one of "the three weakest Sagas". These are their first numbers
+  against that list; the choice stays the owner's.
+
+The recommended first swaps are `docs/QUEUE.md`'s item 70.

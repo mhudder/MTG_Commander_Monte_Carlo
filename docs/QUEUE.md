@@ -733,3 +733,17 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     Azusa's Ashaya + Quirion Ranger are built (§0z386), each worth nothing measurable. Left, and
     recommended to stay left: **Rendmaw's Scrap Trawler loop** (0.25% of games) and **Azusa's
     Springheart Nantuko + Dryad Arbor** (smaller than the Ranger's).
+
+70. **THE CARD SCREEN'S LEADERS, FOR THE OWNER'S CHOICE (§0z387, 2026-12-26).** Measured on
+    prototypes, nothing swapped. Each chosen card goes through the add-card skill; the decks that
+    change are rebuilt together. Recommended first, cheap ones ahead of dear ones:
+    - **Shilgengar**: Angel of Destiny, Angel of Invention, Linvala, for Dark Prophecy, Cartel
+      Aristocrat, Bloodghast. As a package first: the three compete for the same mana.
+    - **Dathon**: Fat Chocobo and Hunger Tide Rises; Doubling Season if owned. Flux Channeler
+      measures as well, but the owner cut it before: ask.
+    - **Azusa**: Primeval Bounty for Abundance; then Multani.
+    - **Tivit**: Alela, Teysa, Ethereal Investigator; Smothering Tithe if a copy can be spared (a Game Changer).
+    - **Lorehold**: Dance with Calamity, Impulsivity, Increasing Devotion, beside its two staged swaps.
+    - **Rendmaw**: Poison-Tip Archer, Creakwood Liege.
+    - **Mr. House**: Adeline for Wyll; then Agate Instigator.
+    - **Karlov**: Ocelot Pride only, and it is dear for its size.
