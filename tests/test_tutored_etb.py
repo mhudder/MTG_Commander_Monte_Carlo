@@ -3,7 +3,7 @@
 fires its ETB, after the spell that put it there has finished.
 
     python -m tests.test_tutored_etb
-    python -m tests.test_tutored_etb --mutate   # 4 mutations, exact sets
+    python -m tests.test_tutored_etb --mutate   # 5 mutations, exact sets
 
 §0z209 item 3: `AzusaGame.etb` was split out of `resolve` so that every
 way a creature enters could fire it, and only `resolve` and Springheart's
@@ -35,12 +35,16 @@ CASES
   H  `tutor_etbs` counts the ETBs this rule fired: A's game, 1
   I  Chord fetches Springheart Nantuko with a Scute Swarm on the board: it
      enters as a creature, NOT bestowed -- bestow is paid by casting
+  J  Springheart on Titania with four spent fetch lands, Lotus Cobra, Tireless
+     Provisioner and Ancient Greenwarden: each copy pays for the next, and
+     the pilot stops at `springheart_chain` (40)
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   tutor_etb=False everywhere                     -> A, B, C, D, E, H
   queue_etb fires at once (no deferral)          -> B, C, E
   wave_enter fires its ETBs before the landfall  -> D, E
   queue_etb's ETB read as a cast (cast=True)     -> I
+  springheart_chain without end                  -> J
 
 UNMUTATED (§0z15): F and G are the neighbours, the switch and the cast
 path. A is reached by the switch alone: Green Sun's Zenith shuffles itself
@@ -54,11 +58,13 @@ import edhmc.engine as EN
 from edhmc.azusa import AzusaGame
 from edhmc.decks.azusa_v1 import FINALE_OF_DEVASTATION
 from edhmc.experiment import DEFAULT_CFG
+from tests._pod import known
 from edhmc.pending import DECKS as CATALOG, build_pending
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
 EXTRA_CFG = {}
+ALL = known("azusa")
 DECK, CMD = build_pending("azusa")
 
 
@@ -183,6 +189,24 @@ def run_cases():
           (g.springheart_host, g.m["springheart_bestowed"],
            "Springheart Nantuko" in names(g.board)),
           (None, 0, True))
+
+    g, s = setup("Chord of Calling", ["Sol Ring", "Forest"],
+                 graveyard=["Wooded Foothills", "Windswept Heath",
+                            "Evolving Wilds", "Fabled Passage"])
+    g.your_life = 200.0
+    for n in ("Titania, Protector of Argoth", "Ancient Greenwarden",
+              "Lotus Cobra", "Tireless Provisioner", "Springheart Nantuko"):
+        g.make_permanent(ALL[n], sick=False)
+    g.springheart_host = g.board[-5]
+    g.library = g.library[:1]
+    try:
+        g.make_permanent(ALL["Forest"], sick=False)
+        g.land_entered(ALL["Forest"], played=True)
+        got = g.m["springheart_copies"]
+    except RecursionError:
+        got = "RecursionError"
+    check("J Springheart on Titania, fetches, Cobra and Greenwarden: a loop "
+          "with no end, stopped at 40 copies (§0z391)", got, 40)
     return set(FAIL)
 
 
@@ -236,6 +260,8 @@ def main() -> int:
             ({"D", "E"}, {"wave_enter": _etb_first}, {}),
         "queue_etb's ETB read as a cast":
             ({"I"}, {"queue_etb": _as_cast, "flush_etbs": _flush_as_cast}, {}),
+        "springheart_chain without end":
+            ({"J"}, {}, {"springheart_chain": 10 ** 9}),
     }
     bad = 0
     for label, (want, patch, cfg) in muts.items():

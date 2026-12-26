@@ -55,7 +55,7 @@ python -m tools.cache_manifest --write
 and only that deck.** `./tools/regen_tables.sh` still deletes every
 cache by default; `--resume` does not.
 
-Generated at `f8e2547`.
+Generated at `8270a7b`.
 
 **9 caches tracked.** Each row below carries the fingerprint it was BUILT at and its state against the live one; the provenance of each is in `results/caches/NOTES.json`.
 
@@ -99,7 +99,7 @@ the fingerprint above mean anything.
 
 ### State of each cache
 
-- **`ablation_cache_azusa_10-20_n15000_medblank.json`** — SUSPECT. built at `d6e3fcba680befe9`, live is `11b3142123bc2d27`. The fingerprint moved and nothing has checked whether the NUMBERS did. Run `tools/check_unchanged_decks.py` against a worktree at `236e761`; if bit-identical, record it with `python -m tools.cache_manifest --verified ablation_cache_azusa_10-20_n15000_medblank.json "..."`. Only regenerate if the baseline actually moved.
+- **`ablation_cache_azusa_10-20_n15000_medblank.json`** — SUSPECT. built at `d6e3fcba680befe9`, live is `49cbdbbc6dba0948`. The fingerprint moved and nothing has checked whether the NUMBERS did. Run `tools/check_unchanged_decks.py` against a worktree at `236e761`; if bit-identical, record it with `python -m tools.cache_manifest --verified ablation_cache_azusa_10-20_n15000_medblank.json "..."`. Only regenerate if the baseline actually moved.
   - verified at `383a45f1cf71d63d` (`3aa6ede`, 2026-12-26T15:08:13Z): §0z388 (candidates only): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical
   - verified at `9a9b3ee31dd015bd` (`fa7ddce`, 2026-12-26T16:52:14Z): §0z388 (opponents.MOST_BODIES, 1,000 creatures of one opponent): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., before and after: every output key identical
 - **`ablation_cache_dathonlist_10-20_n15000_medblank.json`** — SUSPECT. built at `65cae2132205f3ba`, live is `1a33ba81ffa7b2a3`. The fingerprint moved and nothing has checked whether the NUMBERS did. Run `tools/check_unchanged_decks.py` against a worktree at `4c92f57`; if bit-identical, record it with `python -m tools.cache_manifest --verified ablation_cache_dathonlist_10-20_n15000_medblank.json "..."`. Only regenerate if the baseline actually moved.

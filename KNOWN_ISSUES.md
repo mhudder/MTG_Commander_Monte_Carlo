@@ -32288,4 +32288,7 @@ styles (eg changing what tutors search for in each deck)".
 - **The tuner is a crash test too.** Karlov's first run ended in a recursion error: an opponent on
   thousands of life (Staff of Domination's loop), and Aetherflux Reservoir's 50 paid back by
   Bloodthirsty Conqueror, each shot resolved INSIDE the one before. A shot asked for while one resolves
-  waits its turn now (608.2). KR14 fires 800.
+  waits its turn now (608.2). KR14 fires 800.- **And Azusa's**: Springheart Nantuko on Titania, spent fetch lands, Lotus Cobra and Ancient Greenwarden
+  make a 5/3 a copy for as long as the pilot says yes (two hundred deep, then a crash). The copy is a
+  "may": past `springheart_chain` (40) in one turn the pilot takes the Insect. The tuner prints a crashed
+  game's seed now and goes on.

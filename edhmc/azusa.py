@@ -515,6 +515,7 @@ class AzusaGame(BaseGame):
         self.reach_tokens = set()       # Sapling Nursery's Treefolk, §0z231
         self.nissa_emblem = False       # Nissa, Who Shakes the World's -8
         self.springheart_host = None    # Permanent Springheart is bestowed on
+        self.springheart_made = (0, 0)  # (turn, copies made in it)
         self.craterhoof_bonus = 0
         self.craterhoof_pumped = {}     # id -> [perm, +X], §0z258
         # §0z212: the ETBs a tutor or Genesis Wave queues while a spell is
@@ -1862,13 +1863,23 @@ class AzusaGame(BaseGame):
         The copy is a TOKEN, so it is summoning sick and cannot tap for mana
         the turn it arrives -- which matters for a Lotus Cobra copy, whose
         landfall trigger fires anyway because a trigger is not a tap ability.
+
+        THE COPY IS A "MAY", AND A LOOP IS STOPPED WITH IT (§0z391): Titania
+        copies pass the spent fetch lands round, each a landfall, and Lotus
+        Cobra and Ancient Greenwarden pay for the next, a 5/3 each time.
+        Nothing in the text ends it, so past `springheart_chain` (40) copies
+        in one turn the pilot takes the Insect.
         """
         host = self.springheart_host
         if host is not None and host not in self.board:
             host = self.springheart_host = None     # it died; Springheart is
                                                     # a creature again
         if host is not None:
-            if self.pay({"gen": 1, "G": 1}):
+            turn, made = self.springheart_made
+            made = made if turn == self.turn else 0
+            if (made < self.cfg.get("springheart_chain", 40)
+                    and self.pay({"gen": 1, "G": 1})):
+                self.springheart_made = (self.turn, made + 1)
                 # THE TOKEN'S OWN CARD (§0z175): `host.card` itself made the
                 # token share the host's Card OBJECT, so when the host died its
                 # card went to the graveyard while the token still held it --

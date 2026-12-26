@@ -21,12 +21,14 @@ same bar:
            is graded by games that did not pick it). Quote this one.
 
 A slope says which way is better, never how far: the climb decides that, and a
-deck already at its best has slopes and no set that wins. T20, with T10 read
+deck already at its best has slopes and no set that wins. A game that crashes
+is printed with its seed and left out. T20, with T10 read
 off the same game. Saved by stage in results/tune/<deck>.json, and resumed.
 """
 import dataclasses
 import json
 import os
+import signal
 import sys
 from multiprocessing import Pool
 
@@ -34,6 +36,7 @@ import numpy as np
 
 SEEDS = {"slopes": 2_000_000, "climb": 2_400_000, "confirm": 2_600_000}
 OUT = "results/tune"
+LIMIT = 60                       # seconds a game may take: a crash past it
 
 
 def listed(deck):
@@ -58,6 +61,24 @@ def signs(seed, k):
     return np.random.default_rng(seed).integers(0, 2, k) * 2 - 1
 
 
+def tried(deck, listed_, seed, what):
+    """`play`, but a game that crashes or hangs is said and left out: an odd
+    casting order reaches boards nobody pilots to, and each is a finding."""
+    signal.signal(signal.SIGALRM, _bell)
+    signal.alarm(LIMIT)
+    try:
+        return play(deck, listed_, seed)
+    except Exception as err:                              # noqa: BLE001
+        print(f"CRASH {deck} {what} seed {seed}: {err!r}"[:200], flush=True)
+        return (float("nan"),) * 3
+    finally:
+        signal.alarm(0)
+
+
+def _bell(*_a):
+    raise TimeoutError(f"over {LIMIT}s")
+
+
 def play(deck, listed_, seed, cfg=None):
     from edhmc.experiment import DEFAULT_CFG
     from edhmc.registry import DECKS
@@ -74,7 +95,7 @@ def _slopes(task):
     names, out = nonlands(cards), []
     for s in range(lo, hi):
         z = signs(s, len(names))
-        ends = [play(deck, moved(cards, dict(zip(names, step * k * z))), s)
+        ends = [tried(deck, moved(cards, dict(zip(names, step * k * z))), s, k)
                 for k in (1.0, -1.0)]
         out.append(np.subtract(*ends))
     return np.array(out)
@@ -86,7 +107,7 @@ def _arms(task):
     lists = [cards] + [moved(cards, m) for m in sets]
     out = []
     for s in range(lo, hi):
-        got = [play(deck, c, s) for c in lists]
+        got = [tried(deck, c, s, i) for i, c in enumerate(lists)]
         out.append([np.subtract(g, got[0]) for g in got[1:]])
     return np.array(out)
 
@@ -103,6 +124,7 @@ def run(fn, head, seed0, n, jobs, chunk=50):
 def slopes_of(d, names, seed0):
     """[(name, T20, se, T10, se)] from the signed differences."""
     z = np.array([signs(seed0 + i, len(names)) for i in range(len(d))])
+    d, z = d[~np.isnan(d[:, 0])], z[~np.isnan(d[:, 0])]
     n = len(d)
     rows = []
     for j, name in enumerate(names):
@@ -125,6 +147,7 @@ def sets_of(rows):
 
 
 def stat(d):
+    d = d[~np.isnan(d)]
     return float(d.mean()), float(1.96 * d.std(ddof=1) / len(d) ** .5)
 
 
