@@ -219,8 +219,9 @@ Swiftfoot Boots                       +0.20+-0.10         +0.19+-0.12        +0.
       both ways: a free equip is a ceiling, no haste a floor.
 Dawn of Hope                          -0.19+-0.09         -0.23+-0.13        -0.0009+-0.0023       dmg
       MODELLED: 'whenever you gain life, you may pay {2}; if you do, draw a card'
-      (with the decking guard, §0z323). NOT: '{3}{W}: create a 1/1 white Soldier
-      creature token with lifelink'. A floor.
+      (with the decking guard, §0z323); '{3}{W}: create a 1/1 white Soldier
+      creature token with lifelink' on the mana the turn left (§0z389). NOT: a
+      Soldier at any other time. A floor.
       THREAT-SENSITIVE (§0z194): this row rests partly on the card's hand-typed
       threat, which is how the table sees it, not the pilot's choice. 6 -> 9 moves
       it +0.0047 (T20 win rate, N=15,000 paired). The move could carry it across

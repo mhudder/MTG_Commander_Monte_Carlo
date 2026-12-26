@@ -324,7 +324,7 @@ def run_cases():
     s = g.enter_permanent(CARD["The Legend of Kyoshi"])
     drew = len(g.hand) - hand
     S.put_lore(g, s, 2)
-    av = [p for p in g.board if p.card is SA.KYOSHI]
+    av = [p for p in g.board if p.card.name == SA.KYOSHI.name]
     for p in av:
         p.sick = False
     check("D Kyoshi: I draws 6, III flips, Avatar Kyoshi taps for 6",

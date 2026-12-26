@@ -244,7 +244,8 @@ def returned_to_you(g, cards) -> None:
     graveyard. All enter together, then your engine's enter triggers hear
     them (603.6a, §0z368)."""
     from edhmc.engine import Permanent
-    back = [Permanent(card=c, sick=True) for c in cards]
+    more = getattr(g, "enters_with", None) or (lambda c: 0)
+    back = [Permanent(card=c, sick=True, counters=more(c)) for c in cards]
     g.board.extend(back)
     g.m["pod_returned_yours"] += len(back)
     for p in back:

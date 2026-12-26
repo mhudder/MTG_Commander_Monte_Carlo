@@ -741,6 +741,7 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     (not built), and **keeps Abundance in Azusa**. Not built, from the screen's leaders: Valkyrie
     Harbinger, Vein Ripper, Multani, Agate Instigator.
 
-71. **SHILGENGAR'S ULTIMATE DOES NOT TELL RIGHTEOUS VALKYRIE OF A RETURNED CLERIC (2026-12-26).** It calls
-    `angel_entered` for Angels only, and the Valkyrie's text says "Angel or Cleric" (Speaker of the
-    Heavens). Read in the code, not measured. It moves the baseline: do it with the next rebuild.
+72. **ALL EIGHT TABLES ARE OWED A REBUILD (§0z389, 2026-12-26).** The engine scan moved every
+    baseline. One rebuild, after the owner's choice of swaps (item 70) and any retuning of the
+    casting order, by the parallel-rebuild skill: **the owner's call.** Until then `check_docs` says
+    SUSPECT for all eight and the rows are the old engine's.

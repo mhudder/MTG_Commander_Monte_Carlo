@@ -162,8 +162,8 @@ Capital Punishment                    +0.45+-0.12         +0.80+-0.15        +0.
 Trial of a Time Lord                  +0.51+-0.17         +0.74+-0.19        +0.0105+-0.0028      both
       MODELLED: chapters I-III's 'exile target nontoken creature an opponent
       controls' as answers, I as it is cast (`opponents.ANSWERS`), II and III on
-      any creature (§0z372), and the chapter IV vote, then the sacrifice. NOT: the
-      exiled creatures' return when innocent wins the vote. A ceiling by that.
+      any creature (§0z372), and the chapter IV vote, then the sacrifice, the
+      exiled creatures back when innocent wins (`trial_ends`).
 Trap the Trespassers                  +0.57+-0.16         +0.68+-0.17        +0.0100+-0.0026      both
       MODELLED (§0z382): a stun counter a vote, and tapped. You vote for the pod's
       biggest attacker, each opponent for the rival creature it fears most; cast
@@ -220,8 +220,8 @@ Path to Exile                         +0.33+-0.19         +0.53+-0.20        +0.
       it gets (§0z241, §0z382).
 Soulherder                            +0.31+-0.19         +0.10+-0.19        +0.0052+-0.0028       win
       MODELLED: the end-step blink of Tivit, and a +1/+1 counter for each creature
-      exiled from the battlefield (§0z269). NOT: any other creature as the blink's
-      target. A floor.
+      exiled from the battlefield (§0z269); with no Tivit to take, `OTHER_BLINKS`'
+      creatures (§0z389). NOT: a Magister of Worth, left alone. A floor.
 Bite of the Black Rose                +0.23+-0.15         +0.20+-0.17        +0.0048+-0.0024      both
       MODELLED (§0z348): the vote; psychosis, 'each opponent discards two cards'
       of its real hand; sickness, which kills the pod's creatures of toughness 2
@@ -235,7 +235,8 @@ Muddle the Mixture                    +0.54+-0.17         +0.41+-0.20        +0.
       MODELLED (§0z134; the default pod since §0z140): cast on the pod's turn from
       mana held up, against its removal, its wraths and its wins, at its real cost
       and tempo. NOT, by policy: the pod's other spells (its creatures, draw and
-      ramp). A floor.
+      ramp). A floor. And its transmute, for Time Sieve (`transmute_when`,
+      §0z389).
 Disciple of the Vault                 +1.07+-0.15         +0.83+-0.15        +0.0035+-0.0024      both
       MODELLED (§0z214): an artifact of yours put into a graveyard from the
       battlefield -- tivit's sacrifices, Portal's carnage, an artifact creature

@@ -325,6 +325,8 @@ COUNTER_CAP = 1_000_000
 # lives in activations(), because it is a judgement about the deck rather than
 # about the card. See KNOWN_ISSUES §0z2/§0z3.
 # The scripts a fetch land may carry: how the land it finds enters (§0z113).
+ELDRAZI_TITANS = frozenset({"Kozilek, Butcher of Truth",
+                            "Ulamog, the Infinite Gyre"})
 FETCH_SCRIPTS = frozenset({"fetch", "fetch_tapped", "fetch_untap4"})
 
 # §0z260: the lands whose OTHER ability is "{cost}, {T}, Sacrifice this land:
@@ -1115,6 +1117,9 @@ class AzusaGame(BaseGame):
         self.your_life += amount
         self.m["life_gained"] += amount
 
+    def enters_with(self, card) -> int:
+        return ENTERS_WITH_COUNTERS.get(card.name, 0)
+
     def make_permanent(self, card, sick=True, tapped=False, is_token=False,
                        counters=0):
         if card.is_land:
@@ -1131,7 +1136,7 @@ class AzusaGame(BaseGame):
         # "This creature enters with a +1/+1 counter on it" -- a replacement
         # effect on ENTERING, so it is here and not in `etb`: a tutored,
         # Waved or Springheart-copied Mossborn Hydra gets it too (§0z101).
-        counters += ENTERS_WITH_COUNTERS.get(card.name, 0)
+        counters += self.enters_with(card)
         perm = Permanent(card=card, sick=sick, tapped=tapped,
                          is_token=is_token, counters=counters,
                          base_p=card.power, base_t=card.toughness)
@@ -1631,12 +1636,11 @@ class AzusaGame(BaseGame):
         fields = sum(1 for p in self.board
                      if p.card.script == "field_of_the_dead")
         if fields:
-            names = {p.card.name for p in self.board if p.card.is_land}
-            if len(names) >= 7:
+            if self.named_land_count() >= 7:      # Ashaya's Forests too
                 self.make_tokens(fields, 2, 2, "Zombie")
                 self.m["field_zombies"] += fields
         if self.has("Scute Swarm"):
-            n_lands = sum(1 for p in self.board if p.card.is_land)
+            n_lands = self.land_count()           # Ashaya's Forests too
             n_swarms = self.count("Scute Swarm")
             for _ in range(n_swarms):
                 if n_lands >= 6 and len(self.board) < 90:   # sane hard cap
@@ -1686,7 +1690,7 @@ class AzusaGame(BaseGame):
             # transformed." The trigger did not exist: only her ETB Forest
             # search was modelled, so in a deck that reaches seven lands
             # around turn five she stayed a 2/2 for the rest of the game.
-            if sum(1 for p in self.board if p.card.is_land) >= 7:
+            if self.land_count() >= 7:
                 self.transform_nissa()
         for _ in range(self.count("Seer's Sundial")):
             # "you MAY pay {2}" -- a pilot declines it rather than deck
@@ -1919,7 +1923,8 @@ class AzusaGame(BaseGame):
         if perm is None:
             return
         self.board.remove(perm)
-        self.make_permanent(NISSA_SAGE_ANIMIST, sick=False)
+        self.make_permanent(EN.turned(NISSA_SAGE_ANIMIST, perm.card),
+                            sick=False)
         self.m["nissa_transforms"] += 1
 
     def shuffle_library(self):
@@ -1968,6 +1973,8 @@ class AzusaGame(BaseGame):
         "unmodelled" until §0z209 item 13)."""
         # A TRUE FETCH PAYS 1 LIFE (§0z115): "{T}, Pay 1 life, Sacrifice this
         # land" -- the number from its oracle text (`LAND_RULES`). Never the last life point.
+        if not any(p.card is fetchland_card for p in self.board):
+            return                    # Titania's return cracked it already
         life = LAND_RULES.get(fetchland_card.name, {}).get("fetch", (0,))[0]
         if life and not EN.would_pay_life(self, life):
             return
@@ -1995,7 +2002,7 @@ class AzusaGame(BaseGame):
                                                       "fetch_untap4"))
         perm = self.make_permanent(forest, sick=False, tapped=enters_tapped)
         if (fetchland_card.script == "fetch_untap4" and perm is not None
-                and sum(1 for p in self.board if p.card.is_land) >= 4):
+                and self.land_count() >= 4):
             perm.tapped = False
         self.m["fetches_cracked"] += 1
         # "...put it onto the battlefield, THEN SHUFFLE." The shuffle is part
@@ -2632,7 +2639,60 @@ class AzusaGame(BaseGame):
         self.m["quirion_block_untaps"] += 1
         return True
 
+    def crack_idle_fetches(self) -> None:
+        """A fetchland that came in some other way than your land drop --
+        Animist's Awakening, Genesis Wave, Nissa, Titania, Hexhaven -- is
+        cracked at the next land step it stands untapped (§0z389). Only a
+        played one ever was, so the rest sat there for the game making no
+        mana."""
+        for p in [p for p in self.board
+                  if p.card.script in FETCH_SCRIPTS and not p.tapped]:
+            if any(q is p for q in self.board):
+                self.m["idle_fetches"] += 1
+                self.crack_fetch(p.card)
+
+    def titan_shuffle(self) -> None:
+        """KOZILEK, BUTCHER OF TRUTH and ULAMOG, THE INFINITE GYRE: "When
+        this is put into a graveyard from anywhere, its owner shuffles their
+        graveyard into their library" (§0z389). Asked at each step of yours
+        and each opponent's upkeep, a little later than the trigger."""
+        if not any(c.name in ELDRAZI_TITANS for c in self.graveyard):
+            return
+        self.library += self.graveyard
+        self.graveyard = []
+        self.shuffle_library()
+        self.m["titan_shuffles"] += 1
+
+    def greater_good_step(self) -> None:
+        """GREATER GOOD on your own turn (§0z389): "Sacrifice a creature: Draw
+        cards equal to the sacrificed creature's power, then discard three
+        cards." Once a turn after combat, a creature of power
+        `greater_good_min` or more (99: never), a token before a card, when
+        the hand is three or fewer."""
+        if not self.has("Greater Good") \
+                or len(self.hand) > 3:
+            return
+        floor = self.cfg.get("greater_good_min", 6)
+        food = [p for p in self.board
+                if p.card.is_creature and not p.card.is_land
+                and p.card is not self.commander
+                and self.power_of(p) >= floor
+                and draw_is_safe(self, self.power_of(p))]
+        if not food:
+            return
+        victim = min(food, key=lambda p: (not p.is_token, self.power_of(p)))
+        n = self.power_of(victim)
+        OPP.destroy(self, victim, destroys=False)
+        self.m["creatures_sacrificed"] += 1
+        self.draw(n)
+        for c in EN.want_order(self, self.hand)[::-1][:3]:
+            remove_card(self.hand, c)
+            EN.put_discarded(self, c)
+        self.m["greater_good_turns"] += 1
+        self.m["greater_good_cards"] += n
+
     def land_step(self):
+        self.crack_idle_fetches()
         self.land_drops = self.land_drops_for_turn()
         while self.land_drops_used < self.land_drops:
             options = self.playable_lands()
@@ -2971,10 +3031,10 @@ class AzusaGame(BaseGame):
             self.m["etb_answer_returns"] += 1
             OPP.answer_on_entry(self, card)
         if card.name == "Avenger of Zendikar":
-            n = sum(1 for p in self.board if p.card.is_land)
-            self.make_tokens(n, 0, 1, "Plant")
+            self.make_tokens(self.land_count(), 0, 1, "Plant")
         elif card.name == "Craterhoof Behemoth":
-            n = sum(1 for p in self.board if p.card.is_creature)
+            # Animated lands are creatures too (Sylvan Awakening, §0z389).
+            n = sum(1 for p in self.board if self.counts_as_creature(p))
             self.craterhoof_bonus += n
             self.m["craterhoof_etbs"] += 1      # either rule: the reach
             # §0z258: "creatures you control gain trample and get +X/+X" --
@@ -2984,7 +3044,7 @@ class AzusaGame(BaseGame):
             # cleanup ends (`AzusaGame.EOT_STATE`). The count above is the
             # one the old rule used, unchanged.
             for p in self.board:
-                if p.card.is_creature:
+                if self.counts_as_creature(p):
                     e = self.craterhoof_pumped.get(id(p))
                     if e is None or e[0] is not p:
                         self.craterhoof_pumped[id(p)] = [p, n]
@@ -3006,10 +3066,11 @@ class AzusaGame(BaseGame):
         elif card.name == "Titania, Protector of Argoth":
             pool = [c for c in self.graveyard if c.is_land]
             if pool:
-                best = max(pool, key=lambda c: c.mv)
+                best = max(pool, key=self.land_rank)     # a fetch first
                 remove_card(self.graveyard, best)
-                self.make_permanent(best, sick=False)
+                self.make_permanent(best, sick=False, tapped=bool(best.tapped))
                 self.land_entered(best, played=False)
+                self.crack_idle_fetches()
         elif card.name == "Bane of Progress":
             self.m["bane_etbs"] += 1            # either rule: the reach
             self.bane_etb(perm)
@@ -3357,7 +3418,14 @@ class AzusaGame(BaseGame):
                      and (not nonlegendary_only or "Legendary" not in c.tags)]
         if not pool:
             return
-        best, zone = max(pool, key=lambda it: (it[0].mv, it[1] == "graveyard"))
+        if self.cfg.get("tutor_by_row", True) and not include_graveyard:
+            # §0z389: the biggest mana value, and among a dozen three-drops
+            # that was whichever lay first in the library. The best of them by
+            # `return_pick`'s order (the table's rows).
+            best, zone = self.return_pick([c for c, _z in pool]), "library"
+        else:
+            best, zone = max(pool, key=lambda it: (it[0].mv,
+                                                   it[1] == "graveyard"))
         if zone == "graveyard":
             remove_card(self.graveyard, best)
             self.m["finale_from_yard"] += 1
@@ -3603,6 +3671,7 @@ class AzusaGame(BaseGame):
         of EACH PLAYER'S upkeep" -- one token, at that upkeep, and its
         landfall's floating mana (Lotus Cobra) empties when the step does
         (CR 500.5, `empty_mana_pool`, §0z177)."""
+        self.titan_shuffle()
         YO.hall(self, self.opponents[i])             # Hall of Gemstone, §0z382
         if azusa_seat_upkeeps(self):
             self.verdant_kraken_tokens(1)
@@ -4015,6 +4084,8 @@ class AzusaGame(BaseGame):
         victim = min(fodder, key=self.power_of)
         p_, t_ = self.power_of(victim), self.toughness_of(victim)
         self.board.remove(victim)
+        if not victim.is_token:
+            self.graveyard.append(victim.card)             # it vanished, §0z389
         self.m["creatures_sacrificed"] += 1
         if momentous:
             self.draw(p_)
@@ -5189,6 +5260,7 @@ class AzusaGame(BaseGame):
         # three are taken where the pod's round is (`after_float`).
         YO.hall(self)                                # Hall of Gemstone, §0z382
         self.verdant_kraken_tokens(1)
+        self.titan_shuffle()
 
     def turn_draw(self):
         before = len(self.hand)
@@ -5220,6 +5292,8 @@ class AzusaGame(BaseGame):
         self.empty_mana_pool("combat")      # the end of combat
 
     def turn_main2(self):
+        self.titan_shuffle()
+        self.greater_good_step()
         self.activations()
         # A SECOND LAND STEP, mirroring rendmaw's two `play_land` calls: drops
         # granted or unlocked by something cast after the first one (a Wayward

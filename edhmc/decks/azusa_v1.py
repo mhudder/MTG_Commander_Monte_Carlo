@@ -919,7 +919,7 @@ def _check_inline_copies():
     deck = build()[0]
     for const in (MOLE_MAN, MOSSBORN_HYDRA):
         listed = next(c for c in deck if c.name == const.name)
-        if listed != const:
+        if repr(listed) != repr(const):
             raise AssertionError(f"azusa_v1: the deck list's {const.name} "
                                  f"differs from its catalog constant")
 

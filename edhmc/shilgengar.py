@@ -207,6 +207,8 @@ from edhmc.decks._evasion import CREATURE_SUBTYPES   # Requiem Angel, §0z215
 ANGEL_TOKEN_STATS = (4, 4)   # every Angel token this deck makes is a 4/4 flier
 
 
+ULT_COSTS = tuple({c: n for c, n in (("W", w), ("B", 3 - w)) if n}
+                  for w in (0, 1, 2, 3))        # {W/B}{W/B}{W/B}
 BLOODCASTER = "Voldaren Bloodcaster // Bloodbat Summoner"
 BLOODBAT_PT = (1, 2)          # the back face's 3/3 over the front's 2/1
 
@@ -265,6 +267,7 @@ class ShilgengarGame(BaseGame):
         # Twilight Shepherd (§0z84): ids of cards put into the graveyard from
         # the battlefield this turn (cleared by take_turn).
         self.to_yard_this_turn: set[int] = set()
+        self.together = None          # the board as a group enters (§0z389)
         self.resplendent_pump = {}      # id -> perm, §0z261: +2/+2, lifelink
         # Avacyn, Angel of Horror (candidate, 2026-10-23): the cards her
         # trigger returns "at the beginning of the next end step".
@@ -455,6 +458,12 @@ class ShilgengarGame(BaseGame):
                          base_p=card.power, base_t=card.toughness)
         enter_loyalty(perm)          # Thomil (§0z74); a no-op for the rest
         self.board.append(perm)
+        if self.together is None:
+            self.entry_etbs(card, cast)
+        return perm
+
+    def entry_etbs(self, card, cast=False) -> None:
+        """What a card does as it enters by any path."""
         if card.name == "Elesh Norn, Grand Cenobite":
             # "Creatures your opponents control get -2/-2" (§0z151): a STATIC,
             # so what it kills dies as she enters -- cast or reanimated, which
@@ -478,7 +487,6 @@ class ShilgengarGame(BaseGame):
             # act on a stale selection.
             self.m["creature_etb_returns"] += 1
             self.returned_etb(card)
-        return perm
 
     def returned_etb(self, card) -> None:
         """The ETB of `card` (in CREATURE_ETB_KNOBS), entering by a path that
@@ -492,6 +500,9 @@ class ShilgengarGame(BaseGame):
         elif card.name == "Twilight Shepherd":
             self.m["shepherd_etb_returns"] += 1
             self.shepherd_etb()
+
+    def enters_with(self, card) -> int:
+        return self.giada_counters(card)
 
     def giada_counters(self, card) -> int:
         """GIADA, FONT OF HOPE: "Each other Angel you control enters with an
@@ -507,7 +518,10 @@ class ShilgengarGame(BaseGame):
                 or card.name == "Giada, Font of Hope"
                 or not self.has("Giada, Font of Hope")):
             return 0
-        n = sum(1 for q in self.board if self.is_angel(q))
+        here = self.board if self.together is None else self.together
+        if not any(q.card.name == "Giada, Font of Hope" for q in here):
+            return 0                  # she enters with it: not yet there
+        n = sum(1 for q in here if self.is_angel(q))
         self.m["giada_counters"] += n
         return n
 
@@ -525,6 +539,8 @@ class ShilgengarGame(BaseGame):
         (Vampire Spirit, the deck's recurring fodder) and Kokusho (Dragon
         Spirit). The subtype is data, `_evasion.CREATURE_SUBTYPES` (§0z4);
         `requiem_subtypes=False` is the name test alone."""
+        if perm.card.name == "Shapeshifter token":
+            return True               # changeling: every creature type
         return (self.cfg.get("requiem_subtypes", True)
                 and "Spirit" in CREATURE_SUBTYPES.get(perm.card.name, ()))
 
@@ -752,13 +768,13 @@ class ShilgengarGame(BaseGame):
         A FINALITY creature is still SACRIFICED -- the cost is paid, so
         Shilgengar still makes its Blood -- but it is exiled instead of
         dying: no death triggers, no graveyard (§0z75)."""
+        amt = self.blood_yield(perm)     # its toughness on the battlefield
         self.board.remove(perm)
         exiled = self.exiled_instead_of_dying(perm)
         if not perm.is_token and not exiled:
             self.graveyard.append(perm.card)
         self.m["creatures_sacrificed"] += 1
         if to_shilgengar:
-            amt = self.toughness_of(perm) if self.is_angel(perm) else 1
             self.blood += amt
             self.m["blood_made"] += amt
             self.blood_created()
@@ -1357,7 +1373,7 @@ class ShilgengarGame(BaseGame):
             plan = self.ult_plan()
             if plan is None:
                 break
-            if not self.can_afford({"gen": 3}):
+            if self.ult_payment() is None:
                 break
             for p in plan:
                 if p not in self.board:
@@ -1372,19 +1388,42 @@ class ShilgengarGame(BaseGame):
             if self.m["shilgengar_ults"] == before:
                 break
 
-    def shilgengar_ultimate(self):
-        """{W/B}{W/B}{W/B}, sac 6 Blood: mass-reanimate the graveyard.
+    def ult_payment(self):
+        """{W/B}{W/B}{W/B} as this board can pay it, or None. Each pip is
+        white or black (107.4e): it was three generic, and Sol Ring paid two
+        of them (§0z389)."""
+        return next((c for c in ULT_COSTS if self.can_afford(c)), None)
 
-        Hybrid pips modelled as 3 generic — this deck floods WB mana anyway,
-        so the simplification almost never changes whether it is affordable.
-        """
+    def enter_together(self, cards, finality=False) -> None:
+        """"Return each creature card ..." is one event (§0z389, 603.6a):
+        every card is in before any of them is told of the others, so a
+        Righteous Valkyrie among them gains for each Angel AND Cleric, and
+        Giada counts only the Angels that were there before."""
+        for card in cards:
+            remove_card(self.graveyard, card)
+        self.together = list(self.board)
+        perms = []
+        for card in cards:
+            if finality:
+                self.finality.add(id(card))
+                self.m["finality_marked"] += 1
+            perms.append(self.make_permanent(card, sick=True))
+        self.together = None
+        for perm in perms:
+            self.entry_etbs(perm.card)
+        for perm in perms:
+            self.creature_entered(perm)
+
+    def shilgengar_ultimate(self):
+        """{W/B}{W/B}{W/B}, sac 6 Blood: mass-reanimate the graveyard."""
         if not self.commander_cast or self.blood_total() < 6:
             return
         pool = self.yard_creatures()
         if not pool:
             return
         # Treasures may pay for this -- see pay() and queued item 13.
-        if not self.pay({"gen": 3}):
+        cost = self.ult_payment()
+        if cost is None or not self.pay(cost):
             return
         plain = min(6, self.blood)
         self.blood -= plain
@@ -1402,20 +1441,9 @@ class ShilgengarGame(BaseGame):
         # deck's whole ablation table and diffing it byte for byte, not
         # argued -- but the interleaved form is the shape that crashed the
         # Azusa engine's Genesis Wave on 2026-09-07.
-        entered = []
-        for card in pool:
-            remove_card(self.graveyard, card)
-        for card in pool:
-            perm = self.make_permanent(card, sick=True)
-            # "...with a finality counter on it." Marked here, enforced in
-            # yard_creatures(): this card can never be returned again.
-            self.finality.add(id(card))
-            self.m["finality_marked"] += 1
-            if self.is_angel(perm):
-                self.angel_entered(perm)
-            entered.append(perm)
-        for perm in entered:                     # §0z388: all are in by now
-            self.screen_etb(perm)
+        # "...with a finality counter on it." Marked there, enforced in
+        # yard_creatures(): such a card can never be returned again.
+        self.enter_together(pool, finality=True)
         self.m["shilgengar_ults"] += 1
         self.m["shilgengar_reanimated"] += len(pool)
 
@@ -1524,12 +1552,7 @@ class ShilgengarGame(BaseGame):
                             or c.priority > best[mv].priority):
                 best[mv] = c
         picks = [best[mv] for mv in sorted(best)]
-        for c in picks:
-            remove_card(self.graveyard, c)
-        for c in picks:
-            perm = self.make_permanent(c, sick=True)
-            if perm.card.is_creature:
-                self.creature_entered(perm)
+        self.enter_together(picks)
         self.m["agadeem_x_casts"] += 1
         self.m["agadeem_x"] += x
         self.m["agadeem_returned"] += len(picks)
@@ -1651,6 +1674,7 @@ class ShilgengarGame(BaseGame):
                                  card=card)
 
         if card.script == "emeria_call":
+            EN.emeria_shield(self)
             self.make_angel_tokens(2)
 
         if not card.is_permanent:
@@ -1788,7 +1812,8 @@ class ShilgengarGame(BaseGame):
             for _ in range(3):
                 fodder = [p for p in self.board if p.is_token
                          and p.card.is_creature and self.toughness_of(p) == 1]
-                if not fodder or not self.pay({"gen": 1}):
+                if not fodder or not draw_is_safe(self, 2) \
+                        or not self.pay({"gen": 1}):
                     break
                 self.sacrifice(fodder[0], to_shilgengar=False)
                 self.draw(2)
@@ -1799,7 +1824,7 @@ class ShilgengarGame(BaseGame):
             pool = self.yard_creatures()
             priest = next((p for p in self.board
                           if p.card.name == "Priest of Fell Rites"
-                          and not p.sick), None)
+                          and not p.sick and not p.tapped), None)
             if pool and priest is not None:
                 best = max(pool, key=lambda c: c.mv)
                 remove_card(self.graveyard, best)
@@ -1825,6 +1850,7 @@ class ShilgengarGame(BaseGame):
                           if p.card.name == "Wayfarer's Bauble"), None)
             if basics and bauble is not None and self.pay({"gen": 2}):
                 self.board.remove(bauble)
+                self.graveyard.append(bauble.card)         # it vanished, §0z389
                 land = basics[0]
                 remove_card(self.library, land)
                 perm = self.make_permanent(land, sick=False, tapped=True)
@@ -2198,7 +2224,16 @@ class ShilgengarGame(BaseGame):
     TURN_STATE = {"resplendent_pump": dict,          # §0z261, if the cleanup did not
                   "life_gained_this_turn": 0.0}
 
+    def pod_upkeep(self, i: int) -> None:
+        self.to_yard_this_turn.clear()           # their turn is a turn
+
+    shielded: dict = {}                       # Emeria's Call
+
+    def indestructible_granted(self, perm) -> bool:
+        return id(perm) in self.shielded
+
     def before_untap(self):
+        self.shielded = {}                    # "until your next turn"
         self.to_yard_this_turn.clear()           # Twilight Shepherd's "this turn"
 
     def turn_main1(self):

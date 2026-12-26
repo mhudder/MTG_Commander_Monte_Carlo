@@ -164,6 +164,17 @@ def _c6():
     return alive(g) == 2, f"{alive(g)} alive, lives {[o.life for o in g.opponents]}"
 
 
+@case("the surplus is spread, not piled on the last player (§0z389)")
+def _c7():
+    got = []
+    for spread in (True, False):
+        g = pod_game([10, 10, 10])
+        g.cfg["spread_surplus"] = spread
+        groups, _ = OPP._attack_groups(g, bodies(93, 1))
+        got.append([len(group) for _o, group in groups])
+    return got == [[31, 31, 31], [11, 11, 71]], f"{got}"
+
+
 def main():
     print(f"combat_damage assignment rule{'  [MUTATED: insurance off]' if MUTATE else ''}")
     print()

@@ -82,6 +82,8 @@ python -m tests --mutate                   # every test's mutation mode
 python -m tools.check_docs --mutate        # the doc checks can fail
 python -m tools.ablation karlov 6000 20    # rank every card; caches, resumes;
                                            # ABLATE_BUDGET=3000 by hand (§0z22)
+python -m tools.check_games 500            # no impossible states, §0z389
+python -m tools.card_db --deck D --text R  # legal cards, offline
 python -m tools.audit_cards                # every card vs Scryfall; expect 0 ERR
 ./tools/regen_tables.sh                    # tables at N=15000, IN SERIES;
                                            # DECKS="a b" for some
@@ -92,10 +94,9 @@ session per deck, so the wall time is the slowest deck's, not the sum (§0z94).
 `regen_tables.sh` in series is the fallback when sessions are unavailable, and
 it says so when given several decks (§0z126).
 
-Every other entry point is in `docs/COMMANDS.md`, DISCOVERED FROM DISK, with a column marking which have a `--mutate` mode. A
-mutation run corrupts what it checks and asserts an EXACT set of failures, so
-a check that stops mattering is as loud as one that breaks. (This file used to
-hand-list them; the list had drifted from the tests on disk, which is §0q.)
+Every other entry point is in `docs/COMMANDS.md`, DISCOVERED FROM DISK, with a
+column marking which have a `--mutate` mode. A mutation run corrupts what it
+checks and asserts an EXACT set of failures, so a dead check is loud.
 
 Generated files, regenerated with `--write`: `tools.status` (STATUS.md, COMMANDS.md, RESULTS.md),
 `tools.knobs` (KNOBS.md), `tools.cache_manifest` (ABLATION_CACHES.md),
@@ -311,6 +312,10 @@ Each was expensive to learn. The `§` has the evidence; `docs/archive/CLAUDE_202
 - **`[card] * n` is one card** (§0z112). Build copies with a comprehension, and
   give a tool that swaps cards a NOOP arm. `pending.validate` refuses an
   aliased list.
+- **Two equal cards are two cards** (§0z389): cards compare by identity;
+  `EN.turned` and `EN.token_of` make a new object.
+- **No test or checker sees a rule nobody wrote** (§0z389): read the card's
+  text beside the code that names it.
 - **A getter that reconciles state is a write** (§0z343): `pod_bodies` read
   while the count was inflated put unpaid creatures into play. Call one only
   when what it reconciles to is already true.

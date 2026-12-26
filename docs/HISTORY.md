@@ -4610,3 +4610,12 @@ aggressive towards the winner. Let's try 60/40 for now and see where things go."
 The owner: "Yes, make the swaps, fix both combos and rebuild the tables". Four legs at `236e761`
 (house, azusa in two, shilgengar), the slowest 97 minutes; the other five decks' caches verified
 over 2,500 whole games each. What moved is under §0z386. All 21 doc checks pass again.
+
+## 2026-12-26: the engine scan, and queue item 71 (§0z389)
+
+The owner: "Go ahead with the engine scan you proposed first. If you can do the database (number 3)
+at the same time that would be great." Item 71 closed with it, as it stood:
+
+71. **SHILGENGAR'S ULTIMATE DOES NOT TELL RIGHTEOUS VALKYRIE OF A RETURNED CLERIC (2026-12-26).** It calls
+    `angel_entered` for Angels only, and the Valkyrie's text says "Angel or Cleric" (Speaker of the
+    Heavens). Read in the code, not measured. It moves the baseline: do it with the next rebuild.

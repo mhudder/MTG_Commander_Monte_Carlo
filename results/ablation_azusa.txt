@@ -89,16 +89,12 @@ card                                    damage T10          damage T20          
 Kozilek, Butcher of Truth             +1.24+-0.19         -0.74+-4.23        +0.0231+-0.0031       win
       MODELLED: the cast draw; annihilator 4 as the defender's four smallest
       BODIES sacrificed, each a death (`kill_pod_count`). APPROXIMATE: the
-      defender is the opponent on the least life, not the one attacked. MISSING:
-      'When Kozilek is put into a graveyard from anywhere, its owner shuffles
-      their graveyard into their library' -- a death, mill or discard puts it and
-      the yard's lands in the graveyard to stay (a Genesis Wave mills it since
-      §0z210).
+      defender is the opponent on the least life, not the one attacked. Its
+      graveyard shuffle is a step late (`titan_shuffle`, §0z389).
 Ulamog, the Infinite Gyre             +0.70+-0.13         +1.26+-2.06        +0.0133+-0.0025       win
       MODELLED: indestructible; annihilator 4 as Kozilek's, the same
       approximation; the cast trigger 'destroy target permanent' as a answer
-      (`opponents.ANSWERS`). MISSING: the graveyard shuffle Kozilek also has. A
-      floor.
+      (`opponents.ANSWERS`), and Kozilek's graveyard shuffle (§0z389).
 Sylvan Scrying                        +1.10+-3.11         +1.90+-3.58        +0.0111+-0.0036       win
       MODELLED: a land to hand, `AzusaGame.land_rank`'s: a fetch, then green, then
       untapped. NOT: the utility lands' own abilities as a reason to fetch them
@@ -166,8 +162,8 @@ Hall of Gemstone                      +0.50+-0.23         +0.99+-0.99        +0.
 Greater Good                          +0.53+-0.23         -0.07+-1.25        +0.0064+-0.0026       win
       MODELLED since §0z345 (a row measured before it is a blank): in response to
       removal, a doomed creature of power 4 or more is sacrificed for its power in
-      cards, then three are discarded. NOT: the sacrifice on your own turn. A
-      floor.
+      cards, then three are discarded. And once a turn after combat, at power
+      `greater_good_min` (6) with three cards or fewer in hand (§0z389). A floor.
 Crop Rotation                         +1.24+-1.75         +2.85+-3.63        +0.0058+-0.0037       win
       MODELLED: a tapped land sacrificed (a land death: the graveyard, Titania)
       for `land_rank`'s land onto the battlefield, a fetch cracked at once -- two

@@ -146,19 +146,30 @@ def _your_worth(g, o, thing) -> float:
     return 1.5 * thing.a if thing.role == "mana" else 0.0
 
 
-def to_you(g, o) -> bool:
+def your_copy(body):
+    """A body of theirs as a card of yours: its size and its flying."""
+    from edhmc.engine import Card
+    return Card(name=f"Stolen {body.card.name if body.card else 'token'}",
+                types=frozenset({"Creature"}), power=body.power,
+                toughness=body.toughness, cost={"gen": int(body.mv)},
+                flying=body.reach and not body.reach_only)
+
+
+def to_you(g, o, thing=None) -> bool:
     """You gain control of the permanent `o` owns that is worth most to you
     (Expropriate's money vote, §0z372; not a target): a creature or a mana
     rock, else a land. It changes controller and nothing else: it does not
     enter, and it is summoning sick (302.6). In your hands it is its size,
     its flying or its mana; THE REST OF ITS TEXT IS LEFT OUT, and when it
-    leaves you it is gone, not in `o`'s graveyard."""
+    leaves you it is gone, not in `o`'s graveyard. `thing`: that body or
+    permanent, chosen already (Kiora Bests the Sea God III, §0z389)."""
     from edhmc.engine import Card, Permanent
     from edhmc import pod_razing as PR
     mine = [x for x in [*OPP.pod_bodies(g, o), *o.perms]
             if x.card is None or not x.card.taken]             # "owned by"
-    best = max(mine, key=lambda x: _your_worth(g, o, x), default=None)
-    if best is None or _your_worth(g, o, best) <= 0:
+    best = thing or max(mine, key=lambda x: _your_worth(g, o, x),
+                        default=None)
+    if best is None or thing is None and _your_worth(g, o, best) <= 0:
         if o.deck.lands <= 0:
             return False
         held = len(o.deck.graveyard)
@@ -172,10 +183,10 @@ def to_you(g, o) -> bool:
         OPP._body_leaves(o, at)
         if best.cmdr:
             o.commander_away = True
-        card = Card(name=f"Stolen {base.card.name if base.card else 'token'}",
-                    types=frozenset({"Creature"}), power=base.power,
-                    toughness=base.toughness,
-                    flying=base.reach and not base.reach_only)
+        size = best if base.toughness <= 0 else base    # "*": what it counts
+        card = your_copy(size)
+    elif best.role != "mana":          # an engine of theirs: gone, no more
+        return PP.leave(g, o, best, "exile")
     else:
         o.perms.remove(best)
         best.on = None

@@ -184,10 +184,10 @@ Path to Exile                         +0.22+-0.18         +0.48+-0.21        +0.
       (measured, §0z371). What its text gives the victim, a land, a token or life,
       it gets (§0z241, §0z382).
 Perch Protection                      +0.26+-0.09         +0.42+-0.11        +0.0053+-0.0020      both
-      Held up in `protection_cards` and spent by `try_protect`, which with the
-      gift is faithful: everything phases out. The opponent who threatens least
-      takes the extra turn promised (§0z368). NOT: the four 2/2 flying Birds. A
-      floor.
+      MODELLED: held up in `protection_cards` and spent by `try_protect`, which
+      with the gift is faithful: everything phases out, the opponent who threatens
+      least takes the extra turn promised (§0z368), and the four 2/2 fliers are
+      made (§0z389; before the phasing here, so they are safe a round).
 Hexing Squelcher                      +0.34+-0.12         +0.38+-0.14        +0.0051+-0.0024      both
       MODELLED: 'This spell can't be countered' and 'Spells you control can't be
       countered' (`opponents.uncounterable`): the table keeps its counterspell for

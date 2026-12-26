@@ -982,7 +982,8 @@ def rendmaw_sacrifice(g, perm) -> None:
     aristocrats see it, a card reaches the graveyard, artifact recursion is
     told."""
     g.board.remove(perm)
-    g.on_creature_death(1, perm)
+    if perm.card.is_creature:
+        g.on_creature_death(1, perm)
     if not perm.is_token:
         g.graveyard.append(perm.card)
         g.artifact_died(perm.card)
@@ -1860,8 +1861,7 @@ def activations(g: Game):
                 units.pop(i)
             g.m["clamp_activations"] += 1
             victim = min(fodder, key=lambda p: g.power_of(p))
-            g.board.remove(victim)
-            g.on_creature_death(1)
+            rendmaw_sacrifice(g, victim)
             g.draw(2)
             g.pay_from({"gen": 1}, [frozenset({"C"})], [0])
 
@@ -1875,7 +1875,9 @@ def activations(g: Game):
     # Baba Lysaga: {T}, sac up to three permanents. Needs 3+ CARD TYPES among
     # them -- which is exactly what this deck is made of, so the check is
     # whether three distinct type-sets are available, not just three bodies.
-    if g.has("Baba Lysaga, Night Witch"):
+    baba = next((p for p in g.board if p.card.name == "Baba Lysaga, Night Witch"
+                 and not p.tapped and not p.sick), None)
+    if baba is not None:                         # "{T}, Sacrifice ..."
         fodder = [p for p in g.board
                   if not p.card.is_land and p.card is not g.commander
                   and p.card.name != "Baba Lysaga, Night Witch"]
@@ -1889,11 +1891,11 @@ def activations(g: Game):
             if len(chosen) == 3:
                 break
         if len(seen) >= 3 and len(chosen) == 3:
+            baba.tapped = True
             for p in chosen:
-                g.board.remove(p)
-                if p.card.is_creature:
-                    g.on_creature_death(1)
+                rendmaw_sacrifice(g, p)
             g.deal_pod_damage(9.0)      # each of 3 opponents loses 3
+            g.your_life += 3
             g.draw(3)
             g.m["baba_activations"] += 1
 
@@ -1913,8 +1915,7 @@ def activations(g: Game):
                 for i in sorted(pay, reverse=True):
                     units.pop(i)
                 victim = min(fodder, key=lambda p: g.power_of(p))
-                g.board.remove(victim)
-                g.on_creature_death(1, victim)
+                rendmaw_sacrifice(g, victim)   # a card goes to the graveyard
                 best = max(pool, key=lambda c: c.power)
                 EN.remove_card(g.graveyard, best)
                 perm = Permanent(card=best, sick=True,

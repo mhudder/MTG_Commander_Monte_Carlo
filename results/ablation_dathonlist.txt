@@ -78,7 +78,8 @@ Kiora Bests the Sea God               +2.84+-0.17         +2.87+-0.21        +0.
       `opponents.answer_pieces`, the census's reading of the clause), as every
       deck's removal is under POD_V4 (see ROUTE_ANSWER_REASON). I's 8/8 (a token:
       never the pod's target) and II's stun of one opponent's bodies (§0z291) are
-      modelled; the tapped rocks' mana and the permanent III gains are not.
+      modelled, and the permanent III gains (§0z389); the tapped rocks' mana is
+      not.
 Summon: Bahamut                       +2.56+-0.15         +2.32+-0.24        +0.0343+-0.0039      both
       PARTLY: its removal chapter is an answer (`answer_chapter` ->
       `opponents.answer_pieces`, the census's reading of the clause), as every
@@ -116,8 +117,8 @@ The Legend of Kyoshi                  +2.82+-0.17         +2.53+-0.21        +0.
       and hexproof are modelled; the Island's {U} is not, and an earthbent land
       never blocks the pod.
 There and Back Again                  +2.57+-0.16         +2.36+-0.20        +0.0255+-0.0040      both
-      PARTLY: II's Mountain and Smaug (6/6 flying haste; dies, fourteen Treasures)
-      are modelled; I's can't-block and the Ring are not.
+      PARTLY: I's can't-block (§0z389), II's Mountain and Smaug (6/6 flying haste;
+      dies, fourteen Treasures) are modelled; the Ring is not.
 Azusa's Many Journeys                 +2.54+-0.17         +2.43+-0.21        +0.0247+-0.0042      both
       PARTLY: the chapters and Likeness of the Seeker's 3/3 body are modelled; its
       'becomes blocked, untap up to three lands' is not. Understates.
@@ -126,11 +127,13 @@ The Legend of Roku                    +2.32+-0.17         +2.18+-0.21        +0.
       are modelled; firebending's combat mana is not (nothing is cast in combat
       here).
 Maximum Carnage                       +2.75+-0.16         +2.33+-0.21        +0.0228+-0.0040      both
-      PARTLY: II's {R}{R}{R} and III's 5 to each opponent are modelled; I, which
-      sends the pod's attacks away from you for a round, is not.
+      MODELLED: I, the pod's attacks sent away from you for a round
+      (`OPP.turned_away`, §0z389), II's {R}{R}{R} and III's 5 to each opponent.
+      ASSUMED: every creature that can attack does, at the rival it likes least.
 The Legend of Kuruk                   +2.10+-0.16         +1.79+-0.21        +0.0221+-0.0041      both
-      PARTLY: the chapters and Avatar Kuruk's Spirit per spell are modelled; the
-      Spirits' evasion and the waterbend extra turn are not.
+      PARTLY: the chapters, Avatar Kuruk's Spirit per spell and that Spirits block
+      and are blocked by Spirits alone (§0z389) are modelled; the waterbend extra
+      turn is not.
 Jugan Defends the Temple              +2.11+-0.15         +1.92+-0.19        +0.0201+-0.0038      both
       PARTLY: the chapters and the back face's body, flying, +5/+5 and trample
       (§0z322) are modelled; Remnant of the Rising Star's 'you may pay {X}' is
@@ -160,7 +163,7 @@ Cyclonic Rift                         +0.73+-0.12         +0.92+-0.18        +0.
       instant answers a combo as it goes off. A plain body is never worth the card
       (measured, §0z371). What its text gives the victim, a land, a token or life,
       it gets (§0z241, §0z382). Its overload ({6}{U}, every nonland permanent) is
-      never cast.
+      cast at a board worth `rift_overload_min` (24) mana (§0z389).
 Counterspell                          +0.69+-0.12         +0.66+-0.15        +0.0075+-0.0032      both
       MODELLED (§0z134; the default pod since §0z140): cast on the pod's turn from
       mana held up, against its removal, its wraths and its wins, at its real cost
@@ -170,7 +173,8 @@ Arcane Denial                         +0.88+-0.13         +0.72+-0.17        +0.
       MODELLED (§0z134; the default pod since §0z140): cast on the pod's turn from
       mana held up, against its removal, its wraths and its wins, at its real cost
       and tempo. NOT, by policy: the pod's other spells (its creatures, draw and
-      ramp). A floor. Its draws, yours and theirs, are not modelled.
+      ramp). A floor. Its draws, yours and theirs, are taken at once (§0z389), not
+      at the next upkeep.
 Swan Song                             +0.87+-0.14         +0.68+-0.18        +0.0053+-0.0037      both
       MODELLED (§0z134; the default pod since §0z140): cast on the pod's turn from
       mana held up, against its removal, its wraths and its wins, at its real cost
@@ -192,5 +196,6 @@ Rhystic Study                         +0.21+-0.18         +0.16+-0.24        +0.
       draws are taken in your upkeep. The pod plays real decks (§0z348), so its
       draw and ramp spells count too.
 Destiny Spinner                       +0.33+-0.18         +0.35+-0.22        +0.0031+-0.0046       dmg
-      PARTLY: 'can't be countered' is modelled (`opponents.uncounterable`); the
-      land animation is not.
+      MODELLED: 'can't be countered' (`opponents.uncounterable`), and '{3}{G}:
+      target land becomes X/X with trample and haste' before combat
+      (`spinner_min`, §0z389). NOT: a land held back to block. A floor.

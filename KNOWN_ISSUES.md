@@ -441,6 +441,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z386](#0z386) | DONE | **Mr. House's five drains committed, and two loops of creatures played**: House +7.5 points at T20; Twilight Shepherd persists again once Giada's counters cancel the -1/-1; both loops are inside their bars |
 | [0z387](#0z387) | OPEN | **140 new cards screened on prototypes, nothing swapped**: every deck has one worth +0.013 to +0.040 at T20 on fresh seeds, Shilgengar's Angel of Destiny the largest; forced draw and mill lose games |
 | [0z388](#0z388) | MEASURED / OPEN | **The screen's eighteen leaders, built, pinned and measured as real swaps**: every one helps at T20, +0.0085 to +0.0385; packages up to +0.0688 (shilgengar). No list changed: the owner chooses |
+| [0z389](#0z389) | FIXED / REBUILD OWED | **A checker of whole games, and every card read against its text**: 129 impossible states found and closed, about 45 card rules written, `tools.card_db` offline. All eight baselines moved; the tables wait |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -32087,3 +32088,93 @@ N = 15,000 paired, seeds 400000.., which nobody picked a card on; win rate again
 - Tivit's three do nothing at T10 together (-0.0007 +-0.0050): they are slow.
 - **Angel of Destiny kills**: 0.128 players out a game, cast in 17% of games. `destiny_aim` off
   is +0.0365, two Servos for two counters +0.0283: neither policy carries its card.
+
+<a id="0z389"></a>
+
+## 0z389. FIXED / REBUILD OWED -- A checker of whole games, and every card read against its text
+
+2026-12-26. The owner, choosing between three long jobs: "Go ahead with the engine scan you proposed
+first. If you can do the database (number 3) at the same time that would be great." Three tools and a
+reading; **every deck's baseline moved, so all eight tables are owed a rebuild** (one, after the
+owner's choice of swaps, QUEUE item 70).
+
+### The checker, `tools.check_games`
+
+A test holds a mechanism somebody thought of. This plays each staged list and asks, after every phase
+of yours and every opponent's turn, what must be true of any game (its docstring has the list: a card in
+two zones, a creature at toughness 0, two of a legend, more lands than drops, a count that is not one).
+First run, 129 lines of findings; now none. `--gone` lists the cards that left every zone, to read.
+**It cannot see a rule nobody wrote**: that is what the reading was for.
+
+What it found, by cause:
+
+- **Cards and permanents were compared by VALUE.** Two Forests are equal, so `remove`, `in` and
+  `index` took the first that looked the same: a card in two zones, a copy that left in its original's
+  place. `Card` and `Permanent` are compared by identity now; a card that turns over is
+  `EN.turned(card)`, a token of a card `EN.token_of(card)`: new objects both.
+- **704.5f was asked of an opponent once a turn and of you never**: `OPP.state_based` asks both sides
+  after each phase and each opponent's turn. A creature that enters with counters has them as it
+  enters (`enters_with`).
+- **A permanent built with no `base_p` was a 0/1** (`Permanent.base_p` had a default). A stolen
+  creature arrived as one in three engines. It is the card's own power and toughness now.
+- A stolen */* creature is as large as it was; Wayfarer's Bauble, Momentous Fall, Skullclamp, Bolas's
+  Citadel and Cauldron of Essence put their card in the graveyard, where it had vanished.
+
+### The reading
+
+Every nonland card of the eight lists, and azusa's lands, beside the code that names it and the note on it
+(`tools/card_notes.py`, corrected with them). Pinned in `tests/test_card_audit.py` (Mr. House, the
+Dathon list) and `tests/test_card_audit_more.py` (the other six): 32 cases, 25 mutations.
+
+- **Mr. House**: "a creature of their choice" is its smallest, "greatest power" its biggest; Danse
+  Macabre returns anyone's dead to you; what Lightfoot Rogue, Celebr-8000 and Barbarian Class grant;
+  Delina copies your best creature; Face-Breaker's Treasure for each player, and its Treasures as cards
+  (`facebreaker_keep` 4); Lightning Greaves.
+- **Dathon list**: a removal chapter takes any legal target (it costs no card); Kiora III steals;
+  Maximum Carnage I turns the pod's attacks away; Kuruk's Spirits are not blocked; Destiny Spinner's
+  land (`spinner_min` 1); Arcane Denial's draws; **Cyclonic Rift overloaded** at a board worth
+  `rift_overload_min` (24) mana.
+- **Tivit**: **Muddle the Mixture transmutes for Time Sieve** (`transmute_when` "any"); a blink with no
+  Tivit takes another creature; Expropriate exiles itself.
+- **Lorehold**: **Mizzix's Mastery was never overloaded** -- its test asked for 9 mana, and the overload
+  costs 8; Soulfire Eruption threw away the cards it exiles, and hits creatures too; Rise of the
+  Eldrazi, Mastery and Perch Protection exile themselves; an instant cast in response is a cast;
+  Storm-Kiln Artist hears a copy; Reforge the Soul's own miracle; the once-a-turn abilities work on
+  each player's turn.
+- **Shilgengar**: the ultimate's creatures enter together (603.6a), Clerics included (QUEUE item 71,
+  closed), for three WHITE OR BLACK mana rather than any three; a tapped Priest of Fell Rites does
+  nothing; Twilight Shepherd's "this turn" is one player's turn.
+- **Azusa**: a fetchland that came in by any way but the land drop was never cracked (one game in
+  three); Ashaya's Forests count for Avenger, Scute Swarm, Nissa and Field of the Dead; Kozilek and
+  Ulamog shuffle the graveyard in; Greater Good on your own turn (`greater_good_min` 6); Woodland
+  Bellower and Zenith take the best creature by the table's rows, not the first of a dozen three-drops
+  (`tutor_by_row`).
+- **Karlov**: Dawn of Hope's Soldiers. **Rendmaw**: Baba Lysaga taps and gains the 3. Both lists'
+  rules match their cards otherwise.
+- **Emeria's Call** shields your non-Angels until your next turn (lorehold, shilgengar).
+
+### What the knobs are worth
+
+Paired, same seeds, win rate at T20 / T10. None is claimed past its bar.
+
+| knob | deck | games | T20 | T10 |
+|---|---|---|---|---|
+| `rift_overload_min` 999 -> 24 | dathonlist | 800 | +0.0350 +-0.0157 | +0.0050 +-0.0120 |
+| `transmute_when` "off" -> "any" | tivit | 1,200 | +0.0133 +-0.0086 | +0.0225 +-0.0111 |
+| `tutor_by_row` off -> on | azusa | 800 | +0.0138 +-0.0106 | +0.0025 +-0.0098 |
+| `greater_good_min` 99 -> 6 | azusa | 800 | +0.0075 +-0.0077 | +0.0050 +-0.0069 |
+| `spread_surplus` off -> on | azusa | 800 | +0.0037 +-0.0042 | +0.0100 +-0.0069 |
+| `spinner_min` 99 -> 1 | dathonlist | 700 | +0.0014 +-0.0074 | +0.0100 +-0.0074 |
+
+**Knobs that do NOT matter**: `rift_overload_min` at 14 or 36 is 24's equal on fresh seeds, `transmute_when`
+"tivit" is "any"'s, Greater Good at power 4 is 6's. Well of Lost Dreams paying for every point of life
+rather than two was -0.0013 +-0.0024, so it is not built.
+`spread_surplus` (on): attackers past what kills a player go at the next one.
+
+The total per deck against `70f5a45` is not measured yet.
+
+### The card database, `tools.card_db`
+
+32,653 Commander-legal cards with text, cheapest paper price, EDHREC popularity by commander and
+Scryfall's function tags, committed (`results/card_db.jsonl.gz`) and searched offline. `for_deck(deck)`
+is what a screen draws from.

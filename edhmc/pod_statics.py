@@ -144,10 +144,12 @@ def count(o, what, other=False, card=None, fight=(), g=None,
                if not other or s.card is None or s.card is not card)
 
 
-def shrunk(g, o) -> None:
-    """704.5f, asked once a turn: a creature whose count fell to nothing."""
+def shrunk(g, o) -> bool:
+    """704.5f: a creature whose toughness fell to nothing. True: one died."""
     if any(b.toughness <= 0 for b in OPP.pod_bodies(g, o)):
         OPP.kill_pod_bodies(g, o, lambda b: b.toughness <= 0)
+        return True
+    return False
 
 
 def worn_by(o) -> dict:

@@ -727,7 +727,8 @@ def in_boots(g, o, boots, card) -> None:
         return
     o.deck.booted = True
     body = next((b for b in OPP.pod_bodies(g, o) if b.card is card), None)
-    if body is not None and any(p is boots for p in o.perms):
+    if (body is not None and any(p is boots for p in o.perms)
+            and o.mana_left >= SX.wear(boots)[1]):      # a trigger spent it
         g.m["pod_booted"] += 1
         SX.put_on(g, o, boots, body, SX.wear(boots)[1])
 

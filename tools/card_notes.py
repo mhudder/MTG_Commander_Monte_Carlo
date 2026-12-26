@@ -936,8 +936,9 @@ PARTLY_MODELLED = {
             "floor.",
         "Dawn of Hope":
             "MODELLED: 'whenever you gain life, you may pay {2}; if you do, "
-            "draw a card' (with the decking guard, §0z323). NOT: '{3}{W}: "
-            "create a 1/1 white Soldier creature token with lifelink'. A floor.",
+            "draw a card' (with the decking guard, §0z323); '{3}{W}: create a "
+            "1/1 white Soldier creature token with lifelink' on the mana the "
+            "turn left (§0z389). NOT: a Soldier at any other time. A floor.",
         "Swiftfoot Boots":
             "PARTLY: shroud for your best creature while the Boots are on the "
             "battlefield. NOT: the equip {1} (free here) and haste (never "
@@ -1006,7 +1007,8 @@ PARTLY_MODELLED = {
             "MODELLED since §0z345 (a row measured before it is a blank): "
             "in response to removal, a doomed creature of power 4 or more is "
             "sacrificed for its power in cards, then three are discarded. "
-            "NOT: the sacrifice on your own turn. A floor.",
+            "And once a turn after combat, at power `greater_good_min` (6) "
+            "with three cards or fewer in hand (§0z389). A floor.",
         # The owner's proposal, 2026-11-22 (§0z249).
         "Hexhaven Invigorator":
             "MODELLED: the 6/6 vigilance body, and 'whenever this creature is "
@@ -1058,15 +1060,12 @@ PARTLY_MODELLED = {
             "smallest BODIES sacrificed, each a death (`kill_pod_count`). "
             "APPROXIMATE: the defender is the opponent on the least life, not "
             "the one attacked. "
-            "MISSING: 'When Kozilek is put into a graveyard from anywhere, its "
-            "owner shuffles their graveyard into their library' -- a death, "
-            "mill or discard puts it and the yard's lands in the graveyard to "
-            "stay (a Genesis Wave mills it since §0z210).",
+            "Its graveyard shuffle is a step late (`titan_shuffle`, §0z389).",
         "Ulamog, the Infinite Gyre":
             "MODELLED: indestructible; annihilator 4 as Kozilek's, the same "
             "approximation; the cast trigger 'destroy target permanent' as a "
-            "answer (`opponents.ANSWERS`). MISSING: the graveyard "
-            "shuffle Kozilek also has. A floor.",
+            "answer (`opponents.ANSWERS`), and Kozilek's graveyard shuffle "
+            "(§0z389).",
         "Bane of Progress":
             "MODELLED (§0z258, `bane_text`): the ETB destroys your artifacts "
             "and enchantments, artifact lands (Scene of the Crime, a land "
@@ -1158,9 +1157,8 @@ PARTLY_MODELLED = {
             "MODELLED: chapters I-III's 'exile target nontoken creature an "
             "opponent controls' as answers, I as it is cast "
             "(`opponents.ANSWERS`), II and III on any creature (§0z372), and "
-            "the chapter IV vote, then the sacrifice. NOT: the exiled "
-            "creatures' return when innocent wins the vote. A ceiling by "
-            "that.",
+            "the chapter IV vote, then the sacrifice, the exiled creatures "
+            "back when innocent wins (`trial_ends`).",
         # --- LEFT SCRIPTED 2026-11-15, the oracle re-audit (§0z207, whose
         # item numbers these cite; docs/ORACLE_AUDIT_TIVIT.md). Each row
         # printed under MODEL-EVALUATED while a clause was missing. ---
@@ -1198,8 +1196,9 @@ PARTLY_MODELLED = {
             "constant 4. Bounded both ways.",
         "Soulherder":
             "MODELLED: the end-step blink of Tivit, and a +1/+1 counter for "
-            "each creature exiled from the battlefield (§0z269). NOT: any "
-            "other creature as the blink's target. A floor.",
+            "each creature exiled from the battlefield (§0z269); with no "
+            "Tivit to take, `OTHER_BLINKS`' creatures (§0z389). NOT: a "
+            "Magister of Worth, left alone. A floor.",
         "Cyberdrive Awakener":
             "MODELLED: the flier, the flying it gives your other artifact "
             "creatures, and the ETB's attackers: each token you had since "
@@ -1510,10 +1509,11 @@ _POD_V4_PARTLY = {
             "each creature of the pod's: the mana value of the turn's other "
             "spells, the cascades' included.",
         "Perch Protection":
-            "Held up in `protection_cards` and spent by `try_protect`, which "
-            "with the gift is faithful: everything phases out. The opponent "
-            "who threatens least takes the extra turn promised (§0z368). NOT: "
-            "the four 2/2 flying Birds. A floor.",
+            "MODELLED: held up in `protection_cards` and spent by "
+            "`try_protect`, which with the gift is faithful: everything "
+            "phases out, the opponent who threatens least takes the extra "
+            "turn promised (§0z368), and the four 2/2 fliers are made "
+            "(§0z389; before the phasing here, so they are safe a round).",
         "Sensei's Divining Top":
             "MODELLED: '{1}: look at the top three' before each miracle "
             "window that could pay for one, and '{T}: draw a card, then put "
@@ -1527,7 +1527,9 @@ _POD_V4_PARTLY = {
                                "Return to Dust")},
     "tivit": {
         "Path to Exile": _R, "Swords to Plowshares": _R, "Void Rend": _R,
-        "Counterspell": _C, "Dovin's Veto": _C, "Muddle the Mixture": _C,
+        "Counterspell": _C, "Dovin's Veto": _C,
+        "Muddle the Mixture": _C + " And its transmute, for Time Sieve "
+            "(`transmute_when`, §0z389).",
         "An Offer You Can't Refuse": _C,
         "Ghostly Prison": _T, "Propaganda": _T,
     },
@@ -1614,21 +1616,24 @@ PARTLY_MODELLED["dathon"] = {
     if n not in _DATHON.SWAPS}
 PARTLY_MODELLED["dathon"].update({
     "There and Back Again":
-        "PARTLY: II's Mountain and Smaug (6/6 flying haste; dies, fourteen "
-        "Treasures) are modelled; I's can't-block and the Ring are not.",
+        "PARTLY: I's can't-block (§0z389), II's Mountain and Smaug (6/6 "
+        "flying haste; dies, fourteen Treasures) are modelled; the Ring is "
+        "not.",
     "Arni Slays the Troll":
         "PARTLY: II (the {R} floats, two counters) and III are modelled; I's "
         "'up to one' fight is not (§4).",
     "The Legend of Kuruk":
-        "PARTLY: the chapters and Avatar Kuruk's Spirit per spell are "
-        "modelled; the Spirits' evasion and the waterbend extra turn are "
-        "not.",
+        "PARTLY: the chapters, Avatar Kuruk's Spirit per spell and that "
+        "Spirits block and are blocked by Spirits alone (§0z389) are "
+        "modelled; the waterbend extra turn is not.",
     "Korvold and the Noble Thief":
         "PARTLY: the Treasures are modelled; III plays an OPPONENT's cards "
         "(§4).",
     "Maximum Carnage":
-        "PARTLY: II's {R}{R}{R} and III's 5 to each opponent are modelled; "
-        "I, which sends the pod's attacks away from you for a round, is not.",
+        "MODELLED: I, the pod's attacks sent away from you for a round "
+        "(`OPP.turned_away`, §0z389), II's {R}{R}{R} and III's 5 to each "
+        "opponent. ASSUMED: every creature that can attack does, at the "
+        "rival it likes least.",
     "Book of Mazarbul":
         "PARTLY: the Army and III's +1/+0 are modelled; the menace is not "
         "(the pod reads menace by name).",
@@ -1665,14 +1670,16 @@ PARTLY_MODELLED["dathonlist"].update({
     # caster's one, the opponent's two) are not modelled; Swan Song's kind is
     # an enchantment, instant or sorcery (`counter_hits`), and the 2/2 flying
     # Bird it gives the caster is a body of theirs (§0z347); Cyclonic Rift's
-    # overload is never cast.
+    # overload is cast since §0z389.
     "Arcane Denial": PARTLY_MODELLED["tivit"]["Counterspell"]
-        + " Its draws, yours and theirs, are not modelled.",
+        + " Its draws, yours and theirs, are taken at once (§0z389), not at "
+          "the next upkeep.",
     "Swan Song": PARTLY_MODELLED["tivit"]["Counterspell"]
         + " It counters an enchantment, instant or sorcery, and its caster "
           "gets the 2/2 flying Bird (§0z347).",
     "Cyclonic Rift": PARTLY_MODELLED["lorehold"]["Chaos Warp"]
-        + " Its overload ({6}{U}, every nonland permanent) is never cast.",
+        + " Its overload ({6}{U}, every nonland permanent) is cast at a board "
+          "worth `rift_overload_min` (24) mana (§0z389).",
     # The pod casts only what it models (§0z291's ablation): tivit's reason.
     "Rhystic Study": PARTLY_MODELLED["tivit"]["Rhystic Study"],
     # Mystic Remora was PARTLY here until it was cut for Llanowar Elves
@@ -1695,8 +1702,8 @@ PARTLY_MODELLED["dathonlist"].update({
         "cast in combat here).",
     "Kiora Bests the Sea God": _SAGA_ROUTE + " I's 8/8 (a token: never "
         "the pod's target) and II's stun of one opponent's bodies (§0z291) "
-        "are modelled; the tapped rocks' mana and the permanent III gains "
-        "are not.",
+        "are modelled, and the permanent III gains (§0z389); the tapped "
+        "rocks' mana is not.",
     "The Wrath of Khan": _SAGA_ROUTE + " II's loot and III's edict, read "
         "as a land each opponent sacrifices (§0z291), are modelled; I's "
         "borrowed attacker is not.",
@@ -1704,8 +1711,10 @@ PARTLY_MODELLED["dathonlist"].update({
         "opponent's greatest-mana-value creature and "
         "II-IV's stuns are modelled (§0z291).",
     "Destiny Spinner":
-        "PARTLY: 'can't be countered' is modelled (`opponents."
-        "uncounterable`); the land animation is not.",
+        "MODELLED: 'can't be countered' (`opponents.uncounterable`), and "
+        "'{3}{G}: target land becomes X/X with trample and haste' before "
+        "combat (`spinner_min`, §0z389). NOT: a land held back to block. A "
+        "floor.",
     "Weaver of Harmony":
         "PARTLY: the +1/+1 and its copy of a Saga chapter are modelled; its "
         "copies of Enchantress's Presence, Eidolon of Blossoms and Mystic "
@@ -1717,6 +1726,7 @@ PARTLY_MODELLED["dathonlist"].update({
 # subclass of the Saga engine). SCRIPTED: every clause of the card's text
 # the model can carry is in `house.py`, each roll through `dice.roll`.
 SCRIPTED_HOUSE = {
+    "Lightning Greaves",             # §0z389, `greaves_haste`
     # rollers whose whole table is modelled
     "Wyll, Blade of Frontiers", "Hoarding Ogre", "Myrkul's Edict",
     "Iron Mastiff", "Attempted Murder", "Treasure Chest", "Six-Sided Die",
@@ -1753,8 +1763,9 @@ PARTLY_MODELLED["house"] = {
         "is a held card against a cast blank (§0z66), not the card's value.",
     "Barbarian Class":
         "MODELLED: the extra die and the lowest ignored (706.6), level 2's "
-        "+2/+0 on the best creature at each roll, level 3's haste; the "
-        "levels bought from main phase 2's spare mana. NOT: level 2's menace.",
+        "+2/+0 and menace on the best creature at each roll, level 3's "
+        "haste. ASSUMED: the levels are bought from main phase 2's spare "
+        "mana, never before a spell.",
     "Vexing Puzzlebox":
         "MODELLED: a mana rock that rolls a d20 whenever it is tapped (at "
         "your end step if no payment tapped it), its charge counters, and "
@@ -1780,20 +1791,21 @@ PARTLY_MODELLED["house"] = {
         "MODELLED: cast before combat for its roll (two d20, the lower "
         "ignored: one result). NOT: the blocks it dictates.",
     "Lightfoot Rogue":
-        "MODELLED: the body and its attack roll. NOT: the deathtouch, power "
-        "and first strike the roll grants.",
+        "MODELLED: the body, its attack roll and what each result grants "
+        "(§0z389). ASSUMED: the pod's blocks read it (706.2: the roll comes "
+        "before them).",
     "Chaos Dragon":
         "MODELLED: a 4/4 flying haste attacker, your d20 each combat. NOT: "
         "the opponents' rolls and the players it then cannot attack -- a "
         "ceiling.",
     "Celebr-8000":
         "MODELLED: two d6 at each combat; +1/+1, vigilance, lifelink, flying "
-        "and indestructible until end of turn; doubles read as its power "
-        "again (double strike, a ceiling). NOT: menace.",
+        "and indestructible until end of turn, menace and double strike "
+        "(§0z389). ASSUMED: first-strike damage and the regular are one step.",
     "Chaos Channeler":
-        "MODELLED: the roll on attack and the cards exiled, playable this "
-        "turn (the Saga engine's `playable`). NOT: a land among them, which "
-        "is not played.",
+        "MODELLED: the roll on attack and the cards exiled, a land among "
+        "them too, playable this turn (the Saga engine's `playable`). NOT: "
+        "holding a land drop back for them. A floor.",
     "Wand of Wonder":
         "MODELLED: {4}, {T}: the d20. NOT: the opponents' instants and "
         "sorceries it casts -- a floor.",
@@ -1809,9 +1821,10 @@ PARTLY_MODELLED["house"] = {
         "MODELLED: X d6 for every land and rock left (`x_min` 2), a Clown "
         "Robot per odd, a counter per even. NOT: crewing it -- a floor.",
     "Danse Macabre":
-        "MODELLED: your smallest nontoken creature sacrificed and returned, "
-        "each opponent's body killed, the roll. NOT: taking the pod's "
-        "creatures (bodies, not cards) -- a floor.",
+        "MODELLED: your smallest nontoken creature and each opponent's "
+        "sacrificed, the roll, and the dearest of them back on your side, "
+        "theirs too (§0z389). NOT: what a stolen card's text does beyond its "
+        "size and keywords -- a floor.",
     "Revivify":
         "MODELLED: cast in your main phase when a creature of yours died "
         "this turn; the roll plus that count; hand or battlefield. NOT: "
@@ -1824,8 +1837,10 @@ PARTLY_MODELLED["house"] = {
         "MODELLED: 1 damage to each opponent as another creature or artifact "
         "of yours enters. NOT: warp {R}, the early one-turn cast -- a floor.",
     "Professional Face-Breaker":
-        "MODELLED: menace body, a Treasure when your creatures connect. NOT: "
-        "'Sacrifice a Treasure: exile the top card, play it this turn'.",
+        "MODELLED: menace body, a Treasure for each player your creatures "
+        "damage, and 'sacrifice a Treasure: exile the top card, play it this "
+        "turn' with the Treasures past `facebreaker_keep` (4) (§0z389). NOT: "
+        "one dug for a card the turn needs. A floor.",
     "Mondrak, Glory Dominus":
         "MODELLED: the token doubling (Delina copies it too: the cap guards "
         "the simulator, `token_cap`). NOT: its indestructible counter.",
@@ -1940,7 +1955,8 @@ KNOWN_BLIND = {
     # finds each plays seed for seed as its matched blank. Wyll's Reversal
     # was here (§0z327) and is PARTLY_MODELLED since §0z328: held, it is a
     # card in hand the blank is not, so it does not play as its blank.
-    "house": {"Sword of Hours", "Lightning Greaves"},
+    # Lightning Greaves left in §0z389 (`greaves_haste`).
+    "house": {"Sword of Hours"},
     # §0z290: Fenrir as the draft. (Arcane Denial, Swan Song and Cyclonic
     # Rift were held and never cast, `saga.CENSUS_BLIND`, until the list's
     # promotion put them in the census, §0z313; Year of Hell, live but a

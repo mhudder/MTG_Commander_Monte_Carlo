@@ -422,6 +422,16 @@ class TivitGame(BaseGame):
             self.m["artifact_deaths_heard"] += 1
             _artifacts_left(self, 1)
 
+    def response_cast(self, card) -> None:
+        """A spell cast in a response window is a cast (§0z389): Displacer
+        Kitten blinks Tivit on a counterspell too."""
+        if self.result is not None:
+            return
+        on_cast(self, card)
+        if self.has("Displacer Kitten") and self.result is None:
+            blink_tivit(self, "Displacer Kitten") \
+                or blink_other(self, "Displacer Kitten")
+
     def play_card_trigger(self, card):
         pass
 
@@ -460,8 +470,11 @@ class TivitGame(BaseGame):
 
     def turn_main1(self):
         play_land(self)
+        transmute_step(self, first=True)
         main_phase(self)
         if late_land_drop(self):              # a land drawn in main 1, §0z182
+            main_phase(self)
+        if self.result is None and transmute_step(self):
             main_phase(self)
 
     def turn_combat(self):
@@ -469,6 +482,7 @@ class TivitGame(BaseGame):
 
     def turn_main2(self):
         late_land_drop(self)                  # main 2 begins: combat's draws
+        transmute_step(self, first=True)
         main_phase(self)
         if late_land_drop(self):              # a land drawn in main 2
             main_phase(self)
@@ -1320,6 +1334,78 @@ def greaves_step(g) -> None:
         g.m["greaves_moved_off"] += 1
 
 
+MUDDLE = "Muddle the Mixture"
+
+
+def transmute_step(g, first=False) -> bool:
+    """MUDDLE THE MIXTURE (§0z389; Scryfall 2026-12-26): "Transmute {1}{U}{U}
+    ({1}{U}{U}, Discard this card: Search your library for a card with the
+    same mana value as this card, reveal it, put it into your hand, then
+    shuffle. Transmute only as a sorcery.)" For Time Sieve, the two-drop this
+    deck wins with; while the Sieve is out, held or gone it stays a
+    counterspell. `first`: ahead of the turn's spells, with Tivit already out.
+    `transmute_when` "tivit" waits for Tivit; "any" spends idle mana on it."""
+    when = g.cfg.get("transmute_when", "any")
+    if when == "off" or (first or when == "tivit") \
+            and not g.has("Tivit, Seller of Secrets"):
+        return False
+    held = next((c for c in g.hand if c.name == MUDDLE), None)
+    if (held is None or g.has("Time Sieve")
+            or any(c.name == "Time Sieve" for c in g.hand)):
+        return False
+    sieve = next((c for c in g.library if c.name == "Time Sieve"), None)
+    if sieve is None or not pay(g, {"gen": 1, "U": 2}):
+        return False
+    remove_card(g.hand, held)
+    EN.put_discarded(g, held)
+    remove_card(g.library, sieve)
+    g.hand.append(sieve)
+    crn_shuffle(g, "transmute", g.library)
+    g.m["transmutes"] += 1
+    return True
+
+
+# What a blink is worth on another creature of yours when it cannot take Tivit
+# (§0z389): its "when this creature enters", best first. Magister of Worth is
+# left alone: a second council may wrath the board.
+OTHER_BLINKS = ("Custodi Squire", TATARU, "Lieutenants of the Guard",
+                "Messenger Jays")
+
+
+def blink_other(g, source) -> bool:
+    """A blink with no Tivit to take. Soulherder, Teleportation Circle and
+    Conjurer's Closet: "exile (another) target creature you control, then
+    return that card"; Displacer Kitten takes any nonland permanent, so a
+    tapped mana rock comes back untapped. The blinks did nothing without
+    Tivit until §0z389."""
+    if g.result is not None:
+        return False
+    for name in OTHER_BLINKS:
+        perm = next((p for p in g.board if p.card.name == name
+                     and not p.is_token), None)
+        if perm is None or name == TATARU and not spock_draw_safe(g, 1) \
+                or name == "Custodi Squire" and not any(
+                    c.types & {"Artifact", "Creature", "Enchantment"}
+                    for c in g.graveyard):
+            continue
+        g.board.remove(perm)
+        soulherder_counters(g, 1)
+        resolve(g, perm.card)
+        g.m["other_blinks"] += 1
+        return True
+    if source == "Displacer Kitten":
+        rock = max((p for p in g.board if p.tapped and not p.is_token
+                    and p.card.mana_ability and not p.card.is_land
+                    and not p.card.is_creature),
+                   key=lambda p: p.card.mana_ability[0], default=None)
+        if rock is not None:
+            g.board.remove(rock)
+            g.board.append(Permanent(card=rock.card, sick=True))
+            g.m["kitten_untaps"] += 1
+            return True
+    return False
+
+
 def blink_tivit(g, source):
     """Exile and return Tivit: a fresh ETB, so a fresh dilemma.
 
@@ -1815,7 +1901,8 @@ def main_phase(g):
             if (g.cfg.get("cast_triggers_countered", True)
                     and g.has("Displacer Kitten")
                     and "Creature" not in card.types):
-                blink_tivit(g, "Displacer Kitten")
+                blink_tivit(g, "Displacer Kitten") \
+                    or blink_other(g, "Displacer Kitten")
                 if g.result is not None:
                     return
             continue
@@ -1832,7 +1919,8 @@ def main_phase(g):
         # one target nonland permanent you control, then return it." Pointed at
         # Tivit, that is a dilemma per noncreature spell.
         if g.has("Displacer Kitten") and "Creature" not in card.types:
-            blink_tivit(g, "Displacer Kitten")
+            blink_tivit(g, "Displacer Kitten") \
+                or blink_other(g, "Displacer Kitten")
             if g.result is not None:
                 return
 
@@ -2092,7 +2180,7 @@ def resolve(g, card):
             # the cast, Trial of a Time Lord's is blind (`TIVIT_CHAPTERS`).
             S.enter(g, perm)
         run_etb(g, perm)
-    elif not card.is_land:
+    elif not card.is_land and s != "expropriate":     # "Exile Expropriate."
         g.graveyard.append(card)
 
 
@@ -2589,7 +2677,7 @@ def end_step(g):
             return
     for name in ("Soulherder", "Teleportation Circle", "Conjurer's Closet"):
         if g.has(name):
-            blink_tivit(g, name)
+            blink_tivit(g, name) or blink_other(g, name)
             if g.result is not None:
                 return
     journal_tutor(g)                         # §0z272

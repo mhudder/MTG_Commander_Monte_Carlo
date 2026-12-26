@@ -83,6 +83,7 @@ class LoreholdGame(BaseGame):
         upkeep could not stop that opponent's kill. `lorehold_seat_upkeeps`
         False keeps them after the round."""
         SIFT.upkeep(self)                       # §0z364
+        new_turn_flags(self)                    # their turn is a turn: §0z389
         if not seat_upkeeps(self):
             return
         if self.commander_cast:
@@ -172,6 +173,8 @@ class LoreholdGame(BaseGame):
         # hand land here with a dream counter INSTEAD of the graveyard.
         # §0z19.
         self.dream_exile = []
+        # Soulfire Eruption (§0z389): (card, last turn it may be played)
+        self.impulse: list = []
         self.dv_fired_this_turn = False
         self.monument_used = set()
         self.last_paid = 0
@@ -453,6 +456,7 @@ class LoreholdGame(BaseGame):
         if not g.turn_ended:
             paradigm_step(g)               # "each of your first main phases"
         if not g.turn_ended:
+            exiled_land(g)
             play_land(g)
             held = g.reserve_now = reserve_for(g)
             if held:
@@ -525,6 +529,29 @@ class LoreholdGame(BaseGame):
         # Monument to Endurance firing on each card. Library of Leng lifts
         # the maximum.
         cleanup_step(self, pick=rummage_discard_choice, after=discard_triggers)
+        self.impulse = [e for e in self.impulse if e[1] > self.turn]
+
+    shielded: dict = {}                       # Emeria's Call
+
+    def indestructible_granted(self, perm) -> bool:
+        return id(perm) in self.shielded
+
+    def before_untap(self):
+        self.shielded = {}                    # "until your next turn"
+
+    def response_cast(self, card) -> None:
+        """An instant cast in a response window is a spell cast from hand
+        (§0z323): Guttersnipe, Longshot, Caldera Pyremaw, Mentor, magecraft
+        and Sunbird's Invocation hear it (§0z389; none did)."""
+        if self.result is not None:
+            return
+        note_cast(self, card.mv)
+        if card.name == PERCH:
+            make_tokens(self, 4, 2, 2, "Bird")
+        on_cast_triggers(self, card)
+        storm_kiln(self, card)
+        if self.has("Sunbird's Invocation"):
+            sunbird(self, card)
 
     def turn_pod(self, extra=False):
         """The rest of the ROUND after your turn: the extra turns it bought,
@@ -1233,8 +1260,9 @@ def miracle_window(g, off_turn=False, top=None):
     elif g.commander_cast:
         mcost = {"gen": 2}
     else:
-        g.hand.append(card)
-        return card, False
+        # Reforge the Soul's own miracle, {1}{R}, with no Lorehold out
+        # (§0z389: it went to hand).
+        mcost = dict(card.miracle_cost)
 
     mcost = dict(mcost)
     mcost["gen"] = max(0, mcost.get("gen", 0) - miracle_reduction(g, card))
@@ -1865,11 +1893,7 @@ def apply_spell_effects(g, card, is_copy=False, was_cast=True,
     elif sc == "volcanic_vision":
         volcanic_vision(g)
     elif sc == "soulfire":
-        for _ in range(3):
-            if g.library:
-                # one target player per exiled card: one hit each
-                deal_pod_damage(g, float(g.library.pop().mv), hits=1,
-                                spell=True)
+        soulfire_eruption(g)
     elif sc == "prisoners_dilemma":
         prisoners_dilemma(g)
     elif sc == "furygale":
@@ -1999,10 +2023,15 @@ def apply_spell_effects(g, card, is_copy=False, was_cast=True,
         # the wrong overload cost) massively overstated the card.
         pool = [x for x in g.graveyard
                 if x.types & INSTANT_SORCERY]
-        if g.last_paid < 9 and pool:
+        # Overload was asked as 9 mana or more; it costs 8, less with a
+        # discount, so it never happened (§0z389). The base cost is 4.
+        if g.last_paid <= 4 and pool:
             pool = [max(pool, key=lambda x: x.mv)]   # single target
+        for x in pool:                   # every target is exiled first
+            remove_card(g.graveyard, x)
         for x in pool:
-            remove_card(g.graveyard, x)          # exiled whether or not it is cast
+            if g.result is not None:
+                return
             if not pilot_may_cast(g, x):
                 continue                   # "you MAY cast the copy" (item 17)
             g.m["mastery_copies"] += 1
@@ -2066,11 +2095,17 @@ def apply_spell_effects(g, card, is_copy=False, was_cast=True,
             g.m["turns_ended"] += 1
     if card.tokens:
         make_tokens(g, *card.tokens)
+    if card.name == "Emeria's Call":
+        EN.emeria_shield(g)
+    if card.name == PERCH:               # not a field: it is held as a
+        make_tokens(g, 4, 2, 2, "Bird")  # response (`OPP.pure_response`)
     # `pod_damage` is a single-target DAMAGE spell's number (Boros Charm is
     # the only card carrying one; tests/test_artists_talent.py pins that).
     deal_pod_damage(g, card.pod_damage, hits=1, spell=True)
     if is_copy and was_cast:
         on_cast_triggers(g, card, is_copy=True)
+    if is_copy:
+        storm_kiln(g, card)              # "cast OR COPY" (§0z389)
 
 
 def note_cast(g, mv) -> None:
@@ -2869,7 +2904,7 @@ def resolve_spell(g, card, paid, from_hand=True, exile=False, cheated=None):
         enters_battlefield(g, card)
     elif card.script in PARADIGM:
         pass                 # "Then exile this spell" (a copy: nothing)
-    elif card.script in SELF_EXILING:
+    elif card.name in SELF_EXILING:
         pass                       # "Exile <self>." Not in the graveyard.
     elif card.script == "approach":
         pass        # it placed itself in the library, or the game is over
@@ -2917,6 +2952,51 @@ def resolve_spell(g, card, paid, from_hand=True, exile=False, cheated=None):
         sunbird(g, card)          # it is not on the battlefield for its own cast
 
 
+def exiled_land(g) -> None:
+    """A land Soulfire Eruption exiled is played before one from hand: it is
+    gone when its window closes."""
+    lands = [e for e in g.impulse if e[0].is_land]
+    if not lands or g.land_drops_used >= g.land_drops:
+        return
+    hand, g.hand = g.hand, [e[0] for e in lands]
+    play_land(g)
+    left = {id(c) for c in g.hand}
+    g.hand = hand
+    g.impulse = [e for e in g.impulse
+                 if not e[0].is_land or id(e[0]) in left]
+    g.m["soulfire_lands"] += 1
+
+
+def soulfire_eruption(g) -> None:
+    """SOULFIRE ERUPTION (§0z389; Scryfall 2026-12-26): "Choose any number of
+    target creatures, planeswalkers, and/or players. For each of them, exile
+    the top card of your library, then Soulfire Eruption deals damage equal to
+    that card's mana value to that permanent or player. You may play the
+    exiled cards until the end of your next turn." Each opponent, then the
+    creatures of theirs you can aim at, biggest first, while the library
+    allows it (`draw_is_safe`). The exiled cards were lost, and only the
+    players were targets."""
+    name = "Soulfire Eruption"
+    aims = [(o, None) for o in OPP.living(g)]
+    aims += sorted(((o, b) for o in OPP.living(g) for b in OPP.pod_bodies(g, o)
+                    if b.ward is None and OPP.aimable(g, b, name)),
+                   key=lambda ob: -ob[1].mv)
+    while aims and not draw_is_safe(g, len(aims)):
+        aims.pop()
+    for o, body in aims:
+        card = g.library.pop()
+        g.impulse.append((card, g.turn + 1))
+        g.m["soulfire_exiled"] += 1
+        n = float(card.free_mv)
+        if body is None:
+            deal_pod_damage(g, n, each=False, hits=1, spell=True, target=o)
+        elif n >= body.toughness:
+            g.m["soulfire_pod_killed"] += OPP.kill_pod_bodies(
+                g, o, lambda b, me=body: b is me, destroy=True)
+        if g.result is not None:
+            return
+
+
 def storm_kiln(g, card):
     """Storm-Kiln Artist: a Treasure per instant/sorcery cast (magecraft)."""
     if (card.types & INSTANT_SORCERY) and \
@@ -2948,8 +3028,13 @@ def countered_cast_triggers(g, card, from_hand=True):
 # itself is NOT in the graveyard afterwards, so it cannot be re-bought by
 # Arcane Bombardment, The Dawning Archaic, Radiant Scrollwielder or Mizzix's
 # Mastery. In a deck built on re-buying its own graveyard that is a real cost
-# and it is the half a naive implementation drops.
-SELF_EXILING = {"invoke_calamity", "volcanic_vision"}
+# and it is the half a naive implementation drops. The set was two scripts
+# typed by hand, and Rise of the Eldrazi, Mizzix's Mastery and Perch
+# Protection were bought back (§0z389); `test_card_audit` S checks the names
+# against the card texts.
+PERCH = "Perch Protection"
+SELF_EXILING = {"Invoke Calamity", "Volcanic Vision", "Rise of the Eldrazi",
+                "Mizzix's Mastery", PERCH}
 
 
 def invoke_calamity(g, self_card=None):
@@ -3343,7 +3428,7 @@ def _main_phase(g, reserve=0):
         n_lands = sum(1 for p in g.board if p.card.is_land)
         options = []
         mode_cost = {}
-        for c in g.hand:
+        for c in g.hand + [e[0] for e in g.impulse]:
             if c.is_land or hold_for_miracle(g, c):
                 continue
             # Hold an MDFC for its land face while the mana base is short.
@@ -3406,12 +3491,17 @@ def _main_phase(g, reserve=0):
             resolve_spell(g, card, paid, from_hand=False)
             exile_flashback(g, card)
             continue
-        remove_card(g.hand, card)
+        from_hand = card in g.hand
+        if from_hand:
+            remove_card(g.hand, card)
+        else:
+            g.impulse = [e for e in g.impulse if e[0] is not card]
+            g.m["soulfire_casts"] += 1
         if OPP.countered(g, card, idx):
             g.spell_countered(card)
-            countered_cast_triggers(g, card)
+            countered_cast_triggers(g, card, from_hand=from_hand)
             continue
-        resolve_spell(g, card, paid)
+        resolve_spell(g, card, paid, from_hand=from_hand)
 
 
 # ---------------------------------------------------------------------------

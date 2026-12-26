@@ -494,11 +494,11 @@ class KarlovGame(BaseGame):
         # it a second time — it is no longer a creature to die as one.
         if perm is not None and perm.card.name == "Enduring Tenacity" \
                 and perm.card.is_creature:
-            glimmer = Card(name="Enduring Tenacity",
-                           types=frozenset({"Enchantment"}),
-                           cost=dict(perm.card.cost),
-                           priority=perm.card.priority,
-                           threat=perm.card.threat)
+            glimmer = EN.turned(Card(name="Enduring Tenacity",
+                                     types=frozenset({"Enchantment"}),
+                                     cost=dict(perm.card.cost),
+                                     priority=perm.card.priority,
+                                     threat=perm.card.threat), perm.card)
             self.board.append(Permanent(card=glimmer, sick=False))
             self.m["tenacity_returns"] += 1
         # SOUTH WIND AVATAR (candidate, 2026-10-12, §0z128): "Whenever ANOTHER
@@ -651,6 +651,7 @@ class KarlovGame(BaseGame):
         # CYCLING on the mana the turn left (§0z226): Barren Moor, Secluded
         # Steppe.
         cycle_step(self, lambda c: pay_cost(self, c))
+        dawn_soldiers(self)
         # GINGER: the pod's three upkeeps. Taken here, where the pod's round
         # is, and BEFORE pod_phase can take the crown -- see gingerbrute_tokens
         # for why that makes the count a ceiling.
@@ -1320,6 +1321,7 @@ def _lifegain_triggers(g, amount) -> bool:
     # why they rank so highly on the ablation table.
     if g.has("Well of Lost Dreams"):
         # "you may pay {X} ... draw X cards", X <= life gained.
+        # Two at most: paying for every point was worth nothing (§0z389).
         k = min(2, int(amount))
         # A "may" draw asks the decking guard (§0z42) as every optional draw
         # does (§0z323, `may_draw_guard`): it was the one that did not.
@@ -1334,6 +1336,20 @@ def _lifegain_triggers(g, amount) -> bool:
                 and pay_generic(g, 2) == 2:
             g.draw(1)
     return False
+
+
+def dawn_soldiers(g) -> None:
+    """DAWN OF HOPE's "{3}{W}: Create a 1/1 white Soldier creature token with
+    lifelink" (§0z389), on the mana the turn left."""
+    if not g.has("Dawn of Hope"):
+        return
+    while g.result is None and pay_cost(g, {"gen": 3, "W": 1}):
+        perm = Permanent(card=Card(
+            name="Soldier token", types=frozenset({"Creature"}), power=1,
+            toughness=1, lifelink=True), sick=True, is_token=True)
+        g.board.append(perm)
+        g.m["dawn_soldiers"] += 1
+        creature_entered(g, mine=True, entering=perm)
 
 
 def win_by_drain_loop(g) -> None:
@@ -2604,8 +2620,9 @@ def citadel_step(g):
         alive = OPP.living(g)
         if len(fodder) >= 10 and alive and all(o.life <= 10 for o in alive):
             citadel.tapped = True
-            for p in fodder[:10]:
-                g.board.remove(p)
+            with OPP.simultaneous(g):
+                for p in fodder[:10]:
+                    OPP.destroy(g, p, destroys=False)      # a sacrifice
             g.deal_pod_damage(10.0 * OPP.pod_size(g), each=True)
             g.m["citadel_drains"] += 1
     return did

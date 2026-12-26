@@ -47,6 +47,8 @@ Read this before changing code: what else a change touches.
    ─ pod_deck_gifts.py   what a removal spell gives its victim (§0z368)
    ─ return_rank.py       decks/_return_rank.py from a cache (§0z277)
    ─ audit_cards.py       every card against Scryfall
+   ─ card_db.py           every legal card, offline: text, price, popularity (§0z389)
+   ─ check_games.py       whole games, stopped at states no legal game has (§0z389)
    ─ card_known.py        is a card already in a list, catalog, candidates batch, the
                           ledger or an engine? DERIVED (candidates.py names constants)
    ─ triage.py            can the engine SEE a card (tier 0), does its counter fire

@@ -230,7 +230,7 @@ def sacrifice_in_response(g, victims, fate) -> int:
     Returns how many were sacrificed."""
     if not on(g) or not g.cfg.get("sac_in_response", True):
         return 0
-    from edhmc.engine import draw_is_safe, put_discarded, remove_exact, \
+    from edhmc.engine import draw_is_safe, put_discarded, remove_card, \
         want_order
     own = getattr(g, "sacrifice_response", None)
     n = 0
@@ -249,7 +249,7 @@ def sacrifice_in_response(g, victims, fate) -> int:
             OPP.destroy(g, p, destroys=False)
             g.draw(cards)
             for c in want_order(g, g.hand)[::-1][:3]:
-                remove_exact(g.hand, c)
+                remove_card(g.hand, c)
                 put_discarded(g, c)
             g.m["greater_good_responses"] += 1
             n += 1

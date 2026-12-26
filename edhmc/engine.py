@@ -75,7 +75,7 @@ def begin_game() -> list:
     return _HELD
 
 
-@dataclass
+@dataclass(eq=False)          # two Forests are two cards (§0z389)
 class Card:
     name: str
     types: frozenset          # {"Artifact","Creature"} etc. — drives Rendmaw
@@ -112,6 +112,9 @@ class Card:
     priority: float = 0.0     # higher = cast sooner when both are affordable
     threat: float = 0.0       # how badly opponents want it gone (0 = derive it)
     tags: frozenset = frozenset()
+    # The card this one is another side of (`turned`): what it is again in
+    # every zone but the battlefield.
+    front: object = field(default=None, repr=False)
 
     def __post_init__(self):
         _HELD.append(self)                 # §0z100: an id key stays unique
@@ -158,7 +161,57 @@ class Card:
                                   "Planeswalker", "Land", "Battle"})
 
 
-@dataclass
+def turned(side: Card, card: Card) -> Card:
+    """`side`, what `card` is on the battlefield while it shows another face
+    or has become something else: a card of its own, so two of them are two,
+    that goes to any other zone as `card` (712.8a, 400.7; §0z389)."""
+    return _replace(side, front=card.front or card)
+
+
+def token_of(card: Card) -> Card:
+    """The card of a token that is a copy of `card`: equal, and its own
+    object (§0z175), with no other side to go back to."""
+    return _replace(card, front=None)
+
+
+class Zone(list):
+    """A hand, a library or a graveyard. A double-faced card has only its
+    front face there (712.8a): Nissa, Sage Animist dies into the graveyard as
+    Nissa, Vastwood Seer, the creature card a reanimation can find."""
+    __slots__ = ()
+
+    def append(self, card):
+        list.append(self, getattr(card, "front", None) or card)
+
+    def insert(self, at, card):
+        list.insert(self, at, getattr(card, "front", None) or card)
+
+    def extend(self, cards):
+        list.extend(self, [getattr(c, "front", None) or c for c in cards])
+
+    def __iadd__(self, cards):
+        self.extend(cards)
+        return self
+
+
+def _zone(name):
+    """The property that keeps a game's `name` a `Zone`, however an engine
+    assigns it."""
+    slot = "_" + name
+
+    def get(self):
+        return self.__dict__[slot]
+
+    def put(self, cards):
+        if type(cards) is not Zone:
+            new = Zone()
+            new.extend(cards)
+            cards = new
+        self.__dict__[slot] = cards
+    return property(get, put)
+
+
+@dataclass(eq=False)
 class Permanent:
     card: Card
     tapped: bool = False
@@ -166,8 +219,8 @@ class Permanent:
     counters: int = 0
     is_token: bool = False
     impending: int = 0        # turn on which it becomes a creature
-    base_p: int = 0
-    base_t: int = 1
+    base_p: int | None = None         # None: the card's own (§0z389: 0/1,
+    base_t: int | None = None         # so a stolen 6/5 came to you a 0/1)
     # A Class's level (CR 716.2a). "If a rule or effect refers to a
     # permanent's level and that permanent doesn't have a level, it is treated
     # as though its level is 1" (716.2d), so 1 is the default for everything.
@@ -180,6 +233,10 @@ class Permanent:
 
     def __post_init__(self):
         _HELD.append(self)                 # §0z100: an id key stays unique
+        if self.base_p is None:
+            self.base_p = self.card.power
+        if self.base_t is None:
+            self.base_t = self.card.toughness
 
 
 def biotransference_on(g) -> bool:
@@ -221,11 +278,6 @@ class Board(list):
     field. The other list mutators are overridden anyway so that a future
     caller cannot silently desynchronise the index.
 
-    `remove` keeps list semantics exactly: it removes the FIRST permanent equal
-    to the argument, which for Permanent (an unhashable-but-eq dataclass) is
-    identity-like in practice but not guaranteed, so the index is updated from
-    the entry actually removed rather than from the argument.
-
     `names` is the index: {card name: how many are on the battlefield}. It is
     READ-ONLY to everyone but this class, and the four `Game.has` methods read
     it directly rather than through an accessor — `has` is called often enough
@@ -259,45 +311,8 @@ class Board(list):
         self._add(perm)
 
     def remove(self, perm):
-        i = self._find(perm)
-        if i < 0:
-            raise ValueError("Board.remove(x): x not in board")
-        self._drop(super().__getitem__(i))
-        super().__delitem__(i)
-
-    def __contains__(self, perm):
-        """IDENTITY FIRST (queue item 55, §0z285): an entry that IS `perm`
-        answers at once; only when none is does `_find`'s equality scan
-        run. The same answer by construction -- `_find` also accepts an
-        entry that is `perm` -- so no game can move; it skips comparing
-        every same-named entry field by field (an azusa board of Scute
-        Swarm tokens), which was most of azusa's time (§0z279).
-        `remove` keeps `_find` alone: WHICH equal entry it removes is
-        `list.remove`'s rule, and changing it could move a game."""
-        for q in list.__iter__(self):
-            if q is perm:
-                return True
-        return self._find(perm) >= 0
-
-    def _find(self, perm) -> int:
-        """`list.index`'s answer (-1 for absent), reading less (§0z149). It
-        takes the first entry that IS `perm` or EQUALS it, and a Permanent's
-        dataclass `==` compares every field, its Card's included, of every
-        entry ahead of the one found -- on an azusa board of Scute Swarm
-        tokens, most of `crack_fetch`'s time. Equal permanents hold equal
-        cards, and equal cards have equal names, so a different name rules an
-        entry out before `==` is asked; the entry found is the one `index`
-        found. Anything that is not a Permanent gets the list's own scan."""
-        if not isinstance(perm, Permanent):
-            try:
-                return super().index(perm)
-            except ValueError:
-                return -1
-        name = perm.card.name
-        for i, q in enumerate(list.__iter__(self)):
-            if q is perm or (q.card.name == name and q == perm):
-                return i
-        return -1
+        super().remove(perm)
+        self._drop(perm)
 
     def extend(self, it):
         for p in it:
@@ -1565,6 +1580,8 @@ class BaseGame:
     # built and pinned FIRST and the cards come to a tested mechanism.
     monarch = False
 
+    hand, library, graveyard = map(_zone, ("hand", "library", "graveyard"))
+
     # YOUR LIFE, and the state-based action that reads it (704.5a, §0z340).
     # Every engine writes `your_life` from dozens of places -- a painland, a
     # Necropotence, a drain -- so the rule lives in the write: on your turn a
@@ -1668,6 +1685,7 @@ class BaseGame:
     pod_pieces_window = None          # (): a combo is going off, and your answer is not in hand (§0z160)
     pod_static_pt = None              # (): a static P/T shift on the pod's bodies
     pod_event_depth = 0               # nested triggers of the pod's (`pod_events`)
+    attacks_turned_away = False       # "each creature attacks each combat if able and attacks a player other than you if able" (Maximum Carnage I, §0z389)
     pod_draws_told = 0                # your draws its cards have heard of
     pod_tokens_enter = None           # (kind, n[, p, t]): tokens entered under an opponent (pod_gift's Treasures)
     #   the pod's events reported to you
@@ -1687,6 +1705,7 @@ class BaseGame:
     on_token_left = None              # (perm): a token of yours left without dying (leave_undying, §0z340)
     on_token_died = None              # (perm): a NONCREATURE token of yours was destroyed (destroy, §0z386); a creature token is on_creature_death's
     exiled_if_it_leaves = None        # (perm): a bounce or a tuck exiles it instead (Whip of Erebos; leave_undying, §0z340)
+    enters_with = None                # (card): the +1/+1 counters a creature card enters with when shared code returns it (`pod_copies.returned_to_you`, §0z389)
     exiled_instead_of_dying = None    # (perm): destroy asks after removing it; True = exiled, no graveyard, NO death trigger (finality, §0z75)
     artifact_died = None              # (card): an artifact of yours went to the graveyard (recursion)
     on_targeted = None                # (perm): picked as the pod's spot removal's target, before destroy; not when try_protect blanked the event (§0z77)
@@ -1705,6 +1724,7 @@ class BaseGame:
     keyword_granted = None            # (perm, kw): trample, first strike (§0z321)
     grants_vigilance = None           # (perm): vigilance a name cannot carry, read by opponents.vigilant
     lifelink_of = None                # (perm): the pilot's lifelink read (§0z201)
+    cant_be_blocked = None            # (): your permanents no creature of the pod's can block (opponents.unblockable_ids, §0z389)
     cant_block = None                 # (perm): a "can't block" a name cannot carry, read by opponents.your_blockers (§0z322)
     craterhoof_reaches = None         # (perm): Craterhoof's pump reaches it
     planned_attackers = None          # (): your attack, before the hold-back
@@ -1844,6 +1864,7 @@ class BaseGame:
                 OPP.monarch_end_step(self)  # 725.2, before the cleanup, §0z340
             if getattr(self, "turn_" + phase)() is True:
                 return True                # the hook stopped the turn
+            OPP.state_based(self)
             if phase == "end" and self.cfg.get("opponents", True):
                 # A6's last window: what an opponent still holds is cast in
                 # YOUR END STEP (513), after its triggers and your own sinks
@@ -2122,6 +2143,17 @@ def scry(g, n) -> int:
     g.library[:0] = gone
     g.m["scry_bottomed"] += len(gone)
     return len(gone)
+
+
+def emeria_shield(g) -> None:
+    """EMERIA'S CALL (§0z389): "Non-Angel creatures you control gain
+    indestructible until your next turn." The creatures there as it resolves;
+    `g.shielded` empties at your next untap step, and the engine's
+    `indestructible_granted` reads it."""
+    g.shielded = {id(p): p for p in g.board
+                  if is_battlefield_creature(g, p)
+                  and not {"Angel", "Shapeshifter"} & creature_types(g, p)}
+    g.m["emeria_shielded"] += len(g.shielded)
 
 
 def draw_is_safe(g, n) -> bool:
@@ -2814,7 +2846,7 @@ def modal_land_face(g, card) -> Card:
     yet, then the one the nonland cards in hand ask for more, then the one
     with fewer sources. The chosen face is a new `Card` with one colour and
     the same name, as `play_land`'s MDFC land face is; bounced to hand, it
-    comes back as that face.
+    is the whole card again (`turned`, §0z389).
     """
     if (card.name not in MODAL_LANDS or len(card.produces) < 2
             or not g.cfg.get("modal_land_face", True)):
@@ -2827,7 +2859,7 @@ def modal_land_face(g, card) -> Card:
     col = min(sorted(card.produces),
               key=lambda c: (sources[c] > 0, -demand[c], sources[c]))
     g.m["modal_land_faces"] += 1
-    return _replace(card, produces=frozenset({col}))
+    return turned(_replace(card, produces=frozenset({col})), card)
 
 
 def enter_land(g, card, tapped=None) -> "Permanent":
@@ -3245,8 +3277,9 @@ def play_land(g: BaseGame):
     remove_card(g.hand, best)
     prod, tapped = face(best)
     if not best.is_land:                      # played as its land face
-        best = Card(name=best.name + " (land)", types=frozenset({"Land"}),
-                    is_land=True, produces=prod, tapped=tapped)
+        best = turned(Card(name=best.name + " (land)",
+                           types=frozenset({"Land"}), is_land=True,
+                           produces=prod, tapped=tapped), best)
         perm = Permanent(card=best, tapped=tapped, sick=True,
                          base_p=best.power, base_t=best.toughness)
         g.board.append(perm)
@@ -4297,7 +4330,7 @@ def _discard_to_hand_size(g, pick=None, after=None) -> int:
                 g.m["cleanup_aliased"] += 1
         for i in range(n):
             card = gone[i] if pick is None else pick(g)
-            remove_exact(g.hand, card)
+            remove_card(g.hand, card)
             put_discarded(g, card)
             if card.is_land:
                 g.m["cleanup_lands"] += 1
@@ -4399,38 +4432,14 @@ def top_finds(g, use, ok) -> bool:
 
 
 def remove_card(cards: list, card) -> None:
-    """`cards.remove(card)`, EXACTLY, reading less of the cards it passes
-    (§0z146).
-
-    `list.remove` takes the first element that IS `card` or EQUALS it, and a
-    Card's dataclass `==` compares every field, `name` first, of every card
-    ahead of the one removed -- so removing a land from the library read the
-    name of every card above it, which is what makes an ablation unable to
-    skip the game (§0z145). Two equal cards have the same `is_land` and the
-    same `cost`, so testing those first rules out a card that is not equal
-    without reading any field a blank differs on, and the element removed is
-    the element `list.remove` removed: the first that is `card` or equals it.
-    """
-    land, cost = card.is_land, card.cost
-    for i, c in enumerate(cards):
-        if c is card or (c.is_land == land and c.cost == cost and c == card):
-            del cards[i]
-            return
-    raise ValueError("remove_card(cards, card): card not in cards")
-
-
-def remove_exact(cards: list, card) -> None:
-    """Remove THIS object from `cards`, by identity -- for code that moves a
-    card it CHOSE to another zone. `remove_card` is `list.remove`, which takes
-    the FIRST EQUAL card: with two Forests in hand it took the other one, and
-    the chosen Forest was then in the hand AND the graveyard (azusa, seed
-    6244, the cleanup step's first run, §0z171). `remove_card` keeps
-    `list.remove`'s choice because old games depend on it (§0z146)."""
+    """THIS card leaves `cards`. A card and a permanent are equal only to
+    themselves (`eq=False`, §0z389): `list.remove` took the first of two
+    equal Forests, and the one chosen was then in two zones (§0z171)."""
     for i, c in enumerate(cards):
         if c is card:
             del cards[i]
             return
-    raise ValueError("remove_exact(cards, card): card not in cards")
+    raise ValueError(f"remove_card(cards, card): {card.name} not in cards")
 
 
 def tutor_take(g, pool, stream: str):

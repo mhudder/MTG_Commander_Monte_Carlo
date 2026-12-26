@@ -135,8 +135,9 @@ def run_cases():
     g.hand[:] = []
     g.graveyard[:] = [take(g, "Viscera Seer")]
     g.activations()
+    # The Seer is back; the Bauble it cost is in the graveyard (§0z389).
     check("E Wayfarer's Bauble's basic is a landfall",
-          yard_permanents(g), [])
+          yard_permanents(g), ["Wayfarer's Bauble"])
 
     g = fresh()
     attackers = put(g, "Archangel of Thune", "Speaker of the Heavens")

@@ -27,7 +27,7 @@ CASES
     reference, counted)
   J two EQUAL cards in hand (two Swamps, distinct objects): the one discarded
     is the one that leaves the hand -- no object ends in hand AND graveyard
-    (`remove_exact`; `remove_card` took the first equal one, §0z171)
+    (`remove_card`; a Card equals only itself, §0z389)
   I the generator reads the text: "You have no maximum hand size." is True,
     Ultima's reminder text is not a static, and any other text about the
     maximum RAISES (`tag_flying.no_max_hand_size`) -- and the generated set
@@ -41,7 +41,7 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   NO_MAX_HAND_SIZE emptied             -> C, D
   put_discarded ignores Necropotence   -> E
   cleanup_repeat_max 1 (cfg)           -> F
-  remove_exact is remove_card          -> J
+  remove_card takes the first of the same name -> J
 
 UNMUTATED (§0z15): H is blind to WHERE in the turn the
 call sits -- that it follows the end step and precedes the pod's round is read
@@ -199,7 +199,10 @@ def main():
         g.graveyard.append(card)
 
     real_set = EN.NO_MAX_HAND_SIZE
-    real_exact = EN.remove_exact
+    real_exact = EN.remove_card
+
+    def first_named(cards, card):
+        del cards[[c.name for c in cards].index(card.name)]
     real_discard = EN._discard_to_hand_size
     muts = [("the discard to hand size does nothing", {"A", "B", "E", "F"},
              {}, ("_discard_to_hand_size",
@@ -209,8 +212,8 @@ def main():
             ("put_discarded ignores Necropotence", {"E"}, {},
              ("put_discarded", put_ignores_necro)),
             ("cleanup_repeat_max 1", {"F"}, {"cleanup_repeat_max": 1}, None),
-            ("remove_exact is remove_card", {"J"}, {},
-             ("remove_exact", EN.remove_card))]
+            ("remove_card takes the first of the same name", {"J"}, {},
+             ("remove_card", first_named))]
     bad = 0
     for label, want, cfg, patch in muts:
         print(f"-- {label}")
@@ -224,7 +227,7 @@ def main():
             CFG.clear()
             EN.put_discarded = real_put
             EN.NO_MAX_HAND_SIZE = real_set
-            EN.remove_exact = real_exact
+            EN.remove_card = real_exact
             EN._discard_to_hand_size = real_discard
         ok = broke == want
         bad += (not ok)

@@ -379,6 +379,26 @@ def _reshift(o, shift) -> None:
     o.pt_shift = shift
 
 
+def state_based(g) -> None:
+    """704.5f, both sides of the table: a creature whose toughness is 0 or
+    less goes to the graveyard. Asked as each phase of your turn and each
+    opponent's turn ends, which is later than the rules' "at once" and in time
+    for the next combat (§0z389). It was asked of an opponent once a turn, of
+    you never: Greensleeves lived on with no land. Asked again while one dies
+    (704.3): a lord's death shrinks the rest."""
+    for _ in range(10):
+        if not [o for o in g.opponents
+                if o.alive and o.bodies and SX.shrunk(g, o)]:
+            break
+    small = [p for p in g.board if (p.card.toughness <= 0 or p.counters < 0)
+             and is_creature_now(g, p) and g.toughness_of(p) <= 0]
+    if small:
+        with simultaneous(g):
+            for p in small:
+                g.m["died_of_no_toughness"] += 1
+                destroy(g, p, destroys=False)
+
+
 def same_body(o, k, new) -> None:
     """Body `k` of `o` is now `new`, the same creature at another size: what it
     wears stays on (§0z344), and it is as summoning-sick as it was."""
@@ -472,6 +492,29 @@ def bounce_one(g, o) -> bool:
         PD.to_hand(g, o, _body_leaves(o, x))
     g.m[f"bounced_{kind}"] += 1
     return True
+
+
+def bounce_nonland(g) -> int:
+    """"Return each nonland permanent you don't control to its owner's hand"
+    (Cyclonic Rift, overloaded, §0z389). Returns how many."""
+    n = 0
+    for o in living(g):
+        for b in list(pod_bodies(g, o)):
+            k = next((k for k, x in enumerate(o.bodies) if x is b), None)
+            if k is not None:
+                PD.to_hand(g, o, _body_leaves(o, k))
+                g.m["pod_bodies_bounced"] += 1
+                n += 1
+        for p in list(o.perms):
+            if any(q is p for q in o.perms) and PP.leave(g, o, p, "hand"):
+                n += 1
+    return n
+
+
+def nonland_worth(g) -> float:
+    """The mana value of every nonland permanent the living opponents have."""
+    return float(sum(x.mv for o in living(g)
+                     for x in [*pod_bodies(g, o), *o.perms]))
 
 
 def bounce_greatest_mv(g, o) -> bool:
@@ -899,6 +942,13 @@ def pod_gift(g, o, card_name: str, announce: bool = True,
     permanent the card took."""
     if o is not None:
         pod_gain_life(g, o, GF.life_for(g, card_name, thing), "gift_life")
+    if card_name == "Arcane Denial":
+        # "Its controller may draw up to two cards at the beginning of the
+        # next turn's upkeep. You draw a card at the beginning of the next
+        # turn's upkeep": both now (`pod_gifts`'s judgement, §0z389).
+        if o is not None:
+            PD.they_draw(g, 2, [o])
+        g.draw(1)
     if card_name not in POD_GIFTS:      # Master of Ceremonies: its caller's
         pod_tokens_given(g, o, card_name, announce=announce)
     gift = POD_GIFTS.get(card_name)
@@ -1094,7 +1144,8 @@ def commander_out(g, o) -> bool:
     back in the command zone (903.9a-b: its owner's choice, always taken)
     without having to say so."""
     return o.commander is not None and (o.commander_away or any(
-        b.cmdr for b in pod_bodies(g, o)))
+        b.cmdr for b in pod_bodies(g, o)) or o.phased is not None and any(
+        b.cmdr for b in o.phased[0]))                  # 702.26e, §0z389
 
 
 COMMANDER_TAX = 2.0      # 903.8: {2} more for each earlier cast
@@ -3572,9 +3623,10 @@ def menace_of(g, perm) -> bool:
     """Does this permanent have menace -- "can't be blocked except by two or
     more creatures"? Unconditional menace is the generated MENACE set, from
     Scryfall's keywords array (§0z61). A CONDITIONAL grant (Edgar's "he gains
-    menace until end of turn") is not in it and is not modelled."""
+    menace until end of turn") is not in it: an engine's `keyword_granted`
+    says so (house's Celebr-8000, §0z389)."""
     from edhmc.decks._evasion import MENACE
-    return perm.card.name in MENACE
+    return perm.card.name in MENACE or keyword_granted(g, perm, "menace")
 
 
 def keyword_granted(g, perm, kw: str) -> bool:
@@ -3652,7 +3704,8 @@ def deathtouch_of(g, perm) -> bool:
     return (own_deathtouch(g, perm)
             or g.has("Ohran Frostfang")
             or g.has("Bow of Nylea")
-            or _vault_active(g))
+            or _vault_active(g)
+            or keyword_granted(g, perm, "deathtouch"))     # §0z389
 
 
 def own_deathtouch(g, perm) -> bool:
@@ -4614,12 +4667,20 @@ def _your_lifelink(g, n) -> None:
     gain(n)
 
 
+def turned_away(g) -> bool:
+    """"Until your next turn, each creature attacks each combat if able and
+    attacks a player other than you if able" (Maximum Carnage I, §0z389)."""
+    return getattr(g, "attacks_turned_away", False)
+
+
 def pod_safe_attack(g, sent, plan, life=None) -> list:
     """THE POD'S READ OF YOUR BLOCKS (§0z199): of the bodies `sent`, keep
     home any that `plan` (the defender's blocks, from the board) would kill
     at a loss -- dying and taking no blocker worth as much -- unless the
     attack kills the defender (you, or a rival at `life`, A4 §0z200). The
     pilot's `safe_attackers`, mirrored; up to three passes."""
+    if turned_away(g):                       # "attacks each combat if able"
+        return sent
     if life is None:
         life = g.your_life
     for _ in range(3):
@@ -4778,10 +4839,14 @@ def seat_attack(g, i) -> None:
     opp.body_tapped += [False] * (len(bodies) - len(opp.body_tapped))
     others = [o for j, o in enumerate(g.opponents) if j != i and o.alive]
     share = chip_share(g, opp, others)
+    away = turned_away(g)
+    if away and TR.open_to(others):
+        share = 0.0
     through = attack_tax_through(g)
     combat = [k for k in combat_bodies(bodies) if not opp.body_tapped[k]
               and not is_sick(opp, bodies[k])]
-    rate = pod_attack_rate(g, opp, sum(bodies[k].power for k in combat))
+    rate = 1.0 if away else pod_attack_rate(
+        g, opp, sum(bodies[k].power for k in combat))
     # What the formula would have dealt this turn, before prevention: the
     # bridge's target, counted beside what the rolls offered (§0z199).
     g.m["chip_formula_equiv"] += chip_amount(g, opp, share)
@@ -4813,7 +4878,7 @@ def seat_attack(g, i) -> None:
         sent.append(k)
     if not by_mana:
         g.m["pod_attack_offered"] += sum(bodies[k].power for k in sent)
-    if pod_hold_back_on(g) and (sent or at_rival):        # §0z202
+    if pod_hold_back_on(g) and (sent or at_rival) and not away:   # §0z202
         everyone = sent + [k for _o, ks in at_rival.values() for k in ks]
         home = pod_hold_back(g, opp, bodies, everyone)
         if home:
@@ -5129,10 +5194,12 @@ def unblockable_ids(g) -> set:
     `cyberdrive_turn`. Ids are safe as keys because `engine.begin_game` holds
     every Permanent for the game (§0z100)."""
     grant = getattr(g, "unblockable", None)
+    hook = getattr(g, "cant_be_blocked", None)          # §0z389
+    always = {id(p) for p in hook()} if hook is not None else set()
     if grant is None:                  # nothing granted this game
-        return set()
+        return always
     turn, ids = grant
-    return ids if turn == g.turn else set()
+    return ids | always if turn == g.turn else always
 
 
 def rogues_passage(g, attackers: list, pay) -> bool:
@@ -5691,12 +5758,15 @@ def _attack_groups(g, attackers, scale=1.0, bonus=0.0):
             break
         plan.append([opp, i, i + k])
         i += k
-    if i < n and plan:
-        # Every living opponent is already covered and there is still board
-        # left over. It has to attack somebody; pile it on the last group.
-        plan[-1][2] = n
-
-    groups = [[opp, pool[lo:hi]] for opp, lo, hi in plan]
+    # Every living opponent is covered and there is board left over: dealt
+    # round the groups (`spread_surplus`, §0z389), so a blocker flashed in or
+    # one more death saves nobody. It was all piled on the last: 5,488 Insects
+    # at one player and 14 at the one who lived.
+    over = pool[i:] if plan else []
+    if over and not g.cfg.get("spread_surplus", True):
+        plan[-1][2], over = n, []
+    groups = [[opp, pool[lo:hi] + over[k::len(plan)]]
+              for k, (opp, lo, hi) in enumerate(plan)]
     send = getattr(g, "aim_attackers", None)
     if send is not None:                        # §0z388: an engine's own aim
         groups = send(groups, alive)
@@ -6139,6 +6209,8 @@ def hold_back(g, attackers) -> list:
     counted (`held_back`, `hold_back_turns`). Every count the prediction
     writes is put back, so asking changes nothing."""
     attackers = PP.affordable(g, attackers)                      # §0z344
+    if turned_away(g):                       # yours attack too, if able
+        return attackers
     attackers = safe_attackers(g, attackers)                     # §0z198
     mode = g.cfg.get("hold_back", "lethal")
     mode = {True: "lethal", False: "none"}.get(mode, mode)   # run_knob_ab
@@ -6242,6 +6314,7 @@ def pod_phase(g, before_act=None):
     g.in_pod_phase = True                   # §0z323, `return_to_dust_two`
     try:
         _pod_phase(g, before_act)
+        state_based(g)                      # the round's last end step's
         life_check(g)
     finally:
         g.in_pod_phase = False
@@ -6430,6 +6503,7 @@ def _pod_seat_round(g, before_act=None, seats=None, closing=True) -> None:
             EV.look(g)                # §0z361: your creatures, life lost
             if game_over(g):
                 break
+            state_based(g)
     finally:
         g.pod_seat = None
     if game_over(g) or not closing:

@@ -224,6 +224,8 @@ from edhmc.engine import (BaseGame, Board, Card, Permanent, Metrics, finish,
 from edhmc import engine as EN
 from edhmc import opponents as OPP
 from edhmc import pod_decks as PD
+from edhmc import pod_permanents as PP
+from edhmc import pod_theft as TH
 from edhmc import sagas as S
 from edhmc.decks._evasion import (FOREST, LEGENDARY,
                                   CREATURE_SUBTYPES, LAND_TYPES)
@@ -299,7 +301,7 @@ ELEPHANT = tok("Elephant token", 5, 5)
 DRAGON = tok("Dragon token", 6, 6, flying=True)     # The Misty Mountains Cold
 ORC_ARMY = tok("Orc Army token", 0, 0, tags=("army",))
 ASSASSIN = tok("Assassin token", 1, 1)  # its menace is blind (§4: by name)
-KURUK_SPIRIT = tok("Spirit token (Kuruk)", 1, 1)    # its evasion is blind
+KURUK_SPIRIT = tok("Spirit token (Kuruk)", 1, 1)
 # The owner's Dathon list's (§0z290), each quoting its maker:
 # "with hexproof": not tagged, and not needed -- the pod's spot removal never
 # targets a token (`opponents.untargetable` reads a card's own hexproof).
@@ -530,6 +532,7 @@ class SagaGame(BaseGame):
         self.weaver_floor = 0
         self.aesir: dict = {}                       # id(saga) -> exiled card
         self.agt: dict = {}                         # id(saga) -> exiled cards
+        self.spun: set = set()                      # Destiny Spinner's, a turn
         self.earthbent: dict = {}                   # id(land) -> land, 701.66a
         self.precombat = False                      # main phase 1 to combat
 
@@ -587,28 +590,36 @@ class SagaGame(BaseGame):
         trample ("Flying, trample") -- a token, so in no generated set."""
         if kw in self.keywords_eot.get(id(perm), ()):
             return True
-        if kw == "trample" and perm.card is REMNANT and self.remnant_on():
+        if kw == "trample" and perm.card.name == REMNANT.name and self.remnant_on():
             # "As long as you control five or more modified creatures, ...
             # gets +5/+5 and has trample" -- the +5/+5 was `bonus`'s, the
             # trample nobody's (§0z322).
             return True
-        return kw == "trample" and perm.card is VISION
+        return kw == "trample" and perm.card.name == VISION.name
 
     def remnant_on(self) -> bool:
         """REMNANT OF THE RISING STAR's "five or more modified creatures"
         (one reading for its +5/+5 and its trample, §0z322)."""
         return sum(1 for q in self.creatures() if q.counters > 0) >= 5
 
+    def cant_be_blocked(self) -> list:
+        """AVATAR KURUK's Spirits: "can't block or be blocked by non-Spirit
+        creatures" (§0z389). A Spirit of the pod's is not told apart."""
+        if self.board.names.get(KURUK_SPIRIT.name):
+            return [p for p in self.board
+                    if p.card.name == KURUK_SPIRIT.name]
+        return []
+
     def cant_block(self, perm) -> bool:
         """`opponents.your_blockers`' hook (§0z322): AVATAR KURUK's Spirits,
         "This token can't block or be blocked by non-Spirit creatures" --
         no body of the pod is a Spirit, so they never block."""
-        return perm.card is KURUK_SPIRIT
+        return perm.card.name == KURUK_SPIRIT.name
 
     def reach_granted(self, perm) -> bool:
         """`opponents.reach_of`'s hook (§0z322): BRANCH OF BOSEIJU's
         "Reach", a back face, in no generated set by name."""
-        return perm.card is BRANCH
+        return perm.card.name == BRANCH.name
 
     def grant(self, perm, *kws):
         """"Target creature gains <keywords> until end of turn"."""
@@ -681,6 +692,8 @@ class SagaGame(BaseGame):
             if any(q is land for q in self.board):
                 continue
             del self.earthbent[k]
+            if k in self.spun:                 # Destiny Spinner's: it is dead
+                continue
             if self.take(self.graveyard, land.card) \
                     or self.take(self.exile, land.card):
                 self.put_land(land.card, tapped=True)
@@ -690,10 +703,10 @@ class SagaGame(BaseGame):
         c = perm.card
         if id(perm) in self.earthbent:
             return 0, 0                                # "a 0/0 land creature"
-        if c is BRANCH:
+        if c.name == BRANCH.name:
             n = sum(1 for p in self.board if p.card.is_land)
             return n, n
-        if c is VISION:
+        if c.name == VISION.name:
             return len(self.hand), len(self.hand)
         if perm.is_token:
             return perm.base_p, perm.base_t
@@ -701,7 +714,7 @@ class SagaGame(BaseGame):
 
     def bonus(self, perm):
         p, t = self.eot.get(id(perm), (0, 0))
-        if perm.card is REMNANT and self.remnant_on():
+        if perm.card.name == REMNANT.name and self.remnant_on():
             p, t = p + 5, t + 5          # "five or more modified creatures"
         if "Enchantment" in perm.card.types and perm.card.is_creature:
             # WEAVER OF HARMONY: "Other enchantment creatures you control get
@@ -818,7 +831,7 @@ class SagaGame(BaseGame):
                 extra += [weave] * n_ench
                 owners += [p] * n_ench
                 weights += [(2, 0, 0)] * n_ench
-            elif p.card is KYOSHI:
+            elif p.card.name == KYOSHI.name:
                 # AVATAR KYOSHI: "{T}: Add X mana of any one color, where X
                 # is the greatest power among creatures you control."
                 x = max((self.power_of(q) for q in self.creatures()),
@@ -1063,7 +1076,7 @@ class SagaGame(BaseGame):
                                         sum(self.base_pt(p)),
                                         "treasure" in p.card.tags))
         self.m["tokens_copied"] += 1
-        return self.tokens(best.card, 1)
+        return self.tokens(EN.token_of(best.card), 1)
 
     def best_creature(self, exclude=None, among=None):
         """The creature a "+1/+1 counter on target creature" goes on: the
@@ -1543,7 +1556,9 @@ class SagaGame(BaseGame):
             return 0
         if reach is None:
             reach = OPP.answer_reach(text)
-        done = OPP.answer_pieces(self, saga.card.name, reach)
+        # It costs no card, so any target will do (§0z389: it was a combo or
+        # an engine or nothing, as if a card were spent on it).
+        done = OPP.answer_pieces(self, saga.card.name, reach, anything=True)
         self.m["chapter_answers"] += done
         return done
 
@@ -1749,7 +1764,8 @@ class SagaGame(BaseGame):
             return None
         self.board.remove(perm)
         self.lore.pop(id(perm), None)
-        back = self.make_permanent(BACK_FACE[perm.card.name], sick=True)
+        back = self.make_permanent(
+            EN.turned(BACK_FACE[perm.card.name], perm.card), sick=True)
         # §0z322: it ENTERS (712.14a, 603.6a), so everything an entering
         # permanent does -- constellation for an enchantment-creature back
         # face (Reflection of Kiki-Jiki, Likeness of the Seeker, Remnant of
@@ -1881,6 +1897,11 @@ class SagaGame(BaseGame):
             self.m["cast_test_card"] = 1
             self.m["test_card_turn"] = min(self.m["test_card_turn"], self.turn)
         return idx
+
+    def response_cast(self, card) -> None:
+        """A spell cast in a response window is a cast (§0z389)."""
+        if self.result is None:
+            self.on_cast(card)
 
     def return_pick(self, pool):
         """ETERNAL WITNESS's return (§0z298). `return_by_row` True (the
@@ -2416,6 +2437,52 @@ class SagaGame(BaseGame):
             self.tokens(ROKU_DRAGON, 1)
             self.m["roku_dragons"] += 1
 
+    def rift_step(self):
+        """CYCLONIC RIFT, overloaded ({6}{U}): "Return each nonland permanent
+        you don't control to its owner's hand" (§0z389). In your first main
+        phase, so your attack meets no blockers, once the pod's nonland
+        permanents are worth `rift_overload_min` (24) mana."""
+        c = next((c for c in self.hand if c.name == "Cyclonic Rift"), None)
+        if c is None or OPP.nonland_worth(self) < self.cfg.get(
+                "rift_overload_min", 24) or not self.pay({"gen": 6, "U": 1}):
+            return
+        self.take(self.hand, c)
+        i = self.on_cast(c)
+        if OPP.countered(self, c, i):
+            self.spell_countered(c)
+            return
+        self.m["rift_overloads"] += 1
+        self.m["rift_bounced"] += OPP.bounce_nonland(self)
+        self.graveyard.append(c)
+
+    def spinner_step(self):
+        """DESTINY SPINNER: "{3}{G}: Target land you control becomes an X/X
+        Elemental creature with trample and haste until end of turn, where X
+        is the number of enchantments you control. It's still a land"
+        (§0z389). Before combat, on the mana Dathon's counters left, while X
+        is `spinner_min` (1) or more. An untapped basic, not tapped for this
+        mana."""
+        while self.result is None and self.has("Destiny Spinner"):
+            x = sum(1 for p in self.board if "Enchantment" in p.card.types)
+            aura = {id(land) for land in self.enchanted.values()}
+            pool = [p for p in self.board if p.card.is_land and not p.tapped
+                    and id(p) not in self.earthbent and id(p) not in aura]
+            if x < max(1, self.cfg.get("spinner_min", 1)) or not pool:
+                return
+            land = min(pool, key=lambda p: (p.card.name not in BASIC_LANDS,
+                                            len(p.card.produces)))
+            land.tapped = True
+            paid = self.pay(self.creature_ability_cost({"gen": 3, "G": 1}))
+            land.tapped = False
+            if not paid:
+                return
+            self.earthbent[id(land)] = land
+            self.spun.add(id(land))
+            self.pump(land, x, x)
+            self.grant(land, "trample")
+            self.m["spinner_lands"] += 1
+            self.m["spinner_power"] += x
+
     def satsuki_step(self):
         """SATSUKI: "{T}: Put a lore counter on each Saga you control.
         Activate only as a sorcery." Before main phase 1's spells, so a pump
@@ -2778,7 +2845,7 @@ class SagaGame(BaseGame):
         if garnet is not None and any(p is garnet for p in attackers):
             self.garnet_attacks(garnet)
         for p in attackers:
-            if p.card is ARCHITECT:
+            if p.card.name == ARCHITECT.name:
                 self.tokens(SPIRIT, 1)       # "attacks or blocks"
             elif p.card is GOBLIN_SHAMAN:
                 self.tokens(TREASURE, 1)     # "attacks, create a Treasure"
@@ -2827,7 +2894,7 @@ class SagaGame(BaseGame):
         haste. Sacrifice it at the beginning of the next end step." Sorcery
         timing chosen by the pilot: after main phase 1, so the copy attacks.
         The copy of the creature with the greatest power."""
-        for k in [p for p in self.board if p.card is KIKI]:
+        for k in [p for p in self.board if p.card.name == KIKI.name]:
             if k.tapped or k.sick or self.result is not None:
                 continue
             pool = [p for p in self.creatures() if p is not k
@@ -2843,7 +2910,7 @@ class SagaGame(BaseGame):
                 continue
             k.tapped = True
             self.m["kiki_copies"] += 1
-            self.sac_at_end += self.tokens(best.card, 1, hasty=True)
+            self.sac_at_end += self.tokens(EN.token_of(best.card), 1, hasty=True)
 
     def end_step(self):
         """Your end step: Kiki-Jiki's copies are sacrificed."""
@@ -2854,6 +2921,9 @@ class SagaGame(BaseGame):
     def end_turn(self):
         """514.2: until-end-of-turn effects end at your cleanup step."""
         self.eot = {}
+        for k in self.spun:                    # Destiny Spinner's lands
+            self.earthbent.pop(k, None)
+        self.spun = set()
         self.flying_eot = set()
         self.keywords_eot = {}
         self.lifelink_eot = set()
@@ -2883,6 +2953,7 @@ class SagaGame(BaseGame):
     TURN_STATE = {"attacked": False, "boasted": False}
 
     def before_untap(self):
+        self.attacks_turned_away = False      # "until your next turn"
         self.earthbend_returns()       # 701.66a: died on the pod's turns
 
     def after_untap(self):
@@ -2902,6 +2973,10 @@ class SagaGame(BaseGame):
         self.in_batch = False
         if self.result is not None:
             return
+        for s in S.sagas(self):
+            if s.card.name == "There and Back Again" \
+                    and S.lore_of(self, s) > 1:
+                _there_1(self, s)      # "as long as you control this Saga"
         self.channel_step()            # a channel land as an answer, §0z291
         if self.result is not None:
             return
@@ -2909,6 +2984,7 @@ class SagaGame(BaseGame):
         self.satsuki_step()
         if self.cfg.get("nesting_when", "main1") == "main1":
             self.nesting_step()        # before a spell taps it, §0z304
+        self.rift_step()
         self.main_phase(precombat=True)
         while self.result is None and self.late_land("main1"):   # §0z301
             self.main_phase(precombat=True)
@@ -2925,6 +3001,7 @@ class SagaGame(BaseGame):
             # `sink_then_cast` False strands them, the old turn.
             self.main_phase(precombat=True)
         self.kiki_step()               # a hasty copy, to attack
+        self.spinner_step()            # what mana is left
 
     def turn_combat(self):
         self.empty_pool()              # main phase 1 ends (106.4)
@@ -3800,9 +3877,28 @@ def _roku_1(g, s):
 
 def _kiora_3(g, s):
     # "Gain control of target permanent an opponent controls. Untap it." A
-    # permanent of any type leaves its side: a stated reach. What you
-    # gain is not an object here (§4).
-    g.answer_chapter(s, reach=OPP.Reach(frozenset(OPP.PIECE_TYPES), 1, 99, 0))
+    # permanent of any type, the dearest; a creature or a mana rock is yours
+    # from now on, untapped (`pod_theft.to_you`, §0z389).
+    pick = PP.answer_perm(g, OPP.Reach(frozenset(OPP.PIECE_TYPES), 1, 99, 0),
+                          anything=True)
+    if pick is None or (isinstance(pick[1], OPP.PodBody)
+                        and not OPP.pay_ward(g, pick[1])):
+        return
+    TH.to_you(g, pick[0], pick[1])
+    g.m["chapter_answers"] += 1
+    g.m["kiora_stolen"] += 1
+
+
+def _carnage_1(g, s):
+    # "Until your next turn, each creature attacks each combat if able and
+    # attacks a player other than you if able." (§0z389; blind before.)
+    g.attacks_turned_away = True
+
+
+def _there_1(g, s):
+    # "Up to one target creature can't block for as long as you control this
+    # Saga. The Ring tempts you." The Ring is left out.
+    OPP.cant_block_bodies(g, 1)
 
 
 def _khan_1(g, s):
@@ -4167,7 +4263,7 @@ CHAPTERS = {
 CHAPTERS.update({
     "Fable of the Mirror-Breaker": {1: _tokens(GOBLIN_SHAMAN), 2: _fable_2,
                                     3: _flip},
-    "There and Back Again": {1: _blind, 2: _mountain_to_battlefield,
+    "There and Back Again": {1: _there_1, 2: _mountain_to_battlefield,
                              3: _tokens(SMAUG)},
     "Song of Eärendil": {1: _song_1, 2: _song_2, 3: _song_3},
     "Roar of Endless Song": {1: _tokens(ELEPHANT), 2: _tokens(ELEPHANT),
@@ -4182,7 +4278,7 @@ CHAPTERS.update({
     "Korvold and the Noble Thief": {1: _tokens(TREASURE), 2: _tokens(TREASURE),
                                     3: _blind},
     "The Misty Mountains Cold": {1: _misty, 2: _misty, 3: _misty, 4: _misty},
-    "Maximum Carnage": {1: _blind, 2: _float("R", 3), 3: _carnage_3},
+    "Maximum Carnage": {1: _carnage_1, 2: _float("R", 3), 3: _carnage_3},
     "Book of Mazarbul": {1: _amass(1), 2: _amass(2), 3: _mazarbul_3},
     "Kumano Faces Kakkazan": {1: _kumano_1, 2: _fenrir_2, 3: _flip},
     "Origin of the Hidden Ones": {1: _hidden_1, 2: _tokens(ASSASSIN, 2),
