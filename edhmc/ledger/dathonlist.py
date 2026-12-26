@@ -487,6 +487,48 @@ PROPOSED: list[Proposal] = [
         triage="LIVE",
         prepared="tests/test_dathonlist.py, 2026-12-05: CK, NG, EL, TV, each with its mutation exact (§0z304).",
     ),
+    # THE CARD SCREEN'S LEADERS, 2026-12-26 (§0z387, §0z388). Oracle text from
+    # api.scryfall.com the same day.
+    Proposal(
+        deck='dathonlist', card='Doubling Season', cost='{4}{G}',
+        identity='G', type_line='Enchantment',
+        oracle='If an effect would create one or more tokens under your control, it creates twice that many of those tokens instead.\nIf an effect would put one or more counters on a permanent you control, it puts twice that many of those counters on that permanent instead.',
+        verified='2026-12-26',
+        rationale="The owner asked (2026-12-26). Sagas enter with two lore counters, Dathon's {2} puts two, and every chapter's tokens and counters double.",
+        implement="DONE 2026-12-26. `SagaGame.season`: `tokens`, `add_counters` and `sagas.effect_counters` (714.3a's entering counter, not 714.3c's turn-based one); `season_tokens`, `season_counters`.",
+        triage='LIVE',
+        prepared='tests/test_screen_leaders.py',
+    ),
+    Proposal(
+        deck='dathonlist', card='Summon: Fat Chocobo', cost='{4}{G}',
+        identity='G', type_line='Enchantment Creature — Saga Bird',
+        oracle='(As this Saga enters and after your draw step, add a lore counter. Sacrifice after IV.)\nI — Wark — Create a 2/2 green Bird creature token with "Whenever a land you control enters, this token gets +1/+0 until end of turn."\nII, III, IV — Kerplunk — Creatures you control gain trample until end of turn.',
+        verified='2026-12-26',
+        rationale='A 4/4 with a growing Bird for five, kept by a counter remover. Cut in draft 3 as one of the weakest Sagas; the engine has changed a great deal since.',
+        implement="DONE 2026-12-26. Implemented for the simulator's draft (`CHAPTERS`).",
+        triage='LIVE',
+        prepared='tests/test_screen_leaders.py',
+    ),
+    Proposal(
+        deck='dathonlist', card='The Hunger Tide Rises', cost='{2}{G}',
+        identity='G', type_line='Enchantment — Saga',
+        oracle='(As this Saga enters and after your draw step, add a lore counter. Sacrifice after IV.)\nI, II, III — Create a 1/1 black and green Insect creature token.\nIV — Sacrifice any number of creatures. Search your library and/or graveyard for a creature card with mana value less than or equal to the number of creatures sacrificed this way and put it onto the battlefield. If you search your library this way, shuffle.',
+        verified='2026-12-26',
+        rationale='Three bodies and then a creature from the library into play, for three mana.',
+        implement="DONE 2026-12-26. Implemented for the simulator's draft (`CHAPTERS`).",
+        triage='LIVE',
+        prepared='tests/test_screen_leaders.py',
+    ),
+    Proposal(
+        deck='dathonlist', card='Flux Channeler', cost='{2}{U}',
+        identity='U', type_line='Creature — Human Wizard',
+        oracle='Whenever you cast a noncreature spell, proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)',
+        verified='2026-12-26',
+        rationale='Every Saga cast moves every other Saga on. The owner cut it in draft 5 before the counter engine was finished.',
+        implement="DONE 2026-12-26. Implemented for the simulator's draft (`SagaGame.on_cast`, `cast_proliferates`).",
+        triage='LIVE',
+        prepared='tests/test_screen_leaders.py',
+    ),
 ]
 
 
@@ -497,4 +539,5 @@ CATALOG = (dathonlist_v1, {c.name: c for c in dathonlist_v1.RAMP_CANDIDATES
                            + dathonlist_v1.FOUR_CANDIDATES
                            + dathonlist_v1.EDHREC_SPELLS
                            + dathonlist_v1.EDHREC_LANDS
-                           + dathonlist_v1.EDHREC_SAGAS})
+                           + dathonlist_v1.EDHREC_SAGAS
+                           + dathonlist_v1.SCREEN_CANDIDATES})

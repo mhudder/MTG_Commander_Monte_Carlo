@@ -361,3 +361,25 @@ AVACYN_ANGEL_OF_HORROR = C("Avacyn, Angel of Horror", "Creature",
                            threat=9.0)
 
 FRC_CANDIDATES = (AVACYN_ANGEL_OF_HORROR,)
+
+
+# THE CARD SCREEN'S LEADERS, 2026-12-26 (§0z387, §0z388). Oracle text from
+# api.scryfall.com that day, verbatim on the Proposals in
+# edhmc/ledger/shilgengar.py.
+# "Flying, double strike / Whenever a creature you control deals combat damage
+# to a player, you and that player each gain that much life. / At the beginning
+# of your end step, if you have at least 15 life more than your starting life
+# total, each player this creature attacked this turn loses the game."
+ANGEL_OF_DESTINY = C("Angel of Destiny", "Creature", {"gen": 3, "W": 2}, 2, 6,
+                     priority=7.5, threat=8.0, tags=("angel", "cleric"))
+# "Flying, vigilance, lifelink / Fabricate 2 / Other creatures you control get
+# +1/+1."
+ANGEL_OF_INVENTION = C("Angel of Invention", "Creature", {"gen": 3, "W": 2},
+                       2, 1, priority=7.5, threat=8.0, tags=("angel",),
+                       lifelink=True)
+# "Flying / When Linvala enters, if an opponent has more life than you, you
+# gain 5 life. / When Linvala enters, if an opponent controls more creatures
+# than you, create a 3/3 white Angel creature token with flying."
+LINVALA = C("Linvala, the Preserver", "Creature", {"gen": 4, "W": 2}, 5, 5,
+            priority=7, threat=7.0, tags=("angel",))
+SCREEN_CANDIDATES = (ANGEL_OF_DESTINY, ANGEL_OF_INVENTION, LINVALA)

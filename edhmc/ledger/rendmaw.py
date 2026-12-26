@@ -567,6 +567,28 @@ PROPOSED: list[Proposal] = [
         prepared="tests/test_rendmaw_multitype.py",
         rejected="MEASURED 2026-10-10 and PROMOTED: the Candidate in MEASURED carries the number (§0z125). Closed rather than deleted so the verified oracle text stays where it was written.",
     ),
+    # THE CARD SCREEN'S LEADERS, 2026-12-26 (§0z387, §0z388). Oracle text from
+    # api.scryfall.com the same day.
+    Proposal(
+        deck='rendmaw', card='Poison-Tip Archer', cost='{2}{B}{G}',
+        identity='BG', type_line='Creature — Elf Archer',
+        oracle='Reach (This creature can block creatures with flying.)\nDeathtouch (Any amount of damage this deals to a creature is enough to destroy it.)\nWhenever another creature dies, each opponent loses 1 life.',
+        verified='2026-12-26',
+        rationale="The Meathook Massacre's drain on a body, for any player's creature, in a deck that loses and kills a dozen a game.",
+        implement='DONE 2026-12-26. `on_creature_death`, `on_pod_creature_deaths`, and the sacrifice steps count it (`drains_out`); `archer_drains`, `archer_pod_drains`.',
+        triage='LIVE',
+        prepared='tests/test_screen_leaders.py',
+    ),
+    Proposal(
+        deck='rendmaw', card='Creakwood Liege', cost='{1}{B/G}{B/G}{B/G}',
+        identity='BG', type_line='Creature — Horror',
+        oracle='Other black creatures you control get +1/+1.\nOther green creatures you control get +1/+1.\nAt the beginning of your upkeep, you may create a 1/1 black and green Worm creature token.',
+        verified='2026-12-26',
+        rationale="Rendmaw's Birds are black, the Saprolings green, the Insects both: +1/+1 or +2/+2 on nearly every token, and a 3/3 Worm a turn.",
+        implement='DONE 2026-12-26. `liege_bonus` in `power_of`/`toughness_of` by `creature_colours`; the Worm in `upkeep`; `liege_worms`.',
+        triage='LIVE',
+        prepared='tests/test_screen_leaders.py',
+    ),
 ]
 
 
@@ -588,4 +610,6 @@ CATALOG = (rendmaw_v12, {
     "Gaea's Cradle": rendmaw_v12.GAEAS_CRADLE,
     "Ancient Tomb": rendmaw_v12.ANCIENT_TOMB,
     # The owner's multi-type batch, 2026-10-10 (§0z125).
-    **{c.name: c for c in rendmaw_v12.BATCH_2026_10_10}})
+    **{c.name: c for c in rendmaw_v12.BATCH_2026_10_10},
+    # The card screen's leaders, 2026-12-26 (§0z388).
+    **{c.name: c for c in rendmaw_v12.SCREEN_CANDIDATES}})

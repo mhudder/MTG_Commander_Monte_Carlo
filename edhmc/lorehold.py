@@ -191,6 +191,7 @@ class LoreholdGame(BaseGame):
         # PARADIGM (item 24): name -> the card, once a spell with that name
         # has resolved and exiled itself. `paradigm_step` copies each.
         self.paradigm = {}
+        self.from_yard = None        # the card being cast from the graveyard (§0z388)
         # True while `main_phase` runs: mana added by a resolving spell
         # (Explosive Welcome) survives only inside the step that made it
         # (CR 106.4, 500.5; cited as 500.4 until §0z178), and the main phase
@@ -1329,6 +1330,11 @@ def pilot_may_cast(g, card) -> bool:
         return False
     if card.script == "seminar" and seminar_target(g) is None:
         return False
+    # DANCE WITH CALAMITY exiles from the library, which the decking check
+    # below does not see: the Capstone copy's floor.
+    if (card.script == "calamity" and len(g.library)
+            <= g.cfg.get("capstone_min_library", 15)):
+        return False
     # GAMBLE's discard is at random among the hand, the card it finds
     # included: with no other card it discards the card it found. The pilot
     # casts it holding `gamble_min_hand` (2) others -- a judgement; the found
@@ -1882,6 +1888,15 @@ def apply_spell_effects(g, card, is_copy=False, was_cast=True,
     elif sc == "seminar":
         restoration_seminar(g)
         g.paradigm[card.name] = card
+    elif sc == "calamity":
+        dance_with_calamity(g)
+    elif sc == "devotion":
+        # INCREASING DEVOTION (candidate, §0z388): "Create five 1/1 white Human
+        # creature tokens. If this spell was cast from a graveyard, create ten
+        # of those tokens instead." A copy was not cast from anywhere.
+        n = 10 if g.from_yard is card and not is_copy else 5
+        make_tokens(g, n, 1, 1, "Human")
+        g.m["devotion_humans"] += n
     elif sc == "capstone":
         improvisation_capstone(g)
         g.paradigm[card.name] = card
@@ -2503,6 +2518,16 @@ def flashback_options(g, units, reserve):
     return out
 
 
+def cast_from_yard(g, card) -> None:
+    """`card` leaves the graveyard to be cast FROM it: off the zone, and
+    remembered until it resolves, for "if this spell was cast from a
+    graveyard" (Increasing Devotion, §0z388). A cast from exile (Mizzix's
+    Mastery, Radiant Scrollwielder, a dream) is not one, and does not call
+    this."""
+    remove_card(g.graveyard, card)
+    g.from_yard = card
+
+
 def exile_flashback(g, card):
     """702.34a: a card cast for its flashback cost is EXILED, not re-filed.
 
@@ -2552,7 +2577,7 @@ def past_in_flames(g, self_card=None, cap=None):
                      if can_pay(reduce_cost(g, c), units) is not None), None)
         if best is None:
             break
-        remove_card(g.graveyard, best)
+        cast_from_yard(g, best)
         paid = pay(g, reduce_cost(g, best), units) or 0
         g.m["flashback_casts"] += 1
         g.m["flashback_mv"] += best.free_mv
@@ -2677,6 +2702,59 @@ def improvisation_capstone(g):
         cast_free(g, c)
 
 
+CALAMITY = "Dance with Calamity"
+IMPULSIVITY = "Impulsivity"
+
+
+def dance_with_calamity(g):
+    """DANCE WITH CALAMITY {7}{R} (candidate, §0z388; Scryfall 2026-12-26):
+    "Shuffle your library. As many times as you choose, you may exile the top
+    card of your library. If the total mana value of the cards exiled this way
+    is 13 or less, you may cast any number of spells from among those cards
+    without paying their mana costs."
+
+    A PUSH-YOUR-LUCK POLICY, said out loud: exile while the total is
+    `calamity_stop` or less. A total past 13 casts nothing, and every card
+    exiled is gone either way. Lands count 0 and are lost. The rest is
+    `improvisation_capstone`'s: best first, through `cast_free`, each asking
+    `pilot_may_cast`."""
+    crn_shuffle(g, "calamity", g.library)
+    exiled, total = [], 0.0
+    while g.library and total <= g.cfg.get("calamity_stop", 7):
+        c = g.library.pop()
+        exiled.append(c)
+        total += c.free_mv
+    g.m["calamity_exiled"] += len(exiled)
+    if total > 13:
+        g.m["calamity_busts"] += 1
+        return
+    for c in sorted((c for c in exiled if not c.is_land),
+                    key=lambda c: (-c.priority, -c.mv)):
+        if g.result is not None:
+            return
+        if not pilot_may_cast(g, c):
+            continue
+        g.m["calamity_casts"] += 1
+        g.m["free_casts"] += 1
+        cast_free(g, c)
+
+
+def impulsivity_enters(g):
+    """IMPULSIVITY {6}{R} 7/5 (candidate, §0z388; Scryfall 2026-12-26): "When
+    this creature enters, you may cast target instant or sorcery card from a
+    graveyard without paying its mana cost. If that spell would be put into a
+    graveyard, exile it instead." The Archaic's pick, for its reason: a wipe
+    would take Impulsivity with it. An opponent's graveyard is not looked at,
+    and ENCORE {7}{R}{R} is not modelled: two floors."""
+    best = dawning_archaic_pick(g)
+    if best is None:
+        return
+    cast_from_yard(g, best)
+    g.m["free_casts"] += 1
+    g.m["impulsivity_casts"] += 1
+    cast_free(g, best, exile=True)
+
+
 def paradigm_step(g):
     """PARADIGM's copies, "at the beginning of each of your first main
     phases": once per exiled Lesson, free, CAST (so every cast trigger
@@ -2759,6 +2837,8 @@ def enters_battlefield(g, card):
     # exactly as Past in Flames does, so a Stingcaster resolved with the
     # mana already spent does nothing where the card would have done
     # something. Conservative in the same direction for both cards.
+    if card.name == IMPULSIVITY:
+        impulsivity_enters(g)
     if card.name == "Stingcaster Mage":
         # Its OWN casts, as a difference. Assigning `flashback_casts`
         # here would have copied Past in Flames' running total into this
@@ -2781,6 +2861,7 @@ def resolve_spell(g, card, paid, from_hand=True, exile=False, cheated=None):
         g.m["test_card_turn"] = min(g.m["test_card_turn"], g.turn)
 
     apply_spell_effects(g, card, from_hand=from_hand)
+    g.from_yard = None
 
     on_cast_triggers(g, card)
 
@@ -2936,7 +3017,10 @@ def invoke_calamity(g, self_card=None):
             continue
         if not pilot_may_cast(g, card):
             continue                # "you MAY cast", checked per pick (§0z19)
-        src.remove(card)
+        if zone == "graveyard":
+            cast_from_yard(g, card)
+        else:
+            src.remove(card)
         g.m["invoke_free_casts"] += 1
         g.m["invoke_mv"] += card.free_mv
         g.m["free_casts"] += 1
@@ -3023,7 +3107,7 @@ def dawning_archaic_attack(g):
     best = dawning_archaic_pick(g)
     if best is None:
         return
-    remove_card(g.graveyard, best)
+    cast_from_yard(g, best)
     g.m["free_casts"] += 1
     g.m["archaic_casts"] += 1
     cast_free(g, best, exile=True)
@@ -3310,7 +3394,7 @@ def _main_phase(g, reserve=0):
             # FLASHBACK: off the graveyard, and EXILED whenever it leaves the
             # stack -- countered or resolved (702.34a). Not from hand, so no
             # Sunbird's Invocation and no Goliath dream.
-            remove_card(g.graveyard, card)
+            cast_from_yard(g, card)
             g.m["native_flashback_casts"] += 1
             if card.name in g.cfg.get("watch", ()):
                 g.m["test_card_flashbacks"] += 1

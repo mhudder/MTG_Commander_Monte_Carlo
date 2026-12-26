@@ -232,6 +232,7 @@ NARCI = "Narci, Fable Singer"
 SIGURD = "Sigurd, Jarl of Ravensthorpe"
 GARNET = "Garnet, Princess of Alexandria"
 DATHON = "Dathon, His Heart Open"
+SEASON = "Doubling Season"
 COMMANDERS = (NARCI, SIGURD, GARNET, DATHON)
 
 ANY = frozenset("WUBRG")
@@ -1017,7 +1018,11 @@ class SagaGame(BaseGame):
         (Kiki-Jiki, The Apprentice's Folly), which enters as that card does:
         its ETB, constellation, a Saga's lore (`etb`)."""
         made = []
-        for _ in range(int(n)):
+        # DOUBLING SEASON (candidate, §0z388): "If an effect would create one
+        # or more tokens under your control, it creates twice that many".
+        k = self.season(int(n))
+        self.m["season_tokens"] += k - int(n)
+        for _ in range(k):
             old = None
             if "legendary" in card.tags and self.has(card.name):
                 # THE LEGEND RULE, 704.5j (§0z322): the token IS created,
@@ -1081,9 +1086,23 @@ class SagaGame(BaseGame):
             out.append(b)
         return out
 
+    def season(self, n) -> int:
+        return n * 2 ** self.count(SEASON)
+
+    def effect_counters(self, n) -> int:
+        """DOUBLING SEASON (candidate, §0z388): "If an effect would put one or
+        more counters on a permanent you control, it puts twice that many of
+        those counters on that permanent instead." Every +1/+1 counter
+        (`add_counters`) and every lore counter an effect puts
+        (`sagas.effect_counters` has which)."""
+        k = self.season(n)
+        self.m["season_counters"] += k - n
+        return k
+
     def add_counters(self, perm, n):
         if perm is None or n <= 0:
             return
+        n = self.effect_counters(n)
         perm.counters += n
         self.m["plus_counters"] += n
 
@@ -1127,7 +1146,7 @@ class SagaGame(BaseGame):
         draws its chapter forces (701.34a: "choose any number"). No switch
         since Stage 3.4 (§0z335)."""
         return (not self.dathon_skips(saga)
-                and self.draws_ok(self.lore_draws(saga)))
+                and self.draws_ok(self.lore_draws(saga, self.season(1))))
 
     # -- entering -----------------------------------------------------------
 
@@ -1630,6 +1649,8 @@ class SagaGame(BaseGame):
         if self.in_batch and id(perm) not in self.lock_plan:
             return
         fn = CHAPTERS[perm.card.name][n]
+        if S.lore_of(self, perm) > n:
+            return      # doubled past the end (§0z388): one off is not enough
         if fn in NO_COPY or not self.draws_ok(
                 chapter_draws(self, perm.card, n)):
             return
@@ -1971,7 +1992,8 @@ class SagaGame(BaseGame):
         # `lore_draws`): one rule, two readings (§0u). The generated
         # text's count, an upper bound (`chapter_draws`).
         if self.cfg.get("cast_guard_chapter", True):
-            n += chapter_draws(self, card, 1)
+            n += sum(chapter_draws(self, card, c)
+                     for c in range(1, self.season(1) + 1))
         # Asked last, and only when there is a draw to ask it about.
         return n if n and "Enchantment" in card.types else 0
 
@@ -1982,7 +2004,8 @@ class SagaGame(BaseGame):
         if "Enchantment" in card.types:
             n += (sum(self.count(c) for c in CONSTELLATION_DRAWERS)
                   + (card.name == "Eidolon of Blossoms"))
-        return n + chapter_draws(self, card, 1)
+        return n + sum(chapter_draws(self, card, c)
+                       for c in range(1, self.season(1) + 1))
 
     def lore_draws(self, saga, k=1) -> int:
         """The draws `k` more lore counters on `saga` force -- and a flip
@@ -2405,7 +2428,8 @@ class SagaGame(BaseGame):
             # chapters it triggers would draw past the reserve -- the
             # counter goes on every Saga, so all or none.
             if self.trigger_guard() and not self.draws_ok(
-                    sum(self.lore_draws(q) for q in S.sagas(self))):
+                    sum(self.lore_draws(q, self.season(1))
+                        for q in S.sagas(self))):
                 self.m["commander_guard_skips"] += 1
                 continue
             p.tapped = True
@@ -2442,7 +2466,7 @@ class SagaGame(BaseGame):
                        if S.lore_of(self, s) < S.final_chapter(s.card)
                        and CHAPTERS[s.card.name].get(S.lore_of(self, s) + 1)
                        not in (None, _blind)
-                       and self.draws_ok(self.lore_draws(s))]
+                       and self.draws_ok(self.lore_draws(s, self.season(1)))]
             if not targets:
                 return
             target = max(targets, key=lambda s: (s.card.mv,
@@ -2547,7 +2571,7 @@ class SagaGame(BaseGame):
                     if self.cfg.get("dathon_keep", True) else None)
             S.prune(self)
             pool = [s for s in S.sagas(self) if S.lore_of(self, s) > 0
-                    and self.draws_ok(self.lore_draws(s))
+                    and self.draws_ok(self.lore_draws(s, self.season(1)))
                     and not self.dathon_skips(s)]
             if not pool or self.result is not None:
                 return
@@ -2595,7 +2619,8 @@ class SagaGame(BaseGame):
         if saga.card.is_creature:
             return True
         return (skip == "ending" and saga.card.name not in BACK_FACE
-                and S.lore_of(self, saga) + 1 >= S.final_chapter(saga.card))
+                and S.lore_of(self, saga) + self.season(1)
+                >= S.final_chapter(saga.card))
 
     def dathon_reserve(self):
         """The cost `dathon_keep` holds back: the cheapest held response in
@@ -2622,7 +2647,8 @@ class SagaGame(BaseGame):
         if self.trigger_guard():
             # §0z42's guard (§0z321): only a Saga whose next chapter's draws
             # pass it; none, no boast.
-            safe = [q for q in pool if self.draws_ok(self.lore_draws(q))]
+            safe = [q for q in pool
+                    if self.draws_ok(self.lore_draws(q, self.season(1)))]
             if pool and not safe:
                 self.m["commander_guard_skips"] += 1
             pool = safe

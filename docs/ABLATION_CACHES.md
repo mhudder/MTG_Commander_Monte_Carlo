@@ -55,7 +55,7 @@ python -m tools.cache_manifest --write
 and only that deck.** `./tools/regen_tables.sh` still deletes every
 cache by default; `--resume` does not.
 
-Generated at `e72270d`.
+Generated at `3aa6ede`.
 
 **9 caches tracked.** Each row below carries the fingerprint it was BUILT at and its state against the live one; the provenance of each is in `results/caches/NOTES.json`.
 
@@ -87,32 +87,40 @@ the fingerprint above mean anything.
 
 | cache | deck | cards | built at | built | state |
 |---|---|---|---|---|---|
-| `ablation_cache_azusa_10-20_n15000_medblank.json` | azusa | 58 | `d6e3fcba680befe9` | `236e761` | **CURRENT** |
+| `ablation_cache_azusa_10-20_n15000_medblank.json` | azusa | 58 | `d6e3fcba680befe9` | `236e761` | **VERIFIED** |
 | `ablation_cache_dathonlist_10-20_n15000_medblank.json` | dathonlist | 62 | `65cae2132205f3ba` | `4c92f57` | **VERIFIED** |
-| `ablation_cache_house_10-20_n15000_medblank.json` | house | 62 | `740f299abfb96134` | `236e761` | **CURRENT** |
+| `ablation_cache_house_10-20_n15000_medblank.json` | house | 62 | `740f299abfb96134` | `236e761` | **VERIFIED** |
 | `ablation_cache_karlov_10-20_n15000_medblank.json` | karlov | 64 | `6b474754926c5437` | `4c92f57` | **VERIFIED** |
 | `ablation_cache_lorehold_10-20_n15000_medblank.json` | lorehold | 65 | `0da77c555a2c96c2` | `4c92f57` | **VERIFIED** |
 | `ablation_cache_rendmaw_10-20_n15000_medblank.json` | rendmaw | 64 | `f8de422826b73eb6` | `4c92f57` | **VERIFIED** |
-| `ablation_cache_shilgengar_10-20_n15000_medblank.json` | shilgengar | 64 | `a01a1bfc48440597` | `236e761` | **CURRENT** |
+| `ablation_cache_shilgengar_10-20_n15000_medblank.json` | shilgengar | 64 | `a01a1bfc48440597` | `236e761` | **VERIFIED** |
 | `ablation_cache_tivit_10-20_n15000_medblank.json` | tivit | 64 | `04b3d3a7b6fc01e2` | `4c92f57` | **VERIFIED** |
 | `ablation_cache_trostani_10-20_n15000_medblank.json` | trostani | 61 | `f14c8abaffff896a` | `bd9e7ae` | **SUSPENDED** |
 
 ### State of each cache
 
-- **`ablation_cache_azusa_10-20_n15000_medblank.json`** — CURRENT. built at `d6e3fcba680befe9`, which is live.
-- **`ablation_cache_dathonlist_10-20_n15000_medblank.json`** — VERIFIED. built at `65cae2132205f3ba`; fingerprint has since moved to `c526b46776cc19d8` and was CHECKED at `236e761` (2026-12-26T05:02:09Z): 2026-12-26: the list the cache measured (build_pending) played on 2,500 seeds (1234+) in a worktree at 4c92f57 and at 236e761: every output key identical in all 2,500 games once both read the same decks/_return_rank.py. That file is regenerated from this very table after each rebuild (§0z277), and with the old one 283 games differ, as they do after every rebuild (§0z386)
+- **`ablation_cache_azusa_10-20_n15000_medblank.json`** — VERIFIED. built at `d6e3fcba680befe9`; fingerprint has since moved to `383a45f1cf71d63d` and was CHECKED at `3aa6ede` (2026-12-26T15:08:13Z): §0z388 (candidates only): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical
+  - verified at `383a45f1cf71d63d` (`3aa6ede`, 2026-12-26T15:08:13Z): §0z388 (candidates only): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical
+- **`ablation_cache_dathonlist_10-20_n15000_medblank.json`** — VERIFIED. built at `65cae2132205f3ba`; fingerprint has since moved to `073c5117d2068613` and was CHECKED at `3aa6ede` (2026-12-26T15:08:14Z): §0z388 (candidates only): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical
   - verified at `c526b46776cc19d8` (`236e761`, 2026-12-26T05:02:09Z): 2026-12-26: the list the cache measured (build_pending) played on 2,500 seeds (1234+) in a worktree at 4c92f57 and at 236e761: every output key identical in all 2,500 games once both read the same decks/_return_rank.py. That file is regenerated from this very table after each rebuild (§0z277), and with the old one 283 games differ, as they do after every rebuild (§0z386)
-- **`ablation_cache_house_10-20_n15000_medblank.json`** — CURRENT. built at `740f299abfb96134`, which is live.
-- **`ablation_cache_karlov_10-20_n15000_medblank.json`** — VERIFIED. built at `6b474754926c5437`; fingerprint has since moved to `eb301e7a79bb2ba0` and was CHECKED at `236e761` (2026-12-26T05:00:37Z): 2026-12-26: the list the cache measured (build_pending) played on 2,500 seeds (1234+) in a worktree at 4c92f57 and at 236e761: every output key identical in all 2,500 games (§0z386)
+  - verified at `073c5117d2068613` (`3aa6ede`, 2026-12-26T15:08:14Z): §0z388 (candidates only): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical
+- **`ablation_cache_house_10-20_n15000_medblank.json`** — VERIFIED. built at `740f299abfb96134`; fingerprint has since moved to `811292c34621c2ea` and was CHECKED at `3aa6ede` (2026-12-26T15:08:14Z): §0z388 (candidates only): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical
+  - verified at `811292c34621c2ea` (`3aa6ede`, 2026-12-26T15:08:14Z): §0z388 (candidates only): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical
+- **`ablation_cache_karlov_10-20_n15000_medblank.json`** — VERIFIED. built at `6b474754926c5437`; fingerprint has since moved to `3dcb5f8b3cb2e3bd` and was CHECKED at `3aa6ede` (2026-12-26T15:08:13Z): §0z388 (candidates only): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical
   - verified at `eb301e7a79bb2ba0` (`236e761`, 2026-12-26T05:00:37Z): 2026-12-26: the list the cache measured (build_pending) played on 2,500 seeds (1234+) in a worktree at 4c92f57 and at 236e761: every output key identical in all 2,500 games (§0z386)
-- **`ablation_cache_lorehold_10-20_n15000_medblank.json`** — VERIFIED. built at `0da77c555a2c96c2`; fingerprint has since moved to `6abff6b1e42c71f8` and was CHECKED at `236e761` (2026-12-26T05:00:37Z): 2026-12-26: the list the cache measured (build_pending) played on 2,500 seeds (1234+) in a worktree at 4c92f57 and at 236e761: every output key identical in all 2,500 games (§0z386)
+  - verified at `3dcb5f8b3cb2e3bd` (`3aa6ede`, 2026-12-26T15:08:13Z): §0z388 (candidates only): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical
+- **`ablation_cache_lorehold_10-20_n15000_medblank.json`** — VERIFIED. built at `0da77c555a2c96c2`; fingerprint has since moved to `8844c6bd94d9dbf9` and was CHECKED at `3aa6ede` (2026-12-26T15:08:12Z): §0z388 (candidates only): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical
   - verified at `6abff6b1e42c71f8` (`236e761`, 2026-12-26T05:00:37Z): 2026-12-26: the list the cache measured (build_pending) played on 2,500 seeds (1234+) in a worktree at 4c92f57 and at 236e761: every output key identical in all 2,500 games (§0z386)
-- **`ablation_cache_rendmaw_10-20_n15000_medblank.json`** — VERIFIED. built at `f8de422826b73eb6`; fingerprint has since moved to `364e840b2390b0c8` and was CHECKED at `236e761` (2026-12-26T05:00:37Z): 2026-12-26: the list the cache measured (build_pending) played on 2,500 seeds (1234+) in a worktree at 4c92f57 and at 236e761: every output key identical in all 2,500 games (§0z386)
+  - verified at `8844c6bd94d9dbf9` (`3aa6ede`, 2026-12-26T15:08:12Z): §0z388 (candidates only): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical
+- **`ablation_cache_rendmaw_10-20_n15000_medblank.json`** — VERIFIED. built at `f8de422826b73eb6`; fingerprint has since moved to `22ac9a9e3d0cc44e` and was CHECKED at `3aa6ede` (2026-12-26T15:08:13Z): §0z388 (candidates only): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical
   - verified at `364e840b2390b0c8` (`236e761`, 2026-12-26T05:00:37Z): 2026-12-26: the list the cache measured (build_pending) played on 2,500 seeds (1234+) in a worktree at 4c92f57 and at 236e761: every output key identical in all 2,500 games (§0z386)
-- **`ablation_cache_shilgengar_10-20_n15000_medblank.json`** — CURRENT. built at `a01a1bfc48440597`, which is live.
-- **`ablation_cache_tivit_10-20_n15000_medblank.json`** — VERIFIED. built at `04b3d3a7b6fc01e2`; fingerprint has since moved to `a4aaeb45c946a51b` and was CHECKED at `236e761` (2026-12-26T05:00:37Z): 2026-12-26: the list the cache measured (build_pending) played on 2,500 seeds (1234+) in a worktree at 4c92f57 and at 236e761: every output key identical in all 2,500 games (§0z386)
+  - verified at `22ac9a9e3d0cc44e` (`3aa6ede`, 2026-12-26T15:08:13Z): §0z388 (candidates only): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical
+- **`ablation_cache_shilgengar_10-20_n15000_medblank.json`** — VERIFIED. built at `a01a1bfc48440597`; fingerprint has since moved to `ce7e70b817bb5108` and was CHECKED at `3aa6ede` (2026-12-26T15:08:13Z): §0z388 (candidates only): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical
+  - verified at `ce7e70b817bb5108` (`3aa6ede`, 2026-12-26T15:08:13Z): §0z388 (candidates only): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical
+- **`ablation_cache_tivit_10-20_n15000_medblank.json`** — VERIFIED. built at `04b3d3a7b6fc01e2`; fingerprint has since moved to `3120217391926aab` and was CHECKED at `3aa6ede` (2026-12-26T15:08:12Z): §0z388 (candidates only): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical
   - verified at `a4aaeb45c946a51b` (`236e761`, 2026-12-26T05:00:37Z): 2026-12-26: the list the cache measured (build_pending) played on 2,500 seeds (1234+) in a worktree at 4c92f57 and at 236e761: every output key identical in all 2,500 games (§0z386)
-- **`ablation_cache_trostani_10-20_n15000_medblank.json`** — SUSPENDED. built at `f14c8abaffff896a`, live is `21a792f957555592`, and the deck is SUSPENDED (`edhmc/registry.py`): the owner, 2026-10-08: out of every review and re-measure for the near future. Table as rebuilt at bd9e7ae (§0z119). Its numbers describe `bd9e7ae`, not HEAD. Unsuspend it before trusting or resuming onto this cache.
+  - verified at `3120217391926aab` (`3aa6ede`, 2026-12-26T15:08:12Z): §0z388 (candidates only): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical
+- **`ablation_cache_trostani_10-20_n15000_medblank.json`** — SUSPENDED. built at `f14c8abaffff896a`, live is `be9c5ae67d8e2fb2`, and the deck is SUSPENDED (`edhmc/registry.py`): the owner, 2026-10-08: out of every review and re-measure for the near future. Table as rebuilt at bd9e7ae (§0z119). Its numbers describe `bd9e7ae`, not HEAD. Unsuspend it before trusting or resuming onto this cache.
 
 ## What each fingerprint covers
 

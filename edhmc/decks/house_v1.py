@@ -188,6 +188,14 @@ CUT_20261226 = (
 )
 
 
+# THE CARD SCREEN'S LEADER, 2026-12-26 (§0z387, §0z388). Oracle text from
+# api.scryfall.com that day, verbatim on the Proposal in edhmc/ledger/house.py.
+# Her power is `HouseGame.base_pt`'s; the 0 here is the printed star.
+ADELINE = C("Adeline, Resplendent Cathar", "Creature", {"gen": 1, "W": 2},
+            0, 4, priority=8, threat=7.5)
+SCREEN_CANDIDATES = (ADELINE,)
+
+
 def build():
     """(the 99, Mr. House), in draft 1's order."""
     deck = DICE + ROBOTS + RAMP + DRAW + INTERACTION + LANDS + BASICS

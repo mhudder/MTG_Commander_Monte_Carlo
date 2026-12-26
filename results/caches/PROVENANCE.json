@@ -1071,7 +1071,14 @@
         "verified": []
       }
     ],
-    "verified": []
+    "verified": [
+      {
+        "commit": "3aa6ede",
+        "evidence": "\u00a70z388 (candidates only): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical",
+        "fingerprint": "383a45f1cf71d63d",
+        "utc": "2026-12-26T15:08:13Z"
+      }
+    ]
   },
   "ablation_cache_dathonlist_10-20_n15000_medblank.json": {
     "built_at": "65cae2132205f3ba",
@@ -1218,6 +1225,12 @@
         "evidence": "2026-12-26: the list the cache measured (build_pending) played on 2,500 seeds (1234+) in a worktree at 4c92f57 and at 236e761: every output key identical in all 2,500 games once both read the same decks/_return_rank.py. That file is regenerated from this very table after each rebuild (\u00a70z277), and with the old one 283 games differ, as they do after every rebuild (\u00a70z386)",
         "fingerprint": "c526b46776cc19d8",
         "utc": "2026-12-26T05:02:09Z"
+      },
+      {
+        "commit": "3aa6ede",
+        "evidence": "\u00a70z388 (candidates only): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical",
+        "fingerprint": "073c5117d2068613",
+        "utc": "2026-12-26T15:08:14Z"
       }
     ]
   },
@@ -1287,7 +1300,14 @@
         ]
       }
     ],
-    "verified": []
+    "verified": [
+      {
+        "commit": "3aa6ede",
+        "evidence": "\u00a70z388 (candidates only): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical",
+        "fingerprint": "811292c34621c2ea",
+        "utc": "2026-12-26T15:08:14Z"
+      }
+    ]
   },
   "ablation_cache_karlov_10-20_n15000_medblank.json": {
     "built_at": "6b474754926c5437",
@@ -2192,6 +2212,12 @@
         "evidence": "2026-12-26: the list the cache measured (build_pending) played on 2,500 seeds (1234+) in a worktree at 4c92f57 and at 236e761: every output key identical in all 2,500 games (\u00a70z386)",
         "fingerprint": "eb301e7a79bb2ba0",
         "utc": "2026-12-26T05:00:37Z"
+      },
+      {
+        "commit": "3aa6ede",
+        "evidence": "\u00a70z388 (candidates only): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical",
+        "fingerprint": "3dcb5f8b3cb2e3bd",
+        "utc": "2026-12-26T15:08:13Z"
       }
     ]
   },
@@ -3129,6 +3155,12 @@
         "evidence": "2026-12-26: the list the cache measured (build_pending) played on 2,500 seeds (1234+) in a worktree at 4c92f57 and at 236e761: every output key identical in all 2,500 games (\u00a70z386)",
         "fingerprint": "6abff6b1e42c71f8",
         "utc": "2026-12-26T05:00:37Z"
+      },
+      {
+        "commit": "3aa6ede",
+        "evidence": "\u00a70z388 (candidates only): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical",
+        "fingerprint": "8844c6bd94d9dbf9",
+        "utc": "2026-12-26T15:08:12Z"
       }
     ]
   },
@@ -4104,6 +4136,12 @@
         "evidence": "2026-12-26: the list the cache measured (build_pending) played on 2,500 seeds (1234+) in a worktree at 4c92f57 and at 236e761: every output key identical in all 2,500 games (\u00a70z386)",
         "fingerprint": "364e840b2390b0c8",
         "utc": "2026-12-26T05:00:37Z"
+      },
+      {
+        "commit": "3aa6ede",
+        "evidence": "\u00a70z388 (candidates only): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical",
+        "fingerprint": "22ac9a9e3d0cc44e",
+        "utc": "2026-12-26T15:08:13Z"
       }
     ]
   },
@@ -5038,7 +5076,14 @@
         "verified": []
       }
     ],
-    "verified": []
+    "verified": [
+      {
+        "commit": "3aa6ede",
+        "evidence": "\u00a70z388 (candidates only): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical",
+        "fingerprint": "ce7e70b817bb5108",
+        "utc": "2026-12-26T15:08:13Z"
+      }
+    ]
   },
   "ablation_cache_tivit_10-20_n15000_medblank.json": {
     "built_at": "04b3d3a7b6fc01e2",
@@ -6027,6 +6072,12 @@
         "evidence": "2026-12-26: the list the cache measured (build_pending) played on 2,500 seeds (1234+) in a worktree at 4c92f57 and at 236e761: every output key identical in all 2,500 games (\u00a70z386)",
         "fingerprint": "a4aaeb45c946a51b",
         "utc": "2026-12-26T05:00:37Z"
+      },
+      {
+        "commit": "3aa6ede",
+        "evidence": "\u00a70z388 (candidates only): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical",
+        "fingerprint": "3120217391926aab",
+        "utc": "2026-12-26T15:08:12Z"
       }
     ]
   },

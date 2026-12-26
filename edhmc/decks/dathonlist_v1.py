@@ -499,3 +499,20 @@ def before_geist(deck):
     every measurement from §0z312 to §0z319 played, for the diagnostics that
     reproduce them (`--as-of=0z319`)."""
     return [OAKA if c is GEIST_OF_SAINT_THALIA else c for c in deck]
+
+
+# THE CARD SCREEN'S LEADERS, 2026-12-26 (§0z387, §0z388). Oracle text from
+# api.scryfall.com that day, verbatim on the Proposals in
+# edhmc/ledger/dathonlist.py. Doubling Season is `SagaGame.season`; the other
+# three were implemented for the simulator's drafts (saga_v1, dathon_v1) and
+# are defined here at this list's priorities.
+DOUBLING_SEASON = C("Doubling Season", "Enchantment", {"gen": 4, "G": 1},
+                    priority=8, threat=8.0)
+SUMMON_FAT_CHOCOBO = C("Summon: Fat Chocobo", "Creature/Enchantment",
+                       {"gen": 4, "G": 1}, 4, 4, priority=7, threat=5.0)
+THE_HUNGER_TIDE_RISES = C("The Hunger Tide Rises", "Enchantment",
+                          {"gen": 2, "G": 1}, priority=8, threat=5.0)
+FLUX_CHANNELER = C("Flux Channeler", "Creature", {"gen": 2, "U": 1}, 2, 2,
+                   priority=8.5, threat=5.0)
+SCREEN_CANDIDATES = (DOUBLING_SEASON, SUMMON_FAT_CHOCOBO,
+                     THE_HUNGER_TIDE_RISES, FLUX_CHANNELER)

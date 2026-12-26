@@ -113,6 +113,8 @@ SCRIPTED_RENDMAW = {
     # sacrificed at the end step; reach is inert (your creatures never
     # block, §4). The pilot's sacrifice choices are floors, said on each.
     "Wickerfolk Indomitable", "Fire Navy Trebuchet",
+    # THE CARD SCREEN'S LEADERS (candidates, §0z388), every clause
+    "Poison-Tip Archer", "Creakwood Liege",
 }
 
 # Reviewed 2026-09-03. Monologue Tax, Hidden Retreat, Urabrask and Triumph of
@@ -233,6 +235,8 @@ SCRIPTED_LOREHOLD = {
     # `enters_battlefield`, and rebound read from Scryfall. "Any target"'s
     # creature and planeswalker halves are §4, unused rather than missing.
     "Searing Wind", "Explosive Welcome", "Profound Journey",
+    # THE CARD SCREEN'S LEADERS (candidates, §0z388), every clause
+    "Dance with Calamity", "Increasing Devotion",
 }
 
 # Reviewed 2026-09-03 against the oracle audit. Membership here is a claim
@@ -402,6 +406,9 @@ SCRIPTED_TIVIT = {
     "Mister Fantastic, Reed Richards",
     # --- protection the opponent model respects ---
     "Lightning Greaves",
+    # THE CARD SCREEN'S LEADERS (candidates, §0z388), every clause
+    "Alela, Artful Provocateur", "Teysa, Opulent Oligarch",
+    "Ethereal Investigator",
 }
 
 # Written 2026-09-07 with the deck (the least tuned of the five -- see
@@ -486,6 +493,8 @@ SCRIPTED_SHILGENGAR = {
     "Wayfarer's Bauble",
     # The two wraths (Damn, Wrath of God) moved to PARTLY_MODELLED 2026-09-12:
     # symmetric wipes are derived into that category by symmetric_wipes().
+    # THE CARD SCREEN'S LEADERS (candidates, §0z388), every clause
+    "Angel of Destiny", "Angel of Invention", "Linvala, the Preserver",
 }
 
 # Written 2026-09-07 with the deck (the least tuned of the six -- see
@@ -629,6 +638,8 @@ SCRIPTED_AZUSA = {
     # Kozilek and Ulamog moved to PARTLY_MODELLED on 2026-10-06 (§0z114):
     # both have a clause the engine does not model, and Kozilek's cast draw
     # was missing entirely while this set claimed it.
+    # THE CARD SCREEN'S LEADERS (candidates, §0z388), every clause
+    "Primeval Bounty", "Lumra, Bellow of the Woods",
 }
 
 
@@ -749,6 +760,9 @@ SCRIPTED_DATHONLIST = ({n for n in SCRIPTED_DATHON
     # protection: `opponents.PROTECTION`, held up and spent by
     # `try_protect`, as rendmaw's is (SCRIPTED there)
     "Heroic Intervention",
+    # THE CARD SCREEN'S LEADERS (candidates, §0z388), every clause
+    "Doubling Season", "Summon: Fat Chocobo",
+    "The Hunger Tide Rises", "Flux Channeler",
 })
 
 # ---------------------------------------------------------------------------
@@ -1230,6 +1244,11 @@ PARTLY_MODELLED = {
             "for an opponent's turn. A floor.",
     },
     "lorehold": {
+        "Impulsivity":
+            "PARTLY: the 7/5 and its free recast are modelled (candidate, "
+            "§0z388); encore ({7}{R}{R} from the graveyard: a hasty copy for "
+            "each opponent) and an instant or sorcery in an OPPONENT'S "
+            "graveyard are not. A floor.",
         "Smothering Tithe":
             "MODELLED (§0z246, item 52): each opponent's draw step -- every "
             "turn, its first included (103.8c) -- and whether it pays the "
@@ -1717,6 +1736,8 @@ SCRIPTED_HOUSE = {
     # §0z386: what pays for tokens and artifacts coming and going
     "Nadier's Nightblade", "Marionette Apprentice", "Impact Tremors",
     "Ingenious Artillerist",
+    # THE CARD SCREEN'S LEADERS (candidates, §0z388), every clause
+    "Adeline, Resplendent Cathar",
 }
 _TP = next(r["Teferi's Protection"] for r in PARTLY_MODELLED.values()
            if "Teferi's Protection" in r)

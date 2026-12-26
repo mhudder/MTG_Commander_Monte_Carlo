@@ -507,3 +507,17 @@ STAR_TREK_CANDIDATES = (JOIN_THE_COLLECTIVE,)
 # exiled the card with the greatest mana value takes an extra turn after this
 # one." The rule and the turns are `edhmc/timesifter.py`.
 TIMESIFTER = C("Timesifter", "Artifact", {"gen": 5}, priority=8, threat=6.5)
+
+
+# THE CARD SCREEN'S LEADERS, 2026-12-26 (§0z387, §0z388). Oracle text from
+# api.scryfall.com that day, verbatim on the Proposals in
+# edhmc/ledger/lorehold.py. The spells are read by `script` in
+# `lorehold.apply_spell_effects`; Increasing Devotion's flashback {7}{W}{W} is
+# generated (`_evasion.FLASHBACK`).
+DANCE_WITH_CALAMITY = C("Dance with Calamity", "Sorcery", {"gen": 7, "R": 1},
+                        priority=6, script="calamity")
+IMPULSIVITY = C("Impulsivity", "Creature", {"gen": 6, "R": 1}, 7, 5,
+                priority=6, threat=7.5)
+INCREASING_DEVOTION = C("Increasing Devotion", "Sorcery", {"gen": 3, "W": 2},
+                        priority=6, script="devotion")
+SCREEN_CANDIDATES = (DANCE_WITH_CALAMITY, IMPULSIVITY, INCREASING_DEVOTION)

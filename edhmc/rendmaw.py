@@ -268,6 +268,12 @@ class Game(BaseGame):
         single = OPP.watching(self, "Blood Artist", perm)
         if each_opp:
             self.deal_pod_damage(3.0 * n * each_opp)
+        # POISON-TIP ARCHER (candidate, §0z388): "Whenever ANOTHER creature
+        # dies, each opponent loses 1 life." No life for you.
+        archers = OPP.watching(self, ARCHER, perm, another=True)
+        if archers:
+            self.deal_pod_damage(3.0 * n * archers)
+            self.m["archer_drains"] += int(n) * archers
         if single:
             self.deal_pod_damage(1.0 * n * single, each=False)
         gainers = single + sum(1 for p in self.board
@@ -381,6 +387,11 @@ class Game(BaseGame):
             self.deal_pod_damage(1.0 * n * artists, each=False)
             self.your_life += 1.0 * n * artists
             self.m["artist_pod_drains"] += n * artists
+        archers = self.count(ARCHER)
+        if archers:
+            # "another creature": any player's (§0z388).
+            self.deal_pod_damage(3.0 * n * archers)
+            self.m["archer_pod_drains"] += int(n) * archers
         src = getattr(self, "etb_source", None)
         wurms = self.count("Massacre Wurm") + (
             src is not None and src.name == "Massacre Wurm")
@@ -469,6 +480,7 @@ class Game(BaseGame):
         else:
             base = perm.base_p if perm.is_token else perm.card.power
         p = base + perm.counters + self.stampede_bonus + EN.swarmweaver_bonus(self, perm)
+        p += liege_bonus(self, perm)
         if self.beast_on():
             p += 5
         return p
@@ -493,6 +505,7 @@ class Game(BaseGame):
         else:
             base = perm.base_t if perm.is_token else perm.card.toughness
         t = base + perm.counters + EN.swarmweaver_bonus(self, perm)
+        t += liege_bonus(self, perm)
         # Beastmaster Ascension: "+5/+5" -- the toughness half was missing
         # (§0z153, with the quest counters).
         if self.beast_on():
@@ -1157,7 +1170,7 @@ def _death_drains(g, k: int, o, lowest) -> float:
     Artist at the opponent closest to dying (`lowest`), through
     `life_loss`."""
     each = sum(1 for p in g.board if p.card.name in
-               ("The Meathook Massacre", "Cauldron of Essence"))
+               ("The Meathook Massacre", "Cauldron of Essence", ARCHER))
     single = sum(1 for p in g.board if p.card.name == "Blood Artist")
     return OPP.life_loss(o, k * (each + (single if o is lowest else 0)))
 
@@ -1708,6 +1721,55 @@ def tendershoot_saprolings(g, n) -> None:
                 q.counters = max(q.counters, 2)
 
 
+ARCHER = "Poison-Tip Archer"
+LIEGE = "Creakwood Liege"
+
+# The colours of every creature token this engine makes, from each maker's
+# text; the empty string is colourless. `token_colours` raises on a token
+# that is not here, and `tests/test_screen_leaders.py` reads every
+# `make_tokens` call for one.
+TOKEN_COLOURS = {
+    "Bird": "B", "Zombie": "B", "Snake": "B", "Faerie": "B", "Necron": "B",
+    "Dalek Squadron": "B", "Insect": "BG", "Worm": "BG", "Horror": "BG",
+    "Saproling": "G", "Spider": "G", "Elephant": "G", "Plant": "G",
+    "Goat": "W", "Wurm": "", "Ballistic Boulder": "",
+}
+
+
+def creature_colours(perm):
+    """A creature's colours: a card's (or a copy's) by its mana cost, Dryad
+    Arbor's by its colour indicator ("green"), a token's by its maker."""
+    card = perm.card
+    if not card.is_creature:
+        return ""                 # a land or Treasure somebody asked about
+    if card.name == "Dryad Arbor":
+        return "G"
+    if perm.is_token and not card.cost:
+        return TOKEN_COLOURS[card.name.removesuffix(" token")]
+    return EN.colours_of(card)
+
+
+def liege_bonus(g, perm) -> int:
+    """CREAKWOOD LIEGE (candidate, §0z388): "Other black creatures you control
+    get +1/+1. Other green creatures you control get +1/+1." A black and
+    green creature gets both."""
+    n = g.count(LIEGE)
+    if not n:
+        return 0
+    n -= perm.card.name == LIEGE
+    if not n:
+        return 0
+    cols = creature_colours(perm)
+    return n * (("B" in cols) + ("G" in cols))
+
+
+def drains_out(g) -> bool:
+    """Is a card out that makes a death worth manufacturing? Blood Artist and
+    The Meathook Massacre as before, and Poison-Tip Archer (§0z388)."""
+    return (g.has("Blood Artist") or g.has("The Meathook Massacre")
+            or g.has(ARCHER))
+
+
 def upkeep(g: Game):
     # Lord of the Pit (Thomil's -5, §0z74): mandatory, first.
     EN.lord_of_the_pit_upkeep(g, lambda p: rendmaw_sacrifice(g, p))
@@ -1740,6 +1802,10 @@ def upkeep(g: Game):
             g.make_tokens(1, 1, 1, "Faerie")
             g.your_life -= 1
             g.m["life_lost_to_own_cards"] += 1
+        elif p.card.name == LIEGE:
+            # "At the beginning of your upkeep, you may create a 1/1 black and
+            # green Worm creature token." (§0z388)
+            g.m["liege_worms"] += len(g.make_tokens(1, 1, 1, "Worm"))
         elif s == "ophiomancer":
             ophiomancer_snake(g)
         elif s == "tendershoot":
@@ -1859,8 +1925,7 @@ def activations(g: Game):
     # Altar produces arrives after the main phase in this engine and so cannot
     # be spent; modelling the cost without the benefit made it look like a bad
     # card, which was a bug in the model, not a finding about the card.
-    if (g.has("Ashnod's Altar") or woe_strider_outlet(g)) and (
-            g.has("Blood Artist") or g.has("The Meathook Massacre")):
+    if (g.has("Ashnod's Altar") or woe_strider_outlet(g)) and drains_out(g):
         # `altar_fodder` is the shared definition of "which creatures are
         # expendable", also used by main_phase's mana step (§0z20). Called
         # with no `units` here because this path is post-main and taps
@@ -2071,8 +2136,7 @@ def high_market(g) -> None:
         return
     market = next((p for p in g.board if p.card.name == "High Market"
                    and not p.tapped), None)
-    if market is None or not (g.has("Blood Artist")
-                              or g.has("The Meathook Massacre")):
+    if market is None or not drains_out(g):
         return
     chaff = [p for p in g.board if p.is_token and p.card.is_creature]
     if not chaff:

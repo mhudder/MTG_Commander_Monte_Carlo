@@ -270,6 +270,7 @@ DYNAMIC_PT_LANDS = frozenset({
     "Ashaya, Soul of the Wild",
     "Greensleeves, Maro-Sorcerer",
     "Cultivator Colossus",
+    "Lumra, Bellow of the Woods",       # candidate, §0z388
 })
 
 # Cards printed */* equal to the number of DIFFERENTLY NAMED lands you control
@@ -285,6 +286,10 @@ DYNAMIC_PT_NAMED_LANDS = frozenset({"Captain Pike, Fullness of Time"})
 # Genesis Wave, a Springheart token copy (the copy copies the replacement
 # effect). A NAME SET, so `check_dynamic_pt_coverage` checks it: a 0/0 creature
 # in neither this set nor DYNAMIC_PT_LANDS is literally a 0/0. §0z101.
+BOUNTY = "Primeval Bounty"
+LUMRA = "Lumra, Bellow of the Woods"
+
+
 def wave_keeps(card, x) -> bool:
     """Genesis Wave's filter, "permanent cards with mana value X or less"
     (§0z210). A function, not a line inside `wave`, so the rule lives in one
@@ -432,6 +437,7 @@ LAND_ENABLERS = frozenset({
     "Mossborn Hydra",
     "Bristly Bill, Spine Sower",
     "Glacier Godmaw",
+    "Primeval Bounty",                  # candidate, §0z388: 3 life a land
 })
 
 # Starting loyalty. `Permanent.counters` carries the current value from there.
@@ -704,6 +710,11 @@ class AzusaGame(BaseGame):
             "animist_x_casts": 0, "animist_x": 0,
             "nylea_x_casts": 0, "nylea_x": 0,
             "mossborn_doublings": 0,    # Mossborn Hydra: counter doublings
+            "bounty_beasts": 0,         # Primeval Bounty (§0z388)
+            "bounty_counters": 0,
+            "bounty_life": 0,
+            "lumra_milled": 0,
+            "lumra_lands": 0,           # Lumra: lands returned (§0z388)
             "bristly_counters": 0,      # Bristly Bill: landfall counters
             "bristly_activations": 0,   # ... the {3}{G}{G} doubling
             "bristly_counters_added": 0,  # ... and counters it added
@@ -1544,6 +1555,12 @@ class AzusaGame(BaseGame):
                         or (p.card.name in PLANT and p.card.is_creature)):
                     p.counters += 1
         self.gain_life(self.count("Courser of Kruphix"))
+        # PRIMEVAL BOUNTY (candidate, §0z388): "Landfall -- ... you gain 3
+        # life." Its other two triggers are `spell_cast`.
+        n = 3 * self.count("Primeval Bounty")
+        if n:
+            self.gain_life(n)
+            self.m["bounty_life"] += n
         for _ in range(self.count("Lotus Cobra")):
             self.bonus_mana.append(FloatingMana(frozenset({"G"})))
         self.make_tokens(self.count("Rampaging Baloths"), 4, 4, "Beast")
@@ -2558,7 +2575,7 @@ class AzusaGame(BaseGame):
             idx = self.spells_this_turn
             self.spells_this_turn += 1
             n += 1
-            self.creature_spell_cast(ranger.card)
+            self.spell_cast(ranger.card)
             if OPP.countered(self, ranger.card, idx):
                 self.spell_countered(ranger.card)
                 break
@@ -2996,6 +3013,8 @@ class AzusaGame(BaseGame):
         elif card.name == "Bane of Progress":
             self.m["bane_etbs"] += 1            # either rule: the reach
             self.bane_etb(perm)
+        elif card.name == LUMRA:
+            self.lumra_enters()
         elif card.name == "Ka-Zar of the Savage Land":
             # "When Ka-Zar enters, create Zabu, a legendary 2/2 green Cat
             # creature token with 'Landfall -- whenever a land you control
@@ -3054,6 +3073,25 @@ class AzusaGame(BaseGame):
             # one too -- the copy's ETB is the printed card's (queued item 16).
             # Cracked in `precombat_step`. §0z101.
             self.make_lander()
+
+    def lumra_enters(self):
+        """LUMRA, BELLOW OF THE WOODS (candidate, §0z388; Scryfall
+        2026-12-26): "When Lumra enters, mill four cards. Then return all land
+        cards from your graveyard to the battlefield tapped." The lands
+        enter as ONE event, so every one of them sees each land's landfall
+        (`wave_enter`'s rule); none is a land drop. Her */* is
+        DYNAMIC_PT_LANDS; reach and vigilance are generated."""
+        for _ in range(min(4, len(self.library))):
+            self.graveyard.append(self.library.pop())
+            self.m["lumra_milled"] += 1
+        lands = [c for c in self.graveyard if c.is_land]
+        for c in lands:
+            remove_card(self.graveyard, c)
+        for c in lands:
+            self.make_permanent(c, tapped=True)
+        self.m["lumra_lands"] += len(lands)
+        for c in lands:
+            self.land_entered(c, played=False)
 
     def bane_etb(self, perm) -> int:
         """BANE OF PROGRESS (Scryfall, 2026-11-25): "When this creature
@@ -3941,6 +3979,8 @@ class AzusaGame(BaseGame):
         if (card.name == "Kozilek, Butcher of Truth"
                 and self.cfg.get("kozilek_cast_draw", True)):
             return 4                 # "When you cast this spell, draw four"
+        if card.name == LUMRA:
+            return 4                 # milled, not drawn: the same cards gone
         if card.script == "momentous_fall":
             if self.cfg.get("momentous_biggest", True):
                 victim = self.momentous_victim()
@@ -4111,7 +4151,7 @@ class AzusaGame(BaseGame):
                     self.pay_from(ccost, units, pay)
                     idx = self.spells_this_turn
                     self.spells_this_turn += 1
-                    self.creature_spell_cast(self.commander)
+                    self.spell_cast(self.commander)
                     if OPP.countered(self, self.commander, idx):
                         self.commander_countered()
                         continue
@@ -4267,6 +4307,7 @@ class AzusaGame(BaseGame):
                 remove_card(self.hand, card)
                 idx = self.spells_this_turn
                 self.spells_this_turn += 1
+                self.spell_cast(card)
                 if OPP.countered(self, card, idx):
                     self.spell_countered(card)
                     continue
@@ -4282,6 +4323,7 @@ class AzusaGame(BaseGame):
                 remove_card(self.hand, card)
                 idx = self.spells_this_turn
                 self.spells_this_turn += 1
+                self.spell_cast(card)
                 if OPP.countered(self, card, idx):
                     self.spell_countered(card)
                     continue
@@ -4315,8 +4357,7 @@ class AzusaGame(BaseGame):
                 # countered before the drops never resolves, and its leg
                 # still differs.
                 self.m["journey_cast"] += 1
-            if card.is_creature:
-                self.creature_spell_cast(card)
+            self.spell_cast(card)
             if OPP.countered(self, card, idx):
                 self.spell_countered(card)
                 continue
@@ -4359,6 +4400,26 @@ class AzusaGame(BaseGame):
             lands = sum(1 for c in self.library if c.is_land)
             return lambda x: x <= max(card.x_pips, lands)
         return None
+
+    def spell_cast(self, card):
+        """You cast a spell, any spell, from any of the four places this
+        engine casts one; before the counterspell check, as a cast trigger is.
+
+        PRIMEVAL BOUNTY (candidate, §0z388; Scryfall 2026-12-26): "Whenever
+        you cast a creature spell, create a 3/3 green Beast creature token.
+        Whenever you cast a noncreature spell, put three +1/+1 counters on
+        target creature you control." The target is `counter_target`'s."""
+        if card.is_creature:
+            self.creature_spell_cast(card)
+        for _ in range(self.count(BOUNTY)):
+            if card.is_creature:
+                self.make_tokens(1, 3, 3, "Beast")
+                self.m["bounty_beasts"] += 1
+                continue
+            t = self.counter_target()
+            if t is not None:
+                t.counters = min(COUNTER_CAP, t.counters + 3)
+                self.m["bounty_counters"] += 3
 
     def creature_spell_cast(self, card):
         """A creature SPELL was just cast (§0z101). Called from the two places

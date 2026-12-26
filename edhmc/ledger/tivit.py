@@ -393,6 +393,38 @@ PROPOSED: list[Proposal] = [
         triage='LIVE',
         prepared='tests/test_portal_slot.py',
     ),
+    # THE CARD SCREEN'S LEADERS, 2026-12-26 (§0z387, §0z388). Oracle text from
+    # api.scryfall.com the same day.
+    Proposal(
+        deck='tivit', card='Alela, Artful Provocateur', cost='{1}{W}{U}{B}',
+        identity='BUW', type_line='Legendary Creature — Faerie Warlock',
+        oracle='Flying, deathtouch, lifelink\nOther creatures you control with flying get +1/+0.\nWhenever you cast an artifact or enchantment spell, create a 1/1 blue Faerie creature token with flying.',
+        verified='2026-12-26',
+        rationale='A flier for every artifact or enchantment spell, each a 2/1, in a list of artifacts and will-of-the-council enchantments; flying, deathtouch and lifelink on her own body.',
+        implement='DONE 2026-12-26. `tivit.on_cast` (`alela_faeries`), her +1/+0 in `power_of`.',
+        triage='LIVE',
+        prepared='tests/test_screen_leaders.py',
+    ),
+    Proposal(
+        deck='tivit', card='Teysa, Opulent Oligarch', cost='{1}{W}{B}',
+        identity='BW', type_line='Legendary Creature — Human Advisor',
+        oracle='Deathtouch\nAt the beginning of your end step, investigate for each opponent who lost life this turn.\nWhenever a Clue you control is put into a graveyard from the battlefield, create a 1/1 white and black Spirit creature token with flying. This ability triggers only once each turn.',
+        verified='2026-12-26',
+        rationale='The votes make Clues and the pod loses life every turn: up to three Clues an end step, and a flier the first time one is used each turn.',
+        implement='DONE 2026-12-26. `teysa_end`, `teysa_clue_died` from every path a Clue leaves by; `teysa_clues`, `teysa_spirits`.',
+        triage='LIVE',
+        prepared='tests/test_screen_leaders.py',
+    ),
+    Proposal(
+        deck='tivit', card='Ethereal Investigator', cost='{3}{U}',
+        identity='U', type_line='Creature — Spirit',
+        oracle='Flying\nWhen this creature enters, investigate X times, where X is the number of opponents you have. (To investigate, create a Clue token. It\'s an artifact with "{2}, Sacrifice this token: Draw a card.")\nWhenever you draw your second card each turn, create a 1/1 white Spirit creature token with flying.',
+        verified='2026-12-26',
+        rationale="Three artifacts on entering, and a flier for the second card drawn in any turn, which a Clue makes on the pod's turns too.",
+        implement='DONE 2026-12-26. `investigator_enters`, `investigator_drawn` (counted whether or not it is out); `investigator_clues`, `investigator_spirits`.',
+        triage='LIVE',
+        prepared='tests/test_screen_leaders.py',
+    ),
 ]
 
 
@@ -415,4 +447,6 @@ CATALOG = (tivit_v1, {
     # COERCIVE PORTAL'S SLOT, 2026-12-25 (§0z381).
     "Tataru Taru": tivit_v1.TATARU_TARU,
     "Stridehangar Automaton": tivit_v1.STRIDEHANGAR_AUTOMATON,
-    "Mister Fantastic, Reed Richards": tivit_v1.MISTER_FANTASTIC})
+    "Mister Fantastic, Reed Richards": tivit_v1.MISTER_FANTASTIC,
+    # The card screen's leaders, 2026-12-26 (§0z388).
+    **{c.name: c for c in tivit_v1.SCREEN_CANDIDATES}})

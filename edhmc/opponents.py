@@ -5568,6 +5568,17 @@ def damage_single(g, n, target=None) -> float:
     return dealt
 
 
+def loses_the_game(g, o) -> bool:
+    """An effect says opponent `o` loses the game (104.3e; Angel of Destiny,
+    §0z388): no damage and no life lost, so nothing that reads either sees
+    it. Leaves as any eliminated player does. False if it was already out."""
+    if not o.alive:
+        return False
+    o.life = 0.0
+    _check_eliminations(g)
+    return True
+
+
 def left_the_game(g, o) -> None:
     """800.4a, once no combat is counting bodies (`at_once`)."""
     if getattr(g, "deaths_waiting", None) is not None:
@@ -5681,6 +5692,9 @@ def _attack_groups(g, attackers, scale=1.0, bonus=0.0):
         plan[-1][2] = n
 
     groups = [[opp, pool[lo:hi]] for opp, lo, hi in plan]
+    send = getattr(g, "aim_attackers", None)
+    if send is not None:                        # §0z388: an engine's own aim
+        groups = send(groups, alive)
     if cmdr is not None:
         mine = next((grp for grp in groups if grp[0] is aim), None)
         if mine is None:
@@ -5782,6 +5796,7 @@ def combat_damage(g, attackers: list, scale: float = 1.0,
     `experiment.METRICS` has always been the any-cause one.
     """
     record_dealt(g, attackers)            # what lifelink reads (§0z309)
+    g.attacked, g.combat_losses = [], []  # §0z388, filled below
     if not attackers:
         return 0.0
 
@@ -5799,6 +5814,14 @@ def combat_damage(g, attackers: list, scale: float = 1.0,
         if group:
             flash_in(g, opp, ambush=True)   # §0z343: attackers are declared
 
+    # WHO ATTACKED WHICH PLAYER, and what each lost to whom (§0z388): the
+    # facts "each player this creature attacked this turn" and "deals combat
+    # damage to a player" read. An attacker sent at a planeswalker attacked no
+    # player.
+    g.attacked = [(opp, [p for p in group if id(opp) not in at_walker
+                         or id(p) not in at_walker[id(opp)][1]])
+                  for opp, group in groups]
+    # `combat_losses` takes (opp, the life it lost, who connected).
     before_alive = len(living(g))
     effective, raw = 0.0, 0.0
     losses = []
@@ -5852,6 +5875,7 @@ def combat_damage(g, attackers: list, scale: float = 1.0,
         raw += dealt
         opp.life -= dealt
         losses.append((opp, dealt))
+        g.combat_losses.append((opp, dealt, through))
     # Combat damage is simultaneous: everything lands, then deaths are checked.
     _check_eliminations(g)
     lost_life(g, losses)                  # §0z90

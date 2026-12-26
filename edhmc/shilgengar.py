@@ -176,6 +176,12 @@ CREATURE_ETB_KNOBS = {"Massacre Wurm": "wurm_etb_returns",
                       "Twilight Shepherd": "shepherd_etb_returns"}
 
 
+# The card screen's leaders (candidates, §0z388).
+DESTINY = "Angel of Destiny"
+INVENTION = "Angel of Invention"
+LINVALA = "Linvala, the Preserver"
+
+
 def check_etb_return_knobs(knobs=None, run_by=None) -> None:
     """§0q: ETB_RETURN_KNOBS is a hand-kept name set, so it is checked
     against what the census derives -- every name must be an ETB answer,
@@ -244,6 +250,7 @@ class ShilgengarGame(BaseGame):
         self.blood_bats = {}         # §0z229: id -> the Blood that is a Bat, held
         self.life_gained_this_turn = 0.0     # Resplendent Angel / Speaker
         self.died_this_turn = 0              # diagnostics only
+        self.destiny_marks = []              # (Angel of Destiny, whom she attacked)
         self.marble_diamond_played = set()   # ids already handled as tapped
         # Cards carrying a finality counter, by id(). A set of Card objects
         # would be wrong twice over: Card is an unfrozen dataclass and so
@@ -335,6 +342,7 @@ class ShilgengarGame(BaseGame):
             if self.has("Lyra Dawnbringer") and self.is_angel(perm) \
                     and perm.card.name != "Lyra Dawnbringer":
                 p += 1
+        p += self.invention_anthem(perm)
         if self.has("Righteous Valkyrie") and self._life_threshold():
             p += 2
         return p
@@ -350,6 +358,12 @@ class ShilgengarGame(BaseGame):
             return OPP.NO_SHIFT
         self.m["norn_static_reads"] += 1       # the reach
         return (-2, -2)
+
+    def invention_anthem(self, perm) -> int:
+        """ANGEL OF INVENTION (candidate, §0z388): "Other creatures you
+        control get +1/+1." The commander too; not itself."""
+        return (self.count(INVENTION) - (perm.card.name == INVENTION)
+                if self.has(INVENTION) else 0)
 
     def pumped(self, perm) -> int:
         """§0z261: Resplendent Angel's "+2/+2 and lifelink until end of
@@ -375,6 +389,7 @@ class ShilgengarGame(BaseGame):
             if self.has("Lyra Dawnbringer") and self.is_angel(perm) \
                     and perm.card.name != "Lyra Dawnbringer":
                 t += 1
+        t += self.invention_anthem(perm)
         if self.has("Righteous Valkyrie") and self._life_threshold():
             t += 2
         return t
@@ -1387,6 +1402,7 @@ class ShilgengarGame(BaseGame):
         # deck's whole ablation table and diffing it byte for byte, not
         # argued -- but the interleaved form is the shape that crashed the
         # Azusa engine's Genesis Wave on 2026-09-07.
+        entered = []
         for card in pool:
             remove_card(self.graveyard, card)
         for card in pool:
@@ -1397,6 +1413,9 @@ class ShilgengarGame(BaseGame):
             self.m["finality_marked"] += 1
             if self.is_angel(perm):
                 self.angel_entered(perm)
+            entered.append(perm)
+        for perm in entered:                     # §0z388: all are in by now
+            self.screen_etb(perm)
         self.m["shilgengar_ults"] += 1
         self.m["shilgengar_reanimated"] += len(pool)
 
@@ -1515,7 +1534,106 @@ class ShilgengarGame(BaseGame):
         self.m["agadeem_x"] += x
         self.m["agadeem_returned"] += len(picks)
 
+    def screen_etb(self, perm) -> None:
+        """The candidates' "when this creature enters" (§0z388), here because
+        every path a creature enters by calls `creature_entered`: the cast,
+        the ultimate, Emeria, Priest, Sun Titan (603.6a).
+
+        ANGEL OF INVENTION, fabricate 2: "put two +1/+1 counters on it or
+        create two 1/1 colorless Servo artifact creature tokens." A POLICY,
+        `invention_servos` (True): the Servos, 2/2s under her own anthem and
+        Shilgengar's fodder; False is the counters.
+        LINVALA, THE PRESERVER: "if an opponent has more life than you, you
+        gain 5 life" and "if an opponent controls more creatures than you,
+        create a 3/3 white Angel creature token with flying." Two triggers,
+        each condition read as it resolves."""
+        if perm.card.name == INVENTION:
+            if not self.cfg.get("invention_servos", True):
+                perm.counters += 2
+                return
+            for _ in range(2):
+                self.make_creature_token(Card(
+                    name="Servo token", power=1, toughness=1,
+                    types=frozenset({"Artifact", "Creature"})))
+                self.m["invention_servos"] += 1
+        elif perm.card.name == LINVALA:
+            foes = OPP.living(self)
+            if any(o.life > self.your_life for o in foes):
+                self.m["linvala_gains"] += 1
+                self.gain_life(5)
+            mine = sum(1 for p in self.board if p.card.is_creature)
+            if any(o.creatures + o.goaded_birds > mine for o in foes):
+                self.m["linvala_angels"] += 1
+                self.angel_entered(self.make_permanent(
+                    Card(name="Angel token", types=frozenset({"Creature"}),
+                         power=3, toughness=3, flying=True,
+                         tags=frozenset({"angel"})),
+                    sick=True, is_token=True))
+
+    def destiny_live(self, perm) -> bool:
+        """Would she end a player this turn? 15 over the starting life, her
+        own hit's gain counted (double strike, both ways)."""
+        return (self.your_life + 2 * self.power_of(perm)
+                >= self.cfg.get("starting_life", 40) + 15)
+
+    def aim_attackers(self, groups, alive):
+        """ANGEL OF DESTINY, WHERE THE PILOT SENDS HER (`destiny_aim`, a
+        policy): "each player this creature ATTACKED this turn loses the
+        game", so once the life is there (`destiny_live`) she attacks the
+        player the damage is furthest from killing, the one with the most
+        life. She need not connect. Otherwise the damage plan has her."""
+        if not self.has(DESTINY) or not self.cfg.get("destiny_aim", True):
+            return groups
+        far = max(alive, key=lambda o: o.life)
+        hers = [p for _o, grp in groups for p in grp
+                if p.card.name == DESTINY and self.destiny_live(p)]
+        if not hers:
+            return groups
+        ids = {id(p) for p in hers}
+        out = [[o, [p for p in grp if id(p) not in ids]] for o, grp in groups]
+        mine = next((grp for grp in out if grp[0] is far), None)
+        if mine is None:
+            out.append([far, hers])
+        else:
+            mine[1] = mine[1] + hers
+        return out
+
+    def destiny_damage(self) -> None:
+        """ANGEL OF DESTINY (candidate, §0z388; Scryfall 2026-12-26):
+        "Whenever a creature you control deals combat damage to a player, you
+        and that player each gain that much life." One lifegain event a
+        creature; a player the damage killed is gone and gains nothing. And
+        whom she attacked is remembered for the end step."""
+        self.destiny_marks = [(p, o) for o, grp in self.attacked for p in grp
+                              if p.card.name == DESTINY]
+        if not self.has(DESTINY):
+            return
+        for o, lost, through in self.combat_losses:
+            left = lost
+            for p in through:
+                n = min(left, self.combat_dealt.get(id(p), (p, 0, False))[1])
+                if n <= 0:
+                    continue
+                left -= n
+                self.m["destiny_gains"] += 1
+                self.trigger_gain(n)
+                if o.alive:
+                    o.life += n
+
+    def destiny_end(self) -> None:
+        """"At the beginning of your end step, if you have at least 15 life
+        more than your starting life total, each player this creature
+        attacked this turn loses the game." Hers only while she is here."""
+        marks, self.destiny_marks = self.destiny_marks, []
+        if self.your_life < self.cfg.get("starting_life", 40) + 15:
+            return
+        for perm, o in marks:
+            if any(p is perm for p in self.board) and OPP.loses_the_game(self, o):
+                self.m["destiny_kills"] += 1
+        self.stamp_combat_lethal()
+
     def creature_entered(self, perm):
+        self.screen_etb(perm)
         if self.is_angel(perm) or "cleric" in perm.card.tags:
             self.angel_entered(perm)
 
@@ -1776,6 +1894,7 @@ class ShilgengarGame(BaseGame):
     def end_of_combat(self, attackers, dmg):
         self.record_combat(dmg)
         self.combat_lifelink(attackers)
+        self.destiny_damage()                    # with it, §0z388
         self.stamp_combat_lethal()
         # SELUMA, LIGHT OF AYSEN (§0z74): "Whenever Seluma deals combat damage
         # to a player, return target Angel creature card from your graveyard
@@ -1881,6 +2000,9 @@ class ShilgengarGame(BaseGame):
             self.your_life -= 2
 
     def end_step(self):
+        self.destiny_end()                       # §0z388
+        if self.result is not None:
+            return
         self.avacyn_returns()
         # Resplendent Angel / Speaker of the Heavens both key off "gained 5+
         # life this turn" / "7+ over starting life", checked once here rather

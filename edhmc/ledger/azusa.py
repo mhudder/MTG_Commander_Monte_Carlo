@@ -1658,6 +1658,28 @@ PROPOSED: list[Proposal] = [
         triage='LIVE',
         rejected='MEASURED 2026-11-22 and PROMOTED: the four head-to-heads (one paired run, its slot in each of Ka-Zar, Springheart, Greensleeves and Chocobo) are in SIMULATED (§0z249); every one loses at T20. Closed rather than deleted so the verified oracle text stays where it was written.',
     ),
+    # THE CARD SCREEN'S LEADERS, 2026-12-26 (§0z387, §0z388). Oracle text from
+    # api.scryfall.com the same day.
+    Proposal(
+        deck='azusa', card='Primeval Bounty', cost='{5}{G}',
+        identity='G', type_line='Enchantment',
+        oracle='Whenever you cast a creature spell, create a 3/3 green Beast creature token.\nWhenever you cast a noncreature spell, put three +1/+1 counters on target creature you control.\nLandfall — Whenever a land you control enters, you gain 3 life.',
+        verified='2026-12-26',
+        rationale='Every spell and every land does something: a 3/3, three counters or 3 life, in a deck that plays several lands a turn.',
+        implement='DONE 2026-12-26. `AzusaGame.spell_cast` from every cast site (`bounty_beasts`, `bounty_counters`) and `_landfall_payoffs` (`bounty_life`).',
+        triage='LIVE',
+        prepared='tests/test_screen_leaders.py',
+    ),
+    Proposal(
+        deck='azusa', card='Lumra, Bellow of the Woods', cost='{4}{G}{G}',
+        identity='G', type_line='Legendary Creature — Elemental Bear',
+        oracle="Reach, vigilance\nLumra's power and toughness are each equal to the number of lands you control.\nWhen Lumra enters, mill four cards. Then return all land cards from your graveyard to the battlefield tapped.",
+        verified='2026-12-26',
+        rationale='The owner asked (2026-12-26). Fetches, Strip Mine and four milled cards come back as landfall, all at once.',
+        implement='DONE 2026-12-26. `lumra_enters`, one event for every land; her size is DYNAMIC_PT_LANDS; `lumra_milled`, `lumra_lands`.',
+        triage='LIVE',
+        prepared='tests/test_screen_leaders.py',
+    ),
 ]
 
 
@@ -1721,4 +1743,6 @@ CATALOG = (azusa_v1, {
     # LAND CANDIDATES, 2026-10-06 (§0z113).
     **{c.name: c for c in azusa_v1.LAND_CANDIDATES},
     # STAR TREK, 2026-10-23 (the owner's set review).
-    "Captain Pike, Fullness of Time": azusa_v1.CAPTAIN_PIKE})
+    "Captain Pike, Fullness of Time": azusa_v1.CAPTAIN_PIKE,
+    # The card screen's leaders, 2026-12-26 (§0z388).
+    **{c.name: c for c in azusa_v1.SCREEN_CANDIDATES}})

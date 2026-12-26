@@ -396,3 +396,18 @@ DALEK_SQUADRON = C("Dalek Squadron", "Artifact/Creature",
 BATCH_2026_10_10 = (HERBIE_LOVABLE_ROBOT, THE_SWARMWEAVER,
                     WICKERFOLK_INDOMITABLE, FIRE_NAVY_TREBUCHET,
                     DALEK_SQUADRON)
+
+
+# THE CARD SCREEN'S LEADERS, 2026-12-26 (§0z387, §0z388). Oracle text from
+# api.scryfall.com that day, verbatim on the Proposals in
+# edhmc/ledger/rendmaw.py. Read by NAME in edhmc/rendmaw.py. The Liege's
+# {B/G}{B/G}{B/G} is the convention for a hybrid pip: the printed cost and one
+# "hybrid" mode for each other way to pay.
+POISON_TIP_ARCHER = C("Poison-Tip Archer", "Creature",
+                      {"gen": 2, "B": 1, "G": 1}, 2, 3, priority=7, threat=6.0)
+CREAKWOOD_LIEGE = C("Creakwood Liege", "Creature", {"gen": 1, "B": 3}, 2, 2,
+                    priority=7, threat=7.0,
+                    alt_costs=(({"gen": 1, "B": 2, "G": 1}, "hybrid"),
+                               ({"gen": 1, "B": 1, "G": 2}, "hybrid"),
+                               ({"gen": 1, "G": 3}, "hybrid")))
+SCREEN_CANDIDATES = (POISON_TIP_ARCHER, CREAKWOOD_LIEGE)

@@ -440,6 +440,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z385](#0z385) | MEASURED / OPEN | **EDHREC's combos against every list, and new cards for Mr. House**: five cheap drains are +7 points; no House combo piece is worth a slot; azusa, shilgengar and rendmaw each miss a loop, the largest +0.3 points |
 | [0z386](#0z386) | DONE | **Mr. House's five drains committed, and two loops of creatures played**: House +7.5 points at T20; Twilight Shepherd persists again once Giada's counters cancel the -1/-1; both loops are inside their bars |
 | [0z387](#0z387) | OPEN | **140 new cards screened on prototypes, nothing swapped**: every deck has one worth +0.013 to +0.040 at T20 on fresh seeds, Shilgengar's Angel of Destiny the largest; forced draw and mill lose games |
+| [0z388](#0z388) | OPEN | **The card screen's eighteen leaders, built and pinned; the real swaps are running**: no list changed; the owner chooses once the numbers are in |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -32027,3 +32028,34 @@ share one slot's worth of mana.
   against that list; the choice stays the owner's.
 
 The recommended first swaps are `docs/QUEUE.md`'s item 70.
+
+<a id="0z388"></a>
+
+## 0z388. OPEN -- The card screen's eighteen leaders, built properly
+
+2026-12-26. The owner, on §0z387: "Go ahead and add doubling season and limra to the tests", happy to
+have Flux Channeler retested, a card may be in two decks, and "I'm hesitant to remove Abundance since
+it can combo with a few other cards. All the rest are good." So eighteen cards are candidates now:
+Scryfall's text on a `Proposal` each, code in the engines, `tests/test_screen_leaders.py` (29 cases,
+17 mutations). **No list changed.** Smothering Tithe, Scythecat Cub and Ocelot Pride are not measured
+again: the owner knows they are useful.
+
+What the engines gained, and the policies, said out loud:
+
+- **Angel of Destiny is by the text now** (§0z387's prototype flattered her). `combat_damage` leaves two
+  facts, `g.attacked` (who attacked which player) and `g.combat_losses`; "each player this creature
+  attacked this turn" reads the first. `destiny_aim` (on): once your life would end a player she
+  attacks the one with the most, since she need not connect.
+- `invention_servos` (on): fabricate makes two Servos rather than two counters.
+- `calamity_stop` (7): Dance with Calamity exiles while the total is 7 or less; past 13 it casts
+  nothing. Not cast into the last `capstone_min_library` cards.
+- **Doubling Season doubles the counter a Saga enters with (714.3a, a replacement effect) and the one
+  Dathon's {2} puts, not the precombat main phase's (714.3c, a turn-based action).**
+  `sagas.effect_counters` says which. The pilot looks two chapters ahead with it out.
+- Creakwood Liege reads each creature's colours; a token's are `rendmaw.TOKEN_COLOURS`, and a test
+  reads every maker for one that is missing.
+- **Impulsivity is a floor**: encore and the opponents' graveyards are not modelled.
+- Adeline's Humans are aimed by the combat split, not one at each player: a slight ceiling.
+
+**Nothing in play moved**: 2,000 games of each of the eight lists (`build_pending`, T20 with the T10
+snapshot) at `3aa6ede` and here agree on every output key.

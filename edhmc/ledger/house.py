@@ -75,7 +75,20 @@ WITHDRAWN: list[Change] = []
 SIMULATED: list[Simulated] = []
 
 
-PROPOSED: list[Proposal] = []
+PROPOSED: list[Proposal] = [
+    # THE CARD SCREEN'S LEADERS, 2026-12-26 (§0z387, §0z388). Oracle text from
+    # api.scryfall.com the same day.
+    Proposal(
+        deck='house', card='Adeline, Resplendent Cathar', cost='{1}{W}{W}',
+        identity='W', type_line='Legendary Creature — Human Knight',
+        oracle="Vigilance\nAdeline's power is equal to the number of creatures you control.\nWhenever you attack, for each opponent, create a 1/1 white Human creature token that's tapped and attacking that player or a planeswalker they control.",
+        verified='2026-12-26',
+        rationale="Three attacking 1/1s every combat, each a token for Mirkwood Bats, Impact Tremors and Nadier's Nightblade, and a body as big as the board.",
+        implement="DONE 2026-12-26. `HouseGame.base_pt`, `attack_triggers`; `adeline_humans`. Which player each Human hits is the combat split's.",
+        triage='LIVE',
+        prepared='tests/test_screen_leaders.py',
+    ),
+]
 
 
-CATALOG = (house_v1, {})
+CATALOG = (house_v1, {c.name: c for c in house_v1.SCREEN_CANDIDATES})

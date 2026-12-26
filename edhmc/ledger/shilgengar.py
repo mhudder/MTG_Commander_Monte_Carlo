@@ -244,6 +244,38 @@ PROPOSED: list[Proposal] = [
         triage='LIVE',
         rejected='MEASURED 2026-10-23 and PROMOTED: the Candidate in MEASURED carries the number (§0z159). Closed rather than deleted so the verified oracle text stays where it was written.',
     ),
+    # THE CARD SCREEN'S LEADERS, 2026-12-26 (§0z387, §0z388). Oracle text from
+    # api.scryfall.com the same day.
+    Proposal(
+        deck='shilgengar', card='Angel of Destiny', cost='{3}{W}{W}',
+        identity='W', type_line='Creature — Angel Cleric',
+        oracle='Flying, double strike\nWhenever a creature you control deals combat damage to a player, you and that player each gain that much life.\nAt the beginning of your end step, if you have at least 15 life more than your starting life total, each player this creature attacked this turn loses the game.',
+        verified='2026-12-26',
+        rationale='The deck gains life in bunches and wins by it: every point of combat damage is a life, and at 55 life every player she attacked loses.',
+        implement='DONE 2026-12-26. `Game.destiny_damage`, `destiny_end`, on two shared facts `opponents.combat_damage` now leaves (`attacked`, `combat_losses`); where she attacks once the life is there is a policy, `destiny_aim`; `destiny_gains`, `destiny_kills`.',
+        triage='LIVE',
+        prepared='tests/test_screen_leaders.py',
+    ),
+    Proposal(
+        deck='shilgengar', card='Angel of Invention', cost='{3}{W}{W}',
+        identity='W', type_line='Creature — Angel',
+        oracle='Flying, vigilance, lifelink\nFabricate 2 (When this creature enters, put two +1/+1 counters on it or create two 1/1 colorless Servo artifact creature tokens.)\nOther creatures you control get +1/+1.',
+        verified='2026-12-26',
+        rationale='An anthem for a deck of tokens and Angels, and two bodies for Shilgengar to eat.',
+        implement='DONE 2026-12-26. `invention_anthem` in `power_of`/`toughness_of`; fabricate in `screen_etb`, the Servos by policy (`invention_servos`); `invention_servos` counts them.',
+        triage='LIVE',
+        prepared='tests/test_screen_leaders.py',
+    ),
+    Proposal(
+        deck='shilgengar', card='Linvala, the Preserver', cost='{4}{W}{W}',
+        identity='W', type_line='Legendary Creature — Angel',
+        oracle='Flying\nWhen Linvala enters, if an opponent has more life than you, you gain 5 life.\nWhen Linvala enters, if an opponent controls more creatures than you, create a 3/3 white Angel creature token with flying.',
+        verified='2026-12-26',
+        rationale='A 5/5 flier that brings a 3/3 flier and 5 life when behind, twice off a reanimation or the ultimate.',
+        implement='DONE 2026-12-26. `screen_etb`: two triggers, each condition read as it resolves; `linvala_gains`, `linvala_angels`.',
+        triage='LIVE',
+        prepared='tests/test_screen_leaders.py',
+    ),
 ]
 
 
@@ -264,4 +296,6 @@ CATALOG = (shilgengar_v1, {
     "Scoured Barrens": shilgengar_v1.SCOURED_BARRENS,
     "Ancient Tomb": shilgengar_v1.ANCIENT_TOMB,
     # REALITY FRACTURE COMMANDER, 2026-10-23 (the owner's set review).
-    "Avacyn, Angel of Horror": shilgengar_v1.AVACYN_ANGEL_OF_HORROR})
+    "Avacyn, Angel of Horror": shilgengar_v1.AVACYN_ANGEL_OF_HORROR,
+    # The card screen's leaders, 2026-12-26 (§0z388).
+    **{c.name: c for c in shilgengar_v1.SCREEN_CANDIDATES}})

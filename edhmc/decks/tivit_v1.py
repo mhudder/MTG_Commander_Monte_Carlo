@@ -30,7 +30,7 @@ from edhmc.decks._evasion import FLYING, INDESTRUCTIBLE
 
 def C(name, types, cost=None, p=0, t=0, script=None, priority=0.0, tags=(),
       threat=0.0, mana=None, treasures=0, x_pips=0, haste=False,
-      land_face=()):
+      land_face=(), lifelink=False):
     """mana: (amount, "WUBC") if the permanent taps for mana.
     tags: "vote" marks a card that CASTS a vote — the Dashboard category and
     the engine's vote hook agree on that set."""
@@ -39,6 +39,7 @@ def C(name, types, cost=None, p=0, t=0, script=None, priority=0.0, tags=(),
                 power=p, toughness=t, script=script, priority=priority,
                 threat=threat, tags=frozenset(tags), mana_ability=ma,
                 treasures=treasures, x_pips=x_pips, haste=haste,
+                lifelink=lifelink,
                 land_face=land_face, flying=name in FLYING,
                 indestructible=name in INDESTRUCTIBLE)
 
@@ -434,3 +435,27 @@ MISTER_FANTASTIC = C("Mister Fantastic, Reed Richards", "Creature",
                      {"gen": 3, "U": 1}, 2, 4, priority=8.5, threat=6.5)
 PORTAL_SLOT_CANDIDATES = (TATARU_TARU, STRIDEHANGAR_AUTOMATON,
                           MISTER_FANTASTIC)
+
+# ---------------------------------------------------------------------------
+# THE CARD SCREEN'S LEADERS, 2026-12-26 (§0z387, §0z388). Oracle text from
+# api.scryfall.com that day, verbatim on the Proposals in
+# edhmc/ledger/tivit.py; the triggers are `tivit.on_cast`, `teysa_*` and
+# `investigator_*`.
+# "Flying, deathtouch, lifelink / Other creatures you control with flying get
+# +1/+0. / Whenever you cast an artifact or enchantment spell, create a 1/1
+# blue Faerie creature token with flying."
+ALELA = C("Alela, Artful Provocateur", "Creature",
+          {"gen": 1, "W": 1, "U": 1, "B": 1}, 2, 3, priority=8, threat=7.0,
+          lifelink=True)
+# "Deathtouch / At the beginning of your end step, investigate for each
+# opponent who lost life this turn. / Whenever a Clue you control is put into a
+# graveyard from the battlefield, create a 1/1 white and black Spirit creature
+# token with flying. This ability triggers only once each turn."
+TEYSA = C("Teysa, Opulent Oligarch", "Creature", {"gen": 1, "W": 1, "B": 1},
+          2, 3, priority=7, threat=6.0)
+# "Flying / When this creature enters, investigate X times, where X is the
+# number of opponents you have. / Whenever you draw your second card each turn,
+# create a 1/1 white Spirit creature token with flying."
+ETHEREAL_INVESTIGATOR = C("Ethereal Investigator", "Creature",
+                          {"gen": 3, "U": 1}, 2, 3, priority=7, threat=6.0)
+SCREEN_CANDIDATES = (ALELA, TEYSA, ETHEREAL_INVESTIGATOR)

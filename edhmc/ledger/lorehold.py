@@ -1001,6 +1001,38 @@ PROPOSED: list[Proposal] = [
                    "NOT RECOMMENDED. Classify SCRIPTED at staging."),
         triage="LIVE",
     ),
+    # THE CARD SCREEN'S LEADERS, 2026-12-26 (§0z387, §0z388). Oracle text from
+    # api.scryfall.com the same day.
+    Proposal(
+        deck='lorehold', card='Dance with Calamity', cost='{7}{R}',
+        identity='R', type_line='Sorcery',
+        oracle='Shuffle your library. As many times as you choose, you may exile the top card of your library. If the total mana value of the cards exiled this way is 13 or less, you may cast any number of spells from among those cards without paying their mana costs.',
+        verified='2026-12-26',
+        rationale='A miracle for two that casts several free spells from a deck of seven- and eight-drops.',
+        implement='DONE 2026-12-26. `dance_with_calamity`; where to stop is a policy, `calamity_stop` (7); `calamity_exiled`, `calamity_casts`, `calamity_busts`.',
+        triage='LIVE',
+        prepared='tests/test_screen_leaders.py',
+    ),
+    Proposal(
+        deck='lorehold', card='Impulsivity', cost='{6}{R}',
+        identity='R', type_line='Creature — Elemental Incarnation',
+        oracle='When this creature enters, you may cast target instant or sorcery card from a graveyard without paying its mana cost. If that spell would be put into a graveyard, exile it instead.\nEncore {7}{R}{R} ({7}{R}{R}, Exile this card from your graveyard: For each opponent, create a token copy that attacks that opponent this turn if able. They gain haste. Sacrifice them at the beginning of the next end step. Activate only as a sorcery.)',
+        verified='2026-12-26',
+        rationale='A 7/5 that recasts the best instant or sorcery in the graveyard, free.',
+        implement="DONE 2026-12-26. `impulsivity_enters` (The Dawning Archaic's pick and cast); `impulsivity_casts`. NOT: encore, or an opponent's graveyard (a floor).",
+        triage='LIVE',
+        prepared='tests/test_screen_leaders.py',
+    ),
+    Proposal(
+        deck='lorehold', card='Increasing Devotion', cost='{3}{W}{W}',
+        identity='W', type_line='Sorcery',
+        oracle='Create five 1/1 white Human creature tokens. If this spell was cast from a graveyard, create ten of those tokens instead.\nFlashback {7}{W}{W} (You may cast this card from your graveyard for its flashback cost. Then exile it.)',
+        verified='2026-12-26',
+        rationale="Five bodies for a miracle's {2} and ten more from the graveyard, which the deck's rummages fill.",
+        implement='DONE 2026-12-26. Its `devotion` script; flashback {7}{W}{W} is generated; `cast_from_yard` says when a spell was cast from a graveyard; `devotion_humans`.',
+        triage='LIVE',
+        prepared='tests/test_screen_leaders.py',
+    ),
 ]
 
 
@@ -1038,4 +1070,6 @@ CATALOG = (lorehold_v17, {
     # STAR TREK COMMANDER, 2026-10-23 (the owner's set review).
     "Join the Collective": lorehold_v17.JOIN_THE_COLLECTIVE,
     # The owner's proposal, 2026-12-23 (§0z364).
-    "Timesifter": lorehold_v17.TIMESIFTER})
+    "Timesifter": lorehold_v17.TIMESIFTER,
+    # The card screen's leaders, 2026-12-26 (§0z388).
+    **{c.name: c for c in lorehold_v17.SCREEN_CANDIDATES}})

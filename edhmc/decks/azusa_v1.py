@@ -894,6 +894,23 @@ PERILOUS_FORAYS = C("Perilous Forays", "Enchantment", {"gen": 3, "G": 2}, priori
 HEXHAVEN_CANDIDATES = (HEXHAVEN_INVIGORATOR,)
 
 
+# ---------------------------------------------------------------------------
+# THE CARD SCREEN'S LEADERS, 2026-12-26 (§0z387, §0z388). Oracle text from
+# api.scryfall.com that day, verbatim on the Proposals in
+# edhmc/ledger/azusa.py.
+# "Whenever you cast a creature spell, create a 3/3 green Beast creature
+# token. / Whenever you cast a noncreature spell, put three +1/+1 counters on
+# target creature you control. / Landfall -- ... you gain 3 life."
+PRIMEVAL_BOUNTY = C("Primeval Bounty", "Enchantment", {"gen": 5, "G": 1},
+                    priority=8.0, threat=7.0)
+# "Reach, vigilance / Lumra's power and toughness are each equal to the number
+# of lands you control. / When Lumra enters, mill four cards. Then return all
+# land cards from your graveyard to the battlefield tapped."
+LUMRA = C("Lumra, Bellow of the Woods", "Creature", {"gen": 4, "G": 2}, 0, 0,
+          priority=8.5, threat=7.5)
+SCREEN_CANDIDATES = (PRIMEVAL_BOUNTY, LUMRA)
+
+
 def _check_inline_copies():
     """The list's committed batch-6 cards and the catalog's constants are ONE
     card written twice each (the list cannot reference a constant defined

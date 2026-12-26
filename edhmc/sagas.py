@@ -102,27 +102,45 @@ def sagas(g) -> list:
     return [p for p in g.board if id(p) in g.lore and is_saga(p.card)]
 
 
+def effect_counters(g, k: int) -> int:
+    """`k` counters an EFFECT would put on a permanent of yours, after any
+    replacement (Doubling Season, §0z388): the engine's `effect_counters`.
+    Entering with a lore counter is one (714.3a: an intrinsic ability, a
+    replacement effect); the precombat main phase's counter is a turn-based
+    action (714.3c), and is not."""
+    hook = getattr(g, "effect_counters", None)
+    return k if hook is None else hook(k)
+
+
 def enter(g, perm, chosen: int | None = None) -> None:
     """714.3a / 714.3b: the Saga enters with its lore counters, and the
     chapters they cross trigger. `chosen` is read ahead's number; without
     read ahead it is ignored and the Saga enters with one."""
     n = 1
     only = None
-    if read_ahead(perm.card) and chosen is not None:
+    ahead = read_ahead(perm.card) and chosen is not None
+    if ahead:
         n = max(1, min(int(chosen), final_chapter(perm.card)))
+    n = effect_counters(g, n)
+    if ahead:
         only = n                      # 702.155a: skipped chapters don't trigger
     g.lore[id(perm)] = 0
     g.m["sagas_entered"] += 1
-    put_lore(g, perm, n, only=only)
+    put_lore(g, perm, n, only=only, replaced=True)
 
 
-def put_lore(g, perm, k: int = 1, only: int | None = None) -> None:
+def put_lore(g, perm, k: int = 1, only: int | None = None,
+             replaced: bool = False) -> None:
     """Put `k` lore counters on a Saga you control (714.2b): each chapter
     crossed triggers, lowest first, then 714.4 is checked once they have
     all resolved. `only` restricts the triggers to one chapter (read ahead).
+    `replaced`: the number is final -- a turn-based action's, or `enter`'s,
+    which has asked `effect_counters` already.
     """
     if k <= 0 or id(perm) not in g.lore or not on_battlefield(g, perm):
         return
+    if not replaced:
+        k = effect_counters(g, k)
     before = g.lore[id(perm)]
     after = before + k
     g.lore[id(perm)] = after
@@ -179,7 +197,7 @@ def precombat_main(g) -> None:
         if g.result is not None:
             return
         if on_battlefield(g, perm) and id(perm) in g.lore:
-            put_lore(g, perm, 1)
+            put_lore(g, perm, 1, replaced=True)     # turn-based (714.3c)
 
 
 def check_chapters(table: dict, names) -> None:

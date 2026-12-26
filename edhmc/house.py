@@ -98,6 +98,8 @@ SQUIRREL = tok("Squirrel token", 1, 1)
 STORM_CROW = tok("Storm Crow", 1, 2, flying=True)
 FAERIE_DRAGON = tok("Faerie Dragon token", 1, 1, flying=True)
 SHAPESHIFTER = tok("Shapeshifter token", 3, 2)
+HUMAN = tok("Human token", 1, 1)
+ADELINE = "Adeline, Resplendent Cathar"
 
 # Talismans that hurt on a coloured tap, beside engine.PAIN_ON_COLOURED_TAP's
 # Talisman of Conviction (shared). Charged here, in this engine's payment, so
@@ -202,6 +204,13 @@ class HouseGame(SagaGame):
         return dealt
 
     # -- tokens --------------------------------------------------------------
+
+    def base_pt(self, perm):
+        if perm.card.name == ADELINE:
+            # "Adeline's power is equal to the number of creatures you
+            # control." (candidate, §0z388) Herself included.
+            return len(self.creatures()), perm.card.toughness
+        return super().base_pt(perm)
 
     def doublings(self):
         return self.count("Anointed Procession") + self.count(
@@ -809,6 +818,15 @@ class HouseGame(SagaGame):
         attacking (Delina's copies)."""
         extra = []
         foes = len(OPP.living(self))
+        for _ in range(self.count(ADELINE) if attackers else 0):
+            # ADELINE (candidate, §0z388): "Whenever you attack, for each
+            # opponent, create a 1/1 white Human creature token that's tapped
+            # and attacking that player" -- she need not attack. Which player
+            # each hits is the combat split's, not one each: rendmaw's
+            # myriad caveat (a slight ceiling).
+            made = self.tokens(HUMAN, foes, tapped=True)
+            self.m["adeline_humans"] += len(made)
+            extra += made
         for p in list(attackers):
             name = p.card.name
             if name == "Hoarding Ogre":

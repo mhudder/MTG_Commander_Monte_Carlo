@@ -1709,6 +1709,7 @@ class BaseGame:
     craterhoof_reaches = None         # (perm): Craterhoof's pump reaches it
     planned_attackers = None          # (): your attack, before the hold-back
     known_win = None                  # a card whose next resolution wins, which the pod has seen: known_win_share and countered read it (§0z62)
+    aim_attackers = None              # (groups, defenders): move an attacker between the planned [[defender, attackers], ...]; returns the groups and writes nothing, for the pilot's preview reads it too (_attack_groups, §0z388)
     combat_hits = None                # set to [] before combat_damage: it fills with the attackers that CONNECTED (§0z74); combat_damage_step does
     #   paying, responding, gaining
     response_pay = None               # (cost, dry, now): pay from mana held up through the pod's turn; dry asks only, now asks about your main phase (§0z134). Without it, no responses, silently
@@ -1723,6 +1724,7 @@ class BaseGame:
     #   the shared rules modules: sagas.py (CR 714), dice.py (CR 706)
     on_land_given = None              # (perm): a land an opponent's card gave you, on the battlefield (pod_gifts, §0z368)
     on_lore_put = None                # (perm, n): lore counters added
+    effect_counters = None            # (n) -> n: what an EFFECT's n become
     on_final_chapter = None           # (perm): the last chapter resolved
     on_dice_rolled = None             # (results): every roll's triggers
     die_gates = None                  # (): the results this engine nudges toward

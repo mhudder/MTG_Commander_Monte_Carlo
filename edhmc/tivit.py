@@ -106,6 +106,9 @@ class TivitGame(BaseGame):
         self.cyberdrive_turn = -1       # turn Cyberdrive Awakener entered
         self.tokens_at_start = {}       # §0z273: the piles as the turn began
         self.animated = {}              # id -> (Permanent, pile) (§0z273)
+        self.lost_life_now = {}         # id -> the opponents that lost life this turn (§0z388)
+        self.teysa_turn = None          # the turn Teysa's Clue trigger was used
+        self.drawn_turn = (None, 0)     # (turn, your cards drawn in it)
         self.tataru_turn = None         # the turn Tataru last triggered (§0z381)
         # §0z274: Havengul Laboratory's transform.
         self.clues_sacrificed_turn = 0  # since your untap
@@ -261,12 +264,15 @@ class TivitGame(BaseGame):
         n = sum(self.tokens.values())
         if n <= 0:
             return 0
+        clues = self.tokens["Clue"]
         for k in self.tokens:
             self.tokens[k] = 0
         self.treasures_tapped = self.powerstones_tapped = 0
         token_left_drain(self, n)
         if to_graveyard:
             _artifacts_left(self, n)
+            if clues:
+                teysa_clue_died(self)
         return n
 
     def on_pod_permanent_died(self, o, p):
@@ -287,18 +293,28 @@ class TivitGame(BaseGame):
         doubled draws can deck you, and `drew_from_empty` charges it (§0z42);
         the OPTIONAL draws ask `spock_draw_safe` first. `spock_text=False`
         is the 2/4 blank."""
+        before = self.m["cards_drawn"]
         if self.cfg.get("spock_text", True) and self.has(SPOCK):
-            before = self.m["cards_drawn"]
             super().draw(2 * int(n))
             self.m["spock_extra_draws"] += max(
                 0, self.m["cards_drawn"] - before - int(n))
-            return
-        super().draw(n)
+        else:
+            super().draw(n)
+        investigator_drawn(self, self.m["cards_drawn"] - before)
+
+    def on_opponent_lost_life(self, o, loss):
+        """Who lost life this turn, for Teysa (§0z388)."""
+        self.lost_life_now[id(o)] = o
 
     def power_of(self, perm):
         if perm.card.name == self.URZA_CONSTRUCT:
             return perm.card.power + perm.counters + self.artifact_count()
         if perm.card.name == THOPTER and self.has(STRIDEHANGAR):
+            return perm.card.power + perm.counters + 1
+        # ALELA (candidate, §0z388): "Other creatures you control with flying
+        # get +1/+0." Read now, so Cyberdrive's grant counts.
+        if (self.has(ALELA) and perm.card.name != ALELA
+                and OPP.flying_of(self, perm)):
             return perm.card.power + perm.counters + 1
         return perm.card.power + perm.counters
 
@@ -427,6 +443,7 @@ class TivitGame(BaseGame):
     def turn_begin(self, extra=False):
         if extra:
             self.m["extra_turns_taken"] += 1
+        self.lost_life_now = {}
         super().turn_begin(extra)
 
     def after_untap(self):
@@ -715,6 +732,76 @@ def tataru_enters(g) -> None:
 
 FANTASTIC = "Mister Fantastic, Reed Richards"
 
+# The card screen's leaders (candidates, §0z388; Scryfall 2026-12-26).
+ALELA = "Alela, Artful Provocateur"
+TEYSA = "Teysa, Opulent Oligarch"
+INVESTIGATOR = "Ethereal Investigator"
+
+
+def on_cast(g, card) -> None:
+    """Your cast triggers that make a creature, before the counterspell check:
+    a countered spell was still cast.
+
+    SAI, MASTER THOPTERIST: "Whenever you cast an ARTIFACT SPELL, create a 1/1
+    colorless Thopter artifact creature token with flying." (It sat after the
+    check until §0z388, under a comment saying it did not.)
+    ALELA, ARTFUL PROVOCATEUR (candidate): "Whenever you cast an artifact or
+    enchantment spell, create a 1/1 blue Faerie creature token with flying." """
+    if "Artifact" in card.types and g.has("Sai, Master Thopterist"):
+        g.make_tokens(1, 1, 1, "Thopter", artifact=True, flying=True)
+        g.m["sai_thopters"] += 1
+    if card.types & {"Artifact", "Enchantment"} and g.has(ALELA):
+        g.make_tokens(1, 1, 1, "Faerie", flying=True)
+        g.m["alela_faeries"] += 1
+
+
+def teysa_end(g) -> None:
+    """TEYSA, OPULENT OLIGARCH (candidate): "At the beginning of your end
+    step, investigate for each opponent who lost life this turn." One
+    investigation each, so one creation each; a player who has left the game
+    is no opponent."""
+    if g.has(TEYSA):
+        for o in OPP.living(g):
+            if id(o) in g.lost_life_now and g.result is None:
+                g.m["teysa_clues"] += 1
+                make_token(g, "Clue", 1)
+
+
+def teysa_clue_died(g) -> None:
+    """"Whenever a Clue you control is put into a graveyard from the
+    battlefield, create a 1/1 white and black Spirit creature token with
+    flying. This ability triggers only once each turn." """
+    if not g.has(TEYSA) or g.result is not None:
+        return
+    key = kambal_turn_key(g)
+    if g.teysa_turn == key:
+        g.m["teysa_once"] += 1
+        return
+    g.teysa_turn = key
+    g.m["teysa_spirits"] += 1
+    g.make_tokens(1, 1, 1, "Spirit", flying=True)
+
+
+def investigator_enters(g) -> None:
+    """ETHEREAL INVESTIGATOR (candidate): "When this creature enters,
+    investigate X times, where X is the number of opponents you have." """
+    for _ in OPP.living(g):
+        g.m["investigator_clues"] += 1
+        make_token(g, "Clue", 1)
+
+
+def investigator_drawn(g, n) -> None:
+    """"Whenever you draw your second card each turn, create a 1/1 white
+    Spirit creature token with flying." EACH turn, the pod's too, and the
+    first card counts though it came before she did -- so the count is kept
+    whether or not she is here."""
+    key = kambal_turn_key(g)
+    was = g.drawn_turn[1] if g.drawn_turn[0] == key else 0
+    g.drawn_turn = (key, was + n)
+    if was < 2 <= was + n and g.has(INVESTIGATOR) and g.result is None:
+        g.m["investigator_spirits"] += 1
+        g.make_tokens(1, 1, 1, "Spirit", flying=True)
+
 
 def on_pod_creature_deaths(g, o, n):
     """REVEL IN RICHES (verified 2026-10-13): "Whenever a creature an
@@ -833,6 +920,8 @@ def sacrifice_tokens(g, kind, n, tapped_first=True) -> int:
     artifact_left_drain(g, n)
     if g.result == "win":
         g.m["win_route"] = ROUTE_DRAIN
+    if kind == "Clue":
+        teysa_clue_died(g)
     return n
 
 
@@ -1718,6 +1807,7 @@ def main_phase(g):
         remove_card(g.hand, card)
         idx = g.spells_this_turn
         g.spells_this_turn += 1
+        on_cast(g, card)
         if OPP.countered(g, card, idx):
             g.spell_countered(card)      # §0z328: the watch counters it lacked
             # Displacer Kitten's trigger is on CAST (§0z151): a countered
@@ -1730,13 +1820,6 @@ def main_phase(g):
                     return
             continue
         g.m["spells_cast"] += 1
-        # SAI, MASTER THOPTERIST: "Whenever you cast an ARTIFACT SPELL, create
-        # a 1/1 colorless Thopter artifact creature token with flying."
-        # Hooked on the CAST, not the resolution, so a countered artifact
-        # spell still makes the Thopter -- which is what the card says.
-        if "Artifact" in card.types and g.has("Sai, Master Thopterist"):
-            g.make_tokens(1, 1, 1, "Thopter", artifact=True, flying=True)
-            g.m["sai_thopters"] += 1
         if card.name in g.cfg.get("watch", ()):
             g.m["cast_test_card"] = 1
             g.m["test_card_turn"] = min(g.m["test_card_turn"], g.turn)
@@ -2287,6 +2370,8 @@ def run_etb(g, perm):
         perm.counters += 3          # fabricate 3, taken as counters
     elif perm.card.name == TATARU:
         tataru_enters(g)
+    elif perm.card.name == INVESTIGATOR:
+        investigator_enters(g)
     elif perm.card.name == "Memnarch, the Warden":
         # MEMNARCH, THE WARDEN (Reality Fracture, preview text 2026-09-21):
         # "{10} 8/9 Legendary Artifact Creature. Indestructible. When Memnarch
@@ -2488,6 +2573,7 @@ def _artifacts_left(g, n) -> None:
 
 def end_step(g):
     """End-step blinks. Each is a fresh Tivit ETB, so a fresh dilemma."""
+    teysa_end(g)                             # §0z388
     # §0z274: Havengul Laboratory's "at the beginning of your end step, if
     # you sacrificed three or more Clues this turn" -- read as the step
     # begins, before anything in it sacrifices more (the Journal).
