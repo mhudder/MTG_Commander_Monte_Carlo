@@ -44,7 +44,7 @@ from edhmc.engine import Permanent, Card
 from edhmc.experiment import DEFAULT_CFG
 from edhmc.pending import build_pending
 from edhmc.tivit import TivitGame
-from edhmc.decks.tivit_v1 import VENSER_VISIONARY_TRAVELER
+from tests import _pod as P
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -78,9 +78,7 @@ def take(g, name):
             if c.name == name:
                 EN.remove_card(zone, c)
                 return c
-    if name == VENSER_VISIONARY_TRAVELER.name:   # a candidate, not listed
-        return VENSER_VISIONARY_TRAVELER
-    raise LookupError(name)
+    return P.known("tivit")[name]      # a candidate, or cut: its rule stands
 
 
 def put(g, *names):

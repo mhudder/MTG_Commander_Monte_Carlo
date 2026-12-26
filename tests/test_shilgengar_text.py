@@ -58,6 +58,7 @@ from edhmc.engine import Permanent
 from edhmc.experiment import DEFAULT_CFG
 from edhmc.pending import build_pending
 from edhmc.shilgengar import ShilgengarGame
+from tests import _pod as P
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -87,7 +88,7 @@ def take(g, name):
             if c.name == name:
                 EN.remove_card(zone, c)
                 return c
-    raise LookupError(name)
+    return P.known("shilgengar")[name]         # cut, its text still pinned
 
 
 def put(g, *names, sick=False):

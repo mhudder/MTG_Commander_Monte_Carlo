@@ -734,14 +734,10 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     recommended to stay left: **Rendmaw's Scrap Trawler loop** (0.25% of games) and **Azusa's
     Springheart Nantuko + Dryad Arbor** (smaller than the Ranger's).
 
-70. **THE CARD SCREEN'S LEADERS, FOR THE OWNER'S CHOICE (§0z387, §0z388, 2026-12-26).** Eighteen are
-    built, pinned and measured as real swaps, each a Simulated entry; §0z388 has the table. **Left:
-    the owner picks the swaps**, then each is staged and committed and the decks that changed are
-    rebuilt together. The owner knows Smothering Tithe, Scythecat Cub and Ocelot Pride are useful
-    (not built), and **keeps Abundance in Azusa**. Not built, from the screen's leaders: Valkyrie
-    Harbinger, Vein Ripper, Multani, Agate Instigator.
-
-72. **ALL EIGHT TABLES ARE OWED A REBUILD (§0z389, 2026-12-26).** The engine scan moved every
-    baseline. One rebuild, after the owner's choice of swaps (item 70) and any retuning of the
-    casting order, by the parallel-rebuild skill: **the owner's call.** Until then `check_docs` says
+72. **ALL EIGHT TABLES ARE OWED A REBUILD (§0z389, §0z390, 2026-12-26).** The engine scan and sixteen
+    swaps moved every baseline. One rebuild, after the retuning (item 73), by the parallel-rebuild skill: **the owner's call.** Until then `check_docs` says
     SUSPECT for all eight and the rows are the old engine's.
+
+73. **RETUNE HOW THE DECKS ARE PLAYED (§0z391, 2026-12-26, the owner's go-ahead).** The casting order
+    (`tools.tune`), what each search looks for (`run_fetch_fork`) and the pilot's knobs, on the new
+    lists. A change is adopted only on seeds that did not pick it.

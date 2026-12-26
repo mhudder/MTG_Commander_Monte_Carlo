@@ -29,12 +29,13 @@ import edhmc.engine as EN
 import edhmc.rendmaw as RM
 from edhmc.experiment import DEFAULT_CFG
 from edhmc.pending import build_pending
+from tests import _pod as P
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
 CFG = {}
 DECK, CMD = build_pending("rendmaw")
-DRYAD = next(c for c in DECK if c.name == EN.DRYAD)
+DRYAD = P.known("rendmaw")[EN.DRYAD]
 ANY = EN.BASIC_COLOURS
 
 

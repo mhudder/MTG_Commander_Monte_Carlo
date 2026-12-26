@@ -20,6 +20,20 @@ CARD = {c.name: c for c in PD.cards()}
 LIBRARY = 60            # lands: it draws them, plays one a turn, casts nothing
 
 
+def known(deck):
+    """{name: Card} of a deck: its list as staged and as committed, its
+    commander, and every card its module keeps as a constant -- a card that was cut still has its
+    rule in the engine, and a test may still pin it."""
+    from edhmc.engine import Card
+    from edhmc.pending import build_pending
+    from edhmc.registry import DECKS
+    cards, cmd = build_pending(deck)
+    module = DECKS[deck].module
+    out = {v.name: v for v in vars(module).values() if isinstance(v, Card)}
+    out.update((c.name, c) for c in module.build()[0])
+    return {**out, **{c.name: c for c in cards}, cmd.name: cmd}
+
+
 def quiet(g):
     """Every opponent's hand, graveyard, battlefield and command zone emptied,
     its library all Forests. It still takes its turns: it draws a Forest and

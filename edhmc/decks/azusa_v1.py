@@ -155,7 +155,9 @@ ARTIFACTS = [
     C("Horn of Greed", "Artifact", {"gen": 3}, priority=7, threat=5.0),
     C("Crucible of Worlds", "Artifact", {"gen": 3}, priority=6.5, threat=6.0),
     C("Seer's Sundial", "Artifact", {"gen": 4}, priority=6, threat=5.0),
-    C("Storm Cauldron", "Artifact", {"gen": 5}, priority=3, threat=6.5),
+    # In Storm Cauldron's position (2026-12-26).
+    C("Primeval Bounty", "Enchantment", {"gen": 5, "G": 1},
+      priority=8.0, threat=7.0),
     C("Mind's Eye", "Artifact", {"gen": 5}, priority=3, threat=5.5),
     C("Memory Jar", "Artifact", {"gen": 5}, priority=3, threat=5.0),
 ]
@@ -901,8 +903,12 @@ HEXHAVEN_CANDIDATES = (HEXHAVEN_INVIGORATOR,)
 # "Whenever you cast a creature spell, create a 3/3 green Beast creature
 # token. / Whenever you cast a noncreature spell, put three +1/+1 counters on
 # target creature you control. / Landfall -- ... you gain 3 life."
-PRIMEVAL_BOUNTY = C("Primeval Bounty", "Enchantment", {"gen": 5, "G": 1},
-                    priority=8.0, threat=7.0)
+# COMMITTED 2026-12-26, in Storm Cauldron's position: THAT object.
+PRIMEVAL_BOUNTY = next(c for c in ARTIFACTS if c.name == 'Primeval Bounty')
+
+# ---------------------------------------------------------------------------
+# CUT 2026-12-26 (§0z390, the owner), kept as constants for the tests and a way back.
+STORM_CAULDRON = C("Storm Cauldron", "Artifact", {"gen": 5}, priority=3, threat=6.5)
 # "Reach, vigilance / Lumra's power and toughness are each equal to the number
 # of lands you control. / When Lumra enters, mill four cards. Then return all
 # land cards from your graveyard to the battlefield tapped."

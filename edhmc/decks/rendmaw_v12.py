@@ -68,8 +68,9 @@ NONLANDS = [
     C("Ornithopter of Paradise", "Artifact/Creature", {"gen": 2}, 0, 2, priority=7, tags=("ramp",), mana=(1, "BGC")),
     # Taps for one mana of ANY colour, not just colourless.
     C("Twitching Doll", "Artifact/Creature", {"gen": 1, "G": 1}, 2, 2, priority=6, tags=("ramp",), mana=(1, "BGC")),
-    C("Dryad of the Ilysian Grove", "Enchantment/Creature", {"gen": 2, "G": 1}, 2, 4,
-      priority=9, tags=("ramp",), threat=5.5),
+    # In Dryad of the Ilysian Grove's position (2026-12-26).
+    C("Poison-Tip Archer", "Creature",
+      {"gen": 2, "B": 1, "G": 1}, 2, 3, priority=7, threat=6.0),
     C("Sakura-Tribe Elder", "Creature", {"gen": 1, "G": 1}, 1, 1, priority=5, tags=("ramp",)),
     C("Burnished Hart", "Artifact/Creature", {"gen": 3}, 2, 2, priority=5, tags=("ramp",)),
     C("Solemn Simulacrum", "Artifact/Creature", {"gen": 4}, 2, 2, script="draw1", priority=5,
@@ -117,11 +118,12 @@ NONLANDS = [
 
     # --- aristocrats / draw ---
     C("Blood Artist", "Creature", {"gen": 1, "B": 1}, 0, 1, priority=6, threat=5.5),
-    # NOT a creature while devotion to black is under five
-    # (engine.DEVOTION_CONDITIONAL_CREATURES), indestructible (tagged by
-    # tag_flying.py, not by hand), and its card draw is a death TRIGGER rather
-    # than the sac-for-a-card the engine used to give it.
-    C("Erebos, Bleak-Hearted", "Enchantment/Creature", {"gen": 3, "B": 1}, 5, 6, priority=6, threat=6.0),
+    # In Erebos, Bleak-Hearted's position (2026-12-26).
+    C("Creakwood Liege", "Creature", {"gen": 1, "B": 3}, 2, 2,
+      priority=7, threat=7.0,
+      alt_costs=(({"gen": 1, "B": 2, "G": 1}, "hybrid"),
+                 ({"gen": 1, "B": 1, "G": 2}, "hybrid"),
+                 ({"gen": 1, "G": 3}, "hybrid"))),
     C("The Meathook Massacre", "Enchantment", {"gen": 2, "B": 2}, priority=4, threat=6.5,
       x_pips=2),
     C("Midnight Reaper", "Creature", {"gen": 2, "B": 1}, 3, 2, priority=5, threat=4.5),
@@ -403,11 +405,18 @@ BATCH_2026_10_10 = (HERBIE_LOVABLE_ROBOT, THE_SWARMWEAVER,
 # edhmc/ledger/rendmaw.py. Read by NAME in edhmc/rendmaw.py. The Liege's
 # {B/G}{B/G}{B/G} is the convention for a hybrid pip: the printed cost and one
 # "hybrid" mode for each other way to pay.
-POISON_TIP_ARCHER = C("Poison-Tip Archer", "Creature",
-                      {"gen": 2, "B": 1, "G": 1}, 2, 3, priority=7, threat=6.0)
-CREAKWOOD_LIEGE = C("Creakwood Liege", "Creature", {"gen": 1, "B": 3}, 2, 2,
-                    priority=7, threat=7.0,
-                    alt_costs=(({"gen": 1, "B": 2, "G": 1}, "hybrid"),
-                               ({"gen": 1, "B": 1, "G": 2}, "hybrid"),
-                               ({"gen": 1, "G": 3}, "hybrid")))
+# COMMITTED 2026-12-26, in Dryad of the Ilysian Grove's position: THAT object.
+POISON_TIP_ARCHER = next(c for c in NONLANDS if c.name == 'Poison-Tip Archer')
+# COMMITTED 2026-12-26, in Erebos, Bleak-Hearted's position: THAT object.
+CREAKWOOD_LIEGE = next(c for c in NONLANDS if c.name == 'Creakwood Liege')
+
+# ---------------------------------------------------------------------------
+# CUT 2026-12-26 (§0z390, the owner), kept as constants for the tests and a way back.
+# NOT a creature while devotion to black is under five
+# (engine.DEVOTION_CONDITIONAL_CREATURES), indestructible (tagged by
+# tag_flying.py, not by hand), and its card draw is a death TRIGGER rather
+# than the sac-for-a-card the engine used to give it.
+EREBOS = C("Erebos, Bleak-Hearted", "Enchantment/Creature", {"gen": 3, "B": 1}, 5, 6, priority=6, threat=6.0)
+DRYAD_OF_THE_ILYSIAN_GROVE = C("Dryad of the Ilysian Grove", "Enchantment/Creature", {"gen": 2, "G": 1}, 2, 4,
+                               priority=9, tags=("ramp",), threat=5.5)
 SCREEN_CANDIDATES = (POISON_TIP_ARCHER, CREAKWOOD_LIEGE)

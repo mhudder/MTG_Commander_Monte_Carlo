@@ -1248,7 +1248,6 @@ def remove_threat_piece(g, o, k, fate="exile") -> None:
 # at cast, each for its stated reason; they stay blind under `pod_threats`.
 ANSWER_NOT_MODELLED = {
     "Bow of Nylea": "an activated mode, and only fliers",
-    "Erebos, Bleak-Hearted": "an activated -2/-1, a sacrifice each",
     "Grist, the Hunger Tide": "a loyalty ability",
     "Umezawa's Jitte": "counters spent one at a time",
     "Selesnya Eulogist": "exiles a creature CARD from a graveyard",

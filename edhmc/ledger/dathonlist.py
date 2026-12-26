@@ -167,6 +167,31 @@ COMMITTED: list[Change] = [
             "The list has no .xlsx: two legs."
         ),
     ),
+    # §0z390: the owner took sixteen of §0z388's eighteen.
+    Change(
+        deck='dathonlist', remove="Enchantress's Presence", add='Summon: Fat Chocobo',
+        staged="2026-12-26",
+        rationale="A Saga creature for the commander's {2}, its tokens and counters doubled by the deck.",
+        evidence="IN CONTEXT, N=5,000 paired, seeds 700000.., python 3.13: the deck's whole package +0.0614 +-0.0102 (significant) at T10 and +0.0422 +-0.0109 (significant) at T20; this swap, the others made: +0.0162 +-0.0071 (significant) at T10 and +0.0116 +-0.0076 (significant) at T20. results/screen_swaps_20261226.txt.",
+        notes="COMMITTED 2026-12-26 BY THE OWNER (\"Yes, swap out all 16 cards\"; "
+              "§0z390), in the cut card's own slot. First measured in §0z388"
+              ", on the engine before the scan (§0z389)."),
+    Change(
+        deck='dathonlist', remove='Rydia, Summoner of Mist', add='Flux Channeler',
+        staged="2026-12-26",
+        rationale='Every noncreature spell proliferates, so every Saga gains a chapter.',
+        evidence="IN CONTEXT, N=5,000 paired, seeds 700000.., python 3.13: the deck's whole package +0.0614 +-0.0102 (significant) at T10 and +0.0422 +-0.0109 (significant) at T20; this swap, the others made: +0.0196 +-0.0070 (significant) at T10 and +0.0102 +-0.0071 (significant) at T20. results/screen_swaps_20261226.txt.",
+        notes="COMMITTED 2026-12-26 BY THE OWNER (\"Yes, swap out all 16 cards\"; "
+              "§0z390), in the cut card's own slot. First measured in §0z388"
+              ", on the engine before the scan (§0z389)."),
+    Change(
+        deck='dathonlist', remove='Pia, Aether Ascetic', add='The Hunger Tide Rises',
+        staged="2026-12-26",
+        rationale='A cheap Saga that makes a body each chapter.',
+        evidence="IN CONTEXT, N=5,000 paired, seeds 700000.., python 3.13: the deck's whole package +0.0614 +-0.0102 (significant) at T10 and +0.0422 +-0.0109 (significant) at T20; this swap, the others made: +0.0166 +-0.0071 (significant) at T10 and +0.0170 +-0.0075 (significant) at T20. results/screen_swaps_20261226.txt.",
+        notes="COMMITTED 2026-12-26 BY THE OWNER (\"Yes, swap out all 16 cards\"; "
+              "§0z390), in the cut card's own slot. First measured in §0z388"
+              ", on the engine before the scan (§0z389)."),
 ]
 
 
@@ -185,25 +210,7 @@ SIMULATED: list[Simulated] = [
         deck='dathonlist', remove="Enchantress's Presence", add='Doubling Season',
         measured='2026-12-26', source='results/screen_leaders_20261226.txt',
         result="REAL SWAP -Enchantress's Presence +Doubling Season, IN CONTEXT (build_pending), N=15,000 paired, seeds 400000..414999, T10 read off the T20 game, python 3.13.18: +0.0311 +-0.0041 (significant) at T10 and +0.0206 +-0.0045 (significant) at T20.",
-        notes="§0z388, on seeds the screen (§0z387) never saw. With the deck's other leaders (all four; out: Enchantress's Presence, Rydia, Summoner of Mist, Pia, Aether Ascetic, Eidolon of Blossoms): +0.0864 +-0.0064 at T10 and +0.0581 +-0.0069 at T20. NOT STAGED: the owner's call.",
-    ),
-    Simulated(
-        deck='dathonlist', remove="Enchantress's Presence", add='Summon: Fat Chocobo',
-        measured='2026-12-26', source='results/screen_leaders_20261226.txt',
-        result="REAL SWAP -Enchantress's Presence +Summon: Fat Chocobo, IN CONTEXT (build_pending), N=15,000 paired, seeds 400000..414999, T10 read off the T20 game, python 3.13.18: +0.0271 +-0.0041 (significant) at T10 and +0.0217 +-0.0045 (significant) at T20.",
-        notes="§0z388, on seeds the screen (§0z387) never saw. With the deck's other leaders (all four; out: Enchantress's Presence, Rydia, Summoner of Mist, Pia, Aether Ascetic, Eidolon of Blossoms): +0.0864 +-0.0064 at T10 and +0.0581 +-0.0069 at T20. NOT STAGED: the owner's call.",
-    ),
-    Simulated(
-        deck='dathonlist', remove="Enchantress's Presence", add='The Hunger Tide Rises',
-        measured='2026-12-26', source='results/screen_leaders_20261226.txt',
-        result="REAL SWAP -Enchantress's Presence +The Hunger Tide Rises, IN CONTEXT (build_pending), N=15,000 paired, seeds 400000..414999, T10 read off the T20 game, python 3.13.18: +0.0236 +-0.0038 (significant) at T10 and +0.0195 +-0.0043 (significant) at T20.",
-        notes="§0z388, on seeds the screen (§0z387) never saw. With the deck's other leaders (all four; out: Enchantress's Presence, Rydia, Summoner of Mist, Pia, Aether Ascetic, Eidolon of Blossoms): +0.0864 +-0.0064 at T10 and +0.0581 +-0.0069 at T20. NOT STAGED: the owner's call.",
-    ),
-    Simulated(
-        deck='dathonlist', remove="Enchantress's Presence", add='Flux Channeler',
-        measured='2026-12-26', source='results/screen_leaders_20261226.txt',
-        result="REAL SWAP -Enchantress's Presence +Flux Channeler, IN CONTEXT (build_pending), N=15,000 paired, seeds 400000..414999, T10 read off the T20 game, python 3.13.18: +0.0307 +-0.0041 (significant) at T10 and +0.0198 +-0.0045 (significant) at T20.",
-        notes="§0z388, on seeds the screen (§0z387) never saw. With the deck's other leaders (all four; out: Enchantress's Presence, Rydia, Summoner of Mist, Pia, Aether Ascetic, Eidolon of Blossoms): +0.0864 +-0.0064 at T10 and +0.0581 +-0.0069 at T20. NOT STAGED: the owner's call.",
+        notes="§0z388, on seeds the screen (§0z387) never saw. With the deck's other leaders (all four; out: Enchantress's Presence, Rydia, Summoner of Mist, Pia, Aether Ascetic, Eidolon of Blossoms): +0.0864 +-0.0064 at T10 and +0.0581 +-0.0069 at T20. NOT STAGED: the owner does not own it (2026-12-26).",
     ),
     Simulated(
         deck="dathonlist", remove="Sylvan Library", add='Thought Vessel',

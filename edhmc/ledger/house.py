@@ -60,6 +60,15 @@ COMMITTED: list[Change] = [
         staged="2026-12-26",
         rationale="1 to each opponent for every Treasure and every Robot.",
         evidence=_PACKAGE, notes=_NOTES, cut_unmeasured=_REMOVAL),
+    # §0z390: the owner took sixteen of §0z388's eighteen.
+    Change(
+        deck='house', remove='Wyll, Blade of Frontiers', add='Adeline, Resplendent Cathar',
+        staged="2026-12-26",
+        rationale='A Human attacking each opponent, every turn.',
+        evidence="IN CONTEXT, N=5,000 paired, seeds 700000.., python 3.13: the deck's whole package +0.0108 +-0.0051 (significant) at T10 and +0.0070 +-0.0057 (significant) at T20. results/screen_swaps_20261226.txt.",
+        notes="COMMITTED 2026-12-26 BY THE OWNER (\"Yes, swap out all 16 cards\"; "
+              "§0z390), in the cut card's own slot. First measured in §0z388"
+              ", on the engine before the scan (§0z389)."),
 ]
 
 
@@ -73,12 +82,6 @@ WITHDRAWN: list[Change] = []
 
 
 SIMULATED: list[Simulated] = [
-    Simulated(
-        deck='house', remove='Wyll, Blade of Frontiers', add='Adeline, Resplendent Cathar',
-        measured='2026-12-26', source='results/screen_leaders_20261226.txt',
-        result='REAL SWAP -Wyll, Blade of Frontiers +Adeline, Resplendent Cathar, IN CONTEXT (build_pending), N=15,000 paired, seeds 400000..414999, T10 read off the T20 game, python 3.13.18: +0.0115 +-0.0027 (significant) at T10 and +0.0099 +-0.0031 (significant) at T20.',
-        notes="§0z388, on seeds the screen (§0z387) never saw. NOT STAGED: the owner's call.",
-    ),
 ]
 
 

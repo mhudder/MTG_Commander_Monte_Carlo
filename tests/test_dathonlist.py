@@ -54,7 +54,8 @@ CASES, one per clause (oracle text quoted in `edhmc/saga.py`):
   W  Blasphemous Act: {1} less per creature
   X  `chapter_draws` reads the generated text
   Y  Avatar Roku: {8}, a 4/4 flying Dragon
-  AA smoke: 40 games of the list, every counter below fires
+  AA smoke: 40 games of the list (Pia and Rydia, cut in §0z390, in two
+     slots), every counter below fires
 
 THE SIX §0z290 LEFT BLIND (§0z291):
   HX Argothian Enchantress is not the pod's target (hexproof/shroud,
@@ -220,7 +221,7 @@ MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
 CFG = {}
 DECK, CMD = DL.build()
-CARD = {c.name: c for c in DECK}
+CARD = {**P.known("dathonlist"), **{c.name: c for c in DECK}}
 # The cut (§0z296): out of the list, its rule still pinned (Q, O).
 CARD["Mystic Remora"] = DL.MYSTIC_REMORA
 # The cuts of §0z302: out of the list, their rules still pinned (J, HX).
@@ -1076,10 +1077,13 @@ def run_cases():
           (0, 9, 1))
 
     tot = {k: 0 for k in SMOKE}
+    back = {"The Hunger Tide Rises": CARD["Pia, Aether Ascetic"],
+            "Flux Channeler": CARD["Rydia, Summoner of Mist"]}
+    deck = [back.get(c.name, c) for c in DECK]
     for seed in range(5000, 5040):
         # Weaver copies here so its counter is smoked (False is the
         # default since §0z297); a mutation's knob wins.
-        r = SA.simulate(DECK, CMD, dict(DEFAULT_CFG, turns=20, **{
+        r = SA.simulate(deck, CMD, dict(DEFAULT_CFG, turns=20, **{
             "weaver_copies": True, **CFG}), seed)
         for k in SMOKE:
             tot[k] += r[k]

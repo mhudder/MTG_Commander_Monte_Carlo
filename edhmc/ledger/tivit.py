@@ -16,7 +16,37 @@ from edhmc.decks import tivit_v1
 from edhmc.ledger.records import Change, Candidate, Simulated, Proposal
 
 
-COMMITTED: list[Change] = []
+COMMITTED: list[Change] = [
+    # §0z390: the owner took sixteen of §0z388's eighteen.
+    Change(
+        deck='tivit', remove='Lightning Greaves', add='Ethereal Investigator',
+        staged="2026-12-26",
+        rationale="Three Clues entering, and a flier for each second draw, which Tivit's Clues give.",
+        evidence="IN CONTEXT, N=5,000 paired, seeds 700000.., python 3.13: the deck's whole package +0.0026 +-0.0085 at T10 and +0.0146 +-0.0087 (significant) at T20; this swap, the others made: +0.0078 +-0.0051 (significant) at T10 and +0.0074 +-0.0054 (significant) at T20. results/screen_swaps_20261226.txt.",
+        notes="COMMITTED 2026-12-26 BY THE OWNER (\"Yes, swap out all 16 cards\"; "
+              "§0z390), in the cut card's own slot. First measured in §0z388"
+              ", on the engine before the scan (§0z389)."),
+    Change(
+        deck='tivit', remove='Split Decision', add='Teysa, Opulent Oligarch',
+        staged="2026-12-26",
+        rationale='Clues for each opponent who lost life, and a flier when one goes.',
+        evidence="IN CONTEXT, N=5,000 paired, seeds 700000.., python 3.13: the deck's whole package +0.0026 +-0.0085 at T10 and +0.0146 +-0.0087 (significant) at T20; this swap, the others made: +0.0050 +-0.0049 (significant) at T10 and +0.0078 +-0.0049 (significant) at T20. results/screen_swaps_20261226.txt.",
+        notes="COMMITTED 2026-12-26 BY THE OWNER (\"Yes, swap out all 16 cards\"; "
+              "§0z390), in the cut card's own slot. First measured in §0z388"
+              ", on the engine before the scan (§0z389).",
+        cut_unmeasured='PARTLY modelled (its counter half is not)'
+                       '. The owner chose the cut.'),
+    Change(
+        deck='tivit', remove='Disciple of the Vault', add='Alela, Artful Provocateur',
+        staged="2026-12-26",
+        rationale='A flier for every artifact and enchantment cast.',
+        evidence="IN CONTEXT, N=5,000 paired, seeds 700000.., python 3.13: the deck's whole package +0.0026 +-0.0085 at T10 and +0.0146 +-0.0087 (significant) at T20; this swap, the others made: -0.0052 +-0.0056 at T10 and +0.0008 +-0.0055 at T20. results/screen_swaps_20261226.txt.",
+        notes="COMMITTED 2026-12-26 BY THE OWNER (\"Yes, swap out all 16 cards\"; "
+              "§0z390), in the cut card's own slot. First measured in §0z388"
+              ", on the engine before the scan (§0z389).",
+        cut_unmeasured='PARTLY modelled'
+                       '. The owner chose the cut.'),
+]
 
 
 MEASURED: list[Candidate] = [
@@ -219,24 +249,6 @@ WITHDRAWN: list[Change] = [
 
 
 SIMULATED: list[Simulated] = [
-    Simulated(
-        deck='tivit', remove='Lightning Greaves', add='Alela, Artful Provocateur',
-        measured='2026-12-26', source='results/screen_leaders_20261226.txt',
-        result='REAL SWAP -Lightning Greaves +Alela, Artful Provocateur, IN CONTEXT (build_pending), N=15,000 paired, seeds 400000..414999, T10 read off the T20 game, python 3.13.18: -0.0030 +-0.0031 (inside its bar) at T10 and +0.0085 +-0.0032 (significant) at T20.',
-        notes="§0z388, on seeds the screen (§0z387) never saw. With the deck's other leaders (all three; out: Lightning Greaves, Split Decision, Disciple of the Vault): -0.0007 +-0.0050 at T10 and +0.0192 +-0.0050 at T20. NOT STAGED: the owner's call.",
-    ),
-    Simulated(
-        deck='tivit', remove='Lightning Greaves', add='Teysa, Opulent Oligarch',
-        measured='2026-12-26', source='results/screen_leaders_20261226.txt',
-        result='REAL SWAP -Lightning Greaves +Teysa, Opulent Oligarch, IN CONTEXT (build_pending), N=15,000 paired, seeds 400000..414999, T10 read off the T20 game, python 3.13.18: +0.0053 +-0.0030 (significant) at T10 and +0.0113 +-0.0031 (significant) at T20.',
-        notes="§0z388, on seeds the screen (§0z387) never saw. With the deck's other leaders (all three; out: Lightning Greaves, Split Decision, Disciple of the Vault): -0.0007 +-0.0050 at T10 and +0.0192 +-0.0050 at T20. NOT STAGED: the owner's call.",
-    ),
-    Simulated(
-        deck='tivit', remove='Lightning Greaves', add='Ethereal Investigator',
-        measured='2026-12-26', source='results/screen_leaders_20261226.txt',
-        result='REAL SWAP -Lightning Greaves +Ethereal Investigator, IN CONTEXT (build_pending), N=15,000 paired, seeds 400000..414999, T10 read off the T20 game, python 3.13.18: +0.0060 +-0.0030 (significant) at T10 and +0.0119 +-0.0031 (significant) at T20.',
-        notes="§0z388, on seeds the screen (§0z387) never saw. With the deck's other leaders (all three; out: Lightning Greaves, Split Decision, Disciple of the Vault): -0.0007 +-0.0050 at T10 and +0.0192 +-0.0050 at T20. NOT STAGED: the owner's call.",
-    ),
     Simulated(
         deck='tivit', remove='Coercive Portal', add='Stridehangar Automaton',
         measured='2026-12-25', source='results/portal_slot_20261225.txt',

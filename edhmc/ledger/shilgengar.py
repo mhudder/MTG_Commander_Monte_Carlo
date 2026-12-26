@@ -37,6 +37,33 @@ COMMITTED: list[Change] = [
             "if a word has changed, BEFORE this is committed."),
         reverified="RE-MEASURED 2026-12-20 AT 6aa41e3 (on today's engine: item 50's pod mana and item 53's gate, the Karlov review §0z323, the engine refactor §0z328-§0z336), in context, N=15,000 paired, python 3.13.18: +0.0067 +-0.0018 at T10, +0.0131 +-0.0033 at T20 -- significant at both; the staging stands. results/restage_20261220.txt. " + "RE-MEASURED 2026-11-17 AT 5a00891 (§0z226 cycling, §0z227-§0z232 the card work), in context, N=15,000 paired, python 3.11.18, run from a worktree: +0.0059 +-0.0015 at T10, +0.0148 +-0.0033 at T20 -- significant at both; the staging stands. results/restage_20261117.txt. " + "RE-MEASURED 2026-11-16 ON ITEM 45'S POD (§0z222: route-aware kills, walkers attacked, held answers, incidental_rate 1.94), in context, N=15,000 paired, python 3.11.17: +0.0058 +-0.0015 at T10, +0.0135 +-0.0032 at T20 -- significant at both; the staging stands. results/restage_20261116.txt. " + "RE-MEASURED 2026-11-15 ON THE FLIPPED POD (item 44, §0z204; queue item 48, §0z219: attackers die, you block, the pod re-fitted), in context, N=15,000 paired, python 3.11.17: +0.0054 +-0.0014 at T10, +0.0117 +-0.0034 at T20 -- significant at both; the staging stands. results/restage_20261115.txt. " + "RE-MEASURED 2026-11-07 ON THE POD'S ROUND AS SEAT TURNS (§0z179), in context, N=15,000 paired, python 3.13.16: +0.0038 +-0.0013 at T10, +0.0090 +-0.0032 at T20 -- significant at both; the staging stands. results/restage_20261107_pod.txt. " + "RE-MEASURED 2026-11-04 ON THE CLEANUP STEP (§0z171), the karoo guard (§0z172) and Necropotence's Tower target (§0z173), in context, N=15,000 paired, python 3.13.16: +0.0043 +-0.0013 at T10, +0.0096 +-0.0032 at T20. Significant at both; the staging stands. results/restage_20261104.txt. " + "RE-MEASURED 2026-10-15 ON POD_V4 (§0z140, queue item 26), in context, N=15,000 paired, python 3.13: +0.0042 +-0.0012 at T10, +0.0094 +-0.0032 at T20. Significant at both; the staging stands. The pod alone moved it -0.0001 +-0.0012 at T10 and -0.0052 +-0.0041 at T20 (POD_PRE_V4 at the same commit: +0.0043 / +0.0146). results/restage_item26_20261015.txt (§0z143)." + 'RE-MEASURED 2026-10-07 on the §0z118 engine (bd9e7ae, python 3.13), in context, N=15,000 paired: +0.0029 +-0.0009 at T10, +0.0141 +-0.0028 at T20. Significant at both; the staging stands. results/restage_20261007.txt. ' + "RE-MEASURED 2026-09-29 on the engine after §0z75-§0z80 (death look-back, finality, lifegain routing, Goldspan's target Treasure), N=15,000 paired, in context: +0.0026 +-0.0008 at T10, +0.0124 +-0.0028 at T20. Within its bar of the last measurement; the staging stands. results/restage_20260929.txt (§0z81).",
     ),
+    # §0z390: the owner took sixteen of §0z388's eighteen.
+    Change(
+        deck='shilgengar', remove='Dark Prophecy', add='Angel of Destiny',
+        staged="2026-12-26",
+        rationale='The deck gains life in bunches and wins by it: every point of combat damage is a life, and at 55 life every player she attacked loses.',
+        evidence="IN CONTEXT, N=5,000 paired, seeds 700000.., python 3.13: the deck's whole package +0.0494 +-0.0068 (significant) at T10 and +0.0692 +-0.0091 (significant) at T20; this swap, the others made: +0.0320 +-0.0051 (significant) at T10 and +0.0336 +-0.0057 (significant) at T20. results/screen_swaps_20261226.txt.",
+        notes="COMMITTED 2026-12-26 BY THE OWNER (\"Yes, swap out all 16 cards\"; "
+              "§0z390), in the cut card's own slot. First measured in §0z388"
+              ", on the engine before the scan (§0z389)."),
+    Change(
+        deck='shilgengar', remove='Cartel Aristocrat', add='Angel of Invention',
+        staged="2026-12-26",
+        rationale='A flying lifelinker that makes two bodies and pumps every Angel.',
+        evidence="IN CONTEXT, N=5,000 paired, seeds 700000.., python 3.13: the deck's whole package +0.0494 +-0.0068 (significant) at T10 and +0.0692 +-0.0091 (significant) at T20; this swap, the others made: +0.0070 +-0.0040 (significant) at T10 and +0.0164 +-0.0056 (significant) at T20. results/screen_swaps_20261226.txt.",
+        notes="COMMITTED 2026-12-26 BY THE OWNER (\"Yes, swap out all 16 cards\"; "
+              "§0z390), in the cut card's own slot. First measured in §0z388"
+              ", on the engine before the scan (§0z389).",
+        cut_unmeasured='PARTLY modelled (its protection is not)'
+                       '. The owner chose the cut.'),
+    Change(
+        deck='shilgengar', remove='Bloodghast', add='Linvala, the Preserver',
+        staged="2026-12-26",
+        rationale='One card for the position this deck is often in: behind, she is five life and a second Angel.',
+        evidence="IN CONTEXT, N=5,000 paired, seeds 700000.., python 3.13: the deck's whole package +0.0494 +-0.0068 (significant) at T10 and +0.0692 +-0.0091 (significant) at T20; this swap, the others made: +0.0076 +-0.0034 (significant) at T10 and +0.0150 +-0.0055 (significant) at T20. results/screen_swaps_20261226.txt.",
+        notes="COMMITTED 2026-12-26 BY THE OWNER (\"Yes, swap out all 16 cards\"; "
+              "§0z390), in the cut card's own slot. First measured in §0z388"
+              ", on the engine before the scan (§0z389)."),
 ]
 
 
@@ -133,24 +160,6 @@ WITHDRAWN: list[Change] = []
 
 
 SIMULATED: list[Simulated] = [
-    Simulated(
-        deck='shilgengar', remove='Dark Prophecy', add='Angel of Destiny',
-        measured='2026-12-26', source='results/screen_leaders_20261226.txt',
-        result='REAL SWAP -Dark Prophecy +Angel of Destiny, IN CONTEXT (build_pending), N=15,000 paired, seeds 400000..414999, T10 read off the T20 game, python 3.13.18: +0.0304 +-0.0029 (significant) at T10 and +0.0385 +-0.0036 (significant) at T20.',
-        notes="§0z388, on seeds the screen (§0z387) never saw. With the deck's other leaders (all three; out: Dark Prophecy, Cartel Aristocrat, Bloodghast): +0.0449 +-0.0039 at T10 and +0.0688 +-0.0052 at T20. NOT STAGED: the owner's call.",
-    ),
-    Simulated(
-        deck='shilgengar', remove='Dark Prophecy', add='Angel of Invention',
-        measured='2026-12-26', source='results/screen_leaders_20261226.txt',
-        result='REAL SWAP -Dark Prophecy +Angel of Invention, IN CONTEXT (build_pending), N=15,000 paired, seeds 400000..414999, T10 read off the T20 game, python 3.13.18: +0.0085 +-0.0019 (significant) at T10 and +0.0273 +-0.0034 (significant) at T20.',
-        notes="§0z388, on seeds the screen (§0z387) never saw. With the deck's other leaders (all three; out: Dark Prophecy, Cartel Aristocrat, Bloodghast): +0.0449 +-0.0039 at T10 and +0.0688 +-0.0052 at T20. NOT STAGED: the owner's call.",
-    ),
-    Simulated(
-        deck='shilgengar', remove='Dark Prophecy', add='Linvala, the Preserver',
-        measured='2026-12-26', source='results/screen_leaders_20261226.txt',
-        result='REAL SWAP -Dark Prophecy +Linvala, the Preserver, IN CONTEXT (build_pending), N=15,000 paired, seeds 400000..414999, T10 read off the T20 game, python 3.13.18: +0.0079 +-0.0019 (significant) at T10 and +0.0236 +-0.0032 (significant) at T20.',
-        notes="§0z388, on seeds the screen (§0z387) never saw. With the deck's other leaders (all three; out: Dark Prophecy, Cartel Aristocrat, Bloodghast): +0.0449 +-0.0039 at T10 and +0.0688 +-0.0052 at T20. NOT STAGED: the owner's call.",
-    ),
     Simulated(
         deck='shilgengar', remove='Skullclamp', add='Selenia, the Cursed Heart',
         measured='2026-11-29', source='results/remeasure_simulated_20261129.txt',

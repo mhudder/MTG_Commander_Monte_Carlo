@@ -56,11 +56,12 @@ from edhmc.decks.house_v1 import build, CUT_20261226
 from edhmc.engine import begin_game
 from edhmc.experiment import DEFAULT_CFG
 from edhmc.saga import TREASURE, CLUE, FOOD
+from tests import _pod as P
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
 DECK, CMD = build()
-CARD = {c.name: c for c in list(DECK) + list(CUT_20261226)}
+CARD = {**P.known("house"), **{c.name: c for c in list(DECK) + list(CUT_20261226)}}
 CARD[CMD.name] = CMD
 
 

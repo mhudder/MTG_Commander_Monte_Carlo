@@ -442,6 +442,8 @@ Each row is a headline and its key number, at most 250 characters
 | [0z387](#0z387) | OPEN | **140 new cards screened on prototypes, nothing swapped**: every deck has one worth +0.013 to +0.040 at T20 on fresh seeds, Shilgengar's Angel of Destiny the largest; forced draw and mill lose games |
 | [0z388](#0z388) | MEASURED / OPEN | **The screen's eighteen leaders, built, pinned and measured as real swaps**: every one helps at T20, +0.0085 to +0.0385; packages up to +0.0688 (shilgengar). No list changed: the owner chooses |
 | [0z389](#0z389) | FIXED / REBUILD OWED | **A checker of whole games, and every card read against its text**: 129 impossible states found and closed, about 45 card rules written, `tools.card_db` offline. All eight baselines moved; the tables wait |
+| [0z390](#0z390) | MEASURED / COMMITTED | **The owner took sixteen of the eighteen swaps**: every package still helps on the corrected engine, +0.0070 to +0.0692 at T20. Increasing Devotion and Alela add nothing measurable. Committed on all legs |
+| [0z391](#0z391) | BUILT / OPEN | **How the decks are played, tuned**: `tools.tune` moves every card's casting priority at once; `run_fetch_fork` replays each search with each card it could have found. One place says what a search looks for (`FETCH`) |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -32210,7 +32212,7 @@ the engine's own, in all eight decks. Half or more of the text is read on about 
 best-known nonland cards.
 
 **Checked against §0z387's hand-written prototypes** (round 1, N = 3,000; the screen at 500 played
-games): 76 cards of seven decks, correlation inside a deck **+0.66**, and in five of the seven decks all
+games): 76 cards of seven decks, correlation inside a deck **+0.66**, and in four of the seven decks all
 three of the prototypes' best are in the screen's best five.
 
 | deck | cards | rank correlation | the best three found in its best five |
@@ -32228,3 +32230,58 @@ three of the prototypes' best are in the screen's best five.
 - Dathon's candidates are nearly all Sagas, which the reader does not play: 1 of 19.
 - Two gaps the comparison found and closed: "if you gained 4 or more life this turn" was read as always
   true, and a depth of 18 cards missed most of what a drawing deck does.
+
+<a id="0z390"></a>
+
+## 0z390. MEASURED / COMMITTED -- Sixteen swaps, the owner's
+
+2026-12-26. The owner does not own Doubling Season or Lumra, saw the list of sixteen cards going out,
+and said "Yes, swap out all 16 cards". Measured again first, because §0z389 moved every baseline:
+`run_screen_leaders 5000 OUT --final` at d0e60fb, seeds 700000.. that nothing had used,
+`results/screen_swaps_20261226.txt`. "Alone" is the package minus the package with that one swap undone.
+
+| deck | out | in | alone, T20 | package T10 | package T20 |
+|---|---|---|---|---|---|
+| shilgengar | Dark Prophecy | Angel of Destiny | **+0.0336 +-0.0057** | **+0.0494 +-0.0068** | **+0.0692 +-0.0091** |
+| | Cartel Aristocrat | Angel of Invention | **+0.0164 +-0.0056** | | |
+| | Bloodghast | Linvala, the Preserver | **+0.0150 +-0.0055** | | |
+| dathonlist | Enchantress's Presence | Summon: Fat Chocobo | **+0.0116 +-0.0076** | **+0.0614 +-0.0102** | **+0.0422 +-0.0109** |
+| | Rydia, Summoner of Mist | Flux Channeler | **+0.0102 +-0.0071** | | |
+| | Pia, Aether Ascetic | The Hunger Tide Rises | **+0.0170 +-0.0075** | | |
+| azusa | Storm Cauldron | Primeval Bounty | | **+0.0070 +-0.0052** | **+0.0362 +-0.0067** |
+| lorehold | Artist's Talent | Dance with Calamity | **+0.0156 +-0.0082** | **+0.0150 +-0.0108** | **+0.0310 +-0.0114** |
+| | Mother of Runes | Impulsivity | **+0.0106 +-0.0068** | | |
+| | Dragon's Rage Channeler | Increasing Devotion | +0.0038 +-0.0075 | | |
+| rendmaw | Erebos, Bleak-Hearted | Creakwood Liege | **+0.0108 +-0.0048** | **+0.0156 +-0.0048** | **+0.0184 +-0.0068** |
+| | Dryad of the Ilysian Grove | Poison-Tip Archer | **+0.0068 +-0.0050** | | |
+| tivit | Lightning Greaves | Ethereal Investigator | **+0.0074 +-0.0054** | +0.0026 +-0.0085 | **+0.0146 +-0.0087** |
+| | Split Decision | Teysa, Opulent Oligarch | **+0.0078 +-0.0049** | | |
+| | Disciple of the Vault | Alela, Artful Provocateur | +0.0008 +-0.0055 | | |
+| house | Wyll, Blade of Frontiers | Adeline, Resplendent Cathar | | **+0.0108 +-0.0051** | **+0.0070 +-0.0057** |
+
+**Two of the sixteen add nothing measurable in their packages**: Increasing Devotion (lorehold) and
+Alela (tivit; -0.0052 +-0.0056 at T10). Both are in, as the owner asked; they are the first slots to
+look at again. Split Decision's row was a floor (countering a spell is not modelled), so Teysa's
+number is a ceiling by that much.
+
+Each card is in its cut's own slot of the module, the four spreadsheets have the rows (price from
+`tools.card_db`; Shilgengar's stored totals were stale and are right now), and the cut cards are
+constants of their modules, so their tests still stand (`tests._pod.known`). **Every table is owed a
+rebuild** (QUEUE 72), after the tuning (§0z391).
+
+<a id="0z391"></a>
+
+## 0z391. BUILT / OPEN -- Tuning how the decks are played
+
+2026-12-26. The owner: "work on number 2, retuning how the decks are played ... explore optimum play
+styles (eg changing what tutors search for in each deck)".
+
+- **`tools.tune`: every card's priority in every game.** §0z44 moved one card at a time. Here a seed is
+  played twice, each nonland card's priority up or down by 2 at random and then the exact opposite;
+  a card's slope is the signed difference, averaged. All the cards are read from the same games.
+- **One place says what a search looks for**: `BaseGame.FETCH`, read by `engine.fetch_pick` from
+  Enlightened Tutor, Gamble, Ranger of Eos, Demonic and Idyllic Tutor, Tamiyo's Journal, Chord, Green
+  Sun's Zenith, Woodland Bellower, Crop Rotation, Sylvan Scrying, Puzzlebox and Treasure Chest. Empty, it changes
+  nothing: 300 games of each deck identical on every key.
+- **`diagnostics.run_fetch_fork`** plays a game that searched again, once for each card the search could
+  have found, and reads the change by the turn of the first search.

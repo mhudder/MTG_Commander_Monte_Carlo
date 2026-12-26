@@ -192,6 +192,31 @@ COMMITTED: list[Change] = [
               "TWO CAVEATS ON THE CUT, both making the swap a CEILING: Boros Charm's damage mode is spread as 4/3 to each opponent instead of 4 to one (a known engine defect, queued separately), so its row is understated; and its indestructible mode is a protection spell (`PROTECTION`), which the pod's abstract removal sees only in part. THE ADD RESTS ON A KNOB: `gyre_full_x` (6), a judgement about the pod's toughness -- over a blank the row held from +0.0131 to +0.0218 across 3..12. THE THREE TOGETHER (§0p), the package staged 2026-10-10, against the same base: +0.0471 +-0.0046 at T10 and +0.0773 +-0.0064 at T20 (results/lorehold_big_spells_package_20261010.txt) -- additive at T10 (+0.0469 summed), somewhat below the sum at T20 (+0.0847): three cards competing for the same miracle windows. REBUILD: staging changes `build_pending`, so lorehold's cache stays SUSPECT until its table is rebuilt (§0z27) -- the rebuild already deferred for Prisoner's Dilemma covers this too. §0z124.",
         reverified="RE-MEASURED 2026-12-23 AT b1ed807 (the free mulligan and the re-fit, §0z372), in context, N=5,000 paired: +0.0052 +-0.0058 at T10, +0.0174 +-0.0066 at T20 -- significant at T20. results/fit_0z372_20261223.txt. " + "RE-MEASURED 2026-12-23 AT 49a9868 (the pod's real decks, threat scale, random seat, extra combats, land destruction, poison and gifts, §0z348-§0z369), in context, N=15,000 paired: +0.0039 +-0.0032 at T10, +0.0146 +-0.0038 at T20 -- significant at both; the staging stands. results/restage_20261223.txt. RE-MEASURED 2026-12-20 AT 6aa41e3 (on today's engine: item 50's pod mana and item 53's gate, the Karlov review §0z323, the engine refactor §0z328-§0z336), in context, N=15,000 paired, python 3.13.18: +0.0071 +-0.0030 at T10, +0.0163 +-0.0036 at T20 -- significant at both; the staging stands. results/restage_20261220.txt. " + "RE-MEASURED 2026-11-16 WITH WARD (§0z224: Hexing Squelcher's ward and its grant), in context, N=15,000 paired, python 3.11.17: +0.0069 +-0.0029 at T10, +0.0177 +-0.0037 at T20 -- significant at both; the staging stands. results/restage_ward_20261116.txt. " + "RE-MEASURED 2026-11-16 ON ITEM 45'S POD (§0z222: route-aware kills, walkers attacked, held answers, incidental_rate 1.94), in context, N=15,000 paired, python 3.11.17: +0.0071 +-0.0029 at T10, +0.0177 +-0.0037 at T20 -- significant at both; the staging stands. results/restage_20261116.txt. " + "RE-MEASURED 2026-11-15 ON THE FLIPPED POD (item 44, §0z204; queue item 48, §0z219: attackers die, you block, the pod re-fitted), in context, N=15,000 paired, python 3.11.17: +0.0068 +-0.0030 at T10, +0.0188 +-0.0038 at T20 -- significant at both; the staging stands. results/restage_20261115.txt. " + "RE-MEASURED 2026-11-07 ON THE POD'S ROUND AS SEAT TURNS (§0z179), in context, N=15,000 paired, python 3.13.16: +0.0063 +-0.0030 at T10, +0.0231 +-0.0040 at T20 -- significant at both; the staging stands. results/restage_20261107_pod.txt. " + "RE-MEASURED 2026-11-07 ON APEX OF POWER'S HAND CLAUSE AND PHASE POOL (§0z178), in context, N=15,000 paired, python 3.13.16: +0.0059 +-0.0029 at T10, +0.0201 +-0.0038 at T20 -- significant at both; the staging stands. results/restage_20261107_lorehold.txt. " + "RE-MEASURED 2026-11-04 ON THE CLEANUP STEP (§0z171), the karoo guard (§0z172) and Necropotence's Tower target (§0z173), in context, N=15,000 paired, python 3.13.16: +0.0057 +-0.0029 at T10, +0.0195 +-0.0038 at T20. Significant at both; the staging stands. results/restage_20261104.txt. " + "RE-MEASURED 2026-11-03 AFTER THE OWNER ADOPTED §0z168 (miracle_reserve 0, hold_min_value 99, the off-turn float fix), in context, N=15,000 paired, python 3.13.16: +0.0048 +-0.0029 at T10, +0.0177 +-0.0037 at T20. Significant at both; the staging stands -- inside its bar of 2026-10-15 at both. results/restage_lorehold_20261103.txt. RE-MEASURED 2026-10-15 ON POD_V4 (§0z140, queue item 26), in context, N=15,000 paired, python 3.13: +0.0049 +-0.0027 at T10, +0.0191 +-0.0037 at T20. Significant at both; the staging stands. The pod alone moved it +0.0053 +-0.0047 at T20 (POD_PRE_V4 at the same commit: +0.0137): an answer, which POD_V4 lets hit route pieces and kill bodies. `gyre_full_x` (6) still prices it: under `pod_bodies` it is the top of the bodies' toughness range. results/restage_lorehold_20261015.txt (§0z142).",
     ),
+    # §0z390: the owner took sixteen of §0z388's eighteen.
+    Change(
+        deck='lorehold', remove="Artist's Talent", add='Dance with Calamity',
+        staged="2026-12-26",
+        rationale='Miracled for {2}, about a free spell for every two casts.',
+        evidence="IN CONTEXT, N=5,000 paired, seeds 700000.., python 3.13: the deck's whole package +0.0150 +-0.0108 (significant) at T10 and +0.0310 +-0.0114 (significant) at T20; this swap, the others made: +0.0130 +-0.0079 (significant) at T10 and +0.0156 +-0.0082 (significant) at T20. results/screen_swaps_20261226.txt.",
+        notes="COMMITTED 2026-12-26 BY THE OWNER (\"Yes, swap out all 16 cards\"; "
+              "§0z390), in the cut card's own slot. First measured in §0z388"
+              ", on the engine before the scan (§0z389)."),
+    Change(
+        deck='lorehold', remove='Mother of Runes', add='Impulsivity',
+        staged="2026-12-26",
+        rationale='A free instant or sorcery from any graveyard on a hasty 7/5.',
+        evidence="IN CONTEXT, N=5,000 paired, seeds 700000.., python 3.13: the deck's whole package +0.0150 +-0.0108 (significant) at T10 and +0.0310 +-0.0114 (significant) at T20; this swap, the others made: +0.0056 +-0.0061 at T10 and +0.0106 +-0.0068 (significant) at T20. results/screen_swaps_20261226.txt.",
+        notes="COMMITTED 2026-12-26 BY THE OWNER (\"Yes, swap out all 16 cards\"; "
+              "§0z390), in the cut card's own slot. First measured in §0z388"
+              ", on the engine before the scan (§0z389)."),
+    Change(
+        deck='lorehold', remove="Dragon's Rage Channeler", add='Increasing Devotion',
+        staged="2026-12-26",
+        rationale="Five bodies for a miracle's {2}, and ten from the graveyard the rummage fills.",
+        evidence="IN CONTEXT, N=5,000 paired, seeds 700000.., python 3.13: the deck's whole package +0.0150 +-0.0108 (significant) at T10 and +0.0310 +-0.0114 (significant) at T20; this swap, the others made: -0.0052 +-0.0071 at T10 and +0.0038 +-0.0075 at T20. results/screen_swaps_20261226.txt.",
+        notes="COMMITTED 2026-12-26 BY THE OWNER (\"Yes, swap out all 16 cards\"; "
+              "§0z390), in the cut card's own slot. First measured in §0z388"
+              ", on the engine before the scan (§0z389)."),
 ]
 
 
@@ -635,24 +660,6 @@ WITHDRAWN: list[Change] = [
 
 
 SIMULATED: list[Simulated] = [
-    Simulated(
-        deck='lorehold', remove="Artist's Talent", add='Dance with Calamity',
-        measured='2026-12-26', source='results/screen_leaders_20261226.txt',
-        result="REAL SWAP -Artist's Talent +Dance with Calamity, IN CONTEXT (build_pending), N=15,000 paired, seeds 400000..414999, T10 read off the T20 game, python 3.13.18: +0.0111 +-0.0045 (significant) at T10 and +0.0227 +-0.0048 (significant) at T20.",
-        notes="§0z388, on seeds the screen (§0z387) never saw. With the deck's other leaders (all three; out: Artist's Talent, Mother of Runes, Dragon's Rage Channeler): +0.0154 +-0.0061 at T10 and +0.0365 +-0.0067 at T20. NOT STAGED: the owner's call.",
-    ),
-    Simulated(
-        deck='lorehold', remove="Artist's Talent", add='Impulsivity',
-        measured='2026-12-26', source='results/screen_leaders_20261226.txt',
-        result="REAL SWAP -Artist's Talent +Impulsivity, IN CONTEXT (build_pending), N=15,000 paired, seeds 400000..414999, T10 read off the T20 game, python 3.13.18: +0.0049 +-0.0040 (significant) at T10 and +0.0142 +-0.0043 (significant) at T20.",
-        notes="§0z388, on seeds the screen (§0z387) never saw. With the deck's other leaders (all three; out: Artist's Talent, Mother of Runes, Dragon's Rage Channeler): +0.0154 +-0.0061 at T10 and +0.0365 +-0.0067 at T20. NOT STAGED: the owner's call.",
-    ),
-    Simulated(
-        deck='lorehold', remove="Artist's Talent", add='Increasing Devotion',
-        measured='2026-12-26', source='results/screen_leaders_20261226.txt',
-        result="REAL SWAP -Artist's Talent +Increasing Devotion, IN CONTEXT (build_pending), N=15,000 paired, seeds 400000..414999, T10 read off the T20 game, python 3.13.18: -0.0036 +-0.0042 (inside its bar) at T10 and +0.0131 +-0.0047 (significant) at T20.",
-        notes="§0z388, on seeds the screen (§0z387) never saw. With the deck's other leaders (all three; out: Artist's Talent, Mother of Runes, Dragon's Rage Channeler): +0.0154 +-0.0061 at T10 and +0.0365 +-0.0067 at T20. NOT STAGED: the owner's call.",
-    ),
     Simulated(
         deck='lorehold', remove='Lightning Greaves', add='Chief Magistrate of Mercadia',
         measured='2026-09-29', source='results/mbc_batch.txt',

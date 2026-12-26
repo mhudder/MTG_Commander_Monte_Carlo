@@ -4619,3 +4619,10 @@ at the same time that would be great." Item 71 closed with it, as it stood:
 71. **SHILGENGAR'S ULTIMATE DOES NOT TELL RIGHTEOUS VALKYRIE OF A RETURNED CLERIC (2026-12-26).** It calls
     `angel_entered` for Angels only, and the Valkyrie's text says "Angel or Cleric" (Speaker of the
     Heavens). Read in the code, not measured. It moves the baseline: do it with the next rebuild.
+
+## 2026-12-26: sixteen swaps, and queue item 70 (§0z390)
+
+The owner answered §0z388: no Doubling Season or Lumra ("I do not" own them), and "Yes, swap out all
+16 cards". Measured again on the corrected engine, all seven packages still help, and they are
+committed on every leg. Item 70 closed with it. Not built, from the screen's leaders: Valkyrie
+Harbinger, Vein Ripper, Multani, Agate Instigator.

@@ -95,8 +95,12 @@ ARTIFACTS = [
 # Creatures (11 + commander)
 # ---------------------------------------------------------------------------
 CREATURES = [
-    C("Mother of Runes", "Creature", {"W": 1}, 1, 1, priority=6, threat=6.0),
-    C("Dragon's Rage Channeler", "Creature", {"R": 1}, 1, 1, priority=5, threat=3.5),
+    # In Mother of Runes's position (2026-12-26).
+    C("Impulsivity", "Creature", {"gen": 6, "R": 1}, 7, 5,
+      priority=6, threat=7.5),
+    # In Dragon's Rage Channeler's position (2026-12-26).
+    C("Increasing Devotion", "Sorcery", {"gen": 3, "W": 2},
+      priority=6, script="devotion"),
     # Reach; noncreature spells cost {1} less; 2 damage to EACH opponent on
     # every noncreature cast. A second Guttersnipe that also ramps.
     C("Longshot, Rebel Bowman", "Creature", {"gen": 3, "R": 1}, 3, 3,
@@ -126,7 +130,9 @@ CREATURES = [
 # ---------------------------------------------------------------------------
 ENCHANTMENTS = [
     C("Land Tax", "Enchantment", {"W": 1}, priority=7, threat=5.5),
-    C("Artist's Talent", "Enchantment", {"gen": 1, "R": 1}, priority=9, threat=7.0),
+    # In Artist's Talent's position (2026-12-26).
+    C("Dance with Calamity", "Sorcery", {"gen": 7, "R": 1},
+      priority=6, script="calamity"),
     C("Double Vision", "Enchantment", {"gen": 3, "R": 2}, priority=9.0, threat=8.0),
     C("Penance", "Enchantment", {"gen": 2, "W": 1}, priority=8, threat=6.0),
     C("Arcane Bombardment", "Enchantment", {"gen": 4, "R": 2},
@@ -514,10 +520,16 @@ TIMESIFTER = C("Timesifter", "Artifact", {"gen": 5}, priority=8, threat=6.5)
 # edhmc/ledger/lorehold.py. The spells are read by `script` in
 # `lorehold.apply_spell_effects`; Increasing Devotion's flashback {7}{W}{W} is
 # generated (`_evasion.FLASHBACK`).
-DANCE_WITH_CALAMITY = C("Dance with Calamity", "Sorcery", {"gen": 7, "R": 1},
-                        priority=6, script="calamity")
-IMPULSIVITY = C("Impulsivity", "Creature", {"gen": 6, "R": 1}, 7, 5,
-                priority=6, threat=7.5)
-INCREASING_DEVOTION = C("Increasing Devotion", "Sorcery", {"gen": 3, "W": 2},
-                        priority=6, script="devotion")
+# COMMITTED 2026-12-26, in Artist's Talent's position: THAT object.
+DANCE_WITH_CALAMITY = next(c for c in ENCHANTMENTS if c.name == 'Dance with Calamity')
+# COMMITTED 2026-12-26, in Mother of Runes's position: THAT object.
+IMPULSIVITY = next(c for c in CREATURES if c.name == 'Impulsivity')
+# COMMITTED 2026-12-26, in Dragon's Rage Channeler's position: THAT object.
+INCREASING_DEVOTION = next(c for c in CREATURES if c.name == 'Increasing Devotion')
+
+# ---------------------------------------------------------------------------
+# CUT 2026-12-26 (§0z390, the owner), kept as constants for the tests and a way back.
+ARTISTS_TALENT = C("Artist's Talent", "Enchantment", {"gen": 1, "R": 1}, priority=9, threat=7.0)
+MOTHER_OF_RUNES = C("Mother of Runes", "Creature", {"W": 1}, 1, 1, priority=6, threat=6.0)
+DRAGONS_RAGE_CHANNELER = C("Dragon's Rage Channeler", "Creature", {"R": 1}, 1, 1, priority=5, threat=3.5)
 SCREEN_CANDIDATES = (DANCE_WITH_CALAMITY, IMPULSIVITY, INCREASING_DEVOTION)

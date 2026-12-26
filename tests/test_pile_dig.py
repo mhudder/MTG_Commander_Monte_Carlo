@@ -39,6 +39,7 @@ from edhmc.engine import Permanent
 from edhmc.experiment import DEFAULT_CFG
 from edhmc.pending import build_pending
 from edhmc.tivit import TivitGame
+from tests import _pod as P
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -59,7 +60,7 @@ def take(g, name):
             if c.name == name:
                 EN.remove_card(zone, c)
                 return c
-    raise LookupError(name)
+    return _ALL[name]                  # cut, its text still pinned
 
 
 def fresh(top=None, treasures=10, clues=0, extra=(), **cfg):
@@ -85,7 +86,7 @@ def fresh(top=None, treasures=10, clues=0, extra=(), **cfg):
     return g
 
 
-_ALL = {c.name: c for c in DECK}
+_ALL = {**P.known("tivit"), **{c.name: c for c in DECK}}
 
 
 def take_any(name):

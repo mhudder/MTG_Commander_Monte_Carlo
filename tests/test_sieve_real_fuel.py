@@ -43,11 +43,12 @@ from edhmc import tivit as T
 from edhmc.decks import tivit_v1
 from edhmc.engine import Permanent
 from edhmc.experiment import DEFAULT_CFG
+from tests import _pod as P
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
 DECK, CMD = tivit_v1.build()
-BY = {c.name: c for c in DECK}
+BY = {**P.known("tivit"), **{c.name: c for c in DECK}}
 
 
 def check(label, got, want):

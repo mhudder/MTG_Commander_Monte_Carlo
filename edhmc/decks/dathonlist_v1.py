@@ -117,8 +117,9 @@ ENGINES = [
       priority=8.5, threat=5.5),
     C("Eidolon of Blossoms", "Creature/Enchantment", {"gen": 2, "G": 2}, 2, 2,
       priority=8, threat=6.0),
-    C("Enchantress's Presence", "Enchantment", {"gen": 2, "G": 1},
-      priority=8, threat=6.0),
+    # In Enchantress's Presence's position (2026-12-26).
+    C("Summon: Fat Chocobo", "Creature/Enchantment",
+      {"gen": 4, "G": 1}, 4, 4, priority=7, threat=5.0),
     C("Setessan Champion", "Creature", {"gen": 2, "G": 1}, 1, 3, priority=8,
       threat=6.0),
     C("Destiny Spinner", "Creature/Enchantment", {"gen": 1, "G": 1}, 2, 3,
@@ -135,14 +136,16 @@ ENGINES = [
     C("Wildsear, Scouring Maw", "Creature", {"gen": 3, "R": 1, "G": 1}, 6, 6,
       priority=7, threat=6.0),
     C("Power Conduit", "Artifact", {"gen": 2}, priority=6, threat=5.0),
-    C("Pia, Aether Ascetic", "Creature", {"gen": 2, "G": 1}, 2, 2,
-      priority=7, threat=5.0),
+    # In Pia, Aether Ascetic's position (2026-12-26).
+    C("The Hunger Tide Rises", "Enchantment",
+      {"gen": 2, "G": 1}, priority=8, threat=5.0),
     # §0z320: the owner's swap, in O'aka, Traveling Merchant's position.
     # "Flying. Noncreature spells you cast cost {1} less to cast." (§0z319)
     C("Geist of Saint Thalia", "Creature", {"gen": 1, "U": 1}, 1, 2,
       priority=8.5, threat=5.0),
-    C("Rydia, Summoner of Mist", "Creature", {"R": 1, "G": 1}, 1, 2,
-      priority=7, threat=5.0),
+    # In Rydia, Summoner of Mist's position (2026-12-26).
+    C("Flux Channeler", "Creature", {"gen": 2, "U": 1}, 2, 2,
+      priority=8.5, threat=5.0),
 ]
 
 # ---------------------------------------------------------------------------
@@ -508,11 +511,20 @@ def before_geist(deck):
 # are defined here at this list's priorities.
 DOUBLING_SEASON = C("Doubling Season", "Enchantment", {"gen": 4, "G": 1},
                     priority=8, threat=8.0)
-SUMMON_FAT_CHOCOBO = C("Summon: Fat Chocobo", "Creature/Enchantment",
-                       {"gen": 4, "G": 1}, 4, 4, priority=7, threat=5.0)
-THE_HUNGER_TIDE_RISES = C("The Hunger Tide Rises", "Enchantment",
-                          {"gen": 2, "G": 1}, priority=8, threat=5.0)
-FLUX_CHANNELER = C("Flux Channeler", "Creature", {"gen": 2, "U": 1}, 2, 2,
-                   priority=8.5, threat=5.0)
+# COMMITTED 2026-12-26, in Enchantress's Presence's position: THAT object.
+SUMMON_FAT_CHOCOBO = next(c for c in ENGINES if c.name == 'Summon: Fat Chocobo')
+# COMMITTED 2026-12-26, in Pia, Aether Ascetic's position: THAT object.
+THE_HUNGER_TIDE_RISES = next(c for c in ENGINES if c.name == 'The Hunger Tide Rises')
+# COMMITTED 2026-12-26, in Rydia, Summoner of Mist's position: THAT object.
+FLUX_CHANNELER = next(c for c in ENGINES if c.name == 'Flux Channeler')
+
+# ---------------------------------------------------------------------------
+# CUT 2026-12-26 (§0z390, the owner), kept as constants for the tests and a way back.
+ENCHANTRESSS_PRESENCE = C("Enchantress's Presence", "Enchantment", {"gen": 2, "G": 1},
+                          priority=8, threat=6.0)
+RYDIA = C("Rydia, Summoner of Mist", "Creature", {"R": 1, "G": 1}, 1, 2,
+          priority=7, threat=5.0)
+PIA = C("Pia, Aether Ascetic", "Creature", {"gen": 2, "G": 1}, 2, 2,
+        priority=7, threat=5.0)
 SCREEN_CANDIDATES = (DOUBLING_SEASON, SUMMON_FAT_CHOCOBO,
                      THE_HUNGER_TIDE_RISES, FLUX_CHANNELER)

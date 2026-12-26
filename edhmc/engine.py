@@ -734,6 +734,9 @@ def convoke_pool(g, units, precombat):
                      surplus=units.surplus)
 
 
+X_SEARCH = {"Chord of Calling": "chord", "Green Sun's Zenith": "zenith"}
+
+
 def x_plan(g, card, units):
     """Chord of Calling and Green Sun's Zenith: the best creature whose
     mana value X this pool affords. Returns (target, cost, pay) or None.
@@ -753,6 +756,10 @@ def x_plan(g, card, units):
                    and c.priority >= floor
                    and (any_colour or "G" in colours_of(c))),
                   key=lambda c: (c.priority, c.mv), reverse=True)
+    names = fetch_order(g, X_SEARCH[card.name])
+    if names:                                                   # §0z391
+        pool.sort(key=lambda c: names.index(c.name) if c.name in names
+                  else len(names))
     for c in pool:
         cost = dict(base)
         x = int(c.free_mv)
@@ -1618,6 +1625,11 @@ class BaseGame:
         """Which land, among lands: larger is wanted more. 0 everywhere a
         deck has not said -- the first land found then wins."""
         return 0.0
+
+    # WHAT EACH SEARCH LOOKS FOR FIRST (§0z391), read by `engine.fetch_order`:
+    # {search: ((last turn, (names, best first)), ...)}. A deck's measured
+    # list; what it does not name is the search's own rule.
+    FETCH: dict = {}
 
     # THE METHODS SHARED CODE CALLS DIRECTLY (the engine refactor's Stage
     # 3.3). Not optional hooks: shared functions call these as `g.name(...)`
@@ -4442,13 +4454,49 @@ def remove_card(cards: list, card) -> None:
     raise ValueError(f"remove_card(cards, card): {card.name} not in cards")
 
 
+def fetch_order(g, source) -> tuple:
+    """The names the search called `source` looks for first this turn (§0z391):
+    the deck's `FETCH`, or `fetch_lists` in its place. `fetch_force`
+    (source, name) is `diagnostics.run_fetch_fork`'s question: what if every
+    such search took this card?"""
+    force = g.cfg.get("fetch_force")
+    if force is not None and force[0] == source:
+        return (force[1],)
+    lists = g.cfg.get("fetch_lists")
+    for last, names in (g.FETCH if lists is None else lists).get(source, ()):
+        if g.turn <= last:
+            return names
+    return ()
+
+
+def fetch_note(g, source, pool) -> None:
+    """Tell `fetch_log`, a list `run_fetch_fork` hands in, of a search."""
+    log = g.cfg.get("fetch_log")
+    if log is not None:
+        log.append((g.turn, source, sorted({c.name for c in pool})))
+
+
+def fetch_pick(g, source, pool, default):
+    """What the search called `source` takes from `pool`: the first of
+    `fetch_order` that is there, else `default(pool)`. A card that completes
+    the deck's engine (`want_tier`) is `default`'s and comes before the list."""
+    if not pool:
+        return None
+    fetch_note(g, source, pool)
+    names, pick = fetch_order(g, source), None
+    if names and (g.cfg.get("fetch_force") is not None
+                  or not any(g.want_tier(c) > 0 for c in pool)):
+        pick = next((c for n in names for c in pool if c.name == n), None)
+    return pick if pick is not None else default(pool)
+
+
 def tutor_take(g, pool, stream: str):
     """Search the library: take the wanted card of `pool` out of it and
     shuffle (its own CRN stream, §0z17). Returns the card for the caller to
     put where its text says -- hand, top, or battlefield -- or None, in
     which case the library is still shuffled (701.19: a search shuffles
     whether or not it finds)."""
-    pick = want_best(g, pool)
+    pick = fetch_pick(g, stream, pool, lambda p: want_best(g, p))
     if pick is not None:
         at = next(i for i, c in enumerate(g.library) if c is pick)
         g.library.pop(at)

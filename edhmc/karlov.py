@@ -1843,7 +1843,15 @@ def ranger_of_eos_pick(g) -> list:
     (§0z19). Up to two, so it finds one, or none, when the one-drops are
     already drawn or dead."""
     pool = [c for c in g.library if c.is_creature and c.mv <= 1]
-    return sorted(pool, key=lambda c: (-c.priority, c.name))[:2]
+    if not pool:
+        return []
+    first = EN.fetch_pick(g, "ranger_of_eos", pool, lambda p: min(
+        p, key=lambda c: (-c.priority, c.name)))
+    names = EN.fetch_order(g, "ranger_of_eos")
+    return [first] + sorted(
+        (c for c in pool if c is not first),
+        key=lambda c: (names.index(c.name) if c.name in names else len(names),
+                       -c.priority, c.name))[:1]
 
 
 def ranger_of_eos_etb(g):

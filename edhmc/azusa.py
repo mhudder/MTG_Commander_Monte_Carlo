@@ -3400,7 +3400,7 @@ class AzusaGame(BaseGame):
                 self.searched()
 
     def tutor_creature(self, max_mv, nonlegendary_only=False,
-                       include_graveyard=False):
+                       include_graveyard=False, source="bellower"):
         """Search for a creature of mana value <= max_mv, onto the battlefield.
 
         `include_graveyard` is Finale of Devastation's "library AND/OR
@@ -3422,7 +3422,8 @@ class AzusaGame(BaseGame):
             # §0z389: the biggest mana value, and among a dozen three-drops
             # that was whichever lay first in the library. The best of them by
             # `return_pick`'s order (the table's rows).
-            best, zone = self.return_pick([c for c, _z in pool]), "library"
+            best, zone = EN.fetch_pick(self, source, [c for c, _z in pool],
+                                       self.return_pick), "library"
         else:
             best, zone = max(pool, key=lambda it: (it[0].mv,
                                                    it[1] == "graveyard"))
@@ -3550,6 +3551,8 @@ class AzusaGame(BaseGame):
         x = cost.get("gen", 0)
         self.m[metric + "_casts"] += 1
         self.m[metric] += x
+        EN.fetch_note(self, "zenith", [c for c in self.library
+                                       if c.is_creature and c.mv <= x])
         if any(c is target for c in self.library):
             remove_card(self.library, target)
             self.searched()
@@ -3570,6 +3573,8 @@ class AzusaGame(BaseGame):
         target, cost = plan[0], plan[1]
         self.m["chord_casts"] += 1
         self.m["chord_x"] += cost.get("gen", 0)
+        EN.fetch_note(self, "chord", [c for c in self.library if c.is_creature
+                                      and c.mv <= cost.get("gen", 0)])
         if any(c is target for c in self.library):
             remove_card(self.library, target)
             self.searched()

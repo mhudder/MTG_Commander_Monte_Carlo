@@ -430,6 +430,17 @@ COMMITTED: list[Change] = [
         notes="COMMITTED 2026-12-20 BY THE OWNER (\"swaps 1, 2, 3, 4, 8, 9, 10, 11 should be committed, do not rebuild yet\"; §0z338): the module holds the card in the cut card's slot, so the committed list plays the games the staged list did. " + "Hexhaven is PARTLY_MODELLED: damage from the pod's spells and wipes is abstract (a floor), and the pod's blocks do not know its trigger (a ceiling). Staging moves azusa's baseline: only a rebuild clears its cache (SUSPECT already since §0z247); never --verified.",
         reverified="RE-MEASURED 2026-12-20 AT 6aa41e3 (on today's engine: item 50's pod mana and item 53's gate, the Karlov review §0z323, the engine refactor §0z328-§0z336), in context, N=15,000 paired, python 3.13.18: +0.0063 +-0.0025 at T10, +0.0101 +-0.0031 at T20 -- significant at both. The FIRST in-context measurement since its staging on 2026-11-23 (Ka-Zar, WITHDRAWN, held this slot at +0.0076 / +0.0125 on 2026-11-17); the staging stands. results/restage_20261220.txt. "
     ),
+    # §0z390: the owner took sixteen of §0z388's eighteen.
+    Change(
+        deck='azusa', remove='Storm Cauldron', add='Primeval Bounty',
+        staged="2026-12-26",
+        rationale='A Beast, three counters or three life for each thing the deck does each turn.',
+        evidence="IN CONTEXT, N=5,000 paired, seeds 700000.., python 3.13: the deck's whole package +0.0070 +-0.0052 (significant) at T10 and +0.0362 +-0.0067 (significant) at T20. results/screen_swaps_20261226.txt.",
+        notes="COMMITTED 2026-12-26 BY THE OWNER (\"Yes, swap out all 16 cards\"; "
+              "§0z390), in the cut card's own slot. First measured in §0z388"
+              ", on the engine before the scan (§0z389).",
+        cut_unmeasured="PARTLY modelled (the pod's half is not)"
+                       '. The owner chose the cut.'),
 ]
 
 
@@ -1224,16 +1235,10 @@ WITHDRAWN: list[Change] = [
 
 SIMULATED: list[Simulated] = [
     Simulated(
-        deck='azusa', remove='Storm Cauldron', add='Primeval Bounty',
-        measured='2026-12-26', source='results/screen_leaders_20261226.txt',
-        result='REAL SWAP -Storm Cauldron +Primeval Bounty, IN CONTEXT (build_pending), N=15,000 paired, seeds 400000..414999, T10 read off the T20 game, python 3.13.18: +0.0061 +-0.0029 (significant) at T10 and +0.0339 +-0.0038 (significant) at T20.',
-        notes="§0z388, on seeds the screen (§0z387) never saw. With the deck's other leaders (both; out: Storm Cauldron, Seer's Sundial): +0.0211 +-0.0041 at T10 and +0.0599 +-0.0051 at T20. NOT STAGED: the owner's call.",
-    ),
-    Simulated(
         deck='azusa', remove='Storm Cauldron', add='Lumra, Bellow of the Woods',
         measured='2026-12-26', source='results/screen_leaders_20261226.txt',
         result='REAL SWAP -Storm Cauldron +Lumra, Bellow of the Woods, IN CONTEXT (build_pending), N=15,000 paired, seeds 400000..414999, T10 read off the T20 game, python 3.13.18: +0.0120 +-0.0030 (significant) at T10 and +0.0306 +-0.0037 (significant) at T20.',
-        notes="§0z388, on seeds the screen (§0z387) never saw. With the deck's other leaders (both; out: Storm Cauldron, Seer's Sundial): +0.0211 +-0.0041 at T10 and +0.0599 +-0.0051 at T20. NOT STAGED: the owner's call.",
+        notes="§0z388, on seeds the screen (§0z387) never saw. With the deck's other leaders (both; out: Storm Cauldron, Seer's Sundial): +0.0211 +-0.0041 at T10 and +0.0599 +-0.0051 at T20. NOT STAGED: the owner does not own it (2026-12-26).",
     ),
     Simulated(
         deck='azusa', remove='Titania, Protector of Argoth', add='Autumn Willow, Harmony',

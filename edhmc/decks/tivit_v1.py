@@ -77,8 +77,9 @@ VOTING = [
     # didn't vote for loses 2 life."
     C("Grudge Keeper", "Creature", {"gen": 1, "B": 1}, 2, 1,
       priority=7, threat=6.5, tags=("vote_payoff",)),
-    C("Split Decision", "Instant", {"gen": 1, "U": 1}, priority=4, threat=4.0,
-      script="split_decision", tags=("vote",)),
+    # In Split Decision's position (2026-12-26).
+    C("Teysa, Opulent Oligarch", "Creature", {"gen": 1, "W": 1, "B": 1},
+      2, 3, priority=7, threat=6.0),
     # {1}{B}: each opponent sacrifices a creature, or each loses 4 life.
     C("Tyrant's Choice", "Sorcery", {"gen": 1, "B": 1}, priority=5,
       script="tyrants_choice", tags=("vote",)),
@@ -151,8 +152,10 @@ BLINK = [
 # Token & Artifact Payoffs (10)
 # ---------------------------------------------------------------------------
 PAYOFFS = [
-    C("Disciple of the Vault", "Creature", {"B": 1}, 1, 1, priority=7,
-      threat=6.5, tags=("artifact_drain",)),
+    # In Disciple of the Vault's position (2026-12-26).
+    C("Alela, Artful Provocateur", "Creature",
+      {"gen": 1, "W": 1, "U": 1, "B": 1}, 2, 3, priority=8, threat=7.0,
+      lifelink=True),
     # {T}, sac five artifacts: take an extra turn.
     C("Time Sieve", "Artifact", {"U": 1, "B": 1}, priority=11, threat=8.5,
       script="time_sieve"),  # §0z86/§0z150: priority 9 -> 11, adopted 2026-10-22
@@ -252,10 +255,9 @@ REMOVAL = [
 # Protection & Taxation (3)
 # ---------------------------------------------------------------------------
 PROTECTION = [
-    # Haste is real here: Tivit's SECOND dilemma is on combat damage, so
-    # Greaves is a whole extra vote the turn Tivit lands.
-    C("Lightning Greaves", "Artifact", {"gen": 2}, priority=8, threat=4.0,
-      script="greaves"),
+    # In Lightning Greaves's position (2026-12-26).
+    C("Ethereal Investigator", "Creature",
+      {"gen": 3, "U": 1}, 2, 3, priority=7, threat=6.0),
     C("Ghostly Prison", "Enchantment", {"gen": 2, "W": 1}, priority=6,
       threat=5.5, tags=("fog",)),
     C("Propaganda", "Enchantment", {"gen": 2, "U": 1}, priority=6, threat=5.5,
@@ -444,18 +446,28 @@ PORTAL_SLOT_CANDIDATES = (TATARU_TARU, STRIDEHANGAR_AUTOMATON,
 # "Flying, deathtouch, lifelink / Other creatures you control with flying get
 # +1/+0. / Whenever you cast an artifact or enchantment spell, create a 1/1
 # blue Faerie creature token with flying."
-ALELA = C("Alela, Artful Provocateur", "Creature",
-          {"gen": 1, "W": 1, "U": 1, "B": 1}, 2, 3, priority=8, threat=7.0,
-          lifelink=True)
+# COMMITTED 2026-12-26, in Disciple of the Vault's position: THAT object.
+ALELA = next(c for c in PAYOFFS if c.name == 'Alela, Artful Provocateur')
 # "Deathtouch / At the beginning of your end step, investigate for each
 # opponent who lost life this turn. / Whenever a Clue you control is put into a
 # graveyard from the battlefield, create a 1/1 white and black Spirit creature
 # token with flying. This ability triggers only once each turn."
-TEYSA = C("Teysa, Opulent Oligarch", "Creature", {"gen": 1, "W": 1, "B": 1},
-          2, 3, priority=7, threat=6.0)
+# COMMITTED 2026-12-26, in Split Decision's position: THAT object.
+TEYSA = next(c for c in VOTING if c.name == 'Teysa, Opulent Oligarch')
 # "Flying / When this creature enters, investigate X times, where X is the
 # number of opponents you have. / Whenever you draw your second card each turn,
 # create a 1/1 white Spirit creature token with flying."
-ETHEREAL_INVESTIGATOR = C("Ethereal Investigator", "Creature",
-                          {"gen": 3, "U": 1}, 2, 3, priority=7, threat=6.0)
+# COMMITTED 2026-12-26, in Lightning Greaves's position: THAT object.
+ETHEREAL_INVESTIGATOR = next(c for c in PROTECTION if c.name == 'Ethereal Investigator')
+
+# ---------------------------------------------------------------------------
+# CUT 2026-12-26 (§0z390, the owner), kept as constants for the tests and a way back.
+# Haste is real here: Tivit's SECOND dilemma is on combat damage, so
+# Greaves is a whole extra vote the turn Tivit lands.
+LIGHTNING_GREAVES = C("Lightning Greaves", "Artifact", {"gen": 2}, priority=8, threat=4.0,
+                      script="greaves")
+SPLIT_DECISION = C("Split Decision", "Instant", {"gen": 1, "U": 1}, priority=4, threat=4.0,
+                   script="split_decision", tags=("vote",))
+DISCIPLE_OF_THE_VAULT = C("Disciple of the Vault", "Creature", {"B": 1}, 1, 1, priority=7,
+                          threat=6.5, tags=("artifact_drain",))
 SCREEN_CANDIDATES = (ALELA, TEYSA, ETHEREAL_INVESTIGATOR)

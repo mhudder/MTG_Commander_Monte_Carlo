@@ -4,6 +4,11 @@ and a package a deck (§0z388; the owner, 2026-12-26).
 
     python -m diagnostics.run_screen_leaders 15000 OUTDIR [--decks=a,b]
     python -m diagnostics.run_screen_leaders --report OUTDIR [--out=PATH]
+    ... --final      the sixteen the owner took (§0z390), on fresh seeds: each
+                     deck's package, and the package with one swap undone
+
+The cuts are in no list since those sixteen were committed: run it again from
+the commit before (d0e60fb).
 
 BASE is `build_pending(deck)`; an ARM is that list with each card in its cut's
 exact position. Every single-card arm of a deck uses the SAME cut, so arm minus
@@ -87,6 +92,33 @@ OWN = ("destiny_gains", "destiny_kills", "invention_servos", "linvala_gains",
        "adeline_humans")
 COLS = ("won10", "won", "damage", "cast_test_card") + OWN
 CHUNK, SEED0, TIMEOUT = 625, 400000, 1800
+FINAL = {
+    "shilgengar": {"Dark Prophecy": DESTINY, "Cartel Aristocrat": INVENTION,
+                   "Bloodghast": LINVALA},
+    "dathonlist": {"Enchantress's Presence": CHOCOBO,
+                   "Rydia, Summoner of Mist": FLUX, "Pia, Aether Ascetic": TIDE},
+    "lorehold": {"Artist's Talent": CALAMITY, "Mother of Runes": IMPULSIVITY,
+                 "Dragon's Rage Channeler": DEVOTION},
+    "tivit": {"Lightning Greaves": INVESTIGATOR, "Split Decision": TEYSA,
+              "Disciple of the Vault": ALELA},
+    "rendmaw": {"Erebos, Bleak-Hearted": LIEGE,
+                "Dryad of the Ilysian Grove": ARCHER},
+    "azusa": {"Storm Cauldron": BOUNTY},
+    "house": {"Wyll, Blade of Frontiers": ADELINE},
+}
+
+
+def final_arms(swaps):
+    out = {"package": (list(swaps), list(swaps.values()), {})}
+    for cut in swaps if len(swaps) > 1 else ():
+        rest = {c: a for c, a in swaps.items() if c != cut}
+        out[f"undo {swaps[cut]}"] = (list(rest), list(rest.values()), {})
+    return out
+
+
+if "--final" in sys.argv:
+    sys.argv.remove("--final")
+    ARMS, SEED0 = {d: final_arms(s) for d, s in FINAL.items()}, 700000
 
 
 def arms(deck):
@@ -158,9 +190,10 @@ def report(outdir):
         one = [a for a, (c, _d, e) in ARMS[deck].items()
                if len(c) == 1 and not e]
         for a, (cuts, adds, _e) in ARMS[deck].items():
-            out.append(line(a, a, "base"))
+            out.append(line(a, a, "base") if not a.startswith("undo ") else
+                       line("  the swap for " + a[5:], "package", a))
             out.append(f"      -{' -'.join(cuts)}")
-        if len(one) > 1:
+        if len(one) > 1 and SEED0 == 400000:
             out.append("  head to head, one slot (positive: the first)")
             out += [line(f"{a.split(',')[0]} - {c.split(',')[0]}", a, c)
                     for i, a in enumerate(one) for c in one[i + 1:]]

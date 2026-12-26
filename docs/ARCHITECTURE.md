@@ -50,6 +50,7 @@ Read this before changing code: what else a change touches.
    ─ card_db.py           every legal card, offline: text, price, popularity (§0z389)
    ─ check_games.py       whole games, stopped at states no legal game has (§0z389)
    ─ screen.py            hundreds of new cards a deck, their text read by machine
+   ─ tune.py              every card's casting priority moved in every game
                           (screen_read.py) and played by hooks (screen_play.py), §0z389
    ─ card_known.py        is a card already in a list, catalog, candidates batch, the
                           ledger or an engine? DERIVED (candidates.py names constants)

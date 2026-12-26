@@ -1121,7 +1121,8 @@ class HouseGame(SagaGame):
             self.gain_life(3)
             self.draw(3)
         else:
-            c = EN.want_best(self, [c for c in self.library])
+            c = EN.fetch_pick(self, "chest", list(self.library),
+                              lambda p: EN.want_best(self, p))
             if c is not None:
                 self.take(self.library, c)
                 if "Artifact" in c.types and not c.is_land:
@@ -1133,8 +1134,9 @@ class HouseGame(SagaGame):
     def tutor_artifact(self):
         """Vexing Puzzlebox's 100 counters: "Search your library for an
         artifact card, put that card onto the battlefield, then shuffle.\""""
-        c = EN.want_best(self, [c for c in self.library
-                                if "Artifact" in c.types])
+        c = EN.fetch_pick(self, "puzzlebox", [
+            c for c in self.library if "Artifact" in c.types],
+            lambda p: EN.want_best(self, p))
         if c is not None:
             self.take(self.library, c)
             self.enter_permanent(c)

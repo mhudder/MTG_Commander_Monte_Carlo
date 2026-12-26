@@ -59,7 +59,9 @@ def ARTIFACT_LAND(card):
 # Dice: rollers, re-rollers and roll payoffs (31) -- every roll of 4+ is a 3/3 Robot, 6+ adds a Treasure
 DICE = [
     C('Barbarian Class', 'Enchantment', {'R': 1}, priority=9, threat=4.0),
-    C('Wyll, Blade of Frontiers', 'Creature', {'gen': 1, 'R': 1}, 1, 1, priority=9, threat=4.0),
+    # In Wyll, Blade of Frontiers's position (2026-12-26).
+    C("Adeline, Resplendent Cathar", "Creature", {"gen": 1, "W": 2},
+      0, 4, priority=8, threat=7.5),
     C('Vexing Puzzlebox', 'Artifact', {'gen': 3}, priority=8, mana=(1, 'WUBRG')),
     C('Hoarding Ogre', 'Creature', {'gen': 3, 'R': 1}, 3, 3, priority=7),
     C('Contraband Livestock', 'Instant', {'gen': 1, 'W': 1}, priority=5),
@@ -191,8 +193,12 @@ CUT_20261226 = (
 # THE CARD SCREEN'S LEADER, 2026-12-26 (§0z387, §0z388). Oracle text from
 # api.scryfall.com that day, verbatim on the Proposal in edhmc/ledger/house.py.
 # Her power is `HouseGame.base_pt`'s; the 0 here is the printed star.
-ADELINE = C("Adeline, Resplendent Cathar", "Creature", {"gen": 1, "W": 2},
-            0, 4, priority=8, threat=7.5)
+# COMMITTED 2026-12-26, in Wyll, Blade of Frontiers's position: THAT object.
+ADELINE = next(c for c in DICE if c.name == 'Adeline, Resplendent Cathar')
+
+# ---------------------------------------------------------------------------
+# CUT 2026-12-26 (§0z390, the owner), kept as constants for the tests and a way back.
+WYLL = C('Wyll, Blade of Frontiers', 'Creature', {'gen': 1, 'R': 1}, 1, 1, priority=9, threat=4.0)
 SCREEN_CANDIDATES = (ADELINE,)
 
 

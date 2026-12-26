@@ -71,7 +71,8 @@ def check(label, got, want):
 
 def find(module, name):
     deck, cmd = module.build()
-    return next(c for c in list(deck) + [cmd] if c.name == name)
+    kept = [v for v in vars(module).values() if isinstance(v, EN.Card)]
+    return next(c for c in list(deck) + [cmd] + kept if c.name == name)
 
 
 def clean(g):

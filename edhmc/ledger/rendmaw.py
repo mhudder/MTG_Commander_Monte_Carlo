@@ -51,6 +51,23 @@ COMMITTED: list[Change] = [
             "(+2.85 and -1.01). The decision stands."
         ),
     ),
+    # §0z390: the owner took sixteen of §0z388's eighteen.
+    Change(
+        deck='rendmaw', remove='Erebos, Bleak-Hearted', add='Creakwood Liege',
+        staged="2026-12-26",
+        rationale="The deck's Birds are black: every one gets +1/+1, and a Worm each upkeep.",
+        evidence="IN CONTEXT, N=5,000 paired, seeds 700000.., python 3.13: the deck's whole package +0.0156 +-0.0048 (significant) at T10 and +0.0184 +-0.0068 (significant) at T20; this swap, the others made: +0.0080 +-0.0034 (significant) at T10 and +0.0108 +-0.0048 (significant) at T20. results/screen_swaps_20261226.txt.",
+        notes="COMMITTED 2026-12-26 BY THE OWNER (\"Yes, swap out all 16 cards\"; "
+              "§0z390), in the cut card's own slot. First measured in §0z388"
+              ", on the engine before the scan (§0z389)."),
+    Change(
+        deck='rendmaw', remove='Dryad of the Ilysian Grove', add='Poison-Tip Archer',
+        staged="2026-12-26",
+        rationale='Every creature that dies, on any side, drains the table.',
+        evidence="IN CONTEXT, N=5,000 paired, seeds 700000.., python 3.13: the deck's whole package +0.0156 +-0.0048 (significant) at T10 and +0.0184 +-0.0068 (significant) at T20; this swap, the others made: +0.0058 +-0.0035 (significant) at T10 and +0.0068 +-0.0050 (significant) at T20. results/screen_swaps_20261226.txt.",
+        notes="COMMITTED 2026-12-26 BY THE OWNER (\"Yes, swap out all 16 cards\"; "
+              "§0z390), in the cut card's own slot. First measured in §0z388"
+              ", on the engine before the scan (§0z389)."),
 ]
 
 
@@ -358,18 +375,6 @@ WITHDRAWN: list[Change] = [
 
 
 SIMULATED: list[Simulated] = [
-    Simulated(
-        deck='rendmaw', remove='Erebos, Bleak-Hearted', add='Poison-Tip Archer',
-        measured='2026-12-26', source='results/screen_leaders_20261226.txt',
-        result='REAL SWAP -Erebos, Bleak-Hearted +Poison-Tip Archer, IN CONTEXT (build_pending), N=15,000 paired, seeds 400000..414999, T10 read off the T20 game, python 3.13.18: +0.0046 +-0.0018 (significant) at T10 and +0.0115 +-0.0029 (significant) at T20.',
-        notes="§0z388, on seeds the screen (§0z387) never saw. With the deck's other leaders (both; out: Erebos, Bleak-Hearted, Dryad of the Ilysian Grove): +0.0111 +-0.0027 at T10 and +0.0234 +-0.0042 at T20. NOT STAGED: the owner's call.",
-    ),
-    Simulated(
-        deck='rendmaw', remove='Erebos, Bleak-Hearted', add='Creakwood Liege',
-        measured='2026-12-26', source='results/screen_leaders_20261226.txt',
-        result='REAL SWAP -Erebos, Bleak-Hearted +Creakwood Liege, IN CONTEXT (build_pending), N=15,000 paired, seeds 400000..414999, T10 read off the T20 game, python 3.13.18: +0.0073 +-0.0019 (significant) at T10 and +0.0131 +-0.0029 (significant) at T20.',
-        notes="§0z388, on seeds the screen (§0z387) never saw. With the deck's other leaders (both; out: Erebos, Bleak-Hearted, Dryad of the Ilysian Grove): +0.0111 +-0.0027 at T10 and +0.0234 +-0.0042 at T20. NOT STAGED: the owner's call.",
-    ),
     Simulated(
         deck='rendmaw', remove="Ashnod's Altar", add='Davvol, Evincar of Rath',
         measured='2026-09-29', source='results/mbc_batch.txt',

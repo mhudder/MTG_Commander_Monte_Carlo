@@ -2005,9 +2005,10 @@ def apply_spell_effects(g, card, is_copy=False, was_cast=True,
                                                  -x.mv))
             else:
                 order = g.cfg.get("tutor_order", ()) or tutor_stage(g)
-                pick = min(cands, key=lambda x: (order.index(x.name)
-                                                 if x.name in order else 99,
-                                                 -x.mv))
+                pick = EN.fetch_pick(
+                    g, "enlightened_tutor", cands, lambda p: min(
+                        p, key=lambda x: (order.index(x.name)
+                                          if x.name in order else 99, -x.mv)))
             remove_card(g.library, pick)
             g.library.append(pick)          # on top
             g.tutor_log.append((g.turn, pick.name,

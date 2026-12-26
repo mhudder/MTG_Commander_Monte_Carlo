@@ -1949,9 +1949,10 @@ def resolve(g, card):
         g.m["illusion_turns"] += 1
         g.draw(1)
     elif s == "tutor":
-        _tutor(g, lambda c: True)
+        _tutor(g, lambda c: True, "demonic_tutor")
     elif s == "tutor_ench":
-        _tutor(g, lambda c: c.is_permanent and "Enchantment" in c.types)
+        _tutor(g, lambda c: c.is_permanent and "Enchantment" in c.types,
+               "idyllic_tutor")
     elif s == "plea":
         # Will of the council: an extra turn, or draw three.
         if V.council(g, label="plea"):
@@ -2328,10 +2329,10 @@ def check_tivit_chapters():
                           f"holds: {sorted(stale)} (§0q)")
 
 
-def _tutor(g, pred):
-    best = EN.best_where([c for c in g.library if not c.is_land],
-                         lambda pool: max(pool, key=lambda c: c.priority),
-                         pred)
+def _tutor(g, pred, source):
+    best = EN.fetch_pick(
+        g, source, [c for c in g.library if not c.is_land and pred(c)],
+        lambda pool: max(pool, key=lambda c: c.priority))
     if best is None:
         return
     remove_card(g.library, best)
@@ -2759,7 +2760,7 @@ def journal_tutor(g) -> bool:
     g.m["journal_tutor_ready"] += 1          # the reach
     j.tapped = True
     sacrifice_tokens(g, "Clue", 3)
-    _tutor(g, lambda c: True)
+    _tutor(g, lambda c: True, "journal")
     crn_shuffle(g, "journal_tutor", g.library)
     g.m["journal_tutors"] += 1
     return True

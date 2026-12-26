@@ -313,6 +313,9 @@ def treasures(g, n):
         g.tokens(mod.TREASURE, n)
     elif eng == "rendmaw":
         g.make_treasures(n)
+    elif eng == "azusa":                     # it keeps them as mana (§0z153)
+        g.bonus_mana += [mod.TreasureMana(frozenset("WUBRGC"))
+                         for _ in range(n)]
     else:
         g.treasures += n
     fire(n)

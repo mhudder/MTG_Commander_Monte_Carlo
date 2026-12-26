@@ -65,6 +65,7 @@ from edhmc.engine import Card, Permanent
 from edhmc.experiment import DEFAULT_CFG
 from edhmc.decks import lorehold_v17 as M
 from edhmc.pending import build_pending
+from tests import _pod as P
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -78,7 +79,7 @@ def check(label, got, want):
 
 
 DECK, CMD = M.build()
-ARTIST = next(c for c in DECK if c.name == "Artist's Talent")
+ARTIST = P.known("lorehold")["Artist's Talent"]
 MONUMENT = next(c for c in DECK if c.name == "Monument to Endurance")
 SNIPE = next(c for c in DECK if c.name == "Guttersnipe")
 SORCERY = Card(name="Test Sorcery", types=frozenset({"Sorcery"}),
