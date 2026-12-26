@@ -429,6 +429,21 @@ def install(deck):
         return f
     wrap("available_mana", mana)
 
+    def paying(old):
+        """Nothing resolves between choosing and paying (601.2, 602.2): a
+        candidate's trigger taking the card an ability had picked crashed."""
+        def f(g, *a, **k):
+            s = S(g) if Cur.card is not None else None
+            if s is None or s["busy"]:
+                return old(g, *a, **k)
+            s["busy"] = True
+            try:
+                return old(g, *a, **k)
+            finally:
+                s["busy"] = False
+        return f
+    wrap("pay", paying)
+
     def begin(old):
         def f(g, *a, **k):
             if Cur.card is not None:
