@@ -5,6 +5,7 @@
     python -m tools.screen karlov --pool=60 --n=300 --top=8 --n2=1200
     python -m tools.screen karlov --list               # the pool alone, no games
     python -m tools.screen karlov --cards "Ocelot Pride" "Crested Sunmare"
+    python -m tools.screen karlov --pool=600           # wide: hours; goes on
     python -m tools.screen --report                    # what is on disk
 
 THE FUNNEL, for one deck:
@@ -32,6 +33,7 @@ A run is saved to `results/screen/<deck>.json` after each stage and a finished
 stage is not played again; `--fresh` starts over.
 """
 import argparse
+import hashlib
 import json
 import multiprocessing as mp
 import os
@@ -54,10 +56,12 @@ PRIORITY = 0.65        # the quantile of the deck's own nonland priorities
 LIMIT = 45             # seconds for one game; its seed leaves every arm
 SEED1, SEED2 = 1_200_000, 1_600_000
 # A weak card whose row is evidence, never one the model cannot see (§0z36).
-CUT = {"house": "Wyll, Blade of Frontiers", "tivit": "Lightning Greaves",
-       "karlov": "Mother of Runes", "lorehold": "Artist's Talent",
-       "azusa": "Storm Cauldron", "dathonlist": "Enchantress's Presence",
-       "shilgengar": "Dark Prophecy", "rendmaw": "Erebos, Bleak-Hearted"}
+# In the list as staged, or there is no slot (`tests.test_screen` K).
+CUT = {"house": "Black Market Connections",
+       "tivit": "Alela, Artful Provocateur",
+       "karlov": "Mother of Runes", "lorehold": "Increasing Devotion",
+       "azusa": "Seer's Sundial", "dathonlist": "Eidolon of Blossoms",
+       "shilgengar": "Viscera Seer", "rendmaw": "Midnight Reaper"}
 
 
 # ---- the pool --------------------------------------------------------------
@@ -73,8 +77,7 @@ def pool(deck, size, dollars, known) -> list:
         old = index()[0]
         rows = [r for r in rows if r["name"] not in old
                 and r["name"].split(" // ")[0] not in old]
-    rows.sort(key=lambda r: (-(r.get("pop") or {}).get(deck, (0, 0, 0))[2],
-                             r["rank"] or 10**6))
+    rows.sort(key=lambda r: DB.played(r, deck))
     out = []
     for r in rows:
         p = R.read(r["name"])
@@ -88,6 +91,7 @@ def pool(deck, size, dollars, known) -> list:
 # ---- the games -------------------------------------------------------------
 
 W = {}
+BATCH = 40                                       # cards between two saves
 
 
 class Peek(BaseException):
@@ -212,22 +216,53 @@ def path(deck) -> str:
 
 
 def stage(deck, key, names, n, seed0, jobs, saved) -> dict:
-    """The stage's rows, played or read back."""
-    want = dict(names=sorted(names), n=n, seed0=seed0, cut=CUT[deck],
-                depth=DEPTH[deck])
-    old = saved.get(key)
-    if old and old["want"] == want:
-        return old["rows"]
-    t0 = time.time()
-    diffs, base, share = games(deck, names, n, seed0, jobs)
-    rows = {name: tally(r, share) for name, r in diffs.items()}
-    saved[key] = dict(want=want, rows=rows, share=round(share, 4),
-                      base=round(base, 4), seconds=round(time.time() - t0))
-    os.makedirs(OUT, exist_ok=True)
-    with open(path(deck), "w", encoding="utf-8") as fh:
-        json.dump(saved, fh, indent=1, sort_keys=True)
-        fh.write("\n")
-    return rows
+    """The stage's rows of `names`: read back, and the rest played, `BATCH` at
+    a time and saved after each, so a wide pool can be stopped and gone on
+    with. Every batch plays the same seeds. Rows of another list, slot or `n`
+    are not mixed in: the stage starts again."""
+    want = dict(n=n, seed0=seed0, cut=CUT[deck], depth=DEPTH[deck],
+                list=list_id(deck))
+    s = saved.get(key)
+    if not s or s["want"] != want:
+        s = saved[key] = dict(want=want, rows={}, seconds=0)
+    todo = [x for x in names if x not in s["rows"]]
+    for i in range(0, len(todo), BATCH):
+        t0 = time.time()
+        diffs, base, share = games(deck, todo[i:i + BATCH], n, seed0, jobs)
+        s["rows"].update((x, tally(r, share)) for x, r in diffs.items())
+        s.update(share=round(share, 4), base=round(base, 4),
+                 date=time.strftime("%Y-%m-%d"),
+                 seconds=s["seconds"] + round(time.time() - t0))
+        os.makedirs(OUT, exist_ok=True)
+        with open(path(deck) + ".tmp", "w", encoding="utf-8") as fh:
+            json.dump(saved, fh, indent=1, sort_keys=True)
+            fh.write("\n")
+        os.replace(path(deck) + ".tmp", path(deck))
+    return {x: s["rows"][x] for x in names if x in s["rows"]}
+
+
+def list_id(deck) -> str:
+    """Eight letters for the list as staged: its names and casting order."""
+    from edhmc.pending import build_pending
+    cards, _cmd = build_pending(deck)
+    return hashlib.sha1(repr(sorted((c.name, c.priority) for c in cards))
+                        .encode()).hexdigest()[:8]
+
+
+def screened(name) -> list:
+    """[(deck, stage's title, row, date)] of a card, wherever it was tried;
+    the fresh games' row where there is one."""
+    out = []
+    for deck in sorted(CUT):
+        if os.path.exists(path(deck)):
+            with open(path(deck), encoding="utf-8") as fh:
+                saved = json.load(fh)
+            for key in ("second", "first"):
+                r = saved.get(key, {}).get("rows", {}).get(name)
+                if r:
+                    out.append((deck, key, r, saved[key].get("date", "")))
+                    break
+    return out
 
 
 def show(deck, saved, limit=None) -> str:

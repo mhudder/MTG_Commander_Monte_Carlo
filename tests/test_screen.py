@@ -3,7 +3,7 @@
 `screen_play`.
 
     python -m tests.test_screen
-    python -m tests.test_screen --mutate   # 7 mutations, exact sets
+    python -m tests.test_screen --mutate   # 8 mutations, exact sets
 
   A  with no candidate the wrapped engine plays the unwrapped game, every
      output key, in all eight decks
@@ -16,6 +16,7 @@
   F  only a seed that shows the slot early is played, and the row is scaled
      by their share
   G  a pool: legal in the deck, not in it, under the price
+  K  the slot each deck lends (`CUT`) is a card of its list as staged
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets: beside each one below.
 
@@ -154,6 +155,9 @@ def run_cases():
           (len(rows), [p.name for p in rows if p.name in mine
                        or p.row["usd"] > 5 or p.share < 0.5
                        or not set(p.row["ci"]) <= set("WB")]), (40, []))
+    check("K every deck's slot is in its list",
+          [d for d, c in SC.CUT.items()
+           if c not in {x.name for x in LIST[d][0]}], [])
     SP.Cur.card = None
     return set(FAIL)
 
@@ -170,6 +174,8 @@ MUTATIONS = {
     # (H was in this set before its first run: an ability of a STEP does not
     # go through `hang`.)
     "no event is hung": (SR, "hang", lambda *a: False, {"B", "E"}),
+    "a slot the owner has cut": (SC, "CUT", {
+        **SC.CUT, "azusa": "Storm Cauldron"}, {"K"}),
     "an if is always true": (SR, "condition", lambda w: lambda g: True, {"H"}),
 }
 

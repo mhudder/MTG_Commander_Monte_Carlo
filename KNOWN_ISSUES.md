@@ -444,6 +444,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z389](#0z389) | FIXED / REBUILD OWED | **A checker of whole games, and every card read against its text**: 129 impossible states found and closed, about 45 card rules written, `tools.card_db` offline. All eight baselines moved; the tables wait |
 | [0z390](#0z390) | MEASURED / COMMITTED | **The owner took sixteen of the eighteen swaps**: every package still helps on the corrected engine, +0.0070 to +0.0692 at T20. Increasing Devotion and Alela add nothing measurable. Committed on all legs |
 | [0z391](#0z391) | BUILT / OPEN | **How the decks are played, tuned**: `tools.tune` moves every card's casting priority at once; `run_fetch_fork` replays each search with each card it could have found. One place says what a search looks for (`FETCH`) |
+| [0z392](#0z392) | BUILT / OPEN | **The card database, widened**: EDHREC's published combos under all 32 colour identities, official rulings, and its theme pages; `tools.card_facts`. The screen saves as it goes, for a wide pool |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -32292,3 +32293,24 @@ styles (eg changing what tutors search for in each deck)".
   make a 5/3 a copy for as long as the pilot says yes (two hundred deep, then a crash). The copy is a
   "may": past `springheart_chain` (40) in one turn the pilot takes the Insect. The tuner prints a crashed
   game's seed now and goes on.
+
+<a id="0z392"></a>
+
+## 0z392. BUILT / OPEN -- The card database, widened
+
+2026-12-26. The owner: "Still have lots of compute to go, can you add to the database at all for
+future use?" Beside §0z389's snapshot of cards, offline and committed:
+
+- **Combos** (`results/card_combos.jsonl.gz`): every combo EDHREC lists under each of the 32 colour
+  identities, with how many decks play it and what it gives. `python -m tools.card_facts --combos karlov`
+  prints the ones the list holds whole; `--missing 1 --max 5` the ones a single card of five dollars or
+  less would complete. It is a list of names: whether an engine PLAYS a combo is a question for the engine.
+- **Rulings** (`results/card_rulings.jsonl.gz`): Wizards' rulings through Scryfall, for every card the
+  repo or its pod names and then by EDHREC rank. Read them before writing a card's rule.
+- **Theme pages**: a commander's own EDHREC page lists some 280 cards; its themes' pages (`theme` on a
+  row) add 84 (dathonlist) to 332 (lorehold). The screen's pool takes them after the commander's.
+- **The screen saves every 40 cards** and goes on where it stopped, so a wide pool (`--pool=600`) can
+  run for hours; a row is of one list and one casting order (`list_id`) and is never mixed with
+  another's. `python -m tools.card_db CARD` prints a card's rows, rulings and popularity together.
+- **Seven of the screen's eight slots had been cut from their lists by §0z390**, so it had no slot to put
+  a card in. New ones, each a row inside its bar; `test_screen` K fails when a slot leaves its list.

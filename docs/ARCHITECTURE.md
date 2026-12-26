@@ -48,6 +48,7 @@ Read this before changing code: what else a change touches.
    ─ return_rank.py       decks/_return_rank.py from a cache (§0z277)
    ─ audit_cards.py       every card against Scryfall
    ─ card_db.py           every legal card, offline: text, price, popularity (§0z389)
+   ─ card_facts.py        published combos and official rulings beside it (§0z392)
    ─ check_games.py       whole games, stopped at states no legal game has (§0z389)
    ─ screen.py            hundreds of new cards a deck, their text read by machine
    ─ tune.py              every card's casting priority moved in every game

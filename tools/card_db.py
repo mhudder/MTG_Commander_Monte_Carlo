@@ -6,12 +6,15 @@
     python -m tools.card_db --deck karlov --tag lifegain --type creature --mv 1-3
     python -m tools.card_db --stats
     python -m tools.card_db --fetch                       # refresh, ~15 minutes
+    python -m tools.card_db --fetch-themes                # then these, ~2
 
 A SEARCH over a committed SNAPSHOT (`results/card_db.jsonl.gz`), so finding
 candidates needs no network and every session reads the same cards. Only
 `--fetch` contacts a site: Scryfall's search API (each card once, its CHEAPEST
 paper printing in US dollars, and its community function tags) and EDHREC's
-page of each deck's commander. The first line of the file is its dates.
+page of each deck's commander, and of its themes. The first line of the file is
+its dates. A card's page prints its rulings too (`tools.card_facts`, which also
+has the published combos).
 
 FILTERS, all of which must hold: `--deck D` (castable by that deck's commander,
 and not in its list; adds how many of the commander's EDHREC decks play it),
@@ -54,12 +57,12 @@ TAGS = ("ramp", "mana-rock", "mana-dork", "extra-land", "landfall", "tutor",
         "affinity-for-artifacts", "typal", "win-condition", "wheel", "mill")
 
 
-def _get(url):
+def _get(url, wait=WAIT):
     import urllib.error
     import urllib.request
     for k in range(6):
         try:
-            time.sleep(WAIT)
+            time.sleep(wait)
             with urllib.request.urlopen(
                     urllib.request.Request(url, headers=HEAD), timeout=60) as r:
                 return json.load(r)
@@ -156,6 +159,64 @@ def fetch_tags(tags, path=PATH) -> dict:
     h["tags"] = counts
     write(h, cards, path)
     return h
+
+
+def _front(cards) -> dict:
+    return {n.split(" // ")[0]: n for n in cards}
+
+
+def theme_rows(pages, cards, front) -> dict:
+    """{card: [theme, decks, of, synergy]} over a commander's theme pages,
+    `[(slug, page)]`: each card in the theme that plays it at the highest
+    rate."""
+    best = {}
+    for slug, page in pages:
+        for part in page["container"]["json_dict"]["cardlists"]:
+            for v in part["cardviews"]:
+                n, of = v.get("num_decks"), v.get("potential_decks")
+                name = v["name"] if v["name"] in cards else front.get(v["name"])
+                if name and n and of and (name not in best or n / of
+                                          > best[name][1] / best[name][2]):
+                    best[name] = [slug, n, of, round(v.get("synergy") or 0, 3)]
+    return best
+
+
+def fetch_themes(top=12, path=PATH) -> dict:
+    """EDHREC's pages of each commander's `top` themes, for the cards its own
+    page leaves out (it lists some 280): `theme` {deck: [slug, n, of, syn]}."""
+    h, cards = _read(path)
+    front, counts = _front(cards), {}
+    for r in cards.values():
+        r.pop("theme", None)
+    for d, cmd in commanders().items():
+        slug = _slug(cmd.name)
+        links = (_get(EDHREC + slug + ".json") or {}).get(
+            "panels", {}).get("taglinks") or []
+        links = [x["slug"] for x in links[:top] if x["count"] >= 30]
+        pages = [(t, p) for t in links
+                 if (p := _get(f"{EDHREC}{slug}/{t}.json")) is not None]
+        n = 0
+        for name, row in theme_rows(pages, cards, front).items():
+            if d not in cards[name].get("pop", {}):
+                cards[name].setdefault("theme", {})[d] = row
+                n += 1
+        counts[d] = [len(pages), n]
+        print(f"  {d}: {len(pages)} themes, {n} more cards", flush=True)
+    if not all(n for _p, n in counts.values()):
+        raise SystemExit(f"a commander with no theme card: {counts}")
+    h["themes"] = {"edhrec": time.strftime("%Y-%m-%d"), "decks": counts}
+    write(h, cards, path)
+    return h["themes"]
+
+
+def played(r, deck) -> tuple:
+    """How a deck's own players rate a card, best first: on its commander's
+    page by synergy, then on a theme's page by synergy, then by rank."""
+    pop = (r.get("pop") or {}).get(deck)
+    theme = (r.get("theme") or {}).get(deck)
+    return (0 if pop else 1 if theme else 2,
+            -(pop[2] if pop else theme[3] if theme else 0),
+            r["rank"] or 10 ** 9)
 
 
 def fetch(path=PATH) -> dict:
@@ -274,7 +335,19 @@ def show(r) -> str:
     for d, (n, of, syn) in sorted(r.get("pop", {}).items()):
         out.append(f"  in {n:,} of {of:,} {d} decks on EDHREC "
                    f"({n / of:.0%}, synergy {syn:+.0%})")
-    return "\n".join(out + ["  " + ln for ln in r["text"].split("\n")])
+    for d, (slug, n, of, syn) in sorted(r.get("theme", {}).items()):
+        out.append(f"  in {n:,} of {of:,} {d} decks of the theme {slug} "
+                   f"({n / of:.0%}, synergy {syn:+.0%})")
+    out += ["  " + ln for ln in r["text"].split("\n")]
+    from tools.card_facts import rulings
+    from tools.screen import screened
+    for d, key, row, day in screened(r["name"]):
+        out.append(f"  screened in {d} ({row['n']} games{', fresh' * (key == 'second')}"
+                   f"{', ' + day if day else ''}): T20 {row['win']:+.4f} "
+                   f"+-{row['bar']:.4f}")
+    got = rulings(r["name"])
+    return "\n".join(out + ([f"  ruling {d}: {t}" for d, t in got] if got
+                            is not None else ["  rulings: never fetched"]))
 
 
 def line(r, deck) -> str:
@@ -290,6 +363,7 @@ def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("names", nargs="*")
     p.add_argument("--fetch", action="store_true")
+    p.add_argument("--fetch-themes", action="store_true")
     p.add_argument("--stats", action="store_true")
     p.add_argument("--names", dest="bare", action="store_true")
     p.add_argument("--deck")
@@ -307,6 +381,9 @@ def main(argv=None) -> int:
     if a.fetch:
         print(json.dumps(fetch_tags(a.tag) if a.tag else fetch()))
         return 0
+    if a.fetch_themes:
+        print(json.dumps(fetch_themes()))
+        return 0
     if a.stats:
         h = head()
         print(f"{h['cards']:,} cards; Scryfall {h['scryfall']}, EDHREC "
@@ -314,6 +391,9 @@ def main(argv=None) -> int:
         print("tags: " + ", ".join(f"{k} {v:,}" for k, v in h["tags"].items()))
         print("commander pages: " + ", ".join(
             f"{k} {v}" for k, v in h["commanders"].items()))
+        print("theme pages, and the cards they add: " + ", ".join(
+            f"{k} {p}, {n}" for k, (p, n) in
+            h.get("themes", {}).get("decks", {}).items()))
         return 0
     if a.names:
         bad = 0
