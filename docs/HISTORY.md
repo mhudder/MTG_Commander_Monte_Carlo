@@ -4604,3 +4604,9 @@ aggressive towards the winner. Let's try 60/40 for now and see where things go."
     call** ("dont rebuild"): engine changes that come first ride along. **§0z382 did**
     (2026-12-25), and so do tivit's staged swap (§0z381) and the pod's aim (§0z383).
     **CALLED BY THE OWNER 2026-12-26**, after that review.
+
+## 2026-12-26: three tables rebuilt after the combo fixes (§0z386)
+
+The owner: "Yes, make the swaps, fix both combos and rebuild the tables". Four legs at `236e761`
+(house, azusa in two, shilgengar), the slowest 97 minutes; the other five decks' caches verified
+over 2,500 whole games each. What moved is under §0z386. All 21 doc checks pass again.

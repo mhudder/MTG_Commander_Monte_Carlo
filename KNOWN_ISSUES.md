@@ -31971,3 +31971,12 @@ games already won is worth nothing.** It plays because the deck can.
 
 Pinned: `tests/test_house.py` J to N, `tests/test_creature_loops.py`. Left unbuilt, as
 recommended: Rendmaw's Scrap Trawler loop and Azusa's Springheart + Dryad Arbor.
+
+**The rebuild** (at `236e761`, 2026-12-26; four sessions, the slowest 97 minutes). House's
+baseline is 0.4532 at T20 and the five new cards' rows run +0.0115 to +0.0188, every one `both`; 19
+older rows moved past their old bar, as a new list's do: Smothering Tithe +0.0079 -> +0.0237 (its
+Treasures now drain), Vexing Puzzlebox +0.0373 -> +0.0277. Azusa (0.4887) and Shilgengar (0.4734):
+no row moved past its old bar. The other five were not rebuilt: the list each cache measured,
+2,500 seeds at `4c92f57` and here, every output key identical. **Dathon's needed one more step**:
+283 games differed, all from `decks/_return_rank.py`, which is regenerated from that very table
+after each rebuild (§0z277); with one rank file in both trees, none do.

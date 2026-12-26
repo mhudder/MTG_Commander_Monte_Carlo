@@ -1,8 +1,8 @@
 {
   "ablation_cache_azusa_10-20_n15000_medblank.json": {
-    "built_at": "3d849d5b4a4caddd",
-    "built_commit": "4c92f57",
-    "built_utc": "2026-12-26T01:54:16Z",
+    "built_at": "d6e3fcba680befe9",
+    "built_commit": "236e761",
+    "built_utc": "2026-12-26T06:31:27Z",
     "deck": "azusa",
     "parts": 2,
     "superseded": [
@@ -1061,6 +1061,14 @@
             "utc": "2026-12-24T21:48:47Z"
           }
         ]
+      },
+      {
+        "built_at": "3d849d5b4a4caddd",
+        "built_commit": "4c92f57",
+        "built_utc": "2026-12-26T01:54:16Z",
+        "deck": "azusa",
+        "parts": 2,
+        "verified": []
       }
     ],
     "verified": []
@@ -1214,9 +1222,9 @@
     ]
   },
   "ablation_cache_house_10-20_n15000_medblank.json": {
-    "built_at": "de5675857fbc4741",
-    "built_commit": "0da151e",
-    "built_utc": "2026-12-19T19:04:42Z",
+    "built_at": "740f299abfb96134",
+    "built_commit": "236e761",
+    "built_utc": "2026-12-26T05:32:57Z",
     "deck": "house",
     "superseded": [
       {
@@ -1263,16 +1271,23 @@
             "utc": "2026-12-17T14:40:26Z"
           }
         ]
+      },
+      {
+        "built_at": "de5675857fbc4741",
+        "built_commit": "0da151e",
+        "built_utc": "2026-12-19T19:04:42Z",
+        "deck": "house",
+        "verified": [
+          {
+            "commit": "6995fb2",
+            "evidence": "Queue item 61 (\u00a70z336): tools/ablation.py moved by note TEXT only -- five PARTLY_MODELLED strings reworded to drop removed switch names (nylea_any_land; serenity/despair/ruins_etb_returns; teferi_full) and two comments; the old and new files parse to the same AST with string constants blanked, 1157 strings each, 5 differing, all notes. The table re-rendered from this cache, differs from the committed table ONLY in the note lines named (no numeric row touched), and was replaced with the re-render. No simulation code moved; no rebuild (\u00a70z27).",
+            "fingerprint": "3e5790e8ee4497ed",
+            "utc": "2026-12-20T04:20:27Z"
+          }
+        ]
       }
     ],
-    "verified": [
-      {
-        "commit": "6995fb2",
-        "evidence": "Queue item 61 (\u00a70z336): tools/ablation.py moved by note TEXT only -- five PARTLY_MODELLED strings reworded to drop removed switch names (nylea_any_land; serenity/despair/ruins_etb_returns; teferi_full) and two comments; the old and new files parse to the same AST with string constants blanked, 1157 strings each, 5 differing, all notes. The table re-rendered from this cache, differs from the committed table ONLY in the note lines named (no numeric row touched), and was replaced with the re-render. No simulation code moved; no rebuild (\u00a70z27).",
-        "fingerprint": "3e5790e8ee4497ed",
-        "utc": "2026-12-20T04:20:27Z"
-      }
-    ]
+    "verified": []
   },
   "ablation_cache_karlov_10-20_n15000_medblank.json": {
     "built_at": "6b474754926c5437",
@@ -4093,9 +4108,9 @@
     ]
   },
   "ablation_cache_shilgengar_10-20_n15000_medblank.json": {
-    "built_at": "461a108335ac5ac9",
-    "built_commit": "4c92f57",
-    "built_utc": "2026-12-26T01:15:43Z",
+    "built_at": "a01a1bfc48440597",
+    "built_commit": "236e761",
+    "built_utc": "2026-12-26T05:30:59Z",
     "deck": "shilgengar",
     "superseded": [
       {
@@ -5014,6 +5029,13 @@
             "utc": "2026-12-24T21:48:46Z"
           }
         ]
+      },
+      {
+        "built_at": "461a108335ac5ac9",
+        "built_commit": "4c92f57",
+        "built_utc": "2026-12-26T01:15:43Z",
+        "deck": "shilgengar",
+        "verified": []
       }
     ],
     "verified": []
