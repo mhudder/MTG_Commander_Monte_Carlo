@@ -4591,3 +4591,16 @@ vote for themselves; Top draws and is the next card drawn; six cards that did no
 Deathreap's invented deaths and Swords' missing life are fixed. Lorehold gains 4 points, all
 from Call Forth the Tempest. Not approved and not built: a target rule for the pod's attacks
 by threat. The rebuild is still item 68, the owner's call.
+
+## 2026-12-26: the seven tables rebuilt (item 68, §0z384)
+
+The owner, after the review of the pod's attacks: "Yes, add both changes but my pod is fairly
+aggressive towards the winner. Let's try 60/40 for now and see where things go." Nine legs at
+`4c92f57`, the slowest 64 minutes. The queue item, as it stood:
+
+68. **REBUILD THE SEVEN TABLES (§0z380, 2026-12-24).** The two gaps of item 67 are fixed
+    and move games in every deck, so all seven caches are SUSPECT and only a rebuild clears
+    them (§0z27). The parallel-rebuild skill; the last took 2h05 (§0z378). **The owner's
+    call** ("dont rebuild"): engine changes that come first ride along. **§0z382 did**
+    (2026-12-25), and so do tivit's staged swap (§0z381) and the pod's aim (§0z383).
+    **CALLED BY THE OWNER 2026-12-26**, after that review.

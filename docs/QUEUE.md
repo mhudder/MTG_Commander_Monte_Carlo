@@ -40,7 +40,7 @@ group on the owner's word; six pilot policies kept). Stage 3 is complete.
 **Stage 4 DONE 2026-12-19** (§0z336): the freeze lifted, eight tables
 rebuilt at `0da151e`, nothing moved by the refactor beyond its bars.
 Item 59 is closed (`docs/HISTORY.md`). So is item 62. Items 63 (the rebuild, §0z373)
-64 (§0z372) and 65 (§0z374, §0z375) too. **Next is the owner's: item 66, a rebuild.**
+64 (§0z372) and 65 (§0z374, §0z375) too. Items 66 to 68 are closed too (§0z384 is the last rebuild).
 
 **Start here.** Set on 2026-11-15, when the owner asked for both reviews
 (§0z192, §0z197) to be checked against the work since and the rest put in
@@ -729,9 +729,3 @@ cloud container has no scipy), `python -m edhmc.pending`, and
       a swap, not a row (§0e).
     - **Promotion** (deleting the DRAFT entry) puts its removal in the census
       and moves every deck's pod: the owner's call, and a rebuild.
-68. **REBUILD THE SEVEN TABLES (§0z380, 2026-12-24).** The two gaps of item 67 are fixed
-    and move games in every deck, so all seven caches are SUSPECT and only a rebuild clears
-    them (§0z27). The parallel-rebuild skill; the last took 2h05 (§0z378). **The owner's
-    call** ("dont rebuild"): engine changes that come first ride along. **§0z382 did**
-    (2026-12-25), and so do tivit's staged swap (§0z381) and the pod's aim (§0z383).
-    **CALLED BY THE OWNER 2026-12-26**, after that review.

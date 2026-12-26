@@ -11,14 +11,15 @@ win-rate row (azusa, the oracle audit's Tier 4 item 15; the owner,
 check that the file is current: after a rebuild, `--write` it.
 
 CASES (azusa)
-  A  Mole Man (the table's top row), Genesis Wave and Ulamog (the highest
-     mana value) in the graveyard: Mole Man
+  A  Mole Man, Genesis Wave and Ulamog (the highest mana value) in the
+     graveyard: the one of the three with the best row in azusa's table,
+     read from the cache (a rebuild may reorder the top; §0z384 did)
   B  a land and a nonland card: the nonland
   C  a card with no row (mana value 9) and Abundance (a row): Abundance
   D  NEIGHBOUR: return_by_row=False -- A's graveyard, Ulamog
   E  the generated file is the cache's ranking, as `tools.return_rank`
      derives it today
-  F  Regrowth resolving (`_resolve`) returns by the same rule: Mole Man
+  F  Regrowth resolving (`_resolve`) returns by the same rule: A's card
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   the rows ignored (an empty rank)            -> A, C, E, F
@@ -78,6 +79,8 @@ def grave(g, names):
 
 A_GRAVE = ["Genesis Wave", "Mole Man, Moloid Master",
            "Ulamog, the Infinite Gyre"]
+TOP = max(A_GRAVE, key=lambda n: TOOL.derive()["azusa"].get(n, -1.0))
+assert TOP != "Ulamog, the Infinite Gyre", "A cannot tell the rules apart"
 
 
 def run_cases():
@@ -87,7 +90,7 @@ def run_cases():
     g = game()
     grave(g, A_GRAVE)
     check("A the top row, not the highest mana value",
-          g.return_pick(g.graveyard).name, "Mole Man, Moloid Master")
+          g.return_pick(g.graveyard).name, TOP)
 
     g = game()
     grave(g, ["Strip Mine", "Abundance"])
@@ -114,7 +117,7 @@ def run_cases():
     g.hand = []
     g._resolve(regrowth)
     check("F Regrowth returns by the row", [c.name for c in g.hand],
-          ["Mole Man, Moloid Master"])
+          [TOP])
     return set(FAIL)
 
 

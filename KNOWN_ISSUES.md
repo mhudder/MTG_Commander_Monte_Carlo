@@ -436,6 +436,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z381](#0z381) | MEASURED | **Coercive Portal's slot in tivit**: Tataru Taru +0.0241, Mister Fantastic +0.0195, Stridehangar Automaton +0.0182 at T20; her lead over the other two needs the opponent to take her card. She is STAGED (the owner). |
 | [0z382](#0z382) | FIXED | **The owner's items 1-6**: opponents vote for themselves; Sensei's Divining Top draws and goes on the library; Tempest cascades (lorehold +0.041 at T20); Lignify, Reap, Trap, Hall, Arbiter; Swords' life. |
 | [0z383](#0z383) | FIXED | **Who the pod attacks**: a rival's tapped creatures no longer count as blockers, and `attack_threat_weight` (0.6, the owner's) of the choice goes to who is ahead. T20: +0.054 lorehold, +0.046 tivit, 0 azusa, dathonlist. |
+| [0z384](#0z384) | DONE | **The seven tables rebuilt at `4c92f57`**: two rows carry most of it, Call Forth the Tempest (lorehold) and Angelic Arbiter (shilgengar); no sign flipped. Tataru Taru's own row in tivit is +0.0109 |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -31847,3 +31848,34 @@ weight is -0.006). The pod was fitted with the error in it, but `incidental_rate
 2 to 4 points, so a table is a table for a pod that swings at the leader this much.
 
 Pinned: `tests/test_attack_aim.py`, 8 cases, 5 mutations, each exact.
+
+<a id="0z384"></a>
+
+## 0z384. DONE -- the seven tables rebuilt at `4c92f57`
+
+2026-12-26. Item 68, called by the owner. What rode along since §0z378: the two gaps in the
+pod's answers (§0z380), tivit's staged swap (§0z381), the owner's items 1-6 (§0z382) and the
+pod's aim (§0z383). Nine legs, azusa and dathonlist split in two, N = 15,000 at T10 and T20,
+every leg on Python 3.13.18 and numpy 2.5.3. **The slowest leg took 64 minutes** (azusa 1 of
+2), against 2h05.
+
+| deck | T20 before | T20 now | rows beyond the wider bar | sign flips |
+|---|---|---|---|---|
+| tivit | 0.5549 | 0.6379 | 14 of 63 | 0 |
+| karlov | 0.5761 | 0.6026 | 3 of 64 | 0 |
+| lorehold | 0.4261 | 0.5059 | 14 of 65 | 0 |
+| azusa | 0.4857 | 0.4875 | 10 of 58 | 0 |
+| dathonlist | 0.4866 | 0.4747 | 8 of 62 | 0 |
+| shilgengar | 0.4433 | 0.4729 | 14 of 64 | 0 |
+| rendmaw | 0.3006 | 0.3263 | 12 of 64 | 0 |
+
+The baselines moved about as §0z382 and §0z383 measured them apart. The rows that moved most
+have a known cause where one was looked for:
+
+- **Call Forth the Tempest** (lorehold) +0.0032 -> +0.0359: it cascades and burns now (§0z382).
+- **Tataru Taru** (tivit), new to the table: +0.0109 +-0.0034, against a blank. §0z381's
+  +0.0241 was against the card she replaced, whose slot was worth less than a blank's.
+- **Angelic Arbiter** (shilgengar) +0.0080 -> +0.0191, **Trap the Trespassers** and **Council's
+  Judgment** (tivit), **Lignify** and **Reap** (rendmaw): not traced card by card.
+
+Rows are not ranked across this change: the pod attacks someone else now.
