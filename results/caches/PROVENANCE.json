@@ -1204,7 +1204,14 @@
         ]
       }
     ],
-    "verified": []
+    "verified": [
+      {
+        "commit": "236e761",
+        "evidence": "2026-12-26: the list the cache measured (build_pending) played on 2,500 seeds (1234+) in a worktree at 4c92f57 and at 236e761: every output key identical in all 2,500 games once both read the same decks/_return_rank.py. That file is regenerated from this very table after each rebuild (\u00a70z277), and with the old one 283 games differ, as they do after every rebuild (\u00a70z386)",
+        "fingerprint": "c526b46776cc19d8",
+        "utc": "2026-12-26T05:02:09Z"
+      }
+    ]
   },
   "ablation_cache_house_10-20_n15000_medblank.json": {
     "built_at": "de5675857fbc4741",
@@ -2164,7 +2171,14 @@
         ]
       }
     ],
-    "verified": []
+    "verified": [
+      {
+        "commit": "236e761",
+        "evidence": "2026-12-26: the list the cache measured (build_pending) played on 2,500 seeds (1234+) in a worktree at 4c92f57 and at 236e761: every output key identical in all 2,500 games (\u00a70z386)",
+        "fingerprint": "eb301e7a79bb2ba0",
+        "utc": "2026-12-26T05:00:37Z"
+      }
+    ]
   },
   "ablation_cache_lorehold_10-20_n15000_medblank.json": {
     "built_at": "0da77c555a2c96c2",
@@ -3094,7 +3108,14 @@
         ]
       }
     ],
-    "verified": []
+    "verified": [
+      {
+        "commit": "236e761",
+        "evidence": "2026-12-26: the list the cache measured (build_pending) played on 2,500 seeds (1234+) in a worktree at 4c92f57 and at 236e761: every output key identical in all 2,500 games (\u00a70z386)",
+        "fingerprint": "6abff6b1e42c71f8",
+        "utc": "2026-12-26T05:00:37Z"
+      }
+    ]
   },
   "ablation_cache_rendmaw_10-20_n15000_medblank.json": {
     "built_at": "f8de422826b73eb6",
@@ -4062,7 +4083,14 @@
         ]
       }
     ],
-    "verified": []
+    "verified": [
+      {
+        "commit": "236e761",
+        "evidence": "2026-12-26: the list the cache measured (build_pending) played on 2,500 seeds (1234+) in a worktree at 4c92f57 and at 236e761: every output key identical in all 2,500 games (\u00a70z386)",
+        "fingerprint": "364e840b2390b0c8",
+        "utc": "2026-12-26T05:00:37Z"
+      }
+    ]
   },
   "ablation_cache_shilgengar_10-20_n15000_medblank.json": {
     "built_at": "461a108335ac5ac9",
@@ -5971,7 +5999,14 @@
         ]
       }
     ],
-    "verified": []
+    "verified": [
+      {
+        "commit": "236e761",
+        "evidence": "2026-12-26: the list the cache measured (build_pending) played on 2,500 seeds (1234+) in a worktree at 4c92f57 and at 236e761: every output key identical in all 2,500 games (\u00a70z386)",
+        "fingerprint": "a4aaeb45c946a51b",
+        "utc": "2026-12-26T05:00:37Z"
+      }
+    ]
   },
   "ablation_cache_trostani_10-20_n15000_medblank.json": {
     "built_at": "f14c8abaffff896a",
