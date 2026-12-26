@@ -419,8 +419,8 @@ Each was expensive to learn. The `§` has the evidence; `docs/archive/CLAUDE_202
   significant at every horizon and changes sign. It never overrides `--` on a
   row whose damage is noise (§0z24).
 - **Say the knob out loud** when a card's evaluation swings on one, e.g.
-  `pod_answer_bar` (§0z348), `opp_vote_policy` (§0z382) or
-  `archetype_weights`. **Say it when a knob does NOT matter too** (`altar_keep`,
+  `pod_answer_bar` (§0z348), `opp_vote_policy` (§0z382),
+  `attack_threat_weight` (§0z383) or `archetype_weights`. **Say it when a knob does NOT matter too** (`altar_keep`,
   §0z20). `docs/KNOBS.md` lists every knob with its default.
 - **When a before/after diff is literally zero on every metric, the patch did
   not apply.** Windows `multiprocessing` re-imports in fresh workers, so install

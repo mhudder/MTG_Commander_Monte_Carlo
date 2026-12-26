@@ -435,6 +435,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z380](#0z380) | FIXED / DONE | **A wipe takes the artifact tokens kept as a count, and a ward is paid on top of the spell's own cost**, on both sides of the table. No rebuild: every table is from before it. |
 | [0z381](#0z381) | MEASURED | **Coercive Portal's slot in tivit**: Tataru Taru +0.0241, Mister Fantastic +0.0195, Stridehangar Automaton +0.0182 at T20; her lead over the other two needs the opponent to take her card. She is STAGED (the owner). |
 | [0z382](#0z382) | FIXED | **The owner's items 1-6**: opponents vote for themselves; Sensei's Divining Top draws and goes on the library; Tempest cascades (lorehold +0.041 at T20); Lignify, Reap, Trap, Hall, Arbiter; Swords' life. |
+| [0z383](#0z383) | FIXED | **Who the pod attacks**: a rival's tapped creatures no longer count as blockers, and `attack_threat_weight` (0.6, the owner's) of the choice goes to who is ahead. T20: +0.054 lorehold, +0.046 tivit, 0 azusa, dathonlist. |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -31796,3 +31797,53 @@ an opponent's turn is not offered as a miracle. You cast all your votes the same
 
 Pinned: `tests/test_votes_and_yokes.py`, 18 cases, 17 mutations, each exact. Every table was
 SUSPECT before this (item 68) and only the rebuild clears them.
+
+<a id="0z383"></a>
+
+## 0z383. FIXED -- who the pod attacks: blockers counted alike, and the player who is ahead
+
+2026-12-26. Each attacker of an opponent's chose among the other three players by
+1 / (1 + blockers) and by nothing else. Reviewed with the owner before the rebuild (item 68):
+
+1. **Two sides read two ways** (§0z359's lesson again). Your blockers were your untapped
+   creatures (§0z186); a rival's were all of its creatures, tapped or stunned. So you looked
+   more open than you were. 509.1a: only an untapped creature blocks. Corrected, no switch
+   (`opponents.open_blockers`).
+2. **Nobody looked at who was winning.** The player with the most threatening board drew 0.29
+   to 0.35 of the attacks aimed at three players, which is chance. §0v had taken threat out of
+   combat because a wide board deters; both are true, so the choice is a mix now
+   (`opponents.attack_shares`): `attack_threat_weight` of it by share of the table's threat
+   (`board_threat`, `rival_threat`, and a win the table has seen), the rest by openness.
+   **0.6 is the owner's**: "my pod is fairly aggressive towards the winner. Let's try 60/40 for
+   now and see where things go." A fact about a table, not a measurement. `combat_targeting`
+   ("open" / "threat") is removed: 0 and 1 of the new knob.
+
+You and a rival are weighed by one function, and the rival attacked is picked by it too. The
+earlier readings of "threat" (§0z379, and the review of 2026-12-25) moved your share only.
+The crown's floor (`monarch_attack_floor`) still stands on top.
+
+**Measured**, T20, paired on 4,000 fresh seeds a deck (`results/attack_aim_20261226.txt`):
+
+| deck | before | the correction alone | 0.6 on top of it | both |
+|---|---|---|---|---|
+| lorehold | 0.464 | +0.0235 +-0.0073 | +0.0305 +-0.0111 | +0.0540 +-0.0114 |
+| tivit | 0.591 | +0.0227 +-0.0074 | +0.0232 +-0.0098 | +0.0460 +-0.0102 |
+| karlov | 0.579 | +0.0393 +-0.0082 | -0.0120 +-0.0107 | +0.0272 +-0.0109 |
+| shilgengar | 0.434 | +0.0340 +-0.0088 | -0.0123 +-0.0120 | +0.0217 +-0.0117 |
+| rendmaw | 0.310 | +0.0210 +-0.0088 | -0.0065 +-0.0120 | +0.0145 +-0.0121 |
+| azusa | 0.482 | +0.0225 +-0.0078 | -0.0227 +-0.0113 | -0.0003 +-0.0116 |
+| dathonlist | 0.488 | +0.0410 +-0.0086 | -0.0445 +-0.0120 | -0.0035 +-0.0120 |
+
+**The deck that leads the table pays**: in the review's screen dathonlist had the most
+threatening board of the three choices in 0.49 of the pod's attacks and tivit in 0.35; the first
+loses most to the weight and the second gains, because its rivals are hit instead. Karlov leads
+most (0.56) and loses little: a guess is its life. By 0.5 the leader draws 0.47 to 0.49 of the
+attacks.
+
+**Not re-fitted.** The mean of the seven moves +0.023, all of it the correction's (+0.029; the
+weight is -0.006). The pod was fitted with the error in it, but `incidental_rate` is at its top
+(nearly every body that can attack does), and a row's sign does not hang on the baseline
+(§0z195). **Say the knob**: `attack_threat_weight` moves dathonlist, lorehold, azusa and tivit by
+2 to 4 points, so a table is a table for a pod that swings at the leader this much.
+
+Pinned: `tests/test_attack_aim.py`, 8 cases, 5 mutations, each exact.

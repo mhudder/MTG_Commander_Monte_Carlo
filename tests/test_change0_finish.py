@@ -141,7 +141,7 @@ def run_cases():
     check("D damage_you: passes without the Angel; with it 0, milled 2x",
           (without, out), (3, [0.0, 6, 0.0, 0.0, 8]))
 
-    g = sgame(combat_targeting="open")
+    g = sgame()
     put(g, angel)
     lib = len(g.library)
     for i in range(len(g.opponents)):

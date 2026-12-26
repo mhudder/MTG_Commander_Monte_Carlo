@@ -2313,6 +2313,7 @@ REMOVED_SWITCHES = {
     "eot_at_cleanup": "§0z187 (514.2: until-end-of-turn effects end in your cleanup)",
     "hand_size_rule": "§0z171 (514.1: discard to the maximum hand size)",
     "decking_loss": "§0z42 (704.5b: a draw from an empty library loses)",
+    "combat_targeting": "§0z383 (`attack_threat_weight` 0 is \"open\", 1 is \"threat\")",
     "untapped_blockers": "§0z186 (509.1a: a tapped creature does not block)",
     "commander_damage": "§0z65 (704.6c: 21 combat damage from one commander)",
     "trample": "§0z92 (702.19: trample assigns past a blocker)",

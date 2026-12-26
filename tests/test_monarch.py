@@ -226,9 +226,11 @@ def run_cases():
     # `your_share` (removal). The attack path is `combat_share`, and an empty
     # board eats 0.714 of the pod's swing already. What the crown changes is
     # the DEVELOPED board: combat_share drops to 0.238 at seven creatures
-    # because a wide board deters, and the crown overrides that.
+    # because a wide board deters, and the crown overrides that. (Openness
+    # alone, `attack_threat_weight` 0: seven Bears also lead the table, §0z383.)
     def with_board(n, **cfg):
-        g = fresh(creatures=4.0, monarch_loss_scale=0.0, **cfg)
+        g = fresh(creatures=4.0, monarch_loss_scale=0.0,
+                  attack_threat_weight=0.0, **cfg)
         g.board = EN.Board()
         for _ in range(n):
             g.board.append(EN.Permanent(card=EN.Card(

@@ -78,7 +78,9 @@ def game(loyalty, power, blocker=None, **cfg):
     # nissa_minus_two=True (on by default since §0z278; said for the record
     # of §0z276, when it was off); pod_attack_rate=1 makes the forecast a
     # third of the body's power.
-    cfg = {"nissa_minus_two": True, "pod_attack_rate": 1.0, **cfg}
+    # Openness alone aims the pod here: the cases' numbers are hand-worked on it.
+    cfg = {"nissa_minus_two": True, "pod_attack_rate": 1.0,
+           "attack_threat_weight": 0.0, **cfg}
     g = P.quiet(AzusaGame(list(DECK), CMD,
                           dict(DEFAULT_CFG, turns=20, watch=frozenset(),
                                **{**EXTRA_CFG, **cfg}), 1234))

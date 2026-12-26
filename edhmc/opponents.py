@@ -4648,8 +4648,8 @@ def crown_on_combat_damage(g, dealt) -> None:
 # Until this an opponent's life fell only to YOUR effects, and the only other
 # way out was a rival eliminating it outright (§0z197 A4): the pod's
 # attacks not aimed at you went nowhere. Under the switch, on A2's combat, a
-# body whose aim roll did not pick you attacks a RIVAL, chosen by how open
-# each is (`rival_target`, from the same roll's remainder: no new draw). That
+# body whose aim roll did not pick you attacks a RIVAL, chosen as you were
+# weighed (`attack_shares`; `rival_target`, from the same roll's remainder: no new draw). That
 # rival blocks with its untapped bodies and Birds by the pod's own rule; the
 # attacker reads those blocks first; the unblocked power is LIFE LOSS (CR
 # 120.3a: Selenia's Curse doubles it, and karlov's "whenever an opponent
@@ -4664,15 +4664,15 @@ def rival_combat_on(g) -> bool:
     return bool(pod_knob(g.cfg, "rival_combat")) and you_block_on(g)
 
 
-def rival_target(g, others, u):
-    """The rival a body not aimed at you attacks: by how open each is,
-    `1 / (1 + creatures)` -- `combat_share`'s weights among the rest -- read
-    off the aim roll's remainder `u` in [0, 1), so A4 draws nothing new."""
-    w = [1.0 / (1.0 + o.creatures) for o in others]
+def rival_target(g, others, u, shares=None):
+    """The rival a body not aimed at you attacks, by `attack_shares` among the
+    rest, read off the aim roll's remainder `u` in [0, 1), so A4 draws nothing
+    new. `shares`: `others`' already read."""
+    w = shares or attack_shares(g, others)[1:]
     total = sum(w)
     acc = 0.0
     for o, x in zip(others, w):
-        acc += x / total
+        acc += x / total if total > 0 else 1.0 / len(others)
         if u < acc:
             return o
     return others[-1]
@@ -4777,6 +4777,7 @@ def seat_attack(g, i) -> None:
     g.m["chip_formula_equiv"] += chip_amount(g, opp, share)
     open_to = TR.open_to(others)                                 # §0z363
     rivals = rival_combat_on(g) and bool(open_to) and share < 1.0
+    aims = attack_shares(g, open_to)[1:] if rivals else None
     sent, at_rival = [], {}
     bodies = PP.armed(g, opp, bodies, combat)                    # §0z344
     tax = tax_per_attacker(g)
@@ -4793,7 +4794,7 @@ def seat_attack(g, i) -> None:
         if r_aim >= share or vowed:
             if rivals:                                    # A4, §0z200
                 o = rival_target(g, open_to, r_aim / share if r_aim < share
-                                 else (r_aim - share) / (1.0 - share))
+                                 else (r_aim - share) / (1.0 - share), aims)
                 at_rival.setdefault(id(o), (o, []))[1].append(k)
             continue
         if not by_mana and r_tax >= through:
@@ -6158,24 +6159,45 @@ def hold_back(g, attackers) -> list:
     return send(n)
 
 
+def open_blockers(o) -> float:
+    """Opponent `o`'s creatures that can block now: the untapped (509.1a), as
+    `your_creatures` counts yours (§0z186). Yours alone were counted so until
+    §0z383. Its goaded Birds attack every turn, so they are tapped."""
+    return max(0.0, o.creatures - sum(1 for t in o.body_tapped if t))
+
+
+def attack_shares(g, others) -> list:
+    """How the attack of an opponent is spread: [your share, one for each of
+    `others`], adding to 1 (§0z383). Two reasons to swing at a player:
+
+      OPEN      1 / (1 + the creatures it has untapped): a wide board deters.
+      WINNING   its share of the threat on the table, `board_threat` against
+                `rival_threat`, a win the table has seen included (`your_share`).
+
+    `attack_threat_weight` is how much of the choice is the second. 0.6, THE
+    OWNER'S (2026-12-25): "my pod is fairly aggressive towards the winner".
+    0 is the pod before §0z383, which never looked at who was ahead; 1 is
+    threat alone, which §0v refused for a blocker being no deterrent then."""
+    w = g.cfg.get("attack_threat_weight", 0.6)
+    opened = [1.0 / (1.0 + your_creatures(g))] \
+        + [1.0 / (1.0 + open_blockers(o)) for o in others]
+    total = sum(opened)
+    opened = [x / total for x in opened]
+    if not w:
+        return opened
+    rivals = [rival_threat(g, o) for o in others]
+    theirs = sum(rivals)
+    if board_threat(g) + theirs <= 0:
+        return opened                            # nobody is ahead
+    you = your_share(g, None, others)
+    ahead = [you] + [(1.0 - you) * (t / theirs if theirs else 1 / len(others))
+                     for t in rivals]
+    return [(1.0 - w) * a + w * b for a, b in zip(opened, ahead)]
+
+
 def combat_share(g, opp, others) -> float:
-    """P(this opponent's ATTACK comes at you) — the inverse of `your_share`.
-
-    `your_share` is threat-weighted and correct for REMOVAL: the scarier your
-    board, the more of the pod's answers point at you. Combat works the other
-    way round. Creatures swing at the player who cannot block them, and a wide
-    board is a deterrent, not a magnet. Using `your_share` for both meant the
-    model charged you combat damage for developing — exactly backwards.
-
-    Each attacker picks among the three other players, weighted by how open
-    each is: weight = 1 / (1 + blockers). With an empty board against opponents
-    holding five each you eat ~75% of the pod's attacks; with a board of seven
-    you drop to ~27%, just under the neutral 1/3.
-    """
-    mine = your_creatures(g)
-    w_you = 1.0 / (1.0 + mine)
-    total = w_you + sum(1.0 / (1.0 + o.creatures) for o in others)
-    return w_you / total if total > 0 else 0.0
+    """P(this opponent's ATTACK comes at you): `attack_shares`' first."""
+    return attack_shares(g, others)[0]
 
 
 def pod_phase(g, before_act=None):
@@ -6460,13 +6482,10 @@ def _chip_seat(g, i, loss_scale) -> bool:
     # does, because taking the crown is worth too much to pass up.
     #
     # WHICH SHARE THIS CORRECTS, said precisely because the first version of
-    # this comment named the wrong function. The default `combat_targeting`
-    # is "open", so the share above is `combat_share`, weighted by how OPEN
-    # each player is (`1/(1+blockers)`) rather than by threat -- §0v already
-    # established that threat-weighting combat was backwards, because a wide
-    # board is a deterrent and not a magnet. That is right for ordinary
-    # combat and WRONG FOR THE MONARCH: the crown is the prize, so a wide
-    # board stops deterring. Measured at `creatures=4` each:
+    # this comment named the wrong function: `combat_share` weighs how OPEN
+    # each player is, and since §0z383 how far ahead. A wide board deters
+    # ordinary combat and NOT AN ATTACK ON THE MONARCH: the crown is the
+    # prize. Measured on openness alone at `creatures=4` each:
     # `combat_share` is 0.714 on an empty board, 0.385 at three creatures
     # and 0.238 at seven -- so this floor barely moves an empty board and
     # TRIPLES the share of a developed one, which is the case it exists for.
@@ -6604,15 +6623,11 @@ def chip_damage_seat(g, i) -> None:
 
 
 def chip_share(g, opp, others) -> float:
-    """The share of opponent `opp`'s chip damage aimed at you: threat-weighted
-    (`your_share`) or by how open you are (`combat_share`, `combat_targeting`
-    "open"), floored for the crown (`monarch_attack_share`). ONE function for
-    the combat step and for the pilot who reads it (`predicted_chip`), so
-    the two cannot drift (§0z30)."""
-    mode = g.cfg.get("combat_targeting", "threat")
-    share = (combat_share(g, opp, others) if mode == "open"
-             else your_share(g, opp, others))
-    return monarch_attack_share(g, share)
+    """The share of opponent `opp`'s attack aimed at you (`combat_share`),
+    floored for the crown (`monarch_attack_share`). ONE function for the combat
+    step and for the pilot who reads it (`predicted_chip`), so the two cannot
+    drift (§0z30)."""
+    return monarch_attack_share(g, combat_share(g, opp, others))
 
 
 def chip_amount(g, opp, share, creatures=None) -> float:

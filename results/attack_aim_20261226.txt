@@ -1,0 +1,63 @@
+Who the pod attacks (§0z383). Old tree c9dc4ab against new, paired, N=4,000, seeds 840000..
+T20 with T10 read off it. 'blockers' = attack_threat_weight 0 (the blocker correction alone); 'base' = the default, 0.6.
+
+MINUS THE OLD TREE
+lorehold|base                  T10 +0.0192+-0.0083 T20 +0.0540+-0.0114 (from 0.4640) dmg +4.64+-0.63 changed 0.705 n=4000
+lorehold|blockers              T10 +0.0165+-0.0057 T20 +0.0235+-0.0073 (from 0.4640) dmg +1.40+-0.40 changed 0.361 n=4000
+rendmaw|blockers               T10 +0.0112+-0.0057 T20 +0.0210+-0.0088 (from 0.3098) dmg +1.16+-0.44 changed 0.495 n=4000
+rendmaw|base                   T10 +0.0025+-0.0074 T20 +0.0145+-0.0121 (from 0.3098) dmg +2.37+-0.70 changed 0.792 n=4000
+karlov|blockers                T10 +0.0200+-0.0066 T20 +0.0393+-0.0082 (from 0.5785) dmg +0.52+-0.41 changed 0.409 n=4000
+karlov|base                    T10 +0.0063+-0.0090 T20 +0.0272+-0.0109 (from 0.5785) dmg +1.50+-0.58 changed 0.662 n=4000
+tivit|blockers                 T10 +0.0120+-0.0064 T20 +0.0227+-0.0074 (from 0.5913) dmg +0.68+-0.43 changed 0.366 n=4000
+tivit|base                     T10 +0.0312+-0.0086 T20 +0.0460+-0.0102 (from 0.5913) dmg +3.26+-0.62 changed 0.649 n=4000
+shilgengar|blockers            T10 +0.0073+-0.0047 T20 +0.0340+-0.0088 (from 0.4335) dmg +1.48+-0.46 changed 0.448 n=4000
+shilgengar|base                T10 -0.0027+-0.0072 T20 +0.0217+-0.0117 (from 0.4335) dmg +3.16+-0.67 changed 0.753 n=4000
+azusa|base                     T10 -0.0175+-0.0094 T20 -0.0003+-0.0116 (from 0.4823) dmg +3.68+-1.75 changed 0.779 n=4000
+azusa|blockers                 T10 +0.0123+-0.0061 T20 +0.0225+-0.0078 (from 0.4823) dmg +4.41+-6.52 changed 0.430 n=4000
+dathonlist|base                T10 -0.0160+-0.0095 T20 -0.0035+-0.0120 (from 0.4878) dmg +2.67+-0.56 changed 0.759 n=4000
+dathonlist|blockers            T10 +0.0253+-0.0070 T20 +0.0410+-0.0086 (from 0.4878) dmg +1.46+-0.39 changed 0.464 n=4000
+
+0.6 MINUS THE CORRECTION ALONE
+lorehold|base                  T10 +0.0027+-0.0081 T20 +0.0305+-0.0111 (from 0.4875) dmg +3.24+-0.59 changed 0.700 n=4000
+rendmaw|base                   T10 -0.0088+-0.0078 T20 -0.0065+-0.0120 (from 0.3307) dmg +1.21+-0.68 changed 0.790 n=4000
+karlov|base                    T10 -0.0138+-0.0090 T20 -0.0120+-0.0107 (from 0.6178) dmg +0.98+-0.55 changed 0.660 n=4000
+tivit|base                     T10 +0.0192+-0.0084 T20 +0.0232+-0.0098 (from 0.6140) dmg +2.58+-0.59 changed 0.631 n=4000
+shilgengar|base                T10 -0.0100+-0.0074 T20 -0.0123+-0.0120 (from 0.4675) dmg +1.68+-0.67 changed 0.743 n=4000
+azusa|base                     T10 -0.0297+-0.0093 T20 -0.0227+-0.0113 (from 0.5048) dmg -0.73+-6.72 changed 0.777 n=4000
+dathonlist|base                T10 -0.0413+-0.0099 T20 -0.0445+-0.0120 (from 0.5288) dmg +1.21+-0.55 changed 0.767 n=4000
+
+THE REVIEW'S SCREEN, minus the pod before: N=1,500, seeds 800000.. ('even' is the correction, 'blend' weight 0.5, 'threat' 1.0; '| leader draws' = the share of attacks aimed at the most threatening of the three)
+rendmaw    open    win 0.315  T10 +0.0000+-0.0000  T20 +0.0000+-0.0000  turns 10.28 | aimed at you 0.413  you lead 0.391  leader draws 0.322
+rendmaw    even    win 0.341  T10 +0.0107+-0.0094  T20 +0.0267+-0.0145  turns 10.45 | aimed at you 0.388  you lead 0.393  leader draws 0.328
+rendmaw    blend   win 0.318  T10 -0.0107+-0.0108  T20 +0.0033+-0.0198  turns 10.46 | aimed at you 0.398  you lead 0.392  leader draws 0.482
+rendmaw    threat  win 0.319  T10 -0.0120+-0.0133  T20 +0.0047+-0.0228  turns 10.60 | aimed at you 0.409  you lead 0.393  leader draws 0.637
+lorehold   open    win 0.438  T10 +0.0000+-0.0000  T20 +0.0000+-0.0000  turns 9.36 | aimed at you 0.446  you lead 0.398  leader draws 0.315
+lorehold   even    win 0.453  T10 +0.0127+-0.0087  T20 +0.0147+-0.0112  turns 9.49 | aimed at you 0.423  you lead 0.398  leader draws 0.319
+lorehold   blend   win 0.485  T10 +0.0120+-0.0128  T20 +0.0473+-0.0171  turns 9.69 | aimed at you 0.420  you lead 0.399  leader draws 0.488
+lorehold   threat  win 0.515  T10 +0.0267+-0.0161  T20 +0.0767+-0.0215  turns 9.88 | aimed at you 0.418  you lead 0.402  leader draws 0.657
+karlov     open    win 0.589  T10 +0.0000+-0.0000  T20 +0.0000+-0.0000  turns 9.46 | aimed at you 0.420  you lead 0.561  leader draws 0.347
+karlov     even    win 0.611  T10 +0.0080+-0.0106  T20 +0.0220+-0.0131  turns 9.57 | aimed at you 0.389  you lead 0.561  leader draws 0.338
+karlov     blend   win 0.613  T10 +0.0053+-0.0136  T20 +0.0240+-0.0166  turns 9.60 | aimed at you 0.437  you lead 0.560  leader draws 0.494
+karlov     threat  win 0.609  T10 -0.0013+-0.0150  T20 +0.0200+-0.0190  turns 9.68 | aimed at you 0.484  you lead 0.560  leader draws 0.653
+tivit      open    win 0.589  T10 +0.0000+-0.0000  T20 +0.0000+-0.0000  turns 9.76 | aimed at you 0.421  you lead 0.352  leader draws 0.296
+tivit      even    win 0.617  T10 +0.0193+-0.0113  T20 +0.0273+-0.0129  turns 9.84 | aimed at you 0.394  you lead 0.353  leader draws 0.299
+tivit      blend   win 0.633  T10 +0.0267+-0.0140  T20 +0.0440+-0.0166  turns 9.99 | aimed at you 0.380  you lead 0.352  leader draws 0.467
+tivit      threat  win 0.663  T10 +0.0360+-0.0160  T20 +0.0733+-0.0192  turns 10.22 | aimed at you 0.366  you lead 0.353  leader draws 0.636
+shilgengar open    win 0.439  T10 +0.0000+-0.0000  T20 +0.0000+-0.0000  turns 10.39 | aimed at you 0.417  you lead 0.457  leader draws 0.323
+shilgengar even    win 0.451  T10 +0.0060+-0.0077  T20 +0.0127+-0.0139  turns 10.55 | aimed at you 0.391  you lead 0.458  leader draws 0.323
+shilgengar blend   win 0.460  T10 +0.0007+-0.0118  T20 +0.0213+-0.0185  turns 10.70 | aimed at you 0.412  you lead 0.458  leader draws 0.482
+shilgengar threat  win 0.453  T10 -0.0193+-0.0134  T20 +0.0140+-0.0218  turns 10.81 | aimed at you 0.433  you lead 0.458  leader draws 0.643
+azusa      open    win 0.494  T10 +0.0000+-0.0000  T20 +0.0000+-0.0000  turns 9.41 | aimed at you 0.372  you lead 0.414  leader draws 0.286
+azusa      even    win 0.513  T10 +0.0187+-0.0094  T20 +0.0193+-0.0123  turns 9.51 | aimed at you 0.349  you lead 0.413  leader draws 0.288
+azusa      blend   win 0.505  T10 +0.0027+-0.0129  T20 +0.0107+-0.0173  turns 9.61 | aimed at you 0.374  you lead 0.416  leader draws 0.467
+azusa      threat  win 0.474  T10 -0.0267+-0.0156  T20 -0.0200+-0.0207  turns 9.62 | aimed at you 0.401  you lead 0.418  leader draws 0.649
+dathonlist open    win 0.482  T10 +0.0000+-0.0000  T20 +0.0000+-0.0000  turns 9.56 | aimed at you 0.375  you lead 0.489  leader draws 0.305
+dathonlist even    win 0.510  T10 +0.0187+-0.0117  T20 +0.0280+-0.0153  turns 9.65 | aimed at you 0.348  you lead 0.489  leader draws 0.299
+dathonlist blend   win 0.483  T10 -0.0040+-0.0147  T20 +0.0007+-0.0193  turns 9.70 | aimed at you 0.390  you lead 0.493  leader draws 0.464
+dathonlist threat  win 0.439  T10 -0.0433+-0.0173  T20 -0.0427+-0.0218  turns 9.65 | aimed at you 0.435  you lead 0.494  leader draws 0.631
+open mean win 0.4779
+even mean win 0.4994
+blend mean win 0.4995
+threat mean win 0.4959
+
+[exited with code 0]

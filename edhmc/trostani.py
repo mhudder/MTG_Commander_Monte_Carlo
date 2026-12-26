@@ -1693,17 +1693,11 @@ class TrostaniGame(BaseGame):
         self.turn_key = (self.turn, 0)
 
     def attack_share(self, i):
-        """The share of opponent `i`'s swing aimed at you: THE SAME SELECTION
-        `opponents.chip_share` makes -- `combat_targeting` picks the
-        share, the monarch floors it. Written twice is §0u's shape, so
-        `tests/test_trostani.py` T checks the two agree on random boards."""
+        """The share of opponent `i`'s swing aimed at you, `opponents.
+        chip_share`'s (`tests/test_trostani.py` T)."""
         opp = self.opponents[i]
         others = [o for j, o in enumerate(self.opponents) if j != i and o.alive]
-        if self.cfg.get("combat_targeting", "threat") == "open":
-            share = OPP.combat_share(self, opp, others)
-        else:
-            share = OPP.your_share(self, opp, others)
-        return OPP.monarch_attack_share(self, share)
+        return OPP.chip_share(self, opp, others)
 
     def luminarch_rolls(self):
         """Which opponents' turns will cost you no life this round -- for

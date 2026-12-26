@@ -733,4 +733,5 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     and move games in every deck, so all seven caches are SUSPECT and only a rebuild clears
     them (§0z27). The parallel-rebuild skill; the last took 2h05 (§0z378). **The owner's
     call** ("dont rebuild"): engine changes that come first ride along. **§0z382 did**
-    (2026-12-25), and so does tivit's staged swap (§0z381).
+    (2026-12-25), and so do tivit's staged swap (§0z381) and the pod's aim (§0z383).
+    **CALLED BY THE OWNER 2026-12-26**, after that review.
