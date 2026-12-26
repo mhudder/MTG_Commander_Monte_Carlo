@@ -636,6 +636,24 @@ WITHDRAWN: list[Change] = [
 
 SIMULATED: list[Simulated] = [
     Simulated(
+        deck='lorehold', remove="Artist's Talent", add='Dance with Calamity',
+        measured='2026-12-26', source='results/screen_leaders_20261226.txt',
+        result="REAL SWAP -Artist's Talent +Dance with Calamity, IN CONTEXT (build_pending), N=15,000 paired, seeds 400000..414999, T10 read off the T20 game, python 3.13.18: +0.0111 +-0.0045 (significant) at T10 and +0.0227 +-0.0048 (significant) at T20.",
+        notes="§0z388, on seeds the screen (§0z387) never saw. With the deck's other leaders (all three; out: Artist's Talent, Mother of Runes, Dragon's Rage Channeler): +0.0154 +-0.0061 at T10 and +0.0365 +-0.0067 at T20. NOT STAGED: the owner's call.",
+    ),
+    Simulated(
+        deck='lorehold', remove="Artist's Talent", add='Impulsivity',
+        measured='2026-12-26', source='results/screen_leaders_20261226.txt',
+        result="REAL SWAP -Artist's Talent +Impulsivity, IN CONTEXT (build_pending), N=15,000 paired, seeds 400000..414999, T10 read off the T20 game, python 3.13.18: +0.0049 +-0.0040 (significant) at T10 and +0.0142 +-0.0043 (significant) at T20.",
+        notes="§0z388, on seeds the screen (§0z387) never saw. With the deck's other leaders (all three; out: Artist's Talent, Mother of Runes, Dragon's Rage Channeler): +0.0154 +-0.0061 at T10 and +0.0365 +-0.0067 at T20. NOT STAGED: the owner's call.",
+    ),
+    Simulated(
+        deck='lorehold', remove="Artist's Talent", add='Increasing Devotion',
+        measured='2026-12-26', source='results/screen_leaders_20261226.txt',
+        result="REAL SWAP -Artist's Talent +Increasing Devotion, IN CONTEXT (build_pending), N=15,000 paired, seeds 400000..414999, T10 read off the T20 game, python 3.13.18: -0.0036 +-0.0042 (inside its bar) at T10 and +0.0131 +-0.0047 (significant) at T20.",
+        notes="§0z388, on seeds the screen (§0z387) never saw. With the deck's other leaders (all three; out: Artist's Talent, Mother of Runes, Dragon's Rage Channeler): +0.0154 +-0.0061 at T10 and +0.0365 +-0.0067 at T20. NOT STAGED: the owner's call.",
+    ),
+    Simulated(
         deck='lorehold', remove='Lightning Greaves', add='Chief Magistrate of Mercadia',
         measured='2026-09-29', source='results/mbc_batch.txt',
         result=('REAL SWAP -Lightning Greaves +Chief Magistrate of Mercadia, N=15,000 paired: -0.0009 +-0.0020 (inside its bar) at T10 and +0.0068 +-0.0035 (significant) at T20.'),
@@ -1012,6 +1030,7 @@ PROPOSED: list[Proposal] = [
         implement='DONE 2026-12-26. `dance_with_calamity`; where to stop is a policy, `calamity_stop` (7); `calamity_exiled`, `calamity_casts`, `calamity_busts`.',
         triage='LIVE',
         prepared='tests/test_screen_leaders.py',
+        rejected="MEASURED 2026-12-26 and PROMOTED: the real swap is a Simulated entry (§0z388). Closed rather than deleted so the verified oracle text stays where it was written.",
     ),
     Proposal(
         deck='lorehold', card='Impulsivity', cost='{6}{R}',
@@ -1022,6 +1041,7 @@ PROPOSED: list[Proposal] = [
         implement="DONE 2026-12-26. `impulsivity_enters` (The Dawning Archaic's pick and cast); `impulsivity_casts`. NOT: encore, or an opponent's graveyard (a floor).",
         triage='LIVE',
         prepared='tests/test_screen_leaders.py',
+        rejected="MEASURED 2026-12-26 and PROMOTED: the real swap is a Simulated entry (§0z388). Closed rather than deleted so the verified oracle text stays where it was written.",
     ),
     Proposal(
         deck='lorehold', card='Increasing Devotion', cost='{3}{W}{W}',
@@ -1032,6 +1052,7 @@ PROPOSED: list[Proposal] = [
         implement='DONE 2026-12-26. Its `devotion` script; flashback {7}{W}{W} is generated; `cast_from_yard` says when a spell was cast from a graveyard; `devotion_humans`.',
         triage='LIVE',
         prepared='tests/test_screen_leaders.py',
+        rejected="MEASURED 2026-12-26 and PROMOTED: the real swap is a Simulated entry (§0z388). Closed rather than deleted so the verified oracle text stays where it was written.",
     ),
 ]
 

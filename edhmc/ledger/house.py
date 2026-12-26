@@ -72,7 +72,14 @@ CHANGES: list[Change] = []
 WITHDRAWN: list[Change] = []
 
 
-SIMULATED: list[Simulated] = []
+SIMULATED: list[Simulated] = [
+    Simulated(
+        deck='house', remove='Wyll, Blade of Frontiers', add='Adeline, Resplendent Cathar',
+        measured='2026-12-26', source='results/screen_leaders_20261226.txt',
+        result='REAL SWAP -Wyll, Blade of Frontiers +Adeline, Resplendent Cathar, IN CONTEXT (build_pending), N=15,000 paired, seeds 400000..414999, T10 read off the T20 game, python 3.13.18: +0.0115 +-0.0027 (significant) at T10 and +0.0099 +-0.0031 (significant) at T20.',
+        notes="§0z388, on seeds the screen (§0z387) never saw. NOT STAGED: the owner's call.",
+    ),
+]
 
 
 PROPOSED: list[Proposal] = [
@@ -87,6 +94,7 @@ PROPOSED: list[Proposal] = [
         implement="DONE 2026-12-26. `HouseGame.base_pt`, `attack_triggers`; `adeline_humans`. Which player each Human hits is the combat split's.",
         triage='LIVE',
         prepared='tests/test_screen_leaders.py',
+        rejected="MEASURED 2026-12-26 and PROMOTED: the real swap is a Simulated entry (§0z388). Closed rather than deleted so the verified oracle text stays where it was written.",
     ),
 ]
 

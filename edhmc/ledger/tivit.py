@@ -220,6 +220,24 @@ WITHDRAWN: list[Change] = [
 
 SIMULATED: list[Simulated] = [
     Simulated(
+        deck='tivit', remove='Lightning Greaves', add='Alela, Artful Provocateur',
+        measured='2026-12-26', source='results/screen_leaders_20261226.txt',
+        result='REAL SWAP -Lightning Greaves +Alela, Artful Provocateur, IN CONTEXT (build_pending), N=15,000 paired, seeds 400000..414999, T10 read off the T20 game, python 3.13.18: -0.0030 +-0.0031 (inside its bar) at T10 and +0.0085 +-0.0032 (significant) at T20.',
+        notes="§0z388, on seeds the screen (§0z387) never saw. With the deck's other leaders (all three; out: Lightning Greaves, Split Decision, Disciple of the Vault): -0.0007 +-0.0050 at T10 and +0.0192 +-0.0050 at T20. NOT STAGED: the owner's call.",
+    ),
+    Simulated(
+        deck='tivit', remove='Lightning Greaves', add='Teysa, Opulent Oligarch',
+        measured='2026-12-26', source='results/screen_leaders_20261226.txt',
+        result='REAL SWAP -Lightning Greaves +Teysa, Opulent Oligarch, IN CONTEXT (build_pending), N=15,000 paired, seeds 400000..414999, T10 read off the T20 game, python 3.13.18: +0.0053 +-0.0030 (significant) at T10 and +0.0113 +-0.0031 (significant) at T20.',
+        notes="§0z388, on seeds the screen (§0z387) never saw. With the deck's other leaders (all three; out: Lightning Greaves, Split Decision, Disciple of the Vault): -0.0007 +-0.0050 at T10 and +0.0192 +-0.0050 at T20. NOT STAGED: the owner's call.",
+    ),
+    Simulated(
+        deck='tivit', remove='Lightning Greaves', add='Ethereal Investigator',
+        measured='2026-12-26', source='results/screen_leaders_20261226.txt',
+        result='REAL SWAP -Lightning Greaves +Ethereal Investigator, IN CONTEXT (build_pending), N=15,000 paired, seeds 400000..414999, T10 read off the T20 game, python 3.13.18: +0.0060 +-0.0030 (significant) at T10 and +0.0119 +-0.0031 (significant) at T20.',
+        notes="§0z388, on seeds the screen (§0z387) never saw. With the deck's other leaders (all three; out: Lightning Greaves, Split Decision, Disciple of the Vault): -0.0007 +-0.0050 at T10 and +0.0192 +-0.0050 at T20. NOT STAGED: the owner's call.",
+    ),
+    Simulated(
         deck='tivit', remove='Coercive Portal', add='Stridehangar Automaton',
         measured='2026-12-25', source='results/portal_slot_20261225.txt',
         result="REAL SWAP -Coercive Portal +Stridehangar Automaton, IN CONTEXT (build_pending), N=15,000 paired, seeds 5000..19999, T10 read off the T20 game, python 3.13.18: +0.0313 +-0.0037 (significant) at T10 and +0.0182 +-0.0037 (significant) at T20.",
@@ -404,6 +422,7 @@ PROPOSED: list[Proposal] = [
         implement='DONE 2026-12-26. `tivit.on_cast` (`alela_faeries`), her +1/+0 in `power_of`.',
         triage='LIVE',
         prepared='tests/test_screen_leaders.py',
+        rejected="MEASURED 2026-12-26 and PROMOTED: the real swap is a Simulated entry (§0z388). Closed rather than deleted so the verified oracle text stays where it was written.",
     ),
     Proposal(
         deck='tivit', card='Teysa, Opulent Oligarch', cost='{1}{W}{B}',
@@ -414,6 +433,7 @@ PROPOSED: list[Proposal] = [
         implement='DONE 2026-12-26. `teysa_end`, `teysa_clue_died` from every path a Clue leaves by; `teysa_clues`, `teysa_spirits`.',
         triage='LIVE',
         prepared='tests/test_screen_leaders.py',
+        rejected="MEASURED 2026-12-26 and PROMOTED: the real swap is a Simulated entry (§0z388). Closed rather than deleted so the verified oracle text stays where it was written.",
     ),
     Proposal(
         deck='tivit', card='Ethereal Investigator', cost='{3}{U}',
@@ -424,6 +444,7 @@ PROPOSED: list[Proposal] = [
         implement='DONE 2026-12-26. `investigator_enters`, `investigator_drawn` (counted whether or not it is out); `investigator_clues`, `investigator_spirits`.',
         triage='LIVE',
         prepared='tests/test_screen_leaders.py',
+        rejected="MEASURED 2026-12-26 and PROMOTED: the real swap is a Simulated entry (§0z388). Closed rather than deleted so the verified oracle text stays where it was written.",
     ),
 ]
 

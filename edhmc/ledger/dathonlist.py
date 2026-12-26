@@ -182,6 +182,30 @@ WITHDRAWN: list[Change] = []
 
 SIMULATED: list[Simulated] = [
     Simulated(
+        deck='dathonlist', remove="Enchantress's Presence", add='Doubling Season',
+        measured='2026-12-26', source='results/screen_leaders_20261226.txt',
+        result="REAL SWAP -Enchantress's Presence +Doubling Season, IN CONTEXT (build_pending), N=15,000 paired, seeds 400000..414999, T10 read off the T20 game, python 3.13.18: +0.0311 +-0.0041 (significant) at T10 and +0.0206 +-0.0045 (significant) at T20.",
+        notes="§0z388, on seeds the screen (§0z387) never saw. With the deck's other leaders (all four; out: Enchantress's Presence, Rydia, Summoner of Mist, Pia, Aether Ascetic, Eidolon of Blossoms): +0.0864 +-0.0064 at T10 and +0.0581 +-0.0069 at T20. NOT STAGED: the owner's call.",
+    ),
+    Simulated(
+        deck='dathonlist', remove="Enchantress's Presence", add='Summon: Fat Chocobo',
+        measured='2026-12-26', source='results/screen_leaders_20261226.txt',
+        result="REAL SWAP -Enchantress's Presence +Summon: Fat Chocobo, IN CONTEXT (build_pending), N=15,000 paired, seeds 400000..414999, T10 read off the T20 game, python 3.13.18: +0.0271 +-0.0041 (significant) at T10 and +0.0217 +-0.0045 (significant) at T20.",
+        notes="§0z388, on seeds the screen (§0z387) never saw. With the deck's other leaders (all four; out: Enchantress's Presence, Rydia, Summoner of Mist, Pia, Aether Ascetic, Eidolon of Blossoms): +0.0864 +-0.0064 at T10 and +0.0581 +-0.0069 at T20. NOT STAGED: the owner's call.",
+    ),
+    Simulated(
+        deck='dathonlist', remove="Enchantress's Presence", add='The Hunger Tide Rises',
+        measured='2026-12-26', source='results/screen_leaders_20261226.txt',
+        result="REAL SWAP -Enchantress's Presence +The Hunger Tide Rises, IN CONTEXT (build_pending), N=15,000 paired, seeds 400000..414999, T10 read off the T20 game, python 3.13.18: +0.0236 +-0.0038 (significant) at T10 and +0.0195 +-0.0043 (significant) at T20.",
+        notes="§0z388, on seeds the screen (§0z387) never saw. With the deck's other leaders (all four; out: Enchantress's Presence, Rydia, Summoner of Mist, Pia, Aether Ascetic, Eidolon of Blossoms): +0.0864 +-0.0064 at T10 and +0.0581 +-0.0069 at T20. NOT STAGED: the owner's call.",
+    ),
+    Simulated(
+        deck='dathonlist', remove="Enchantress's Presence", add='Flux Channeler',
+        measured='2026-12-26', source='results/screen_leaders_20261226.txt',
+        result="REAL SWAP -Enchantress's Presence +Flux Channeler, IN CONTEXT (build_pending), N=15,000 paired, seeds 400000..414999, T10 read off the T20 game, python 3.13.18: +0.0307 +-0.0041 (significant) at T10 and +0.0198 +-0.0045 (significant) at T20.",
+        notes="§0z388, on seeds the screen (§0z387) never saw. With the deck's other leaders (all four; out: Enchantress's Presence, Rydia, Summoner of Mist, Pia, Aether Ascetic, Eidolon of Blossoms): +0.0864 +-0.0064 at T10 and +0.0581 +-0.0069 at T20. NOT STAGED: the owner's call.",
+    ),
+    Simulated(
         deck="dathonlist", remove="Sylvan Library", add='Thought Vessel',
         measured="2026-12-05",
         result=("REAL SWAP -Sylvan Library +Thought Vessel, N=15,000 paired, seeds "
@@ -498,6 +522,7 @@ PROPOSED: list[Proposal] = [
         implement="DONE 2026-12-26. `SagaGame.season`: `tokens`, `add_counters` and `sagas.effect_counters` (714.3a's entering counter, not 714.3c's turn-based one); `season_tokens`, `season_counters`.",
         triage='LIVE',
         prepared='tests/test_screen_leaders.py',
+        rejected="MEASURED 2026-12-26 and PROMOTED: the real swap is a Simulated entry (§0z388). Closed rather than deleted so the verified oracle text stays where it was written.",
     ),
     Proposal(
         deck='dathonlist', card='Summon: Fat Chocobo', cost='{4}{G}',
@@ -508,6 +533,7 @@ PROPOSED: list[Proposal] = [
         implement="DONE 2026-12-26. Implemented for the simulator's draft (`CHAPTERS`).",
         triage='LIVE',
         prepared='tests/test_screen_leaders.py',
+        rejected="MEASURED 2026-12-26 and PROMOTED: the real swap is a Simulated entry (§0z388). Closed rather than deleted so the verified oracle text stays where it was written.",
     ),
     Proposal(
         deck='dathonlist', card='The Hunger Tide Rises', cost='{2}{G}',
@@ -518,6 +544,7 @@ PROPOSED: list[Proposal] = [
         implement="DONE 2026-12-26. Implemented for the simulator's draft (`CHAPTERS`).",
         triage='LIVE',
         prepared='tests/test_screen_leaders.py',
+        rejected="MEASURED 2026-12-26 and PROMOTED: the real swap is a Simulated entry (§0z388). Closed rather than deleted so the verified oracle text stays where it was written.",
     ),
     Proposal(
         deck='dathonlist', card='Flux Channeler', cost='{2}{U}',
@@ -528,6 +555,7 @@ PROPOSED: list[Proposal] = [
         implement="DONE 2026-12-26. Implemented for the simulator's draft (`SagaGame.on_cast`, `cast_proliferates`).",
         triage='LIVE',
         prepared='tests/test_screen_leaders.py',
+        rejected="MEASURED 2026-12-26 and PROMOTED: the real swap is a Simulated entry (§0z388). Closed rather than deleted so the verified oracle text stays where it was written.",
     ),
 ]
 

@@ -359,6 +359,18 @@ WITHDRAWN: list[Change] = [
 
 SIMULATED: list[Simulated] = [
     Simulated(
+        deck='rendmaw', remove='Erebos, Bleak-Hearted', add='Poison-Tip Archer',
+        measured='2026-12-26', source='results/screen_leaders_20261226.txt',
+        result='REAL SWAP -Erebos, Bleak-Hearted +Poison-Tip Archer, IN CONTEXT (build_pending), N=15,000 paired, seeds 400000..414999, T10 read off the T20 game, python 3.13.18: +0.0046 +-0.0018 (significant) at T10 and +0.0115 +-0.0029 (significant) at T20.',
+        notes="§0z388, on seeds the screen (§0z387) never saw. With the deck's other leaders (both; out: Erebos, Bleak-Hearted, Dryad of the Ilysian Grove): +0.0111 +-0.0027 at T10 and +0.0234 +-0.0042 at T20. NOT STAGED: the owner's call.",
+    ),
+    Simulated(
+        deck='rendmaw', remove='Erebos, Bleak-Hearted', add='Creakwood Liege',
+        measured='2026-12-26', source='results/screen_leaders_20261226.txt',
+        result='REAL SWAP -Erebos, Bleak-Hearted +Creakwood Liege, IN CONTEXT (build_pending), N=15,000 paired, seeds 400000..414999, T10 read off the T20 game, python 3.13.18: +0.0073 +-0.0019 (significant) at T10 and +0.0131 +-0.0029 (significant) at T20.',
+        notes="§0z388, on seeds the screen (§0z387) never saw. With the deck's other leaders (both; out: Erebos, Bleak-Hearted, Dryad of the Ilysian Grove): +0.0111 +-0.0027 at T10 and +0.0234 +-0.0042 at T20. NOT STAGED: the owner's call.",
+    ),
+    Simulated(
         deck='rendmaw', remove="Ashnod's Altar", add='Davvol, Evincar of Rath',
         measured='2026-09-29', source='results/mbc_batch.txt',
         result=("REAL SWAP -Ashnod's Altar +Davvol, Evincar of Rath, N=15,000 paired: +0.0003 +-0.0009 (inside its bar) at T10 and -0.0051 +-0.0024 (significant) at T20."),
@@ -578,6 +590,7 @@ PROPOSED: list[Proposal] = [
         implement='DONE 2026-12-26. `on_creature_death`, `on_pod_creature_deaths`, and the sacrifice steps count it (`drains_out`); `archer_drains`, `archer_pod_drains`.',
         triage='LIVE',
         prepared='tests/test_screen_leaders.py',
+        rejected="MEASURED 2026-12-26 and PROMOTED: the real swap is a Simulated entry (§0z388). Closed rather than deleted so the verified oracle text stays where it was written.",
     ),
     Proposal(
         deck='rendmaw', card='Creakwood Liege', cost='{1}{B/G}{B/G}{B/G}',
@@ -588,6 +601,7 @@ PROPOSED: list[Proposal] = [
         implement='DONE 2026-12-26. `liege_bonus` in `power_of`/`toughness_of` by `creature_colours`; the Worm in `upkeep`; `liege_worms`.',
         triage='LIVE',
         prepared='tests/test_screen_leaders.py',
+        rejected="MEASURED 2026-12-26 and PROMOTED: the real swap is a Simulated entry (§0z388). Closed rather than deleted so the verified oracle text stays where it was written.",
     ),
 ]
 

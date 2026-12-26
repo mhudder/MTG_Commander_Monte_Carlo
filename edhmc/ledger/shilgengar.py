@@ -134,6 +134,24 @@ WITHDRAWN: list[Change] = []
 
 SIMULATED: list[Simulated] = [
     Simulated(
+        deck='shilgengar', remove='Dark Prophecy', add='Angel of Destiny',
+        measured='2026-12-26', source='results/screen_leaders_20261226.txt',
+        result='REAL SWAP -Dark Prophecy +Angel of Destiny, IN CONTEXT (build_pending), N=15,000 paired, seeds 400000..414999, T10 read off the T20 game, python 3.13.18: +0.0304 +-0.0029 (significant) at T10 and +0.0385 +-0.0036 (significant) at T20.',
+        notes="§0z388, on seeds the screen (§0z387) never saw. With the deck's other leaders (all three; out: Dark Prophecy, Cartel Aristocrat, Bloodghast): +0.0449 +-0.0039 at T10 and +0.0688 +-0.0052 at T20. NOT STAGED: the owner's call.",
+    ),
+    Simulated(
+        deck='shilgengar', remove='Dark Prophecy', add='Angel of Invention',
+        measured='2026-12-26', source='results/screen_leaders_20261226.txt',
+        result='REAL SWAP -Dark Prophecy +Angel of Invention, IN CONTEXT (build_pending), N=15,000 paired, seeds 400000..414999, T10 read off the T20 game, python 3.13.18: +0.0085 +-0.0019 (significant) at T10 and +0.0273 +-0.0034 (significant) at T20.',
+        notes="§0z388, on seeds the screen (§0z387) never saw. With the deck's other leaders (all three; out: Dark Prophecy, Cartel Aristocrat, Bloodghast): +0.0449 +-0.0039 at T10 and +0.0688 +-0.0052 at T20. NOT STAGED: the owner's call.",
+    ),
+    Simulated(
+        deck='shilgengar', remove='Dark Prophecy', add='Linvala, the Preserver',
+        measured='2026-12-26', source='results/screen_leaders_20261226.txt',
+        result='REAL SWAP -Dark Prophecy +Linvala, the Preserver, IN CONTEXT (build_pending), N=15,000 paired, seeds 400000..414999, T10 read off the T20 game, python 3.13.18: +0.0079 +-0.0019 (significant) at T10 and +0.0236 +-0.0032 (significant) at T20.',
+        notes="§0z388, on seeds the screen (§0z387) never saw. With the deck's other leaders (all three; out: Dark Prophecy, Cartel Aristocrat, Bloodghast): +0.0449 +-0.0039 at T10 and +0.0688 +-0.0052 at T20. NOT STAGED: the owner's call.",
+    ),
+    Simulated(
         deck='shilgengar', remove='Skullclamp', add='Selenia, the Cursed Heart',
         measured='2026-11-29', source='results/remeasure_simulated_20261129.txt',
         result=('REAL SWAP -Skullclamp +Selenia, the Cursed Heart, IN CONTEXT (build_pending), N=15,000 paired, seeds 5000..19999, T10 read off the T20 game, python 3.11.18: +0.0062 +-0.0017 (significant) at T10 and +0.0264 +-0.0034 (significant) at T20.'),
@@ -255,6 +273,7 @@ PROPOSED: list[Proposal] = [
         implement='DONE 2026-12-26. `Game.destiny_damage`, `destiny_end`, on two shared facts `opponents.combat_damage` now leaves (`attacked`, `combat_losses`); where she attacks once the life is there is a policy, `destiny_aim`; `destiny_gains`, `destiny_kills`.',
         triage='LIVE',
         prepared='tests/test_screen_leaders.py',
+        rejected="MEASURED 2026-12-26 and PROMOTED: the real swap is a Simulated entry (§0z388). Closed rather than deleted so the verified oracle text stays where it was written.",
     ),
     Proposal(
         deck='shilgengar', card='Angel of Invention', cost='{3}{W}{W}',
@@ -265,6 +284,7 @@ PROPOSED: list[Proposal] = [
         implement='DONE 2026-12-26. `invention_anthem` in `power_of`/`toughness_of`; fabricate in `screen_etb`, the Servos by policy (`invention_servos`); `invention_servos` counts them.',
         triage='LIVE',
         prepared='tests/test_screen_leaders.py',
+        rejected="MEASURED 2026-12-26 and PROMOTED: the real swap is a Simulated entry (§0z388). Closed rather than deleted so the verified oracle text stays where it was written.",
     ),
     Proposal(
         deck='shilgengar', card='Linvala, the Preserver', cost='{4}{W}{W}',
@@ -275,6 +295,7 @@ PROPOSED: list[Proposal] = [
         implement='DONE 2026-12-26. `screen_etb`: two triggers, each condition read as it resolves; `linvala_gains`, `linvala_angels`.',
         triage='LIVE',
         prepared='tests/test_screen_leaders.py',
+        rejected="MEASURED 2026-12-26 and PROMOTED: the real swap is a Simulated entry (§0z388). Closed rather than deleted so the verified oracle text stays where it was written.",
     ),
 ]
 

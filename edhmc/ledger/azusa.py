@@ -1224,6 +1224,18 @@ WITHDRAWN: list[Change] = [
 
 SIMULATED: list[Simulated] = [
     Simulated(
+        deck='azusa', remove='Storm Cauldron', add='Primeval Bounty',
+        measured='2026-12-26', source='results/screen_leaders_20261226.txt',
+        result='REAL SWAP -Storm Cauldron +Primeval Bounty, IN CONTEXT (build_pending), N=15,000 paired, seeds 400000..414999, T10 read off the T20 game, python 3.13.18: +0.0061 +-0.0029 (significant) at T10 and +0.0339 +-0.0038 (significant) at T20.',
+        notes="§0z388, on seeds the screen (§0z387) never saw. With the deck's other leaders (both; out: Storm Cauldron, Seer's Sundial): +0.0211 +-0.0041 at T10 and +0.0599 +-0.0051 at T20. NOT STAGED: the owner's call.",
+    ),
+    Simulated(
+        deck='azusa', remove='Storm Cauldron', add='Lumra, Bellow of the Woods',
+        measured='2026-12-26', source='results/screen_leaders_20261226.txt',
+        result='REAL SWAP -Storm Cauldron +Lumra, Bellow of the Woods, IN CONTEXT (build_pending), N=15,000 paired, seeds 400000..414999, T10 read off the T20 game, python 3.13.18: +0.0120 +-0.0030 (significant) at T10 and +0.0306 +-0.0037 (significant) at T20.',
+        notes="§0z388, on seeds the screen (§0z387) never saw. With the deck's other leaders (both; out: Storm Cauldron, Seer's Sundial): +0.0211 +-0.0041 at T10 and +0.0599 +-0.0051 at T20. NOT STAGED: the owner's call.",
+    ),
+    Simulated(
         deck='azusa', remove='Titania, Protector of Argoth', add='Autumn Willow, Harmony',
         measured='2026-09-29', source='results/mbc_batch.txt',
         result=('REAL SWAP -Titania, Protector of Argoth +Autumn Willow, Harmony, N=15,000 paired: +0.0047 +-0.0020 (significant) at T10 and +0.0024 +-0.0031 (inside its bar) at T20.'),
@@ -1669,6 +1681,7 @@ PROPOSED: list[Proposal] = [
         implement='DONE 2026-12-26. `AzusaGame.spell_cast` from every cast site (`bounty_beasts`, `bounty_counters`) and `_landfall_payoffs` (`bounty_life`).',
         triage='LIVE',
         prepared='tests/test_screen_leaders.py',
+        rejected="MEASURED 2026-12-26 and PROMOTED: the real swap is a Simulated entry (§0z388). Closed rather than deleted so the verified oracle text stays where it was written.",
     ),
     Proposal(
         deck='azusa', card='Lumra, Bellow of the Woods', cost='{4}{G}{G}',
@@ -1679,6 +1692,7 @@ PROPOSED: list[Proposal] = [
         implement='DONE 2026-12-26. `lumra_enters`, one event for every land; her size is DYNAMIC_PT_LANDS; `lumra_milled`, `lumra_lands`.',
         triage='LIVE',
         prepared='tests/test_screen_leaders.py',
+        rejected="MEASURED 2026-12-26 and PROMOTED: the real swap is a Simulated entry (§0z388). Closed rather than deleted so the verified oracle text stays where it was written.",
     ),
 ]
 

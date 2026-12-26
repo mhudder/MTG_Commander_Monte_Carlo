@@ -734,16 +734,13 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     recommended to stay left: **Rendmaw's Scrap Trawler loop** (0.25% of games) and **Azusa's
     Springheart Nantuko + Dryad Arbor** (smaller than the Ranger's).
 
-70. **THE CARD SCREEN'S LEADERS, FOR THE OWNER'S CHOICE (§0z387, 2026-12-26).** Measured on
-    prototypes, nothing swapped. Each chosen card goes through the add-card skill; the decks that
-    change are rebuilt together. Recommended first, cheap ones ahead of dear ones:
-    - **Shilgengar**: Angel of Destiny, Angel of Invention, Linvala, for Dark Prophecy, Cartel
-      Aristocrat, Bloodghast. As a package first: the three compete for the same mana.
-    - **Dathon**: Fat Chocobo and Hunger Tide Rises; Doubling Season if owned. Flux Channeler
-      measures as well, but the owner cut it before: ask.
-    - **Azusa**: Primeval Bounty for Abundance; then Multani.
-    - **Tivit**: Alela, Teysa, Ethereal Investigator; Smothering Tithe if a copy can be spared (a Game Changer).
-    - **Lorehold**: Dance with Calamity, Impulsivity, Increasing Devotion, beside its two staged swaps.
-    - **Rendmaw**: Poison-Tip Archer, Creakwood Liege.
-    - **Mr. House**: Adeline for Wyll; then Agate Instigator.
-    - **Karlov**: Ocelot Pride only, and it is dear for its size.
+70. **THE CARD SCREEN'S LEADERS, FOR THE OWNER'S CHOICE (§0z387, §0z388, 2026-12-26).** Eighteen are
+    built, pinned and measured as real swaps, each a Simulated entry; §0z388 has the table. **Left:
+    the owner picks the swaps**, then each is staged and committed and the decks that changed are
+    rebuilt together. The owner knows Smothering Tithe, Scythecat Cub and Ocelot Pride are useful
+    (not built), and **keeps Abundance in Azusa**. Not built, from the screen's leaders: Valkyrie
+    Harbinger, Vein Ripper, Multani, Agate Instigator.
+
+71. **SHILGENGAR'S ULTIMATE DOES NOT TELL RIGHTEOUS VALKYRIE OF A RETURNED CLERIC (2026-12-26).** It calls
+    `angel_entered` for Angels only, and the Valkyrie's text says "Angel or Cleric" (Speaker of the
+    Heavens). Read in the code, not measured. It moves the baseline: do it with the next rebuild.

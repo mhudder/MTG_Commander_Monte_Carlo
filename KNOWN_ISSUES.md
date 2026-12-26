@@ -440,7 +440,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z385](#0z385) | MEASURED / OPEN | **EDHREC's combos against every list, and new cards for Mr. House**: five cheap drains are +7 points; no House combo piece is worth a slot; azusa, shilgengar and rendmaw each miss a loop, the largest +0.3 points |
 | [0z386](#0z386) | DONE | **Mr. House's five drains committed, and two loops of creatures played**: House +7.5 points at T20; Twilight Shepherd persists again once Giada's counters cancel the -1/-1; both loops are inside their bars |
 | [0z387](#0z387) | OPEN | **140 new cards screened on prototypes, nothing swapped**: every deck has one worth +0.013 to +0.040 at T20 on fresh seeds, Shilgengar's Angel of Destiny the largest; forced draw and mill lose games |
-| [0z388](#0z388) | OPEN | **The card screen's eighteen leaders, built and pinned; the real swaps are running**: no list changed; the owner chooses once the numbers are in |
+| [0z388](#0z388) | MEASURED / OPEN | **The screen's eighteen leaders, built, pinned and measured as real swaps**: every one helps at T20, +0.0085 to +0.0385; packages up to +0.0688 (shilgengar). No list changed: the owner chooses |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -32031,7 +32031,7 @@ The recommended first swaps are `docs/QUEUE.md`'s item 70.
 
 <a id="0z388"></a>
 
-## 0z388. OPEN -- The card screen's eighteen leaders, built properly
+## 0z388. MEASURED / OPEN -- The card screen's eighteen leaders, built properly
 
 2026-12-26. The owner, on §0z387: "Go ahead and add doubling season and limra to the tests", happy to
 have Flux Channeler retested, a card may be in two decks, and "I'm hesitant to remove Abundance since
@@ -32065,3 +32065,25 @@ with Doubling Season and Anointed Procession copied Exalted Sunborn up to 32 cop
 Gnome was 2^34 of them. Legal, but no machine holds it: `opponents.MOST_BODIES` (1,000) bounds one
 opponent's creatures, where `pod_copies.MOST` bounded copies alone. `tests/test_pod_statics.py` R.
 2,000 games of each of the eight lists are unmoved.
+
+### The real swaps
+
+N = 15,000 paired, seeds 400000.., which nobody picked a card on; win rate against the deck as it is.
+`diagnostics/run_screen_leaders.py`, `results/screen_leaders_20261226.txt` (T10, damage, counters).
+
+| deck | win T20 | one card, one cut | together |
+|---|---|---|---|
+| shilgengar | 0.4647 | -Dark Prophecy: Angel of Destiny +0.0385 +-0.0036, Angel of Invention +0.0273, Linvala +0.0236 | +0.0688 +-0.0052 (also -Cartel Aristocrat -Bloodghast) |
+| azusa | 0.4829 | -Storm Cauldron: Primeval Bounty +0.0339 +-0.0038, Lumra +0.0306 | +0.0599 +-0.0051 (also -Seer's Sundial) |
+| dathonlist | 0.4755 | -Enchantress's Presence: Fat Chocobo +0.0217 +-0.0045, Doubling Season +0.0206, Flux Channeler +0.0198, Hunger Tide +0.0195 | +0.0581 +-0.0069 (also -Rydia -Pia -Eidolon of Blossoms) |
+| lorehold | 0.5058 | -Artist's Talent: Dance with Calamity +0.0227 +-0.0048, Impulsivity +0.0142, Increasing Devotion +0.0131 | +0.0365 +-0.0067 (also -Mother of Runes -Dragon's Rage Channeler) |
+| rendmaw | 0.3256 | -Erebos: Creakwood Liege +0.0131 +-0.0029, Poison-Tip Archer +0.0115 | +0.0234 +-0.0042 (also -Dryad of the Ilysian Grove) |
+| tivit | 0.6363 | -Lightning Greaves: Investigator +0.0119 +-0.0031, Teysa +0.0113, Alela +0.0085 | +0.0192 +-0.0050 (also -Split Decision -Disciple of the Vault) |
+| house | 0.4487 | -Wyll: Adeline +0.0099 +-0.0031 | |
+
+- **All eighteen are past their bars at T20.** Most are smaller than the prototype's row, as a picked
+  winner's is (§0z170) and as the stricter texts make them.
+- **Doubling Season is worth what the 25-cent Sagas are**: no pair of Dathon's four differs at T20.
+- Tivit's three do nothing at T10 together (-0.0007 +-0.0050): they are slow.
+- **Angel of Destiny kills**: 0.128 players out a game, cast in 17% of games. `destiny_aim` off
+  is +0.0365, two Servos for two counters +0.0283: neither policy carries its card.
