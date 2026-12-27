@@ -928,6 +928,10 @@ def run_cases():
         SP.call(g, "combat")
         out.append(sum(p.card.name == "Bear" for p in g.board))
     check("2 a copy of the equipped creature, once {5} is paid", out, [1, 2])
+    g = game("karlov", "Shadrix Silverquill", body("Bear"))
+    SP.call(g, "combat")
+    check("2 each mode for a different player: one is yours",
+          len(g.hand) + len(g.board), 3)
     g = game("karlov", "Winds of Change")
     g.hand = [body(n) for n in "ABCD"]
     SP.Cur.on.get("spell", lambda *a: None)(g, SP.Cur.card)

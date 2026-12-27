@@ -1801,6 +1801,9 @@ def modal(line, name, when, extra=None):
                  "any number": 9}.get(m[1], 1)
         if "entwine" in extra:
             count = len(parts)
+        if "each mode must target a different player" in line \
+                and "target player" in m[2]:
+            count, PART[0] = 1, True      # one is yours, the rest are a gift
     more = extra.get("entwine") or extra.get("escalate")
     both = "control a commander" in line
     ways = []
