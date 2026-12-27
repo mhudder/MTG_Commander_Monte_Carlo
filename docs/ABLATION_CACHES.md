@@ -55,7 +55,7 @@ python -m tools.cache_manifest --write
 and only that deck.** `./tools/regen_tables.sh` still deletes every
 cache by default; `--resume` does not.
 
-Generated at `8fc232c`.
+Generated at `1462a0c`.
 
 **9 caches tracked.** Each row below carries the fingerprint it was BUILT at and its state against the live one; the provenance of each is in `results/caches/NOTES.json`.
 
@@ -117,7 +117,7 @@ the fingerprint above mean anything.
   - verified at `6abff6b1e42c71f8` (`236e761`, 2026-12-26T05:00:37Z): 2026-12-26: the list the cache measured (build_pending) played on 2,500 seeds (1234+) in a worktree at 4c92f57 and at 236e761: every output key identical in all 2,500 games (§0z386)
   - verified at `8844c6bd94d9dbf9` (`3aa6ede`, 2026-12-26T15:08:12Z): §0z388 (candidates only): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical
   - verified at `a84aeeb91c915a59` (`fa7ddce`, 2026-12-26T16:52:12Z): §0z388 (opponents.MOST_BODIES, 1,000 creatures of one opponent): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., before and after: every output key identical
-- **`ablation_cache_rendmaw_10-20_n15000_medblank.json`** — SUSPECT. built at `f8de422826b73eb6`, live is `2348ff56fe622009`. The fingerprint moved and nothing has checked whether the NUMBERS did. Run `tools/check_unchanged_decks.py` against a worktree at `4c92f57`; if bit-identical, record it with `python -m tools.cache_manifest --verified ablation_cache_rendmaw_10-20_n15000_medblank.json "..."`. Only regenerate if the baseline actually moved.
+- **`ablation_cache_rendmaw_10-20_n15000_medblank.json`** — SUSPECT. built at `f8de422826b73eb6`, live is `e3e1fd48877acd11`. The fingerprint moved and nothing has checked whether the NUMBERS did. Run `tools/check_unchanged_decks.py` against a worktree at `4c92f57`; if bit-identical, record it with `python -m tools.cache_manifest --verified ablation_cache_rendmaw_10-20_n15000_medblank.json "..."`. Only regenerate if the baseline actually moved.
   - verified at `364e840b2390b0c8` (`236e761`, 2026-12-26T05:00:37Z): 2026-12-26: the list the cache measured (build_pending) played on 2,500 seeds (1234+) in a worktree at 4c92f57 and at 236e761: every output key identical in all 2,500 games (§0z386)
   - verified at `22ac9a9e3d0cc44e` (`3aa6ede`, 2026-12-26T15:08:13Z): §0z388 (candidates only): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical
   - verified at `2d2cd24e09fe659b` (`ef28e24`, 2026-12-26T15:16:56Z): §0z388 (the gift tokens' colours, read only beside Creakwood Liege): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical

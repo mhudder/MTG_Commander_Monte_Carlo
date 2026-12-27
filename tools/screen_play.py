@@ -312,7 +312,18 @@ def take(zone, card):
     return None
 
 
-def tokens(g, n, p, t, sub, **flags):
+class Tints(dict):
+    """Rendmaw's `TOKEN_COLOURS`, which asks the colour of every creature: a
+    token no list of ours makes is what the screened card's text says, or has
+    none."""
+    def __missing__(self, kind):
+        return ""
+
+
+def tokens(g, n, p, t, sub, tint="", **flags):
+    seen = getattr(sys.modules[type(g).__module__], "TOKEN_COLOURS", {})
+    if tint and sub not in seen:
+        seen[sub] = tint
     made = FX.tokens(g, n, p, t, sub, **flags)
     fire(len(made))
     return made
@@ -422,6 +433,134 @@ def craft(cost, ok):
             g.board.remove(min(pool, key=lambda p: (not p.is_token,
                                                     rank(p.card))))
         come_back(g, src)
+    return f
+
+
+def search(g, wanted, n, to, lands):
+    """"Search your library for n ... cards" (701.19), put where the text says:
+    "hand", "top", "yard" or "play". A land only where the text names lands,
+    and then one making a colour the battlefield has fewest sources of."""
+    for _ in range(n):
+        pool = [c for c in g.library if (lands or not c.is_land)
+                and wanted(g, c)]
+        c = None
+        if lands and any(c.is_land for c in pool):
+            made = [p.card.produces for p in g.board if p.card.is_land]
+            c = min((c for c in pool if c.is_land), key=lambda c: (min(
+                (sum(col in m for m in made) for col in c.produces),
+                default=99), c.name))
+            take(g.library, c)
+            EN.crn_shuffle(g, "screen", g.library)
+        elif pool:
+            c = EN.tutor_take(g, pool, "screen")
+        if c is None:
+            return
+        if to == "play" and not c.is_land:
+            put(g, c)
+            continue
+        if to == "play":
+            g.board.append(EN.Permanent(card=c, tapped=True, sick=True))
+        else:
+            {"hand": g.hand, "yard": g.graveyard, "top": g.library}[
+                to].append(c)
+        fire()
+
+
+def fight(g, src, own):
+    """Each deals damage equal to its power to the other (701.14): yours is
+    `src` (`own`), or your strongest creature. The best body it kills, one that
+    does not kill it back first; none, and it does not fight."""
+    mine = src if own else best(g)
+    if mine is None or not is_c(g, mine) or not any(
+            p is mine for p in g.board):
+        return
+    p, t = g.power_of(mine), g.toughness_of(mine)
+    if OPP.deathtouch_of(g, mine) and p > 0:
+        p = 99
+    hardy = OPP.indestructible_of(g, mine)
+    found, key = None, None
+    for o in OPP.living(g):
+        for b in OPP.pod_bodies(g, o):
+            if b.toughness > p or OPP.hardy_body(b):
+                continue
+            back = not hardy and (b.power >= t or b.power > 0
+                                  and "deathtouch" in b.kw)
+            k = (not back, b.power, b.toughness)
+            if (key is None or k > key) and not (back and b.power < g.power_of(
+                    mine)):
+                found, key = (o, b), k
+    if found is None:
+        return
+    o, b = found
+    OPP.kill_pod_bodies(g, o, lambda x: x is b, destroy=True)
+    if not key[0]:
+        OPP.destroy(g, mine, destroys=True)
+    fire()
+
+
+def twice(g, src, who):
+    """"Double the number of +1/+1 counters on ..." """
+    pool = [p for p in g.board if p.counters > 0]
+    if who == "self":
+        pool = [p for p in pool if p is src]
+    elif who == "one":
+        pool = sorted(pool, key=lambda p: -p.counters)[:1]
+    for p in pool:
+        p.counters += EN.plus_counters(g, p.counters)
+        fire()
+
+
+def bigger(g, src, who):
+    """"Double its power until end of turn." """
+    pool = {"self": [src], "worn": [S(g)["host"]], "one": [best(g)]}.get(
+        who, creatures(g))
+    for p in [p for p in pool if p is not None and is_c(g, p)]:
+        eot(g, p, max(0, g.power_of(p)))
+        fire()
+
+
+def old_wolf(g, src):
+    """"At the beginning of each upkeep, if no spells were cast last turn,
+    transform": the same count, each creature's own, its front on entering."""
+    S(g)["var"].pop("night", None)
+    day_and_night(g, src)
+
+
+def day_and_night(g, src):
+    """DAYBOUND (702.145): day when the first one is there; at your upkeep,
+    from the spells each player cast on its own turn since the last: none and
+    it is night, two and it is day. Turned then, and not a turn earlier."""
+    v = S(g)["var"]
+    if "night" not in v:
+        v["night"], v["said"] = False, {"you": 1}         # itself, cast
+        return
+    if v.get("asked") == g.turn:
+        return
+    v["asked"], said = g.turn, v["said"]
+    v["said"] = {}
+    for who in ("you", *(id(o) for o in OPP.living(g))):
+        n = said.get(who, 0)
+        v["night"] = n == 0 if not v["night"] else n < 2
+    face = FACES.get(Cur.name)
+    for p in list(srcs(g)):
+        if face is not None and (p.card.name == face.name) != v["night"]:
+            transform(g, p)
+
+
+def spell_said(g, who):
+    said = S(g)["var"].get("said")
+    if said is not None:
+        said[who] = said.get(who, 0) + 1
+
+
+def converted(cost):
+    """MORE THAN MEETS THE EYE (702.162): cast from the hand as its other
+    face, when the front cannot be cast this turn."""
+    def f(g, c, phase):
+        face = FACES.get(Cur.name)
+        if phase == "main2" and face is not None and pays(g, cost):
+            take(g.hand, c)
+            put(g, EN.turned(face, c))
     return f
 
 
@@ -849,6 +988,8 @@ def install(deck):
     if getattr(cls, "_screened", False):
         return m, cls
     cls._screened = True
+    if hasattr(m, "TOKEN_COLOURS"):
+        m.TOKEN_COLOURS = Tints(m.TOKEN_COLOURS)
 
     def wrap(name, make):
         setattr(cls, name, make(getattr(cls, name)))
@@ -1109,6 +1250,7 @@ def install(deck):
         r = counter(g, card, idx)
         if Cur.card is not None:
             Cur.spell = card
+            S(g)["turn"].setdefault("spells", []).append(card)
             if eng != "lorehold" and not r:
                 replies(g, card)
             if "cast" in Cur.on and eng != "lorehold":

@@ -166,6 +166,30 @@ SPENT = re.compile(
     r"treasure|food|blood|artifact|token|permanent)s?(?: tokens?)?|(?P<yard>one "
     r"or more (?P<dead>creature )?cards leave your graveyard)|you create one or "
     r"more (?P<body>creature )?tokens), ")
+ONLY_IF = re.compile(r"^(.*\.) activate only (?:as a sorcery and only )?if "
+                     r"([^.]*?)(?: and only (?:once each turn|as a sorcery))?\.$")
+TAIL = re.compile(r"^([^.:\"]*?),? as long as ([^,.\"]*)\.$")
+HEAD = re.compile(r"^(as long as [^,.]*, )((?:this creature|~) gets? \+\d/\+\d)"
+                  r" and ((?:other )?creatures you control .*)$")
+# "Put one onto the battlefield tapped and the other into your hand."
+SPLIT_FETCH = re.compile(r"\bput one onto the battlefield tapped and the other "
+                         r"into your hand")
+MANY_SOUGHT = re.compile(r"search your library for up to (?:two|three|four) "
+                         r"[^.]*?cards?,? [^.]*\bonto the battlefield")
+FIGHTS = re.compile(r"\b(?P<who>it|~|this creature|he|she|that creature|target "
+                    r"creature you control|target creature)(?: you control)? "
+                    r"fights (?:up to one )?(?:other |another )?target creature")
+DOUBLES = re.compile(
+    r"\bdouble the number of (?:each kind of counters? on|\+1/\+1 counters on) "
+    r"(?P<on>~|it|this creature|each|target|any number of)")
+GROWS = re.compile(
+    r"\bdouble (?:(?:the power(?: and toughness)?|the power) of )?(?P<who>target "
+    r"creature|each creature you control|this creature|equipped creature|~|its|"
+    r"that creature)(?:'s)?(?: power)?(?: and toughness)?(?: until end of turn|"
+    r"\.|$)")
+NEEDS = re.compile(r"^whenever you cast a spell, if the amount of mana spent to "
+                   r"cast (?:that spell|it) is greater than ~'s power, put a "
+                   r"\+1/\+1 counter on ~\.$")
 THOSE = re.compile(r"\bremove (?:those counters|all of them|all \w+ counters)")
 GOES = re.compile(r"\b(sacrifice|exile) (?:~|it|this (?:artifact|creature|"
                   r"enchantment|permanent|saga))\b(?! until| at)|an opponent "
@@ -182,8 +206,8 @@ LEAVES = re.compile(
     r"^when(?:ever)? (~|this \w+|(?:another |a |an |one or more )?(?:other )?"
     r"(?:nontoken )?(creature|permanent|artifact|enchantment|token)s? you "
     r"control) leaves? the battlefield, ")
-WHILE = re.compile(r"^as long as ([^,]*), ((?:other |all )?(?:creatures|artifacts"
-                   r"|tokens|equipped creature|spells)\b.*)$")
+WHILE = re.compile(r"^as long as ([^,]*), ((?:other |all )?(?:[\w-]+ )?(?:"
+                   r"creatures|artifacts|tokens|equipped creature|spells)\b.*)$")
 COPIED = re.compile(r"(?:^ ?|, |you may )copy (?:that spell|it)\b")
 FROM_HAND = re.compile(r"you may cast (?:an?|one|up to one) ([\w ]*?)spells?"
                        r"( with mana value \d or less)? from your hand without "
@@ -476,11 +500,16 @@ def effect_fn(e, line, name):
         kin = (e[5][0] if len(e) > 5 and e[5] else "creature").title()
         size = SC.counted(line, "size") if p == "x" else None
 
+        said = re.search(r"creates? ([^.]*?)creature tokens?", line)
+        tint = "".join(c for w, c in (
+            ("white", "W"), ("blue", "U"), ("black", "B"), ("red", "R"),
+            ("green", "G")) if said and re.search(rf"\b{w}\b", said[1]))
+
         def token(g, s, k):
             a, b = (p, t) if size is None else (size(g, s),) * 2
             how = min(n if size else many(g, s, k), 20)
             if b > 0 and how > 0:
-                P.tokens(g, how, a, b, kin,
+                P.tokens(g, how, a, b, kin, tint,
                          **({"flying": True} if flies else {}))
         return token
     if what == "drain":
@@ -530,16 +559,14 @@ def effect_fn(e, line, name):
         wanted = SC.cards_of(words[1]) if words else None
         if wanted is None:
             return None
-
-        def tutor(g, s, k):
-            c = EN.tutor_take(g, [c for c in g.library if not c.is_land
-                                  and wanted(g, c)], "screen")
-            if c is not None and "onto the battlefield" in line:
-                P.put(g, c)
-            elif c is not None:
-                g.hand.append(c)
-                P.fire()
-        return tutor
+        many_ = re.match(r"(?:up to )?(two|three|four|five)\b", words[1])
+        to = "play" if "onto the battlefield" in line else "yard" \
+            if "into your graveyard" in line else "top" \
+            if re.search(r"\bon top\b", line) else "hand"
+        lands = re.search(r"\b(?:land|plains|island|swamp|mountain|forest)\b",
+                          words[1])
+        return lambda g, s, k: P.search(
+            g, wanted, number(many_[1]) if many_ else 1, to, bool(lands))
     if what == "answer":
         scope, fate, types, count, tough, mv = e[1:7]
         if scope == "edict":
@@ -577,6 +604,15 @@ def effect_fn(e, line, name):
         return P.transform
     if what == "mark":
         return lambda g, s, k: P.mark(g, s, e[2], n)
+    if what == "lands":
+        return lambda g, s, k: P.search(
+            g, lambda g, c: c.name in EN.BASIC_LAND_NAMES, n, "hand", True)
+    if what == "fight":
+        return lambda g, s, k: P.fight(g, s, e[1] == "self")
+    if what == "twice":
+        return lambda g, s, k: P.twice(g, s, e[1])
+    if what == "bigger":
+        return lambda g, s, k: P.bigger(g, s, e[1])
     if what == "win":
         return lambda g, s, k: P.win(g)
     if what == "confide":
@@ -836,6 +872,26 @@ def effects(line, when=None, tapped=False) -> list:
     if m and BACK[0] is not None:
         out = [e for e in out if e[0] not in ("recur", "blink")]
         out.append(("turns", 1, m[1] and "back"))
+    if SPLIT_FETCH.search(line) and any(e[0] == "ramp" for e in out):
+        out = [e for e in out if e[0] != "ramp"] + [("ramp", 1), ("lands", 1)]
+    m = MANY_SOUGHT.search(line)
+    if m and not any(e[0] in ("tutor", "ramp") for e in out):
+        out.append(("tutor", 1))
+    m = FIGHTS.search(line)
+    if m:
+        out = [e for e in out if e[0] != "fight"]
+        out.append(("fight", "one" if "target" in m["who"] else "self"))
+    m = DOUBLES.search(line)
+    if m:
+        out = [e for e in out if e[0] != "twice"]
+        out.append(("twice", {"each": "all", "any number of": "all",
+                              "target": "one"}.get(m["on"], "self")))
+    m = GROWS.search(line)
+    if m and "until end of turn" in line:
+        out.append(("bigger", "all" if m["who"].startswith("each") else
+                    "worn" if m["who"].startswith("equipped") else "one"
+                    if "target" in m["who"] or m["who"] == "that creature"
+                    else "self"))
     m = MARKS.search(line)
     if m:
         out.append(("mark", number(m[1]), m[2]))
@@ -974,7 +1030,8 @@ def hang(on, when, filt, act, line):
 
 POD = {"ocast": "cast", "odraw": "draw", "oenters": "enters",
        "odiscard": "discard", "ydiscard": "discard"}
-STEPS = (("beginning of combat", "combat"), ("upkeep", "upkeep"),
+STEPS = (("beginning of combat", "combat"), ("beginning of each combat", "combat"),
+         ("upkeep", "upkeep"),
          ("end step", "end"), ("main phase", "pre"), ("draw step", "upkeep"))
 
 
@@ -1027,6 +1084,13 @@ def _kicked(g, s) -> int:
     return tag is not None and tag[0] in ("kicked", "bargained")
 
 
+def _is_a(card, kind) -> bool:
+    """Is `card` "a noncreature spell", "an instant or sorcery"?"""
+    if kind == "noncreature":
+        return not card.is_creature
+    return bool(card.types & {w.title() for w in kind.split(" or ")})
+
+
 # (words, test(g, src, the words' groups), is it `g.kw` that knows)
 CONDITIONS = tuple((re.compile(f"^(?:{pat})$"), test, wake) for pat, test, wake
                    in (
@@ -1053,6 +1117,10 @@ CONDITIONS = tuple((re.compile(f"^(?:{pat})$"), test, wake) for pat, test, wake
      lambda g, s, m: len(g.graveyard) >= MANY.get(m[1], 7), False),
     (r"there are (\w+) or more card types among cards in your graveyard",
      lambda g, s, m: _yard_types(g) >= MANY.get(m[1], 4), False),
+    (r"there are (\w+) or more permanent types among cards in your graveyard",
+     lambda g, s, m: len({t for c in g.graveyard for t in c.types} & {
+         "Creature", "Artifact", "Enchantment", "Land", "Planeswalker",
+         "Battle"}) >= MANY.get(m[1], 4), False),
     (r"there are (\w+) or more (?:instant and/or sorcery) cards in your "
      r"graveyard", lambda g, s, m: sum(1 for c in g.graveyard if c.types & {
          "Instant", "Sorcery"}) >= MANY.get(m[1], 2), False),
@@ -1100,6 +1168,36 @@ CONDITIONS = tuple((re.compile(f"^(?:{pat})$"), test, wake) for pat, test, wake
      r"total", lambda g, s, m: g.your_life >= 40, False),
     (r"an opponent has three or more poison counters",
      lambda g, s, m: any(o.poison > 2 for o in OPP.living(g)), False),
+    (r"(?:~|it|this \w+)(?: is|'s) (tapped|untapped)",
+     lambda g, s, m: s is not None and s.tapped == (m[1] == "tapped"), False),
+    (r"(?:~|it|this \w+)(?: is|'s) attacking|(?:~|this \w+) attacked this "
+     r"turn", lambda g, s, m: id(s) in g.kw.attackers, True),
+    (r"(?:~|it|this \w+) (?:is monstrous|has a \+1/\+1 counter on it)",
+     lambda g, s, m: s is not None and s.counters > 0, False),
+    (r"you control (\w+) or more lands with the same name",
+     lambda g, s, m: max((sum(q.card.name == p.card.name for q in g.board)
+                          for p in g.board if p.card.is_land), default=0)
+     >= _many(m[1]), False),
+    (r"you're the monarch", lambda g, s, m: bool(g.monarch), False),
+    (r"an opponent controls more lands than you",
+     lambda g, s, m: any(o.deck.lands > sum(p.card.is_land for p in g.board)
+                         for o in OPP.living(g)), False),
+    (r"you have more cards in hand than each opponent",
+     lambda g, s, m: all(len(o.deck.hand) < len(g.hand)
+                         for o in OPP.living(g)), False),
+    (r"you have (\w+) or more cards in hand",
+     lambda g, s, m: len(g.hand) >= _many(m[1]), False),
+    (r"you have one or fewer cards in hand",
+     lambda g, s, m: len(g.hand) < 2, False),
+    (r"you have at least (\d+) life more than your starting life total",
+     lambda g, s, m: g.your_life >= 40 + int(m[1]), False),
+    (r"(?:there are )?(\w+) or more permanent cards (?:are )?in your graveyard",
+     lambda g, s, m: sum(1 for c in g.graveyard if not c.types & {
+         "Instant", "Sorcery"}) >= _many(m[1]), False),
+    (r"you've cast an? (noncreature|instant or sorcery|creature|artifact|"
+     r"enchantment)(?: spell)? this turn",
+     lambda g, s, m: any(_is_a(c, m[1]) for c in P.S(g)["turn"].get(
+         "spells", ())), False),
     (r"you control an? (\w+)", lambda g, s, m: any(
         P.is_c(g, q) and m[1].title() in EN.creature_types(g, q)
         for q in g.board if q is not s) or any(
@@ -1150,7 +1248,8 @@ PRICED = re.compile(r"^((?:[^:.\"]*, )?(?:pay \d+ life|pay (?:\{e\} ?)+|sacrific
                     r"two|three)[^:.\"]*|discard an? [^:.\"]*|tap (?:an|two|"
                     r"three|four|five) [^:.\"]*|remove (?:a|an|one|two|three|"
                     r"four|five|six|seven|eight) \w+ counters? from (?:~|this)"
-                    r"[^:.\"]*|put an? \w+ counter on (?:~|this)[^:.\"]*)(?:, [^:.\"]*)?): (.*)$")
+                    r"[^:.\"]*|waterbend \{\d+\}|collect evidence \d+|blight \d|"
+                    r"put an? \w+ counter on (?:~|this)[^:.\"]*)(?:, [^:.\"]*)?): (.*)$")
 SPEND = re.compile(rf"^(remove|put) (a|an|one|two|three|four|five|six|seven|"
                    rf"eight) ({SC.MARK}) counters? (?:from|on) {ON_IT}"
                    r"( and sacrifice it)?$")
@@ -1160,6 +1259,7 @@ def priced(text):
     """pay(g, src, dry) of a cost, or None: a part of it is not read."""
     mana, tapped, life, food, kind, toss, idle = 0, False, 0, 0, None, 0, 0
     volts, spend, itself = 0, None, False
+    water, proof, blight = 0, 0, 0
     for part in text.split(", "):
         m = re.match(r"^pay (\d+) life$", part)
         s = re.match(r"^sacrifice (a|an|another|two|three)(?: other)?(?: white|"
@@ -1182,6 +1282,12 @@ def priced(text):
             food, kind = {"two": 2, "three": 3}.get(s[1], 1), s[2]
         elif t:
             idle = MANY.get(t[1], 1)
+        elif re.match(r"^waterbend \{\d+\}$", part):
+            water = int(re.search(r"\d+", part)[0])
+        elif re.match(r"^collect evidence \d+$", part):
+            proof = int(part.split()[-1])
+        elif re.match(r"^blight \d$", part):
+            blight = int(part[-1])
         elif re.match(r"^discard an? (?:card|land card)$", part):
             toss = 1
         elif re.match(r"^(?:\{[^}]+\})+$", part):
@@ -1207,11 +1313,39 @@ def priced(text):
                          kind in ("artifact", "token")
                          or kind in p.card.name.lower())]
         rest = [p for p in P.creatures(g) if not p.tapped and p is not src]
+        due, dead, sick = mana, [], None
+        if water:                    # a creature or artifact taps for {1}
+            help_ = [p for p in g.board if not p.tapped and p is not src
+                     and not p.card.is_land and not p.card.mana_ability
+                     and (p.card.is_creature or "Artifact" in p.card.types)]
+            help_ = help_[:water]
+            due += water - len(help_)
+        if proof:
+            for c in sorted(g.graveyard, key=P.rank):
+                if sum(x.free_mv for x in dead) >= proof:
+                    break
+                dead.append(c)
+            if sum(x.free_mv for x in dead) < proof:
+                return False
+        if blight:
+            sick = min((p for p in P.creatures(g)), key=lambda p: (
+                g.toughness_of(p) <= blight, g.power_of(p)), default=None)
+            if sick is None or g.toughness_of(sick) <= blight \
+                    and not sick.is_token:
+                return False
         if len(pool) < food or len(rest) < idle or toss and len(g.hand) < 2 \
                 or life and g.your_life < life + max(
-                    10, OPP.clock_floor(g)) or mana and (
-                        P.spare(g) < mana or not g.pay({"gen": mana})):
+                    10, OPP.clock_floor(g)) or due and (
+                        P.spare(g) < due or not g.pay({"gen": due})):
             return False
+        for p in help_ if water else ():
+            p.tapped = True
+        for c in dead:
+            P.take(g.graveyard, c)
+        if sick is not None:
+            sick.counters -= blight
+            if g.toughness_of(sick) <= 0:
+                KW.die(g, sick)
         if volts:
             P.energy(g, -volts)
         if spend:
@@ -1538,7 +1672,7 @@ def spell_text(lines, name, mine, on, fields) -> tuple:
 LAND_SAYS = re.compile(r"\{t\}: add (?:\{([wubrgc])\}|one mana of any)", re.I)
 
 
-TURNABLE = re.compile(r"\btransform|\bdisturb |\bcraft with |\bconvert (?:~|it|"
+TURNABLE = re.compile(r"\bdaybound|more than meets the eye|\btransform|\bdisturb |\bcraft with |\bconvert (?:~|it|"
                       r"this)|\bconverted", re.I)
 
 
@@ -1722,6 +1856,66 @@ def read_line(line, name, on, fields, specs, given=None) -> bool:
                         g.kw.asleep.add(id(s)), act(g, s, 1))
                     if any(p is s for p in at) else None)
         return "attack" in on
+    old = False
+    m = ONLY_IF.match(line)
+    if m:
+        test = condition(m[2], specs, on)
+        if test is None:
+            return False
+        before = {ev: len(fs) for ev, fs in on.items()}
+        if not read_line(m[1], name, on, fields, specs, given):
+            return False
+        for ev, fs in on.items():                      # asked before it pays
+            for i in range(before.get(ev, 0), len(fs)):
+                fs[i] = lambda g, *a, f=fs[i]: f(g, *a) \
+                    if not a or test(g, a[0]) else None
+        return True
+    m = TAIL.match(line)
+    if m and condition(m[2], None, None) is not None:
+        return read_line(f"as long as {m[2]}, {m[1]}.", name, on, fields,
+                         specs, given)
+    m = HEAD.match(line)
+    if m:
+        return read_line(m[1] + m[2] + ".", name, on, fields, specs, given) \
+            and read_line(m[1] + m[3], name, on, fields, specs, given)
+    if re.match(r"^(?:this creature|~) enters prepared\.?$", line):
+        on.setdefault("enter", []).append(P.prepare)
+        return True
+    if re.match(r"^at the beginning of each upkeep, if (?:no spells were cast|"
+                r"a player cast two or more spells) last turn, transform "
+                r"(?:~|this creature)\.$", line):
+        line = "nightbound" if "two or more" in line else "daybound"
+        old = True
+    if line in ("daybound", "nightbound"):
+        # (Heard on either face: the back's own line is what turns it again.)
+        front = line == "daybound"
+        if not front or BACK[0] is not None:
+            TURNED[0] = TURNED[0] or front
+            if front:
+                on.setdefault("enter", []).append(
+                    P.old_wolf if old else P.day_and_night)
+            on.setdefault("upkeep", []).append(P.day_and_night)
+            on.setdefault("cast", []).append(
+                lambda g, s, c: P.spell_said(g, "you"))
+            on.setdefault("pod", []).append(
+                lambda g, s, ev, o, what: P.spell_said(g, id(o))
+                if ev == "cast" and o is not None else None)
+        return not front or BACK[0] is not None
+    if line == "increment" or NEEDS.match(line):
+        size = line == "increment"
+
+        def more(g, s, c):
+            if c.free_mv > g.power_of(s) or size \
+                    and c.free_mv > g.toughness_of(s):
+                KW.counters(g, s, 1)
+                P.fire()
+        on.setdefault("cast", []).append(more)
+        return True
+    m = re.match(r"^more than meets the eye ((?:\{[^}]+\})+)$", line)
+    if m and BACK[0] is not None:
+        TURNED[0] = True
+        on.setdefault("hand", []).append(P.converted(KC.cost(m[1])))
+        return True
     m = re.match(r"^disturb ((?:\{[^}]+\})+)$", line)
     if m and BACK[0] is not None:
         TURNED[0] = True

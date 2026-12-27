@@ -32446,11 +32446,19 @@ and its own text, by "transform", "exile it, then return it transformed", distur
 back's flying. With what you sacrifice (Clues, Food, Treasures), what leaves your graveyard and the tokens you
 create heard too, 1,239 are read whole and 1,868 at least half. `tests/test_screen.py` o to q.
 
+**The fourth wave**: fights (it takes the biggest body it survives, or trades up), doubled counters and power,
+"enters prepared", daybound and the older werewolves (day and night counted from the spells of each turn),
+increment, more than meets the eye, waterbend, collect evidence and blight as costs, "activate only if" and fourteen
+more conditions of an "if" or an "as long as". A search now puts what it finds where its text says: Entomb's went to
+the hand, Vampiric Tutor's too, and a land for the hand was never found (Land Tax did nothing). 1,259 whole, 1,882
+at least half. `tests/test_screen.py` r to t. Rendmaw's Creakwood Liege asks each token's colour and stopped the game
+at one a keyword makes (an Army, a Servo): on record now, and read by `test_screen_leaders` RM4.
+
 **A bug of the pod's, found by `check_games --mix`**: an opponent's removal phase walked a list of its hand made as it
 began, so a card it discarded as the first was cast was cast too, and was then two cards
 (`pod_decks.removal`; `pod_gifts`' channel likewise). `tests/test_pod_removal_mana.py` E.
 
-**LEFT OUT**: daybound, attractions, banding, haunt, epic, more than meets the eye, a creature lending "{T}: add" to the others, death insurance
+**LEFT OUT**: attractions, banding, haunt, epic, a creature lending "{T}: add" to the others, death insurance
 as a trigger, and what a keyword's entry in `PLAYED` says. A mana cost paid as "X" is 3. A rival's
 keywords are the pod's own (`pod_deck_census`).
 

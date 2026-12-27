@@ -3,7 +3,7 @@
 `screen_play`.
 
     python -m tests.test_screen
-    python -m tests.test_screen --mutate   # 21 mutations, exact sets
+    python -m tests.test_screen --mutate   # 25 mutations, exact sets
 
   A  with no candidate the wrapped engine plays the unwrapped game, every
      output key, in all eight decks
@@ -18,6 +18,9 @@
      alternative and additional costs, copies, the top of the library
   j-n  counters that are a number, thresholds, winning the game, leaving the
      battlefield, one activation for all its effects
+  r-s  a fight, a doubling, day and night, "activate only if", increment,
+     waterbend, evidence and blight as costs
+  t    where a search puts what it finds
   q    what is sacrificed, leaves the graveyard, is created
   o-p  the face it turns into, its size and its text
   U-Z  a card's other half, modes, energy, a dig, soulbond, a gift
@@ -592,6 +595,116 @@ def run_cases():
           "one mode of three; a creature token and no Food",
           got, [(1, 0), (1, 0), (0, 1), 1])
 
+    # ---- a fight, a doubling, the day, and what a cost or an "if" asks ----
+    def fought(mine, *theirs):
+        g = game("karlov", "Bushwhack")
+        g.board.pop()
+        g.board.append(EN.Permanent(card=body("Bear", mine), sick=False))
+        P.field(g.opponents[0], *theirs)
+        SP.fight(g, None, False)
+        return sorted(b.power for b in g.opponents[0].bodies), len(g.board)
+    check("r a 5/2 kills the biggest it survives, trades up and not down, and "
+          "leaves what it cannot kill",
+          (fought(5, P.body(1, 5), P.body(1, 1)), fought(5, P.body(6, 5)),
+           fought(5, P.body(3, 5)), fought(5, P.body(1, 6))),
+          (([1], 1), ([], 0), ([3], 1), ([1], 1)))
+    g = game("karlov", "Kalonian Hydra", body("Bear"), body("Cub"))
+    for p, n in zip(g.board, (4, 3, 0)):
+        p.counters = n
+    SP.call(g, "attack", [g.board[0]])
+    check("r each creature's +1/+1 counters are doubled",
+          [p.counters for p in g.board], [8, 6, 0])
+    g = game("karlov", "Unnatural Growth", body("Bear", 3))
+    SP.call(g, "combat")
+    check("r its power is doubled at the beginning of combat",
+          g.power_of(g.board[1]), 6)
+
+    def wolf(name, *said):
+        """Its face at each upkeep, `said[i]` spells cast before it by you
+        and by each opponent."""
+        g = game("karlov", name)
+        faces = []
+        for n in said:
+            g.turn += 1
+            for who, k in zip(("you", *map(id, g.opponents)), n):
+                for _ in range(k):
+                    SP.spell_said(g, who)
+            SP.call(g, "upkeep")
+            faces.append(g.board[0].card.name.split(" // ")[0])
+        return faces
+    check("s night after a turn with no spell, day after two in one",
+          [wolf(n, (1, 1, 1, 1), (1, 1, 0, 1), (1, 1, 1, 1), (1, 1, 1, 2))
+           for n in ("Outland Liberator // Frenzied Trapbreaker",
+                     "Breakneck Rider // Neck Breaker")],
+          [["Outland Liberator", "Frenzied Trapbreaker",
+            "Frenzied Trapbreaker", "Outland Liberator"],
+           ["Breakneck Rider", "Neck Breaker", "Neck Breaker",
+            "Breakneck Rider"]])
+
+    def angels(life):
+        g = game("karlov", "Speaker of the Heavens")
+        g.your_life = life
+        SP.call(g, "main2")
+        return len(g.board) - 1, g.board[0].tapped
+    check("s \"activate only if\": an Angel at 47 life, and not tapped for "
+          "nothing at 46", (angels(47), angels(46)), ((1, True), (0, False)))
+    g = game("karlov", "Pensive Professor")
+    for mv in (0, 1):
+        SP.call(g, "cast", EN.Card(name="Rite", types=frozenset({"Sorcery"}),
+                                   cost={"gen": mv}))
+    check("s increment: for the spell of one on a 0/2 and not the free one",
+          g.board[0].counters, 1)
+
+    def paid(text, *more):
+        g = game("karlov", "Bushwhack", *more)
+        g.board.pop(0)
+        g.graveyard = [body("Bear"), body("Cub")]
+        ok = SR.priced(text)(g, None)
+        return ok, sum(p.tapped for p in g.board), len(g.graveyard), sum(
+            p.counters for p in g.board)
+    bears = [body("Bear", n) for n in (1, 2, 3)]
+    check("s waterbend taps creatures, evidence is exiled, blight is a -1/-1 "
+          "counter; none of them on credit",
+          [paid("waterbend {3}", *bears), paid("waterbend {4}", *bears),
+           paid("collect evidence 3"), paid("collect evidence 5"),
+           paid("blight 1", *bears), paid("blight 1")],
+          [(True, 3, 2, 0), (False, 0, 2, 0), (True, 0, 0, 0),
+           (False, 0, 2, 0), (True, 0, 2, -1), (False, 0, 2, 0)])
+
+    def sought(text):
+        g = game("karlov", "Bushwhack")
+        g.board.pop()
+        basic = [EN.Card(name=n, types=frozenset({"Land"}), is_land=True,
+                         produces=frozenset(c)) for n, c in (
+                             ("Plains", "W"), ("Swamp", "B"), ("Plains", "W"))]
+        g.library = [*basic, body("Bear"), body("Cub", 3), land()]
+        for e in SR.effects(text):
+            SR.effect_fn(e, text, "Bushwhack")(g, None, 1)
+        return [len(z) for z in (g.hand, g.graveyard, g.board, g.library)] + [
+            sum(c.is_land for c in g.hand)]
+    find = "search your library for "
+    check("t lands to the hand, one of two into play, a card into the "
+          "graveyard or on top, two creatures into play",
+          [sought(find + t) for t in (
+              "up to three basic land cards, reveal them, put them into your "
+              "hand, then shuffle.",
+              "up to two basic land cards, reveal those cards, put one onto the "
+              "battlefield tapped and the other into your hand, then shuffle.",
+              "a creature card, put it into your graveyard, then shuffle.",
+              "a creature card, reveal it, then shuffle and put that card on "
+              "top.",
+              "up to two creature cards, put those cards onto the battlefield, "
+              "then shuffle.")],
+          [[3, 0, 0, 3, 3], [1, 0, 1, 4, 1], [0, 1, 0, 5, 0], [0, 0, 0, 6, 0],
+           [0, 0, 2, 4, 0]])
+    g = game("karlov", "Vampiric Tutor")
+    g.library = [body("Bear"), *(land() for _ in range(20))]
+    top = SR.effect_fn(("tutor", 1), find + "a creature card, then shuffle and "
+                      "put that card on top.", "Vampiric Tutor")
+    top(g, None, 1)
+    check("t the top of the library is what you draw next",
+          g.library[-1].name, "Bear")
+
     mine = {c.name for c in LIST["karlov"][0]}
     rows = SC.pool("karlov", 40, 5.0, True)
     check("G a pool of forty, none in the deck, none over $5, half read",
@@ -617,7 +730,7 @@ MUTATIONS = {
     # (H was in this set before its first run: an ability of a STEP does not
     # go through `hang`.)
     "no event is hung": (SR, "hang", lambda *a: False, {
-        "B", "E", "N", "P", "U", "V", "W", "a", "b", "d", "f", "j", "o"}),
+        "B", "E", "N", "P", "U", "V", "W", "a", "b", "d", "f", "j", "o", "r"}),
     "every price in mana is free": (SP, "pays", lambda g, cost: True,
                                     {"U", "V", "d"}),
     "every creature is of the kind": (SR.SC, "is_kin", lambda *a: True,
@@ -626,10 +739,16 @@ MUTATIONS = {
                                 {"b", "Y"}),
     "a counter that is a number is never there": (
         SP, "marked", lambda g, s, kind: 0, {"j", "q"}),
-    "it never turns over": (SP, "transform", lambda g, s, *_: None, {"j", "o"}),
+    "it never turns over": (SP, "transform", lambda g, s, *_: None,
+                            {"j", "o", "s"}),
     "what is spent, milled out or made is not heard": (
         SR, "SPENT", re.compile(r"^(?P<spent>never)(?P<yard>)(?P<dead>)"
                                 r"(?P<body>)"), {"q"}),
+    "a search finds nothing": (SP, "search", lambda *a: None, {"t"}),
+    "nobody fights": (SP, "fight", lambda *a: None, {"r"}),
+    "nothing is doubled": (SP, "twice", lambda *a: None, {"r"}),
+    "the sun never sets": (SP, "spell_said", lambda g, who: SP.S(g)[
+        "var"]["said"].update({who: 2}), {"s"}),
     "no text wins the game": (SP, "win", lambda g: None, {"k"}),
     "it never comes back": (SP, "come_back", lambda *a: None, {"o"}),
     "the other price is not paid": (KW, "pay_alternative", lambda *a: None,
@@ -644,7 +763,7 @@ MUTATIONS = {
     "a slot the owner has cut": (SC, "CUT", {
         **SC.CUT, "azusa": "Storm Cauldron"}, {"K"}),
     "an if is always true": (SR, "condition", lambda *a: lambda g, s: True,
-                            {"H", "N", "j", "k"}),
+                            {"H", "N", "j", "k", "s"}),
 }
 
 

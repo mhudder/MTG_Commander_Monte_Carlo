@@ -1740,6 +1740,9 @@ TOKEN_COLOURS = {
     "Goat": "W", "Wurm": "", "Ballistic Boulder": "",
     "Beast": "G", "Ape": "G", "Frog": "G", "Ox": "G", "Human": "W",
     "Elemental": "UR", "Salamander": "U", "Shapeshifter": "", "Golem": "",
+    # A keyword's (§0z393). The Spirit is endure's; afterlife's is black too.
+    "Army": "B", "Spirit": "W", "Servo": "", "Warrior": "R", "Phyrexian Germ": "B",
+    "Rebel": "R", "Hero": "",
 }
 
 

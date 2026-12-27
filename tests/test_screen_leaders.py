@@ -73,13 +73,16 @@ mutation would restate; each has its own negative inside the case, or (RM4,
 RM5) reads the source and the drain table.
 """
 import ast
+import inspect
 import itertools
 import random
 import sys
 
+import edhmc.actions as AC
 import edhmc.azusa as AZ
 import edhmc.engine as EN
 import edhmc.house as HO
+import edhmc.keywords as KW
 import edhmc.lorehold as LH
 import edhmc.rendmaw as RM
 import edhmc.saga as SA
@@ -405,9 +408,20 @@ def rendmaw():
     # ... and every kind the pod gives you, named as `pod_gifts.to_you` does.
     gifts = {(e[5] or ("gift",))[0].title() for c in PD.cards()
              for e in c.effects.get("gift", ()) if e[0] == "token"}
-    check("RM4 every token's colour is on record; makers and gifts found",
-          (sorted((made | gifts) - set(RM.TOKEN_COLOURS)), len(made) > 10,
-           "Beast" in gifts), ([], True, True))
+    # ... and every kind a keyword makes (§0z393): the fifth argument of
+    # `FX.tokens`, or the names of the loop that passes it.
+    kept = set()
+    for mod in (AC, KW):
+        for n in ast.walk(ast.parse(inspect.getsource(mod))):
+            if isinstance(n, ast.Call) and getattr(
+                    n.func, "attr", "") == "tokens" and len(n.args) > 4:
+                kept |= {n.args[4].value} if isinstance(
+                    n.args[4], ast.Constant) else {
+                        "Phyrexian Germ", "Rebel", "Hero"}
+    check("RM4 every token's colour is on record; makers, gifts and keywords "
+          "found", (sorted((made | gifts | kept) - set(RM.TOKEN_COLOURS)),
+                    len(made) > 10, "Beast" in gifts,
+                    {"Army", "Servo", "Hero"} <= kept), ([], True, True, True))
     seen = []
     for archer in (False, True):
         g = g_()
