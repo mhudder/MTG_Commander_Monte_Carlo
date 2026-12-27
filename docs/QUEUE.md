@@ -743,3 +743,12 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     lists. A change is adopted only on seeds that did not pick it.
     **Done**: eight decks' casting orders, every search, tivit's Idyllic Tutor, the pilot's knobs
     (`your_chump_floor` 15). **Left**: the screen at `--pool=600` on every deck (§0z392, the owner's yes), before the rebuild (72).
+
+74. **THE POD'S CARDS, READ AGAINST THEIR TEXT (2026-12-27): the owner's call.** 720 cards read, roughly
+    180 wrong; the list is `docs/POD_CARD_AUDIT_2026-12-27.md`. By cause: **what a card costs its
+    caster is free** (its life, a sacrifice, a discard, cumulative upkeep: about two cards in every
+    rival deck); **a trigger no rule reads fires every turn** (`when_of`'s "turn"); **a limit dropped**
+    (Sun Titan, Culling Ritual, a tribe's own wipe); **a body of printed toughness 0 is never cast**
+    (71 cards, Kalonian Hydra); Toxic Deluge is never cast; a tutor "on top" goes to the hand; and
+    about forty bombs that do nothing. It changes how strong the pod is, so its win rate is measured before
+    and after, and every table is owed a rebuild after it.
