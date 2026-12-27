@@ -650,8 +650,10 @@ def copied(g, src=None, legend=False, cap=99):
                default=None)
 
 
-def twin(g, src=None, legend=False):
-    p = copied(g, src, legend)
+def twin(g, src=None, legend=False, worn=False):
+    """`worn`: of the creature this Equipment is on, or of nobody."""
+    p = copied(g, src, legend) if not worn else next(
+        (q for q in g.board if q is S(g)["host"]), None)
     if p is not None:
         FX.copy_token(g, p.card)
         fire()

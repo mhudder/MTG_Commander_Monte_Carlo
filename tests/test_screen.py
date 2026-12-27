@@ -909,6 +909,31 @@ def run_cases():
 
     mine = {c.name for c in LIST["karlov"][0]}
     rows = SC.pool("karlov", 40, 5.0, True)
+    out = []
+    for gained in (2, 3):
+        g = game("karlov", "Haliya, Guided by Light")
+        SP.S(g)["turn"]["gained"] = gained
+        SP.call(g, "end")
+        out.append(len(g.hand))
+    check("2 'draw a card if you've gained 3 or more life this turn'", out,
+          [0, 1])
+    g = game("karlov", "Arabella, Abandoned Doll", body("Bear"), body("Big", 9))
+    SP.call(g, "attack", [g.board[0]])
+    check("2 X is the creatures with power 2 or less", g.your_life, 42.0)
+    out = []
+    for lands in (4, 5):
+        g = game("karlov", "Helm of the Host", body("Bear"),
+                 *[land() for _ in range(lands)])
+        SP.call(g, "main")
+        SP.call(g, "combat")
+        out.append(sum(p.card.name == "Bear" for p in g.board))
+    check("2 a copy of the equipped creature, once {5} is paid", out, [1, 2])
+    g = game("karlov", "Winds of Change")
+    g.hand = [body(n) for n in "ABCD"]
+    SP.Cur.on.get("spell", lambda *a: None)(g, SP.Cur.card)
+    check("2 a hand shuffled away and as many cards drawn",
+          (len(g.hand), len(g.graveyard)), (4, 0))
+
     check("G a pool of forty, none in the deck, none over $5, half read",
           (len(rows), [p.name for p in rows if p.name in mine
                        or p.row["usd"] > 5 or p.share < 0.5
@@ -933,7 +958,7 @@ MUTATIONS = {
     # go through `hang`.)
     "no event is hung": (SR, "hang", lambda *a: False, {
         "B", "E", "N", "P", "U", "V", "W", "a", "b", "d", "f", "j", "o", "r", "t",
-        "u", "v", "w", "x", "y"}),
+        "2", "u", "v", "w", "x", "y"}),
     "every price in mana is free": (SP, "pays", lambda g, cost: True,
                                     {"U", "V", "d"}),
     # (t was left out of this set at first: a Bear is then a Dragon card too.)
@@ -979,7 +1004,9 @@ MUTATIONS = {
     "a slot the owner has cut": (SC, "CUT", {
         **SC.CUT, "azusa": "Storm Cauldron"}, {"K"}),
     "an if is always true": (SR, "condition", lambda *a: lambda g, s: True,
-                            {"H", "N", "j", "k", "s"}),
+                            {"2", "H", "N", "j", "k", "s"}),
+    "the question is left at the end": (SR, "asked_first", lambda line: line,
+                                        {"2"}),
 }
 
 

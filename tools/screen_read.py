@@ -773,7 +773,8 @@ def _effect_fn(e, line, name):
         return lambda g, s, k: P.blink(g)
     if what == "twin":
         legend = "isn't legendary" in line
-        return lambda g, s, k: P.twin(g, s, legend)
+        worn = "copy of equipped creature" in line
+        return lambda g, s, k: P.twin(g, s, legend, worn)
     if what == "again":
         def again(g, s, k):
             v = P.S(g)["var"]
@@ -799,8 +800,24 @@ def _effect_fn(e, line, name):
     if what == "wheel":
         most = "greatest number" in line
         may = "may discard" in line
+        back = re.search(r"shuffles? (?:the cards from )?(?:their|your) hand"
+                         r"( and graveyard)?", line)
+        same = "draws that many cards" in line or "draw that many cards" in line
 
         def wheel(g, s, k):
+            if back:                      # into the library, not discarded
+                had = len(g.hand)
+                if same and had < 2:
+                    return
+                g.library += g.hand + (g.graveyard if back[1] else [])
+                g.hand.clear()
+                if back[1]:
+                    g.graveyard.clear()
+                EN.crn_shuffle(g, "screen", g.library)
+                P.draw(g, had if same else e[1], may=False)
+                if not same:
+                    PDK.they_wheel(g, e[1])
+                return
             n = e[1] if count is None else count(g, s)
             if most:
                 n = max([len(g.hand), *(len(o.deck.hand)
@@ -950,7 +967,8 @@ OWES = re.compile(
     r"each opponent (?:draws|gains|creates|may)|"
     r"as an additional cost|cumulative upkeep|\becho\b|"
     r"\bloses \"enchant", re.I)
-MY_HAND = re.compile(r"discards? (?:your|their) hand(?:,| and| then)")
+MY_HAND = re.compile(r"discards? (?:your|their) hand(?:,| and| then)|"
+                     r"shuffles? the cards from (?:your|their) hand")
 # A wipe that spares some of them, by what the engine's own does not ask.
 SPARES = re.compile(
     r"\bwith(?:out)?\b|\bthat\b|\bexcept|\bother than|\bnon-?(?!land)\w+|"
@@ -1008,8 +1026,8 @@ def effects(line, when=None, tapped=False) -> list:
             r"\bwhenever [^.]*this turn", line):
         return []
     if when != "cast" and re.search(
-            r"\w(?<!\bas)(?<!\beven)(?<!\bonly)(?<!\bthen) if (?:you (?!do\b|don't|can't)|an "
-            r"opponent|there)", re.sub(r"^ ?if [^,]*, ", "", line)):
+            r"\w(?<!\bas)(?<!\beven)(?<!\bonly)(?<!\bthen) if (?:you (?!do\b|don't|can't)|you've|"
+            r"an opponent|there|your life|that creature|a creature you)", re.sub(r"^ ?if [^,]*, ", "", line)):
         return []
     if re.search(r"opponent gains control of (?:~|this \w+)", line) \
             and when not in ("act", "sac"):
@@ -1177,6 +1195,14 @@ def _effects(line, when=None, tapped=False) -> list:
                           m["who"]):
             continue
         n = (m["n"] or "one").replace("up to ", "").strip()
+        if "goad each creature that had" in line:  # the ones it was put on;
+            n = "one"                              # a rival may decline
+            PART[0] |= "each player may" in line
+            if PART[0]:
+                out.append(("best", 2))
+                break
+        if re.search(r"(?:target|that) (?:player|opponent) controls", m[0]):
+            n = "three"                            # one rival's, not the pod's
         stay = not m[0].startswith("tap") and m.re is HELD \
             or "doesn't untap" in line or "don't untap" in line \
             or "stun counter" in line
@@ -2300,9 +2326,24 @@ def standing(line, name, on, fields) -> bool:
 WORDS_OF = {"one": 1, "two": 2}
 
 
+LAST_IF = re.compile(r"^((?:when|whenever|at the beginning)\b[^,.\"]*, )(?!if )"
+                     r"([^.\"\u2022]*?)(?<!as)(?<!even)(?<!only) if (?!you do\b|"
+                     r"able|they do\b)([^,.\"]*)\.$")
+
+
+def asked_first(line) -> str:
+    """"At ..., draw a card if you've gained 3 or more life" with its question
+    where the readers look for one: "at ..., if you've gained ..., draw"."""
+    line = re.sub(r" if this is the first time this ability has resolved this "
+                  r"turn\.", ". this ability triggers only once each turn.", line)
+    m = LAST_IF.match(line)
+    return f"{m[1]}if {m[3]}, {m[2]}." if m else line
+
+
 def read_line(line, name, on, fields, specs, given=None) -> bool:
     """Hang what this line does. True if something of it is played. `given`:
     test(g, src) an ability word stands for."""
+    line = asked_first(line)
     if keyword_line(line, specs):
         return True
     about = SC.kin_of(line) if KIN[0] is None else None
@@ -2933,8 +2974,9 @@ def read_row(row, name) -> Proto:
     if " // " in name or " // " in row["name"]:            # the front alone
         text = text.split(" // ")[0]
     face = dict(oracle_text=text, type_line=front, keywords=row["kw"])
-    m = re.search(r"Equip \{(\d+)\}", text)
-    fields["_equip"] = int(m[1]) if m else 0
+    m = re.search(r"^Equip ?((?:\{[^}]+\})+)", text, re.M)
+    fields["_equip"] = sum(KC.cost(m[1]).values()) if m else 99 \
+        if re.search(r"^Equip", text, re.M) else 0
     if re.search(r"When this Equipment enters, (?:you may )?attach ", text):
         fields["_free"] = True
     m = re.search(r"^Reconfigure ((?:\{[^}]+\})+)", text, re.M)
@@ -3024,6 +3066,10 @@ def read_row(row, name) -> Proto:
     if " // " in row["name"]:
         got = other_half(row, name, on, fields)
         done, left = done + got[0], left + got[1]
+    # Nothing it gives its wearer is a number or a keyword: it is still worn,
+    # and paid for, before "equipped creature" is anybody (301.5).
+    if "Equipment" in front and "_equip" in fields:
+        wearer(on, 0, 0, fields["_equip"], free=fields.get("_free", False))
     fields.pop("_equip", None)
     fields.pop("_turns", None)
     fields.pop("_free", None)

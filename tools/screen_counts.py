@@ -314,6 +314,10 @@ def _count(text):
     m = NOUN.match(text)
     if m is None:
         return None
+    small = re.match(r" with power (\d) or less", text[m.end():])
+    if not small and re.match(r",? (?:with|without|that|whose|of|named|other than"
+                              r"|and each)\b", text[m.end():]):
+        return None                                # a limit not read
     adj, noun = m["adj"].split(), m["noun"]
     words = [w.rstrip("s") for w in re.split(r" and/or | and | or |, ", noun)]
     kin = [kinds().get(w) for w in re.split(r" and/or | and | or |, ", noun)]
@@ -348,7 +352,8 @@ def _count(text):
                     or "legendary" in adj and "legendary" not in c.tags \
                     and c.name not in EV.LEGENDARY:
                 continue
-            if pw > 0 and g.power_of(p) < pw:
+            if pw > 0 and g.power_of(p) < pw or small \
+                    and g.power_of(p) > int(small[1]):
                 continue
             n += 1
         piles = getattr(g, "tokens", None)         # Treasures kept as a count
