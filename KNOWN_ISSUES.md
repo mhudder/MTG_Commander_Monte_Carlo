@@ -32294,7 +32294,7 @@ styles (eg changing what tutors search for in each deck)".
   "may": past `springheart_chain` (40) in one turn the pilot takes the Insect. The tuner prints a crashed
   game's seed now and goes on.
 
-### The casting orders, seven decks
+### The casting orders, eight decks
 
 `tools.tune`, results/tune/<deck>.json: 12,000 pairs for the slopes, eight sets climbed at 3,000 games,
 the best set on 10,000 games that did not pick it. Python 3.13. Adopted, each card's `priority` moved in
@@ -32306,13 +32306,17 @@ its module:
 | shilgengar | 11 | 2 | **+0.0069 +-0.0038** | **+0.0138 +-0.0054** |
 | lorehold | 15 | 1 | **+0.0093 +-0.0048** | **+0.0110 +-0.0050** |
 | house | 12 | 2 | **+0.0082 +-0.0055** | **+0.0093 +-0.0061** |
+| azusa | 3 | 1 | -0.0009 +-0.0038 | **+0.0094 +-0.0046** |
+| house, second round | 12 | 1 | **+0.0094 +-0.0047** | **+0.0085 +-0.0053** |
 | rendmaw | 13 | 1 | **+0.0053 +-0.0029** | **+0.0066 +-0.0049** |
+| dathonlist, second round | 3 | 2 | -0.0015 +-0.0051 | **+0.0063 +-0.0049** |
 | karlov | 9 | 2 | **+0.0101 +-0.0046** | **+0.0075 +-0.0049** |
 | tivit | 8 | 1 | **+0.0069 +-0.0044** | **+0.0048 +-0.0044** |
 
 - **The best set was the widest every time** (the cards past 1.5 standard errors): many small moves, no
   one card's. A single name in a set is weak evidence about that card.
-- Dathonlist's climb was still rising at its largest step, so it is tuned a second time (`--round=2`).
+- The three whose largest step did best had a second round from the new list, on new seeds
+  (`--round=2`): dathonlist and house gained again, shilgengar +0.0028 +-0.0040, not adopted.
 - What moved up in dathonlist is what answers the table (Cyclonic Rift, Chaos Warp) and its big Sagas;
   down, the draw engines and the held counterspells. Shilgengar: the Angels that win (Angel of Destiny,
   Elesh Norn, Lyra Dawnbringer) before the ones that make value.

@@ -93,7 +93,7 @@ SAGAS = [
       priority=6, threat=5.0),
     C("Song of Eärendil", "Enchantment", {"gen": 3, "G": 1, "U": 1},
       priority=6, threat=6.0),
-    C("Summon: Bahamut", "Creature/Enchantment", {"gen": 9}, 9, 9, priority=4,
+    C("Summon: Bahamut", "Creature/Enchantment", {"gen": 9}, 9, 9, priority=6,
       threat=9.0),
     C("The Wrath of Khan", "Enchantment", {"gen": 2, "R": 1}, priority=8,
       threat=5.0),
@@ -120,7 +120,7 @@ ENGINES = [
     # In Enchantress's Presence's position (2026-12-26).
     C("Summon: Fat Chocobo", "Creature/Enchantment",
       {"gen": 4, "G": 1}, 4, 4, priority=7, threat=5.0),
-    C("Setessan Champion", "Creature", {"gen": 2, "G": 1}, 1, 3, priority=8,
+    C("Setessan Champion", "Creature", {"gen": 2, "G": 1}, 1, 3, priority=6,
       threat=6.0),
     C("Destiny Spinner", "Creature/Enchantment", {"gen": 1, "G": 1}, 2, 3,
       priority=7.5, threat=4.5),
@@ -166,7 +166,7 @@ RAMP = [
     C("Nature's Lore", "Sorcery", {"gen": 1, "G": 1}, priority=9),
     C("Three Visits", "Sorcery", {"gen": 1, "G": 1}, priority=11),
     C("Utopia Sprawl", "Enchantment", {"G": 1}, priority=9),
-    C("Fertile Ground", "Enchantment", {"gen": 1, "G": 1}, priority=8.5),
+    C("Fertile Ground", "Enchantment", {"gen": 1, "G": 1}, priority=6.5),
 ]
 
 # ---------------------------------------------------------------------------

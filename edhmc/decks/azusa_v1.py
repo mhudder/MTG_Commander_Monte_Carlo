@@ -84,7 +84,7 @@ CREATURES = [
     C("Bane of Progress", "Creature", {"gen": 4, "G": 2}, 2, 2,
       priority=5, threat=7.0),
     C("Courser of Kruphix", "Creature/Enchantment", {"gen": 1, "G": 2}, 2, 4,
-      priority=8, threat=6.0),
+      priority=9, threat=6.0),
     C("Craterhoof Behemoth", "Creature", {"gen": 5, "G": 3}, 5, 5,
       priority=9, threat=9.0, haste=True),
     C("Eternal Witness", "Creature", {"gen": 1, "G": 2}, 2, 1,
@@ -157,8 +157,8 @@ ARTIFACTS = [
     C("Seer's Sundial", "Artifact", {"gen": 4}, priority=6, threat=5.0),
     # In Storm Cauldron's position (2026-12-26).
     C("Primeval Bounty", "Enchantment", {"gen": 5, "G": 1},
-      priority=8.0, threat=7.0),
-    C("Mind's Eye", "Artifact", {"gen": 5}, priority=3, threat=5.5),
+      priority=9, threat=7.0),
+    C("Mind's Eye", "Artifact", {"gen": 5}, priority=2, threat=5.5),
     C("Memory Jar", "Artifact", {"gen": 5}, priority=3, threat=5.0),
 ]
 
