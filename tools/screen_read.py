@@ -956,11 +956,13 @@ UNPAID = re.compile(
     r"(?:^|\. |\u2022 )sacrifice an? [^.,]*, then|"
     r"exile (?:up to one )?target [^.]*cards? from (?:your|a) graveyard|"
     r"may have you draw|pay \d+ life or|\bif that player (?:has|controls)")
+UNESCAPED = re.compile(r"^when (?:~|this creature) enters, sacrifice it unless "
+                       r"it escaped\.?$")
 # A line that is a drawback: a card without it is another, better card.
 OWES = re.compile(
     r"at the beginning of your (?:next )?upkeep, (?:sacrifice|you lose|pay|"
     r"unless)|(?:^|, )you can't\b|\bisn't a creature\b|enters tapped|"
-    r"^(?:when(?:ever)?|at) [^,]*, sacrifice (?:~|this|an? (?!opponent))|"
+    r"^(?:when(?:ever)?|at) [^,]*, sacrifice (?:~|this|it unless|an? (?!opponent))|"
     r"can't attack or block|would enter\b|(?:^|you control )get -\d/-\d|"
     r"can't cast more than|"
     r"\byou lose (?:\d|x|half|life|the game)|skip your|"
@@ -1287,6 +1289,13 @@ def strongest(g, *_):
     """The creature whose power the line asks: your best."""
     q = P.best(g)
     P.S(g)["it"] = (0, 0) if q is None else (g.power_of(q), q.card.free_mv)
+
+
+def escaped(g, perm) -> bool:
+    """It was cast from the graveyard: only escape does that to a permanent
+    that asks. Asked once: put back by another card, it did not escape."""
+    return g.kw is not None \
+        and g.kw.tags.pop(id(perm.card), None) == ("yard", None)
 
 
 def hang(on, when, filt, act, line):
@@ -2584,6 +2593,10 @@ def read_line(line, name, on, fields, specs, given=None) -> bool:
         return True
     if re.match(r"^(?:~|this creature) can't be blocked\.?$", line):
         specs["unblockable"] = 1
+        return True
+    if UNESCAPED.match(line):
+        on.setdefault("enter", []).append(
+            lambda g, s: None if escaped(g, s) else P.away(g, s))
         return True
     m = WORN.match(line)
     if m and (m[1] or lent(m[3]) or "haste" in (m[3] or "")):

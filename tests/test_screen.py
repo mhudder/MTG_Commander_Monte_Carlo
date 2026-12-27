@@ -3,7 +3,7 @@
 `screen_play`.
 
     python -m tests.test_screen
-    python -m tests.test_screen --mutate   # 31 mutations, exact sets
+    python -m tests.test_screen --mutate   # 34 mutations, exact sets
 
   A  with no candidate the wrapped engine plays the unwrapped game, every
      output key, in all eight decks
@@ -31,6 +31,7 @@
   E  Smothering Tithe hears an opponent's draw, and not one it paid for
   F  only a seed that shows the slot early is played, and the row is scaled
      by their share
+  2-3  a condition, X, what is worn; and a Titan that did not escape
   G  a pool: legal in the deck, not in it, under the price
   K  the slot each deck lends (`CUT`) is a card of its list as staged
 
@@ -42,6 +43,7 @@ must stay a module of its own (`tests/__main__` runs each in its own).
 import re
 import sys
 
+import edhmc.effects as FX
 import edhmc.engine as EN
 import edhmc.keywords as KW
 import edhmc.opponents as OPP
@@ -938,6 +940,28 @@ def run_cases():
     check("2 a hand shuffled away and as many cards drawn",
           (len(g.hand), len(g.graveyard)), (4, 0))
 
+    uro = "Uro, Titan of Nature's Wrath"
+    out = []
+    for way in ("cast", "escaped", "cast again"):
+        g = game("dathonlist", uro)
+        KW.wake(g)
+        card = SP.Cur.card
+        for turn in way.split()[1:] and ("escaped", "cast") or (way,):
+            g.board, life = EN.Board(), g.your_life
+            SP.flush(g)
+            if turn == "escaped":
+                g.graveyard.append(card)
+                KW._from_yard(g, card, back=True)
+            else:
+                g.graveyard.clear()
+                FX.resolve(g, card)
+            SP.flush(g)
+        out.append((len(g.board), g.your_life - life))
+    check("3 Uro stays only if it escaped; its other trigger is the same",
+          out, [(0, 3.0), (1, 3.0), (0, 3.0)])
+    check("y a price said as 'sacrifice it unless' is a price",
+          SR.read("Phyrexian Dreadnought").share < 0.5, True)
+
     check("G a pool of forty, none in the deck, none over $5, half read",
           (len(rows), [p.name for p in rows if p.name in mine
                        or p.row["usd"] > 5 or p.share < 0.5
@@ -958,11 +982,12 @@ MUTATIONS = {
         {"B", "O", "a", "e", "o", "w"}),
     "nobody pays a tax": (PE, "pays", lambda g, o, tax: False, {"E"}),
     "an opponent is not heard": (SR, "POD", {}, {"E"}),
+    # (3 was left out of this set at first: Uro's 3 life is a hung event.)
     # (H was in this set before its first run: an ability of a STEP does not
     # go through `hang`.)
     "no event is hung": (SR, "hang", lambda *a: False, {
         "B", "E", "N", "P", "U", "V", "W", "a", "b", "d", "f", "j", "o", "r", "t",
-        "2", "u", "v", "w", "x", "y"}),
+        "2", "3", "u", "v", "w", "x", "y"}),
     "every price in mana is free": (SP, "pays", lambda g, cost: True,
                                     {"U", "V", "d"}),
     # (t was left out of this set at first: a Bear is then a Dragon card too.)
@@ -1011,6 +1036,7 @@ MUTATIONS = {
                             {"2", "H", "N", "j", "k", "s"}),
     "the question is left at the end": (SR, "asked_first", lambda line: line,
                                         {"2"}),
+    "a Titan always escaped": (SR, "escaped", lambda g, p: True, {"3"}),
 }
 
 
