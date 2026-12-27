@@ -55,7 +55,7 @@ python -m tools.cache_manifest --write
 and only that deck.** `./tools/regen_tables.sh` still deletes every
 cache by default; `--resume` does not.
 
-Generated at `1df9629`.
+Generated at `9f21ce5`.
 
 **9 caches tracked.** Each row below carries the fingerprint it was BUILT at and its state against the live one; the provenance of each is in `results/caches/NOTES.json`.
 
@@ -109,7 +109,7 @@ the fingerprint above mean anything.
 - **`ablation_cache_house_10-20_n15000_medblank.json`** — SUSPECT. built at `740f299abfb96134`, live is `4df0b27f50d1acd2`. The fingerprint moved and nothing has checked whether the NUMBERS did. Run `tools/check_unchanged_decks.py` against a worktree at `236e761`; if bit-identical, record it with `python -m tools.cache_manifest --verified ablation_cache_house_10-20_n15000_medblank.json "..."`. Only regenerate if the baseline actually moved.
   - verified at `811292c34621c2ea` (`3aa6ede`, 2026-12-26T15:08:14Z): §0z388 (candidates only): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical
   - verified at `9922ac8a9190687d` (`fa7ddce`, 2026-12-26T16:52:14Z): §0z388 (opponents.MOST_BODIES, 1,000 creatures of one opponent): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., before and after: every output key identical
-- **`ablation_cache_karlov_10-20_n15000_medblank.json`** — SUSPECT. built at `6b474754926c5437`, live is `02112cb1b63c5fef`. The fingerprint moved and nothing has checked whether the NUMBERS did. Run `tools/check_unchanged_decks.py` against a worktree at `4c92f57`; if bit-identical, record it with `python -m tools.cache_manifest --verified ablation_cache_karlov_10-20_n15000_medblank.json "..."`. Only regenerate if the baseline actually moved.
+- **`ablation_cache_karlov_10-20_n15000_medblank.json`** — SUSPECT. built at `6b474754926c5437`, live is `c6370580c459ed7d`. The fingerprint moved and nothing has checked whether the NUMBERS did. Run `tools/check_unchanged_decks.py` against a worktree at `4c92f57`; if bit-identical, record it with `python -m tools.cache_manifest --verified ablation_cache_karlov_10-20_n15000_medblank.json "..."`. Only regenerate if the baseline actually moved.
   - verified at `eb301e7a79bb2ba0` (`236e761`, 2026-12-26T05:00:37Z): 2026-12-26: the list the cache measured (build_pending) played on 2,500 seeds (1234+) in a worktree at 4c92f57 and at 236e761: every output key identical in all 2,500 games (§0z386)
   - verified at `3dcb5f8b3cb2e3bd` (`3aa6ede`, 2026-12-26T15:08:13Z): §0z388 (candidates only): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical
   - verified at `2d6efd79f01208d3` (`fa7ddce`, 2026-12-26T16:52:13Z): §0z388 (opponents.MOST_BODIES, 1,000 creatures of one opponent): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., before and after: every output key identical

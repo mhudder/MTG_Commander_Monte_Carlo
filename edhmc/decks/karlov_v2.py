@@ -70,7 +70,7 @@ def L(name, produces, tapped=False, types="Land", lifegain=0.0, tags=(),
 
 
 COMMANDER = C("Karlov of the Ghost Council", "Creature",
-              {"W": 1, "B": 1}, 2, 2, priority=10, threat=9.0)
+              {"W": 1, "B": 1}, 2, 2, priority=8, threat=9.0)
 
 CREATURES = [
     C("Soul Warden", "Creature", {"W": 1}, 1, 1, priority=9.5, threat=6.5),
@@ -78,9 +78,9 @@ CREATURES = [
     # Committed 2026-12-20 in Soulmender's slot (§0z338): the position the staged
     # list measured, so the committed list plays the same games.
     C("Bloodthirsty Conqueror", "Creature",
-        {"gen": 3, "B": 2}, 5, 5, priority=8.5, threat=8.0),
+        {"gen": 3, "B": 2}, 5, 5, priority=10.5, threat=8.0),
     C("Mother of Runes", "Creature", {"W": 1}, 1, 1, priority=8, threat=6.0),
-    C("Serra Ascendant", "Creature", {"W": 1}, 1, 1, priority=8, threat=7.0,
+    C("Serra Ascendant", "Creature", {"W": 1}, 1, 1, priority=6, threat=7.0,
       lifelink=True),
     C("Elas il-Kor, Sadistic Pilgrim", "Creature", {"W": 1, "B": 1}, 2, 2,
       priority=8, threat=7.0),
@@ -120,7 +120,7 @@ CREATURES = [
       threat=7.0),
     C("Archangel of Thune", "Creature", {"gen": 3, "W": 2}, 3, 4, priority=8.5,
       threat=8.5, lifelink=True),
-    C("Syr Konrad, the Grim", "Creature", {"gen": 3, "B": 2}, 5, 4, priority=6,
+    C("Syr Konrad, the Grim", "Creature", {"gen": 3, "B": 2}, 5, 4, priority=4,
       threat=7.0),
     C("Felidar Sovereign", "Creature", {"gen": 4, "W": 2}, 4, 6, priority=9,
       threat=8.0, lifelink=True),  # §0z44: priority 7 -> 9, adopted 2026-09-25
@@ -153,7 +153,7 @@ ARTIFACTS = [
     C("Orzhov Signet", "Artifact", {"gen": 2}, priority=8, mana=(1, "WBC")),
     C("Swiftfoot Boots", "Artifact", {"gen": 2}, priority=6, threat=4.5),
     C("Umezawa's Jitte", "Artifact", {"gen": 2}, priority=6, threat=7.0),
-    C("Pristine Talisman", "Artifact", {"gen": 3}, priority=7, threat=5.0,
+    C("Pristine Talisman", "Artifact", {"gen": 3}, priority=9, threat=5.0,
       mana=(1, "C"), lifegain=0),
     C("Cosmos Elixir", "Artifact", {"gen": 4}, priority=6, threat=6.0),
     C("Well of Lost Dreams", "Artifact", {"gen": 4}, priority=7.5, threat=7.5),
@@ -164,12 +164,12 @@ ENCHANTMENTS = [
     C("Phyrexian Reclamation", "Enchantment", {"B": 1}, priority=5, threat=4.5),
     C("Authority of the Consuls", "Enchantment", {"W": 1}, priority=8, threat=6.0),
     C("Land Tax", "Enchantment", {"W": 1}, priority=7, threat=5.5),
-    C("Dawn of Hope", "Enchantment", {"gen": 1, "W": 1}, priority=6.5, threat=6.0),
-    C("Ajani's Mantra", "Enchantment", {"gen": 1, "W": 1}, priority=7, threat=4.5),
+    C("Dawn of Hope", "Enchantment", {"gen": 1, "W": 1}, priority=4.5, threat=6.0),
+    C("Ajani's Mantra", "Enchantment", {"gen": 1, "W": 1}, priority=5, threat=4.5),
     C("Blind Obedience", "Enchantment", {"gen": 1, "W": 1}, priority=7.5, threat=6.0),
     C("Necropotence", "Enchantment", {"B": 3}, priority=8, threat=8.0),
     C("Phyrexian Arena", "Enchantment", {"gen": 1, "B": 2}, priority=7, threat=6.5),
-    C("Exquisite Blood", "Enchantment", {"gen": 4, "B": 1}, priority=9.5, threat=9.0),
+    C("Exquisite Blood", "Enchantment", {"gen": 4, "B": 1}, priority=11.5, threat=9.0),
     C("Sanguine Bond", "Enchantment", {"gen": 3, "B": 2}, priority=9.5, threat=9.0),
 ]
 
@@ -178,7 +178,7 @@ SPELLS = [
     C("Path to Exile", "Instant", {"W": 1}, priority=3),
     C("Enlightened Tutor", "Instant", {"W": 1}, priority=6),
     C("Anguished Unmaking", "Instant", {"gen": 1, "W": 1, "B": 1}, priority=3),
-    C("Benevolent Offering", "Instant", {"gen": 3, "W": 1}, priority=4,
+    C("Benevolent Offering", "Instant", {"gen": 3, "W": 1}, priority=6,
       script="benevolent_offering"),
     C("Fracture", "Instant", {"W": 1, "B": 1}, priority=3),
     C("Return to Dust", "Instant", {"gen": 2, "W": 2}, priority=3),

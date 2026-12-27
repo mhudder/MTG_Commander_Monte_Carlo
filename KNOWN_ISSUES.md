@@ -32294,7 +32294,7 @@ styles (eg changing what tutors search for in each deck)".
   "may": past `springheart_chain` (40) in one turn the pilot takes the Insect. The tuner prints a crashed
   game's seed now and goes on.
 
-### The casting orders, six decks
+### The casting orders, seven decks
 
 `tools.tune`, results/tune/<deck>.json: 12,000 pairs for the slopes, eight sets climbed at 3,000 games,
 the best set on 10,000 games that did not pick it. Python 3.13. Adopted, each card's `priority` moved in
@@ -32307,6 +32307,7 @@ its module:
 | lorehold | 15 | 1 | **+0.0093 +-0.0048** | **+0.0110 +-0.0050** |
 | house | 12 | 2 | **+0.0082 +-0.0055** | **+0.0093 +-0.0061** |
 | rendmaw | 13 | 1 | **+0.0053 +-0.0029** | **+0.0066 +-0.0049** |
+| karlov | 9 | 2 | **+0.0101 +-0.0046** | **+0.0075 +-0.0049** |
 | tivit | 8 | 1 | **+0.0069 +-0.0044** | **+0.0048 +-0.0044** |
 
 - **The best set was the widest every time** (the cards past 1.5 standard errors): many small moves, no
@@ -32315,6 +32316,7 @@ its module:
 - What moved up in dathonlist is what answers the table (Cyclonic Rift, Chaos Warp) and its big Sagas;
   down, the draw engines and the held counterspells. Shilgengar: the Angels that win (Angel of Destiny,
   Elesh Norn, Lyra Dawnbringer) before the ones that make value.
+  Karlov: the loop's pieces (Exquisite Blood, Bloodthirsty Conqueror) before him and the small lifegain.
 
 ### What the searches should look for
 
@@ -32322,6 +32324,8 @@ its module:
 
 - **karlov's Enlightened Tutor and Ranger of Eos, tivit's Demonic Tutor**: nothing beats what they take
   now (Exquisite Blood +0.021 +-0.027; Time Sieve is already Demonic's pick, a zero in every game).
+- **azusa's Bellower, Chord, Zenith, Crop Rotation and Sylvan Scrying**: nothing beyond its bar at T20
+  (Cavern of Souls off Scrying +0.029 +-0.033, the largest).
 - **lorehold's Enlightened Tutor and Gamble**: nothing beyond its bar at T20 (Smothering Tithe
   +0.021 +-0.025).
 - **tivit's Idyllic Tutor was looking for the wrong card.** Mechanized Production +0.023 +-0.022 and
