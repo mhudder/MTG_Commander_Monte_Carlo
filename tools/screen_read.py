@@ -1017,8 +1017,16 @@ PAIDBACK = re.compile(r"you gain life equal to the life lost this way")
 UNCOUNTED = re.compile(r"\bfor each\b|\bequal to\b|\bwhere x\b")
 
 
+# What another player is given: none of it is yours.
+THEIR_GAIN = re.compile(r"\b(?:target|an|each) opponent (?:creates|draws) [^.]*|"
+                        r"(?<=that player exiles that card), then draws a card")
+
+
 def effects(line, when=None, tapped=False) -> list:
     """`_effects`, with what it costs you in life, and the parts of a list."""
+    if THEIR_GAIN.search(line):
+        PART[0] = True
+        return effects(THEIR_GAIN.sub("", line), when, tapped)
     if GIFTED in line:
         return effects(line.replace(GIFTED, "").replace(" .", ""), when,
                        tapped) + [("gives", 1, True)]
@@ -2200,10 +2208,12 @@ def lent(text) -> tuple:
     return tuple(k for k in KW.LENT if re.search(rf"\b{k}\b", text or ""))
 
 
-def wearer(on, p, t, cost, kws=(), haste=False, turns=False, free=False):
+def wearer(on, p, t, cost, kws=(), haste=False, turns=False, free=False,
+           given=None):
     """Equipment: on your best creature, moved only when its host is gone.
     `turns`: RECONFIGURE, no creature itself while it is attached. `free`:
-    "when this Equipment enters, attach it", the first time only."""
+    "when this Equipment enters, attach it", the first time only. `given`:
+    test(g, src), "as long as ...", of what it gives and not of its place."""
     def host(g):
         h = P.S(g)["host"]
         return h if h is not None and any(q is h for q in g.board) else None
@@ -2229,10 +2239,12 @@ def wearer(on, p, t, cost, kws=(), haste=False, turns=False, free=False):
     if free and cost:
         on.setdefault("enter", []).append(equip)
     on.setdefault("pump", []).append(
-        lambda g, src, perm: (p, t) if perm is host(g) else (0, 0))
+        lambda g, src, perm: (p, t) if perm is host(g)
+        and (given is None or given(g, src)) else (0, 0))
     if kws:
         on.setdefault("grant", []).append(
-            lambda g, src, perm, k: k in kws and perm is host(g))
+            lambda g, src, perm, k: k in kws and perm is host(g)
+            and (given is None or given(g, src)))
 
 
 def keyword_line(line, specs) -> bool:
@@ -2601,9 +2613,11 @@ def read_line(line, name, on, fields, specs, given=None) -> bool:
     m = WORN.match(line)
     if m and (m[1] or lent(m[3]) or "haste" in (m[3] or "")):
         PART[0] |= '"' in line                    # what it says in quotes
-        cost, kws = fields.pop("_equip", 0), lent(m[3])
-        wearer(on, int(m[1] or 0), int(m[2] or 0), cost, kws,
-               "haste" in (m[3] or ""), fields.pop("_turns", False), fields.pop("_free", False))
+        # (Every such line asks the one price: the first of them pays it.)
+        fields["_worn"] = True
+        wearer(on, int(m[1] or 0), int(m[2] or 0), fields.get("_equip", 0),
+               lent(m[3]), "haste" in (m[3] or ""), fields.get("_turns", False),
+               fields.get("_free", False), given)
         return True
     m = ASLONG.match(line)
     if m and (m[2] or lent(m[4])):
@@ -3084,8 +3098,9 @@ def read_row(row, name) -> Proto:
         done, left = done + got[0], left + got[1]
     # Nothing it gives its wearer is a number or a keyword: it is still worn,
     # and paid for, before "equipped creature" is anybody (301.5).
-    if "Equipment" in front and "_equip" in fields:
+    if "Equipment" in front and not fields.pop("_worn", False):
         wearer(on, 0, 0, fields["_equip"], free=fields.get("_free", False))
+    fields.pop("_worn", None)
     fields.pop("_equip", None)
     fields.pop("_turns", None)
     fields.pop("_free", None)

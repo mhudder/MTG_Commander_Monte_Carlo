@@ -3,7 +3,7 @@
 `screen_play`.
 
     python -m tests.test_screen
-    python -m tests.test_screen --mutate   # 34 mutations, exact sets
+    python -m tests.test_screen --mutate   # 36 mutations, exact sets
 
   A  with no candidate the wrapped engine plays the unwrapped game, every
      output key, in all eight decks
@@ -31,7 +31,8 @@
   E  Smothering Tithe hears an opponent's draw, and not one it paid for
   F  only a seed that shows the slot early is played, and the row is scaled
      by their share
-  2-3  a condition, X, what is worn; and a Titan that did not escape
+  2-4  a condition, X, what is worn; a Titan that did not escape; what
+       an opponent is given
   G  a pool: legal in the deck, not in it, under the price
   K  the slot each deck lends (`CUT`) is a card of its list as staged
 
@@ -959,6 +960,20 @@ def run_cases():
         out.append((len(g.board), g.your_life - life))
     check("3 Uro stays only if it escaped; its other trigger is the same",
           out, [(0, 3.0), (1, 3.0), (0, 3.0)])
+    staff, out = "Caduceus, Staff of Hermes", []
+    for life, lands in ((30, 3), (29, 3), (30, 1)):
+        g = game("karlov", staff, body("Bear"), *[land() for _ in range(lands)])
+        g.your_life = life
+        SP.call(g, "main")
+        out.append((g.power_of(g.board[1]), len(g.available_mana())))
+    check("3 its second line asks the one equip cost, and its own condition",
+          out, [(7, 1), (2, 1), (2, 1)])
+    out = []
+    for name in ("Salt Vampire", "Dowsing Dagger // Lost Vale"):
+        g = game("karlov", name)
+        out.append((len(g.hand), len(g.board)))
+    check("4 what an opponent draws or creates is not yours", out,
+          [(0, 1), (0, 1)])
     check("y a price said as 'sacrifice it unless' is a price",
           SR.read("Phyrexian Dreadnought").share < 0.5, True)
 
@@ -1033,9 +1048,15 @@ MUTATIONS = {
     "a slot the owner has cut": (SC, "CUT", {
         **SC.CUT, "azusa": "Storm Cauldron"}, {"K"}),
     "an if is always true": (SR, "condition", lambda *a: lambda g, s: True,
-                            {"2", "H", "N", "j", "k", "s"}),
+                            # (3 was left out at first: 30 life is an if.)
+                            {"2", "3", "H", "N", "j", "k", "s"}),
     "the question is left at the end": (SR, "asked_first", lambda line: line,
                                         {"2"}),
+    "what they are given is yours": (SR, "THEIR_GAIN", re.compile("^never$"),
+                                     {"4"}),
+    "what is worn costs nothing": (SR, "wearer", lambda on, p, t, cost, *a, real=
+                                   SR.wearer, **k: real(on, p, t, 0, *a, **k),
+                                   {"2", "3"}),
     "a Titan always escaped": (SR, "escaped", lambda g, p: True, {"3"}),
 }
 
