@@ -174,7 +174,8 @@ def channel(g, i) -> None:
         return
     for card in [c for c in o.deck.hand if "channel" in c.effects]:
         e = card.effects["channel"][0]
-        if e[1] > o.mana_left or OPP.game_over(g) or not o.alive:
+        if e[1] > o.mana_left or OPP.game_over(g) or not o.alive \
+                or not any(c is card for c in o.deck.hand):
             continue
         what = (e[0],) + tuple(e[2:])
         if what[0] == "answer" and max(

@@ -741,6 +741,5 @@ cloud container has no scipy), `python -m edhmc.pending`, and
 73. **RETUNE HOW THE DECKS ARE PLAYED (§0z391, 2026-12-26, the owner's go-ahead).** The casting order
     (`tools.tune`), what each search looks for (`run_fetch_fork`) and the pilot's knobs, on the new
     lists. A change is adopted only on seeds that did not pick it.
-    **Done**: eight decks' casting orders, every search, tivit's Idyllic Tutor. **Left**: the
-    pilot's knobs;
-    then the screen at `--pool=600` on every deck (§0z392, the owner's yes), before the rebuild (72).
+    **Done**: eight decks' casting orders, every search, tivit's Idyllic Tutor, the pilot's knobs
+    (`your_chump_floor` 15). **Left**: the screen at `--pool=600` on every deck (§0z392, the owner's yes), before the rebuild (72).

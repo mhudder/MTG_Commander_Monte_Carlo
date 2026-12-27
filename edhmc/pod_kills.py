@@ -55,7 +55,7 @@ def kills_you(g, o, bodies, ks) -> bool:
     blockers = OPP.your_blockers(g)
     atk = OPP._body_facts(bodies, ks, o.cmdr_to_you, PO.left(g, g))
     asg = OPP.plan_blocks(g, g.your_life, atk, blockers, len(blockers),
-                          floor=g.cfg.get("your_chump_floor", 10))
+                          floor=OPP.chump_floor(g))
     return PO.kills(atk, asg, g.your_life)
 
 

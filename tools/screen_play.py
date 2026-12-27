@@ -76,6 +76,7 @@ def S(g):
 # {candidate: its cost with no mana in it, on the pod's turn}, as
 # `keywords._alternative` takes it
 ALTS = {}
+FACES = {}              # {candidate: the other face, a Card, if it turns}
 CYCLES_ITSELF = ("karlov", "saga", "house", "shilgengar", "tivit")
 
 
@@ -88,9 +89,15 @@ def fire(k=1):
     Cur.fires += k
 
 
+def faces() -> tuple:
+    """The names the candidate has on the battlefield."""
+    back = FACES.get(Cur.name)
+    return (Cur.name,) if back is None else (Cur.name, back.name)
+
+
 def srcs(g):
-    n = Cur.name
-    return [p for p in g.board if p.card.name == n]
+    n = faces()
+    return [p for p in g.board if p.card.name in n]
 
 
 _FAST = [None, ()]
@@ -155,8 +162,15 @@ def flush(g):
                   if v > was.get(k, 0)}
             dn = {k: was[k] - v for k, v in tok.items() if v < was.get(k, 0)}
             spells, s["spells"] = s["spells"], []
-            if not (ent or lef or up or dn or spells):
+            out = ()
+            if "out" in Cur.on:                  # left your graveyard
+                was, s["yard"] = s.get("yard") or {}, {
+                    id(c): c for c in g.graveyard}
+                out = [c for i, c in was.items() if i not in s["yard"]]
+            if not (ent or lef or up or dn or spells or out):
                 break
+            if out:
+                call(g, "out", out)
             step(g, ent, lef, up, dn, spells)
     finally:
         s["busy"] = False
@@ -172,7 +186,7 @@ def step(g, ent, lef, up, dn, spells):
                 on["spell"](g, c)
     if "enter" in on:
         for p in ent:
-            if p.card.name == Cur.name and g.result is None:
+            if p.card.name in faces() and g.result is None:
                 on["enter"](g, p)
     if "sees" in on:
         for q in ent:
@@ -187,15 +201,29 @@ def step(g, ent, lef, up, dn, spells):
                     or q.card is getattr(g, "commander", None))
             fates.append((q, died))
         if "left" in on:
-            watchers = srcs(g) + [q for q in lef if q.card.name == Cur.name]
+            watchers = srcs(g) + [q for q in lef if q.card.name in faces()]
             for q, died in fates:
                 for p in watchers:
                     if g.result is None:
                         on["left"](g, p, q, died)
         if "gone" in on:
             for q, died in fates:
-                if q.card.name == Cur.name and g.result is None:
+                if q.card.name in faces() and g.result is None:
                     on["gone"](g, q, died)
+    if "sacked" in on:
+        # Only what nothing but its own cost takes off the battlefield: a
+        # Treasure, a Clue, Food (a floor: not a creature sacrificed).
+        for q, _died in fates:
+            if q.is_token and "Artifact" in q.card.types \
+                    and not q.card.is_creature:
+                call(g, "sacked", q.card.name.lower())
+        for kind, n in dn.items():
+            for _ in range(n):
+                call(g, "sacked", str(kind).lower())
+    if "made" in on:
+        new = [p for p in ent if p.is_token]
+        if new or up:
+            call(g, "made", any(p.card.is_creature for p in new))
     if "batch" in on:
         info = dict(
             tokens=sum(up.values()) + sum(1 for p in ent if p.is_token),
@@ -329,13 +357,71 @@ def away(g, src, yard=True):
         FX.bury(g, src) if yard else g.board.remove(src)
 
 
-def transform(face):
-    """It becomes its other face, which has no more of this text (712.8)."""
+def transform(g, src, *_):
+    """It turns over where it is, as it was: the same permanent (712.18)."""
+    face = FACES.get(Cur.name)
+    if face is None or src is None or src.card.name not in faces() \
+            or not any(p is src for p in g.board):
+        return
+    front = src.card.front
+    g.board.recard(src, front if src.card.name == face.name and front
+                   is not None else EN.turned(face, src.card))
+    fire()
+
+
+def come_back(g, src, tapped=False):
+    """"Exile it, then return it to the battlefield transformed", or from the
+    graveyard it died to: a new object, sick (712.14a)."""
+    face, card = FACES.get(Cur.name), None
+    if src is not None and any(p is src for p in g.board):
+        g.board.remove(src)
+        card = src.card.front or src.card
+        if src.is_token:
+            return
+    else:
+        card = next((c for c in g.graveyard if c.name == Cur.name), None)
+        if card is not None:
+            take(g.graveyard, card)
+    if card is not None and face is not None:
+        put(g, EN.turned(face, card), tapped)
+        fire()
+
+
+def disturb(cost):
+    """Cast from the graveyard transformed, exiled when it would go back
+    there (702.146)."""
+    def f(g, c, _phase):
+        if FACES.get(Cur.name) is None or not pays(g, cost):
+            return
+        take(g.graveyard, c)
+        q = put(g, EN.turned(FACES[Cur.name], c))
+        q = q if q is not None else next(
+            (p for p in reversed(g.board) if p.card.front is c), None)
+        if q is not None:
+            KW.wake(g)
+            g.kw.gone_for_good.add(id(q))
+        fire()
+    return f
+
+
+def craft(cost, ok):
+    """Exile this and another such permanent, or such a card in your
+    graveyard: it comes back transformed (702.167). From the graveyard first,
+    then a token, then the least of yours."""
     def f(g, src):
-        if src is not None and src.card.name == Cur.name:
-            g.board.recard(src, EN.turned(EN._replace(face, front=None),
-                                          src.card))
-            fire()
+        if src.card.name != Cur.name or src.is_token:
+            return
+        dead = [c for c in g.graveyard if ok(g, c)]
+        pool = [p for p in g.board if p is not src and ok(g, p.card)
+                and not p.card.is_land]
+        if not (dead or pool) or not pays(g, cost):
+            return
+        if dead:
+            take(g.graveyard, min(dead, key=rank))
+        else:
+            g.board.remove(min(pool, key=lambda p: (not p.is_token,
+                                                    rank(p.card))))
+        come_back(g, src)
     return f
 
 
@@ -401,7 +487,7 @@ def blink(g):
     pool = [p for p in creatures(g) if not p.is_token
             and p.card is not g.commander and p.card.front is None
             and "enters" in (DB.find(p.card.name) or {"text": ""})["text"]
-            and p.card.name != Cur.name]
+            and p.card.name not in faces()]
     if pool:
         p = max(pool, key=lambda p: (p.tapped or p.sick, p.card.priority))
         KW.leave(g, p)
@@ -992,7 +1078,7 @@ def install(deck):
                         if k in vars(m)), None)
 
             def f(g, perm, n):
-                if perm.card.name == Cur.name and "lore" in Cur.on:
+                if perm.card.name in faces() and "lore" in Cur.on:
                     Cur.on["lore"](g, perm, n)
                 elif own is None or perm.card.name in own \
                         or Cur.card is None:

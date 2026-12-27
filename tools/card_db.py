@@ -112,6 +112,8 @@ def row_of(c) -> dict:
         v = c.get(k) or faces[0].get(k)
         if v is not None:
             r[k] = v
+    if len(faces) > 1 and faces[1].get("power") is not None:
+        r["back"] = [faces[1]["power"], faces[1]["toughness"]]
     if c.get("produced_mana"):
         r["makes"] = "".join(c["produced_mana"])
     if c.get("game_changer"):
@@ -159,6 +161,22 @@ def fetch_tags(tags, path=PATH) -> dict:
     h["tags"] = counts
     write(h, cards, path)
     return h
+
+
+def fetch_backs(path=PATH) -> int:
+    """The size of a card's other face, for a snapshot from before it was
+    kept: every card of two faces, some 1,000."""
+    h, cards = _read(path)
+    n = 0
+    for c in _search(f"{LEGAL} is:dfc prefer:usd-low"):
+        r = row_of(c)
+        if "back" in r and r["name"] in cards:
+            cards[r["name"]]["back"] = r["back"]
+            n += 1
+    if n < 200:
+        raise SystemExit(f"only {n} cards with a creature on the back")
+    write(h, cards, path)
+    return n
 
 
 def _front(cards) -> dict:
@@ -364,6 +382,7 @@ def main(argv=None) -> int:
     p.add_argument("names", nargs="*")
     p.add_argument("--fetch", action="store_true")
     p.add_argument("--fetch-themes", action="store_true")
+    p.add_argument("--fetch-backs", action="store_true")
     p.add_argument("--stats", action="store_true")
     p.add_argument("--names", dest="bare", action="store_true")
     p.add_argument("--deck")
@@ -383,6 +402,9 @@ def main(argv=None) -> int:
         return 0
     if a.fetch_themes:
         print(json.dumps(fetch_themes()))
+        return 0
+    if a.fetch_backs:
+        print(fetch_backs(), "cards with a creature on the back")
         return 0
     if a.stats:
         h = head()

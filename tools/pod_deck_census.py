@@ -586,7 +586,9 @@ def mana_of(cost) -> int:
 
 def lines_of(face, name) -> list:
     text = REMINDER.sub("", face.get("oracle_text") or "")
-    for n in {name, name.split(",")[0], name.split(" // ")[0]}:
+    # The longest first: "Wernog, Rider's Chaplain" is not "~, Rider's ...".
+    for n in sorted({name, name.split(",")[0], name.split(" // ")[0]},
+                    key=len, reverse=True):
         text = text.replace(n, "~")
     out = []
     for l in text.lower().split("\n"):

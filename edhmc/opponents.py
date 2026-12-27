@@ -4407,7 +4407,7 @@ def resolve_trades(g, defender, assigned) -> tuple:
 #     CANT_BLOCK); a flier only by a flier or reach (the generated REACH);
 #     your utility creatures -- the commander, a mana creature, an animated
 #     land, a creature kept home for its tap ability -- only at lethal; the
-#     pressure floor `your_chump_floor` (10); your creature valued at
+#     pressure floor `your_chump_floor` (15); your creature valued at
 #     `threat_of`, theirs at its mana value, as A1.
 #   DAMAGE.  The unblocked bodies' power is dealt to you (`damage_you`:
 #     Angel of Suffering prevents it); combat damage to you takes the crown
@@ -5030,6 +5030,12 @@ def commander_hits_you(g, opp, n: float) -> None:
         g.commander_lethal = True
 
 
+def chump_floor(g) -> float:
+    """The life below which you block with what will die for it, to stay above
+    it (`plan_blocks`). 15 over 10 by the play-style screen (§0z391)."""
+    return g.cfg.get("your_chump_floor", 15)
+
+
 def _attack_you(g, opp, bodies, sent, dead) -> None:
     """A2's attack at you (§0z199), from `seat_attack`. Adds the attacker's
     bodies your blocks kill to `dead`."""
@@ -5040,7 +5046,7 @@ def _attack_you(g, opp, bodies, sent, dead) -> None:
         g.m["teferi_spared"] += 1
         return
     blockers = your_blockers(g)
-    floor = g.cfg.get("your_chump_floor", 10)
+    floor = chump_floor(g)
 
     def plan(ks, count=False):
         atk = _body_facts(bodies, ks, opp.cmdr_to_you, PO.left(g, g))
@@ -6874,7 +6880,7 @@ def predicted_from_bodies(g, rounds: int = 1) -> float:
     t0 = pod_turn(g)
     first = first_attack(g)
     blockers = your_blockers(g)
-    floor = g.cfg.get("your_chump_floor", 10)
+    floor = chump_floor(g)
     through = attack_tax_through(g)
     total = 0.0
     for i, opp in enumerate(g.opponents):
@@ -7062,7 +7068,7 @@ def attack_values(g, atks) -> dict:
     against your blocks as they stand. Asks `plan_blocks` without counting,
     so asking changes nothing."""
     blockers = your_blockers(g)
-    floor = g.cfg.get("your_chump_floor", 10)
+    floor = chump_floor(g)
     out = {}
     for a in atks:
         asg = plan_blocks(g, g.your_life, [a], blockers, len(blockers),
@@ -7094,7 +7100,7 @@ def lethal_subset(g, values: dict, atks=None):
         return None
     by_k = {a.k: a for a in atks}
     blockers = your_blockers(g)
-    floor = g.cfg.get("your_chump_floor", 10)
+    floor = chump_floor(g)
     group = []
     for k in sorted(values, key=lambda k: (-values[k], -by_k[k].power, k)):
         group.append(k)

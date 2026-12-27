@@ -932,6 +932,8 @@ def removal(g, i) -> None:
                         and c.data[0] in ("one", "edict")), key=lambda c: c.mv):
         if OPP.game_over(g) or not o.alive:
             return
+        if not any(c is card for c in o.deck.hand):     # discarded since
+            continue
         if CO.can_pay(o, card):
             answer(g, i, card)
 

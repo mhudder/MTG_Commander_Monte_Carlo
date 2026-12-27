@@ -3,7 +3,7 @@
 `screen_play`.
 
     python -m tests.test_screen
-    python -m tests.test_screen --mutate   # 19 mutations, exact sets
+    python -m tests.test_screen --mutate   # 21 mutations, exact sets
 
   A  with no candidate the wrapped engine plays the unwrapped game, every
      output key, in all eight decks
@@ -18,6 +18,8 @@
      alternative and additional costs, copies, the top of the library
   j-n  counters that are a number, thresholds, winning the game, leaving the
      battlefield, one activation for all its effects
+  q    what is sacrificed, leaves the graveyard, is created
+  o-p  the face it turns into, its size and its text
   U-Z  a card's other half, modes, energy, a dig, soulbond, a gift
   E  Smothering Tithe hears an opponent's draw, and not one it paid for
   F  only a seed that shows the slot early is played, and the row is scaled
@@ -30,6 +32,7 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets: beside each one below.
 It wraps the engines' classes for the life of this process, which is why it
 must stay a module of its own (`tests/__main__` runs each in its own).
 """
+import re
 import sys
 
 import edhmc.engine as EN
@@ -509,6 +512,86 @@ def run_cases():
         got.append((len(g.hand) - n, g.your_life - life > 1))
     check("n one activation does all it says", got, [(1, True)])
 
+    # ---- the other face --------------------------------------------------
+    full = next(n for n in SR.DB.load() if n.startswith("King T'Challa"))
+    g = game("karlov", full, *(land() for _ in range(14)))
+    k = g.board[0]
+    n = len(g.hand)
+    SP.call(g, "draw", 2)
+    front = len(g.hand) - n
+    SP.call(g, "main2")
+    seen = k.card.name, g.power_of(k), k.sick, k is g.board[0]
+    n = len(g.hand)
+    SP.call(g, "main2")
+    check("o it turns over where it is, plays its other face's text and no "
+          "more of its own", (front, seen, len(g.hand) - n, k.card.name),
+          (1, ("Black Panther, Hope Enduring", 3, False, True), 0,
+           "Black Panther, Hope Enduring"))
+    g = game("karlov", "The Modern Age // Vector Glider")
+    for _ in range(3):
+        SP.S(g)["turn"] = {}
+        SP.call(g, "pre")
+    SP.flush(g)
+    p = next((p for p in g.board if p.card.name == "Vector Glider"), None)
+    if p in g.board:
+        g.board.remove(p)
+    check("o a Saga comes back as a creature: new, sick, flying, and one card "
+          "with the front", p is not None and (p.card.is_creature, p.sick, p.card.flying,
+                             p.card.front is SP.Cur.card, any(
+                                 c is SP.Cur.card for c in g.graveyard)),
+          (True, True, True, True, False))
+    g = game("karlov", "Lunarch Veteran // Luminous Phantom",
+             *(land() for _ in range(3)))
+    v, life = g.board.pop(0), g.your_life
+    SP.flush(g)
+    g.graveyard.append(v.card)
+    SP.Cur.on["yard"](g, v.card, "main2")
+    p = g.board[-1]
+    g.board.insert(0, EN.Permanent(body("Bear")))
+    SP.flush(g)
+    none = g.your_life - life
+    g.board.pop(0)
+    SP.flush(g)
+    check("p disturb: the back face from the graveyard, hearing what leaves "
+          "and not what enters, and exiled after",
+          (p.card.name, none, g.your_life > life, len(g.graveyard),
+           id(p) in g.kw.gone_for_good),
+          ("Luminous Phantom", 0, True, 0, True))
+    check("p a face's keywords are its own", [
+        SR.read(n).fields["flying"] for n in (
+            "Delver of Secrets // Insectile Aberration",
+            "Lunarch Veteran // Luminous Phantom")], [False, False])
+
+    got = []
+    for name, others in (("Tireless Tracker", ["Clue", "Treasure"]),
+                         ("Spirit Mascot", ()), ("Teval's Judgment", ()),
+                         ("Staff of the Storyteller", ())):
+        g = game("karlov", name, *(EN.Card(name=n, types=frozenset({
+            "Artifact"})) for n in others))
+        for p in g.board[1:]:
+            p.is_token = True
+        g.hand, g.graveyard = [], [body("Bear"), land()]
+        SP.flush(g)
+        board = len(g.board)
+        for _ in others:
+            g.board.pop()
+            SP.flush(g)
+        if name == "Staff of the Storyteller":
+            was = SP.marked(g, g.board[0], "story")     # its own Spirit
+            for c in (EN.token_of(body("Spirit")), EN.Card(
+                    name="Food", types=frozenset({"Artifact"}))):
+                g.board.append(EN.Permanent(card=c, is_token=True))
+                SP.flush(g)
+            got.append(SP.marked(g, g.board[0], "story") - was)
+            continue
+        g.graveyard.pop()
+        SP.flush(g)
+        got.append((g.board[0].counters, len(g.hand) + len(g.board) - board
+                    + len(others)))
+    check("q a Clue sacrificed and no Treasure; a card out of the graveyard, "
+          "one mode of three; a creature token and no Food",
+          got, [(1, 0), (1, 0), (0, 1), 1])
+
     mine = {c.name for c in LIST["karlov"][0]}
     rows = SC.pool("karlov", 40, 5.0, True)
     check("G a pool of forty, none in the deck, none over $5, half read",
@@ -528,13 +611,13 @@ MUTATIONS = {
                             real(rows, 1.0), {"F"}),
     "a filter lets everything by": (
         SR, "filter_fn", lambda f: (lambda g, c, perm=None: True, None),
-        {"B", "O", "a", "e"}),
+        {"B", "O", "a", "e", "o"}),
     "nobody pays a tax": (PE, "pays", lambda g, o, tax: False, {"E"}),
     "an opponent is not heard": (SR, "POD", {}, {"E"}),
     # (H was in this set before its first run: an ability of a STEP does not
     # go through `hang`.)
     "no event is hung": (SR, "hang", lambda *a: False, {
-        "B", "E", "N", "P", "U", "V", "W", "a", "b", "d", "f", "j"}),
+        "B", "E", "N", "P", "U", "V", "W", "a", "b", "d", "f", "j", "o"}),
     "every price in mana is free": (SP, "pays", lambda g, cost: True,
                                     {"U", "V", "d"}),
     "every creature is of the kind": (SR.SC, "is_kin", lambda *a: True,
@@ -542,10 +625,13 @@ MUTATIONS = {
     "nothing answers the pod": (SR, "shield", lambda text: (None, [text]),
                                 {"b", "Y"}),
     "a counter that is a number is never there": (
-        SP, "marked", lambda g, s, kind: 0, {"j"}),
+        SP, "marked", lambda g, s, kind: 0, {"j", "q"}),
+    "it never turns over": (SP, "transform", lambda g, s, *_: None, {"j", "o"}),
+    "what is spent, milled out or made is not heard": (
+        SR, "SPENT", re.compile(r"^(?P<spent>never)(?P<yard>)(?P<dead>)"
+                                r"(?P<body>)"), {"q"}),
     "no text wins the game": (SP, "win", lambda g: None, {"k"}),
-    "the card stays when its own effect takes it": (
-        SP, "transform", lambda face: lambda g, s: None, {"j"}),
+    "it never comes back": (SP, "come_back", lambda *a: None, {"o"}),
     "the other price is not paid": (KW, "pay_alternative", lambda *a: None,
                                     {"c"}),
     "nobody counts the energy": (SP, "energy", lambda g, n: True, {"W"}),
@@ -554,7 +640,7 @@ MUTATIONS = {
                         {"L", "g"}),
     "a Saga stays on its first chapter": (
         SP, "chapter", lambda last, acts: lambda g, s: [
-            a(g, s, 1) for a in acts.get(1, ())], {"M", "i"}),
+            a(g, s, 1) for a in acts.get(1, ())], {"M", "i", "o"}),
     "a slot the owner has cut": (SC, "CUT", {
         **SC.CUT, "azusa": "Storm Cauldron"}, {"K"}),
     "an if is always true": (SR, "condition", lambda *a: lambda g, s: True,

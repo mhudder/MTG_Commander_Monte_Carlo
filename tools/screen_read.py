@@ -161,11 +161,18 @@ BOOST = re.compile(
 THEN = re.compile(r"^(.*?\.) then,? if ([^,]*), (.*)$")
 WHEN_MANY = re.compile(rf"^when there are (\w+) or more ({SC.MARK}) counters on "
                        r"(?:~|this \w+), (.*)$")
+SPENT = re.compile(
+    r"^whenever (?:you sacrifice (?:a|an|another|one or more) (?P<spent>clue|"
+    r"treasure|food|blood|artifact|token|permanent)s?(?: tokens?)?|(?P<yard>one "
+    r"or more (?P<dead>creature )?cards leave your graveyard)|you create one or "
+    r"more (?P<body>creature )?tokens), ")
 THOSE = re.compile(r"\bremove (?:those counters|all of them|all \w+ counters)")
 GOES = re.compile(r"\b(sacrifice|exile) (?:~|it|this (?:artifact|creature|"
                   r"enchantment|permanent|saga))\b(?! until| at)|an opponent "
                   r"gains control of (?:~|it|this)")
-TURNS = re.compile(r"\btransform (?:~|it|this \w+)\b")
+TURNS = re.compile(r"\b(?:transform|convert) (?:~|it|him|her|this \w+)(?! into)"
+                   r"|(return) (?:~|it|him|her|this \w+|this card) to the "
+                   r"battlefield (?:tapped and )?(?:transformed|converted)")
 ON_IT = r"(?:~|it|this (?:artifact|enchantment|creature|permanent))"
 MARKS = re.compile(rf"put (a|an|one|two|three|four|five) ({SC.MARK}) counters? on "
                    rf"{ON_IT}")
@@ -272,6 +279,7 @@ class Proto:
     extra: dict = dataclasses.field(default_factory=dict)
     #                         what the pod's code asks by name: "shield"
     #                         (`opponents.PROTECTION`), "counter", "mother"
+    back: object = None     # the face it turns into, a Proto, or None
 
     @property
     def share(self) -> float:
@@ -317,7 +325,9 @@ class Proto:
         if any(s.get("alt cost") == ("commander", None)
                for s in self.specs.values()):
             OPP.FREE_WITH_COMMANDER |= {self.name}
-        return Card(name=self.name, priority=priority, **self.fields)
+        P.FACES[self.name] = None if self.back is None \
+            else self.back.card(0.0)
+        return Card(name=self.name, **{"priority": priority, **self.fields})
 
     def handlers(self) -> dict:
         """One callable an event, as `screen_play.Cur.on` wants them."""
@@ -340,8 +350,21 @@ class Proto:
         def add(fs):
             return lambda g, *a: sum(h(g, *a) for h in fs)
         how.update(less=add, mine=add, lands=add, gainmod=lambda fs: fs[0])
-        return {ev: how.get(ev, every)(fs)
-                for ev, fs in self.on.items()}
+        on = {ev: how.get(ev, every)(fs) for ev, fs in self.on.items()}
+        if self.back is None:
+            return on
+        back, name = self.back.handlers(), self.back.name
+        none = dict(pump=(0, 0), grant=False, less=0)
+
+        def either_face(ev):
+            def f(g, src, *a):
+                h = (back if src is not None and src.card.name == name
+                     else on).get(ev)
+                return h(g, src, *a) if h is not None else none.get(ev)
+            return f
+        return {ev: either_face(ev) if ev in back else on[ev]
+                if ev in ONE_FACE else either_face(ev)
+                for ev in {**on, **back}}
 
 
 @functools.lru_cache(None)
@@ -387,9 +410,11 @@ WORDS = {"creature", "artifact", "enchantment", "planeswalker", "instant",
          "multicolored", "colorless", "white", "blue", "black", "red", "green"}
 
 
+TURNED = [False]       # does something turn it?
 PART = [False]         # is part of the line being read not played?
 ON = [{}]              # what the card being read hears
-BACK = [None]          # its other face as a Card, if it is one it turns into
+BACK = [None]          # its other face, read, if it is one it turns into
+ONE_FACE = ("spell", "hand", "yard", "reply", "mine", "gainmod", "lands", "wake")
 KIN = [None]           # the creature type the line being read is about
 
 
@@ -546,8 +571,10 @@ def effect_fn(e, line, name):
     if what == "away":
         return lambda g, s, k: P.away(g, s, e[2])
     if what == "turns":
-        turn = P.transform(e[2])
-        return lambda g, s, k: turn(g, s)
+        TURNED[0] = True
+        if e[2] == "back":
+            return lambda g, s, k: P.come_back(g, s, "tapped and" in line)
+        return P.transform
     if what == "mark":
         return lambda g, s, k: P.mark(g, s, e[2], n)
     if what == "win":
@@ -716,11 +743,12 @@ def state_acts(rest) -> list:
     m = GOES.search(rest)
     if m:
         out.append(("away", 1, m[1] == "sacrifice"))
-    if TURNS.search(rest):
+    m = TURNS.search(rest)
+    if m:
         if BACK[0] is None:
             PART[0] = True
         else:
-            out.append(("turns", 1, BACK[0]))
+            out.append(("turns", 1, m[1] and "back"))
     return out
 
 
@@ -804,8 +832,10 @@ def effects(line, when=None, tapped=False) -> list:
     m = GIVES.search(line)
     if m:
         out.append(("gives", number(m[1]), "target" in m[0]))
-    if BACK[0] is not None and TURNS.search(line):
-        out.append(("turns", 1, BACK[0]))
+    m = TURNS.search(line)
+    if m and BACK[0] is not None:
+        out = [e for e in out if e[0] not in ("recur", "blink")]
+        out.append(("turns", 1, m[1] and "back"))
     m = MARKS.search(line)
     if m:
         out.append(("mark", number(m[1]), m[2]))
@@ -1508,23 +1538,49 @@ def spell_text(lines, name, mine, on, fields) -> tuple:
 LAND_SAYS = re.compile(r"\{t\}: add (?:\{([wubrgc])\}|one mana of any)", re.I)
 
 
-def other_face(row):
-    """The face a card transforms into, as a Card with its mana and no other
-    text (a floor), or None: a creature's size is not in the database."""
+TURNABLE = re.compile(r"\btransform|\bdisturb |\bcraft with |\bconvert (?:~|it|"
+                      r"this)|\bconverted", re.I)
+
+
+def only(row, k) -> dict:
+    """The row of face `k` of a card of two: its own text and keywords, the
+    front's mana value (202.3b)."""
     names, kinds = row["name"].split(" // "), row["type"].split(" // ")
-    texts = row["text"].split(" // ")
-    if not len(names) == len(kinds) == len(texts) == 2 \
-            or "transform" not in texts[0].lower() \
-            or re.search("Creature|Planeswalker|Battle", kinds[1]):
+    text = row["text"].split(" // ")[k]
+    said = re.sub(r"\([^()]*\)", "", text).lower()
+    r = {key: v for key, v in row.items() if key not in (
+        "power", "toughness", "back")}
+    r.update(name=names[k], type=kinds[k], text=text,
+             cost=row["cost"].split(" // ")[0],
+             kw=[w for w in row["kw"] if w.lower() in said])
+    size = row.get("back") if k else (row.get("power"), row.get("toughness"))
+    if size and size[0] is not None:
+        r["power"], r["toughness"] = size
+    return r
+
+
+def other_face(row):
+    """The face a card turns into, read as a card of its own (712), or None:
+    it doesn't, or into one this screen does not play."""
+    kinds, texts = row["type"].split(" // "), row["text"].split(" // ")
+    if not len(row["name"].split(" // ")) == len(kinds) == len(texts) == 2 \
+            or not TURNABLE.search(texts[0]) \
+            or re.search("Planeswalker|Battle|Instant|Sorcery", kinds[1]) \
+            or "Creature" in kinds[1] and "back" not in row:
         return None
-    m = LAND_SAYS.search(texts[1])
-    if "Land" in kinds[1] and not m:
-        return None
-    says = frozenset(m[1].upper() if m[1] else "WUBRG") if m else None
-    return Card(name=names[1], cost={}, priority=0.0, types=frozenset(
-        t for t in (*TYPES, "Land") if t in kinds[1].split("\u2014")[0]),
-        **(dict(is_land=True, produces=says) if "Land" in kinds[1]
-           else dict(mana_ability=m and (1, says))))
+    back = read_row(only(row, 1), row["name"].split(" // ")[1])
+    for ev in ("spell", "hand", "yard", "reply", "mine", "gainmod", "lands"):
+        back.on.pop(ev, None)
+    back.fields["priority"] = 0.0
+    if "Land" in kinds[1]:
+        m = LAND_SAYS.search(texts[1])
+        if not m:
+            return None
+        back.fields.update(types=frozenset({"Land"}), is_land=True, cost={},
+                           produces=frozenset(m[1].upper() if m[1]
+                                              else "WUBRG"))
+        back.unread.clear()
+    return back
 
 
 def other_half(row, name, on, fields) -> tuple:
@@ -1666,6 +1722,44 @@ def read_line(line, name, on, fields, specs, given=None) -> bool:
                         g.kw.asleep.add(id(s)), act(g, s, 1))
                     if any(p is s for p in at) else None)
         return "attack" in on
+    m = re.match(r"^disturb ((?:\{[^}]+\})+)$", line)
+    if m and BACK[0] is not None:
+        TURNED[0] = True
+        on.setdefault("yard", []).append(P.disturb(KC.cost(m[1])))
+        return True
+    m = re.match(r"^craft with (?:an? |one or more )?([\w ]+?) "
+                 r"((?:\{[^}]+\})+)$", line)
+    if m and BACK[0] is not None:
+        ok = SC.cards_of(m[1])
+        if ok is None:
+            return False
+        TURNED[0] = True
+        on.setdefault("main2", []).append(P.craft(KC.cost(m[2]), ok))
+        return True
+    m = SPENT.match(line)
+    if m:
+        if "\u2022" in line:
+            got = modal(line[m.end():], name, "ydies")
+            acts = [got[0]] if got is not None else []
+        else:
+            acts = [a for a in (effect_fn(e, line, name) for e in effects(
+                line[m.end():], when="ydies")) if a is not None]
+        spent = m["spent"]
+        kind = "sacked" if spent else "out" if m["yard"] else "made"
+
+        def heard(g, s, what):
+            if spent and spent not in ("artifact", "token", "permanent") \
+                    and spent not in what or kind == "made" and m["body"] \
+                    and not what or kind == "out" and m["dead"] \
+                    and not any(c.is_creature for c in what) \
+                    or "each turn" in line and not P.once(g, (id(s), line)):
+                return
+            for act in acts:
+                if g.result is None:
+                    act(g, s, 1)
+        if acts:
+            on.setdefault(kind, []).append(heard)
+        return bool(acts)
     m = WHEN_MANY.match(line)
     if m:                                   # a state trigger (603.8)
         acts = [f for f in (effect_fn(e, m[3], name) for e in
@@ -2033,14 +2127,18 @@ def promised(lines, on) -> list:
 
 def read(name) -> Proto:
     _learned()
-    row = DB.find(name)
+    return read_row(DB.find(name), name)
+
+
+def read_row(row, name) -> Proto:
+    back = other_face(row)
     front = row["type"].split(" // ")[0]
     types = frozenset(t for t in TYPES if t in front.split("\u2014")[0])
     cost, x = cost_of(row["cost"])
 
     def size(s):
         return int(s) if str(s).lstrip("-").isdigit() else 0
-    kw = set(row["kw"])
+    kw = set(only(row, 0)["kw"] if back is not None else row["kw"])
     fields = dict(types=types, cost=cost, x_pips=x,
                   power=size(row.get("power", 0)),
                   toughness=size(row.get("toughness", 0)),
@@ -2067,7 +2165,7 @@ def read(name) -> Proto:
     if m:
         fields.update(_equip=sum(KC.cost(m[1]).values()), _turns=True)
     on, done, left = {}, [], []
-    ON[0], BACK[0] = on, other_face(row)
+    KIN[0], ON[0], BACK[0], TURNED[0] = None, on, back, False
     lines = promised(PD.lines_of(face, name), on)
     if "Saga" in front:
         acts, last = {}, 0
@@ -2076,6 +2174,7 @@ def read(name) -> Proto:
             if m is None:
                 (done if keyword_line(line, mine) else left).append(line)
                 continue
+            PART[0] = False
             fs = [f for f in (effect_fn(e, m[2], name) for e in effects(
                 m[2], when="etb")) if f is not None]
             (done if fs else left).append(line)
@@ -2101,7 +2200,8 @@ def read(name) -> Proto:
                 given = P.at_level(n)
                 done.append(line)
                 continue
-            if IDLE.match(line):
+            if IDLE.match(line) or line.startswith(
+                    "if ~ would be put into a graveyard from anywhere, exile"):
                 continue
             PART[0] = False
             (done if read_line(line, name, on, fields, mine, given)
@@ -2119,7 +2219,11 @@ def read(name) -> Proto:
     extra = fields.pop("extra")
     if fields.pop("_mother", False):
         extra["mother"] = True
-    return Proto(name, row, fields, on, done, left, specs, extra)
+    if not TURNED[0]:
+        back = None
+    if back is not None:
+        done, left = done + back.read, left + back.unread
+    return Proto(name, row, fields, on, done, left, specs, extra, back)
 
 
 def main() -> int:

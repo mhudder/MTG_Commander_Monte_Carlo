@@ -32338,6 +32338,20 @@ its module:
   seeds from 3,200,000: Production first **+0.0045 +-0.0026** (T10 **+0.0098 +-0.0030**), Rhystic first
   +0.0002, by stage +0.0022. ADOPTED: `TivitGame.FETCH`.
 
+### The other policies: one moves
+
+`diagnostics.run_policy_screen`, results/policy_screen_20261227.txt: 349 comparisons of a policy at another value, some
+1,200 games a deck; then the two that led, 3,700 fresh games a deck from 7,300,000.
+
+- **`your_chump_floor` 10 -> 15.** You block with a creature that will die for it when the swing would leave you
+  under this life. On fresh seeds 15 is **+0.0047 +-0.0020** over the eight decks, 20 **+0.0042 +-0.0024**, 30
+  nothing. By deck at 15: rendmaw +0.0108, house +0.0095, shilgengar +0.0062, lorehold +0.0055, tivit
+  +0.0054; karlov -0.0019 and dathonlist -0.0011, inside their bars. One value for all: 20 is better in house
+  (+0.0141) and costs karlov 0.0070, who lives on low life. §0z205's sweep had 10 ahead of 15 on the pod of its day.
+- **`ramp_rank_bonus` 3 led the screen (+0.0029) and is +0.0005 +-0.0012 on fresh seeds**: noise that had won.
+- Everything else holds, most of it by a lot: no reserve for responses (a reserve costs 0.0395), Havengul Lab after
+  combat, the wipe gate counting bodies, the opening hands kept, blockers held home.
+
 <a id="0z392"></a>
 
 ## 0z392. BUILT / OPEN -- The card database, widened
@@ -32427,8 +32441,16 @@ time**: Treasure Map made three Treasures a turn, so its +.0154 in House was the
 withdrawn; 17 of the best known cards say it. And an activated ability with two effects paid for the first and
 stopped, tapped, at the second.
 
-**LEFT OUT**: daybound, attractions, craft, banding, haunt, epic, disturb and more than meets the eye (the
-database has no size for a back face), a creature lending "{T}: add" to the others, death insurance
+**Cards that turn into something** (712): the other face, its size (`card_db --fetch-backs`, 299 cards with a creature there)
+and its own text, by "transform", "exile it, then return it transformed", disturb and craft. A front had been given the
+back's flying. With what you sacrifice (Clues, Food, Treasures), what leaves your graveyard and the tokens you
+create heard too, 1,239 are read whole and 1,868 at least half. `tests/test_screen.py` o to q.
+
+**A bug of the pod's, found by `check_games --mix`**: an opponent's removal phase walked a list of its hand made as it
+began, so a card it discarded as the first was cast was cast too, and was then two cards
+(`pod_decks.removal`; `pod_gifts`' channel likewise). `tests/test_pod_removal_mana.py` E.
+
+**LEFT OUT**: daybound, attractions, banding, haunt, epic, more than meets the eye, a creature lending "{T}: add" to the others, death insurance
 as a trigger, and what a keyword's entry in `PLAYED` says. A mana cost paid as "X" is 3. A rival's
 keywords are the pod's own (`pod_deck_census`).
 

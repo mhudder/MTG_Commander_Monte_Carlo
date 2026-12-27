@@ -30,7 +30,7 @@ sys.path.insert(0, os.getcwd())
 CHUNK, LIMIT = 100, 60
 SHARED = {
     "hold_back": ["none"], "hold_back_pad": [5.0, 20.0],
-    "your_chump_floor": [5, 20], "wipe_threshold": [1.0, 2.0],
+    "your_chump_floor": [10, 20], "wipe_threshold": [1.0, 2.0],
     "wipe_gate_measure": ["power"], "counter_war_bar": [4.0, 8.0],
     "response_threat": [2.0, 6.0], "response_reserve": ["hold"],
     "commander_aim": ["focus"], "split_blockers": ["untapped"],
