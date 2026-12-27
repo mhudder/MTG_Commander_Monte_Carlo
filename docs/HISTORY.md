@@ -4626,3 +4626,12 @@ The owner answered §0z388: no Doubling Season or Lumra ("I do not" own them), a
 16 cards". Measured again on the corrected engine, all seven packages still help, and they are
 committed on every leg. Item 70 closed with it. Not built, from the screen's leaders: Valkyrie
 Harbinger, Vein Ripper, Multani, Agate Instigator.
+
+## 2026-12-27: the eight tables rebuilt (item 72, §0z394)
+
+One leg a deck at `229453e`, launched 07:09 UTC; karlov's was in at 07:43, dathonlist's at 08:54,
+azusa's at 12:44. Every baseline up, no sign flip. The queue item, as it stood:
+
+72. **ALL EIGHT TABLES ARE OWED A REBUILD (§0z389, §0z390, 2026-12-26).** The engine scan and sixteen
+    swaps moved every baseline. One rebuild, after the retuning (item 73), by the parallel-rebuild skill: **the owner's call.** Until then `check_docs` says
+    SUSPECT for all eight and the rows are the old engine's.

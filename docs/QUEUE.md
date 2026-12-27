@@ -734,15 +734,12 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     recommended to stay left: **Rendmaw's Scrap Trawler loop** (0.25% of games) and **Azusa's
     Springheart Nantuko + Dryad Arbor** (smaller than the Ranger's).
 
-72. **ALL EIGHT TABLES ARE OWED A REBUILD (§0z389, §0z390, 2026-12-26).** The engine scan and sixteen
-    swaps moved every baseline. One rebuild, after the retuning (item 73), by the parallel-rebuild skill: **the owner's call.** Until then `check_docs` says
-    SUSPECT for all eight and the rows are the old engine's.
-
 73. **RETUNE HOW THE DECKS ARE PLAYED (§0z391, 2026-12-26, the owner's go-ahead).** The casting order
     (`tools.tune`), what each search looks for (`run_fetch_fork`) and the pilot's knobs, on the new
     lists. A change is adopted only on seeds that did not pick it.
     **Done**: eight decks' casting orders, every search, tivit's Idyllic Tutor, the pilot's knobs
-    (`your_chump_floor` 15). **Left**: the screen at `--pool=600` on every deck (§0z392, the owner's yes), before the rebuild (72).
+    (`your_chump_floor` 15). **Left**: the screen at `--pool=600` on every deck (§0z392, the owner's yes; tivit's and house's are
+    done), and its leaders as real swaps.
 
 74. **THE POD'S CARDS, READ AGAINST THEIR TEXT (2026-12-27): the owner's call.** 720 cards read, roughly
     180 wrong; the list is `docs/POD_CARD_AUDIT_2026-12-27.md`. By cause: **what a card costs its
@@ -752,3 +749,11 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     (71 cards, Kalonian Hydra); Toxic Deluge is never cast; a tutor "on top" goes to the hand; and
     about forty bombs that do nothing. It changes how strong the pod is, so its win rate is measured before
     and after, and every table is owed a rebuild after it.
+
+75. **AZUSA'S SLOW GAMES (§0z394, 2026-12-27).** About one game in a hundred takes over 5 seconds and
+    one in a thousand over a minute (seeds 5489, 6175 at 20 turns), and they made its table's leg
+    5 h 35 min. **The cause, profiled (seed 6436)**: a board of some 18,000 creatures, and
+    `keywords.attacked` asks `on_board`, a walk of the whole board, once per attacker: half the
+    game's time. The rest is `available_mana` and `land_entered` walking the same board. Ask once,
+    by identity, with the next change to `edhmc/` (it moves every fingerprint, and must be proved
+    bit-identical). Until then azusa's leg is split in three.

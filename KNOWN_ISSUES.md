@@ -446,6 +446,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z391](#0z391) | BUILT / OPEN | **How the decks are played, tuned**: `tools.tune` moves every card's casting priority at once; `run_fetch_fork` replays each search with each card it could have found. One place says what a search looks for (`FETCH`) |
 | [0z392](#0z392) | BUILT / OPEN | **The card database, widened**: EDHREC's published combos under all 32 colour identities, official rulings, and its theme pages; `tools.card_facts`. The screen saves as it goes, for a wide pool |
 | [0z393](#0z393) | BUILT | **Every keyword of your cards, once, for all nine engines**: 140 of them and 27 keyword actions, off a table generated from the cards' text. The screen plays them too, and reads far more texts |
+| [0z394](#0z394) | DONE | **The eight tables rebuilt at `229453e`** after the scan, the sixteen swaps, the retuning and the keywords: every baseline up (dathonlist 0.47 -> 0.62), no sign flip; azusa's leg took 5 h 35 min |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -32489,3 +32490,42 @@ keywords are the pod's own (`pod_deck_census`).
 phase. 2,250 games of 30 found a token buried in a graveyard, a colour asked of a costless copy, and a
 subtype read off a card's back face; the second wave's, a Saga the engine
 kept lore for and had no chapters of. The last line counts what each keyword did.
+
+<a id="0z394"></a>
+
+## 0z394. DONE -- the eight tables rebuilt at `229453e`
+
+2026-12-27. Item 72, called by the owner. What rode along since §0z384 and §0z386: the engine
+scan (§0z389), sixteen swaps (§0z390), casting orders, searches and pilot's knobs tuned
+(§0z391) and every keyword of your cards (§0z393). Eight legs, one a deck, N = 15,000 at T10
+and T20, every leg on Python 3.13.18 and numpy 2.5.3. **The slowest leg took 5 h 35 min** (azusa,
+whole); the other seven took 35 to 105 minutes. Azusa's
+games cost 2 to 5 times dathonlist's, nearly all of it in a few: of seeds 5000 to 6650, 18 took
+over 5 seconds of processor time, two of them (5489, 6175) a minute or more, and a table plays such a game
+once per card seen. **Split azusa in three next time**, or fix what those turns repeat first (item 75).
+
+| deck | T20 before | T20 now | T10 before | T10 now | rows beyond the wider bar | sign flips |
+|---|---|---|---|---|---|---|
+| dathonlist | 0.4747 | 0.6191 | 0.2239 | 0.3437 | 24 of 59 | 0 |
+| lorehold | 0.5059 | 0.5996 | 0.3008 | 0.3637 | 18 of 62 | 0 |
+| shilgengar | 0.4734 | 0.5573 | 0.1006 | 0.1491 | 8 of 61 | 0 |
+| tivit | 0.6379 | 0.6905 | 0.4823 | 0.5361 | 16 of 61 | 0 |
+| rendmaw | 0.3263 | 0.3651 | 0.0959 | 0.1147 | 3 of 62 | 0 |
+| house | 0.4532 | 0.4920 | 0.2647 | 0.2975 | 13 of 61 | 0 |
+| karlov | 0.6026 | 0.6133 | 0.3785 | 0.3867 | 2 of 64 | 0 |
+| azusa | 0.4887 | 0.5552 | 0.2967 | 0.3257 | 16 of 57 | 0 |
+
+Every deck rose. The pod was not re-fitted, so the rise is the lists, the pilot and the rules
+together, and it is not evidence about any one of them. The rows that moved most:
+
+- **Fixed in the scan (§0z389), and worth it**: Soulfire Eruption (lorehold) +0.0011 -> +0.0197,
+  which threw away the cards it exiles; Muddle the Mixture (tivit) +0.0043 -> +0.0223, which
+  transmutes for Time Sieve; Cyclonic Rift (dathonlist) +0.0101 -> +0.0353, overloaded; Maximum
+  Carnage (dathonlist) +0.0228 -> +0.0405; Lightning Greaves (house) +0.0015 -> +0.0087.
+- **Dathonlist's draw reads as something now**: Eidolon of Blossoms, Setessan Champion and
+  Rhystic Study were `--` and are +0.012 to +0.021. Not traced.
+- **Down**: azusa's landfall payoffs (Mossborn Hydra, Rampaging Baloths, Scute Swarm, Avenger of
+  Zendikar); lorehold's Rise of the Eldrazi, Improvisation Capstone and Apex of Power; tivit's
+  Demonic Tutor, Deadeye Navigator and Expropriate. Likely the better cards beside them
+  (§0z27); not traced.
+- **Lorehold's Enlightened Tutor** is -0.0027 +-0.0037 (`--`): the first cut to test there.
