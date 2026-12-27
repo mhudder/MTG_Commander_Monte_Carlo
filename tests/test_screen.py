@@ -936,8 +936,9 @@ MUTATIONS = {
         "u", "v", "w", "x", "y"}),
     "every price in mana is free": (SP, "pays", lambda g, cost: True,
                                     {"U", "V", "d"}),
+    # (t was left out of this set at first: a Bear is then a Dragon card too.)
     "every creature is of the kind": (SR.SC, "is_kin", lambda *a: True,
-                                      {"a", "h"}),
+                                      {"a", "h", "t"}),
     "nothing answers the pod": (SR, "shield", lambda text: (None, [text]),
                                 {"b", "Y"}),
     "a counter that is a number is never there": (
