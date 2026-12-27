@@ -739,10 +739,12 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     lists. A change is adopted only on seeds that did not pick it.
     **Done**: eight decks' casting orders, every search, tivit's Idyllic Tutor, the pilot's knobs
     (`your_chump_floor` 15). **Left**: the screen at `--pool=600` on every deck (§0z392, the owner's yes; tivit's, house's,
-    dathonlist's and rendmaw's are done), and its leaders as real swaps. Leaders on fresh games, points of win rate at T20:
+    dathonlist's, rendmaw's and karlov's are done), and its leaders as real swaps. Leaders on fresh games, points of win rate at T20:
     **rendmaw** (for Midnight Reaper, bar 0.3): Essence Warden +1.5, Aclazotz +1.4, Demonic Covenant +1.4,
     Rankle +1.3, The Earth King +1.3, Throne of the God-Pharaoh +1.15, Morbid Opportunist +1.1; **dathonlist** (for Eidolon of
     Blossoms, bar 0.55): Essence Warden +1.4, Druid Class +1.1, Time Warp +0.9, and nothing else over zero.
+    **karlov** (for Mother of Runes, bar 0.3): Splinter's Technique +0.75, Diabolic Tutor, Leonardo, Cutting Edge and
+    Aclazotz +0.7, Mangara +0.65, Witch of the Moors and Recruiter of the Guard +0.6.
     Uro's first +1.5 was a 6/6 for three that nobody sacrificed; read right it is nothing.
 
 74. **THE POD'S CARDS, READ AGAINST THEIR TEXT (2026-12-27): the owner's call.** 720 cards read, roughly
