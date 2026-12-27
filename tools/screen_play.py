@@ -164,6 +164,8 @@ def flush(g):
 
 def step(g, ent, lef, up, dn, spells):
     on = Cur.on
+    if up or any(p.is_token for p in ent):
+        S(g)["turn"]["made"] = True
     if "spell" in on:
         for c in spells:
             if g.result is None:
@@ -300,6 +302,61 @@ def action(g, what, src, n):
 
 def spare(g):
     return len(g.available_mana())
+
+
+def mark(g, src, kind, n=1):
+    """`n` quest, charge, oil ... counters on it: a number and no more."""
+    if src is not None and n:
+        d = S(g)["var"].setdefault("marks", {})
+        d[id(src), kind] = d.get((id(src), kind), 0) + n
+        fire()
+
+
+def marked(g, src, kind) -> int:
+    return S(g)["var"].get("marks", {}).get((id(src), kind), 0)
+
+
+def unmark(g, src):
+    """All its marks go: "remove those counters"."""
+    d = S(g)["var"].get("marks", {})
+    for key in [k for k in d if k[0] == id(src)]:
+        del d[key]
+
+
+def away(g, src, yard=True):
+    """It is sacrificed, or exiled, by its own effect."""
+    if src is not None and any(p is src for p in g.board):
+        FX.bury(g, src) if yard else g.board.remove(src)
+
+
+def transform(face):
+    """It becomes its other face, which has no more of this text (712.8)."""
+    def f(g, src):
+        if src is not None and src.card.name == Cur.name:
+            g.board.recard(src, EN.turned(EN._replace(face, front=None),
+                                          src.card))
+            fire()
+    return f
+
+
+def win(g):
+    """"You win the game" (104.2b)."""
+    if g.result is None:
+        g.result = "win"
+        g.m["turn_won"] = g.turn
+        g.m["screen_wins"] += 1
+        fire()
+
+
+def confide(g, may=False):
+    """The top card into your hand (not a draw), for life equal to its mana
+    value."""
+    if g.library and (not may or g.your_life - g.library[-1].free_mv > max(
+            10, OPP.clock_floor(g))):
+        c = g.library.pop()
+        g.hand.append(c)
+        EN.pay_life(g, c.free_mv)
+        fire()
 
 
 def boost(g, team, p, kws=(), haste=False):
@@ -785,6 +842,7 @@ def install(deck):
                 flush(g)
                 S(g)["turn"] = {}
                 S(g)["eot"] = {}
+                S(g)["var"]["drew"] = g.m["cards_drawn"]
             return old(g, *a, **k)
         return f
     wrap("turn_begin", begin)

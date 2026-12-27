@@ -158,6 +158,25 @@ BOOST = re.compile(
     r"\+|gains? )(?:gains? (?P<k1>[\w ,]*?) and )?(?:gets? \+(?P<p>\d+|x)/\+(?:"
     r"\d+|x))?(?:,? ?and )?(?:gains? (?P<k>[^.\"]*?))?(?P<post> until end of "
     r"turn|\.|$|, where)")
+THEN = re.compile(r"^(.*?\.) then,? if ([^,]*), (.*)$")
+WHEN_MANY = re.compile(rf"^when there are (\w+) or more ({SC.MARK}) counters on "
+                       r"(?:~|this \w+), (.*)$")
+THOSE = re.compile(r"\bremove (?:those counters|all of them|all \w+ counters)")
+GOES = re.compile(r"\b(sacrifice|exile) (?:~|it|this (?:artifact|creature|"
+                  r"enchantment|permanent|saga))\b(?! until| at)|an opponent "
+                  r"gains control of (?:~|it|this)")
+TURNS = re.compile(r"\btransform (?:~|it|this \w+)\b")
+ON_IT = r"(?:~|it|this (?:artifact|enchantment|creature|permanent))"
+MARKS = re.compile(rf"put (a|an|one|two|three|four|five) ({SC.MARK}) counters? on "
+                   rf"{ON_IT}")
+CONFIDE = re.compile(r"reveal the top card of your library and put that card "
+                     r"into your hand\. you lose life equal to its mana value")
+LEAVES = re.compile(
+    r"^when(?:ever)? (~|this \w+|(?:another |a |an |one or more )?(?:other )?"
+    r"(?:nontoken )?(creature|permanent|artifact|enchantment|token)s? you "
+    r"control) leaves? the battlefield, ")
+WHILE = re.compile(r"^as long as ([^,]*), ((?:other |all )?(?:creatures|artifacts"
+                   r"|tokens|equipped creature|spells)\b.*)$")
 COPIED = re.compile(r"(?:^ ?|, |you may )copy (?:that spell|it)\b")
 FROM_HAND = re.compile(r"you may cast (?:an?|one|up to one) ([\w ]*?)spells?"
                        r"( with mana value \d or less)? from your hand without "
@@ -237,7 +256,8 @@ WORN = re.compile(r"^(?:equipped|enchanted) creature (?:gets \+(\d+)/\+(\d+))?"
 ROCK = re.compile(r"^\{t\}: add ((?:\{[wubrgc]\})+|one mana of any (?:color|"
                   r"one color)|\{[wubrgc]\}(?: or \{[wubrgc]\})+|(?:\{[wubrgc]\}"
                   r", )+or \{[wubrgc]\}|two mana[^.]*)")
-NUMBER = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5}
+NUMBER = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
+          "six": 6, "seven": 7, "eight": 8}
 
 
 @dataclasses.dataclass
@@ -367,6 +387,9 @@ WORDS = {"creature", "artifact", "enchantment", "planeswalker", "instant",
          "multicolored", "colorless", "white", "blue", "black", "red", "green"}
 
 
+PART = [False]         # is part of the line being read not played?
+ON = [{}]              # what the card being read hears
+BACK = [None]          # its other face as a Card, if it is one it turns into
 KIN = [None]           # the creature type the line being read is about
 
 
@@ -513,6 +536,24 @@ def effect_fn(e, line, name):
                     P.one(g, X if m[1] == "x" else int(m[1]))
             return burn
         return lambda g, s, k: P.fire(OPP.answer_pieces(g, name, reach))
+    if what == "then":
+        fs = [f for f in (effect_fn(x, e[3], name) for x in e[2])
+              if f is not None]
+        return lambda g, s, k: [f(g, s, k) for f in fs if g.result is None] \
+            if e[1](g, s) else None
+    if what == "unmark":
+        return lambda g, s, k: P.unmark(g, s)
+    if what == "away":
+        return lambda g, s, k: P.away(g, s, e[2])
+    if what == "turns":
+        turn = P.transform(e[2])
+        return lambda g, s, k: turn(g, s)
+    if what == "mark":
+        return lambda g, s, k: P.mark(g, s, e[2], n)
+    if what == "win":
+        return lambda g, s, k: P.win(g)
+    if what == "confide":
+        return lambda g, s, k: P.confide(g, "you may" in line)
     if what == "boost":
         who, p, kws, haste = e[1:]
         got = filter_fn("creature")
@@ -667,7 +708,29 @@ def effect_fn(e, line, name):
 
 # ---- when it does it -------------------------------------------------------
 
+def state_acts(rest) -> list:
+    """The effects of "remove those counters, transform it and ...": what is
+    done to the card itself first and last (§0z393)."""
+    out = [("unmark",)] if THOSE.search(rest) else []
+    out += [e for e in effects(rest, when="then") if e[0] != "turns"]
+    m = GOES.search(rest)
+    if m:
+        out.append(("away", 1, m[1] == "sacrifice"))
+    if TURNS.search(rest):
+        if BACK[0] is None:
+            PART[0] = True
+        else:
+            out.append(("turns", 1, BACK[0]))
+    return out
+
+
 def effects(line, when=None, tapped=False) -> list:
+    m = THEN.match(line) if "\u2022" not in line else None
+    if m:
+        out, test = effects(m[1], when, tapped), condition(m[2], None, ON[0])
+        acts = state_acts(m[3]) if test is not None else []
+        PART[0] |= not acts
+        return out + ([("then", test, acts, m[3])] if acts else [])
     line = COUNTED.sub(lambda m: MORE[m[0]], THEIRS.sub("", line))
     out = [e for e in PD.clause_effects(line, when=when, tapped=tapped)]
     m = TEAM_COUNTERS.search(line)
@@ -698,7 +761,7 @@ def effects(line, when=None, tapped=False) -> list:
     if "token" not in had and SC.counted(line, "size"):
         m = SIZED.search(line)
         out.append(("token", number(m[1]), "x", "x", "flying" in line,
-                    (m[2].split()[-1],)))
+                    ((m[2].split() or ["creature"])[-1],)))
     if not had & {"grow", "best", "team"} and SC.counted(line, "best") \
             and re.search(r"counters on target creature", line):
         out.append(("best", 1))
@@ -741,6 +804,15 @@ def effects(line, when=None, tapped=False) -> list:
     m = GIVES.search(line)
     if m:
         out.append(("gives", number(m[1]), "target" in m[0]))
+    if BACK[0] is not None and TURNS.search(line):
+        out.append(("turns", 1, BACK[0]))
+    m = MARKS.search(line)
+    if m:
+        out.append(("mark", number(m[1]), m[2]))
+    if CONFIDE.search(line):
+        out.append(("confide",))
+    if re.search(r"(?:^|, |\. |: )you win the game\.?$", line):
+        out.append(("win",))
     if any(e[0] == "wheel" for e in out):          # its own draw and discard
         out = [e for e in out if e[0] not in ("draw", "discard")]
     if COMBAT.search(line):
@@ -907,12 +979,17 @@ N_WORDS = r"(two|three|four|five|six|seven|eight|\d+)"
 HAVE = re.compile(rf"^you control {N_WORDS} or more (creatures|artifacts|lands|"
                   r"enchantments)$")
 WHETHER = re.compile(r"^(?:when|whenever|at the beginning)\b[^.]*?, if ([^,]*),")
-MANY = dict(NUMBER, six=6, seven=7, eight=8)
+MANY = dict(NUMBER, six=6, seven=7, eight=8, nine=9, ten=10, twelve=12,
+            fifteen=15, twenty=20, thirty=30)
 
 
 def _yard_types(g) -> int:
     return len({t for c in g.graveyard for t in c.types}
                | ({"Land"} if any(c.is_land for c in g.graveyard) else set()))
+
+
+def _many(word) -> int:
+    return MANY.get(word) or (int(word) if word.isdigit() else 99)
 
 
 def _kicked(g, s) -> int:
@@ -963,6 +1040,23 @@ CONDITIONS = tuple((re.compile(f"^(?:{pat})$"), test, wake) for pat, test, wake
     (r"you have no cards in hand", lambda g, s, m: not g.hand, False),
     (r"you've cast another spell this turn|you've cast two or more spells this "
      r"turn", lambda g, s, m: g.spells_this_turn > 1, False),
+    (r"(?:~|it|this \w+) has (\w+) or more (\w+) counters on it|there are "
+     r"(\w+) or more (\w+) counters on (?:~|it|this \w+)",
+     lambda g, s, m: P.marked(g, s, m[2] or m[4]) >= _many(m[1] or m[3]),
+     False),
+    (r"you(?:'ve)? (?:drew|drawn) (more than one|two or more|three or more) "
+     r"cards? this turn", lambda g, s, m: g.m["cards_drawn"] - P.S(g)["var"].get(
+         "drew", 0) >= 2 + m[1].startswith("three"), False),
+    (r"an opponent lost (\d) or more life this turn",
+     lambda g, s, m: any(g.kw.lives.get(id(o), o.life) - o.life >= int(m[1])
+                         for o in g.opponents), True),
+    (r"an opponent controls (\w+) or more creatures",
+     lambda g, s, m: any(o.creatures >= _many(m[1]) for o in OPP.living(g)),
+     False),
+    (r"you created a token this turn",
+     lambda g, s, m: bool(P.S(g)["turn"].get("made")), False),
+    (r"you have fewer than (\w+) cards in hand",
+     lambda g, s, m: len(g.hand) < _many(m[1]), False),
     (r"it's your turn|it's not your turn",
      lambda g, s, m: ("not" in m[0]) == bool(g.in_pod_phase), False),
     (r"you control (?:your|a) commander|you control your commander",
@@ -1000,6 +1094,10 @@ def condition(words, specs=None, on=None):
         return lambda g, s: sum(1 for q in g.board if (
             P.is_c(g, q) if kind == "Creature"
             else kind in q.card.types)) >= n
+    m = re.match(r"^you control (\w+) or more (.*)$", words)
+    many = m and SC._noun(m[2] + " you control")
+    if many and _many(m[1]) < 99:
+        return lambda g, s, n=_many(m[1]): many(g, s) >= n
     for pat, test, wake in CONDITIONS:
         m = pat.match(words)
         if m is None:
@@ -1020,13 +1118,18 @@ SIGNET = re.compile(r"^\{1\}, \{t\}: add \{([wubrg])\}\{([wubrg])\}")
 # A cost with a part that is not mana or {T}: life, a creature, a card.
 PRICED = re.compile(r"^((?:[^:.\"]*, )?(?:pay \d+ life|pay (?:\{e\} ?)+|sacrifice (?:a|an|another|"
                     r"two|three)[^:.\"]*|discard an? [^:.\"]*|tap (?:an|two|"
-                    r"three|four|five) [^:.\"]*)(?:, [^:.\"]*)?): (.*)$")
+                    r"three|four|five) [^:.\"]*|remove (?:a|an|one|two|three|"
+                    r"four|five|six|seven|eight) \w+ counters? from (?:~|this)"
+                    r"[^:.\"]*|put an? \w+ counter on (?:~|this)[^:.\"]*)(?:, [^:.\"]*)?): (.*)$")
+SPEND = re.compile(rf"^(remove|put) (a|an|one|two|three|four|five|six|seven|"
+                   rf"eight) ({SC.MARK}) counters? (?:from|on) {ON_IT}"
+                   r"( and sacrifice it)?$")
 
 
 def priced(text):
     """pay(g, src, dry) of a cost, or None: a part of it is not read."""
     mana, tapped, life, food, kind, toss, idle = 0, False, 0, 0, None, 0, 0
-    volts = 0
+    volts, spend, itself = 0, None, False
     for part in text.split(", "):
         m = re.match(r"^pay (\d+) life$", part)
         s = re.match(r"^sacrifice (a|an|another|two|three)(?: other)?(?: white|"
@@ -1035,7 +1138,13 @@ def priced(text):
                      r"(?: token)?s?$", part)
         t = re.match(r"^tap (an|two|three|four|five)(?: other)? untapped "
                      r"creatures? you control$", part)
-        if m:
+        c = SPEND.match(part)
+        if c:
+            spend = (c[3], number(c[2]) * (-1 if c[1] == "remove" else 1))
+            itself = itself or bool(c[4])
+        elif re.match(rf"^sacrifice {ON_IT}$", part):
+            itself = True
+        elif m:
             life += int(m[1])
         elif re.match(r"^(?:pay )?(?:\{e\} ?)+$", part):
             volts += part.count("{e}")
@@ -1052,7 +1161,8 @@ def priced(text):
             return None
 
     def pay(g, src):
-        if volts and P.S(g)["var"].get("energy", 0) < volts:
+        if volts and P.S(g)["var"].get("energy", 0) < volts \
+                or spend and P.marked(g, src, spend[0]) + spend[1] < 0:
             return False
         if tapped and (src.tapped or src.sick and src.card.is_creature):
             return False
@@ -1074,6 +1184,10 @@ def priced(text):
             return False
         if volts:
             P.energy(g, -volts)
+        if spend:
+            P.mark(g, src, *spend)
+        if itself:
+            FX.bury(g, src)
         if tapped:
             src.tapped = True
         for p in rest[:idle]:
@@ -1394,6 +1508,25 @@ def spell_text(lines, name, mine, on, fields) -> tuple:
 LAND_SAYS = re.compile(r"\{t\}: add (?:\{([wubrgc])\}|one mana of any)", re.I)
 
 
+def other_face(row):
+    """The face a card transforms into, as a Card with its mana and no other
+    text (a floor), or None: a creature's size is not in the database."""
+    names, kinds = row["name"].split(" // "), row["type"].split(" // ")
+    texts = row["text"].split(" // ")
+    if not len(names) == len(kinds) == len(texts) == 2 \
+            or "transform" not in texts[0].lower() \
+            or re.search("Creature|Planeswalker|Battle", kinds[1]):
+        return None
+    m = LAND_SAYS.search(texts[1])
+    if "Land" in kinds[1] and not m:
+        return None
+    says = frozenset(m[1].upper() if m[1] else "WUBRG") if m else None
+    return Card(name=names[1], cost={}, priority=0.0, types=frozenset(
+        t for t in (*TYPES, "Land") if t in kinds[1].split("\u2014")[0]),
+        **(dict(is_land=True, produces=says) if "Land" in kinds[1]
+           else dict(mana_ability=m and (1, says))))
+
+
 def other_half(row, name, on, fields) -> tuple:
     """(what is played, what is not) of the back of a card with two: a land
     face, an adventure, an omen, a prepared creature's spell, a split card's
@@ -1533,6 +1666,51 @@ def read_line(line, name, on, fields, specs, given=None) -> bool:
                         g.kw.asleep.add(id(s)), act(g, s, 1))
                     if any(p is s for p in at) else None)
         return "attack" in on
+    m = WHEN_MANY.match(line)
+    if m:                                   # a state trigger (603.8)
+        acts = [f for f in (effect_fn(e, m[3], name) for e in
+                            state_acts(m[3])) if f is not None]
+        for ev in ("main", "main2", "end") if acts else ():
+            on.setdefault(ev, []).append(
+                lambda g, s, n=_many(m[1]), kind=m[2]: [
+                    f(g, s, 1) for f in acts if g.result is None]
+                if P.marked(g, s, kind) >= n else None)
+        return bool(acts)
+    m = WHILE.match(line)
+    if m and given is None:
+        test = condition(m[1], specs, on)
+        return test is not None and read_line(m[2], name, on, fields, specs,
+                                              test)
+    m = LEAVES.match(line)
+    if m:
+        acts = [a for a in (effect_fn(e, line, name) for e in effects(
+            line[m.end():], when="dies")) if a is not None]
+        asks = re.match(r"^if ([^,]*), ", line[m.end():])
+        test = condition(asks[1], specs, on) if asks else True
+        kind = m[2]
+        if test is None or kind and "other" in m[1] and not acts:
+            return False
+
+        def went(g, s, q, _died):
+            c = q.card
+            if (kind == "token" and not q.is_token
+                    or kind == "creature" and not c.is_creature
+                    or kind in ("artifact", "enchantment")
+                    and kind.title() not in c.types
+                    or "nontoken" in m[1] and q.is_token
+                    or "other" in m[1] and q is s
+                    or test is not True and not test(g, s)):
+                return
+            for act in acts:
+                if g.result is None:
+                    act(g, s, 1)
+        if acts and kind:
+            on.setdefault("left", []).append(went)
+        elif acts:
+            on.setdefault("gone", []).append(lambda g, q, _died: [
+                act(g, None, 1) for act in acts
+                if test is True or test(g, q)])
+        return bool(acts)
     m = CHANNEL.match(line)
     if m:
         acts = [a for a in (effect_fn(e, m[2], name) for e in effects(
@@ -1686,6 +1864,12 @@ def read_line(line, name, on, fields, specs, given=None) -> bool:
             lambda g, src, perm: (count(g), count(g) if both else 0)
             if perm is src else (0, 0))
         return True
+    m = re.match(rf"^{ON_IT} enters with (a|an|one|two|three|four|five|six) "
+                 rf"({SC.MARK}) counters? on it\.?$", line)
+    if m:
+        on.setdefault("enter", []).append(
+            lambda g, s, n=_many(m[1]), kind=m[2]: P.mark(g, s, kind, n))
+        return True
     m = WITH_COUNTERS.match(line)
     if m:
         def grown(g, s, n=number(m[1])):
@@ -1705,6 +1889,8 @@ def read_line(line, name, on, fields, specs, given=None) -> bool:
         if "sacrifice" in got[1] and all(e[1] in ("scry", "surveil", "mill")
                                          for e in es):
             return False                       # not worth a body each turn
+        if re.search(r"an opponent gains control of (?:~|it|this)", got[2]):
+            es.append(("away", 1, False))
         acts = [a for a in (effect_fn(e, got[2], name) for e in es)
                 if a is not None]
         if acts:
@@ -1773,13 +1959,20 @@ def read_line(line, name, on, fields, specs, given=None) -> bool:
         return done
     for when, cost in PD.when_of(line):
         tapped = "{t}" in line.split(":")[0]
-        for e in effects(line, when=when, tapped=tapped):
-            act = when_true(effect_fn(e, line, name))
-            if act is None or when == "walker":
-                continue
+        got = [(e[0], f) for e in effects(line, when=when, tapped=tapped)
+               for f in [when_true(effect_fn(e, line, name))]
+               if f is not None and when != "walker"]
+        if when in ("turn", "act", "sac") and len(got) > 1:   # one activation
+            def every(g, s, k, fs=tuple(f for _e, f in got)):
+                for f in fs:
+                    if g.result is None:
+                        f(g, s, k)
+            got = [("boost" if all(e == "boost" for e, _f in got) else "all",
+                    every)]
+        for what, act in got:
             if when in ("turn", "act", "sac"):
                 ev = turn_event(line) if when == "turn" else \
-                    "combat" if e[0] == "boost" else "main2"
+                    "combat" if what == "boost" else "main2"
                 if ev is None:
                     continue
                 f = activated(act, cost, tapped, limit)
@@ -1874,6 +2067,7 @@ def read(name) -> Proto:
     if m:
         fields.update(_equip=sum(KC.cost(m[1]).values()), _turns=True)
     on, done, left = {}, [], []
+    ON[0], BACK[0] = on, other_face(row)
     lines = promised(PD.lines_of(face, name), on)
     if "Saga" in front:
         acts, last = {}, 0
@@ -1909,8 +2103,9 @@ def read(name) -> Proto:
                 continue
             if IDLE.match(line):
                 continue
+            PART[0] = False
             (done if read_line(line, name, on, fields, mine, given)
-             else left).append(line)
+             and not PART[0] else left).append(line)
     if " // " in row["name"]:
         got = other_half(row, name, on, fields)
         done, left = done + got[0], left + got[1]

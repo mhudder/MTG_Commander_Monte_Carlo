@@ -25,6 +25,10 @@ from tools import card_db as DB
 from tools import screen_play as P
 
 MOST = 20
+# Counters that are a number on a card and nothing else (122.1).
+MARK = (r"(?!lore|time|stun|shield|loyalty|poison|finality|level|fade|age|"
+        r"flying|indestructible|lifelink|trample|first|double|menace|vigilance|"
+        r"hexproof|reach|deathtouch|defense|bribery)[a-z]+")
 TYPES = {"creature", "artifact", "enchantment", "land", "planeswalker"}
 COLOURS = {"white": "W", "blue": "U", "black": "B", "red": "R", "green": "G"}
 WORDS = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5}
@@ -235,6 +239,9 @@ def _count(text):
         return lambda g, s: g.power_of(s) if s is not None else 0
     if re.match(r"^\+1/\+1 counters? on (?:~|it|this)", text):
         return lambda g, s: s.counters if s is not None else 0
+    m = re.match(rf"^(?!\+)({MARK}) counters? on (?:~|it|this)", text)
+    if m:
+        return lambda g, s, kind=m[1]: P.marked(g, s, kind)
     m = re.match(r"^(?:the )?(greatest|total) (power|mana value) (?:among|of) "
                  r"(other )?(\w+?)s you control", text)
     if m and m[4] in TYPES | {"permanent"}:

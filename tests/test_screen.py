@@ -3,7 +3,7 @@
 `screen_play`.
 
     python -m tests.test_screen
-    python -m tests.test_screen --mutate   # 16 mutations, exact sets
+    python -m tests.test_screen --mutate   # 19 mutations, exact sets
 
   A  with no candidate the wrapped engine plays the unwrapped game, every
      output key, in all eight decks
@@ -16,6 +16,8 @@
      combats, token doublers, prices in life, clones, no mana cost (§0z393)
   a-i  what is counted, creature types, responses on the pod's turn,
      alternative and additional costs, copies, the top of the library
+  j-n  counters that are a number, thresholds, winning the game, leaving the
+     battlefield, one activation for all its effects
   U-Z  a card's other half, modes, energy, a dig, soulbond, a gift
   E  Smothering Tithe hears an opponent's draw, and not one it paid for
   F  only a seed that shows the slot early is played, and the row is scaled
@@ -433,6 +435,80 @@ def run_cases():
     check("i an engine that keeps the lore plays each chapter once",
           (lore("tivit"), lore("karlov")), (1, 2))
 
+    # ---- counters that are a number, and what waits for them -------------
+    g = game("karlov", "Treasure Map // Treasure Cove",
+             *(land() for _ in range(9)))
+    said = []
+    for _ in range(3):
+        for p in g.board:
+            p.tapped = False
+        SP.S(g)["turn"] = {}
+        SP.call(g, "main2")
+        said.append(sum(p.is_token for p in g.board))
+    check("j three Treasures at the third landmark, and it is a land then",
+          (said, g.board[0].card.name, g.board[0].card.is_land),
+          ([0, 0, 3], "Treasure Cove", True))
+    g = game("karlov", "Khalni Heart Expedition")
+    SP.call(g, "main2")
+    SP.S(g)["var"]["marks"] = {(id(g.board[0]), "quest"): 2}
+    SP.call(g, "main2")
+    two = len(g.board)
+    SP.call(g, "sees", EN.Permanent(land()))
+    SP.call(g, "main2")
+    check("j a cost in counters waits for the third, and it is sacrificed",
+          (two, "Khalni Heart Expedition" in [p.card.name for p in g.board]),
+          (1, False))
+    g = game("karlov", "Beastmaster Ascension", body("Bear"))
+    bear = g.board[1]
+    was = []
+    for n in (6, 7):
+        SP.S(g)["var"]["marks"] = {(id(g.board[0]), "quest"): n}
+        was.append(g.power_of(bear))
+    check("j as long as it has seven", was, [2, 7])
+
+    def wins(life):
+        g = game("karlov", "Test of Endurance")
+        g.your_life = life
+        SP.call(g, "upkeep")
+        return g.result
+    check("k you win the game at 50 life, not at 49; no win where its \"if\" is "
+          "not read", (wins(49), wins(50), len(SR.read(
+              "Mechanized Production").unread)), (None, "win", 1))
+    g = game("karlov", "Circuit Mender")
+    n = len(g.hand)
+    g.board.pop(0)
+    SP.flush(g)
+    one = len(g.hand) - n
+    g = game("karlov", "Nadier's Nightblade", body("Bear"),
+             EN.token_of(body("Soldier", 1)))
+    g.board[2].is_token = True
+    life = g.your_life
+    g.board.pop(1)
+    SP.flush(g)
+    mid = g.your_life - life
+    g.board.pop(1)
+    SP.flush(g)
+    check("l leaving is not dying; a token's leaving, not a card's",
+          (one, mid > 0, g.your_life > life + mid), (1, False, True))
+    g = game("karlov", "Dark Confidant")
+    g.library.append(EN.Card(name="Five", types=frozenset({"Artifact"}),
+                             cost={"gen": 5}))
+    life, n = g.your_life, g.m["cards_drawn"]
+    SP.call(g, "upkeep")
+    check("m the top card for its mana value in life, and it is no draw",
+          (g.hand[-1].name, life - g.your_life, g.m["cards_drawn"] - n),
+          ("Five", 5, 0))
+    got = []
+    for text in ("{1}, {t}: draw a card. you gain 2 life.",):
+        on = {}
+        SR.read_line(text, "X", on, dict(cost={}), {})
+        g = game("karlov", "Test of Endurance", *(land() for _ in range(4)))
+        SP.Cur.on = {"main2": lambda g, s: [f(g, s) for f in on["main2"]]}
+        life, n = g.your_life, len(g.hand)
+        SP.call(g, "main2")
+        got.append((len(g.hand) - n, g.your_life - life > 1))
+    check("n one activation does all it says", got, [(1, True)])
+
     mine = {c.name for c in LIST["karlov"][0]}
     rows = SC.pool("karlov", 40, 5.0, True)
     check("G a pool of forty, none in the deck, none over $5, half read",
@@ -458,13 +534,18 @@ MUTATIONS = {
     # (H was in this set before its first run: an ability of a STEP does not
     # go through `hang`.)
     "no event is hung": (SR, "hang", lambda *a: False, {
-        "B", "E", "N", "P", "U", "V", "W", "a", "b", "d", "f"}),
+        "B", "E", "N", "P", "U", "V", "W", "a", "b", "d", "f", "j"}),
     "every price in mana is free": (SP, "pays", lambda g, cost: True,
                                     {"U", "V", "d"}),
     "every creature is of the kind": (SR.SC, "is_kin", lambda *a: True,
                                       {"a", "h"}),
     "nothing answers the pod": (SR, "shield", lambda text: (None, [text]),
                                 {"b", "Y"}),
+    "a counter that is a number is never there": (
+        SP, "marked", lambda g, s, kind: 0, {"j"}),
+    "no text wins the game": (SP, "win", lambda g: None, {"k"}),
+    "the card stays when its own effect takes it": (
+        SP, "transform", lambda face: lambda g, s: None, {"j"}),
     "the other price is not paid": (KW, "pay_alternative", lambda *a: None,
                                     {"c"}),
     "nobody counts the energy": (SP, "energy", lambda g, n: True, {"W"}),
@@ -476,7 +557,8 @@ MUTATIONS = {
             a(g, s, 1) for a in acts.get(1, ())], {"M", "i"}),
     "a slot the owner has cut": (SC, "CUT", {
         **SC.CUT, "azusa": "Storm Cauldron"}, {"K"}),
-    "an if is always true": (SR, "condition", lambda *a: lambda g, s: True, {"H", "N"}),
+    "an if is always true": (SR, "condition", lambda *a: lambda g, s: True,
+                            {"H", "N", "j", "k"}),
 }
 
 

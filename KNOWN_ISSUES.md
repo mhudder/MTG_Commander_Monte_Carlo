@@ -32417,8 +32417,15 @@ Most of it is the screen's. It now plays:
 It is stricter too: a tutor or a dig finds only what its words name, a line whose "if" is not read is not
 played, a mode not read is listed as unread, and what an answer gives its victim's controller is no longer
 yours. Of the 2,510 best known cards the
-first wave called 1,185 whole; 94 of those were not, 102 more are now, so 1,193 are, and 1,827 at least half
-(1,751). `tests/test_screen.py` U to Z and a to i.
+first wave called 1,185 whole; 100 of those were not, 130 more are now, so 1,215 are, and 1,853 at least half
+(1,751). `tests/test_screen.py` U to Z and a to n.
+
+**The third wave** (tools only): counters that are a number and the costs, counts and thresholds that
+read them, "you win the game", a face it turns into (its mana and no more), "leaves the battlefield",
+eight more conditions. Two errors it found. **"Then if there are three or more ..., " happened every
+time**: Treasure Map made three Treasures a turn, so its +.0154 in House was the reader's and is
+withdrawn; 17 of the best known cards say it. And an activated ability with two effects paid for the first and
+stopped, tapped, at the second.
 
 **LEFT OUT**: daybound, attractions, craft, banding, haunt, epic, disturb and more than meets the eye (the
 database has no size for a back face), a creature lending "{T}: add" to the others, death insurance
