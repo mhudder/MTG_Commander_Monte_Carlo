@@ -139,7 +139,7 @@ def run_cases():
     # B ---------------------------------------------------------------
     blood = find(KM, "Exquisite Blood")
     bond = find(KM, "Sanguine Bond")
-    x = spell("X", pri=10, types=("Artifact",))
+    x = spell("X", pri=20, types=("Artifact",))
     g = make(KA.KarlovGame, KM)
     put(g, bond)
     with_bond = EN.want_best(g, [x, blood]).name

@@ -44,7 +44,7 @@ UNIT = r"(a|an|one|two|three|four|\d+) "
 # "X ...", or "equal to".
 SAYS = {k: re.compile(v) for k, v in {
     "draw": rf"draws? (?:{UNIT}(?:additional )?cards? for each|x cards|(?:a "
-            r"number of )?cards equal to)",
+            r"number of )?cards equal to|that many cards)",
     "life": rf"gains? (?:{UNIT}life for each|x life|life equal to)",
     "loss": rf"(?:loses?|lose) (?:{UNIT}life for each|x life|life equal to)|"
             rf"deals? (?:{UNIT}damage(?: to [^.]*?)? for each|x damage|damage"
@@ -54,12 +54,12 @@ SAYS = {k: re.compile(v) for k, v in {
     "size": r"creates? (?:an?|two|three|x) x/x ",
     "counter": rf"puts? (?:{UNIT}\+1/\+1 counters? on [^.]*? for each|x \+1/\+1|"
                r"a number of \+1/\+1 counters)",
-    "pump": rf"gets? \+x/\+x|gets? \+1/\+1(?: until end of turn)? for each",
+    "pump": rf"gets? \+x/\+(?:x|0)|gets? \+1/\+1(?: until end of turn)? for each",
     "mana": rf"add (?:x mana|(?:{UNIT}mana|\{{\w\}}) [^.]*?for each|an amount of "
             r"[^.]*?equal to|\{\w\} for each)",
 }.items()}
 WHAT = {"drain": "loss", "ping": "loss", "hurt": "loss", "treasure": "token",
-        "grow": "counter", "best": "counter", "team": "counter"}
+        "boost": "pump", "bleed": "loss", "grow": "counter", "best": "counter", "team": "counter"}
 AFTER = (re.compile(r"where x is ([^.]*)"), re.compile(r"for each ([^.]*)"),
          re.compile(r"equal to ([^.]*)"))
 
@@ -236,7 +236,9 @@ def _count(text):
         return lambda g, s: len(OPP.living(g)) + text.startswith("player")
     if re.match(r"^(?:~|this (?:creature|artifact|enchantment)|its)(?:'s)? "
                 r"power\b", text) or text.startswith("its power"):
-        return lambda g, s: g.power_of(s) if s is not None else 0
+        return lambda g, s: g.power_of(s) if s is not None \
+            and s.card.is_creature else P.S(g).get("it", (0, 0))[0] \
+            if text.startswith("its") else 0
     if re.match(r"^\+1/\+1 counters? on (?:~|it|this)", text):
         return lambda g, s: s.counters if s is not None else 0
     m = re.match(rf"^(?!\+)({MARK}) counters? on (?:~|it|this)", text)
@@ -254,6 +256,23 @@ def _count(text):
             return take([0, *(g.power_of(p) if m[2] == "power"
                               else p.card.free_mv for p in pool)])
         return most
+    m = re.match(r"^your devotion to (white|blue|black|red|green)\b(?! and)",
+                 text)
+    if m:
+        return lambda g, s, c="U" if m[1] == "blue" else m[1][0].upper(): \
+            EN.devotion(g, c)
+    m = re.match(r"^(?:the )?(?:that|sacrificed) creature(?:'s)? (?:'s )?"
+                 r"(power|mana value)\b", text)
+    if m:                     # the one that entered, or that paid for this
+        return lambda g, s, i=m[1] != "power": P.S(g).get("it", (0, 0))[i]
+    if re.match(r"^the power of target creature you control|^target creature's "
+                r"power", text):
+        return lambda g, s: max([0, *(g.power_of(p) for p in P.creatures(g))])
+    if re.match(r"^~'s power\b", text):
+        return lambda g, s: g.power_of(s) if s is not None else 0
+    if re.match(r"^creatures? that died this turn", text):
+        return lambda g, s: P.S(g)["turn"].get("dead", 0) \
+            + P.S(g)["turn"].get("poddead", 0)
     if re.match(r"^basic land types? among lands you control", text):
         def domain(g, s):
             return len({k for p in g.board if p.card.is_land for k in
@@ -346,6 +365,9 @@ def counted(line, what):
         else:
             text = rest
         f = _noun(text) if text else None
+        if f is None and re.search(r"number of$|that many$", m[0]):
+            got = AFTER[2].search(rest)
+            f = _noun(got[1]) if got else None
         if f is None:
             return None
         unit = WORDS.get(n) or int(n) if n else 1

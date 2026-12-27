@@ -125,6 +125,8 @@ DIG = re.compile(
     r"all|that) ?(?P<what>[^.]*?)(?:cards?|of them|of those cards)\b.*?"
     r"(?:into|in) your hand")
 ENERGY = re.compile(r"\bget ((?:\{e\} ?)+)")
+NOWPAY = re.compile(r"(?:^|(?<=\. ))(sacrifice (?:a|an|another) [^.]*)\. if you "
+                    r"do, ")
 GIVES = re.compile(r"(?:each player(?: may)? draws?|each opponent(?: may)? "
                    rf"draws?|you and target opponent each draw) {NUM} cards?")
 MAYPAY = re.compile(r"(?:^|(?<=, )|(?<=\. ))you may (?!discard a card\. if you "
@@ -287,9 +289,9 @@ TEAM = re.compile(r"^(?:other )?creatures you control (?:get|have) "
                   r"\+(\d)/\+(\d)")
 WORN = re.compile(r"^(?:equipped|enchanted) creature (?:gets \+(\d+)/\+(\d+))?"
                   r"(?:,? ?and )?(?:has ([^.\"]*))?")
-ROCK = re.compile(r"^\{t\}: add ((?:\{[wubrgc]\})+|one mana of any (?:color|"
-                  r"one color)|\{[wubrgc]\}(?: or \{[wubrgc]\})+|(?:\{[wubrgc]\}"
-                  r", )+or \{[wubrgc]\}|two mana[^.]*)")
+ROCK = re.compile(r"^\{t\}: add (\{[wubrgc]\}(?: or \{[wubrgc]\})+|"
+                  r"(?:\{[wubrgc]\}, )+or \{[wubrgc]\}|(?:\{[wubrgc]\})+|"
+                  r"one mana of any (?:color|one color)|two mana[^.]*)")
 NUMBER = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
           "six": 6, "seven": 7, "eight": 8}
 
@@ -475,7 +477,7 @@ def filter_fn(filt):
 
 # ---- what an effect does ---------------------------------------------------
 
-def effect_fn(e, line, name):
+def _effect_fn(e, line, name):
     """f(g, src, amount) that does census effect `e` ((what, n, ...)), or None."""
     what, n = e[0], e[1] if len(e) > 1 else 0
     if what == "act":
@@ -518,13 +520,32 @@ def effect_fn(e, line, name):
                          **({"flying": True} if flies else {}))
         return token
     if what == "drain":
+        if PAIDBACK.search(line):
+            return lambda g, s, k: P.gain(g, (len(OPP.living(g)), P.each(
+                g, many(g, s, k)))[0] * many(g, s, k))
         return lambda g, s, k: P.each(g, many(g, s, k))
     if what in ("ping", "hurt"):
         return lambda g, s, k: P.one(g, many(g, s, k))
+    if what == "drop":
+        return lambda g, s, k: (setattr(g, "land_drops", g.land_drops + 1),
+                                P.fire())
+    if what == "toss":
+        return lambda g, s, k: AC.toss(g, min(n, len(g.hand)))
+    if what == "back":
+        return lambda g, s, k: None              # the drain's own
+    if what == "bleed":
+        return lambda g, s, k: P.bleed(g, n if n == "half" else many(g, s, k))
     if what == "life":
         return lambda g, s, k: P.gain(g, many(g, s, k))
     if what == "ramp":
         return lambda g, s, k: P.fire(EN.fetch_basics(g, n))
+    it = re.match(r"^when(?:ever)? (?!~|this |equipped |enchanted )", line) \
+        and re.search(r" on it\b| it gets| it gains|, it ", line)
+    if it and (what == "grow" or what == "boost" and e[1] == "self"):
+        if not re.match(r"^when[^,]* enters", line):
+            return None                       # which one it is, is not known
+        inner = _effect_fn(e, "when ~ enters, " + line.split(", ", 1)[1], name)
+        return lambda g, s, k: inner(g, P.S(g).get("itp"), k)
     if what == "grow":
         def grow(g, s, k):
             if s is not None:
@@ -540,8 +561,19 @@ def effect_fn(e, line, name):
         elif m and not words and not m[2].strip():
             words = list(TYPES)                        # any card at all
 
+        if re.search(r"return (?:all|each) ", line):
+            many_ = 99
+        cap, weak = most_mv(line), re.search(r"with power (\d+) or less", line)
+        if cap is None:
+            return None
+        weak = int(weak[1]) if weak else 99
+        plain = "nonlegendary" in line
+        owed = bool(ITS_COST.search(line))
+
         def fits(c):
-            return c.name != name and (
+            return c.name != name and c.free_mv <= cap \
+                and (not c.is_creature or c.power <= weak) \
+                and not (plain and c.name in EV.LEGENDARY) and (
                 bool(c.types & set(words)) or "Land" in words and c.is_land
                 if words else c.is_creature)
 
@@ -557,6 +589,8 @@ def effect_fn(e, line, name):
                 else:
                     g.hand.append(c)
                     P.fire()
+                if owed:
+                    P.bleed(g, c.free_mv)
         return recur
     if what == "tutor":
         words = re.search(r"search your library for ([^.]*?cards?\b(?: with mana "
@@ -564,6 +598,23 @@ def effect_fn(e, line, name):
         wanted = SC.cards_of(words[1]) if words else None
         if wanted is None:
             return None
+        if "mana value" not in words[1] and "mana value" in line[words.end():]:
+            cap, ok = most_mv(line), wanted
+            if cap is None:
+                return None
+
+            def wanted(g, c):
+                return c.free_mv <= cap and ok(g, c)
+        frail = re.match(r"[^.]*? with (power|toughness) (\d+) or less",
+                         line[words.start():])
+        if frail:
+            also = wanted
+
+            def wanted(g, c, k=frail[1], n=int(frail[2])):
+                return getattr(c, k) <= n and also(g, c)
+        elif re.match(r"[^.,]*? (?:with|that) (?!mana value|a different|different)",
+                      line[words.start():]):
+            PART[0] = True
         many_ = re.match(r"(?:up to )?(two|three|four|five)\b", words[1])
         to = "play" if "onto the battlefield" in line else "yard" \
             if "into your graveyard" in line else "top" \
@@ -575,22 +626,37 @@ def effect_fn(e, line, name):
     if what == "answer":
         scope, fate, types, count, tough, mv = e[1:7]
         if scope == "edict":
+            m = re.search(r"sacrifices? (two|three) ", line)
+            many_, mine = number(m[1]) if m else 1, "each player" in line
+
             def edict(g, s, k):
                 for o in OPP.living(g):
-                    P.fire(int(bool(OPP.kill_pod_count(g, o, 1))))
+                    P.fire(int(bool(OPP.kill_pod_count(g, o, many_))))
+                for _ in range(many_ if mine else 0):
+                    pool = P.creatures(g)
+                    if pool:
+                        KW.die(g, min(pool, key=lambda p: (
+                            not p.is_token, p.card.free_mv, g.power_of(p))))
             return edict
         if scope not in ("one", "theirs") or not types:
             return None
+        if tough == 99 and not mv and re.search(
+                r"(?:target|each|all) [^.]*?with (?:power|toughness|mana value)"
+                r" [^.]*?(?:less|greater)", line):
+            PART[0] = True                         # a limit it cannot carry
         reach = OPP.Reach(frozenset(LETTER[t] for t in types if t in LETTER),
                           99 if scope == "theirs" else count, tough, mv,
                           fate == "destroy", scope == "one", name)
         m = re.search(r"deals? (\d+|x) damage to any (?:one )?target", line)
         if m:                         # nothing it kills: somebody's face
+            size = SC.counted(line, "ping")
+
             def burn(g, s, k):
                 if OPP.answer_pieces(g, name, reach):
                     P.fire()
                 else:
-                    P.one(g, X if m[1] == "x" else int(m[1]))
+                    P.one(g, int(m[1]) if m[1] != "x" else X if size is None
+                          else size(g, s))
             return burn
         return lambda g, s, k: P.fire(OPP.answer_pieces(g, name, reach))
     if what == "then":
@@ -698,14 +764,13 @@ def effect_fn(e, line, name):
         return again
     if what == "combat":
         def combat(g, s, k):
-            t = P.S(g)["turn"]
-            if not t.get("fought"):
-                t["combats"] = 1
-                P.fire()
+            P.fire(P.combat_more(g))
         return combat
     if what == "discard":
         def discard(g, s, k):
             had = sum(len(o.deck.hand) for o in OPP.living(g))
+            if "each player" in line:
+                AC.toss(g, min(n, len(g.hand)))
             if "each opponent" in line or "each player" in line:
                 PDK.they_discard(g, n)
             elif OPP.living(g):
@@ -714,7 +779,16 @@ def effect_fn(e, line, name):
             P.fire(had - sum(len(o.deck.hand) for o in OPP.living(g)))
         return discard
     if what == "wheel":
+        most = "greatest number" in line
+        may = "may discard" in line
+
         def wheel(g, s, k):
+            n = e[1]
+            if most:
+                n = max([len(g.hand), *(len(o.deck.hand)
+                                        for o in OPP.living(g))])
+            if may and len(g.hand) >= n:
+                return
             for c in list(g.hand):
                 P.take(g.hand, c)
                 EN.put_discarded(g, c)
@@ -778,6 +852,21 @@ def effect_fn(e, line, name):
 
 # ---- when it does it -------------------------------------------------------
 
+def most_mv(line):
+    """The mana value a "with mana value N or less" allows, 99 without one,
+    None for one that is not a number here."""
+    if "mana value" not in line or ITS_COST.search(line) and not re.search(
+            r"with (?:total )?mana value", line):
+        return 99
+    m = re.search(r"with mana value (\d+)\b(?! or)", line)
+    if m:
+        return int(m[1])
+    m = re.search(r"mana value (\d+|x) or less", line)
+    if m is None or m[1] == "x" and "where x" in line:
+        return 99 if re.search(r"mana value \d+ or greater", line) else None
+    return X if m[1] == "x" else int(m[1])
+
+
 def state_acts(rest) -> list:
     """The effects of "remove those counters, transform it and ...": what is
     done to the card itself first and last (§0z393)."""
@@ -795,7 +884,165 @@ def state_acts(rest) -> list:
     return out
 
 
+COSTX = [False]             # is there an {X} in the card's cost?
+# Said, and not played: what a line leaves out of what it is claimed to do.
+UNSAID = re.compile(
+    r"\bexchange\b|repeat (?:the following|this) process|each player loses life|"
+    r"its controller (?:gains|creates|draws|may search)|"
+    r"equal to its toughness|of the chosen type|of a (?:creature )?type|"
+    r"enters? with [^.]*counter|that shares? |up to x target|"
+    r"\botherwise,|each player creates|you lose the game|\binfect\b|"
+    r"discard a card at random|put any number of land cards|"
+    r"put that many \+1/\+1")
+# A price in the middle of an effect which nothing here takes.
+UNPAID = re.compile(
+    r"(?:^|\. |, |: |then )(?:you may )?(?:sacrifices? (?:a|an|two|three|any number of|"
+    r"all|x)(?: \w+)? lands?\b|put (?:your hand|any number of cards from your "
+    r"hand|all the cards in your hand)|exile a (?:blue|red|black|white|green) "
+    r"card)|\bbottom of [^.]* that many cards(?! plus)|"
+    r"return (?:this card|~) from your graveyard|sacrifice any number of|"
+    r"may have you draw|pay \d+ life or|\bif that player (?:has|controls)")
+MY_HAND = re.compile(r"discards? (?:your|their) hand(?:,| and| then)")
+# A wipe that spares some of them, by what the engine's own does not ask.
+SPARES = re.compile(
+    r"\bwith(?:out)?\b|\bthat\b|\bexcept|\bother than|\bnon-?(?!land)\w+|"
+    r"\bpower\b|\baren't|you control|\bcolou?rs?\b|\bchosen|\bunless|"
+    r"\b(?:tapped|untapped|attacking|token|white|blue|black|red|green|"
+    r"multicolou?red|legendary)\b")
+SWEEPS = re.compile(r"(?:destroy|exile|return|sacrifices?) (?:all|each)[^.]*|"
+                    r"(?:all|each) creatures?[^.]*? gets? -[^.]*|"
+                    r"damage to each [^.]*")
+
+
+def sweeps(text) -> bool:
+    """Is this the engine's own sweeper: every creature, of both sides?"""
+    said = [s for s in SWEEPS.findall(text) if re.search(
+        r"creature|permanent", s)]
+    if re.search(r"deals x damage", text) and not COSTX[0]:
+        return False
+    return bool(said) and not any(SPARES.search(s) for s in said) \
+        and not re.search(r"\breturn (?:those|them|the exiled|each)", text)
+
+
+# Your own loss of life (Phyrexian Arena, Read the Bones, a pinger that hits
+# "each player"): not a payment, so never refused.
+BLEEDS = re.compile(
+    r"(?:\byou|\band(?: you)?|, (?:then )?you|^) ?lose (\d+|x) life|"
+    r"deals (\d+|x) damage to (?:you\b|each player\b|each creature and each "
+    r"player\b)|each player loses (\d+|x) life|"
+    r"target player draws [^.]* and loses (\d+) life")
+HALVES = re.compile(r"you lose half your life")
+ITS_COST = re.compile(r"lose life equal to (?:its|that (?:card|creature|"
+                      r"permanent|spell)'s) mana value")
+SOONEND = re.compile(
+    r"at the beginning of the next end step[^.]*?(sacrifice|exile)|"
+    r"(sacrifice|exile) [^.]*?at the beginning of (?:the|your) next end step")
+MORE_TOKENS = re.compile(r"(?:, and |, | and )(an?|one|two|three) (?:tapped )?"
+                         r"(\d+)/(\d+)([^.,]*?)creature tokens?([^.,]*)")
+LANDS_IN = re.compile(r"search your library for up to (\w+) [^.]*?(?:land|"
+                      r"forest|plains|island|swamp|mountain)[^.]*?cards?[^.]*?"
+                      r"put (?:them|those cards)[^.]*? onto the battlefield")
+PAIDBACK = re.compile(r"you gain life equal to the life lost this way")
+UNCOUNTED = re.compile(r"\bfor each\b|\bequal to\b|\bwhere x\b")
+
+
 def effects(line, when=None, tapped=False) -> list:
+    """`_effects`, with what it costs you in life, and the parts of a list."""
+    if GIFTED in line:
+        return effects(line.replace(GIFTED, "").replace(" .", ""), when,
+                       tapped) + [("gives", 1, True)]
+    if re.search(r"shuffle (?:~|this artifact|it)\b[^.]*\binto\b", line):
+        return []                                  # gone with it: Elixir
+    if UNPAID.search(line) or when == "cast" and re.search(
+            r"\bwhenever [^.]*this turn", line):
+        return []
+    line = re.sub(r'"[^"]*"', "", line) if when == "cast" else line
+    out = _effects(line, when, tapped)
+    if when == "cast" and re.search(r"play an additional land this turn", line):
+        out.append(("drop", 1))
+    if not out or "\u2022" in line:
+        return out
+    PART[0] |= bool(UNSAID.search(line))
+    if re.search(r"sacrifices? (?:a|an|two|three) (?!(?:nontoken )?creatures?\b"
+                 r"(?! with))", line):
+        out = [e for e in out if e[:2] != ("answer", "edict")]
+    if MY_HAND.search(line) and any(e[0] == "draw" for e in out):
+        out = [("wheel",) + e[1:2] if e[0] == "draw" else e for e in out
+               if e[0] != "discard"]
+    if any(e[0] == "answer" and "exile" in e for e in out) and re.search(
+            r"exile (?:up to one |another |other |target |two |three )*creatures? "
+            r"you (?:own|control)", line):
+        out = [e for e in out if e[0] not in ("answer", "blink")]
+        out.append(("blink", 1))
+    if when not in ("act", "sac") and any(True for _ in re.finditer(
+            r"(?:^|\. |, |then )sacrifice (?:~|this \w+)(?! unless)\b", line)) \
+            and not any(e[0] == "away" for e in out):
+        out.append(("away", 1, True))
+    if any(e[0] == "answer" for e in out) and re.search(
+            r"lose life equal to (?:its|that \w+'s) mana value", line):
+        out.append(("bleed", X))
+    if any(e[0] == "token" for e in out):
+        for s in re.findall(r"creates? [^.]*", re.sub(r'"[^"]*"', "", line)):
+            for m in list(MORE_TOKENS.finditer(s)):
+                out.append(("token", number(m[1]), int(m[2]), int(m[3]),
+                            "flying" in m[4] + m[5],
+                            ((m[4].split() or ["creature"])[-1],), True))
+    m = LANDS_IN.search(line)
+    if m and not SPLIT_FETCH.search(line):
+        out = [("ramp", number(m[1])) if e[0] == "ramp" else e for e in out]
+    if PAIDBACK.search(line) and any(e[0] == "drain" for e in out):
+        out = [e for e in out if e[0] != "life"] + [("back", 1)]
+    m = re.search(r"\b(?:then|and) discards? (a|one|two|three) cards?", line)
+    if m and any(e[0] == "draw" for e in out):
+        out.append(("toss", number(m[1])))
+    out.sort(key=lambda e: e[0] != "mark" or line.find(e[2] + " counter")
+             > line.find("then "))
+    m = BLEEDS.search(line)
+    if m and not any(e[0] == "confide" for e in out):
+        out.append(("bleed", number(next(x for x in m.groups() if x))))
+    elif HALVES.search(line):
+        out.append(("bleed", "half"))
+    return out
+
+
+def effect_fn(e, line, name):
+    """`_effect_fn`, and what goes again at the end of the turn."""
+    f = _effect_fn(e, line, name)
+    if f is None:
+        return None
+    m = re.search(r"(?:^|\. |, |then )for each ([^,.]*), (?:you )?(?:create|draw|"
+                  r"put|gain|~ deals|deal|return)", line)
+    if m:
+        times = SC._noun(m[1].replace("land you control", "lands you control"))
+        if times is None:
+            PART[0] = True
+        else:
+            def f(g, s, k, one=f):
+                for _ in range(min(20, int(times(g, s)))):
+                    if g.result is None:
+                        one(g, s, k)
+    said = SC.SAYS.get(SC.WHAT.get(e[0], e[0]))
+    if said is not None and e[1:2] != (PD.AMOUNT,) \
+            and SC.counted(line, e[0]) is None \
+            and m is None and not (e[0] == "life" and PAIDBACK.search(line)):
+        for s in re.split(r"(?<=\.) ", re.sub(r'"[^"]*"', "", line)):
+            m = said.search(s)
+            if m and UNCOUNTED.search(s[m.start():]):
+                PART[0] = True                     # a guess at how many
+    m = SOONEND.search(line)
+    if m is None or e[0] not in ("twin", "recur", "raise", "from hand",
+                                 "token", "tutor"):
+        return f
+
+    def brief(g, s, k):
+        had = {id(p) for p in g.board}
+        f(g, s, k)
+        P.S(g)["turn"].setdefault("doomed", []).extend(
+            (p, m[1] or m[2]) for p in g.board if id(p) not in had)
+    return brief
+
+
+def _effects(line, when=None, tapped=False) -> list:
     m = THEN.match(line) if "\u2022" not in line else None
     if m:
         out, test = effects(m[1], when, tapped), condition(m[2], None, ON[0])
@@ -808,7 +1055,8 @@ def effects(line, when=None, tapped=False) -> list:
     if mana and (when != "turn" or "main phase" in line):
         return [("afloat", *mana)] + effects(MA.ADDS.sub("", line), None,
                                              tapped)
-    out = [e for e in PD.clause_effects(line, when=when, tapped=tapped)]
+    out = [e for e in PD.clause_effects(line, COSTX[0] and "where x" not in
+                                        line, when, tapped)]
     m = TEAM_COUNTERS.search(line)
     if m:
         out.append(("team", NUMBER[m[1]]))
@@ -957,9 +1205,12 @@ def hang(on, when, filt, act, line):
             return
         if limit is not None:
             t = P.S(g)["turn"]
-            t[id(on), when] = nth = t.get((id(on), when), 0) + 1
+            t[id(on), line] = nth = t.get((id(on), line), 0) + 1
             if nth != (1 if limit in ("once", "batch") else int(limit)):
                 return
+        if perm is not None and perm.card.is_creature:
+            P.S(g)["it"] = g.power_of(perm), perm.card.free_mv
+            P.S(g)["itp"] = perm
         act(g, src, amount)
     def add(event, f):
         on.setdefault(event, []).append(f)
@@ -976,20 +1227,21 @@ def hang(on, when, filt, act, line):
                          or "creatures you control" in line
                          or any(p is s for p in at)
                          or any(p is P.S(g)["host"] for p in at)):
-                act(g, s, 1)
+                act(g, s, sum(n for _o, n in lost))
         add("dmg", hit)
     elif when == "dies":
-        add("gone", lambda g, p, died: act(g, None, 1) if died else None)
+        add("gone", lambda g, p, died: act(g, p, 1) if died else None)
     elif when in ("death", "ydies"):
         add("left", lambda g, s, q, died: told(g, s, q.card, q)
             if died and q.card.is_creature
             and (q is not s or when == "death") else None)
-        if when == "death" and "you control" not in line:
-            add("poddeaths", lambda g, s, o, n: [
-                act(g, s, 1) for _ in range(int(n))])
+    elif when == "odies" and re.search(
+            r"(?:that creature|its)(?:'s)? controller (?:may )?(?:draw|gain|"
+            r"create)", line):
+        return False                                   # theirs, not yours
     elif when == "odies":
         add("poddeaths", lambda g, s, o, n: [
-            act(g, s, 1) for _ in range(int(n))])
+            told(g, s) for _ in range(int(n))])
     elif when == "ycast":
         add("cast", lambda g, s, c: told(g, s, c)
             if c.name != s.card.name else None)
@@ -1045,6 +1297,10 @@ POD = {"ocast": "cast", "odraw": "draw", "oenters": "enters",
 STEPS = (("beginning of combat", "combat"), ("beginning of each combat", "combat"),
          ("upkeep", "upkeep"),
          ("end step", "end"), ("main phase", "pre"), ("draw step", "upkeep"))
+
+
+EVERYONES = re.compile(r"^at the beginning of each (?:player's )?(?:upkeep|"
+                       r"end step),(?!.*\b(?:that player|this turn)\b)")
 
 
 def turn_event(line):
@@ -1273,6 +1529,8 @@ def priced(text):
     volts, spend, itself = 0, None, False
     water, proof, blight = 0, 0, 0
     for part in text.split(", "):
+        if "{x}" in part:
+            return None
         m = re.match(r"^pay (\d+) life$", part)
         s = re.match(r"^sacrifice (a|an|another|two|three)(?: other)?(?: white|"
                      r" blue| black| red| green)? (creature|"
@@ -1372,6 +1630,7 @@ def priced(text):
             EN.pay_life(g, life)
         for p in pool[:food]:
             if p.card.is_creature:
+                P.S(g)["it"] = g.power_of(p), p.card.free_mv
                 KW.die(g, p)
             else:
                 g.board.remove(p)
@@ -1435,7 +1694,9 @@ def modal(line, name, when, extra=None):
     for i, part in enumerate(parts):
         es = effects(part, when=when)
         if any(e[:2] == ("answer", "all") and "C" in e[3] for e in es):
-            return None                       # a sweeper's gate is the engine's
+            if not prices and sweeps(part):
+                return None                   # a sweeper's gate is the engine's
+            continue
         fs = [f for f in (effect_fn(e, part, name) for e in es) if f]
         if fs:
             rank = min(PD.MODES.index(e[0]) if e[0] in PD.MODES else 50
@@ -1444,13 +1705,21 @@ def modal(line, name, when, extra=None):
     if not ways:
         return None
     ways.sort(key=lambda w: w[:2])
+    chance = "at random" in line
+    fresh = "hasn't been chosen" in line
 
     def act(g, src, k):
         left = max(count, 2 if both and g.commander_cast else 0)
         done = 0
+        used = P.S(g)["turn" if "this turn" in line else "var"].setdefault(
+            (id(ways), id(src)), set()) if fresh else set()
+        pick = EN.crn_randrange(g, f"screen mode {name}", len(parts)) \
+            if chance else None
         for _rank, _i, fs, price in ways:
             if not left or g.result is not None:
                 return
+            if _i in used or pick is not None and _i != pick:
+                continue
             if price is None and done and more:
                 price = more if "escalate" in extra or done == 1 else None
             if price and not P.pays(g, price):
@@ -1461,6 +1730,7 @@ def modal(line, name, when, extra=None):
                     f(g, src, k)
             if P.Cur.fires > before:
                 left, done = left - 1, done + 1
+                used.add(_i)
     return act, len(ways), len(parts)
 
 
@@ -1532,6 +1802,10 @@ def special(line, name, on, fields, specs, given=None) -> bool:
         m = pat.match(line)
         if m:
             on.setdefault("wake", [])
+            if re.search(r"\band (?:exile|discard|return|sacrifice) [^.]*rather "
+                         r"than", line):
+                return False                       # Force of Will's blue card
+            PART[0] |= bool(re.match(r"if you control a (?!commander)", line))
             fields["extra"]["alt"] = how(m)
             if not line.startswith("if it's not"):
                 specs["alt cost"] = how(m)
@@ -1598,12 +1872,20 @@ def spell_text(lines, name, mine, on, fields) -> tuple:
     lines = [l for l in lines if not FORECAST.match(l) and l not in done]
     lines, extra = extra_costs(lines)
     whole = " ".join(lines)
-    m = BESIDES.search(whole)
+    if UNPAID.search(whole):
+        return done, left + [whole]
+    m = BESIDES.search(whole) or MAYPAY.search(whole) or NOWPAY.search(whole)
     if m:                             # 601.2f: paid as it resolves, here
-        price = next((p for p in map(priced, re.split(r",? or ", m[1]))
-                      if p is not None), None)
-        if price is None:
+        verb = re.match(r"(sacrifice|discard) an? ", m[1])
+        ways = [w if verb is None or re.match(r"sacr|disc|pay|exil|retu|remo|tap",
+                                              w) else verb[0] + re.sub(
+            r"^an? ", "", w) for w in re.split(r",? or ", m[1])]
+        prices = [p for p in map(priced, ways) if p is not None]
+        if not prices:
             return done, left + [whole]
+
+        def price(g, src):
+            return any(p(g, src) for p in prices)
         got = spell_text([(whole[:m.start()] + whole[m.end():]).strip()],
                          name, mine, on, fields)
         fs = on.pop("spell", [])
@@ -1641,7 +1923,15 @@ def spell_text(lines, name, mine, on, fields) -> tuple:
                 ["a mode of: " + whole] * (of - n))
     # "If this spell was kicked, ...": that sentence alone asks, and one whose
     # question is not read is not played.
-    parts = re.split(r"(?<=\.) ", whole)
+    if "\u2022" in whole or SPREE.match(whole):
+        if any(sweeps(p) for p in whole.split("\u2022")[1:]):
+            fields["tags"] = fields["tags"] | {"wipe"}
+            return done + [f"wipe: {whole}"], left + [f"the other modes: {whole}"]
+        return done, left + [whole]
+    # "Draw a card if ...": the question first, as the other way round.
+    parts = [re.sub(r"^((?:you )?(?:draw|gain|create|put) [^.]*?) if (?!able)"
+                    r"([^.]*)\.$", r"if \2, \1.", p)
+             for p in re.split(r"(?<=\.) ", whole)]
     asks = [p for p in parts if ASKS.match(p)]
     whole = " ".join(p for p in parts if p not in asks)
     unless = []                      # an "instead" that is true: not the rest
@@ -1662,6 +1952,9 @@ def spell_text(lines, name, mine, on, fields) -> tuple:
     for e, act in got:
         if act is None and e[:2] == ("answer", "all") and "C" in e[3]:
             # The engine's own sweeper, its gate with it (`wipe` cards).
+            if not sweeps(whole):
+                left.append(f"a wipe that spares some: {whole}")
+                continue
             fields["tags"] = fields["tags"] | {"wipe"}
             done.append(f"wipe: {whole}")
             continue
@@ -1962,6 +2255,9 @@ def read_line(line, name, on, fields, specs, given=None) -> bool:
         before = {ev: len(fs) for ev, fs in on.items()}
         if not read_line(m[1], name, on, fields, specs, given):
             return False
+        if "mana_ability" in fields and "add" in m[1]:   # Mox Opal: a source
+            del fields["mana_ability"]                   # is there or it isn't
+            return False
         for ev, fs in on.items():                      # asked before it pays
             for i in range(before.get(ev, 0), len(fs)):
                 fs[i] = lambda g, *a, f=fs[i]: f(g, *a) \
@@ -2093,7 +2389,7 @@ def read_line(line, name, on, fields, specs, given=None) -> bool:
             on.setdefault("left", []).append(went)
         elif acts:
             on.setdefault("gone", []).append(lambda g, q, _died: [
-                act(g, None, 1) for act in acts
+                act(g, q, 1) for act in acts
                 if test is True or test(g, q)])
         return bool(acts)
     m = CHANNEL.match(line)
@@ -2131,6 +2427,9 @@ def read_line(line, name, on, fields, specs, given=None) -> bool:
         on.setdefault("upkeep", []).append(lambda g, s: (
             P.draw(g, n, may=False), PDK.they_draw(g, n)))
         return True
+    if line.startswith("when"):              # what must be paid, is
+        line = re.sub(r", sacrifice (a|another) creature\. (?!if|when)",
+                      r", you may sacrifice \1 creature. if you do, ", line)
     m = MAYPAY.search(line)
     if m and line.startswith(("when", "at the beginning")):
         paid = re.sub(r"^pay (?=\{)", "", m[1])
@@ -2149,6 +2448,7 @@ def read_line(line, name, on, fields, specs, given=None) -> bool:
         return True
     m = WORN.match(line)
     if m and (m[1] or lent(m[3]) or "haste" in (m[3] or "")):
+        PART[0] |= '"' in line                    # what it says in quotes
         cost, kws = fields.pop("_equip", 0), lent(m[3])
         wearer(on, int(m[1] or 0), int(m[2] or 0), cost, kws,
                "haste" in (m[3] or ""), fields.pop("_turns", False), fields.pop("_free", False))
@@ -2178,7 +2478,10 @@ def read_line(line, name, on, fields, specs, given=None) -> bool:
             lambda g, n, k=int(m[2] or 0): n + k if k else 2 * n)
         return True
     if CLONE.match(line):
-        on.setdefault("enter", []).append(P.clone)
+        cap = re.search(r"mana value (?:less than|x or less|\d+ or less)", line)
+        cap = 99 if cap is None else sum(fields.get("cost", {}).values())
+        on.setdefault("enter", []).append(
+            lambda g, s: P.clone(g, s, cap))
         return True
     for s in ST.statics_of([line], 0):
         if s[1] == "less":
@@ -2280,6 +2583,14 @@ def read_line(line, name, on, fields, specs, given=None) -> bool:
         if price is None:
             return False
         es = effects(got[2], when="act")
+        if "\u2022" in got[2]:
+            way = modal(got[2], name, "act")
+            if way is None:
+                return False
+            PART[0] |= way[1] < way[2]
+            on.setdefault("main2", []).append(bought(price, [way[0]], given,
+                                                     limit))
+            return True
         if "sacrifice" in got[1] and all(e[1] in ("scry", "surveil", "mill")
                                          for e in es):
             return False                       # not worth a body each turn
@@ -2294,10 +2605,20 @@ def read_line(line, name, on, fields, specs, given=None) -> bool:
         return bool(acts)
     m = ROCK.match(line)
     if m:
+        if re.search(r"only if|among|unless", line):
+            return False                      # Mox Opal: not always there
+        PART[0] |= bool(re.search(r"spend this mana only|can't be spent", line))
+        if re.search(r"deals 1 damage to you", line):          # a Talisman
+            EN.PAIN_ON_COLOURED_TAP.setdefault(name, (1, frozenset(
+                c.upper() for c in re.findall(r"\{([wubrg])\}", m[1]))))
         letters = {c.upper() for c in re.findall(r"\{([wubrgc])\}", m[1])}
         either = " or " in m[1]
         n = 1 if either or not letters else len(re.findall(r"\{", m[1]))
         n = 2 if m[1].startswith("two mana") else n
+        rest = line[m.end():].strip(" .")
+        PART[0] |= bool(rest) and not re.match(
+            r"(?:~|this \w+) deals 1 damage to you$|spend this|in your "
+            r"commander's color|that a land|and you gain|you gain", rest)
         fields["mana_ability"] = (n, frozenset(letters or "WUBRG"))
         return True
     m = re.match(r"^when(?:ever)? (?:~|this creature) (exploits a creature|"
@@ -2316,7 +2637,8 @@ def read_line(line, name, on, fields, specs, given=None) -> bool:
     parts = re.split(r"(?<=\.) ", line)
     if len(parts) > 1 and '"' not in line:
         line = " ".join(parts[:1] + [p for p in parts[1:]
-                                     if not ASKS.match(p)])
+                                     if not ASKS.match(p)
+                                     and not p.startswith("when you do, if ")])
     done, test = False, given
     m = WHETHER.match(line)
     if m:
@@ -2329,6 +2651,8 @@ def read_line(line, name, on, fields, specs, given=None) -> bool:
             lambda g, s, k: act(g, s, k) if test(g, s) else None)
     own = PD.triggers_of(line)
     if "\u2022" in line:
+        if re.match(r"^as (?:~|this \w+) enters, choose", line):
+            return False
         for when, filt, rest in own or [
                 (w, "", line) for w, c in PD.when_of(line) if not c]:
             got = modal(rest, name, when)
@@ -2344,6 +2668,8 @@ def read_line(line, name, on, fields, specs, given=None) -> bool:
                     done |= hang(on, when, filt, act, line)
         if done:
             return True
+        if own or not PRICED.match(line):
+            return False
     for when, filt, rest in own or ():
         for e in effects(rest, when=when):
             act = when_true(effect_fn(e, line, name))
@@ -2369,6 +2695,12 @@ def read_line(line, name, on, fields, specs, given=None) -> bool:
                     "combat" if what == "boost" else "main2"
                 if ev is None:
                     continue
+                if EVERYONES.match(line):          # the pod's turns' too
+
+                    def act(g, s, k, act=act):
+                        for _ in range(1 + len(OPP.living(g))):
+                            if g.result is None:
+                                act(g, s, k)
                 f = activated(act, cost, tapped, limit)
                 if when == "sac":
                     if "mana_ability" in fields:     # a rock is kept
@@ -2377,7 +2709,8 @@ def read_line(line, name, on, fields, specs, given=None) -> bool:
                     def f(g, src, f=f):
                         fired = P.Cur.fires
                         f(g, src)
-                        if P.Cur.fires > fired:
+                        if P.Cur.fires > fired and any(
+                                p is src for p in g.board):
                             FX.bury(g, src)
                 on.setdefault(ev, []).append(f)
                 done = True
@@ -2404,6 +2737,9 @@ def cost_of(text) -> tuple:
     return cost, x
 
 
+GIFTED = "target opponent alone draws a card"
+
+
 def promised(lines, on) -> list:
     """A GIFT is always promised (702.174): "if the gift was promised" is true,
     an "instead" takes its sentence's place, and an opponent gets it: a card is
@@ -2421,7 +2757,9 @@ def promised(lines, on) -> list:
         if l.strip():
             out.append(l.strip())
     if card and out:
-        out[-1] += " each opponent draws a card."
+        out[-1] += " you and target opponent each draw a card."
+        out[-1] = out[-1].replace("you and target opponent each draw a card",
+                                  GIFTED)
     return out
 
 
@@ -2500,6 +2838,7 @@ def read_row(row, name) -> Proto:
     if m:
         fields.update(_equip=sum(KC.cost(m[1]).values()), _turns=True)
     on, done, left = {}, [], []
+    COSTX[0] = bool(fields["x_pips"])
     KIN[0], ON[0], BACK[0], TURNED[0] = None, on, back, False
     lines = promised(PD.lines_of(face, name), on)
     if "Legendary" in front:
@@ -2512,12 +2851,17 @@ def read_row(row, name) -> Proto:
                 (done if keyword_line(line, mine) else left).append(line)
                 continue
             PART[0] = False
-            fs = [f for f in (effect_fn(e, m[2], name) for e in effects(
-                m[2], when="etb")) if f is not None]
+            got = modal(m[2], name, "etb")
+            PART[0] |= got is not None and got[1] < got[2]
+            fs = [got[0]] if got is not None else [] if "\u2022" in m[2] \
+                else [f for f in (effect_fn(e, m[2], name) for e in effects(
+                    m[2], when="etb")) if f is not None]
             (done if fs else left).append(line)
             for k in m[1].split(", "):
                 last = max(last, ROMAN.get(k, 9))
                 acts.setdefault(ROMAN.get(k, 9), []).extend(fs)
+            if fs and PART[0]:
+                left.append("in part: " + line)
         if any(acts.values()):
             f = P.chapter(last, acts)
             on["enter"], on["pre"] = [f], [f]
@@ -2525,6 +2869,7 @@ def read_row(row, name) -> Proto:
                 a(g, s, 1) for a in acts.get(n, ()) if g.result is None]]
     elif types & {"Instant", "Sorcery"}:
         got = ritual(lines, fields)
+        PART[0] = False
         done, left = spell_text(got[2] if got else lines, name, mine, on,
                                 fields) if not got or got[2] else ([], [])
         if got:
@@ -2533,6 +2878,8 @@ def read_row(row, name) -> Proto:
                 got[1]))
             fields["cost"] = {"gen": 99}
             done = done + [got[3]]
+        if PART[0] and done:
+            left = left + ["in part: " + done[-1]]
     elif "Planeswalker" in front or "Land" in front or "Battle" in front:
         left = lines
     else:
@@ -2545,7 +2892,7 @@ def read_row(row, name) -> Proto:
                 given = P.at_level(n)
                 done.append(line)
                 continue
-            if IDLE.match(line) or line.startswith(
+            if IDLE.match(line) and "\u2022" not in line or line.startswith(
                     "if ~ would be put into a graveyard from anywhere, exile"):
                 continue
             PART[0] = False
@@ -2557,6 +2904,7 @@ def read_row(row, name) -> Proto:
     fields.pop("_equip", None)
     fields.pop("_turns", None)
     fields.pop("_free", None)
+    COSTX[0] = False
     sized = fields.pop("_sized", False)
     if not sized and not str(row.get("power", "0")).lstrip("-").isdigit():
         left.append("its power is " + str(row["power"]))

@@ -119,7 +119,7 @@ def main() -> int:
             return 0
         return real_sac(g, kind, n, tapped_first)
 
-    def worst(g, pred):
+    def worst(g, pred, source):
         pool = [c for c in g.library if pred(c) and not c.is_land]
         if pool:
             w = min(pool, key=lambda c: c.priority)

@@ -201,6 +201,8 @@ def step(g, ent, lef, up, dn, spells):
             died = (q.is_token or id(q.card) in yard
                     or q.card is getattr(g, "commander", None))
             fates.append((q, died))
+            if died and q.card.is_creature:
+                S(g)["turn"]["dead"] = S(g)["turn"].get("dead", 0) + 1
         if "left" in on:
             watchers = srcs(g) + [q for q in lef if q.card.name in faces()]
             for q, died in fates:
@@ -581,7 +583,7 @@ def confide(g, may=False):
             10, OPP.clock_floor(g))):
         c = g.library.pop()
         g.hand.append(c)
-        EN.pay_life(g, c.free_mv)
+        bleed(g, c.free_mv)
         fire()
 
 
@@ -635,11 +637,12 @@ def blink(g):
         fire()
 
 
-def copied(g, src=None, legend=False):
+def copied(g, src=None, legend=False, cap=99):
     """The creature of yours a copy is made of: the most expensive one, no
     legend unless the copy isn't one (704.5j)."""
     pool = [p for p in creatures(g) if p is not src and p.card.front is None
-            and (legend or p.card.name not in LEGENDARY)]
+            and (legend or p.card.name not in LEGENDARY)
+            and p.card.free_mv <= cap]
     return max(pool, key=lambda p: (p.card.free_mv, g.power_of(p)),
                default=None)
 
@@ -651,9 +654,26 @@ def twin(g, src=None, legend=False):
         fire()
 
 
-def clone(g, src):
+def bleed(g, n):
+    """You lose life: a loss, not a payment (119.4 does not ask)."""
+    g.your_life -= -(-g.your_life // 2) if n == "half" else n
+
+
+def combat_more(g) -> bool:
+    """An additional combat phase, once a turn: after the one still to come,
+    or now if this turn's is over."""
+    t = S(g)["turn"]
+    if t.get("fought") or t.get("combats") or not creatures(g):
+        return False
+    t["combats"] = 1
+    if "passed" in t:
+        t["passed"]()
+    return True
+
+
+def clone(g, src, cap=99):
     """It entered as a copy of your best other creature."""
-    p = copied(g, src)
+    p = copied(g, src, cap=cap)
     if p is not None:
         for i, q in enumerate(g.board):
             if q is src:
@@ -1126,7 +1146,13 @@ def install(deck):
         def f(g, *a, **k):
             r = old(g, *a, **k)
             if Cur.card is None or not S(g)["turn"].pop("combats", 0):
+                if Cur.card is not None:         # one paid for after it
+                    S(g)["turn"]["passed"] = lambda: again(g, a, k)
                 return r
+            return again(g, a, k)
+
+        def again(g, a, k):
+            r = S(g)["turn"].pop("combats", None)
             for p in creatures(g):
                 p.tapped = False
             S(g)["turn"]["fought"] = True
@@ -1160,6 +1186,10 @@ def install(deck):
 
     def cleanup(old):
         def f(g, *a, **k):
+            if Cur.card is not None:
+                for p, how in S(g)["turn"].pop("doomed", ()):
+                    if any(p is q for q in g.board):
+                        (FX.bury if how == "sacrifice" else KW.leave)(g, p)
             r = old(g, *a, **k)
             if Cur.card is not None:
                 s = S(g)
@@ -1355,6 +1385,9 @@ def install(deck):
     def pod_deaths(g, o, n):
         if old_pod is not None:
             old_pod(g, o, n)
+        if Cur.card is not None:
+            t = S(g)["turn"]
+            t["poddead"] = t.get("poddead", 0) + int(n)
         if Cur.card is not None and "poddeaths" in Cur.on:
             call(g, "poddeaths", o, n)
     if old_pod is not None:

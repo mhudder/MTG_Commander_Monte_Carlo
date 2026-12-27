@@ -3,7 +3,7 @@
 `screen_play`.
 
     python -m tests.test_screen
-    python -m tests.test_screen --mutate   # 28 mutations, exact sets
+    python -m tests.test_screen --mutate   # 31 mutations, exact sets
 
   A  with no candidate the wrapped engine plays the unwrapped game, every
      output key, in all eight decks
@@ -23,6 +23,8 @@
   t    where a search puts what it finds
   u-v  mana for one turn (`screen_mana`), and what a permanent says of the
        whole table: more counters, no countering, lands from the graveyard
+  w    what a card costs you: life, a hand, a creature; and once a turn
+  x    its limits: which creature, which wipe, until the end of the turn
   q    what is sacrificed, leaves the graveyard, is created
   o-p  the face it turns into, its size and its text
   U-Z  a card's other half, modes, energy, a dig, soulbond, a gift
@@ -772,6 +774,79 @@ def run_cases():
     check("v a legend by the first word of its name", len(
         SR.read("Loran of the Third Path").unread), 0)
 
+    # w, x: the audit of a thousand cards against their text (§0z393).
+    def cast(name, *others, yard=(), hand=()):
+        g = game("karlov", name, *others)
+        g.graveyard, g.hand = list(yard), list(hand)
+        for f in SP.Cur.on.get("spell", ()) if isinstance(
+                SP.Cur.on.get("spell", ()), (list, tuple)) else [
+                SP.Cur.on["spell"]]:
+            f(g, SP.Cur.card)
+        return g
+
+    g = game("karlov", "Phyrexian Arena")
+    life = g.your_life
+    SP.call(g, "upkeep")
+    check("w Phyrexian Arena: a card and 1 life",
+          (len(g.hand), life - g.your_life), (1, 1.0))
+    out = []
+    for name in ("Read the Bones", "Sign in Blood"):
+        g = cast(name)
+        out.append((len(g.hand), 40.0 - g.your_life))
+    check("w 2 life for two cards, said either way", out, [(2, 2.0)] * 2)
+    g = cast("Snort", hand=[body("A"), body("B"), body("C")])
+    check("w Snort: five cards for the hand, not with it",
+          (len(g.hand), len(g.graveyard)), (5, 3))
+    out = []
+    for others in ((), (body("Bear"),)):
+        g = cast("Deadly Dispute", *others)
+        out.append((len(g.hand), sum(p.card.name == "Bear" for p in g.board)))
+    check("w Deadly Dispute: an artifact OR a creature, or nothing",
+          out, [(0, 0), (2, 0)])
+    g = game("karlov", "Morbid Opportunist")
+    SP.call(g, "poddeaths", None, 3)
+    one = len(g.hand)
+    g2 = game("karlov", "Blood Artist")
+    SP.call(g2, "poddeaths", None, 3)
+    check("w three deaths: one card a turn; one drain each, not two",
+          (one, g2.your_life - 40.0), (1, 3.0))
+    check("w a price nothing here takes: not played", [
+        SR.read(n).share for n in (
+            "Entish Restoration", "Sylvan Library", "Force of Will",
+            "Mox Opal")], [0, 0, 0, 0])
+
+    g = game("karlov", "Reanimate")
+    yard = [body("Small"), EN._replace(body("Vast"), cost={"gen": 6})]
+    g = cast("Reanimate", yard=yard)
+    paid = 40.0 - g.your_life
+    g = game("karlov", "Sun Titan")
+    g.graveyard = [EN._replace(body("Vast"), cost={"gen": 6}), body("Small")]
+    SP.call(g, "attack", [g.board[0]])
+    check("x Reanimate costs the mana value; Sun Titan's limit is three",
+          (paid in (2.0, 6.0), [c.name for c in g.graveyard]),
+          (True, ["Vast"]))
+    tags = [("wipe" in SR.read(n).fields["tags"]) for n in (
+        "Damnation", "Damning Verdict", "Ghostway", "Final Showdown",
+        "Chain Reaction")]
+    check("x a wipe is one only if it spares nobody", tags,
+          [True, False, False, False, False])
+    g = game("karlov", "Kiki-Jiki, Mirror Breaker", body("Bear"))
+    SP.call(g, "main2")
+    two = sum(p.card.name == "Bear" for p in g.board)
+    g.turn_cleanup()
+    check("x Kiki-Jiki's copy is gone at the end of the turn",
+          (two, sum(p.card.name == "Bear" for p in g.board)), (2, 1))
+    g = cast("Overwhelming Stampede", body("Bear"), body("Big", 9))
+    p = SR.read("Dawn's Truce")
+    check("x a gift is theirs: no card of it is yours",
+          [d for d in p.read if d.startswith("draw")], [])
+    check("x +X/+X is counted: the greatest power",
+          [g.power_of(p) for p in g.board[1:]], [11, 18])
+    rock = [SR.read(n).fields.get("mana_ability") for n in (
+        "Talisman of Dominance", "Arcane Signet")]
+    check("x {U} or {B} is both", (rock[0], rock[1][0]),
+          ((1, frozenset("UB")), 1))
+
     mine = {c.name for c in LIST["karlov"][0]}
     rows = SC.pool("karlov", 40, 5.0, True)
     check("G a pool of forty, none in the deck, none over $5, half read",
@@ -791,14 +866,14 @@ MUTATIONS = {
                             real(rows, 1.0), {"F"}),
     "a filter lets everything by": (
         SR, "filter_fn", lambda f: (lambda g, c, perm=None: True, None),
-        {"B", "O", "a", "e", "o"}),
+        {"B", "O", "a", "e", "o", "w"}),
     "nobody pays a tax": (PE, "pays", lambda g, o, tax: False, {"E"}),
     "an opponent is not heard": (SR, "POD", {}, {"E"}),
     # (H was in this set before its first run: an ability of a STEP does not
     # go through `hang`.)
     "no event is hung": (SR, "hang", lambda *a: False, {
         "B", "E", "N", "P", "U", "V", "W", "a", "b", "d", "f", "j", "o", "r", "u",
-        "v"}),
+        "v", "w", "x"}),
     "every price in mana is free": (SP, "pays", lambda g, cost: True,
                                     {"U", "V", "d"}),
     "every creature is of the kind": (SR.SC, "is_kin", lambda *a: True,
@@ -818,6 +893,10 @@ MUTATIONS = {
                                     {"u"}),
     "a counter is a counter": (SP.MA, "counters_more", lambda t, p: lambda n: n,
                                {"v"}),
+    "life lost is free": (SP, "bleed", lambda g, n: None,
+                          {"m", "w", "x"}),
+    "every wipe takes everything": (SR, "sweeps", lambda text: True, {"x"}),
+    "no price is out of reach": (SR, "UNPAID", re.compile("^never$"), {"w"}),
     "nobody fights": (SP, "fight", lambda *a: None, {"r"}),
     "nothing is doubled": (SP, "twice", lambda *a: None, {"r"}),
     "the sun never sets": (SP, "spell_said", lambda g, who: SP.S(g)[

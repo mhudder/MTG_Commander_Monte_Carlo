@@ -32461,6 +32461,15 @@ what a permanent says of the whole table, by the engine's own rule: +1/+1 counte
 attack taxes, creatures entering tapped, creatures or lands that tap for any colour, lands from the graveyard; and a
 legend by the first word of its name. 1,314 whole, 1,922 at least half. `tests/test_screen.py` u and v.
 
+**The audit: a thousand cards read against their text by four readers**, who could change nothing; each finding
+was then confirmed here. About a hundred cards claimed whole were played too well: "you lose 2 life" was free, a
+wipe that spares some took everything, "discard your hand, then draw" kept the hand, a Kiki-Jiki copy stayed for
+good, a price in the middle of a spell was never paid, "+X/+X" was 3, a dying pod creature drained twice and
+"once each turn" was not asked of the pod's deaths. All are charged now, or the line is unread (`UNSAID`, `UNPAID`,
+`sweeps`): 1,104 whole, 1,829 at least half. **Every lead a screen gave before this is void until screened again**:
+Morbid Opportunist, Mahadi, Smuggler's Share, Descent into Avernus were among the misread. Tests w and x.
+**A count of cards read says nothing of how they are read**: it only went up until somebody read the cards.
+
 **A bug of the pod's, found by `check_games --mix`**: an opponent's removal phase walked a list of its hand made as it
 began, so a card it discarded as the first was cast was cast too, and was then two cards
 (`pod_decks.removal`; `pod_gifts`' channel likewise). `tests/test_pod_removal_mana.py` E.
