@@ -172,12 +172,24 @@ def cards_of(text):
         text = text.replace(m[0], "")
     elif " with " in text or " named " in text:
         return None
+    said = text
     text = re.sub(r"\b(?:a|an|up to|one|two|three|x|any number of|different|"
                   r"cards?|and/or|and|or|,|all|that|of them|target|you own|"
                   r"revealed this way)\b",
                   " ", text.replace(",", " "))
     alts, must = [], []
-    for w in text.split():
+    # "a Dragon creature card" is one, not any creature; "an artifact creature
+    # card" is both.
+    words = text.split()
+    for i in range(len(words) - 1, 0, -1):
+        if words[i] in ("creature", "permanent") and words[i - 1] in kinds():
+            del words[i]
+        elif words[i] == "creature" and re.search(
+                rf"\b{words[i - 1]} creature\b", said) and words[i - 1] in (
+                    "artifact", "enchantment"):
+            w = words.pop(i - 1).title()
+            must.append(lambda g, c, w=w: w in c.types)
+    for w in words:
         w = w if w not in ("instants", "creatures", "artifacts", "lands") \
             else w[:-1]
         if w in TYPES | {"instant", "sorcery"}:

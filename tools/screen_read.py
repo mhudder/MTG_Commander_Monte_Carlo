@@ -611,12 +611,17 @@ def _effect_fn(e, line, name):
         if wanted is None:
             return None
         if "mana value" not in words[1] and "mana value" in line[words.end():]:
-            cap, ok = most_mv(line), wanted
-            if cap is None:
+            ok = wanted
+            m = re.match(r" with mana value (\d+)(?: or (\d+))?(?! or)\b",
+                         line[words.end():])
+            cap = None if m else most_mv(line)
+            if not m and cap is None:
                 return None
+            just = {int(x) for x in m.groups() if x} if m else ()
 
             def wanted(g, c):
-                return c.free_mv <= cap and ok(g, c)
+                return (c.free_mv in just if just else c.free_mv <= cap) \
+                    and ok(g, c)
         frail = re.match(r"[^.]*? with (power|toughness) (\d+) or less",
                          line[words.start():])
         if frail:
@@ -905,6 +910,8 @@ UNSAID = re.compile(
     r"equal to its toughness|of the chosen type|of a (?:creature )?type|"
     r"enters? with [^.]*counter|that shares? |up to x target|"
     r"base power and toughness|\bdistribute\b|(?:that many|x) times|"
+    r"and the other into your graveyard|\bfrom the top\b|"
+    r"target opponent chooses one|"
     r"\bcloaks|\bincubates|the (?:second|third) time|"
     r"\bthat has the same|\bdouble its power|"
     r"any number of target creatures|tokens instead|pay an amount of|"

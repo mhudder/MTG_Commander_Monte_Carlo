@@ -879,6 +879,18 @@ def run_cases():
     check("y a chapter's price is paid; its creature's power is counted",
           (out, [round(o.life) for o in g.opponents]), ([0, 3], [31] * 3))
 
+    out = []
+    rocks = [EN._replace(body(f"R{n}"), types=frozenset({"Artifact"}),
+                         cost={"gen": n}) for n in (1, 2, 3, 4)]
+    for name in ("Trophy Mage", "Tribute Mage"):
+        g = game("karlov", name)
+        g.library, g.hand = list(rocks), []
+        SP.Cur.on.get("enter", lambda *a: None)(g, g.board[0])
+        out.append([c.name for c in g.hand])
+    ok = SR.SC.cards_of("a dragon creature card")
+    check("t mana value 3 is three; a Dragon creature card is a Dragon",
+          (out, ok(None, body("Bear"))), ([["R3"], ["R2"]], False))
+
     real, old = SC.play, dict(SC.W)
     SC.W["arms"] = [None] * 3
 
@@ -920,8 +932,8 @@ MUTATIONS = {
     # (H was in this set before its first run: an ability of a STEP does not
     # go through `hang`.)
     "no event is hung": (SR, "hang", lambda *a: False, {
-        "B", "E", "N", "P", "U", "V", "W", "a", "b", "d", "f", "j", "o", "r", "u",
-        "v", "w", "x", "y"}),
+        "B", "E", "N", "P", "U", "V", "W", "a", "b", "d", "f", "j", "o", "r", "t",
+        "u", "v", "w", "x", "y"}),
     "every price in mana is free": (SP, "pays", lambda g, cost: True,
                                     {"U", "V", "d"}),
     "every creature is of the kind": (SR.SC, "is_kin", lambda *a: True,
