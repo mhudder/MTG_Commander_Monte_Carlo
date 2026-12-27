@@ -53,6 +53,7 @@ from edhmc import pod_poison as PO                # §0z367; and this
 from edhmc import pod_gifts as GF                 # §0z368; and this
 from edhmc import pod_yokes as YO                 # §0z382; and this
 from edhmc import timesifter as SIFT              # §0z364; so does this
+from edhmc import keywords as KW                  # §0z393; so does this
 
 # Asked of a card's types in one question, not two (`tools.replay`): an instant
 # and the sorcery an ablation blanks it with answer it alike.
@@ -386,6 +387,8 @@ def state_based(g) -> None:
     for the next combat (§0z389). It was asked of an opponent once a turn, of
     you never: Greensleeves lived on with no land. Asked again while one dies
     (704.3): a lord's death shrinks the rest."""
+    if g.kw is not None:
+        KW.settle(g)                                             # §0z393
     for _ in range(10):
         if not [o for o in g.opponents
                 if o.alive and o.bodies and SX.shrunk(g, o)]:
@@ -397,6 +400,8 @@ def state_based(g) -> None:
             for p in small:
                 g.m["died_of_no_toughness"] += 1
                 destroy(g, p, destroys=False)
+        if g.kw is not None:
+            KW.settle(g)
 
 
 def same_body(o, k, new) -> None:
@@ -1589,6 +1594,8 @@ def hold_answer(g, card) -> bool:
     unpaid (`reserve_holds`)."""
     if spell_kills_you(g, card):
         return True                              # §0z340: not a hold, a no
+    if g.kw is not None and KW.flash_held(g, card):              # §0z393
+        return True
     if responses_on(g):
         if pure_response(g, card):
             return True
@@ -3111,6 +3118,8 @@ def destroy(g, perm, destroys=False):
         return False
     if destroys and is_hardy(g, perm):
         return False
+    if destroys and g.kw is not None and KW.regenerates(g, perm):
+        return False                                   # 701.15b, §0z393
     g.board.remove(perm)
     # FINALITY (§0z75): "If a creature with a finality counter on it would
     # die, exile it instead." An optional protocol hook -- only shilgengar
@@ -3393,7 +3402,13 @@ def countered(g, card, spell_index: int) -> bool:
         EV.tell(g, "cast", None, EV.of_yours(card))        # §0z357
         if game_over(g):
             return True
+        if g.kw is not None:                               # §0z393
+            KW.on_cast(g, card, spell_index)
+            if game_over(g):
+                return True
     if _countered(g, card, spell_index):
+        if g.kw is not None:
+            KW.cast_countered(g, card)
         return True
     answer_pod_threat(g, card)
     spell_life_loss(g, card)
@@ -3492,6 +3507,8 @@ def _countered(g, card, spell_index: int) -> bool:
     threat = counter_threat(g, card)
     if threat < g.cfg.get("counter_threshold", 4.0):
         return False
+    if g.kw is not None and KW.split_second(g, card):          # 702.61a
+        return False
 
     shielded = uncounterable(g, card)
     rolls = g.counter_rolls[min(pod_turn(g), len(g.counter_rolls) - 1)][spell_index]
@@ -3545,7 +3562,8 @@ def flying_of(g, perm) -> bool:
     # team -- Elspeth, Sun's Champion's emblem ("Creatures you control get
     # +2/+2 and have flying"). An engine that does not define it is untouched.
     granted = getattr(g, "flying_granted", None)
-    if granted is not None and granted(perm):
+    if granted is not None and granted(perm) \
+            or KW.granted(g, perm, "flying"):
         return True
     n = c.name
     if n == "Serra Ascendant":
@@ -3637,7 +3655,8 @@ def keyword_granted(g, perm, kw: str) -> bool:
     implements it. No switch (613; Stage 3.4, §0z335): the old engine read
     no grant."""
     hook = getattr(g, "keyword_granted", None)
-    return bool(hook is not None and hook(perm, kw))
+    return bool(hook is not None and hook(perm, kw)
+                or KW.granted(g, perm, kw))
 
 
 def trample_of(g, perm) -> bool:
@@ -3897,9 +3916,11 @@ def double_strike_of(g, perm) -> bool:
 
 
 _Atk = namedtuple("_Atk", "k perm power tough fly menace trample dt fs ds "
-                          "hardy value must quality guard infect toxic left",
+                          "hardy value must quality guard infect toxic left "
+                          "skulk",
                   defaults=(CO.NOTHING, CO.NOTHING,      # §0z355: what it is,
-                            False, 0, 10))               # §0z367: its poison
+                            False, 0, 10,                # §0z367: its poison
+                            False))                      # §0z393: 702.118b
 #                                       and what it has protection from
 # A blocker: `fs`, `hardy` and `dt` are YOUR blockers' first strike,
 # indestructible and deathtouch under A2 (§0z199). A pod body has first strike,
@@ -3931,6 +3952,8 @@ def attack_facts(g, perm, k, defender) -> "_Atk":
                  threat_of(g, perm),
                  bool(commander_must_block(g, perm, defender)),
                  CO.of_yours(perm.card), CO.guard_of_yours(perm))
+    if g.kw is not None:                                       # §0z393
+        facts = KW.in_combat(g, facts, defender)
     if memo is not None:
         memo[key] = facts
     return facts
@@ -4218,7 +4241,8 @@ def plan_blocks(g, life, atk, blockers, cap, free_power=0.0,
     def open_blockers(a, utility=False):
         return [b for b in blockers if id(b) not in used
                 and (not a.fly or b.reach) and (utility or not b.utility)
-                and not a.guard & b.quality]                    # 702.16f
+                and not a.guard & b.quality                     # 702.16f
+                and not (a.skulk and b.power > a.power)]
 
     # 0 -- a commander one hit from 21 (§0z67)
     for a in atk:
@@ -4544,7 +4568,8 @@ def your_blockers(g):
         if not (ask(p) if ask is not None else is_creature_now(g, p)):
             continue
         n = p.card.name
-        if p.tapped or n in CANT_BLOCK or (cant is not None and cant(p)):
+        if p.tapped or n in CANT_BLOCK or (cant is not None and cant(p)) \
+                or (g.kw is not None and KW.cant_block(g, p)):
             continue
         out.append(_Blk(p, g.power_of(p), g.toughness_of(p),
                         flying_of(g, p) or reach_of(g, p), your_utility(g, p),
@@ -5195,6 +5220,8 @@ def unblockable_ids(g) -> set:
     grant = getattr(g, "unblockable", None)
     hook = getattr(g, "cant_be_blocked", None)          # §0z389
     always = {id(p) for p in hook()} if hook is not None else set()
+    if getattr(g, "kw", None) is not None:
+        always |= KW.unblockable(g)             # a ninja, §0z393
     if grant is None:                  # nothing granted this game
         return always
     turn, ids = grant
@@ -5939,6 +5966,8 @@ def combat_damage(g, attackers: list, scale: float = 1.0,
         if dealt <= 0:
             continue
         record_hits(g, through)
+        if g.kw is not None:                    # infect, toxic (§0z393)
+            dealt = KW.poison(g, opp, through, dealt, scale)
         # Selenia's Curse (§0z74): combat damage is life loss, so it doubles
         # here too. `life_loss` is the identity for an uncursed player.
         dealt = life_loss(opp, dealt)
@@ -6070,7 +6099,8 @@ def vigilant(g, perm) -> bool:
     grant (`g.grants_vigilance(perm)`: azusa's Glacier Godmaw)."""
     from edhmc.decks._evasion import VIGILANCE
     c = perm.card
-    if c.name in VIGILANCE or getattr(c, "vigilance", False):
+    if c.name in VIGILANCE or getattr(c, "vigilance", False) \
+            or KW.granted(g, perm, "vigilance"):
         return True
     if c.name == "Voice of the Blessed":
         return perm.counters >= 4
@@ -6131,6 +6161,8 @@ def lifelink_of(g, perm) -> bool:
     One-combat grants paid after the hold-back (karlov's Wind Crystal and
     Heliod) are not seen: the pilot decides first (§0z201)."""
     hook = getattr(g, "lifelink_of", None)
+    if KW.granted(g, perm, "lifelink"):
+        return True
     if hook is not None:
         return bool(hook(perm))
     return bool(perm.card.lifelink
@@ -6207,6 +6239,9 @@ def hold_back(g, attackers) -> list:
     Off the rule, or with the pod off, it is "none". A creature kept home is
     counted (`held_back`, `hold_back_turns`). Every count the prediction
     writes is put back, so asking changes nothing."""
+    # DEFENDER (702.3b), once for every engine (§0z393).
+    attackers = [p for p in attackers
+                 if p.card.name not in _evasion.DEFENDER]
     attackers = PP.affordable(g, attackers)                      # §0z344
     if turned_away(g):                       # yours attack too, if able
         return attackers
@@ -6372,6 +6407,8 @@ def your_turn_ended(g) -> None:
 def close_round(g) -> None:
     """The end of the last turn before yours, and your untap step."""
     end_step_answers(g)
+    if g.kw is not None:
+        KW.flash_in(g)                                           # §0z393
     for o in g.opponents:              # Seedborn Muse, §0z363
         SX.untaps(g, o)
 

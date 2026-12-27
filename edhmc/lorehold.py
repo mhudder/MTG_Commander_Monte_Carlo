@@ -2851,8 +2851,7 @@ def enters_battlefield(g, card):
         OPP.become_monarch(g)
     # PINNACLE MONK (§0z83): "When this creature enters, return target
     # instant or sorcery card from your graveyard to your hand." (Scryfall,
-    # 2026-09-29.) Its prowess is still unmodelled, a floor its PARTLY
-    # reason names.
+    # 2026-09-29.) Its prowess is `keywords`' (§0z393).
     if (card.name == "Pinnacle Monk"
             and regrow_best_spell(g) is not None):
         g.m["monk_returns"] += 1
@@ -3453,7 +3452,7 @@ def _main_phase(g, reserve=0):
             # the reserve check and could spend straight through it.
             # Only the card cast is priced (§0z149). A payment spends one
             # unit per mana of its cost, so the reserve reads the cost.
-            mode = choose_mode_cost(c, reduce_cost(g, c), units)
+            mode = choose_mode_cost(c, reduce_cost(g, c), units, g=g)
             if mode is None:
                 continue
             cost, _tag = mode

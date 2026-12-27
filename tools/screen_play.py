@@ -17,20 +17,28 @@ EVENTS a handler may name (`src` is the candidate's permanent):
                             "discard" (`pod_events.tell`), or your discard,
                             `o` None
   pump(g,src,perm) -> (power, toughness)
+  grant(g,src,perm,keyword) -> bool   `keywords.LENT`'s, while it is true
+  less(g,src,card) -> generic mana less     lands(g) -> land drops more
+  exploit, face up, monstrous (g,src)   what `keywords.tell` says of itself
+  wake                      it reads `g.kw`, from the first turn on
 
 The harness is §0z387's (`diagnostics/archive/card_screen_20261226`), less the
 hooks only its hand-written cards used.
 """
-import dataclasses
 import importlib
 import sys
 from collections import Counter
 
+from edhmc import actions as AC
+from edhmc import effects as FX
 from edhmc import engine as EN
+from edhmc import keywords as KW
 from edhmc import opponents as OPP
 from edhmc import pod_events as PE
-from edhmc.engine import BaseGame, Card, Permanent
+from edhmc.decks._evasion import LEGENDARY
+from edhmc.engine import BaseGame, Permanent
 from edhmc.registry import DECKS
+from tools import card_db as DB
 
 
 # A trigger inside a trigger, this many deep, is a combo with the deck's own
@@ -192,27 +200,20 @@ def once(g, key):
 
 # ---- what a handler does to the game -------------------------------------
 
-def _lethal(g):
-    if g.result == "win" and g.m["turn_lethal"] == 99:
-        g.m["turn_lethal"] = g.turn
-
+# (`edhmc.effects`, the same for every engine; here they are counted.)
 
 def each(g, n):
     if n > 0 and g.result is None:
-        d = OPP.damage_each(g, float(n))
-        g.m["damage"] += d
+        d = FX.each(g, n)
         fire()
-        _lethal(g)
         return d
     return 0.0
 
 
 def one(g, n, target=None):
     if n > 0 and g.result is None:
-        d = OPP.damage_single(g, float(n), target=target)
-        g.m["damage"] += d
+        d = FX.one(g, n, target)
         fire()
-        _lethal(g)
         return d
     return 0.0
 
@@ -220,13 +221,7 @@ def one(g, n, target=None):
 def gain(g, n):
     if n <= 0:
         return
-    mod = importlib.import_module(type(g).__module__)
-    if type(g).__module__.endswith("karlov"):
-        mod.gain_life(g, n)
-    elif callable(getattr(g, "gain_life", None)):
-        g.gain_life(n)
-    else:
-        g.your_life += n
+    if not FX.gain(g, n):
         note_gain(g, n)
     fire()
 
@@ -237,12 +232,9 @@ def note_gain(g, n):
 
 
 def draw(g, n=1, may=True):
-    n = int(n)
-    if n <= 0 or (may and not EN.draw_is_safe(g, n)):
-        return False
-    g.draw(n)
+    n = FX.draw(g, n, may)
     fire(n)
-    return True
+    return bool(n)
 
 
 def mill(g, n):
@@ -263,62 +255,20 @@ def take(zone, card):
     return None
 
 
-def tokens(g, n, p, t, sub, artifact=False, tags=(), **flags):
-    """n creature tokens through the engine's own token path."""
-    n = int(n)
-    if n <= 0:
-        return []
-    n = min(n, 40)
-    before = {id(q) for q in g.board}
-    eng = type(g).__module__.rsplit(".", 1)[1]
-    types = frozenset({"Creature", "Artifact"} if artifact else {"Creature"})
-    if eng in ("saga", "house", "shilgengar"):
-        c = Card(name=f"{sub} token", types=types, power=p, toughness=t,
-                 tags=frozenset(tags), **flags)
-        if eng == "shilgengar":
-            for _ in range(n):
-                g.make_creature_token(c)
-        else:
-            g.tokens(c, n)
-        made = [q for q in g.board if id(q) not in before
-                and q.card.name == c.name]
-    else:
-        kw = {"artifact": True} if artifact and eng in ("tivit", "rendmaw") else {}
-        if eng == "lorehold":          # its method is a stub: "makes none"
-            importlib.import_module(type(g).__module__).make_tokens(
-                g, n, p, t, sub)
-        else:
-            g.make_tokens(n, p, t, sub, **kw)
-        made = [q for q in g.board if id(q) not in before and q.is_token
-                and q.card.name.startswith(sub)]
-        want = {k: v for k, v in flags.items()}
-        if artifact and not kw:
-            want["types"] = types
-        if want:
-            for q in made:
-                q.card = dataclasses.replace(q.card, **want)
+def tokens(g, n, p, t, sub, **flags):
+    made = FX.tokens(g, n, p, t, sub, **flags)
     fire(len(made))
     return made
 
 
 def treasures(g, n):
-    n = int(n)
-    if n <= 0:
-        return
-    eng = type(g).__module__.rsplit(".", 1)[1]
-    mod = importlib.import_module(type(g).__module__)
-    if eng == "tivit":
-        mod.make_token(g, "Treasure", n)
-    elif eng in ("saga", "house"):
-        g.tokens(mod.TREASURE, n)
-    elif eng == "rendmaw":
-        g.make_treasures(n)
-    elif eng == "azusa":                     # it keeps them as mana (§0z153)
-        g.bonus_mana += [mod.TreasureMana(frozenset("WUBRGC"))
-                         for _ in range(n)]
-    else:
-        g.treasures += n
-    fire(n)
+    fire(FX.treasures(g, n))
+
+
+def action(g, what, src, n):
+    """A keyword action, `edhmc.actions`."""
+    AC.ACTIONS[what](g, src, n)
+    fire()
 
 
 def spare(g):
@@ -343,28 +293,101 @@ def best(g, pool=None):
 
 def put(g, card, tapped=False):
     """A card from your graveyard (already taken out) onto the battlefield."""
-    eng = type(g).__module__.rsplit(".", 1)[1]
-    mod = importlib.import_module(type(g).__module__)
     fire()
-    if eng == "shilgengar":
-        perm = g.make_permanent(card, sick=True, tapped=tapped)
-        if card.is_creature:
-            g.creature_entered(perm)
-        return perm
-    if eng == "karlov":
-        mod.enter_permanent(g, card)
-    elif eng == "lorehold":
-        mod.enters_battlefield(g, card)
-    elif eng in ("saga", "house"):
-        g.enter_permanent(card)
-    elif eng == "azusa":
-        g.make_permanent(card, tapped=tapped)
-    else:
-        perm = Permanent(card=card, sick=not card.haste, base_p=card.power,
-                         base_t=card.toughness)
-        g.board.append(perm)
-        (mod.run_etb if eng == "tivit" else EN.run_etb)(g, perm)
-    return next((p for p in g.board if p.card is card), None)
+    return FX.put(g, card, tapped)
+
+
+def blink(g):
+    """Your creature with the most to say as it enters, out and back in."""
+    pool = [p for p in creatures(g) if not p.is_token
+            and p.card is not g.commander and p.card.front is None
+            and "enters" in (DB.find(p.card.name) or {"text": ""})["text"]
+            and p.card.name != Cur.name]
+    if pool:
+        p = max(pool, key=lambda p: (p.tapped or p.sick, p.card.priority))
+        KW.leave(g, p)
+        FX.put(g, p.card)
+        fire()
+
+
+def copied(g, src=None, legend=False):
+    """The creature of yours a copy is made of: the most expensive one, no
+    legend unless the copy isn't one (704.5j)."""
+    pool = [p for p in creatures(g) if p is not src and p.card.front is None
+            and (legend or p.card.name not in LEGENDARY)]
+    return max(pool, key=lambda p: (p.card.free_mv, g.power_of(p)),
+               default=None)
+
+
+def twin(g, src=None, legend=False):
+    p = copied(g, src, legend)
+    if p is not None:
+        FX.copy_token(g, p.card)
+        fire()
+
+
+def clone(g, src):
+    """It entered as a copy of your best other creature."""
+    p = copied(g, src)
+    if p is not None:
+        for i, q in enumerate(g.board):
+            if q is src:
+                g.board.pop(i)
+                break
+        FX.put(g, EN._replace(p.card, front=None))
+        fire()
+
+
+def doubled(times, plus):
+    """"That many tokens are created" times or plus: the ones too few follow
+    each batch as it is seen, and are not doubled themselves."""
+    def f(g, src, q):
+        if not q.is_token:
+            return
+        done = S(g)["var"].setdefault("doubled", set())
+        if id(q) in done:
+            return
+        t = S(g)["turn"]
+        more = times - 1
+        if plus and not t.get(id(q.card)):           # once a batch, about
+            t[id(q.card)] = True
+            more = plus
+        for _ in range(more):
+            p = Permanent(card=EN._replace(q.card), is_token=True,
+                          tapped=q.tapped, sick=q.sick, counters=q.counters)
+            done.add(id(p))
+            g.board.append(p)
+            fire()
+    return f
+
+
+def level_up(cost, n):
+    """A CLASS's "{cost}: Level n", from the mana the turn leaves."""
+    def f(g, src):
+        v = S(g)["var"]
+        if v.get((id(src), "class"), 1) == n - 1 and spare(g) >= cost \
+                and g.pay({"gen": cost}):
+            v[id(src), "class"] = n
+            fire()
+    return f
+
+
+def at_level(n):
+    return lambda g, src: S(g)["var"].get((id(src), "class"), 1) >= n
+
+
+def chapter(last, acts):
+    """A SAGA (714): its lore counter as it enters and each main phase 1; the
+    chapter's text; gone after the last."""
+    def f(g, s):
+        lore = S(g)["var"]
+        at = lore[id(s)] = lore.get(id(s), 0) + 1
+        for act in acts.get(at, ()):
+            if g.result is None:
+                act(g, s, 1)
+        if at >= last and KW.on_board(g, s):
+            FX.bury(g, s)
+    return f
 
 
 def yard(g, ok=lambda c: True):
@@ -450,6 +473,8 @@ def install(deck):
     def begin(old):
         def f(g, *a, **k):
             if Cur.card is not None:
+                if "wake" in Cur.on:
+                    KW.wake(g)
                 flush(g)
                 S(g)["turn"] = {}
                 S(g)["eot"] = {}
@@ -457,6 +482,48 @@ def install(deck):
         return f
     wrap("turn_begin", begin)
     after("turn_upkeep", "upkeep")
+
+    def drops(old):
+        def f(g):
+            n = old(g)
+            h = Cur.on.get("lands") if Cur.card is not None else None
+            return n + (h(g) if h is not None else 0) * len(srcs(g))
+        return f
+    wrap("turn_land_drops", drops)
+
+    def fights(old):
+        """An additional combat phase (one a turn), all your creatures
+        untapped for it."""
+        def f(g, *a, **k):
+            r = old(g, *a, **k)
+            if Cur.card is None or not S(g)["turn"].pop("combats", 0):
+                return r
+            for p in creatures(g):
+                p.tapped = False
+            S(g)["turn"]["fought"] = True
+            n = len(g.damage_by_turn)
+            if g.result is None:
+                r = old(g, *a, **k)
+                g.m["screen_combats"] += 1
+            for x in g.damage_by_turn[n:]:           # one turn, one number
+                g.damage_by_turn[n - 1] += x
+            del g.damage_by_turn[n:]
+            return r
+        return f
+    wrap("turn_combat", fights)
+
+    def round_(old):
+        """An extra turn comes before the pod's (500.7)."""
+        def f(g, extra=False):
+            while Cur.card is not None and g.result is None \
+                    and S(g)["var"].get("turns", 0) > 0:
+                S(g)["var"]["turns"] -= 1
+                g.m["extra_turns_taken"] += 1
+                if g.play_your_turn(True):
+                    return None
+            return old(g, extra)
+        return f
+    wrap("turn_pod", round_)
     after("turn_main1", "main", pre=("pre",))
     after("combat_begins", pre=("combat",))
     after("turn_main2", "main2")
@@ -600,6 +667,32 @@ def install(deck):
             call(g, "poddeaths", o, n)
     if old_pod is not None:
         cls.on_pod_creature_deaths = pod_deaths
+
+    if not getattr(KW, "_screened", False):
+        KW._screened = True
+        granted = KW.granted
+
+        def lent(g, perm, k):
+            if granted(g, perm, k):
+                return True
+            f = Cur.on.get("grant") if Cur.card is not None else None
+            return f is not None and any(f(g, p, perm, k) for p in fsrcs(g))
+        KW.granted = lent
+
+        def told_of(g, event, perm):
+            """What `keywords` did with the candidate."""
+            if Cur.card is None or perm.card.name != Cur.name:
+                return
+            if event == "worn":
+                S(g)["host"] = g.kw.worn[1]
+            elif event in Cur.on and g.result is None:
+                Cur.on[event](g, perm)
+        KW.HEAR.append(told_of)
+
+        def less(g, card):
+            f = Cur.on.get("less") if Cur.card is not None else None
+            return sum(f(g, p, card) for p in fsrcs(g)) if f else 0
+        KW.CHEAPER.append(less)
 
     if not getattr(PE, "_screened", False):
         PE._screened = True

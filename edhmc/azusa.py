@@ -4359,7 +4359,7 @@ class AzusaGame(BaseGame):
             # §1b: every way the card can be cast, not just the printed
             # cost. No card in this list declares one today; the point is
             # that one CAN, and check_alt_cost_coverage enforces it.
-                _m = choose_mode_cost(c, self.cost_of(c), pool)
+                _m = choose_mode_cost(c, self.cost_of(c), pool, g=self)
                 if _m is not None:
                     options.append((c, None))
                     mode_cost[id(c)] = _m[0]

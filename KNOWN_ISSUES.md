@@ -445,6 +445,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z390](#0z390) | MEASURED / COMMITTED | **The owner took sixteen of the eighteen swaps**: every package still helps on the corrected engine, +0.0070 to +0.0692 at T20. Increasing Devotion and Alela add nothing measurable. Committed on all legs |
 | [0z391](#0z391) | BUILT / OPEN | **How the decks are played, tuned**: `tools.tune` moves every card's casting priority at once; `run_fetch_fork` replays each search with each card it could have found. One place says what a search looks for (`FETCH`) |
 | [0z392](#0z392) | BUILT / OPEN | **The card database, widened**: EDHREC's published combos under all 32 colour identities, official rulings, and its theme pages; `tools.card_facts`. The screen saves as it goes, for a wide pool |
+| [0z393](#0z393) | BUILT | **Every keyword of your cards, once, for all nine engines**: 131 of them and 26 keyword actions, off a table generated from the cards' text. The screen plays them too, and reads far more texts |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -32357,3 +32358,47 @@ future use?" Beside §0z389's snapshot of cards, offline and committed:
   another's. `python -m tools.card_db CARD` prints a card's rows, rulings and popularity together.
 - **Seven of the screen's eight slots had been cut from their lists by §0z390**, so it had no slot to put
   a card in. New ones, each a row inside its bar; `test_screen` K fails when a slot leaves its list.
+
+<a id="0z393"></a>
+
+## 0z393. BUILT -- Every keyword of your cards, once, for every engine
+
+2026-12-27. The owner asked how many of the evergreen and expert keywords the shared engine plays, and
+then: "do all the keywords in one batch and add as many as you can in the next 7 hours".
+
+**What was there.** Flying, trample, lifelink, vigilance, deathtouch, menace, first and double strike,
+hexproof, indestructible, ward and protection in combat; haste, flash and defender in some engines and not
+others; every other keyword only where somebody had written it for one card in one engine.
+
+**What is there now.**
+
+- `tools/keyword_census.py` reads what each card PRINTS off the card database (`crew 3`,
+  `evoke {1}{U}`, `suspend 4--{U}`), into `decks/_keywords.py`: a grant ("creatures you control have
+  exalted"), a quoted ability and a reminder are not the card's. `tests/test_keyword_census.py`, whose E
+  fails when the file is stale.
+- `edhmc/keywords.py` plays them (`PLAYED`, each with what is left out of it), asked by the turn, the
+  battlefield, the cast and combat; a new card with a keyword needs no line in any engine. A keyword an
+  engine already played for a card stays the engine's (`BY_ENGINE`, each entry tested real).
+  `tests/test_keywords.py` has at least one check for each.
+- `edhmc/actions.py`: the keyword ACTIONS (investigate, explore, incubate, connive, amass, discover,
+  manifest, the monarch, the Ring, venture ...). `edhmc/effects.py`: a token, a Treasure, a drain, a
+  draw, each engine's own way.
+- **The screen** (`screen_read`, `screen_play`) plays the same keywords and reads kicker clauses, Sagas,
+  Classes, lent keywords, cost reduction, extra turns and combats, token doublers, clones, wipes, prices
+  in life or cards. Of the 2,102 cards best known to these commanders' players it read 724 whole and now
+  992; half or more of 1,141, now 1,456.
+
+**On our own cards** nine changed: Impulsivity's encore, Pinnacle Monk's prowess, Grim Haruspex's morph,
+Krosan Grip's split second, Avatar Roku's firebending, Avatar Kuruk's extra turn, Clown Car's crew,
+Weftstalker Ardent's warp, and Karlov's Treasures (his counter made no mana: they are Treasures now).
+A keyword is in few of these lists, so the decks barely move: 400 games each, T20, against the commit
+before: rendmaw and tivit bit-identical; won, lorehold .5425 -> .5525, karlov .6525 -> .6600, dathonlist
+.5875 -> .5900, shilgengar and azusa the same games won with other damage.
+
+**LEFT OUT**: daybound, energy, the initiative, attractions, goad of a rival's creature, phasing,
+banding, split and aftermath halves, adventures the engines do not name, mutate, and what a keyword's
+entry in `PLAYED` says. A rival's keywords are the pod's own (`pod_deck_census`).
+
+**`check_games --mix=K`**: whole games with K cards nobody wrote, others each game, looked at after every
+phase. 2,250 games of 30 found a token buried in a graveyard, a colour asked of a costless copy, and a
+subtype read off a card's back face. The last line counts what each keyword did.

@@ -43,6 +43,7 @@ from dataclasses import dataclass, field, replace as _replace
 from typing import Optional
 
 from edhmc import opponents as OPP
+from edhmc import keywords as KW
 from edhmc.decks._evasion import FOREST as _FOREST
 from edhmc.decks._evasion import LAND_RULES, LAND_TYPES, MODAL_LANDS
 from edhmc.decks._evasion import DEFENDER, INSECT_SPIDER, CREATURE_SUBTYPES
@@ -284,11 +285,12 @@ class Board(list):
     that a second Python-level call is a measurable share of the saving.
     """
 
-    __slots__ = ("names",)
+    __slots__ = ("names", "watch")
 
     def __init__(self, iterable=()):
         super().__init__(iterable)
         self.names: dict[str, int] = {}
+        self.watch = None      # who hears what enters and leaves (§0z393)
         for p in self:
             self._add(p)
 
@@ -309,10 +311,23 @@ class Board(list):
     def append(self, perm):
         super().append(perm)
         self._add(perm)
+        if perm.card.haste:
+            perm.sick = False                    # 702.10b, however it came
+        if self.watch is not None:
+            self.watch.entered(perm)
 
     def remove(self, perm):
         super().remove(perm)
         self._drop(perm)
+        if self.watch is not None:
+            self.watch.left(perm)
+
+    def recard(self, perm, card):
+        """`perm`, still here, is `card` now (a crewed Vehicle, a creature
+        turned face up): the one way to change it and keep the index."""
+        self._drop(perm)
+        perm.card = card
+        self._add(perm)
 
     def extend(self, it):
         for p in it:
@@ -321,10 +336,14 @@ class Board(list):
     def insert(self, i, perm):
         super().insert(i, perm)
         self._add(perm)
+        if self.watch is not None:
+            self.watch.entered(perm)
 
     def pop(self, i=-1):
         p = super().pop(i)
         self._drop(p)
+        if self.watch is not None:
+            self.watch.left(p)
         return p
 
     def clear(self):
@@ -1234,6 +1253,9 @@ def castable_modes(card: Card, base_cost: dict):
     mode declares a positive one. The policy takes the best AFFORDABLE mode
     rather than the first one that fits.
 
+    A keyword's ways (kicker, evoke, convoke, §0z393) are added by `_ways`,
+    when `choose_mode` is handed the game; their tag is a tuple.
+
     Ties break toward the CHEAPEST, which is what makes a hybrid pip work
     without any preference at all: {B} and {G} are both preference 0 and both
     cost one, so whichever the pool can actually pay wins.
@@ -1243,6 +1265,14 @@ def castable_modes(card: Card, base_cost: dict):
         cost, tag = entry[0], entry[1]
         pref = entry[2] if len(entry) > 2 else -1.0
         modes.append((cost, tag, pref))
+    return modes
+
+
+def _ways(card, base_cost, units, g):
+    """`castable_modes`, and the ways its keywords add (§0z393)."""
+    modes = castable_modes(card, base_cost)
+    if g is not None and g.kw is not None:
+        return KW.modes(g, card, base_cost, modes, units)
     return modes
 
 
@@ -1265,7 +1295,7 @@ def hybrid_pips(card: Card, colour: str) -> int:
     return n
 
 
-def choose_mode(card: Card, base_cost: dict, units):
+def choose_mode(card: Card, base_cost: dict, units, g=None):
     """The best affordable mode. Returns (cost, tag, pay_idx) or None.
 
     THE ONE PLACE THIS DECISION IS MADE, for all six engines. Before §0z20 it
@@ -1275,14 +1305,18 @@ def choose_mode(card: Card, base_cost: dict, units):
     error and no way to notice. `check_alt_cost_coverage` now raises on that.
     """
     best = None
-    for cost, tag, pref in castable_modes(card, base_cost):
+    for cost, tag, pref in _ways(card, base_cost, units, g):
         pay = can_pay(cost, units)
         if pay is None:
             continue
         key = mode_key(cost, pref)
         if best is None or key > best[0]:
             best = (key, cost, tag, pay)
-    return None if best is None else (best[1], best[2], best[3])
+    if best is None:
+        return None
+    if g is not None and g.kw is not None:
+        KW.chose(g, card, best[2])
+    return best[1], best[2], best[3]
 
 
 def mode_key(cost: dict, pref: float) -> tuple:
@@ -1291,19 +1325,23 @@ def mode_key(cost: dict, pref: float) -> tuple:
     return (pref, -sum(cost.values()))
 
 
-def choose_mode_cost(card: Card, base_cost: dict, units):
+def choose_mode_cost(card: Card, base_cost: dict, units, g=None):
     """`choose_mode` without the payment: (cost, tag) of the mode it would
     choose, or None (§0z147). For a caller that prices only the card it
     casts; `choose_mode` keeps pricing every mode in one pass, which is the
     cheaper shape when the payment is wanted."""
     best = None
-    for cost, tag, pref in castable_modes(card, base_cost):
+    for cost, tag, pref in _ways(card, base_cost, units, g):
         if not can_afford(cost, units):
             continue
         key = mode_key(cost, pref)
         if best is None or key > best[0]:
             best = (key, cost, tag)
-    return None if best is None else (best[1], best[2])
+    if best is None:
+        return None
+    if g is not None and g.kw is not None:
+        KW.chose(g, card, best[2])
+    return best[1], best[2]
 
 
 def lazy_pay_of(mode_cost: dict, pool, pools: Optional[dict] = None,
@@ -1589,6 +1627,8 @@ class BaseGame:
     # built and pinned FIRST and the cards come to a tested mechanism.
     monarch = False
 
+    kw = None       # the state of `edhmc.keywords`, which plays the keywords your cards print; None in a game with none (§0z393)
+
     hand, library, graveyard = map(_zone, ("hand", "library", "graveyard"))
 
     # YOUR LIFE, and the state-based action that reads it (704.5a, §0z340).
@@ -1752,6 +1792,7 @@ class BaseGame:
     extra_mana = None                 # (perm): [(colours, n)] an engine's doublers add (§0z332)
     sacrifice_response = None         # (perm, fate) -> bool: sacrifice perm to the pod's removal on the stack (stack.sacrifice_in_response, §0z345)
     response_cast = None              # (card): an instant cast in response (§0z323)
+    combat_mana = None                # (n): firebending's n {R}, gone at end of combat (keywords.attacked, §0z393)
     add_ritual_mana = None            # (n, colours): a ritual's floating mana
     land_tapped_for_mana = None       # (perm): on_mana_tap's report; queue anything it triggers, never act mid-payment (§0z135)
     gain_life = None                  # (n): this engine's lifegain event
@@ -1871,13 +1912,20 @@ class BaseGame:
         game is decided, and the pod's round does not follow)."""
         gates = self.TURN_GATES
         self.turn_begin(extra)
+        kw = self.kw is not None                 # §0z393
+        if kw:
+            KW.begin(self)
         if "begin" in gates and self.result is not None:
             return True
         for phase in self.TURN_PHASES:
             if phase == "end":
                 OPP.monarch_end_step(self)  # 725.2, before the cleanup, §0z340
+            if kw:
+                KW.phase_begins(self, phase)
             if getattr(self, "turn_" + phase)() is True:
                 return True                # the hook stopped the turn
+            if kw and self.result is None:
+                KW.phase_ends(self, phase)
             OPP.state_based(self)
             if phase == "end" and self.cfg.get("opponents", True):
                 # A6's last window: what an opponent still holds is cast in
@@ -1896,6 +1944,8 @@ class BaseGame:
         if "float" in gates and self.result is not None:
             return True
         self.turn_cleanup()
+        if kw:
+            KW.cleanup(self)
         self.after_cleanup()
         return "cleanup" in gates and self.result is not None
 
@@ -2050,10 +2100,16 @@ class BaseGame:
         if not attackers:
             self.damage_by_turn.append(0.0)
             return
+        if self.kw is not None:
+            attackers = KW.choose(self, attackers)
         attackers = self.declare_attackers(attackers)
         if attackers is None:
             return
+        if self.kw is not None:                  # 508.3, then 702.49
+            attackers = KW.swap(self, KW.attacked(self, attackers))
         dmg = self.combat_damage_step(attackers)
+        if self.kw is not None:
+            KW.hits(self, attackers)
         self.end_of_combat(attackers, dmg)
 
     def held_window_on(self) -> bool:
@@ -2559,6 +2615,7 @@ def run_game(make_game, take_turn, cfg, outputs=None, *, play_round=None,
     g.opening_hand()
     # From here the game RNG must never be touched again. §0z17.
     seal_rng(g)
+    KW.start(g)                            # §0z393
     OPP.before_your_first_turn(g)          # 103.1: who goes first, §0z362
     out_fn = outputs or finish
     snaps = Snapshots(cfg)                 # §0z93
@@ -4261,6 +4318,8 @@ def put_discarded(g, card) -> None:
     looks -- unless Necropotence is out: "Whenever you discard a card, exile
     that card from your graveyard." The trigger resolves before anything can
     use the card, so the card simply never stays."""
+    if g.kw is not None and KW.discarded(g, card):
+        return                                     # madness, §0z393
     if g.has("Necropotence"):
         g.m["necro_discard_exiled"] += 1
         return

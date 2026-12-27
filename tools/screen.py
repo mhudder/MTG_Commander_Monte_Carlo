@@ -66,6 +66,9 @@ CUT = {"house": "Black Market Connections",
 
 # ---- the pool --------------------------------------------------------------
 
+PLAIN = {"haste", "flash", "defender"}           # a body's, not a text's
+
+
 def pool(deck, size, dollars, known) -> list:
     """[Proto], best known to this commander's players first."""
     rows = [r for r in DB.for_deck(deck)
@@ -81,7 +84,8 @@ def pool(deck, size, dollars, known) -> list:
     out = []
     for r in rows:
         p = R.read(r["name"])
-        if p.share >= 0.5 and (p.on or "mana_ability" in p.fields):
+        says = {k for s in p.specs.values() for k in s} - PLAIN
+        if p.share >= 0.5 and (p.on or says or "mana_ability" in p.fields):
             out.append(p)
             if len(out) == size:
                 break
@@ -133,13 +137,15 @@ def init(deck, names):
 
 
 def play(k, seed) -> tuple:
-    """(won, damage, times its own text did something) of arm `k`."""
+    """(won, damage, times a text did something: this card's, or a keyword of
+    any card's, which `job` takes the deck's own from) of arm `k`."""
     card, on, cards = W["arms"][k]
     P.Cur.card, P.Cur.on, P.Cur.fires = card, on, 0
     P.Cur.name = card.name if card else ""
     cfg = dict(DEFAULT_CFG, turns=20)
     r = W["sim"](list(cards), W["cmd"], cfg, seed)
-    return float(r["won"]), float(r["damage"]), P.Cur.fires
+    said = sum(v for k, v in r.items() if k.startswith("kw_"))
+    return float(r["won"]), float(r["damage"]), P.Cur.fires + said
 
 
 def seen_early(seed) -> bool:
@@ -168,7 +174,8 @@ def job(seed):
         return None
     finally:
         signal.alarm(0)
-    return row
+    own = row[0][2]                    # the list's own keywords, §0z393
+    return [(w, d, max(0.0, f - own)) for w, d, f in row]
 
 
 def games(deck, names, n, seed0, jobs) -> tuple:

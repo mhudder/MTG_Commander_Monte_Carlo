@@ -45,14 +45,15 @@ Read this before changing code: what else a change touches.
    ─ pod_deck_razing.py   lands it destroys, permanents it makes you sacrifice (§0z366)
    ─ pod_deck_poison.py   infect, toxic, poison counters (§0z367)
    ─ pod_deck_gifts.py   what a removal spell gives its victim (§0z368)
+   ─ keyword_census.py    the keywords each card prints, into decks/_keywords.py (§0z393)
    ─ return_rank.py       decks/_return_rank.py from a cache (§0z277)
    ─ audit_cards.py       every card against Scryfall
    ─ card_db.py           every legal card, offline: text, price, popularity (§0z389)
    ─ card_facts.py        published combos and official rulings beside it (§0z392)
    ─ check_games.py       whole games, stopped at states no legal game has (§0z389)
    ─ screen.py            hundreds of new cards a deck, their text read by machine
-   ─ tune.py              every card's casting priority moved in every game
                           (screen_read.py) and played by hooks (screen_play.py), §0z389
+   ─ tune.py              every card's casting priority moved in every game
    ─ card_known.py        is a card already in a list, catalog, candidates batch, the
                           ledger or an engine? DERIVED (candidates.py names constants)
    ─ triage.py            can the engine SEE a card (tier 0), does its counter fire
@@ -116,6 +117,10 @@ Read this before changing code: what else a change touches.
             │   can_pay, spend, play_land, run_etb, choose_mode, engine_cfg, CRNStreams,
             │   crn_random/crn_randrange/crn_shuffle, make_rng, seal_rng
             ▼
+   edhmc/keywords.py      every keyword of YOUR cards, once for all engines, off
+                          decks/_keywords.py (§0z393); actions.py: investigate,
+                          explore ...; effects.py: a token, a life, a draw, in
+                          the engine's own way
    edhmc/pod_decks.py     each opponent's real deck: library, hand, graveyard, what it
                           casts and what its cards' text does (§0z348-§0z350); called
                           by opponents.py a step at a time

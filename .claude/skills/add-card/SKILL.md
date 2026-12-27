@@ -141,7 +141,11 @@ BLOODTHIRSTY_CONQUEROR = C("Bloodthirsty Conqueror", "Creature",
   nothing reads is a loaded gun (§0z12).
 - **Flying, indestructible and subtypes come from Scryfall**:
   `python -m tools.tag_flying --write`, in the same change (§0z29;
-  `check_docs` fails until it is run).
+  `check_docs` fails until it is run). **Its keywords** (crew, evoke, exalted,
+  morph, warp ...) come from `python -m tools.keyword_census --write`, offline
+  from the card database, and `edhmc/keywords.py` plays them in every engine
+  (§0z393): write a keyword in an engine only to override it there, and list
+  the card in `BY_ENGINE`.
 
 Add the constant to the deck's batch tuple (for `tools/candidates.py`) and to
 the `CATALOG` in `edhmc/ledger/<deck>.py` (so a `Change` can name it).

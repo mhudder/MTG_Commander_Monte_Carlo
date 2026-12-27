@@ -18,6 +18,7 @@ from" (702.11d) is the targeting alone. A wrath still kills it. Yours is
 NOT READ: Equipment and Auras falling off, and protection a card only grants.
 """
 from functools import lru_cache
+from itertools import combinations
 
 import edhmc.pod_statics as SX
 
@@ -158,6 +159,10 @@ def quality(colours, types) -> frozenset:
     if n:
         out.add("multicolored" if n > 1 else "monocolored")
     out |= {word for letter, word in KINDS.items() if letter in types}
+    if "A" not in types:          # 702.13b, 702.36b: fear is "unlike B"
+        out |= {"unlike " + s for k in range(6)
+                for s in map("".join, combinations(LETTERS, k))
+                if not any(c in out for c in s)}
     return frozenset(out | {"everything"})
 
 

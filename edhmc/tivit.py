@@ -1874,7 +1874,7 @@ def main_phase(g):
                     xs[id(c)] = x
                 continue
             _m = choose_mode_cost(c, OPP.wipe_mode_cost(
-                g, c, reduce_cost(g, c), pool), pool)
+                g, c, reduce_cost(g, c), pool), pool, g=g)
             if _m is not None:
                 options.append((c, None, _m[0]))
                 mode_cost[id(c)] = _m[0]

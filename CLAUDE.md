@@ -37,14 +37,14 @@ time (the engine modules are ~200 KB; don't `sed -n` through them):
 | `docs/archive/CLAUDE_2026-10-10.md` | this file before it was condensed, every finding with its full prose. |
 
 **Section ids are load-bearing**: code and docs cite them, and `check_docs`
-verifies every citation resolves. Reorganise `KNOWN_ISSUES.md` around its ids;
-**never renumber them.** The same goes for `docs/QUEUE.md`'s item numbers.
+verifies every citation resolves. **Never renumber them.** The same goes for `docs/QUEUE.md`'s item numbers.
 
 ---
 
 ## Layout
 
-    edhmc/          the simulator: engine.py (shared primitives), rendmaw,
+    edhmc/          the simulator: engine.py (shared primitives), keywords,
+                    actions, effects (§0z393), rendmaw,
                     lorehold, karlov, tivit, shilgengar, azusa, trostani,
                     saga (the Saga engine; its two simulator lists
                     are DRAFTS, §0z286) and sagas (CR 714), house
@@ -100,7 +100,8 @@ checks and asserts an EXACT set of failures, so a dead check is loud.
 
 Generated files, regenerated with `--write`: `tools.status` (STATUS.md, COMMANDS.md, RESULTS.md),
 `tools.knobs` (KNOBS.md), `tools.cache_manifest` (ABLATION_CACHES.md),
-`tools.tag_flying` (`decks/_evasion.py`), `tools.removal_census`
+`tools.tag_flying` (`decks/_evasion.py`), `tools.keyword_census`
+(`decks/_keywords.py`), `tools.removal_census`
 (`decks/_removal.py`), `tools.pod_body_census` (`decks/_pod_bodies.py`),
 `tools.pod_permanent_census` (`decks/_pod_permanents.py`),
 `tools.pod_deck_census` (`decks/_pod_decks.py`),
@@ -132,9 +133,7 @@ python -m tools.cache_manifest --verified <deck> "what you ran and what it showe
   `§`, so it cannot come back by accident. **Switches are for choices, not
   rules**: a deck-specific behaviour, or a pilot's policy that may be tuned
   later. The one other departure allowed is a stated abstraction (the
-  pod's boards as bodies, §0z140), written down with what it leaves out
-  (§0z329: azusa tapped attackers after combat damage and paid landfall
-  costs with them). A rule kept only by a policy's
+  pod's boards as bodies, §0z140), written down with what it leaves out (§0z329). A rule kept only by a policy's
   floor is not written: write it (§0z340, paying life, 119.4).
 
 - **`python -m tools.validate` prints exactly `+0.00` on every metric of every
@@ -195,8 +194,7 @@ Each was expensive to learn. The `§` has the evidence; `docs/archive/CLAUDE_202
   `BLANK_PRIORITY=dead` restores the old blank.
 - **Life decides games**, since pod v3. **A life-loss drawback is a real cost
   and must be charged**; an uncharged one makes its card's number a CEILING
-  (§0i, §0z7, §0z13). HISTORY sections dated before pod v3 that call life
-  irrelevant are superseded.
+  (§0i, §0z7, §0z13). HISTORY from before pod v3 is superseded on this.
 - **A life floor is a margin over what the pod takes before the life comes
   back** (§0z161, §0z163): the next visible swing (`opponents.clock_floor`)
   in a deck that gains life, the rest of the game in one that does not. And
@@ -294,6 +292,8 @@ Each was expensive to learn. The `§` has the evidence; `docs/archive/CLAUDE_202
 - **Check a card is legal in Commander before measuring it** (§0z283): an
   Arena-only card was measured and recommended. Legality is Scryfall data,
   generated (`audit_cards --write-legality`); the ledger rejects what it bars.
+- **A keyword is data, played once** (§0z393): `edhmc/keywords.py` plays what
+  `decks/_keywords.py` says a card prints. Never write one in an engine.
 - **`script=` is not the implementation surface** (§0z25). Behaviour attaches
   BY NAME at least as often. Before calling a card unimplemented, grep the
   engine for its NAME (`tools.where --card NAME --all`).
@@ -328,7 +328,7 @@ Each was expensive to learn. The `§` has the evidence; `docs/archive/CLAUDE_202
 - **Mid-game randomness is ADDRESSED, not ordered** (§0z17). After the opening
   hand `g.rng` is never touched. Anything that rolls or shuffles mid-game calls
   `crn_random` / `crn_randrange` / `crn_shuffle`, and `test_crn_streams`
-  catches you if not. That fix shipped as correctness, not precision.
+  catches you if not.
 
 - **Scryfall's `keywords` names a keyword the card only GAINS** -- on a
   roll, until end of turn (§0z325). Strip it before tagging
@@ -401,8 +401,7 @@ Each was expensive to learn. The `§` has the evidence; `docs/archive/CLAUDE_202
   module and certifies nothing there. **Never clear a staging-induced SUSPECT
   with `--verified`.**
 - **A SUSPECT cache is unproven, not condemned**, and proving it takes seconds
-  (the recipe under Layout). Only a deck whose baseline moved is rebuilt. The
-  old "delete it" rule cost hours and moved nothing (§0z23). **When you write a
+  (the recipe under Layout). Only a deck whose baseline moved is rebuilt. (§0z23) **When you write a
   check, cost its remedy.**
 - **BIT-IDENTICAL at 400 seeds is evidence about 400 games** (§0z126). A shared
   number that moves one game in 2,000 (the removal census, which counts every
@@ -434,8 +433,7 @@ Each was expensive to learn. The `§` has the evidence; `docs/archive/CLAUDE_202
   the logic and checks are `edhmc/pending.py`) **and check legality before committing.**
 - **Comprehensive rules are in the repo**: `docs/MagicCompRules_20260807.txt`
   (grep `^305.7`; the `.docx` is authoritative), with `docs/COMP_RULES.md` for
-  provenance and the rules that bear on open issues. A rule number is evidence
-  about the game, not about this engine.
+  provenance and the rules that bear on open issues.
 - **Scryfall (`api.scryfall.com`) is the source of truth for cards**, and the
   only external host the simulator's tools contact, but for EDHREC (one
   list-building diagnostic, §0z289; the pod censuses' `--fetch`, §0z342). In a cloud session the environment's
@@ -453,6 +451,7 @@ protocol):
 ```bash
 python -m tools.knobs --write           # if you touched a cfg.get
 python -m tools.tag_flying --write      # if you added a card (needs Scryfall)
+python -m tools.keyword_census --write  # likewise
 python -m tools.cache_manifest --write  # if you touched a cache or an engine
 python -m tools.status --write          # always
 python -m tools.check_docs              # must pass

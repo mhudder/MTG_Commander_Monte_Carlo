@@ -1059,7 +1059,7 @@ class TrostaniGame(BaseGame):
                     continue
                 if not self.worth_casting(c):
                     continue
-                _m = choose_mode(c, c.cost, units)
+                _m = choose_mode(c, c.cost, units, g=self)
                 if _m is None:
                     continue
                 options.append((c, _m[2]))

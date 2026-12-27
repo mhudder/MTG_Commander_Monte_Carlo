@@ -309,8 +309,8 @@ KRAKEN = tok("Kraken token", 8, 8, hexproof=True)   # §0z340: a token can be ai
 # The Elder Dragon War III (§0z319): "a 4/4 red Dragon creature token with
 # flying".
 WAR_DRAGON = tok("Dragon token (Elder Dragon War)", 4, 4, flying=True)
-ROKU_DRAGON = tok("Dragon token (Roku)", 4, 4, flying=True)  # its firebending
-                                                             # is blind
+ROKU_DRAGON = tok("Dragon token (Roku)", 4, 4, flying=True)  # firebending 4:
+                                                             # `combat_mana`
 
 # Back faces of the flip Sagas ("Exile this Saga, then return it to the
 # battlefield transformed"). Not deck-module constants: `audit_cards`
@@ -334,7 +334,7 @@ KIKI = Card(name="Reflection of Kiki-Jiki",
             types=frozenset({"Enchantment", "Creature"}), power=2,
             toughness=2)
 # "Whenever you cast a spell, create a 1/1 colorless Spirit" (`on_cast`);
-# its waterbend extra turn is not modelled.
+# its waterbend extra turn is `kuruk_waterbend`'s.
 KURUK = Card(name="Avatar Kuruk", types=frozenset({"Creature"}), power=4,
              toughness=3, tags=frozenset({"legendary"}))
 ETCHING = Card(name="Etching of Kumano",
@@ -501,6 +501,8 @@ class SagaGame(BaseGame):
         # The Dathon list (§0z287).
         self.floating: list = []                    # "Add {R}": this phase only
         self.hasty: set = set()                     # copies "with haste"
+        self.exhausted: set = set()                 # "only once" (§0z393)
+        self.turns_waterbent = 0                    # Avatar Kuruk's
         self.sac_at_end: list = []                  # Kiki-Jiki's copies
         self.reflections: set = set()               # The Apprentice's Folly
         self.mutants: set = set()                   # Vault 87
@@ -1747,7 +1749,7 @@ class SagaGame(BaseGame):
                     or not self.wipe_ok(c) or not self.cast_safe(c)
                     or OPP.hold_answer(self, c)):
                 continue
-            m = choose_mode(c, self.cost_of(c), units)
+            m = choose_mode(c, self.cost_of(c), units, g=self)
             if m is not None:
                 options.append((c, m[0]))
         options.sort(key=lambda it: cast_rank(self, it[0]), reverse=True)
@@ -2213,7 +2215,7 @@ class SagaGame(BaseGame):
                     continue
                 if OPP.hold_answer(self, c):
                     continue
-                m = choose_mode(c, self.cost_of(c), units)
+                m = choose_mode(c, self.cost_of(c), units, g=self)
                 if m is None:
                     continue
                 options.append((c, m[2]))
@@ -2436,6 +2438,52 @@ class SagaGame(BaseGame):
                 return
             self.tokens(ROKU_DRAGON, 1)
             self.m["roku_dragons"] += 1
+
+    def combat_mana(self, n):
+        """FIREBENDING (§0z393): "add {R}{R}{R}{R}. This mana lasts until end
+        of combat." The one thing to spend it on here is Avatar Roku's own
+        {8}, the lands paying the rest."""
+        while n > 0 and self.count(ROKU.name) and self.result is None:
+            cost = self.creature_ability_cost({"gen": 8})["gen"]
+            if not self.pay({"gen": max(0, cost - n)}):
+                return
+            n -= cost
+            self.tokens(ROKU_DRAGON, 1)
+            self.m["roku_dragons"] += 1
+            self.m["firebent_dragons"] += 1
+
+    def kuruk_waterbend(self):
+        """AVATAR KURUK (§0z393): "Exhaust -- Waterbend {20}: Take an extra
+        turn after this one." Each untapped artifact and creature may be
+        tapped for {1} of it, once per object. After combat, so whatever stays
+        home helps, and the extra turn untaps it all."""
+        for p in [p for p in self.board if p.card.name == KURUK.name]:
+            if id(p) in self.exhausted or self.result is not None:
+                continue
+            cost = self.creature_ability_cost({"gen": 20})["gen"]
+            units = self.available_mana()
+            mana = {id(o) for o in units.owners if o is not None}
+            help_ = [q for q in self.board if not q.tapped
+                     and id(q) not in mana
+                     and ("Artifact" in q.card.types or q.card.is_creature)
+                     ][:cost]
+            if len(units) + len(help_) < cost \
+                    or not self.pay({"gen": cost - len(help_)}):
+                continue
+            for q in help_:
+                q.tapped = True
+            self.exhausted.add(id(p))
+            self.turns_waterbent += 1
+            self.m["kuruk_extra_turns"] += 1
+
+    def turn_pod(self, extra=False):
+        """An extra turn of yours comes before the pod's (500.7)."""
+        while self.turns_waterbent and self.result is None:
+            self.turns_waterbent -= 1
+            self.m["extra_turns_taken"] += 1
+            if self.play_your_turn(True):
+                return
+        super().turn_pod(extra)
 
     def rift_step(self):
         """CYCLONIC RIFT, overloaded ({6}{U}): "Return each nonland permanent
@@ -2795,6 +2843,7 @@ class SagaGame(BaseGame):
             self.take(self.graveyard, card)
             self.library.append(card)
             self.m["hall_returns"] += 1
+        self.kuruk_waterbend()
         self.roku_dragons()
         self.crack_clues()
         for p in [p for p in self.board if p.card is FOOD and not p.tapped]:

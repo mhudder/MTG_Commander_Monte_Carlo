@@ -124,7 +124,6 @@ class KarlovGame(BaseGame):
         self.beast_active = False
         self.stampede_bonus = 0
         self.creature_died_this_turn = False
-        self.treasures = 0
         self.energy = 0                      # Guide of Souls
         self.life_gained_this_turn = 0.0     # Enlightened Confidant
         self.reservoir_shots = 0             # asked for and not yet fired
@@ -2136,12 +2135,12 @@ def main_phase(g):
                     xs[id(c)] = x
                 continue
             mode = choose_mode_cost(c, OPP.wipe_mode_cost(
-                g, c, reduce_cost(g, c), units), units)
+                g, c, reduce_cost(g, c), units), units, g=g)
             if mode is not None:
                 options.append((c, None))
                 mode_cost[id(c)] = mode[0]
         for c in lurrus_pool(g):
-            mode = choose_mode_cost(c, reduce_cost(g, c), units)
+            mode = choose_mode_cost(c, reduce_cost(g, c), units, g=g)
             if mode is not None:
                 options.append((c, None))
                 mode_cost[id(c)] = mode[0]

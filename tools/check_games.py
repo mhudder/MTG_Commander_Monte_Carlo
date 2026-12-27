@@ -4,6 +4,7 @@
     python -m tools.check_games 2000                  # every active deck
     python -m tools.check_games 2000 azusa --seed0=N -j 4
     python -m tools.check_games 2000 --gone           # where your cards went
+    python -m tools.check_games 400 --mix=15          # cards in no list
 
 A test holds a mechanism somebody thought of. This holds what must be true of
 ANY game, whoever wrote the card: it plays each deck's staged list
@@ -35,6 +36,12 @@ AN OPPONENT'S
 THE GAME
   runaway     a game that takes longer than `--slow` seconds (20)
   crash       a game that raises
+
+--mix=K (§0z393) puts K cards of the whole database in place of as many nonland
+cards, other ones each game and none that a list has, their keywords played by
+`edhmc.keywords` and one of them by its whole text (`tools.screen_read`): the
+rules every deck shares, on cards nobody wrote them for. It ends with how often
+each keyword did something, so a silent one shows.
 
 WHAT IT CANNOT SEE. A rule that was never written breaks nothing here: an
 effect that does too little is a legal game. Nor does it check mana: what was
@@ -105,6 +112,7 @@ def legend(g, mine):
 
 
 def numbers(g, mine):
+    from edhmc.decks._keywords import KEYWORDS
     bad = [("your_life", g.your_life, -math.inf)]
     for k in ("treasures", "blood", "energy", "karlov_counters", "float_mana",
               "commander_tax", "land_drops", "land_drops_used", "extra_turns",
@@ -122,7 +130,8 @@ def numbers(g, mine):
     bad += [(f"counter {k}", v, 0) for k, v in g.m.items()
             if isinstance(v, (int, float)) and k not in SIGNED]
     for p in g.board:
-        if p.counters < 0 and p.card.name not in SHRINKS:
+        if p.counters < 0 and p.card.name not in SHRINKS \
+                and "persist" not in KEYWORDS.get(p.card.name, ()):
             bad.append((f"counters on {p.card.name}", p.counters, 0))
     for k, v, low in bad:
         if v != v or v in (math.inf, -math.inf) or v < low - 1e-9:
@@ -319,14 +328,43 @@ def subclasses(cls):
 _D = {}
 
 
-def _init(slow, cfg):
+def _init(slow, cfg, mix=0):
     from edhmc.registry import DECKS                               # noqa: F401
     install()
-    _D["slow"], _D["cfg"] = slow, cfg
+    _D.update(slow=slow, cfg=cfg, mix=mix, fired=Counter())
 
     def late(*a):
         raise Slow()
     signal.signal(signal.SIGALRM, late)
+
+
+def mixed(deck, cards, seed, k):
+    """`cards` with `k` nonland ones swapped for cards of the database, the
+    first of them played by its handlers (`screen_play.Cur`)."""
+    import random
+    from tools import card_db as DB
+    from tools import screen_play as P
+    from tools import screen_read as R
+    if deck not in _D.setdefault("pool", {}):
+        P.install(deck)
+        rows = [r for r in DB.for_deck(deck) if not {
+            "Land", "Planeswalker", "Battle", "Conspiracy"} & set(
+                r["type"].split(" // ")[0].split("\u2014")[0].split())]
+        kw = [r for r in rows if any(R.KC.specs(r).values())]
+        _D["pool"][deck] = rows, kw
+    rows, kw = _D["pool"][deck]
+    rng = random.Random(f"{deck} {seed}")
+    want = [rng.choice(kw if j % 2 else rows)["name"] for j in range(k)]
+    out, at = list(cards), [i for i, c in enumerate(cards) if not c.is_land]
+    prios = [c.priority for c in cards if not c.is_land]
+    P.Cur.card = None
+    for name, i in zip(dict.fromkeys(want), rng.sample(at, k)):
+        p = R.read(name)
+        out[i] = p.card(rng.choice(prios))
+        if P.Cur.card is None:
+            P.Cur.card, P.Cur.on = out[i], p.handlers()
+            P.Cur.name, P.Cur.fires = name, 0
+    return out
 
 
 def play_seeds(job):
@@ -338,13 +376,17 @@ def play_seeds(job):
     cards, cmd = build_pending(deck)
     cfg = dict(DEFAULT_CFG, turns=20, **_D["cfg"])
     out, gone, longest = {}, Counter(), 0.0
+    _D["fired"] = Counter()
     for s in range(lo, hi):
         W.begin(s)
         W.found, W.gone = {}, Counter()
         t = time.perf_counter()
         signal.setitimer(signal.ITIMER_REAL, _D["slow"])
         try:
-            DECKS[deck].sim(list(cards), cmd, cfg, s)
+            r = DECKS[deck].sim(mixed(deck, cards, s, _D["mix"])
+                                if _D["mix"] else list(cards), cmd, cfg, s)
+            _D["fired"].update({k: v for k, v in r.items()
+                                if k.startswith("kw_") and v})
         except Slow:
             W.found[("runaway", f"past {_D['slow']} seconds")] = (s, "")
         except Exception as e:                                # noqa: BLE001
@@ -358,16 +400,16 @@ def play_seeds(job):
             row = out.setdefault(k, [0, seed, where])
             row[0] += 1
         gone.update(W.gone)
-    return deck, out, gone, longest
+    return deck, out, gone, longest, _D["fired"]
 
 
-def run(n, decks, seed0=SEED0, jobs=4, slow=20.0, cfg=None):
+def run(n, decks, seed0=SEED0, jobs=4, slow=20.0, cfg=None, mix=0):
     tasks = [(d, lo, min(lo + CHUNK, seed0 + n))
              for lo in range(seed0, seed0 + n, CHUNK) for d in decks]
     found, gone, longest = defaultdict(dict), defaultdict(Counter), {}
-    done = 0
-    with Pool(jobs, _init, (slow, cfg or {})) as p:
-        for d, out, left, t in p.imap_unordered(play_seeds, tasks):
+    done, fired = 0, Counter()
+    with Pool(jobs, _init, (slow, cfg or {}, mix)) as p:
+        for d, out, left, t, kw in p.imap_unordered(play_seeds, tasks):
             done += 1
             for k, (m, seed, where) in out.items():
                 row = found[d].setdefault(k, [0, seed, where])
@@ -376,8 +418,10 @@ def run(n, decks, seed0=SEED0, jobs=4, slow=20.0, cfg=None):
                     row[1:] = [seed, where]
             gone[d].update(left)
             longest[d] = max(longest.get(d, 0), t)
+            fired.update(kw)
     if done != len(tasks):
         raise SystemExit(f"{len(tasks) - done} chunks never came back")
+    longest["fired"] = fired
     return found, gone, longest
 
 
@@ -394,10 +438,11 @@ def main(argv=None) -> int:
     p.add_argument("--seed0", type=int, default=SEED0)
     p.add_argument("--slow", type=float, default=20.0)
     p.add_argument("--gone", action="store_true")
+    p.add_argument("--mix", type=int, default=0)
     p.add_argument("-j", type=int, default=4)
     a = p.parse_args(argv)
     decks = a.decks or active()
-    found, gone, longest = run(a.n, decks, a.seed0, a.j, a.slow)
+    found, gone, longest = run(a.n, decks, a.seed0, a.j, a.slow, mix=a.mix)
     total = 0
     print(f"{a.n:,} games a deck, seeds {a.seed0}.., T20")
     for d in decks:
@@ -410,6 +455,9 @@ def main(argv=None) -> int:
         if a.gone:
             for (name, z, where), m in gone[d].most_common():
                 print(f"  gone  {name:<40} from {z:<12} in {where:<16} {m}")
+    if a.mix:
+        print("\nwhat the keywords did: " + ", ".join(
+            f"{k[3:]} {v:.0f}" for k, v in longest["fired"].most_common()))
     print(f"\n{total} finding(s)")
     return 1 if total else 0
 

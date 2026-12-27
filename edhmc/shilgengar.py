@@ -1765,7 +1765,7 @@ class ShilgengarGame(BaseGame):
                 # Only the card cast is priced (§0z149).
                 _m = choose_mode_cost(c, OPP.wipe_mode_cost(
                     self, c, self.giada_cost(c, self.herald_cost(c)), pool),
-                    pool)
+                    pool, g=self)
                 # THE RESERVE COUNTS THE WHOLE POOL, Treasures included: what
                 # it exists to protect is the three mana the ultimate needs
                 # after combat, and a Treasure pays that as well as a land
@@ -1819,7 +1819,7 @@ class ShilgengarGame(BaseGame):
                 self.draw(2)
 
         # Priest of Fell Rites: {T}, pay 3 life, sac itself, sorcery-speed
-        # reanimate. Unearth is not modelled (a one-shot value line; scope).
+        # reanimate. Unearth is `priest_unearth`.
         if self.count("Priest of Fell Rites") and self.your_life > 10:
             pool = self.yard_creatures()
             priest = next((p for p in self.board

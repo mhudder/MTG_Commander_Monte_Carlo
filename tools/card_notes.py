@@ -1245,9 +1245,9 @@ PARTLY_MODELLED = {
     "lorehold": {
         "Impulsivity":
             "PARTLY: the 7/5 and its free recast are modelled (candidate, "
-            "§0z388); encore ({7}{R}{R} from the graveyard: a hasty copy for "
-            "each opponent) and an instant or sorcery in an OPPONENT'S "
-            "graveyard are not. A floor.",
+            "§0z388), and encore ({7}{R}{R} from the graveyard: a hasty copy "
+            "for each opponent, §0z393); an instant or sorcery in an "
+            "OPPONENT'S graveyard is not. A floor.",
         "Smothering Tithe":
             "MODELLED (§0z246, item 52): each opponent's draw step -- every "
             "turn, its first included (103.8c) -- and whether it pays the "
@@ -1346,7 +1346,7 @@ PARTLY_MODELLED = {
             "sorcery card from your graveyard to your hand' (the largest, "
             "Volcanic Vision's pick, `regrow_best_spell`), and the back face, "
             "Mystic Peak (enters tapped; the pay-3-life untapped option is "
-            "not taken). NOT: prowess. A floor.",
+            "not taken, a floor), and prowess (§0z393).",
     },
     "shilgengar": {
         "Smothering Tithe":
@@ -1625,7 +1625,7 @@ PARTLY_MODELLED["dathon"].update({
     "The Legend of Kuruk":
         "PARTLY: the chapters, Avatar Kuruk's Spirit per spell and that "
         "Spirits block and are blocked by Spirits alone (§0z389) are "
-        "modelled; the waterbend extra turn is not.",
+        "modelled, and the waterbend extra turn (§0z393).",
     "Korvold and the Noble Thief":
         "PARTLY: the Treasures are modelled; III plays an OPPONENT's cards "
         "(§4).",
@@ -1698,8 +1698,8 @@ PARTLY_MODELLED["dathonlist"].update({
         "not, and an earthbent land never blocks the pod.",
     "The Legend of Roku":
         "PARTLY: I's three playable cards, II's mana and Avatar Roku's {8} "
-        "Dragons are modelled; firebending's combat mana is not (nothing is "
-        "cast in combat here).",
+        "Dragons are modelled, and firebending's combat mana for them "
+        "(§0z393); it casts no instant.",
     "Kiora Bests the Sea God": _SAGA_ROUTE + " I's 8/8 (a token: never "
         "the pod's target) and II's stun of one opponent's bodies (§0z291) "
         "are modelled, and the permanent III gains (§0z389); the tapped "
@@ -1819,7 +1819,7 @@ PARTLY_MODELLED["house"] = {
         "attacking or burning him -- a ceiling.",
     "Clown Car":
         "MODELLED: X d6 for every land and rock left (`x_min` 2), a Clown "
-        "Robot per odd, a counter per even. NOT: crewing it -- a floor.",
+        "Robot per odd, a counter per even, crewed by 2 (§0z393).",
     "Danse Macabre":
         "MODELLED: your smallest nontoken creature and each opponent's "
         "sacrificed, the roll, and the dearest of them back on your side, "
@@ -1835,7 +1835,7 @@ PARTLY_MODELLED["house"] = {
         "creatures -- a floor.",
     "Weftstalker Ardent":
         "MODELLED: 1 damage to each opponent as another creature or artifact "
-        "of yours enters. NOT: warp {R}, the early one-turn cast -- a floor.",
+        "of yours enters, and warp {R}, the early one-turn cast (§0z393).",
     "Professional Face-Breaker":
         "MODELLED: menace body, a Treasure for each player your creatures "
         "damage, and 'sacrifice a Treasure: exile the top card, play it this "

@@ -20,6 +20,7 @@ from __future__ import annotations
 
 from edhmc.decks._evasion import DEFENDER
 from edhmc.decks._evasion import FLYING_TOKENS
+from edhmc.decks._keywords import KEYWORDS
 from edhmc import opponents as OPP
 from edhmc import pod_yokes as YO
 from typing import Optional
@@ -1430,7 +1431,8 @@ def main_phase(g: Game, precombat: bool = False):
             # it being a noncreature enchantment for four turns.
             # Only the card cast is priced (§0z149): the option carries None
             # and `pay_of` builds the payment of the one picked.
-            mode = EN.choose_mode_cost(c, cost_after_reduction(g, c), units)
+            mode = EN.choose_mode_cost(c, cost_after_reduction(g, c), units,
+                                       g=g)
             if mode is not None:
                 _cost, tag = mode
                 options.append((c, None, tag))
@@ -1752,6 +1754,10 @@ def creature_colours(perm):
     if card.name.startswith("Stolen "):
         return ""                 # what you stole (`pod_theft`): not kept
     if perm.is_token and not card.cost:
+        if not {"white", "black"}.isdisjoint(card.tags):      # embalmed, §0z393
+            return "B" if "black" in card.tags else "W"
+        if card.name in KEYWORDS:
+            return ""                                         # a copy, no cost
         return TOKEN_COLOURS[card.name.removesuffix(" token")]
     return EN.colours_of(card)
 
