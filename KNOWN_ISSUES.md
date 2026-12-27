@@ -32294,6 +32294,41 @@ styles (eg changing what tutors search for in each deck)".
   "may": past `springheart_chain` (40) in one turn the pilot takes the Insect. The tuner prints a crashed
   game's seed now and goes on.
 
+### The casting orders, six decks
+
+`tools.tune`, results/tune/<deck>.json: 12,000 pairs for the slopes, eight sets climbed at 3,000 games,
+the best set on 10,000 games that did not pick it. Python 3.13. Adopted, each card's `priority` moved in
+its module:
+
+| deck | cards moved | by | T10 | T20 |
+|---|---|---|---|---|
+| dathonlist | 22 | 2 | **+0.0294 +-0.0080** | **+0.0402 +-0.0084** |
+| shilgengar | 11 | 2 | **+0.0069 +-0.0038** | **+0.0138 +-0.0054** |
+| lorehold | 15 | 1 | **+0.0093 +-0.0048** | **+0.0110 +-0.0050** |
+| house | 12 | 2 | **+0.0082 +-0.0055** | **+0.0093 +-0.0061** |
+| rendmaw | 13 | 1 | **+0.0053 +-0.0029** | **+0.0066 +-0.0049** |
+| tivit | 8 | 1 | **+0.0069 +-0.0044** | **+0.0048 +-0.0044** |
+
+- **The best set was the widest every time** (the cards past 1.5 standard errors): many small moves, no
+  one card's. A single name in a set is weak evidence about that card.
+- Dathonlist's climb was still rising at its largest step, so it is tuned a second time (`--round=2`).
+- What moved up in dathonlist is what answers the table (Cyclonic Rift, Chaos Warp) and its big Sagas;
+  down, the draw engines and the held counterspells. Shilgengar: the Angels that win (Angel of Destiny,
+  Elesh Norn, Lyra Dawnbringer) before the ones that make value.
+
+### What the searches should look for
+
+`diagnostics.run_fetch_fork`, 6,000 games a deck, the change per game that searched:
+
+- **karlov's Enlightened Tutor and Ranger of Eos, tivit's Demonic Tutor**: nothing beats what they take
+  now (Exquisite Blood +0.021 +-0.027; Time Sieve is already Demonic's pick, a zero in every game).
+- **lorehold's Enlightened Tutor and Gamble**: nothing beyond its bar at T20 (Smothering Tithe
+  +0.021 +-0.025).
+- **tivit's Idyllic Tutor was looking for the wrong card.** Mechanized Production +0.023 +-0.022 and
+  Rhystic Study +0.025 +-0.017 in the 20% of games that cast it. As a list over all games, 12,000 fresh
+  seeds from 3,200,000: Production first **+0.0045 +-0.0026** (T10 **+0.0098 +-0.0030**), Rhystic first
+  +0.0002, by stage +0.0022. ADOPTED: `TivitGame.FETCH`.
+
 <a id="0z392"></a>
 
 ## 0z392. BUILT / OPEN -- The card database, widened
@@ -32306,7 +32341,7 @@ future use?" Beside §0z389's snapshot of cards, offline and committed:
   prints the ones the list holds whole; `--missing 1 --max 5` the ones a single card of five dollars or
   less would complete. It is a list of names: whether an engine PLAYS a combo is a question for the engine.
 - **Rulings** (`results/card_rulings.jsonl.gz`): Wizards' rulings through Scryfall, for every card the
-  repo or its pod names and then by EDHREC rank. Read them before writing a card's rule.
+  repo or its pod names and then by EDHREC rank: 25,537 of them for 8,000 cards. Read them before writing a card's rule.
 - **Theme pages**: a commander's own EDHREC page lists some 280 cards; its themes' pages (`theme` on a
   row) add 84 (dathonlist) to 332 (lorehold). The screen's pool takes them after the commander's.
 - **The screen saves every 40 cards** and goes on where it stopped, so a wide pool (`--pool=600`) can

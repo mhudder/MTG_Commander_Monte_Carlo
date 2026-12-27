@@ -81,9 +81,9 @@ HAYMAKERS = [
     C("Avacyn, Angel of Hope", "Creature", {"gen": 5, "W": 3}, 8, 8,
       priority=9, threat=9.5),
     C("Elesh Norn, Grand Cenobite", "Creature", {"gen": 5, "W": 2}, 4, 7,
-      priority=8.5, threat=9.0, script="elesh_norn"),
+      priority=10.5, threat=9.0, script="elesh_norn"),
     C("Serra's Emissary", "Creature", {"gen": 4, "W": 3}, 7, 7,
-      priority=7, threat=8.5, tags=("angel",)),
+      priority=9, threat=8.5, tags=("angel",)),
     C("Archangel of Thune", "Creature", {"gen": 3, "W": 2}, 3, 4,
       priority=8.5, threat=8.0, tags=("angel",), lifelink=True),
     C("Kokusho, the Evening Star", "Creature", {"gen": 4, "B": 2}, 5, 5,
@@ -91,7 +91,7 @@ HAYMAKERS = [
     C("Massacre Wurm", "Creature", {"gen": 3, "B": 3}, 6, 5,
       priority=7.5, threat=9.0, script="massacre_wurm"),
     C("Lyra Dawnbringer", "Creature", {"gen": 3, "W": 2}, 5, 5,
-      priority=8, threat=8.0, tags=("angel",), lifelink=True),
+      priority=10, threat=8.0, tags=("angel",), lifelink=True),
     C("Reya Dawnbringer", "Creature", {"gen": 6, "W": 3}, 4, 6,
       priority=6, threat=8.0, tags=("angel",)),
     C("Angel of Serenity", "Creature", {"gen": 4, "W": 3}, 5, 6,
@@ -99,9 +99,9 @@ HAYMAKERS = [
     C("Angel of Suffering", "Creature", {"gen": 3, "B": 2}, 5, 3,
       priority=5, threat=6.5),
     C("Requiem Angel", "Creature", {"gen": 5, "W": 1}, 5, 5,
-      priority=6.5, threat=7.0, tags=("angel",)),
+      priority=4.5, threat=7.0, tags=("angel",)),
     C("Emeria Shepherd", "Creature", {"gen": 5, "W": 2}, 4, 4,
-      priority=6.5, threat=7.5, tags=("angel",), script="emeria_shepherd"),
+      priority=4.5, threat=7.5, tags=("angel",), script="emeria_shepherd"),
     C("Sun Titan", "Creature", {"gen": 4, "W": 2}, 6, 6,
       priority=6.5, threat=7.5, script="sun_titan"),
     C("Angel of Despair", "Creature", {"gen": 3, "W": 2, "B": 2}, 5, 5,
@@ -111,7 +111,7 @@ HAYMAKERS = [
     C("Angelic Arbiter", "Creature", {"gen": 5, "W": 2}, 5, 6,
       priority=5.5, threat=8.0, tags=("angel",)),
     C("Twilight Shepherd", "Creature", {"gen": 3, "W": 3}, 5, 5,
-      priority=5, threat=7.0, tags=("angel",)),
+      priority=7, threat=7.0, tags=("angel",)),
     C("Herald of War", "Creature", {"gen": 3, "W": 2}, 3, 3,
       priority=5.5, threat=6.0, tags=("angel",)),
 ]
@@ -130,7 +130,7 @@ SUPPORT = [
     C("Linvala, the Preserver", "Creature", {"gen": 4, "W": 2}, 5, 5,
       priority=7, threat=7.0, tags=("angel",)),
     C("Speaker of the Heavens", "Creature", {"W": 1}, 1, 1,
-      priority=6, threat=4.0, tags=("cleric",), lifelink=True),
+      priority=8, threat=4.0, tags=("cleric",), lifelink=True),
     C("Pitiless Plunderer", "Creature", {"gen": 3, "B": 1}, 1, 4,
       priority=7, threat=5.5),
     C("Blood Artist", "Creature", {"gen": 1, "B": 1}, 0, 1,
@@ -149,7 +149,7 @@ SUPPORT = [
     C("Priest of Fell Rites", "Creature", {"W": 1, "B": 1}, 2, 2,
       priority=6, threat=5.0),
     C("Voldaren Bloodcaster // Bloodbat Summoner", "Creature",
-      {"gen": 1, "B": 1}, 2, 1, priority=6.5, threat=5.0),
+      {"gen": 1, "B": 1}, 2, 1, priority=8.5, threat=5.0),
 ]
 
 # ---------------------------------------------------------------------------
@@ -166,14 +166,14 @@ DRAW_ENGINES = [
       priority=7, threat=6.0),
     # In Dark Prophecy's position (2026-12-26).
     C("Angel of Destiny", "Creature", {"gen": 3, "W": 2}, 2, 6,
-      priority=7.5, threat=8.0, tags=("angel", "cleric")),
+      priority=9.5, threat=8.0, tags=("angel", "cleric")),
     # "Equipment" is a subtype, not a card type -- the printed type line is
     # just Artifact.
     C("Skullclamp", "Artifact", {"gen": 1}, priority=7, threat=5.0),
     # Committed 2026-12-20 in Vampiric Rites's slot (§0z338): the position the staged
     # list measured, so the committed list plays the same games.
     C("Lyra, Archangel of Dawn", "Creature",
-        {"gen": 2, "W": 1}, 3, 3, priority=8, threat=7.0,
+        {"gen": 2, "W": 1}, 3, 3, priority=6, threat=7.0,
         tags=("angel",)),
 ]
 
@@ -184,7 +184,7 @@ TREASURE = [
     C("Smothering Tithe", "Enchantment", {"gen": 3, "W": 1},
       priority=9, threat=7.5),
     C("Revel in Riches", "Enchantment", {"gen": 4, "B": 1},
-      priority=5, threat=5.5),
+      priority=3, threat=5.5),
 ]
 
 # ---------------------------------------------------------------------------

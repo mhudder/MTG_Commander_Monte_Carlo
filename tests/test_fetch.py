@@ -28,7 +28,7 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   want_tier does not come first                  -> F4
   tune.signs all +1                              -> T2
 """
-import re
+import ast
 import sys
 
 import numpy as np
@@ -130,11 +130,15 @@ def run_cases():
           [last, rule2[0]] if last != rule2[0] else rule2)
 
     bad = []
-    text = "".join(open(f"edhmc/{m}.py").read() for m in (
-        "engine", "karlov", "lorehold", "tivit", "azusa", "house", "saga"))
-    called = set(EN.X_SEARCH.values()) | set(re.findall(
-        r'(?:fetch_pick|_tutor|tutor_take)\([^"]*"(\w+)"', text)) | set(
-        re.findall(r'source="(\w+)"', text))
+    called = set(EN.X_SEARCH.values()) | {"bellower"}     # a default's name
+    for m in ("engine", "karlov", "lorehold", "tivit", "azusa", "house"):
+        with open(f"edhmc/{m}.py", encoding="utf-8") as f:
+            for n in ast.walk(ast.parse(f.read())):
+                if isinstance(n, ast.Call) and getattr(
+                        n.func, "attr", getattr(n.func, "id", "")) in (
+                        "fetch_pick", "_tutor", "tutor_take"):
+                    called |= {x.value for x in n.args
+                               if isinstance(x, ast.Constant)}
     for deck, spec in DECKS.items():
         cls = next(v for v in vars(spec.engine_module).values()
                    if isinstance(v, type) and issubclass(v, EN.BaseGame)

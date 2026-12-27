@@ -100,13 +100,13 @@ VOTING = [
     C("Coercive Portal", "Artifact", {"gen": 4}, priority=6, threat=6.5,
       script="coercive_portal", tags=("vote",)),
     C("Master of Ceremonies", "Creature", {"gen": 3, "W": 1}, 3, 4,
-      priority=7.5, threat=7.0, script="master_of_ceremonies"),
+      priority=8.5, threat=7.0, script="master_of_ceremonies"),
     C("Plea for Power", "Sorcery", {"gen": 3, "U": 1}, priority=7, threat=7.0,
       script="plea", tags=("vote",)),
     C("Tempting Contract", "Artifact", {"gen": 4}, priority=8.5, threat=6.0,
       script="tempting_contract"),  # §0z44: priority 6.5 -> 8.5, adopted 2026-09-25
     C("Vault 11: Voter's Dilemma", "Enchantment", {"gen": 2, "W": 1, "B": 1},
-      priority=5, threat=6.0, script="vault11", tags=("vote",)),
+      priority=4, threat=6.0, script="vault11", tags=("vote",)),
     C("Custodi Squire", "Creature", {"gen": 4, "W": 1}, 3, 3, priority=5,
       threat=5.0, script="custodi", tags=("vote",)),
     C("Lieutenants of the Guard", "Creature", {"gen": 4, "W": 1}, 2, 2,
@@ -127,7 +127,7 @@ VOTING = [
 BLINK = [
     # "Exile target creature you control, then return it." REBOUND casts it a
     # second time from exile on your next upkeep, so one {W} is two dilemmas.
-    C("Ephemerate", "Instant", {"W": 1}, priority=8, script="ephemerate",
+    C("Ephemerate", "Instant", {"W": 1}, priority=9, script="ephemerate",
       tags=("blink",)),
     C("Soulherder", "Creature", {"gen": 1, "W": 1, "U": 1}, 1, 1,
       priority=9, threat=7.5, script="soulherder", tags=("blink",)),
@@ -157,7 +157,7 @@ PAYOFFS = [
       {"gen": 1, "W": 1, "U": 1, "B": 1}, 2, 3, priority=8, threat=7.0,
       lifelink=True),
     # {T}, sac five artifacts: take an extra turn.
-    C("Time Sieve", "Artifact", {"U": 1, "B": 1}, priority=11, threat=8.5,
+    C("Time Sieve", "Artifact", {"U": 1, "B": 1}, priority=12, threat=8.5,
       script="time_sieve"),  # §0z86/§0z150: priority 9 -> 11, adopted 2026-10-22
     # "If you would create a Clue, Food, or Treasure token, instead create one
     # of each." Triples every token this deck makes.
@@ -187,9 +187,9 @@ PAYOFFS = [
 DRAW = [
     C("Demonic Tutor", "Sorcery", {"gen": 1, "B": 1}, priority=7,
       script="tutor"),
-    C("Idyllic Tutor", "Sorcery", {"gen": 2, "W": 1}, priority=6,
+    C("Idyllic Tutor", "Sorcery", {"gen": 2, "W": 1}, priority=5,
       script="tutor_ench"),
-    C("Rhystic Study", "Enchantment", {"gen": 2, "U": 1}, priority=7.5,
+    C("Rhystic Study", "Enchantment", {"gen": 2, "U": 1}, priority=8.5,
       threat=8.5, script="rhystic"),  # §0z44: priority 9.5 -> 7.5, adopted 2026-09-25
     C("Tamiyo's Journal", "Artifact", {"gen": 5}, priority=6.5, threat=6.0,
       script="journal"),
@@ -199,9 +199,9 @@ DRAW = [
 # Ramp & Fixing (7)
 # ---------------------------------------------------------------------------
 RAMP = [
-    C("Sol Ring", "Artifact", {"gen": 1}, priority=10, threat=4.0,
+    C("Sol Ring", "Artifact", {"gen": 1}, priority=11, threat=4.0,
       mana=(2, "C"), tags=("ramp",)),
-    C("Arcane Signet", "Artifact", {"gen": 2}, priority=8, mana=(1, "WUBC"),
+    C("Arcane Signet", "Artifact", {"gen": 2}, priority=9, mana=(1, "WUBC"),
       tags=("ramp",)),
     C("Azorius Signet", "Artifact", {"gen": 2}, priority=8, mana=(1, "WUC"),
       tags=("ramp",)),

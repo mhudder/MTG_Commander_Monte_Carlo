@@ -71,14 +71,14 @@ ARTIFACTS = [
     # Committed 2026-12-20 in Ruby Medallion's slot (§0z338): the position the staged
     # list measured, so the committed list plays the same games.
     C("Prisoner's Dilemma", "Sorcery", {"gen": 3, "R": 2},
-        priority=5, script="prisoners_dilemma"),
+        priority=4, script="prisoners_dilemma"),
     C("Bender's Waterskin", "Artifact", {"gen": 3}, priority=7, tags=("ramp", "cross_turn"),
       threat=4.5, mana=(1, "RWC")),
     # "{T}: A player of your choice adds {C}" — colourless only, unlike
     # Bender's Waterskin, which really is any colour.
     C("Victory Chimes", "Artifact", {"gen": 3}, priority=7, tags=("ramp", "cross_turn"),
       threat=4.5, mana=(1, "C")),
-    C("Sensei's Divining Top", "Artifact", {"gen": 1}, priority=9.5, threat=6.5),
+    C("Sensei's Divining Top", "Artifact", {"gen": 1}, priority=8.5, threat=6.5),
     C("Scroll Rack", "Artifact", {"gen": 2}, priority=9.5, threat=7.5),
     C("Library of Leng", "Artifact", {"gen": 1}, priority=9.8, threat=7.0),
     # COMMITTED 2026-10-10 into Lightning Greaves' exact list position (the
@@ -100,13 +100,13 @@ CREATURES = [
       priority=6, threat=7.5),
     # In Dragon's Rage Channeler's position (2026-12-26).
     C("Increasing Devotion", "Sorcery", {"gen": 3, "W": 2},
-      priority=6, script="devotion"),
+      priority=5, script="devotion"),
     # Reach; noncreature spells cost {1} less; 2 damage to EACH opponent on
     # every noncreature cast. A second Guttersnipe that also ramps.
     C("Longshot, Rebel Bowman", "Creature", {"gen": 3, "R": 1}, 3, 3,
-      priority=8, threat=7.5, script="longshot"),
+      priority=9, threat=7.5, script="longshot"),
     C("Guttersnipe", "Creature", {"gen": 2, "R": 1}, 2, 2, priority=6, threat=6.5),
-    C("Pinnacle Monk", "Creature", {"gen": 3, "R": 2}, 2, 2, priority=4,
+    C("Pinnacle Monk", "Creature", {"gen": 3, "R": 2}, 2, 2, priority=3,
       tags=("mdfc",), land_face=("R", True)),
     # COMMITTED 2026-10-10 into Verge Rangers' exact list position, so a
     # sorcery sits in the creature block. -Verge Rangers +Furygale Flocking,
@@ -115,14 +115,14 @@ CREATURES = [
     # blue and red Elemental creature tokens with flying that attack that
     # opponent this turn if able. They gain haste until end of turn."
     C("Furygale Flocking", "Sorcery", {"gen": 8, "R": 2},
-      priority=6, script="furygale"),
+      priority=7, script="furygale"),
     C("Hexing Squelcher", "Creature", {"gen": 1, "R": 1}, 2, 2, priority=4),
     C("Storm-Kiln Artist", "Creature", {"gen": 3, "R": 1}, 2, 2, priority=7, threat=7.0),
     C("Monastery Mentor", "Creature", {"gen": 2, "W": 1}, 2, 2,
       priority=8, threat=7.5, script="mentor"),
     C("The Dawning Archaic", "Creature", {"gen": 10}, 7, 7,
-      priority=9.0, threat=8.5),
-    C("Goliath Daydreamer", "Creature", {"gen": 2, "R": 2}, 4, 4, priority=4, threat=6.0),
+      priority=8, threat=8.5),
+    C("Goliath Daydreamer", "Creature", {"gen": 2, "R": 2}, 4, 4, priority=5, threat=6.0),
 ]
 
 # ---------------------------------------------------------------------------
@@ -132,11 +132,11 @@ ENCHANTMENTS = [
     C("Land Tax", "Enchantment", {"W": 1}, priority=7, threat=5.5),
     # In Artist's Talent's position (2026-12-26).
     C("Dance with Calamity", "Sorcery", {"gen": 7, "R": 1},
-      priority=6, script="calamity"),
+      priority=7, script="calamity"),
     C("Double Vision", "Enchantment", {"gen": 3, "R": 2}, priority=9.0, threat=8.0),
     C("Penance", "Enchantment", {"gen": 2, "W": 1}, priority=8, threat=6.0),
     C("Arcane Bombardment", "Enchantment", {"gen": 4, "R": 2},
-      priority=9.2, threat=8.5),
+      priority=10.2, threat=8.5),
     C("Smothering Tithe", "Enchantment", {"gen": 3, "W": 1}, priority=9, threat=8.5),
 ]
 
@@ -195,14 +195,14 @@ SORCERIES = [
       miracle={"gen": 1, "R": 1}),
     C("Ultima", "Sorcery", {"gen": 3, "W": 2}, priority=5, threat=6.0, tags=("wipe",)),
     C("Farewell", "Sorcery", {"gen": 4, "W": 2}, priority=4, tags=("wipe",)),
-    C("Approach of the Second Sun", "Sorcery", {"gen": 6, "W": 1}, priority=6,
+    C("Approach of the Second Sun", "Sorcery", {"gen": 6, "W": 1}, priority=5,
       threat=8.0, script="approach"),
     C("Emeria's Call", "Sorcery", {"gen": 4, "W": 3}, priority=5, tags=("mdfc",),
       tokens=(2, 4, 4, "Angel"), land_face=("W", True)),
     # Discover 10, not a flat 5 Treasures. See lorehold.discover and §0f.
-    C("Hit the Mother Lode", "Sorcery", {"gen": 4, "R": 3}, priority=5,
+    C("Hit the Mother Lode", "Sorcery", {"gen": 4, "R": 3}, priority=4,
       script="mother_lode"),
-    C("Improvisation Capstone", "Sorcery", {"gen": 5, "R": 2}, priority=5, threat=7.0,
+    C("Improvisation Capstone", "Sorcery", {"gen": 5, "R": 2}, priority=6, threat=7.0,
       script="capstone"),
     C("Restoration Seminar", "Sorcery", {"gen": 5, "W": 2}, priority=5, threat=7.5,
       script="seminar"),
@@ -210,8 +210,8 @@ SORCERIES = [
       script="volcanic_vision"),
     C("Ondu Inversion", "Sorcery", {"gen": 6, "W": 2}, priority=3, tags=("wipe", "mdfc",),
       land_face=("W", True)),
-    C("Call Forth the Tempest", "Sorcery", {"gen": 5, "R": 3}, priority=4, threat=7.0),
-    C("Blasphemous Act", "Sorcery", {"gen": 8, "R": 1}, priority=4, tags=("wipe",)),
+    C("Call Forth the Tempest", "Sorcery", {"gen": 5, "R": 3}, priority=5, threat=7.0),
+    C("Blasphemous Act", "Sorcery", {"gen": 8, "R": 1}, priority=5, tags=("wipe",)),
     C("Soulfire Eruption", "Sorcery", {"gen": 6, "R": 3}, priority=6, threat=8.0,
       script="soulfire"),
     # Exile seven and add TEN MANA of one colour, not draw 4. The mana is

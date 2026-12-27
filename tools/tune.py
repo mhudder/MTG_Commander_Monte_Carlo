@@ -2,6 +2,7 @@
 """Tune a deck's casting order, every card at once (§0z391).
 
     python -m tools.tune DECK [--pairs=12000 --step=2 --n2=3000 --n3=10000 -j 4]
+    python -m tools.tune DECK --round=2         # from the tuned list, new seeds
     python -m tools.tune DECK --report
 
 `Card.priority` is the pilot's order: what is cast first when not everything
@@ -172,7 +173,11 @@ def report(deck, saved):
 def main():
     deck, opt = sys.argv[1], dict(a[2:].split("=", 1) for a in sys.argv[2:]
                                   if a.startswith("--") and "=" in a)
-    path = f"{OUT}/{deck}.json"
+    # A second round starts from the list the first one left, on its own seeds
+    # (a round's three blocks fill 700,000 from 2,000,000).
+    again = int(opt.get("round", 1))
+    path = f"{OUT}/{deck}{f'_{again}' if again > 1 else ''}.json"
+    seeds = {k: v + (again - 1) * 10_000_000 for k, v in SEEDS.items()}
     saved = json.load(open(path)) if os.path.exists(path) else {}
     if "--report" in sys.argv:
         return report(deck, saved)
@@ -186,9 +191,9 @@ def main():
     def save():
         json.dump(saved, open(path, "w"), indent=0)
     if saved.get("slopes", {}).get("n") != n:
-        d = run(_slopes, (deck, step), SEEDS["slopes"], n, jobs)
+        d = run(_slopes, (deck, step), seeds["slopes"], n, jobs)
         saved = {"slopes": {"n": n, "step": step, "rows":
-                            slopes_of(d, names, SEEDS["slopes"])}}
+                            slopes_of(d, names, seeds["slopes"])}}
         save()
     for stage, m in (("climb", n2), ("confirm", n3)):
         if stage in saved:
@@ -199,7 +204,7 @@ def main():
             best = max(saved["climb"]["arms"], default=None,
                        key=lambda k: saved["climb"]["arms"][k][1][0])
             arms = {best: saved["climb"]["arms"][best][0]} if best else {}
-        d = run(_arms, (deck, list(arms.values())), SEEDS[stage], m, jobs) \
+        d = run(_arms, (deck, list(arms.values())), seeds[stage], m, jobs) \
             if arms else None
         saved[stage] = {"n": m, "arms": {
             k: (mv, stat(d[:, i, 0]), stat(d[:, i, 1]))

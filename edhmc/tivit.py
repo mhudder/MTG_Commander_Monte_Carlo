@@ -75,6 +75,12 @@ TOKEN_KINDS = ("Treasure", "Clue", "Food")
 
 
 class TivitGame(BaseGame):
+    # Idyllic Tutor (§0z391): Mechanized Production, which copies an artifact
+    # token each upkeep and wins at eight; the priority order took another
+    # enchantment. +0.0045 at T20, +0.0098 at T10.
+    FETCH = {"idyllic_tutor": ((99, ("Mechanized Production",
+                                     "Rhystic Study")),)}
+
     def __init__(self, deck, commander, cfg, seed):
         # A PRIVATE copy: the cfg.setdefault block below stamps this
         # engine's defaults, and doing that to the CALLER'S dict let the
