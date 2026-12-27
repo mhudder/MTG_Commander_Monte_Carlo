@@ -133,6 +133,8 @@ GIVES = re.compile(r"(?:each player(?: may)? draws?|each opponent(?: may)? "
 MAYPAY = re.compile(r"(?:^|(?<=, )|(?<=\. ))you may (?!discard a card\. if you "
                     r"do, draw a card)((?:pay|sacrifice|discard|exile|tap|"
                     r"return|remove) [^.]*)\. (?:if|when) you do, ")
+THENPAY = re.compile(r"(?<=\. )then you may ((?:pay|sacrifice|discard|exile|tap|"
+                     r"return|remove) [^.]*)\. (?:if|when) you do, ")
 MODAL = re.compile(r"choose (one or both|one or more|one or two|up to one|"
                    r"up to two|up to three|any number|one|two|three)"
                    r"[^\u2022]*?(?:\u2014|\.) ?(\u2022 .*)$")
@@ -1048,7 +1050,7 @@ def effects(line, when=None, tapped=False) -> list:
         out.append(("drop", 1))
     if not out or "\u2022" in line:
         return out
-    PART[0] |= bool(UNSAID.search(line))
+    PART[0] |= bool(UNSAID.search(line) or THENPAY.search(line))
     if re.search(r"sacrifices? (?:a|an|two|three) (?!(?:nontoken )?creatures?\b"
                  r"(?! with))", line):
         out = [e for e in out if e[:2] != ("answer", "edict")]
@@ -1680,8 +1682,8 @@ def priced(text):
             proof = int(part.split()[-1])
         elif re.match(r"^blight \d$", part):
             blight = int(part[-1])
-        elif re.match(r"^discard an? (?:card|land card)$", part):
-            toss = 1
+        elif re.match(r"^discard (?:an?|two|three) (?:card|land card)s?$", part):
+            toss = number(part.split()[1])
         elif re.match(r"^(?:\{[^}]+\})+$", part):
             tapped = tapped or "{t}" in part
             mana += PD.mana_of(part.replace("{t}", ""))
@@ -1726,7 +1728,7 @@ def priced(text):
             if sick is None or g.toughness_of(sick) <= blight \
                     and not sick.is_token:
                 return False
-        if len(pool) < food or len(rest) < idle or toss and len(g.hand) < 2 \
+        if len(pool) < food or len(rest) < idle or toss and len(g.hand) <= toss \
                 or life and g.your_life < life + max(
                     10, OPP.clock_floor(g)) or due and (
                         P.spare(g) < due or not g.pay({"gen": due})):
@@ -2010,7 +2012,8 @@ def spell_text(lines, name, mine, on, fields) -> tuple:
     whole = " ".join(lines)
     if UNPAID.search(whole.split("\u2022")[0]):     # each mode asks its own
         return done, left + [whole]
-    m = BESIDES.search(whole) or MAYPAY.search(whole) or NOWPAY.search(whole)
+    m = BESIDES.search(whole) or MAYPAY.search(whole) or NOWPAY.search(whole) \
+        or THENPAY.search(whole)
     if m:                             # 601.2f: paid as it resolves, here
         verb = re.match(r"(sacrifice|discard) an? ", m[1])
         ways = [w if verb is None or re.match(r"sacr|disc|pay|exil|retu|remo|tap",

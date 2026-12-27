@@ -3,7 +3,7 @@
 `screen_play`.
 
     python -m tests.test_screen
-    python -m tests.test_screen --mutate   # 36 mutations, exact sets
+    python -m tests.test_screen --mutate   # 37 mutations, exact sets
 
   A  with no candidate the wrapped engine plays the unwrapped game, every
      output key, in all eight decks
@@ -33,6 +33,7 @@
      by their share
   2-4  a condition, X, what is worn; a Titan that did not escape; what
        an opponent is given
+  5    a price said last
   G  a pool: legal in the deck, not in it, under the price
   K  the slot each deck lends (`CUT`) is a card of its list as staged
 
@@ -960,6 +961,12 @@ def run_cases():
         out.append((len(g.board), g.your_life - life))
     check("3 Uro stays only if it escaped; its other trigger is the same",
           out, [(0, 3.0), (1, 3.0), (0, 3.0)])
+    out = []
+    for n in (2, 3):
+        g = cast("Thrilling Discovery", hand=[body(x) for x in "ABC"[:n]])
+        out.append((len(g.hand), len(g.graveyard)))
+    check("5 'then you may discard two cards': three for two, or nothing",
+          out, [(2, 0), (4, 2)])
     staff, out = "Caduceus, Staff of Hermes", []
     for life, lands in ((30, 3), (29, 3), (30, 1)):
         g = game("karlov", staff, body("Bear"), *[land() for _ in range(lands)])
@@ -997,12 +1004,13 @@ MUTATIONS = {
         {"B", "O", "a", "e", "o", "w"}),
     "nobody pays a tax": (PE, "pays", lambda g, o, tax: False, {"E"}),
     "an opponent is not heard": (SR, "POD", {}, {"E"}),
-    # (3 was left out of this set at first: Uro's 3 life is a hung event.)
+    # (3 was left out of this set at first: Uro's 3 life is a hung event.
+    # Nor 5: so is what a spell does.)
     # (H was in this set before its first run: an ability of a STEP does not
     # go through `hang`.)
     "no event is hung": (SR, "hang", lambda *a: False, {
         "B", "E", "N", "P", "U", "V", "W", "a", "b", "d", "f", "j", "o", "r", "t",
-        "2", "3", "u", "v", "w", "x", "y"}),
+        "2", "3", "5", "u", "v", "w", "x", "y"}),
     "every price in mana is free": (SP, "pays", lambda g, cost: True,
                                     {"U", "V", "d"}),
     # (t was left out of this set at first: a Bear is then a Dragon card too.)
@@ -1052,6 +1060,8 @@ MUTATIONS = {
                             {"2", "3", "H", "N", "j", "k", "s"}),
     "the question is left at the end": (SR, "asked_first", lambda line: line,
                                         {"2"}),
+    "a price said last is not asked": (SR, "THENPAY", re.compile("^never$"),
+                                       {"5"}),
     "what they are given is yours": (SR, "THEIR_GAIN", re.compile("^never$"),
                                      {"4"}),
     "what is worn costs nothing": (SR, "wearer", lambda on, p, t, cost, *a, real=
