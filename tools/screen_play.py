@@ -1080,7 +1080,7 @@ def install(deck):
             finally:
                 del g.board.names[lends]
             for i, p in enumerate(getattr(units, "owners", ())):
-                if p is not None and p.card.is_creature \
+                if getattr(p, "card", None) is not None and p.card.is_creature \
                         and not p.card.mana_ability:
                     units[i] = MA.FULL      # the rule's own is Rendmaw's two
             return units
