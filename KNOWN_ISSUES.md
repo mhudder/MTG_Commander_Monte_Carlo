@@ -32454,6 +32454,13 @@ the hand, Vampiric Tutor's too, and a land for the hand was never found (Land Ta
 at least half. `tests/test_screen.py` r to t. Rendmaw's Creakwood Liege asks each token's colour and stopped the game
 at one a keyword makes (an Army, a Servo): on record now, and read by `test_screen_leaders` RM4.
 
+**The fifth wave: mana for one turn** (`tools/screen_mana.py`). Rituals, Lotus Petal, the altars, Lotus Cobra: a
+floating mana is a source only the payment sees, spent before a land and gone with the phase (106.4). What is spent
+for good is spent only when it casts a permanent in hand, or the commander, that was not castable without it. And
+what a permanent says of the whole table, by the engine's own rule: +1/+1 counter replacements, "can't be countered",
+attack taxes, creatures entering tapped, creatures or lands that tap for any colour, lands from the graveyard; and a
+legend by the first word of its name. 1,314 whole, 1,922 at least half. `tests/test_screen.py` u and v.
+
 **A bug of the pod's, found by `check_games --mix`**: an opponent's removal phase walked a list of its hand made as it
 began, so a card it discarded as the first was cast was cast too, and was then two cards
 (`pod_decks.removal`; `pod_gifts`' channel likewise). `tests/test_pod_removal_mana.py` E.

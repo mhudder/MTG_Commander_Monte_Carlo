@@ -3,7 +3,7 @@
 `screen_play`.
 
     python -m tests.test_screen
-    python -m tests.test_screen --mutate   # 25 mutations, exact sets
+    python -m tests.test_screen --mutate   # 28 mutations, exact sets
 
   A  with no candidate the wrapped engine plays the unwrapped game, every
      output key, in all eight decks
@@ -21,6 +21,8 @@
   r-s  a fight, a doubling, day and night, "activate only if", increment,
      waterbend, evidence and blight as costs
   t    where a search puts what it finds
+  u-v  mana for one turn (`screen_mana`), and what a permanent says of the
+       whole table: more counters, no countering, lands from the graveyard
   q    what is sacrificed, leaves the graveyard, is created
   o-p  the face it turns into, its size and its text
   U-Z  a card's other half, modes, energy, a dig, soulbond, a gift
@@ -705,6 +707,71 @@ def run_cases():
     check("t the top of the library is what you draw next",
           g.library[-1].name, "Bear")
 
+    # ---- mana for one turn ------------------------------------------------
+    def rich(name, lands, want, *more, hand=True):
+        """What `name` leaves with `lands` lands and a creature of cost `want`
+        in hand: (mana to spend, cards in the graveyard, permanents)."""
+        g = game("karlov", name, *(land() for _ in range(lands)), *more)
+        big = EN.Card(name="Big", types=frozenset({"Creature"}), power=5,
+                      toughness=5, cost={"gen": want}, priority=5.0)
+        g.hand, g.land_drops_used = [big], g.land_drops
+        g.commander_tax = 40
+        if hand:
+            mine = g.board.pop(0).card
+            g.hand.append(mine)
+            SP.Cur.on["hand"](g, mine, "pre")
+        else:
+            SP.call(g, "pre")
+        return len(g.available_mana()), len(g.graveyard), len(g.board)
+    check("u Dark Ritual is cast for a five on three lands, and for nothing "
+          "else", [rich("Dark Ritual", 3, n) for n in (5, 3, 6)],
+          [(5, 1, 3), (3, 0, 3), (3, 0, 3)])
+    check("u Lotus Petal and Ashnod's Altar give what they cost, when it casts "
+          "something", [rich("Lotus Petal", 3, 4, hand=False),
+                        rich("Lotus Petal", 3, 3, hand=False),
+                        rich("Ashnod's Altar", 3, 5, body("Bear", 1),
+                             hand=False)],
+          [(4, 1, 3), (3, 0, 4), (5, 1, 4)])
+    g = game("karlov", "Lotus Cobra", land())
+    g.board.append(EN.Permanent(land()))
+    SP.flush(g)
+    units = len(g.available_mana())
+    paid = g.pay({"gen": 1})
+    lands = sum(p.tapped for p in g.board)
+    n = len(g.board)
+    SP.MA.empties(g)
+    check("u landfall mana is spent before a land's, is no permanent, and is "
+          "gone with the phase", (units, paid, lands, n,
+                                  len(g.available_mana())), (4, True, 0, 3, 2))
+    g = game("karlov", "Cryptolith Rite", body("Bear"), body("Cub"))
+    check("u creatures tap for any colour", (
+        len(g.available_mana()), g.pay({"R": 1, "U": 1}),
+        sum(p.tapped for p in g.board)), (2, True, 2))
+
+    # ---- what a permanent says of the whole table ------------------------
+    g = game("karlov", "Hardened Scales")
+    one = EN.plus_counters(g, 1), EN.plus_counters(g, 0)
+    g.board.pop()
+    check("v Hardened Scales: one more, none of none, and not from the yard",
+          (one, EN.plus_counters(g, 1)), ((2, 0), 1))
+    rite = EN.Card(name="Rite", types=frozenset({"Sorcery"}), cost={"gen": 1})
+    got = []
+    for name in ("Rhythm of the Wild", "Grand Abolisher"):
+        g = game("karlov", name)
+        got += [OPP.uncounterable(g, body("Bear")), OPP.uncounterable(g, rite)]
+    check("v creature spells, or all of yours, can't be countered", got,
+          [True, False, True, True])
+    g = game("karlov", "Ramunap Excavator")
+    g.hand, g.graveyard = [], [land(), land(), body("Bear")]
+    g.land_drops_used = 0
+    SP.call(g, "pre")
+    first = len(g.hand), len(g.graveyard)
+    SP.call(g, "pre")
+    check("v a land from the graveyard for the drop, and no more", (
+        first, len(g.hand)), ((1, 2), 1))
+    check("v a legend by the first word of its name", len(
+        SR.read("Loran of the Third Path").unread), 0)
+
     mine = {c.name for c in LIST["karlov"][0]}
     rows = SC.pool("karlov", 40, 5.0, True)
     check("G a pool of forty, none in the deck, none over $5, half read",
@@ -730,7 +797,8 @@ MUTATIONS = {
     # (H was in this set before its first run: an ability of a STEP does not
     # go through `hang`.)
     "no event is hung": (SR, "hang", lambda *a: False, {
-        "B", "E", "N", "P", "U", "V", "W", "a", "b", "d", "f", "j", "o", "r"}),
+        "B", "E", "N", "P", "U", "V", "W", "a", "b", "d", "f", "j", "o", "r", "u",
+        "v"}),
     "every price in mana is free": (SP, "pays", lambda g, cost: True,
                                     {"U", "V", "d"}),
     "every creature is of the kind": (SR.SC, "is_kin", lambda *a: True,
@@ -745,6 +813,11 @@ MUTATIONS = {
         SR, "SPENT", re.compile(r"^(?P<spent>never)(?P<yard>)(?P<dead>)"
                                 r"(?P<body>)"), {"q"}),
     "a search finds nothing": (SP, "search", lambda *a: None, {"t"}),
+    "nothing floats": (SP.MA, "add", lambda *a: None, {"u"}),
+    "a ritual is always worth it": (SP.MA, "enables", lambda *a, **k: True,
+                                    {"u"}),
+    "a counter is a counter": (SP.MA, "counters_more", lambda t, p: lambda n: n,
+                               {"v"}),
     "nobody fights": (SP, "fight", lambda *a: None, {"r"}),
     "nothing is doubled": (SP, "twice", lambda *a: None, {"r"}),
     "the sun never sets": (SP, "spell_said", lambda g, who: SP.S(g)[

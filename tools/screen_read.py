@@ -30,6 +30,8 @@ from edhmc import keywords as KW
 from edhmc import opponents as OPP
 from edhmc import pod_decks as PDK
 from edhmc import pod_events as PE
+from edhmc import pod_statics as PX
+from edhmc.decks import _evasion as EV
 from edhmc.decks._evasion import LEGENDARY
 from edhmc.engine import Card
 from tools import card_db as DB
@@ -37,6 +39,7 @@ from tools import keyword_census as KC
 from tools import pod_deck_census as PD
 from tools import pod_deck_statics as ST
 from tools import screen_counts as SC
+from tools import screen_mana as MA
 from tools import screen_play as P
 
 X = 3
@@ -373,7 +376,9 @@ class Proto:
         how = {"pump": total, "grant": either}
         def add(fs):
             return lambda g, *a: sum(h(g, *a) for h in fs)
-        how.update(less=add, mine=add, lands=add, gainmod=lambda fs: fs[0])
+        how.update(less=add, mine=add, lands=add, gainmod=lambda fs: fs[0],
+                   taps=lambda fs: fs[0], plus=lambda fs: fs[0],
+                   sure=lambda fs: lambda g, c: any(h(g, c) for h in fs))
         on = {ev: how.get(ev, every)(fs) for ev, fs in self.on.items()}
         if self.back is None:
             return on
@@ -607,6 +612,8 @@ def effect_fn(e, line, name):
     if what == "lands":
         return lambda g, s, k: P.search(
             g, lambda g, c: c.name in EN.BASIC_LAND_NAMES, n, "hand", True)
+    if what == "afloat":
+        return lambda g, s, k: (MA.add(g, e[1], e[2]), P.fire())
     if what == "fight":
         return lambda g, s, k: P.fight(g, s, e[1] == "self")
     if what == "twice":
@@ -796,6 +803,11 @@ def effects(line, when=None, tapped=False) -> list:
         PART[0] |= not acts
         return out + ([("then", test, acts, m[3])] if acts else [])
     line = COUNTED.sub(lambda m: MORE[m[0]], THEIRS.sub("", line))
+    mana = MA.added(line) if when not in (None, "act", "sac", "walker", "spell") \
+        and ":" not in line and not tapped else None
+    if mana and (when != "turn" or "main phase" in line):
+        return [("afloat", *mana)] + effects(MA.ADDS.sub("", line), None,
+                                             tapped)
     out = [e for e in PD.clause_effects(line, when=when, tapped=tapped)]
     m = TEAM_COUNTERS.search(line)
     if m:
@@ -1822,6 +1834,89 @@ def keyword_line(line, specs) -> bool:
     return any(line.startswith((k + "\u2014", k + " \u2014")) for k in mine)
 
 
+# What a permanent says of the whole table, played by the engine's own rule for
+# the card of a list that says it.
+MORE_COUNTERS = re.compile(
+    r"^if one or more \+1/\+1 counters would be put on (?:a|another) (?:creature|"
+    r"permanent|artifact or creature|creature or \w+) you control, (?:(that "
+    r"many plus one)|twice that many) (?:of each of those kinds of counters |"
+    r"\+1/\+1 counters )(?:are|is) put on (?:it|that \w+) instead\.$|^if an effect "
+    r"would put one or more counters on a permanent you control, it puts twice "
+    r"that many of those counters on that permanent instead\.$")
+SURE = re.compile(r"^(creature |red |green |noncreature |instant and sorcery )?"
+                  r"spells you control can't be countered(?: by [^.]*)?\.$")
+QUIET = re.compile(r"^(?:during your turn, your opponents can't cast spells|your "
+                   r"opponents can't cast spells during your turn)")
+ALL_TAP = re.compile(r"^(?:each creature you control has|creatures you control "
+                     r"have) \"\{t\}: add one mana of any colou?r\.\"$")
+LANDS_ALL = re.compile(r"^lands you control (?:have \"\{t\}: add one mana of any "
+                       r"colou?r\.\"|are every basic land type in addition to their "
+                       r"other types\.)$")
+TAX = re.compile(r"^creatures can't attack you(?: or planeswalkers you control)? "
+                 r"unless their controller pays \{(\d)\} for each (?:creature they "
+                 r"control that's attacking you|of those creatures)")
+SLOWED = re.compile(r"^(artifacts and )?creatures (?:and nonbasic lands )?your "
+                    r"opponents control enter tapped\.$")
+YARD_LANDS = re.compile(r"^(?:you may play lands from your graveyard|during each "
+                        r"of your turns, you may play a land from your "
+                        r"graveyard)\.$")
+GROWTH = re.compile(r"^whenever enchanted (?:land|forest) is tapped for mana, its "
+                    r"controller adds (?:an additional )?(?:((?:\{[wubrg]\})+)|"
+                    r"(?:an additional )?(one|two) mana of (?:any|the chosen) )")
+
+
+def standing(line, name, on, fields) -> bool:
+    """A static ability the shared engine already has a rule for."""
+    m = MORE_COUNTERS.match(line)
+    if m:
+        on.setdefault("plus", []).append(
+            MA.counters_more(1, 1) if m[1] else MA.counters_more(2, 0))
+        return True
+    m = SURE.match(line)
+    if m or QUIET.match(line):
+        word = (m and m[1] or "").strip()
+
+        def sure(g, c):
+            return not word or (word == "creature") == c.is_creature \
+                if word in ("", "creature", "noncreature") else \
+                bool(c.types & {"Instant", "Sorcery"}) if " " in word else \
+                COLOUR[word] in EN.colours_of(c)
+        on.setdefault("sure", []).append(sure)
+        return True
+    if ALL_TAP.match(line) or LANDS_ALL.match(line):
+        on["taps"] = ["Enduring Vitality" if ALL_TAP.match(line)
+                      else EN.DRYAD]
+        return True
+    m = TAX.match(line)
+    if m:
+        EV.ATTACK_TAX.setdefault(name, int(m[1]))
+        return True
+    m = SLOWED.match(line)
+    if m:
+        PX.YOUR_TAPPERS.setdefault(name, "CA" if m[1] else "C")
+        return True
+    m = re.match(r"^exile (?:~|this card) from your hand: (add [^.]*\.)$", line)
+    if m and MA.added(m[1]):
+        on.setdefault("hand", []).append(MA.ritual(
+            {}, *MA.added(m[1]), name, P.fire, cast=False))
+        return True
+    if YARD_LANDS.match(line):
+        on.setdefault("pre", []).append(
+            lambda g, s: P.fire(MA.from_yard(g)))
+        return True
+    m = GROWTH.match(line)
+    if m and "mana_ability" not in fields:
+        letters = {c.upper() for c in re.findall(r"\{(\w)\}", m[1] or "")}
+        fields["mana_ability"] = (WORDS_OF.get(m[2], 1) if m[2] else
+                                  m[1].count("{"),
+                                  frozenset(letters) or MA.FULL)
+        return True
+    return False
+
+
+WORDS_OF = {"one": 1, "two": 2}
+
+
 def read_line(line, name, on, fields, specs, given=None) -> bool:
     """Hang what this line does. True if something of it is played. `given`:
     test(g, src) an ability word stands for."""
@@ -1856,6 +1951,8 @@ def read_line(line, name, on, fields, specs, given=None) -> bool:
                         g.kw.asleep.add(id(s)), act(g, s, 1))
                     if any(p is s for p in at) else None)
         return "attack" in on
+    if standing(line, name, on, fields):
+        return True
     old = False
     m = ONLY_IF.match(line)
     if m:
@@ -2168,7 +2265,16 @@ def read_line(line, name, on, fields, specs, given=None) -> bool:
     if m:                                           # {1} in, two out: one more
         fields["mana_ability"] = (1, frozenset(m[1].upper() + m[2].upper()))
         return True
-    got = PRICED.match(line)
+    got = PRICED.match(line) or re.match(
+        r"^([^:.\"]*sacrifice (?:~|this \w+)): (add .*)$", line)
+    if got and MA.added(got[2]) and "level" not in got[2]:
+        price, mana = priced(got[1]), MA.added(got[2])
+        if price is None:
+            return False
+        on.setdefault("pre", []).append(MA.burst(
+            price, *mana, name, P.fire,
+            1 if re.search(r"\{t\}|sacrifice (?:~|this )", got[1]) else 6))
+        return True
     if got and "add " not in line and "level" not in got[2]:
         price = priced(got[1])
         if price is None:
@@ -2324,6 +2430,41 @@ def read(name) -> Proto:
     return read_row(DB.find(name), name)
 
 
+RITUAL = re.compile(r"^add [^.]*\.$")
+
+
+def ritual(lines, fields):
+    """(mana, its additional cost's payment or None, the lines left, what was
+    read) of an instant or sorcery that adds mana, or None. It is cast only
+    when it casts something more, so never by the engine's casting order."""
+    said = [p for l in lines for p in re.split(r"(?<=\.) ", l)]
+    mine = next((p for p in said if RITUAL.match(p) and MA.added(p)), None)
+    if mine is None or fields["x_pips"]:
+        return None
+    also = next((m for m in (re.match(
+        r"^as an additional cost to cast this spell, ([^.]*)\.", p)
+        for p in said) if m), None)
+    pay = priced(also[1]) if also else None
+    if also and pay is None:
+        return None
+    rest = [p for p in said if p != mine and (also is None or p != also[0])]
+    return MA.added(mine), pay, rest, mine
+
+
+def by_short_name(lines, name) -> list:
+    """"When Loran enters" on Loran of the Third Path: a legend's text calls it
+    by the first words of its name."""
+    words = name.split(" // ")[0].split(",")[0].lower().split()
+    for k in range(len(words) - 1, 0, -1):
+        short = re.escape(" ".join(words[:k]))
+        if any(re.search(rf"\b(?:when|whenever|as) {short} (?:enters|attacks|"
+                         rf"dies|deals|or|becomes|leaves|is)\b|(?:^|\. |, ){short} "
+                         rf"(?:gets|has|can't|deals|enters|costs)\b", l)
+               for l in lines):
+            return [re.sub(rf"\b{short}\b", "~", l) for l in lines]
+    return lines
+
+
 def read_row(row, name) -> Proto:
     back = other_face(row)
     front = row["type"].split(" // ")[0]
@@ -2361,6 +2502,8 @@ def read_row(row, name) -> Proto:
     on, done, left = {}, [], []
     KIN[0], ON[0], BACK[0], TURNED[0] = None, on, back, False
     lines = promised(PD.lines_of(face, name), on)
+    if "Legendary" in front:
+        lines = by_short_name(lines, name)
     if "Saga" in front:
         acts, last = {}, 0
         for line in lines:
@@ -2381,7 +2524,15 @@ def read_row(row, name) -> Proto:
             on["lore"] = [lambda g, s, n: [
                 a(g, s, 1) for a in acts.get(n, ()) if g.result is None]]
     elif types & {"Instant", "Sorcery"}:
-        done, left = spell_text(lines, name, mine, on, fields)
+        got = ritual(lines, fields)
+        done, left = spell_text(got[2] if got else lines, name, mine, on,
+                                fields) if not got or got[2] else ([], [])
+        if got:
+            on.setdefault("hand", []).append(MA.ritual(
+                fields["cost"], *got[0], name, P.fire, on.pop("spell", ()),
+                got[1]))
+            fields["cost"] = {"gen": 99}
+            done = done + [got[3]]
     elif "Planeswalker" in front or "Land" in front or "Battle" in front:
         left = lines
     else:

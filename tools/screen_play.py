@@ -46,6 +46,7 @@ from edhmc.decks._evasion import LEGENDARY
 from edhmc.engine import BaseGame, Permanent
 from edhmc.registry import DECKS
 from tools import card_db as DB
+from tools import screen_mana as MA
 
 
 # A trigger inside a trigger, this many deep, is a combo with the deck's own
@@ -1014,6 +1015,8 @@ def install(deck):
         if g.result is not None:
             return
         s = S(g)
+        if e in ("upkeep", "combat", "end"):
+            MA.empties(g)
         f = Cur.on.get(e)
         if f is not None:
             s["busy"] = True
@@ -1034,14 +1037,48 @@ def install(deck):
                 and eng not in CYCLES_ITSELF and g.result is None:
             EN.cycle_step(g, lambda cost: bool(g.pay(cost)))
         flush(g)
+        if e in ("main", "main2"):
+            MA.empties(g)
 
     def mana(old):
         def f(g, *a, **k):
-            if Cur.card is not None and not S(g)["busy"]:
+            if Cur.card is None:
+                return old(g, *a, **k)
+            if not S(g)["busy"]:
                 flush(g)
-            return old(g, *a, **k)
+            lends = Cur.on.get("taps") if srcs(g) else None
+            if lends is None or lends in g.board.names:
+                return MA.pool(g, old, *a, **k)
+            g.board.names[lends] = 1            # as the card that says it
+            try:
+                units = MA.pool(g, old, *a, **k)
+            finally:
+                del g.board.names[lends]
+            for i, p in enumerate(getattr(units, "owners", ())):
+                if p is not None and p.card.is_creature \
+                        and not p.card.mana_ability:
+                    units[i] = MA.FULL      # the rule's own is Rendmaw's two
+            return units
         return f
     wrap("available_mana", mana)
+
+    def more_counters(old):
+        def f(g, n):
+            n = old(g, n)
+            if Cur.card is not None and "plus" in Cur.on:
+                for _ in srcs(g):
+                    n = Cur.on["plus"](n)
+            return n
+        return f
+    if not getattr(EN.plus_counters, "_screened", False):
+        EN.plus_counters = more_counters(EN.plus_counters)
+        EN.plus_counters._screened = True
+        sure = OPP.uncounterable
+        OPP.uncounterable = lambda g, card: sure(g, card) or bool(
+            Cur.card is not None and "sure" in Cur.on and srcs(g)
+            and Cur.on["sure"](g, card))
+    if "plus_counters" in vars(m):
+        m.plus_counters = lambda g, n: EN.plus_counters(g, n)
 
     def paying(old):
         """Nothing resolves between choosing and paying (601.2, 602.2): a
@@ -1052,7 +1089,7 @@ def install(deck):
                 return old(g, *a, **k)
             s["busy"] = True
             try:
-                return old(g, *a, **k)
+                return MA.pay_first(g, old, *a, **k)
             finally:
                 s["busy"] = False
         return f
