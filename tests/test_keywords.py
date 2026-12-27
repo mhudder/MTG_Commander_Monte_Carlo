@@ -16,6 +16,8 @@
   I  the graveyard and the hand: what the leftover mana buys
   J  the turn: upkeep costs, suspend, warp, dash, blitz, cleanup
   M  the keyword actions (`edhmc.actions`)
+  N  the rarer ones: awaken, prowl, amplify, champion, bloodrush, cipher,
+     dredge, mutate, umbra armor
   K  every keyword in `PLAYED` is named by a check here, and every `BY_ENGINE`
      entry names a keyword the card prints and a card the engine names
   L  a game with no keyword keeps `kw` None and its class's `power_of`
@@ -885,6 +887,122 @@ def j_turn():
                                        g.opponents[0]).tough, 4)
 
 
+def n_rarer():
+    """Awaken, prowl, amplify, champion, bloodrush, cipher, dredge, mutate,
+    umbra armor."""
+    KIN = EN.CREATURE_SUBTYPES
+    KIN.update({"N card": ("Merfolk", "Rogue"), "Kin": ("Merfolk",),
+                "Man": ("Human",), "Other": ("Elf",)})
+    c = kw("N wake", {"awaken": (4, {"gen": 5})}, types=("Sorcery",))
+    g = game(c, lands=5)
+    cast(g, c)
+    check("N awaken 4", max(p.counters for p in g.board), 4)
+    g = game(c, lands=2)
+    cast(g, c)
+    check("N awaken unpaid", max(p.counters for p in g.board), 0)
+
+    c = kw("N card", {"prowl": {"gen": 1}}, cost={"gen": 6})
+    g = game(c, lands=2)
+    check("N prowl, nothing connected", way(g, c), None)
+    p = on(g, bear("Other"))
+    g.combat_losses = [(g.opponents[0], 2, [p])]
+    KW.hits(g, [p])
+    check("N prowl, an Elf connected", way(g, c), None)
+    p = on(g, bear("Kin"))
+    g.combat_losses = [(g.opponents[0], 2, [p])]
+    KW.hits(g, [p])
+    check("N prowl, a Merfolk connected", way(g, c),
+          ({"gen": 1}, ("prowl", None)))
+    KW.begin(g)
+    check("N prowl, the next turn", way(g, c), None)
+
+    c = kw("N card", {"amplify": 2})
+    g = game(c)
+    g.hand = [bear("Kin"), bear("Other"), bear("Kin")]
+    check("N amplify 2 by two in hand", on(g, c).counters, 4)
+
+    c = kw("N card", {"champion": "kin:Merfolk"}, 5, 5)
+    g = game(c)
+    on(g, bear("Other"))
+    on(g, c, sick=True)
+    KW.settle(g)
+    check("N champion with none to exile", (board(g), names(g.graveyard)),
+          (["Other"], ["N card"]))
+    g = game(c)
+    on(g, bear("Kin"))
+    p = on(g, c, sick=True)
+    KW.settle(g)
+    check("N champion exiles it", (board(g), names(g.graveyard)),
+          (["N card"], []))
+    KW.die(g, p)
+    KW.settle(g)
+    check("N champion gives it back", board(g), ["Kin"])
+
+    c = kw("N card", {"bloodrush": ({"G": 1}, 3, 1)}, cost={"gen": 6})
+    g = game(c, lands=1)
+    p = on(g, bear())
+    g.hand = [c]
+    KW.attacked(g, [p])
+    check("N bloodrush", (g.power_of(p), names(g.graveyard)), (5, ["N card"]))
+    g = game(c, lands=6)
+    p = on(g, bear())
+    g.hand = [c]
+    KW.attacked(g, [p])
+    check("N bloodrush, or cast it after combat", names(g.hand), ["N card"])
+
+    c = kw("N hack", {"cipher": 1}, types=("Sorcery",))
+    g = game(c, lands=2)
+    p = on(g, bear())
+    q = on(g, bear("Small", 1, 1))
+    cast(g, c)
+    check("N cipher is exiled on the best body", (
+        names(g.graveyard), [(x.name, y is p) for x, y in g.kw.cipher]),
+        ([], [("N hack", True)]))
+    said = []
+    real, FX.copy_spell = FX.copy_spell, lambda g, x: said.append(x.name)
+    try:
+        for hitter in (q, p):
+            g.combat_losses = [(g.opponents[0], 1, [hitter])]
+            KW.hits(g, [hitter])
+    finally:
+        FX.copy_spell = real
+    check("N cipher copies when that one connects", said, ["N hack"])
+
+    c = kw("N card", {"dredge": 3})
+    drawn = Card(name="Drawn", types=frozenset({"Sorcery"}),
+                 cost={"gen": 9}, priority=0.1)
+    for deep, want in ((40, (["N card"], 3)), (12, (["Drawn"], 1))):
+        g = game(c, library=[bear(f"Deep {k}") for k in range(deep)])
+        g.graveyard, g.hand = [c], [drawn]
+        g.kw.held = 0
+        KW.dredge(g)
+        check(f"N dredge 3, a library of {deep}",
+              (names(g.hand), len(g.graveyard)), want)
+
+    c = kw("N card", {"mutate": {"gen": 1}}, 4, 4, cost={"gen": 5})
+    KW.KEYWORDS["N card"]["trample"] = 1
+    g = game(c, lands=1)
+    on(g, bear("Man"))
+    check("N mutate not onto a Human", way(g, c), None)
+    host = on(g, bear("Kin"))
+    cast(g, c)
+    check("N mutate: one creature, the bigger size", (
+        board(g), g.power_of(host), g.toughness_of(host),
+        g.m["kw_mutate"]), (["Kin", "Man"], 4, 4, 1))
+    KW.die(g, host)
+    KW.settle(g)
+    check("N mutate: both cards die", names(g.graveyard), ["Kin", "N card"])
+
+    c = kw("N aura", {"umbra armor": 1}, types=("Enchantment",))
+    g = game(c)
+    p, aura = on(g, bear()), on(g, c)
+    check("N umbra armor, not known to be on it", KW.regenerates(g, p), False)
+    KW.wears(g, aura, p)
+    check("N umbra armor dies instead, once", (
+        KW.regenerates(g, p), board(g), KW.regenerates(g, p)),
+        (True, ["Bear"], False))
+
+
 def m_actions():
     def after(what, n=1, lands=0, setup=None, body=True, **k):
         g = game(lands=lands, **k)
@@ -996,6 +1114,20 @@ def m_actions():
         AC.venture(g)
     check("M a dungeon in four", (g.m["kw_dungeons"], len(g.hand)), (1, 1))
     g, p = after("role")
+    g, p = after("initiative", library=[bear("Giant", 6, 6)] + [
+        land("Forest")] * 9)
+    check("M the initiative: a basic land first", names(g.hand), ["Forest"])
+    foe = [o.life for o in g.opponents]
+    for _ in range(3):
+        KW.upkeep(g)
+    check("M the initiative: Trap!, Forge, Throne", (
+        sum(foe) - sum(o.life for o in g.opponents), p.counters,
+        [g.power_of(q) for q in g.board if q.card.name == "Giant"]),
+        (5, 2, [9]))
+    OPP.crown_on_combat_damage(g, 1)
+    KW.upkeep(g)
+    check("M the initiative is lost in combat", g.kw.cellar, 0)
+    g, p = after("role")
     check("M a Role", (g.power_of(p), g.toughness_of(p)), (3, 3))
     g, p = after("suspect")
     check("M suspect", (OPP.keyword_granted(g, p, "menace"),
@@ -1034,7 +1166,8 @@ def l_none():
 
 
 CASES = [a_engines, b_entering, c_triggers, d_casting, e_stack, f_attacking,
-         g_vehicles, h_leaving, i_zones, j_turn, m_actions, k_covered, l_none]
+         g_vehicles, h_leaving, i_zones, j_turn, m_actions, n_rarer,
+         k_covered, l_none]
 
 
 def run():
@@ -1063,15 +1196,15 @@ def nothing(*a, **k):
 
 # mutation -> (the cases that must fail, [(object, name, replacement)])
 EXPECT = {
-    "no trigger ever settles": ("CEHJ", [(KW, "settle", nothing)]),
-    "the caster forgets how it cast": ("DEJ", [(KW, "chose", nothing)]),
+    "no trigger ever settles": ("CEHJN", [(KW, "settle", nothing)]),
+    "the caster forgets how it cast": ("DEJN", [(KW, "chose", nothing)]),
     "infect and toxic are plain damage": (
         "F", [(KW, "poison", lambda g, o, t, dealt, scale=1.0: dealt)]),
     "a crewed Vehicle stays a creature": ("GJ", [(KW, "cleanup", nothing)]),
     "an engine's own keywords are played twice": (
         "L", [(KW, "BY_ENGINE", {})]),
     "nobody hears a permanent enter": (
-        "ABCDHJ", [(KW.State, "entered", nothing)]),
+        "ABCDHJN", [(KW.State, "entered", nothing)]),
     "flash is cast in the main phase": (
         "J", [(KW, "flash_held", lambda g, c: False)]),
     "split second is countered": (
@@ -1080,7 +1213,16 @@ EXPECT = {
         "F", [(KW, "evades", lambda g, p, d: frozenset())]),
     "no Clue is cracked": ("M", [(AC, "crack", nothing)]),
     "nothing is granted": ("JM", [(KW, "granted", lambda g, p, k: False)]),
-    "nothing regenerates": ("H", [(KW, "regenerates", lambda g, p: False)]),
+    # (EN was written first; `on_cast` is also what reads how it was cast, so
+    # D and J fall with it, as in "the caster forgets".)
+    "no spell is encoded, awakened or bought back": ("DEJN", [
+        (KW, "on_cast", nothing)]),
+    "the initiative stays in its first room": (
+        "M", [(AC, "undercity", nothing)]),
+    "a mutation is a creature of its own": ("N", [
+        (KW, "_mutated", nothing)]),
+    "nobody dredges": ("N", [(KW, "dredge", nothing)]),
+    "nothing regenerates": ("HN", [(KW, "regenerates", lambda g, p: False)]),
     "the leftover mana is left": ("DEGIM", [(KW, "sinks", nothing)]),
 }
 

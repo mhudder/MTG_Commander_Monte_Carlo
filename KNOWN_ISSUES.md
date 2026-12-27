@@ -445,7 +445,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z390](#0z390) | MEASURED / COMMITTED | **The owner took sixteen of the eighteen swaps**: every package still helps on the corrected engine, +0.0070 to +0.0692 at T20. Increasing Devotion and Alela add nothing measurable. Committed on all legs |
 | [0z391](#0z391) | BUILT / OPEN | **How the decks are played, tuned**: `tools.tune` moves every card's casting priority at once; `run_fetch_fork` replays each search with each card it could have found. One place says what a search looks for (`FETCH`) |
 | [0z392](#0z392) | BUILT / OPEN | **The card database, widened**: EDHREC's published combos under all 32 colour identities, official rulings, and its theme pages; `tools.card_facts`. The screen saves as it goes, for a wide pool |
-| [0z393](#0z393) | BUILT | **Every keyword of your cards, once, for all nine engines**: 131 of them and 26 keyword actions, off a table generated from the cards' text. The screen plays them too, and reads far more texts |
+| [0z393](#0z393) | BUILT | **Every keyword of your cards, once, for all nine engines**: 140 of them and 27 keyword actions, off a table generated from the cards' text. The screen plays them too, and reads far more texts |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -32395,10 +32395,37 @@ A keyword is in few of these lists, so the decks barely move: 400 games each, T2
 before: rendmaw and tivit bit-identical; won, lorehold .5425 -> .5525, karlov .6525 -> .6600, dathonlist
 .5875 -> .5900, shilgengar and azusa the same games won with other damage.
 
-**LEFT OUT**: daybound, energy, the initiative, attractions, goad of a rival's creature, phasing,
-banding, split and aftermath halves, adventures the engines do not name, mutate, and what a keyword's
-entry in `PLAYED` says. A rival's keywords are the pod's own (`pod_deck_census`).
+**The second wave, the same night.** Nine rarer keywords (awaken, prowl, amplify, champion, bloodrush,
+cipher, dredge, mutate, umbra armor) and the initiative with its Undercity. None is on a card of these
+lists: seven decks, 400 games each, bit-identical to the commit before.
+
+Most of it is the screen's. It now plays:
+
+- the OTHER HALF of a card: a land face, an adventure, an omen, a split card, aftermath, a prepared spell;
+- MODES ("choose one --", entwine, escalate, spree, overload), tried in the census's order, a mode that
+  finds nothing to do leaving its choice to the next;
+- energy, "you may pay ... if you do", additional costs, costs with no mana in them (a commander on the
+  battlefield, life, a sacrifice, a card of that colour), "costs {1} less for each";
+- RESPONSES on the pod's turn: hexproof, indestructible, phasing, "when this creature dies, return it"
+  and counterspells from the text, held up as Heroic Intervention is;
+- what is COUNTED ("a card for each creature you control", "X is the number of ..."): it was a constant
+  3 before;
+- creature types and "the chosen type" (the library's commonest), which were not read at all;
+- the top of the library, copies of spells, a spell from the graveyard, soulbond, reconfigure, a dig,
+  goad and tapping a rival's creatures, gains until end of turn (bought before combat, not after it).
+
+It is stricter too: a tutor or a dig finds only what its words name, a line whose "if" is not read is not
+played, a mode not read is listed as unread, and what an answer gives its victim's controller is no longer
+yours. Of the 2,510 best known cards the
+first wave called 1,185 whole; 94 of those were not, 102 more are now, so 1,193 are, and 1,827 at least half
+(1,751). `tests/test_screen.py` U to Z and a to i.
+
+**LEFT OUT**: daybound, attractions, craft, banding, haunt, epic, disturb and more than meets the eye (the
+database has no size for a back face), a creature lending "{T}: add" to the others, death insurance
+as a trigger, and what a keyword's entry in `PLAYED` says. A mana cost paid as "X" is 3. A rival's
+keywords are the pod's own (`pod_deck_census`).
 
 **`check_games --mix=K`**: whole games with K cards nobody wrote, others each game, looked at after every
 phase. 2,250 games of 30 found a token buried in a graveyard, a colour asked of a costless copy, and a
-subtype read off a card's back face. The last line counts what each keyword did.
+subtype read off a card's back face; the second wave's, a Saga the engine
+kept lore for and had no chapters of. The last line counts what each keyword did.

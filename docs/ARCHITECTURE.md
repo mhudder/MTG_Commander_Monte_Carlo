@@ -52,7 +52,7 @@ Read this before changing code: what else a change touches.
    ─ card_facts.py        published combos and official rulings beside it (§0z392)
    ─ check_games.py       whole games, stopped at states no legal game has (§0z389)
    ─ screen.py            hundreds of new cards a deck, their text read by machine
-                          (screen_read.py) and played by hooks (screen_play.py), §0z389
+                          (screen_read.py, screen_counts.py), played by hooks (screen_play.py), §0z389
    ─ tune.py              every card's casting priority moved in every game
    ─ card_known.py        is a card already in a list, catalog, candidates batch, the
                           ledger or an engine? DERIVED (candidates.py names constants)

@@ -105,6 +105,12 @@ PLAYED = {
     "levels": "", "reinforce": "", "transmute": "",
     "cumulative upkeep": "paid twice at most",
     "start your engines!": "", "ascend": "",
+    # the rarer ones
+    "awaken": "the land is a body beside itself", "prowl": "",
+    "amplify": "", "champion": "", "bloodrush": "",
+    "cipher": "on your best attacker", "dredge": "the draw step's card only",
+    "mutate": "always under a bigger body: size, evasion and its trigger",
+    "umbra armor": "where the Aura's host is known (`wears`)",
 }
 
 # {engine: {card, or "*" for every card: the keywords the ENGINE plays}}.
@@ -197,7 +203,13 @@ class State:
         self.flags = {k for s in specs.values() for k in s}
         self.lasting = set()             # (id(perm), keyword), for good
         self.ring, self.bearer, self.room = 0, None, 0     # `edhmc.actions`
+        self.initiative, self.cellar = False, 0            # likewise
         self.worn_by = {}                # id(perm): the creature it bestows
+        self.hosts = {}                  # id(aura): what it is attached to
+        self.struck = set()              # creature types that connected
+        self.cipher = []                 # [(card, the creature it is on)]
+        self.champions = {}              # id(perm): the card it exiled
+        self.merged = {}                 # id(perm): cards mutated into it
         self.held = 0                    # the hand as the draw step began
         self.asleep = set()              # exerted: it doesn't untap
         self.came = self.gone = 0        # nonland permanents, this turn
@@ -453,7 +465,8 @@ def modes(g, card, base, out, units) -> list:
     extra = []
     for cost, tag, pref in ways:
         if tag is not None and tag[0] not in ("spectacle", "surge",
-                                              "freerunning", "foretold"):
+                                              "freerunning", "foretold",
+                                              "prowl"):
             continue
         extra += _besides(g, st, card, s, cost)
     ways += extra
@@ -482,6 +495,16 @@ def _instead(g, st, card, s):
         yield s["surge"], ("surge", None), 0.0
     if "freerunning" in s and st.cmd_hit:
         yield s["freerunning"], ("freerunning", None), 0.0
+    if "prowl" in s and st.struck & set(
+            EN.CREATURE_SUBTYPES.get(card.name, ())):
+        yield s["prowl"], ("prowl", None), 0.0
+    if "awaken" in s:
+        yield s["awaken"][1], ("awaken", s["awaken"][0]), 0.5
+    if "mutate" in s:
+        host = best(g, [p for p in creatures(g) if "Human" not in
+                        EN.creature_types(g, p)])
+        if host is not None:
+            yield s["mutate"], ("mutate", host), -0.5
     if "web-slinging" in s:
         back = [p for p in creatures(g) if p.tapped and not p.is_token
                 and p.card is not g.commander and p.card.free_mv <= 3]
@@ -504,6 +527,46 @@ def _instead(g, st, card, s):
             yield {}, ("plotted", None), 2.0
         else:
             yield s["foretell"], ("foretold", None), 1.0
+
+
+    if "evoke alt" in s:
+        what = _alternative(g, card, *s["evoke alt"])
+        if what is not None:
+            yield {}, ("evoke", None, "alt", what), -1.0
+    if "alt cost" in s:
+        what = _alternative(g, card, *s["alt cost"])
+        if what is not None:
+            yield {}, ("alt", what), -0.4
+
+
+def _alternative(g, card, how, n):
+    """118.9: an ALTERNATIVE COST with no mana in it, "rather than pay this
+    spell's mana cost": what it takes, as `_paid` takes it, or None."""
+    if how == "commander":              # "if you control a commander, you may"
+        return (how, None) if any(p.card is g.commander for p in g.board) \
+            else None
+    if how == "life":
+        return (how, n) if g.your_life >= n + max(10, OPP.clock_floor(g)) \
+            else None
+    if how == "sacrifice":              # n: its colour, or None
+        food = [p for p in fodder(g, worth=2.0) if not p.is_token
+                and (n is None or n in EN.colours_of(p.card))]
+        return (how, food[0]) if food else None
+    if how == "exile":                  # another card of that colour, in hand
+        pool = [c for c in g.hand if c is not card
+                and n in EN.colours_of(c)]
+        return (how, min(pool, key=lambda c: (c.priority, c.free_mv))) \
+            if pool else None
+    return None
+
+
+def pay_alternative(g, how, x) -> None:
+    if how == "life":
+        EN.pay_life(g, x)
+    elif how == "sacrifice":
+        die(g, x)
+    elif how == "exile":
+        take(g.hand, x)
 
 
 def _besides(g, st, card, s, base):
@@ -608,6 +671,10 @@ def on_cast(g, card, idx) -> None:
         return
     if "buyback" in s and tag is not None and tag[0] == "buyback":
         st.queue.append(("buyback", card, None))
+    if "cipher" in s:
+        st.queue.append(("cipher", card, None))
+    if tag is not None and tag[0] == "awaken":
+        st.queue.append(("awaken", card, tag[1]))
     if "rebound" in s and in_hand_cast(tag):
         st.queue.append(("rebound", card, None))
     if tag is not None:
@@ -639,6 +706,8 @@ def _paid(g, st, tag) -> None:
     what, n = tag[:2]
     if what in ("emerge", "casualty", "bargained"):
         die(g, n)
+    elif what == "alt":
+        pay_alternative(g, *n)
     elif what == "conspire":
         for p in n:
             p.tapped = True
@@ -649,6 +718,8 @@ def _paid(g, st, tag) -> None:
             for p in k:
                 p.tapped = True
             note(g, "helped", len(k))
+        elif how == "alt":
+            pay_alternative(g, *k)
         elif how == "delve":
             for c in EN.want_order(g, list(g.graveyard))[::-1][:k]:
                 take(g.graveyard, c)
@@ -719,6 +790,11 @@ def as_enters(st, perm, s, tag, cast) -> None:
             if perm.card.is_creature else 0
     if "ravenous" in s and cast:
         n += perm.card.x_pips
+    if "amplify" in s:
+        kin = set(EN.creature_types(g, perm))
+        n += s["amplify"] * sum(1 for c in g.hand if c.is_creature
+                                and kin & set(EN.CREATURE_SUBTYPES.get(
+                                    c.name, ())))
     if "bloodthirst" in s and lost_life(g):
         n += s["bloodthirst"]
     if what == "kicked":
@@ -747,6 +823,10 @@ def as_enters(st, perm, s, tag, cast) -> None:
             st.blitzed.add(id(perm))
     elif what == "warp":
         st.ends.append((perm, "warp"))
+    elif what == "mutate":                   # no creature enters (702.140)
+        g.board.recard(perm, EN.turned(EN._replace(
+            perm.card, types=frozenset({"Enchantment"}), front=None),
+            perm.card))
     elif what == "bestow" and on_board(g, tag[1]):
         # 702.103: an Aura while it is attached, a creature after.
         c, host = perm.card, tag[1]
@@ -788,9 +868,15 @@ def settle(g) -> None:
                     _came(g, st, x, tag)
             elif ev == "out":
                 _went(g, st, x)
+            elif ev == "awaken":
+                if in_zone(g.graveyard, x):
+                    from edhmc import actions as AC
+                    AC.earthbend(g, None, tag)
             elif take(g.graveyard, x):               # it resolved
                 if ev == "buyback":
                     g.hand.append(x)
+                elif ev == "cipher":
+                    st.cipher.append((x, best(g)))
                 else:
                     st.rebound.append((x, g.turn))
                 note(g, ev)
@@ -836,6 +922,24 @@ def _came(g, st, perm, tag) -> None:
             if die(g, p):
                 counters(g, perm, s["devour"])
                 note(g, "devour")
+    if "champion" in s:
+        pool = [p for p in creatures(g) if p is not perm
+                and p.card is not g.commander
+                and matches(g, p.card, s["champion"], p)]
+        if not pool:
+            die(g, perm)
+        else:
+            p = min(pool, key=lambda p: (not p.is_token, p.card.free_mv))
+            leave(g, p)
+            if not p.is_token:
+                pile = getattr(g, "exile", None)
+                if isinstance(pile, list):
+                    take(pile, p.card)
+                st.champions[id(perm)] = p.card
+            note(g, "champion")
+    if what == "mutate":
+        _mutated(g, st, perm, tag[1])
+        return
     if "exploit" in s:
         food = fodder(g, perm)
         if food and die(g, food[0]):
@@ -849,6 +953,22 @@ def _came(g, st, perm, tag) -> None:
                 FX.copy_token(g, perm.card)
     if what == "evoke":
         die(g, perm)
+
+
+def _mutated(g, st, perm, host) -> None:
+    """702.140: one creature of the two, on the battlefield as `host` was."""
+    c = perm.card.front or perm.card
+    g.board.remove(perm)
+    if not on_board(g, host):               # 702.140b: it enters by itself
+        FX.put(g, c)
+        return
+    grow(g, host, max(0, c.power - host.card.power),
+         max(0, c.toughness - host.card.toughness))
+    for k in LENT:
+        if _prints(c, k):
+            st.lasting.add((id(host), k))
+    st.merged.setdefault(id(host), []).append(c)
+    tell(g, "mutated", perm)
 
 
 def _went(g, st, perm) -> None:
@@ -866,6 +986,10 @@ def _went(g, st, perm) -> None:
     creature = perm.card.is_creature
     if was and creature:
         st.died += 1
+    if id(perm) in st.champions:
+        FX.put(g, st.champions.pop(id(perm)))
+    if id(perm) in st.merged and was:
+        g.graveyard.extend(st.merged.pop(id(perm)))
     if id(perm) in st.gone_for_good and take(g.graveyard, card):
         return                                        # exiled instead
     s = spec(g, perm)
@@ -921,6 +1045,7 @@ def phase_ends(g, phase) -> None:
         upkeep(g)
     elif phase == "draw":
         miracle(g)
+        dredge(g)
     elif phase == "main1":
         precombat(g)
     elif phase == "combat":
@@ -936,6 +1061,7 @@ def begin(g) -> None:
     st.lives = {id(o): o.life for o in g.opponents if o.alive}
     st.attackers, st.cmd_hit, st.speed_up = set(), False, False
     st.discarded.clear()
+    st.struck.clear()
     st.pump.clear()                      # (`wake` in the middle of a turn)
     st.main, st.died, st.came, st.gone = 0, 0, 0, 0
     if st.asleep:
@@ -975,6 +1101,9 @@ def upkeep(g) -> None:
             die(g, p)
         else:
             note(g, "cumulative")
+    if st.initiative and g.result is None:
+        from edhmc import actions as AC
+        AC.undercity(g)
     waiting, st.suspended = st.suspended, []
     for c, n in waiting:
         if n > 1:
@@ -1006,6 +1135,26 @@ def miracle(g) -> None:
         take(g.hand, c)
         note(g, "miracle")
         FX.cast_free(g, c)
+
+
+def dredge(g) -> None:
+    """702.52: instead of the draw step's card, mill N and take this one back:
+    when it is wanted more, and the library is deep enough. (The draw has been
+    heard; the card drawn is the first of those milled.)"""
+    st = g.kw
+    if len(g.hand) != st.held + 1:
+        return
+    drawn = g.hand[-1]
+    for c, n in yard_specs(g, "dredge"):
+        if len(g.library) > 3 * n + 10 and EN.want_order(
+                g, [drawn, c])[0] is c and take(g.graveyard, c):
+            take(g.hand, drawn)
+            g.graveyard.append(drawn)
+            for _ in range(n - 1):
+                g.graveyard.append(g.library.pop())
+            g.hand.append(c)
+            note(g, "dredge")
+            return
 
 
 def precombat(g) -> None:
@@ -1110,6 +1259,14 @@ def attacked(g, attackers) -> list:
     if st.ring > 1 and any(p is st.bearer for p in attackers):
         from edhmc import actions as AC
         AC.connive(g, None, 1)                            # draw, discard
+    if "bloodrush" in st.flags:
+        mana = len(g.available_mana())
+        for c, (cost, p, t) in hand_specs(g, "bloodrush"):
+            if total(c.cost) > mana and pay(g, cost):
+                take(g.hand, c)
+                EN.put_discarded(g, c)
+                pump(g, best(g, attackers), p, t)
+                note(g, "bloodrush")
     more, fire = [], 0
     groups = None
     for p in list(attackers):
@@ -1246,6 +1403,12 @@ def hits(g, attackers) -> None:
         if id(p) in through:
             if p.card is g.commander:
                 st.cmd_hit = True
+            if "prowl" in st.flags:
+                st.struck |= set(EN.creature_types(g, p))
+            for c, on in st.cipher:
+                if on is p and g.result is None:
+                    FX.copy_spell(g, c)
+                    note(g, "cipher")
             if p is st.bearer and st.ring > 3:
                 FX.each(g, 3)
             if "renown" in s and ("renown", id(p)) not in st.once \
@@ -1574,8 +1737,20 @@ def cant_block(g, perm) -> bool:
     return id(perm) in g.kw.no_block or "decayed" in spec(g, perm)
 
 
+def wears(g, aura, host) -> None:
+    """Told by whoever attaches one: `aura` is on `host`."""
+    if g.kw is not None:
+        g.kw.hosts[id(aura)] = host
+
+
 def regenerates(g, perm) -> bool:
-    """701.15, 614.8: the shield is paid for as the removal is on the stack."""
+    """701.15, 614.8: the shield is paid for as the removal is on the stack.
+    UMBRA ARMOR (702.89): the Aura is destroyed instead."""
+    for aura, _n in own(g, "umbra armor"):
+        if g.kw.hosts.get(id(aura)) is perm:
+            FX.bury(g, aura)
+            note(g, "umbra")
+            return True
     cost = spec(g, perm).get("regenerate")
     pay_now = getattr(g, "response_pay", None)
     if cost is None or pay_now is None or not is_c(g, perm):

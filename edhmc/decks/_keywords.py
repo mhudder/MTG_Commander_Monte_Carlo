@@ -24,6 +24,7 @@ KEYWORDS = {
     'Karmic Guide': {'echo': {'gen': 3, 'W': 2}},
     'Kozilek, Butcher of Truth': {'annihilator': 4},
     'Krosan Grip': {'split second': 1},
+    'Life from the Loam': {'dredge': 3},
     'Marionette Apprentice': {'fabricate': 1},
     'Marionette Master': {'fabricate': 3},
     'Monastery Mentor': {'prowess': 1},

@@ -19,6 +19,12 @@ EVENTS a handler may name (`src` is the candidate's permanent):
   pump(g,src,perm) -> (power, toughness)
   grant(g,src,perm,keyword) -> bool   `keywords.LENT`'s, while it is true
   less(g,src,card) -> generic mana less     lands(g) -> land drops more
+  hand(g,card,phase) yard   the candidate in your hand or graveyard, as main
+                            phase 1 begins ("pre") and ends ("main"), and
+                            after main phase 2 ("main2")
+  mine(g) -> generic mana less for the candidate itself
+  reply(g,card,spell)       in your hand as you cast an instant or sorcery
+  lore(g,src,n)             a Saga's chapter, where the engine keeps the lore
   exploit, face up, monstrous (g,src)   what `keywords.tell` says of itself
   wake                      it reads `g.kw`, from the first turn on
 
@@ -35,6 +41,7 @@ from edhmc import engine as EN
 from edhmc import keywords as KW
 from edhmc import opponents as OPP
 from edhmc import pod_events as PE
+from edhmc import sagas as SG
 from edhmc.decks._evasion import LEGENDARY
 from edhmc.engine import BaseGame, Permanent
 from edhmc.registry import DECKS
@@ -51,6 +58,7 @@ sys.setrecursionlimit(20000)
 class Cur:
     """The candidate being played now, and the counters of its own text."""
     card = None
+    spell = None            # the spell of yours last cast, for "copy it"
     on = {}
     fires = 0
     name = ""
@@ -63,6 +71,17 @@ def S(g):
             seen={}, eot={}, busy=False, deep=0, spells=[], tok=None, turn={},
             host=None, var={}, moved=Counter())
     return s
+
+
+# {candidate: its cost with no mana in it, on the pod's turn}, as
+# `keywords._alternative` takes it
+ALTS = {}
+CYCLES_ITSELF = ("karlov", "saga", "house", "shilgengar", "tivit")
+
+
+def _cycling():
+    from edhmc.decks._evasion import CYCLING
+    return CYCLING
 
 
 def fire(k=1):
@@ -198,6 +217,14 @@ def once(g, key):
     return True
 
 
+def once_ever(g, key):
+    v = S(g)["var"]
+    if v.get(key):
+        return False
+    v[key] = True
+    return True
+
+
 # ---- what a handler does to the game -------------------------------------
 
 # (`edhmc.effects`, the same for every engine; here they are counted.)
@@ -273,6 +300,21 @@ def action(g, what, src, n):
 
 def spare(g):
     return len(g.available_mana())
+
+
+def boost(g, team, p, kws=(), haste=False):
+    """"... get +p/+p and gain K until end of turn", before you attack."""
+    if not team:
+        return
+    for q in team:
+        if p:
+            eot(g, q, p)
+        if haste:
+            q.sick = False
+    if kws:
+        S(g)["turn"].setdefault("lent", []).append(
+            ({id(q) for q in team}, kws))
+    fire()
 
 
 def eot(g, perm, k):
@@ -361,6 +403,150 @@ def doubled(times, plus):
     return f
 
 
+def pays(g, cost) -> bool:
+    """`cost` in mana, from what the turn has left."""
+    n = sum(cost.values())
+    return not n or spare(g) >= n and bool(g.pay(dict(cost)))
+
+
+def idle_mana(g, n) -> bool:
+    """Is `n` more than what the hand still wants this turn? An ability paid
+    for before the spells is a spell not cast (§0z375)."""
+    have = spare(g)
+    if have < n:
+        return False
+    wants = [sum(c.cost.values()) for c in g.hand if not c.is_land]
+    return max([w for w in wants if w <= have], default=0) <= have - n
+
+
+def half(kind, cost, act, back):
+    """THE OTHER HALF, a spell with a cost of its own: an ADVENTURE (715, then
+    the creature, from exile: it stays in the hand here), an OMEN (shuffled
+    in), a split card's or a modal double-faced card's other side ("split"),
+    AFTERMATH (from the graveyard, then exiled). Before main phase 1's spells
+    when both halves can be paid for; else with what they leave."""
+    n = sum(cost.values())
+
+    def f(g, c, phase):
+        v = S(g)["var"]
+        if v.get(("half", id(c))):
+            return
+        if phase == "pre" and (kind == "aftermath" or sum(
+                c.cost.values()) + n > spare(g) or kind == "split"):
+            return
+        if not pays(g, cost):
+            return
+        idx = g.spells_this_turn
+        g.spells_this_turn += 1
+        take(g.graveyard if kind == "aftermath" else g.hand, c)
+        side = EN.turned(EN.Card(name=back, cost=dict(cost),
+                                 types=frozenset({"Sorcery"})), c)
+        if OPP.countered(g, side, idx):
+            g.graveyard.append(c)
+            return
+        act(g, None, 1)
+        fire()
+        g.m["screen_halves"] += 1
+        if kind == "adventure":
+            v["half", id(c)] = True
+            g.hand.append(c)
+        elif kind == "omen":
+            g.library.append(c)
+            EN.crn_shuffle(g, "omen", g.library)
+        elif kind == "split":
+            g.graveyard.append(c)
+    return f
+
+
+def prepare(g, src, *_):
+    """It becomes prepared: a copy of its spell may be cast once."""
+    if src is not None:
+        S(g)["var"]["prepared", id(src)] = True
+
+
+def prepared(cost, act):
+    def f(g, src):
+        v = S(g)["var"]
+        if v.get(("prepared", id(src))) and pays(g, cost):
+            v["prepared", id(src)] = False
+            act(g, src, 1)
+            fire()
+    return f
+
+
+def forecast(cost, act):
+    """"Forecast": from the hand, revealed and kept, once a turn (paid here
+    from what the turn leaves)."""
+    def f(g, c, phase):
+        if phase == "main2" and once(g, ("forecast", id(c))) \
+                and pays(g, cost):
+            act(g, None, 1)
+    return f
+
+
+def channel(cost, act):
+    """"[Cost], Discard this card: ...": for a card the next turn cannot cast
+    either."""
+    def f(g, c, phase):
+        lands = sum(p.card.is_land for p in g.board)
+        if phase == "main2" and sum(c.cost.values()) > lands + 1 \
+                and pays(g, cost):
+            take(g.hand, c)
+            EN.put_discarded(g, c)
+            act(g, None, 1)
+    return f
+
+
+def energy(g, n) -> bool:
+    """{E}: n more, or fewer when there are as many (107.14)."""
+    v = S(g)["var"]
+    if v.get("energy", 0) + n < 0:
+        return False
+    v["energy"] = v.get("energy", 0) + n
+    return True
+
+
+def dig(g, n, k, ok, yard=False):
+    """"Look at the top n: k of them (`ok`) to your hand, the rest on the
+    bottom", or into the `yard`."""
+    top = [g.library.pop() for _ in range(min(n, len(g.library)))]
+    good = sorted((c for c in top if ok(c)), key=rank, reverse=True)
+    if EN.lands_short(g, sum(c.is_land for c in g.hand)):
+        good.sort(key=lambda c: not c.is_land)
+    for c in good[:k]:
+        take(top, c)
+        g.hand.append(c)
+        fire()
+    if yard:
+        g.graveyard.extend(top)
+    else:
+        g.library[:0] = top
+
+
+def pair(g, src):
+    """SOULBOND: the creature it is paired with, the best other one."""
+    v = S(g)["var"]
+    p = v.get(("pair", id(src)))
+    if p is None or not any(q is p for q in g.board):
+        p = v["pair", id(src)] = max(
+            (q for q in creatures(g) if q is not src), key=lambda q: (
+                not q.sick, q.card.power, q.card.free_mv), default=None)
+    return p
+
+
+def hold_down(g, n, stay):
+    """"Tap target creature an opponent controls" on your turn, or (`stay`)
+    goad, detain, "doesn't untap": it is not there to block you, nor, then, to
+    attack you. What a goaded creature does to somebody else is left out."""
+    if stay:
+        most = sum(len(OPP.pod_bodies(g, o)) for o in OPP.living(g))
+        for _ in range(min(n, most)):
+            if OPP.stun_best_body(g):
+                fire()
+    elif OPP.cant_block_bodies(g, n):
+        fire()
+
+
 def level_up(cost, n):
     """A CLASS's "{cost}: Level n", from the mana the turn leaves."""
     def f(g, src):
@@ -380,6 +566,8 @@ def chapter(last, acts):
     """A SAGA (714): its lore counter as it enters and each main phase 1; the
     chapter's text; gone after the last."""
     def f(g, s):
+        if getattr(g, "_keeps_lore", False) and SG.is_saga(s.card):
+            return                                # `edhmc.sagas` plays it
         lore = S(g)["var"]
         at = lore[id(s)] = lore.get(id(s), 0) + 1
         for act in acts.get(at, ()):
@@ -387,6 +575,110 @@ def chapter(last, acts):
                 act(g, s, 1)
         if at >= last and KW.on_board(g, s):
             FX.bury(g, s)
+    return f
+
+
+def copy_it(g, *_):
+    """"Copy that spell": a permanent's is a token (707.10f)."""
+    c = Cur.spell
+    if c is None or c.name == Cur.name and c.is_permanent:
+        return
+    if c.is_permanent:
+        FX.copy_token(g, c)
+    elif "wipe" not in c.tags:
+        FX.copy_spell(g, c)
+    fire()
+
+
+def reply(cost, times=1):
+    """An instant that copies a spell of yours (a rival's is left out): the
+    next one worth as much as it costs."""
+    def f(g, c, spell):
+        if spell.free_mv < max(2, sum(cost.values())) or "wipe" in spell.tags \
+                or not pays(g, cost):
+            return
+        take(g.hand, c)
+        g.spells_this_turn += 1
+        if c.is_permanent:                        # Dualcaster Mage
+            FX.put(g, c)
+        else:
+            g.graveyard.append(c)
+        for _ in range(times):
+            if g.result is None:
+                FX.copy_spell(g, spell)
+                fire()
+    return f
+
+
+def from_hand(ok):
+    """"You may cast a spell from your hand without paying its mana cost"."""
+    def f(g, *_):
+        c = max((c for c in g.hand if not c.is_land and c.name != Cur.name
+                 and ok(g, c) and not OPP.pure_response(g, c)),
+                key=lambda c: (c.free_mv, c.priority), default=None)
+        if c is not None:
+            take(g.hand, c)
+            FX.cast_free(g, c)
+            fire()
+    return f
+
+
+def recast(ok, free=False):
+    """An instant or sorcery cast from the graveyard, then exiled, for its
+    cost or `free`: Snapcaster Mage, Flashback."""
+    def f(g, *_):
+        have = 99 if free else spare(g)
+        pool = [c for c in g.graveyard if c.name != Cur.name
+                and c.types & {"Instant", "Sorcery"} and ok(c)
+                and "wipe" not in c.tags and sum(c.cost.values()) <= have
+                and not OPP.pure_response(g, c)]
+        for c in sorted(pool, key=rank, reverse=True):
+            if free or g.pay(dict(c.cost)):
+                take(g.graveyard, c)
+                FX.cast_free(g, c, exile=True)
+                fire()
+                return
+    return f
+
+
+def off_the_top(lands, ok, most=20):
+    """"You may play lands / cast ... from the top of your library": a land
+    while there is a land drop, a spell with the mana the hand left."""
+    def land(g, src):
+        for _ in range(3):
+            if not (g.library and lands and g.library[-1].is_land
+                    and sum(c.is_land for c in g.hand)
+                    < g.land_drops - g.land_drops_used):
+                return
+            g.hand.append(g.library.pop())
+            fire()
+
+    def cast(g, src):
+        left = most - S(g)["turn"].get("off the top", 0)
+        while left > 0 and g.library and g.result is None:
+            c = g.library[-1]
+            if c.is_land or ok is None or not ok(g, c) \
+                    or OPP.pure_response(g, c) or not pays(g, c.cost):
+                return
+            g.library.pop()
+            left -= 1
+            S(g)["turn"]["off the top"] = most - left
+            FX.cast_free(g, c)
+            fire()
+    return land, cast
+
+
+def tapped_for(count, colours):
+    """"{T}: Add X mana, where X is ...": the engine's mana ability, of the
+    size it has now."""
+    def f(g, src):
+        n = count(g, src)
+        have = src.card.mana_ability
+        if (have[0] if have else 0) != n and not src.card.is_land:
+            c = src.card
+            g.board.recard(src, EN.turned(EN._replace(
+                c, mana_ability=(n, colours) if n else None, front=None),
+                c.front or c))
     return f
 
 
@@ -445,6 +737,18 @@ def install(deck):
                 call(g, e)
             finally:
                 s["busy"] = False
+        for ev, zone in (("hand", g.hand), ("yard", g.graveyard)):
+            f = Cur.on.get(ev) if e in ("pre", "main", "main2") else None
+            for c in list(zone) if f is not None else ():
+                if c.name == Cur.name and g.result is None:
+                    s["busy"] = True
+                    try:
+                        f(g, c, e)
+                    finally:
+                        s["busy"] = False
+        if e == "main2" and Cur.name in _cycling() \
+                and eng not in CYCLES_ITSELF and g.result is None:
+            EN.cycle_step(g, lambda cost: bool(g.pay(cost)))
         flush(g)
 
     def mana(old):
@@ -475,6 +779,9 @@ def install(deck):
             if Cur.card is not None:
                 if "wake" in Cur.on:
                     KW.wake(g)
+                held = g.cfg.get("protection_cards", ("Heroic Intervention",))
+                if Cur.name in OPP.PROTECTION and Cur.name not in held:
+                    g.cfg = dict(g.cfg, protection_cards=(*held, Cur.name))
                 flush(g)
                 S(g)["turn"] = {}
                 S(g)["eot"] = {}
@@ -620,12 +927,46 @@ def install(deck):
         return f
     wrap("draw", drawn)
 
+    cls._keeps_lore = cls.resolve_chapter is not BaseGame.resolve_chapter
+    if cls._keeps_lore:
+        def told_chapter(old):
+            own = next((vars(m)[k] for k in ("CHAPTERS", "TIVIT_CHAPTERS")
+                        if k in vars(m)), None)
+
+            def f(g, perm, n):
+                if perm.card.name == Cur.name and "lore" in Cur.on:
+                    Cur.on["lore"](g, perm, n)
+                elif own is None or perm.card.name in own \
+                        or Cur.card is None:
+                    old(g, perm, n)
+            return f
+        wrap("resolve_chapter", told_chapter)
+
+    def replies(g, spell):
+        f = Cur.on.get("reply")
+        if f is None or spell.name == Cur.name or g.result is not None \
+                or not spell.types & {"Instant", "Sorcery"}:
+            return
+        s = S(g)
+        if s["deep"]:
+            return
+        s["deep"] += 1
+        try:
+            for c in list(g.hand):
+                if c.name == Cur.name and g.result is None:
+                    f(g, c, spell)
+        finally:
+            s["deep"] -= 1
+
     # a cast, from the one place every engine reports it
     counter = OPP.countered
 
     def countered(g, card, idx):
         r = counter(g, card, idx)
         if Cur.card is not None:
+            Cur.spell = card
+            if eng != "lorehold" and not r:
+                replies(g, card)
             if "cast" in Cur.on and eng != "lorehold":
                 call(g, "cast", card)
             if (not r and card.name == Cur.name and eng != "lorehold"
@@ -634,6 +975,34 @@ def install(deck):
         return r
     if not getattr(OPP, "_screened", False):
         OPP._screened = True
+        pure, respond = OPP.pure_response, OPP.pay_response
+        OPP.pure_response = lambda g, c: pure(g, c) or (
+            Cur.card is not None and c.name == Cur.name and "reply" in Cur.on)
+
+        def responds(g, card, *a, **k):
+            """The candidate cast on the pod's turn: what else it does, and
+            its alternative cost (`ALTS`, what `_alternative` takes)."""
+            how = None
+            if Cur.card is not None and card.name == Cur.name and ALTS.get(
+                    Cur.name):
+                how = KW._alternative(g, card, *ALTS[Cur.name])
+            if how is None:
+                r = respond(g, card, *a, **k)
+            else:
+                price, OPP.response_cost_of = OPP.response_cost_of, (
+                    lambda g, c: {})
+                try:
+                    r = respond(g, card, *a, **k)
+                finally:
+                    OPP.response_cost_of = price
+                if not any(c is card for c in g.hand):
+                    KW.pay_alternative(g, *how)
+            if r and Cur.card is not None and card.name == Cur.name:
+                fire()
+                if "spell" in Cur.on and g.result is None:
+                    Cur.on["spell"](g, card)
+            return r
+        OPP.pay_response = responds
         OPP.countered = countered
     for modname in ("countered",):
         if getattr(m, modname, None) is counter:
@@ -675,7 +1044,12 @@ def install(deck):
         def lent(g, perm, k):
             if granted(g, perm, k):
                 return True
-            f = Cur.on.get("grant") if Cur.card is not None else None
+            if Cur.card is None:
+                return False
+            for ids, kws in S(g)["turn"].get("lent", ()):
+                if k in kws and id(perm) in ids:
+                    return True
+            f = Cur.on.get("grant")
             return f is not None and any(f(g, p, perm, k) for p in fsrcs(g))
         KW.granted = lent
 
@@ -690,8 +1064,11 @@ def install(deck):
         KW.HEAR.append(told_of)
 
         def less(g, card):
-            f = Cur.on.get("less") if Cur.card is not None else None
-            return sum(f(g, p, card) for p in fsrcs(g)) if f else 0
+            if Cur.card is None:
+                return 0
+            f, mine = Cur.on.get("less"), Cur.on.get("mine")
+            return (sum(f(g, p, card) for p in fsrcs(g)) if f else 0) + (
+                mine(g) if mine and card.name == Cur.name else 0)
         KW.CHEAPER.append(less)
 
     if not getattr(PE, "_screened", False):
@@ -711,6 +1088,9 @@ def install(deck):
 
         def oct2(g, card, is_copy=False):
             r = octs(g, card, is_copy)
+            if Cur.card is not None and not is_copy:
+                Cur.spell = card
+                replies(g, card)
             if Cur.card is not None and "cast" in Cur.on:
                 call(g, "cast", card)
             return r

@@ -4734,6 +4734,8 @@ def crown_on_combat_damage(g, dealt) -> None:
     if dealt > 0 and g.monarch:
         g.monarch = False
         g.m["monarch_lost"] += 1
+    if dealt > 0 and g.kw is not None:
+        g.kw.initiative = False                    # 720.2, likewise (§0z393)
 
 
 # ---------------------------------------------------------------------------

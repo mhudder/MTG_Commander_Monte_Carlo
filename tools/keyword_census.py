@@ -33,7 +33,7 @@ NUMBERS = ("crew", "saddle", "modular", "graft", "fabricate", "afterlife",
            "annihilator", "bushido", "toxic", "poisonous", "vanishing",
            "fading", "bloodthirst", "devour", "tribute", "renown", "mobilize",
            "firebending", "backup", "casualty", "afflict", "soulshift",
-           "absorb")
+           "absorb", "amplify", "dredge")
 # "evoke {1}{U}": a cost after the word.
 COSTS = ("kicker", "multikicker", "evoke", "dash", "blitz", "warp", "morph",
          "megamorph", "disguise", "unearth", "encore", "embalm", "eternalize",
@@ -42,9 +42,9 @@ COSTS = ("kicker", "multikicker", "evoke", "dash", "blitz", "warp", "morph",
          "emerge", "spectacle", "surge", "freerunning", "transmute",
          "replicate", "harmonize", "mayhem", "web-slinging", "level up",
          "cumulative upkeep", "miracle", "commander ninjutsu",
-         "bestow")
+         "bestow", "prowl", "mutate")
 # "reinforce 2-{1}{G}": a number, then a cost.
-BOTH = ("suspend", "impending", "reinforce")
+BOTH = ("suspend", "impending", "reinforce", "awaken")
 FLAGS = ("exalted", "prowess", "battle cry", "melee", "myriad", "mentor",
          "training", "dethrone", "evolve", "extort", "persist", "undying",
          "riot", "unleash", "convoke", "improvise", "delve", "undaunted",
@@ -55,7 +55,7 @@ FLAGS = ("exalted", "prowess", "battle cry", "melee", "myriad", "mentor",
          "rebound", "retrace", "jump-start", "bargain", "flash", "station",
          "start your engines!", "ascend", "forestwalk", "islandwalk",
          "swampwalk", "mountainwalk", "plainswalk", "defender", "haste",
-         "living metal", "gravestorm")
+         "living metal", "gravestorm", "cipher", "umbra armor")
 AFFINITY = {"artifacts": "Artifact", "enchantments": "Enchantment",
             "creatures": "Creature", "lands": "Land", "plains": "kin:Plains",
             "islands": "kin:Island", "swamps": "kin:Swamp",
@@ -137,6 +137,15 @@ def face_specs(text, kw) -> dict:
                      r"put (\w+) \+1/\+1 counters? on", low)
         if m and m[2] in WORDS:
             out["renew"] = (WORDS[m[2]], cost(m[1]))
+        m = re.match(r"champion an? ([\w ]+)$", low)
+        if m:
+            out["champion"] = AFFINITY.get(m[1] + "s",
+                                           "kin:" + m[1].split(" or ")[0]
+                                           .title())
+        m = re.match(rf"bloodrush - {COST}, discard this card: target attack"
+                     r"ing creature gets \+(\d+)/\+(\d+)", low)
+        if m:
+            out["bloodrush"] = (cost(m[1]), int(m[2]), int(m[3]))
         m = re.match(rf"{COST}: regenerate (?:~|this creature)$", low)
         if m:
             out["regenerate"] = cost(m[1])

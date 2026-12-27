@@ -67,6 +67,15 @@ def run_cases():
         "Kicker {3}\nIf this creature was kicked, it enters with two +1/+1 "
         "counters on it.", "Kicker"),
         {"kicker": {"gen": 3}, "kicked counters": 2})
+    check("C awaken, champion, bloodrush", (
+        read("Awaken 3\u2014{4}{B}", "Awaken"),
+        read("Champion an Elf", "Champion"),
+        read("Champion a creature", "Champion"),
+        read("Bloodrush \u2014 {1}{G}, Discard this card: Target attacking "
+             "creature gets +3/+1 until end of turn.", "Bloodrush")),
+        ({"awaken": (3, {"gen": 4, "B": 1})}, {"champion": "kin:Elf"},
+         {"champion": "Creature"},
+         {"bloodrush": ({"gen": 1, "G": 1}, 3, 1)}))
     check("D two faces", KC.specs(dict(
         name="Front // Back", text="Persist // Crew 1", kw=["Persist", "Crew"])),
         {"Front": {"persist": 1}, "Back": {"crew": 1}})
@@ -75,7 +84,8 @@ def run_cases():
               f.read() == KC.render(*KC.census()), True)
     can = {*KC.NUMBERS, *KC.COSTS, *KC.BOTH, *KC.FLAGS, "affinity", "escape",
            "prototype", "monstrosity", "adapt", "renew", "regenerate",
-           "levels", "station flies", "kicked counters"}
+           "levels", "station flies", "kicked counters", "champion",
+           "bloodrush"}
     check("F read and played are the same set",
           (sorted(can - set(PLAYED) - {"haste", "defender"}),
            sorted(set(PLAYED) - can - BY_ENGINE_ONLY)), ([], []))

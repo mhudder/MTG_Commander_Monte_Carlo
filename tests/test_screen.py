@@ -3,7 +3,7 @@
 `screen_play`.
 
     python -m tests.test_screen
-    python -m tests.test_screen --mutate   # 10 mutations, exact sets
+    python -m tests.test_screen --mutate   # 16 mutations, exact sets
 
   A  with no candidate the wrapped engine plays the unwrapped game, every
      output key, in all eight decks
@@ -14,6 +14,9 @@
   H  Angelic Accord's Angel at 4 life gained, none at 3
   L-T  what is lent, Sagas, kicker clauses, cost reduction, extra turns and
      combats, token doublers, prices in life, clones, no mana cost (§0z393)
+  a-i  what is counted, creature types, responses on the pod's turn,
+     alternative and additional costs, copies, the top of the library
+  U-Z  a card's other half, modes, energy, a dig, soulbond, a gift
   E  Smothering Tithe hears an opponent's draw, and not one it paid for
   F  only a seed that shows the slot early is played, and the row is scaled
      by their share
@@ -86,7 +89,7 @@ def body(name, power=2):
 
 def land():
     return EN.Card(name="Any land", types=frozenset({"Land"}), is_land=True,
-                   produces=frozenset("WB"))
+                   produces=frozenset("WBG"))
 
 
 def run_cases():
@@ -226,6 +229,210 @@ def run_cases():
           (p.fields["cost"], p.specs), ({"gen": 99}, {
               "Ancestral Vision": {"suspend": (4, {"U": 1})}}))
 
+    # ---- the second wave: other halves, modes, energy, prices "you may" ----
+    def halves(name, lands, phase="main2", where="hand", ev="hand", n=1):
+        g = game("azusa", name, *(land() for _ in range(lands)))
+        c = SP.Cur.card
+        g.board.remove(g.board[0])
+        SP.flush(g)
+        g.m.clear()
+        getattr(g, where).append(c)
+        for _ in range(n):
+            if ev in SP.Cur.on:
+                SP.Cur.on[ev](g, c, phase)
+            SP.flush(g)
+        return g, c, [z for z in ("hand", "graveyard", "library") if any(
+            x is c for x in getattr(g, z))]
+    g, c, at = halves("Lovestruck Beast // Heart's Desire", 1, n=2)
+    adv = sum(p.is_token for p in g.board), at
+    g, c, at = halves("Lovestruck Beast // Heart's Desire", 0)
+    check("U an adventure: a Human once, the creature still in hand; unpaid",
+          (*adv, sum(p.is_token for p in g.board)), (1, ["hand"], 0))
+    g, c, at = halves("Dusk // Dawn", 5, where="graveyard", ev="yard")
+    check("U aftermath from the graveyard, then exiled", at, [])
+    p = SR.read("Malakir Rebirth // Malakir Mire")
+    q = SR.read("Growing Rites of Itlimoc // Itlimoc, Cradle of the Sun")
+    check("U a land on the back, not one it turns into",
+          (p.fields["land_face"], "land_face" in q.fields),
+          ((frozenset("B"), True), False))
+
+    g = game("karlov", "Kolaghan's Command")
+    foe = sum(o.life for o in g.opponents)
+    SP.Cur.on.get("spell", print)(g, SP.Cur.card)
+    check("V a mode with nothing to do leaves its choice to the next: two "
+          "damage", foe - sum(o.life for o in g.opponents), 2)
+    r = SR.modal("choose one \u2014 \u2022 draw a card. \u2022 you gain 4 life. "
+                 "\u2022 scry 2.", "X", "cast")
+    both = SR.modal("choose one or both \u2014 \u2022 draw a card. \u2022 you "
+                    "gain 4 life.", "X", "cast")
+    paid = SR.modal("choose one or more \u2014 \u2022 draw a card. \u2022 you "
+                    "gain 4 life.", "X", "cast", {"escalate": {"gen": 1}})
+
+    def ran(act, lands=0):
+        g = game("karlov", "Panharmonicon", *(land() for _ in range(lands)))
+        life = g.your_life
+        act(g, None, 1)
+        return len(g.hand), g.your_life - life
+    check("V one mode, both, and a second that is paid for",
+          (ran(r[0]), ran(both[0]), ran(paid[0]), ran(paid[0], 1)),
+          ((1, 0), (1, 4), (1, 0), (1, 4)))
+
+    g = game("karlov", "Guide of Souls", body("Bear"))
+    SP.S(g)["var"].clear()
+    for _ in range(3):
+        SP.call(g, "attack", [g.board[1]])
+        SP.call(g, "sees", g.board[1])
+        SP.S(g)["turn"].clear()
+    first = sum(p.counters for p in g.board)
+    SP.call(g, "attack", [g.board[1]])
+    check("W three energy buys Guide of Souls' counters, two do not",
+          (first, sum(p.counters for p in g.board),
+           SP.S(g)["var"].get("energy")), (0, 2, 0))
+
+    g = game("karlov", "Panharmonicon")
+    g.library = [body("Deep")] + [EN.Card(
+        name="Rite", types=frozenset({"Sorcery"}))] * 2 + [body("Bear", 9)]
+    SP.dig(g, 3, 1, lambda c: c.is_creature)
+    check("X look at three, take the creature, the rest on the bottom",
+          ([c.name for c in g.hand], [c.name for c in g.library]),
+          (["Bear"], ["Rite", "Rite", "Deep"]))
+
+    g = game("karlov", "Wolfir Silverheart", body("Bear"), body("Cub", 1))
+    check("Y soulbond: itself and the better one, not the third",
+          [g.power_of(p) for p in g.board], [8, 6, 1])
+    p = SR.read("Dawn's Truce")
+    got = SR.spell_text(["frobnicate it. each opponent draws a card."], "X",
+                        {}, {}, dict(tags=frozenset(), cost={}))
+    check("Y a card cast for what nobody reads is unread, its gift too",
+          (got[0], len(got[1]), p.share), ([], 1, 1.0))
+    check("Z a rival's colour is not known",
+          SR.effects("destroy target blue permanent.", when="cast"), [])
+
+    # ---- the third wave: counts, kinds, responses, other ways to pay ------
+    def deal(deck, name, *others, hand=(), lands=0):
+        """`name` in hand, `others` and `lands` on your board."""
+        g = game(deck, name, *others, *(land() for _ in range(lands)))
+        c = SP.Cur.card
+        g.board.remove(g.board[0])
+        SP.flush(g)
+        g.hand = [c, *hand]
+        SP.Cur.fires = 0
+        return g, c
+
+    def elf(name):
+        EN.CREATURE_SUBTYPES[name] = ("Elf",)
+        return body(name)
+    g = game("karlov", "Elvish Archdruid", elf("Llano"), elf("Fyndh"),
+             body("Bear"))
+    SP.call(g, "pre")
+    check("a an Elf lord: Elves alone, not itself; its mana counts the Elves",
+          ([g.power_of(p) for p in g.board],
+           g.board[0].card.mana_ability), ([2, 3, 3, 2], (3, {"G"})))
+    n = SR.SC.counted("draw a card for each creature you control with power 3 "
+                      "or greater.", "draw")(g, None)
+    m = SR.SC.counted("draw two cards.", "draw")
+    check("a a count, and no count", (n, m), (2, None))
+    g = game("karlov", "Vanquisher's Banner", elf("Llano"), body("Bear"))
+    SP.S(g)["var"]["chosen"] = "elf"
+    SP.call(g, "cast", elf("Fyndh"))
+    SP.call(g, "cast", body("Bear"))
+    check("a the chosen type: +1/+1 and a card for each such spell",
+          ([g.power_of(p) for p in g.board[1:]], len(g.hand)), ([3, 2], 1))
+
+    def answered(name, event, victim=None, **k):
+        if name == "Snakeskin Veil":             # in no list: read each time
+            OPP.PROTECTION.pop(name, None)
+        g, c = deal("azusa", name, body("Bear"), lands=4, **k)
+        g.cfg = dict(g.cfg, protection_cards=(name,))
+        for p in g.board:
+            p.tapped = False
+        got = OPP.try_protect(g, 0.0, event, victim and g.board[0])
+        return got, sum(p.counters for p in g.board), len(g.hand)
+    check("b hexproof answers a removal, indestructible a wrath, a counter is "
+          "put, a counterspell counters", [
+              answered("Heroic Intervention", "spot", True),
+              answered("Heroic Intervention", "wipe"),
+              answered("Snakeskin Veil", "spot", True),
+              answered("Snakeskin Veil", "wipe"),
+              answered("Beast Within", "wipe"),
+              answered("Counterspell", "wipe")[0]],
+          [("blank", 0, 0), ("indestructible", 0, 0), ("blank", 1, 0),
+           (None, 0, 1), (None, 0, 1), None])
+    rite = EN.Card(name="Rite", types=frozenset({"Sorcery"}), cost={"gen": 4},
+                   priority=1.0)
+    blue = EN.Card(name="Blue", types=frozenset({"Creature"}), cost={"U": 1})
+    g, c = deal("azusa", "Solitude", body("Bear"), hand=(blue,))
+    KW.wake(g)
+    none = KW._alternative(g, c, "exile", "W")
+    how = KW._alternative(g, c, "exile", "U")
+    KW.pay_alternative(g, *how)
+    check("c a card of the colour is exiled in place of mana, or it cannot be",
+          (none, [x.name for x in g.hand], SR.read("Solitude").specs[
+              "Solitude"]["evoke alt"]), (None, ["Solitude"], ("exile", "W")))
+
+    said = []
+    real, SP.FX.copy_spell = SP.FX.copy_spell, lambda g, x: said.append(x.name)
+    try:
+        for lands in (1, 2):
+            g, c = deal("azusa", "Reverberate", lands=lands)
+            c.cost.clear()
+            c.cost.update(gen=2)
+            SP.Cur.on["reply"] = SP.reply({"gen": 2})
+            OPP.countered(g, rite, 0)
+        g = game("azusa", "Swarm Intelligence")
+        OPP.countered(g, rite, 0)
+        OPP.countered(g, body("Bear"), 0)
+    finally:
+        SP.FX.copy_spell = real
+    check("d a copy in hand when it can be paid, one on the battlefield for "
+          "each instant or sorcery", said, ["Rite", "Rite"])
+
+    g = game("azusa", "Courser of Kruphix")
+    g.library += [body("Next"), land()]
+    g.hand = []
+    g.land_drops, g.land_drops_used = 1, 0
+    SP.call(g, "pre")
+    SP.call(g, "pre")
+    one = [c.name for c in g.hand]
+    g = game("karlov", "Elven Chorus", *(land() for _ in range(9)))
+    g.library += [rite, body("Under"), body("Top")]
+    SP.call(g, "main")
+    check("e a land off the top once a drop; creature spells while they are "
+          "paid for, not a sorcery",
+          (one, sorted(p.card.name for p in g.board if p.card.is_creature),
+           g.library[-1].name), (["Any land"], ["Top", "Under"], "Rite"))
+
+    def dispute(*others):
+        g, c = deal("karlov", "Village Rites", *others)
+        SP.Cur.on.get("spell", print)(g, c)
+        return len(g.hand) - 1
+    check("f an additional cost is paid, or nothing happens",
+          (dispute(body("Bear")), dispute()), (2, 0))
+    g = game("karlov", "Vito, Thorn of the Dusk Rose", body("Bear"),
+             *(land() for _ in range(5)))
+    before = OPP.lifelink_of(g, g.board[1])
+    SP.call(g, "combat")
+    now = OPP.lifelink_of(g, g.board[1])
+    SP.S(g)["turn"].clear()
+    check("g lifelink until end of turn, and no longer",
+          (before, now, OPP.lifelink_of(g, g.board[1])), (False, True, False))
+    ok = SR.SC.cards_of("an elf or artifact card with mana value 2 or less")
+    check("h what a search may find", (
+        [ok(g, c) for c in (elf("Llano"), body("Bear"), rite, EN.Card(
+            name="Rock", types=frozenset({"Artifact"}), cost={"gen": 3}))],
+        SR.SC.cards_of("a card that shares a name")),
+        ([True, False, False, False], None))
+
+    def lore(deck):
+        g = game(deck, "History of Benalia")
+        for _ in range(2):
+            SP.call(g, "pre")
+        if type(g)._keeps_lore:
+            g.resolve_chapter(g.board[0], 1)
+        return sum("Knight" in p.card.name for p in g.board)
+    check("i an engine that keeps the lore plays each chapter once",
+          (lore("tivit"), lore("karlov")), (1, 2))
+
     mine = {c.name for c in LIST["karlov"][0]}
     rows = SC.pool("karlov", 40, 5.0, True)
     check("G a pool of forty, none in the deck, none over $5, half read",
@@ -245,16 +452,28 @@ MUTATIONS = {
                             real(rows, 1.0), {"F"}),
     "a filter lets everything by": (
         SR, "filter_fn", lambda f: (lambda g, c, perm=None: True, None),
-        {"B", "O"}),
+        {"B", "O", "a", "e"}),
     "nobody pays a tax": (PE, "pays", lambda g, o, tax: False, {"E"}),
     "an opponent is not heard": (SR, "POD", {}, {"E"}),
     # (H was in this set before its first run: an ability of a STEP does not
     # go through `hang`.)
-    "no event is hung": (SR, "hang", lambda *a: False, {"B", "E", "N", "P"}),
-    "nothing is lent": (KW, "granted", lambda g, p, k: False, {"L"}),
+    "no event is hung": (SR, "hang", lambda *a: False, {
+        "B", "E", "N", "P", "U", "V", "W", "a", "b", "d", "f"}),
+    "every price in mana is free": (SP, "pays", lambda g, cost: True,
+                                    {"U", "V", "d"}),
+    "every creature is of the kind": (SR.SC, "is_kin", lambda *a: True,
+                                      {"a", "h"}),
+    "nothing answers the pod": (SR, "shield", lambda text: (None, [text]),
+                                {"b", "Y"}),
+    "the other price is not paid": (KW, "pay_alternative", lambda *a: None,
+                                    {"c"}),
+    "nobody counts the energy": (SP, "energy", lambda g, n: True, {"W"}),
+    "nobody is paired": (SP, "pair", lambda g, src: None, {"Y"}),
+    "nothing is lent": (KW, "granted", lambda g, p, k: False,
+                        {"L", "g"}),
     "a Saga stays on its first chapter": (
         SP, "chapter", lambda last, acts: lambda g, s: [
-            a(g, s, 1) for a in acts.get(1, ())], {"M"}),
+            a(g, s, 1) for a in acts.get(1, ())], {"M", "i"}),
     "a slot the owner has cut": (SC, "CUT", {
         **SC.CUT, "azusa": "Storm Cauldron"}, {"K"}),
     "an if is always true": (SR, "condition", lambda *a: lambda g, s: True, {"H", "N"}),

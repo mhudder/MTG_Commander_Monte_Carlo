@@ -15,9 +15,8 @@ keyword (`keywords.wake`).
 THE PILOT: scry and surveil by `engine.scry_bottoms`; a Clue is cracked and a
 Food eaten only with mana nothing else took; manifest dread keeps the creature.
 
-LEFT OUT: goad and suspect's "can't block" of a rival's creature, daybound,
-energy, the initiative, attractions, dice (house's own), and what else a card
-does "when you do".
+LEFT OUT: daybound, attractions, dice (house's own), and what else a card does
+"when you do". Goad and energy are `tools.screen_play`'s.
 """
 from edhmc import effects as FX
 from edhmc import engine as EN
@@ -328,6 +327,49 @@ def venture(g, _perm=None, n=1) -> None:
         KW.note(g, "dungeons")
 
 
+def initiative(g, _perm=None, n=1) -> None:
+    """720: you take the initiative and venture into Undercity, now and at
+    each upkeep of yours, by one way through it: a basic land to your hand,
+    each opponent loses 5 (Trap!, one of them), two counters, then Throne: the
+    best creature of ten cards with three counters. Lost with the crown's rule,
+    a creature connecting with you: about as often, so it is lost with it."""
+    KW.wake(g)
+    KW.note(g, "initiative")
+    if not g.kw.initiative:
+        g.kw.initiative = True
+    undercity(g)
+
+
+def undercity(g) -> None:
+    st = g.kw
+    room, st.cellar = st.cellar, (st.cellar + 1) % 4
+    if room == 0:
+        land = next((c for c in g.library
+                     if c.name in EN.BASIC_LAND_NAMES), None)
+        if land is not None:
+            KW.take(g.library, land)
+            g.hand.append(land)
+            EN.crn_shuffle(g, "undercity", g.library)
+    elif room == 1:
+        FX.one(g, 5)
+    elif room == 2:
+        to = KW.best(g)
+        if to is not None:
+            KW.counters(g, to, 2)
+    else:
+        top = [g.library.pop() for _ in range(min(10, len(g.library)))]
+        pick = max((c for c in top if c.is_creature),
+                   key=lambda c: (c.free_mv, c.power), default=None)
+        rest = [c for c in top if c is not pick]
+        EN.crn_shuffle(g, "undercity", rest)
+        g.library[:0] = rest
+        if pick is not None:
+            p = FX.put(g, pick)
+            if p is not None:
+                KW.counters(g, p, 3)
+        KW.note(g, "dungeons")
+
+
 def role(g, _perm=None, n=1) -> None:
     """A Role token on your best creature: +1/+1, whatever else it does."""
     KW.wake(g)
@@ -348,5 +390,5 @@ def suspect(g, perm=None, n=1) -> None:
 ACTIONS = {f.__name__: f for f in (
     investigate, food, blood, maps, incubate, scry, mill, surveil, explore,
     connive, learn, proliferate, bolster, support, amass, populate, endure,
-    earthbend, manifest, dread, discover, monarch, ring, venture, role,
-    suspect)}
+    earthbend, manifest, dread, discover, monarch, ring, venture,
+    initiative, role, suspect)}
