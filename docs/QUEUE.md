@@ -738,21 +738,9 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     (`tools.tune`), what each search looks for (`run_fetch_fork`) and the pilot's knobs, on the new
     lists. A change is adopted only on seeds that did not pick it.
     **Done**: eight decks' casting orders, every search, tivit's Idyllic Tutor, the pilot's knobs
-    (`your_chump_floor` 15). **Left**: the screen at `--pool=600` on every deck (§0z392, the owner's yes; all but azusa's
-    are done), and its leaders as real swaps. Leaders on fresh games, points of win rate at T20:
-    **rendmaw** (for Midnight Reaper, bar 0.3): Essence Warden +1.5, Aclazotz +1.4, Demonic Covenant +1.4,
-    Rankle +1.3, The Earth King +1.3, Throne of the God-Pharaoh +1.15, Morbid Opportunist +1.1; **dathonlist** (for Eidolon of
-    Blossoms, bar 0.55): Essence Warden +1.4, Druid Class +1.1, Time Warp +0.9, and nothing else over zero.
-    **karlov** (for Mother of Runes, bar 0.3): Splinter's Technique +0.75, Diabolic Tutor, Leonardo, Cutting Edge and
-    Aclazotz +0.7, Mangara +0.65, Witch of the Moors and Recruiter of the Guard +0.6.
-    **shilgengar** (for Viscera Seer, bar 0.3): True Conviction +1.6, White Plume Adventurer +1.5, Mangara +1.5,
-    Gray Merchant +1.2, Rankle and Morbid Opportunist +1.1, Ripples of Undeath and Lord Skitter +1.0, Caduceus +0.85.
-    Junji, the Midnight Sky is UNTESTED there: its return takes a card out of `enter_together`'s list, a crash.
-    **lorehold** (for Increasing Devotion, bar 0.6): Return to the Light Realms +0.9, Wall of Omens +0.8; no other clears its bar.
-    Ripples of Undeath is a floor: it mills, and never buys a card back.
-    Uro's first +1.5 was a 6/6 for three that nobody sacrificed; read right it is nothing. So did
-    Caduceus (its +5/+5 at any life, worn for free: house's +1.0 is 0) Salt Vampire (an opponent's draw)
-    and Thrilling Discovery (two cards never discarded: lorehold's +1.2 is +0.4).
+    (`your_chump_floor` 15); the screen at `--pool=600` on every deck (§0z392, §0z395). **Left**: its
+    leaders built, pinned and measured as real swaps against named cuts, as §0z388 did (the owner
+    picks which); Junji, the Midnight Sky in shilgengar, which crashes `enter_together`.
 
 74. **THE POD'S CARDS, READ AGAINST THEIR TEXT (2026-12-27): the owner's call.** 720 cards read, roughly
     180 wrong; the list is `docs/POD_CARD_AUDIT_2026-12-27.md`. By cause: **what a card costs its

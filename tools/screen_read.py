@@ -1633,6 +1633,7 @@ def condition(words, specs=None, on=None):
     return None
 
 
+BAND = re.compile(r"^level (\d+)(?:-\d+|\+)$")
 LEVEL = re.compile(r"^((?:\{[^}]+\})+): level (\d)")
 SIGNET = re.compile(r"^\{1\}, \{t\}: add \{([wubrg])\}\{([wubrg])\}")
 # A cost with a part that is not mana or {T}: life, a creature, a card.
@@ -3090,12 +3091,23 @@ def read_row(row, name) -> Proto:
                 left.append(line)                # what the last band gives
                 continue
             banded = banded or re.match(r"\d+\+ \|", line)
+            m = BAND.match(line)
+            if m and "levels" in mine:                   # a leveler, 711
+                given = P.risen(int(m[1]))
             if IDLE.match(line) and "\u2022" not in line or line.startswith(
                     "if ~ would be put into a graveyard from anywhere, exile"):
                 continue
-            PART[0] = False
+            PART[0], rock = False, fields.get("mana_ability")
             (done if read_line(line, name, on, fields, mine, given)
              and not PART[0] else left).append(line)
+            if "levels" in mine and given and fields.get(
+                    "mana_ability") != rock:             # not before its level
+                n, letters = fields.pop("mana_ability")
+                tap = P.tapped_for(lambda g, s, n=n, up=given:
+                                   n if up(g, s) else 0, letters)
+                on.setdefault("pre", []).append(P.level_first)
+                for ev in ("enter", "upkeep", "pre", "main"):
+                    on.setdefault(ev, []).append(tap)
     if " // " in row["name"]:
         got = other_half(row, name, on, fields)
         done, left = done + got[0], left + got[1]

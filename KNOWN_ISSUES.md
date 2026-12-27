@@ -447,6 +447,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z392](#0z392) | BUILT / OPEN | **The card database, widened**: EDHREC's published combos under all 32 colour identities, official rulings, and its theme pages; `tools.card_facts`. The screen saves as it goes, for a wide pool |
 | [0z393](#0z393) | BUILT | **Every keyword of your cards, once, for all nine engines**: 140 of them and 27 keyword actions, off a table generated from the cards' text. The screen plays them too, and reads far more texts |
 | [0z394](#0z394) | DONE | **The eight tables rebuilt at `229453e`** after the scan, the sixteen swaps, the retuning and the keywords: every baseline up (dathonlist 0.47 -> 0.62), no sign flip; azusa's leg took 5 h 35 min |
+| [0z395](#0z395) | MEASURED / OPEN | **The wide card search, 600 cards a deck**: leads worth +0.007 to +0.025 on fresh games, Essence Warden best in three decks. Five leaders were misread in their own favour; nothing is swapped |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -32529,3 +32530,46 @@ together, and it is not evidence about any one of them. The rows that moved most
   Demonic Tutor, Deadeye Navigator and Expropriate. Likely the better cards beside them
   (§0z27); not traced.
 - **Lorehold's Enlightened Tutor** is -0.0027 +-0.0037 (`--`): the first cut to test there.
+
+<a id="0z395"></a>
+
+## 0z395. MEASURED / OPEN -- the wide card search: six hundred cards a deck
+
+2026-12-27. The owner's yes (item 73). `tools.screen --pool=600` on every deck: 4,823 card-in-deck
+rows at 500 games (seeds 1,200,000 on), then each deck's best 12 to 16 on 2,500 FRESH games (seeds
+1,600,000 on). Points of win rate at T20 for the card in a slot the deck lends; every card below
+clears its own bar, at most ten a deck. Rows: `results/screen/<deck>.json`.
+
+| deck | the slot | cards | bar | leaders, fresh games |
+|---|---|---|---|---|
+| azusa | Seer's Sundial | 600 | 0.43 | Essence Warden +2.5, Wall of Blossoms +1.6, Apex Devastator +1.4, Prosperous Innkeeper +1.3, Up the Beanstalk +1.3, Lembas +1.1, Shared Roots +1.0, World Map +0.9, Joraga Treespeaker +0.9, Aftermath Analyst +0.9 |
+| rendmaw | Midnight Reaper | 601 | 0.30 | Essence Warden +1.5, Aclazotz, Deepest Betrayal +1.4, Demonic Covenant +1.4, Rankle, Master of Pranks +1.3, The Earth King +1.3, Throne of the God-Pharaoh +1.1, Morbid Opportunist +1.1, Grismold, the Dreadsower +0.9, Glissa Sunslayer +0.8, Archon of Cruelty +0.7 |
+| shilgengar | Viscera Seer | 597 | 0.32 | True Conviction +1.6, White Plume Adventurer +1.5, Mangara, the Diplomat +1.5, Gray Merchant of Asphodel +1.2, Rankle, Master of Pranks +1.1, Morbid Opportunist +1.1, Ripples of Undeath +1.0, Lord Skitter, Sewer King +1.0, Caduceus, Staff of Hermes +0.8, Vein Ripper +0.7 |
+| dathonlist | Eidolon of Blossoms | 602 | 0.55 | Essence Warden +1.4, Druid Class +1.1, Time Warp +0.9 |
+| house | Black Market Connections | 612 | 0.26 | True Conviction +1.4, Pactdoll Terror +1.2, Haliya, Guided by Light +1.0, Arabella, Abandoned Doll +0.8, Agate Instigator +0.8, Bastion of Remembrance +0.8, Chimil, the Inner Sun +0.7, Ajani's Welcome +0.7, Wall of Omens +0.6, Mangara, the Diplomat +0.5 |
+| tivit | Alela, Artful Provocateur | 611 | 0.37 | Scour for Scrap +1.3, Tribute Mage +1.1, Fabricate +1.1, Thran Dynamo +1.1, Ringsight +1.1, Time Warp +1.0, Worn Powerstone +1.0, Talisman of Progress +0.9, Talisman of Dominance +0.9, Liquimetal Torque +0.8 |
+| lorehold | Increasing Devotion | 600 | 0.61 | Return to the Light Realms +0.9, Wall of Omens +0.8 |
+| karlov | Mother of Runes | 600 | 0.31 | Splinter's Technique +0.8, Diabolic Tutor +0.7, Leonardo, Cutting Edge +0.7, Aclazotz, Deepest Betrayal +0.7, Mangara, the Diplomat +0.6, Witch of the Moors +0.6, Recruiter of the Guard +0.6, Moon-Blessed Cleric +0.5, Chimil, the Inner Sun +0.5, Witch Enchanter +0.4 |
+
+**What these are.** A card read by a machine from its text, against a weak slot: a lead, not a swap
+(§0e). Nothing here is built, pinned or staged. Rows of one deck share a slot, so two leaders do
+not add up. Lorehold and dathonlist gave least; for lorehold try the cut on Enlightened Tutor
+(-0.0027 +-0.0037).
+
+**The 104 finalists were read against their text, and five cards were wrong in their own favour.**
+Each was a price or a condition the reader dropped, and each had come out at or near the top:
+
+| card | what was free | before | after |
+|---|---|---|---|
+| Uro, Titan of Nature's Wrath (dathonlist) | "sacrifice it unless it escaped" | +1.5 | -0.1 |
+| Caduceus, Staff of Hermes (house; shilgengar) | its equip cost, and "as long as you have 30 or more life" | +1.0; +1.9 | 0.0; +0.85 |
+| Thrilling Discovery (lorehold) | "you may discard two cards. If you do" | +1.2 | +0.4 |
+| Salt Vampire (shilgengar) | a card its OPPONENT draws | +1.4 | +0.7 |
+| Joraga Treespeaker (azusa) | its level: {G}{G} from an unlevelled body (711.2) | +1.3 | +0.9 |
+
+A search that ranks cards finds its own misreadings first: the free half of a card is what puts it
+at the top. Read the winners before believing the list. `tests/test_screen.py` pins each.
+
+**Floors**: Ripples of Undeath mills and never buys a card back; Aftermath Analyst never returns its
+lands, Six never retraces, and both matter in azusa. **Untested**: Junji, the Midnight Sky in
+shilgengar, whose return takes a card out of `enter_together`'s list, a crash.

@@ -870,6 +870,20 @@ def at_level(n):
     return lambda g, src: S(g)["var"].get((id(src), "class"), 1) >= n
 
 
+def risen(n):
+    """A LEVELER (711.2): what a band says is true once its counters reach it."""
+    return lambda g, src: g.kw is not None and g.kw.level.get(id(src), 0) >= n
+
+
+def level_first(g, src):
+    """A leveler whose first level is a mana ability: once it can tap, the
+    level is paid before the turn's spells, since it pays for itself."""
+    s = KW.spec(g, src)
+    if s and not src.sick and not src.tapped and not risen(1)(g, src) \
+            and KW._levels(g, g.kw, src, s):
+        fire()
+
+
 def chapter(last, acts):
     """A SAGA (714): its lore counter as it enters and each main phase 1; the
     chapter's text; gone after the last."""

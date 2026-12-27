@@ -34,6 +34,7 @@
   2-4  a condition, X, what is worn; a Titan that did not escape; what
        an opponent is given
   5    a price said last
+  6    a leveler's mana, once its level is paid for
   G  a pool: legal in the deck, not in it, under the price
   K  the slot each deck lends (`CUT`) is a card of its list as staged
 
@@ -967,6 +968,18 @@ def run_cases():
         out.append((len(g.hand), len(g.graveyard)))
     check("5 'then you may discard two cards': three for two, or nothing",
           out, [(2, 0), (4, 2)])
+    out = []
+    for lands, sick in ((1, False), (2, False), (2, True)):
+        g = game("azusa", "Joraga Treespeaker",
+                 *[land() for _ in range(lands)])
+        KW.wake(g, SR.read("Joraga Treespeaker").specs)
+        g.board[0].sick = sick
+        SP.call(g, "pre")
+        made = g.board[0].card.mana_ability
+        out.append((made and made[0], sum(p.tapped for p in g.board[1:]),
+                    g.power_of(g.board[0])))
+    check("6 a leveler makes mana once its level is paid, and not before",
+          out, [(None, 0, 1), (2, 2, 1), (None, 0, 1)])
     staff, out = "Caduceus, Staff of Hermes", []
     for life, lands in ((30, 3), (29, 3), (30, 1)):
         g = game("karlov", staff, body("Bear"), *[land() for _ in range(lands)])
@@ -1067,6 +1080,8 @@ MUTATIONS = {
     "what is worn costs nothing": (SR, "wearer", lambda on, p, t, cost, *a, real=
                                    SR.wearer, **k: real(on, p, t, 0, *a, **k),
                                    {"2", "3"}),
+    "every level is reached": (SP, "risen", lambda n: lambda g, s: True,
+                               {"6"}),
     "a Titan always escaped": (SR, "escaped", lambda g, p: True, {"3"}),
 }
 
