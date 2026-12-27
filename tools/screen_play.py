@@ -56,6 +56,9 @@ LOOP = 120
 sys.setrecursionlimit(20000)
 
 
+ASKED = set()        # the keyword being asked of a permanent, at this moment
+
+
 class Cur:
     """The candidate being played now, and the counters of its own text."""
     card = None
@@ -1406,7 +1409,13 @@ def install(deck):
                 if k in kws and id(perm) in ids:
                     return True
             f = Cur.on.get("grant")
-            return f is not None and any(f(g, p, perm, k) for p in fsrcs(g))
+            if f is None or (id(perm), k) in ASKED:   # it asks itself
+                return False
+            ASKED.add((id(perm), k))
+            try:
+                return any(f(g, p, perm, k) for p in fsrcs(g))
+            finally:
+                ASKED.discard((id(perm), k))
         KW.granted = lent
 
         def told_of(g, event, perm):

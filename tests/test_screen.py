@@ -847,6 +847,38 @@ def run_cases():
     check("x {U} or {B} is both", (rock[0], rock[1][0]),
           ((1, frozenset("UB")), 1))
 
+    check("y a card whose drawback is not played is under half read",
+          [n for n in ("Eldrazi Monument", "Xenagos, God of Revels",
+                       "Dance of the Dead", "Koskun Falls", "Pact of Negation",
+                       "Wayward Swordtooth", "Mox Diamond") if SR.read(n).share >= 0.5], [])
+    check("y a cost or a condition nothing here asks: not played",
+          [SR.read(n).share for n in ("Tavern Swindler", "Seedtime",
+                                      "Alliance of Arms")],
+          [0, 0, 0])
+    g = cast("Pointed Discussion")
+    check("y 'you draw two cards, lose 2 life'",
+          (len(g.hand), g.your_life), (2, 38.0))
+    g = game("karlov", "Idol of False Gods")
+    SP.call(g, "main2")
+    check("y what it gives another in quotes is not its own cost",
+          [p.card.name for p in g.board][:1], ["Idol of False Gods"])
+    g = game("karlov", "Eradicator Valkyrie", body("Bear"))
+    SP.call(g, "main2")
+    check("y no boast without an attack", len(g.board), 2)
+    g = cast("Call of the Death-Dweller", yard=[
+        EN._replace(body(n), cost={"gen": 2}) for n in ("A", "B")])
+    check("y a TOTAL mana value of three: one of the two",
+          len(g.graveyard), 1)
+    out = []
+    for hand in ([], [body("A"), body("B")]):
+        g = game("karlov", "Origin of Thor", body("Big", 9))
+        g.hand = list(hand)
+        SP.Cur.on["lore"](g, g.board[0], 1)
+        out.append(len(g.hand))
+        SP.Cur.on["lore"](g, g.board[0], 3)
+    check("y a chapter's price is paid; its creature's power is counted",
+          (out, [round(o.life) for o in g.opponents]), ([0, 3], [31] * 3))
+
     mine = {c.name for c in LIST["karlov"][0]}
     rows = SC.pool("karlov", 40, 5.0, True)
     check("G a pool of forty, none in the deck, none over $5, half read",
@@ -873,7 +905,7 @@ MUTATIONS = {
     # go through `hang`.)
     "no event is hung": (SR, "hang", lambda *a: False, {
         "B", "E", "N", "P", "U", "V", "W", "a", "b", "d", "f", "j", "o", "r", "u",
-        "v", "w", "x"}),
+        "v", "w", "x", "y"}),
     "every price in mana is free": (SP, "pays", lambda g, cost: True,
                                     {"U", "V", "d"}),
     "every creature is of the kind": (SR.SC, "is_kin", lambda *a: True,
@@ -894,9 +926,12 @@ MUTATIONS = {
     "a counter is a counter": (SP.MA, "counters_more", lambda t, p: lambda n: n,
                                {"v"}),
     "life lost is free": (SP, "bleed", lambda g, n: None,
-                          {"m", "w", "x"}),
+                          {"m", "w", "x", "y"}),
+    "a drawback left out is no matter": (SR, "OWES", re.compile("^never$"),
+                                         {"y"}),
     "every wipe takes everything": (SR, "sweeps", lambda text: True, {"x"}),
-    "no price is out of reach": (SR, "UNPAID", re.compile("^never$"), {"w"}),
+    "no price is out of reach": (SR, "UNPAID", re.compile("^never$"),
+                               {"w", "y"}),
     "nobody fights": (SP, "fight", lambda *a: None, {"r"}),
     "nothing is doubled": (SP, "twice", lambda *a: None, {"r"}),
     "the sun never sets": (SP, "spell_said", lambda g, who: SP.S(g)[

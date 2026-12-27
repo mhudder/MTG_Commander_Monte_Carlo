@@ -32470,6 +32470,13 @@ good, a price in the middle of a spell was never paid, "+X/+X" was 3, a dying po
 Morbid Opportunist, Mahadi, Smuggler's Share, Descent into Avernus were among the misread. Tests w and x.
 **A count of cards read says nothing of how they are read**: it only went up until somebody read the cards.
 
+**The other 886, by four more readers.** The largest group left was a good body or draw whose drawback was
+the one line not played (Eldrazi Monument, Xenagos, Pact of Negation, Mox Diamond): such a card
+is under half read now, whatever else is (`OWES`). The rest were charged or left unread: "X" that nothing counts was
+3, a trailing "if" was dropped, a quoted ability was taken for the card's own, a chapter's price was free, boast did
+not ask for an attack, and an ability was paid for with nothing to aim at. 1,059 whole, 1,724 at least half; leads
+measured before this are screened again where the reading moved. Test y.
+
 **A bug of the pod's, found by `check_games --mix`**: an opponent's removal phase walked a list of its hand made as it
 began, so a card it discarded as the first was cast was cast too, and was then two cards
 (`pod_decks.removal`; `pod_gifts`' channel likewise). `tests/test_pod_removal_mana.py` E.
