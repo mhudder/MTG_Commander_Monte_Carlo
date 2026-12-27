@@ -879,6 +879,22 @@ def run_cases():
     check("y a chapter's price is paid; its creature's power is counted",
           (out, [round(o.life) for o in g.opponents]), ([0, 3], [31] * 3))
 
+    real, old = SC.play, dict(SC.W)
+    SC.W["arms"] = [None] * 3
+
+    def play(k, seed):
+        if k == 1:
+            raise ValueError("its reading")
+        return 1.0, 2.0, 3
+    SC.play = play
+    row = SC.job(7)
+    SC.play = real
+    SC.W.clear()
+    SC.W.update(old)
+    check("z a card that breaks a game is left out, the others stay",
+          (row[0], "its reading" in row[1], row[2]),
+          ((1.0, 2.0, 0.0), True, (1.0, 2.0, 0.0)))
+
     mine = {c.name for c in LIST["karlov"][0]}
     rows = SC.pool("karlov", 40, 5.0, True)
     check("G a pool of forty, none in the deck, none over $5, half read",

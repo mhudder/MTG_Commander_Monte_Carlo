@@ -164,23 +164,32 @@ def scan(seeds) -> list:
 
 
 def job(seed):
-    """Each arm's row of this game, or None if one of them ran too long."""
+    """Each arm's row of this game, or None if one of them ran too long. An
+    arm whose card broke the game is the error's last line."""
     row = []
     try:
         for k in range(len(W["arms"])):
             signal.alarm(LIMIT)
-            row.append(play(k, seed))
+            try:
+                row.append(play(k, seed))
+            except Exception as e:                # noqa: BLE001 -- told below
+                if not k:                         # the deck itself: a real bug
+                    raise
+                row.append(f"{type(e).__name__}: {e} (seed {seed})")
     except TooLong:
         return None
     finally:
         signal.alarm(0)
     own = row[0][2]                    # the list's own keywords, §0z393
-    return [(w, d, max(0.0, f - own)) for w, d, f in row]
+    return [r if isinstance(r, str) else (r[0], r[1], max(0.0, r[2] - own))
+            for r in row]
 
 
 def games(deck, names, n, seed0, jobs) -> tuple:
     """`n` games of every arm: ({card: [[dwin, ddamage, fires], ...]}, the
-    deck's own win rate in them, their share of the seeds)."""
+    deck's own win rate in them, their share of the seeds). A card that broke
+    a game has the error in place of its rows: one bad reading does not end
+    a search of hours."""
     with mp.Pool(jobs, init, (deck, names)) as workers:
         seeds, at = [], seed0
         while len(seeds) < n:
@@ -196,8 +205,14 @@ def games(deck, names, n, seed0, jobs) -> tuple:
     if late:
         print(f"  {late} game(s) ran past {LIMIT}s and left every arm")
     rows = [r for r in rows if r is not None]
-    return ({name: [[r[k][0] - r[0][0], r[k][1] - r[0][1], r[k][2]]
-                    for r in rows] for k, name in enumerate(names, 1)},
+    out = {}
+    for k, name in enumerate(names, 1):
+        bad = next((r[k] for r in rows if isinstance(r[k], str)), None)
+        if bad:
+            print(f"  {name}: left out, {bad}", flush=True)
+        out[name] = bad or [[r[k][0] - r[0][0], r[k][1] - r[0][1], r[k][2]]
+                            for r in rows]
+    return (out,
             sum(r[0][0] for r in rows) / len(rows), share)
 
 
@@ -232,11 +247,15 @@ def stage(deck, key, names, n, seed0, jobs, saved) -> dict:
     s = saved.get(key)
     if not s or s["want"] != want:
         s = saved[key] = dict(want=want, rows={}, seconds=0)
-    todo = [x for x in names if x not in s["rows"]]
+    todo = [x for x in names
+            if x not in s["rows"] and x not in s.get("broke", {})]
     for i in range(0, len(todo), BATCH):
         t0 = time.time()
         diffs, base, share = games(deck, todo[i:i + BATCH], n, seed0, jobs)
-        s["rows"].update((x, tally(r, share)) for x, r in diffs.items())
+        s["rows"].update((x, tally(r, share)) for x, r in diffs.items()
+                         if not isinstance(r, str))
+        s.setdefault("broke", {}).update(
+            (x, r) for x, r in diffs.items() if isinstance(r, str))
         s.update(share=round(share, 4), base=round(base, 4),
                  date=time.strftime("%Y-%m-%d"),
                  seconds=s["seconds"] + round(time.time() - t0))
@@ -307,6 +326,8 @@ def main() -> int:
     a.add_argument("--max", type=float, default=15.0)
     a.add_argument("--known", action="store_true")
     a.add_argument("--cards", nargs="+")
+    a.add_argument("--again", action="store_true",
+                   help="play these cards again: their reading changed")
     a.add_argument("--list", action="store_true")
     a.add_argument("--report", action="store_true")
     a.add_argument("--fresh", action="store_true")
@@ -327,6 +348,11 @@ def main() -> int:
     if os.path.exists(path(a.deck)) and not a.fresh:
         with open(path(a.deck), encoding="utf-8") as fh:
             saved = json.load(fh)
+    if a.again:                     # their reading changed: rows and errors go
+        for s in saved.values():
+            for part in ("rows", "broke"):
+                for x in names:
+                    s.get(part, {}).pop(x, None)
     first = stage(a.deck, "first", names, a.n, SEED1, a.j, saved)
     if a.top:
         best = sorted(first, key=lambda n: -first[n]["win"])[:a.top]

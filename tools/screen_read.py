@@ -1653,7 +1653,8 @@ def priced(text):
             pool += [p for p in g.board if p.is_token and p is not src
                      and not p.card.is_creature and (
                          kind in ("artifact", "token")
-                         or kind in p.card.name.lower())]
+                         or kind in p.card.name.lower())
+                     and not any(q is p for q in pool)]
         rest = [p for p in P.creatures(g) if not p.tapped and p is not src]
         due, dead, sick = mana, [], None
         if water:                    # a creature or artifact taps for {1}
@@ -1680,6 +1681,10 @@ def priced(text):
                     10, OPP.clock_floor(g)) or due and (
                         P.spare(g) < due or not g.pay({"gen": due})):
             return False
+        if due:                      # a Treasure of them may have paid that
+            pool = [p for p in pool if any(q is p for q in g.board)]
+            if len(pool) < food:
+                return False
         for p in help_ if water else ():
             p.tapped = True
         for c in dead:
@@ -1704,7 +1709,7 @@ def priced(text):
             if p.card.is_creature:
                 P.S(g)["it"] = g.power_of(p), p.card.free_mv
                 KW.die(g, p)
-            else:
+            elif any(q is p for q in g.board):       # one's death took it
                 g.board.remove(p)
         if toss:
             AC.toss(g, toss)
