@@ -1,9 +1,9 @@
 
 Horizons: (10, 20).  N = 15,000 paired games per card, seeds 5000..19999.
 All figures are paired differences with 95% CIs.
-BASELINE: the list as staged wins 0.5361 at T10, 0.6905 at T20. Row SIZES are relative to it; signs carry (§0z195).
+BASELINE: the list as staged wins 0.5559 at T10, 0.7232 at T20. Row SIZES are relative to it; signs carry (§0z195).
 
-NOISE FLOOR: the median win-rate CI half-width over this deck is +-0.0026.
+NOISE FLOOR: the median win-rate CI half-width over this deck is +-0.0025.
 Two cards closer together than that are not ranked by this table, however their
 point estimates happen to fall. Halving it costs FOUR TIMES the games.
 Rows are listed by win rate at T20, the objective; inside the noise
@@ -28,99 +28,119 @@ list of names to ablate() to score a package together.
 MODEL-EVALUATED — a low score is evidence about the card
 ====================================================================================
 card                                    damage T10          damage T20             win rate    signal
-Time Sieve                            +9.39+-0.46         +7.61+-0.44        +0.0783+-0.0055      both
+Time Sieve                            +9.27+-0.45         +7.19+-0.42        +0.0648+-0.0052      both
       THREAT-SENSITIVE (§0z194): this row rests partly on the card's hand-typed
       threat, which is how the table sees it, not the pilot's choice. 8.5 -> 5.5
       moves it +0.0155; 8.5 -> 11.5 moves it -0.0049 (T20 win rate, N=15,000
       paired).
-Sol Ring                              +2.87+-0.33         +2.50+-0.34        +0.0321+-0.0038      both
-Demonic Tutor                         +3.15+-0.27         +2.65+-0.26        +0.0249+-0.0032      both
-Arcane Signet                         +1.88+-0.27         +1.67+-0.27        +0.0198+-0.0033      both
-Dimir Signet                          +1.75+-0.26         +1.59+-0.27        +0.0176+-0.0033      both
-Azorius Signet                        +1.84+-0.26         +1.64+-0.26        +0.0174+-0.0033      both
-Orzhov Signet                         +1.73+-0.26         +1.59+-0.26        +0.0162+-0.0033      both
-Tempt with Bunnies                    +1.35+-0.20         +1.43+-0.21        +0.0157+-0.0028      both
-Plea for Power                        +1.05+-0.19         +0.91+-0.19        +0.0134+-0.0026      both
-Academy Manufactor                    +0.57+-0.23         +0.36+-0.23        +0.0129+-0.0030      both
-Ephemerate                            +0.77+-0.20         +0.57+-0.21        +0.0120+-0.0028      both
-Tataru Taru                           +1.52+-0.25         +1.16+-0.25        +0.0119+-0.0031      both
-Mirkwood Bats                         +3.83+-0.26         +3.49+-0.26        +0.0115+-0.0029      both
-Teysa, Opulent Oligarch               +0.82+-0.14         +0.86+-0.16        +0.0115+-0.0024      both
-Master of Ceremonies                  +1.33+-0.22         +1.14+-0.22        +0.0114+-0.0029      both
+Sol Ring                              +2.61+-0.32         +2.20+-0.32        +0.0245+-0.0037      both
+Demonic Tutor                         +3.07+-0.26         +2.58+-0.25        +0.0219+-0.0031      both
+Arcane Signet                         +1.77+-0.26         +1.66+-0.26        +0.0199+-0.0033      both
+Orzhov Signet                         +1.66+-0.25         +1.38+-0.24        +0.0171+-0.0032      both
+Azorius Signet                        +1.95+-0.26         +1.61+-0.25        +0.0168+-0.0034      both
+Dimir Signet                          +1.82+-0.25         +1.42+-0.25        +0.0141+-0.0032      both
+Plea for Power                        +1.13+-0.18         +0.89+-0.19        +0.0129+-0.0025      both
+Ephemerate                            +0.77+-0.20         +0.58+-0.20        +0.0117+-0.0026      both
+Tempt with Bunnies                    +1.10+-0.20         +0.91+-0.20        +0.0113+-0.0028      both
+Sadistic Shell Game                   +0.49+-0.15         +0.70+-0.16        +0.0113+-0.0024      both
+Mirkwood Bats                         +3.72+-0.25         +3.29+-0.24        +0.0101+-0.0028      both
+Tataru Taru                           +1.60+-0.25         +1.06+-0.25        +0.0101+-0.0031      both
+Academy Manufactor                    +0.53+-0.21         +0.29+-0.21        +0.0097+-0.0029      both
+Master of Ceremonies                  +1.19+-0.21         +1.07+-0.21        +0.0097+-0.0028      both
       THREAT-SENSITIVE (§0z194): this row rests partly on the card's hand-typed
       threat, which is how the table sees it, not the pilot's choice. 7 -> 4 moves
       it +0.0033 (T20 win rate, N=15,000 paired).
-Sadistic Shell Game                   +0.68+-0.15         +0.84+-0.18        +0.0113+-0.0025      both
-Deadeye Navigator                     +1.14+-0.19         +0.99+-0.19        +0.0109+-0.0026      both
-Tempting Contract                     +1.03+-0.22         +0.86+-0.22        +0.0089+-0.0029      both
+Ethereal Investigator                 +0.73+-0.14         +0.68+-0.15        +0.0093+-0.0023      both
+Conjurer's Closet                     +0.35+-0.14         +0.14+-0.15        +0.0084+-0.0021       win
+Revel in Riches                       -0.19+-0.17         -0.63+-0.18        +0.0079+-0.0022      both
+Illusion of Choice                    +0.92+-0.21         +0.74+-0.21        +0.0068+-0.0028      both
+Tempting Contract                     +0.95+-0.21         +0.78+-0.21        +0.0067+-0.0028      both
       THREAT-SENSITIVE (§0z194): this row rests partly on the card's hand-typed
       threat, which is how the table sees it, not the pilot's choice. 6 -> 3 moves
       it +0.0036 (T20 win rate, N=15,000 paired).
-Alela, Artful Provocateur             +0.69+-0.15         +0.84+-0.16        +0.0088+-0.0025      both
-Idyllic Tutor                         -2.12+-0.24         -2.89+-0.27        +0.0085+-0.0026      both
-Teleportation Circle                  +0.40+-0.17         +0.13+-0.18        +0.0084+-0.0024       win
+Lieutenants of the Guard              +0.55+-0.15         +0.54+-0.15        +0.0065+-0.0022      both
+Deadeye Navigator                     +0.90+-0.20         +0.74+-0.20        +0.0063+-0.0024      both
+Teleportation Circle                  +0.23+-0.16         -0.02+-0.17        +0.0063+-0.0024       win
       THREAT-SENSITIVE (§0z194): this row rests partly on the card's hand-typed
       threat, which is how the table sees it, not the pilot's choice. 6.5 -> 3.5
       moves it +0.0029 (T20 win rate, N=15,000 paired).
-Displacer Kitten                      +0.20+-0.20         -0.03+-0.21        +0.0081+-0.0028       win
-Tyrant's Choice                       +1.08+-0.14         +1.10+-0.15        +0.0073+-0.0023      both
-Lieutenants of the Guard              +0.48+-0.14         +0.55+-0.15        +0.0073+-0.0022      both
-Conjurer's Closet                     +0.47+-0.15         +0.20+-0.16        +0.0071+-0.0023      both
-Ethereal Investigator                 +0.81+-0.16         +0.71+-0.17        +0.0070+-0.0024      both
-Illusion of Choice                    +0.77+-0.20         +0.58+-0.21        +0.0067+-0.0028      both
-Messenger Jays                        +0.69+-0.17         +0.50+-0.18        +0.0063+-0.0025      both
-Revel in Riches                       -0.41+-0.16         -0.78+-0.18        +0.0053+-0.0022      both
-Grudge Keeper                         +1.57+-0.17         +1.42+-0.18        +0.0047+-0.0023      both
-Brago's Representative                +0.12+-0.17         +0.04+-0.18        +0.0041+-0.0026       win
-Ballot Broker                         +0.31+-0.18         +0.25+-0.19        +0.0036+-0.0026      both
-Custodi Squire                        +0.44+-0.15         +0.39+-0.15        +0.0035+-0.0022      both
+Displacer Kitten                      +0.15+-0.19         -0.04+-0.20        +0.0063+-0.0026       win
+Alela, Artful Provocateur             +0.51+-0.14         +0.65+-0.15        +0.0061+-0.0025      both
+Messenger Jays                        +0.81+-0.17         +0.69+-0.18        +0.0061+-0.0025      both
+Teysa, Opulent Oligarch               +0.55+-0.13         +0.46+-0.14        +0.0057+-0.0021      both
+Idyllic Tutor                         -2.22+-0.23         -3.17+-0.26        +0.0056+-0.0025      both
+Custodi Squire                        +0.56+-0.14         +0.44+-0.15        +0.0039+-0.0022      both
+Brago's Representative                +0.06+-0.16         +0.00+-0.17        +0.0037+-0.0026       win
+Ballot Broker                         +0.37+-0.17         +0.22+-0.17        +0.0029+-0.0025      both
+Tyrant's Choice                       +0.94+-0.14         +0.91+-0.15        +0.0023+-0.0022      both
+Grudge Keeper                         +1.32+-0.16         +1.14+-0.16        +0.0005+-0.0022       dmg
 
 ====================================================================================
 PARTLY MODELLED — a HIGH score is evidence; a LOW score is NOT.
 Every gap below UNDERSTATES, so these rows are floors. NEVER CUT ON ONE.
 ====================================================================================
 card                                    damage T10          damage T20             win rate    signal
-Muddle the Mixture                    +2.68+-0.27         +2.18+-0.26        +0.0223+-0.0031      both
+Muddle the Mixture                    +2.73+-0.26         +2.34+-0.25        +0.0198+-0.0030      both
       MODELLED (§0z134; the default pod since §0z140): cast on the pod's turn from
       mana held up, against its removal, its wraths and its wins, at its real cost
       and tempo. NOT, by policy: the pod's other spells (its creatures, draw and
       ramp). A floor. And its transmute, for Time Sieve (`transmute_when`,
       §0z389).
-Rhystic Study                         +2.18+-0.26         +1.80+-0.25        +0.0182+-0.0031      both
-      MODELLED (§0z246, item 52): every spell the pod casts -- creatures, removal,
-      wipes, counterspells -- and whether its caster pays {1}, from what it has
-      left over after its turn's spending and the mana it keeps up for yours. The
-      draws are taken in your upkeep. The pod plays real decks (§0z348), so its
-      draw and ramp spells count too.
-Kambal, Profiteering Mayor            +2.71+-0.23         +2.73+-0.24        +0.0171+-0.0030      both
-      MODELLED: 'whenever one or more tokens you control enter, each opponent
-      loses 1 life and you gain 1 life', once per batch (§0z118). And 'whenever
-      one or more tokens your opponents control enter, for each of them, create a
-      tapped token that's a copy of it', once each turn (§0z267).
-Tamiyo's Journal                      +1.84+-0.20         +1.49+-0.20        +0.0170+-0.0026      both
-      MODELLED: 'at the beginning of your upkeep, investigate', and '{T},
-      Sacrifice three Clues: Search your library for a card' at your end step with
-      three Clues left idle (§0z272). NOT: Clues kept back for it. A floor.
-Expropriate                           +1.30+-0.14         +1.04+-0.13        +0.0159+-0.0021      both
+Expropriate                           +1.15+-0.13         +0.94+-0.12        +0.0154+-0.0020      both
       MODELLED: an extra turn per time vote -- the half that wins games. And 'for
       each money vote, gain control of a permanent owned by the voter'
       (`pod_theft.to_you`, §0z372): its strongest creature or best rock, else a
       land. NOT: what a stolen card's text does beyond its size, flying or mana. A
       floor.
-Mechanized Production                 -5.98+-0.35         -7.82+-0.39        +0.0153+-0.0034      both
+Kambal, Profiteering Mayor            +2.50+-0.23         +2.32+-0.23        +0.0152+-0.0030      both
+      MODELLED: 'whenever one or more tokens you control enter, each opponent
+      loses 1 life and you gain 1 life', once per batch (§0z118). And 'whenever
+      one or more tokens your opponents control enter, for each of them, create a
+      tapped token that's a copy of it', once each turn (§0z267).
+Tamiyo's Journal                      +1.81+-0.20         +1.36+-0.19        +0.0145+-0.0024      both
+      MODELLED: 'at the beginning of your upkeep, investigate', and '{T},
+      Sacrifice three Clues: Search your library for a card' at your end step with
+      three Clues left idle (§0z272). NOT: Clues kept back for it. A floor.
+Rhystic Study                         +2.01+-0.24         +1.63+-0.24        +0.0143+-0.0029      both
+      MODELLED (§0z246, item 52): every spell the pod casts -- creatures, removal,
+      wipes, counterspells -- and whether its caster pays {1}, from what it has
+      left over after its turn's spending and the mana it keeps up for yours. The
+      draws are taken in your upkeep. The pod plays real decks (§0z348), so its
+      draw and ramp spells count too.
+Mechanized Production                 -5.98+-0.34         -7.96+-0.38        +0.0131+-0.0031      both
       MODELLED (§0z270): it enchants your biggest pile of tokens, or a real
       artifact with none; a copy each upkeep, and the win at eight of a name. NOT:
       the pod's removal choosing it for the win it threatens beyond its `threat`
       score.
-Model of Unity                        +1.41+-0.22         +1.22+-0.22        +0.0141+-0.0028      both
-      MODELLED: '{T}: Add one mana of any color' and your scry 2 after every vote
-      (§0z271). NOT: the scry of an opponent who voted with you: a slight ceiling.
-Ghostly Prison                        +0.50+-0.15         +0.71+-0.17        +0.0134+-0.0026      both
+Ghostly Prison                        +0.41+-0.14         +0.65+-0.16        +0.0123+-0.0026      both
       MODELLED (§0z138; the default pod since §0z140): since item 44's flip
       (§0z204) it is a tax on each body the pod DECLARES at you (A2,
       `seat_attack`): a taxed body stays home. An attacker pays from its real mana
       (§0z238), and sends as many as it can pay for.
-Nadier's Nightblade                   +2.13+-0.18         +2.05+-0.18        +0.0130+-0.0024      both
+Model of Unity                        +1.27+-0.21         +1.08+-0.20        +0.0117+-0.0027      both
+      MODELLED: '{T}: Add one mana of any color' and your scry 2 after every vote
+      (§0z271). NOT: the scry of an opponent who voted with you: a slight ceiling.
+Propaganda                            +0.42+-0.15         +0.51+-0.16        +0.0104+-0.0025      both
+      MODELLED (§0z138; the default pod since §0z140): since item 44's flip
+      (§0z204) it is a tax on each body the pod DECLARES at you (A2,
+      `seat_attack`): a taxed body stays home. An attacker pays from its real mana
+      (§0z238), and sends as many as it can pay for.
+Trial of a Time Lord                  +0.49+-0.16         +0.68+-0.17        +0.0103+-0.0026      both
+      MODELLED: chapters I-III's 'exile target nontoken creature an opponent
+      controls' as answers, I as it is cast (`opponents.ANSWERS`), II and III on
+      any creature (§0z372), and the chapter IV vote, then the sacrifice, the
+      exiled creatures back when innocent wins (`trial_ends`).
+Capital Punishment                    +0.47+-0.13         +0.59+-0.15        +0.0103+-0.0022      both
+      MODELLED: the council's dilemma vote, and since §0z348 'each opponent
+      sacrifices a creature for each death vote and discards a card for each taxes
+      vote'.
+Marionette Master                     +2.04+-0.17         +2.01+-0.18        +0.0101+-0.0022      both
+      MODELLED (§0z214): 'target opponent loses life equal to this creature's
+      power' on every artifact of yours put into a graveyard from the battlefield,
+      at the opponent closest to dying. APPROXIMATE: fabricate 3 is always
+      counters (a policy: never the three Servo artifacts, item 24) and the power
+      a constant 4. Bounded both ways.
+Nadier's Nightblade                   +2.14+-0.17         +1.83+-0.25        +0.0101+-0.0024      both
       MODELLED (§0z214): every token of yours leaving -- a Treasure, Clue, Food or
       Powerstone sacrificed, a creature token dying in combat, to a wipe or to
       Promise of Loyalty, every token of Coercive Portal's carnage -- each
@@ -128,125 +148,105 @@ Nadier's Nightblade                   +2.13+-0.18         +2.05+-0.18        +0.
       a wipe each death reads the Nightblade still on the battlefield, so one
       destroyed earlier in the same event misses the tokens after it (CR 603.10a
       looks back), except in Portal's carnage. A floor.
-Propaganda                            +0.41+-0.14         +0.62+-0.17        +0.0128+-0.0026      both
-      MODELLED (§0z138; the default pod since §0z140): since item 44's flip
-      (§0z204) it is a tax on each body the pod DECLARES at you (A2,
-      `seat_attack`): a taxed body stays home. An attacker pays from its real mana
-      (§0z238), and sends as many as it can pay for.
-Monologue Tax                         +1.40+-0.21         +1.25+-0.22        +0.0119+-0.0028      both
-      MODELLED (§0z246, item 52): each opponent that casts a second spell in a
-      turn -- its own or yours -- counted from the pod's own casting; the
-      Treasures are made in your upkeep. The pod plays real decks (§0z348), so its
-      draw and ramp spells count too.
-Trial of a Time Lord                  +0.54+-0.17         +0.72+-0.19        +0.0113+-0.0027      both
-      MODELLED: chapters I-III's 'exile target nontoken creature an opponent
-      controls' as answers, I as it is cast (`opponents.ANSWERS`), II and III on
-      any creature (§0z372), and the chapter IV vote, then the sacrifice, the
-      exiled creatures back when innocent wins (`trial_ends`).
-Capital Punishment                    +0.54+-0.13         +0.72+-0.15        +0.0113+-0.0022      both
-      MODELLED: the council's dilemma vote, and since §0z348 'each opponent
-      sacrifices a creature for each death vote and discards a card for each taxes
-      vote'.
-Promise of Loyalty                    +0.42+-0.15         +0.64+-0.16        +0.0110+-0.0025      both
+Promise of Loyalty                    +0.36+-0.16         +0.38+-0.17        +0.0099+-0.0024      both
       'Each player puts a vow counter on a creature they control and SACRIFICES
       THE REST': each player keeps one (§0z118 -- until then the model kept none).
       The vow, 'can't attack you or planeswalkers you control', is a counter on
       the creature each opponent keeps (`opponents.vow`, §0z372). Sacrifice gets
       around indestructible: WIPE_IGNORES_INDESTRUCTIBLE.
-Marionette Master                     +2.28+-0.19         +2.29+-0.19        +0.0095+-0.0023      both
-      MODELLED (§0z214): 'target opponent loses life equal to this creature's
-      power' on every artifact of yours put into a graveyard from the battlefield,
-      at the opponent closest to dying. APPROXIMATE: fabricate 3 is always
-      counters (a policy: never the three Servo artifacts, item 24) and the power
-      a constant 4. Bounded both ways.
-Council's Judgment                    +0.45+-0.16         +0.68+-0.18        +0.0095+-0.0026      both
-      MODELLED: the vote, and since POD_V4 is the default (§0z138, §0z140) its
-      exile. You vote for what `answer_target` aims at, each opponent for what it
-      most wants gone of the others', never yours (§0z382); every permanent tied
-      for the most goes. Held while there is nothing to aim at.
-Counterspell                          +0.60+-0.17         +0.56+-0.18        +0.0084+-0.0025      both
+Monologue Tax                         +1.18+-0.20         +0.97+-0.20        +0.0093+-0.0026      both
+      MODELLED (§0z246, item 52): each opponent that casts a second spell in a
+      turn -- its own or yours -- counted from the pod's own casting; the
+      Treasures are made in your upkeep. The pod plays real decks (§0z348), so its
+      draw and ramp spells count too.
+Dovin's Veto                          +0.61+-0.17         +0.54+-0.18        +0.0082+-0.0025      both
       MODELLED (§0z134; the default pod since §0z140): cast on the pod's turn from
       mana held up, against its removal, its wraths and its wins, at its real cost
       and tempo. NOT, by policy: the pod's other spells (its creatures, draw and
       ramp). A floor.
-Trap the Trespassers                  +0.40+-0.16         +0.49+-0.18        +0.0081+-0.0026      both
-      MODELLED (§0z382): a stun counter a vote, and tapped. You vote for the pod's
-      biggest attacker, each opponent for the rival creature it fears most; cast
-      in your main phase, so the creatures neither block you nor attack next turn.
-      NOT: held up for an opponent's turn. A floor.
-Void Rend                             +0.37+-0.16         +0.54+-0.17        +0.0075+-0.0025      both
-      MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
-      its text can hit (`opponents.ANSWERS`, derived from the removal census), for
-      good: first a card of a combo that is most of the way there, else its
-      engine, permanent or creature; it is held until such a card is out, and an
-      instant answers a combo as it goes off. A plain body is never worth the card
-      (measured, §0z371). What its text gives the victim, a land, a token or life,
-      it gets (§0z241, §0z382).
-Farewell                              +0.04+-0.13         +0.30+-0.15        +0.0073+-0.0022      both
+Farewell                              +0.17+-0.13         +0.30+-0.14        +0.0069+-0.0022      both
       SYMMETRIC WIPE. Your half is faithful (destroyed through destroy(),
       honouring indestructible from this card's oracle text, §0z10); the
       opponents' half kills their bodies (§0z132, each a death the payoffs hear)
       and, since POD_V4 is the default (§0z140), takes what its text takes of
       their other permanents (§0z344). The COST is modelled and the BENEFIT is an
       estimate.
-Damn                                  +0.38+-0.17         +0.61+-0.18        +0.0073+-0.0027      both
+Void Rend                             +0.23+-0.16         +0.34+-0.17        +0.0065+-0.0026      both
+      MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
+      its text can hit (`opponents.ANSWERS`, derived from the removal census), for
+      good: first a card of a combo that is most of the way there, else its
+      engine, permanent or creature; it is held until such a card is out, and an
+      instant answers a combo as it goes off. A plain body is never worth the card
+      (measured, §0z371). What its text gives the victim, a land, a token or life,
+      it gets (§0z241, §0z382).
+Damn                                  +0.28+-0.16         +0.48+-0.17        +0.0063+-0.0026      both
       SYMMETRIC WIPE, and since POD_V4 is the default (§0z138, §0z140) a SPOT
       ANSWER: priced at {B}{B} against a creature when the wipe gate refuses the
       wrath or the overload cannot be paid. Your half of the wrath is faithful;
       the pod's half kills its bodies (§0z132). The cost is modelled, the benefit
       an estimate.
-Cyberdrive Awakener                   +1.23+-0.13         +1.20+-0.15        +0.0067+-0.0020      both
+Cyberdrive Awakener                   +1.31+-0.14         +1.29+-0.14        +0.0061+-0.0021      both
       MODELLED: the flier, the flying it gives your other artifact creatures, and
       the ETB's attackers: each token you had since the turn began attacks as a
       4/4 flier (§0z273). NOT: the real noncreature artifacts it animates, which
       stay home. A floor.
-Bite of the Black Rose                +0.29+-0.15         +0.40+-0.17        +0.0067+-0.0023      both
+Trap the Trespassers                  +0.32+-0.15         +0.46+-0.17        +0.0058+-0.0025      both
+      MODELLED (§0z382): a stun counter a vote, and tapped. You vote for the pod's
+      biggest attacker, each opponent for the rival creature it fears most; cast
+      in your main phase, so the creatures neither block you nor attack next turn.
+      NOT: held up for an opponent's turn. A floor.
+Bite of the Black Rose                +0.36+-0.15         +0.44+-0.16        +0.0056+-0.0023      both
       MODELLED (§0z348): the vote; psychosis, 'each opponent discards two cards'
       of its real hand; sickness, which kills the pod's creatures of toughness 2
       or less. NOT: a survivor's -2/-2 until end of turn.
-Swords to Plowshares                  +0.51+-0.17         +0.95+-0.19        +0.0065+-0.0026      both
-      MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
-      its text can hit (`opponents.ANSWERS`, derived from the removal census), for
-      good: first a card of a combo that is most of the way there, else its
-      engine, permanent or creature; it is held until such a card is out, and an
-      instant answers a combo as it goes off. A plain body is never worth the card
-      (measured, §0z371). What its text gives the victim, a land, a token or life,
-      it gets (§0z241, §0z382).
-An Offer You Can't Refuse             +0.74+-0.18         +0.65+-0.19        +0.0065+-0.0025      both
-      MODELLED (§0z134; the default pod since §0z140): cast on the pod's turn from
-      mana held up, against its removal, its wraths and its wins, at its real cost
-      and tempo. NOT, by policy: the pod's other spells (its creatures, draw and
-      ramp). A floor.
-Path to Exile                         +0.33+-0.18         +0.53+-0.20        +0.0063+-0.0028      both
-      MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
-      its text can hit (`opponents.ANSWERS`, derived from the removal census), for
-      good: first a card of a combo that is most of the way there, else its
-      engine, permanent or creature; it is held until such a card is out, and an
-      instant answers a combo as it goes off. A plain body is never worth the card
-      (measured, §0z371). What its text gives the victim, a land, a token or life,
-      it gets (§0z241, §0z382).
-Soulherder                            +0.36+-0.20         +0.23+-0.21        +0.0061+-0.0029      both
-      MODELLED: the end-step blink of Tivit, and a +1/+1 counter for each creature
-      exiled from the battlefield (§0z269); with no Tivit to take, `OTHER_BLINKS`'
-      creatures (§0z389). NOT: a Magister of Worth, left alone. A floor.
-Dovin's Veto                          +0.58+-0.17         +0.52+-0.19        +0.0055+-0.0025      both
-      MODELLED (§0z134; the default pod since §0z140): cast on the pod's turn from
-      mana held up, against its removal, its wraths and its wins, at its real cost
-      and tempo. NOT, by policy: the pod's other spells (its creatures, draw and
-      ramp). A floor.
-Torment of Hailfire                   +1.33+-0.15         +1.41+-0.16        +0.0043+-0.0021      both
+Council's Judgment                    +0.32+-0.15         +0.46+-0.16        +0.0055+-0.0025      both
+      MODELLED: the vote, and since POD_V4 is the default (§0z138, §0z140) its
+      exile. You vote for what `answer_target` aims at, each opponent for what it
+      most wants gone of the others', never yours (§0z382); every permanent tied
+      for the most goes. Held while there is nothing to aim at.
+Torment of Hailfire                   +1.29+-0.14         +1.31+-0.17        +0.0053+-0.0022      both
       MODELLED: X is every mana the turn affords (§0z248), and each opponent
       chooses 3 life, a permanent or a card from its real hand (§0z348). NOT: a
       Treasure's later worth when X spends it. The opponents' choice is a policy:
       spare cards first, and what they need only when it would kill them.
-Vault 11: Voter's Dilemma             +0.11+-0.17         +0.43+-0.19        +0.0039+-0.0027      both
+Path to Exile                         +0.21+-0.18         +0.37+-0.19        +0.0052+-0.0027      both
+      MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
+      its text can hit (`opponents.ANSWERS`, derived from the removal census), for
+      good: first a card of a combo that is most of the way there, else its
+      engine, permanent or creature; it is held until such a card is out, and an
+      instant answers a combo as it goes off. A plain body is never worth the card
+      (measured, §0z371). What its text gives the victim, a land, a token or life,
+      it gets (§0z241, §0z382).
+Soulherder                            +0.19+-0.20         +0.09+-0.20        +0.0051+-0.0026       win
+      MODELLED: the end-step blink of Tivit, and a +1/+1 counter for each creature
+      exiled from the battlefield (§0z269); with no Tivit to take, `OTHER_BLINKS`'
+      creatures (§0z389). NOT: a Magister of Worth, left alone. A floor.
+Swords to Plowshares                  +0.51+-0.17         +0.73+-0.18        +0.0048+-0.0027      both
+      MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
+      its text can hit (`opponents.ANSWERS`, derived from the removal census), for
+      good: first a card of a combo that is most of the way there, else its
+      engine, permanent or creature; it is held until such a card is out, and an
+      instant answers a combo as it goes off. A plain body is never worth the card
+      (measured, §0z371). What its text gives the victim, a land, a token or life,
+      it gets (§0z241, §0z382).
+Counterspell                          +0.49+-0.17         +0.50+-0.17        +0.0044+-0.0025      both
+      MODELLED (§0z134; the default pod since §0z140): cast on the pod's turn from
+      mana held up, against its removal, its wraths and its wins, at its real cost
+      and tempo. NOT, by policy: the pod's other spells (its creatures, draw and
+      ramp). A floor.
+Vault 11: Voter's Dilemma             -0.08+-0.17         +0.20+-0.18        +0.0035+-0.0026      both
       MODELLED: chapter I's 1/1 Human Soldier per opponent, and the votes of
       chapters II and III on the draw steps they fall on (`saga_step`), then the
       sacrifice; since POD_V4 is the default (§0z138, §0z140) each destroys every
       creature tied for the most votes: yours on a pod creature, each opponent's
       on the one it most wants gone, yours included (§0z382). With no creature to
       name, everybody draws.
-Magister of Worth                     -0.70+-0.16         -0.21+-0.16        +0.0025+-0.0024      both
+An Offer You Can't Refuse             +0.46+-0.17         +0.32+-0.18        +0.0030+-0.0023      both
+      MODELLED (§0z134; the default pod since §0z140): cast on the pod's turn from
+      mana held up, against its removal, its wraths and its wins, at its real cost
+      and tempo. NOT, by policy: the pod's other spells (its creatures, draw and
+      ramp). A floor.
+Magister of Worth                     -0.70+-0.15         -0.27+-0.16        +0.0011+-0.0024       dmg
       The CONDEMNATION half is implemented (2026-09-12): a symmetric wipe that
       spares only itself, conditional on the council vote. GRACE -- 'EACH PLAYER
       returns each creature card from their graveyard to the battlefield' -- is
