@@ -343,6 +343,10 @@ SAC_DESTROY_LANDS = {
 # Every land `utility_land_step` acts on (its loop skips the rest).
 UTILITY_LANDS = frozenset(SAC_DESTROY_LANDS) | {"Dust Bowl", "Buried Ruin"}
 
+# What `stone_step` asks the wipe gate about: a symmetric destroy.
+STONE_WIPE = Card(name="Oblivion Stone", types=frozenset({"Artifact"}),
+                  cost={"gen": 5}, tags=frozenset({"wipe"}))
+
 SAC_DRAW_LANDS = {
     "Cryptic Caves":       ({"gen": 1},          True,  5),
     "Horizon of Progress": ({"gen": 1},          True,  0),
@@ -740,7 +744,7 @@ class AzusaGame(BaseGame):
 
     def animate_lands(self, power, toughness, *, targets, haste=False,
                       trample=False, indestructible=False, reach=False,
-                      through_pod_round=False, source=""):
+                      through_pod_round=False, permanent=False, source=""):
         """Register one continuous animation effect.
 
         `targets` is the set of land permanents the effect applies to, CAPTURED
@@ -760,6 +764,7 @@ class AzusaGame(BaseGame):
             "trample": trample, "indestructible": indestructible,
             "reach": reach, "through_pod_round": through_pod_round,
             "expires_turn": self.turn, "source": source,
+            "permanent": permanent,
             "targets": {id(p): p for p in targets},
         })
         self.m["lands_animated"] += len(targets)
@@ -1031,10 +1036,11 @@ class AzusaGame(BaseGame):
         defensive card as well as an offensive one."""
         if end_of_turn:
             self.animations = [a for a in self.animations
-                               if a["through_pod_round"]]
+                               if a["through_pod_round"] or a["permanent"]]
         else:
             self.animations = [a for a in self.animations
-                               if a["expires_turn"] >= self.turn]
+                               if a["expires_turn"] >= self.turn
+                               or a["permanent"]]
 
     def _pump(self, perm):
         """Turn-scoped pump that applies to this permanent.
@@ -1077,6 +1083,20 @@ class AzusaGame(BaseGame):
         e[1] += dp
         e[2] += dt
 
+    def springheart_falls_off(self) -> None:
+        """SPRINGHEART NANTUKO bestowed is an Aura, not a creature (702.103b):
+        its permanent holds an enchantment-only card while it is attached, and
+        its own again once the host is gone (§0z399; it attacked, blocked and
+        was counted as a 1/1 throughout)."""
+        host = self.springheart_host
+        if host is None or any(p is host for p in self.board):
+            return
+        self.springheart_host = None
+        for p in self.board:
+            if p.card.name == "Springheart Nantuko" and not p.card.is_creature:
+                p.card = EN.turned(dataclasses.replace(
+                    p.card, types=p.card.types | {"Creature"}), p.card)
+
     def power_of(self, perm):
         anim = self.animation_of(perm) if perm.card.is_land else None
         if anim is not None:
@@ -1094,7 +1114,7 @@ class AzusaGame(BaseGame):
             base = self.land_count()
         elif perm.card.name in DYNAMIC_PT_NAMED_LANDS:
             base = self.named_land_count()
-        p = base + perm.counters
+        p = base + perm.counters + (perm is self.springheart_host)
         p += self._pump(perm) + self._eot(perm, 1)
         return p
 
@@ -1108,7 +1128,7 @@ class AzusaGame(BaseGame):
             base = self.land_count()
         elif perm.card.name in DYNAMIC_PT_NAMED_LANDS:
             base = self.named_land_count()
-        t = base + perm.counters
+        t = base + perm.counters + (perm is self.springheart_host)
         t += self._pump(perm) + self._eot(perm, 2)
         return t
 
@@ -1711,8 +1731,12 @@ class AzusaGame(BaseGame):
         rule = self.cfg.get("sundial_pay", "spare")
         if rule in ("always", "never"):
             return rule == "always"
+        return self.spares({"gen": 2}, rule)
+
+    def spares(self, cost, rule) -> bool:
+        """Is `cost` payable without pricing out a spell in hand?"""
         units = self.available_mana()
-        pay = can_pay({"gen": 2}, units)
+        pay = can_pay(cost, units)
         if pay is None:
             return True                            # nothing to decide
         left = [u for i, u in enumerate(units) if i not in set(pay)]
@@ -1870,10 +1894,8 @@ class AzusaGame(BaseGame):
         Nothing in the text ends it, so past `springheart_chain` (40) copies
         in one turn the pilot takes the Insect.
         """
+        self.springheart_falls_off()
         host = self.springheart_host
-        if host is not None and host not in self.board:
-            host = self.springheart_host = None     # it died; Springheart is
-                                                    # a creature again
         if host is not None:
             turn, made = self.springheart_made
             made = made if turn == self.turn else 0
@@ -2337,6 +2359,107 @@ class AzusaGame(BaseGame):
         if pick.script in FETCH_SCRIPTS:
             self.crack_fetch(pick)
 
+    def elder_step(self, spare=False) -> None:
+        """YAVIMAYA ELDER: "{2}, Sacrifice this creature: Draw a card", and
+        dying is two basics to hand (§0z399: only the death was read, and
+        nothing here made it die). THE POLICY: before the land drops when the
+        hand holds fewer lands than drops -- the two Forests pay the {2} back
+        -- and otherwise on mana the turn left (`spare`)."""
+        for p in [p for p in self.board if p.card.name == "Yavimaya Elder"]:
+            lands = sum(1 for c in self.hand if c.is_land)
+            if not spare and lands >= (self.land_drops_for_turn()
+                                       - self.land_drops_used):
+                return
+            if not draw_is_safe(self, 1) or not self.pay({"gen": 2}):
+                return
+            self.board.remove(p)
+            if not p.is_token:
+                self.graveyard.append(p.card)
+            self.m["creatures_sacrificed"] += 1
+            self.on_creature_death(1, p)
+            self.draw(1)
+            self.m["elder_sacrifices"] += 1
+
+    def stone_step(self) -> None:
+        """OBLIVION STONE: "{5}, {T}, Sacrifice this artifact: Destroy each
+        nonland permanent without a fate counter on it." (§0z399; no line read
+        it.) THE POLICY is the wipe gate's, asked as main phase 1 begins, so
+        the turn rebuilds after it. The {4} fate counters are not modelled."""
+        stone = next((p for p in self.board if p.card.name == "Oblivion Stone"
+                      and not p.tapped), None)
+        if stone is None or not OPP.should_cast_own_wipe(self, STONE_WIPE) \
+                or not self.pay({"gen": 5}):
+            return
+        self.board.remove(stone)
+        self.graveyard.append(stone.card)
+        OPP.resolve_own_wipe(self)
+        OPP.wipe_permanents(self, None, scope="nonland")
+        for p in [p for p in self.board
+                  if not p.card.is_land and not p.card.is_creature]:
+            OPP.destroy(self, p, destroys=True)
+        self.m["stone_wipes"] += 1
+
+    def rude_step(self) -> bool:
+        """RUDE AWAKENING, cast as Sylvan Awakening is (§0z398, §0z399). It was
+        cast in its place in the order, and the spells after it tapped the
+        lands it had just animated. AS AN ATTACK: entwined, before the turn's
+        spells, when every land that can attack makes a kill
+        (`awakening_need`). AS A RITUAL: with more spells in hand than mana,
+        the lands are tapped first, and their mana floats while it untaps
+        them. True when it was the attack."""
+        card = next((c for c in self.hand if c.name == "Rude Awakening"), None)
+        if card is None or self.cfg.get("awakening_policy",
+                                        "strike") != "strike":
+            return False
+        units = self.available_mana()
+        both = dict(self.cost_of(card))
+        both["gen"], both["G"] = both.get("gen", 0) + 2, both.get("G", 0) + 1
+        self.rude_mode = None
+        if can_pay(both, units) is not None:
+            lands = [p for p in self.board
+                     if p.card.is_land and not p.card.is_creature and not p.sick]
+            bodies = [p for p in self.board if p.card.is_creature
+                      and not p.tapped and not p.sick]
+            if self.swing_kills(bodies, lands, 2, haste=False):
+                self.rude_mode = "both"
+        wants = sum(sum(self.cost_of(c).values()) for c in self.hand
+                    if not c.is_land and c is not card)
+        pay = can_pay(self.cost_of(card), units)
+        if self.rude_mode is None:
+            if pay is None or wants <= len(units) - 5 or len(units) < 8:
+                return False
+            self.rude_mode = "untap"
+            for i, o in enumerate(units.owners):
+                if i not in set(pay) and getattr(
+                        getattr(o, "card", None), "is_land", False):
+                    o.tapped = True
+                    self.bonus_mana.append(FloatingMana(units[i]))
+        n, attack = self.m["rude_awakenings"], self.rude_mode == "both"
+        self.main_phase(only=("Rude Awakening",))
+        self.rude_mode = None                  # countered, it was not read
+        return attack and self.m["rude_awakenings"] > n
+
+    def swing_kills(self, bodies, lands, size, haste) -> bool:
+        """Would `lands` as size/size creatures kill somebody `bodies` alone
+        would not, and leave one opponent at most (`awakening_need`)?"""
+        m = dict(self.m)
+        alone = self.can_kill(bodies)
+        self.animations.append({
+            "power": size, "toughness": size, "haste": haste,
+            "trample": False, "indestructible": True, "reach": True,
+            "through_pod_round": True, "permanent": False,
+            "expires_turn": self.turn, "source": "asked",
+            "targets": {id(p): p for p in lands}})
+        try:
+            swing = self.can_kill(bodies + lands)
+        finally:
+            self.animations.pop()
+            self.m.clear()
+            self.m.update(m)
+        return swing > alone and (
+            self.cfg.get("awakening_need", "final") == "kill"
+            or len(OPP.living(self)) <= 2)
+
     def land_drops_for_turn(self):
         n = 1
         if self.commander_cast:
@@ -2345,8 +2468,8 @@ class AzusaGame(BaseGame):
             n += 1
         if self.has("Oracle of Mul Daya"):
             n += 1
-        if self.has("Wayward Swordtooth") and self.ascended:
-            n += 1
+        if self.has("Wayward Swordtooth"):
+            n += 1          # the blessing is for attacking and blocking only
         if self.has("Case of the Locked Hothouse"):
             n += 1          # "an additional land on each of your turns" --
                             # unconditional, NOT gated on being solved
@@ -2355,6 +2478,12 @@ class AzusaGame(BaseGame):
                             # additional land during each of their turns."
         n += self.journey_drops         # Journey of Discovery, §0z253
         return n
+
+    def landfall_bodies(self) -> bool:
+        """Does a land entering make a creature token right now?"""
+        return any(self.has(n) for n in (
+            "Greensleeves, Maro-Sorcerer", "Mole Man, Moloid Master",
+            "Springheart Nantuko", "Scute Swarm", "Avenger of Zendikar"))
 
     def cauldron_live(self) -> bool:
         """STORM CAULDRON, verified against Scryfall 2026-10-14: "Each player
@@ -2412,6 +2541,14 @@ class AzusaGame(BaseGame):
         if self.yard_land_access():
             out += [(c, "graveyard") for c in self.graveyard if c.is_land]
         return out
+
+    def cant_block(self, perm) -> bool:
+        """`opponents.your_blockers`' hook: WAYWARD SWORDTOOTH "can't attack or
+        block unless you have the city's blessing" (§0z399)."""
+        if perm.card.name != "Wayward Swordtooth":
+            return False
+        self.ascended = self.ascended or len(self.board) >= 10
+        return not self.ascended
 
     def yard_land_access(self):
         """Can you play lands from your graveyard right now? A BOOLEAN over
@@ -3114,7 +3251,8 @@ class AzusaGame(BaseGame):
             host = self.springheart_pick_host()
             if host is not None:
                 self.springheart_host = host
-                host.counters += 1              # "enchanted creature gets +1/+1"
+                perm.card = EN.turned(dataclasses.replace(
+                    card, types=card.types - {"Creature"}), card)
                 self.m["springheart_bestowed"] = 1
         elif card.name == "Cultivator Colossus":
             # "You may put a land card from your hand onto the battlefield
@@ -3270,7 +3408,9 @@ class AzusaGame(BaseGame):
         is a REPLACEMENT cost, not an additional one. This is an extra
         payment made on resolution, the same shape as Seer's Sundial's {2}.
         """
-        both = self.pay({"gen": 2, "G": 1})
+        self.m["rude_awakenings"] += 1
+        mode = self.__dict__.pop("rude_mode", None)
+        both = mode != "untap" and self.pay({"gen": 2, "G": 1})
         if both:
             self.m["entwines"] += 1
 
@@ -3284,8 +3424,8 @@ class AzusaGame(BaseGame):
         # picking the animate mode would make the card do NOTHING AT ALL
         # rather than fall back to the untap it used to have.
         can_animate = self.cfg.get("land_animation", "full") == "full"
-        animate = can_animate and (both
-                                   or not self._untap_would_help(tapped_lands))
+        animate = can_animate and mode != "untap" and (
+            both or not self._untap_would_help(tapped_lands))
         if both or not animate:
             for p in self.board:
                 if p.card.is_land:
@@ -4565,7 +4705,7 @@ class AzusaGame(BaseGame):
         powers = {self.power_of(p) for p in mine}
         return len(mine) >= 3 and len(powers) >= 3
 
-    def planeswalker_step(self):
+    def planeswalker_step(self, late=True):
         """At most one loyalty ability per walker per turn, sorcery speed.
 
         Called twice a turn — once after the land step so the untap modes can
@@ -4576,6 +4716,9 @@ class AzusaGame(BaseGame):
         for perm in list(self.board):
             if perm.card.name not in PLANESWALKERS or id(perm) in self.pw_used:
                 continue
+            if (not late and perm.card.name == "Nissa, Worldwaker"
+                    and perm.counters < 7):
+                continue        # her untap is worth four mana once it is spent
             self.pw_used[id(perm)] = perm
             self.m["pw_activations"] += 1
             if perm.card.name == "Nissa, Worldwaker":
@@ -4614,7 +4757,7 @@ class AzusaGame(BaseGame):
                 self.land_entered(c, played=False)
             self.shuffle_library()
             self.animate_lands(4, 4, targets=got, trample=True,
-                               source="Nissa, Worldwaker -7")
+                               permanent=True, source="Nissa, Worldwaker -7")
             self.m["pw_ultimates"] += 1
             return
 
@@ -4628,12 +4771,15 @@ class AzusaGame(BaseGame):
         # Otherwise animate the best land that could actually attack: an
         # untapped one that has been here since the turn began, and that some
         # other effect has not already animated into something bigger.
-        target = next((p for p in self.board
-                       if p.card.is_land and not p.tapped and not p.sick
-                       and self.animation_of(p) is None), None)
+        # "Becomes a 4/4 ... It's still a land": no duration, so for good
+        # (§0z399; it ended with the turn). A tapped land then still blocks
+        # from the next untap step.
+        lands = [p for p in self.board if p.card.is_land
+                 and not p.card.is_creature and self.animation_of(p) is None]
+        target = min(lands, key=lambda p: (p.tapped, p.sick), default=None)
         if target is not None:
             self.animate_lands(4, 4, targets=[target], trample=True,
-                               source="Nissa, Worldwaker +1")
+                               permanent=True, source="Nissa, Worldwaker +1")
 
     def _nissa_who_shakes(self, perm):
         """Nissa, Who Shakes the World {3}{G}{G}, loyalty 5. Verified against
@@ -4704,7 +4850,9 @@ class AzusaGame(BaseGame):
         # `power_of` adds `perm.counters`, so the land is a 3/3 -- and it stays
         # a 3/3 if anything else puts counters on it later, which is the right
         # behaviour and not something a flat 3/3 animation would give.
-        self.animate_lands(0, 0, targets=[target], haste=True,
+        # For good: "lasts indefinitely" (ruling 2019-05-03; §0z399, it ended
+        # with the turn), and with vigilance (`grants_vigilance`).
+        self.animate_lands(0, 0, targets=[target], haste=True, permanent=True,
                            source="Nissa, Who Shakes the World +1")
 
     def nissa_doomed(self, perm) -> bool:
@@ -4930,22 +5078,7 @@ class AzusaGame(BaseGame):
                 hu = {id(left.owners[i]) for i in hp}
                 if sum(1 for p in lands if id(p) not in hu) >= 3:
                     return True
-        m = dict(self.m)
-        alone = self.can_kill(bodies)
-        self.animations.append({
-            "power": 2, "toughness": 2, "haste": True, "trample": False,
-            "indestructible": True, "reach": True, "through_pod_round": True,
-            "expires_turn": self.turn, "source": "asked",
-            "targets": {id(p): p for p in lands}})
-        try:
-            swing = self.can_kill(bodies + lands)
-        finally:
-            self.animations.pop()
-            self.m.clear()
-            self.m.update(m)
-        return swing > alone and (
-            self.cfg.get("awakening_need", "final") == "kill"
-            or len(OPP.living(self)) <= 2)
+        return self.swing_kills(bodies, lands, 2, haste=True)
 
     def can_kill(self, attackers) -> int:
         """How many living opponents this force would each kill, alone."""
@@ -4957,7 +5090,7 @@ class AzusaGame(BaseGame):
         which only `awakening_step` casts?"""
         if only is not None:
             return card.name not in only
-        return (card.name == "Sylvan Awakening"
+        return (card.name in ("Sylvan Awakening", "Rude Awakening")
                 and self.cfg.get("awakening_policy", "strike") == "strike")
 
     def awakening_step(self, leftover=False) -> bool:
@@ -5027,9 +5160,7 @@ class AzusaGame(BaseGame):
             n_lands = sum(1 for p in self.board if p.card.is_land)
             if n_lands < min_lands:
                 continue            # the card's own printed condition
-            recursion = (self.has("Crucible of Worlds")
-                         or self.has("Ramunap Excavator")
-                         or self.has("Ancient Greenwarden"))
+            recursion = self.yard_land_access()
             floor = self.cfg.get("cryptic_caves_min_lands", 6)
             if not (recursion or n_lands >= floor):
                 continue
@@ -5092,9 +5223,17 @@ class AzusaGame(BaseGame):
         # battlefield tapped. Token fodder only -- see the shilgengar.py
         # aristocrats-policy note this mirrors: never sac a real card.
         if self.has("Perilous Forays"):
-            fodder = [p for p in self.board if p.is_token and p.card.is_creature
-                     and not p.sick]
-            for p in fodder[:2]:
+            # No {T}: a token made this turn is fodder too, and only mana and
+            # Forests limit it (§0z399; it was two a turn, unsick). THE
+            # POLICY: tokens a landfall will replace, or of power 1 or less.
+            for _ in range(60):
+                fodder = [p for p in self.board
+                          if p.is_token and p.card.is_creature]
+                p = min(fodder, key=lambda p: (self.power_of(p), not p.tapped),
+                        default=None)
+                if p is None or (self.power_of(p) > 1
+                                 and not self.landfall_bodies()):
+                    break
                 land = next((c for c in self.library if c.is_land and c.name == "Forest"), None)
                 if land is None or not self.pay({"gen": 1}):
                     break
@@ -5252,7 +5391,11 @@ class AzusaGame(BaseGame):
     def grants_vigilance(self, perm) -> bool:
         """`opponents.vigilant`'s engine hook: Glacier Godmaw's "gain
         vigilance ... until end of turn" this turn (§0z186)."""
-        return id(perm) in self.eot_vigilance
+        if id(perm) in self.eot_vigilance:
+            return True
+        anim = self.animation_of(perm) if perm.card.is_land else None
+        return (anim is not None
+                and anim["source"] == "Nissa, Who Shakes the World +1")
 
     # ---- combat (BaseGame.combat, §0z328 Stage 2.1) --------------------
     # Attackers tap as they are DECLARED (508.1f), through the shared
@@ -5266,6 +5409,7 @@ class AzusaGame(BaseGame):
     # switch back: it was a rules violation, not a choice
     # (`tests/test_attackers_tap.py`).
     def combat_begins(self):
+        self.springheart_falls_off()
         self.combat_turn = self.turn                         # §0z213
 
     def choose_attackers(self):
@@ -5390,6 +5534,7 @@ class AzusaGame(BaseGame):
                   "journey_drops": 0}               # §0z253: "this turn" ends here
 
     def before_untap(self):
+        self.springheart_falls_off()
         # Floating mana empties with the turn; an unspent Treasure stays (§0z153).
         self.bonus_mana = [f for f in self.bonus_mana
                            if isinstance(f, TreasureMana) and not f.tapped]
@@ -5419,11 +5564,13 @@ class AzusaGame(BaseGame):
         # ENABLERS BEFORE DROPS. Azusa's own +2, Exploration, Oracle, and
         # every landfall payoff have to be on the battlefield before the land
         # drops are spent, or they contribute nothing on the turn they arrive.
+        self.stone_step()
         self.main_phase(enablers_only=True)
+        self.elder_step()
         self.land_step()
         # Sorcery speed, before the main phase, so an untap mode feeds it.
-        self.planeswalker_step()
-        if self.awakening_step():
+        self.planeswalker_step(late=False)
+        if self.awakening_step() or self.rude_step():
             return                          # the mana is attacking, §0z398
         self.main_phase()
         if self.ranger_loop() and self.result is None:        # §0z386
@@ -5443,6 +5590,7 @@ class AzusaGame(BaseGame):
     def turn_main2(self):
         self.titan_shuffle()
         self.greater_good_step()
+        self.elder_step(spare=True)
         self.activations()
         # A SECOND LAND STEP, mirroring rendmaw's two `play_land` calls: drops
         # granted or unlocked by something cast after the first one (a Wayward

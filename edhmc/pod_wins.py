@@ -457,7 +457,9 @@ def you_counter(g, o, card) -> bool:
     if not OPP.responses_on(g) or SX.sure(o, card):
         return False
     for c in OPP._by_cost([c for c in g.hand
-                           if OPP.counter_hits(c.name, kind_of(card))]):
+                           if OPP.counter_hits(c.name, kind_of(card))
+                           or kind_of(card) == "instant_sorcery"
+                           and OPP.vote_counters(g, c.name)]):
         if OPP._cast_response(g, c, "counter_piece", o, OPP.ST.TOP):
             OPP.pod_gift(g, o, c.name)
             g.m["pod_wins_stopped_by_you"] += 1

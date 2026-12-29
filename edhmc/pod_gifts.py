@@ -126,7 +126,7 @@ def your_token(g, n, p, t, kind, fly=False) -> None:
     """A token under your control, by whichever maker your engine has, so its
     own triggers hear it."""
     import sys
-    from edhmc.engine import Card, Permanent
+    from edhmc.engine import Card, Permanent, _replace
     old = {id(x) for x in g.board}
     shared = getattr(sys.modules[type(g).__module__], "make_tokens", None)
     of_card = getattr(g, "create_tokens", None) or getattr(g, "tokens", None)
@@ -148,9 +148,12 @@ def your_token(g, n, p, t, kind, fly=False) -> None:
                 name=f"{kind} token", types=frozenset({"Creature"}), power=p,
                 toughness=t), sick=True, is_token=True))
     if fly:
-        for x in g.board:
-            if id(x) not in old:
-                x.card.flying = True
+        # A card of its own: writing on the token's Card wrote on the one every
+        # token of that kind shares, in this game and every later one (§0z399).
+        for x in list(g.board):
+            if (id(x) not in old and x.is_token and not x.card.flying
+                    and x.card.name.startswith(kind)):
+                g.board.recard(x, _replace(x.card, flying=True))
 
 
 def your_basic(g) -> None:

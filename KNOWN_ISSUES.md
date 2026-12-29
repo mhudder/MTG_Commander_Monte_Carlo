@@ -451,6 +451,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z396](#0z396) | DONE | **The pod's cards pay what they cost and ask what they ask**: 1,433 of 7,590 rows changed, seven cards in ten that fired every turn no longer do. The pod is weaker: mean win rate 0.56 -> 0.61, not re-fitted |
 | [0z397](#0z397) | DONE | **The eight tables rebuilt at `68aa23a`** on the pod that pays its own costs (§0z396): every baseline up 3 to 7 points, no sign flip. One third of azusa took 3 h 50 min, the other two half that |
 | [0z398](#0z398) | FIXED | **Seven possible cuts, how they are played**: azusa's Clues waited and Sylvan Awakening swung with 3 of 17 lands; both fixed, +0.0048 ±0.0036. Viscera Seer is played right and is a real cut |
+| [0z399](#0z399) | FIXED | **Every deck change on record, re-played**: 37 swaps, their cards read against their text. some two dozen were misplayed, mostly the ones cut. No swap is reversed; five are level. A shared token card was written on |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -32713,3 +32714,77 @@ a miracle); a Clue cracked before the spells for a land (null).
 The other six decks are identical over 2,500 whole games each, so their caches are VERIFIED. **Azusa's
 and shilgengar's tables are of the old pilot and read SUSPECT** until a rebuild (QUEUE item 76).
 `tests/test_play_patterns.py`, twelve cases and six mutations.
+
+<a id="0z399"></a>
+
+## 0z399. FIXED -- every deck change on record, re-played
+
+2026-12-29. The owner: review every change made to the decks since inception, for what the engine's
+own changes moved and for "any playstyle errors similar to Tireless Tracker that may have affected
+the results". The five decks that had a list before the simulator: rendmaw, lorehold, karlov, tivit,
+azusa. The ledger's changes rebuild the oldest spreadsheet exactly, so none is missing: 34 committed,
+3 staged. Both cards of each were read against their text, the misplays fixed, and each swap undone
+on today's list. **Positive is the OLD card better.** N = 6,000 (lorehold 4,000, azusa 3,000), seeds
+5000000.., and 10,000 fresh ones for six near zero. `results/deck_changes_20261229.txt` has them all.
+
+**No swap is reversed, and undoing all of a deck's costs 3 to 18 points**: rendmaw T20 -0.0490, tivit
+-0.0283, karlov -0.0477, azusa -0.1383, lorehold -0.1767. What is close:
+
+| deck | in, for | T10 | T20 |
+|---|---|---|---|
+| tivit | Alela, Artful Provocateur, for Disciple of the Vault | **+0.0055 +-0.0038** | -0.0006 +-0.0035 |
+| tivit | Teysa, Opulent Oligarch, for Split Decision | -0.0037 +-0.0034 | -0.0062 +-0.0034 |
+| lorehold | Increasing Devotion, for Dragon's Rage Channeler | **+0.0053 +-0.0048** | -0.0016 +-0.0049 |
+| lorehold | Monastery Mentor, for Urabrask // The Great Work | -0.0017 +-0.0042 | -0.0010 +-0.0040 |
+| lorehold | Double Vision, for Hidden Retreat | -0.0017 +-0.0047 | -0.0032 +-0.0046 |
+| lorehold | Arcane Bombardment, for Monologue Tax | -0.0046 +-0.0053 | -0.0053 +-0.0051 |
+| azusa | Scene of the Crime, for a Forest | -0.0033 +-0.0089 | +0.0007 +-0.0087 |
+
+The Disciple was ahead at T10 on three separate sets of games: it wins sooner and no oftener. The other
+30 swaps are significant at T10 or T20, all for the card that is in.
+
+**What was misplayed.** Mostly the card that was cut: a card's rule was written when it was measured,
+and nobody re-read the ones already in the list.
+
+* **karlov.** Lightning Greaves, Swiftfoot Boots (in the list) and Whispersilk Cloak protected Karlov
+  for being on the battlefield: no equip was paid, no haste given, nothing made unblockable.
+* **rendmaw.** Idol of Oblivion (in the list) was asked once a turn, before the commander's own Bird:
+  0.20 cards a game, now 0.71. Skullclamp stayed on nobody. Erebos had no activated ability. A Dryad
+  cast this turn gave no land drop.
+* **azusa.** Oblivion Stone did nothing. Rude Awakening tapped its lands for spells, then swung.
+  Worldwaker's land stopped being a creature at end of turn, and so did Nissa, Who Shakes the World's
+  (a candidate; ruling 2019-05-03). Yavimaya Elder could not be sacrificed, Wayward Swordtooth's land
+  drop waited for the blessing, Perilous Forays took two tokens a turn. **In the list**: Springheart
+  Nantuko attacked and blocked while it was an Aura.
+* **lorehold.** Half of all top-setting was done with Lorehold away, for a miracle nobody gave. Scroll
+  Rack put a card on top and took none back. Verge Rangers played lands in the pod's upkeeps.
+  Urabrask made no {R}. **In the list**: a removal spell copied, or cast free, from exile or from the
+  graveyard, did nothing (answers a game 0.59, now 1.28); a reanimation spell took Sol Ring before
+  The Dawning Archaic; Impulsivity would not cast a one-sided wipe.
+* **tivit.** **In the list**: a blinked Tivit attacked the turn it came back (12% of its attacks).
+  Fixed, a blink now waits for the attack, and so do noncreature spells with Displacer Kitten out
+  (`kitten_waits`: +0.0046 +-0.0026 / +0.0024 +-0.0020 on fresh seeds; `blink_waits` alone is inside
+  its bar). Split Decision was cast in a main phase at nothing; it now counters a wrath or a winning
+  spell the others also vote down. Disciple of the Vault spread one life over three players.
+
+**Still a floor**: The Great Work (three spells in a turn, 1 game in 10 with Urabrask), Oblivion
+Stone's fate counters, Scroll Rack for more than one card, Split Decision's copy, the Idol's {8}.
+
+**Measured and not kept**: karlov's equips after the spells; Springheart's {1}{G} only when spare
+(-0.0006 / +0.0006); the Moloids milling with no land drop left (T10 -0.0050 +-0.0046); Creakwood
+Liege cast before combat (+0.0030 +-0.0055).
+
+**A Card is shared, and one line wrote on it.** A flying token given to you (`pod_gifts.your_token`)
+set `flying` on the Card of every creature that arrived with it, and a token's Card is one object for
+every token of its kind in every later game: trostani's Soldiers flew for the rest of the process, 1
+game in 14. Both legs of an A/A play the seeds in the same order, so `validate` read +0.00. The other
+eight decks play the same forwards and backwards. `tests/test_seed_order.py` plays each both ways and
+checks no Card was written on.
+
+**A candidate this turned up: Nissa, Who Shakes the World in azusa**, her land now lasting. N = 3,000,
+seeds 7000000.., T10 / T20: for Seer's Sundial **+0.0197 +-0.0071 / +0.0273 +-0.0082**, for Sylvan
+Awakening +0.0113 / +0.0147, for Tireless Tracker +0.0200 / +0.0133, all significant. Not staged.
+
+Shilgengar, dathonlist and house are identical over 2,000 whole games each. **The five decks' tables
+are of the old pilot and read SUSPECT** until the rebuild, which the owner has put off (QUEUE item
+76). `tests/test_deck_changes.py`, 25 cases and 13 mutations.

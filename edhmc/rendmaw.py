@@ -248,6 +248,7 @@ class Game(BaseGame):
         """
         self.creature_died_this_turn = True
         self.table_deaths += n                 # Deathreap's end steps, §0z132
+        clamp_death(self, perm)
 
         # CORRECTED 2026-09-04 against oracle text. These three are not the
         # same effect and were all being paid 3 pod life per death:
@@ -352,6 +353,7 @@ class Game(BaseGame):
         """Opponent `i`'s end step, called by
         `opponents._pod_seat_round` (§0z132)."""
         deathreap_end_step(self, i)
+        idol_step(self)                  # a token made on this turn, §0z399
 
     def pod_upkeep(self, i: int) -> None:
         """Opponent `i`'s upkeep (`opponents._pod_seat_round`, §0z179):
@@ -359,6 +361,7 @@ class Game(BaseGame):
         board order as `upkeep` takes them (§0z185, `rendmaw_seat_upkeeps`).
         A token made here is summoning-sick until your untap step."""
         YO.lignify_check(self)
+        self.made_token_this_turn = False        # a new turn, for the Idol
         if not rendmaw_seat_upkeeps(self):
             return
         for p in list(self.board):
@@ -482,6 +485,7 @@ class Game(BaseGame):
             base = perm.base_p if perm.is_token else perm.card.power
         p = base + perm.counters + self.stampede_bonus + EN.swarmweaver_bonus(self, perm)
         p += liege_bonus(self, perm)
+        p += clamp_carrier(self) is perm          # Skullclamp's +1/-1, §0z399
         if self.beast_on():
             p += 5
         return p
@@ -507,6 +511,7 @@ class Game(BaseGame):
             base = perm.base_t if perm.is_token else perm.card.toughness
         t = base + perm.counters + EN.swarmweaver_bonus(self, perm)
         t += liege_bonus(self, perm)
+        t -= clamp_carrier(self) is perm
         # Beastmaster Ascension: "+5/+5" -- the toughness half was missing
         # (§0z153, with the quest counters).
         if self.beast_on():
@@ -597,12 +602,14 @@ class Game(BaseGame):
         haywire_mite(self, "pod")
 
     def turn_main1(self):
+        idol_step(self)                 # an upkeep token: the card first, §0z399
         EN.play_land(self)
         haywire_mite(self, "main")      # a target out: exiled, §0z347
         twitching_doll_sacrifice(self)  # sorcery speed, before anything taps it
         main_phase(self, precombat=True)  # anthems / pump only
         whip_of_erebos(self)            # sorcery speed, before the swing, §0z85
         steel_overseer(self)            # its tap, before the swing, §0z118
+        clamp_equip(self)               # Skullclamp on somebody who may die, §0z399
 
     def turn_combat(self):
         empty_mana_pool(self)
@@ -614,11 +621,14 @@ class Game(BaseGame):
         activations(self)               # Skullclamp, Idol, sac outlets
         EN.play_land(self)              # second drop (Dryad) once we know our needs
         main_phase(self)                # deploy the rest postcombat
+        idol_step(self)                 # the commander's Bird is a token too
+        self.land_drops = self.turn_land_drops()    # a Dryad cast this turn
         EN.thomil_step(                 # Thomil, sorcery speed (§0z74)
             self, make_zombie=lambda: self.make_tokens(1, 2, 2, "Zombie"),
             make_lord=lambda: rendmaw_token(self, EN.lord_of_the_pit_card))
         if EN.late_land_main2(self) and EN.late_land_drop(self):  # drawn in main 2, §0z187
             main_phase(self)
+        clamp_equip(self)
 
     def turn_end(self):
         empty_mana_pool(self)
@@ -632,6 +642,8 @@ class Game(BaseGame):
         shigeki(self)                   # {1}{G}, tap, bounce: dig four, §0z85
         whip_end_step(self)             # the Whip's creature is exiled, §0z85
         treasure_vault(self)            # spare mana into Treasures, §0z68
+        erebos_shrink(self)             # {1}{B}, a token: -2/-1, §0z399
+        idol_step(self)                 # last chance on your own turn
 
     def after_float(self):
         twitching_doll_nest(self)       # after the float metric: it is not spent
@@ -1849,6 +1861,103 @@ def upkeep(g: Game):
             arasta_spider(g)
 
 
+def idol_step(g) -> None:
+    """IDOL OF OBLIVION: "{T}: Draw a card. Activate only if you created a
+    token this turn." (§0z399.) It TAPS, so once per untap step, on whichever
+    turn makes the first token -- the pod's too (Tendershoot, Ophiomancer,
+    March's Elephants). It was asked once, before the postcombat main phase:
+    the commander's own Bird, the usual token, was made after it. Asked at
+    the points where nothing is mid-loop over the hand. NOT modelled: "{8},
+    {T}, Sacrifice this artifact: Create a 10/10 colorless Eldrazi"."""
+    if not g.made_token_this_turn or g.result is not None:
+        return
+    for p in g.board:
+        if p.card.name == "Idol of Oblivion" and not p.tapped \
+                and len(g.library) > 1:
+            p.tapped = True
+            g.draw(1)
+            g.m["idol_draws"] += 1
+
+
+def clamp_carrier(g):
+    """The creature Skullclamp is attached to, or None (CR 400.7: an
+    attachment is to one object)."""
+    clamp, holder = g.__dict__.get("clamp_on", (None, None))
+    if holder is None:
+        return None
+    if not any(p is clamp for p in g.board) \
+            or not any(p is holder for p in g.board):
+        return None
+    return holder
+
+
+def clamp_death(g, perm) -> None:
+    """"Whenever equipped creature dies, draw two cards" -- however it dies
+    (§0z399): in combat, to the pod, to another outlet. It has left the board
+    already, so this reads the raw attachment (603.10a)."""
+    clamp, holder = g.__dict__.get("clamp_on", (None, None))
+    if perm is None or holder is not perm:
+        return
+    g.clamp_on = (None, None)
+    if any(p is clamp for p in g.board) and len(g.library) > 2:
+        g.draw(2)
+        g.m["clamp_death_draws"] += 2
+
+
+def clamp_equip(g) -> None:
+    """SKULLCLAMP stays on somebody (§0z399): "Equipped creature gets +1/-1",
+    equip {1}. Its only use was killing a 1-toughness creature after combat
+    (`activations`, which still comes first). THE POLICY: when nobody has it,
+    the weakest creature token that survives the -1 -- the one the outlets,
+    the pod's combat and a wipe take first."""
+    if not g.cfg.get("clamp_carry", True) or not g.has("Skullclamp") \
+            or clamp_carrier(g) is not None:
+        return
+    cands = [p for p in g.board if p.is_token and p.card.is_creature
+             and g.toughness_of(p) >= 2]
+    if not cands or not pay_from(g, g.available_mana(), {"gen": 1}):
+        return
+    g.clamp_on = (next(p for p in g.board if p.card.name == "Skullclamp"),
+                  min(cands, key=g.power_of))
+    g.m["clamp_carries"] += 1
+
+
+def carrier_first(g, chaff) -> list:
+    """An outlet's candidates, Skullclamp's carrier at the front: its death
+    is two cards."""
+    holder = clamp_carrier(g)
+    return sorted(chaff, key=lambda p: p is not holder) if holder else chaff
+
+
+def erebos_shrink(g) -> None:
+    """EREBOS: "{1}{B}, Sacrifice another creature: Target creature gets -2/-1
+    until end of turn." (§0z399; said to be model-blind when the pod's board
+    was a count.) With his own trigger it is a card for {1}{B}, 2 life and a
+    token, so THE POLICY is Dockside Chef's: once a turn, at the end step, a
+    token of power 2 or less that has stood a turn, on spare mana. The target
+    is the dearest toughness-1 creature of the pod's; any creature will do."""
+    if not g.has("Erebos, Bleak-Hearted") or g.result is not None \
+            or g.your_life - 2 < g.cfg.get("erebos_life_floor", 10) \
+            or not g.cfg.get("erebos_shrink", True):
+        return
+    chaff = carrier_first(g, [p for p in g.board if p.is_token
+                              and p.card.is_creature and not p.sick
+                              and g.power_of(p) <= 2])
+    if len(g.library) <= 3 or not chaff \
+            or not pay_from(g, g.available_mana(), {"gen": 1, "B": 1}):
+        return
+    rendmaw_sacrifice(g, chaff[0])
+    g.m["erebos_shrinks"] += 1
+    found = [(b.mv, -i, k, o) for i, o in enumerate(g.opponents) if o.alive
+             for k, b in enumerate(OPP.pod_bodies(g, o))
+             if b.ward is None and b.toughness - OPP.marked_on(g, b) <= 1
+             and OPP.aimable(g, b, "Erebos, Bleak-Hearted")]
+    if found:
+        _mv, _i, k, o = max(found, key=lambda f: f[:3])
+        OPP.kill_pod_bodies(g, o, OPP.at_places({k}))
+        g.m["erebos_kills"] += 1
+
+
 def activations(g: Game):
     """Post-main engine activations that consume leftover mana."""
     units = g.available_mana()
@@ -1874,9 +1983,7 @@ def activations(g: Game):
             g.draw(2)
             g.pay_from({"gen": 1}, [frozenset({"C"})], [0])
 
-    # Idol of Oblivion: tap to draw if you made a token
-    if g.has("Idol of Oblivion") and g.made_token_this_turn:
-        g.draw(1)
+    idol_step(g)
 
     # Steel Overseer's activation is `steel_overseer` (§0z118); the old free
     # one after combat went with its switch (§0z335).
@@ -1951,7 +2058,7 @@ def activations(g: Game):
         woe_only = not g.has("Ashnod's Altar")
         for p in altar_death_victims(g):
             g.board.remove(p)
-            g.on_creature_death(1)
+            g.on_creature_death(1, p)
             g.m["death_step_sacs"] += 1
             if woe_only:
                 g.m["woe_strider_sacs"] += 1
@@ -2154,7 +2261,8 @@ def high_market(g) -> None:
                    and not p.tapped), None)
     if market is None or not drains_out(g):
         return
-    chaff = [p for p in g.board if p.is_token and p.card.is_creature]
+    chaff = carrier_first(g, [p for p in g.board
+                              if p.is_token and p.card.is_creature])
     if not chaff:
         return
     market.tapped = True
@@ -2179,12 +2287,13 @@ def village_rites(g, units) -> None:
     # PAID since §0z70 -- it used to check that `units` was non-empty and
     # spend nothing, and it never reached the graveyard.
     if any(c.name == "Village Rites" for c in g.hand):
-        chaff = [p for p in g.board if p.is_token and p.card.is_creature]
+        chaff = carrier_first(g, [p for p in g.board
+                                  if p.is_token and p.card.is_creature])
         if chaff and pay_from(g, units, {"B": 1}):
             rites = next(c for c in g.hand if c.name == "Village Rites")
             EN.remove_card(g.hand, rites)
             g.board.remove(chaff[0])
-            g.on_creature_death(1)
+            g.on_creature_death(1, chaff[0])
             g.graveyard.append(rites)
             g.draw(2)
             g.m["village_rites_cast"] += 1
@@ -2194,20 +2303,15 @@ def chef_and_backwoods(g, units) -> None:
     # Dockside Chef: "{1}{B}, Sacrifice an artifact or creature: Draw a card."
     # Once a turn off the cheapest token. PAID since §0z70: this used to take
     # `units` being non-empty as the mana, and spend none of it.
-    #
-    # EREBOS USED TO BE IN THIS CONDITION AND DOES NOT HAVE THIS ABILITY. Its
-    # activated ability is "{1}{B}, Sacrifice another creature: TARGET CREATURE
-    # GETS -2/-1 until end of turn" -- no card, and against an opponent board
-    # that is a blocker count there is nothing to shrink, so that half is
-    # model-blind. Its card draw is a TRIGGER, not an activation, and is handled
-    # in `Game.on_creature_death`: it needs no sacrifice at all, which is a
-    # different and much better card in a deck that loses a dozen tokens a game.
+    # Erebos's own ability is `erebos_shrink`.
     if g.has("Dockside Chef"):
-        chaff = [p for p in g.board if p.is_token and not p.sick
-                 and g.power_of(p) <= 2]
+        chaff = carrier_first(g, [p for p in g.board
+                                  if p.is_token and not p.sick
+                                  and (g.power_of(p) <= 2
+                                       or p is clamp_carrier(g))])
         if chaff and pay_from(g, units, {"gen": 1, "B": 1}):
             g.board.remove(chaff[0])
-            g.on_creature_death(1)
+            g.on_creature_death(1, chaff[0])
             g.draw(1)
             g.m["chef_activations"] += 1
 

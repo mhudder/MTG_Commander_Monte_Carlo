@@ -103,9 +103,9 @@ def main():
     host = g.springheart_host
     landfall(g, 3)
     check("Springheart bestows on Lotus Cobra and copies it per landfall",
-          (host.card.name if host else None, host.counters if host else None,
+          (host.card.name if host else None, g.power_of(host) if host else None,
            g.m["springheart_copies"], g.count("Lotus Cobra")),
-          ("Lotus Cobra", 1, 3, 4))
+          ("Lotus Cobra", 3, 3, 4))
 
     # 3c. THE PREREQUISITE: payoffs count, they are not booleans. A second
     # Lotus Cobra must actually produce a second mana, or every copy above is

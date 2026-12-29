@@ -1279,6 +1279,12 @@
         "evidence": "\u00a70z398: whole output of 2,500 staged-list games (seeds 30000..32499) identical to c68a03a, whose engine is the build's; the one shared change needs Viscera Seer",
         "fingerprint": "cae73c2f7f166c5c",
         "utc": "2026-12-29T16:36:18Z"
+      },
+      {
+        "commit": "52b587bb",
+        "evidence": "\u00a70z399: every output key of 2,000 whole games (seeds 9000000.., build_pending) identical to a worktree at 52b587b, which \u00a70z398 verified against the build",
+        "fingerprint": "174fcf7a33816c8d",
+        "utc": "2026-12-29T19:56:47Z"
       }
     ]
   },
@@ -1381,6 +1387,12 @@
         "evidence": "\u00a70z398: whole output of 2,500 staged-list games (seeds 30000..32499) identical to c68a03a, whose engine is the build's; the one shared change needs Viscera Seer",
         "fingerprint": "9719216b5b2742ab",
         "utc": "2026-12-29T16:36:18Z"
+      },
+      {
+        "commit": "52b587bb",
+        "evidence": "\u00a70z399: every output key of 2,000 whole games (seeds 9000000.., build_pending) identical to a worktree at 52b587b, which \u00a70z398 verified against the build",
+        "fingerprint": "293a9e800a17ff68",
+        "utc": "2026-12-29T19:56:47Z"
       }
     ]
   },

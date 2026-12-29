@@ -434,8 +434,12 @@ class TivitGame(BaseGame):
         if self.result is not None:
             return
         on_cast(self, card)
+        if card.name in OPP.VOTE_COUNTERS:
+            V.council_votes(self, "split", [
+                getattr(self, "event_caster", None) or OPP.living(self)[0]])
+            V._vote_payoffs(self, self.voted_against)
         if self.has("Displacer Kitten") and self.result is None:
-            blink_tivit(self, "Displacer Kitten") \
+            not attack_ready(self) and blink_tivit(self, "Displacer Kitten") \
                 or blink_other(self, "Displacer Kitten")
 
     def play_card_trigger(self, card):
@@ -474,7 +478,10 @@ class TivitGame(BaseGame):
         saga_step(self)
         trial_ends(self)
 
+    before_combat = False                     # main phase 1, `attack_ready`
+
     def turn_main1(self):
+        self.before_combat = True
         play_land(self)
         transmute_step(self, first=True)
         main_phase(self)
@@ -484,6 +491,7 @@ class TivitGame(BaseGame):
             main_phase(self)
 
     def turn_combat(self):
+        self.before_combat = False
         combat(self)
 
     def turn_main2(self):
@@ -932,7 +940,10 @@ def sacrifice_tokens(g, kind, n, tapped_first=True) -> int:
         nightblade_life(g, n)
     if g.has("Mirkwood Bats"):
         per += 1.0                     # "create OR sacrifice a token"
-    per += disciple_share(g)
+    one = disciple_share(g) * n
+    if one:
+        g.deal_pod_damage(one, each=False)
+        g.m["token_drain"] += one
     if per:
         dmg = per * n * OPP.pod_size(g)          # see the Mirkwood site above
         g.deal_pod_damage(dmg)
@@ -947,14 +958,10 @@ def sacrifice_tokens(g, kind, n, tapped_first=True) -> int:
 
 def disciple_share(g) -> float:
     """Disciple of the Vault: "Whenever an artifact is put into a graveyard
-    from the battlefield, you may have target opponent lose 1 life." ONE
-    opponent loses 1, carried as its share of an each-opponent total: this
-    `living` is the real count of players the damage will be spread over and
-    is NOT the pod-total divisor, so it stays. One function for the token and
-    the real-artifact paths (§0z71)."""
-    if not g.has("Disciple of the Vault"):
-        return 0.0
-    return 1.0 / max(1, len(OPP.living(g)))
+    from the battlefield, you may have TARGET opponent lose 1 life": what one
+    chosen opponent loses for an artifact (`each=False`; it was spread evenly
+    until §0z399). One function for every path (§0z71)."""
+    return float(g.has("Disciple of the Vault"))
 
 
 def pod_artifact_died(g, o, p) -> None:
@@ -1056,8 +1063,8 @@ def sacrifice_real_artifacts(g, perms) -> None:
     n = len(perms)
     share = disciple_share(g)
     if n and share:
-        dmg = share * n * OPP.pod_size(g)
-        g.deal_pod_damage(dmg)
+        dmg = share * n
+        g.deal_pod_damage(dmg, each=False)
         g.m["token_drain"] += dmg
     artifact_left_drain(g, n)
     g.m["sieve_real_fuel"] += n
@@ -1333,6 +1340,9 @@ def greaves_step(g) -> None:
         return
     if not blink_pending(g):
         g.greaves_on_tivit = True            # equip {0}
+        for p in g.board:                    # haste, whenever it is equipped
+            if p.card.name == "Tivit, Seller of Secrets":
+                p.sick = False
     elif g.greaves_on_tivit and any(
             OPP.is_creature_now(g, p) for p in g.board
             if p.card is not g.commander):
@@ -1376,6 +1386,15 @@ def transmute_step(g, first=False) -> bool:
 # left alone: a second council may wrath the board.
 OTHER_BLINKS = ("Custodi Squire", TATARU, "Lieutenants of the Guard",
                 "Messenger Jays")
+
+
+def attack_ready(g) -> bool:
+    """Before combat, with a Tivit that can attack: a blink now would cost the
+    attack, its damage and its dilemma (§0z399). `blink_waits` False is the
+    pilot who does not wait."""
+    return (g.before_combat and g.cfg.get("blink_waits", True)
+            and any(p.card.name == "Tivit, Seller of Secrets"
+                    and not p.sick and not p.tapped for p in g.board))
 
 
 def blink_other(g, source) -> bool:
@@ -1428,6 +1447,11 @@ def blink_tivit(g, source):
             g.m["greaves_blinks_refused"] += 1
             return False
         g.greaves_on_tivit = False
+    # A NEW OBJECT (400.7), untapped and summoning sick (§0z399: it attacked
+    # the turn it came back, and stayed tapped after an attack).
+    for p in g.board:
+        if p.card.name == "Tivit, Seller of Secrets":
+            p.sick, p.tapped, p.counters = True, False, 0
     g.m["blinks"] += 1
     soulherder_counters(g, 1)        # §0z269: every blink exiles Tivit
     venser_counters(g)
@@ -1846,6 +1870,13 @@ def main_phase(g):
             if "blink" in c.tags and not c.is_permanent \
                     and not g.has("Tivit, Seller of Secrets"):
                 continue
+            if "blink" in c.tags and not c.is_permanent and attack_ready(g):
+                continue                 # after the attack, §0z399
+            # DISPLACER KITTEN: each noncreature spell is a blink, so they too
+            # wait for the attack (`kitten_waits`).
+            if ("Creature" not in c.types and g.has("Displacer Kitten")
+                    and g.cfg.get("kitten_waits", True) and attack_ready(g)):
+                continue
             # §0z216: Greaves stuck on Tivit (no other creature to move it
             # to) leaves a targeted one-shot blink no target worth a card.
             if ("blink" in c.tags and not c.is_permanent
@@ -1907,7 +1938,7 @@ def main_phase(g):
             if (g.cfg.get("cast_triggers_countered", True)
                     and g.has("Displacer Kitten")
                     and "Creature" not in card.types):
-                blink_tivit(g, "Displacer Kitten") \
+                not attack_ready(g) and blink_tivit(g, "Displacer Kitten") \
                     or blink_other(g, "Displacer Kitten")
                 if g.result is not None:
                     return
@@ -1925,7 +1956,7 @@ def main_phase(g):
         # one target nonland permanent you control, then return it." Pointed at
         # Tivit, that is a dilemma per noncreature spell.
         if g.has("Displacer Kitten") and "Creature" not in card.types:
-            blink_tivit(g, "Displacer Kitten") \
+            not attack_ready(g) and blink_tivit(g, "Displacer Kitten") \
                 or blink_other(g, "Displacer Kitten")
             if g.result is not None:
                 return
@@ -2636,8 +2667,8 @@ def coercive_carnage(g) -> None:
         g.tokens[k] = 0
     n = gone + piles
     if n and share:
-        dmg = share * n * OPP.pod_size(g)
-        g.deal_pod_damage(dmg)
+        dmg = share * n
+        g.deal_pod_damage(dmg, each=False)
         g.m["token_drain"] += dmg
     if n and marionette:
         dmg = 4.0 * n
@@ -2660,8 +2691,8 @@ def _artifacts_left(g, n) -> None:
     charges them (§0z71)."""
     share = disciple_share(g)
     if n and share:
-        dmg = share * n * OPP.pod_size(g)
-        g.deal_pod_damage(dmg)
+        dmg = share * n
+        g.deal_pod_damage(dmg, each=False)
         g.m["token_drain"] += dmg
     artifact_left_drain(g, n)
 
@@ -2730,8 +2761,8 @@ def treasure_vault(g) -> None:
     g.graveyard.append(vault.card)
     share = disciple_share(g)
     if share:
-        dmg = share * OPP.pod_size(g)
-        g.deal_pod_damage(dmg)
+        dmg = share
+        g.deal_pod_damage(dmg, each=False)
         g.m["token_drain"] += dmg
     artifact_left_drain(g, 1)
     if g.result == "win":

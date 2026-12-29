@@ -183,6 +183,12 @@ CLASSES: dict[str, tuple[str, str]] = {
         "SAME_TURN", "the pre-land phase casts only land enablers, and "
         "Journey of Discovery (§0z253, `journey_pre_land`); the rest is "
         "cast after the lands this turn"),
+    "tivit.main_phase | 'blink' in c.tags and (not c.is_permanent) and attack_ready(g)": (
+        "SAME_TURN", "a one-shot blink costs a ready Tivit its attack: main "
+        "phase 2 (`blink_waits`, §0z399)"),
+    "tivit.main_phase | 'Creature' not in c.types and g.has('Displacer Kitten') and g.cfg.get('kitten_waits', True) and attack_ready(g)": (
+        "SAME_TURN", "each noncreature spell is a Kitten blink: main phase 2, "
+        "after Tivit's attack (`kitten_waits`, §0z399)"),
     "azusa.AzusaGame.main_phase | self.awakening_waits(c, only)": (
         "JUDGEMENT", "Sylvan Awakening waits for a swing that finishes, or "
         "for lands left over (`awakening_step`, §0z398)"),

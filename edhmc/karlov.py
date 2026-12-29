@@ -136,6 +136,7 @@ class KarlovGame(BaseGame):
         self.jitte_on = None                 # Umezawa's Jitte's holder (item 24)
         self.jitte_bound = None              # ... and the Jitte it holds (§0z136)
         self.jitte_counters = 0
+        self.worn = {}                       # equipment name: (it, its holder), §0z399
 
         cfg.setdefault("shroud_sources",
                        ("Lightning Greaves", "Swiftfoot Boots",
@@ -195,7 +196,7 @@ class KarlovGame(BaseGame):
             # Item 24, change 0: blind cards made live.
             "sun_titan_returns": 0, "soulmender_taps": 0,
             "reclamation_returns": 0, "reclamation_life_paid": 0,
-            "jitte_equips": 0, "jitte_counters": 0, "jitte_life_events": 0,
+            "jitte_equips": 0, "equips_worn": 0, "haste_given": 0, "jitte_counters": 0, "jitte_life_events": 0,
             # Item 24, change 4: selection and tutors.
             "top_spins": 0, "top_spins_upkeep": 0, "tutored": 0,
         })
@@ -591,6 +592,7 @@ class KarlovGame(BaseGame):
             walker_step(self, late=True)    # a walker cast in main 1 (§0z323)
 
     def turn_combat(self):
+        wear_step(self)
         jitte_equip(self)                   # sorcery speed: the end of main phase 1
         combat(self)
 
@@ -622,6 +624,7 @@ class KarlovGame(BaseGame):
         if EN.top_finds(self, "cast", lambda c: not c.is_land and can_pay(
                 reduce_cost(self, c), self.available_mana()) is not None):
             main_phase(self)                # the card Top drew, §0z382
+        wear_step(self)                     # on a Karlov cast in main 2, for the pod's turns
 
     def top_wants_land(self) -> bool:
         return True
@@ -679,6 +682,16 @@ class KarlovGame(BaseGame):
             citadel_pod_window(self, "end")  # instants off the top (§0z160)
     # ---- combat (BaseGame.combat, §0z328 Stage 2.1) --------------------
 
+    def shroud_attached(self, name) -> bool:
+        """`opponents.commander_shrouded`'s hook: is this ON Karlov (§0z399)?"""
+        return worn_by(self, name) is not None \
+            and worn_by(self, name).card is self.commander
+
+    def cant_be_blocked(self) -> list:
+        """`opponents.unblockable_ids`' hook: WHISPERSILK CLOAK's holder."""
+        holder = worn_by(self, "Whispersilk Cloak")
+        return [holder] if holder is not None else []
+
     def combat_begins(self):
         self.combat_declared = True           # main 1's planned read ends, §0z189
         if self.has("Heliod, Sun-Crowned") and devotion_white(self) >= 5:
@@ -721,7 +734,8 @@ class KarlovGame(BaseGame):
         # end of turn." One activation per pass off whatever mana survived the main
         # phase; "another" excludes Heliod himself.
         if self.has("Heliod, Sun-Crowned") and not granted:
-            others = [p for p in attackers if p.card.name != "Heliod, Sun-Crowned"]
+            others = [p for p in attackers if p.card.name != "Heliod, Sun-Crowned"
+                      and not own_shroud(self, p)]
             if others:
                 if self.pay({"gen": 1, "W": 1}):
                     granted = {id(max(others, key=self.power_of))}
@@ -2086,6 +2100,7 @@ def lurrus_pool(g):
 
 def main_phase(g):
     while True:
+        wear_step(g)
         units = g.available_mana()
         if not g.commander_cast:
             ccost = g.commander_cost()
@@ -3022,6 +3037,64 @@ def reclamation_step(g, recast: bool):
             return                 # one, to be cast now
 
 
+# Equip cost, and whether the holder has haste (Scryfall, 2026-12-29).
+WORN = {"Lightning Greaves": ({}, True),             # haste and shroud
+        "Swiftfoot Boots": ({"gen": 1}, True),       # haste and hexproof
+        "Whispersilk Cloak": ({"gen": 2}, False)}    # shroud, can't be blocked
+
+
+def worn_by(g, name):
+    """The creature `name` is attached to, or None. An attachment is to one
+    object (CR 400.7), as the Jitte's is (`jitte_holder`)."""
+    it, holder = g.worn.get(name, (None, None))
+    if it is None or not any(p is it for p in g.board) \
+            or not any(p is holder for p in g.board):
+        return None
+    return holder
+
+
+def own_shroud(g, perm) -> bool:
+    """Shroud stops your own targeting too; the Boots' hexproof does not."""
+    return any(worn_by(g, n) is perm
+               for n in ("Lightning Greaves", "Whispersilk Cloak"))
+
+
+def wear_step(g):
+    """LIGHTNING GREAVES, SWIFTFOOT BOOTS, WHISPERSILK CLOAK (§0z399): until
+    then each protected Karlov for being on the battlefield, no equip was
+    paid, and neither the haste nor "can't be blocked" was read.
+
+    THE POLICY: on Karlov whenever he is out, and never off him; with no
+    Karlov, on the strongest creature that gets something from it (haste for
+    one that is summoning sick, the Cloak for an attacker). Equip is sorcery
+    speed: paid ahead of the turn's other spells (after them measured the
+    same), and what is unattached is asked again at the end of each main
+    phase."""
+    for name, (cost, haste) in WORN.items():
+        if not g.has(name):
+            continue
+        holder = worn_by(g, name)
+        cmd = next((p for p in g.board if p.card is g.commander), None)
+        if cmd is not None:
+            target = cmd
+        elif holder is not None and may_attack(g, holder):
+            continue
+        else:
+            bodies = [p for p in g.board if OPP.is_creature_now(g, p)
+                      and not p.tapped and (p.sick if haste else may_attack(g, p))
+                      and g.power_of(p) > 0]
+            target = max(bodies, key=g.power_of, default=None)
+        if target is None or target is holder or own_shroud(g, target):
+            continue
+        if cost and not pay_cost(g, cost):
+            continue
+        g.worn[name] = (next(p for p in g.board if p.card.name == name), target)
+        g.m["equips_worn"] += 1
+        if haste and target.sick:
+            target.sick = False
+            g.m["haste_given"] += 1
+
+
 def jitte_perm(g):
     return next((p for p in g.board if p.card.name == "Umezawa's Jitte"),
                 None)
@@ -3073,7 +3146,8 @@ def jitte_equip(g):
     if holder is not None and any(p is holder for p in g.board) \
             and may_attack(g, holder):
         return
-    cands = [p for p in g.board if may_attack(g, p)]
+    cands = [p for p in g.board
+             if may_attack(g, p) and not own_shroud(g, p)]
     if not cands:
         return
     cmd = next((p for p in cands if p.card is g.commander), None)

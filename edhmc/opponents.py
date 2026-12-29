@@ -2127,12 +2127,27 @@ def pure_response(g, card) -> bool:
     (`_removal.COUNTERS`, generated), or a protection spell this engine
     lists with nothing else modelled -- Boros Charm's 4 damage keeps it a
     main-phase card. Pure responses are never cast in a main phase."""
-    if card.name in _removal.COUNTERS:
+    if card.name in _removal.COUNTERS or card.name in VOTE_COUNTERS:
         return True
     names = g.cfg.get("protection_cards", ("Heroic Intervention",))
     if card.name not in names or card.name not in PROTECTION:
         return False
     return all(not getattr(card, f, None) for f in _PURE_FIELDS)
+
+
+# SPLIT DECISION {1}{U} instant: "Choose target instant or sorcery spell.
+# Starting with you, each player votes for denial or duplication. If denial gets
+# more votes, counter the spell. If duplication gets more votes or the vote is
+# tied, copy the spell." (§0z399; it was cast in a main phase at nothing.)
+VOTE_COUNTERS = frozenset({"Split Decision"})
+
+
+def vote_counters(g, card_name) -> bool:
+    """A counterspell the table votes on, aimed at what hurts everybody -- a
+    wrath, or the spell a win hangs on: you and the others outvote its caster
+    while there is another. Its copy of a removal spell, and of a spell of
+    yours on a tie, are not modelled: a floor."""
+    return card_name in VOTE_COUNTERS and len(living(g)) >= 2
 
 
 def counter_hits(card_name, spell: str) -> bool:
@@ -2290,7 +2305,8 @@ def respond_to_event(g, event, victim, protect_how, spell=True):
                          "response_threat", 4.0)):
         return None
     for c in _by_cost(c for c in g.hand
-                      if counter_hits(c.name, "instant_sorcery")):
+                      if counter_hits(c.name, "instant_sorcery")
+                      or event == "wipe" and vote_counters(g, c.name)):
         if _cast_response(g, c, "counter_removal", caster, stake):
             g.m["protected"] += 1
             pod_gift(g, getattr(g, "event_caster", None), c.name)  # §0z241

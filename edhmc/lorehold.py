@@ -194,6 +194,7 @@ class LoreholdGame(BaseGame):
         # PARADIGM (item 24): name -> the card, once a spell with that name
         # has resolved and exiled itself. `paradigm_step` copies each.
         self.paradigm = {}
+        self.answered = None         # `countered` resolved its answer half, §0z399
         self.from_yard = None        # the card being cast from the graveyard (§0z388)
         # True while `main_phase` runs: mana added by a resolving spell
         # (Explosive Welcome) survives only inside the step that made it
@@ -457,6 +458,7 @@ class LoreholdGame(BaseGame):
             paradigm_step(g)               # "each of your first main phases"
         if not g.turn_ended:
             exiled_land(g)
+            verge_rangers_filter(g)
             play_land(g)
             held = g.reserve_now = reserve_for(g)
             if held:
@@ -486,6 +488,7 @@ class LoreholdGame(BaseGame):
     def turn_main2(self):
         g = self
         if not g.turn_ended:
+            verge_rangers_filter(g)
             late_land_drop(g)              # main 2 begins: combat's draws
         # Re-read rather than cached: the precombat phase can deploy the very
         # cards that change the miracle cost (Artist's Talent, Molecule Man).
@@ -627,6 +630,17 @@ class LoreholdGame(BaseGame):
             goliath_attack(self)
 
         return attackers
+
+    def combat_begins(self):
+        """LIGHTNING GREAVES (§0z399): equip {0} to the strongest creature that
+        is summoning sick, and back to Lorehold after combat, for nothing."""
+        if not self.has("Lightning Greaves"):
+            return
+        sick = [p for p in self.board if p.sick and not p.tapped
+                and OPP.is_creature_now(self, p) and self.power_of(p) > 0]
+        if sick:
+            max(sick, key=self.power_of).sick = False
+            self.m["haste_given"] += 1
 
     def declare_attackers(self, attackers):
         if any(p.card.name == "Goldspan Dragon" for p in attackers):
@@ -1038,13 +1052,27 @@ def set_top(g, pool=None, upkeep_free=False):
     # of the decision — the card costs nothing to deploy rather than {2}, and
     # the mana cheated is its FULL mana value rather than value minus two. It
     # is the best thing a top-setter can be pointed at in this deck.
+    # NOTHING IS SET FOR A MIRACLE NOBODY GIVES IT (§0z399): Lorehold not out,
+    # only a card with its own miracle, or Galvanoth's, is worth the draw.
+    # Half of all placements were with Lorehold away: the next draw was a card
+    # already in hand.
+    gives = g.commander_cast or g.has("Molecule Man")
+
     def value_of(c):
         if upkeep_free and (c.types & INSTANT_SORCERY):
             return float(c.mv)
+        if not gives and not c.miracle_cost:
+            return -1.0
         return miracle_value(g, c)
     for name, cost in TOP_SETTERS.items():
         if name == "Library of Leng" or not g.has(name):
             continue
+        rack = None
+        if name == "Scroll Rack":            # {1}, {T}: once an untap, §0z399
+            rack = next((p for p in g.board if p.card.name == name
+                         and not p.tapped), None)
+            if rack is None or not g.library:
+                continue
         if name in GATED_SETTERS:
             # only live while an opponent's instant or sorcery is on the stack
             if crn_random(g, f"gated_setter:{name}") > g.cfg.get("opp_instant_rate", 0.8):
@@ -1090,6 +1118,13 @@ def set_top(g, pool=None, upkeep_free=False):
             else:
                 continue
         remove_card(g.hand, best)
+        if rack is not None:
+            # An EXCHANGE: "put that many cards from the top of your library
+            # into your hand", then yours go on top (§0z399; the card it gives
+            # was never taken). One card a use: more is not modelled.
+            rack.tapped = True
+            g.hand.append(g.library.pop())
+            g.m["rack_exchanges"] += 1
         g.library.append(best)
         g.m["settop_placed"] += 1
         g.m[f"settop_by_{name.split()[0].lower()}"] =             g.m.get(f"settop_by_{name.split()[0].lower()}", 0) + 1
@@ -1176,15 +1211,16 @@ def sort_top_three(g, off_turn=False):
 def verge_rangers_filter(g):
     """Play a land off the top when behind on lands.
 
-    Worth modelling carefully: in a miracle deck the ramp is almost beside the
-    point. The real effect is that it strips lands off the top of the library,
-    so the card you actually draw is more often a live miracle target.
-    """
+    "As long as an opponent controls more lands than you, you may play lands
+    from the top of your library." A land drop, so in your main phase, ahead
+    of a land from hand (§0z399: it was asked before every draw instead, the
+    pod's upkeeps included, and never in a main phase)."""
     if not g.has("Verge Rangers") or g.land_drops_used >= g.land_drops:
         return
     my_lands = sum(1 for p in g.board if p.card.is_land)
-    opp_lands = min(g.turn, 10)
-    if opp_lands <= my_lands or not g.library:
+    theirs = max((o.deck.lands if o.deck is not None else min(g.turn, 10)
+                  for o in OPP.living(g)), default=0)
+    if theirs <= my_lands or not g.library:
         return
     top = g.library[-1]
     if not top.is_land:
@@ -1192,6 +1228,7 @@ def verge_rangers_filter(g):
     g.library.pop()
     perm = enter_land(g, top)              # its own entry rule (§0z115)
     g.land_drops_used += 1
+    g.m["verge_lands"] += 1
     after_land_enters(g, perm)
 
 
@@ -1238,7 +1275,6 @@ def miracle_window(g, off_turn=False, top=None):
     they deliberately put on top is the one that got cast.
     """
     sort_top_three(g, off_turn=off_turn)
-    verge_rangers_filter(g)
     card = g.draw_card()
     if top is not None:
         EN.top_goes_up(g, top)
@@ -1295,6 +1331,7 @@ def miracle_window(g, off_turn=False, top=None):
         g.spell_countered(card)
         countered_cast_triggers(g, card)
         return card, False
+    g.answered = card
 
     g.m["miracles_cast"] += 1
     g.m["miracle_hits"] += 1
@@ -1551,6 +1588,12 @@ def on_cast_triggers(g, card, is_copy=False):
         # Urabrask: 1 damage to ONE target opponent per instant/sorcery.
         n_ura = sum(1 for p in g.board if p.card.name.startswith("Urabrask"))
         deal_pod_damage(g, 1.0 * n_ura, hits=n_ura, spell=False)
+        # "... Add {R}" (§0z399): a pool that lasts the phase, so only a main
+        # phase's casts can spend it. The Great Work is not modelled.
+        if n_ura and g.in_main and (g.apex_mana == 0 or g.apex_color == "R"):
+            g.apex_color = "R"
+            g.apex_mana += n_ura
+            g.m["urabrask_mana"] += n_ura
         # Caldera Pyremaw: "put a +1/+1 counter on this creature. THEN this
         # creature deals damage equal to its power to target opponent." The
         # counter lands first, so the first trigger already hits for 4, and it
@@ -1831,6 +1874,15 @@ def searing_light_bodies(g) -> None:
 def apply_spell_effects(g, card, is_copy=False, was_cast=True,
                         from_hand=False):
     """The on-resolution half of a spell: damage, tokens, treasures, draw."""
+    # The answer half of a removal spell resolves in `opponents.countered`,
+    # which a hardcast and a miracle ask. A copy and a spell cast free, from
+    # exile or from the graveyard never do, so it resolves here (§0z399: a
+    # copied or free Swords to Plowshares did nothing).
+    if g.answered is card:
+        g.answered = None
+    elif card.types & INSTANT_SORCERY:
+        OPP.answer_pod_threat(g, card)
+        OPP.spell_life_loss(g, card)
     sc = card.script
     if was_cast:
         note_cast(g, card.free_mv if is_copy or not g.last_paid else card.mv)
@@ -2478,15 +2530,16 @@ def gideons_phalanx(g):
 
 def reanimation_target(g):
     """"Target permanent card from your graveyard": the pilot's pick, or None
-    when there is no legal target. A nonland card by (priority, mana value)
-    -- the deck's own casting order -- and a land only when nothing else is
+    when there is no legal target. A nonland card by (threat, mana value), and a land only when nothing else is
     there. Recomputed per call: the zone is live (§0z19)."""
     perms = [c for c in g.graveyard if c.is_permanent or c.is_land]
     if not perms:
         return None
     nonland = [c for c in perms if not c.is_land]
     if nonland:
-        return max(nonland, key=lambda c: (c.priority, c.mv))
+        # By what it is worth on the battlefield, not by the casting order:
+        # that took a Sol Ring over a ten-drop (§0z399).
+        return max(nonland, key=lambda c: (c.threat, c.mv))
     return perms[0]
 
 
@@ -2784,7 +2837,7 @@ def impulsivity_enters(g):
     graveyard without paying its mana cost. If that spell would be put into a
     graveyard, exile it instead." The Archaic's pick, for its reason: a wipe
     would take Impulsivity with it. An opponent's graveyard is not looked at,
-    and ENCORE {7}{R}{R} is not modelled: two floors."""
+    a floor; ENCORE {7}{R}{R} is `keywords`' (§0z393)."""
     best = dawning_archaic_pick(g)
     if best is None:
         return
@@ -3182,7 +3235,8 @@ def dawning_archaic_pick(g):
     (`pilot_may_cast`), because the cast is a "may"."""
     pool = [c for c in g.graveyard
             if (c.types & INSTANT_SORCERY)
-            and "wipe" not in c.tags and pilot_may_cast(g, c)]
+            and ("wipe" not in c.tags or "onesided" in c.tags)
+            and pilot_may_cast(g, c)]
     return max(pool, key=lambda c: c.free_mv, default=None)
 
 
@@ -3491,6 +3545,7 @@ def _main_phase(g, reserve=0):
                 g.m["flashback_exiled"] += 1
                 countered_cast_triggers(g, card, from_hand=False)
                 continue
+            g.answered = card
             resolve_spell(g, card, paid, from_hand=False)
             exile_flashback(g, card)
             continue
@@ -3504,6 +3559,7 @@ def _main_phase(g, reserve=0):
             g.spell_countered(card)
             countered_cast_triggers(g, card, from_hand=from_hand)
             continue
+        g.answered = card
         resolve_spell(g, card, paid, from_hand=from_hand)
 
 
