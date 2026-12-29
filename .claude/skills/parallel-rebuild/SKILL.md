@@ -61,7 +61,8 @@ come from the games each card plays, so they take about as long as each other,
 and joined they are the bytes one session would have written. Each leg pays
 for the untouched games once (15,000 of them), so more than about four parts
 of one deck buy little. `docs/STATUS.md`'s last rebuild gives the hours:
-split until every leg is near the fastest whole deck. The split on
+split until every leg is near the fastest whole deck. (Azusa in three was
+1 h 41, 1 h 26 and 3 h 50 on 2026-12-29: cut her in five, §0z397.) The split on
 2026-12-24: dathonlist 2, azusa 2, the others 1 (9 legs, the most Pro started
 at once).
 

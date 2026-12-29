@@ -449,7 +449,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z394](#0z394) | DONE | **The eight tables rebuilt at `229453e`** after the scan, the sixteen swaps, the retuning and the keywords: every baseline up (dathonlist 0.47 -> 0.62), no sign flip; azusa's leg took 5 h 35 min |
 | [0z395](#0z395) | MEASURED / OPEN | **The wide card search, 600 cards a deck**: leads worth +0.007 to +0.025 on fresh games, Essence Warden best in three decks. Five leaders were misread in their own favour; nothing is swapped |
 | [0z396](#0z396) | DONE | **The pod's cards pay what they cost and ask what they ask**: 1,433 of 7,590 rows changed, seven cards in ten that fired every turn no longer do. The pod is weaker: mean win rate 0.56 -> 0.61, not re-fitted |
-| [0z397](#0z397) | OPEN | **The eight tables rebuilt at `68aa23a`** on the pod that pays its own costs (§0z396): every baseline up 3 to 7 points, no sign flip in the seven that are in; azusa's last part is still running |
+| [0z397](#0z397) | DONE | **The eight tables rebuilt at `68aa23a`** on the pod that pays its own costs (§0z396): every baseline up 3 to 7 points, no sign flip. One third of azusa took 3 h 50 min, the other two half that |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -32632,10 +32632,13 @@ her long games is the payment solver and the board walks around it, not touched.
 
 <a id="0z397"></a>
 
-## 0z397. OPEN -- the eight tables rebuilt at `68aa23a`
+## 0z397. DONE -- the eight tables rebuilt at `68aa23a`
 
 2026-12-29. Called by the owner with §0z396, which is all that rode along. N = 15,000 at T10 and
-T20, every leg on Python 3.13.18 and numpy 2.5.3. Azusa in three parts, two of them in.
+T20, every leg on Python 3.13.18 and numpy 2.5.3. Ten legs. The
+seven whole decks took 40 to 80 minutes each. **Azusa's three parts took 1 h 41, 1 h 26 and 3 h 50
+min**: they are shares of the games to be played, equal in number, and her cost is in a few long
+games that a share does not know about. Weigh them by the last run's time, or cut her in five.
 
 | deck | T20 before | T20 now | T10 before | T10 now | rows beyond the wider bar | sign flips |
 |---|---|---|---|---|---|---|
@@ -32646,6 +32649,7 @@ T20, every leg on Python 3.13.18 and numpy 2.5.3. Azusa in three parts, two of t
 | rendmaw | 0.3651 | 0.4375 | 0.1147 | 0.1351 | 8 of 64 | 0 |
 | house | 0.4920 | 0.5531 | 0.2975 | 0.3240 | 6 of 62 | 0 |
 | karlov | 0.6133 | 0.6500 | 0.3867 | 0.4029 | 9 of 64 | 0 |
+| azusa | 0.5552 | 0.5826 | 0.3257 | 0.3373 | 13 of 58 | 0 |
 
 **Most of what moved went down a little**, in the decks that win most: tivit's mean row 0.0117 ->
 0.0100, shilgengar's 0.0122 -> 0.0101. A weaker pod leaves a card less to add (§0z195). Not traced
@@ -32656,7 +32660,8 @@ row by row.
 - **Now inside their bars on win rate**: tivit's Grudge Keeper and Magister of Worth; shilgengar's
   Black Market Connections, Priest of Fell Rites, Midnight Reaper and Voldaren Bloodcaster; karlov's
   Well of Lost Dreams, Dawn of Hope, Umezawa's Jitte and Phyrexian Reclamation; lorehold's Storm-Kiln
-  Artist and Goliath Daydreamer; house's Night Shift of the Living Dead; five of rendmaw's, Idol of
+  Artist and Goliath Daydreamer; house's Night Shift of the Living Dead; azusa's Oracle of Mul Daya, Sylvan Library and Sylvan
+  Awakening; five of rendmaw's, Idol of
   Oblivion and Overwhelming Stampede among them. Unmeasured, not bad.
 
 **Nine legs run at once; the tenth is refused.** Karlov's, run on the coordinator instead, died when
