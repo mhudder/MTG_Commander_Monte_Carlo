@@ -741,3 +741,8 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     (`your_chump_floor` 15); the screen at `--pool=600` on every deck (§0z392, §0z395). **Left**: its
     leaders built, pinned and measured as real swaps against named cuts, as §0z388 did (the owner
     picks which); Junji, the Midnight Sky in shilgengar, which crashes `enter_together`.
+
+76. **AZUSA'S AND SHILGENGAR'S TABLES ARE OF THE OLD PILOT (§0z398, 2026-12-29).** Azusa's Clues and
+    Sylvan Awakening are played differently, and shilgengar's Viscera Seer answers a removal. Both
+    caches read SUSPECT and `check_docs` fails on them until the owner calls the rebuild: azusa in
+    five legs, shilgengar in one.

@@ -1974,6 +1974,9 @@ def apply_spell_effects(g, card, is_copy=False, was_cast=True,
         approach_resolves(g, card, is_copy=is_copy, was_cast=was_cast,
                           from_hand=from_hand)
     elif sc == "tutor" and not is_copy:
+        # A COPY FINDS NOTHING, by choice (a search for a kind of card may
+        # fail to find, 701.23b): its card would take the place of a spell
+        # the miracle windows want on top, -0.0017 +-0.0015 (§0z398).
         # Enlightened Tutor: find an artifact or enchantment and put it ON TOP
         # of the library, not into hand. In this deck that also consumes the
         # next draw, which is why the choice is state-dependent rather than

@@ -1273,7 +1273,14 @@
         "verified": []
       }
     ],
-    "verified": []
+    "verified": [
+      {
+        "commit": "c68a03a",
+        "evidence": "\u00a70z398: whole output of 2,500 staged-list games (seeds 30000..32499) identical to c68a03a, whose engine is the build's; the one shared change needs Viscera Seer",
+        "fingerprint": "cae73c2f7f166c5c",
+        "utc": "2026-12-29T16:36:18Z"
+      }
+    ]
   },
   "ablation_cache_house_10-20_n15000_medblank.json": {
     "built_at": "9d95532a8b5f4990",
@@ -1368,7 +1375,14 @@
         "verified": []
       }
     ],
-    "verified": []
+    "verified": [
+      {
+        "commit": "c68a03a",
+        "evidence": "\u00a70z398: whole output of 2,500 staged-list games (seeds 30000..32499) identical to c68a03a, whose engine is the build's; the one shared change needs Viscera Seer",
+        "fingerprint": "9719216b5b2742ab",
+        "utc": "2026-12-29T16:36:18Z"
+      }
+    ]
   },
   "ablation_cache_karlov_10-20_n15000_medblank.json": {
     "built_at": "36a7ef0c384493a0",
@@ -2300,7 +2314,14 @@
         "verified": []
       }
     ],
-    "verified": []
+    "verified": [
+      {
+        "commit": "c68a03a",
+        "evidence": "\u00a70z398: whole output of 2,500 staged-list games (seeds 30000..32499) identical to c68a03a, whose engine is the build's; the one shared change needs Viscera Seer",
+        "fingerprint": "b0eee9105697c37d",
+        "utc": "2026-12-29T16:36:17Z"
+      }
+    ]
   },
   "ablation_cache_lorehold_10-20_n15000_medblank.json": {
     "built_at": "73da21af04dbf369",
@@ -3263,7 +3284,14 @@
         "verified": []
       }
     ],
-    "verified": []
+    "verified": [
+      {
+        "commit": "c68a03a",
+        "evidence": "\u00a70z398: whole output of 2,500 staged-list games (seeds 30000..32499) identical to c68a03a, whose engine is the build's; the one shared change needs Viscera Seer",
+        "fingerprint": "56a814da52a967c5",
+        "utc": "2026-12-29T16:36:17Z"
+      }
+    ]
   },
   "ablation_cache_rendmaw_10-20_n15000_medblank.json": {
     "built_at": "e9782a24521a3d61",
@@ -4270,7 +4298,14 @@
         "verified": []
       }
     ],
-    "verified": []
+    "verified": [
+      {
+        "commit": "c68a03a",
+        "evidence": "\u00a70z398: whole output of 2,500 staged-list games (seeds 30000..32499) identical to c68a03a, whose engine is the build's; the one shared change needs Viscera Seer",
+        "fingerprint": "34adfbacd10d3c32",
+        "utc": "2026-12-29T16:36:17Z"
+      }
+    ]
   },
   "ablation_cache_shilgengar_10-20_n15000_medblank.json": {
     "built_at": "177d0537ca400be8",
@@ -6246,7 +6281,14 @@
         "verified": []
       }
     ],
-    "verified": []
+    "verified": [
+      {
+        "commit": "c68a03a",
+        "evidence": "\u00a70z398: whole output of 2,500 staged-list games (seeds 30000..32499) identical to c68a03a, whose engine is the build's; the one shared change needs Viscera Seer",
+        "fingerprint": "ad06aaae7b202ee3",
+        "utc": "2026-12-29T16:36:18Z"
+      }
+    ]
   },
   "ablation_cache_trostani_10-20_n15000_medblank.json": {
     "built_at": "f14c8abaffff896a",

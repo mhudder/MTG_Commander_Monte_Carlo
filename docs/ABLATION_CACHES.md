@@ -55,7 +55,7 @@ python -m tools.cache_manifest --write
 and only that deck.** `./tools/regen_tables.sh` still deletes every
 cache by default; `--resume` does not.
 
-Generated at `ce68258`.
+Generated at `c68a03a`.
 
 **9 caches tracked.** Each row below carries the fingerprint it was BUILT at and its state against the live one; the provenance of each is in `results/caches/NOTES.json`.
 
@@ -87,27 +87,33 @@ the fingerprint above mean anything.
 
 | cache | deck | cards | built at | built | state |
 |---|---|---|---|---|---|
-| `ablation_cache_azusa_10-20_n15000_medblank.json` | azusa | 58 | `e5d16403fcd2e6c1` | `68aa23a` | **CURRENT** |
-| `ablation_cache_dathonlist_10-20_n15000_medblank.json` | dathonlist | 62 | `354c5bbd440c45f6` | `68aa23a` | **CURRENT** |
-| `ablation_cache_house_10-20_n15000_medblank.json` | house | 62 | `9d95532a8b5f4990` | `68aa23a` | **CURRENT** |
-| `ablation_cache_karlov_10-20_n15000_medblank.json` | karlov | 64 | `36a7ef0c384493a0` | `68aa23a` | **CURRENT** |
-| `ablation_cache_lorehold_10-20_n15000_medblank.json` | lorehold | 65 | `73da21af04dbf369` | `68aa23a` | **CURRENT** |
-| `ablation_cache_rendmaw_10-20_n15000_medblank.json` | rendmaw | 64 | `e9782a24521a3d61` | `68aa23a` | **CURRENT** |
-| `ablation_cache_shilgengar_10-20_n15000_medblank.json` | shilgengar | 64 | `177d0537ca400be8` | `68aa23a` | **CURRENT** |
-| `ablation_cache_tivit_10-20_n15000_medblank.json` | tivit | 64 | `73f46333298abd72` | `68aa23a` | **CURRENT** |
+| `ablation_cache_azusa_10-20_n15000_medblank.json` | azusa | 58 | `e5d16403fcd2e6c1` | `68aa23a` | **SUSPECT** |
+| `ablation_cache_dathonlist_10-20_n15000_medblank.json` | dathonlist | 62 | `354c5bbd440c45f6` | `68aa23a` | **VERIFIED** |
+| `ablation_cache_house_10-20_n15000_medblank.json` | house | 62 | `9d95532a8b5f4990` | `68aa23a` | **VERIFIED** |
+| `ablation_cache_karlov_10-20_n15000_medblank.json` | karlov | 64 | `36a7ef0c384493a0` | `68aa23a` | **VERIFIED** |
+| `ablation_cache_lorehold_10-20_n15000_medblank.json` | lorehold | 65 | `73da21af04dbf369` | `68aa23a` | **VERIFIED** |
+| `ablation_cache_rendmaw_10-20_n15000_medblank.json` | rendmaw | 64 | `e9782a24521a3d61` | `68aa23a` | **VERIFIED** |
+| `ablation_cache_shilgengar_10-20_n15000_medblank.json` | shilgengar | 64 | `177d0537ca400be8` | `68aa23a` | **SUSPECT** |
+| `ablation_cache_tivit_10-20_n15000_medblank.json` | tivit | 64 | `73f46333298abd72` | `68aa23a` | **VERIFIED** |
 | `ablation_cache_trostani_10-20_n15000_medblank.json` | trostani | 61 | `f14c8abaffff896a` | `bd9e7ae` | **SUSPENDED** |
 
 ### State of each cache
 
-- **`ablation_cache_azusa_10-20_n15000_medblank.json`** — CURRENT. built at `e5d16403fcd2e6c1`, which is live.
-- **`ablation_cache_dathonlist_10-20_n15000_medblank.json`** — CURRENT. built at `354c5bbd440c45f6`, which is live.
-- **`ablation_cache_house_10-20_n15000_medblank.json`** — CURRENT. built at `9d95532a8b5f4990`, which is live.
-- **`ablation_cache_karlov_10-20_n15000_medblank.json`** — CURRENT. built at `36a7ef0c384493a0`, which is live.
-- **`ablation_cache_lorehold_10-20_n15000_medblank.json`** — CURRENT. built at `73da21af04dbf369`, which is live.
-- **`ablation_cache_rendmaw_10-20_n15000_medblank.json`** — CURRENT. built at `e9782a24521a3d61`, which is live.
-- **`ablation_cache_shilgengar_10-20_n15000_medblank.json`** — CURRENT. built at `177d0537ca400be8`, which is live.
-- **`ablation_cache_tivit_10-20_n15000_medblank.json`** — CURRENT. built at `73f46333298abd72`, which is live.
-- **`ablation_cache_trostani_10-20_n15000_medblank.json`** — SUSPENDED. built at `f14c8abaffff896a`, live is `4ce81320b1a339b7`, and the deck is SUSPENDED (`edhmc/registry.py`): the owner, 2026-10-08: out of every review and re-measure for the near future. Table as rebuilt at bd9e7ae (§0z119). Its numbers describe `bd9e7ae`, not HEAD. Unsuspend it before trusting or resuming onto this cache.
+- **`ablation_cache_azusa_10-20_n15000_medblank.json`** — SUSPECT. built at `e5d16403fcd2e6c1`, live is `02af961ec8cc7af8`. The fingerprint moved and nothing has checked whether the NUMBERS did. Run `tools/check_unchanged_decks.py` against a worktree at `68aa23a`; if bit-identical, record it with `python -m tools.cache_manifest --verified ablation_cache_azusa_10-20_n15000_medblank.json "..."`. Only regenerate if the baseline actually moved.
+- **`ablation_cache_dathonlist_10-20_n15000_medblank.json`** — VERIFIED. built at `354c5bbd440c45f6`; fingerprint has since moved to `cae73c2f7f166c5c` and was CHECKED at `c68a03a` (2026-12-29T16:36:18Z): §0z398: whole output of 2,500 staged-list games (seeds 30000..32499) identical to c68a03a, whose engine is the build's; the one shared change needs Viscera Seer
+  - verified at `cae73c2f7f166c5c` (`c68a03a`, 2026-12-29T16:36:18Z): §0z398: whole output of 2,500 staged-list games (seeds 30000..32499) identical to c68a03a, whose engine is the build's; the one shared change needs Viscera Seer
+- **`ablation_cache_house_10-20_n15000_medblank.json`** — VERIFIED. built at `9d95532a8b5f4990`; fingerprint has since moved to `9719216b5b2742ab` and was CHECKED at `c68a03a` (2026-12-29T16:36:18Z): §0z398: whole output of 2,500 staged-list games (seeds 30000..32499) identical to c68a03a, whose engine is the build's; the one shared change needs Viscera Seer
+  - verified at `9719216b5b2742ab` (`c68a03a`, 2026-12-29T16:36:18Z): §0z398: whole output of 2,500 staged-list games (seeds 30000..32499) identical to c68a03a, whose engine is the build's; the one shared change needs Viscera Seer
+- **`ablation_cache_karlov_10-20_n15000_medblank.json`** — VERIFIED. built at `36a7ef0c384493a0`; fingerprint has since moved to `b0eee9105697c37d` and was CHECKED at `c68a03a` (2026-12-29T16:36:17Z): §0z398: whole output of 2,500 staged-list games (seeds 30000..32499) identical to c68a03a, whose engine is the build's; the one shared change needs Viscera Seer
+  - verified at `b0eee9105697c37d` (`c68a03a`, 2026-12-29T16:36:17Z): §0z398: whole output of 2,500 staged-list games (seeds 30000..32499) identical to c68a03a, whose engine is the build's; the one shared change needs Viscera Seer
+- **`ablation_cache_lorehold_10-20_n15000_medblank.json`** — VERIFIED. built at `73da21af04dbf369`; fingerprint has since moved to `56a814da52a967c5` and was CHECKED at `c68a03a` (2026-12-29T16:36:17Z): §0z398: whole output of 2,500 staged-list games (seeds 30000..32499) identical to c68a03a, whose engine is the build's; the one shared change needs Viscera Seer
+  - verified at `56a814da52a967c5` (`c68a03a`, 2026-12-29T16:36:17Z): §0z398: whole output of 2,500 staged-list games (seeds 30000..32499) identical to c68a03a, whose engine is the build's; the one shared change needs Viscera Seer
+- **`ablation_cache_rendmaw_10-20_n15000_medblank.json`** — VERIFIED. built at `e9782a24521a3d61`; fingerprint has since moved to `34adfbacd10d3c32` and was CHECKED at `c68a03a` (2026-12-29T16:36:17Z): §0z398: whole output of 2,500 staged-list games (seeds 30000..32499) identical to c68a03a, whose engine is the build's; the one shared change needs Viscera Seer
+  - verified at `34adfbacd10d3c32` (`c68a03a`, 2026-12-29T16:36:17Z): §0z398: whole output of 2,500 staged-list games (seeds 30000..32499) identical to c68a03a, whose engine is the build's; the one shared change needs Viscera Seer
+- **`ablation_cache_shilgengar_10-20_n15000_medblank.json`** — SUSPECT. built at `177d0537ca400be8`, live is `04a67f1cffc93949`. The fingerprint moved and nothing has checked whether the NUMBERS did. Run `tools/check_unchanged_decks.py` against a worktree at `68aa23a`; if bit-identical, record it with `python -m tools.cache_manifest --verified ablation_cache_shilgengar_10-20_n15000_medblank.json "..."`. Only regenerate if the baseline actually moved.
+- **`ablation_cache_tivit_10-20_n15000_medblank.json`** — VERIFIED. built at `73f46333298abd72`; fingerprint has since moved to `ad06aaae7b202ee3` and was CHECKED at `c68a03a` (2026-12-29T16:36:18Z): §0z398: whole output of 2,500 staged-list games (seeds 30000..32499) identical to c68a03a, whose engine is the build's; the one shared change needs Viscera Seer
+  - verified at `ad06aaae7b202ee3` (`c68a03a`, 2026-12-29T16:36:18Z): §0z398: whole output of 2,500 staged-list games (seeds 30000..32499) identical to c68a03a, whose engine is the build's; the one shared change needs Viscera Seer
+- **`ablation_cache_trostani_10-20_n15000_medblank.json`** — SUSPENDED. built at `f14c8abaffff896a`, live is `79dc78a2d54cc755`, and the deck is SUSPENDED (`edhmc/registry.py`): the owner, 2026-10-08: out of every review and re-measure for the near future. Table as rebuilt at bd9e7ae (§0z119). Its numbers describe `bd9e7ae`, not HEAD. Unsuspend it before trusting or resuming onto this cache.
 
 ## What each fingerprint covers
 

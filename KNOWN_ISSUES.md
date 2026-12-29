@@ -450,6 +450,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z395](#0z395) | MEASURED / OPEN | **The wide card search, 600 cards a deck**: leads worth +0.007 to +0.025 on fresh games, Essence Warden best in three decks. Five leaders were misread in their own favour; nothing is swapped |
 | [0z396](#0z396) | DONE | **The pod's cards pay what they cost and ask what they ask**: 1,433 of 7,590 rows changed, seven cards in ten that fired every turn no longer do. The pod is weaker: mean win rate 0.56 -> 0.61, not re-fitted |
 | [0z397](#0z397) | DONE | **The eight tables rebuilt at `68aa23a`** on the pod that pays its own costs (§0z396): every baseline up 3 to 7 points, no sign flip. One third of azusa took 3 h 50 min, the other two half that |
+| [0z398](#0z398) | FIXED | **Seven possible cuts, how they are played**: azusa's Clues waited and Sylvan Awakening swung with 3 of 17 lands; both fixed, +0.0048 ±0.0036. Viscera Seer is played right and is a real cut |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -32666,3 +32667,49 @@ row by row.
 
 **Nine legs run at once; the tenth is refused.** Karlov's, run on the coordinator instead, died when
 its container slept between turns, and was launched again.
+
+<a id="0z398"></a>
+
+## 0z398. FIXED -- how the simulator plays the seven possible cuts
+
+2026-12-29. The owner, on azusa's Tireless Tracker (-0.0004 +-0.0031 in §0z397): "Anecdotally it is
+one of the best cards in the deck, I want to make sure it is being used correctly"; then all the
+possible cuts, "before initiating a cut". Text against code, a count in real games, then arms.
+`results/play_patterns_20261229.txt` has every number.
+
+| card | played right? | card minus a blank, T10 | T20 |
+|---|---|---|---|
+| Tireless Tracker (azusa) | **no**, fixed | **+0.0103 +-0.0042** | +0.0027 +-0.0045 |
+| Sylvan Awakening (azusa) | **no**, fixed | **+0.0077 +-0.0031** | **+0.0040 +-0.0034** |
+| Abundance (azusa) | yes | **+0.0070 +-0.0032** | **+0.0050 +-0.0040** |
+| Seer's Sundial (azusa) | yes (§0z375) | +0.0039 +-0.0039 | +0.0006 +-0.0042 |
+| Grudge Keeper (tivit) | yes | **+0.0056 +-0.0025** | +0.0011 +-0.0025 |
+| Enlightened Tutor (lorehold) | yes | **+0.0060 +-0.0058** | +0.0032 +-0.0058 |
+| Viscera Seer (shilgengar) | yes, but for a response | -0.0006 +-0.0007 | **-0.0018 +-0.0012** |
+
+**Tireless Tracker.** Clues were cracked once a turn, after combat: no counter for the attack, and
+nothing for the Clues of lands played later. Now (`clue_step`) one at a time at the end of each main
+phase, what it draws played before the next, and before a spell ranked under `clue_rank` (4: Mind's
+Eye, Memory Jar). Each Tracker gets its own counter (it was the first only). Worth +0.0023 +-0.0022
+at T10 and nothing at T20. **The card is held down by its {2}**: with free Clues it would add another
++0.0190 +-0.0059. While Clues wait there are five cards in hand and 0.4 mana floating, and a Clue put
+before better spells loses games (-0.0043 at rank 8.2). It dies no faster than its neighbours.
+
+**Sylvan Awakening.** Cast in its place in the order, on 17 lands with three untapped: the lands had
+paid for the spells. Now (`awakening_policy` "strike") it is held, and cast BEFORE the spells when the
+lands' swing kills somebody and leaves one opponent at most, or with Craterhoof Behemoth behind it; or
+after the spells with `awakening_leftover` (4) lands still up. +0.0056 +-0.0029 on fresh seeds. A kill
+with two left to punish the spent turn is worth less (`awakening_need` "kill", +0.0037).
+
+**Viscera Seer.** Shilgengar is the better outlet and is nearly always out: 4 scrys in 800 games. It
+sacrifices a creature the pod is destroying now, for the scry (`seer_in_response`): nothing. Taken
+apart, the text is worth +0.0001 +-0.0010; the rest is a 1/1 the pod counts as a threat of 4.
+**24,000 games said the text COST 0.0022 +-0.0014, and 48,000 fresh ones said nothing**: the arm was
+picked by the seeds that graded it.
+
+**Not adopted.** Copies of Enlightened Tutor searching (-0.0017 +-0.0015: the card takes the place of
+a miracle); a Clue cracked before the spells for a land (null).
+
+The other six decks are identical over 2,500 whole games each, so their caches are VERIFIED. **Azusa's
+and shilgengar's tables are of the old pilot and read SUSPECT** until a rebuild (QUEUE item 76).
+`tests/test_play_patterns.py`, twelve cases and six mutations.

@@ -183,6 +183,9 @@ CLASSES: dict[str, tuple[str, str]] = {
         "SAME_TURN", "the pre-land phase casts only land enablers, and "
         "Journey of Discovery (§0z253, `journey_pre_land`); the rest is "
         "cast after the lands this turn"),
+    "azusa.AzusaGame.main_phase | self.awakening_waits(c, only)": (
+        "JUDGEMENT", "Sylvan Awakening waits for a swing that finishes, or "
+        "for lands left over (`awakening_step`, §0z398)"),
     "azusa.AzusaGame.main_phase | not OPP.own_wipe_castable(self, c)": (
         "JUDGEMENT", "the wipe gate (§0z104, §0z106)"),
     "azusa.AzusaGame.main_phase | OPP.hold_answer(self, c)": (

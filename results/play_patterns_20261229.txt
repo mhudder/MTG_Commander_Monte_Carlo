@@ -1,0 +1,41 @@
+How the simulator plays the seven possible cuts (§0z398). 2026-12-29, python 3.13.18, numpy 2.5.3.
+Every line is paired; T10/T20 is win rate; the arms are against the first one named.
+
+azusa, the old pilot against the new, N=12,000, seeds 1000000..  (base T20 0.5907)
+  Clues (clue_step, clue_rank=4)                 T10 +0.0023 +-0.0022   T20 -0.0008 +-0.0022
+  Sylvan Awakening, awakening_need="kill"        T10 +0.0024 +-0.0026   T20 +0.0037 +-0.0030
+  Sylvan Awakening, awakening_need="final"       T10 +0.0047 +-0.0025   T20 +0.0056 +-0.0029
+  both, "final" (adopted)                        T10 +0.0071 +-0.0032   T20 +0.0048 +-0.0036
+azusa, Tireless Tracker, N=4,000, seeds 930000.. against the Clue step, clue_rank=0
+  a Clue before the spells while a drop is unused T20 +0.0003 +-0.0036 (removed)
+  Clues cracked for free (not the card)          T10 +0.0240 +-0.0060   T20 +0.0190 +-0.0059
+  cast at priority 6, not 8                      T10 +0.0040 +-0.0039   T20 +0.0030 +-0.0039
+  cast at priority 9.5 (seeds 910000.., against the old pilot)          T20 -0.0105 +-0.0053
+azusa, clue_rank, N=6,000, seeds 950000.., against 0
+  4: T20 +0.0020 +-0.0024   6.2: -0.0007 +-0.0035   7.2: -0.0020 +-0.0041   8.2: -0.0043 +-0.0041
+azusa, Abundance, N=3,000, seeds 930000..: priority 6 T20 -0.0017 +-0.0041, 7.5 -0.0083 +-0.0062
+lorehold, Enlightened Tutor's copies search too, N=6,000, seeds 960000..: T20 -0.0017 +-0.0015 (not adopted)
+tivit, Grudge Keeper, N=3,000, seeds 930000..: priority 8.5 T20 +0.0000 +-0.0035, 5 -0.0010 +-0.0030
+
+THE CARD MINUS A BLANK, the adopted pilot, fresh seeds
+  azusa       Tireless Tracker   N= 8,000  T10 +0.0103 +-0.0042   T20 +0.0027 +-0.0045
+  azusa       Sylvan Awakening   N= 8,000  T10 +0.0077 +-0.0031   T20 +0.0040 +-0.0034
+  azusa       Abundance          N= 8,000  T10 +0.0070 +-0.0032   T20 +0.0050 +-0.0040
+  azusa       Seer's Sundial     N= 8,000  T10 +0.0039 +-0.0039   T20 +0.0006 +-0.0042
+  tivit       Grudge Keeper      N=12,000  T10 +0.0056 +-0.0025   T20 +0.0011 +-0.0025
+  lorehold    Enlightened Tutor  N= 6,000  T10 +0.0060 +-0.0058   T20 +0.0032 +-0.0058
+  shilgengar  Viscera Seer       N=48,000  T10 -0.0006 +-0.0007   T20 -0.0018 +-0.0012
+
+shilgengar, Viscera Seer taken apart, against the card
+  no text (a new name), N=24,000, seeds 1200000..   T20 +0.0022 +-0.0014
+  no text, N=48,000, seeds 1300000..                T20 +0.0003 +-0.0009
+  every use of it off, same 48,000                  T20 +0.0001 +-0.0010
+  seer_in_response=False, same 48,000, final rule   T20 -0.0000 +-0.0007
+
+What was counted (800 games a deck unless said)
+  Tracker: 26.6 Clues made and 2.6 cracked a game it entered (365 games of 1,200), old pilot. It leaves
+    at 16% a round; Courser 18%, Lotus Cobra 18%, Tireless Provisioner 16%, Augur 13%.
+    Clues waiting under 16 lands: 5.0 cards in hand, 0.4 mana floating.
+  Sylvan Awakening, old pilot: cast with 17.1 lands out, 3.0 of them untapped.
+  Sundial: 7.4 asked, 2.7 paid, 0.03 a game declined that the turn's leftover mana would have paid.
+  Grudge Keeper: 23 life a game it saw a vote. Viscera Seer: 4 scrys in 800 games, old pilot.

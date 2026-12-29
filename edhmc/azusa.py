@@ -2964,6 +2964,7 @@ class AzusaGame(BaseGame):
         elif script == "rude_awakening":
             self.rude_awakening()
         elif script == "sylvan_awakening":
+            self.m["awakenings"] += 1
             # "UNTIL YOUR NEXT TURN, all lands you control become 2/2
             # Elemental creatures with reach, indestructible, and haste.
             # They're still lands." The duration is the whole difference
@@ -4216,7 +4217,7 @@ class AzusaGame(BaseGame):
 
     # -- turn loop -----------------------------------------------------------
 
-    def main_phase(self, enablers_only=False):
+    def main_phase(self, enablers_only=False, only=None):
         """`enablers_only` is the PRE-LAND main phase: deploy only what pays
         off per land drop (LAND_ENABLERS, and the commander above all), so
         that this turn's drops actually see them.
@@ -4231,7 +4232,7 @@ class AzusaGame(BaseGame):
         """
         while True:
             units = self.available_mana()
-            if not self.commander_cast:
+            if not self.commander_cast and only is None:
                 ccost = self.commander_cost()
                 pay = can_pay(ccost, units)
                 if pay is not None:
@@ -4250,12 +4251,13 @@ class AzusaGame(BaseGame):
             # CASTLE GARENBRIG, if it unlocks something, BEFORE the options are
             # built -- the six {G} are only worth making when a creature is
             # waiting on them.
-            if self.nykthos_step(units):
-                units = self.available_mana()
-            if self.crystal_vein_step(units):
-                units = self.available_mana()
-            if self.castle_step(units):
-                units = self.available_mana()
+            if only is None:
+                if self.nykthos_step(units):
+                    units = self.available_mana()
+                if self.crystal_vein_step(units):
+                    units = self.available_mana()
+                if self.castle_step(units):
+                    units = self.available_mana()
             n_real = len(units)
 
             # ONLY THE CARD CAST IS PRICED (§0z147). Every castable card is an
@@ -4302,6 +4304,8 @@ class AzusaGame(BaseGame):
 
             for c in self.hand:
                 if c.is_land:
+                    continue
+                if self.awakening_waits(c, only):
                     continue
                 if (enablers_only and c.name not in LAND_ENABLERS
                         and not (c.script == "journey_of_discovery"
@@ -4364,7 +4368,8 @@ class AzusaGame(BaseGame):
                     options.append((c, None))
                     mode_cost[id(c)] = _m[0]
                     pools[id(c)] = pool
-            if not enablers_only and self.library and (self.has("Augur of Autumn")):
+            if (not enablers_only and only is None and self.library
+                    and self.has("Augur of Autumn")):
                 top = self.library[-1]
                 if top.is_creature and self._coven():
                     pay = can_pay(self.cost_of(top), units)
@@ -4384,6 +4389,16 @@ class AzusaGame(BaseGame):
                     self, options, units, rank,
                     cost_of=lambda it: mode_cost[id(it[0])],
                     pay_of=pay_of)
+            # A CLUE BEFORE A WEAK SPELL (§0z398, `clue_rank`): when the best
+            # spell left ranks below it, the {2} cracks a Clue first.
+            if (not enablers_only and only is None
+                    and getattr(self, "clues", 0) > 0
+                    and pick[0].priority < self.cfg.get("clue_rank", 4)):
+                n = self.clues
+                self.crack_clues(self.available_mana(), most=1)
+                if self.clues < n:
+                    self.m["clues_before_spell"] += 1
+                    continue
             card, pay = pick[0], pay_of(pick)
             if id(card) in plans:
                 # Chord's payment is from the convoke pool: the real units
@@ -4822,19 +4837,21 @@ class AzusaGame(BaseGame):
         if units_of is not None:
             self.m["floating_eye_tutors"] += 1       # `floating_sink`, §0z183
 
-    def crack_clues(self, units, where=None):
+    def crack_clues(self, units, where=None, most=None):
         """Clue: "{2}, Sacrifice this artifact: Draw a card." Cracked while
         `units` pays {2} and a draw is safe (a Clue is optional), each one a
         counter on Tireless Tracker. `units` is computed once by the caller
         and spent from in place. `where` names a pool-emptying boundary when
-        `floating_sink` is the caller (§0z183), and is counted."""
+        `floating_sink` is the caller (§0z183), and is counted. `most`: stop
+        after that many."""
         clues = getattr(self, "clues", 0)
+        stop = 0 if most is None else max(0, clues - most)
         once = self.cfg.get("clue_pay_once", True)
         if clues >= 2:
             # §0z259, either rule: the reach -- with one Clue there is no
             # second payment for the old rule to reuse.
             self.m["clue_multi_calls"] += 1
-        while clues > 0 and draw_is_safe(self, 1):   # a Clue is optional
+        while clues > stop and draw_is_safe(self, 1):   # a Clue is optional
             pay = can_pay({"gen": 2}, units)
             if pay is None:
                 break
@@ -4854,12 +4871,124 @@ class AzusaGame(BaseGame):
             if where is not None:
                 self.m["floating_clues"] += 1
                 self.m[f"floating_clues_{where}"] += 1
-            if self.has("Tireless Tracker"):
-                for p in self.board:
-                    if p.card.name == "Tireless Tracker":
-                        p.counters += 1
-                        break
+            self.m["clues_cracked"] += 1
+            for p in self.board:         # each Tracker's own trigger: a copy
+                if p.card.name == "Tireless Tracker":      # has one too
+                    p.counters += 1
+                    self.m["tracker_counters"] += 1
         self.clues = clues
+
+    def clue_step(self):
+        """THE PILOT'S CLUES (§0z398, `clue_step`): one at a time in a main
+        phase, after its spells, and what the draw gives -- a land for a drop
+        still unused, a spell the mana still casts -- is played before the
+        next. In main 1 that is a bigger Tireless Tracker in this attack and
+        a land drop that is not lost; at the end of main 2 it is the Clues of
+        the lands that came late. Eye of Ugin's search still goes first."""
+        if not self.cfg.get("clue_step", True):
+            return
+        while getattr(self, "clues", 0) > 0 and self.result is None:
+            before = self.clues
+            self.eye_of_ugin_step()
+            self.crack_clues(self.available_mana(), most=1)
+            if self.clues >= before:
+                return
+            self.m["clue_steps"] += 1
+            self.land_step()
+            self.main_phase()
+
+    def awakening_strikes(self) -> bool:
+        """SYLVAN AWAKENING CAST AS AN ATTACK (§0z398): would it, cast now
+        with every land not paying for it left untapped, kill an opponent
+        this combat that the board alone does not, and leave one at most
+        (`awakening_need`; "kill" asks only for the kill)? The turn's mana is
+        the price: with two left to punish it, it is too much. Or is
+        Craterhoof Behemoth castable behind it, with three lands to swing?"""
+        card = next((c for c in self.hand if c.name == "Sylvan Awakening"),
+                    None)
+        if card is None:
+            return False
+        units = self.available_mana()
+        pay = can_pay(self.cost_of(card), units)
+        if pay is None:
+            return False
+        used = {id(units.owners[i]) for i in pay}
+        lands = [p for p in self.board if p.card.is_land and not p.tapped
+                 and id(p) not in used and not p.card.is_creature]
+        bodies = [p for p in self.board if p.card.is_creature
+                  and not p.tapped and not p.sick]
+        hoof = next((c for c in self.hand
+                     if c.name == "Craterhoof Behemoth"), None)
+        if hoof is not None:
+            keep = [i for i in range(len(units)) if i not in set(pay)]
+            left = ManaUnits([units[i] for i in keep],
+                             [units.owners[i] for i in keep],
+                             [units.weights[i] for i in keep],
+                             surplus=units.surplus)
+            hp = can_pay(self.cost_of(hoof), left)
+            if hp is not None:
+                hu = {id(left.owners[i]) for i in hp}
+                if sum(1 for p in lands if id(p) not in hu) >= 3:
+                    return True
+        m = dict(self.m)
+        alone = self.can_kill(bodies)
+        self.animations.append({
+            "power": 2, "toughness": 2, "haste": True, "trample": False,
+            "indestructible": True, "reach": True, "through_pod_round": True,
+            "expires_turn": self.turn, "source": "asked",
+            "targets": {id(p): p for p in lands}})
+        try:
+            swing = self.can_kill(bodies + lands)
+        finally:
+            self.animations.pop()
+            self.m.clear()
+            self.m.update(m)
+        return swing > alone and (
+            self.cfg.get("awakening_need", "final") == "kill"
+            or len(OPP.living(self)) <= 2)
+
+    def can_kill(self, attackers) -> int:
+        """How many living opponents this force would each kill, alone."""
+        return sum(OPP.damage_through(self, attackers, defender=o) >= o.life
+                   for o in OPP.living(self)) if attackers else 0
+
+    def awakening_waits(self, card, only) -> bool:
+        """Is `card` not for this pass: outside `only`, or Sylvan Awakening,
+        which only `awakening_step` casts?"""
+        if only is not None:
+            return card.name not in only
+        return (card.name == "Sylvan Awakening"
+                and self.cfg.get("awakening_policy", "strike") == "strike")
+
+    def awakening_step(self, leftover=False) -> bool:
+        """Cast Sylvan Awakening if it strikes; with `leftover`, after the
+        main phase, if `awakening_leftover` (4) lands would still be untapped
+        to swing with it. True when it was cast."""
+        if self.cfg.get("awakening_policy", "strike") != "strike":
+            return False
+        if leftover:
+            card = next((c for c in self.hand
+                         if c.name == "Sylvan Awakening"), None)
+            units = self.available_mana()
+            pay = card and can_pay(self.cost_of(card), units)
+            if not pay:
+                return False
+            used = {id(units.owners[i]) for i in pay}
+            if sum(1 for p in self.board if p.card.is_land and not p.tapped
+                   and id(p) not in used) < self.cfg.get(
+                       "awakening_leftover", 4):
+                return False
+        elif not self.awakening_strikes():
+            return False
+        n = self.m["awakenings"]
+        self.main_phase(only=("Sylvan Awakening",))
+        if self.m["awakenings"] == n:
+            return False                               # countered
+        self.m["awakening_leftovers" if leftover
+               else "awakening_strikes"] += 1
+        if not leftover:
+            self.main_phase(only=("Craterhoof Behemoth",))
+        return True
 
     def activations(self):
         self.eye_of_ugin_step()
@@ -5294,9 +5423,13 @@ class AzusaGame(BaseGame):
         self.land_step()
         # Sorcery speed, before the main phase, so an untap mode feeds it.
         self.planeswalker_step()
+        if self.awakening_step():
+            return                          # the mana is attacking, §0z398
         self.main_phase()
         if self.ranger_loop() and self.result is None:        # §0z386
             self.main_phase()
+        self.clue_step()
+        self.awakening_step(leftover=True)
 
     def turn_combat(self):
         # Again, so a walker CAST this main phase still activates the turn she
@@ -5347,6 +5480,9 @@ class AzusaGame(BaseGame):
                 self.main_phase()
             if self.result is not None:
                 return True
+        self.clue_step()
+        if self.result is not None:
+            return True
         self.empty_mana_pool("main2")       # the end of main phase 2: none for the pod
 
     def turn_end(self):
