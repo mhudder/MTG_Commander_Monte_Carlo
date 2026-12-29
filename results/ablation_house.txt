@@ -1,9 +1,9 @@
 
 Horizons: (10, 20).  N = 15,000 paired games per card, seeds 5000..19999.
 All figures are paired differences with 95% CIs.
-BASELINE: the list as staged wins 0.2975 at T10, 0.4920 at T20. Row SIZES are relative to it; signs carry (§0z195).
+BASELINE: the list as staged wins 0.3240 at T10, 0.5531 at T20. Row SIZES are relative to it; signs carry (§0z195).
 
-NOISE FLOOR: the median win-rate CI half-width over this deck is +-0.0027.
+NOISE FLOOR: the median win-rate CI half-width over this deck is +-0.0026.
 Two cards closer together than that are not ranked by this table, however their
 point estimates happen to fall. Halving it costs FOUR TIMES the games.
 Rows are listed by win rate at T20, the objective; inside the noise
@@ -28,88 +28,104 @@ list of names to ablate() to score a package together.
 MODEL-EVALUATED — a low score is evidence about the card
 ====================================================================================
 card                                    damage T10          damage T20             win rate    signal
-Smothering Tithe                      +1.98+-0.19         +1.90+-0.21        +0.0229+-0.0032      both
-Ancient Gold Dragon                   +1.13+-0.13         +1.30+-0.15        +0.0227+-0.0028      both
-Ancient Copper Dragon                 +1.31+-0.13         +1.34+-0.16        +0.0197+-0.0026      both
-Mirkwood Bats                         +2.29+-0.17         +1.87+-0.16        +0.0193+-0.0029      both
-Anointed Procession                   +1.28+-0.12         +1.25+-0.15        +0.0191+-0.0026      both
-Nadier's Nightblade                   +1.38+-0.12         +1.40+-0.15        +0.0165+-0.0026      both
-Component Pouch                       +1.33+-0.16         +1.43+-0.18        +0.0162+-0.0030      both
-Reckless Fireweaver                   +2.33+-0.16         +1.86+-0.15        +0.0161+-0.0026      both
-Marionette Apprentice                 +2.12+-0.14         +1.84+-0.15        +0.0161+-0.0027      both
-Attempted Murder                      +1.17+-0.12         +1.32+-0.15        +0.0155+-0.0028      both
-Impact Tremors                        +2.48+-0.15         +1.77+-0.41        +0.0151+-0.0026      both
-Adeline, Resplendent Cathar           +1.77+-0.17         +1.77+-0.18        +0.0146+-0.0029      both
-Goldspan Dragon                       +1.47+-0.14         +1.42+-0.16        +0.0141+-0.0028      both
-Hoarding Ogre                         +1.22+-0.15         +0.99+-0.45        +0.0138+-0.0028      both
-Sol Ring                              +2.21+-0.21         +1.85+-0.22        +0.0129+-0.0033      both
-Big Score                             +1.25+-0.13         +1.20+-0.17        +0.0117+-0.0028      both
-Luck Bobblehead                       +0.76+-0.14         +0.87+-0.16        +0.0113+-0.0028      both
-Myrkul's Edict                        +1.08+-0.14         +1.31+-0.17        +0.0109+-0.0029      both
-Reckless Endeavor                     +0.62+-0.11         +1.03+-0.14        +0.0107+-0.0026      both
-Delina, Wild Mage                     +1.21+-0.14         +1.13+-0.15        +0.0103+-0.0026      both
-Arcane Signet                         +0.90+-0.17         +0.91+-0.19        +0.0097+-0.0030      both
-Iron Mastiff                          +1.06+-0.11         +0.95+-0.13        +0.0089+-0.0025      both
-Six-Sided Die                         +0.72+-0.11         +0.83+-0.13        +0.0088+-0.0024      both
-Treasure Chest                        +0.66+-0.11         +0.58+-0.37        +0.0087+-0.0026      both
-Lightning Greaves                     +1.14+-0.14         +1.18+-0.17        +0.0087+-0.0028      both
-Deadly Dispute                        +0.86+-0.13         +0.83+-0.16        +0.0084+-0.0029      both
-Ingenious Artillerist                 +1.65+-0.13         +1.33+-0.15        +0.0083+-0.0026      both
-Maddening Hex                         +1.14+-0.10         +1.04+-0.11        +0.0076+-0.0021      both
-Talisman of Hierarchy                 +0.79+-0.16         +0.82+-0.20        +0.0073+-0.0030      both
-Securitron Squadron                   +0.61+-0.10         +0.67+-0.13        +0.0061+-0.0025      both
-Jan Jansen, Chaos Crafter             +0.66+-0.09         +0.60+-0.12        +0.0059+-0.0024      both
-Dispatch                              +0.37+-0.11         +0.61+-0.15        +0.0054+-0.0027      both
-Black Market Connections              +0.84+-0.11         +0.66+-0.13        +0.0052+-0.0023      both
-Talisman of Conviction                +0.78+-0.17         +0.68+-0.19        +0.0051+-0.0030      both
-Night Shift of the Living Dead        +0.13+-0.10         +0.13+-0.12        +0.0043+-0.0023      both
-Talisman of Indulgence                +0.71+-0.17         +0.57+-0.19        +0.0037+-0.0030      both
-Xorn                                  +0.34+-0.11         +0.29+-0.13        +0.0032+-0.0024      both
-Brazen Dwarf                          +0.50+-0.12         +0.41+-0.14        +0.0019+-0.0025       dmg
+Ancient Gold Dragon                   +1.18+-0.13         +1.22+-0.15        +0.0215+-0.0028      both
+Smothering Tithe                      +1.81+-0.18         +1.65+-0.18        +0.0201+-0.0031      both
+Sol Ring                              +2.36+-0.21         +2.07+-0.21        +0.0191+-0.0033      both
+Component Pouch                       +1.50+-0.16         +1.52+-0.18        +0.0183+-0.0030      both
+Ancient Copper Dragon                 +1.32+-0.13         +1.17+-0.13        +0.0181+-0.0026      both
+Mirkwood Bats                         +2.09+-0.15         +1.63+-0.15        +0.0179+-0.0027      both
+Anointed Procession                   +1.25+-0.12         +1.01+-0.13        +0.0177+-0.0026      both
+Impact Tremors                        +2.56+-0.15         +2.05+-0.15        +0.0176+-0.0027      both
+Nadier's Nightblade                   +1.29+-0.11         +1.21+-0.13        +0.0162+-0.0025      both
+Attempted Murder                      +1.15+-0.12         +1.19+-0.14        +0.0162+-0.0027      both
+Reckless Fireweaver                   +2.13+-0.14         +1.61+-0.13        +0.0151+-0.0025      both
+Adeline, Resplendent Cathar           +1.77+-0.16         +1.65+-0.17        +0.0145+-0.0029      both
+Marionette Apprentice                 +1.95+-0.14         +1.59+-0.14        +0.0145+-0.0026      both
+Goldspan Dragon                       +1.43+-0.14         +1.31+-0.15        +0.0137+-0.0026      both
+Myrkul's Edict                        +1.17+-0.14         +1.29+-0.16        +0.0135+-0.0028      both
+Delina, Wild Mage                     +1.22+-0.14         +0.96+-0.14        +0.0117+-0.0025      both
+Deadly Dispute                        +0.85+-0.13         +0.74+-0.14        +0.0117+-0.0029      both
+Big Score                             +1.08+-0.12         +1.00+-0.13        +0.0116+-0.0026      both
+Hoarding Ogre                         +1.19+-0.15         +1.03+-0.16        +0.0109+-0.0027      both
+Luck Bobblehead                       +0.88+-0.14         +0.77+-0.16        +0.0107+-0.0027      both
+Lightning Greaves                     +1.18+-0.14         +1.02+-0.25        +0.0107+-0.0027      both
+Ingenious Artillerist                 +1.58+-0.13         +1.20+-0.13        +0.0105+-0.0025      both
+Treasure Chest                        +0.75+-0.11         +0.72+-0.12        +0.0099+-0.0026      both
+Reckless Endeavor                     +0.51+-0.10         +0.76+-0.12        +0.0090+-0.0025      both
+Securitron Squadron                   +0.63+-0.11         +0.72+-0.13        +0.0086+-0.0024      both
+Iron Mastiff                          +1.00+-0.11         +0.84+-0.12        +0.0085+-0.0024      both
+Maddening Hex                         +1.15+-0.10         +0.98+-0.11        +0.0082+-0.0021      both
+Talisman of Conviction                +0.86+-0.16         +0.74+-0.18        +0.0082+-0.0030      both
+Six-Sided Die                         +0.64+-0.10         +0.65+-0.13        +0.0072+-0.0024      both
+Arcane Signet                         +0.68+-0.16         +0.68+-0.19        +0.0070+-0.0030      both
+Talisman of Indulgence                +0.88+-0.16         +0.70+-0.19        +0.0065+-0.0030      both
+Talisman of Hierarchy                 +0.72+-0.17         +0.63+-0.18        +0.0052+-0.0030      both
+Jan Jansen, Chaos Crafter             +0.60+-0.09         +0.51+-0.11        +0.0046+-0.0023      both
+Black Market Connections              +0.86+-0.12         +0.57+-0.13        +0.0044+-0.0023      both
+Dispatch                              +0.30+-0.11         +0.39+-0.13        +0.0044+-0.0025      both
+Xorn                                  +0.33+-0.10         +0.28+-0.12        +0.0043+-0.0024      both
+Brazen Dwarf                          +0.41+-0.11         +0.25+-0.13        +0.0022+-0.0024       dmg
+Night Shift of the Living Dead        +0.16+-0.10         +0.10+-0.11        +0.0018+-0.0022        --
 
 ====================================================================================
 PARTLY MODELLED — a HIGH score is evidence; a LOW score is NOT.
 Every gap below UNDERSTATES, so these rows are floors. NEVER CUT ON ONE.
 ====================================================================================
 card                                    damage T10          damage T20             win rate    signal
-Ruinous Ultimatum                     +1.18+-0.12         +2.04+-0.18        +0.0318+-0.0030      both
+Ruinous Ultimatum                     +1.20+-0.12         +1.86+-0.17        +0.0297+-0.0029      both
       A one-sided wipe of nonland permanents (`resolve_own_wipe`, spare_own; scope
       'nonland'): the pod's creatures and its other permanents (§0z344).
-Vexing Puzzlebox                      +2.44+-0.20         +2.47+-0.20        +0.0253+-0.0032      both
+Vexing Puzzlebox                      +2.38+-0.19         +2.22+-0.20        +0.0231+-0.0032      both
       MODELLED: a mana rock that rolls a d20 whenever it is tapped (at your end
       step if no payment tapped it), its charge counters, and the 100-counter
       search. ASSUMED: several dice put counters equal to the kept results' total
       -- no ruling covers it.
-Comet, Stellar Pup                    +1.72+-0.16         +1.87+-0.18        +0.0222+-0.0030      both
+Comet, Stellar Pup                    +1.76+-0.16         +1.84+-0.18        +0.0221+-0.0030      both
       MODELLED: a 0 each turn (main phase 1, or main 2 the turn it is cast), every
       row, a 6's two more, loyalty to 0. NOT: the pod attacking or burning him --
       a ceiling.
-Chaos Dragon                          +2.20+-0.16         +2.11+-0.18        +0.0193+-0.0030      both
+Chaos Dragon                          +2.04+-0.16         +1.88+-0.18        +0.0195+-0.0030      both
       MODELLED: a 4/4 flying haste attacker, your d20 each combat. NOT: the
       opponents' rolls and the players it then cannot attack -- a ceiling.
-Weftstalker Ardent                    +2.29+-0.17         +1.60+-0.48        +0.0163+-0.0029      both
+Weftstalker Ardent                    +2.11+-0.16         +1.57+-0.16        +0.0157+-0.0027      both
       MODELLED: 1 damage to each opponent as another creature or artifact of yours
       enters, and warp {R}, the early one-turn cast (§0z393).
-Celebr-8000                           +1.18+-0.12         +1.25+-0.14        +0.0151+-0.0025      both
+Celebr-8000                           +1.09+-0.11         +1.10+-0.14        +0.0139+-0.0024      both
       MODELLED: two d6 at each combat; +1/+1, vigilance, lifelink, flying and
       indestructible until end of turn, menace and double strike (§0z389).
       ASSUMED: first-strike damage and the regular are one step.
-The Deck of Many Things               +0.79+-0.10         +0.96+-0.13        +0.0149+-0.0025      both
+Mondrak, Glory Dominus                +1.04+-0.13         +0.82+-0.14        +0.0135+-0.0028      both
+      MODELLED: the token doubling (Delina copies it too: the cap guards the
+      simulator, `token_cap`). NOT: its indestructible counter.
+The Deck of Many Things               +0.76+-0.10         +0.81+-0.13        +0.0130+-0.0024      both
       MODELLED: {2}, {T} with two cards or fewer in hand (`deck_max_hand`), the
       hand subtracted (a modifier, 706.2), every row. NOT: the pod's creature at
       20, nor its loss clause -- yours only.
-Mondrak, Glory Dominus                +1.07+-0.14         +0.89+-0.21        +0.0142+-0.0029      both
-      MODELLED: the token doubling (Delina copies it too: the cap guards the
-      simulator, `token_cap`). NOT: its indestructible counter.
-Professional Face-Breaker             +1.21+-0.13         +1.29+-0.16        +0.0131+-0.0026      both
+Contraband Livestock                  +0.83+-0.13         +0.89+-0.16        +0.0123+-0.0030      both
+      MODELLED: the exile, the roll and the Ox, Boar or Goat its controller gets
+      for it (§0z347).
+Danse Macabre                         +0.87+-0.11         +0.95+-0.14        +0.0117+-0.0026      both
+      MODELLED: your smallest nontoken creature and each opponent's sacrificed,
+      the roll, and the dearest of them back on your side, theirs too (§0z389).
+      NOT: what a stolen card's text does beyond its size and keywords -- a floor.
+Professional Face-Breaker             +1.15+-0.13         +1.04+-0.14        +0.0111+-0.0026      both
       MODELLED: menace body, a Treasure for each player your creatures damage, and
       'sacrifice a Treasure: exile the top card, play it this turn' with the
       Treasures past `facebreaker_keep` (4) (§0z389). NOT: one dug for a card the
       turn needs. A floor.
-Contraband Livestock                  +0.88+-0.13         +1.00+-0.16        +0.0109+-0.0029      both
-      MODELLED: the exile, the roll and the Ox, Boar or Goat its controller gets
-      for it (§0z347).
-Chaos Warp                            +0.53+-0.11         +0.81+-0.14        +0.0107+-0.0025      both
+Chaos Channeler                       +0.83+-0.10         +0.77+-0.12        +0.0102+-0.0024      both
+      MODELLED: the roll on attack and the cards exiled, a land among them too,
+      playable this turn (the Saga engine's `playable`). NOT: holding a land drop
+      back for them. A floor.
+Clown Car                             +1.05+-0.12         +0.97+-0.14        +0.0099+-0.0026      both
+      MODELLED: X d6 for every land and rock left (`x_min` 2), a Clown Robot per
+      odd, a counter per even, crewed by 2 (§0z393).
+Idol of Oblivion                      +0.67+-0.11         +0.63+-0.13        +0.0095+-0.0026      both
+      MODELLED: {T}: a card when you made a token this turn. NOT: the {8} 10/10.
+Berserker's Frenzy                    +0.76+-0.10         +0.66+-0.12        +0.0094+-0.0025      both
+      MODELLED: cast before combat for its roll (two d20, the lower ignored: one
+      result). NOT: the blocks it dictates.
+Chaos Warp                            +0.39+-0.10         +0.56+-0.13        +0.0085+-0.0027      both
       MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
       its text can hit (`opponents.ANSWERS`, derived from the removal census), for
       good: first a card of a combo that is most of the way there, else its
@@ -118,20 +134,11 @@ Chaos Warp                            +0.53+-0.11         +0.81+-0.14        +0.
       (measured, §0z371). What its text gives the victim, a land, a token or life,
       it gets (§0z241, §0z382). The permanent the revealed card may put onto the
       battlefield is NOT charged: a ceiling.
-Danse Macabre                         +0.92+-0.11         +0.97+-0.13        +0.0103+-0.0027      both
-      MODELLED: your smallest nontoken creature and each opponent's sacrificed,
-      the roll, and the dearest of them back on your side, theirs too (§0z389).
-      NOT: what a stolen card's text does beyond its size and keywords -- a floor.
-Chaos Channeler                       +0.85+-0.11         +0.88+-0.13        +0.0101+-0.0024      both
-      MODELLED: the roll on attack and the cards exiled, a land among them too,
-      playable this turn (the Saga engine's `playable`). NOT: holding a land drop
-      back for them. A floor.
-Idol of Oblivion                      +0.54+-0.11         +0.52+-0.13        +0.0085+-0.0026      both
-      MODELLED: {T}: a card when you made a token this turn. NOT: the {8} 10/10.
-Clown Car                             +1.01+-0.12         +0.92+-0.14        +0.0079+-0.0027      both
-      MODELLED: X d6 for every land and rock left (`x_min` 2), a Clown Robot per
-      odd, a counter per even, crewed by 2 (§0z393).
-Swords to Plowshares                  +0.60+-0.12         +1.05+-0.16        +0.0067+-0.0028      both
+Revivify                              +0.62+-0.10         +0.59+-0.12        +0.0074+-0.0024      both
+      MODELLED: cast in your main phase when a creature of yours died this turn;
+      the roll plus that count; hand or battlefield. NOT: after the pod's wrath on
+      its own turn (no instant window).
+Swords to Plowshares                  +0.64+-0.12         +0.99+-0.16        +0.0072+-0.0028      both
       MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
       its text can hit (`opponents.ANSWERS`, derived from the removal census), for
       good: first a card of a combo that is most of the way there, else its
@@ -139,38 +146,31 @@ Swords to Plowshares                  +0.60+-0.12         +1.05+-0.16        +0.
       instant answers a combo as it goes off. A plain body is never worth the card
       (measured, §0z371). What its text gives the victim, a land, a token or life,
       it gets (§0z241, §0z382).
-Revivify                              +0.64+-0.11         +0.70+-0.14        +0.0059+-0.0024      both
-      MODELLED: cast in your main phase when a creature of yours died this turn;
-      the roll plus that count; hand or battlefield. NOT: after the pod's wrath on
-      its own turn (no instant window).
-Lightfoot Rogue                       +0.87+-0.12         +0.58+-0.40        +0.0057+-0.0025      both
+Lightfoot Rogue                       +0.84+-0.12         +0.74+-0.13        +0.0071+-0.0024      both
       MODELLED: the body, its attack roll and what each result grants (§0z389).
       ASSUMED: the pod's blocks read it (706.2: the roll comes before them).
-Barbarian Class                       +0.40+-0.14         +0.35+-0.16        +0.0055+-0.0029      both
+Barbarian Class                       +0.37+-0.13         +0.32+-0.15        +0.0055+-0.0028      both
       MODELLED: the extra die and the lowest ignored (706.6), level 2's +2/+0 and
       menace on the best creature at each roll, level 3's haste. ASSUMED: the
       levels are bought from main phase 2's spare mana, never before a spell.
-Wyll's Reversal                       +0.75+-0.11         +0.60+-0.26        +0.0053+-0.0024      both
+Path to Exile                         +0.25+-0.13         +0.41+-0.16        +0.0044+-0.0029      both
+      MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
+      its text can hit (`opponents.ANSWERS`, derived from the removal census), for
+      good: first a card of a combo that is most of the way there, else its
+      engine, permanent or creature; it is held until such a card is out, and an
+      instant answers a combo as it goes off. A plain body is never worth the card
+      (measured, §0z371). What its text gives the victim, a land, a token or life,
+      it gets (§0z241, §0z382).
+Wand of Wonder                        +0.37+-0.08         +0.33+-0.10        +0.0043+-0.0021      both
+      MODELLED: {4}, {T}: the d20. NOT: the opponents' instants and sorceries it
+      casts -- a floor.
+Wyll's Reversal                       +0.50+-0.10         +0.40+-0.11        +0.0039+-0.0023      both
       MODELLED: held in hand, never cast -- a dead card that takes a hand slot,
       can be discarded by cleanup, and counts for The Deck of Many Things' cards-
       in-hand modifier. NOT: its effect, whose targets are the pod's spells and
       abilities, which are not objects here. Its row is a held card against a cast
       blank (§0z66), not the card's value.
-Berserker's Frenzy                    +0.77+-0.10         +0.76+-0.12        +0.0051+-0.0025      both
-      MODELLED: cast before combat for its roll (two d20, the lower ignored: one
-      result). NOT: the blocks it dictates.
-Wand of Wonder                        +0.42+-0.09         +0.23+-0.41        +0.0045+-0.0022       win
-      MODELLED: {4}, {T}: the d20. NOT: the opponents' instants and sorceries it
-      casts -- a floor.
-Path to Exile                         +0.26+-0.14         +0.50+-0.17        +0.0034+-0.0030      both
-      MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
-      its text can hit (`opponents.ANSWERS`, derived from the removal census), for
-      good: first a card of a combo that is most of the way there, else its
-      engine, permanent or creature; it is held until such a card is out, and an
-      instant answers a combo as it goes off. A plain body is never worth the card
-      (measured, §0z371). What its text gives the victim, a land, a token or life,
-      it gets (§0z241, §0z382).
-Teferi's Protection                   +0.39+-0.09         +0.39+-0.11        +0.0021+-0.0020      both
+Teferi's Protection                   +0.34+-0.08         +0.27+-0.10        +0.0029+-0.0019      both
       MODELLED (§0z262): its whole round -- your life cannot change (the pod's
       kills by drain or combat, its attacks and chip damage), and your permanents
       are phased out of its removal and wraths -- on the owner's policy: cast at a
