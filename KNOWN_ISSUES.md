@@ -32783,7 +32783,8 @@ checks no Card was written on.
 
 **A candidate this turned up: Nissa, Who Shakes the World in azusa**, her land now lasting. N = 3,000,
 seeds 7000000.., T10 / T20: for Seer's Sundial **+0.0197 +-0.0071 / +0.0273 +-0.0082**, for Sylvan
-Awakening +0.0113 / +0.0147, for Tireless Tracker +0.0200 / +0.0133, all significant. Not staged.
+Awakening +0.0113 / +0.0147, for Tireless Tracker +0.0200 / +0.0133, all significant. For Seer's Sundial on 5,000
+fresh games (seeds 8000000..): **+0.0248 +-0.0060 / +0.0180 +-0.0059**. Not staged.
 
 Shilgengar, dathonlist and house are identical over 2,000 whole games each. **The five decks' tables
 are of the old pilot and read SUSPECT** until the rebuild, which the owner has put off (QUEUE item

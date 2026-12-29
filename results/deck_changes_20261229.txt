@@ -117,3 +117,6 @@ azusa +Nissa, Who Shakes the World N=3000 seeds 7000000.. 319s today [0.348     
 -Seer's Sundial         T10 +0.0197 +-0.0071 T20 +0.0273 +-0.0082
 -Sylvan Awakening       T10 +0.0113 +-0.0067 T20 +0.0147 +-0.0072
 -Tireless Tracker       T10 +0.0200 +-0.0079 T20 +0.0133 +-0.0080
+confirmed on fresh seeds:
+azusa +Nissa, Who Shakes the World N=5000 seeds 8000000.. 324s today [0.3444 0.593 ]
+-Seer's Sundial         T10 +0.0248 +-0.0060 T20 +0.0180 +-0.0059
