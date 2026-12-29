@@ -68,8 +68,11 @@ at once).
 The plan's limits: no number of sessions is documented for Pro; all of them
 draw on one 5-hour and one weekly allowance, and the machine itself is not
 charged. A leg spends little, since it waits, and it needs no large model: pass
-`model` "sonnet". Launch the longest legs first; if a launch is refused, start
-the rest as legs finish.
+`model` "sonnet". Launch the longest legs first. **Nine legs run at
+once; the tenth is refused** (§0z397): create_session says so in a note above an
+ordinary-looking result. Archive that session and create the leg again when
+another has finished. **Do not run it on the coordinator and end your turn**: the
+container sleeps between turns and the run dies without a word.
 
 `mcp__Claude_Code_Remote__create_session`, once per leg, with
 `source_url` the repo, `source_revision` the branch, `outcome_branch` the

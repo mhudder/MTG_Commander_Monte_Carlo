@@ -449,6 +449,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z394](#0z394) | DONE | **The eight tables rebuilt at `229453e`** after the scan, the sixteen swaps, the retuning and the keywords: every baseline up (dathonlist 0.47 -> 0.62), no sign flip; azusa's leg took 5 h 35 min |
 | [0z395](#0z395) | MEASURED / OPEN | **The wide card search, 600 cards a deck**: leads worth +0.007 to +0.025 on fresh games, Essence Warden best in three decks. Five leaders were misread in their own favour; nothing is swapped |
 | [0z396](#0z396) | DONE | **The pod's cards pay what they cost and ask what they ask**: 1,433 of 7,590 rows changed, seven cards in ten that fired every turn no longer do. The pod is weaker: mean win rate 0.56 -> 0.61, not re-fitted |
+| [0z397](#0z397) | OPEN | **The eight tables rebuilt at `68aa23a`** on the pod that pays its own costs (§0z396): every baseline up 3 to 7 points, no sign flip in the seven that are in; azusa's last part is still running |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -32628,3 +32629,35 @@ output of 700 azusa games and 250 of each other deck, the fix alone against `253
 her long games is the payment solver and the board walks around it, not touched.
 
 `tests/test_pod_prices.py`, fourteen cases and fifteen mutations.
+
+<a id="0z397"></a>
+
+## 0z397. OPEN -- the eight tables rebuilt at `68aa23a`
+
+2026-12-29. Called by the owner with §0z396, which is all that rode along. N = 15,000 at T10 and
+T20, every leg on Python 3.13.18 and numpy 2.5.3. Azusa in three parts, two of them in.
+
+| deck | T20 before | T20 now | T10 before | T10 now | rows beyond the wider bar | sign flips |
+|---|---|---|---|---|---|---|
+| dathonlist | 0.6191 | 0.6547 | 0.3437 | 0.3649 | 11 of 62 | 0 |
+| lorehold | 0.5996 | 0.6496 | 0.3637 | 0.3841 | 9 of 65 | 0 |
+| shilgengar | 0.5573 | 0.5961 | 0.1491 | 0.1563 | 24 of 64 | 0 |
+| tivit | 0.6905 | 0.7232 | 0.5361 | 0.5559 | 18 of 64 | 0 |
+| rendmaw | 0.3651 | 0.4375 | 0.1147 | 0.1351 | 8 of 64 | 0 |
+| house | 0.4920 | 0.5531 | 0.2975 | 0.3240 | 6 of 62 | 0 |
+| karlov | 0.6133 | 0.6500 | 0.3867 | 0.4029 | 9 of 64 | 0 |
+
+**Most of what moved went down a little**, in the decks that win most: tivit's mean row 0.0117 ->
+0.0100, shilgengar's 0.0122 -> 0.0101. A weaker pod leaves a card less to add (§0z195). Not traced
+row by row.
+
+- **Below its bar, and the only such row**: shilgengar's Viscera Seer, -0.0036 +-0.0020.
+- **No longer a cut by its row**: lorehold's Enlightened Tutor, -0.0027 (`--`) -> +0.0047 +-0.0036.
+- **Now inside their bars on win rate**: tivit's Grudge Keeper and Magister of Worth; shilgengar's
+  Black Market Connections, Priest of Fell Rites, Midnight Reaper and Voldaren Bloodcaster; karlov's
+  Well of Lost Dreams, Dawn of Hope, Umezawa's Jitte and Phyrexian Reclamation; lorehold's Storm-Kiln
+  Artist and Goliath Daydreamer; house's Night Shift of the Living Dead; five of rendmaw's, Idol of
+  Oblivion and Overwhelming Stampede among them. Unmeasured, not bad.
+
+**Nine legs run at once; the tenth is refused.** Karlov's, run on the coordinator instead, died when
+its container slept between turns, and was launched again.
