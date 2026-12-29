@@ -359,7 +359,7 @@ def run_cases():
         (("death", "drain", 1), ("odies", "drain", "creature", 1)),
         (("ycast", "draw", "kin:elf$1", 1),),
         (),
-        (("turn", "draw", 1),)])
+        ()])                       # until §0z396 a card a turn
     return set(FAIL)
 
 

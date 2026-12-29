@@ -5,11 +5,11 @@ deck (`pod_decks`): cast for their cost, kept on the battlefield, doing what
 their text does for it, and gone when something destroys them. Its mana rocks
 are the same objects: one that leaves takes its mana along.
 
-THE JUDGEMENTS, said out loud. A repeating trigger ("whenever ...") goes off
-once on each of its controller's turns, never more, so an engine is worth its
-upkeep-trigger twin; a planeswalker is a card a turn; nothing of the pod's
-that reads as "other" does anything for it. NOT MODELLED: your creatures
-attacking the pod's planeswalkers without their text, and an
+THE JUDGEMENTS, said out loud. A permanent does what its text was read to say
+when its text says it (`pod_decks`, `pod_events`): one with a trigger nobody
+read does nothing (§0z396; until then it went off once a turn, whatever it
+asked). A planeswalker whose abilities are unread is a card a turn. NOT
+MODELLED: your creatures attacking those, and an
 Equipment's or Aura's bonus while its creature blocks: it is read on its
 controller's own attacks, a floor on the pod.
 
@@ -63,30 +63,10 @@ def upkeep(g, i) -> None:
     o = g.opponents[i]
     if not o.alive:
         return
-    drain = made = drawn = 0
     PD.upkeep(g, i)
-    for p in list(o.perms):
-        if PD.has_text(g, p):       # its own text did it, above
-            continue
-        if p.role in ("draw", "walker"):
-            drawn += 1
-        elif p.role == "treasure":
-            made += p.a
-        elif p.role == "drain":
-            drain += p.a
-        elif p.role == "tokens":
-            _token(g, o, p)
+    drawn = sum(p.role == "walker" and not PD.has_text(g, p) for p in o.perms)
     if drawn:
         PD.draw(g, o, drawn)
-    if made:
-        o.treasures += made
-        o.mana_left += made
-        g.m["pod_perm_treasures"] += made
-        hook = getattr(g, "pod_tokens_enter", None)
-        if hook is not None:
-            hook("Treasure", made)
-    if drain:
-        _drain(g, o, drain)
 
 
 def _drain(g, o, n) -> None:
@@ -105,14 +85,6 @@ def _drain(g, o, n) -> None:
     if losses:
         OPP._check_eliminations(g)
         OPP.lost_life(g, losses)
-
-
-def _token(g, o, p) -> None:
-    """A creature token of the size its maker prints, beside its cards."""
-    if p.b <= 0:
-        return
-    g.m["pod_perm_tokens"] += 1
-    OPP.pod_token(g, o, "Token", p.a, p.b, n=SX.tokens(o, 1))  # §0z347
 
 
 def body_shift(g, o, extra=None) -> tuple:

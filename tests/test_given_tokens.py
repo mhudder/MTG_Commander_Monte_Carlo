@@ -243,7 +243,7 @@ def run_cases():
           ((2, False, 1, [2, 0, 0]), (5, True, 1, [2, 1, 0])))
 
     g = game("tivit", "Kambal, Profiteering Mayor", seat=0)
-    PP._token(g, g.opponents[0], PP.PodPerm(("E", 5, "tokens", 4, 4, False)))
+    OPP.pod_token(g, g.opponents[0], "Token", 4, 4)
     check("M Kambal copies the pod's 4/4",
           [(g.power_of(p), g.toughness_of(p), p.tapped)
            for p in g.board if p.is_token], [(4, 4, True)])

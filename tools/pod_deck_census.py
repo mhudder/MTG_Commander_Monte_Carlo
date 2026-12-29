@@ -34,9 +34,8 @@ data:
 
 THE EFFECTS are (when, what, n...), read a line at a time by `effects_of`.
 `when`: "etb" as it enters, "attack", "hit" (combat damage to a player),
-"dies" (itself), "turn" (a
-repeating trigger or a {T} ability: once on each of its controller's turns,
-§0z344's judgement), "act" (an ability that costs mana) and "walker" (one that
+"dies" (itself), "turn" (its upkeep, or a {T} ability: once on each of its
+controller's turns, §0z344's judgement), "end" (its end step), "act" (an ability that costs mana) and "walker" (one that
 costs loyalty): their cost is the first number after `what`; "sac" (it
 sacrifices itself, the mana first), "cast" (a spell resolving). `what`: draw,
 treasure, token (n, power, toughness, flies), drain (each opponent),
@@ -58,12 +57,19 @@ has the grammar, "" is all of them). You, an opponent, any player casts:
 "ycast", "ocast", "acast"; draws "ydraw", "odraw"; discards "ydiscard",
 "odiscard"; a creature entering "enters", "oenters"; one dying "death" (its
 controller's, itself with them), "ydies" (another of its), "odies"; "olose" (an
-opponent loses life); "gain" (it gains life), "landfall", "attacks" (each of
-its attackers), "swing" (once an attack), "worn" (what it is attached to hits
+opponent loses life); "gain" (it gains life), "landfall", "play" (a land it
+plays), "attacks" (each of its attackers), "hits" (each that deals combat
+damage to a player), "swing" (once an attack), "asac" and "ysac" (a sacrifice,
+anyone's or its), "ycount" (counters put on its creature), "yleave" (a creature
+leaves its graveyard), "worn" (what it is attached to hits
 a player). Those an opponent sets off end with the generic mana that player
 may pay to stop it, or 0. `what` can then be "hurt" too: that player loses
-life; and a number can be -3, "that much". One whose filter names a word the
-grammar does not know stays "turn", once a turn.
+life; and a number can be -3, "that much". One whose event or filter names a
+word the grammar does not know does nothing (until §0z396, once a turn).
+
+PRICES AND CONDITIONS (§0z396) are `tools.pod_deck_prices`'s: ("cost", ...)
+to cast it, and (when, "if", conditions, effects). A few cards no rule fits
+are rows of `tools.pod_deck_fixes`, read last.
 
 STATIC ABILITIES (§0z360) are ("static", what, ...), listed by
 `pod_deck_statics.statics_of`. A {T} ability with a cost besides mana (a
@@ -99,7 +105,9 @@ from tools import pod_deck_statics as G
 from tools import pod_deck_combats as CB
 from tools import pod_deck_razing as RZ
 from tools import pod_deck_poison as PO
+from tools import pod_deck_fixes as FX
 from tools import pod_deck_gifts as GF
+from tools import pod_deck_prices as P
 from tools import pod_deck_tricks as T
 from tools.pod_body_census import EDHREC, REMINDER, _get, by_name
 from tools.pod_body_census import SNAPSHOT as COMMANDERS
@@ -262,7 +270,9 @@ def answer_of(text):
                               and RZ.lands_too(s) for s in segs):
             types += "L"
         theirs = "your opponents control" in clause or "don't control" in clause
-        return ("theirs" if theirs else "all", fate, types, 99, most, 0, over)
+        limit = P.limit_of(segs[0]) if len(segs) == 1 else ""
+        return ("theirs" if theirs else "all", fate, types, 99, most, 0,
+                over) + ((limit,) if limit else ())
     if "target" not in clause:
         return ("edict", "dies", "C", 1, 99, 0, 0) if "sacrifices" in clause \
             else None
@@ -279,13 +289,21 @@ def answer_of(text):
     pre = clause[:clause.find("target ")]
     n = 3 if "three" in pre else 2 if "two" in pre else 1
     m = re.search(r"mana value (\d+) or greater", seg)
-    return ("one", fate, types, n, most, int(m.group(1)) if m else 0, over)
+    limit = P.limit_of(re.split(r"\. |, (?!non)", seg)[0])
+    return ("one", fate, types, n, most, int(m.group(1)) if m else 0,
+            over) + ((limit,) if limit else ())
 
 
 # (what, pattern, reader of the match) -- every one that a clause matches.
 def _token(m):
     return (num(m.group(1)), int(m.group(2)), int(m.group(3)),
             "flying" in m.group(0)) + _kin(m.group(0))
+
+
+def _most(m) -> tuple:
+    """The mana value the card may have, one more field (Sun Titan)."""
+    k = re.search(r"mana value (\d+) or less", m.group(0))
+    return (int(k[1]),) if k else ()
 
 
 def _kin(text) -> tuple:
@@ -308,7 +326,8 @@ EFFECTS = (
              rf"hand", lambda m: (num(m.group(1)),)),
     ("draw", r"draws? cards equal to", lambda m: (FOR_EACH,)),
     ("draw", r"one pile into your hand", lambda m: (3,)),
-    ("wheel", r"each player (?:discards their hand|shuffles their hand)[^.\n]*"
+    ("wheel", r"each player (?:discards their hand|shuffles their hand|"
+              r"discards all the cards in their hand)[^.\n]*"
               r"draws?", lambda m: (7,)),
     ("draw", r"(?:exile|look at) the top (?:card|two cards|three cards)[^.\n]*"
              r"[\s\S]{0,80}you may (?:play|cast)", lambda m: (1,)),
@@ -334,7 +353,7 @@ EFFECTS = (
                 rf" discards {NUM} card", lambda m: (num(m.group(1)),)),
     ("recur", r"(?:return|put)[^.\n]*(?:creature|permanent) card[^.\n]*from "
               r"(?:your|a) graveyard (?:to|onto) the battlefield",
-     lambda m: (1,)),
+     lambda m: (1,) + _most(m)),
     ("recur", r"return enchanted creature card to the battlefield under your",
      lambda m: (1,)),                            # Animate Dead
     ("recur", r"return[^.\n]*card[^.\n]*from your graveyard to your hand",
@@ -345,8 +364,7 @@ ENTERS = re.compile(rf"^when(?:ever)? {SELF}(?: or [^,]*?)? enters|"
                     r"^when you cast this spell(?!, if)")
 ATTACKS = re.compile(rf"^when(?:ever)? (?:{SELF}(?: enters or)?|equipped "
                      rf"creature) attacks")
-HITS = re.compile(rf"^when(?:ever)? (?:{SELF}|a creature you control|one or "
-                  rf"more creatures you control|equipped creature|enchanted "
+HITS = re.compile(rf"^when(?:ever)? (?:{SELF}|equipped creature|enchanted "
                   rf"creature)[^,]*deals? (?:combat )?damage to (?:a player|an "
                   rf"opponent|one or)")
 DIES = re.compile(rf"^when(?:ever)? {SELF}(?: (?:enters )?or [^,]*?)? dies|"
@@ -355,13 +373,14 @@ DEATHS = re.compile(rf"^whenever (?:{SELF} or )?(?:another|a|one or more other|"
                     rf"one or more)(?: nontoken)? creatures?(?: you control)? "
                     rf"dies?")
 WORN = re.compile(r"^when(?:ever)? (?:equipped|enchanted) creature dies")
-REPEATS = re.compile(r"^(?:whenever|at the beginning of)")
+TRIGGER = re.compile(r"^(?:when|whenever|at)\b[^,]*,")
+REPEATS = re.compile(r"^at the beginning of (?!combat on each opponent)")
 TAPS = re.compile(r"^(?:\{[^}]+\},? ?)*\{t\}[^:]*:")
 MANA = re.compile(r"^((?:\{(?:\d+|[wubrgcx/p2]+)\})+)[^:\n]*:")
 LOYALTY = re.compile(r"^(?:\+\d+|0|[\u2212-]\d+|\u2212x): ")
 
 
-BASIC_FETCH = re.compile(r"search your library for (?:a|up to two)[^.\n]*"
+BASIC_FETCH = re.compile(r"search your library for (a|up to two)[^.\n]*"
                          r"(?:plains|island|swamp|mountain|forest)[^.\n]*card"
                          r"[^.\n]*onto the battlefield")
 
@@ -376,35 +395,30 @@ ONCE = re.compile(r"triggers only once each turn|only once each turn|"
                   r"been chosen this turn")
 RESOLVED = re.compile(r" if this is the (?:first|second|third) time.*$")
 PAY = re.compile(r"^ (?:if [^,]*, )?you may pay \{(\d+|[wubrgc])\}\. if you do,")
-# A price its controller pays, which nothing here charges, or a condition on
-# the draw. An "if" right after the trigger is another: Guardian Project's
-# always holds in a singleton deck.
-PRICE = re.compile(
-    r"you may (?:pay|sacrifice|discard)|"
-    r"\bif (?!it doesn't have the same name|you do, discard)[^.]*\bdraw|"
-    r"draw a card if|"
-    r"^ if (?!.*same name)|that player's opponents")
 LOOT = re.compile(r"draw (an?|one|two|three|four) cards?(?:, then|\. if you do,"
                   r") discard (an?|one|two|three) cards?")
 
 
 def triggers_of(line):
-    """[(when, filter or None, the words after the condition)], or None."""
+    """[(when, filter or None, the words after the condition)], None: no
+    event of `heard_by`'s; []: one that is not read."""
     whens, rest = G.heard_by(line)
     if not whens:
         return None
-    rest = RESOLVED.sub("", re.sub(r'"[^"]*"', "", rest))   # what it grants
+    rest = RESOLVED.sub("", rest)
     limit = "@once" if ONCE.search(rest) else ""
     m = PAY.match(rest)
     if m:
         limit += "$" + (m[1] if m[1].isdigit() else "1")
         rest = " " + rest[m.end():]
-    if PRICE.search(rest):
-        return None
+    if "that player's opponents" in rest:
+        return []
     out = []
     for when, filt in whens:
+        if when == "death" and limit.startswith("@"):
+            when, filt = "ydies", "creature"             # Morbid Opportunist
         if when in TAXED and "unless" in rest and not tax_of(line):
-            return None                  # a way out that is not mana
+            return []                    # a way out that is not mana
         if filt is not None and "@" in filt and limit.startswith("@"):
             filt = filt.split("@")[0]            # once a turn covers "one or
         out.append((when, None if filt is None else filt + limit, rest))  # more"
@@ -498,7 +512,9 @@ def clause_effects(text, x=False, when=None, tapped=False) -> list:
             many = m.group(2) in ("them", "those cards") and m.group(1)
             out.append(("ramp", N[m.group(1)] if many else 1))
         elif BASIC_FETCH.search(text):
-            out.append(("ramp", 1))
+            two = BASIC_FETCH.search(text)[1] != "a" \
+                and not P.ONE_EACH.search(text)
+            out.append(("ramp", 2 if two else 1))        # Skyshroud Claim
         elif "battlefield" not in text or re.search(
                 r"for (?:a|an|up to one|x)\b[^.\n]*(?:creature|permanent|"
                 r"artifact|enchantment)", text):
@@ -512,6 +528,7 @@ def clause_effects(text, x=False, when=None, tapped=False) -> list:
         out.append(("loot", min(drawn, tossed)))
         if drawn > tossed:
             out.append(("draw", drawn - tossed))
+    out += P.effects(text, out)
     out += RZ.effects(text)
     out += PO.effects(text)
     out += [e for e in T.effects(text, when, tapped)
@@ -520,6 +537,10 @@ def clause_effects(text, x=False, when=None, tapped=False) -> list:
         out = [("grow", 1) if e[0] == "token" else e for e in out]    # Wick
     if any(e[0] == "copythis" for e in out):     # Scute Swarm: one or other
         out = [e for e in out if e[0] != "token"]
+    m = when in THAT and re.search(r"(?:they lose|deals) (\d+) (?:life|damage "
+                                   r"to them)", text)
+    if m:                                        # Sheoldred, the Apocalypse
+        out.append(("hurt", int(m[1])))
     if when in THAT:                             # "that player", not a target
         out = [("hurt",) + e[1:] if e[0] == "ping" and re.search(
             r"that player loses|damage to that player", text) else e
@@ -528,6 +549,8 @@ def clause_effects(text, x=False, when=None, tapped=False) -> list:
     if steal is not None:
         out.append(("steal",) + steal)
     if a is not None:
+        if a[4] == -1 and when not in (None, "cast"):
+            a = a[:4] + (FOR_EACH,) + a[5:]           # Scourge of Valkas
         if a[0] == "one" and re.search(r"any target|divided", text):
             out = [e for e in out if e[0] != "ping"]      # one or the other
         out.append(("answer",) + a)
@@ -536,6 +559,40 @@ def clause_effects(text, x=False, when=None, tapped=False) -> list:
         out = [min(out, key=lambda e: MODES.index(e[0])
                    if e[0] in MODES else 99)]
     return out
+
+
+def modes_of(text, x=False, when=None, tapped=False) -> list:
+    """`clause_effects`, and what they take of its own player's life; of a
+    "choose one" the whole mode its best effect is in."""
+    if "hasn't been chosen this turn" in text and "\u2022" in text:
+        read = [clause_effects(m.strip(), x, when, tapped)
+                for m in text.split("\u2022")[1:]]
+        return [("oneof", 1, tuple(r[0] for r in read if r))]
+    if not re.search(r"choose one \u2014|choose one\.", text) \
+            or "\u2022" not in text or "choose both" in text:
+        got = clause_effects(text, x, when, tapped)
+        # A Talisman's 1 damage is left out: it has a colourless ability too.
+        return got + (P.losses(text, x) if when is not None and (
+            got or not tapped and when != "cast") else [])
+    lead, *modes = text.split("\u2022")
+    read = [clause_effects(m.strip(), x, when, tapped)
+            + (P.losses(m, x) if when is not None else []) for m in modes]
+    read = [r for r in read if r]
+    if not read:
+        return []
+
+    hits = [e for es in read for e in es if e[:2] == ("answer", "one")]
+    if len(hits) > 1:                            # Abrade: whichever it needs
+        first = next((e for e in hits if "C" in e[3]), hits[0])
+        same = [e for e in hits if len(e) == 8 and e[6:] == (0, 0)]
+        if first in same:
+            types = "".join(k for k in "CAEPL"
+                            if any(k in e[3] for e in same))
+            return [first[:3] + (types,) + first[4:]]
+
+    def rank(es):
+        return min(MODES.index(e[0]) if e[0] in MODES else 99 for e in es)
+    return min(read, key=rank)
 
 
 def when_of(line):
@@ -574,9 +631,9 @@ def when_of(line):
         # A cost that is more than mana (a sacrifice, a discard) is not paid.
         rest = line[m.end(1):line.index(":")].strip(", ")
         return [("act", mana_of(m.group(1)))] if not rest else []
-    if REPEATS.match(line):
-        return [("turn", 0)]
-    return []
+    if REPEATS.match(line):                    # any other event is not read:
+        return [("end" if "end step" in line.split(",")[0] else "turn", 0)]
+    return []                                  # until §0z396 once a turn
 
 
 def mana_of(cost) -> int:
@@ -587,8 +644,10 @@ def mana_of(cost) -> int:
 def lines_of(face, name) -> list:
     text = REMINDER.sub("", face.get("oracle_text") or "")
     # The longest first: "Wernog, Rider's Chaplain" is not "~, Rider's ...".
-    for n in sorted({name, name.split(",")[0], name.split(" // ")[0]},
-                    key=len, reverse=True):
+    names = {name, name.split(",")[0], name.split(" // ")[0]}
+    if "Legendary" in (face.get("type_line") or ""):    # "When Loran enters"
+        names.add(re.split(r" of | the |,| // ", name)[0])
+    for n in sorted(names, key=len, reverse=True):
         text = text.replace(n, "~")
     out = []
     for l in text.lower().split("\n"):
@@ -597,7 +656,7 @@ def lines_of(face, name) -> list:
             out[-1] += " " + l                    # a mode of the line above
         elif l:
             # An ability word before a trigger: "Landfall \u2014 Whenever ..."
-            out.append(re.sub(r"^[\w' ]+ \u2014 (?=when|at )", "", l))
+            out.append(re.sub(r"^[\w'~ ]+ \u2014 (?=when|at )", "", l))
     return out
 
 
@@ -619,6 +678,10 @@ def effects_of(face, name) -> tuple:
         if razes:                                # annihilator, Strip Mine
             out += razes
             continue
+        aged = P.ages_of(line)
+        if aged:                                 # Mystic Remora
+            out += aged
+            continue
         worn = WORN_STEAL.match(line)
         if worn:                                 # Control Magic
             types = scope_types(worn.group(1))
@@ -628,7 +691,7 @@ def effects_of(face, name) -> tuple:
             out.append(("turn", "burden", 1))    # The One Ring
             continue
         if WORN.match(line):
-            out += [("worn",) + e for e in clause_effects(line)]
+            out += [("worn",) + e for e in modes_of(line, when="worn")]
             continue
         if T.AS_COPY.search(line):               # Phyrexian Metamorph
             out += [("etb",) + e for e in T.effects(line, "etb")
@@ -644,26 +707,41 @@ def effects_of(face, name) -> tuple:
         if own and ONE_SHOT.search(line):        # Promise of Bunrei (§0z364)
             out.append(("static", "once"))
         for when, filt, rest in own or ():
-            for e in clause_effects(rest, when=when):
-                if e[0] == "draw" and re.search(r"(?:that player|they) (?:may "
-                                                r")?draws?", rest):
-                    continue                 # the caster's cards, not ours
-                if when == "gain" and e[0] == "draw" and "that many" in rest:
-                    e = ("draw", 1)          # the least a gain can be
-                if when not in UNFILTERED:
-                    e = (e[0], filt) + e[1:]
-                if when in TAXED:
-                    e += (tax_of(line),)
-                out.append((when,) + e)
-        if own:
+            for conds, words in P.gate(rest):
+                got = []
+                for e in modes_of(words, when=when):
+                    if e[0] == "draw" and re.search(
+                            r"(?:that player|they) (?:may )?draws?", words):
+                        continue             # the caster's cards, not ours
+                    if when == "gain" and e[0] == "draw" \
+                            and "that many" in words:
+                        e = ("draw", 1)      # the least a gain can be
+                    got.append(e)
+                for e in P.guard(conds, got):
+                    if when not in UNFILTERED:
+                        e = (e[0], filt) + e[1:]
+                    if when in TAXED:
+                        e += (tax_of(line),)
+                    out.append((when,) + e)
+        if own is not None:
             continue
+        head = TRIGGER.match(line)
         for when, cost in when_of(line):
-            for e in clause_effects(line, when=when,
-                                    tapped=bool(TAPS.match(line))):
-                if when == "sac" and e[0] != "ramp":
-                    continue                 # one use, then gone: a floor
-                out.append((when,) + ((e[0], cost) + e[1:] if when in (
-                    "act", "walker", "sac") else e))
+            for conds, words in P.gate(line[head.end():]) if head \
+                    else P.gate(line):
+                got = modes_of(words, when=when,
+                               tapped=bool(TAPS.match(line)))
+                if len(got) > 1 and (when == "act" and all(
+                        e[0] != "mana" for e in got) or when == "walker"
+                        and any(e[0] == "lose" for e in got)):
+                    got = [("if", (), tuple(got))]     # one cost for them all
+                for e in P.guard(conds, got):
+                    if when == "sac" and e[0] != "ramp":
+                        continue             # one use, then gone: a floor
+                    out.append((when,) + ((e[0], cost) + e[1:] if when in (
+                        "act", "walker", "sac") else e))
+        if not head and re.search(r"(?:^|, )cascade(?:, cascade)*$", line):
+            out += [("etb",) + e for e in P.effects(line, [])]
     text = (face.get("oracle_text") or "")
     m = re.search(r"Equip \{(\d)\}", text)
     out += G.statics_of(lines_of(face, name), int(m[1]) if m else 0)
@@ -673,6 +751,7 @@ def effects_of(face, name) -> tuple:
                 if re.search(r"destroy|exile", line) for e in GF.read(line)]
     out += T.statics(lines_of(face, name),
                      "Creature" in (face.get("type_line") or ""))
+    out += P.cost_of(lines_of(face, name)) or ()
     return tuple(out)
 
 
@@ -681,7 +760,7 @@ OVERRUN = re.compile(r"creatures you control (?:get|gain)[^.\n]* until end of "
                      r"additional combat phase|take an extra turn")
 CHEAPER = re.compile(r"costs \{1\} less to cast for each|"
                      r"this spell costs \{x\} less to cast, where x is|"
-                     r"\bdelve\b|affinity for")
+                     r"^(?:[\w ,]*, )?delve\b|(?<!have )affinity for", re.M)
 SAVES = re.compile(r"(?:you control|target creature|permanents)[^.\n]*"
                    r"(?:gain|have)s?[^.\n]*(?:hexproof|indestructible|"
                    r"protection)|phases? out")
@@ -767,6 +846,47 @@ def makes_of(card, types, kind, data) -> int:
     return made or (ANY if "basic land" in m.group(1) else 0)
 
 
+GROWS = re.compile(r"^(?:this creature|~) enters with (\w+) \+1/\+1 counters? "
+                   r"on it(?P<each> for each)?")
+
+
+def entering(body, face, low, name) -> tuple:
+    """(the body with the counters it enters with (614.12), what an X creature
+    adds to its effects)."""
+    for line in lines_of(face, name):
+        m = GROWS.match(line)
+        if m is None:
+            continue
+        if m[1] == "x":
+            each = (face.get("mana_cost") or "").count("{X}")
+            return body, (("static", "xbody", each, 1),) if each else ()
+        if m[1] not in P.NUMS:
+            continue
+        n = FOR_EACH if m["each"] else P.NUMS[m[1]]
+        return (body[0], body[1] + n, body[2] + n) + body[3:], ()
+    return body, ()
+
+
+def spell_effects(whole, x) -> list:
+    """The effects of an instant or sorcery, its conditions with them."""
+    if "\u2022" in whole:
+        return modes_of(whole, x, "cast")
+    out = []
+    for line in whole.split("\n"):
+        if not STATED.search(line):
+            continue
+        for conds, words in P.gate(line):
+            if conds:
+                whole = whole.replace(line, "\n".join(
+                    w for c, w in P.gate(line) if not c))
+                out += P.guard(conds, modes_of(words, x, "cast"))
+    return modes_of(whole, x, "cast") + out
+
+
+STATED = re.compile(r"\bif you (?:control|have|gained|attacked)|\byou may "
+                    r"(?:pay|sacrifice|discard)\b[^.]*\. (?:if|when) you do")
+
+
 def row_of(card) -> tuple:
     f = PERM.front(card)
     line = f.get("type_line") or card.get("type_line") or ""
@@ -787,6 +907,11 @@ def row_of(card) -> tuple:
                       and "if you don't" not in low
                       and "you may pay" not in low)
         effects = []
+        m = re.search(r"you may pay (\d) life\. if you don't", low)
+        if m:                                    # a shock land; a fetch land
+            effects.append(("play", "lose", int(m[1]), False))
+        elif re.search(r"\{t\}, pay 1 life, sacrifice this land", low):
+            effects.append(("play", "lose", 1, True))
         for one in lines_of(f, name):
             effects += RZ.read(one)
             got = GF.channel(one)
@@ -805,13 +930,17 @@ def row_of(card) -> tuple:
             body = BODY.read(dict(card, card_faces=None, **{
                 k: g.get(k) for k in ("power", "toughness", "type_line",
                                       "oracle_text", "colors", "keywords")}))
+        body, grows = entering(body, f, low, name)
         kws, ward = BODY.more(card)
         one = dict(BODY.front(card), card_faces=None)
         if own_keyword(one, "hexproof") or own_keyword(one, "shroud"):
             kws += ("hexproof",)
         kws += guards(card) + PO.keywords(lines_of(one, name))
-        body = body[:6] + (body[6] + kws,) + body[7:] + (ward,)
-        effects = effects_of(BODY.front(card), name)
+        home = body[8] or bool(re.search(             # Purphoros, Swordtooth
+            r"isn't a creature|(?m:^)(?:this creature|~) can't attack (?:or block "
+            r")?unless", "\n".join(lines_of(one, name))))
+        body = body[:6] + (body[6] + kws, body[7], home, ward)
+        effects = effects_of(BODY.front(card), name) + grows
         pump = re.search(r"(?m)^[^\n]*creatures you control get \+(\d)/\+(\d)"
                          r"(?![^.\n]*until)", low)
         if pump and not re.match(r"when|at ", pump.group(0)) and not any(
@@ -822,34 +951,48 @@ def row_of(card) -> tuple:
     if set(types) & set("AEP"):
         perm = PERM.read(card)
         effects = effects_of(f, name)
-        if perm[2] == "anthem":                  # its size is its role's
+        lords = [e for e in effects if e[1] == "lord" and (e[2] or e[3])]
+        if perm[2] == "anthem" and lords:        # its size is its lords'
+            perm = perm[:3] + (0, 0) + perm[5:]          # Flowering, §0z396
+        elif perm[2] == "anthem":                # its size is its role's
             effects = tuple(e[:2] + (0, 0) + e[4:] if e[1] == "lord" else e
                             for e in effects
                             if e[1] != "lord" or e[4])
         if perm[2] == "spent":
-            one = clause_effects(" ".join(lines_of(f, name)))
+            one = modes_of(" ".join(lines_of(f, name)), when="cast")
             effects = tuple(("cast",) + e for e in one)
             if any(e[1] == "ramp" for e in effects):
                 mv += 2                      # Wayfarer's Bauble: and used
+        if perm[2] in ("draw", "treasure", "tokens", "drain") \
+                and not effects:
+            perm = perm[:2] + ("other", 0, 0) + perm[5:]
         return row("perm", perm, effects)
-    whole = "\n".join(lines_of(f, name))
-    theirs = "its controller" in low or "their controller" in low
-    free = tuple(T.statics(lines_of(f, name)))
+    lines = lines_of(f, name)
+    asked = P.cost_of(lines) or ()
+    whole = "\n".join(P.EAT_LAND.sub("", l) for l in lines
+                      if not P.COST.match(l))
+    theirs = "its controller" in low or "their controller" in low \
+        or re.search(r"that (?:creature|permanent)'s controller", low)
+    free = tuple(T.statics(lines)) + tuple(asked)
+    if any(p[0] == "life" and p[1] == "x" for e in asked for p in e[1]):
+        free += (("static", "x", "life"),)                 # Toxic Deluge
+    elif re.search(r"x is the number of creatures on the battlefield", low):
+        free += (("static", "x", "creatures"),)            # Chain Reaction
     ctr = classify_counter(text)
     if ctr:
         mine = () if theirs else tuple(
-            ("cast",) + e for e in clause_effects(whole)
+            ("cast",) + e for e in modes_of(whole, when="cast")
             if e[0] in ("draw", "untap", "proliferate", "loot", "treasure"))
         if "at the beginning of your next main phase, add" in low:
             mine += (("cast", "later", T.FOR_EACH),)       # Mana Drain
         return row("counter", ctr[0], mine + free + tuple(GF.read(whole)))
     x = "{X}" in (f.get("mana_cost") or "")
-    effects = tuple(("cast",) + e for e in clause_effects(whole, x))
+    effects = tuple(("cast",) + e for e in spell_effects(whole, x))
     effects += tuple(CB.read(f, name, True))
     lands = next((e[2] for e in effects if e[1] == "ramp"), 0)
     if lands:
         return row("ramp", lands,
-                   tuple(e for e in effects if e[1] != "ramp"))
+                   tuple(e for e in effects if e[1] != "ramp") + free)
     answer = next((e[2:] for e in effects if e[1] == "answer"), None)
     if answer:
         if answer[0] == "all" and answer[6]:       # Damn: cast overloaded
@@ -860,16 +1003,18 @@ def row_of(card) -> tuple:
             e for e in effects if e[1] != "answer" and not theirs) + free
             + tuple(GF.read(whole)))
     if any(e[1] == "steal" for e in effects):
-        return row("spell", None, effects)
+        return row("spell", None, effects + free)
     saves = T.saves(low) if "I" in types else None
     if saves and (SAVES.search(low) or saves[1] == ("redirect",)):
         pump = T.pump_of(whole)
+        if re.search(r"choose one \u2014", whole):      # Boros Charm: it saves,
+            effects, pump = (), None                    # and does nothing else
         return row("protect", saves, (tuple(
             e for e in effects if e[1] not in ("pump", "blink"))
             + ((("cast", "pump") + pump,) if pump else ()) + free))
     if OVERRUN.search(low) and not any(e[1] in ("tutor", "draw")
                                        for e in effects):
-        return row("finisher", None, effects)
+        return row("finisher", None, effects + free)
     return row("spell", None, effects + free)
 
 
@@ -893,7 +1038,7 @@ def cards_of(names) -> dict:
     found = scryfall(names)
     G.learn(found)
     for card in found:
-        r = row_of(card)
+        r = FX.apply(row_of(card), card)
         out[card["name"]] = out[r[0]] = r
     missing = [n for n in names if n not in out and n.split(" // ")[0]
                not in out]

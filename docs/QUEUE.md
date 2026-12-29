@@ -40,7 +40,7 @@ group on the owner's word; six pilot policies kept). Stage 3 is complete.
 **Stage 4 DONE 2026-12-19** (§0z336): the freeze lifted, eight tables
 rebuilt at `0da151e`, nothing moved by the refactor beyond its bars.
 Item 59 is closed (`docs/HISTORY.md`). So is item 62. Items 63 (the rebuild, §0z373)
-64 (§0z372) and 65 (§0z374, §0z375) too. Items 66 to 68 are closed too (§0z384 is the last rebuild).
+64 (§0z372) and 65 (§0z374, §0z375) too. Items 66 to 68 are closed too (§0z384), and 74 and 75 (§0z396).
 
 **Start here.** Set on 2026-11-15, when the owner asked for both reviews
 (§0z192, §0z197) to be checked against the work since and the rest put in
@@ -741,20 +741,3 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     (`your_chump_floor` 15); the screen at `--pool=600` on every deck (§0z392, §0z395). **Left**: its
     leaders built, pinned and measured as real swaps against named cuts, as §0z388 did (the owner
     picks which); Junji, the Midnight Sky in shilgengar, which crashes `enter_together`.
-
-74. **THE POD'S CARDS, READ AGAINST THEIR TEXT (2026-12-27): the owner's call.** 720 cards read, roughly
-    180 wrong; the list is `docs/POD_CARD_AUDIT_2026-12-27.md`. By cause: **what a card costs its
-    caster is free** (its life, a sacrifice, a discard, cumulative upkeep: about two cards in every
-    rival deck); **a trigger no rule reads fires every turn** (`when_of`'s "turn"); **a limit dropped**
-    (Sun Titan, Culling Ritual, a tribe's own wipe); **a body of printed toughness 0 is never cast**
-    (71 cards, Kalonian Hydra); Toxic Deluge is never cast; a tutor "on top" goes to the hand; and
-    about forty bombs that do nothing. It changes how strong the pod is, so its win rate is measured before
-    and after, and every table is owed a rebuild after it.
-
-75. **AZUSA'S SLOW GAMES (§0z394, 2026-12-27).** About one game in a hundred takes over 5 seconds and
-    one in a thousand over a minute (seeds 5489, 6175 at 20 turns), and they made its table's leg
-    5 h 35 min. **The cause, profiled (seed 6436)**: a board of some 18,000 creatures, and
-    `keywords.attacked` asks `on_board`, a walk of the whole board, once per attacker: half the
-    game's time. The rest is `available_mana` and `land_entered` walking the same board. Ask once,
-    by identity, with the next change to `edhmc/` (it moves every fingerprint, and must be proved
-    bit-identical). Until then azusa's leg is split in three.

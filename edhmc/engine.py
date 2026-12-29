@@ -1739,6 +1739,7 @@ class BaseGame:
     pod_pieces_window = None          # (): a combo is going off, and your answer is not in hand (§0z160)
     pod_static_pt = None              # (): a static P/T shift on the pod's bodies
     pod_event_depth = 0               # nested triggers of the pod's (`pod_events`)
+    pod_worth_hit = 0                 # mana value of what a pod card last hit
     attacks_turned_away = False       # "each creature attacks each combat if able and attacks a player other than you if able" (Maximum Carnage I, §0z389)
     pod_draws_told = 0                # your draws its cards have heard of
     pod_tokens_enter = None           # (kind, n[, p, t]): tokens entered under an opponent (pod_gift's Treasures)

@@ -1277,7 +1277,8 @@ def attacked(g, attackers) -> list:
             groups = OPP._attack_groups(g, attackers)[0] or []
         foe = next((o for o, group in groups
                     if any(q is p for q in group)), None)
-        others = [q for q in attackers if q is not p]
+        others = [q for q in attackers if q is not p] \
+            if s.keys() & {"battle cry", "mentor", "training"} else ()
         if "battle cry" in s:
             for q in others:
                 pump(g, q, s["battle cry"], 0)
@@ -1332,8 +1333,8 @@ def attacked(g, attackers) -> list:
     for q in more:
         q.tapped, q.sick = True, False
     settle(g)
-    return [p for p in attackers if on_board(g, p)] + [
-        q for q in more if on_board(g, q)]
+    here = {id(p) for p in g.board}        # once: thousands attack (§0z396)
+    return [p for p in (*attackers, *more) if id(p) in here]
 
 
 def swap(g, attackers) -> list:

@@ -30,6 +30,7 @@ from edhmc import keywords as KW
 from edhmc import opponents as OPP
 from edhmc import pod_decks as PDK
 from edhmc import pod_events as PE
+from edhmc import pod_prices as PRC
 from edhmc import pod_statics as PX
 from edhmc.decks import _evasion as EV
 from edhmc.decks._evasion import LEGENDARY
@@ -1135,6 +1136,43 @@ def effect_fn(e, line, name):
     return brief
 
 
+# The census says more of a pod's card than this screen plays (§0z396): what a
+# card on top of the library or in the graveyard is to it, and what it leaves.
+AS_WAS = {"topdeck": "tutor", "bury": "tutor", "reclaim": "recur"}
+POD_ONLY = frozenset(PRC.WORDS) - {*AS_WAS, "oneof", "construct"}
+
+
+def clauses(*a) -> list:
+    """`pod_deck_census.clause_effects` in this screen's words."""
+    out = []
+    for e in PD.clause_effects(*a):
+        if e[0] == "oneof":
+            out += e[2]
+        elif e[0] == "construct":
+            out.append(("token", e[1], 0, 0, False, ("construct",)))
+        elif e[0] == "wheel" and isinstance(e[1], str):
+            out += [("wheel", 7)]
+        elif e[0] in AS_WAS:
+            out.append((AS_WAS[e[0]],) + e[1:])
+        elif e[0] == "answer":
+            out.append(e[:8])
+        elif e[0] == "recur":
+            out.append(e[:2])
+        elif e[0] not in POD_ONLY:
+            out.append(e)
+    return out
+
+
+def whens(line) -> list:
+    return [("turn" if w == "end" else w, c) for w, c in PD.when_of(line)]
+
+
+def named_trigger(line):
+    own = PD.triggers_of(line)
+    return [("hit", "", rest) if when == "hits" else (when, filt, rest)
+            for when, filt, rest in own] if own else own
+
+
 def _effects(line, when=None, tapped=False) -> list:
     m = THEN.match(line) if "\u2022" not in line else None
     if m:
@@ -1148,7 +1186,7 @@ def _effects(line, when=None, tapped=False) -> list:
     if mana and (when != "turn" or "main phase" in line):
         return [("afloat", *mana)] + effects(MA.ADDS.sub("", line), None,
                                              tapped)
-    out = [e for e in PD.clause_effects(line, COSTX[0] and "where x" not in
+    out = [e for e in clauses(line, COSTX[0] and "where x" not in
                                         line, when, tapped)]
     m = TEAM_COUNTERS.search(line)
     if m:
@@ -2826,12 +2864,12 @@ def read_line(line, name, on, fields, specs, given=None) -> bool:
     def when_true(act):
         return act if act is None or test is None else (
             lambda g, s, k: act(g, s, k) if test(g, s) else None)
-    own = PD.triggers_of(line)
+    own = named_trigger(line)
     if "\u2022" in line:
         if re.match(r"^as (?:~|this \w+) enters, choose", line):
             return False
         for when, filt, rest in own or [
-                (w, "", line) for w, c in PD.when_of(line) if not c]:
+                (w, "", line) for w, c in whens(line) if not c]:
             got = modal(rest, name, when)
             if got is not None and when != "walker":
                 act = when_true(got[0])
@@ -2854,7 +2892,7 @@ def read_line(line, name, on, fields, specs, given=None) -> bool:
                 done |= hang(on, when, filt, act, line)
     if own:
         return done
-    for when, cost in PD.when_of(re.sub(r'"[^"]*"', "", line)):
+    for when, cost in whens(re.sub(r'"[^"]*"', "", line)):
         tapped = "{t}" in line.split(":")[0]
         got = [(e[0], f) for e in effects(line, when=when, tapped=tapped)
                for f in [when_true(effect_fn(e, line, name))]

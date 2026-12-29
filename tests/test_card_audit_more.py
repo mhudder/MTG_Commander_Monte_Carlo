@@ -36,8 +36,8 @@ KARLOV and RENDMAW
      card goes to the graveyard
 THE POD'S
   S  "~ or another nontoken creature dies" is not every creature's death; one
-     Snail grows, there is not a Snail for each Rat. (Taborax's, whose text
-     the grammar cannot finish, is the census's "once a turn".)
+     Snail grows, there is not a Snail for each Rat. Taborax
+     grows for each of its own.
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets: beside each one below.
 """
@@ -264,11 +264,11 @@ def pod_cases():
         return sorted(e[0] for e in PC.effects_of(dict(
             oracle_text=r["text"], type_line=r["type"], keywords=r["kw"]),
             name) if e[1] == what)
-    check("S Totentanz: its own and nontokens'; Taborax once a turn",
+    check("S Totentanz: its own and nontokens'; Taborax each",
           (heard("Totentanz, Swarm Piper", "token"),
            heard("Taborax, Hope's Demise", "grow"),
            heard("Wick, the Whorled Mind", "grow")),
-          (["dies", "ydies"], ["turn"], ["enters"]))
+          (["dies", "ydies"], ["ydies"], ["enters"]))
 
 
 def run_cases():

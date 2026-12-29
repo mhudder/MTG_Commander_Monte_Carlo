@@ -27,12 +27,13 @@ _ROWS = {}
 AWAY = 100              # on the tax of a commander that is not there to cast
 
 
-def _taken(base, owner, mine=None, cmdr=False, back=False):
+def _taken(base, owner, mine=None, cmdr=False, back=False, cast=False):
     """`base` (a `pod_decks.Card`) as a card under another player's control:
-    `owner` its owner, None for you; `mine` your Permanent."""
+    `owner` its owner, None for you; `mine` your Permanent; `cast` when its
+    controller cast it, and so never took it from anybody (800.4a)."""
     c = copy.copy(base)
     c.base, c.owner, c.mine = base, owner, mine
-    c.cmdr, c.back, c.taken = cmdr, back, True
+    c.cmdr, c.back, c.cast, c.taken = cmdr, back, cast, True
     return c
 
 
@@ -293,7 +294,7 @@ def left_the_game(g, o) -> None:
     bodies are dropped."""
     from edhmc import pod_tricks as TR
     TR.phase_in(g, o)
-    _let_go(g, o, lambda c: True, True)
+    _let_go(g, o, lambda c: not c.cast, True)
     for r in g.opponents:
         if r is not o:
             _let_go(g, r, lambda c: c.owner is o, False)

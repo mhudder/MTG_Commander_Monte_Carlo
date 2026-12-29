@@ -7,7 +7,7 @@ be renamed without this file changing. That is §0q's rule (a
 hand-maintained name set is a claim, and claims rot) applied to
 configuration.
 
-Derived at `ad19605` from 74 engine sources.
+Derived at `2538dca` from 75 engine sources.
 
 **450 knobs, 611 call sites.**
 
@@ -29,8 +29,8 @@ that is not in `tools/knobs.py`'s `ACKNOWLEDGED`, and an entry there
 costs a written justification.
 
 - **`turns`**  — *acknowledged*
-  - `DEFAULT_TURNS` at `edhmc/engine.py:2622` in `run_game()`
-  - `10` at `edhmc/opponents.py:235` in `make_pod()`
+  - `DEFAULT_TURNS` at `edhmc/engine.py:2623` in `run_game()`
+  - `10` at `edhmc/opponents.py:236` in `make_pod()`
 
   DORMANT, VERIFIED 2026-09-15. Four engines default it to 20 (azusa, karlov, shilgengar, tivit) and three to 10 (engine.py, lorehold, opponents.make_pod). No run consults any of them: `experiment.py`'s BASE cfg sets `turns: 10` unconditionally and `run_ab` only overrides it, so every harnessed simulation is handed an explicit value. The split is a LOADED GUN in §0z12's sense, not a live defect -- calling an engine's `simulate(cfg={})` directly, as a new diagnostic easily might, silently gives rendmaw and lorehold a ten-turn game and everything else a twenty-turn one, and `make_pod` would size the opponents' grid of rolls for the wrong horizon. Fixing it means picking one default, which is an engine decision with a measurement attached, not a documentation change.
 
@@ -49,19 +49,19 @@ show up first.
 | `altar_keep` | `6` | 1 | `edhmc/rendmaw.py:1160` | §0u | yes | yes |
 | `animist_x` | `True` | 1 | `edhmc/azusa.py:4466` | §0z248 | yes | yes |
 | `another_creature_clause` | `True` | 1 | `edhmc/karlov.py:1420` |  | yes | yes |
-| `answer_permanents` | `'engines'` | 1 | `edhmc/pod_permanents.py:303` | §0z347 | yes | yes |
+| `answer_permanents` | `'engines'` | 1 | `edhmc/pod_permanents.py:275` | §0z347 | yes | yes |
 | `apex_ten_mana` | `True` | 2 | `edhmc/lorehold.py:1331` | §0z116 | yes | yes |
 | `arbiter_attack_ratio` | `1.0` | 1 | `edhmc/pod_yokes.py:252` |  | yes | yes |
 | `archdruid_mode` | `'auto'` | 1 | `edhmc/azusa.py:3811` | §0z260 | yes | yes |
-| `archetype_weights` | `<none>` | 1 | `edhmc/opponents.py:214` |  | yes | **never** |
-| `archetypes` | `False` | 1 | `edhmc/opponents.py:213` |  | yes | **never** |
+| `archetype_weights` | `<none>` | 1 | `edhmc/opponents.py:215` |  | yes | **never** |
+| `archetypes` | `False` | 1 | `edhmc/opponents.py:214` |  | yes | **never** |
 | `artist_max_level` | `3` | 1 | `edhmc/lorehold.py:797` |  | yes | yes |
 | `ashaya_lands` | `True` | 1 | `edhmc/azusa.py:554` | §0z98 | yes | yes |
-| `attack_pod_walkers` | `True` | 1 | `edhmc/pod_permanents.py:465` | §0z352 | yes | **never** |
-| `attack_safety` | `True` | 1 | `edhmc/opponents.py:6202` | §0z198 | yes | yes |
-| `attack_tax_deflect` | `0.5` | 1 | `edhmc/opponents.py:7019` |  | yes | yes |
-| `attack_threat_weight` | `0.6` | 1 | `edhmc/opponents.py:6329` | §0v | yes | yes |
-| `attacker_deaths` | `True` | 1 | `edhmc/opponents.py:3901` | §0z198 | yes | yes |
+| `attack_pod_walkers` | `True` | 1 | `edhmc/pod_permanents.py:437` | §0z352 | yes | **never** |
+| `attack_safety` | `True` | 1 | `edhmc/opponents.py:6206` | §0z198 | yes | yes |
+| `attack_tax_deflect` | `0.5` | 1 | `edhmc/opponents.py:7023` |  | yes | yes |
+| `attack_threat_weight` | `0.6` | 1 | `edhmc/opponents.py:6333` | §0v | yes | yes |
+| `attacker_deaths` | `True` | 1 | `edhmc/opponents.py:3904` | §0z198 | yes | yes |
 | `avacyn_feed` | `True` | 1 | `edhmc/shilgengar.py:731` |  | yes | yes |
 | `azusa_floating_first` | `True` | 1 | `edhmc/azusa.py:1291` | §0z177 | yes | yes |
 | `azusa_floating_sink` | `True` | 1 | `edhmc/azusa.py:1018` | §0z177 | yes | yes |
@@ -72,8 +72,8 @@ show up first.
 | `battlefield_creature_types` | `True` | 1 | `edhmc/rendmaw.py:1534` | §0z92 | yes | yes |
 | `beacon_min_tax` | `4` | 1 | `edhmc/lorehold.py:3358` | §0z113 | yes | yes |
 | `block_rate` | `0.3` | 2 | `edhmc/rendmaw.py:703` | §0z107 | yes | **never** |
-| `block_share` | `0.6` | 3 | `edhmc/opponents.py:4006` | §0z199 | yes | yes |
-| `blocker_toughness` | `2` | 1 | `edhmc/opponents.py:5355` | §0z92 | yes | yes |
+| `block_share` | `0.6` | 3 | `edhmc/opponents.py:4009` | §0z199 | yes | yes |
+| `blocker_toughness` | `2` | 1 | `edhmc/opponents.py:5359` | §0z92 | yes | yes |
 | `bloodghast_fodder` | `True` | 1 | `edhmc/shilgengar.py:2212` |  | yes | yes |
 | `bmc_floor` | `20` | 1 | `edhmc/house.py:782` |  | yes | yes |
 | `bmc_life_floor` | `20` | 1 | `edhmc/shilgengar.py:874` | §0z340 | yes | yes |
@@ -91,7 +91,7 @@ show up first.
 | `cartel_protects` | `True` | 1 | `edhmc/shilgengar.py:931` | §0z261 | yes | yes |
 | `cast_draw_guard` | `True` | 2 | `edhmc/saga.py:2059` | §0z322 | yes | yes |
 | `cast_guard_chapter` | `True` | 1 | `edhmc/saga.py:2017` | §0u | yes | yes |
-| `cast_lookahead` | `False` | 1 | `edhmc/engine.py:3484` | §0z43 | yes | yes |
+| `cast_lookahead` | `False` | 1 | `edhmc/engine.py:3485` | §0z43 | yes | yes |
 | `cast_triggers_countered` | `True` | 4 | `edhmc/karlov.py:2782` | §0z151 | yes | yes |
 | `castle_ardenvale` | `True` | 1 | `edhmc/shilgengar.py:2086` | §0z115 | **no** | yes |
 | `channel_min_lands` | `5` | 1 | `edhmc/saga.py:2304` | §0z291 | yes | yes |
@@ -119,33 +119,33 @@ show up first.
 | `citadel_x0` | `True` | 3 | `edhmc/karlov.py:2332` | §0z138 | yes | yes |
 | `clamp_cap` | `4` | 1 | `edhmc/rendmaw.py:1860` |  | **no** | **never** |
 | `cleanup_keep_lands` | `0` | 2 | `edhmc/saga.py:1411` | §0z301 | yes | yes |
-| `cleanup_repeat_max` | `8` | 1 | `edhmc/engine.py:4379` | §0z171 | yes | yes |
+| `cleanup_repeat_max` | `8` | 1 | `edhmc/engine.py:4380` | §0z171 | yes | yes |
 | `cloud_key_type` | `'Enchantment'` | 1 | `edhmc/saga.py:968` | §0z304 | yes | yes |
 | `clue_pay_once` | `True` | 1 | `edhmc/azusa.py:4832` | §0z183 | yes | yes |
 | `coat_types` | `True` | 1 | `edhmc/rendmaw.py:681` | §0z125 | yes | yes |
 | `combo_cap` | `40` | 1 | `edhmc/tivit.py:1558` | §0z217 | yes | yes |
-| `commander_aim` | `'lethal'` | 1 | `edhmc/opponents.py:5470` | §0z67 | yes | yes |
+| `commander_aim` | `'lethal'` | 1 | `edhmc/opponents.py:5474` | §0z67 | yes | yes |
 | `commander_attacks` | `False` | 1 | `edhmc/saga.py:2879` |  | yes | **never** |
-| `commander_block_aware` | `True` | 1 | `edhmc/opponents.py:5440` | §0z65 | yes | yes |
+| `commander_block_aware` | `True` | 1 | `edhmc/opponents.py:5444` | §0z65 | yes | yes |
 | `commander_cast_triggers` | `True` | 1 | `edhmc/karlov.py:2096` |  | yes | yes |
 | `commander_trigger_guard` | `True` | 1 | `edhmc/saga.py:2051` | §0z321 | yes | yes |
 | `composer_creature_mv` | `3` | 1 | `edhmc/saga.py:1287` | §0z319 | yes | yes |
 | `counter_remove` | `'lock'` | 4 | `edhmc/saga.py:1623` | §0z297 | yes | yes |
 | `counter_target` | `'spread'` | 1 | `edhmc/azusa.py:1496` | §4 | yes | yes |
-| `counter_threshold` | `4.0` | 4 | `edhmc/opponents.py:3508` | §0z353 | yes | yes |
+| `counter_threshold` | `4.0` | 4 | `edhmc/opponents.py:3511` | §0z353 | yes | yes |
 | `counter_war_bar` | `6.0` | 1 | `edhmc/stack.py:102` |  | yes | yes |
-| `crack_back_planned` | `True` | 1 | `edhmc/opponents.py:6817` | §0z189 | yes | yes |
+| `crack_back_planned` | `True` | 1 | `edhmc/opponents.py:6821` | §0z189 | yes | yes |
 | `craterhoof_snapshot` | `True` | 2 | `edhmc/azusa.py:1047` |  | yes | yes |
 | `crn_audit` | `<none>` | 1 | `edhmc/engine.py:690` |  | yes | yes |
 | `crn_streams` | `True` | 4 | `edhmc/azusa.py:1956` | §0z17 | yes | yes |
 | `cross_turn_untaps` | `True` | 1 | `edhmc/lorehold.py:3777` | §0z185 | yes | yes |
-| `crown_loss_ends_chip` | `False` | 1 | `edhmc/opponents.py:6768` | §0z199 | yes | yes |
+| `crown_loss_ends_chip` | `False` | 1 | `edhmc/opponents.py:6772` | §0z199 | yes | yes |
 | `crusher_text` | `True` | 1 | `edhmc/karlov.py:1243` | §0z372 | **no** | yes |
 | `cryptic_caves_min_lands` | `6` | 2 | `edhmc/azusa.py:2196` | §0v | yes | yes |
 | `crystal_vein` | `True` | 1 | `edhmc/azusa.py:5018` | §0z37 | **no** | yes |
 | `cumulative_upkeep_turns` | `2` | 1 | `edhmc/keywords.py:1099` |  | **no** | **never** |
 | `custodi_vote` | `True` | 1 | `edhmc/tivit.py:2081` | §0z83 | yes | yes |
-| `cycle_land_floor` | `6` | 1 | `edhmc/engine.py:3886` | §0z42 | yes | yes |
+| `cycle_land_floor` | `6` | 1 | `edhmc/engine.py:3887` | §0z42 | yes | yes |
 | `dathon_keep` | `True` | 2 | `edhmc/saga.py:2686` | §0z19 | yes | yes |
 | `dathon_max` | `20` | 1 | `edhmc/saga.py:2681` | §0z314 | **no** | **never** |
 | `dathon_pick` | `'near'` | 1 | `edhmc/saga.py:2680` | §0z314 | yes | yes |
@@ -156,11 +156,11 @@ show up first.
 | `deadeye_breakeven_loops` | `True` | 1 | `edhmc/tivit.py:1590` | §0z217 | yes | yes |
 | `debt_x` | `True` | 1 | `edhmc/karlov.py:2124` | §0z248 | yes | yes |
 | `deck_max_hand` | `2` | 1 | `edhmc/house.py:1054` |  | yes | yes |
-| `decking_pilot` | `True` | 1 | `edhmc/engine.py:2261` | §0z42 | yes | yes |
-| `decking_reserve` | `5` | 2 | `edhmc/engine.py:2263` | §0z162 | yes | yes |
+| `decking_pilot` | `True` | 1 | `edhmc/engine.py:2262` | §0z42 | yes | yes |
+| `decking_reserve` | `5` | 2 | `edhmc/engine.py:2264` | §0z162 | yes | yes |
 | `delina_rolls` | `5` | 1 | `edhmc/house.py:947` | §0z389 | **no** | **never** |
-| `deluge_life_cap` | `True` | 1 | `edhmc/opponents.py:3461` |  | yes | yes |
-| `deluge_x_pod` | `True` | 1 | `edhmc/opponents.py:3486` | §0z340 | yes | yes |
+| `deluge_life_cap` | `True` | 1 | `edhmc/opponents.py:3464` |  | yes | yes |
+| `deluge_x_pod` | `True` | 1 | `edhmc/opponents.py:3489` | §0z340 | yes | yes |
 | `derived_blocking` | `True` | 2 | `edhmc/rendmaw.py:700` | §0z153 | yes | yes |
 | `destiny_aim` | `True` | 1 | `edhmc/shilgengar.py:1608` |  | yes | yes |
 | `dilemma_choice` | `'snitch'` | 1 | `edhmc/lorehold.py:2379` |  | yes | yes |
@@ -170,14 +170,14 @@ show up first.
 | `doll_sac_at` | `3` | 1 | `edhmc/rendmaw.py:1662` | §0z58 | yes | yes |
 | `dust_bowl_sac` | `True` | 1 | `edhmc/azusa.py:2241` | §0z344 | yes | yes |
 | `earthbend_attacks` | `True` | 1 | `edhmc/saga.py:871` | §0z287 | yes | yes |
-| `edict_takes` | `'land'` | 1 | `edhmc/opponents.py:919` | §0z344 | yes | yes |
+| `edict_takes` | `'land'` | 1 | `edhmc/opponents.py:921` | §0z344 | yes | yes |
 | `elder_war_start` | `'auto'` | 1 | `edhmc/saga.py:1259` | §0z319 | yes | yes |
 | `eldrazi_temple` | `True` | 1 | `edhmc/azusa.py:4163` | §0z115 | **no** | yes |
 | `elixir_library` | `20` | 1 | `edhmc/saga.py:2640` | §0z304 | yes | yes |
 | `elixir_life` | `10` | 1 | `edhmc/saga.py:2641` | §0z304 | yes | yes |
 | `elspeth_ult` | `True` | 1 | `edhmc/trostani.py:1418` |  | **no** | **never** |
 | `elspeth_ult_creatures` | `5` | 1 | `edhmc/trostani.py:1419` |  | **no** | **never** |
-| `emissary_type` | `'Creature'` | 1 | `edhmc/opponents.py:3593` | §0z346 | yes | yes |
+| `emissary_type` | `'Creature'` | 1 | `edhmc/opponents.py:3596` | §0z346 | yes | yes |
 | `endeavor_gate` | `True` | 1 | `edhmc/house.py:527` |  | yes | **never** |
 | `erebos_life_floor` | `10` | 1 | `edhmc/rendmaw.py:340` | §0i | yes | yes |
 | `eulogist_opp_yard_turn` | `4` | 1 | `edhmc/trostani.py:1312` |  | yes | yes |
@@ -187,30 +187,30 @@ show up first.
 | `extra_turns_round_cap` | `40` | 1 | `edhmc/tivit.py:3252` | §0z86 | yes | yes |
 | `eye_tutor` | `'on'` | 1 | `edhmc/azusa.py:4795` | §0z114 | yes | yes |
 | `facebreaker_keep` | `4` | 1 | `edhmc/house.py:771` |  | yes | yes |
-| `farewell_exiles` | `True` | 1 | `edhmc/opponents.py:3049` | §0z323 | yes | yes |
+| `farewell_exiles` | `True` | 1 | `edhmc/opponents.py:3052` | §0z323 | yes | yes |
 | `fenrir_power` | `4` | 1 | `edhmc/saga.py:3546` | §0z200 | yes | **never** |
 | `fenrir_vs_bodies` | `True` | 1 | `edhmc/saga.py:3539` | §0z200 | yes | yes |
-| `fetch_force` | `<none>` | 2 | `edhmc/engine.py:4523` | §0z391 | **no** | yes |
-| `fetch_lists` | `<none>` | 1 | `edhmc/engine.py:4526` | §0z391 | **no** | yes |
-| `fetch_log` | `<none>` | 2 | `edhmc/engine.py:4535` |  | **no** | yes |
-| `first_attack_turn` | `<none>` | 1 | `edhmc/opponents.py:6740` | §0z351 | yes | yes |
-| `flash_hold` | `True` | 1 | `edhmc/keywords.py:1790` |  | **no** | **never** |
+| `fetch_force` | `<none>` | 2 | `edhmc/engine.py:4524` | §0z391 | **no** | yes |
+| `fetch_lists` | `<none>` | 1 | `edhmc/engine.py:4527` | §0z391 | **no** | yes |
+| `fetch_log` | `<none>` | 2 | `edhmc/engine.py:4536` |  | **no** | yes |
+| `first_attack_turn` | `<none>` | 1 | `edhmc/opponents.py:6744` | §0z351 | yes | yes |
+| `flash_hold` | `True` | 1 | `edhmc/keywords.py:1791` |  | **no** | **never** |
 | `flashback_cap` | `6` | 1 | `edhmc/lorehold.py:2606` | §0u | yes | yes |
-| `flawless_free` | `True` | 1 | `edhmc/opponents.py:2168` |  | yes | yes |
-| `flier_block_share` | `0.3` | 1 | `edhmc/opponents.py:5211` |  | yes | yes |
+| `flawless_free` | `True` | 1 | `edhmc/opponents.py:2170` |  | yes | yes |
+| `flier_block_share` | `0.3` | 1 | `edhmc/opponents.py:5215` |  | yes | yes |
 | `float_board_only` | `True` | 1 | `edhmc/lorehold.py:3747` | §0z168 | yes | yes |
 | `free_mulligan_two_lands` | `False` | 1 | `edhmc/engine.py:674` | §0z17 | yes | yes |
 | `frostfang_connect` | `True` | 1 | `edhmc/rendmaw.py:692` | §0z153 | yes | yes |
 | `gain_life_routed` | `True` | 1 | `edhmc/shilgengar.py:678` | §0z75 | yes | yes |
 | `gamble_min_hand` | `2` | 1 | `edhmc/lorehold.py:1371` | §0z104 | yes | yes |
 | `garnet_rewind` | `'all'` | 1 | `edhmc/saga.py:2779` |  | yes | yes |
-| `gearhulk_best` | `True` | 2 | `edhmc/engine.py:3699` | §0z153 | yes | yes |
+| `gearhulk_best` | `True` | 2 | `edhmc/engine.py:3700` | §0z153 | yes | yes |
 | `genesis_wave_reveal` | `True` | 2 | `edhmc/azusa.py:3480` | §0z210 | yes | yes |
 | `genesis_wave_x` | `True` | 1 | `edhmc/azusa.py:4464` | §0z248 | yes | yes |
 | `giada_mana` | `True` | 1 | `edhmc/shilgengar.py:1061` | §0z261 | yes | yes |
 | `gingerbrute_keep` | `2` | 1 | `edhmc/karlov.py:1976` | §0z19 | yes | yes |
-| `goad_block_share` | `0.3` | 1 | `edhmc/opponents.py:3246` | §0z179 | yes | yes |
-| `goad_body_blocks` | `True` | 1 | `edhmc/opponents.py:3273` | §0z200 | yes | yes |
+| `goad_block_share` | `0.3` | 1 | `edhmc/opponents.py:3249` | §0z179 | yes | yes |
+| `goad_body_blocks` | `True` | 1 | `edhmc/opponents.py:3276` | §0z200 | yes | yes |
 | `greater_good_min` | `6` | 1 | `edhmc/azusa.py:2686` | §0z389 | yes | yes |
 | `greater_good_response_min` | `4` | 1 | `edhmc/stack.py:246` |  | **no** | yes |
 | `greaves_blink_policy` | `True` | 1 | `edhmc/tivit.py:1296` | §0z216 | yes | yes |
@@ -219,15 +219,15 @@ show up first.
 | `gsz_x_plan` | `True` | 1 | `edhmc/azusa.py:4462` | §0z248 | yes | yes |
 | `hand_cap` | `7` | 1 | `edhmc/lorehold.py:3278` |  | **no** | **never** |
 | `havengul_at` | `'end'` | 2 | `edhmc/tivit.py:2508` | §0z274 | yes | yes |
-| `held_answer_bar` | `6.0` | 2 | `edhmc/pod_decks.py:980` |  | yes | yes |
+| `held_answer_bar` | `6.0` | 2 | `edhmc/pod_decks.py:1075` |  | yes | yes |
 | `high_market` | `True` | 1 | `edhmc/rendmaw.py:2151` | §0z115 | **no** | yes |
-| `hold_back` | `'lethal'` | 1 | `edhmc/opponents.py:6257` | §0z198 | yes | yes |
-| `hold_back_pad` | `10.0` | 3 | `edhmc/opponents.py:4825` | §0z191 | yes | yes |
+| `hold_back` | `'lethal'` | 1 | `edhmc/opponents.py:6261` | §0z198 | yes | yes |
+| `hold_back_pad` | `10.0` | 3 | `edhmc/opponents.py:4829` | §0z191 | yes | yes |
 | `hold_min_value` | `99.0` | 1 | `edhmc/lorehold.py:3288` | §0z165 | yes | yes |
-| `hold_up_rate` | `0.6` | 1 | `edhmc/opponents.py:2055` | §0z134 | yes | yes |
+| `hold_up_rate` | `0.6` | 1 | `edhmc/opponents.py:2057` | §0z134 | yes | yes |
 | `horizon_counts` | `'rounds'` | 1 | `edhmc/tivit.py:3251` | §0z86 | yes | yes |
 | `house_treasure_dice` | `True` | 1 | `edhmc/house.py:1160` |  | yes | yes |
-| `incidental_rate` | `0.45` | 3 | `edhmc/opponents.py:4597` | §0z138 | yes | yes |
+| `incidental_rate` | `0.45` | 3 | `edhmc/opponents.py:4600` | §0z138 | yes | yes |
 | `invention_servos` | `True` | 1 | `edhmc/shilgengar.py:1574` | §0z388 | yes | yes |
 | `invoke_mv_cap` | `6` | 1 | `edhmc/lorehold.py:3064` |  | **no** | yes |
 | `jan_mode` | `'treasures'` | 1 | `edhmc/house.py:1200` | §0z327 | yes | yes |
@@ -241,8 +241,8 @@ show up first.
 | `karlov_pod_events` | `True` | 1 | `edhmc/karlov.py:1512` | §0z281 | yes | yes |
 | `karlov_seat_pod` | `True` | 1 | `edhmc/karlov.py:1614` | §0z179 | yes | yes |
 | `karmic_echo` | `'decline'` | 1 | `edhmc/trostani.py:1499` |  | yes | **never** |
-| `karoo_needs_land` | `True` | 1 | `edhmc/engine.py:3327` | §0z171 | yes | yes |
-| `known_win_focus` | `0.8` | 1 | `edhmc/opponents.py:1796` | §0z62 | yes | yes |
+| `karoo_needs_land` | `True` | 1 | `edhmc/engine.py:3328` | §0z171 | yes | yes |
+| `known_win_focus` | `0.8` | 1 | `edhmc/opponents.py:1798` | §0z62 | yes | yes |
 | `kokusho_text` | `True` | 1 | `edhmc/shilgengar.py:597` | §0z116 | yes | yes |
 | `konrad_keeps_exile` | `True` | 1 | `edhmc/karlov.py:1003` | §0z314 | yes | yes |
 | `konrad_lifelink` | `True` | 1 | `edhmc/karlov.py:936` | §0z323 | yes | yes |
@@ -254,20 +254,20 @@ show up first.
 | `land_tax_shared` | `True` | 2 | `edhmc/karlov.py:1696` | §0z7 | yes | yes |
 | `landfall_each` | `True` | 2 | `edhmc/shilgengar.py:1858` | §0z208 | yes | yes |
 | `late_land_drop` | `True` | 3 | `edhmc/azusa.py:5335` | §0z182 | yes | yes |
-| `late_land_main2` | `True` | 1 | `edhmc/engine.py:3406` | §0z187 | yes | yes |
-| `library_clock_mult` | `1.0` | 1 | `edhmc/engine.py:4600` | §0z162 | **no** | yes |
-| `library_clock_pad` | `1.0` | 1 | `edhmc/engine.py:4599` | §0z162 | yes | yes |
-| `library_clock_rounds` | `1` | 1 | `edhmc/engine.py:4601` | §0z162 | **no** | yes |
-| `library_floor_mode` | `'fixed'` | 1 | `edhmc/engine.py:4597` | §0z162 | yes | yes |
-| `library_life_floor` | `20` | 2 | `edhmc/engine.py:4602` | §0z162 | yes | yes |
-| `library_pay_max` | `2` | 1 | `edhmc/engine.py:4639` | §0z163 | yes | yes |
+| `late_land_main2` | `True` | 1 | `edhmc/engine.py:3407` | §0z187 | yes | yes |
+| `library_clock_mult` | `1.0` | 1 | `edhmc/engine.py:4601` | §0z162 | **no** | yes |
+| `library_clock_pad` | `1.0` | 1 | `edhmc/engine.py:4600` | §0z162 | yes | yes |
+| `library_clock_rounds` | `1` | 1 | `edhmc/engine.py:4602` | §0z162 | **no** | yes |
+| `library_floor_mode` | `'fixed'` | 1 | `edhmc/engine.py:4598` | §0z162 | yes | yes |
+| `library_life_floor` | `20` | 2 | `edhmc/engine.py:4603` | §0z162 | yes | yes |
+| `library_pay_max` | `2` | 1 | `edhmc/engine.py:4640` | §0z163 | yes | yes |
 | `life_cap` | `1000000000.0` | 1 | `edhmc/trostani.py:454` |  | yes | yes |
-| `life_guard` | `True` | 1 | `edhmc/engine.py:3151` | §0z340 | yes | yes |
+| `life_guard` | `True` | 1 | `edhmc/engine.py:3152` | §0z340 | yes | yes |
 | `lifelink_abilities` | `True` | 1 | `edhmc/karlov.py:3099` | §0z372 | yes | yes |
 | `lignify_min` | `0.0` | 1 | `edhmc/pod_yokes.py:70` |  | yes | **never** |
-| `locthwain` | `True` | 1 | `edhmc/engine.py:3068` | §0z85 | **no** | yes |
-| `locthwain_life_floor` | `15` | 1 | `edhmc/engine.py:3072` | §0z85 | **no** | yes |
-| `locthwain_max_loss` | `2` | 1 | `edhmc/engine.py:3071` | §0z85 | **no** | **never** |
+| `locthwain` | `True` | 1 | `edhmc/engine.py:3069` | §0z85 | **no** | yes |
+| `locthwain_life_floor` | `15` | 1 | `edhmc/engine.py:3073` | §0z85 | **no** | yes |
+| `locthwain_max_loss` | `2` | 1 | `edhmc/engine.py:3072` | §0z85 | **no** | **never** |
 | `loop_before_damage` | `True` | 1 | `edhmc/karlov.py:1316` | §0z323 | yes | yes |
 | `lorehold_pool_empties` | `True` | 1 | `edhmc/lorehold.py:3721` | §0z178 | yes | yes |
 | `lorehold_seat_upkeeps` | `True` | 1 | `edhmc/lorehold.py:3786` | §0z179 | yes | yes |
@@ -276,28 +276,28 @@ show up first.
 | `lorehold_top_spin` | `'every'` | 1 | `edhmc/lorehold.py:1128` | §0z164 | yes | yes |
 | `magistrate_token_cap` | `512` | 1 | `edhmc/lorehold.py:1403` |  | **no** | **never** |
 | `main2_order` | `True` | 1 | `edhmc/shilgengar.py:2258` | §0z184 | yes | yes |
-| `mana_surplus` | `True` | 1 | `edhmc/engine.py:3302` | §0z332 | yes | yes |
-| `max_hand_size` | `7` | 1 | `edhmc/engine.py:4312` | §0z171 | yes | yes |
+| `mana_surplus` | `True` | 1 | `edhmc/engine.py:3303` | §0z332 | yes | yes |
+| `max_hand_size` | `7` | 1 | `edhmc/engine.py:4313` | §0z171 | yes | yes |
 | `may_draw_guard` | `True` | 2 | `edhmc/karlov.py:1340` | §0z323 | yes | yes |
-| `mdfc_land_floor` | `5` | 2 | `edhmc/engine.py:3314` | §0z118 | yes | yes |
+| `mdfc_land_floor` | `5` | 2 | `edhmc/engine.py:3315` | §0z118 | yes | yes |
 | `meathook_x` | `True` | 1 | `edhmc/rendmaw.py:1416` | §0z248 | yes | yes |
 | `mech_text` | `True` | 1 | `edhmc/tivit.py:2356` |  | yes | yes |
 | `memory_jar_hand` | `2` | 1 | `edhmc/azusa.py:5428` | §0z335 | yes | yes |
 | `mind_stone_min_lands` | `6` | 1 | `edhmc/shilgengar.py:815` |  | yes | yes |
 | `miracle_reserve` | `0` | 1 | `edhmc/lorehold.py:3318` | §0z168 | yes | yes |
 | `mite_policy` | `'pieces'` | 1 | `edhmc/rendmaw.py:2011` | §0z347 | yes | yes |
-| `modal_land_face` | `True` | 1 | `edhmc/engine.py:2923` | §0z389 | yes | yes |
+| `modal_land_face` | `True` | 1 | `edhmc/engine.py:2924` | §0z389 | yes | yes |
 | `moloid_mill_floor` | `10` | 1 | `edhmc/azusa.py:5222` | §0z42 | yes | yes |
 | `momentous_biggest` | `True` | 2 | `edhmc/azusa.py:4070` | §0z42 | yes | yes |
-| `monarch_attack_floor` | `0.75` | 1 | `edhmc/opponents.py:6588` | §0z38 | yes | yes |
-| `monarch_loss_scale` | `rate` | 1 | `edhmc/opponents.py:6772` | §0z199 | yes | yes |
-| `monarch_start` | `False` | 1 | `edhmc/engine.py:1830` | §0z30 | yes | yes |
-| `monarch_start_turn` | `0` | 1 | `edhmc/opponents.py:6612` | §0z28 | yes | yes |
+| `monarch_attack_floor` | `0.75` | 1 | `edhmc/opponents.py:6592` | §0z38 | yes | yes |
+| `monarch_loss_scale` | `rate` | 1 | `edhmc/opponents.py:6776` | §0z199 | yes | yes |
+| `monarch_start` | `False` | 1 | `edhmc/engine.py:1831` | §0z30 | yes | yes |
+| `monarch_start_turn` | `0` | 1 | `edhmc/opponents.py:6616` | §0z28 | yes | yes |
 | `monument_order` | `MONUMENT_MODES` | 1 | `edhmc/lorehold.py:1519` |  | **no** | yes |
 | `mother_lode_discover` | `True` | 1 | `edhmc/lorehold.py:1875` | §0z116 | yes | yes |
-| `mother_use` | `'defend'` | 2 | `edhmc/opponents.py:1866` |  | yes | yes |
+| `mother_use` | `'defend'` | 2 | `edhmc/opponents.py:1868` |  | yes | yes |
 | `mulligan_lands` | `(2, 5)` | 1 | `edhmc/engine.py:668` | §0z17 | **no** | yes |
-| `mycoloth_devour` | `4` | 1 | `edhmc/engine.py:3734` | §0z133 | yes | **never** |
+| `mycoloth_devour` | `4` | 1 | `edhmc/engine.py:3735` | §0z133 | yes | **never** |
 | `native_flashback` | `True` | 1 | `edhmc/lorehold.py:2544` |  | yes | yes |
 | `necro_clock_pad` | `1.0` | 1 | `edhmc/karlov.py:1727` | §0z161 | yes | yes |
 | `necro_decking_guard` | `True` | 1 | `edhmc/karlov.py:1766` | §0z162 | yes | **never** |
@@ -316,58 +316,58 @@ show up first.
 | `on_the_draw` | `True` | 1 | `edhmc/rendmaw.py:591` |  | **no** | **never** |
 | `opp_creatures_per_turn` | `0.7` | 2 | `edhmc/karlov.py:1531` | §0z179 | yes | yes |
 | `opp_instant_rate` | `0.8` | 2 | `edhmc/lorehold.py:1050` | §0z47 | yes | **never** |
-| `opp_land_plateau` | `8` | 3 | `edhmc/engine.py:4089` | §0z151 | yes | yes |
+| `opp_land_plateau` | `8` | 3 | `edhmc/engine.py:4090` | §0z151 | yes | yes |
 | `opp_spells_per_turn` | `1.2` | 2 | `edhmc/karlov.py:1536` | §0z179 | yes | yes |
 | `opp_vote_policy` | `'interest'` | 2 | `edhmc/voting.py:106` |  | yes | yes |
 | `opp_vote_selfish_agree` | `0.6` | 1 | `edhmc/voting.py:222` |  | **no** | **never** |
 | `opponents` | `True` | 15 | `edhmc/azusa.py:5399` | §0z179 | yes | yes |
 | `orchard_idle_tap` | `True` | 1 | `edhmc/karlov.py:828` | §0z128 | yes | yes |
-| `overload_single_target` | `True` | 1 | `edhmc/opponents.py:2661` |  | yes | yes |
+| `overload_single_target` | `True` | 1 | `edhmc/opponents.py:2664` |  | yes | yes |
 | `own_wipe_scope` | `True` | 3 | `edhmc/lorehold.py:2094` | §0z118 | yes | yes |
 | `pace_casts` | `True` | 1 | `edhmc/saga.py:2133` | §0z322 | yes | yes |
 | `pace_until` | `0` | 1 | `edhmc/saga.py:2074` | §0z294 | yes | yes |
-| `pearl_lifelink_cap` | `2` | 1 | `edhmc/engine.py:4713` |  | **no** | **never** |
+| `pearl_lifelink_cap` | `2` | 1 | `edhmc/engine.py:4714` |  | **no** | **never** |
 | `petrified_field` | `True` | 1 | `edhmc/azusa.py:4994` | §0z115 | **no** | yes |
 | `pile_dig` | `True` | 2 | `edhmc/tivit.py:1686` | §0z217 | yes | yes |
 | `pile_dig_rounds` | `3` | 1 | `edhmc/tivit.py:1733` | §0z217 | yes | **never** |
-| `pilot_life_value` | `0.0` | 1 | `edhmc/opponents.py:6186` | §0z198 | yes | yes |
-| `pod_answer_bar` | `3.0` | 4 | `edhmc/pod_decks.py:969` |  | yes | yes |
-| `pod_attack_rate` | `<none>` | 1 | `edhmc/opponents.py:4592` | §0z199 | yes | yes |
-| `pod_attack_safety` | `True` | 2 | `edhmc/opponents.py:5058` | §0z199 | yes | yes |
+| `pilot_life_value` | `0.0` | 1 | `edhmc/opponents.py:6190` | §0z198 | yes | yes |
+| `pod_answer_bar` | `3.0` | 4 | `edhmc/pod_decks.py:1064` |  | yes | yes |
+| `pod_attack_rate` | `<none>` | 1 | `edhmc/opponents.py:4595` | §0z199 | yes | yes |
+| `pod_attack_safety` | `True` | 2 | `edhmc/opponents.py:5062` | §0z199 | yes | yes |
 | `pod_attacks_walkers` | `True` | 3 | `edhmc/azusa.py:4705` | §0z221 | yes | yes |
-| `pod_block_policy` | `'cost'` | 1 | `edhmc/opponents.py:5285` | §0z132 | yes | yes |
-| `pod_blocker_deaths` | `True` | 2 | `edhmc/opponents.py:3771` | §0z132 | yes | yes |
-| `pod_brackets` | `(2, 3, 4)` | 1 | `edhmc/opponents.py:210` |  | yes | yes |
-| `pod_chump_floor` | `10` | 5 | `edhmc/opponents.py:3291` | §0z132 | yes | **never** |
-| `pod_clock_rounds` | `True` | 1 | `edhmc/opponents.py:1744` | §0z86 | yes | yes |
-| `pod_colour_mulligans` | `True` | 1 | `edhmc/pod_decks.py:220` |  | yes | **never** |
-| `pod_coloured_mana` | `True` | 1 | `edhmc/pod_decks.py:218` |  | yes | **never** |
+| `pod_block_policy` | `'cost'` | 1 | `edhmc/opponents.py:5289` | §0z132 | yes | yes |
+| `pod_blocker_deaths` | `True` | 2 | `edhmc/opponents.py:3774` | §0z132 | yes | yes |
+| `pod_brackets` | `(2, 3, 4)` | 1 | `edhmc/opponents.py:211` |  | yes | yes |
+| `pod_chump_floor` | `10` | 5 | `edhmc/opponents.py:3294` | §0z132 | yes | **never** |
+| `pod_clock_rounds` | `True` | 1 | `edhmc/opponents.py:1746` | §0z86 | yes | yes |
+| `pod_colour_mulligans` | `True` | 1 | `edhmc/pod_decks.py:236` |  | yes | **never** |
+| `pod_coloured_mana` | `True` | 1 | `edhmc/pod_decks.py:234` |  | yes | **never** |
 | `pod_destroys_lands` | `True` | 1 | `edhmc/pod_razing.py:43` |  | yes | yes |
-| `pod_event_triggers` | `True` | 2 | `edhmc/pod_decks.py:223` | §0z357 | yes | yes |
+| `pod_event_triggers` | `True` | 2 | `edhmc/pod_decks.py:239` | §0z357 | yes | yes |
 | `pod_gives` | `True` | 1 | `edhmc/pod_gifts.py:29` |  | yes | yes |
-| `pod_grid_rounds` | `20` | 1 | `edhmc/opponents.py:235` | §0z93 | yes | yes |
-| `pod_hold_back` | `True` | 1 | `edhmc/opponents.py:4796` |  | yes | yes |
-| `pod_hold_back_pad` | `g.cfg.get('hold_back_pad', 10.0)` | 1 | `edhmc/opponents.py:4825` | §0z202 | yes | yes |
-| `pod_land_counts` | `True` | 1 | `edhmc/opponents.py:748` | §0z284 | yes | yes |
+| `pod_grid_rounds` | `20` | 1 | `edhmc/opponents.py:236` | §0z93 | yes | yes |
+| `pod_hold_back` | `True` | 1 | `edhmc/opponents.py:4800` |  | yes | yes |
+| `pod_hold_back_pad` | `g.cfg.get('hold_back_pad', 10.0)` | 1 | `edhmc/opponents.py:4829` | §0z202 | yes | yes |
+| `pod_land_counts` | `True` | 1 | `edhmc/opponents.py:749` | §0z284 | yes | yes |
 | `pod_poison` | `True` | 1 | `edhmc/pod_poison.py:27` |  | yes | yes |
-| `pod_reads_battlefield_creatures` | `True` | 1 | `edhmc/opponents.py:1679` | §0z149 | yes | yes |
-| `pod_responses` | `True` | 1 | `edhmc/opponents.py:2116` |  | yes | yes |
-| `pod_rivals_counter` | `True` | 2 | `edhmc/pod_decks.py:579` | §0z353 | yes | yes |
+| `pod_reads_battlefield_creatures` | `True` | 1 | `edhmc/opponents.py:1681` | §0z149 | yes | yes |
+| `pod_responses` | `True` | 1 | `edhmc/opponents.py:2118` |  | yes | yes |
+| `pod_rivals_counter` | `True` | 2 | `edhmc/pod_decks.py:615` | §0z353 | yes | yes |
 | `pod_saves_in_combat` | `True` | 1 | `edhmc/pod_tricks.py:342` | §0z368 | yes | **never** |
-| `pod_static_text` | `True` | 1 | `edhmc/pod_decks.py:226` |  | yes | yes |
-| `pod_threats` | `True` | 1 | `edhmc/opponents.py:1232` |  | yes | yes |
-| `pod_wipe_margin` | `8.0` | 1 | `edhmc/pod_decks.py:1118` |  | yes | **never** |
+| `pod_static_text` | `True` | 1 | `edhmc/pod_decks.py:242` |  | yes | yes |
+| `pod_threats` | `True` | 1 | `edhmc/opponents.py:1234` |  | yes | yes |
+| `pod_wipe_margin` | `8.0` | 1 | `edhmc/pod_decks.py:1215` |  | yes | **never** |
 | `populate_soul_first` | `True` | 1 | `edhmc/trostani.py:1751` | §0t | yes | **never** |
-| `predict_from_bodies` | `True` | 1 | `edhmc/opponents.py:6966` | §0z203 | yes | yes |
+| `predict_from_bodies` | `True` | 1 | `edhmc/opponents.py:6970` | §0z203 | yes | yes |
 | `processor_floor` | `12` | 1 | `edhmc/trostani.py:1095` |  | yes | yes |
 | `processor_life` | `PROCESSOR_LIFE` | 1 | `edhmc/trostani.py:1093` |  | yes | yes |
 | `proliferate_sagas` | `True` | 1 | `edhmc/saga.py:1149` |  | yes | yes |
 | `protect_min` | `3` | 2 | `edhmc/trostani.py:374` |  | **no** | **never** |
-| `protection_cards` | `('Heroic Intervention',)` | 2 | `edhmc/opponents.py:2022` |  | yes | yes |
+| `protection_cards` | `('Heroic Intervention',)` | 2 | `edhmc/opponents.py:2024` |  | yes | yes |
 | `provisioner_treasure` | `True` | 1 | `edhmc/azusa.py:1683` | §0z153 | yes | yes |
 | `quirion_block` | `True` | 1 | `edhmc/azusa.py:2641` | §0z184 | yes | yes |
-| `ramp_rank_bonus` | `0.0` | 1 | `edhmc/engine.py:3448` | §0z193 | yes | yes |
-| `ramp_rank_turns` | `5` | 1 | `edhmc/engine.py:3450` | §0z193 | yes | **never** |
+| `ramp_rank_bonus` | `0.0` | 1 | `edhmc/engine.py:3449` | §0z193 | yes | yes |
+| `ramp_rank_turns` | `5` | 1 | `edhmc/engine.py:3451` | §0z193 | yes | **never** |
 | `ranger_loop_cap` | `40` | 1 | `edhmc/azusa.py:2567` | §0z221 | yes | yes |
 | `rank_deck` | `'dathonlist'` | 1 | `edhmc/saga.py:3618` | §0z322 | yes | **never** |
 | `read_ahead_start` | `1` | 1 | `edhmc/saga.py:1256` | §0z319 | yes | yes |
@@ -382,14 +382,14 @@ show up first.
 | `reservoir_any_time` | `True` | 1 | `edhmc/karlov.py:1158` | §0z153 | yes | yes |
 | `reservoir_floor` | `15` | 1 | `edhmc/trostani.py:1438` |  | yes | **never** |
 | `resplendent_each_end` | `True` | 1 | `edhmc/shilgengar.py:2072` | §0z185 | yes | yes |
-| `response_reserve` | `'leftover'` | 1 | `edhmc/opponents.py:2330` |  | yes | yes |
-| `response_threat` | `4.0` | 1 | `edhmc/opponents.py:2287` |  | yes | yes |
+| `response_reserve` | `'leftover'` | 1 | `edhmc/opponents.py:2332` |  | yes | yes |
+| `response_threat` | `4.0` | 1 | `edhmc/opponents.py:2289` |  | yes | yes |
 | `return_by_row` | `True` | 2 | `edhmc/azusa.py:2550` | §0z277 | yes | yes |
-| `return_to_dust_two` | `True` | 1 | `edhmc/opponents.py:1460` | §0z323 | yes | yes |
-| `returned_not_graveyard` | `True` | 1 | `edhmc/opponents.py:3147` | §0z98 | yes | yes |
+| `return_to_dust_two` | `True` | 1 | `edhmc/opponents.py:1462` | §0z323 | yes | yes |
+| `returned_not_graveyard` | `True` | 1 | `edhmc/opponents.py:3150` | §0z98 | yes | yes |
 | `revel_at_upkeep` | `True` | 2 | `edhmc/shilgengar.py:1959` | §0z153 | yes | yes |
 | `rift_overload_min` | `24` | 1 | `edhmc/saga.py:2494` | §0z389 | yes | yes |
-| `rival_combat` | `True` | 1 | `edhmc/opponents.py:4761` | §0z200 | yes | yes |
+| `rival_combat` | `True` | 1 | `edhmc/opponents.py:4765` | §0z200 | yes | yes |
 | `rummage_guard` | `8.5` | 1 | `edhmc/lorehold.py:841` | §0z167 | yes | yes |
 | `rummage_pick` | `'miracle'` | 1 | `edhmc/lorehold.py:835` | §0z167 | yes | yes |
 | `sac_in_response` | `True` | 1 | `edhmc/stack.py:231` |  | **no** | **never** |
@@ -397,9 +397,9 @@ show up first.
 | `sac_outlets_timing` | `'end'` | 1 | `edhmc/rendmaw.py:1999` | §0z73 | yes | yes |
 | `saga_chapters` | `True` | 3 | `edhmc/tivit.py:1998` | §0z153 | yes | yes |
 | `saga_late_land` | `True` | 1 | `edhmc/saga.py:1437` | §0z303 | yes | yes |
-| `scry_land_bottom` | `5` | 1 | `edhmc/engine.py:2197` | §0u | yes | yes |
+| `scry_land_bottom` | `5` | 1 | `edhmc/engine.py:2198` | §0u | yes | yes |
 | `search_shuffle` | `True` | 1 | `edhmc/azusa.py:2062` | §0z153 | yes | yes |
-| `selenia_curse_target` | `'high'` | 1 | `edhmc/opponents.py:5583` | §0z74 | **no** | **never** |
+| `selenia_curse_target` | `'high'` | 1 | `edhmc/opponents.py:5587` | §0z74 | **no** | **never** |
 | `set_top_gate` | `0.0` | 1 | `edhmc/lorehold.py:1077` |  | yes | **never** |
 | `shepherd_loop_cap` | `200` | 1 | `edhmc/shilgengar.py:1139` |  | yes | yes |
 | `shepherd_plains` | `True` | 2 | `edhmc/shilgengar.py:2123` | §0z153 | yes | yes |
@@ -407,21 +407,21 @@ show up first.
 | `shilgengar_sac_policy` | `'ultimate'` | 1 | `edhmc/shilgengar.py:1221` |  | **no** | yes |
 | `shilgengar_ult_min_gain` | `1` | 1 | `edhmc/shilgengar.py:1245` |  | yes | yes |
 | `shilgengar_ult_reserve` | `3` | 1 | `edhmc/shilgengar.py:1362` | §0t | yes | yes |
-| `shock_life_floor` | `15` | 3 | `edhmc/engine.py:2869` | §0z115 | yes | yes |
-| `shock_pay` | `'floor'` | 1 | `edhmc/engine.py:2876` | §0z115 | yes | yes |
-| `shroud_sources` | `()` | 1 | `edhmc/opponents.py:1819` | §0z216 | yes | yes |
+| `shock_life_floor` | `15` | 3 | `edhmc/engine.py:2870` | §0z115 | yes | yes |
+| `shock_pay` | `'floor'` | 1 | `edhmc/engine.py:2877` | §0z115 | yes | yes |
+| `shroud_sources` | `()` | 1 | `edhmc/opponents.py:1821` | §0z216 | yes | yes |
 | `sieve_real_fuel` | `'combo'` | 1 | `edhmc/tivit.py:1035` | §0z71 | yes | yes |
 | `sieve_real_mv_cap` | `2` | 1 | `edhmc/tivit.py:1040` | §0z71 | yes | yes |
 | `sigurd_boast` | `'add'` | 1 | `edhmc/saga.py:2758` |  | yes | yes |
 | `sink_then_cast` | `True` | 2 | `edhmc/saga.py:3046` | §0z301 | yes | yes |
-| `snapshot_rounds` | `()` | 1 | `edhmc/engine.py:2316` | §0z93 | yes | yes |
+| `snapshot_rounds` | `()` | 1 | `edhmc/engine.py:2317` | §0z93 | yes | yes |
 | `sorin_loyalty` | `True` | 2 | `edhmc/karlov.py:1084` |  | yes | yes |
 | `sorin_power` | `True` | 1 | `edhmc/karlov.py:340` | §0z151 | yes | yes |
 | `soulmender_tap` | `True` | 2 | `edhmc/karlov.py:2953` |  | yes | yes |
 | `spinner_min` | `1` | 1 | `edhmc/saga.py:2518` | §0z389 | yes | yes |
-| `split_blockers` | `'formula'` | 1 | `edhmc/opponents.py:5735` | §0z205 | yes | yes |
+| `split_blockers` | `'formula'` | 1 | `edhmc/opponents.py:5739` | §0z205 | yes | yes |
 | `spock_text` | `True` | 3 | `edhmc/tivit.py:303` | §0z381 | **no** | yes |
-| `spread_surplus` | `True` | 1 | `edhmc/opponents.py:5800` | §0z389 | yes | yes |
+| `spread_surplus` | `True` | 1 | `edhmc/opponents.py:5804` | §0z389 | yes | yes |
 | `springheart_chain` | `40` | 1 | `edhmc/azusa.py:1880` | §0z391 | yes | yes |
 | `springheart_hosts` | `<none>` | 1 | `edhmc/azusa.py:1846` |  | yes | yes |
 | `squad_max` | `3` | 1 | `edhmc/house.py:681` |  | yes | **never** |
@@ -431,11 +431,11 @@ show up first.
 | `sundial_pay` | `'spare'` | 1 | `edhmc/azusa.py:1711` | §0z375 | yes | yes |
 | `surveil_land_floor` | `6` | 2 | `edhmc/lorehold.py:1580` |  | **no** | **never** |
 | `tataru_offer_taken` | `True` | 1 | `edhmc/tivit.py:746` |  | yes | yes |
-| `tax_damage_per_mana` | `1.0` | 1 | `edhmc/opponents.py:7125` |  | yes | yes |
-| `teferi_wipe_min` | `2` | 1 | `edhmc/opponents.py:1992` |  | yes | yes |
+| `tax_damage_per_mana` | `1.0` | 1 | `edhmc/opponents.py:7129` |  | yes | yes |
+| `teferi_wipe_min` | `2` | 1 | `edhmc/opponents.py:1994` |  | yes | yes |
 | `tempting_offer_rate` | `0.5` | 1 | `edhmc/voting.py:455` | §0z17 | yes | yes |
-| `thomil_lord_fodder` | `2` | 1 | `edhmc/engine.py:3983` |  | **no** | **never** |
-| `threat_hold` | `True` | 1 | `edhmc/opponents.py:1604` | §0z393 | yes | yes |
+| `thomil_lord_fodder` | `2` | 1 | `edhmc/engine.py:3984` |  | **no** | **never** |
+| `threat_hold` | `True` | 1 | `edhmc/opponents.py:1606` | §0z393 | yes | yes |
 | `throne_etb` | `True` | 1 | `edhmc/rendmaw.py:1364` | §0z153 | yes | yes |
 | `timesifter_bid` | `5` | 1 | `edhmc/timesifter.py:105` |  | yes | yes |
 | `timesifter_setup` | `True` | 1 | `edhmc/timesifter.py:100` |  | yes | **never** |
@@ -443,18 +443,18 @@ show up first.
 | `tivit_shared_mana` | `True` | 2 | `edhmc/tivit.py:232` | §0z331 | yes | yes |
 | `tivit_trigger_connects` | `True` | 1 | `edhmc/tivit.py:592` | §0z91 | yes | yes |
 | `token_cap` | `200` | 2 | `edhmc/house.py:247` |  | yes | yes |
-| `top_tap` | `TOP_USES` | 1 | `edhmc/engine.py:4455` |  | yes | yes |
+| `top_tap` | `TOP_USES` | 1 | `edhmc/engine.py:4456` |  | yes | yes |
 | `torment_x` | `True` | 1 | `edhmc/tivit.py:1775` | §0z248 | yes | yes |
 | `tower_first` | `False` | 2 | `edhmc/saga.py:1378` | §0z301 | yes | yes |
 | `transmute_when` | `'any'` | 1 | `edhmc/tivit.py:1354` | §0z389 | yes | yes |
-| `treasure_demand` | `True` | 1 | `edhmc/engine.py:2727` | §0z334 | yes | yes |
+| `treasure_demand` | `True` | 1 | `edhmc/engine.py:2728` | §0z334 | yes | yes |
 | `treasure_hoard` | `False` | 1 | `edhmc/shilgengar.py:1297` |  | yes | **never** |
 | `trostani_attacks` | `False` | 1 | `edhmc/trostani.py:1601` |  | yes | **never** |
 | `trostani_held_window` | `False` | 1 | `edhmc/trostani.py:1613` | §0z328 | yes | **never** |
 | `trostani_hold_back` | `True` | 1 | `edhmc/trostani.py:1630` | §0z198 | yes | **never** |
 | `trostani_late_land` | `False` | 2 | `edhmc/trostani.py:1785` | §0z182 | yes | **never** |
-| `turn_cfg` | `<none>` | 1 | `edhmc/engine.py:4583` | §0z163 | yes | yes |
-| `turns` | **conflicts** | 2 | `edhmc/engine.py:2622` | §0z93 | yes | yes |
+| `turn_cfg` | `<none>` | 1 | `edhmc/engine.py:4584` | §0z163 | yes | yes |
+| `turns` | **conflicts** | 2 | `edhmc/engine.py:2623` | §0z93 | yes | yes |
 | `tutor_by_row` | `True` | 1 | `edhmc/azusa.py:3432` |  | yes | **never** |
 | `tutor_early_turns` | `4` | 1 | `edhmc/lorehold.py:3133` |  | yes | **never** |
 | `tutor_etb` | `True` | 4 | `edhmc/azusa.py:3449` | §0z212 | yes | yes |
@@ -463,14 +463,14 @@ show up first.
 | `tutor_policy` | `<none>` | 3 | `edhmc/lorehold.py:1988` | §0z388 | yes | yes |
 | `tutor_targets` | `()` | 1 | `edhmc/lorehold.py:1985` | §0z388 | **no** | yes |
 | `tyrant_death` | `True` | 1 | `edhmc/tivit.py:1980` | §0z372 | yes | yes |
-| `uncounterable` | `True` | 1 | `edhmc/opponents.py:3351` | §0z151 | yes | yes |
+| `uncounterable` | `True` | 1 | `edhmc/opponents.py:3354` | §0z151 | yes | yes |
 | `unity_scry` | `True` | 1 | `edhmc/voting.py:486` | §0z271 | yes | yes |
 | `vault_hold` | `'never'` | 1 | `edhmc/rendmaw.py:1047` | §0z68 | yes | yes |
-| `vault_min_power` | `3` | 1 | `edhmc/engine.py:3044` | §0z206 | yes | yes |
+| `vault_min_power` | `3` | 1 | `edhmc/engine.py:3045` | §0z206 | yes | yes |
 | `vault_min_treasures` | `4` | 2 | `edhmc/rendmaw.py:1083` | §0z68 | yes | yes |
 | `venser_minus` | `'complete'` | 1 | `edhmc/tivit.py:3067` | §0z347 | yes | **never** |
 | `walker_after_main` | `True` | 2 | `edhmc/karlov.py:590` | §0z160 | yes | yes |
-| `want_land_target` | `7` | 1 | `edhmc/engine.py:4197` |  | yes | yes |
+| `want_land_target` | `7` | 1 | `edhmc/engine.py:4198` |  | yes | yes |
 | `watch` | `()` | 13 | `edhmc/azusa.py:2739` | §0z149 | yes | yes |
 | `weaver_colour_legacy` | `False` | 1 | `edhmc/saga.py:823` | §0z322 | yes | yes |
 | `weaver_copies` | `False` | 5 | `edhmc/saga.py:1630` | §0z316 | yes | yes |
@@ -478,18 +478,18 @@ show up first.
 | `wildspeaker_mode` | `'auto'` | 1 | `edhmc/azusa.py:3993` |  | **no** | yes |
 | `win_beats_reserve` | `True` | 1 | `edhmc/saga.py:2126` | §0z322 | yes | yes |
 | `wipe_gate_all_casts` | `True` | 7 | `edhmc/karlov.py:2357` | §0z104 | yes | yes |
-| `wipe_gate_measure` | `'cost'` | 2 | `edhmc/opponents.py:7180` | §0z323 | yes | yes |
-| `wipe_gate_perms` | `True` | 1 | `edhmc/pod_permanents.py:284` |  | **no** | **never** |
-| `wipe_gate_refund` | `True` | 1 | `edhmc/opponents.py:7231` | §4 | yes | yes |
+| `wipe_gate_measure` | `'cost'` | 2 | `edhmc/opponents.py:7184` | §0z323 | yes | yes |
+| `wipe_gate_perms` | `True` | 1 | `edhmc/pod_permanents.py:256` |  | **no** | **never** |
+| `wipe_gate_refund` | `True` | 1 | `edhmc/opponents.py:7235` | §4 | yes | yes |
 | `wipe_response` | `True` | 1 | `edhmc/trostani.py:369` |  | **no** | **never** |
-| `wipe_threshold` | `1.4` | 2 | `edhmc/opponents.py:7210` | §0z344 | yes | yes |
-| `wipe_zombies_survive` | `True` | 1 | `edhmc/opponents.py:7293` | §0z323 | yes | yes |
+| `wipe_threshold` | `1.4` | 2 | `edhmc/opponents.py:7214` | §0z344 | yes | yes |
+| `wipe_zombies_survive` | `True` | 1 | `edhmc/opponents.py:7297` | §0z323 | yes | yes |
 | `woe_strider_outlet` | `True` | 1 | `edhmc/rendmaw.py:2308` | §0z233 | yes | yes |
 | `x_cap` | `8` | 1 | `edhmc/house.py:479` |  | yes | yes |
 | `x_min` | `X_MIN[card.name]` | 1 | `edhmc/house.py:480` |  | yes | yes |
-| `you_block` | `True` | 1 | `edhmc/opponents.py:4432` | §0z199 | yes | yes |
-| `your_chump_floor` | `15` | 1 | `edhmc/opponents.py:5036` | §0z391 | yes | yes |
-| `your_seat` | `None` | 1 | `edhmc/opponents.py:6390` | §0z362 | yes | yes |
+| `you_block` | `True` | 1 | `edhmc/opponents.py:4435` | §0z199 | yes | yes |
+| `your_chump_floor` | `15` | 1 | `edhmc/opponents.py:5040` | §0z391 | yes | yes |
+| `your_seat` | `None` | 1 | `edhmc/opponents.py:6394` | §0z362 | yes | yes |
 | `zuran_keep` | `6` | 1 | `edhmc/azusa.py:3925` |  | yes | yes |
 | `zuran_life_floor` | `8` | 1 | `edhmc/azusa.py:3916` |  | yes | yes |
 | `zuran_max_sacs` | `4 if panic else 2` | 1 | `edhmc/azusa.py:3926` |  | **no** | **never** |

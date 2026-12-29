@@ -43,6 +43,7 @@ from edhmc import pod_kills as KL                 # §0z346; and this
 from edhmc import pod_decks as PD                 # §0z348; and this
 from edhmc import pod_colours as CO               # §0z354, §0z355
 from edhmc import pod_statics as SX               # §0z360; so does this
+from edhmc import pod_prices as PR                # §0z396
 from edhmc import pod_events as EV                # §0z357; reads this module
 from edhmc import pod_theft as TH                 # §0z356; so does this
 from edhmc import pod_tricks as TR                # §0z363; so does this
@@ -813,6 +814,7 @@ def pod_token(g, o, kind, p, t, fly=False, n=1, announce=True,
                 and "haste" not in body.kw:
             o.sick.append(body)
     o.creatures += n
+    PR.did(o, "toked", n)
     hook = getattr(g, "pod_tokens_enter", None)
     if announce and hook is not None:
         hook(kind, n, p, t)
@@ -2452,18 +2454,19 @@ def _spot_targets(g, types="") -> list:
     return targets
 
 
-def _spot_at_you(g, rolls, opp, answer, victim=None, source=None) -> None:
+def _spot_at_you(g, rolls, opp, answer, victim=None, source=None,
+                 text=None) -> None:
     """An opponent's answer aimed at you: `answer` is the card of its hand,
     with its counter's name, or an ability's text (`source`, whose). The
     victim is your most threatening legal target unless a held answer (A6)
     names one; a warded victim is paid for or re-aimed (§0z224)."""
     card, what = answer
-    text = getattr(card, "data", card)
+    text = text or getattr(card, "data", card)          # §0z396: its X chosen
     if phased_out(g):
         g.m["teferi_spared"] += 1             # §0z262: nothing to target
         return
     targets = _spot_targets(g, text[2])
-    by = source or (card if text is not card else None)
+    by = source or (card if hasattr(card, "data") else None)
     targets = [p for p in targets if PD.hits_yours(g, p, text)
                and PD.aims(p, by)]
     if not targets:
@@ -2498,7 +2501,7 @@ def _spot_at_you(g, rolls, opp, answer, victim=None, source=None) -> None:
     targeted = getattr(g, "on_targeted", None)
     if targeted is not None:
         targeted(victim)
-    fate = text[1]
+    fate, g.pod_worth_hit = text[1], victim.card.mv
     if how is None and is_creature_now(g, victim) and ST.sacrifice_in_response(
             g, [victim], fate):
         g.m["removal_fizzled"] += 1                    # 608.2b, §0z345
@@ -4632,6 +4635,7 @@ def pod_gain_life(g, o, n: float, why: str = "lifelink") -> None:
     if n > 0 and o.alive and o.shield != "life":
         o.life += n
         g.m[f"pod_{why}"] += n
+        PR.did(o, "gained", n)
         EV.tell(g, "gain", o)
 
 

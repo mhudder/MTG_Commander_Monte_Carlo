@@ -249,7 +249,7 @@ def worth_casting(g, o, card) -> bool:
             if e[0] not in WORDS or has(o, WORDS[e[0]])]
     if not todo:
         return True                                # a blank, cast as one
-    return any(e[0] not in ("mana", "untap", "pump")
+    return any(e[0] not in ("mana", "untap", "pump", "lose")
                and CP.useful(g, o, e, card) for e in todo)
 
 
@@ -573,11 +573,10 @@ def outlets(g, o, free=True) -> list:
 def sacrifice(g, o, body, card, e) -> None:
     """`body` is the cost of `card`'s ability, and the ability resolves."""
     PD = _pd()
-    power = body.power
+    power, told = body.power, EV.of_body(body)
     PD.kill_body(g, o, body)
     g.m["pod_sacrificed"] += 1
-    if body.card is None:
-        EV.tell(g, "ysac", o, EV.of_body(body))
+    EV.tell(g, "ysac", o, told)
     if OPP.game_over(g) or not o.alive or e[0] == "none":
         return
     if e[0] == "draw" and e[4] == 3:         # Greater Good: its power

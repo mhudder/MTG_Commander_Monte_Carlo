@@ -20,6 +20,7 @@ NOT READ: Equipment and Auras falling off, and protection a card only grants.
 from functools import lru_cache
 from itertools import combinations
 
+import edhmc.pod_prices as PR
 import edhmc.pod_statics as SX
 
 ANY, COLOURLESS = 31, 32
@@ -103,6 +104,8 @@ def fits(pool, needs) -> bool:
 def can_pay(o, card, mana=None) -> bool:
     """Can `o` cast this card for its cost with `mana` of what it has?"""
     if o.yoke == "attack":                          # Angelic Arbiter, §0z382
+        return False
+    if card.asks and not PR.payable(o, card):       # §0z396
         return False
     if SX.cost(o, card) > (o.mana_left if mana is None else mana) + 1e-9:
         return False

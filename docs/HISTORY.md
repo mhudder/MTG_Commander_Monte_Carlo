@@ -4635,3 +4635,24 @@ azusa's at 12:44. Every baseline up, no sign flip. The queue item, as it stood:
 72. **ALL EIGHT TABLES ARE OWED A REBUILD (§0z389, §0z390, 2026-12-26).** The engine scan and sixteen
     swaps moved every baseline. One rebuild, after the retuning (item 73), by the parallel-rebuild skill: **the owner's call.** Until then `check_docs` says
     SUSPECT for all eight and the rows are the old engine's.
+
+## 2026-12-29: the pod's cards and azusa's slow games, queue items 74 and 75 (§0z396)
+
+Done on the owner's yes, before one rebuild of all eight tables. As queued:
+
+74. **THE POD'S CARDS, READ AGAINST THEIR TEXT (2026-12-27): the owner's call.** 720 cards read, roughly
+    180 wrong; the list is `docs/POD_CARD_AUDIT_2026-12-27.md`. By cause: **what a card costs its
+    caster is free** (its life, a sacrifice, a discard, cumulative upkeep: about two cards in every
+    rival deck); **a trigger no rule reads fires every turn** (`when_of`'s "turn"); **a limit dropped**
+    (Sun Titan, Culling Ritual, a tribe's own wipe); **a body of printed toughness 0 is never cast**
+    (71 cards, Kalonian Hydra); Toxic Deluge is never cast; a tutor "on top" goes to the hand; and
+    about forty bombs that do nothing. It changes how strong the pod is, so its win rate is measured before
+    and after, and every table is owed a rebuild after it.
+
+75. **AZUSA'S SLOW GAMES (§0z394, 2026-12-27).** About one game in a hundred takes over 5 seconds and
+    one in a thousand over a minute (seeds 5489, 6175 at 20 turns), and they made its table's leg
+    5 h 35 min. **The cause, profiled (seed 6436)**: a board of some 18,000 creatures, and
+    `keywords.attacked` asks `on_board`, a walk of the whole board, once per attacker: half the
+    game's time. The rest is `available_mana` and `land_entered` walking the same board. Ask once,
+    by identity, with the next change to `edhmc/` (it moves every fingerprint, and must be proved
+    bit-identical). Until then azusa's leg is split in three.

@@ -12,8 +12,9 @@ CASES
   D  main phase 2: dearest first, only what its mana pays, never the mana it
      keeps up; a one-shot does not stay; each is heard as a rock or a
      permanent spell
-  E  its upkeep: a drain takes a life from you and from each rival, a Treasure
-     is a mana, a token a body, and a draw a card
+  E  its upkeep: a drain takes a life from you, from each rival and here from
+     itself, a Treasure is a mana, a token a body, a card costs the life it
+     says, an unread planeswalker is a card; an unread trigger does nothing
   F  an anthem makes its creatures bigger while it is there, no longer; the
      creature that lived by it dies with it
   G  an Equipment is attached for its cost and stays; unpaid, it is not; an
@@ -184,16 +185,16 @@ def run_cases():
            ([], [], 1.0, ["perm", "perm"])))
 
     # -- E
-    g, o = game(["Outpost Siege", "Nuka-Cola Vending Machine",
-                 "Widespread Thieving", "Cloakwood Hermit", "Folk Hero",
-                 "Narset, Parter of Veils"], living=2, mana=3)
+    g, o = game(["Outpost Siege", "Nuka-Cola Vending Machine", "Folk Hero",
+                 "Roiling Vortex", "Bitterblossom", "Black Market Connections",
+                 "Dovin, Hand of Control"], living=2, mana=3)
     r = g.opponents[1]
     me, them, his = g.your_life, r.life, o.life
     PP.upkeep(g, 0)
     check("E what its engines give each turn",
           (me - g.your_life, them - r.life, his - o.life, o.mana_left,
            [(b.power, b.toughness) for b in o.bodies], len(o.deck.hand)),
-          (1, 1, 0, 5.0, [(1, 1)], 2))
+          (1, 1, 5, 4.0, [(1, 1)], 2))
 
     # -- F
     g, o = game(["Banner of Kinship"],
@@ -209,7 +210,7 @@ def run_cases():
     # -- G
     heirloom = "Hero's Heirloom"
     g, o = game([heirloom, "Rancor"], bodies=[P.body(2, 2), P.body(3, 3)],
-                mana=DATA.EQUIP_COST)
+                mana=2)
 
     def attack():
         bodies = OPP.pod_bodies(g, o)
@@ -220,7 +221,7 @@ def run_cases():
     OPP.kill_pod_bodies(g, o, lambda b: b.power == 3)
     three = attack()
     after = names(o)
-    o.mana_left = float(DATA.EQUIP_COST)
+    o.mana_left = 2.0
     check("G what its creatures wear", (one, two, left, three, after, attack()),
           ([(2, 2), (7, 4)], [(2, 2), (7, 4)], 0.0, [(2, 2)], [heirloom],
            [(4, 3)]))

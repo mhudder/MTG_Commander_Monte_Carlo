@@ -5,8 +5,9 @@ its oracle text and the code that plays it, by four readers who could change
 nothing. The number after a name is the share of the pod's decks that hold it,
 in percent. CONFIRMED since against the rows or the code: Toxic Deluge, the
 zero-toughness bodies, the on-top tutors, the free life, and about thirty
-rows looked up (all as reported). The rest is as reported, to be confirmed when it is fixed.
-Nothing here is fixed yet: it is queue item 74.
+rows looked up (all as reported). The rest is as reported.
+FIXED 2026-12-29 (§0z396, queue item 74): the causes by grammar, about eighty cards one by one
+(`tools/pod_deck_fixes.py`). What is still left out is named there and under the section.
 
 ## part3 (180 read)
 - Self life loss free (no "you lose N life" effect in pod census): Reanimate 17.8%, Infernal Grasp 3.4, Lotho 3.4, Read the Bones 1.7, Midnight Reaper 1.9, Pact of the Serpent 1.6

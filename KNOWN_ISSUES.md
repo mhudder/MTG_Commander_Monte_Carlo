@@ -448,6 +448,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z393](#0z393) | BUILT | **Every keyword of your cards, once, for all nine engines**: 140 of them and 27 keyword actions, off a table generated from the cards' text. The screen plays them too, and reads far more texts |
 | [0z394](#0z394) | DONE | **The eight tables rebuilt at `229453e`** after the scan, the sixteen swaps, the retuning and the keywords: every baseline up (dathonlist 0.47 -> 0.62), no sign flip; azusa's leg took 5 h 35 min |
 | [0z395](#0z395) | MEASURED / OPEN | **The wide card search, 600 cards a deck**: leads worth +0.007 to +0.025 on fresh games, Essence Warden best in three decks. Five leaders were misread in their own favour; nothing is swapped |
+| [0z396](#0z396) | DONE | **The pod's cards pay what they cost and ask what they ask**: 1,433 of 7,590 rows changed, seven cards in ten that fired every turn no longer do. The pod is weaker: mean win rate 0.56 -> 0.61, not re-fitted |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -32573,3 +32574,57 @@ at the top. Read the winners before believing the list. `tests/test_screen.py` p
 **Floors**: Ripples of Undeath mills and never buys a card back; Aftermath Analyst never returns its
 lands, Six never retraces, and both matter in azusa. **Untested**: Junji, the Midnight Sky in
 shilgengar, whose return takes a card out of `enter_together`'s list, a crash.
+
+<a id="0z396"></a>
+
+## 0z396. DONE -- what the pod's cards cost, and what they ask first
+
+2026-12-29. Queue items 74 and 75, the owner's yes. The audit (`docs/POD_CARD_AUDIT_2026-12-27.md`)
+read 720 of the pod's cards and found about 180 wrong, nearly all in the pod's favour: a rival's
+Reanimate, Phyrexian Arena and Village Rites were free.
+
+**What was wrong, by cause, and what it does now** (`tools/pod_deck_prices.py` reads it,
+`edhmc/pod_prices.py` plays it):
+
+| cause | now |
+|---|---|
+| a price dropped: life, a sacrifice, a discard, cumulative upkeep, X in life | paid, or the card is not cast (601.2h). A shock land's 2, a fetch land's 1 too |
+| a trigger nobody could read happened EVERY TURN | it does nothing. Rows with a "turn" ability: 802 -> 243 |
+| a condition dropped ("if you gained life this turn") | asked as it resolves (603.4): 132 rows |
+| an end step, "deals combat damage", counters, sacrifices, the graveyard | events of their own, heard when they happen |
+| a tutor "on top" went to the hand, an Entomb too | on top; into the graveyard |
+| Toxic Deluge never cast, Torment of Hailfire for 2 mana | X chosen for what it wins, and paid |
+| cascade, discover, amass, Clues, "for each", a board that counts | played |
+| an untyped fallback: an artifact nobody could read drew a card | gone (an unread planeswalker still draws one) |
+
+78 cards no rule fits have an entry each in `tools/pod_deck_fixes.py`, tied to words of the card's
+text: `apply` stops if the text no longer holds them. 1,433 of 7,590 rows changed.
+
+**Three bugs of this change's own, none visible in a win rate.** (1) A land played left the hand
+twice, taking a second copy of the same basic with it: found by its test. (2) A card an Etali cast
+off a rival's library became its caster's when it left the battlefield: `check_games` found it
+in 273 lines, no test did (108.3; test N). (3) The card screener (`tools/screen_read.py`) reads the
+same grammar and lost about 325 lines until it was taught the new words; 22 cards still read fewer
+lines, each a filter nobody understands that used to fire anyway.
+
+**How strong the pod is.** Seeds 3000 to 4999, T20, the staged lists, before (`2538dca`) and after:
+
+| | rendmaw | lorehold | karlov | tivit | shilgengar | azusa | dathonlist | house | mean |
+|---|---|---|---|---|---|---|---|---|---|
+| before | 0.381 | 0.598 | 0.630 | 0.682 | 0.543 | 0.560 | 0.606 | 0.485 | 0.561 |
+| after | 0.436 | 0.647 | 0.653 | 0.718 | 0.611 | 0.596 | 0.624 | 0.558 | 0.605 |
+
+**The pod is weaker by 4.5 points, and that is the correction**: three opponents lose 6.6 life a game
+to their own cards, and their engines work when their text says. It is NOT re-fitted: no constant was
+moved to put the mean back. By §0z195 the tables' sizes move with it, not their signs.
+
+**Still left out**: the 1 damage of a pain land, a Talisman and Ancient Tomb; a ward's cost; every
+trigger still unread, which now does nothing. Mean lines a deck with no effect read: creatures 9.5,
+permanents 2.6, spells 1.4. All floors on the pod.
+
+**Azusa's slow games (item 75).** `keywords.attacked` walked the whole board once per attacker to ask
+whether it was still there; it asks once now, by identity. Bit-identical on every deck: the whole
+output of 700 azusa games and 250 of each other deck, the fix alone against `2538dca`. The rest of
+her long games is the payment solver and the board walks around it, not touched.
+
+`tests/test_pod_prices.py`, fourteen cases and fifteen mutations.

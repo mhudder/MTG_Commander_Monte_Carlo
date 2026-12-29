@@ -64,7 +64,7 @@ TABLE = dict(answer_permanents="all")      # any permanent a target
 # Cards of the pod's: an engine of 2 and of 4, a dear one that is none, and
 # one that does nothing for its controller.
 SMALL, BIG, DEAR = "Folk Hero", "Smothering Tithe", "Dracogenesis"
-BIG2, ROCK = "Struggle for Project Purity", "Thousand-Year Elixir"
+BIG2, ROCK = "Guardian Project", "Thousand-Year Elixir"
 
 
 def check(label, got, want):

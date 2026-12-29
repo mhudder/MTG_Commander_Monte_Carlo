@@ -12,8 +12,11 @@ until §0z349. The events are told by the code that makes them (`tell`):
   enters     a creature enters under its control, a token included
   draw, gain, swing    a card drawn, life gained, an attack declared
   attacks    each creature of its that attacked, after the combat (§0z361)
+  hits       each creature of its that dealt combat damage to a player
   dies, discard        a creature died, a card was discarded, by whom
-  ysac       a token sacrificed, Treasures too (§0z363)
+  ysac, asac a permanent sacrificed, Treasures too (§0z363), by it or anyone
+  ycount     counters put on a creature of its
+  yleave     a creature card left its graveyard
   lose       life lost since the last look, as much as that (`look`)
 
 A trigger may hear only some of them: what its filter names (`fits`), a
@@ -30,8 +33,8 @@ the end of your main phases, as the engines cast from a snapshot of them: late,
 never lost. A loop (Sanguine Bond with Exquisite Blood) stops at `CAP` triggers
 of one ability a round.
 
-NOT HEARD, said out loud: a spell you copy, a trigger whose filter the census does not read (once each turn
-still).
+NOT HEARD, said out loud: a spell you copy, a trigger whose event or filter the census does not read, which does
+nothing (a floor, §0z396).
 """
 from collections import namedtuple
 from functools import lru_cache
@@ -42,7 +45,8 @@ import edhmc.pod_statics as SX
 
 WHENS = frozenset({"ycast", "ocast", "acast", "landfall", "enters", "ydraw",
                    "odraw", "gain", "swing", "oenters", "attacks", "ydies",
-                   "odies", "ydiscard", "odiscard", "olose", "ysac"})
+                   "odies", "ydiscard", "odiscard", "olose", "ysac",
+                   "hits", "asac", "ycount", "yleave"})
 TAXED = frozenset({"ocast", "acast", "odraw"})
 THAT = TAXED | {"oenters", "odies", "odiscard"}    # "that player"
 SEEN = frozenset({"oenters", "odies", "olose"})     # what `look` tells
@@ -53,7 +57,7 @@ WAITS = frozenset({"answer", "steal", "discard", "wheel"})
 FOR = {"cast": ("ycast", "ocast", "acast"), "draw": ("ydraw", "odraw", None),
        "enters": ("enters", "oenters", None), "dies": ("ydies", "odies", None),
        "discard": ("ydiscard", "odiscard", None),
-       "lose": (None, "olose", None), "landfall": ("landfall", "oenters", None)}
+       "ysac": ("ysac", None, "asac"), "lose": (None, "olose", None), "landfall": ("landfall", "oenters", None)}
 Heard = namedtuple("Heard", "effect filt tax limit price")
 
 
@@ -71,13 +75,14 @@ def read(when, e) -> Heard:
 class Spell:
     """A spell or a creature as a trigger's filter sees it."""
     __slots__ = ("types", "colours", "legend", "token", "card", "kin", "power",
-                 "mv", "flies")
+                 "mv", "flies", "cmdr")
 
     def __init__(self, types, colours=0, legend=False, token=False,
                  card=None, kin=(), power=0, mv=0, flies=False):
         self.types, self.colours, self.legend = types, colours, legend
         self.token, self.card, self.kin = token, card, kin
         self.power, self.mv, self.flies = power, mv, flies
+        self.cmdr = False
 
 
 def of_card(card, legend=False, power=None) -> Spell:
@@ -93,7 +98,7 @@ def of_body(b) -> Spell:
     """A creature on the pod's battlefield, a token included."""
     if b.card is not None:
         out = of_card(b.card, b.cmdr, b.power)
-        out.flies = b.reach and not b.reach_only
+        out.flies, out.cmdr = b.reach and not b.reach_only, b.cmdr
         return out
     return Spell("C", token=True, kin=b.kin, power=b.power,
                  flies=b.reach and not b.reach_only)
@@ -130,11 +135,15 @@ TESTS = {
     "instant": lambda s: "I" in s.types,
     "sorcery": lambda s: "S" in s.types,
     "flying": lambda s: s.flies,
+    "commander": lambda s: s.cmdr,
+    "pumped": lambda s: s.card is not None and s.card.body is not None
+    and s.power > s.card.body.power,
 }
 TESTS.update({word: (lambda s, bit=bit: bool(s.colours & bit)) for word, bit in (
     ("white", 1), ("blue", 2), ("black", 4), ("red", 8), ("green", 16))})
 NUMBER = {"power>=": lambda s, n: s.power >= n,
-          "power<=": lambda s, n: s.power <= n, "mv>=": lambda s, n: s.mv >= n}
+          "power<=": lambda s, n: s.power <= n, "mv>=": lambda s, n: s.mv >= n,
+          "mv<=": lambda s, n: s.mv <= n}
 
 
 @lru_cache(maxsize=None)
@@ -145,6 +154,8 @@ def _parsed(filt) -> tuple:
             return "kin", word[4:]
         if word == "chosen":
             return word, None
+        if word.startswith("!"):
+            return "!", one(word[1:])
         for name in NUMBER:
             if word.startswith(name):
                 return name, int(word[len(name):])
@@ -159,18 +170,22 @@ def fits(filt, s, o) -> bool:
     """Is `s` what this filter of `o`'s card names?"""
     for alt in _parsed(filt) if filt else ((),):
         for test, arg in alt:
-            if test == "kin" or test == "chosen":
-                kin = arg if test == "kin" else o.deck.tribe
-                if "*" not in s.kin and kin not in s.kin:
-                    break
-            elif arg is not None:
-                if not NUMBER[test](s, arg):
-                    break
-            elif not test(s):
+            if not _passes(test, arg, s, o):
                 break
         else:
             return True
     return False
+
+
+def _passes(test, arg, s, o) -> bool:
+    if test == "!":
+        return not _passes(*arg, s, o)
+    if test == "kin" or test == "chosen":
+        kin = arg if test == "kin" else o.deck.tribe
+        return "*" in s.kin or kin in s.kin
+    if arg is not None:
+        return NUMBER[test](s, arg)
+    return test(s)
 
 
 def turn_of(g) -> tuple:
@@ -230,9 +245,13 @@ def hear(g, o, when, by, what, n, before=(), amount=0) -> None:
         if when == "enters" and what is not None and what.card is card:
             continue                             # "another creature"
         for e in card.heard[when]:
-            if what is not None and not fits(e.filt, what, o):
+            if e.filt == "self":                     # its own +1/+1 counters
+                if what.card is not card:
+                    continue
+            elif what is not None and not fits(e.filt, what, o):
                 continue
-            past = sum(1 for w in before if w is None or fits(e.filt, w, o))
+            past = sum(1 for w in before if w is None or fits(e.filt, w, o)) \
+                if before else 0
             many = 1 if e.limit in ("once", "batch") else n
             for k in range(past + 1, past + many + 1):
                 if OPP.game_over(g) or not o.alive:
@@ -241,8 +260,8 @@ def hear(g, o, when, by, what, n, before=(), amount=0) -> None:
                         e.limit == "extra" and not nth_draw(g, by, k)):
                     continue
                 if e.limit == "once" or (e.limit == "batch"
-                                         and when == "attacks"):
-                    key = (id(card), when, e.effect)
+                                         and when in ("attacks", "hits")):
+                    key = (id(card), e.effect)       # whoever's event it was
                     if o.deck.onces.get(key) == turn_of(g):
                         continue
                     o.deck.onces[key] = turn_of(g)
@@ -264,10 +283,14 @@ def fire(g, o, card, when, e, tax, by, amount=0, what=None) -> None:
     if tax and by is not None:
         if pays(g, by, tax):
             return
-    elif tax or (e[0] in WAITS and getattr(g, "pod_seat", None) is None):
+    elif tax or (waits(e) and getattr(g, "pod_seat", None) is None):
         d.owed.append((card, e, tax, when in THAT))
         return
     settle(g, o, card, e, when in THAT, by, amount, what)
+
+
+def waits(e) -> bool:
+    return bool(WAITS & OPP.PR.kinds(e))
 
 
 def used_up(g, o, card) -> bool:

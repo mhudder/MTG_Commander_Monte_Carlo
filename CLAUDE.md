@@ -24,10 +24,10 @@ time (the engine modules are ~200 KB; don't `sed -n` through them):
 | where | what |
 |---|---|
 | `docs/STATUS.md` | what is true now: tables, noise floors, caches, ledger, open findings. GENERATED (`python -m tools.status --write`), never hand-edited. Read it first. |
-| `docs/COMMANDS.md`, `docs/RESULTS.md` | every tool, test and diagnostic; every `results/` file by citer and spreadsheet by module. GENERATED with STATUS.md. Look things up; don't read them through. |
+| `docs/COMMANDS.md`, `docs/RESULTS.md` | every tool, test and diagnostic; every `results/` file by citer and spreadsheet by module. GENERATED with STATUS.md. Look things up. |
 | `docs/ENGINE_REFACTOR.md` | the engine refactor (item 59, DONE): one turn, combat and cast loop for every engine. Its rules and its log. **Read it before changing an engine's turn.** |
 | `docs/QUEUE.md` | the open queued work, by item number. Hand-kept. |
-| `KNOWN_ISSUES.md` | numbered findings and their evidence, `§0a` onward. Large: **use `tools.issue`, never read it whole.** |
+| `KNOWN_ISSUES.md` | numbered findings and their evidence, `§0a` onward. **Use `tools.issue`, never read it whole.** |
 | `docs/HISTORY.md` | the dated narrative. Search it; do not read it. |
 | `docs/KNOBS.md` | every simulation knob. GENERATED. |
 | `docs/ARCHITECTURE.md` | how the modules connect, the base class every engine fills (its contract is `engine.BaseGame`), pitfalls. Read it before changing code, not to orient. |
@@ -58,7 +58,7 @@ verifies every citation resolves. **Never renumber them.** The same goes for `do
                     pod_copies (§0z354-§0z363), pod_combats,
                     pod_razing, pod_poison and pod_gifts
                     (§0z365-§0z368), pod_wins (§0z374),
-                    pod_yokes (§0z382),
+                    pod_yokes (§0z382), pod_prices (§0z396),
                     experiment (paired A/B), pending (ledger), registry, decks/
     tools/          entry points          diagnostics/  diag_* / run_*
     tests/          pinned mechanisms     results/      tables, logs; caches/
@@ -94,7 +94,7 @@ session per deck, so the wall time is the slowest deck's, not the sum (§0z94).
 `regen_tables.sh` in series is the fallback when sessions are unavailable, and
 it says so when given several decks (§0z126).
 
-Every other entry point is in `docs/COMMANDS.md`, DISCOVERED FROM DISK, with a
+Every other entry point is in `docs/COMMANDS.md`, with a
 column marking which have a `--mutate` mode. A mutation run corrupts what it
 checks and asserts an EXACT set of failures, so a dead check is loud.
 
@@ -152,7 +152,7 @@ python -m tools.cache_manifest --verified <deck> "what you ran and what it showe
 
 ## Standing findings
 
-Each was expensive to learn. The `§` has the evidence; `docs/archive/CLAUDE_2026-10-10.md` has the longer telling.
+The `§` has the evidence; `docs/archive/CLAUDE_2026-10-10.md` has the longer telling.
 
 ### What the numbers mean
 
@@ -287,11 +287,12 @@ Each was expensive to learn. The `§` has the evidence; `docs/archive/CLAUDE_202
   it, and never hand-tag a keyword from memory**: a partial tag list biases the
   whole table toward what got tagged. A flagged gap beats a confident wrong tag.
   The add-card skill is the whole procedure.
-- **Published data leaves out what its reader knows** (§0z374): a combo list
-  named a card and meant its back side, free. Read the commonest hit's text.
+- **Published data leaves out what its reader knows** (§0z374): read the
+  commonest hit's text.
 - **Check a card is legal in Commander before measuring it** (§0z283): an
   Arena-only card was measured and recommended. Legality is Scryfall data,
   generated (`audit_cards --write-legality`); the ledger rejects what it bars.
+- **Text no rule reads does nothing** (§0z396): a fallback that fires is a gift.
 - **A keyword is data, played once** (§0z393): `edhmc/keywords.py` plays what
   `decks/_keywords.py` says a card prints. Never write one in an engine.
 - **`script=` is not the implementation surface** (§0z25). Behaviour attaches
