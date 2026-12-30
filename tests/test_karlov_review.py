@@ -3,7 +3,7 @@
 state built by hand.
 
     python -m tests.test_karlov_review
-    python -m tests.test_karlov_review --mutate   # 13 mutations, exact sets
+    python -m tests.test_karlov_review --mutate   # 14 mutations, exact sets
 
 CASES:
   KR1  Karlov's +1/+1 counters are toughness too: ten counters, a 12/12 (the
@@ -42,6 +42,7 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   loop_before_damage False          -> KR11
   may_draw_guard False              -> KR12
   response_cast does nothing (patched)                  -> KR13
+  reservoir_floor 1, the old rule                       -> KR15
   (KR3, KR4 and KR8's were switches -- sorin_ping_lifelink,
   exemplar_each_turn, konrad_cleanup -- until Stage 3.4's card-text batch,
   §0z335; their stand-ins write the old rule out, the expected sets
@@ -249,6 +250,20 @@ def run_cases():
         got = "RecursionError"
     check("KR14 Aetherflux + Exquisite Blood: 800 shots, one after another, "
           "the last a win before its gain (§0z391)", got, ("win", 4, 799))
+
+    def shots(life, foes, *board):
+        g = game("Aetherflux Reservoir", *board, life=life)
+        for i, o in enumerate(g.opponents):
+            o.life = foes[i] if i < len(foes) else 0.0
+            o.alive = i < len(foes)
+        K.aetherflux_fire(g)
+        return g.m["reservoir_shots"]
+    check("KR15 Aetherflux waits for a shot that wins or leaves 20 life "
+          "(§0z410): held at 69 with two alive, and at 51 with one on 90; "
+          "fired at 70, at 51 for the win, and at 51 when Exquisite Blood pays",
+          (shots(69.0, [90.0, 90.0]), shots(51.0, [90.0]),
+           shots(70.0, [90.0, 90.0]), shots(51.0, [50.0]),
+           shots(51.0, [90.0], "Exquisite Blood")), (0, 0, 1, 1, 2))
     return set(FAIL)
 
 
@@ -318,11 +333,15 @@ def main():
          lambda: setattr(K, "karlov_cleanup", K.cleanup_step)),
         ("konrad_keeps_exile False", {"KR9"}, {"konrad_keeps_exile": False},
          None),
-        ("aetherflux's old route check, each shot nested", {"KR10", "KR14"}, None,
+        # The stand-in is the whole old rule, "at 51", so KR15 fails too.
+        ("aetherflux's old route check, each shot nested",
+         {"KR10", "KR14", "KR15"}, None,
          lambda: setattr(K, "aetherflux_fire", old_fire)),
         ("loop_before_damage False", {"KR11"}, {"loop_before_damage": False},
          None),
         ("may_draw_guard False", {"KR12"}, {"may_draw_guard": False}, None),
+        ("reservoir_floor 1, the old rule", {"KR15"}, {"reservoir_floor": 1},
+         None),
         ("response_cast does nothing", {"KR13"}, None,
          lambda: setattr(K.KarlovGame, "response_cast",
                          lambda self, card: None)),

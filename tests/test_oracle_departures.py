@@ -11,7 +11,7 @@ reaches every engine here.
 
 CASES
   A  lorehold: an extra turn is a whole turn taken before the pod's round
-  B  karlov: the Reservoir fires as life reaches 51, not at the next upkeep
+  B  karlov: the Reservoir fires as life arrives, not at the next upkeep
   C  karlov: extort cannot be paid from Sol Ring's {C}
   D  ... and is paid from a Swamp
   E  karlov: a countered creature spell is a Syr Konrad trigger
@@ -134,9 +134,9 @@ def run_cases():
     check("A lorehold: the extra turn is a whole turn, before the pod",
           (g.turn, g.m["extra_turns_taken"]), (9, 1))
     g = fresh("karlov", board=[card("karlov", "Aetherflux Reservoir")])
-    g.your_life = 50.0
+    g.your_life = 69.0                  # `reservoir_floor` is 20, §0z410
     KA.gain_life(g, 1)
-    check("B karlov: the Reservoir fires at 51 life", g.your_life, 1.0)
+    check("B karlov: the Reservoir fires as the life arrives", g.your_life, 20.0)
     obey = card("karlov", "Blind Obedience")
     g = fresh("karlov", board=[card("karlov", "Sol Ring"), obey])
     KA.cast_triggers(g, B.filler(1))

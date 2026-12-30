@@ -2,7 +2,7 @@
 """The swap search (`tools/swap_search.py`, §0z410) measures what it says.
 
     python -m tests.test_swap_search
-    python -m tests.test_swap_search --mutate   # 6 mutations, exact sets
+    python -m tests.test_swap_search --mutate   # 8 mutations, exact sets
 
 CASES
   A  only a MODEL-EVALUATED nonland may be cut, in every active deck: no
@@ -27,6 +27,12 @@ CASES
   M  an exact stage is read back from disk, and the same stage under another
      pod, or on other seeds, is not
 
+  N  no add has a line of text nobody marked, and one whose marks are taken
+     away is left out with the reason
+  O  a result is CURRENT under the engine and the pool it was played on, STALE
+     once the engine's fingerprint moves, POOL MOVED once a card to add does,
+     and UNSTAMPED without its first line
+
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   every card reads as evaluated                                     -> A
   the swapped-in card goes to the end of the list, not the slot     -> D, E
@@ -34,6 +40,8 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   every stage starts at the same seed                               -> H
   `fit_grid` returns each swap's own mean                           -> I
   the best priority move is taken whatever its bar                  -> K
+  no text is ever unmarked                                          -> N
+  a stamped result is always CURRENT                                -> O
 
 UNMUTATED (§0z15): B, C, G, J, L and M are neighbours; F is itself a mutation
 (the copy is made unlike its card, and the run must stop).
@@ -42,6 +50,7 @@ import dataclasses
 import os
 import sys
 import tempfile
+import types
 
 import numpy as np
 
@@ -122,7 +131,7 @@ def cases():
                 or ({x for x in c.cost if x in "WUBRG"} - DECKS[d].identity)
                 or S.triage.structural_verdict(c, d) == "BLIND"]
     out = pools[DECK][2]
-    check("C what may be added", not bad
+    check("C what may be added", not bad and pools[DECK][1]
           and "not legal" in out.get("Pearl Collector", "")
           and "REJECTED" in out.get("Heliod, Sun-Crowned", ""), bad[:4])
 
@@ -184,6 +193,30 @@ def cases():
     check("L a swap that changed nothing says so",
           "NOT APPLIED" in S.note(0, "x") and S.note(3, "x") == "x")
 
+    who, load = "Dr. Beverly Crusher", S.text_check.load
+    unmarked = [n for d in ACTIVE for n, c in pools[d][1].items()
+                if S.text_check.card_faults(c, load(d).get(n, []), d)]
+    S.text_check.load = lambda d: {n: m for n, m in load(d).items() if n != who}
+    try:
+        _, adds, out, _ = S.pool(DECK)
+    finally:
+        S.text_check.load = load
+    check("N unmarked text keeps a card out", not unmarked
+          and who in pools[DECK][1] and who not in adds
+          and "not marked" in out.get(who, ""), unmarked[:4])
+
+    text = "\n".join([S.stamp(DECK), *S.pool_lines(DECK, *pools[DECK])])
+    said, real = [S.currency(DECK, text)[0]], S.fingerprint
+    S.fingerprint = lambda d: ("0123456789abcdef", [])
+    try:
+        said.append(S.currency(DECK, text)[0])
+    finally:
+        S.fingerprint = real
+    said.append(S.currency(DECK, text.replace(who, "Black Lotus"))[0])
+    said.append(S.currency(DECK, text.split("\n", 1)[1])[0])
+    check("O which engine a result is of",
+          said == ["CURRENT", "STALE", "POOL MOVED", "UNSTAMPED"], said)
+
     real = S.STORE
     with tempfile.TemporaryDirectory() as tmp:
         S.STORE = tmp
@@ -227,6 +260,11 @@ MUTATIONS = [
      lambda raw, noise: (np.asarray(raw, float), 1.0), {"I"}),
     ("the best priority move is taken whatever its bar", "pick_delta",
      lambda gains: max(gains, key=lambda d: gains[d].mean()), {"K"}),
+    ("no text is ever unmarked", "text_check",
+     types.SimpleNamespace(load=S.text_check.load,
+                           card_faults=lambda *a: []), {"N"}),
+    ("a stamped result is always CURRENT", "currency",
+     lambda deck, text=None: ("CURRENT", "", ""), {"O"}),
 ]
 
 

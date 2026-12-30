@@ -3,6 +3,7 @@
 
     python -m tools.swap_search karlov
     python -m tools.swap_search karlov --pool            # the pool, no games
+    python -m tools.swap_search karlov --check           # is its result current?
     python -m tools.swap_search karlov --lock="Sol Ring;Land Tax"
     python -m tools.swap_search karlov --screen=20 --race=6,100 --tune=2,100 \\
         --confirm=2,200 --pods=100                       # a smoke run
@@ -15,8 +16,9 @@ THE POOL
   adds  every nonland Card the deck's module or its ledger catalog defines
         that is not in the staged list. Left out, and printed with the reason:
         one Commander bars or nothing checked (§0z283), one the ledger
-        REJECTED, one whose cost is outside the commander's colours, and one
-        the engine cannot see (`triage`'s BLIND).
+        REJECTED, one whose cost is outside the commander's colours, one
+        the engine cannot see (`triage`'s BLIND), and one with a line of
+        text nobody marked as played or left out (`tools.text_check`, §0z400).
   cuts  every nonland card of the staged list the ablation notes call
         MODEL-EVALUATED. A PARTLY MODELLED or MODEL-BLIND card is LOCKED:
         its low row is not evidence (§0z36), and a search left free to cut it
@@ -49,6 +51,14 @@ never as zero. The untouched list is played once a seed and shared by every
 swap on it, which is sound because nothing in a game reads `cfg["watch"]` but
 a counter; `tests/test_swap_search.py` holds a row to `run_ab`'s, game by game.
 
+WHICH ENGINE IT IS A RESULT OF. It plays the live engine, so a change to the
+rules, the pod, a deck's pilot, its cards or its staged swaps is in the next run
+and in no earlier one. The first line of a result is its STAMP: the deck's
+fingerprint (`cache_manifest.fingerprint`, every file that can move a game) and
+the commit. `--check` compares it with the code as it is now, and so does
+docs/STATUS.md. STALE is not wrong: it is about an engine that has moved. POOL
+MOVED: the same games, but a card has since become one to add or to cut.
+
 WHAT IT IS BLIND TO (§0z15)
   - An add that is PARTLY modelled is a floor, and one with an uncharged
     drawback is a CEILING. The first is marked; the second is known only in
@@ -73,8 +83,11 @@ import argparse
 import dataclasses
 import hashlib
 import os
+import platform
 import random
+import re
 import signal
+import subprocess
 import sys
 import time
 from multiprocessing import Pool
@@ -85,13 +98,16 @@ from edhmc import pending as P
 from edhmc.engine import Card
 from edhmc.experiment import DEFAULT_CFG, _swap_many
 from edhmc.registry import DECKS
-from tools import ablation, triage
+from tools import ablation, text_check, triage
+from tools.cache_manifest import fingerprint
 from tools.card_notes import KNOWN_BLIND, SCRIPTED_BY_DECK, partly_for
 
 HORIZONS = (10, 20)
 STORE = os.path.join("results", ".swap_search")
-# The tables' seeds are 5000 to 19999 and the diagnostics' are all below this.
-SEED0 = 2_000_000
+# Below this: the tables' (5000 to 19999), the diagnostics' and the screen's. And
+# `tools.tune` fits the casting orders on 2000000 on: there the cards of the list
+# would be playing the games their priorities were picked on.
+SEED0 = 7_000_000
 BLOCK = 100_000              # seeds a stage may use; the next starts after them
 STAGES = ("screen", "race", "tune", "confirm", "weaker pod", "stronger pod")
 PODS = {"weaker pod": {"pod_brackets": (2, 2, 3)},
@@ -113,6 +129,49 @@ class Swap:
     def __str__(self):
         at = f" (priority {self.delta:+g})" if self.delta else ""
         return f"-{self.cut} +{self.add}{at}"
+
+
+# ---------------------------------------------------------------- the stamp --
+
+STAMP = re.compile(r"^ENGINE (\w+) of (\w+), at (\S+)", re.M)
+
+
+def stamp(deck_name) -> str:
+    """One line: which engine, list and interpreter a result is of."""
+    def git(*args):
+        return subprocess.run(["git", *args], capture_output=True, text=True,
+                              check=True).stdout.strip()
+    try:
+        at = git("rev-parse", "--short", "HEAD")
+        at += "+edits" if git("status", "--porcelain", "-uno", "--", "edhmc",
+                              "tools") else ""
+    except (OSError, subprocess.CalledProcessError):
+        at = "unknown"
+    return (f"ENGINE {fingerprint(deck_name)[0]} of {deck_name}, at {at}, "
+            f"python {platform.python_version()}, "
+            f"{time.strftime('%Y-%m-%d', time.gmtime())}")
+
+
+def result_path(deck_name) -> str:
+    return os.path.join("results", f"swap_search_{deck_name}.txt")
+
+
+def currency(deck_name, text=None):
+    """(state, engine it was played on, engine now): CURRENT, STALE, POOL MOVED
+    (the same engine, other cards to choose from) or UNSTAMPED; None with no
+    result on disk."""
+    if text is None:
+        if not os.path.exists(result_path(deck_name)):
+            return None
+        with open(result_path(deck_name), encoding="utf-8") as fh:
+            text = fh.read()
+    live, found = fingerprint(deck_name)[0], STAMP.search(text)
+    if not found:
+        return "UNSTAMPED", "", live
+    if found[1] != live:
+        return "STALE", found[1], live
+    same = "\n".join(pool_lines(deck_name, *pool(deck_name))) in text
+    return ("CURRENT" if same else "POOL MOVED"), found[1], live
 
 
 # ----------------------------------------------------------------- the pool --
@@ -149,7 +208,7 @@ def model_of(deck_name, name, partly) -> str:
             else "unclassified")
 
 
-def why_not(deck_name, card, rejected) -> str:
+def why_not(deck_name, card, rejected, marks) -> str:
     """Why this card may not be added, or ""."""
     if card.name in P.NOT_COMMANDER_LEGAL:
         return "not legal in Commander"
@@ -161,6 +220,9 @@ def why_not(deck_name, card, rejected) -> str:
         return "outside the commander's colours"
     if triage.structural_verdict(card, deck_name) == "BLIND":
         return "the engine cannot see it"
+    if marks and text_check.card_faults(card, marks.get(card.name, []),
+                                        deck_name):
+        return "a line of its text is not marked (tools.text_check)"
     return ""
 
 
@@ -186,16 +248,28 @@ def pool(deck_name, lock=()):
             locked[c.name] = "--lock"
         else:
             cuts.append(c.name)
-    adds, left_out = {}, {}
+    adds, left_out, marks = {}, {}, text_check.load(deck_name)
     for name, c in sorted(cards.items()):
         if name in here or c.is_land:
             continue
-        why = why_not(deck_name, c, rejected)
+        why = why_not(deck_name, c, rejected, marks)
         if why:
             left_out[name] = why
         else:
             adds[name] = c
     return cuts, adds, left_out, locked
+
+
+def pool_lines(deck_name, cuts, adds, left_out, locked) -> list:
+    """The pool as a result prints it, every name in it."""
+    out = [f"SWAP SEARCH, {deck_name}, the staged list. {len(cuts)} cards may "
+           f"be cut, {len(locked)} are locked, {len(adds)} may be added.",
+           f"  may be cut: {', '.join(cuts)}"]
+    out += [f"  locked, {why}: "
+            + ", ".join(n for n, w in locked.items() if w == why)
+            for why in sorted(set(locked.values()))]
+    out.append(f"  may be added: {', '.join(adds)}")
+    return out + [f"  left out: {n} -- {why}" for n, why in left_out.items()]
 
 
 def ledger_note(deck_name, swap) -> str:
@@ -529,6 +603,10 @@ def confirm(deck_name, finalists, n, seed0, procs) -> list:
         print(f"  {str(s):<62} T10 {cell(got.diff(i, 10))}  "
               f"T20 {cell(got.diff(i))}  "
               f"{note(got.changed[i], '; '.join(x for x in about if x))}")
+    for cut in dict.fromkeys(s.cut for s in finalists):
+        if len({s.add for s in finalists if s.cut == cut}) > 1:
+            print(f"  ** {cut} is cut by more than one finalist: check how the "
+                  f"engine PLAYS it before believing them (§0z410).")
     order = sorted(range(len(arms)), key=lambda i: -got.diff(i).mean())
     if len(order) > 1:
         top = order[0]
@@ -568,6 +646,8 @@ def parse(argv):
     ap.add_argument("deck", choices=sorted(DECKS))
     ap.add_argument("--pool", action="store_true",
                     help="print the pool and stop")
+    ap.add_argument("--check", action="store_true",
+                    help="is the deck's result of the engine as it is now?")
     ap.add_argument("--lock", default="", help="cards never to cut, ; between")
     ap.add_argument("--screen", type=int, default=100, metavar="N",
                     help="games a swap")
@@ -582,22 +662,26 @@ def parse(argv):
 
 def main(argv=None) -> int:
     o = parse(argv)
+    if o.check:
+        state = currency(o.deck)
+        if state is None:
+            print(f"{o.deck}: no result at {result_path(o.deck)}")
+            return 1
+        print(f"{result_path(o.deck)}: {state[0]} (played on "
+              f"{state[1] or 'an engine it does not name'}; the engine is now "
+              f"{state[2]})")
+        return 0 if state[0] == "CURRENT" else 1
     lock = tuple(x.strip() for x in o.lock.split(";") if x.strip())
     cuts, adds, left_out, locked = pool(o.deck, lock)
-    print(f"SWAP SEARCH, {o.deck}, the staged list. {len(cuts)} cards may be "
-          f"cut, {len(locked)} are locked, {len(adds)} may be added.")
-    for why in sorted(set(locked.values())):
-        print(f"  locked, {why}: "
-              + ", ".join(n for n, w in locked.items() if w == why))
-    print(f"  may be added: {', '.join(adds)}")
-    for n, why in left_out.items():
-        print(f"  left out: {n} -- {why}")
+    print(stamp(o.deck))
+    print("\n".join(pool_lines(o.deck, cuts, adds, left_out, locked)))
     if o.pool:
         return 0
     if not adds or not cuts:
         print("nothing to search")
         return 1
     deck, commander = P.build_pending(o.deck)
+    text_check.refuse(o.deck, deck)
     for a in adds:                       # 99 cards, singleton, legal
         P.validate(swapped(deck, adds, Swap(cuts[0], a)), commander)
     k_race, n_race = o.race

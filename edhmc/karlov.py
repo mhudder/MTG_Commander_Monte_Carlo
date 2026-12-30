@@ -207,6 +207,7 @@ class KarlovGame(BaseGame):
             "jitte_pumps": 0, "jitte_block_counters": 0, "shizo_fears": 0,
             "palace_counters": 0, "austere_other_modes": 0,
             "farewell_yards": 0, "deluge_shrunk": 0, "well_cards": 0,
+            "reservoir_shots": 0,                       # §0z410
         })
         self.top_turn = 0
         self.top_known = ()             # ids a spin put on top, §0z382
@@ -1272,15 +1273,31 @@ def gain_life(g, amount, _depth=0):
     """One lifegain EVENT (`_gain_life`), then AETHERFLUX RESERVOIR's "Pay 50
     life: This artifact deals 50 damage to any target" -- an activated
     ability, usable whenever you hold priority, so it is checked as the life
-    arrives rather than once at upkeep (§0z153, `reservoir_any_time`). The
-    policy is the upkeep one, unchanged: fire at 51 or more."""
+    arrives rather than once at upkeep (§0z153, `reservoir_any_time`).
+    `reservoir_ready` is the pilot's rule for it."""
     _gain_life(g, amount, _depth)
     if g.cfg.get("reservoir_any_time", True):
         aetherflux_fire(g)
 
 
+def reservoir_ready(g) -> bool:
+    """Does the pilot pay AETHERFLUX RESERVOIR's 50 now? THE POLICY (§0z410):
+    when the shot wins the game, or leaves `reservoir_floor` life (20) after
+    what Exquisite Blood's text gives back. It was "at 51 or more": one
+    opponent dead, two or three alive, and you on 1. Trostani's Reservoir has
+    the same knob, at 15. 1 is the old rule."""
+    if not g.has("Aetherflux Reservoir") or g.your_life < 51 \
+            or g.result is not None:
+        return False
+    alive = OPP.living(g)
+    if len(alive) == 1 and alive[0].life <= 50:
+        return True
+    back = 50 * sum(g.count(name) for name in COMBO_A_CARDS)
+    return g.your_life - 50 + back >= g.cfg.get("reservoir_floor", 20)
+
+
 def aetherflux_fire(g):
-    """Aetherflux Reservoir's 50, when you have 51 or more life. With
+    """Aetherflux Reservoir's 50, when `reservoir_ready`. With
     Exquisite Blood's text each shot pays for the next: asked for while one is
     resolving, a shot waits its turn (608.2), and is not nested in it (§0z391:
     an opponent on ten thousand life was two hundred shots deep)."""
@@ -1290,13 +1307,13 @@ def aetherflux_fire(g):
     while g.reservoir_shots:
         _aetherflux_shot(g)
         g.reservoir_shots -= 1
-        if (not g.reservoir_shots and g.has("Aetherflux Reservoir")
-                and g.your_life >= 51 and g.result is None):
+        if not g.reservoir_shots and reservoir_ready(g):
             g.reservoir_shots = 1       # as often as you like, §0z400
 
 
 def _aetherflux_shot(g):
-    if g.has("Aetherflux Reservoir") and g.your_life >= 51 and g.result is None:
+    if reservoir_ready(g):
+        g.m["reservoir_shots"] += 1
         EN.pay_life(g, 50)
         g.m["damage"] += OPP.damage_single(g, 50)
         # The shot that kills the last opponent has already set the result

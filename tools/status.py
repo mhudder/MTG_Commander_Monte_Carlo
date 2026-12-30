@@ -157,6 +157,13 @@ def live_fingerprints() -> dict[str, str]:
         return {}
 
 
+def swap_searches() -> dict:
+    """{deck: (state, engine it was played on, engine now)}, by its stamp."""
+    from tools.swap_search import currency
+    found = {d: currency(d) for d in DECKS}
+    return {d: c for d, c in found.items() if c}
+
+
 def caches_on_disk() -> list[str]:
     d = os.path.join(RESULTS, "caches")
     if not os.path.isdir(d):
@@ -393,6 +400,17 @@ def render() -> str:
         w(f"| {d} | `{'/'.join(sorted(set(builts)))}` | `{lf or '?'}` | "
           f"**{'/'.join(sorted(set(sts)))}** | {len(mine)} |")
     w("")
+    searches = swap_searches()
+    if searches:
+        w("Swap searches (`python -m tools.swap_search <deck>`, §0z410). STALE:")
+        w("the engine, the deck or its staged swaps have moved since, and it")
+        w("says nothing about them. Run it again before acting on one.")
+        w("")
+        w("| deck | played on | live | state |")
+        w("|---|---|---|---|")
+        for d, (state, was, now) in searches.items():
+            w(f"| {d} | `{was or '?'}` | `{now}` | **{state}** |")
+        w("")
 
     # ---- ledger
     w("## The ledger")

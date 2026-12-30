@@ -1,95 +1,70 @@
 #!/usr/bin/env python3
-"""Does karlov's pilot fire Aetherflux Reservoir into its own death (§0z410)?
+"""What life karlov's Aetherflux Reservoir should leave him (§0z410).
 
-    python -m diagnostics.diag_reservoir_shot            # N=15,000, ~10 min
-    python -m diagnostics.diag_reservoir_shot 500        # a quick look
+    python -m diagnostics.diag_reservoir_shot                 # 1, 10 ... 200
+    python -m diagnostics.diag_reservoir_shot --floors=20 --seed0=7700000
 
-"Pay 50 life: This artifact deals 50 damage to any target." The engine pays it
-the moment you have 51 (`karlov.aetherflux_fire`), whoever is left. KEEP holds
-the shot unless it kills the last opponent or leaves KEEP life.
-
-The finalists of `python -m tools.swap_search karlov` on that run's confirm
-seeds, played both ways: a swap that cuts the Reservoir is paid for whatever
-the pilot throws away with it. KEEP=20 was picked on other seeds (2600000 on),
-so its own row here is out of sample.
-
-It patches the engine inside its workers and changes nothing in the repo. A
-game where no shot was held is one game, not two; where one was, both are
-played. The "as it is" columns must be the search's CONFIRM rows.
+"Pay 50 life: This artifact deals 50 damage to any target." `reservoir_floor` 1
+is the pilot who fires at 51 whoever is left; 200 fires only to win, or when
+Exquisite Blood pays it back. Every floor is paired with 1, game by game, on the
+staged list. A game where the floor of 1 never fired is the same game under any
+other, so only the rest are played again.
 """
-import sys
+import argparse
 from multiprocessing import Pool
 
 import numpy as np
 
-from edhmc import karlov, opponents, pending
+from edhmc import pending
 from edhmc.experiment import DEFAULT_CFG
 from tools import swap_search as S
 
-DECK, KEEP = "karlov", 20
-SWAPS = [S.Swap("Aetherflux Reservoir", "Selenia, the Cursed Heart"),
-         S.Swap("Necropotence", "Guide of Souls"),
-         S.Swap("Necropotence", "Dr. Beverly Crusher"),
-         S.Swap("Aetherflux Reservoir", "Polluted Bonds")]
-_FIRE = karlov.aetherflux_fire
-_STATE = {}
-
-
-def _held(g):
-    """`aetherflux_fire`, but not into a position that loses the game."""
-    if (_STATE["hold"] and g.has("Aetherflux Reservoir") and g.your_life >= 51
-            and g.result is None and len(opponents.living(g)) > 1
-            and g.your_life - 50 < KEEP):
-        _STATE["held"] = True
-        return
-    _FIRE(g)
+DECK, _LIST = "karlov", {}
 
 
 def _init():
-    karlov.aetherflux_fire = _held
-    deck, commander = pending.build_pending(DECK)
-    adds = S.defined_cards(DECK)
-    _STATE.update(commander=commander, lists=[deck] + [
-        S.swapped(deck, adds, s) for s in SWAPS])
+    _LIST["deck"], _LIST["commander"] = pending.build_pending(DECK)
 
 
-def _row(deck, seed, hold):
-    _STATE.update(hold=hold, held=False)
-    cfg = dict(DEFAULT_CFG, turns=20, watch=frozenset(), snapshot_rounds=(10,))
+def _play(seed, floor):
+    cfg = dict(DEFAULT_CFG, turns=20, watch=frozenset(), snapshot_rounds=(10,),
+               reservoir_floor=floor)
     try:
-        out = S.DECKS[DECK].sim(deck, _STATE["commander"], cfg, seed)
+        return S.DECKS[DECK].sim(_LIST["deck"], _LIST["commander"], cfg, seed)
     except Exception as err:
-        raise RuntimeError(f"seed {seed}: {err!r}") from err
-    return S.won(out), _STATE["held"]
+        raise RuntimeError(f"seed {seed}, floor {floor}: {err!r}") from err
 
 
-def _seed(seed):
-    """[as it is, held] for each list."""
-    rows = []
-    for deck in _STATE["lists"]:
-        new, held = _row(deck, seed, True)
-        rows.append([_row(deck, seed, False)[0] if held else new, new])
-    return rows
+def _seed(args):
+    seed, floors = args
+    old = _play(seed, 1)
+    if not old["reservoir_shots"]:
+        return [S.won(old)] * (1 + len(floors)), False
+    return [S.won(old)] + [S.won(_play(seed, f)) for f in floors], True
 
 
 def main():
-    n = int(sys.argv[1]) if len(sys.argv) > 1 else 15_000
-    first = S.block("confirm")
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--floors", default="10,15,20,30,40,200")
+    ap.add_argument("--n", type=int, default=15_000)
+    ap.add_argument("--seed0", type=int, default=7_600_000)
+    o = ap.parse_args()
+    floors = [int(f) for f in o.floors.split(",")]
     with Pool(initializer=_init) as pool:
-        got = np.array(pool.map(_seed, range(first, first + n), 25))
-    if len(got) != n:
-        raise RuntimeError(f"{len(got)} of {n} seeds came back (§0z370)")
-    print(f"karlov, N={n:,}, seeds {first}..{first + n - 1}. The Reservoir's "
-          f"shot as it is, and held unless it wins or leaves {KEEP} life.")
-    base = got[:, 0]
-    for k, h in enumerate(S.HORIZONS):
-        print(f"\nT{h}: the list wins {base[:, 0, k].mean():.4f} as it is, "
-              f"{base[:, 1, k].mean():.4f} with the shot held: "
-              f"{S.cell(base[:, 1, k] - base[:, 0, k])}")
-        print(f"  {'':<50} {'as it is':<20} with the shot held, in both lists")
-        for i, s in enumerate(SWAPS, 1):
-            was, now = (got[:, i, j, k] - base[:, j, k] for j in (0, 1))
-            print(f"  {str(s):<50} {S.cell(was):<20} {S.cell(now)}")
+        out = pool.map(_seed, [(s, floors)
+                               for s in range(o.seed0, o.seed0 + o.n)], 25)
+    if len(out) != o.n:
+        raise RuntimeError(f"{len(out)} of {o.n} seeds came back (§0z370)")
+    got = np.array([rows for rows, _ in out])
+    print(f"karlov, N={o.n:,}, seeds {o.seed0}..{o.seed0 + o.n - 1}. At a floor "
+          f"of 1 the Reservoir fires in {np.mean([f for _, f in out]):.1%} of "
+          f"games, and the list wins {got[:, 0, 0].mean():.4f} at T10, "
+          f"{got[:, 0, 1].mean():.4f} at T20.")
+    for i, f in enumerate(floors, 1):
+        d = got[:, i] - got[:, 0]
+        more = got[:, i, 1] - got[:, 1, 1]
+        print(f"  leave {f:>3}   T10 {S.cell(d[:, 0])}  T20 {S.cell(d[:, 1])}"
+              + (f"  over {floors[0]}: {S.cell(more)}" if i > 1 else ""))
 
 
 if __name__ == "__main__":

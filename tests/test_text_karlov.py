@@ -251,13 +251,13 @@ def run_cases():
     check("T1 -X/-X until the turn ends, not for what comes later",
           (mine, g.toughness_of(k)), ((5, 5, 2), 8))
 
-    g = game("Aetherflux Reservoir", life=101.0)
+    g = game("Aetherflux Reservoir", life=120.0)
     for o in g.opponents:
         o.life = 200.0
     life = total_life(g)
     K.aetherflux_fire(g)
-    check("R1 two shots from 101", (life - total_life(g), g.your_life),
-          (100.0, 1.0))
+    check("R1 two shots from 120, down to the floor (§0z410)", (life - total_life(g), g.your_life),
+          (100.0, 20.0))
 
     g = game("Aetherflux Reservoir")
     g.pod_spells = 3
