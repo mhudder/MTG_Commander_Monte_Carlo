@@ -18,7 +18,7 @@ out, a Mountain in (red has 30 of the list's 69 coloured pips).
 A DRAFT (`registry.DRAFT`): out of every review and out of the pod's census
 (`tools.removal_census` reads `POD_DECKS`), so no other deck's pod moves
 with this list. Its removal the census does not read is answered by the
-engine itself (`HouseGame.creature_answer`); Swords to Plowshares, Path to
+engine itself (`HouseGame.aim_creature`); Swords to Plowshares, Path to
 Exile and Chaos Warp are in other decks' lists, so the census reads them
 already. Like azusa it has no .xlsx: this
 module is the system of record.

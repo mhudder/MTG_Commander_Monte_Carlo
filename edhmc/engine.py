@@ -44,6 +44,7 @@ from typing import Optional
 
 from edhmc import opponents as OPP
 from edhmc import keywords as KW
+from edhmc import attach as AT                    # §0z400
 from edhmc.decks._evasion import FOREST as _FOREST
 from edhmc.decks._evasion import LAND_RULES, LAND_TYPES, MODAL_LANDS
 from edhmc.decks._evasion import DEFENDER, INSECT_SPIDER, CREATURE_SUBTYPES
@@ -1261,8 +1262,11 @@ def castable_modes(card: Card, base_cost: dict):
     cost one, so whichever the pool can actually pay wins.
     """
     modes = [(base_cost, None, 0.0)]
+    off = card.cost.get("gen", 0) - base_cost.get("gen", 0)
     for entry in card.alt_costs:
         cost, tag = entry[0], entry[1]
+        if off:      # a reduction or a tax is on the spell, 601.2f (§0z400)
+            cost = {**cost, "gen": max(0, cost.get("gen", 0) - off)}
         pref = entry[2] if len(entry) > 2 else -1.0
         modes.append((cost, tag, pref))
     return modes
@@ -1408,6 +1412,10 @@ PAIN_ON_COLOURED_TAP = {
         "to you."),
     # trostani, 2026-10-01 (Scryfall). Charged where trostani pays
     # (`TrostaniGame.pay_from`), the karlov pattern.
+    "Talisman of Hierarchy": (                          # shilgengar, §0z400
+        1.0, frozenset({"W", "B"}),
+        "{T}: Add {C}.  {T}: Add {W} or {B}. This artifact deals 1 damage "
+        "to you."),
     "Talisman of Unity": (
         1.0, frozenset({"G", "W"}),
         "{T}: Add {C}.  {T}: Add {G} or {W}. This artifact deals 1 damage "
@@ -1742,7 +1750,7 @@ class BaseGame:
     pod_worth_hit = 0                 # mana value of what a pod card last hit
     attacks_turned_away = False       # "each creature attacks each combat if able and attacks a player other than you if able" (Maximum Carnage I, §0z389)
     pod_draws_told = 0                # your draws its cards have heard of
-    pod_tokens_enter = None           # (kind, n[, p, t]): tokens entered under an opponent (pod_gift's Treasures)
+    pod_tokens_enter = None           # (kind, n[, p, t, fly]): tokens entered under an opponent (pod_gift's Treasures)
     #   the pod's events reported to you
     on_pod_cast = None                # (o, what, piece): each pod spell (pod_cast, §0z281)
     on_pod_draw = None                # (o): opponent o drew a card, each one, whoever's turn it is (pod_decks.draw, §0z381)
@@ -1756,7 +1764,10 @@ class BaseGame:
     #   your permanents, as the pod's removal and combat touch them
     on_creature_death = None          # (n, perm): n creatures of yours died -- the pod's removal calls it, as an engine's own sacrifice may; BEFORE the card reaches the graveyard
     after_died = None                 # (perm): once the dead creature's card IS in the graveyard -- what moves it back out (persist, §0z84)
-    on_creature_exiled = None         # (perm): exiled, not died
+    on_creature_exiled = None         # (n): creatures exiled from the battlefield, theirs or yours
+    leng_takes = None                 # (card) -> bool: an effect's discard goes on top of your library instead (put_discarded, §0z400)
+    pod_turn_over = False             # a card of yours ended this turn of theirs (Ultima, §0z400)
+    you_sacrificed = None             # (perm): to a card of theirs that said so (sacrifice_yours, §0z400)
     on_token_left = None              # (perm): a token of yours left without dying (leave_undying, §0z340)
     on_token_died = None              # (perm): a NONCREATURE token of yours was destroyed (destroy, §0z386); a creature token is on_creature_death's
     exiled_if_it_leaves = None        # (perm): a bounce or a tuck exiles it instead (Whip of Erebos; leave_undying, §0z340)
@@ -1767,12 +1778,12 @@ class BaseGame:
     before_wipe = None                # (): the pod's wrath is about to resolve and no card from hand answered it -- a response from the battlefield
     on_your_creature_damaged = None   # (perm, n): damage that did not kill
     self_protects = None              # (perm): True = it protects ITSELF from the pod's spot removal, at a cost the engine pays (§0z261)
-    shroud_attached = None            # (perm): shroud from an attachment
     #   what your permanents are and can do, read by the pod
     counts_as_creature = None         # (perm): a land that is a creature right now
     is_land_creature_now = None       # (perm): Autumn Willow's question, asked by on_mana_tap and spend (§0z74)
     animation_of = None               # (perm): an animated land's P/T
     animated_lands = None             # (): the lands animated now
+    hexproof_granted = None           # (perm): a GRANT, read only by opponents.untargetable (Avatar Kyoshi's lands, §0z400)
     indestructible_granted = None     # (perm): a GRANT, read only by opponents.indestructible_of beside the generated set
     flying_granted = None             # (perm): a grant, read only by opponents.flying_of
     reach_granted = None              # (perm): a grant of reach, so it blocks the pod's fliers (opponents.reach_of)
@@ -1805,11 +1816,33 @@ class BaseGame:
     on_dice_rolled = None             # (results): every roll's triggers
     die_gates = None                  # (): the results this engine nudges toward
 
+    land_put_in_yard = None           # (perm): a land of yours went to the graveyard from play, destroyed (§0z400)
+    collect_tax = None                # (kind): Rhystic Study, Smothering Tithe or Monologue Tax owes you now: `opponents.take_owed` (§0z400)
+    on_pod_land_played = None         # (o): an opponent played a land (Horn of Greed, §0z400)
+    blockers_dealt = None             # (perms): your blockers that dealt combat damage (Umezawa's Jitte, §0z400)
+    card_binned = None                # (card): the pod put a creature card into a graveyard, not from play (Syr Konrad, §0z400)
+    card_left_yard = None             # (card): the pod took a creature card out of your graveyard (Syr Konrad, §0z400)
+    exile_instead = None              # (o, gone) -> bodies: those exiled instead of dying (Kalitas, §0z400)
+    attached = None                   # {id: (it, host)}, `attach`'s, once anything is
+
+    def wear_step(self, before_combat=False) -> None:
+        """Who wears your Equipment, asked before combat and as main phase 2
+        ends. The default is `attach.wear_step`: the commander."""
+        AT.wear_step(self, before_combat)
+        AT.clamp_step(self)
+
+    pod_seat = None                   # whose turn of theirs it is
+    pod_fate = ""                     # what their removal, now aimed, does (§0z400)
+    teferi_turn = None                # the turn whose round you are phased out
+
     def has(self, name: str) -> bool:
-        return name in self.board.names
+        """Phased out (Teferi's Protection, Perch Protection's gift), nothing
+        you control is there to be asked (702.26b, §0z400)."""
+        return name in self.board.names and self.teferi_turn != self.turn
 
     def count(self, name: str) -> int:
-        return self.board.names.get(name, 0)
+        return (0 if self.teferi_turn == self.turn
+                else self.board.names.get(name, 0))
 
     def draw(self, n=1):
         for _ in range(int(n)):
@@ -1923,8 +1956,12 @@ class BaseGame:
                 OPP.monarch_end_step(self)  # 725.2, before the cleanup, §0z340
             if kw:
                 KW.phase_begins(self, phase)
+            if phase == "combat" and self.result is None:
+                self.wear_step(True)             # equip is sorcery speed, §0z400
             if getattr(self, "turn_" + phase)() is True:
                 return True                # the hook stopped the turn
+            if phase == "main2" and self.result is None:
+                self.wear_step()
             if kw and self.result is None:
                 KW.phase_ends(self, phase)
             OPP.state_based(self)
@@ -2214,6 +2251,15 @@ def scry(g, n) -> int:
     g.library[:0] = gone
     g.m["scry_bottomed"] += len(gone)
     return len(gone)
+
+
+def surveil(g, n) -> int:
+    """Surveil n: what `scry` would put on the bottom goes to the graveyard."""
+    gone = scry(g, n)
+    cards, g.library[:gone] = g.library[:gone], []
+    g.graveyard.extend(cards)
+    g.m["surveil_binned"] = g.m.get("surveil_binned", 0) + gone
+    return gone
 
 
 def emeria_shield(g) -> None:
@@ -2777,6 +2823,8 @@ def land_types(card) -> tuple:
     """A land's basic land types -- Plains, Island, Swamp, Mountain, Forest
     -- from its type line. A basic is its own; a shock or a battle land has
     two; a Command Tower has none."""
+    if card.name == "Everywhere token":        # "that is every basic land type"
+        return BASIC_TYPES
     return LAND_TYPES.get(card.name, ())
 
 
@@ -2954,6 +3002,16 @@ def enter_land(g, card, tapped=None) -> "Permanent":
     return perm
 
 
+# "When this land enters, ..." (Scryfall), of the lands the lists hold (§0z400:
+# four were tapped lands and nothing more).
+LAND_ENTERS = {
+    "Temple of Silence": lambda g: scry(g, 1),
+    "Temple of Triumph": lambda g: scry(g, 1),
+    "Elegant Parlor": lambda g: surveil(g, 1),
+    "Bojuka Bog": lambda g: OPP.exile_a_graveyard(g),
+}
+
+
 def after_land_enters(g, perm) -> None:
     """A land's own enter trigger and the pilot's immediate crack (§0z115):
     a karoo returns a land to hand; a fetchland searches."""
@@ -2962,6 +3020,9 @@ def after_land_enters(g, perm) -> None:
         karoo_bounce(g, perm)
     if "fetch" in rule and perm in g.board:
         crack_land_fetch(g, perm, rule["fetch"])
+    own = LAND_ENTERS.get(perm.card.name)
+    if own is not None:
+        own(g)
 
 
 def karoo_bounce(g, perm) -> None:
@@ -3054,7 +3115,8 @@ def vault_of_the_archangel(g, attackers, pay) -> bool:
 
 
 def vault_active(g) -> bool:
-    return getattr(g, "vault_turn", None) == g.turn
+    return getattr(g, "vault_turn", None) == g.turn \
+        and not getattr(g, "in_pod_phase", False)     # it ended, §0z400
 
 
 def castle_locthwain(g, pay) -> bool:
@@ -3268,9 +3330,14 @@ def available_mana(g: BaseGame) -> list[frozenset]:
                 if not src:
                     continue          # it would be the last life you have
             amt = named_land_mana(g, p)
-            if amt is None:
-                amt = 2 if "bounce" in c.tags else 1
-            add(src, amt, p)
+            if amt is None and "bounce" in c.tags:
+                # A KAROO makes "{B}{G}": one of each, never {B}{B} (§0z400)
+                each = sorted(c.produces) if not dryad_rule else ()
+                for col in (each if len(each) == 2 and src == c.produces
+                            else (src, src)):
+                    add(frozenset(col), 1, p)
+            else:
+                add(src, 1 if amt is None else amt, p)
             # Crypt Ghast: "Whenever you tap a SWAMP for mana, add an
             # additional {B}." Swamp is a land subtype the Card model does not
             # carry, so the lands that actually have it are tagged "swamp" in
@@ -3301,6 +3368,33 @@ def available_mana(g: BaseGame) -> list[frozenset]:
 
     return ManaUnits(units, owners, weights,
                      surplus=g.cfg.get("mana_surplus", True))
+
+
+# "As this land enters, you may pay 3 life. If you don't, it enters tapped"
+# (Scryfall): the land sides of the double-faced cards that say so.
+BOLT_LANDS = ("Agadeem's Awakening", "Emeria's Call", "Shatterskull Smashing",
+              "Sea Gate Restoration", "Turntimber Symbiosis",
+              "Pinnacle Monk")
+
+
+def bolt_land(g, card, preview=False) -> bool:
+    """Is 3 life paid for `card`'s land side to enter untapped (§0z400)? THE
+    POLICY is a shockland's: while it leaves `shock_life_floor`, and only
+    when the mana lets a card in hand be cast this turn."""
+    if not card.name.startswith(BOLT_LANDS) or not can_pay_life(g, 3) \
+            or g.your_life - 3 < g.cfg.get("shock_life_floor", 15):
+        return False
+    units = list(available_mana(g))
+    more = units + [frozenset(card.land_face[0])]
+    if not any(not c.is_land and c.cost and can_pay(c.cost, units) is None
+               and can_pay(c.cost, more) is not None
+               for c in g.hand if c is not card):
+        return False
+    if not preview:
+        pay_life(g, 3)
+        g.m["shock_life"] += 3
+        g.m["life_lost_to_own_cards"] += 3
+    return True
 
 
 def play_land(g: BaseGame):
@@ -3339,7 +3433,8 @@ def play_land(g: BaseGame):
     def face(c: Card):
         if c.is_land:
             return c.produces, land_enters_tapped(g, c, preview=True)
-        return frozenset(c.land_face[0]), c.land_face[1]
+        return frozenset(c.land_face[0]), c.land_face[1] \
+            and not bolt_land(g, c, preview=True)
 
     def score(c: Card):
         prod, tapped = face(c)
@@ -3349,12 +3444,11 @@ def play_land(g: BaseGame):
     remove_card(g.hand, best)
     prod, tapped = face(best)
     if not best.is_land:                      # played as its land face
+        tapped = best.land_face[1] and not bolt_land(g, best)
         best = turned(Card(name=best.name + " (land)",
                            types=frozenset({"Land"}), is_land=True,
                            produces=prod, tapped=tapped), best)
-        perm = Permanent(card=best, tapped=tapped, sick=True,
-                         base_p=best.power, base_t=best.toughness)
-        g.board.append(perm)
+        perm = enter_land(g, best, tapped)    # a landfall like any (§0z400)
     else:
         perm = enter_land(g, best)            # its own rule (§0z115)
     g.land_drops_used += 1
@@ -4323,6 +4417,9 @@ def put_discarded(g, card) -> None:
         return                                     # madness, §0z393
     if g.has("Necropotence"):
         g.m["necro_discard_exiled"] += 1
+        return
+    takes = getattr(g, "leng_takes", None)
+    if takes is not None and takes(card):
         return
     g.graveyard.append(card)
 

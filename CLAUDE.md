@@ -44,7 +44,7 @@ verifies every citation resolves. **Never renumber them.** The same goes for `do
 ## Layout
 
     edhmc/          the simulator: engine.py (shared primitives), keywords,
-                    actions, effects (§0z393), rendmaw,
+                    actions, effects (§0z393), attach (§0z400), rendmaw,
                     lorehold, karlov, tivit, shilgengar, azusa, trostani,
                     saga (the Saga engine; its two simulator lists
                     are DRAFTS, §0z286) and sagas (CR 714), house
@@ -287,8 +287,7 @@ The `§` has the evidence; `docs/archive/CLAUDE_2026-10-10.md` has the longer te
   it, and never hand-tag a keyword from memory**: a partial tag list biases the
   whole table toward what got tagged. A flagged gap beats a confident wrong tag.
   The add-card skill is the whole procedure.
-- **Published data leaves out what its reader knows** (§0z374): read the
-  commonest hit's text.
+- **Published data leaves out what its reader knows** (§0z374).
 - **Check a card is legal in Commander before measuring it** (§0z283): an
   Arena-only card was measured and recommended. Legality is Scryfall data,
   generated (`audit_cards --write-legality`); the ledger rejects what it bars.
@@ -297,16 +296,15 @@ The `§` has the evidence; `docs/archive/CLAUDE_2026-10-10.md` has the longer te
   `decks/_keywords.py` says a card prints. Never write one in an engine.
 - **`script=` is not the implementation surface** (§0z25). Behaviour attaches
   BY NAME at least as often. Before calling a card unimplemented, grep the
-  engine for its NAME (`tools.where --card NAME --all`).
+  engine (`tools.where --card NAME --all`).
 - **A tag nothing reads is a loaded gun** (§0z12). Before making a dormant tag
   live, re-read the oracle text of every card carrying it.
 - **Subtypes and a land's rules are data from Scryfall, generated, never typed**
   (§0z4, §0z115). `Card.types` holds CARD types only. A card that reads a
   subtype needs a generated set in `decks/_evasion.py`. Land rules come from a
   classifier that raises on text it cannot read.
-- **Two cards on one hook are one indentation apart** (§0z28). When you add to
-  a shared hook, re-run the test that pins its neighbour. Check `cards_drawn`
-  against the SUM of every draw counter.
+- **Two cards on one hook are one indentation apart** (§0z28): re-run the
+  neighbour's test. Check `cards_drawn` against the SUM of every draw counter.
 - **A selection is a snapshot and the zone is live** (§0z19). Wherever one
   effect can cause another, recompute the pool per use or re-check membership
   before touching it.
@@ -315,8 +313,10 @@ The `§` has the evidence; `docs/archive/CLAUDE_2026-10-10.md` has the longer te
   aliased list.
 - **Two equal cards are two cards** (§0z389): cards compare by identity;
   `EN.turned` and `EN.token_of` make a new object.
-- **No test or checker sees a rule nobody wrote** (§0z389): read the card's
-  text beside the code that names it.
+- **No test sees a rule nobody wrote** (§0z389), so every line of a list's
+  text is marked played, left out with a reason, or missing (`tools.text_check`,
+  §0z400): a missing one stops the card being measured. `tools.job_report`
+  counts how often each is used: ask why of a silent one.
 - **A getter that reconciles state is a write** (§0z343): `pod_bodies` read
   while the count was inflated put unpaid creatures into play. Call one only
   when what it reconciles to is already true.
@@ -464,8 +464,7 @@ python -m tests --mutate                # must pass
 **What goes where.** A measurement goes in `KNOWN_ISSUES.md` under a new `§`.
 A queued item goes in `docs/QUEUE.md`, and when it closes it moves to
 `docs/HISTORY.md`. **Only a LESSON is promoted to this file, in a few lines,
-with no date and with its `§`.** If a lesson needs more than that, the rest
-belongs under its `§`.
+with no date and with its `§`.**
 
 ---
 

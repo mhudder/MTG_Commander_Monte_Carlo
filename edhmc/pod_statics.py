@@ -318,7 +318,15 @@ def quiet(g, but=None) -> bool:
 # --------------------------------------------------------------------------
 # More of the same
 # --------------------------------------------------------------------------
-def tokens(o, n, treasure=False) -> int:
+def vigor(g) -> int:
+    """PRIMAL VIGOR, whoever's: "If one or more tokens would be created, twice
+    that many are created instead", and +1/+1 counters likewise (§0z400: only
+    your own were doubled)."""
+    return 2 ** g.count("Primal Vigor")
+
+
+def tokens(g, o, n, treasure=False) -> int:
+    n *= vigor(g)
     for s, _c in of(o):
         if s[0] == "tokens":
             n = n * s[1] + s[2]
@@ -333,7 +341,8 @@ def drawn(o) -> int:
     return 1 + sum(s[0] == "moredraw" for s, _c in of(o))
 
 
-def counters(o, n) -> int:
+def counters(g, o, n) -> int:
+    n *= vigor(g)
     got = [s for s, _c in of(o) if s[0] == "counters"]
     for s in sorted(got, key=lambda s: -s[2]):       # it orders them (616.1)
         n = n * s[1] + s[2]

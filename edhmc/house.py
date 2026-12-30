@@ -60,27 +60,34 @@ POLICIES, SAID OUT LOUD -- each a knob in docs/KNOBS.md
     Treasures; it is cast only while your creatures that die to it are no
     more than the pod's bodies that do (`endeavor_gate`).
   * Black Market Connections: draw, then Treasure, then Shapeshifter, each
-    while your life stays at `bmc_floor` (20) or more.
+    while your life stays at `bmc_floor` (20) or more; one mode at least.
   * X spells (Clown Car, Attempted Murder) are cast for every land and rock
     left, never below `x_min` (2), capped at `x_cap` (8).
   * Securitron Squadron pays squad {3} up to `squad_max` (3) times from lands
     and rocks, never a Treasure.
+  * §0z400: Treasure Vault is cashed at X `vault_x` (3) with `vault_lands` (7)
+    lands; Mondrak's counter with `mondrak_spare` (5) tokens to take two
+    from; Jan Jansen makes Constructs of a Treasure past `jan_keep` (6);
+    Underdark Rift and Idol of Oblivion's {8} with the mana spare.
 
-WHAT IS NOT MODELLED (each card's line in tools/ablation.py says the same):
-Wyll's Reversal (it needs a spell or ability with a target: never cast);
-Berserker's Frenzy's blocks, Chaos Dragon's restriction; Wand of Wonder's
-casts; Comet's walker taking damage; Losheel's prevention; Sword of Hours
-(equipment); Clown Car's crew; Underdark Rift and Treasure Vault's abilities; Contraband
-Livestock's and Generous Gift's token for the pod.
+WHAT IS NOT MODELLED: Comet's walker taking damage; Losheel's prevention;
+Sword of Hours (equipment); Clown Car's crew; Berserker's Frenzy's 1-14;
+a Wand of Wonder casting a counter, sweeper or ramp spell; Wyll's Reversal on
+anything but the pod's single removal.
 """
 from __future__ import annotations
 
 import dataclasses
+from math import comb
 
 from edhmc import dice as D
 from edhmc import engine as EN
 from edhmc import opponents as OPP
+from edhmc import attach as AT                    # §0z400
+from edhmc import pod_decks as PD
 from edhmc import pod_theft as TH
+from edhmc import pod_tricks as TR
+from edhmc.pod_colours import LETTERS
 from edhmc.engine import ManaUnits, can_pay, crn_randrange, run_game
 from edhmc.saga import SagaGame, tok, TREASURE, CLUE, FOOD, ANY
 
@@ -100,15 +107,17 @@ SHAPESHIFTER = tok("Shapeshifter token", 3, 2)
 HUMAN = tok("Human token", 1, 1)
 ADELINE = "Adeline, Resplendent Cathar"
 
-# Talismans that hurt on a coloured tap, beside engine.PAIN_ON_COLOURED_TAP's
-# Talisman of Conviction (shared). Charged here, in this engine's payment, so
-# no other deck moves: shilgengar plays Talisman of Hierarchy uncharged.
-TALISMAN_PAIN = {"Talisman of Indulgence": frozenset("BR"),
-                 "Talisman of Hierarchy": frozenset("WB")}
+# A Talisman that hurts on a coloured tap and is not in
+# engine.PAIN_ON_COLOURED_TAP, which has Hierarchy's (§0z400).
+TALISMAN_PAIN = {"Talisman of Indulgence": frozenset("BR")}
 
 X_MIN = {"Clown Car": 2, "Attempted Murder": 2}
 CREATURE = OPP.Reach(frozenset({"Creature"}), 1, 99, 0)
-# Never cast: "Choose target spell or ability with one or more targets."
+RIFT = OPP.Reach(frozenset({"Artifact", "Creature", "Planeswalker"}), 1, 99, 0,
+                 name="Underdark Rift")
+ELDRAZI = tok("Eldrazi token", 10, 10)
+WAND_TOKENS = {}
+# Never cast in a main phase: it answers theirs (`self_protects`).
 HELD = frozenset({"Wyll's Reversal"})
 FORCED_DRAWS = {"Deadly Dispute": 2, "Big Score": 2}
 CONNECTS = frozenset({"Ancient Copper Dragon", "Ancient Gold Dragon"})
@@ -120,6 +129,9 @@ class HouseGame(SagaGame):
     def __init__(self, deck, commander, cfg, seed):
         # Lightning Greaves is on Mr. House when your turn ends (equip {0}).
         cfg.setdefault("shroud_sources", ("Lightning Greaves",))
+        # Held for the pod's wraths and kills, never a main-phase cast (§0z400).
+        cfg.setdefault("protection_cards",
+                       ("Heroic Intervention", "Teferi's Protection"))
         super().__init__(deck, commander, cfg, seed)
         # The documented counters, written up front as every engine's
         # literal is: a horizon snapshot copies `g.m` as it stands, so a
@@ -127,7 +139,15 @@ class HouseGame(SagaGame):
         for k in ("dice_rolled", "dice_thrown", "dice_ignored",
                   "roll_events", "house_triggers", "robots_made",
                   "house_treasures", "treasures_made", "house_activations",
-                  "house_treasure_dice", "tokens_capped"):
+                  "house_treasure_dice", "tokens_capped",
+                  "house_creatures_removed", "house_creatures_shrunk",
+                  "idol_eldrazi", "vault_treasures", "rift_uses",
+                  "mondrak_counters",
+                  "dispute_sacrifices", "score_discards", "bmc_draws",
+                  "bmc_treasures", "bmc_shapeshifters",
+                  "deck_reanimations", "deck_of_many_kills",
+                  "frenzy_unblocked", "wand_rolls", "wand_casts",
+                  "wand_damage", "reversals"):
             self.m.setdefault(k, 0)
         self.nudges = {}                 # Night Shift, per turn
         self.level = {}                  # id(Barbarian Class) -> level
@@ -141,7 +161,10 @@ class HouseGame(SagaGame):
         self.delina_copies = []
         self.made_token_this_turn = False
         self.rolled_this_turn = False
-        self.comet_turn = -1
+        self.comet_done = {}             # id(Comet) -> the turn it activated
+        self.doomed_owner = {}           # the Deck's 20: id -> (perm, owner)
+        self.dragon_barred = set()       # ids Chaos Dragon can't attack
+        self.no_block_turn = -1          # Berserker's Frenzy, 15+
         self.main1_turn = -1
 
     # -- the dice ------------------------------------------------------------
@@ -277,20 +300,7 @@ class HouseGame(SagaGame):
                     # +1/+1 counter on it." -- the squad's copies say it too.
                     self.add_counters(perm, 1)
                     self.m["securitron_counters"] += 1
-        if "Artifact" in card.types:
-            for _ in range(self.count("Reckless Fireweaver")):
-                self.m["fireweaver_damage"] += self.burn_each(1)
-            for _ in range(self.count("Ingenious Artillerist")):
-                # "Whenever one or more artifacts you control enter, this
-                # creature deals that much damage to each opponent": 1 each.
-                self.m["artillerist_damage"] += self.burn_each(1)
-        if "Artifact" in card.types or card.is_creature:
-            for p in [p for p in self.board
-                      if p.card.name == "Weftstalker Ardent"]:
-                # "Whenever ANOTHER creature or artifact you control enters,
-                # this creature deals 1 damage to each opponent."
-                if p is not perm:
-                    self.m["ardent_damage"] += self.burn_each(1)
+        self.entry_burn(perm)
         if card.is_creature:
             for _ in range(self.count("Impact Tremors")):
                 # "Whenever a creature you control enters, this enchantment
@@ -323,6 +333,30 @@ class HouseGame(SagaGame):
                 CLOWN_ROBOT, sum(1 for r in rs if r % 2)))
             perm.counters += sum(1 for r in rs if r % 2 == 0)
         return out
+
+    def entry_burn(self, perm):
+        """What an artifact or creature entering sets off, an artifact land
+        like any other (§0z400)."""
+        card = perm.card
+        if "Artifact" in card.types:
+            for _ in range(self.count("Reckless Fireweaver")):
+                self.m["fireweaver_damage"] += self.burn_each(1)
+            for _ in range(self.count("Ingenious Artillerist")):
+                # "Whenever one or more artifacts you control enter, this
+                # creature deals that much damage to each opponent": 1 each.
+                self.m["artillerist_damage"] += self.burn_each(1)
+        if "Artifact" in card.types or card.is_creature:
+            for p in [p for p in self.board
+                      if p.card.name == "Weftstalker Ardent"]:
+                # "Whenever ANOTHER creature or artifact you control enters,
+                # this creature deals 1 damage to each opponent."
+                if p is not perm:
+                    self.m["ardent_damage"] += self.burn_each(1)
+
+    def landfall(self, perm):
+        super().landfall(perm)
+        if "Artifact" in perm.card.types:
+            self.entry_burn(perm)
 
     def sacrifice(self, perm):
         was = any(p is perm for p in self.board)
@@ -384,11 +418,59 @@ class HouseGame(SagaGame):
         super().on_creature_death(n, perm)
         if perm is None:
             return
+        doom = self.doomed_owner.pop(id(perm), None)
+        if doom is not None and doom[0] is perm:
+            self.lose_by_deck(doom[1])
         if perm.is_token:
             self.token_left(perm)
         else:
             self.died_this_turn.append(perm.card)
         self.into_graveyard(perm)
+
+    def lose_by_deck(self, owner):
+        """The Deck of Many Things' "its owner loses the game"."""
+        self.m["deck_of_many_kills"] += 1
+        if owner is None:
+            self.your_life = 0
+        elif owner.alive:
+            owner.life = 0
+            OPP._check_eliminations(self)
+
+    def self_protects(self, victim) -> bool:
+        """WYLL'S REVERSAL: "Choose target spell or ability with one or more
+        targets. Roll a d20 and add the greatest power among creatures you
+        control. 1-14 | You may choose new targets. 15+ | ... Then copy it."
+        Held, and cast at their removal when the target is worth
+        `response_threat` (4) and there is one of theirs to send it at
+        (§0z400). Their counterspell or spell of yours is not answered."""
+        card = next((c for c in self.hand if c.name == "Wyll's Reversal"),
+                    None)
+        if card is None or not OPP.responses_on(self) or (
+                victim.card is not self.commander and OPP.threat_of(
+                    self, victim) < self.cfg.get("response_threat", 4.0)):
+            return False
+        if not self.reversal_targets(victim) or not OPP._cast_response(
+                self, card, "reversal", getattr(self, "event_caster", None),
+                OPP.threat_of(self, victim)):
+            return False
+        power = max((self.power_of(p) for p in self.creatures()), default=0)
+        r = self.roll(20, 1, "reversal", modifier=power, gates=(15,))[0]
+        self.m["reversals"] += 1
+        for aim in self.reversal_targets(victim)[:2 if r >= 15 else 1]:
+            self.remove_creature(card.name, aim, self.pod_fate or "destroy")
+        return True
+
+    def reversal_targets(self, victim) -> list:
+        """What the turned removal may hit: their creatures, the strongest
+        first; for a victim that is none, their permanents of its types."""
+        if victim.card.is_creature:
+            return sorted(((o, b) for o in OPP.living(self)
+                           for b in OPP.pod_bodies(self, o)),
+                          key=lambda ob: ob[1].power, reverse=True)
+        letters = {t[0] for t in victim.card.types} - {"L"}
+        return sorted(((o, p) for o in OPP.living(self) for p in o.perms
+                       if letters & set(p.types)),
+                      key=lambda op: op[1].mv, reverse=True)
 
     def on_targeted(self, perm):
         """GOLDSPAN DRAGON: "Whenever this creature attacks or becomes the
@@ -397,6 +479,12 @@ class HouseGame(SagaGame):
         if perm.card.name == "Goldspan Dragon":
             self.tokens(TREASURE, 1)
             self.m["goldspan_treasures"] += 1
+
+    def you_sacrificed(self, perm):
+        """A card of theirs made you sacrifice a token: Mirkwood Bats, "create
+        or sacrifice" (§0z400). Its leaving was heard as it left."""
+        if perm.is_token:
+            self.token_sacrificed(1, left=False)
 
     # -- mana ----------------------------------------------------------------
 
@@ -407,6 +495,7 @@ class HouseGame(SagaGame):
         Sacrifice this artifact: Add two mana of any one color'"): a second
         unit on each Treasure's owner."""
         units = super().available_mana(sacrificial)
+        units = self.orchard(units)
         extra, owners, weights = [], [], []
         for p in self.board:
             if p.card.name == "Component Pouch" and not p.tapped \
@@ -425,6 +514,24 @@ class HouseGame(SagaGame):
             return units
         return ManaUnits(list(units) + extra, units.owners + owners,
                          units.weights + weights, surplus=units.surplus)
+
+    def orchard(self, units):
+        """EXOTIC ORCHARD: "one mana of any color that a land an opponent
+        controls could produce." Their lands read; none, no mana (§0z400)."""
+        at = [i for i, o in enumerate(units.owners)
+              if o is not None and o.card.name == "Exotic Orchard"]
+        if not at:
+            return units
+        bits = 0
+        for o in OPP.living(self):
+            for land in o.deck.fields:
+                bits |= land.makes
+        can = frozenset(c for c, b in LETTERS.items() if bits & b)
+        keep = [i for i in range(len(units)) if i not in at or can]
+        return ManaUnits([can if i in at else units[i]
+                          for i in keep], [units.owners[i] for i in keep],
+                         [units.weights[i] for i in keep],
+                         surplus=units.surplus)
 
     def pay_from(self, cost, units, idx):
         """The Saga engine's payment, then what tapping did: TALISMAN_PAIN,
@@ -486,11 +593,13 @@ class HouseGame(SagaGame):
     def cast_draws(self, card):
         return super().cast_draws(card) + FORCED_DRAWS.get(card.name, 0)
 
-    def creature_target(self):
-        if OPP.pod_threats_on(self) and \
-                OPP.answer_target(self, CREATURE) is not None:
+    def creature_target(self, name=None):
+        """Is there a creature of theirs `name` may target?"""
+        if OPP.pod_threats_on(self) and OPP.answer_target(
+                self, CREATURE._replace(name=name)) is not None:
             return True
-        return any(OPP.pod_bodies(self, o) for o in OPP.living(self))
+        return any(OPP.aimable(self, b, name) for o in OPP.living(self)
+                   for b in OPP.pod_bodies(self, o))
 
     def fodder(self):
         """What a sacrifice cost takes: a Food, Clue or Treasure, then the
@@ -512,13 +621,17 @@ class HouseGame(SagaGame):
         if n == "Berserker's Frenzy":
             return bool(getattr(self, "precombat", False))  # before combat
         if n in ("Contraband Livestock", "Six-Sided Die", "Attempted Murder"):
-            return self.creature_target()
+            return self.creature_target(n)
         if n == "Dispatch":
-            return self.metalcraft() and self.creature_target()
+            return self.metalcraft() and self.creature_target(n)
         if n in ("Myrkul's Edict", "Danse Macabre"):
             return any(o.creatures >= 1 for o in OPP.living(self))
         if n == "Deadly Dispute":
-            return self.fodder() is not None
+            # Something must still be there once it is paid for: a Treasure
+            # counts only where the lands and rocks can pay.
+            f = self.fodder()
+            return f is not None and (f.card is not TREASURE
+                                      or self.spare_mana() >= 2)
         if n == "Big Score":
             return len(self.hand) >= 2
         if n == "Revivify":
@@ -532,33 +645,58 @@ class HouseGame(SagaGame):
     def metalcraft(self):
         return sum(1 for p in self.board if "Artifact" in p.card.types) >= 3
 
-    def creature_answer(self, name, max_t=99, destroys=False):
-        """A spell that removes one creature: a pod creature
-        (`answer_pieces`, under `pod_threats`) or else the pod's biggest
-        body it can kill. Only for cards the census does not read; a
-        census card is answered by `countered` already (§0z131). `destroys`:
-        it destroys or deals damage, so not an indestructible one; it
-        targets, so a ward is paid or it aims elsewhere (§0z343)."""
-        if name in OPP.ANSWERS:
-            return False
+    def aim_creature(self, name, odds=lambda b: 1.0):
+        """"Choose target creature": chosen as the spell is cast, before any
+        die (601.2c, §0z400). `odds(body)`: the chance the roll removes it.
+        A pod engine first (`answer_target`), else the best of power times
+        odds. Hexproof, shroud and protection are respected and a ward is
+        paid. (opponent, body or permanent), or None."""
+        pick = None
         if OPP.pod_threats_on(self):
-            reach = CREATURE._replace(max_toughness=max_t,
-                                      destroys=destroys)
-            pick = OPP.answer_target(self, reach)
-            if pick is not None:
-                self.answered_from = pick[0]
-                return OPP.answer_pieces(self, name, reach) > 0
-        cands = [(o, b) for o in OPP.living(self)
-                 for b in OPP.pod_bodies(self, o) if b.toughness <= max_t
-                 and not (destroys and OPP.hardy_body(b))
-                 and OPP.ward_cost_ok(self, b.ward)]
-        if cands:
-            o, b = max(cands, key=lambda ob: ob[1].power)
-            if not OPP.pay_ward(self, b):
-                return False
-            self.answered_from = o
-            OPP.kill_pod_bodies(self, o, lambda x: x is b)
-            return True
+            pick = OPP.answer_target(self, CREATURE._replace(name=name))
+            if pick is not None and isinstance(pick[1], OPP.PodBody) \
+                    and odds(pick[1]) <= 0:
+                pick = None
+        if pick is None:
+            pick = max(((o, b) for o in OPP.living(self)
+                        for b in OPP.pod_bodies(self, o)
+                        if OPP.aimable(self, b, name)),
+                       key=lambda ob: (odds(ob[1]) * max(ob[1].power, 0.5),
+                                       ob[1].mv), default=None)
+        if pick is None or (isinstance(pick[1], OPP.PodBody)
+                            and not OPP.pay_ward(self, pick[1])):
+            return None
+        return pick
+
+    def remove_creature(self, name, aim, fate) -> bool:
+        """The target leaves by `fate`: "destroy" (an indestructible one
+        stays), "dies" (no toughness left) or "exile", which is no death
+        (§0z400). Whether it left."""
+        o, thing = aim
+        if TR.spared(self, o, thing, fate, True):
+            return False
+        if fate == "exile" and isinstance(thing, OPP.PodBody):
+            OPP.kill_pod_bodies(self, o, lambda b: b is thing, exiled=True)
+        else:
+            PD.take(self, o, thing, fate, by_you=True)
+        if any(x is thing for x in [*OPP.pod_bodies(self, o), *o.perms]):
+            return False
+        if fate == "exile":
+            OPP.piece_exiled(self, o, thing, name)
+        self.m["house_creatures_removed"] += 1
+        return True
+
+    def shrink(self, o, body, n):
+        """`n` -1/-1 counters: it dies at toughness 0, else it stays smaller
+        (§0z400)."""
+        if body.toughness <= n:
+            return self.remove_creature(None, (o, body), "dies")
+        bodies = OPP.pod_bodies(self, o)
+        for i, b in enumerate(bodies):
+            if b is body:
+                bodies[i] = b._replace(toughness=b.toughness - n,
+                                       power=max(0, b.power - n))
+                self.m["house_creatures_shrunk"] += 1
         return False
 
     def edict(self, o, biggest=False):
@@ -569,48 +707,68 @@ class HouseGame(SagaGame):
         b = max(OPP.pod_bodies(self, o), key=lambda b: b.power, default=None)
         return OPP.kill_pod_bodies(self, o, lambda x: x is b)
 
-    def die(self, perm):
-        """`perm` dies to damage (Reckless Endeavor)."""
-        if perm.card.indestructible or not any(p is perm for p in self.board):
+    def six_sided_die(self):
+        """"1 -- base toughness 1. 2 -- two -1/-1 counters. 3 -- 3 damage and
+        you gain 3. 4 -- -4/-4. 5 -- destroy. 6 -- exile." (§0z400)"""
+        def odds(b):
+            hard = OPP.hardy_body(b)
+            return ((b.toughness <= 2) + (b.toughness <= 3 and not hard)
+                    + (b.toughness <= 4) + (not hard) + 1) / 6
+        aim = self.aim_creature("Six-Sided Die", odds)
+        if aim is None:
             return
-        self.board.remove(perm)
-        if perm.card is self.commander:
-            self.commander_cast = False
-            self.commander_tax += 2
-        elif not perm.is_token:
-            self.graveyard.append(perm.card)
-        self.on_creature_death(1, perm)
+        o, thing = aim
+        r = self.roll(6, 1, "Six-Sided Die")[0]
+        body = isinstance(thing, OPP.PodBody)
+        if r == 3:
+            self.gain_life(3)
+        if r == 6:
+            self.remove_creature("Six-Sided Die", aim, "exile")
+        elif r == 5 or r == 3 and body and thing.toughness <= 3:
+            self.remove_creature("Six-Sided Die", aim, "destroy")
+        elif r == 4 and body and thing.toughness <= 4:
+            self.remove_creature("Six-Sided Die", aim, "dies")
+        elif r == 2 and body:
+            self.shrink(o, thing, 2)
+
+    def attempted_murder(self):
+        """"Choose target creature. Roll X six-sided dice. For each even
+        result, put two -1/-1 counters on that creature. For each odd result,
+        create a ... Storm Crow." (§0z400)"""
+        x = self.x_for.get("Attempted Murder", 0)
+
+        def odds(b):
+            return sum(comb(x, k) for k in range(x + 1)
+                       if 2 * k >= b.toughness) / 2 ** x
+        aim = self.aim_creature("Attempted Murder", odds)
+        if aim is None:
+            return
+        rs = self.roll(6, x, "attempted_murder")
+        ev = sum(1 for r in rs if r % 2 == 0)
+        if ev and isinstance(aim[1], OPP.PodBody):
+            self.shrink(aim[0], aim[1], 2 * ev)
+        self.tokens(STORM_CROW, len(rs) - ev)
 
     def resolve(self, card):
         n = card.name
         if n == "Contraband Livestock":
             # "Exile target creature, then roll a d20." Its controller gets
             # the Ox, Boar or Goat of the line rolled (§0z347).
-            hit = self.creature_answer(n)
-            r = self.roll(20, 1, n)[0]
-            if hit:
-                OPP.pod_tokens_given(self, self.answered_from, n, rolled=r)
+            aim = self.aim_creature(n)
+            if aim is not None:
+                hit = self.remove_creature(n, aim, "exile")
+                r = self.roll(20, 1, n)[0]
+                if hit:
+                    OPP.pod_tokens_given(self, aim[0], n, rolled=r)
         elif n == "Dispatch":
-            if self.metalcraft():
-                self.creature_answer(n)
+            # "Metalcraft -- ... exile that creature." Without it, never cast.
+            aim = self.aim_creature(n) if self.metalcraft() else None
+            if aim is not None:
+                self.remove_creature(n, aim, "exile")
         elif n == "Six-Sided Die":
-            # 1 base toughness 1; 2 two -1/-1 counters; 3 3 damage and you
-            # gain 3; 4 -4/-4; 5 destroy; 6 exile.
-            r = self.roll(6, 1, n)[0]
-            kill = {2: 2, 3: 3, 4: 4, 5: 99, 6: 99}.get(r)
-            if kill is not None:
-                self.creature_answer(n, kill, destroys=r in (3, 5))
-            if r == 3:
-                self.gain_life(3)
+            self.six_sided_die()
         elif n == "Attempted Murder":
-            # "Roll X six-sided dice. For each even result, put two -1/-1
-            # counters on that creature. For each odd result, create a 1/2
-            # blue Bird creature token with flying named Storm Crow."
-            rs = self.roll(6, self.x_for.get(n, 0), "attempted_murder")
-            ev = sum(1 for r in rs if r % 2 == 0)
-            if ev:
-                self.creature_answer(n, 2 * ev)
-            self.tokens(STORM_CROW, len(rs) - ev)
+            self.attempted_murder()
         elif n == "Myrkul's Edict":
             r = self.roll(20, 1, n, gates=(10, 20))[0]
             foes = OPP.living(self)
@@ -639,32 +797,47 @@ class HouseGame(SagaGame):
         elif n == "Reckless Endeavor":
             a, b = self.roll(12, 2, n)
             dmg, t = min(a, b), max(a, b)
-            for p in [p for p in self.creatures()
-                      if self.toughness_of(p) <= dmg]:
-                self.die(p)
-            for o in OPP.living(self):
-                OPP.kill_pod_bodies(self, o, lambda x: x.toughness <= dmg,
-                                    destroy=True)
+            # "to each creature": all die at once (603.10a, §0z400).
+            with OPP.simultaneous(self):
+                for p in [p for p in self.creatures()
+                          if self.toughness_of(p) <= dmg]:
+                    OPP.destroy(self, p, destroys=True)
+                for o in OPP.living(self):
+                    OPP.kill_pod_bodies(
+                        self, o, lambda x: x.toughness <= dmg, destroy=True)
             self.tokens(TREASURE, t)
         elif n == "Berserker's Frenzy":
-            self.roll(20, 2, n, keep=1)          # "ignore the lower roll"
+            # "ignore the lower roll ... 15-20 | You choose which creatures
+            # block": none of them (§0z400). On 1-14 nothing is made to block.
+            if self.roll(20, 2, n, keep=1, gates=(15,))[0] >= 15:
+                self.no_block_turn = self.turn
+                self.m["frenzy_unblocked"] += 1
         elif n == "Deadly Dispute":
-            f = self.fodder()
-            if f is not None:
-                self.sacrifice_token_or_creature(f)
             self.draw(2)
             self.tokens(TREASURE, 1)
         elif n == "Big Score":
-            pick = EN.want_order(self, [c for c in self.hand])
-            if pick:
-                self.take(self.hand, pick[-1])
-                self.graveyard.append(pick[-1])
             self.draw(2)
             self.tokens(TREASURE, 2)
         out = super().resolve(card)
         if n == "Securitron Squadron" and out is not None:
             self.squad(card)
         return out
+
+    def cast_and_resolve(self, card, from_hand=True):
+        """"As an additional cost to cast this spell, sacrifice an artifact or
+        creature" (Deadly Dispute), "discard a card" (Big Score): paid as it
+        is cast, so a countered one has still cost it (601.2h, §0z400)."""
+        if card.name == "Deadly Dispute":
+            f = self.fodder()
+            if f is not None:
+                self.sacrifice_token_or_creature(f)
+                self.m["dispute_sacrifices"] += 1
+        elif card.name == "Big Score" and self.hand:
+            worst = EN.want_order(self, list(self.hand))[-1]
+            self.take(self.hand, worst)
+            EN.put_discarded(self, worst)
+            self.m["score_discards"] += 1
+        return super().cast_and_resolve(card, from_hand)
 
     def sacrifice_token_or_creature(self, p):
         if p.card.is_creature:
@@ -698,9 +871,9 @@ class HouseGame(SagaGame):
         (it goes to the command zone). Back come the one or two of most mana
         value, whoever's (§0z389; it was always and only yours): an
         opponent's is its size and its flying, as `pod_theft.to_you`'s."""
-        mine = [p for p in self.creatures() if not p.is_token
-                and p.card is not self.commander]
-        sac = min(mine, key=self.power_of, default=None)
+        mine = [p for p in self.creatures() if not p.is_token]
+        sac = min(mine, key=lambda p: (p.card is self.commander,
+                                       self.power_of(p)), default=None)
         t = 0
         if sac is not None:
             t = self.toughness_of(sac)
@@ -710,8 +883,8 @@ class HouseGame(SagaGame):
             dead.append((sac.card.mv, None, sac.card))
         for o in OPP.living(self):
             b = min((b for b in OPP.pod_bodies(self, o)
-                     if b.card is not None and not b.cmdr),
-                    key=lambda b: (b.mv, b.power), default=None)
+                     if b.card is not None),
+                    key=lambda b: (b.cmdr, b.mv, b.power), default=None)
             if b is not None:
                 OPP.kill_pod_bodies(self, o, lambda x: x is b)
                 if any(c is b.card for c in o.deck.graveyard):
@@ -733,20 +906,26 @@ class HouseGame(SagaGame):
         perm = self.enter_permanent(TH.your_copy(body))
         perm.is_token = True
         self.m["raised_theirs"] += 1
+        return perm
 
     # -- your turn -------------------------------------------------------------
 
     def upkeep(self):
-        """Turn-start state, then SMOTHERING TITHE ("Whenever an opponent draws
-        a card, that player may pay {2}. If the player doesn't, you create a
-        Treasure token.", `engine.tithe_treasures`), then the Saga engine's."""
+        """Turn-start state, then the Saga engine's."""
         self.died_this_turn = []
         self.made_token_this_turn = False
         self.rolled_this_turn = False
-        n = EN.tithe_treasures(self)
-        if n:
-            self.m["tithe_treasures"] += len(self.tokens(TREASURE, n))
+        self.collect_tax("tithe")
         super().upkeep()
+
+    def collect_tax(self, kind):
+        """SMOTHERING TITHE: "Whenever an opponent draws a card, that player
+        may pay {2}. If the player doesn't, you create a Treasure token."
+        Made as it is owed, not at your upkeep (§0z400)."""
+        if kind == "tithe":
+            n = EN.tithe_treasures(self)
+            if n:
+                self.m["tithe_treasures"] += len(self.tokens(TREASURE, n))
 
     def land_step(self, *args, **kw):
         """The Saga engine's land drop, then this deck's first-main-phase
@@ -779,20 +958,31 @@ class HouseGame(SagaGame):
             self.m["facebreaker_cards"] += 1
 
     def black_market(self):
+        """"choose one or more": each mode that leaves `bmc_floor` (20) life,
+        and where none does, the cheapest (§0z400)."""
         floor = self.cfg.get("bmc_floor", 20)
         for _ in range(self.count("Black Market Connections")):
+            chosen = False
             if self.your_life - 2 >= floor and self.draws_ok(1):
                 self.lose_life(2)
                 self.draw(1)
                 self.m["bmc_draws"] += 1
+                chosen = True
             if self.your_life - 1 >= floor:
-                self.lose_life(1)
-                self.tokens(TREASURE, 1)
-                self.m["bmc_treasures"] += 1
+                self.sell_contraband()
+                chosen = True
             if self.your_life - 3 >= floor:
                 self.lose_life(3)
                 self.tokens(SHAPESHIFTER, 1)
                 self.m["bmc_shapeshifters"] += 1
+                chosen = True
+            if not chosen:
+                self.sell_contraband()
+
+    def sell_contraband(self):
+        self.lose_life(1)
+        self.tokens(TREASURE, 1)
+        self.m["bmc_treasures"] += 1
 
     def comet_step(self):
         """COMET, STELLAR PUP: "0: Roll a six-sided die. 1 or 2 -- [+2], then
@@ -803,8 +993,9 @@ class HouseGame(SagaGame):
         then [-2]. 6 -- [+1], and you may activate Comet's loyalty ability two
         more times this turn." The damage goes to a player (`damage_single`).
         The pod never attacks him: a CEILING."""
-        self.comet_turn = self.turn
-        for p in [p for p in self.board if p.card.name == "Comet, Stellar Pup"]:
+        for p in [p for p in self.board if p.card.name == "Comet, Stellar Pup"
+                  and self.comet_done.get(id(p)) != self.turn]:
+            self.comet_done[id(p)] = self.turn
             left = 1
             while left > 0 and p in self.board and self.result is None:
                 left -= 1
@@ -815,8 +1006,9 @@ class HouseGame(SagaGame):
                     self.tokens(SQUIRREL, 2, hasty=True)
                 elif r == 3:
                     loy -= 1
-                    c = self.best_card([c for c in self.graveyard
-                                        if not c.is_land and c.mv <= 2])
+                    low = [c for c in self.graveyard if c.mv <= 2]
+                    c = self.best_card([c for c in low if not c.is_land]
+                                       or low)
                     if c is not None:
                         self.take(self.graveyard, c)
                         self.hand.append(c)
@@ -835,15 +1027,6 @@ class HouseGame(SagaGame):
 
     def attackers(self):
         out = super().attackers()
-        if self.has("Lightning Greaves"):
-            # "Equipped creature has haste", equip {0}: your biggest new one.
-            new = max((p for p in self.creatures() if p.sick and not p.tapped
-                       and p not in out and self.power_of(p) > 0
-                       and "defender" not in p.card.tags),
-                      key=self.power_of, default=None)
-            if new is not None:
-                out.append(new)
-                self.m["greaves_haste"] += 1
         if self.haste_all():
             out += [p for p in self.creatures() if p.sick and not p.tapped
                     and p not in out and self.power_of(p) > 0
@@ -856,7 +1039,8 @@ class HouseGame(SagaGame):
         end of turn. For each other result, it gains the indicated ability":
         2 menace, 3 vigilance, 4 lifelink, 5 flying, 6 indestructible;
         doubles, double strike) and CHAOS
-        DRAGON ("each player rolls a d20": your roll; the restriction blind)."""
+        DRAGON ("each player rolls a d20. If one or more opponents had the
+        highest result, this creature can't attack those players", §0z400)."""
         for p in [p for p in self.board if p.card.name == "Celebr-8000"]:
             rs = self.roll(6, 2, "celebr")
             for r in rs:
@@ -874,8 +1058,74 @@ class HouseGame(SagaGame):
                     self.indestructible_eot.add(id(p))
             if len(rs) == 2 and rs[0] == rs[1]:
                 self.grant(p, "double strike")
+        self.dragon_barred = set()
         for p in [p for p in self.board if p.card.name == "Chaos Dragon"]:
-            self.roll(20, 1, "chaos_dragon")
+            mine = self.roll(20, 1, "chaos_dragon")[0]
+            # "each player rolls a d20. If one or more opponents had the
+            # highest result, this creature can't attack those players" (§0z400).
+            theirs = [(o, crn_randrange(self, "chaos_dragon_foe", 20) + 1)
+                      for o in OPP.living(self)]
+            top = max([mine, *(r for _o, r in theirs)])
+            self.dragon_barred = {id(o) for o, r in theirs if r == top}
+
+    def choose_attackers(self):
+        """CHAOS DRAGON "attacks each combat if able": it is never held back,
+        and stays home only with every player barred (§0z400)."""
+        out = super().choose_attackers()
+        barred = self.dragon_barred
+        free = any(id(o) not in barred for o in OPP.living(self))
+        for p in [p for p in self.attack_candidates()
+                  if p.card.name == "Chaos Dragon"]:
+            if free and not any(q is p for q in out):
+                out = out + [p]
+            elif not free:
+                out = [q for q in out if q is not p]
+        return out
+
+    def aim_attackers(self, groups, alive):
+        """Chaos Dragon goes at a player its roll allows."""
+        if not self.dragon_barred:
+            return groups
+        hers = [p for o, grp in groups if id(o) in self.dragon_barred
+                for p in grp if p.card.name == "Chaos Dragon"]
+        if not hers:
+            return groups
+        out = [[o, [p for p in grp if not any(p is h for h in hers)]]
+               for o, grp in groups]
+        free = [o for o in alive if id(o) not in self.dragon_barred]
+        if free:
+            to = min(free, key=lambda o: o.life)
+            mine = next((grp for grp in out if grp[0] is to), None)
+            if mine is None:
+                out.append([to, hers])
+            else:
+                mine[1] = mine[1] + hers
+        return out
+
+    def mastiff(self, p, attackers):
+        """"roll a d20 for each player being attacked and ignore all but the
+        highest roll. 1-9 | damage equal to its power to you. 10-19 | to
+        defending player. 20 | to each opponent." (§0z400: who is attacked is
+        the combat's own split.)"""
+        groups, _ = OPP._attack_groups(self, attackers)
+        groups = [(o, grp) for o, grp in groups or () if grp]
+        foe = next((o for o, grp in groups if any(q is p for q in grp)), None)
+        if foe is None:
+            return
+        r = self.roll(20, len(groups), "mastiff", keep=1, gates=(10, 20))[0]
+        pw = self.power_of(p)
+        if r < 10:
+            self.your_life -= EN.damage_you(self, pw)
+        elif r < 20:
+            self.burn_one(pw, target=foe)
+        else:
+            self.burn_each(pw)
+
+    def cant_be_blocked(self):
+        out = list(super().cant_be_blocked())
+        if self.no_block_turn == self.turn:
+            out += self.creatures()
+        return out
 
     def attack_triggers(self, attackers):
         """"Whenever this creature attacks". Returns the tokens that enter
@@ -908,18 +1158,7 @@ class HouseGame(SagaGame):
                 r = self.roll(20, 1, "channeler", gates=(10, 20))[0]
                 self.impulse(1 + (r >= 10) + (r >= 20))
             elif name == "Iron Mastiff":
-                # "roll a d20 for each player being attacked and ignore all
-                # but the highest roll. 1-9 | damage equal to its power to
-                # you. 10-19 | to defending player. 20 | to each opponent."
-                r = self.roll(20, max(1, foes), "mastiff", keep=1,
-                              gates=(10, 20))[0]
-                pw = self.power_of(p)
-                if r < 10:
-                    self.your_life -= EN.damage_you(self, pw)
-                elif r < 20:
-                    self.burn_one(pw)
-                else:
-                    self.burn_each(pw)
+                self.mastiff(p, list(attackers) + extra)
             elif name == "Goldspan Dragon":
                 self.tokens(TREASURE, 1)
                 self.m["goldspan_treasures"] += 1
@@ -1019,8 +1258,8 @@ class HouseGame(SagaGame):
     def sinks(self):
         if self.result is None:
             self.dice_sinks()
-        if self.result is None and self.comet_turn != self.turn:
-            self.comet_step()                   # cast this turn
+        if self.result is None:
+            self.comet_step()                   # cast this turn (606.3)
         if self.result is None:
             # The Saga engine cracks Clues and eats Food off the board; a
             # spent Treasure is counted where it is paid (`pay_from`).
@@ -1052,12 +1291,12 @@ class HouseGame(SagaGame):
         for p in [p for p in self.board
                   if p.card.name == "The Deck of Many Things"]:
             if len(self.hand) <= self.cfg.get("deck_max_hand", 2) \
+                    and self.draws_ok(2) \
                     and self.tapped_ability(p, {"gen": 2}):
                 self.deck_of_many(p)
         for p in [p for p in self.board if p.card.name == "Wand of Wonder"]:
             if self.tapped_ability(p, {"gen": 4}):
-                self.roll(20, 1, "wand")          # its casts: blind
-                self.m["wand_rolls"] += 1
+                self.wand()
         for p in [p for p in self.board if p.card.name == "Treasure Chest"]:
             if self.result is None and self.pay({"gen": 4}):
                 self.board.remove(p)
@@ -1073,18 +1312,185 @@ class HouseGame(SagaGame):
         self.jan_jansen()                  # its Treasures are dice, §0z327
         self.house_activation()
         self.class_levels()
+        self.mondrak_counter()
+        self.underdark_rift()
+        self.treasure_vault()
         for p in [p for p in self.board if p.card.name == "Idol of Oblivion"]:
+            # "{8}, {T}, Sacrifice this artifact: Create a 10/10 colorless
+            # Eldrazi creature token." With the mana spare (§0z400).
+            if not p.tapped and self.result is None \
+                    and self.spare_mana(p) >= 8 \
+                    and self.tapped_ability(p, {"gen": 8}):
+                self.leaves_sacrificed(p)
+                self.tokens(ELDRAZI, 1)
+                self.m["idol_eldrazi"] += 1
+                continue
             if self.made_token_this_turn and not p.tapped and self.draws_ok(1):
                 p.tapped = True
                 self.draw(1)
                 self.m["idol_draws"] += 1
+
+    def wand(self):
+        """WAND OF WONDER: "Roll a d20. Each opponent exiles cards ... until
+        they exile an instant or sorcery card, then shuffles the rest ... You
+        may cast up to X instant and/or sorcery spells from among cards exiled
+        this way without paying." X: 1-9 one, 10-19 two, 20 three. Cast are
+        draw, drain, tokens, Treasure, life and single removal; a counter, a
+        sweeper or an odder text is not worth casting here (§0z400)."""
+        r = self.roll(20, 1, "wand", gates=(10, 20))[0]
+        self.m["wand_rolls"] += 1
+        found = []
+        for o in OPP.living(self):
+            lib = o.deck.library
+            hit = next((c for c in lib if "I" in c.types or "S" in c.types),
+                       None)
+            if hit is not None:
+                PD.drop(lib, hit)
+                found.append((o, hit))
+                EN.crn_shuffle(self, "wand", lib)
+        found.sort(key=lambda oc: self.wand_worth(oc[1]), reverse=True)
+        left = 1 + (r >= 10) + (r >= 20)
+        for o, c in found:
+            if left and self.wand_worth(c) > 0 and self.result is None:
+                left -= 1
+                self.wand_cast(c)
+                o.deck.graveyard.append(c)
+                self.m["wand_casts"] += 1
+
+    def wand_worth(self, c) -> float:
+        """What casting their card for free is worth to you; 0: not cast."""
+        if c.kind == "answer":
+            a = c.data
+            return 4.0 if a[0] == "one" and a[1] in ("destroy", "exile", "dies") \
+                and OPP.answer_target(self, wand_reach(a)) is not None else 0.0
+        worth = 0.0
+        if c.kind == "spell":
+            for e in c.effects.get("cast", ()):
+                n = e[1] if isinstance(e[1], int) else 0
+                if e[0] in ("draw", "drain", "treasure", "ping"):
+                    worth += max(0, n)
+                elif e[0] == "token":
+                    worth += max(0, n) * max(0, e[2])
+        return worth
+
+    def wand_cast(self, c):
+        if c.kind == "answer":
+            pick = OPP.answer_target(self, wand_reach(c.data))
+            if pick is not None and (not isinstance(pick[1], OPP.PodBody)
+                                     or OPP.pay_ward(self, pick[1])):
+                self.remove_creature(c.name, pick, c.data[1])
+            return
+        for e in c.effects.get("cast", ()):
+            what = e[0]
+            n = e[1] if isinstance(e[1], int) else 0
+            if n <= 0:
+                continue                     # X is 0 for a free cast, 107.3b
+            if what == "draw" and self.draws_ok(n):
+                self.draw(n)
+            elif what == "drain":
+                self.m["wand_damage"] += self.burn_each(n)
+                self.gain_life(n)
+            elif what == "ping":
+                self.m["wand_damage"] += self.burn_one(n)
+            elif what == "treasure":
+                self.tokens(TREASURE, n)
+            elif what == "life":
+                self.gain_life(n)
+            elif what == "token" and e[3] > 0:
+                self.tokens(wand_token(e[2], e[3], e[4]), n)
+
+    def spare_mana(self, but=None):
+        """Lands and rocks untapped, `but` not counted: no Treasure."""
+        units = super().available_mana(sacrificial=False)
+        return sum(1 for o in units.owners if but is None or o is not but)
+
+    def leaves_sacrificed(self, p):
+        """A nontoken artifact or land of yours is sacrificed or exiles
+        itself as a cost."""
+        self.board.remove(p)
+        self.graveyard.append(p.card)
+        self.artifact_died(p.card)
+
+    def treasure_vault(self):
+        """"{X}{X}, {T}, Sacrifice this land: Create X Treasure tokens." With
+        `vault_x` (3) or more, and `vault_lands` (7) lands (§0z400)."""
+        for p in [p for p in self.board if p.card.name == "Treasure Vault"]:
+            if p.tapped or self.result is not None or sum(
+                    1 for q in self.board if q.card.is_land) \
+                    < self.cfg.get("vault_lands", 7):
+                continue
+            x = self.spare_mana(p) // 2
+            if x < self.cfg.get("vault_x", 3) \
+                    or not self.tapped_ability(p, {"gen": 2 * x}):
+                continue
+            self.leaves_sacrificed(p)
+            self.tokens(TREASURE, x)
+            self.m["vault_treasures"] += x
+
+    def underdark_rift(self):
+        """"{5}, {T}, Exile this land: Roll a d10. Put target artifact,
+        creature, or planeswalker into its owner's library just beneath the
+        top X cards. Activate only as a sorcery." At what the pilot would
+        spend an answer on (§0z400)."""
+        for p in [p for p in self.board if p.card.name == "Underdark Rift"]:
+            if p.tapped or self.result is not None or self.spare_mana(p) < 5:
+                continue
+            pick = OPP.answer_target(self, RIFT)
+            if pick is None:
+                continue
+            o, thing = pick
+            if isinstance(thing, OPP.PodBody) \
+                    and not OPP.pay_ward(self, thing):
+                continue
+            if not self.tapped_ability(p, {"gen": 5}):
+                continue
+            self.board.remove(p)                      # exiled, not to a yard
+            x = self.roll(10, 1, "underdark_rift")[0]
+            self.m["rift_uses"] += 1
+            if TR.spared(self, o, thing, "library", True):
+                continue
+            card = thing.card
+            PD.take(self, o, thing, "library", by_you=True)
+            lib = o.deck.library
+            if card is not None and PD.drop(lib, card):
+                lib.insert(min(x, len(lib)), card)
+
+    def mondrak_counter(self):
+        """"{1}{W/P}{W/P}, Sacrifice two other artifacts and/or creatures: Put
+        an indestructible counter on Mondrak." With `mondrak_spare` (5)
+        tokens to take two from; {W} first, else 2 life at 20 or more
+        (§0z400)."""
+        for p in [p for p in self.board
+                  if p.card.name == "Mondrak, Glory Dominus"
+                  and id(p) not in self.indestructible_counters]:
+            spare = [q for q in self.board if q.is_token and q is not p
+                     and (q.card.is_creature or "Artifact" in q.card.types)]
+            if self.result is not None \
+                    or len(spare) < self.cfg.get("mondrak_spare", 5):
+                continue
+            units = super().available_mana(sacrificial=False)
+            for w in (2, 1, 0):
+                cost = {"gen": 1, "W": w} if w else {"gen": 1}
+                idx = can_pay(cost, units)
+                if idx is not None and (
+                        w == 2 or self.your_life - 2 * (2 - w) >= 20):
+                    break
+            else:
+                continue
+            self.pay_from(cost, units, idx)
+            if w < 2:
+                self.lose_life(2 * (2 - w))
+            for _ in range(2):
+                self.sacrifice_token_or_creature(self.fodder())
+            self.indestructible_counters.add(id(p))
+            self.m["mondrak_counters"] += 1
 
     def deck_of_many(self, p):
         """"Roll a d20 and subtract the number of cards in your hand. If the
         result is 0 or less, discard your hand. 1-9 | Return a card at random
         from your graveyard to your hand. 10-19 | Draw two cards. 20 | Put a
         creature card from any graveyard onto the battlefield under your
-        control." (Its loss clause is the pod's creature: blind.)"""
+        control." (`deck_reanimate`.)"""
         r = self.roll(20, 1, "deck_of_many", modifier=-len(self.hand),
                       gates=(1, 10, 20))[0]
         self.m["deck_activations"] += 1
@@ -1097,13 +1503,30 @@ class HouseGame(SagaGame):
                                   len(self.graveyard))
                 self.hand.append(self.graveyard.pop(i))
         elif r < 20:
-            if self.draws_ok(2):
-                self.draw(2)
+            self.draw(2)
         else:
+            self.deck_reanimate()
+
+    def deck_reanimate(self):
+        """"20 | Put a creature card from any graveyard onto the battlefield
+        under your control. When that creature dies, its owner loses the
+        game." An opponent's first: its death beats its owner (§0z400)."""
+        theirs = max(((o, c) for o in OPP.living(self)
+                      for c in o.deck.graveyard if c.kind == "creature"),
+                     key=lambda oc: oc[1].mv, default=None)
+        if theirs is not None:
+            o, c = theirs
+            perm = self.take_dead(o, c.body)
+        else:
+            o = None
             c = self.best_card([c for c in self.graveyard if c.is_creature])
-            if c is not None:
-                self.take(self.graveyard, c)
-                self.enter_permanent(c)
+            if c is None:
+                return
+            self.take(self.graveyard, c)
+            perm = self.enter_permanent(c)
+        if perm is not None:
+            self.doomed_owner[id(perm)] = (perm, o)
+            self.m["deck_reanimations"] += 1
 
     def treasure_chest(self):
         """"{4}, Sacrifice this artifact: Roll a d20. 1 | You lose 3 life.
@@ -1149,9 +1572,10 @@ class HouseGame(SagaGame):
         ability." Every Treasure the pilot can spend, up to four
         (`house_treasure_dice`); the rest from lands and rocks."""
         h = self.house()
+        if h is not None and h.sick:
+            AT.equip(self, "Lightning Greaves", h)        # equip {0}: haste
         if h is None or h.tapped or self.result is not None \
-                or (h.sick and not self.haste_all()
-                    and not self.has("Lightning Greaves")):   # equip {0}
+                or h.sick and not self.haste_all():
             return
         units = self.available_mana(sacrificial=True)
         tre = [i for i, o in enumerate(units.owners)
@@ -1195,8 +1619,8 @@ class HouseGame(SagaGame):
         activates. `jan_robots` (on) lets the Treasures cost a Robot of 3
         power or more; off, only a token of power 1 or less is sacrificed
         (a Construct, a Clown Robot). A Treasure is never sacrificed for
-        Constructs: it is a die for Mr. House. Xorn, Academy Manufactor and
-        the doublers all see the Treasures, through `tokens`."""
+        Constructs under `jan_keep` (6): it is a die for Mr.
+        House. Xorn, Academy Manufactor and the doublers all see the Treasures, through `tokens`."""
         mode = self.cfg.get("jan_mode", "treasures")
         if mode == "off":
             return
@@ -1209,8 +1633,12 @@ class HouseGame(SagaGame):
                          and q.card.is_creature
                          and "Artifact" in q.card.types
                          and (big or self.power_of(q) <= 1)]
+            # A noncreature artifact worth two 1/1s: a Food or Clue, or a
+            # Treasure past `jan_keep` (6).
+            spare = [q for q in self.board if q.card is TREASURE]
             junk = [q for q in self.board if q.is_token
                     and q.card in (FOOD, CLUE)]
+            junk += spare[self.cfg.get("jan_keep", 6):]
             order = (("t", "c") if mode == "treasures" else ("c", "t"))
             for kind in order:
                 if kind == "t" and creatures:
@@ -1274,7 +1702,25 @@ class HouseGame(SagaGame):
             return
         r = self.roll(6, 1, "hex")[0]
         self.m["hex_damage"] += self.burn_one(r, target=o)
-        self.hexed = self.hex_pick(o)
+        self.hexed = self.hex_pick(o) or o        # no other: it stays
+
+
+def wand_reach(a) -> "OPP.Reach":
+    """An answer card's census row, ("one", fate, types, n, most toughness,
+    least mana value, ...), as what you may aim it at."""
+    words = {"C": "Creature", "A": "Artifact", "E": "Enchantment",
+             "P": "Planeswalker"}
+    return OPP.Reach(frozenset(words[t] for t in a[2] if t in words), 1,
+                     a[4], a[5], a[1] == "destroy")
+
+
+def wand_token(p, t, fly):
+    """A token of their spell's size, the same object for the same size."""
+    key = (p, t, bool(fly))
+    if key not in WAND_TOKENS:
+        WAND_TOKENS[key] = tok(f"{p}/{t} token{' (flying)' if fly else ''}",
+                               p, t, flying=bool(fly))
+    return WAND_TOKENS[key]
 
 
 def take_turn(g):

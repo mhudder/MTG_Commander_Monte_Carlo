@@ -355,8 +355,9 @@ def tivit_cases():
     trig = g.m["tivit_triggers"]
     TV.end_step(g)
     check("R Venser: one dilemma at end step, Tivit has two counters",
-          (g.m["tivit_triggers"] - trig, tivit.counters, v.counters),
-          (1, 2, 5))
+          (g.m["tivit_triggers"] - trig, next(
+              p for p in g.board if p.card is g.commander).counters,
+           v.counters), (1, 2, 5))
 
 
 def azusa_cases():

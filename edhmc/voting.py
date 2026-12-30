@@ -159,22 +159,21 @@ def _sickness(g, o) -> bool:
 
 
 def _grace(g, o) -> bool:
-    """MAGISTER OF WORTH: every graveyard's creatures back, or every creature
-    dead. By mana value against the best of the others, as a mass return is
-    weighed (`pod_copies.gain`)."""
+    """MAGISTER OF WORTH: every graveyard's creatures back, or every other
+    creature dead. Grace is worth to a player what it gets back plus what it
+    keeps; it votes for it when that beats the table's average (§0z400: it
+    had to beat every other player, which one opponent at most can, so grace
+    never had the votes)."""
     from edhmc import pod_copies as CP
-    rivals = [r for r in OPP.living(g) if r is not o]
 
-    def dead(r):
-        return sum(c.mv for c in CP.dead(r))
-
-    def alive(r):
-        return sum(b.mv for b in OPP.pod_bodies(g, r))
-    back = dead(o) - max([dead(r) for r in rivals]
-                         + [sum(c.mv for c in CP.dead_yours(g))])
-    wiped = max([alive(r) for r in rivals] + [sum(
-        p.card.mv for p in g.board if OPP.is_creature_now(g, p))]) - alive(o)
-    return back > wiped
+    def swing(r):
+        return (sum(c.mv for c in CP.dead(r))
+                + sum(b.mv for b in OPP.pod_bodies(g, r)))
+    others = [swing(r) for r in OPP.living(g) if r is not o]
+    others.append(sum(c.mv for c in CP.dead_yours(g)) + sum(
+        p.card.mv for p in g.board if OPP.is_creature_now(g, p)
+        and p.card.name != "Magister of Worth"))
+    return swing(o) > sum(others) / len(others)
 
 
 def _carnage(g, o) -> bool:
@@ -229,7 +228,7 @@ def dilemma(g, label=""):
     Neither is a winner -- the caller applies the per-vote effect to each.
     Under vote control every vote is yours.
     """
-    voters = against_you(g, label)
+    voters = g.voted_against = against_you(g, label)
     mine, theirs = my_votes(g) + opp_votes(g) - len(voters), len(voters)
     g.m["votes_cast"] += mine + theirs
     g.m["votes_with_you"] += opp_votes(g) - theirs

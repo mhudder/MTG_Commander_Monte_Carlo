@@ -80,7 +80,8 @@ NONLANDS = [
       alt_costs=(({"gen": 1, "G": 2}, "impending"),)),
     C("Enduring Vitality", "Enchantment/Creature", {"gen": 1, "G": 2}, 3, 3,
       priority=8, tags=("ramp",), threat=7.0),
-    C("The Great Henge", "Artifact", {"gen": 7, "G": 2}, priority=8, tags=("ramp",), threat=9.5),
+    C("The Great Henge", "Artifact", {"gen": 7, "G": 2}, priority=8, tags=("ramp",), threat=9.5,
+      mana=(2, "G")),
 
     # --- token engines ---
     C("Bitterblossom", "Kindred/Enchantment", {"gen": 1, "B": 1}, script="bitterblossom",

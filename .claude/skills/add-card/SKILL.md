@@ -10,7 +10,7 @@ engine had wrong. Each step below names the check that catches the mistake it
 exists to prevent. Do them in order: skipping "pin" once produced a wrong
 headline number (§0z28), and skipping the head-to-head produced two withdrawn
 swaps (§0z, §0z2). The stages and their names are `docs/LEDGER_STATES.md`.
-The longer form, with the story behind each step, is
+The longer form is
 `docs/archive/ADD_CARD_SKILL_2026-10-10.md`.
 
 | stage | what exists | where |
@@ -193,6 +193,15 @@ engine's method drifts (§0z30, §0z32).
 - **A knob** is `cfg.get("name", default)`, then `python -m tools.knobs
   --write`, and you say it out loud in the write-up.
 - **Life costs are charged** to `g.your_life` (§0i, §0z7).
+
+**Mark every line of its text** (§0z400): `python -m tools.text_check --deck D
+--card NAME` lists the lines; `tools/text_marks/<deck>.json` says of each
+where it is played (a def and a snippet of the line that does it) or why it
+is left out. A line marked `missing`, or not marked, stops `ablation` and
+`candidates` for that card. Equipment, Auras and blinks are `edhmc/attach.py`:
+add a row there, never code in an engine. After measuring, `python -m
+tools.job_report <deck> 400 --card=NAME` says how often each line ran: SILENT
+or far under what the card's text promises is a misplay until read.
 
 Then classify in `tools/ablation.py`: `SCRIPTED_<DECK>`, `PARTLY_MODELLED`
 with the missing clause, or `KNOWN_BLIND` with the reason.

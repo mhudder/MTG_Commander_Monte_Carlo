@@ -157,8 +157,12 @@ def run_cases():
     check("I Faithless Looting: draw two, discard two",
           (len(g.hand), len(g.graveyard)), (6, 2))
     g = fresh("lorehold", hand=[filler(100 + i) for i in range(6)])
+    LO.apply_spell_effects(g, thrill, is_copy=True, was_cast=False)
+    n = len(g.hand)
+    g = fresh("lorehold", hand=[filler(100 + i) for i in range(6)])
     LO.apply_spell_effects(g, thrill, is_copy=True)
-    check("J a copy of Thrill pays no additional cost", len(g.hand), 8)
+    check("J a copy of Thrill pays no additional cost, a CAST copy does "
+          "(601.2h, §0z400)", (n, len(g.hand)), (8, 7))
 
     tags = {n: card("shilgengar", n).tags & {"angel", "cleric"}
             for n in ("Avacyn, Angel of Hope", "Angel of Suffering",

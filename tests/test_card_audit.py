@@ -153,6 +153,7 @@ def house_cases():
     chief = g.make_permanent(g.commander, sick=True)
     ogre = put(g, "house", "Hoarding Ogre", sick=True)
     put(g, "house", "Brazen Dwarf", sick=True)
+    g.wear_step(True)
     sent = [p.card.name for p in g.attackers()]
     g.house_activation()
     check("F Greaves: the Ogre attacks, Mr. House taps, and is no target",

@@ -202,6 +202,9 @@ def gifted_turn(g, card) -> None:
         return
     alive = [k for k, o in enumerate(g.opponents) if o.alive]
     if alive:
+        # "all permanents you control phase out, and until your next turn,
+        # your life total can't change and you gain protection from everything"
+        OPP.start_teferi(g)                                 # §0z400
         g.turns_owed += (min(alive, key=lambda k: OPP.rival_threat(
             g, g.opponents[k])),)
         g.m["turns_gifted"] += 1

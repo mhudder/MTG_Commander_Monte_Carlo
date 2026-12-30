@@ -305,7 +305,8 @@ def main() -> int:
                      else REAL_BOUNCE(g, o))]),
         "Kambal's copy is a 1/1": (
             {"M"}, [(TI_, "pod_tokens_enter",
-                     lambda g, kind, n, p=1, t=1: REAL_KAMBAL(g, kind, n))]),
+                     lambda g, kind, n, p=1, t=1, fly=False: REAL_KAMBAL(
+                         g, kind, n))]),
     }
     bad = 0
     for label, (want, patches) in muts.items():

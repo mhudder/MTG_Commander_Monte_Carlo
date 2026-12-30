@@ -1,0 +1,208 @@
+{
+ "Agadeem's Awakening // Agadeem, the Undercrypt": [
+  ["Return from your graveyard to the battlefield any number of target creature cards that each have a different mana value X or less.", "played", "shilgengar.ShilgengarGame.agadeem_return", "self.enter_together(picks)"],
+  ["As this land enters, you may pay 3 life.", "played", "engine.bolt_land", "g.m[\"shock_life\"] += 3"],
+  ["If you don't, it enters tapped.", "data", "land_face", "('B', True)"],
+  ["{T}: Add {B}.", "data", "land_face", "('B', True)"]],
+ "Angel of Despair": [
+  ["When this creature enters, destroy target permanent.", "played", "pod_permanents.answered", "PD.take(g, o, p, answer_fate(name, reach), by_you=True)"]],
+ "Angel of Destiny": [
+  ["Whenever a creature you control deals combat damage to a player, you and that player each gain that much life.", "played", "shilgengar.ShilgengarGame.destiny_damage", "self.trigger_gain(n)"],
+  ["At the beginning of your end step, if you have at least 15 life more than your starting life total, each player this creature attacked this turn loses the game.", "played", "shilgengar.ShilgengarGame.destiny_end", "self.m[\"destiny_kills\"] += 1"]],
+ "Angel of Invention": [
+  ["Other creatures you control get +1/+1.", "played", "shilgengar.ShilgengarGame.invention_anthem", "return (self.count(INVENTION) - (perm.card.name == INVENTION)"]],
+ "Angel of Serenity": [
+  ["When this creature enters, you may exile up to three other target creatures from the battlefield and/or creature cards from graveyards.", "played", "shilgengar.ShilgengarGame.serenity_takes_yard", "self.m[\"serenity_yard_taken\"] += 1"],
+  ["When this creature leaves the battlefield, return the exiled cards to their owners' hands.", "played", "shilgengar.ShilgengarGame.serenity_check", "OPP.PD.put(self, o, body.card, \"hand\")"]],
+ "Angel of Suffering": [
+  ["If damage would be dealt to you, prevent that damage and mill twice that many cards.", "played", "engine.damage_you", "g.graveyard.append(g.library.pop())"]],
+ "Angel of the Ruins": [
+  ["When this creature enters, exile up to two target artifacts and/or enchantments.", "played", "pod_permanents.answered", "leave(g, o, p, answer_fate(name, reach))"]],
+ "Angelic Arbiter": [
+  ["Each opponent who cast a spell this turn can't attack with creatures.", "played", "opponents.chip_damage_seat", "g.m[\"arbiter_no_attack\"] += 1"],
+  ["Each opponent who attacked with a creature this turn can't cast spells.", "played", "pod_yokes.arbiter", "o.yoke = \"attack\" if ready and (kills or strong) else \"cast\""]],
+ "Anguished Unmaking": [
+  ["Exile target nonland permanent.", "played", "pod_permanents.answered", "PD.take(g, o, p, answer_fate(name, reach), by_you=True)"],
+  ["You lose 3 life.", "played", "opponents.spell_life_loss", "g.your_life -= n"]],
+ "Archangel of Thune": [
+  ["Whenever you gain life, put a +1/+1 counter on each creature you control.", "played", "shilgengar.ShilgengarGame.gain_life", "if p.card.is_creature:"]],
+ "Avacyn, Angel of Hope": [
+  ["Other permanents you control have indestructible.", "played", "opponents.resolve_own_wipe", "g.m[\"own_wipe_survivors\"] += 1"]],
+ "Bishop of Wings": [
+  ["Whenever an Angel you control enters, you gain 4 life.", "played", "shilgengar.ShilgengarGame.angel_entered", "self.gain_life(4)"],
+  ["Whenever an Angel you control dies, create a 1/1 white Spirit creature token with flying.", "played", "shilgengar.ShilgengarGame.make_spirit_tokens", "self.m[\"spirit_tokens_made\"] += 1"]],
+ "Black Market Connections": [
+  ["At the beginning of your first main phase, choose one or more —", "played", "shilgengar.ShilgengarGame.black_market_step", "self.m[\"bmc_turns\"] += 1"],
+  ["• Sell Contraband — Create a Treasure token.", "played", "shilgengar.ShilgengarGame.bmc_modes", "self.treasures += 1"],
+  ["You lose 1 life.", "part of", "• Sell Contraband"],
+  ["• Buy Information — Draw a card.", "played", "shilgengar.ShilgengarGame.bmc_modes", "self.draw(1)"],
+  ["You lose 2 life.", "part of", "• Buy Information"],
+  ["• Hire a Mercenary — Create a 3/2 colorless Shapeshifter creature token with changeling.", "played", "shilgengar.ShilgengarGame.bmc_modes", "self.m[\"bmc_mercenaries\"] += 1"],
+  ["You lose 3 life.", "part of", "• Hire a Mercenary"]],
+ "Blood Artist": [
+  ["Whenever this creature or another creature dies, target player loses 1 life and you gain 1 life.", "played", "shilgengar.ShilgengarGame.on_creature_death", "dealt = OPP.damage_single(self, 1)"]],
+ "Bloodstained Mire": [
+  ["{T}, Pay 1 life, Sacrifice this land: Search your library for a Swamp or Mountain card, put it onto the battlefield, then shuffle.", "played", "engine.crack_land_fetch", "found = enter_land(g, pick, tapped=tapped)"]],
+ "Bojuka Bog": [
+  ["When this land enters, exile target player's graveyard.", "played", "opponents.exile_a_graveyard", "o.deck.graveyard.clear()"]],
+ "Castle Ardenvale": [
+  ["{2}{W}{W}, {T}: Create a 1/1 white Human creature token.", "played", "shilgengar.ShilgengarGame.castle_ardenvale", "self.m[\"ardenvale_tokens\"] += 1"]],
+ "Castle Locthwain": [
+  ["{1}{B}{B}, {T}: Draw a card, then you lose life equal to the number of cards in your hand.", "played", "engine.castle_locthwain", "g.m[\"locthwain_draws\"] += 1"]],
+ "Caves of Koilos": [
+  ["This land deals 1 damage to you.", "played", "engine.charge_coloured_pain", "g.m[\"painland_life\"] += lost"]],
+ "Damn": [
+  ["Destroy target creature.", "played", "opponents.answer_pod_threat", "g.m[\"single_target_casts\"] += 1"],
+  ["A creature destroyed this way can't be regenerated.", "part of", "Destroy target creature."],
+  ["Overload {2}{W}{W}", "played", "opponents.resolve_own_wipe", "g.m[\"own_wipes_cast\"] += 1"]],
+ "Despark": [
+  ["Exile target permanent with mana value 4 or greater.", "played", "pod_permanents.answered", "PD.take(g, o, p, answer_fate(name, reach), by_you=True)"]],
+ "Elesh Norn, Grand Cenobite": [
+  ["Other creatures you control get +2/+2.", "played", "shilgengar.ShilgengarGame.power_of", "and perm.card.name != \"Elesh Norn, Grand Cenobite\":"],
+  ["Creatures your opponents control get -2/-2.", "played", "shilgengar.ShilgengarGame.pod_static_pt", "return (-2 * n, -2 * n) if n else OPP.NO_SHIFT"]],
+ "Emeria Shepherd": [
+  ["Landfall — Whenever a land you control enters, you may return target nonland permanent card from your graveyard to your hand.", "played", "shilgengar.ShilgengarGame._sun_titan_reanimate", "self.landfall(self.land_entry_log[start:])"],
+  ["If that land is a Plains, you may return that nonland permanent card to the battlefield instead.", "played", "shilgengar.ShilgengarGame.emeria_return", "perm = self.make_permanent(best, sick=True)"]],
+ "Emeria's Call // Emeria, Shattered Skyclave": [
+  ["Create two 4/4 white Angel Warrior creature tokens with flying.", "played", "shilgengar.ShilgengarGame.resolve", "self.make_angel_tokens(2)"],
+  ["Non-Angel creatures you control gain indestructible until your next turn.", "played", "engine.emeria_shield", "g.shielded = {id(p): p for p in g.board"],
+  ["As this land enters, you may pay 3 life.", "played", "engine.bolt_land", "g.m[\"shock_life\"] += 3"],
+  ["If you don't, it enters tapped.", "data", "land_face", "('W', True)"],
+  ["{T}: Add {W}.", "data", "land_face", "('W', True)"]],
+ "Fellwar Stone": [
+  ["{T}: Add one mana of any color that a land an opponent controls could produce.", "left out", "gap", "always offers W or B; three opponents nearly always make one of them"]],
+ "Fetid Heath": [
+  ["{W/B}, {T}: Add {W}{W}, {W}{B}, or {B}{B}.", "left out", "gap", "a filter land played as a plain W/B dual"]],
+ "Flawless Maneuver": [
+  ["If you control a commander, you may cast this spell without paying its mana cost.", "played", "opponents.pay_response", "g.m[\"free_with_commander\"] += 1"],
+  ["Creatures you control gain indestructible until end of turn.", "played", "opponents.grant_team", "g.team_grant = ((g.turn, getattr(g, \"pod_seat\", None)),"]],
+ "Generous Gift": [
+  ["Destroy target permanent.", "played", "pod_permanents.answered", "PD.take(g, o, p, answer_fate(name, reach), by_you=True)"],
+  ["Its controller creates a 3/3 green Elephant creature token.", "played", "opponents.pod_tokens_given", "g.m[\"pod_tokens_given\"] += n"]],
+ "Giada, Font of Hope": [
+  ["Each other Angel you control enters with an additional +1/+1 counter on it for each Angel you already control.", "played", "shilgengar.ShilgengarGame.giada_counters", "self.m[\"giada_counters\"] += n"],
+  ["{T}: Add {W}.", "played", "shilgengar.ShilgengarGame.main_phase", "self.m[\"giada_mana\"] += 1"],
+  ["Spend this mana only to cast an Angel spell.", "part of", "{T}: Add {W}."]],
+ "Grim Haruspex": [
+  ["Whenever another nontoken creature you control dies, draw a card.", "played", "shilgengar.ShilgengarGame.on_creature_death", "if nontoken and OPP.watching(self, \"Grim Haruspex\", perm,"]],
+ "Herald of War": [
+  ["Whenever this creature attacks, put a +1/+1 counter on it.", "played", "shilgengar.ShilgengarGame.declare_attackers", "self.m[\"herald_counters\"] += 1"],
+  ["Angel spells and Human spells you cast cost {1} less to cast for each +1/+1 counter on this creature.", "played", "shilgengar.ShilgengarGame.herald_cost", "cost[\"gen\"] = max(0, cost.get(\"gen\", 0) - k)"]],
+ "High Market": [
+  ["{T}, Sacrifice a creature: You gain 1 life.", "played", "shilgengar.ShilgengarGame.sacrifice_response", "self.m[\"market_responses\"] += 1"]],
+ "Kokusho, the Evening Star": [
+  ["When Kokusho dies, each opponent loses 5 life.", "played", "shilgengar.ShilgengarGame.on_creature_death", "self.m[\"kokusho_drain\"] += lost"],
+  ["You gain life equal to the life lost this way.", "played", "shilgengar.ShilgengarGame.on_creature_death", "self.trigger_gain(lost)"]],
+ "Linvala, the Preserver": [
+  ["When Linvala enters, if an opponent has more life than you, you gain 5 life.", "played", "shilgengar.ShilgengarGame.screen_etb", "self.m[\"linvala_gains\"] += 1"],
+  ["When Linvala enters, if an opponent controls more creatures than you, create a 3/3 white Angel creature token with flying.", "played", "shilgengar.ShilgengarGame.screen_etb", "self.m[\"linvala_angels\"] += 1"]],
+ "Lyra Dawnbringer": [
+  ["Other Angels you control get +1/+1 and have lifelink.", "played", "shilgengar.ShilgengarGame.power_of", "p += 1"]],
+ "Lyra, Archangel of Dawn": [
+  ["Whenever you gain life, put a +1/+1 counter on each Angel you control.", "played", "shilgengar.ShilgengarGame.gain_life", "self.m[\"lyra_counters\"] += 1"]],
+ "Malakir Rebirth // Malakir Mire": [
+  ["Choose target creature.", "part of", "Until end of turn"],
+  ["You lose 2 life.", "played", "opponents.protection_life", "g.your_life -= life"],
+  ["Until end of turn, that creature gains \"When this creature dies, return it to the battlefield tapped under its owner's control.\"", "left out", "gap", "played as indestructible against one removal: no save from -X, sacrifice or a wrath, no death trigger or second ETB; under-counts the card"],
+  ["{T}: Add {B}.", "data", "land_face", "('B', True)"]],
+ "Marsh Flats": [
+  ["{T}, Pay 1 life, Sacrifice this land: Search your library for a Plains or Swamp card, put it onto the battlefield, then shuffle.", "played", "engine.crack_land_fetch", "found = enter_land(g, pick, tapped=tapped)"]],
+ "Massacre Wurm": [
+  ["When this creature enters, creatures your opponents control get -2/-2 until end of turn.", "played", "shilgengar.ShilgengarGame.wurm_etb", "self.m[\"wurm_shrinks\"] += 1"],
+  ["Whenever a creature an opponent controls dies, that player loses 2 life.", "played", "shilgengar.ShilgengarGame.on_pod_creature_deaths", "self.m[\"wurm_drains\"] += n * wurms"]],
+ "Midnight Reaper": [
+  ["Whenever a nontoken creature you control dies, this creature deals 1 damage to you and you draw a card.", "played", "engine.midnight_reaper", "g.m[\"reaper_draws\"] += 1"]],
+ "Mind Stone": [
+  ["{1}, {T}, Sacrifice this artifact: Draw a card.", "played", "shilgengar.ShilgengarGame.mind_stone_crack", "self.m[\"mind_stone_draws\"] += 1"]],
+ "Mortify": [
+  ["Destroy target creature or enchantment.", "played", "pod_permanents.answered", "PD.take(g, o, p, answer_fate(name, reach), by_you=True)"]],
+ "Orzhov Basilica": [
+  ["When this land enters, return a land you control to its owner's hand.", "played", "engine.karoo_bounce", "g.m[\"karoo_bounces\"] += 1"],
+  ["{T}: Add {W}{B}.", "played", "engine.available_mana", "for col in (each if len(each) == 2 and src == c.produces"]],
+ "Orzhov Signet": [
+  ["{1}, {T}: Add {W}{B}.", "left out", "gap", "a Signet played as a plain dual, one mana and no {1}"]],
+ "Path to Exile": [
+  ["Exile target creature.", "played", "pod_permanents.answered", "PD.take(g, o, p, answer_fate(name, reach), by_you=True)"],
+  ["Its controller may search their library for a basic land card, put that card onto the battlefield tapped, then shuffle.", "played", "opponents.give_land", "o.gift_lands += n"]],
+ "Phyrexian Arena": [
+  ["At the beginning of your upkeep, you draw a card and lose 1 life.", "played", "shilgengar.ShilgengarGame.upkeep", "self.your_life -= 1"]],
+ "Phyrexian Tower": [
+  ["{T}, Sacrifice a creature: Add {B}{B}.", "played", "shilgengar.ShilgengarGame.tower_sacrifice", "tower.tapped, self.tower_mana = True, 2"]],
+ "Pitiless Plunderer": [
+  ["Whenever another creature you control dies, create a Treasure token.", "played", "shilgengar.ShilgengarGame.on_creature_death", "self.treasures += 1"]],
+ "Priest of Fell Rites": [
+  ["{T}, Pay 3 life, Sacrifice this creature: Return target creature card from your graveyard to the battlefield.", "played", "shilgengar.ShilgengarGame.activations", "perm = self.make_permanent(best, sick=True)"],
+  ["Activate only as a sorcery.", "part of", "{T}, Pay 3 life"]],
+ "Requiem Angel": [
+  ["Whenever another non-Spirit creature you control dies, create a 1/1 white Spirit creature token with flying.", "played", "shilgengar.ShilgengarGame.make_spirit_tokens", "self.m[\"spirit_tokens_made\"] += 1"]],
+ "Resplendent Angel": [
+  ["At the beginning of each end step, if you gained 5 or more life this turn, create a 4/4 white Angel creature token with flying and vigilance.", "played", "shilgengar.ShilgengarGame.end_step", "self.make_angel_tokens(1, vigilance=True)"],
+  ["{3}{W}{W}{W}: Until end of turn, this creature gets +2/+2 and gains lifelink.", "played", "shilgengar.ShilgengarGame.resplendent_step", "self.m[\"resplendent_pumps\"] += 1"]],
+ "Revel in Riches": [
+  ["Whenever a creature an opponent controls dies, create a Treasure token.", "played", "shilgengar.ShilgengarGame.on_pod_creature_deaths", "self.m[\"revel_treasures\"] += revel"],
+  ["At the beginning of your upkeep, if you control ten or more Treasures, you win the game.", "played", "shilgengar.ShilgengarGame.upkeep", "self.m[\"win_route\"] = 2"]],
+ "Reya Dawnbringer": [
+  ["At the beginning of your upkeep, you may return target creature card from your graveyard to the battlefield.", "played", "shilgengar.ShilgengarGame.upkeep", "self.m[\"single_reanimations\"] += 1"]],
+ "Righteous Valkyrie": [
+  ["Whenever another Angel or Cleric you control enters, you gain life equal to that creature's toughness.", "played", "shilgengar.ShilgengarGame.angel_entered", "self.gain_life(self.toughness_of(perm))"],
+  ["As long as you have at least 7 life more than your starting life total, creatures you control get +2/+2.", "played", "shilgengar.ShilgengarGame.power_of", "if self.has(\"Righteous Valkyrie\") and self._life_threshold():"]],
+ "Serra's Emissary": [
+  ["As this creature enters, choose a card type.", "part of", "You and creatures you control"],
+  ["You and creatures you control have protection from the chosen card type.", "played", "opponents._spot_at_you", "if not is_creature_now(g, p)]"]],
+ "Shilgengar, Sire of Famine": [
+  ["Sacrifice another creature: Create a Blood token.", "played", "shilgengar.ShilgengarGame.sacrifice", "self.blood += amt"],
+  ["If you sacrificed an Angel this way, create a number of Blood tokens equal to its toughness instead.", "played", "shilgengar.ShilgengarGame.ultimate_line", "self.m[\"angels_fed\"] += 1"],
+  ["{W/B}{W/B}{W/B}, Sacrifice six Blood tokens: Return each creature card from your graveyard to the battlefield with a finality counter on it.", "played", "shilgengar.ShilgengarGame.shilgengar_ultimate", "self.enter_together(pool, finality=True)"],
+  ["Those creatures are Vampires in addition to their other types.", "left out", "never", "No card in this list or in the pod reads whether your creatures are Vampires."]],
+ "Shineshadow Snarl": [
+  ["As this land enters, you may reveal a Plains or Swamp card from your hand.", "played", "engine.land_enters_tapped", "return not any(c is not card and c.is_land"]],
+ "Silent Clearing": [
+  ["{T}, Pay 1 life: Add {W} or {B}.", "played", "engine.on_mana_tap", "pay_life(g, dmg)"],
+  ["{1}, {T}, Sacrifice this land: Draw a card.", "played", "shilgengar.ShilgengarGame.silent_clearing", "self.m[\"clearing_draws\"] += 1"]],
+ "Skullclamp": [
+  ["Equipped creature gets +1/-1.", "played", "attach.bonus", "return sum(x.power for x in on), sum(x.toughness for x in on)"],
+  ["Whenever equipped creature dies, draw two cards.", "played", "attach.wearer_died", "g.draw(2)"],
+  ["Equip {1}", "played", "shilgengar.ShilgengarGame.activations", "if fodder is None or not AT.equip(self, \"Skullclamp\", fodder):"]],
+ "Smothering Tithe": [
+  ["Whenever an opponent draws a card, that player may pay {2}.", "played", "opponents.settle_pod_taxes", "owe(g, \"tithe\", _pay_unless(g, o, drew, 2.0, \"tithe\"))"],
+  ["If the player doesn't, you create a Treasure token.", "played", "shilgengar.ShilgengarGame.collect_tax", "self.m[\"tithe_at_once\"] += n"]],
+ "Speaker of the Heavens": [
+  ["{T}: Create a 4/4 white Angel creature token with flying.", "played", "shilgengar.ShilgengarGame.speaker_step", "self.make_angel_tokens(1)"],
+  ["Activate only if you have at least 7 life more than your starting life total and only as a sorcery.", "part of", "{T}: Create a 4/4"]],
+ "Sun Titan": [
+  ["Whenever this creature enters or attacks, you may return target permanent card with mana value 3 or less from your graveyard to the battlefield.", "played", "shilgengar.ShilgengarGame._sun_titan_reanimate", "self.m[\"single_reanimations\"] += 1"]],
+ "Swords to Plowshares": [
+  ["Exile target creature.", "played", "pod_permanents.answered", "PD.take(g, o, p, answer_fate(name, reach), by_you=True)"],
+  ["Its controller gains life equal to its power.", "played", "opponents.pod_gift", "pod_gain_life(g, o, GF.life_for(g, card_name, thing), \"gift_life\")"]],
+ "Tainted Field": [
+  ["Activate only if you control a Swamp.", "played", "engine.land_colours", "return frozenset({\"C\"})"]],
+ "Talisman of Hierarchy": [
+  ["This artifact deals 1 damage to you.", "played", "engine.charge_coloured_pain", "g.your_life -= lost"]],
+ "Teferi's Protection": [
+  ["Until your next turn, your life total can't change and you gain protection from everything.", "played", "opponents.start_teferi", "g.teferi_turn = g.turn"],
+  ["All permanents you control phase out.", "played", "engine.BaseGame.has", "return name in self.board.names and self.teferi_turn != self.turn"],
+  ["Exile Teferi's Protection.", "part of", "Until your next turn"]],
+ "Twilight Shepherd": [
+  ["When this creature enters, return to your hand all cards in your graveyard that were put there from the battlefield this turn.", "played", "shilgengar.ShilgengarGame.shepherd_etb", "there = self.was_in_play | self.to_yard_this_turn | {"]],
+ "Utter End": [
+  ["Exile target nonland permanent.", "played", "pod_permanents.answered", "PD.take(g, o, p, answer_fate(name, reach), by_you=True)"]],
+ "Vault of the Archangel": [
+  ["{2}{W}{B}, {T}: Creatures you control gain deathtouch and lifelink until end of turn.", "played", "engine.vault_of_the_archangel", "g.vault_turn = g.turn"]],
+ "Vindicate": [
+  ["Destroy target permanent.", "played", "pod_permanents.answered", "PD.take(g, o, p, answer_fate(name, reach), by_you=True)"]],
+ "Viscera Seer": [
+  ["Sacrifice a creature: Scry 1.", "played", "stack.seer_scries", "g.m[\"seer_scrys\"] += 1"]],
+ "Voldaren Bloodcaster // Bloodbat Summoner": [
+  ["Whenever this creature or another nontoken creature you control dies, create a Blood token.", "played", "shilgengar.ShilgengarGame.bloodcaster_sees", "and self.bloodbat_flipped.get(id(q)) is not q"],
+  ["Whenever you create a Blood token, if you control five or more Blood tokens, transform this creature.", "played", "shilgengar.ShilgengarGame.blood_created", "self.bloodbat_flipped[id(p)] = p"],
+  ["At the beginning of combat on your turn, up to one target Blood token you control becomes a 2/2 black Bat creature with flying and haste in addition to its other types.", "played", "shilgengar.ShilgengarGame.bloodbat_combat", "self.m[\"bloodbat_bats\"] += 1"]],
+ "Wayfarer's Bauble": [
+  ["{2}, {T}, Sacrifice this artifact: Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.", "played", "shilgengar.ShilgengarGame.activations", "remove_card(self.library, land)"]],
+ "Wrath of God": [
+  ["Destroy all creatures.", "played", "opponents.resolve_own_wipe", "g.m[\"own_wipes_cast\"] += 1"],
+  ["They can't be regenerated.", "part of", "Destroy all creatures."]],
+ "Youthful Valkyrie": [
+  ["Whenever another Angel you control enters, put a +1/+1 counter on this creature.", "played", "shilgengar.ShilgengarGame.angel_entered", "p.counters += 1"]],
+ "Zulaport Cutthroat": [
+  ["Whenever this creature or another creature you control dies, each opponent loses 1 life and you gain 1 life.", "played", "shilgengar.ShilgengarGame.on_creature_death", "dealt = OPP.damage_each(self, 1)"]]
+}

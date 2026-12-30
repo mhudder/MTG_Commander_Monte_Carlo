@@ -54,11 +54,7 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   may_attack lets Soulmender attack        -> I
   Reclamation ignores its life floor       -> K
   Reclamation's recast window ignores the card's cost   -> L
-  jitte_combat does nothing                -> N, P   (P added after the
-                                       run, §0z14: written as N alone, but
-                                       P also reads that the stale holder
-                                       is cleared, which `jitte_combat`'s
-                                       call to `jitte_holder` does)
+  jitte_combat does nothing                -> N
   jitte_combat credits a holder that stayed home        -> O
   jitte_equip does nothing                 -> M, N, Q
   jitte_holder keeps the old holder        -> P, Q    (§0z136; written
@@ -73,6 +69,7 @@ import sys
 
 import edhmc.engine as EN
 import edhmc.karlov as K
+from edhmc import attach as AT
 from edhmc.decks import karlov_v2 as KM
 from edhmc.experiment import DEFAULT_CFG
 
@@ -240,7 +237,7 @@ def run_cases():
     body = creature("Body", {"gen": 2}, priority=5, p=3, t=3)
     g = kgame(jitte, body, *lands(2))
     K.jitte_equip(g)
-    holder = g.jitte_on
+    holder = K.jitte_holder(g)
     check("M the Jitte is equipped on the attacker, for {2}",
           (holder is not None and holder.card is body, g.m["jitte_equips"],
            sum(1 for p in g.board if p.card.is_land and p.tapped)),
@@ -256,8 +253,7 @@ def run_cases():
           (2, 2, 4.0, 0))
 
     g = kgame(jitte, body)
-    g.jitte_on = g.board[1]
-    g.jitte_bound = g.board[0]        # equipped from THIS Jitte (§0z136)
+    AT.attach(g, g.board[0], g.board[1])
     K.jitte_combat(g, [])
     check("O a holder that stayed home gets nothing",
           (g.m["jitte_counters"], g.jitte_counters), (0, 0))
@@ -266,7 +262,7 @@ def run_cases():
     def returned_jitte(**cfg):
         g = kgame(jitte, body, *lands(4), **cfg)
         K.jitte_equip(g)
-        holder = g.jitte_on
+        holder = K.jitte_holder(g)
         for p in g.board:
             if p.card.is_land:
                 p.tapped = False
@@ -277,12 +273,12 @@ def run_cases():
     g, holder = returned_jitte()
     K.jitte_combat(g, [holder])
     check("P a returned Jitte is not on the old holder: no counters",
-          (g.m["jitte_counters"], g.jitte_on), (0, None))
+          (g.m["jitte_counters"], K.jitte_holder(g)), (0, None))
 
     g, holder = returned_jitte()
     K.jitte_equip(g)
     check("Q ... and equipping it again pays {2}",
-          (g.m["jitte_equips"], g.jitte_on is holder,
+          (g.m["jitte_equips"], K.jitte_holder(g) is holder,
            sum(1 for p in g.board if p.card.is_land and p.tapped)),
           (2, True, 2))
 
@@ -303,8 +299,8 @@ def main() -> int:
     real_jcombat = K.jitte_combat
 
     def stale_holder(g):          # the first version: the holder alone
-        holder = getattr(g, "jitte_on", None)
-        return holder if K.jitte_perm(g) is not None else None
+        g.jitte_bound = K.jitte_perm(g)
+        return next((h for _it, h in (g.attached or {}).values()), None)
 
     def no_cap(graveyard, exclude=()):
         pool = [c for c in graveyard if c.is_permanent]
@@ -324,7 +320,7 @@ def main() -> int:
         real_recl(g, False)
 
     def credit_home(g, attackers):
-        real_jcombat(g, list(attackers) + [g.jitte_on])
+        real_jcombat(g, list(attackers) + [K.jitte_holder(g)])
 
     muts = {
         "sun_titan_pick finds nothing":
@@ -347,7 +343,7 @@ def main() -> int:
         "Reclamation's recast window ignores the card's cost":
             ({"L"}, K, "reclamation_step", no_recast_check),
         "jitte_combat does nothing":
-            ({"N", "P"}, K, "jitte_combat", lambda g, attackers: None),
+            ({"N"}, K, "jitte_combat", lambda g, attackers: None),
         "jitte_combat credits a holder that stayed home":
             ({"O"}, K, "jitte_combat", credit_home),
         "jitte_equip does nothing":

@@ -299,6 +299,7 @@ def discard(g, o, n=1) -> int:
         d.graveyard.append(card)
         done += 1
         EV.tell(g, "discard", o, EV.of_card(card))
+        OPP.yard_hears(g, "card_binned", [card])
     g.m["pod_discards"] += done
     return done
 
@@ -513,6 +514,9 @@ def play_lands(g, o) -> None:
         g.m["pod_extra_lands"] += d.dropped > 0
         d.dropped += 1
         land_enters(g, o, land)
+        hook = getattr(g, "on_pod_land_played", None)    # §0z400
+        if hook is not None and o.alive and not OPP.game_over(g):
+            hook(o)
 
 
 def land_enters(g, o, land, tapped=False) -> None:
@@ -664,12 +668,7 @@ def cast(g, o, card, free=False) -> None:
         put(g, o, card, "graveyard")
         trigger(g, o, card, "cast")
     elif perm is not None:
-        o.perms.append(perm)
-        if perm.role == "mana":                # 302.6 is a creature's rule
-            o.mana_left += perm.a
-            CO.add(o, card.makes or CO.ANY, perm.a)
-        trigger(g, o, card, "etb")
-        EV.tell(g, "enters", o, EV.of_card(card))
+        perm_enters(g, o, card, perm)
     else:
         if not free and any(-1 in e[1:2]
                             for e in card.effects.get("cast", ())):
@@ -679,6 +678,46 @@ def cast(g, o, card, free=False) -> None:
         put(g, o, card, "graveyard")
         trigger(g, o, card, "cast", x)
         W.resolved(g, o, card)
+
+
+def perm_enters(g, o, card, perm) -> None:
+    o.perms.append(perm)
+    if perm.role == "mana":                    # 302.6 is a creature's rule
+        o.mana_left += perm.a
+        CO.add(o, card.makes or CO.ANY, perm.a)
+    trigger(g, o, card, "etb")
+    EV.tell(g, "enters", o, EV.of_card(card))
+
+
+def warped(g, o, card) -> None:
+    """Your CHAOS WARP took `card` (None: a token or a commander): "shuffles it
+    into their library, then reveals the top card of their library. If it's a
+    permanent card, they put it onto the battlefield" (§0z400: it went to the
+    bottom, and nothing came back)."""
+    from edhmc.engine import crn_randrange
+    lib = o.deck.library
+    if card is not None and drop(lib, card):
+        lib.insert(crn_randrange(g, "warp", len(lib) + 1), card)
+    if not lib:
+        return
+    top = lib[0]
+    if top.kind == "land":
+        lib.pop(0)
+        land_enters(g, o, top)
+    elif top.kind == "creature" or top.kind == "perm" and not top.asks:
+        lib.pop(0)
+        if top.kind == "creature":
+            enter(g, o, top)
+        else:
+            perm = PP.PodPerm(top.data)
+            perm.card = top
+            if perm.role == "spent":
+                put(g, o, top, "graveyard")
+                return
+            perm_enters(g, o, top, perm)
+    else:
+        return
+    g.m["warp_gifts"] += 1
 
 
 def cast_free(g, o, card) -> bool:
@@ -865,8 +904,12 @@ def flash_in(g, o, ambush=False) -> None:
 def cleanup(g, o) -> None:
     """The end step's triggers (513.1a), then 514."""
     end_step(g, o)
-    if OPP.game_over(g):
-        return
+    if not OPP.game_over(g):
+        cleanup_step(g, o)
+
+
+def cleanup_step(g, o) -> None:
+    """514, and all that is left of a turn that was ended (724.1d)."""
     over = len(o.deck.hand) - HAND_SIZE
     if o.alive and over > 0:
         discard(g, o, over)
@@ -1186,7 +1229,7 @@ def edict(g, o, card=None) -> None:
         spend_answer(g, o, card, SX.cost(o, card), "spot")
     if mine and not OPP.phased_out(g):
         victim = min(mine, key=lambda p: OPP.threat_of(g, p))
-        if OPP.destroy(g, victim, destroys=False):
+        if OPP.sacrifice_yours(g, victim):
             g.m["edicts_suffered"] += 1
     for r in rivals:
         PP.sacrifice_body(g, r)
@@ -1318,13 +1361,14 @@ def resolve(g, o, e, x=0, card=None) -> None:
         treasure(g, o, n)
     elif what == "token":
         if e[3] > 0 and n > 0:
-            OPP.pod_token(g, o, "Token", e[2], e[3], e[4], SX.tokens(o, n),
+            OPP.pod_token(g, o, "Token", e[2], e[3], e[4], SX.tokens(g, o, n),
                           kin=e[5] if len(e) > 5 else ())
     elif what == "drain":
         PP._drain(g, o, n)
     elif what in ("ping", "hurt"):
-        ping(g, o, n * (SX.doubling(o, combat=False) if what == "ping"
-                        else 1))
+        burn = what == "ping"                      # "hurt" is life lost
+        ping(g, o, n * (SX.doubling(o, combat=False) if burn else 1),
+             card if burn else None)
     elif what == "life":
         OPP.pod_gain_life(g, o, n, "text_life")
     elif what == "tutor":
@@ -1367,7 +1411,7 @@ def burden(g, o, card) -> None:
 
 
 def treasure(g, o, n) -> None:
-    n = SX.tokens(o, n, treasure=True)
+    n = SX.tokens(g, o, n, treasure=True)
     o.treasures += n
     o.mana_left += n
     g.m["pod_perm_treasures"] += n
@@ -1378,25 +1422,33 @@ def treasure(g, o, n) -> None:
     EV.tell(g, "enters", o, EV.Spell("A", token=True, kin=("treasure",)), n)
 
 
-def ping(g, o, n) -> None:
-    """One player loses `n`: you or a rival, by your share of its attention."""
+def ping(g, o, n, card=None) -> None:
+    """One player loses `n`: you or a rival, by your share of its attention.
+    `card`: what deals it, when it is damage."""
     if o.deck.mark:
-        ping_player(g, o, o.deck.mark[0], n)
+        ping_player(g, o, o.deck.mark[0], n, card)
         return
     i = next(k for k, x in enumerate(g.opponents) if x is o)
     others = [x for x in g.opponents if x is not o and x.alive]
     if rolls(g, i)[3] < OPP.your_share(g, o, others) or not others:
-        ping_player(g, o, None, n)
+        ping_player(g, o, None, n, card)
         return
-    ping_player(g, o, min(others, key=lambda x: x.life), n)
+    ping_player(g, o, min(others, key=lambda x: x.life), n, card)
 
 
-def ping_player(g, o, r, n) -> None:
-    """Rival `r`, or you (None), loses `n` to a permanent of `o`'s."""
+def ping_player(g, o, r, n, card=None) -> None:
+    """Rival `r`, or you (None), loses `n` to a permanent of `o`'s. `card`
+    deals it, when it is DAMAGE (§0z400): Angel of Suffering mills it instead,
+    and Serra's Emissary stops a creature's."""
     if r is None:
         if OPP.phased_out(g):
             g.m["teferi_spared"] += 1
             return
+        if card is not None:
+            from edhmc.engine import damage_you
+            if card.kind == "creature" and OPP.protected_from_creatures(g):
+                return
+            n = damage_you(g, n)
         g.your_life -= n
         g.m["pod_perm_drained_you"] += n
         return
@@ -1434,7 +1486,7 @@ def sought(g, o, by=None):
 
 def grow(g, o, card, n) -> None:
     """+1/+1 counters on the creature that has this text."""
-    n = SX.counters(o, n)
+    n = SX.counters(g, o, n)
     for k, b in enumerate(OPP.pod_bodies(g, o)):
         if card is not None and b.card is card:
             bigger(g, o, k, n)
@@ -1473,20 +1525,22 @@ def recur(g, o, to_play, most=99) -> None:
 
 
 def you_discard(g, n) -> None:
-    from edhmc.engine import want_order
+    from edhmc.engine import put_discarded, want_order
     for _ in range(n):
         if not g.hand:
             return
         card = want_order(g, list(g.hand))[-1]
         g.hand.remove(card)
-        g.graveyard.append(card)
+        put_discarded(g, card)                        # Necropotence, §0z400
         g.m["you_discarded_to_pod"] += 1
         EV.tell(g, "discard", None, EV.of_yours(card))
+        OPP.yard_hears(g, "card_binned", [card])
 
 
 def wheel(g, n) -> None:
     """Each player discards their hand and draws `n`: seven, as "most" as
     anybody discarded, their "own" number, or one "less"."""
+    from edhmc.engine import put_discarded
     had = {id(r): len(r.deck.hand) for r in OPP.living(g)}
     had[None] = len(g.hand)
 
@@ -1496,9 +1550,12 @@ def wheel(g, n) -> None:
     for r in OPP.living(g):
         discard(g, r, len(r.deck.hand))
         draw(g, r, count(id(r)))
-    g.graveyard.extend(g.hand)
+    hand, n_you = list(g.hand), count(None)
     g.hand.clear()
-    g.draw(count(None))
+    for c in hand:
+        put_discarded(g, c)
+    OPP.yard_hears(g, "card_binned", hand)
+    g.draw(n_you)
     g.m["pod_wheels"] += 1
 
 
@@ -1532,7 +1589,7 @@ def free_answer(g, o, a, card=None) -> None:
         take(g, rival, thing, a[1], thief=o)
         OPP.GF.give(g, rival, card, power)                      # §0z368
     elif a[1] == "destroy" and a[4] < 99:
-        ping(g, o, max(1, a[4]))
+        ping(g, o, max(1, a[4]), card)
 
 
 def has_text(g, p) -> bool:

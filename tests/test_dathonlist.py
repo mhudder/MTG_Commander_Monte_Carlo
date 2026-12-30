@@ -207,6 +207,7 @@ import edhmc.pod_decks as PD
 import edhmc.pod_permanents as PP
 import edhmc.saga as SA
 import edhmc.sagas as S
+from edhmc import attach as AT
 from edhmc.decks import dathonlist_v1 as DL
 from edhmc.experiment import DEFAULT_CFG
 from edhmc.decks._return_rank import RANK as _RANK
@@ -420,8 +421,7 @@ def run_cases():
     g.resolve(CARD["Utopia Sprawl"])
     sprawl = [p for p in g.board if p.card.name == "Utopia Sprawl"]
     chosen = g.aura_colour.get(id(sprawl[0])) if sprawl else None
-    land = g.enchanted[id([p for p in g.board
-                           if p.card.name == "Wild Growth"][0])]
+    land = AT.bearer(g, "Wild Growth")
     g.board.remove(land)
     g.available_mana()
     check("M land Auras: one more unit; Sprawl chooses a colour; the Aura "

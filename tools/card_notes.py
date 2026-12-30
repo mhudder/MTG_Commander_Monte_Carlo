@@ -10,6 +10,11 @@ are in none, and rewording a note leaves every cache CURRENT.
   KNOWN_BLIND       not implemented: a low row is evidence about the model
   BLIND_BUT_LIVE    blind cards that play unlike a blank, and why they stay
 
+A CARD IN A LIST TAKES ITS PLACE FROM `tools/text_marks/<deck>.json` (§0z400,
+`by_marks` at the end), not from these sets: every line of its text is marked
+there, so the table names what is left out and cannot name what is played. The
+hand-written entries are for candidates and the drafts.
+
 `ablation.check_scripted_coverage` holds them to the decks, and
 `tests/test_blind_labels.py` to what the engine does.
 """
@@ -1244,6 +1249,14 @@ PARTLY_MODELLED = {
             "for an opponent's turn. A floor.",
     },
     "lorehold": {
+        "Bolt Bend":
+            "MODELLED (§0z400): held for a spot removal aimed at Lorehold or "
+            "a creature of mana value 4 or more, {3} less with a creature of "
+            "power 4. NOT: the creature the removal is turned on. A floor.",
+        "Sejiri Shelter":
+            "MODELLED: a land, or held up to blank a spot removal aimed at a "
+            "creature. NOT: the removal's colour, which always matches (a "
+            "ceiling), nor the protection for the rest of the turn.",
         "Impulsivity":
             "PARTLY: the 7/5 and its free recast are modelled (candidate, "
             "§0z388), and encore ({7}{R}{R} from the graveyard: a hasty copy "
@@ -1923,8 +1936,37 @@ def partly_for(deck_name, deck):
     """
     out = dict(PARTLY_MODELLED.get(deck_name, {}))
     for name in symmetric_wipes(deck):
-        out.setdefault(name, SYMMETRIC_WIPE_REASON)
+        if name not in MARKED.get(deck_name, ()):       # its lines say it
+            out.setdefault(name, SYMMETRIC_WIPE_REASON)
     return out
+
+
+# The kinds of "left out" (`text_check.KINDS`) that leave a card short of its
+# text; the others are the pilot's choice or can never matter.
+SHORT_KINDS = ("gap", "pod")
+MARKED = {}                 # deck -> the names its text marks cover
+
+
+def by_marks(deck, marks) -> None:
+    """Sort `deck`'s marked cards by what their lines say."""
+    MARKED[deck] = frozenset(marks)
+    done = set(SCRIPTED_BY_DECK[deck])
+    partly = PARTLY_MODELLED[deck] = dict(PARTLY_MODELLED.get(deck, {}))
+    blind = KNOWN_BLIND[deck] = set(KNOWN_BLIND.get(deck, ()))
+    live = BLIND_BUT_LIVE[deck] = dict(BLIND_BUT_LIVE.get(deck, {}))
+    for name, lines in marks.items():
+        partly.pop(name, None)
+        live.pop(name, None)
+        blind.discard(name)
+        done.discard(name)
+        short = [f"'{m[0]}' ({m[3].rstrip('.')})" for m in lines
+                 if m[1] == "left out" and m[2] in SHORT_KINDS
+                 or m[1] == "missing"]
+        if short:
+            partly[name] = "NOT: " + "; ".join(short) + "."
+        else:
+            done.add(name)
+    SCRIPTED_BY_DECK[deck] = done
 
 
 SCRIPTED_BY_DECK = {"lorehold": SCRIPTED_LOREHOLD, "rendmaw": SCRIPTED_RENDMAW,
@@ -1973,11 +2015,10 @@ KNOWN_BLIND = {
     # karlov's.
     "rendmaw": set(),
     "lorehold": {
-        'Bolt Bend',
+        # (Bolt Bend and Sejiri Shelter left in §0z400: both are played.)
         # (Call Forth the Tempest and Perch Protection left in §0z382.)
         # (Gamble left 2026-10-14 for PARTLY_MODELLED, item 24's change 4.)
         # (Hexing Squelcher left 2026-10-22 for PARTLY_MODELLED, §0z151.)
-        'Sejiri Shelter',
         # (Improvisation Capstone and Restoration Seminar left 2026-10-13:
         # both effects and paradigm implemented, item 24.)
     },
@@ -2063,13 +2104,6 @@ BLIND_BUT_LIVE = {
     "dathon": {},
     # rendmaw's Massacre Wurm left 2026-10-22 for SCRIPTED (§0z151).
     "lorehold": {
-        "Sejiri Shelter":
-            "Played as its land face, and held up in `protection_cards`, "
-            "where `try_protect` blanks a spot removal aimed at a creature "
-            "and nothing else (§0z118 -- it used to blank a whole wrath). "
-            "The pod's answer has no colour, so 'protection from the color "
-            "of your choice' always stops it: a ceiling against an artifact "
-            "or same-coloured answer.",
     },
     "tivit": {},
     # (shilgengar's Angel of Suffering left 2026-10-14 for PARTLY_MODELLED,
@@ -2078,3 +2112,13 @@ BLIND_BUT_LIVE = {
 
 BLIND_BUT_LIVE["dathonlist"] = {}         # Fenrir left in §0z322
 BLIND_BUT_LIVE["house"] = {}
+
+
+def _read_marks() -> None:
+    import json
+    from pathlib import Path
+    for path in sorted((Path(__file__).parent / "text_marks").glob("*.json")):
+        by_marks(path.stem, json.loads(path.read_text(encoding="utf-8")))
+
+
+_read_marks()

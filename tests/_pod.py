@@ -67,6 +67,15 @@ def body(power, toughness=None, mv=2, **more):
                        power=power, **more)
 
 
+PLAIN = next(c for c in PD.cards() if c.kind == "creature"
+             and not c.effects and not c.statics)
+
+
+def nontoken(power, toughness=None, mv=2, **more):
+    """`body`, with a creature card behind it: not a token (Kalitas asks)."""
+    return body(power, toughness, mv, card=PLAIN, **more)
+
+
 def field(o, *bodies, tapped=()):
     """`o`'s creatures are exactly these, in this order: a `PodBody`, or the
     name of a card. `tapped`: the places of the tapped ones."""

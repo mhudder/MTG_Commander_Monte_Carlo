@@ -78,6 +78,8 @@ def resolves(g, spell) -> bool:
                 return True
             if resolves(g, answer):
                 g.m["stack_countered"] += 1
+                if answer.by is None:          # Swan Song's Bird, §0z400
+                    OPP.pod_gift(g, spell.by, answer.name)
                 OPP.GF.give(g, g if spell.by is None else spell.by,
                             answer.card)                         # §0z368
                 return False

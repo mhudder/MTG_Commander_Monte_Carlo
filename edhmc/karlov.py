@@ -42,7 +42,7 @@ from __future__ import annotations
 
 
 from edhmc.engine import (
-    cycle_step, static_walker_plus, cleanup_step, late_land_drop, remove_card,
+    cycle_step, walker_dies_at_zero, cleanup_step, late_land_drop, remove_card,
     BaseGame, drew_from_empty, lookahead_pick, cast_rank, Metrics, Board, Card,
     Permanent, can_pay, spend, play_land, run_etb, engine_cfg,
     choose_mode_cost, lazy_pay_of, largest_x, x_cost, devotion as EN_devotion,
@@ -53,7 +53,11 @@ from edhmc.engine import (
     want_order, turn_knob, run_game)
 from edhmc import engine as EN
 from edhmc import opponents as OPP
+from edhmc import attach as AT                    # §0z400
 from edhmc import pod_decks as PD
+from edhmc import pod_permanents as PP
+from edhmc import pod_tricks as TR
+from edhmc.decks._evasion import LEGENDARY
 
 # "Whenever an opponent loses life, you gain that much life." TWO cards carry
 # this text and they are interchangeable halves of the loop, so the engine must
@@ -133,10 +137,8 @@ class KarlovGame(BaseGame):
         # does not double those either.
         self.in_draw_step = False  # Exemplar of Light, once a turn
         self.wind_crystal_used = False       # The Wind Crystal taps to activate
-        self.jitte_on = None                 # Umezawa's Jitte's holder (item 24)
-        self.jitte_bound = None              # ... and the Jitte it holds (§0z136)
+        self.jitte_bound = None              # the Jitte its counters are on (§0z136)
         self.jitte_counters = 0
-        self.worn = {}                       # equipment name: (it, its holder), §0z399
 
         cfg.setdefault("shroud_sources",
                        ("Lightning Greaves", "Swiftfoot Boots",
@@ -196,9 +198,15 @@ class KarlovGame(BaseGame):
             # Item 24, change 0: blind cards made live.
             "sun_titan_returns": 0, "soulmender_taps": 0,
             "reclamation_returns": 0, "reclamation_life_paid": 0,
-            "jitte_equips": 0, "equips_worn": 0, "haste_given": 0, "jitte_counters": 0, "jitte_life_events": 0,
+            "jitte_equips": 0, "equips": 0, "haste_given": 0, "jitte_counters": 0, "jitte_life_events": 0,
             # Item 24, change 4: selection and tutors.
             "top_spins": 0, "top_spins_upkeep": 0, "tutored": 0,
+            # §0z400: the lines the text audit found unplayed.
+            "kalitas_zombies": 0, "kalitas_sacs": 0, "sorin_vampires": 0,
+            "sorin_emblems": 0, "sorin_emblem_sacs": 0, "fountain_draws": 0,
+            "jitte_pumps": 0, "jitte_block_counters": 0, "shizo_fears": 0,
+            "palace_counters": 0, "austere_other_modes": 0,
+            "farewell_yards": 0, "deluge_shrunk": 0, "well_cards": 0,
         })
         self.top_turn = 0
         self.top_known = ()             # ids a spin put on top, §0z382
@@ -210,6 +218,12 @@ class KarlovGame(BaseGame):
         self.pod_spells = 0
         self.necro_exiled = []
         self.damage_by_turn = []
+        # §0z400: what lasts past the call that made it.
+        self.sorin_buff = None       # (turn, ids): Solemn Visitor's +1
+        self.sorin_emblem = False    # ... and his -6
+        self.jitte_pump = None       # (turn, id, counters): +2/+2 each
+        self.jitte_struck = None     # the holder that attacked this combat
+        self.deluge_shrink = None    # (turn, X, ids): Toxic Deluge's -X/-X
 
     # -- helpers -------------------------------------------------------------
 
@@ -258,6 +272,9 @@ class KarlovGame(BaseGame):
         opponent's turn is a turn (§0z323): its flag was reset only on yours,
         so one draw a ROUND."""
         self.exemplar_drew_this_turn = False
+        self.pod_spells = 0         # "spells you've cast this turn", §0z400
+        if self.sorin_emblem:
+            sorin_edict(self, self.opponents[i])
         if seat_pod(self):
             gingerbrute_tokens(self, 1)
 
@@ -337,10 +354,23 @@ class KarlovGame(BaseGame):
         # control get +1/+0 and gain lifelink." `combat` reads its lifelink as
         # though the +1 is used every turn (WALKERS_WITHOUT_LOYALTY); the
         # +1/+0 is the same activation, read the same way (§0z151).
-        if self.has("Sorin, Solemn Visitor") \
-                and self.cfg.get("sorin_power", True):
+        if sorin_buffed(self, perm) and self.cfg.get("sorin_power", True):
             base += 1
-        return base
+        return base + self.until_end_of_turn(perm)
+
+    def until_end_of_turn(self, perm) -> int:
+        """The Jitte's "+2/+2 until end of turn" and Toxic Deluge's "-X/-X
+        until end of turn" (§0z400): over before the pod's turns."""
+        if self.in_pod_phase or not getattr(self, "my_turn", True):
+            return 0
+        n = 0
+        pump = self.jitte_pump
+        if pump and pump[0] == self.turn and pump[1] == id(perm):
+            n += 2 * pump[2]
+        shrink = self.deluge_shrink
+        if shrink and shrink[0] == self.turn and id(perm) in shrink[2]:
+            n -= shrink[1]
+        return n
 
     def toughness_of(self, perm):
         base = perm.card.toughness + perm.counters
@@ -354,7 +384,39 @@ class KarlovGame(BaseGame):
             base += 5
         if perm.card.name == "Daxos, Blessed by the Sun":
             base += daxos_toughness(self)
-        return base
+        return base + self.until_end_of_turn(perm)
+
+    def blockers_dealt(self, perms):
+        """Umezawa's Jitte: "Whenever equipped creature deals combat damage,
+        put two charge counters" -- a blocker's too (§0z400). Only counted:
+        they are spent once the pod's round is over."""
+        holder = jitte_holder(self)
+        if holder is not None and any(p is holder for p in perms):
+            jitte_charge(self)
+            self.m["jitte_block_counters"] += 2
+
+    def card_binned(self, card):
+        """Syr Konrad: a creature card "put into a graveyard from anywhere
+        other than the battlefield", by the pod's doing (§0z400)."""
+        konrad_card(self, card)
+
+    def card_left_yard(self, card):
+        """Syr Konrad: "a creature card leaves your graveyard" (§0z400)."""
+        konrad_card(self, card)
+
+    def exile_instead(self, o, gone) -> list:
+        """Kalitas, Traitor of Ghet: "If a nontoken creature an opponent
+        controls would die, instead exile that card and create a 2/2 black
+        Zombie creature token." (§0z400: a token body has no card.)"""
+        if not self.has("Kalitas, Traitor of Ghet") \
+                or not self.cfg.get("kalitas_text", True):
+            return []
+        taken = [b for b in gone if b.cmdr or b.card is not None
+                 and b.card.kind != "token"]
+        if taken:
+            self.make_tokens(len(taken), 2, 2, "Zombie")
+            self.m["kalitas_zombies"] += len(taken)
+        return taken
 
     def play_card_trigger(self, card):
         """Lands with an ETB lifegain clause — Radiant Fountain's 2 life.
@@ -437,18 +499,8 @@ class KarlovGame(BaseGame):
                                 dies, put a +1/+1 counter on this creature"
                                 (catalog; the clause its PARTLY note names).
 
-        KALITAS, TRAITOR OF GHET (§0z151, `kalitas_text`): "If a nontoken
-        creature an opponent controls would die, instead exile that card and
-        create a 2/2 black Zombie creature token." A REPLACEMENT: the
-        creature never dies, so none of the triggers above hear it, and you
-        get a Zombie each. THE POD'S BODIES CARRY NO TOKEN FLAG, so every one
-        is read as nontoken -- an overstatement against a token-heavy pod,
-        said out loud."""
-        if self.has("Kalitas, Traitor of Ghet") \
-                and self.cfg.get("kalitas_text", True):
-            self.make_tokens(int(n), 2, 2, "Zombie")
-            self.m["kalitas_zombies"] += int(n)
-            return
+        Kalitas's replacement is `exile_instead`: what it takes never
+        reaches here."""
         for _ in range(int(n)):
             for _ in range(self.count("Blood Artist")):
                 drain(self, 1)
@@ -502,6 +554,7 @@ class KarlovGame(BaseGame):
                                      threat=perm.card.threat), perm.card)
             self.board.append(Permanent(card=glimmer, sick=False))
             self.m["tenacity_returns"] += 1
+            konrad_card(self, perm.card)    # it left your graveyard, §0z400
         # SOUTH WIND AVATAR (candidate, 2026-10-12, §0z128): "Whenever ANOTHER
         # creature you control dies, you gain life equal to its toughness."
         # Look-back for whether it triggers (a wipe that kills the Avatar too
@@ -592,7 +645,6 @@ class KarlovGame(BaseGame):
             walker_step(self, late=True)    # a walker cast in main 1 (§0z323)
 
     def turn_combat(self):
-        wear_step(self)
         jitte_equip(self)                   # sorcery speed: the end of main phase 1
         combat(self)
 
@@ -624,7 +676,6 @@ class KarlovGame(BaseGame):
         if EN.top_finds(self, "cast", lambda c: not c.is_land and can_pay(
                 reduce_cost(self, c), self.available_mana()) is not None):
             main_phase(self)                # the card Top drew, §0z382
-        wear_step(self)                     # on a Karlov cast in main 2, for the pod's turns
 
     def top_wants_land(self) -> bool:
         return True
@@ -654,7 +705,11 @@ class KarlovGame(BaseGame):
         # CYCLING on the mana the turn left (§0z226): Barren Moor, Secluded
         # Steppe.
         cycle_step(self, lambda c: pay_cost(self, c))
+        fountain_step(self)
         dawn_soldiers(self)
+        kalitas_step(self)                  # last: nothing else wanted it
+        if self.result is not None:
+            return True
         # GINGER: the pod's three upkeeps. Taken here, where the pod's round
         # is, and BEFORE pod_phase can take the crown -- see gingerbrute_tokens
         # for why that makes the count a ceiling.
@@ -678,19 +733,10 @@ class KarlovGame(BaseGame):
             self.pod_spells = 0
             OPP.pod_phase(self, before_act=None if seat_pod(self)
                           else opponent_activity)
+            jitte_spend(self)               # counters a block put there
             karlov_exile_step(self)         # the end of the pod's round (§0z155)
             citadel_pod_window(self, "end")  # instants off the top (§0z160)
     # ---- combat (BaseGame.combat, §0z328 Stage 2.1) --------------------
-
-    def shroud_attached(self, name) -> bool:
-        """`opponents.commander_shrouded`'s hook: is this ON Karlov (§0z399)?"""
-        return worn_by(self, name) is not None \
-            and worn_by(self, name).card is self.commander
-
-    def cant_be_blocked(self) -> list:
-        """`opponents.unblockable_ids`' hook: WHISPERSILK CLOAK's holder."""
-        holder = worn_by(self, "Whispersilk Cloak")
-        return [holder] if holder is not None else []
 
     def combat_begins(self):
         self.combat_declared = True           # main 1's planned read ends, §0z189
@@ -735,7 +781,7 @@ class KarlovGame(BaseGame):
         # phase; "another" excludes Heliod himself.
         if self.has("Heliod, Sun-Crowned") and not granted:
             others = [p for p in attackers if p.card.name != "Heliod, Sun-Crowned"
-                      and not own_shroud(self, p)]
+                      and not AT.shrouded(self, p)]
             if others:
                 if self.pay({"gen": 1, "W": 1}):
                     granted = {id(max(others, key=self.power_of))}
@@ -750,6 +796,8 @@ class KarlovGame(BaseGame):
                 p.tapped = True
         OPP.rogues_passage(self, attackers, lambda c: pay_cost(self, c))   # §0z107
         OPP.mother_attack(self, attackers)                              # §0z118
+        shizo_fear(self, attackers)
+        jitte_pump(self, attackers)
         self.granted_now = granted
         return attackers
 
@@ -757,6 +805,10 @@ class KarlovGame(BaseGame):
         # One attack at the whole pod; `dmg` comes back bounded at what could have
         # mattered. Lifelink below reads what each attacker dealt (§0z309).
         self.hits_now = []
+        holder = jitte_holder(self)
+        self.jitte_struck = holder if holder is not None and any(
+            p is holder for p in attackers) and self.power_of(holder) > 0 \
+            else None                       # it may die as it deals it, §0z400
         return OPP.combat_damage(self, attackers)
 
     def end_of_combat(self, attackers, dmg):
@@ -765,13 +817,13 @@ class KarlovGame(BaseGame):
         jitte_combat(self, attackers)
         # Lifelink: Karlov triggers scale with the number of lifelinking bodies
         team_lifelink = (self.has("Sorin, Vengeful Bloodlord")
-                         or vault_active(self)
-                         or self.has("Sorin, Solemn Visitor"))
+                         or vault_active(self))
         # The shared rule (§0z309), with karlov's own test: the team grants, the
         # card, this combat's Crystal or Heliod grant, Pearl Collector (§0z74).
         OPP.combat_lifelink(
             self, attackers,
             has=lambda p: (team_lifelink or p.card.lifelink or id(p) in granted
+                           or sorin_buffed(self, p)
                            or perpetual_lifelink(self, p)),
             gain=lambda n: gain_life(self, n))
         self.stamp_combat_lethal()     # the shared stamp, keyed on the win (§0z329)
@@ -930,7 +982,9 @@ def konrad_card(g, card) -> None:
     the rest, called where karlov moves such a card: a countered creature
     spell, a creature milled, and one cast or returned out of your graveyard
     (Lurrus, Sun Titan, Phyrexian Reclamation, Sorin's -X)."""
-    if not card.is_creature or not g.cfg.get("konrad_text", True):
+    creature = getattr(card, "is_creature",             # the pod's say `kind`
+                       getattr(card, "kind", "") == "creature")
+    if not creature or not g.cfg.get("konrad_text", True):
         return
     for _ in range(g.count("Syr Konrad, the Grim")):
         konrad_damage(g)
@@ -950,7 +1004,8 @@ def konrad_damage(g) -> float:
             and g.cfg.get("konrad_lifelink", True)
             and ((g.has("Sorin, Vengeful Bloodlord")
                   and getattr(g, "my_turn", True))
-                 or g.has("Sorin, Solemn Visitor"))):
+                 or any(sorin_buffed(g, p) for p in g.board
+                        if p.card.name == "Syr Konrad, the Grim"))):
         gain_life(g, dealt)
         g.m["konrad_lifelink_gains"] += 1
     return dealt
@@ -1069,17 +1124,68 @@ def walker_step(g, late=False) -> None:
     """Each walker's loyalty ability for the turn, at sorcery speed. Run as
     the main phase begins and, since §0z323 (`walker_after_main`), again
     after each main phase: a walker CAST in a main phase may activate that
-    turn (606.3 limits a walker to one loyalty ability a turn, not to the
-    turn after it enters). `walker_ready` keeps it to one a turn. Sorin,
-    Solemn Visitor's +1 is read as a static (`static_walker_plus`), which
-    has no once-a-turn guard, so a late pass gives his FIRST +1 only (a
-    walker with no loyalty yet: the one cast this turn)."""
+    turn (606.3). `walker_ready` keeps it to one a turn."""
     sorin_bloodlord_step(g)
-    for perm in [p for p in g.board                       # A5, §0z221
+    sorin_solemn_step(g, late)
+
+
+def sorin_solemn_step(g, late=False) -> None:
+    """SORIN, SOLEMN VISITOR, loyalty 4: "+1: Until your next turn, creatures
+    you control get +1/+0 and gain lifelink. -2: Create a 2/2 black Vampire
+    creature token with flying. -6: You get an emblem with 'At the beginning
+    of each opponent's upkeep, that player sacrifices a creature of their
+    choice.'" (§0z400.)
+
+    THE POLICY is the owner's (§0z153): the +1 every turn, after the main
+    phase's creatures are out (it reaches only those there as it resolves),
+    the others never. `sorin_minus` True: the emblem as soon as the loyalty
+    pays it, a Vampire when no creature of yours can attack."""
+    minus = g.cfg.get("sorin_minus", False)
+    if not late and g.cfg.get("walker_after_main", True):
+        return
+    for perm in [p for p in g.board
                  if p.card.name == "Sorin, Solemn Visitor"]:
-        if late and perm.counters > 0:
+        if not walker_ready(g, perm):
             continue
-        static_walker_plus(g, perm, 4)
+        if perm.counters <= 0:
+            perm.counters = 4
+        if minus and perm.counters >= 6 and not g.sorin_emblem:
+            perm.counters -= 6
+            g.sorin_emblem = True
+            g.m["sorin_emblems"] += 1
+        elif minus and perm.counters >= 3 and not any(may_attack(g, p) for p in g.board):
+            perm.counters -= 2
+            tok = Card(name="Vampire token", types=frozenset({"Creature"}),
+                       power=2, toughness=2, flying=True)
+            body = Permanent(card=tok, sick=True, is_token=True)
+            g.board.append(body)
+            g.m["sorin_vampires"] += 1
+            creature_entered(g, mine=True, entering=body)
+        else:
+            perm.counters += 1
+            g.m["static_walker_loyalty"] += 1
+            g.sorin_buff = (g.turn, frozenset(
+                id(p) for p in g.board if is_creature_now(g, p.card)))
+        walker_dies_at_zero(g, perm)
+
+
+def sorin_buffed(g, perm) -> bool:
+    """Is `perm` under Solemn Visitor's +1? "Until your next turn": the turn
+    number does not move in the pod's round (§0z400)."""
+    buff = g.sorin_buff
+    return buff is not None and buff[0] == g.turn and id(perm) in buff[1]
+
+
+def sorin_edict(g, o) -> None:
+    """The emblem: "that player sacrifices a creature of their choice" -- its
+    cheapest, then weakest."""
+    bodies = OPP.pod_bodies(g, o)
+    if not bodies:
+        return
+    k = min(range(len(bodies)),
+            key=lambda i: (bodies[i].mv, bodies[i].power))
+    OPP.kill_pod_bodies(g, o, OPP.at_places({k}))
+    g.m["sorin_emblem_sacs"] += 1
 
 
 def sorin_bloodlord_step(g) -> None:
@@ -1184,6 +1290,9 @@ def aetherflux_fire(g):
     while g.reservoir_shots:
         _aetherflux_shot(g)
         g.reservoir_shots -= 1
+        if (not g.reservoir_shots and g.has("Aetherflux Reservoir")
+                and g.your_life >= 51 and g.result is None):
+            g.reservoir_shots = 1       # as often as you like, §0z400
 
 
 def _aetherflux_shot(g):
@@ -1347,21 +1456,44 @@ def _lifegain_triggers(g, amount) -> bool:
     # why they rank so highly on the ablation table.
     if g.has("Well of Lost Dreams"):
         # "you may pay {X} ... draw X cards", X <= life gained.
-        # Two at most: paying for every point was worth nothing (§0z389).
-        k = min(2, int(amount))
-        # A "may" draw asks the decking guard (§0z42) as every optional draw
-        # does (§0z323, `may_draw_guard`): it was the one that did not.
-        if g.cfg.get("may_draw_guard", True):
-            while k > 0 and not draw_is_safe(g, k):
-                k -= 1
+        k = well_x(g, amount)
         n = pay_generic(g, k)
         g.draw(n)
+        g.m["well_cards"] += n
     if g.has("Dawn of Hope"):
-        # "you may pay {2}. If you do, draw a card."
+        # "you may pay {2}. If you do, draw a card." All {2} or nothing.
         if (not g.cfg.get("may_draw_guard", True) or draw_is_safe(g, 1)) \
-                and pay_generic(g, 2) == 2:
+                and pay_cost(g, {"gen": 2}):
             g.draw(1)
     return False
+
+
+def well_x(g, amount) -> int:
+    """WELL OF LOST DREAMS' X (§0z400). THE POLICY: all the life gained, up to
+    what the hand holds before the cleanup discards it (§0z300), never an
+    unsafe draw (§0z42), and on your turn never the mana of the best spell
+    that could still be cast."""
+    k = min(int(amount), max(0, 7 - len(g.hand)), g.cfg.get("well_x_max", 99))
+    if g.cfg.get("may_draw_guard", True):
+        while k > 0 and not draw_is_safe(g, k):
+            k -= 1
+    if k <= 0 or g.in_pod_phase or not getattr(g, "my_turn", True):
+        return k
+    units = g.available_mana()
+    spells = [(c.priority, reduce_cost(g, c)) for c in g.hand
+              if not c.is_land]
+    if not g.commander_cast:
+        spells.append((99, g.commander_cost()))
+    live = [s for s in spells if can_pay(s[1], units) is not None]
+    if live:
+        keep = max(live, key=lambda s: s[0])[1]
+        while k > 0:
+            need = dict(keep)
+            need["gen"] = need.get("gen", 0) + k
+            if can_pay(need, units) is not None:
+                break
+            k -= 1
+    return k
 
 
 def dawn_soldiers(g) -> None:
@@ -2098,16 +2230,42 @@ def lurrus_pool(g):
             if c.is_permanent and not c.is_land and c.mv <= 2]
 
 
+def palace_pay(g, ccost) -> int:
+    """OPAL PALACE: "{1}, {T}: Add one mana of any color in your commander's
+    color identity. If you spend this mana to cast your commander, it enters
+    with a number of additional +1/+1 counters on it equal to the number of
+    times it's been cast from the command zone this game." Pays the commander
+    that way when the rest of the mana covers the {1} (§0z400); returns the
+    counters, 0 if it did not."""
+    palace = next((p for p in g.board
+                   if p.card.name == "Opal Palace" and not p.tapped), None)
+    if palace is None:
+        return 0
+    pip = "W" if ccost.get("W") else "B"
+    rest = dict(ccost)
+    rest[pip] -= 1
+    rest["gen"] = rest.get("gen", 0) + 1
+    palace.tapped = True
+    if not pay_cost(g, rest):
+        palace.tapped = False
+        return 0
+    n = g.commander_tax // 2 + 1
+    g.m["palace_counters"] += n
+    return n
+
+
 def main_phase(g):
     while True:
-        wear_step(g)
+        g.wear_step()                        # ahead of the turn's spells
         units = g.available_mana()
         if not g.commander_cast:
             ccost = g.commander_cost()
             if can_pay(ccost, units) is not None:
                 idx = g.spells_this_turn
                 g.spells_this_turn += 1
-                g.pay_from(ccost, units, can_pay(ccost, units))
+                counters = palace_pay(g, ccost)
+                if not counters:
+                    g.pay_from(ccost, units, can_pay(ccost, units))
                 cmd_triggers = g.cfg.get("commander_cast_triggers", True)
                 if OPP.countered(g, g.commander, idx):
                     g.commander_countered()
@@ -2116,7 +2274,8 @@ def main_phase(g):
                     continue
                 if cmd_triggers:
                     cast_triggers(g, g.commander)
-                g.board.append(Permanent(card=g.commander, sick=True))
+                g.board.append(Permanent(card=g.commander, sick=True,
+                                         counters=counters))
                 g.commander_cast = True
                 g.karlov_counters = 0
                 creature_entered(g, mine=True)
@@ -2810,8 +2969,15 @@ def resolve(g, card, x0=False, x=None):
 
     cast_triggers(g, card)
 
-    if "wipe" in card.tags:
+    if card.name == "Austere Command":
+        austere_command(g, card)
+    elif "wipe" in card.tags:
+        paid = g.m["deluge_life_paid"]
         OPP.resolve_own_wipe(g, spare_own="onesided" in card.tags, card=card)
+        if card.name == "Toxic Deluge":
+            deluge_minus(g, g.m["deluge_life_paid"] - paid)
+        if card.name == "Farewell":
+            farewell_graveyards(g)
     if card.lifegain:
         gain_life(g, card.lifegain)
     if card.drain:
@@ -2860,6 +3026,95 @@ def resolve(g, card, x0=False, x=None):
         check_combo(g)
     else:
         g.graveyard.append(card)
+
+
+def deluge_minus(g, x) -> None:
+    """TOXIC DELUGE: "All creatures get -X/-X until end of turn" -- your
+    survivors too (§0z400)."""
+    ids = frozenset(id(p) for p in g.board if is_creature_now(g, p.card))
+    if x > 0 and ids:
+        g.deluge_shrink = (g.turn, int(x), ids)
+        g.m["deluge_shrunk"] += len(ids)
+
+
+def farewell_graveyards(g) -> None:
+    """FAREWELL: "Exile all graveyards", a fourth mode, chosen when the pod's
+    hold more mana value of creatures than yours (§0z400)."""
+    theirs = sum(c.mv for o in OPP.living(g) if o.deck is not None
+                 for c in o.deck.graveyard if c.kind == "creature")
+    if theirs <= sum(c.mv for c in g.graveyard if c.is_creature):
+        return
+    while OPP.exile_a_graveyard(g):
+        pass
+    gone, g.graveyard[:] = list(g.graveyard), []
+    for c in gone:
+        konrad_card(g, c)               # it left your graveyard
+    g.m["farewell_yards"] += 1
+
+
+def austere_modes(g) -> tuple:
+    """AUSTERE COMMAND: "Choose two -- destroy all artifacts; all
+    enchantments; all creatures with mana value 3 or less; 4 or greater."
+    THE POLICY (§0z400): the two that take the most from the pod over what
+    they take from you, in the wipe gate's unit; ties keep the creatures."""
+    def perms(letter, kind):
+        theirs = sum(PP.worth(p.mv) for o in OPP.living(g) for p in o.perms
+                     if letter in p.types)
+        return theirs - sum(PP.worth(p.card.mv) for p in g.board
+                            if kind in p.card.types and not p.card.is_land
+                            and not p.is_token
+                            and not is_creature_now(g, p.card))
+
+    def bodies(fits):
+        theirs = sum(b.power for o in OPP.living(g)
+                     for b in OPP.pod_bodies(g, o) if fits(b.mv))
+        return theirs - sum(g.power_of(p) for p in g.board
+                            if is_creature_now(g, p.card) and fits(p.card.mv))
+    worth = {"low": bodies(lambda mv: mv <= 3),
+             "high": bodies(lambda mv: mv >= 4),
+             "A": perms("A", "Artifact"), "E": perms("E", "Enchantment")}
+    order = sorted(("low", "high", "A", "E"), key=lambda k: -worth[k])
+    return tuple(order[:2])
+
+
+def austere_command(g, card) -> None:
+    """Both creature modes are the shared sweeper's; any other pair is played
+    here, in the order printed (§0z400)."""
+    modes = austere_modes(g)
+    if set(modes) == {"low", "high"}:
+        OPP.resolve_own_wipe(g, card=card)
+        return
+    g.m["austere_other_modes"] += 1
+    TR.brace(g, card)
+    with OPP.simultaneous(g):
+        for letter, kind in (("A", "Artifact"), ("E", "Enchantment")):
+            if letter not in modes:
+                continue
+            for o in OPP.living(g):
+                if not TR.braced(o, card, creature=False):
+                    for p in [p for p in o.perms if letter in p.types]:
+                        PP.leave(g, o, p, "destroy")
+                    if letter == "A":
+                        OPP.rival_treasures_lost(g, o)
+            for p in [p for p in g.board
+                      if kind in p.card.types and not p.card.is_land]:
+                OPP.destroy(g, p, destroys=True)
+            if letter == "A":
+                OPP.sweep_counted_tokens(g, "destroy")
+        for key, fits in (("low", lambda mv: mv <= 3),
+                          ("high", lambda mv: mv >= 4)):
+            if key not in modes:
+                continue
+            for o in OPP.living(g):
+                if TR.braced(o, card):
+                    continue
+                OPP.kill_pod_bodies(g, o, lambda b: fits(b.mv), destroy=True)
+                if key == "low":
+                    OPP.kill_birds(g, o)
+            for p in [p for p in g.board if is_creature_now(g, p.card)
+                      and not p.card.is_land and fits(p.card.mv)]:
+                OPP.destroy(g, p, destroys=True)
+    g.m["own_wipes_cast"] += 1
 
 
 def enlightened_tutor(g):
@@ -2915,6 +3170,8 @@ def enter_permanent(g, card):
     perm = Permanent(card=card, sick=not card.haste)
     if g.cfg.get("sorin_loyalty", True):
         enter_loyalty(perm)          # Vengeful Bloodlord, §0z153
+    if card.name == "Sorin, Solemn Visitor":
+        perm.counters = 4
     g.board.append(perm)
     if is_creature_now(g, card):
         creature_entered(g, mine=True, entering=perm)
@@ -3037,90 +3294,20 @@ def reclamation_step(g, recast: bool):
             return                 # one, to be cast now
 
 
-# Equip cost, and whether the holder has haste (Scryfall, 2026-12-29).
-WORN = {"Lightning Greaves": ({}, True),             # haste and shroud
-        "Swiftfoot Boots": ({"gen": 1}, True),       # haste and hexproof
-        "Whispersilk Cloak": ({"gen": 2}, False)}    # shroud, can't be blocked
-
-
-def worn_by(g, name):
-    """The creature `name` is attached to, or None. An attachment is to one
-    object (CR 400.7), as the Jitte's is (`jitte_holder`)."""
-    it, holder = g.worn.get(name, (None, None))
-    if it is None or not any(p is it for p in g.board) \
-            or not any(p is holder for p in g.board):
-        return None
-    return holder
-
-
-def own_shroud(g, perm) -> bool:
-    """Shroud stops your own targeting too; the Boots' hexproof does not."""
-    return any(worn_by(g, n) is perm
-               for n in ("Lightning Greaves", "Whispersilk Cloak"))
-
-
-def wear_step(g):
-    """LIGHTNING GREAVES, SWIFTFOOT BOOTS, WHISPERSILK CLOAK (§0z399): until
-    then each protected Karlov for being on the battlefield, no equip was
-    paid, and neither the haste nor "can't be blocked" was read.
-
-    THE POLICY: on Karlov whenever he is out, and never off him; with no
-    Karlov, on the strongest creature that gets something from it (haste for
-    one that is summoning sick, the Cloak for an attacker). Equip is sorcery
-    speed: paid ahead of the turn's other spells (after them measured the
-    same), and what is unattached is asked again at the end of each main
-    phase."""
-    for name, (cost, haste) in WORN.items():
-        if not g.has(name):
-            continue
-        holder = worn_by(g, name)
-        cmd = next((p for p in g.board if p.card is g.commander), None)
-        if cmd is not None:
-            target = cmd
-        elif holder is not None and may_attack(g, holder):
-            continue
-        else:
-            bodies = [p for p in g.board if OPP.is_creature_now(g, p)
-                      and not p.tapped and (p.sick if haste else may_attack(g, p))
-                      and g.power_of(p) > 0]
-            target = max(bodies, key=g.power_of, default=None)
-        if target is None or target is holder or own_shroud(g, target):
-            continue
-        if cost and not pay_cost(g, cost):
-            continue
-        g.worn[name] = (next(p for p in g.board if p.card.name == name), target)
-        g.m["equips_worn"] += 1
-        if haste and target.sick:
-            target.sick = False
-            g.m["haste_given"] += 1
-
-
 def jitte_perm(g):
     return next((p for p in g.board if p.card.name == "Umezawa's Jitte"),
                 None)
 
 
 def jitte_holder(g):
-    """The creature the Jitte is equipped to, or None.
-
-    AN ATTACHMENT IS TO ONE JITTE OBJECT (§0z136). A Jitte that leaves the
-    battlefield and comes back -- the pod's artifact removal, then Sun Titan
-    (mana value 2) -- is a new object with no relation to its previous
-    existence (CR 400.7): unattached, no counters. The first version kept
-    only the holder, so a returned Jitte rode the old holder free of its
-    equip cost and took counters off its next attack. A holder that left
-    the battlefield is gone the same way."""
-    holder = getattr(g, "jitte_on", None)
+    """The creature the Jitte is equipped to, or None (`attach.bearer`). AN
+    ATTACHMENT IS TO ONE JITTE OBJECT (§0z136): one that left and came back --
+    the pod's removal, then Sun Titan -- is unattached, with no counters
+    (400.7)."""
     jp = jitte_perm(g)
-    if holder is None or jp is None:
-        return None
-    if (getattr(g, "jitte_bound", None) is not jp
-            or not any(p is holder for p in g.board)):
-        g.jitte_on = None
-        g.jitte_bound = None
-        g.jitte_counters = 0
-        return None
-    return holder
+    if g.jitte_bound is not jp:
+        g.jitte_bound, g.jitte_counters = jp, 0
+    return AT.bearer(g, "Umezawa's Jitte")
 
 
 def jitte_equip(g):
@@ -3138,27 +3325,18 @@ def jitte_equip(g):
     only matters for which body the pod's removal must find."""
     jp = jitte_perm(g)
     if jp is None:
-        g.jitte_on = None
-        g.jitte_bound = None
-        g.jitte_counters = 0
         return
     holder = jitte_holder(g)
-    if holder is not None and any(p is holder for p in g.board) \
-            and may_attack(g, holder):
+    if holder is not None and may_attack(g, holder):
         return
     cands = [p for p in g.board
-             if may_attack(g, p) and not own_shroud(g, p)]
+             if may_attack(g, p) and not AT.shrouded(g, p)]
     if not cands:
         return
     cmd = next((p for p in cands if p.card is g.commander), None)
     target = cmd or max(cands, key=g.power_of)
-    if target is holder:
-        return
-    if not pay_cost(g, {"gen": 2}):
-        return
-    g.jitte_on = target
-    g.jitte_bound = jp
-    g.m["jitte_equips"] += 1
+    if AT.equip(g, "Umezawa's Jitte", target):
+        g.m["jitte_equips"] += 1
 
 
 def lifelink_abilities(g, attackers, granted) -> set:
@@ -3195,6 +3373,8 @@ def lifelink_abilities(g, attackers, granted) -> set:
 def vizkopa_drains(g) -> int:
     """How many of the Guildmage's drains wait for lifegain this turn."""
     turn, n = getattr(g, "vizkopa_drains", (0, 0))
+    if g.in_pod_phase or not getattr(g, "my_turn", True):
+        return 0                        # "this turn" was yours, §0z400
     return n if turn == g.turn else 0
 
 
@@ -3229,25 +3409,141 @@ def jitte_shrink(g) -> None:
         g.m["jitte_kills"] += 1
 
 
+def jitte_charge(g) -> None:
+    """"Whenever equipped creature deals combat damage, put two charge
+    counters on Umezawa's Jitte.\""""
+    g.jitte_counters += 2
+    g.m["jitte_counters"] += 2
+
+
 def jitte_combat(g, attackers):
-    """The trigger and the counters. Equipped creature attacked with power
-    above 0 and the pod is still in the game: it dealt combat damage, two
-    counters. THE POLICY: a creature worth it dies (`jitte_shrink`), and
-    every other counter is removed at once for "you gain 2 life", one
-    lifegain EVENT each -- in this deck an event is worth more than +2/+2 on
-    one attacker, so the pump is not taken. PARTLY MODELLED."""
-    holder = jitte_holder(g)
-    if holder is None:
+    """The trigger of the equipped attacker, dead or alive after the damage
+    step (§0z400), and then the counters' use."""
+    struck, g.jitte_struck = g.jitte_struck, None
+    holder = jitte_holder(g)            # a new Jitte has no counters
+    if struck is None and holder is not None and g.power_of(holder) > 0 \
+            and any(p is holder for p in attackers):
+        struck = holder
+    if struck is not None and jitte_perm(g) is not None and OPP.living(g):
+        jitte_charge(g)
+    jitte_spend(g)
+
+
+def jitte_spend(g) -> None:
+    """THE POLICY: a creature worth it dies (`jitte_shrink`); the counters
+    that would make the holder's next attack lethal are kept (`jitte_pump`);
+    every other one is "you gain 2 life" at once, one lifegain EVENT each --
+    in this deck an event is worth more than +2/+2."""
+    if jitte_perm(g) is None or g.result is not None:
         return
-    if (any(p is holder for p in attackers) and g.power_of(holder) > 0
-            and OPP.living(g)):
-        g.jitte_counters += 2
-        g.m["jitte_counters"] += 2
-        jitte_shrink(g)
-    while g.jitte_counters > 0 and g.result is None:
+    jitte_holder(g)
+    jitte_shrink(g)
+    keep = jitte_reserve(g)
+    while g.jitte_counters > keep and g.result is None:
         g.jitte_counters -= 1
         g.m["jitte_life_events"] += 1
         gain_life(g, 2)
+
+
+def jitte_reserve(g) -> int:
+    """Counters kept: the fewest whose +2/+2 lets the holder alone finish an
+    opponent, while you are above 10 life."""
+    holder = jitte_holder(g)
+    if holder is None or g.your_life <= 10:
+        return 0
+    needs = [(int(o.life - g.power_of(holder)) + 1) // 2
+             for o in OPP.living(g)]
+    needs = [n for n in needs if 0 < n <= g.jitte_counters]
+    return min(needs, default=0)
+
+
+def jitte_pump(g, attackers) -> None:
+    """"Equipped creature gets +2/+2 until end of turn." THE POLICY: only when
+    it is what kills an opponent: the attack gets through for less than their
+    life without it, and not with it (§0z400)."""
+    holder = jitte_holder(g)
+    if holder is None or g.jitte_counters <= 0 \
+            or not any(p is holder for p in attackers):
+        return
+    needs = []
+    for o in OPP.living(g):
+        through = OPP.damage_through(g, attackers, defender=o)
+        n = (int(o.life - through) + 1) // 2
+        if through < o.life and 0 < n <= g.jitte_counters:
+            needs.append(n)
+    if not needs:
+        return
+    n = min(needs)
+    g.jitte_counters -= n
+    g.jitte_pump = (g.turn, id(holder), n)
+    g.m["jitte_pumps"] += n
+
+
+def shizo_fear(g, attackers) -> None:
+    """SHIZO, DEATH'S STOREHOUSE: "{B}, {T}: Target legendary creature gains
+    fear until end of turn." THE POLICY (§0z400): on a legendary attacker that
+    would be blocked, the commander first, when no opponent has a black
+    creature -- then nothing blocks it. With one it is not used (a floor)."""
+    shizo = next((p for p in g.board
+                  if p.card.name == "Shizo, Death's Storehouse"
+                  and not p.tapped), None)
+    if shizo is None or any(b.black for o in OPP.living(g)
+                            for b in OPP.pod_bodies(g, o)):
+        return
+    through: list = []
+    OPP.damage_through(g, attackers, unblocked=through)
+    got = {id(p) for p in through} | OPP.unblockable_ids(g)
+    blocked = [p for p in attackers
+               if id(p) not in got and p.card.name in LEGENDARY]
+    if not blocked:
+        return
+    target = next((p for p in blocked if p.card is g.commander), None) \
+        or max(blocked, key=g.power_of)
+    shizo.tapped = True
+    if not pay_cost(g, {"B": 1}):
+        shizo.tapped = False
+        return
+    g.unblockable = (g.turn, OPP.unblockable_ids(g) | {id(target)})
+    g.m["shizo_fears"] += 1
+
+
+def fountain_step(g) -> None:
+    """FOUNTAIN OF RENEWAL: "{3}, Sacrifice this artifact: Draw a card." THE
+    POLICY (§0z400): at your end step, on spare mana, once the hand holds no
+    spell."""
+    perm = next((p for p in g.board
+                 if p.card.name == "Fountain of Renewal"), None)
+    if perm is None or not g.cfg.get("fountain_sac", True) \
+            or any(not c.is_land for c in g.hand) \
+            or not draw_is_safe(g, 1) or not pay_cost(g, {"gen": 3}):
+        return
+    OPP.destroy(g, perm)
+    g.draw(1)
+    g.m["fountain_draws"] += 1
+
+
+# What hears a creature of yours die, for Kalitas's sacrifice.
+DEATH_PAYOFFS = ("Blood Artist", "Syr Konrad, the Grim",
+                 "Elas il-Kor, Sadistic Pilgrim", "Daxos, Blessed by the Sun",
+                 "South Wind Avatar", "Edgar, Ancient Bloodlord")
+
+
+def kalitas_step(g) -> None:
+    """KALITAS: "{2}{B}, Sacrifice another Vampire or Zombie: Put two +1/+1
+    counters on Kalitas." THE POLICY (§0z400): a Vampire or Zombie TOKEN, on
+    mana the turn left, when something hears the death."""
+    while g.result is None and g.cfg.get("kalitas_sac", True):
+        me = next((p for p in g.board
+                   if p.card.name == "Kalitas, Traitor of Ghet"), None)
+        food = next((p for p in g.board if p.is_token and p.card.name in
+                     ("Zombie token", "Vampire token")), None)
+        if me is None or food is None \
+                or not any(g.has(n) for n in DEATH_PAYOFFS) \
+                or not pay_cost(g, {"gen": 2, "B": 1}):
+            return
+        OPP.destroy(g, food)
+        me.counters += 2
+        g.m["kalitas_sacs"] += 1
 
 
 def pay_cost(g, cost) -> bool:
@@ -3261,9 +3557,10 @@ def has_lifelink(g, p) -> bool:
     The same test `combat` applies, minus the Wind Crystal / Heliod grants
     that last only until end of turn -- used to pick Pearl Collector's target."""
     return bool(p.card.lifelink or perpetual_lifelink(g, p)
-                or g.has("Sorin, Vengeful Bloodlord")
+                or (g.has("Sorin, Vengeful Bloodlord")      # "your turn"
+                    and not getattr(g, "in_pod_phase", False))
                 or vault_active(g)
-                or g.has("Sorin, Solemn Visitor"))
+                or sorin_buffed(g, p))
 
 
 def take_turn(g):

@@ -34,6 +34,7 @@ import sys
 
 import edhmc.engine as EN
 import edhmc.opponents as OPP
+from edhmc import attach as AT
 from edhmc.azusa import AzusaGame
 from edhmc.experiment import DEFAULT_CFG
 from edhmc.pending import build_pending
@@ -62,7 +63,7 @@ def azusa(**kw):
     for i in range(4):
         g.make_permanent(ACARD["Forest"], sick=False)
     host = g.make_permanent(ACARD["Lotus Cobra"], sick=False)
-    g.springheart_host = host
+    AT.bestow(g, g.make_permanent(ACARD["Springheart Nantuko"], sick=False), host)
     return g, host
 
 

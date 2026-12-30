@@ -202,7 +202,7 @@ def resolve(g, o, e, card) -> None:
 
 
 def give(g, p) -> None:
-    if OPP.destroy(g, p, destroys=False):
+    if OPP.sacrifice_yours(g, p):
         g.m["you_sacrificed_to_pod"] += 1
 
 

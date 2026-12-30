@@ -33,10 +33,10 @@ CASES
   T5 Ephemerate waits in main phase 1 for a Tivit that can attack
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
-  WORN has no haste                      -> K1
+  the Greaves give no haste                    -> K1, T2
   the Cloak costs nothing                -> K3
   Idol does not tap                      -> R1
-  clamp_death does nothing               -> R2
+  wearer_died does nothing               -> R2
   erebos_shrink=False                    -> R3
   no animation is permanent              -> Z1, Z8
   the Stone is never used                -> Z3
@@ -50,6 +50,7 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
 import random
 import sys
 
+import edhmc.attach as AT
 import edhmc.engine as EN
 import edhmc.karlov as KA
 import edhmc.lorehold as LH
@@ -137,17 +138,17 @@ def karlov():
     g = game("karlov")
     holder(g).sick = True
     put(g, "Lightning Greaves")
-    KA.wear_step(g)
+    g.wear_step()
     check("K1 Greaves: haste, and shroud on Karlov",
-          (holder(g).sick, g.shroud_attached("Lightning Greaves")),
+          (holder(g).sick, OPP.commander_shrouded(g)),
           (False, True))
     for tag, n, want in (("K2", 2, (True, True)), ("K3", 1, (False, False))):
         g = game("karlov", lands=["Plains"] * n)
         put(g, "Whispersilk Cloak")
-        KA.wear_step(g)
+        g.wear_step()
         check(f"{tag} the Cloak with {n} lands",
-              (g.cant_be_blocked() == [holder(g)],
-               g.shroud_attached("Whispersilk Cloak")), want)
+              (AT.unblockable(g) == [holder(g)],
+               AT.shrouded(g, holder(g))), want)
 
 
 def rendmaw():
@@ -163,7 +164,7 @@ def rendmaw():
     g = game("rendmaw", lands=["Swamp"], out=False)
     put(g, "Skullclamp")
     g.make_tokens(1, 2, 2, "Bird")
-    RE.clamp_equip(g)
+    AT.clamp_step(g)
     bird = next(p for p in g.board if p.is_token)
     size = (g.power_of(bird), g.toughness_of(bird))
     OPP.destroy(g, bird, destroys=True)
@@ -213,17 +214,13 @@ def azusa(tag):
     if tag == "Z5":
         g = game("azusa", lands=["Forest"] * 6)
         host = put(g, "Lotus Cobra")
-        g.springheart_host = host
         size = g.power_of(host)
-        g.springheart_host = None
-        plus = size - g.power_of(host)
         sp = put(g, "Springheart Nantuko")
-        g.springheart_host = host
-        sp.card = EN.turned(EN._replace(
-            sp.card, types=sp.card.types - {"Creature"}), sp.card)
+        AT.bestow(g, sp, host)
+        plus = g.power_of(host) - size
         a = g.counts_as_creature(sp)
         g.board.remove(host)
-        g.springheart_falls_off()
+        AT.drop_auras(g)
         return plus, a, g.counts_as_creature(sp)
     if tag == "Z6":
         out = []
@@ -397,13 +394,15 @@ def never_permanent(self, *a, **k):
 REAL_ANIMATE = AZ.AzusaGame.animate_lands
 
 MUTS = (
-    ("WORN has no haste", {"K1"},
-     [(KA, "WORN", {k: (c, False) for k, (c, _h) in KA.WORN.items()})], {}),
+    ("the Greaves give no haste", {"K1", "T2"},
+     [(AT, "GEAR", {k: EN._replace(v, haste=False)
+                    for k, v in AT.GEAR.items()})], {}),
     ("the Cloak costs nothing", {"K3"},
-     [(KA, "WORN", {**KA.WORN, "Whispersilk Cloak": ({}, False)})], {}),
+     [(AT, "GEAR", {**AT.GEAR, "Whispersilk Cloak": EN._replace(
+         AT.GEAR["Whispersilk Cloak"], cost={})})], {}),
     ("Idol does not tap", {"R1"}, [(RE, "idol_step", untapped_idol)], {}),
-    ("clamp_death does nothing", {"R2"},
-     [(RE, "clamp_death", lambda g, p: None)], {}),
+    ("wearer_died does nothing", {"R2"},
+     [(AT, "wearer_died", lambda g, p: None)], {}),
     ("erebos_shrink=False", {"R3"}, [], {"erebos_shrink": False}),
     ("no animation is permanent", {"Z1", "Z8"},
      [(AZ.AzusaGame, "animate_lands", never_permanent)], {}),

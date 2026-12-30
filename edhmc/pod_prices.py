@@ -288,7 +288,7 @@ def resolve(g, o, e, x, card) -> None:
         amass(g, o, n)
     elif what == "construct":
         size = SX.count(o, "artifact") + int(o.treasures) + 1
-        OPP.pod_token(g, o, "Token", size, size, False, SX.tokens(o, n),
+        OPP.pod_token(g, o, "Token", size, size, False, SX.tokens(g, o, n),
                       kin=("construct",))
     elif what == "cascade":
         for _ in range(n):
@@ -303,7 +303,7 @@ def resolve(g, o, e, x, card) -> None:
                 PD.resolve(g, o, one, x, card)
                 return
     elif what == "clue":
-        d.clues += SX.tokens(o, n)
+        d.clues += SX.tokens(g, o, n)
         did(o, "toked", n)
     elif what == "mill":
         n = min(n, len(d.library) - KEPT_LIBRARY)
@@ -360,7 +360,7 @@ def resolve(g, o, e, x, card) -> None:
     elif what == "crackle":
         for _ in range(n // 3):
             if not OPP.game_over(g):
-                PD.ping(g, o, 5 * (n // 3))
+                PD.ping(g, o, 5 * (n // 3), card)
 
 
 def put_in(g, o, cards) -> None:
@@ -443,7 +443,7 @@ def sacrifices(g, o, n, filt) -> None:
 
 def amass(g, o, n) -> None:
     """701.47: counters on its Army, or a new one."""
-    n = SX.counters(o, n)
+    n = SX.counters(g, o, n)
     for k, b in enumerate(OPP.pod_bodies(g, o)):
         if b.card is None and "army" in b.kin:
             _pd().bigger(g, o, k, n)

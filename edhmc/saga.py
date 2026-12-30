@@ -212,6 +212,7 @@ WHAT IS MODEL-BLIND OR PARTLY MODELLED (§4)
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 
 from edhmc.engine import (BaseGame, Board, Card, Permanent, Metrics, finish,
                           cleanup_step, lookahead_pick, cast_rank, can_pay,
@@ -223,6 +224,7 @@ from edhmc.engine import (BaseGame, Board, Card, Permanent, Metrics, finish,
                           BASIC_LANDS, run_game)
 from edhmc import engine as EN
 from edhmc import opponents as OPP
+from edhmc import attach as AT                    # §0z400
 from edhmc import pod_decks as PD
 from edhmc import pod_permanents as PP
 from edhmc import pod_theft as TH
@@ -417,6 +419,16 @@ CHANNEL = {
 }
 
 
+def copy_of(card):
+    """A token copy of `card`. "If a permanent ... is a copy of the back face
+    of a ... double-faced object, the mana value of the copy is 0" (202.3b,
+    §0z400)."""
+    made = EN.token_of(card)
+    if card.name in {b.name for b in BACK_FACE.values()}:
+        made = replace(made, cost={})
+    return made
+
+
 def subtypes(card) -> frozenset:
     """A card's creature subtypes from the generated table; a token's from
     its tags."""
@@ -509,8 +521,11 @@ class SagaGame(BaseGame):
         self.flying_counters: set = set()           # Song of Earendil III
         self.hidden_ones = False                    # Origin of the Hidden Ones III
         # The owner's Dathon list (§0z290).
-        self.enchanted: dict = {}                   # id(aura) -> land perm
         self.aura_colour: dict = {}                 # id(Utopia Sprawl) -> colour
+        self.khan_mark = None                       # Wrath of Khan I's target
+        self.borrowed: list = []                    # (perm, o, body, base)
+        self.held_back: dict = {}                   # There and Back I, by Saga
+        self.islands: dict = {}                     # Kyoshi II's, id -> land
         self.age: dict = {}                         # id(Mystic Remora) -> age
         self.remora_owed = 0                        # draws, collected in upkeep
         self.remora_pending: dict = {}              # seat -> its own turn's
@@ -579,6 +594,10 @@ class SagaGame(BaseGame):
     def flying_granted(self, perm) -> bool:
         return id(perm) in self.flying_eot or id(perm) in self.flying_counters
 
+    def hexproof_granted(self, perm) -> bool:
+        """Avatar Kyoshi: "Lands you control have trample and hexproof." """
+        return perm.card.is_land and self.has(KYOSHI.name)
+
     def indestructible_granted(self, perm) -> bool:
         if id(perm) in self.indestructible_counters \
                 or id(perm) in self.indestructible_eot:
@@ -602,7 +621,13 @@ class SagaGame(BaseGame):
     def remnant_on(self) -> bool:
         """REMNANT OF THE RISING STAR's "five or more modified creatures"
         (one reading for its +5/+5 and its trample, §0z322)."""
-        return sum(1 for q in self.creatures() if q.counters > 0) >= 5
+        # "Equipment, Auras you control, and counters are modifications"
+        # (§0z400: only +1/+1 counters were counted).
+        worn = AT.hosts(self)
+        other = (self.flying_counters | self.indestructible_counters
+                 | self.finality)
+        return sum(1 for q in self.creatures() if q.counters > 0
+                   or id(q) in other or id(q) in worn) >= 5
 
     def cant_be_blocked(self) -> list:
         """AVATAR KURUK's Spirits: "can't block or be blocked by non-Spirit
@@ -670,7 +695,7 @@ class SagaGame(BaseGame):
                  and not EN.fetch_waits(self, p.card)]
         if not lands:
             return None
-        aura = {id(land) for land in self.enchanted.values()}
+        aura = AT.hosts(self)
         if n <= 0:
             land = min(lands, key=lambda p: (not p.tapped,
                                              id(p) in self.earthbent))
@@ -811,7 +836,20 @@ class SagaGame(BaseGame):
                 or not (o.card.tags & {"treasure", "gold"})]
         base = [units[i] for i in keep]
         b_owners = [units.owners[i] for i in keep]
+        if self.freyalise_until > self.turn:
+            # SONG OF FREYALISE: "creatures you control gain '{T}: Add one
+            # mana of any color'", a mana creature too (§0z400).
+            base = [ANY if o is not None and o.card.mana_ability
+                    and OPP.is_creature_now(self, o) else u
+                    for u, o in zip(base, b_owners)]
         b_weights = [units.weights[i] for i in keep]
+        for land in self.islands.values():
+            # "That land becomes an Island in addition to its other types":
+            # one of its units may be {U} (§0z400).
+            for i, o in enumerate(b_owners):
+                if o is land:
+                    base[i] = base[i] | {"U"}
+                    break
         n_ench = sum(1 for p in self.board
                      if "Enchantment" in p.card.types)
         song = self.freyalise_until > self.turn
@@ -848,13 +886,13 @@ class SagaGame(BaseGame):
                 weights.append((3, 0, self.power_of(p)))
         # THE LAND AURAS (§0z290): a second unit owned by the enchanted land,
         # as Crypt Ghast's is -- tapping the land spends both.
-        if self.enchanted:
+        if self.attached:
             self.prune_auras()
             for a in self.board:
-                land = self.enchanted.get(id(a))
-                if land is None or land.tapped:
+                land = AT.host_of(self, a)
+                kind = AURAS.get(a.card.name)
+                if kind is None or land is None or land.tapped:
                     continue
-                kind = AURAS[a.card.name]
                 if kind == "any":
                     add = [ANY]
                 elif kind == "chosen":
@@ -918,18 +956,13 @@ class SagaGame(BaseGame):
     def prune_auras(self):
         """704.5m: an Aura attached to nothing is put into its owner's
         graveyard -- the land it enchanted has left."""
-        for a in [a for a in self.board if id(a) in self.enchanted]:
-            if not any(q is self.enchanted[id(a)] for q in self.board):
-                del self.enchanted[id(a)]
-                self.board.remove(a)
-                self.graveyard.append(a.card)
-                self.m["auras_lost"] += 1
+        AT.drop_auras(self)
 
     def aura_target(self, card):
         """The land a land Aura enchants: untapped first (its mana is there
         this turn), then one no Aura enchants, then a basic. Utopia Sprawl:
         a Forest. None: the Aura has no legal target and is not cast."""
-        taken = {id(land) for land in self.enchanted.values()}
+        taken = AT.hosts(self)
         pool = [p for p in self.board if p.card.is_land
                 and not EN.fetch_waits(self, p.card)
                 and (card.name != "Utopia Sprawl"
@@ -999,6 +1032,17 @@ class SagaGame(BaseGame):
             del self.floating[i]               # floating mana, spent
         lost = coloured_tap_life(self, cost, idx, units)
         spend(self, idx, units)
+        # "Add X mana": what this payment does not use stays in the pool
+        # until the phase ends (106.4, §0z400).
+        done = set()
+        for i in idx:
+            src = units.owners[i]
+            if src is None or id(src) in done or src.card.name not in (
+                    "Sanctum Weaver", KYOSHI.name):
+                continue
+            done.add(id(src))
+            self.floating += [units[j] for j, o in enumerate(units.owners)
+                              if o is src and j not in idx]
         if lost:
             self.lose_life(lost)
         # A spent Treasure or Gold is sacrificed with its mana.
@@ -1078,7 +1122,7 @@ class SagaGame(BaseGame):
                                         sum(self.base_pt(p)),
                                         "treasure" in p.card.tags))
         self.m["tokens_copied"] += 1
-        return self.tokens(EN.token_of(best.card), 1)
+        return self.tokens(copy_of(best.card), 1)
 
     def best_creature(self, exclude=None, among=None):
         """The creature a "+1/+1 counter on target creature" goes on: the
@@ -1242,8 +1286,10 @@ class SagaGame(BaseGame):
                 self.composer(q)
         if S.is_saga(card):
             chosen = (self.read_ahead_pick(card)
-                      if S.read_ahead(card) else None)
+                        if S.read_ahead(card) else None)
             S.enter(self, perm, chosen)
+        if card.is_creature:
+            self.rising_star(perm)
         return perm
 
     def read_ahead_pick(self, card) -> int:
@@ -1487,7 +1533,7 @@ class SagaGame(BaseGame):
                 _discard(self, lands[0])
                 self.draw(1)
                 self.m["rydia_rummages"] += 1
-        for q in [q for q in self.board if q.card is CHOCOBO_BIRD]:
+        for q in [q for q in self.board if q.card.name == CHOCOBO_BIRD.name]:
             self.pump(q, 1, 0)
         S.prune(self)
         for s in [s for s in self.board if id(s) in self.valley]:
@@ -1737,26 +1783,7 @@ class SagaGame(BaseGame):
         can still be paid with {G} more. The turn's land drop and draws are
         not counted, so it errs toward keeping the {G}."""
         units = self.available_mana()
-        plan = {}
-        if not self.commander_cast:
-            c = dict(self.commander.cost)
-            c["gen"] = c.get("gen", 0) + self.commander_tax
-            if can_pay(c, units) is not None:
-                plan = c
-        options = []
-        for c in self.hand + self.playable:
-            if (c.is_land or self.census_blind(c) or not self.has_target(c)
-                    or not self.wipe_ok(c) or not self.cast_safe(c)
-                    or OPP.hold_answer(self, c)):
-                continue
-            m = choose_mode(c, self.cost_of(c), units, g=self)
-            if m is not None:
-                options.append((c, m[0]))
-        options.sort(key=lambda it: cast_rank(self, it[0]), reverse=True)
-        for c, cost in options:
-            more = OPP._add_costs(plan, cost)
-            if can_pay(more, units) is not None:
-                plan = more
+        plan = self.planned_cost(units)
         return can_pay(OPP._add_costs(plan, {"G": 1}), units) is not None
 
     def flip(self, perm):
@@ -1766,8 +1793,10 @@ class SagaGame(BaseGame):
             return None
         self.board.remove(perm)
         self.lore.pop(id(perm), None)
-        back = self.make_permanent(
-            EN.turned(BACK_FACE[perm.card.name], perm.card), sick=True)
+        # 202.3b: a transformed permanent keeps its front's mana value
+        # (§0z400).
+        side = replace(BACK_FACE[perm.card.name], cost=dict(perm.card.cost))
+        back = self.make_permanent(EN.turned(side, perm.card), sick=True)
         # §0z322: it ENTERS (712.14a, 603.6a), so everything an entering
         # permanent does -- constellation for an enchantment-creature back
         # face (Reflection of Kiki-Jiki, Likeness of the Seeker, Remnant of
@@ -1840,7 +1869,7 @@ class SagaGame(BaseGame):
         if perm.card.name == "Satsuki, the Living Lore":
             if self.regrow(S.is_saga) is not None:
                 self.m["satsuki_returns"] += 1
-        if perm.card is SMAUG:
+        if perm.card.name == SMAUG.name:
             # "When Smaug dies, create fourteen Treasure tokens."
             self.tokens(TREASURE, 14)
             self.m["smaug_treasures"] += 14
@@ -1935,7 +1964,7 @@ class SagaGame(BaseGame):
         """CLUE: "{2}, Sacrifice this token: Draw a card." In main phase 2
         from spare mana, before Food, under the draw guards (`draws_ok`)
         (§0z299)."""
-        for p in [p for p in self.board if p.card is CLUE]:
+        for p in [p for p in self.board if "clue" in p.card.tags]:
             if not self.draws_ok(1) or not self.pay({"gen": 2}):
                 break
             self.board.remove(p)
@@ -1983,11 +2012,17 @@ class SagaGame(BaseGame):
                 self.m["auras_fizzled"] += 1
                 return None
             perm = self.make_permanent(card, sick=True)
-            self.enchanted[id(perm)] = land
+            AT.attach(self, perm, land)
             if AURAS[card.name] == "chosen":
                 self.aura_colour[id(perm)] = self.sprawl_colour()
             self.m["auras_attached"] += 1
             return self.etb(perm)
+        return self.enter_with_howl(card)
+
+    def enter_with_howl(self, card):
+        """SUMMON: FENRIR II: "When you next cast a creature spell this turn,
+        that creature enters with an additional +1/+1 counter on it" -- the
+        commander too (§0z400)."""
         fenrir = card.is_creature and self.fenrir_next
         perm = self.enter_permanent(card)
         if fenrir:
@@ -2193,7 +2228,7 @@ class SagaGame(BaseGame):
             self.commander_countered()
             return True
         self.commander_cast = True
-        self.enter_permanent(self.commander)
+        self.enter_with_howl(self.commander)
         return True
 
     def main_phase(self, precombat):
@@ -2308,7 +2343,9 @@ class SagaGame(BaseGame):
                       or "legendary" in p.card.tags)
         for c in [c for c in self.hand if c.name in CHANNEL]:
             cost, types, gift = CHANNEL[c.name]
-            reach = OPP.Reach(types, 1, 99, 0)
+            # Boseiju destroys (indestructible holds, §0z400); Otawara returns.
+            reach = OPP.Reach(types, 1, 99, 0,
+                              destroys=c.name == "Boseiju, Who Endures")
             cost = dict(cost)
             cost["gen"] = max(0, cost["gen"] - legends)
             pick = OPP.answer_target(self, reach)
@@ -2332,6 +2369,150 @@ class SagaGame(BaseGame):
         if n:
             self.remora_owed += OPP._pay_unless(self, self.opponents[i], n,
                                                 4.0, "remora")
+
+    def hold_back(self, saga):
+        """THERE AND BACK AGAIN I: "Up to one target creature can't block for
+        as long as you control this Saga" -- ONE creature, the biggest as the
+        chapter resolves (§0z400: it was picked again each turn)."""
+        if not OPP.you_block_on(self):
+            OPP.cant_block_bodies(self, 1)          # counted blind there
+            return
+        if id(saga) not in self.held_back:
+            pool = [(o, b) for o in OPP.living(self)
+                    for i, b in enumerate(OPP.pod_bodies(self, o))
+                    if not OPP.body_tapped(o, i)]
+            if not pool:
+                return
+            self.held_back[id(saga)] = max(
+                pool, key=lambda t: (t[1].power, t[1].toughness))
+        o, body = self.held_back[id(saga)]
+        bodies = OPP.pod_bodies(self, o) if o.alive else []
+        for i, b in enumerate(bodies):
+            if b is body:
+                o.body_tapped += [False] * (len(bodies) - len(o.body_tapped))
+                o.body_tapped[i] = True
+                self.m["bodies_cant_block"] += 1
+                return
+
+    def take_borrowed(self):
+        """THE WRATH OF KHAN I: "At the beginning of the next combat this
+        turn, gain control of that creature until end of turn. Untap it. It
+        gains haste until end of turn" (§0z400)."""
+        mark, self.khan_mark = self.khan_mark, None
+        if mark is None or self.result is not None:
+            return
+        o, body = mark
+        if not o.alive:
+            return
+        for k, b in enumerate(OPP.pod_bodies(self, o)):
+            if b is body:
+                base = getattr(o, "pt_base", {}).pop(id(body), None)
+                OPP._body_leaves(o, k)
+                if body.cmdr:
+                    o.commander_away = True
+                card = TH.your_copy(body)
+                perm = Permanent(card=card, sick=False, is_token=True,
+                                 base_p=card.power, base_t=card.toughness)
+                self.board.append(perm)
+                self.hasty.add(id(perm))
+                self.borrowed.append((perm, o, body, base))
+                self.m["khan_borrowed"] += 1
+                return
+
+    def give_borrowed_back(self):
+        """"Until end of turn": the creature, if it lived, is theirs again."""
+        for perm, o, body, base in self.borrowed:
+            if not any(p is perm for p in self.board):
+                continue
+            self.board.remove(perm)
+            if not o.alive:
+                continue
+            OPP.pod_bodies(self, o)
+            o.bodies.append(body)
+            o.body_tapped.append(False)
+            o.creatures += 1.0
+            if base is not None:
+                o.pt_base[id(body)] = base
+            if body.cmdr:
+                o.commander_away = False
+        self.borrowed = []
+
+    def planned_cost(self, units) -> dict:
+        """What the main phase would still spend from the hand as it stands:
+        the commander if it is not out, then the options it would take (its
+        vetoes), by `cast_rank`, while the running total can be paid."""
+        plan = {}
+        if not self.commander_cast:
+            c = dict(self.commander.cost)
+            c["gen"] = c.get("gen", 0) + self.commander_tax
+            if can_pay(c, units) is not None:
+                plan = c
+        options = []
+        for c in self.hand + self.playable:
+            if (c.is_land or self.census_blind(c) or not self.has_target(c)
+                    or not self.wipe_ok(c) or not self.cast_safe(c)
+                    or OPP.hold_answer(self, c)):
+                continue
+            m = choose_mode(c, self.cost_of(c), units, g=self)
+            if m is not None:
+                options.append((c, m[0]))
+        options.sort(key=lambda it: cast_rank(self, it[0]), reverse=True)
+        for c, cost in options:
+            more = OPP._add_costs(plan, cost)
+            if can_pay(more, units) is not None:
+                plan = more
+        return plan
+
+    def rising_star(self, entered):
+        """REMNANT OF THE RISING STAR: "Whenever another creature you control
+        enters, you may pay {X}. When you do, put X +1/+1 counters on that
+        creature." THE PILOT'S RULE (`jugan_pay`): X is the mana the main
+        phase's casts and the held response leave (§0z400)."""
+        for r in [q for q in self.board
+                  if q.card.name == REMNANT.name and q is not entered]:
+            if (not self.cfg.get("jugan_pay", True) or self.result is not None
+                    or not any(p is entered for p in self.board)):
+                return
+            units = self.available_mana()
+            plan = self.planned_cost(units)
+            keep = self.dathon_reserve()
+            if keep is not None:
+                plan = OPP._add_costs(plan, keep)
+            if self.commander_perm(DATHON) is not None:
+                # a lore counter is worth more than a +1/+1 one: Dathon's
+                # sink keeps its {2} for each Saga it would still take
+                for _ in [q for q in S.sagas(self)
+                          if not self.dathon_skips(q)]:
+                    plan = OPP._add_costs(plan, self.dathon_cost())
+            x = len(units)
+            while x and can_pay(OPP._add_costs(plan, {"gen": x}),
+                                units) is None:
+                x -= 1
+            if not x or not self.pay({"gen": x}):
+                return
+            self.add_counters(entered, x)
+            self.m["jugan_paid"] += 1
+            self.m["jugan_counters"] += x
+
+    def dathon_counters(self):
+        """DATHON: "Choose a counter on target enchantment you control. Put
+        another counter of that kind on it" -- a +1/+1 counter on an
+        enchantment creature, after the lore counters and every other sink,
+        from mana the held response leaves (`dathon_counters`, §0z400)."""
+        if self.commander_perm(DATHON) is None \
+                or not self.cfg.get("dathon_sink", True) \
+                or not self.cfg.get("dathon_counters", True):
+            return
+        while self.result is None:
+            pool = [p for p in self.creatures()
+                    if "Enchantment" in p.card.types and p.counters > 0]
+            keep = self.dathon_reserve()
+            cost = self.dathon_cost()
+            if not pool or keep is not None and not self.can_afford(
+                    OPP._add_costs(cost, keep)) or not self.pay(cost):
+                return
+            self.add_counters(self.best_creature(among=pool), 1)
+            self.m["dathon_plus"] += 1
 
     def rydia_step(self):
         """RYDIA, SUMMONER OF MIST: "Summon -- {X}, {T}: Return target Saga
@@ -2492,7 +2673,9 @@ class SagaGame(BaseGame):
         permanents are worth `rift_overload_min` (24) mana."""
         c = next((c for c in self.hand if c.name == "Cyclonic Rift"), None)
         if c is None or OPP.nonland_worth(self) < self.cfg.get(
-                "rift_overload_min", 24) or not self.pay({"gen": 6, "U": 1}):
+                "rift_overload_min", 24) or not self.pay(
+                # Geist of Saint Thalia's {1} off the overload too (§0z400)
+                self.cost_of(replace(c, cost={"gen": 6, "U": 1}))):
             return
         self.take(self.hand, c)
         i = self.on_cast(c)
@@ -2512,7 +2695,7 @@ class SagaGame(BaseGame):
         mana."""
         while self.result is None and self.has("Destiny Spinner"):
             x = sum(1 for p in self.board if "Enchantment" in p.card.types)
-            aura = {id(land) for land in self.enchanted.values()}
+            aura = AT.hosts(self)
             pool = [p for p in self.board if p.card.is_land and not p.tapped
                     and id(p) not in self.earthbent and id(p) not in aura]
             if x < max(1, self.cfg.get("spinner_min", 1)) or not pool:
@@ -2846,12 +3029,13 @@ class SagaGame(BaseGame):
         self.kuruk_waterbend()
         self.roku_dragons()
         self.crack_clues()
-        for p in [p for p in self.board if p.card is FOOD and not p.tapped]:
+        for p in [p for p in self.board if "food" in p.card.tags and not p.tapped]:
             if not self.pay({"gen": 2}):
                 break
             self.board.remove(p)
             self.gain_life(3)
             self.m["food_eaten"] += 1
+        self.dathon_counters()
 
     # -- the turn ---------------------------------------------------------------
 
@@ -2873,10 +3057,14 @@ class SagaGame(BaseGame):
                 continue
             if "defender" in p.card.tags:
                 continue
-            if p.card.name in ("Satsuki, the Living Lore", "Sanctum Weaver"):
-                continue
-            if p.card is self.commander and p.card.name in (NARCI, DATHON) \
-                    and not self.cfg.get("commander_attacks", False):
+            # MAXIMUM CARNAGE I: "each creature attacks each combat if
+            # able" -- nobody is kept home (§0z400).
+            if not self.attacks_turned_away and (
+                    p.card.name in ("Satsuki, the Living Lore",
+                                    "Sanctum Weaver")
+                    or p.card is self.commander
+                    and p.card.name in (NARCI, DATHON)
+                    and not self.cfg.get("commander_attacks", False)):
                 continue
             out.append(p)
         return out
@@ -2896,7 +3084,7 @@ class SagaGame(BaseGame):
         for p in attackers:
             if p.card.name == ARCHITECT.name:
                 self.tokens(SPIRIT, 1)       # "attacks or blocks"
-            elif p.card is GOBLIN_SHAMAN:
+            elif p.card.name == GOBLIN_SHAMAN.name:
                 self.tokens(TREASURE, 1)     # "attacks, create a Treasure"
         self.chong_and_lily(attackers)
         if self.hidden_ones:
@@ -2904,7 +3092,7 @@ class SagaGame(BaseGame):
             # control attacks this turn, create a 1/1 black Assassin creature
             # token with menace that's tapped and attacking." Entered
             # attacking, so it was never declared (§0z125's rule).
-            n = sum(1 for p in attackers if p.card is ASSASSIN)
+            n = sum(1 for p in attackers if p.card.name == ASSASSIN.name)
             attackers = attackers + self.tokens(ASSASSIN, n, tapped=True)
         self.sigurd_boast()
         return [p for p in attackers if p in self.board]
@@ -2912,10 +3100,28 @@ class SagaGame(BaseGame):
     def end_of_combat(self, attackers, dmg):
         self.record_combat(dmg)
         OPP.combat_lifelink(self, attackers)
+        self.likeness_untaps()
         for p in self.hits_now:
             if p.card.name in ("Grateful Apparition", "Thrummingbird"):
                 self.proliferate()
         self.stamp_combat_lethal()
+
+    def likeness_untaps(self):
+        """LIKENESS OF THE SEEKER: "Whenever this creature becomes blocked,
+        untap up to three lands you control." Blocked: it attacked a player
+        and did not connect (§0z400)."""
+        if not isinstance(self.attacked, list):
+            return
+        for _opp, group in self.attacked:
+            for p in group:
+                if p.card.name != LIKENESS.name \
+                        or any(q is p for q in self.hits_now):
+                    continue
+                tapped = [q for q in self.board if q.card.is_land and q.tapped]
+                for q in tapped[:3]:
+                    q.tapped = False
+                self.m["likeness_blocked"] += 1
+                self.m["likeness_untaps"] += min(3, len(tapped))
 
     def chong_and_lily(self, attackers):
         """CHONG AND LILY, NOMADS: "Whenever one or more Bards you control
@@ -2959,7 +3165,7 @@ class SagaGame(BaseGame):
                 continue
             k.tapped = True
             self.m["kiki_copies"] += 1
-            self.sac_at_end += self.tokens(EN.token_of(best.card), 1, hasty=True)
+            self.sac_at_end += self.tokens(copy_of(best.card), 1, hasty=True)
 
     def end_step(self):
         """Your end step: Kiki-Jiki's copies are sacrificed."""
@@ -2969,6 +3175,8 @@ class SagaGame(BaseGame):
 
     def end_turn(self):
         """514.2: until-end-of-turn effects end at your cleanup step."""
+        self.give_borrowed_back()
+        self.khan_mark = None
         self.eot = {}
         for k in self.spun:                    # Destiny Spinner's lands
             self.earthbent.pop(k, None)
@@ -3025,7 +3233,7 @@ class SagaGame(BaseGame):
         for s in S.sagas(self):
             if s.card.name == "There and Back Again" \
                     and S.lore_of(self, s) > 1:
-                _there_1(self, s)      # "as long as you control this Saga"
+                self.hold_back(s)      # "as long as you control this Saga"
         self.channel_step()            # a channel land as an answer, §0z291
         if self.result is not None:
             return
@@ -3054,6 +3262,7 @@ class SagaGame(BaseGame):
 
     def turn_combat(self):
         self.empty_pool()              # main phase 1 ends (106.4)
+        self.take_borrowed()           # The Wrath of Khan I
         self.combat()
         self.precombat = False
 
@@ -3207,7 +3416,7 @@ def _herbs_2(g, s):
 
 def _herbs_3(g, s):
     # "Create a 1/1 white Halfling creature token for each Food you control."
-    g.tokens(HALFLING, sum(1 for p in g.board if p.card is FOOD))
+    g.tokens(HALFLING, sum(1 for p in g.board if "food" in p.card.tags))
 
 
 def _mog_23(g, s):
@@ -3299,7 +3508,7 @@ def _bretagard_3(g, s):
 def _sweettooth_3(g, s):
     # "Put X +1/+1 counters on target creature you control, where X is one
     # plus the number of Foods you control."
-    x = 1 + sum(1 for p in g.board if p.card is FOOD)
+    x = 1 + sum(1 for p in g.board if "food" in p.card.tags)
     g.add_counters(g.best_creature(), x)
 
 
@@ -3734,7 +3943,7 @@ def _misty(g, s):
     # sacrifice this Saga. If you do, create a 6/6 red Dragon creature
     # token with flying."
     g.tokens(TREASURE, 1)
-    if sum(1 for p in g.board if p.card is TREASURE) >= 4 \
+    if sum(1 for p in g.board if "treasure" in p.card.tags) >= 4 \
             and S.on_battlefield(g, s):
         g.sacrifice(s)
         g.tokens(DRAGON, 1)
@@ -3776,7 +3985,7 @@ def _amass(n):
     # don't control an Army, create a 0/0 black Orc Army creature token
     # first.)"
     def f(g, s):
-        army = next((p for p in g.board if p.card is ORC_ARMY), None)
+        army = next((p for p in g.board if p.card.name == ORC_ARMY.name), None)
         if army is None:
             army = g.tokens(ORC_ARMY, 1)[0]
         g.add_counters(army, n)
@@ -3909,8 +4118,10 @@ def _kyoshi_1(g, s):
 def _kyoshi_2(g, s):
     # "Earthbend X, where X is the number of cards in your hand. That land
     # becomes an Island in addition to its other types." (`earthbend`; the
-    # Island's {U} is not modelled -- the land keeps the colours it had.)
-    g.earthbend(len(g.hand))
+    # Island's {U} stays with the land, §0z400.)
+    land = g.earthbend(len(g.hand))
+    if land is not None:
+        g.islands[id(land)] = land
 
 
 def _roku_1(g, s):
@@ -3930,10 +4141,25 @@ def _kiora_3(g, s):
     # from now on, untapped (`pod_theft.to_you`, §0z389).
     pick = PP.answer_perm(g, OPP.Reach(frozenset(OPP.PIECE_TYPES), 1, 99, 0),
                           anything=True)
-    if pick is None or (isinstance(pick[1], OPP.PodBody)
-                        and not OPP.pay_ward(g, pick[1])):
+    if pick is None:
+        # nothing nonland to take: a land (§0z400)
+        foes = [o for o in OPP.living(g) if o.deck is not None
+                and o.deck.lands > 0]
+        if foes and TH.to_you(g, max(foes, key=lambda o: o.deck.lands)):
+            g.m["kiora_stolen"] += 1
         return
-    TH.to_you(g, pick[0], pick[1])
+    o, thing = pick
+    if isinstance(thing, OPP.PodBody) and not OPP.pay_ward(g, thing):
+        return
+    engine = not isinstance(thing, OPP.PodBody) and thing.role != "mana"
+    if TH.to_you(g, o, thing) and engine:
+        # "Gain control": the permanent is yours. Its text is left out, as
+        # `pod_theft` leaves it, but it is an enchantment or artifact you
+        # control, and has its mana value (§0z400).
+        types = frozenset(t for t, k in PP.LETTER.items() if k in thing.types)
+        g.board.append(Permanent(card=Card(
+            name="Stolen permanent", types=types or frozenset({"Artifact"}),
+            cost={"gen": int(thing.mv)}), sick=True, is_token=True))
     g.m["chapter_answers"] += 1
     g.m["kiora_stolen"] += 1
 
@@ -3947,15 +4173,28 @@ def _carnage_1(g, s):
 def _there_1(g, s):
     # "Up to one target creature can't block for as long as you control this
     # Saga. The Ring tempts you." The Ring is left out.
-    OPP.cant_block_bodies(g, 1)
+    g.held_back.pop(id(s), None)                # a new ability, a new target
+    g.hold_back(s)
 
 
 def _khan_1(g, s):
     # "This Saga deals 4 damage to target creature an opponent controls. At
     # the beginning of the next combat this turn, gain control of that
     # creature until end of turn. Untap it. It gains haste until end of
-    # turn." The damage, toughness 4 or less: a stated reach. The borrowed
-    # attacker is not modelled.
+    # turn." The damage, toughness 4 or less: a stated reach. THE PILOT'S
+    # RULE (`khan_borrow`, §0z400): with combat still to come, a creature
+    # that survives the 4 and outpowers every one it would kill is borrowed
+    # instead of killing one.
+    if g.precombat and g.cfg.get("khan_borrow", True) and OPP.pod_threats_on(g):
+        bodies = [(o, b) for o in OPP.living(g) for b in OPP.pod_bodies(g, o)]
+        big = [t for t in bodies if t[1].toughness > 4]
+        small = max((b.power for _o, b in bodies if b.toughness <= 4),
+                    default=0)
+        if big:
+            o, body = max(big, key=lambda t: t[1].power)
+            if body.power > small and OPP.pay_ward(g, body):
+                g.khan_mark = (o, body)
+                return
     g.answer_chapter(s, reach=OPP.Reach(frozenset({"Creature"}), 1, 4, 0,
                                            destroys=True))
 

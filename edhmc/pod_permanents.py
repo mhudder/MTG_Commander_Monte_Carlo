@@ -309,10 +309,19 @@ def answer_perm(g, reach, anything=False):
     return best
 
 
+# An answer that is a permanent's ability has no census clause (§0z400: it
+# exiled). "Return target ... to its owner's hand."
+ABILITY_FATE = {"Otawara, Soaring City": "hand",
+                # "+3/-3": it dies (704.5f), and its census clause says neither.
+                "Nameless Inversion": "destroy"}
+
+
 def answer_fate(name, reach) -> str:
     """How your answer makes a permanent leave, by its census clause."""
     if reach.destroys:
         return "destroy"
+    if name in ABILITY_FATE:
+        return ABILITY_FATE[name]
     entry = OPP._removal.INTERACTION.get(name)
     clause = entry[2] if entry else "exile"
     return ("hand" if "return" in clause and "hand" in clause else
@@ -398,6 +407,8 @@ def torment(g, x) -> None:
             if (p is None or p.role != "other") \
                     and PD.discard(g, o):                     # §0z348
                 pass
+            elif p is None and o.treasures >= 1:      # a token, §0z400
+                o.treasures -= 1
             elif p is not None:
                 leave(g, o, p, "dies")
             elif not (doomed and sacrifice_body(g, o)):

@@ -22,9 +22,9 @@ CASES
      called BLIND is classified SCRIPTED or PARTLY
   B  karlov's Exquisite Blood, which has no script and is dispatched by name
      (§0z25's shape): SEEN, through `named`
-  C  lorehold's Bolt Bend (it redirects the pod's spells, §4): BLIND. Until
-     §0z140 this was tivit's Counterspell, which POD_V4 casts on the pod's
-     turn -- SEEN now, case M
+  C  a constructed Instant no engine names: BLIND. It was tivit's
+     Counterspell until §0z140 (case M) and lorehold's Bolt Bend until
+     §0z400: no list in use holds a blind card now, so the case is built
   D  a constructed 3/3 creature no engine names: BODY. Until 2026-10-13
      this was karlov's Sun Titan, which item 24 implemented there (§0z129),
      then rendmaw's Pygmy Kavu, which §0z132 implemented under `pod_bodies`,
@@ -96,9 +96,10 @@ def run_cases():
           (T.structural_verdict(card("karlov", "Exquisite Blood"), "karlov"),
            "named" in T.structural_channels(card("karlov", "Exquisite Blood"),
                                             "karlov")), ("SEEN", True))
-    check("C lorehold's Bolt Bend: BLIND",
-          T.structural_verdict(card("lorehold", "Bolt Bend"), "lorehold"),
-          "BLIND")
+    trick = Card(name="Triage Test Trick", types=frozenset({"Instant"}),
+                 cost={"gen": 2})
+    check("C an Instant no engine names: BLIND",
+          T.structural_verdict(trick, "lorehold"), "BLIND")
     body = Card(name="Triage Test Body", types=frozenset({"Creature"}),
                 power=3, toughness=3, cost={"gen": 3})
     check("D a creature no engine names: BODY",

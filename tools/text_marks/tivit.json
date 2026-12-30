@@ -1,0 +1,202 @@
+{
+ "Academy Manufactor": [
+  ["If you would create a Clue, Food, or Treasure token, instead create one of each.", "played", "tivit.make_token", "g.m[\"manufactor_extra\"] += n * (len(kinds) - 1)"]],
+ "Alela, Artful Provocateur": [
+  ["Other creatures you control with flying get +1/+0.", "played", "tivit.TivitGame.power_of", "and OPP.flying_of(self, perm)):"],
+  ["Whenever you cast an artifact or enchantment spell, create a 1/1 blue Faerie creature token with flying.", "played", "tivit.on_cast", "g.m[\"alela_faeries\"] += 1"]],
+ "An Offer You Can't Refuse": [
+  ["Counter target noncreature spell.", "played", "opponents.respond_to_event", "return \"countered\""],
+  ["Its controller creates two Treasure tokens.", "played", "stack.resolves", "OPP.pod_gift(g, spell.by, answer.name)"]],
+ "Archway of Innovation": [
+  ["{U}, {T}: The next spell you cast this turn has improvise.", "left out", "gap", "Improvise is not granted: the Archway is only a tapped Island-colour land here, which understates the deck."]],
+ "Azorius Signet": [
+  ["{1}, {T}: Add {W}{U}.", "left out", "gap", "Modelled as one mana of either colour with no {1} paid in; it cannot give both colours at once."]],
+ "Ballot Broker": [
+  ["While voting, you may vote an additional time.", "played", "voting.my_votes", "n += g.count(name)"]],
+ "Bite of the Black Rose": [
+  ["Will of the council — Starting with you, each player votes for sickness or psychosis.", "played", "tivit.resolve", "V.council(g, tie_goes_to_you=True, label=\"bite\")"],
+  ["If sickness gets more votes, creatures your opponents control get -2/-2 until end of turn.", "left out", "gap", "Pod creatures of toughness 2 or less die; the survivors are not shrunk for the turn."],
+  ["If psychosis gets more votes or the vote is tied, each opponent discards two cards.", "played", "tivit.resolve", "PD.they_discard(g, 2)"]],
+ "Bojuka Bog": [
+  ["When this land enters, exile target player's graveyard.", "played", "opponents.exile_a_graveyard", "o.deck.graveyard.clear()"]],
+ "Brago's Representative": [
+  ["While voting, you get an additional vote.", "played", "voting.my_votes", "n += g.count(name)"]],
+ "Capital Punishment": [
+  ["Council's dilemma — Starting with you, each player votes for death or taxes.", "played", "tivit.resolve", "death, taxes = V.dilemma(g, \"capital\")"],
+  ["Each opponent sacrifices a creature of their choice for each death vote and discards a card for each taxes vote.", "played", "tivit.resolve", "PP.sacrifice_body(g, o)"]],
+ "Conjurer's Closet": [
+  ["At the beginning of your end step, you may exile target creature you control, then return that card to the battlefield under your control.", "played", "tivit.blink_other", "perm = blink_target(g, source)"]],
+ "Council's Judgment": [
+  ["Will of the council — Starting with you, each player votes for a nonland permanent you don't control.", "played", "voting.judgment", "votes = tally(g, pick, must=True)"],
+  ["Exile each permanent with the most votes or tied for most votes.", "played", "voting.judgment", "OPP.remove_threat_piece(g, r, x)"]],
+ "Counterspell": [
+  ["Counter target spell.", "played", "opponents.respond_to_event", "return \"countered\""]],
+ "Custodi Squire": [
+  ["Will of the council — When this creature enters, starting with you, each player votes for an artifact, creature, or enchantment card in your graveyard.", "played", "tivit.enter_custodi", "mine, against = V.council_votes(g)"],
+  ["Return each card with the most votes or tied for most votes to your hand.", "played", "tivit.enter_custodi", "g.hand.append(c)"]],
+ "Cyberdrive Awakener": [
+  ["Other artifact creatures you control have flying.", "played", "tivit.TivitGame.flying_granted", "self.m[\"cyberdrive_seen\"] += 1"],
+  ["When this creature enters, each noncreature artifact you control becomes a 4/4 artifact creature until end of turn.", "left out", "choice", "Only token piles attack as 4/4s; the pilot keeps real rocks, lands and engines out of the blockers for one combat."]],
+ "Damn": [
+  ["Destroy target creature.", "played", "pod_permanents.answered", "PD.take(g, o, p, answer_fate(name, reach), by_you=True)"],
+  ["A creature destroyed this way can't be regenerated.", "left out", "never", "No creature on either side of these games has a way to regenerate from this."],
+  ["Overload {2}{W}{W}", "played", "opponents.resolve_own_wipe", "g.m[\"own_wipes_cast\"] += 1"]],
+ "Deadeye Navigator": [
+  ["Soulbond", "played", "tivit.soulbond", "return dead, max(mine, key=lambda p: ("],
+  ["As long as Deadeye Navigator is paired with another creature, each of those creatures has \"{1}{U}: Exile this creature, then return it to the battlefield under your control.\"", "played", "tivit.save_by_blink", "g.m[\"deadeye_saves\"] += 1"]],
+ "Demonic Tutor": [
+  ["Search your library for a card, put that card into your hand, then shuffle.", "played", "tivit.resolve", "_tutor(g, lambda c: True, \"demonic_tutor\")"]],
+ "Dimir Signet": [
+  ["{1}, {T}: Add {U}{B}.", "left out", "gap", "Modelled as one mana of either colour with no {1} paid in; it cannot give both colours at once."]],
+ "Displacer Kitten": [
+  ["Avoidance — Whenever you cast a noncreature spell, exile up to one target nonland permanent you control, then return that card to the battlefield under its owner's control.", "played", "tivit.kitten", "or blink_other(g, \"Displacer Kitten\")"]],
+ "Dovin's Veto": [
+  ["Counter target noncreature spell.", "played", "opponents.respond_to_event", "return \"countered\""]],
+ "Ephemerate": [
+  ["Exile target creature you control, then return it to the battlefield under its owner's control.", "played", "tivit.save_by_blink", "g.m[\"ephemerate_saves\"] += 1"]],
+ "Ethereal Investigator": [
+  ["When this creature enters, investigate X times, where X is the number of opponents you have.", "played", "tivit.investigator_enters", "g.m[\"investigator_clues\"] += 1"],
+  ["Whenever you draw your second card each turn, create a 1/1 white Spirit creature token with flying.", "played", "tivit.investigator_drawn", "g.m[\"investigator_spirits\"] += 1"]],
+ "Exotic Orchard": [
+  ["{T}: Add one mana of any color that a land an opponent controls could produce.", "left out", "gap", "Always W, U or B: three opponents' lands nearly always offer all three."]],
+ "Expropriate": [
+  ["Council's dilemma — Starting with you, each player votes for time or money.", "played", "tivit.resolve", "mine, _money = V.dilemma(g, \"expropriate\")"],
+  ["For each time vote, take an extra turn after this one.", "played", "tivit.resolve", "g.extra_turns += mine"],
+  ["For each money vote, choose a permanent owned by the voter and gain control of it.", "played", "tivit.take_from", "TH.to_you(g, o, max(gain, key=V.thing_worth, default=None))"],
+  ["Exile Expropriate.", "played", "tivit.resolve", "elif (not card.is_land and s != \"expropriate\""]],
+ "Farewell": [
+  ["Choose one or more —", "part of", "• Exile all creatures"],
+  ["• Exile all artifacts.", "played", "tivit.farewell_rest", "OPP.leave_undying(g, p, \"exile\")"],
+  ["• Exile all creatures.", "played", "opponents.resolve_own_wipe", "killed += exile_permanent(g, p)"],
+  ["• Exile all enchantments.", "played", "opponents.own_wipe_victims", "creatures += [p for p in g.board if not p.card.is_land"],
+  ["• Exile all graveyards.", "played", "tivit.farewell_rest", "OPP.exile_a_graveyard(g)"]],
+ "Ghostly Prison": [
+  ["Creatures can't attack you unless their controller pays {2} for each creature they control that's attacking you.", "played", "opponents.seat_attack", "g.m[\"pod_attackers_taxed\"] += len(sent) - len(paid)"]],
+ "Grudge Keeper": [
+  ["Whenever players finish voting, each opponent who voted for a choice you didn't vote for loses 2 life.", "played", "voting._vote_payoffs", "g.deal_pod_damage(2.0, each=False, target=o)"]],
+ "Havengul Laboratory // Havengul Mystery": [
+  ["{4}, {T}: Investigate.", "played", "tivit.havengul_end_step", "g.m[\"havengul_clues\"] += 1"],
+  ["At the beginning of your end step, if you sacrificed three or more Clues this turn, transform Havengul Laboratory.", "played", "tivit.havengul_transform", "g.havengul_mystery = lab"],
+  ["When this land transforms into Havengul Mystery, return target creature card from your graveyard to the battlefield.", "played", "tivit.havengul_transform", "g.board.append(perm)"],
+  ["When the creature put onto the battlefield with Havengul Mystery leaves the battlefield, transform Havengul Mystery.", "played", "tivit.havengul_sync", "g.m[\"mystery_reverted\"] += 1"],
+  ["{T}, Pay 1 life: Add {B}.", "played", "tivit.shared_pay_from", "g.m[\"mystery_life_paid\"] += 1"]],
+ "Idyllic Tutor": [
+  ["Search your library for an enchantment card, reveal it, put it into your hand, then shuffle.", "played", "tivit.resolve", "_tutor(g, lambda c: c.is_permanent and \"Enchantment\" in c.types,"]],
+ "Illusion of Choice": [
+  ["You choose how each player votes this turn.", "played", "tivit.resolve", "g.illusion_active = True"],
+  ["Draw a card.", "played", "tivit.resolve", "g.draw(1)"]],
+ "Kambal, Profiteering Mayor": [
+  ["Whenever one or more tokens your opponents control enter, for each of them, create a tapped token that's a copy of it.", "played", "tivit.pod_tokens_enter", "g.make_tokens(n, p, t, kind, tapped=True, flying=fly)"],
+  ["This ability triggers only once each turn.", "part of", "Whenever one or more tokens your opponents"],
+  ["Whenever one or more tokens you control enter, each opponent loses 1 life and you gain 1 life.", "played", "tivit.on_tokens_created", "g.m[\"kambal_triggers\"] += 1"]],
+ "Lieutenants of the Guard": [
+  ["Council's dilemma — When this creature enters, starting with you, each player votes for strength or numbers.", "played", "tivit.enter_lieutenants", "mine, theirs = V.dilemma(g, \"lieutenants\")"],
+  ["Put a +1/+1 counter on this creature for each strength vote and create a 1/1 white Soldier creature token for each numbers vote.", "played", "tivit.enter_lieutenants", "g.make_tokens(theirs, 1, 1, \"Soldier\")"]],
+ "Magister of Worth": [
+  ["Will of the council — When this creature enters, starting with you, each player votes for grace or condemnation.", "played", "tivit.enter_magister", "if V.council(g, tie_goes_to_you=True, label=\"magister\"):"],
+  ["If grace gets more votes, each player returns each creature card from their graveyard to the battlefield.", "played", "tivit.enter_magister", "CP.grace(g)"],
+  ["If condemnation gets more votes or the vote is tied, destroy all creatures other than this creature.", "played", "tivit.enter_magister", "OPP.resolve_own_wipe(g, card=perm.card)"]],
+ "Marionette Master": [
+  ["Whenever an artifact you control is put into a graveyard from the battlefield, target opponent loses life equal to this creature's power.", "played", "tivit.artifact_left_drain", "OPP.watching(g, \"Marionette Master\")"]],
+ "Master of Ceremonies": [
+  ["At the beginning of your upkeep, each opponent chooses money, friends, or secrets.", "played", "tivit.upkeep", "pick = [crn_randrange(g, f\"ceremonies{i}\", 3)"],
+  ["For each player who chose money, you and that player each create a Treasure token.", "played", "tivit.upkeep", "make_token(g, \"Treasure\", sum(1 for x in pick if x == 0))"],
+  ["For each player who chose friends, you and that player each create a 1/1 green and white Citizen creature token.", "played", "tivit.upkeep", "g.make_tokens(sum(1 for x in pick if x == 1), 1, 1, \"Citizen\")"],
+  ["For each player who chose secrets, you and that player each draw a card.", "played", "tivit.upkeep", "g.draw(sum(1 for x in pick if x == 2))"]],
+ "Mechanized Production": [
+  ["Enchant artifact you control", "played", "tivit.main_phase", "if (c.name == MECH and mech_text(g) and not g.artifact_count()):"],
+  ["At the beginning of your upkeep, create a token that's a copy of enchanted artifact.", "played", "tivit.copy_artifact", "perm = Permanent(card=EN.token_of(of), sick=True, is_token=True)"],
+  ["Then if you control eight or more artifacts with the same name as one another, you win the game.", "played", "tivit.mech_wins_now", "return True"]],
+ "Messenger Jays": [
+  ["Council's dilemma — When this creature enters, starting with you, each player votes for feather or quill.", "played", "tivit.enter_jays", "mine, theirs = V.dilemma(g, \"jays\")"],
+  ["Put a +1/+1 counter on this creature for each feather vote and draw a card for each quill vote.", "played", "tivit.enter_jays", "g.draw(theirs)"],
+  ["For each card drawn this way, discard a card.", "played", "tivit.enter_jays", "discard_worst(g, theirs)"]],
+ "Mirkwood Bats": [
+  ["Whenever you create or sacrifice a token, each opponent loses 1 life.", "played", "tivit.on_tokens_created", "per += n"]],
+ "Model of Unity": [
+  ["Whenever players finish voting, you and each opponent who voted for a choice you voted for may scry 2.", "left out", "gap", "You scry 2; the opponents who voted with you do not, as the pod has no library order to arrange."]],
+ "Monologue Tax": [
+  ["Whenever an opponent casts their second spell each turn, you create a Treasure token.", "played", "tivit.TivitGame.collect_tax", "make_token(self, \"Treasure\", monologue_treasures(self))"]],
+ "Muddle the Mixture": [
+  ["Counter target instant or sorcery spell.", "played", "opponents.respond_to_event", "return \"countered\""]],
+ "Nadier's Nightblade": [
+  ["Whenever a token you control leaves the battlefield, each opponent loses 1 life and you gain 1 life.", "played", "tivit.token_left_drain", "if not OPP.watching(g, \"Nadier's Nightblade\"):"]],
+ "Orzhov Signet": [
+  ["{1}, {T}: Add {W}{B}.", "left out", "gap", "Modelled as one mana of either colour with no {1} paid in; it cannot give both colours at once."]],
+ "Path to Exile": [
+  ["Exile target creature.", "played", "pod_permanents.answered", "PD.take(g, o, p, answer_fate(name, reach), by_you=True)"],
+  ["Its controller may search their library for a basic land card, put that card onto the battlefield tapped, then shuffle.", "played", "opponents.give_land", "o.gift_lands += n"]],
+ "Plea for Power": [
+  ["Will of the council — Starting with you, each player votes for time or knowledge.", "played", "tivit.resolve", "if V.council(g, label=\"plea\"):"],
+  ["If time gets more votes, take an extra turn after this one.", "played", "tivit.resolve", "g.extra_turns += 1"],
+  ["If knowledge gets more votes or the vote is tied, draw three cards.", "played", "tivit.resolve", "g.draw(3)"]],
+ "Promise of Loyalty": [
+  ["Each player puts a vow counter on a creature they control and sacrifices the rest.", "played", "opponents.own_wipe_pod_kill", "kill_pod_bodies(g, o, lambda b: next(flags), exiled=exiled)"],
+  ["Each of those creatures can't attack you or planeswalkers you control for as long as it has a vow counter on it.", "played", "opponents.seat_attack", "if r_aim >= share or vowed:"]],
+ "Propaganda": [
+  ["Creatures can't attack you unless their controller pays {2} for each creature they control that's attacking you.", "played", "opponents.seat_attack", "g.m[\"pod_attackers_taxed\"] += len(sent) - len(paid)"]],
+ "Revel in Riches": [
+  ["Whenever a creature an opponent controls dies, create a Treasure token.", "played", "tivit.on_pod_creature_deaths", "g.m[\"revel_treasures\"] += make_token(g, \"Treasure\", k)"],
+  ["At the beginning of your upkeep, if you control ten or more Treasures, you win the game.", "played", "tivit.upkeep", "g.win(ROUTE_REVEL)"]],
+ "Rhystic Study": [
+  ["Whenever an opponent casts a spell, you may draw a card unless that player pays {1}.", "played", "tivit.TivitGame.collect_tax", "self.m[\"rhystic_draws\"] += 1"]],
+ "Rogue's Passage": [
+  ["{4}, {T}: Target creature can't be blocked this turn.", "played", "opponents.rogues_passage", "g.unblockable = (g.turn, unblockable_ids(g) | {id(target)})"]],
+ "Sadistic Shell Game": [
+  ["Starting with the next opponent in turn order, each player chooses a creature you don't control.", "played", "tivit.shell_game", "taken[id(max(fed, key=lambda o: o.creatures - taken[id(o)]))] += 1"],
+  ["Destroy the chosen creatures.", "played", "tivit.shell_game", "OPP.kill_pod_count(g, o, taken[id(o)], destroy=True)"]],
+ "Soulherder": [
+  ["Whenever a creature is exiled from the battlefield, put a +1/+1 counter on this creature.", "played", "tivit.TivitGame.on_creature_exiled", "soulherder_counters(self, n)"],
+  ["At the beginning of your end step, you may exile another target creature you control, then return that card to the battlefield under its owner's control.", "played", "tivit.blink_other", "perm = blink_target(g, source)"]],
+ "Swords to Plowshares": [
+  ["Exile target creature.", "played", "pod_permanents.answered", "PD.take(g, o, p, answer_fate(name, reach), by_you=True)"],
+  ["Its controller gains life equal to its power.", "played", "opponents.pod_gift", "pod_gain_life(g, o, GF.life_for(g, card_name, thing), \"gift_life\")"]],
+ "Tamiyo's Journal": [
+  ["At the beginning of your upkeep, investigate.", "played", "tivit.upkeep", "if g.has(\"Tamiyo's Journal\"):"],
+  ["{T}, Sacrifice three Clues: Search your library for a card, put that card into your hand, then shuffle.", "played", "tivit.journal_tutor", "_tutor(g, lambda c: True, \"journal\")"]],
+ "Tataru Taru": [
+  ["When Tataru Taru enters, you draw a card and target opponent may draw a card.", "played", "tivit.tataru_enters", "g.draw(1)"],
+  ["Scions' Secretary — Whenever an opponent draws a card, if it isn't that player's turn, create a tapped Treasure token.", "played", "tivit.tataru_hears", "g.m[\"tataru_treasures\"] += 1"],
+  ["This ability triggers only once each turn.", "part of", "Scions' Secretary"]],
+ "Teleportation Circle": [
+  ["At the beginning of your end step, exile up to one target artifact or creature you control, then return that card to the battlefield under its owner's control.", "played", "tivit.blink_sieve", "flicker(g, sieve)"]],
+ "Tempt with Bunnies": [
+  ["Tempting Offer — Draw a card and create a 1/1 white Rabbit creature token.", "played", "tivit.resolve", "g.make_tokens(n, 1, 1, \"Rabbit\")"],
+  ["Then each opponent may draw a card and create a 1/1 white Rabbit creature token.", "played", "tivit.resolve", "OPP.pod_tokens_given(g, o, \"Tempt with Bunnies\", announce=False)"],
+  ["For each opponent who does, you draw a card and you create a 1/1 white Rabbit creature token.", "part of", "Tempting Offer"]],
+ "Tempting Contract": [
+  ["At the beginning of your upkeep, each opponent may create a Treasure token.", "played", "tivit.upkeep", "OPP.pod_gift(g, o, \"Tempting Contract\", announce=False)"],
+  ["For each opponent who does, you create a Treasure token.", "played", "tivit.upkeep", "make_token(g, \"Treasure\", n)"]],
+ "Teysa, Opulent Oligarch": [
+  ["At the beginning of your end step, investigate for each opponent who lost life this turn.", "played", "tivit.teysa_end", "g.m[\"teysa_clues\"] += 1"],
+  ["Whenever a Clue you control is put into a graveyard from the battlefield, create a 1/1 white and black Spirit creature token with flying.", "played", "tivit.cyberdrive_revert", "teysa_clue_died(g)"],
+  ["This ability triggers only once each turn.", "part of", "Whenever a Clue"]],
+ "Time Sieve": [
+  ["{T}, Sacrifice five artifacts: Take an extra turn after this one.", "played", "tivit.time_sieve", "g.extra_turns += 1"]],
+ "Tivit, Seller of Secrets": [
+  ["Council's dilemma — Whenever Tivit enters or deals combat damage to a player, starting with you, each player votes for evidence or bribery.", "played", "tivit.tivit_dilemma", "mine, theirs = V.dilemma(g, \"tivit\")"],
+  ["For each evidence vote, investigate.", "played", "tivit.tivit_dilemma", "make_token(g, \"Clue\", 1)"],
+  ["For each bribery vote, create a Treasure token.", "played", "tivit.tivit_dilemma", "make_token(g, \"Treasure\", mine)"],
+  ["While voting, you may vote an additional time.", "played", "voting.my_votes", "n += g.count(name)"]],
+ "Torment of Hailfire": [
+  ["Repeat the following process X times.", "part of", "Each opponent loses 3"],
+  ["Each opponent loses 3 life unless that player sacrifices a nonland permanent of their choice or discards a card.", "played", "pod_permanents.torment", "g.deal_pod_damage(3.0 * left, each=False, target=o)"]],
+ "Trap the Trespassers": [
+  ["Secret council — Each player secretly votes for a creature you don't control, then those votes are revealed.", "played", "pod_yokes.trap", "votes = V.tally(g, pick, creatures=True, must=True, ok=awake)"],
+  ["For each creature with one or more votes, put that many stun counters on it, then tap it.", "played", "pod_yokes.trap", "if at is not None and OPP.stun_body(g, o, at, k):"]],
+ "Trial of a Time Lord": [
+  ["I, II, III — Exile target nontoken creature an opponent controls until this Saga leaves the battlefield.", "left out", "gap", "Chapters exile an opponent's creature; 'nontoken' is not read, as a pod body carries no token flag."],
+  ["IV — Starting with you, each player votes for innocent or guilty.", "played", "tivit._chapter_vote", "V.council(g, label=\"trial\")"],
+  ["If guilty gets more votes, the owner of each card exiled with this Saga puts that card on the bottom of their library.", "played", "tivit._chapter_vote", "PD.put(g, o, body.card, \"library\")"]],
+ "Tyrant's Choice": [
+  ["Will of the council — Starting with you, each player votes for death or torture.", "played", "tivit.tyrants_choice", "torture = mine + len(theirs) - death"],
+  ["If death gets more votes, each opponent sacrifices a creature of their choice.", "played", "tivit.tyrants_choice", "OPP.kill_pod_count(g, o, 1, biggest=False)"],
+  ["If torture gets more votes or the vote is tied, each opponent loses 4 life.", "played", "tivit.tyrants_choice", "g.deal_pod_damage(4.0 * OPP.pod_size(g))"]],
+ "Vault 11: Voter's Dilemma": [
+  ["I — For each opponent, you create a 1/1 white Human Soldier creature token.", "played", "tivit.resolve", "g.make_tokens(len(OPP.living(g)), 1, 1, \"Soldier\")"],
+  ["II, III — Each player secretly votes for up to one creature, then those votes are revealed.", "played", "voting.dilemma_vault", "votes = tally(g, pick, creatures=True, yours=True,"],
+  ["If no creature got votes, each player draws a card.", "played", "voting.dilemma_vault", "g.draw(1)"],
+  ["Otherwise, destroy each creature with the most votes or tied for most votes.", "played", "voting.dilemma_vault", "OPP.remove_threat_piece(g, r, x, \"destroy\")"]],
+ "Void Rend": [
+  ["Destroy target nonland permanent.", "played", "pod_permanents.answered", "leave(g, o, p, answer_fate(name, reach))"]]
+}

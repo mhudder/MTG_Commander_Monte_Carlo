@@ -54,22 +54,22 @@ Read this before changing code: what else a change touches.
    ─ card_facts.py        published combos and official rulings beside it (§0z392)
    ─ check_games.py       whole games, stopped at states no legal game has (§0z389)
    ─ screen.py            hundreds of new cards a deck, their text read by machine
-                          (screen_read.py, screen_counts.py), played by hooks (screen_play.py, screen_mana.py), §0z389
+                          (screen_read.py, screen_counts.py) and played (screen_play.py, screen_mana.py)
    ─ tune.py              every card's casting priority moved in every game
-   ─ card_known.py        is a card already in a list, catalog, candidates batch, the
-                          ledger or an engine? DERIVED (candidates.py names constants)
+   ─ card_known.py        is a card already in a list, catalog, batch, ledger or engine?
    ─ triage.py            can the engine SEE a card (tier 0), does its counter fire
                           (tier 2, --smoke)? A blind card must play IDENTICALLY to a
                           matched blank under CRN (§0z66)
    ─ deferrals.py         where a main phase holds a spell back (§0z165)
    ─ card_notes.py        what the engines do with each card: the notes a table prints.
                           Data, in no fingerprint (§0z376)
-   ─ tutor_policy.py   an older one-purpose tool
+   ─ text_check.py        every line of every card: played WHERE, or why not; a
+                          missing one stops the tables (§0z400)
+   ─ job_report.py        how often each line ran in the games its card was in
+   ─ tutor_policy.py      an older one-purpose tool
    ─ regen_tables.sh      every deck's table at the common N, in series
-   ─ rebuild_deck.sh      ONE deck's table, as one leg of a parallel rebuild: checks
-                          out a commit, rebuilds, stamps a provenance SHARD, pushes
-                          its three files. The protocol is .claude/skills/
-                          parallel-rebuild (§0z94)
+   ─ rebuild_deck.sh      ONE deck's table, one leg of a parallel rebuild
+                          (.claude/skills/parallel-rebuild, §0z94)
    ─ issue.py             one KNOWN_ISSUES section by id, or --find over the index
    ─ where.py             one def's lines or source, a module's outline, or every
                           def naming a card -- from the syntax tree, per call
@@ -123,6 +123,7 @@ Read this before changing code: what else a change touches.
                           decks/_keywords.py (§0z393); actions.py: investigate,
                           explore ...; effects.py: a token, a life, a draw, in
                           the engine's own way
+   edhmc/attach.py        your Equipment, Auras and blinks, once for all (§0z400)
    edhmc/pod_decks.py     each opponent's real deck: library, hand, graveyard, what it
                           casts and what its cards' text does (§0z348-§0z350); called
                           by opponents.py a step at a time

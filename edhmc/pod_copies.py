@@ -105,7 +105,7 @@ def arrives_as(g, o, card, e):
 
 def token_copy(g, o, body, src, n=1, haste=False) -> None:
     from edhmc import pod_decks as PD
-    for _ in range(SX.tokens(o, n)):
+    for _ in range(SX.tokens(g, o, n)):
         if len(o.bodies) >= MOST or OPP.game_over(g) or not o.alive:
             return
         g.m["pod_token_copies"] += 1
@@ -199,6 +199,7 @@ def raised(g, o, e) -> None:
             PD.drop(r.deck.graveyard, c)
     for c in yours:                    # all leave at once, before any trigger
         g.graveyard.remove(c)
+        OPP.yard_hears(g, "card_left_yard", [c])
     for r, cards in picks:
         for c in cards:
             if OPP.game_over(g):
@@ -233,6 +234,7 @@ def grace(g) -> None:
             PD.drop(r.deck.graveyard, c)
     for c in yours:
         g.graveyard.remove(c)
+        OPP.yard_hears(g, "card_left_yard", [c])
     returned_to_you(g, yours)
     for r, cards in theirs:
         for c in cards:
@@ -292,6 +294,7 @@ def exchange(g, o) -> None:
             PD.drop(r.deck.graveyard, c)
     for c in yours:
         g.graveyard.remove(c)
+        OPP.yard_hears(g, "card_left_yard", [c])
     for r in OPP.living(g):
         OPP.kill_pod_bodies(g, r)
     if not OPP.phased_out(g):
@@ -395,7 +398,7 @@ def resolve(g, o, e, card) -> None:
         if o.deck.lands >= 6 and card is not None and card.body is not None:
             token_copy(g, o, card.body, card)
         else:
-            OPP.pod_token(g, o, "Token", 1, 1, n=SX.tokens(o, 1),
+            OPP.pod_token(g, o, "Token", 1, 1, n=SX.tokens(g, o, 1),
                           kin=card.kin if card is not None else ())
     elif what == "doubletokens":
         for b in [b for b in OPP.pod_bodies(g, o) if b.card is None

@@ -452,6 +452,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z397](#0z397) | DONE | **The eight tables rebuilt at `68aa23a`** on the pod that pays its own costs (§0z396): every baseline up 3 to 7 points, no sign flip. One third of azusa took 3 h 50 min, the other two half that |
 | [0z398](#0z398) | FIXED | **Seven possible cuts, how they are played**: azusa's Clues waited and Sylvan Awakening swung with 3 of 17 lands; both fixed, +0.0048 ±0.0036. Viscera Seer is played right and is a real cut |
 | [0z399](#0z399) | FIXED | **Every deck change on record, re-played**: 37 swaps, their cards read against their text. some two dozen were misplayed, mostly the ones cut. No swap is reversed; five are level. A shared token card was written on |
+| [0z400](#0z400) | FIXED | **Every line of every card's text, marked**: played WHERE, left out and why, or missing, which stops a measurement. 323 lines were missing in eight decks. Equipment, Auras, blinks once; a report of what never fires |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -22423,7 +22424,8 @@ best by azusa's `land_rank` (a fetch first, then one that makes green,
 then one that enters untapped -- the order every search here uses),
 recomputed per pick; `x_limit` caps X at the lands left, not the Forests.
 
-**The flier mode is NOT built, and why**: the pod's bodies carry one flag
+**The flier mode was NOT built, and why** (BUILT in §0z400: a body has known which it
+has since `reach_only`): the pod's bodies carry one flag
 for flying OR reach (`PodBody.reach`, A1's "fliers plus reach" share,
 `flier_block_share` 0.3), so "each creature with flying" cannot be told
 from "each creature with reach". Splitting the flag would add a draw to
@@ -32790,3 +32792,84 @@ the Sundial (two legs: azusa has no `.xlsx`).
 Shilgengar, dathonlist and house are identical over 2,000 whole games each. **The five decks' tables
 are of the old pilot and read SUSPECT** until the rebuild, which the owner has put off (QUEUE item
 76). `tests/test_deck_changes.py`, 25 cases and 13 mutations.
+
+<a id="0z400"></a>
+
+## 0z400. FIXED -- every line of every card's text is played, left out with a reason, or missing
+
+2026-12-30. §0z399 found some two dozen cards misplayed, of three kinds: a line nobody had written,
+a rule each engine had written its own way, and a card played but never doing its job. The owner's go-ahead: "yes,
+build all three, starting with the line-by-line text check", before any new card or rebuild.
+
+**1. The text check** (`python -m tools.text_check --deck D`). Every line of every card of the eight
+lists has one mark in `tools/text_marks/<deck>.json`: *played*, with the def and a snippet found on
+exactly one line of it; *data*; *part of* another line; *left out*, of a KIND (never, pod, choice, small, gap) and
+why; or *missing*. A keyword, a mana line and a land's rule are proved from the generated data with no
+mark. A line with no mark, or a mark whose snippet has gone, is a fault. `test_text_check` fails on
+any, and `ablation` and `candidates` refuse to measure the card. It proves a line HAS code, not that
+the code is right: `tests/test_text_<deck>.py` pins what was written here.
+
+**323 lines were missing.** All are played or left out with a reason now:
+
+<!--t-->
+| deck | lines missing | wins before | wins after | T20 |
+|---|---|---|---|---|
+| rendmaw | 55 | 1314 | 1366 | **+0.0173 ±0.0164** |
+| lorehold | 54 | 1960 | 1817 | **-0.0477 ±0.0173** |
+| karlov | 35 | 1955 | 1958 | +0.0010 ±0.0078 |
+| tivit | 40 | 2141 | 2162 | **+0.0070 ±0.0069** |
+| azusa | 22 | 1830 | 1843 | +0.0043 ±0.0110 |
+| shilgengar | 26 | 1743 | 1782 | **+0.0130 ±0.0092** |
+| dathonlist | 33 | - | - | running |
+| house | 58 | - | - | running |
+<!--/t-->
+
+"wins" is games won of 3,000, seeds 31000000.., before and after everything in this section; the bar is paired.
+
+What the largest were:
+
+* **rendmaw.** The Great Henge made no mana. Grist had no loyalty abilities, Bow of Nylea none of its modes.
+  Your goaded Birds did not attack; the commander's cast set off nothing; Enduring Vitality never came back.
+* **lorehold.** Victory Chimes' and Bender's Waterskin's mana was KEPT from turn to turn (+32 wins of 1,500 it
+  should not have had), Plaza of Heroes was a free shroud for ever (+15), and Double Vision and Arcane
+  Bombardment took a copy or a free cast for "your first spell". **The deck is weaker for being played right.**
+* **karlov.** The Well of Lost Dreams drew one card a turn, Jitte counters died with their holder,
+  Sorin's +1 lasted for ever, Austere Command had one mode, Aetherflux fired once.
+* **tivit.** A blinked creature entered without its ability but for a few names. Tithe and Rhystic waited a turn.
+* **shilgengar.** Skullclamp was not equipped; phased out under Teferi's Protection, its permanents still worked.
+* **azusa.** Horn of Greed drew for nobody else; Momentous Fall and Crop Rotation were cast with nothing to
+  sacrifice; Greenwarden and Chocobo did not double what a creature-land sets off; a walker cast after combat waited a turn.
+* **dathonlist.** Fenrir's howl missed the commander, Jugan's {X} was free, Boseiju's removal was an exile.
+* **house.** Wyll's Reversal, Wand of Wonder's casts, Teferi's Protection and the Deck of Many Things' 20 did nothing; removal by die
+  chose its target after the roll, so it never wasted one.
+
+**The owner's policies are the defaults still** (Sorin, Solemn Visitor's +1 only, §0z153; Tivit's Greaves, §0z216; Weaver, §0z297;
+Nissa's -2, §0z276; the fixed X's, §0z248): a line one of them never uses is *left out, choice*, and Sorin's others are behind `sorin_minus`.
+
+**2. The shared rules** (`edhmc/attach.py`). Equip, attach, fall off, bestow and blink once for every
+engine, with who wears what as the deck's policy; `tests/test_shared_rules.py` asks each of ten cases of every
+engine's own Game class. In the pod's code (`tests/test_shared_text.py`): what your card does to the pod
+(Primal Vigor doubles theirs too), damage told from life loss (Angel of Suffering), Serra's Emissary against their
+creatures' abilities, phasing, an exile or edict of theirs told to your board, "target of a spell"
+(Goldspan Dragon heard abilities too).
+
+**3. The job report** (`python -m tools.job_report DECK 300`): for each played line, the games the card was out,
+the share in which the line ran, and how often. SILENT is never, RARE under 10%. "NOT ITS": the
+code runs with the card away too, so the count is not the card's. It found four marks on the
+wrong line and the Reservoir's 50 as rare as it is (life 51 with it out). **What stays silent is silent for a
+reason**: a 1 in 20 roll (the Deck, the Chest, the Edict), a rare state (Homeward Path, Temple of
+the False God under Ashaya, an Ulamog countered), Farewell's artifact mode, Boseiju II (§0z322), Jitte's
++2/+2 (the counters go as they come).
+
+**New pilot knobs, each against its alternative** on 1,500 fresh paired games: `fountain_sac` off **-0.0033 ±0.0029**;
+`grist_ult_min` 3 -0.0013 ±0.0018; `well_x_max` 2, `kalitas_sac` off, `chef_keep` 0 and 99, `bow_life` 0: no game moved. Azusa's
+`greater_good_min` 4, 6 and never: 713, 712, 709 of 1,200. None is worth tuning.
+
+**Still left out as a gap**: a filter land's or Signet's input mana, what a Cavern's mana may be
+spent on, Eyeblight's Ending's non-Elf, Hexhaven on damage outside combat, Exquisite Blood and Bloodthirsty Conqueror on what the pod
+does to itself. `tools.text_check --deck D --list` has them all.
+
+**The table's three sections come from the marks now** (`card_notes.by_marks`): a card with a gap is PARTLY, its
+note the line itself; the hand-written notes, two in three of them stale, are read for candidates and drafts only.
+No list holds a MODEL-BLIND card any more. **All eight tables are of the old engine** and read SUSPECT until the owner's rebuild
+(QUEUE item 76); `test_metrics_and_render` C holds a SUSPECT deck's rendering to itself, not to the table on disk.

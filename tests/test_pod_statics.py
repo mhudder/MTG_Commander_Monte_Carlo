@@ -252,7 +252,7 @@ def run_cases():
                 thing("More", static("tokens", 2, 0)), bodies=(lord, elf),
                 pod_static_text=False)
     check("L off", (size(g, o, elf), SX.cost(o, dear), SX.land_drops(o),
-                    SX.tokens(o, 1)), ([(3, 3)], 5, 1, 1))
+                    SX.tokens(g, o, 1)), ([(3, 3)], 5, 1, 1))
 
     # -- R
     g, o = game()

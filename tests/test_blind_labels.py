@@ -20,16 +20,14 @@ named "deck card". It FAILS when
     (the reason rotted).
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
-  Sejiri Shelter's reason is deleted             -> lorehold Sejiri Shelter
-  (Rhystic Study was this mutation's card until §0z246, and Torment of
-  Hailfire until §0z382: each is PARTLY_MODELLED now. The new card and its
-  set were written before the run.)
+  Summon: Ixion's reason is deleted              -> saga Summon: Ixion
+  (Rhystic Study, Torment of Hailfire and Sejiri Shelter were this
+  mutation's cards: each is PARTLY_MODELLED now.)
   Village Rites is put back in KNOWN_BLIND       -> rendmaw Village Rites
-  Bolt Bend (inert: it plays as its blank) is
-    given a BLIND_BUT_LIVE reason                -> lorehold Bolt Bend
-  (Propaganda was this mutation's inert card until §0z140, and Trap the
-  Trespassers until §0z382. The new card and its set were written before the
-  run.)
+  Summon: Ixion plays as its blank, its reason
+    kept                                         -> saga Summon: Ixion
+  (Propaganda, Trap the Trespassers and Bolt Bend were inert cards here; no
+  list in use has one since §0z400, so the comparison is patched.)
 
 What this cannot see: a KNOWN_BLIND card the engine acts on only past the
 40 seeds, or only at another horizon. The back-test used the same 40.
@@ -88,21 +86,21 @@ def main() -> int:
     live, blind = AB.BLIND_BUT_LIVE, AB.KNOWN_BLIND
 
     def drop_reason():
-        del live["lorehold"]["Sejiri Shelter"]
+        del live["saga"]["Summon: Ixion"]
 
     def rites_back():
         blind["rendmaw"].add("Village Rites")
 
     def inert_live():
-        live["lorehold"]["Bolt Bend"] = "a reason for a card nothing reads"
+        _SAME["saga", "Summon: Ixion"] = (True, "")
 
     muts = {
-        "Sejiri Shelter's reason is deleted":
-            ({"lorehold Sejiri Shelter"}, drop_reason),
+        "Summon: Ixion's reason is deleted":
+            ({"saga Summon: Ixion"}, drop_reason),
         "Village Rites is put back in KNOWN_BLIND":
             ({"rendmaw Village Rites"}, rites_back),
-        "Bolt Bend is given a BLIND_BUT_LIVE reason":
-            ({"lorehold Bolt Bend"}, inert_live),
+        "Summon: Ixion plays as its blank":
+            ({"saga Summon: Ixion"}, inert_live),
     }
     bad = 0
     for label, (want, apply) in muts.items():

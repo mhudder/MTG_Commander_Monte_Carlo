@@ -46,6 +46,7 @@ import edhmc.pod_kills as KL
 import edhmc.pod_statics as SX
 import edhmc.pod_theft as TH
 import edhmc.tivit as TV
+from edhmc import attach as AT
 from edhmc.decks import karlov_v2 as KD
 from edhmc.decks import tivit_v1 as TD
 from edhmc.experiment import DEFAULT_CFG
@@ -134,7 +135,7 @@ def take(*bodies, perms=(), lands=0):
 
 def jitte(card):
     g, o = table(bodies=[card], board=["Umezawa's Jitte", mine()])
-    g.jitte_on, g.jitte_bound = g.board[1], g.board[0]
+    AT.attach(g, g.board[0], g.board[1])
     life = g.your_life
     KV.jitte_combat(g, [g.board[1]])
     return len(o.bodies), g.your_life - life

@@ -645,7 +645,7 @@ def feast(g, o) -> None:
         b.cmdr or "death" in b.card.effects or b.card is card)]
     food.sort(key=lambda b: (b.card is not None, b.power))
     marks = [(r.life, r) for r in open_to(OPP.living(g)) if r is not o]
-    if not OPP.phased_out(g):
+    if not OPP.phased_out(g) and not (burn and g.has("Angel of Suffering")):
         marks.append((g.your_life, None))
     if not marks:
         return
@@ -664,7 +664,7 @@ def feast(g, o) -> None:
             PD.kill_body(g, o, b)
             g.m["pod_sacrificed"] += 1
             if burn and not OPP.game_over(g):
-                PD.ping_player(g, o, who, burn)
+                PD.ping_player(g, o, who, burn, card)
     finally:
         o.deck.mark = ()
 

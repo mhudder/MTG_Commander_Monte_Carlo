@@ -23,8 +23,8 @@ CASES
   L  a Thopter is 2/2 beside the Automaton, 1/1 without it
   M  Time Sieve: four Clues and a Thopter pay; five Clues leave the Thopter
   N  a Thopter dying is an artifact going to the graveyard (Marionette)
-  O  Mister Fantastic: one draw a batch, so Tivit's vote (Treasures, Clues)
-     is two
+  O  Mister Fantastic: one draw a batch, so Tivit's vote is one for the
+     Treasures and one for each evidence vote's investigate (§0z400)
   P  his "may" is not taken into the last `decking_reserve` cards
   Q  Sai's Thopters fly (they did not until §0z381)
 
@@ -181,8 +181,8 @@ def run_cases():
     batch = len(g.hand) - hand
     put(g, CMD)
     TV.tivit_dilemma(g)
-    check("O a batch is one draw, a vote two",
-          (batch, len(g.hand) - hand - batch), (1, 2))
+    check("O a batch is one draw, each evidence vote's investigate one",
+          (batch, len(g.hand) - hand - batch), (1, 4))
     g = game(REED)
     g.library = g.library[-5:]
     TV.make_token(g, "Treasure", 1)

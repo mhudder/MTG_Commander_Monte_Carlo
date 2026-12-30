@@ -705,6 +705,7 @@ def finish(g, o) -> bool:
             if v != "you":
                 v.life -= lost[id(v)]
         OPP._check_eliminations(g)
+        OPP.lost_life(g, [(v, lost[id(v)]) for v in dead if v != "you"])
         g.m["pod_finisher_kills"] += len(dead)
         if g.result is None and "you" in dead \
                 and not OPP.teferi_saves(g, o):

@@ -55,6 +55,7 @@ import sys
 
 import edhmc.azusa as AZ
 import edhmc.engine as EN
+from edhmc import attach as AT
 from edhmc.azusa import AzusaGame
 from edhmc.decks.azusa_v1 import FINALE_OF_DEVASTATION
 from edhmc.experiment import DEFAULT_CFG
@@ -197,7 +198,7 @@ def run_cases():
     for n in ("Titania, Protector of Argoth", "Ancient Greenwarden",
               "Lotus Cobra", "Tireless Provisioner", "Springheart Nantuko"):
         g.make_permanent(ALL[n], sick=False)
-    g.springheart_host = g.board[-5]
+    AT.bestow(g, g.board[-1], g.board[-5])
     g.library = g.library[:1]
     try:
         g.make_permanent(ALL["Forest"], sick=False)

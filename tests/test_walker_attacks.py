@@ -81,6 +81,7 @@ def rabbit(g):
 
 
 def attack(g, opp, bodies):
+    g.in_pod_phase = True             # Sorin's lifelink is your turn's only
     OPP._attack_you(g, opp, bodies, list(range(len(bodies))), set())
 
 
@@ -117,7 +118,9 @@ def run_cases():
     rg.board = EN.Board()
     grist = EN.Permanent(card=card(RM, "Grist, the Hunger Tide"), sick=False)
     rg.board.append(grist)
-    RM_.upkeep(rg)
+    RM_.etb(rg, grist)
+    rg.library.append(EN.Card(name="No Insect", types=frozenset({"Sorcery"})))
+    RM_.grist_step(rg)                # its loyalty since §0z400
     check("E Grist's first +1 with the switch on: loyalty 4", grist.counters, 4)
 
     g, opp, bodies, w = game(40)

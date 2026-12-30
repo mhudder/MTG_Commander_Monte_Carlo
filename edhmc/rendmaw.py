@@ -20,8 +20,12 @@ from __future__ import annotations
 
 from edhmc.decks._evasion import DEFENDER
 from edhmc.decks._evasion import FLYING_TOKENS
+from edhmc.decks._evasion import LEGENDARY
+from edhmc.decks._evasion import CREATURE_SUBTYPES
 from edhmc.decks._keywords import KEYWORDS
 from edhmc import opponents as OPP
+from edhmc import attach as AT                    # §0z400
+from edhmc import pod_permanents as PP
 from edhmc import pod_yokes as YO
 from typing import Optional
 import random
@@ -77,6 +81,12 @@ class Game(BaseGame):
             # unimplemented or uncastable card, which win rate cannot
             # distinguish from a weak one.
             "mycoloth_devoured": 0, "mycoloth_saprolings": 0,
+            "henge_life": 0, "kavu_bird_draws": 0, "goaded_forced": 0,
+            "vitality_returns": 0, "everywhere_lands": 0,
+            "cottage_returns": 0, "shigeki_channels": 0, "idol_eldrazi": 0,
+            "bow_refills": 0, "bow_kills": 0, "bow_life": 0,
+            "bow_counters": 0, "grist_ults": 0, "grist_kills": 0,
+            "grist_insects": 0, "grist_milled": 0,
             "spells_cast": 0,
             # Reality Fracture, 2026-09-21 (preview text).
             "proft_gated": 0,
@@ -115,6 +125,7 @@ class Game(BaseGame):
         # in this list reads a Treasure except as mana, the same shape as
         # lorehold's and shilgengar's piles. Spent through `rendmaw_mana`.
         self.treasures = 0
+        self.city_blessing = False    # Tendershoot's ascend, §0z400
         # Davvol's {B} (§0z74): mana in the pool, spendable until the step or
         # phase it was added in ends. Zero in every game without Davvol.
         self.davvol_float = 0
@@ -158,8 +169,66 @@ class Game(BaseGame):
         protocol hook `opponents.resolve_own_wipe` calls."""
         self.ritual_float += n
 
+    def land_tapped_for_mana(self, p) -> None:
+        """The Great Henge: "{T}: Add {G}{G}. You gain 2 life." (§0z400.)"""
+        card = getattr(p, "card", None)
+        if card is not None and card.name == "The Great Henge":
+            self.your_life += 2
+            self.m["henge_life"] += 2
+
+    def commander_cost(self) -> dict:
+        """Foundry Inspector: "Artifact spells you cast cost {1} less to
+        cast." Rendmaw is an artifact spell (§0z400)."""
+        cost = super().commander_cost()
+        if EN.is_artifact(self, self.commander) and self.has("Foundry Inspector"):
+            cost["gen"] = max(0, cost.get("gen", 0) - 1)
+        return cost
+
+    def choose_attackers(self) -> list:
+        """Rendmaw: "The tokens are goaded for the rest of the game." Yours
+        attack each combat if able, whatever the pilot would hold (§0z400)."""
+        chosen = super().choose_attackers()
+        sent = {id(p) for p in chosen}
+        forced = [p for p in self.attack_candidates()
+                  if getattr(p, "goaded", False) and id(p) not in sent]
+        if forced:
+            self.m["goaded_forced"] += len(forced)
+            chosen = PP.affordable(self, chosen + forced)
+        return chosen
+
+    def goaded_birds(self, n: int) -> None:
+        """Your share of one Rendmaw trigger: `n` tapped Birds, goaded."""
+        for p in self.make_tokens(n, 2, 2, "Bird", tapped=True):
+            p.goaded = True
+
+    def response_cast(self, card) -> None:
+        """"Whenever you play a card with two or more card types": an instant
+        cast on the pod's turn is played too (§0z400)."""
+        self.play_card_trigger(card)
+
+    def blessed(self) -> bool:
+        """Ascend (Tendershoot Dryad): ten permanents, and the city's blessing
+        is yours for the rest of the game."""
+        if not self.city_blessing and self.has("Tendershoot Dryad") \
+                and len(self.board) + self.treasures >= 10:
+            self.city_blessing = True
+        return self.city_blessing
+
+    def static_bonus(self, perm) -> int:
+        """What statics add to a creature's power AND toughness (§0z400):
+        Coat of Arms (§0z153, `coat_types`), and Tendershoot's "Saprolings you
+        control get +2/+2 as long as you have the city's blessing"."""
+        n = 0
+        if self.has("Coat of Arms") and self.cfg.get("coat_types", True) \
+                and EN.is_battlefield_creature(self, perm):
+            n += coat_bonus(self, perm) * self.count("Coat of Arms")
+        if perm.is_token and perm.card.name == "Saproling token" \
+                and self.blessed():
+            n += 2 * self.count("Tendershoot Dryad")
+        return int(n)
+
     def make_tokens(self, n: int, p: int, t: int, subtype: str = "", tapped=False,
-                    flying=None, artifact=False, name=None):
+                    flying=None, artifact=False, name=None, tags=()):
         """Returns the permanents made. `flying` overrides the subtype's
         FLYING_TOKENS default for a maker whose tokens differ from another's
         of the same subtype -- The Swarmweaver's Insects fly and Grist's do
@@ -184,7 +253,7 @@ class Game(BaseGame):
                                         else {"Creature"}),
                         power=p, toughness=t,
                         flying=(subtype in FLYING_TOKENS if flying is None
-                                else flying))
+                                else flying), tags=frozenset(tags))
             perm = Permanent(card=card, tapped=tapped, sick=True,
                              is_token=True, base_p=p, base_t=t)
             # Metallic Mimic: named Bird
@@ -248,7 +317,12 @@ class Game(BaseGame):
         """
         self.creature_died_this_turn = True
         self.table_deaths += n                 # Deathreap's end steps, §0z132
-        clamp_death(self, perm)
+        AT.wearer_died(self, perm)
+        vitality_returns(self, perm)
+        if perm is not None and perm.card is self.commander:
+            # To the graveyard before the command zone (903.9a): Scrap Trawler
+            # hears an artifact go there (§0z400).
+            self.artifact_died(perm.card)
 
         # CORRECTED 2026-09-04 against oracle text. These three are not the
         # same effect and were all being paid 3 pod life per death:
@@ -354,6 +428,9 @@ class Game(BaseGame):
         `opponents._pod_seat_round` (§0z132)."""
         deathreap_end_step(self, i)
         idol_step(self)                  # a token made on this turn, §0z399
+        if i == max((k for k, o in enumerate(self.opponents) if o.alive),
+                    default=-1):
+            henge_life_tap(self)         # the last moment before you untap
 
     def pod_upkeep(self, i: int) -> None:
         """Opponent `i`'s upkeep (`opponents._pod_seat_round`, §0z179):
@@ -475,7 +552,8 @@ class Game(BaseGame):
         if dead.name in ("Myr Retriever", "Junk Diver"):
             take(lambda c: True, "retriever_returns")
 
-        if dead.name == "Scrap Trawler" or self.has("Scrap Trawler"):
+        # Look-back (603.10a): a Trawler dying with it still sees it, §0z400.
+        if dead.name == "Scrap Trawler" or OPP.watching(self, "Scrap Trawler"):
             take(lambda c: c.mv < dead.mv, "trawler_returns")
 
     def power_of(self, perm: Permanent) -> int:
@@ -484,8 +562,8 @@ class Game(BaseGame):
         else:
             base = perm.base_p if perm.is_token else perm.card.power
         p = base + perm.counters + self.stampede_bonus + EN.swarmweaver_bonus(self, perm)
-        p += liege_bonus(self, perm)
-        p += clamp_carrier(self) is perm          # Skullclamp's +1/-1, §0z399
+        p += liege_bonus(self, perm) + self.static_bonus(perm)
+        p += AT.bonus(self, perm)[0]              # Skullclamp's +1/-1, §0z399
         if self.beast_on():
             p += 5
         return p
@@ -510,8 +588,9 @@ class Game(BaseGame):
         else:
             base = perm.base_t if perm.is_token else perm.card.toughness
         t = base + perm.counters + EN.swarmweaver_bonus(self, perm)
-        t += liege_bonus(self, perm)
-        t -= clamp_carrier(self) is perm
+        t += self.stampede_bonus              # +X/+X, both halves (§0z400)
+        t += liege_bonus(self, perm) + self.static_bonus(perm)
+        t += AT.bonus(self, perm)[1]
         # Beastmaster Ascension: "+5/+5" -- the toughness half was missing
         # (§0z153, with the quest counters).
         if self.beast_on():
@@ -538,7 +617,7 @@ class Game(BaseGame):
         if not self.commander_cast:
             return                     # no Rendmaw on the battlefield, no trigger
         self.m["rendmaw_triggers"] += n
-        self.make_tokens(n, 2, 2, "Bird", tapped=True)
+        self.goaded_birds(n)
         self.give_opponents_birds(n)
 
     def opponent_cast_on_your_turn(self, opp_index: int):
@@ -603,13 +682,13 @@ class Game(BaseGame):
 
     def turn_main1(self):
         idol_step(self)                 # an upkeep token: the card first, §0z399
-        EN.play_land(self)
+        play_land(self)
         haywire_mite(self, "main")      # a target out: exiled, §0z347
         twitching_doll_sacrifice(self)  # sorcery speed, before anything taps it
         main_phase(self, precombat=True)  # anthems / pump only
         whip_of_erebos(self)            # sorcery speed, before the swing, §0z85
         steel_overseer(self)            # its tap, before the swing, §0z118
-        clamp_equip(self)               # Skullclamp on somebody who may die, §0z399
+        grist_step(self)                # loyalty, §0z400
 
     def turn_combat(self):
         empty_mana_pool(self)
@@ -619,16 +698,16 @@ class Game(BaseGame):
     def turn_main2(self):
         YO.lignify_check(self)
         activations(self)               # Skullclamp, Idol, sac outlets
-        EN.play_land(self)              # second drop (Dryad) once we know our needs
+        play_land(self)                 # second drop (Dryad) once we know our needs
         main_phase(self)                # deploy the rest postcombat
+        grist_step(self)                # a Grist cast just now, §0z400
         idol_step(self)                 # the commander's Bird is a token too
         self.land_drops = self.turn_land_drops()    # a Dryad cast this turn
         EN.thomil_step(                 # Thomil, sorcery speed (§0z74)
             self, make_zombie=lambda: self.make_tokens(1, 2, 2, "Zombie"),
             make_lord=lambda: rendmaw_token(self, EN.lord_of_the_pit_card))
-        if EN.late_land_main2(self) and EN.late_land_drop(self):  # drawn in main 2, §0z187
+        if EN.late_land_main2(self) and late_land(self):  # drawn in main 2, §0z187
             main_phase(self)
-        clamp_equip(self)
 
     def turn_end(self):
         empty_mana_pool(self)
@@ -636,13 +715,16 @@ class Game(BaseGame):
         boulder_end_step(self)          # Ballistic Boulder is sacrificed, §0z125
         EN.castle_locthwain(self, lambda c: pay_from(self, self.available_mana(), c))  # §0z115
         high_market(self)               # a free outlet, once a turn, §0z115
-        EN.sakura_tribe_elder(self)     # its sacrifice, at the end step, §0z83
+        elder_step(self)                # its sacrifice, at the end step, §0z83
         haywire_mite(self, "end")       # {G}, sacrifice, §0z347
         burnished_hart(self)            # {3}, sacrifice: two basics, §0z85
         shigeki(self)                   # {1}{G}, tap, bounce: dig four, §0z85
         whip_end_step(self)             # the Whip's creature is exiled, §0z85
         treasure_vault(self)            # spare mana into Treasures, §0z68
         erebos_shrink(self)             # {1}{B}, a token: -2/-1, §0z399
+        idol_eldrazi(self)              # {8}, §0z400
+        bow_of_nylea(self)              # {1}{G}, {T}, §0z400
+        shigeki_channel(self)           # {X}{X}{G}{G}, §0z400
         idol_step(self)                 # last chance on your own turn
 
     def after_float(self):
@@ -690,9 +772,7 @@ class Game(BaseGame):
         # Birds is pumped by (your other Birds + every Bird they were handed).
         # Note this is symmetric: their Birds get the same bonus, which
         # goaded_combat does not currently price in.
-        if self.has("Coat of Arms") and self.cfg.get("coat_types", True):
-            dmg += sum(coat_bonus(self, p) for p in attackers) * self.count("Coat of Arms")
-        elif self.has("Coat of Arms"):
+        if self.has("Coat of Arms") and not self.cfg.get("coat_types", True):
             birds = sum(1 for p in attackers if "Bird" in p.card.name)
             opp_birds = sum(o.goaded_birds for o in OPP.living(self))
             dmg += birds * max(0, birds - 1 + opp_birds)
@@ -805,7 +885,7 @@ def arasta_spider(g: Game):
     pod's own instants and sorceries, as it casts them (`pod_cast_heard`).
     """
     if g.has("Arasta of the Endless Web"):
-        g.make_tokens(1, 1, 2, "Spider")
+        g.make_tokens(1, 1, 2, "Spider", tags=("reach",))
 
 
 def rendmaw_pod_casts_on(g) -> bool:
@@ -995,9 +1075,13 @@ def rendmaw_sacrifice(g, perm) -> None:
     aristocrats see it, a card reaches the graveyard, artifact recursion is
     told."""
     g.board.remove(perm)
+    if g.exiled_instead_of_dying(perm) and g.exiled_if_it_leaves(perm):
+        g.m["whip_exiled"] += 1        # "exile it instead" (§0z400)
+        return
+    back = g.m["vitality_returns"]
     if perm.card.is_creature:
         g.on_creature_death(1, perm)
-    if not perm.is_token:
+    if not perm.is_token and g.m["vitality_returns"] == back:
         g.graveyard.append(perm.card)
         g.artifact_died(perm.card)
 
@@ -1017,6 +1101,7 @@ def rendmaw_mana(g) -> "ManaUnits":
     NOT USED for the `mana_floated` metric: a Treasure you did not crack is
     not mana you wasted, it is still there next turn."""
     units = EN.available_mana(g)
+    arbor_taps_once(units)
     held = vault_held(g)
     if held is not None:
         for i in range(len(units) - 1, -1, -1):
@@ -1039,6 +1124,15 @@ def rendmaw_mana(g) -> "ManaUnits":
         units.append(frozenset({"B", "G"}))
         units.owners[-1] = RitualMana(g)
     return units
+
+
+def arbor_taps_once(units) -> None:
+    """Dryad Arbor under Enduring Vitality is one permanent with two mana
+    abilities and one {T}: one mana, of any colour (§0z400)."""
+    at = [i for i, o in enumerate(units.owners)
+          if getattr(getattr(o, "card", None), "name", None) == "Dryad Arbor"]
+    if len(at) > 1:
+        units.pop(min(at, key=lambda i: len(units[i])))
 
 
 def vault_held(g):
@@ -1341,6 +1435,159 @@ def altar_enable(g: Game, units, precombat: bool):
 PROFT_THRESHOLD = 7
 
 
+def vitality_returns(g, perm) -> None:
+    """ENDURING VITALITY: "When Enduring Vitality dies, if it was a creature,
+    return it to the battlefield under its owner's control. It's an
+    enchantment." (§0z400.) The mana ability stays."""
+    if perm is None or perm.is_token or perm.card.name != "Enduring Vitality" \
+            or "Creature" not in perm.card.types:
+        return
+    card = EN.turned(EN._replace(perm.card, types=frozenset({"Enchantment"})),
+                     perm.card)
+    g.board.append(Permanent(card=card, sick=True))
+    g.m["vitality_returns"] += 1
+
+
+def everywhere_is_land(g) -> None:
+    """"a tapped colorless LAND token named Everywhere that is every basic
+    land type" (§0z400): `engine.make_everywhere`'s token, made a land."""
+    for p in g.board:
+        if p.is_token and p.card.name == "Everywhere token" \
+                and not p.card.is_land:
+            g.board.recard(p, EN._replace(p.card, is_land=True,
+                                          produces=frozenset("BGRUW")))
+            g.m["everywhere_lands"] += 1
+
+
+def play_land(g, drop=EN.play_land) -> None:
+    """The land drop. A token a karoo returned to hand ceases to exist
+    (704.5d)."""
+    before = {id(p) for p in g.board}
+    drop(g)
+    g.hand[:] = [c for c in g.hand if c.name != "Everywhere token"]
+    witchs_cottage(g, before)
+
+
+def late_land(g) -> bool:
+    """`engine.late_land_drop`, with `play_land`'s clean-up."""
+    before = {id(p) for p in g.board}
+    done = EN.late_land_drop(g)
+    g.hand[:] = [c for c in g.hand if c.name != "Everywhere token"]
+    witchs_cottage(g, before)
+    return done
+
+
+def witchs_cottage(g, before) -> None:
+    """WITCH'S COTTAGE: "When this land enters untapped, you may put target
+    creature card from your graveyard on top of your library." (§0z400.)"""
+    for p in g.board:
+        if p.card.name == "Witch's Cottage" and id(p) not in before \
+                and not p.tapped:
+            pool = [c for c in g.graveyard if c.is_creature]
+            if not pool:
+                return
+            best = max(pool, key=lambda c: (c.priority, c.mv))
+            EN.remove_card(g.graveyard, best)
+            g.library.append(best)
+            g.m["cottage_returns"] += 1
+
+
+GRIST = "Grist, the Hunger Tide"
+GRIST_KILLS = OPP.Reach(frozenset({"Creature", "Planeswalker"}), 1, 99, 0,
+                        True, True, GRIST)
+
+
+def grist_step(g) -> None:
+    """GRIST, THE HUNGER TIDE, one loyalty ability a turn, as a sorcery
+    (§0z400).
+
+        +1  "Create a 1/1 black and green Insect creature token, then mill a
+            card. If an Insect card was milled this way, put a loyalty counter
+            on Grist and repeat this process."
+        -2  "You may sacrifice a creature. When you do, destroy target
+            creature or planeswalker."
+        -5  "Each opponent loses life equal to the number of creature cards in
+            your graveyard."
+
+    THE POLICY: -5 when it kills somebody or loses each at least
+    `grist_ult_min` (6); else -2 when a token can be spared for a piece worth
+    a card; else +1, unless the library is down to the reserve."""
+    for p in [p for p in g.board if p.card.name == GRIST]:
+        if g.result is not None or p not in g.board or p.counters < 1:
+            continue
+        foes = OPP.living(g)
+        n = sum(1 for c in g.graveyard if c.is_creature)
+        ult = p.counters >= 5 and n > 0 and foes and (
+            n >= g.cfg.get("grist_ult_min", 6) or any(o.life <= n for o in foes))
+        spare = [q for q in g.board if q.is_token
+                 and EN.is_battlefield_creature(g, q)]
+        kill = (not ult and p.counters >= 2 and spare
+                and OPP.pod_threats_on(g)
+                and OPP.answer_target(g, GRIST_KILLS) is not None)
+        if not (ult or kill) and len(g.library) <= \
+                g.cfg.get("decking_reserve", 5):
+            continue
+        if not EN.walker_ready(g, p):
+            continue
+        if ult:
+            p.counters -= 5
+            g.deal_pod_damage(float(n * OPP.pod_size(g)))
+            g.m["grist_ults"] += 1
+        elif kill:
+            p.counters -= 2
+            rendmaw_sacrifice(g, min(spare, key=lambda q: (
+                getattr(q, "goaded", False), g.power_of(q))))
+            g.m["grist_kills"] += OPP.answer_pieces(g, GRIST, GRIST_KILLS)
+        else:
+            p.counters += 1
+            while True:
+                g.make_tokens(1, 1, 1, "Insect")
+                g.m["grist_insects"] += 1
+                if not g.library:
+                    break
+                card = g.library.pop()
+                g.graveyard.append(card)
+                g.m["grist_milled"] += 1
+                if "Insect" not in CREATURE_SUBTYPES.get(card.name, ()):
+                    break
+                p.counters += 1
+        EN.walker_dies_at_zero(g, p)
+
+
+def gearhulk_moves(g, had) -> None:
+    """VERDUROUS GEARHULK: its counters go on creatures. `engine.run_etb` asks
+    the type line, so an impending Overlord or a Grist could take them: they
+    move to your best creature on the battlefield (§0z400)."""
+    wrong = [p for p in g.board if p.counters > had.get(id(p), 0)
+             and not EN.is_battlefield_creature(g, p)]
+    mine = [p for p in g.board if EN.is_battlefield_creature(g, p)]
+    for p in wrong:
+        n = p.counters - had.get(id(p), 0)
+        p.counters -= n
+        if mine:
+            max(mine, key=lambda q: (OPP.flying_of(g, q),
+                                     g.power_of(q))).counters += n
+
+
+def etb(g, perm) -> None:
+    """A creature or other permanent of yours enters: `engine.run_etb`, plus
+    PYGMY KAVU's Birds -- "draw a card for each black creature your opponents
+    control", and the Birds Rendmaw gave them are black (§0z400)."""
+    if perm.card.name == GRIST:
+        # A planeswalker here, whatever brought it (§0z400): loyalty 3.
+        perm.impending, perm.counters = NEVER, 3
+    had = {id(p): p.counters for p in g.board}
+    EN.run_etb(g, perm)
+    if perm.card.script == "gearhulk":
+        gearhulk_moves(g, had)
+    everywhere_is_land(g)
+    if perm.card.name == "Pygmy Kavu":
+        n = int(sum(o.goaded_birds for o in OPP.living(g)) + 1e-9)
+        if n:
+            g.draw(n)
+            g.m["kavu_bird_draws"] += n
+
+
 def main_phase(g: Game, precombat: bool = False):
     """Greedy: repeatedly cast the highest-priority affordable spell.
 
@@ -1360,6 +1607,7 @@ def main_phase(g: Game, precombat: bool = False):
                 g.pay_from(ccost, units, pay)
                 idx = g.spells_this_turn
                 g.spells_this_turn += 1
+                biotransference_cast(g, g.commander)     # a cast, §0z400
                 if OPP.countered(g, g.commander, idx):
                     g.commander_countered()
                     continue
@@ -1368,13 +1616,14 @@ def main_phase(g: Game, precombat: bool = False):
                 davvol_trigger(g, perm)                      # §0z74
                 g.commander_cast = True
                 g.m["spells_cast"] += 1
+                etb(g, perm)             # The Great Henge sees it, §0z400
                 # ROAMING THRONE doubles this trigger as it does the play
                 # trigger (§0z153, `throne_etb`): "a triggered ability of
                 # another creature you control of the chosen type".
                 n = 1 + (sum(1 for p in g.board
                              if p.card.name == "Roaming Throne")
                          if g.cfg.get("throne_etb", True) else 0)
-                g.make_tokens(n, 2, 2, "Bird", tapped=True)   # ETB
+                g.goaded_birds(n)                             # ETB
                 g.give_opponents_birds(n)                     # each player
                 continue
 
@@ -1554,7 +1803,7 @@ def main_phase(g: Game, precombat: bool = False):
                 perm.counters += EN.plus_counters(g, 2)
             g.board.append(perm)
             davvol_trigger(g, perm)      # §0z74
-            EN.run_etb(g, perm)
+            etb(g, perm)
             if id(card) in xs:
                 meathook_etb(g, card, xs[id(card)])
         else:
@@ -1620,6 +1869,8 @@ def meathook_etb(g, card, x) -> None:
     for o in OPP.living(g):
         g.m["meathook_pod_killed"] += OPP.kill_pod_bodies(
             g, o, lambda b: b.toughness <= x)
+        if x >= 2:                                # the Birds are 2/2, §0z400
+            g.m["meathook_pod_killed"] += OPP.kill_birds(g, o)
     victims = [p for p in g.board if EN.is_battlefield_creature(g, p)
                and g.toughness_of(p) <= x]
     with OPP.simultaneous(g):
@@ -1644,6 +1895,15 @@ def shigeki_stays_home(g, p: Permanent) -> bool:
     the attack-with-everything policy had always tapped it first: §0z58's
     Twitching Doll, again (§0z85)."""
     return p.card.name == "Shigeki, Jukai Visionary"
+
+
+def henge_life_tap(g) -> None:
+    """The Great Henge untapped as your untap step nears: tapped for its 2
+    life (§0z400), the mana unused."""
+    for p in g.board:
+        if p.card.name == "The Great Henge" and not p.tapped:
+            p.tapped = True
+            EN.on_mana_tap(g, p)
 
 
 def twitching_doll_nest(g):
@@ -1675,12 +1935,12 @@ def twitching_doll_sacrifice(g):
     for p in [q for q in g.board if q.card.name == "Twitching Doll"]:
         if p.tapped or p.sick or p.nest < at or p not in g.board:
             continue
-        n = p.nest
+        n = p.nest + max(0, p.counters)        # "for each counter", §0z400
         g.board.remove(p)
         g.on_creature_death(1, p)
         g.graveyard.append(p.card)
         g.artifact_died(p.card)
-        g.make_tokens(n, 2, 2, "Spider")
+        g.make_tokens(n, 2, 2, "Spider", tags=("reach",))
         g.m["doll_sacrifices"] += 1
         g.m["doll_spiders"] += n
 
@@ -1720,20 +1980,15 @@ def ophiomancer_snake(g) -> bool:
     snakes = any("Snake" in EN.creature_types(g, x) for x in g.board
                  if EN.is_battlefield_creature(g, x))
     if not snakes:
-        g.make_tokens(1, 1, 1, "Snake")
+        g.make_tokens(1, 1, 1, "Snake", tags=("deathtouch",))
     return not snakes
 
 
 def tendershoot_saprolings(g, n) -> None:
     """Tendershoot Dryad's upkeep trigger, `n` times at once: `n` 1/1
-    Saprolings. Ascend then gives Saprolings +2/+2 (city's blessing at ten
-    permanents); it does NOT double the count, which is what an old
-    `2 if >=10 else 1` was doing."""
+    Saprolings. Ascend's +2/+2 is a static (`Game.static_bonus`, §0z400)."""
     g.make_tokens(n, 1, 1, "Saproling")
-    if len(g.board) >= 10:            # city's blessing
-        for q in g.board:
-            if q.is_token and q.card.name.startswith("Saproling"):
-                q.counters = max(q.counters, 2)
+    g.blessed()
 
 
 ARCHER = "Poison-Tip Archer"
@@ -1753,7 +2008,7 @@ TOKEN_COLOURS = {
     "Beast": "G", "Ape": "G", "Frog": "G", "Ox": "G", "Human": "W",
     "Elemental": "UR", "Salamander": "U", "Shapeshifter": "", "Golem": "",
     # A keyword's (§0z393). The Spirit is endure's; afterlife's is black too.
-    "Army": "B", "Spirit": "W", "Servo": "", "Warrior": "R", "Phyrexian Germ": "B",
+    "Eldrazi": "", "Army": "B", "Spirit": "W", "Servo": "", "Warrior": "R", "Phyrexian Germ": "B",
     "Rebel": "R", "Hero": "",
 }
 
@@ -1847,9 +2102,6 @@ def upkeep(g: Game):
             else:
                 n_upkeeps = 1 + len(OPP.living(g))
             tendershoot_saprolings(g, n_upkeeps)
-        elif s == "grist":
-            g.make_tokens(1, 1, 1, "Insect")
-            EN.static_walker_plus(g, p, 3)          # A5, §0z221
     # Arasta: opponents cast instants/sorceries at some rate. Counterspells
     # are NOT in this roll: they are real events, and reach Arasta through
     # `Game.opponent_cast_on_your_turn` (§0z47). Under `rendmaw_pod_casts`
@@ -1867,8 +2119,8 @@ def idol_step(g) -> None:
     turn makes the first token -- the pod's too (Tendershoot, Ophiomancer,
     March's Elephants). It was asked once, before the postcombat main phase:
     the commander's own Bird, the usual token, was made after it. Asked at
-    the points where nothing is mid-loop over the hand. NOT modelled: "{8},
-    {T}, Sacrifice this artifact: Create a 10/10 colorless Eldrazi"."""
+    the points where nothing is mid-loop over the hand. Its {8}
+    ability is `idol_eldrazi`."""
     if not g.made_token_this_turn or g.result is not None:
         return
     for p in g.board:
@@ -1877,56 +2129,6 @@ def idol_step(g) -> None:
             p.tapped = True
             g.draw(1)
             g.m["idol_draws"] += 1
-
-
-def clamp_carrier(g):
-    """The creature Skullclamp is attached to, or None (CR 400.7: an
-    attachment is to one object)."""
-    clamp, holder = g.__dict__.get("clamp_on", (None, None))
-    if holder is None:
-        return None
-    if not any(p is clamp for p in g.board) \
-            or not any(p is holder for p in g.board):
-        return None
-    return holder
-
-
-def clamp_death(g, perm) -> None:
-    """"Whenever equipped creature dies, draw two cards" -- however it dies
-    (§0z399): in combat, to the pod, to another outlet. It has left the board
-    already, so this reads the raw attachment (603.10a)."""
-    clamp, holder = g.__dict__.get("clamp_on", (None, None))
-    if perm is None or holder is not perm:
-        return
-    g.clamp_on = (None, None)
-    if any(p is clamp for p in g.board) and len(g.library) > 2:
-        g.draw(2)
-        g.m["clamp_death_draws"] += 2
-
-
-def clamp_equip(g) -> None:
-    """SKULLCLAMP stays on somebody (§0z399): "Equipped creature gets +1/-1",
-    equip {1}. Its only use was killing a 1-toughness creature after combat
-    (`activations`, which still comes first). THE POLICY: when nobody has it,
-    the weakest creature token that survives the -1 -- the one the outlets,
-    the pod's combat and a wipe take first."""
-    if not g.cfg.get("clamp_carry", True) or not g.has("Skullclamp") \
-            or clamp_carrier(g) is not None:
-        return
-    cands = [p for p in g.board if p.is_token and p.card.is_creature
-             and g.toughness_of(p) >= 2]
-    if not cands or not pay_from(g, g.available_mana(), {"gen": 1}):
-        return
-    g.clamp_on = (next(p for p in g.board if p.card.name == "Skullclamp"),
-                  min(cands, key=g.power_of))
-    g.m["clamp_carries"] += 1
-
-
-def carrier_first(g, chaff) -> list:
-    """An outlet's candidates, Skullclamp's carrier at the front: its death
-    is two cards."""
-    holder = clamp_carrier(g)
-    return sorted(chaff, key=lambda p: p is not holder) if holder else chaff
 
 
 def erebos_shrink(g) -> None:
@@ -1940,7 +2142,7 @@ def erebos_shrink(g) -> None:
             or g.your_life - 2 < g.cfg.get("erebos_life_floor", 10) \
             or not g.cfg.get("erebos_shrink", True):
         return
-    chaff = carrier_first(g, [p for p in g.board if p.is_token
+    chaff = AT.carrier_first(g, [p for p in g.board if p.is_token
                               and p.card.is_creature and not p.sick
                               and g.power_of(p) <= 2])
     if len(g.library) <= 3 or not chaff \
@@ -2038,7 +2240,7 @@ def activations(g: Game):
                                  base_p=best.power, base_t=best.toughness)
                 g.board.append(perm)
                 davvol_trigger(g, perm)                      # §0z74
-                EN.run_etb(g, perm)
+                etb(g, perm)
                 g.m["cauldron_reanimations"] += 1
 
     # Ashnod's Altar: sacrifice spare tokens for mana. Modelled conservatively
@@ -2062,6 +2264,7 @@ def activations(g: Game):
             g.m["death_step_sacs"] += 1
             if woe_only:
                 g.m["woe_strider_sacs"] += 1
+                EN.scry(g, 1)          # "Sacrifice another creature: Scry 1."
 
     # Rendmaw's sacrifice outlets (§0z70/§0z73). With `sac_outlets_pay` on
     # they spend real mana, and WHEN is then a policy: "end" (the default)
@@ -2076,6 +2279,82 @@ def activations(g: Game):
 
     if early:
         chef_and_backwoods(g, units)
+
+
+BOW = "Bow of Nylea"
+
+
+def bow_target(g):
+    """(opponent, body) a Bow's 2 damage kills: its dearest flier of toughness
+    2 or less left, else a goaded Bird (body None). None if no flier dies."""
+    found = [(b.mv, -i, k, o) for i, o in enumerate(g.opponents) if o.alive
+             for k, b in enumerate(OPP.pod_bodies(g, o))
+             if "flying" in b.kw and b.toughness - OPP.marked_on(g, b) <= 2
+             and not OPP.hardy_body(b) and OPP.aimable(g, b, BOW)]
+    if found:
+        _mv, _i, k, o = max(found, key=lambda f: f[:3])
+        return o, k
+    o = max((o for o in OPP.living(g) if o.goaded_birds >= 1),
+            key=lambda o: o.goaded_birds, default=None)
+    return None if o is None else (o, None)
+
+
+def bow_of_nylea(g) -> None:
+    """BOW OF NYLEA: "{1}{G}, {T}: Choose one -- Put a +1/+1 counter on target
+    creature. / 2 damage to target creature with flying. / You gain 3 life. /
+    Put up to four target cards from your graveyard on the bottom of your
+    library." (§0z400.) THE POLICY, at your end step on mana left: the library
+    nearly out, refill it; else kill a flier; else 3 life at `bow_life` (12)
+    or less; else the counter on your biggest creature."""
+    bow = next((p for p in g.board if p.card.name == BOW and not p.tapped),
+               None)
+    if bow is None or g.result is not None:
+        return
+    refill = len(g.library) <= g.cfg.get("decking_reserve", 5) and g.graveyard
+    target = None if refill else bow_target(g)
+    low = g.your_life <= g.cfg.get("bow_life", 12)
+    mine = [p for p in g.board if EN.is_battlefield_creature(g, p)]
+    if not (refill or target or low or mine):
+        return
+    if not pay_from(g, g.available_mana(), {"gen": 1, "G": 1}):
+        return
+    bow.tapped = True
+    if refill:
+        back = sorted(g.graveyard, key=lambda c: (c.priority, c.mv),
+                      reverse=True)[:4]
+        for c in back:
+            EN.remove_card(g.graveyard, c)
+        g.library[:0] = back
+        g.m["bow_refills"] += 1
+    elif target:
+        o, k = target
+        if k is None:
+            OPP.kill_birds(g, o, 1)
+        else:
+            OPP.kill_pod_bodies(g, o, OPP.at_places({k}))
+        g.m["bow_kills"] += 1
+    elif low:
+        g.your_life += 3
+        g.m["bow_life"] += 3
+    else:
+        max(mine, key=g.power_of).counters += EN.plus_counters(g, 1)
+        g.m["bow_counters"] += 1
+
+
+def idol_eldrazi(g) -> None:
+    """IDOL OF OBLIVION: "{8}, {T}, Sacrifice this artifact: Create a 10/10
+    colorless Eldrazi creature token." (§0z400.) At your end step, on eight
+    mana nothing else used."""
+    idol = next((p for p in g.board if p.card.name == "Idol of Oblivion"
+                 and not p.tapped), None)
+    if idol is None or g.result is not None \
+            or not pay_from(g, g.available_mana(), {"gen": 8}):
+        return
+    g.board.remove(idol)
+    g.graveyard.append(idol.card)
+    g.artifact_died(idol.card)
+    g.make_tokens(1, 10, 10, "Eldrazi")
+    g.m["idol_eldrazi"] += 1
 
 
 def resolve_wipe_spell(g, card) -> None:
@@ -2163,8 +2442,8 @@ def shigeki(g) -> None:
     POLICY: at your end step, once it can tap, on the turn's leftover mana,
     while the library holds more than `shigeki_min_library` (15) cards --
     four cards a use is a decking clock (§0z42). The main phase recasts it
-    from hand like any other card. NOT MODELLED: Channel, {X}{X}{G}{G},
-    discard it to return X nonlegendary cards -- a floor."""
+    from hand like any other card. Channel is
+    `shigeki_channel`."""
     for p in [p for p in g.board if p.card.name == "Shigeki, Jukai Visionary"]:
         if p.tapped or p.sick or id(p) in g.__dict__.get("whip_returned", ()):
             continue                 # a Whip creature would be exiled instead
@@ -2180,11 +2459,36 @@ def shigeki(g) -> None:
         land = next((c for c in top if c.is_land), None)
         for c in top:
             if c is land:
-                g.board.append(Permanent(card=c, tapped=True, sick=True))
+                perm = EN.enter_land(g, c, tapped=True)     # §0z400
+                etb(g, perm)
+                EN.after_land_enters(g, perm)
             else:
                 g.graveyard.append(c)
         g.m["shigeki_digs"] += 1
         g.m["shigeki_lands"] += land is not None
+
+
+def shigeki_channel(g) -> None:
+    """"Channel -- {X}{X}{G}{G}, Discard this card: Return X target
+    nonlegendary cards from your graveyard to your hand." (§0z400.) THE
+    POLICY: at your end step, on mana left, when X is at least 2 and the hand
+    stays at seven or under."""
+    card = next((c for c in g.hand
+                 if c.name == "Shigeki, Jukai Visionary"), None)
+    if card is None:
+        return
+    pool = [c for c in g.graveyard
+            if not c.is_land and c.name not in LEGENDARY]
+    units = g.available_mana()
+    x = min(len(pool), (len(units) - 2) // 2, 8 - len(g.hand))
+    if x < 2 or not pay_from(g, units, {"gen": 2 * x, "G": 2}):
+        return
+    EN.remove_card(g.hand, card)
+    g.graveyard.append(card)
+    for c in sorted(pool, key=lambda c: (c.priority, c.mv), reverse=True)[:x]:
+        EN.remove_card(g.graveyard, c)
+        g.hand.append(c)
+    g.m["shigeki_channels"] += 1
 
 
 def whip_of_erebos(g) -> None:
@@ -2219,8 +2523,28 @@ def whip_of_erebos(g) -> None:
     # object is freed, and tivit's first saga code crashed on exactly that
     # (§0z83). Holding the object keeps its id reserved.
     g.__dict__.setdefault("whip_returned", {})[id(perm)] = perm
-    EN.run_etb(g, perm)
+    etb(g, perm)
+    if best.name == "Massacre Wurm":     # "When this creature enters", §0z400
+        OPP.resolve_own_wipe(g, spare_own=True, card=best)
     g.m["whip_returns"] += 1
+
+
+def elder_step(g) -> None:
+    """`engine.sakura_tribe_elder`. A Whip-returned Elder sacrificed is exiled
+    instead: the basic still comes, no death (§0z400)."""
+    for p in [p for p in g.board if p.card.name == "Sakura-Tribe Elder"
+              and g.exiled_if_it_leaves(p)]:
+        if not any(c.is_land and c.name in BASIC_LANDS for c in g.library):
+            break
+        g.board.remove(p)
+        g.m["whip_exiled"] += 1
+        EN.fetch_basics(g, 1)
+    elders = [p for p in g.board
+              if p.card.name == "Sakura-Tribe Elder" and not p.is_token]
+    EN.sakura_tribe_elder(g)
+    for p in elders:                    # an artifact under Biotransference
+        if p not in g.board:
+            g.artifact_died(p.card)
 
 
 def whip_end_step(g) -> None:
@@ -2261,7 +2585,7 @@ def high_market(g) -> None:
                    and not p.tapped), None)
     if market is None or not drains_out(g):
         return
-    chaff = carrier_first(g, [p for p in g.board
+    chaff = AT.carrier_first(g, [p for p in g.board
                               if p.is_token and p.card.is_creature])
     if not chaff:
         return
@@ -2287,7 +2611,7 @@ def village_rites(g, units) -> None:
     # PAID since §0z70 -- it used to check that `units` was non-empty and
     # spend nothing, and it never reached the graveyard.
     if any(c.name == "Village Rites" for c in g.hand):
-        chaff = carrier_first(g, [p for p in g.board
+        chaff = AT.carrier_first(g, [p for p in g.board
                                   if p.is_token and p.card.is_creature])
         if chaff and pay_from(g, units, {"B": 1}):
             rites = next(c for c in g.hand if c.name == "Village Rites")
@@ -2301,19 +2625,29 @@ def village_rites(g, units) -> None:
 
 def chef_and_backwoods(g, units) -> None:
     # Dockside Chef: "{1}{B}, Sacrifice an artifact or creature: Draw a card."
-    # Once a turn off the cheapest token. PAID since §0z70: this used to take
-    # `units` being non-empty as the mana, and spend none of it.
-    # Erebos's own ability is `erebos_shrink`.
-    if g.has("Dockside Chef"):
-        chaff = carrier_first(g, [p for p in g.board
-                                  if p.is_token and not p.sick
-                                  and (g.power_of(p) <= 2
-                                       or p is clamp_carrier(g))])
-        if chaff and pay_from(g, units, {"gen": 1, "B": 1}):
-            g.board.remove(chaff[0])
+    # PAID since §0z70. Erebos's own ability is `erebos_shrink`. §0z400: any
+    # number of times, and only an artifact or creature (the Everywhere land
+    # token is neither). THE POLICY: once a turn off the cheapest token; again
+    # while more than `chef_keep` (3) such tokens stay, the hand holds under
+    # seven cards and the draw is safe.
+    used = 0
+    while g.has("Dockside Chef"):
+        tokens = [p for p in g.board if p.is_token
+                  and (p.card.is_creature or EN.is_artifact(g, p.card))]
+        chaff = AT.carrier_first(g, [p for p in tokens if not p.sick
+                                     and (g.power_of(p) <= 2
+                                          or p is AT.bearer(g, AT.CLAMP))])
+        if used and (len(tokens) <= g.cfg.get("chef_keep", 3)
+                     or len(g.hand) >= 7 or not EN.draw_is_safe(g, 1)):
+            break
+        if not chaff or not pay_from(g, units, {"gen": 1, "B": 1}):
+            break
+        g.board.remove(chaff[0])
+        if chaff[0].card.is_creature:
             g.on_creature_death(1, chaff[0])
-            g.draw(1)
-            g.m["chef_activations"] += 1
+        g.draw(1)
+        g.m["chef_activations"] += 1
+        used += 1
 
     # Grim Backwoods: "{T}: Add {C}. {2}{B}{G}, {T}, Sacrifice a creature:
     # Draw a card." The comment above claimed it for years ("the same shape")
@@ -2322,15 +2656,15 @@ def chef_and_backwoods(g, units) -> None:
     backwoods = ([p for p in g.board if p.card.name == "Grim Backwoods"]
                  if g.cfg.get("sac_outlets_pay", True) else [])
     for land in backwoods:
-        chaff = [p for p in g.board if p.is_token and not p.sick
-                 and g.power_of(p) <= 2]
+        chaff = [p for p in g.board if p.is_token and p.card.is_creature
+                 and not p.sick and g.power_of(p) <= 2]
         if land.tapped or not chaff:
             continue
         pool = EN.backwoods_pool(units, land)
         if pay_from(g, pool, {"gen": 2, "B": 1, "G": 1}):
             land.tapped = True
             g.board.remove(chaff[0])
-            g.on_creature_death(1)
+            g.on_creature_death(1, chaff[0])
             g.draw(1)
             g.m["backwoods_activations"] += 1
 
@@ -2557,7 +2891,22 @@ def attack_triggers(g: Game, attackers: list[Permanent]):
             # creature yet, so it cannot attack and cannot reach this — which
             # is_battlefield_creature already enforces in the attacker filter.
             EN.make_everywhere(g)
+            everywhere_is_land(g)
             g.m["attack_triggers"] += 1
+
+
+# "This creature is the chosen type in addition to its other types": Metallic
+# Mimic's pilot names Bird, Roaming Throne's Rendmaw's Scarecrow (§0z400).
+CHOSEN_TYPE = {"Metallic Mimic": "Bird", "Roaming Throne": "Scarecrow"}
+
+
+def kinds_of(g, perm) -> set:
+    """`engine.creature_types`, with the chosen type."""
+    kinds = EN.creature_types(g, perm)
+    chosen = CHOSEN_TYPE.get(perm.card.name)
+    if chosen:
+        kinds.add(chosen)
+    return kinds
 
 
 def coat_bonus(g, perm) -> int:
@@ -2567,12 +2916,12 @@ def coat_bonus(g, perm) -> int:
     not -- it counted attacking Birds only -- and the Birds Rendmaw gave the
     pod, which are Birds. THE POD'S OWN CREATURES SHARE NO TYPE (the owner,
     2026-10-22): they have none in this model."""
-    mine = EN.creature_types(g, perm)
+    mine = kinds_of(g, perm)
     if not mine:
         return 0
     n = sum(1 for q in g.board if q is not perm
             and EN.is_battlefield_creature(g, q)
-            and mine & EN.creature_types(g, q))
+            and mine & kinds_of(g, q))
     if "Bird" in mine:
         n += sum(o.goaded_birds for o in OPP.living(g))
     return n
