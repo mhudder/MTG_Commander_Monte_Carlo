@@ -81,7 +81,7 @@ python -m tests --mutate                   # every test's mutation mode
 python -m tools.check_docs --mutate        # the doc checks can fail
 python -m tools.ablation karlov 6000 20    # rank every card; caches, resumes;
                                            # ABLATE_BUDGET=3000 by hand (§0z22)
-python -m tools.swap_search karlov         # every one-card swap, by funnel (§0z381)
+python -m tools.swap_search karlov         # every one-card swap, by funnel (§0z410)
 python -m tools.audit_cards                # every card vs Scryfall; expect 0 ERR
 ./tools/regen_tables.sh                    # tables at N=15000, IN SERIES;
                                            # DECKS="a b" for some
@@ -240,7 +240,7 @@ Each was expensive to learn. The `§` has the evidence; `docs/archive/CLAUDE_202
   COUNTERS (`blood_made`, `landfall_triggers`, `opponents_killed`): a
   mechanism that fires zero times is unmistakable.
 - **When a search's winners share a cut, audit how that card is PLAYED**: a
-  misplayed card reads as a good cut (§0z381).
+  misplayed card reads as a good cut (§0z410).
 - **Two sides of a comparison are read the same way** (§0z359): the table
   weighed your real board against a rival's by a formula 12 points high, and
   aimed elsewhere. **A list scored low on `Card.threat` is flattered**

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Does karlov's pilot fire Aetherflux Reservoir into its own death (§0z381)?
+"""Does karlov's pilot fire Aetherflux Reservoir into its own death (§0z410)?
 
     python -m diagnostics.diag_reservoir_shot            # N=15,000, ~10 min
     python -m diagnostics.diag_reservoir_shot 500        # a quick look

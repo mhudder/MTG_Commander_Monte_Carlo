@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The swap search (`tools/swap_search.py`, §0z381) measures what it says.
+"""The swap search (`tools/swap_search.py`, §0z410) measures what it says.
 
     python -m tests.test_swap_search
     python -m tests.test_swap_search --mutate   # 6 mutations, exact sets

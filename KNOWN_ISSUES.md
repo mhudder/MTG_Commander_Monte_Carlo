@@ -433,7 +433,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z378](#0z378) | DONE | **The seven tables rebuilt at `9c24651`**: opponents win with their own cards, so every deck wins 4 to 10 points less. One significant row changed sign: azusa's Seer's Sundial, now +0.0047. |
 | [0z379](#0z379) | DONE | **The older pod is gone from the code**: creatures, permanents, mana and answers drawn from averages, which no game had used since every opponent got a real deck (§0z348). Every deck plays identically. |
 | [0z380](#0z380) | FIXED / DONE | **A wipe takes the artifact tokens kept as a count, and a ward is paid on top of the spell's own cost**, on both sides of the table. No rebuild: every table is from before it. |
-| [0z381](#0z381) | BUILT / OPEN | **A search over every one-card swap** (`tools/swap_search.py`). Karlov: Necropotence → Crusher **+0.0105**; its Reservoir swaps measured **the pilot firing the Reservoir down to 1 life** (+0.0091 to hold it) |
+| [0z410](#0z410) | BUILT / OPEN | **A search over every one-card swap** (`tools/swap_search.py`). Karlov: Necropotence → Crusher **+0.0105**; its Reservoir swaps measured **the pilot firing the Reservoir down to 1 life** (+0.0091 to hold it) |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -4994,9 +4994,9 @@ not run does not exist; two cards on one hook are one indentation apart;
 read `$?` only from an unpiped command.
 
 
-<a id="0z381"></a>
+<a id="0z410"></a>
 
-## 0z381. BUILT / OPEN -- a search over every one-card swap
+## 0z410. BUILT / OPEN -- a search over every one-card swap
 
 2026-12-30. The owner asked how to take the simulator towards machine learning that finds
 the best deck, then: "Build swap search". `python -m tools.swap_search <deck>`; its
@@ -5065,7 +5065,7 @@ better of five on their own seeds), and 5 or the clock floor read worse.
 as a good cut, and every add tried in its slot reads as good. When finalists share a cut,
 audit how that card is played before believing them.
 
-**Open**: the floor is not in the engine (queue item 69). Once it is, karlov's baseline has
+**Open**: the floor is not in the engine (queue item 80). Once it is, karlov's baseline has
 moved and the search should be run again.
 
 <a id="1"></a>

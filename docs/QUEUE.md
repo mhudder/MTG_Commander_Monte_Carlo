@@ -729,7 +729,7 @@ cloud container has no scipy), `python -m edhmc.pending`, and
       a swap, not a row (§0e).
     - **Promotion** (deleting the DRAFT entry) puts its removal in the census
       and moves every deck's pod: the owner's call, and a rebuild.
-69. **KARLOV'S AETHERFLUX RESERVOIR FIRES DOWN TO 1 LIFE (§0z381).** `aetherflux_fire`
+80. **KARLOV'S AETHERFLUX RESERVOIR FIRES DOWN TO 1 LIFE (§0z410).** `aetherflux_fire`
     pays 50 at 51 life with opponents still alive; `trostani.py` keeps a floor
     (`reservoir_floor`, 15). Holding the shot unless it wins or leaves 20 life is
     +0.0091 +-0.0016 at T20 out of sample. A policy, so a knob; **the owner's call**. It

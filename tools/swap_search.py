@@ -55,7 +55,7 @@ WHAT IT IS BLIND TO (§0z15)
     prose: read `python -m edhmc.pending --card NAME` before believing one.
   - The PILOT. A card the engine plays badly reads as a good cut, and every
     add in its slot as a good add: karlov's first run paid two finalists for
-    the Aetherflux Reservoir's misplay (§0z381). When finalists share a cut,
+    the Aetherflux Reservoir's misplay (§0z410). When finalists share a cut,
     audit how that card is played first.
   - One swap at a time. Two finalists together are their own measurement, and
     so is any swap after another is staged (§0z27): run it again.
