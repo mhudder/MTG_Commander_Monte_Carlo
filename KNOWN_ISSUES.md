@@ -433,6 +433,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z378](#0z378) | DONE | **The seven tables rebuilt at `9c24651`**: opponents win with their own cards, so every deck wins 4 to 10 points less. One significant row changed sign: azusa's Seer's Sundial, now +0.0047. |
 | [0z379](#0z379) | DONE | **The older pod is gone from the code**: creatures, permanents, mana and answers drawn from averages, which no game had used since every opponent got a real deck (§0z348). Every deck plays identically. |
 | [0z380](#0z380) | FIXED / DONE | **A wipe takes the artifact tokens kept as a count, and a ward is paid on top of the spell's own cost**, on both sides of the table. No rebuild: every table is from before it. |
+| [0z381](#0z381) | BUILT / OPEN | **A search over every one-card swap a deck's own pool allows** (`tools/swap_search.py`): a cheap grid, then fewer swaps at more games, fresh seeds each stage; partly modelled cards are never cut. Karlov's run is not in yet |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -4992,6 +4993,45 @@ own test is the only guard.
 not run does not exist; two cards on one hook are one indentation apart;
 read `$?` only from an unpiped command.
 
+
+<a id="0z381"></a>
+
+## 0z381. BUILT / OPEN -- a search over every one-card swap
+
+2026-12-30. The owner asked how to take the simulator towards machine learning that finds
+the best deck, then: "Build swap search". `python -m tools.swap_search <deck>`; its
+docstring is the design. It reads the simulator and writes to no deck and no ledger: a
+finalist is a head-to-head like any other, and staging one is the owner's.
+
+**What bounds it is the pool, not the search.** The adds are the nonland cards a deck's
+module or catalog defines outside its list: 16 for karlov, against 44 cards that may be
+cut. A PARTLY MODELLED or MODEL-BLIND card is locked (20 in karlov): its low row is not
+evidence (§0z36), and a search left free would cut exactly those.
+
+**The first pass reads a grid, not a swap.** Every cut meets every add, so a swap is read
+as its add's effect plus its cut's, with the part of the remainder that is more than noise
+put back (`fit_grid`). Simulated with this repo's row sizes and noise (44 x 18 swaps,
+600 made-up grids an arm), 100 games a swap read that way picks as well as 300 read swap
+by swap, for a bit over half the games. The games are scattered over many seeds; on common
+ones a cut that was lucky would be lucky with every add.
+
+**Two shortcuts tried first, and not used.** Both were throwaway scripts, not kept.
+
+- *Regress the winner on which cards were in the first 17.* 10,000 karlov games agreed with
+  the committed table at r = 0.84, and 750 seeds of ablation, the same CPU, at 0.80. On
+  lorehold it was **0.18 against 0.84**. Not the blank's doing: with eleven lorehold cards
+  each cut for one common filler (N=800), six dear finishers beat five cheap cards by
+  +0.028 +-0.010, the table says +0.034, the regression -0.004. A card's worth is not only
+  being drawn early: a third of Exquisite Blood's row comes from games where it starts
+  below the top 17.
+- *`tools.replay` with a real card in place of a blank.* Four of five karlov swaps came
+  back different in 3-8% of 240 games. It is sound for blanks, which is what it was built
+  and audited for; the search plays whole games.
+
+`tests/test_swap_search.py`: 13 cases, 6 mutations. The first mutation run found case E
+blind: a dropped priority move changed no winner in its 40 games.
+
+**Open**: karlov's run, N=15,000 confirmed, started the same day.
 
 <a id="1"></a>
 

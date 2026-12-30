@@ -81,6 +81,7 @@ python -m tests --mutate                   # every test's mutation mode
 python -m tools.check_docs --mutate        # the doc checks can fail
 python -m tools.ablation karlov 6000 20    # rank every card; caches, resumes;
                                            # ABLATE_BUDGET=3000 by hand (§0z22)
+python -m tools.swap_search karlov         # every one-card swap, by funnel (§0z381)
 python -m tools.audit_cards                # every card vs Scryfall; expect 0 ERR
 ./tools/regen_tables.sh                    # tables at N=15000, IN SERIES;
                                            # DECKS="a b" for some
