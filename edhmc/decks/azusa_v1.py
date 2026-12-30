@@ -154,7 +154,9 @@ ARTIFACTS = [
     C("Sol Ring", "Artifact", {"gen": 1}, priority=10, threat=4.0, mana=(2, "C")),
     C("Horn of Greed", "Artifact", {"gen": 3}, priority=7, threat=5.0),
     C("Crucible of Worlds", "Artifact", {"gen": 3}, priority=6.5, threat=6.0),
-    C("Seer's Sundial", "Artifact", {"gen": 4}, priority=6, threat=5.0),
+    # In Seer's Sundial's position (2026-12-30).
+    C("Nissa, Who Shakes the World", "Planeswalker", {"gen": 3, "G": 2},
+      priority=8.5, threat=8.0, tags=("Legendary",)),
     # In Storm Cauldron's position (2026-12-26).
     C("Primeval Bounty", "Enchantment", {"gen": 5, "G": 1},
       priority=9, threat=7.0),
@@ -569,9 +571,9 @@ SAPLING_NURSERY = C(
     "Sapling Nursery", "Enchantment", {"gen": 6, "G": 2},
     priority=8.0, threat=7.5)
 
-NISSA_WHO_SHAKES_THE_WORLD = C(
-    "Nissa, Who Shakes the World", "Planeswalker", {"gen": 3, "G": 2},
-    priority=8.5, threat=8.0, tags=("Legendary",))
+# COMMITTED 2026-12-30, in Seer's Sundial's position: THAT object.
+NISSA_WHO_SHAKES_THE_WORLD = next(
+    c for c in ARTIFACTS if c.name == 'Nissa, Who Shakes the World')
 
 # "{3}, {T}, Pay life equal to the number of colors in your commanders' color
 # identity: Draw a card." Mono-green, so one life.
@@ -909,6 +911,8 @@ PRIMEVAL_BOUNTY = next(c for c in ARTIFACTS if c.name == 'Primeval Bounty')
 # ---------------------------------------------------------------------------
 # CUT 2026-12-26 (§0z390, the owner), kept as constants for the tests and a way back.
 STORM_CAULDRON = C("Storm Cauldron", "Artifact", {"gen": 5}, priority=3, threat=6.5)
+# CUT 2026-12-30 (§0z399, the owner), for Nissa, Who Shakes the World.
+SEERS_SUNDIAL = C("Seer's Sundial", "Artifact", {"gen": 4}, priority=6, threat=5.0)
 # "Reach, vigilance / Lumra's power and toughness are each equal to the number
 # of lands you control. / When Lumra enters, mill four cards. Then return all
 # land cards from your graveyard to the battlefield tapped."

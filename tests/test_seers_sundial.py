@@ -32,7 +32,7 @@ MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
 FORCE = {}
 DECK, CMD = AM.build()
-BY = {c.name: c for c in DECK}
+BY = {c.name: c for c in (*DECK, AM.SEERS_SUNDIAL)}
 
 
 def check(label, got, want):

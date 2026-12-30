@@ -7,7 +7,7 @@ be renamed without this file changing. That is §0q's rule (a
 hand-maintained name set is a claim, and claims rot) applied to
 configuration.
 
-Derived at `52b587bb` from 75 engine sources.
+Derived at `b0c7bba9` from 75 engine sources.
 
 **460 knobs, 625 call sites.**
 

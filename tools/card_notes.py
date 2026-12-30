@@ -555,7 +555,8 @@ SCRIPTED_AZUSA = {
     # (§0z101's table: nothing unmodelled); committed 2026-10-03
     "Mole Man, Moloid Master",
     "Rampaging Baloths", "Scute Swarm", "Tireless Provisioner",
-    "Tireless Tracker", "Titania, Protector of Argoth", "Seer's Sundial",
+    "Tireless Tracker", "Titania, Protector of Argoth",
+    "Nissa, Who Shakes the World",
     "Horn of Greed",
     # play lands from an extra zone
     "Augur of Autumn", "Ramunap Excavator", "Crucible of Worlds",

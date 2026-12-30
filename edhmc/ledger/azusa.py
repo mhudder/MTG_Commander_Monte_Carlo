@@ -441,6 +441,15 @@ COMMITTED: list[Change] = [
               ", on the engine before the scan (§0z389).",
         cut_unmeasured="PARTLY modelled (the pod's half is not)"
                        '. The owner chose the cut.'),
+    Change(
+        deck='azusa', remove="Seer's Sundial", add='Nissa, Who Shakes the World',
+        staged="2026-12-30",
+        rationale='Twice the mana from every Forest from the turn she lands, and a 3/3 land a turn that stays one.',
+        evidence="IN CONTEXT, paired, python 3.13.18, her animated land lasting (§0z399): N=5,000, seeds 8000000.., +0.0248 +-0.0060 (significant) at T10 and +0.0180 +-0.0059 (significant) at T20; and N=3,000, seeds 7000000.., the run that picked this cut of three, +0.0197 +-0.0071 and +0.0273 +-0.0082. results/deck_changes_20261229.txt.",
+        notes="COMMITTED 2026-12-30 BY THE OWNER (\"yes, swap nissa\"), in the "
+              "cut card's own slot. Azusa has no .xlsx: two legs. Over a blank she "
+              "was +0.0215 +-0.0036 at T20 on 2026-09-10 (§0z4), 'needed a "
+              "change to the SHARED engine.spend'; her land then wore off."),
 ]
 
 
@@ -648,37 +657,6 @@ MEASURED: list[Candidate] = [
             "+0.0027, Life from the Loam +0.0045) comfortably. It is INSIDE "
             "the bars of Nissa, Wildspeaker and Sapling Nursery, so it is a "
             "member of a set of four and not the best of them."
-        ),
-    ),
-    Candidate(
-        deck="azusa",
-        card="Nissa, Who Shakes the World",
-        measured="2026-09-10",
-        win_rate="+0.0215 +-0.0036 at T20 (damage +2.40 +-0.25, highest of the seven)",
-        signal="both",
-        rationale=(
-            "A MANA CARD THAT PASSES, and the exception that proves the "
-            "batch's rule. The static doubler is worth +19.95 mana spent per "
-            "resolution across 21 Forests, and what the deck converts that "
-            "into is LANDFALL: +3.59 triggers a resolution, plus an ultimate "
-            "that fires in 41% of the games she resolves in and puts every "
-            "Forest left in the library onto the battlefield at once."
-        ),
-        evidence=(
-            "N=15,000 paired, T20, same run as above. §0z4."
-        ),
-        limits=(
-            "Needed a change to the SHARED engine.spend -- one Forest covers "
-            "two units, the Crypt Ghast branch already there -- because a "
-            "doubler implemented only in the mana pool taps two Forests to "
-            "make the two mana one of them made. check_unchanged_decks.py "
-            "reports all six decks bit-identical. Her emblem cannot matter "
-            "(nothing in this pod kills lands) and the +1's vigilance is "
-            "inert in an engine that never blocks; both are floors, both tiny."
-        ),
-        verdict=(
-            "Same set as The Great Henge. Note she is NOT a land-drop card: "
-            "lands_played goes DOWN 0.16. She is mana and landfall."
         ),
     ),
     Candidate(

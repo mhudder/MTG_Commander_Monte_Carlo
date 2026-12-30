@@ -1285,6 +1285,12 @@
         "evidence": "\u00a70z399: every output key of 2,000 whole games (seeds 9000000.., build_pending) identical to a worktree at 52b587b, which \u00a70z398 verified against the build",
         "fingerprint": "174fcf7a33816c8d",
         "utc": "2026-12-29T19:56:47Z"
+      },
+      {
+        "commit": "b0c7bba9",
+        "evidence": "\u00a70z399: every output key of 2,000 whole games (seeds 9000000.., build_pending) identical to a worktree at 52b587b, which \u00a70z398 verified against the build; the same again after azusa's Nissa swap moved names in the shared generated tables",
+        "fingerprint": "21c539038aab5e42",
+        "utc": "2026-12-30T01:06:57Z"
       }
     ]
   },
@@ -1393,6 +1399,12 @@
         "evidence": "\u00a70z399: every output key of 2,000 whole games (seeds 9000000.., build_pending) identical to a worktree at 52b587b, which \u00a70z398 verified against the build",
         "fingerprint": "293a9e800a17ff68",
         "utc": "2026-12-29T19:56:47Z"
+      },
+      {
+        "commit": "b0c7bba9",
+        "evidence": "\u00a70z399: every output key of 2,000 whole games (seeds 9000000.., build_pending) identical to a worktree at 52b587b, which \u00a70z398 verified against the build; the same again after azusa's Nissa swap moved names in the shared generated tables",
+        "fingerprint": "1f4fbfaf8291dfef",
+        "utc": "2026-12-30T01:06:58Z"
       }
     ]
   },
