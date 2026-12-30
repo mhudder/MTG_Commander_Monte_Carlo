@@ -43,6 +43,8 @@ from dataclasses import dataclass, field, replace as _replace
 from typing import Optional
 
 from edhmc import opponents as OPP
+from edhmc import keywords as KW
+from edhmc import attach as AT                    # §0z400
 from edhmc.decks._evasion import FOREST as _FOREST
 from edhmc.decks._evasion import LAND_RULES, LAND_TYPES, MODAL_LANDS
 from edhmc.decks._evasion import DEFENDER, INSECT_SPIDER, CREATURE_SUBTYPES
@@ -75,7 +77,7 @@ def begin_game() -> list:
     return _HELD
 
 
-@dataclass
+@dataclass(eq=False)          # two Forests are two cards (§0z389)
 class Card:
     name: str
     types: frozenset          # {"Artifact","Creature"} etc. — drives Rendmaw
@@ -112,6 +114,9 @@ class Card:
     priority: float = 0.0     # higher = cast sooner when both are affordable
     threat: float = 0.0       # how badly opponents want it gone (0 = derive it)
     tags: frozenset = frozenset()
+    # The card this one is another side of (`turned`): what it is again in
+    # every zone but the battlefield.
+    front: object = field(default=None, repr=False)
 
     def __post_init__(self):
         _HELD.append(self)                 # §0z100: an id key stays unique
@@ -158,7 +163,57 @@ class Card:
                                   "Planeswalker", "Land", "Battle"})
 
 
-@dataclass
+def turned(side: Card, card: Card) -> Card:
+    """`side`, what `card` is on the battlefield while it shows another face
+    or has become something else: a card of its own, so two of them are two,
+    that goes to any other zone as `card` (712.8a, 400.7; §0z389)."""
+    return _replace(side, front=card.front or card)
+
+
+def token_of(card: Card) -> Card:
+    """The card of a token that is a copy of `card`: equal, and its own
+    object (§0z175), with no other side to go back to."""
+    return _replace(card, front=None)
+
+
+class Zone(list):
+    """A hand, a library or a graveyard. A double-faced card has only its
+    front face there (712.8a): Nissa, Sage Animist dies into the graveyard as
+    Nissa, Vastwood Seer, the creature card a reanimation can find."""
+    __slots__ = ()
+
+    def append(self, card):
+        list.append(self, getattr(card, "front", None) or card)
+
+    def insert(self, at, card):
+        list.insert(self, at, getattr(card, "front", None) or card)
+
+    def extend(self, cards):
+        list.extend(self, [getattr(c, "front", None) or c for c in cards])
+
+    def __iadd__(self, cards):
+        self.extend(cards)
+        return self
+
+
+def _zone(name):
+    """The property that keeps a game's `name` a `Zone`, however an engine
+    assigns it."""
+    slot = "_" + name
+
+    def get(self):
+        return self.__dict__[slot]
+
+    def put(self, cards):
+        if type(cards) is not Zone:
+            new = Zone()
+            new.extend(cards)
+            cards = new
+        self.__dict__[slot] = cards
+    return property(get, put)
+
+
+@dataclass(eq=False)
 class Permanent:
     card: Card
     tapped: bool = False
@@ -166,8 +221,8 @@ class Permanent:
     counters: int = 0
     is_token: bool = False
     impending: int = 0        # turn on which it becomes a creature
-    base_p: int = 0
-    base_t: int = 1
+    base_p: int | None = None         # None: the card's own (§0z389: 0/1,
+    base_t: int | None = None         # so a stolen 6/5 came to you a 0/1)
     # A Class's level (CR 716.2a). "If a rule or effect refers to a
     # permanent's level and that permanent doesn't have a level, it is treated
     # as though its level is 1" (716.2d), so 1 is the default for everything.
@@ -180,6 +235,10 @@ class Permanent:
 
     def __post_init__(self):
         _HELD.append(self)                 # §0z100: an id key stays unique
+        if self.base_p is None:
+            self.base_p = self.card.power
+        if self.base_t is None:
+            self.base_t = self.card.toughness
 
 
 def biotransference_on(g) -> bool:
@@ -221,22 +280,18 @@ class Board(list):
     field. The other list mutators are overridden anyway so that a future
     caller cannot silently desynchronise the index.
 
-    `remove` keeps list semantics exactly: it removes the FIRST permanent equal
-    to the argument, which for Permanent (an unhashable-but-eq dataclass) is
-    identity-like in practice but not guaranteed, so the index is updated from
-    the entry actually removed rather than from the argument.
-
     `names` is the index: {card name: how many are on the battlefield}. It is
     READ-ONLY to everyone but this class, and the four `Game.has` methods read
     it directly rather than through an accessor — `has` is called often enough
     that a second Python-level call is a measurable share of the saving.
     """
 
-    __slots__ = ("names",)
+    __slots__ = ("names", "watch")
 
     def __init__(self, iterable=()):
         super().__init__(iterable)
         self.names: dict[str, int] = {}
+        self.watch = None      # who hears what enters and leaves (§0z393)
         for p in self:
             self._add(p)
 
@@ -257,47 +312,23 @@ class Board(list):
     def append(self, perm):
         super().append(perm)
         self._add(perm)
+        if perm.card.haste:
+            perm.sick = False                    # 702.10b, however it came
+        if self.watch is not None:
+            self.watch.entered(perm)
 
     def remove(self, perm):
-        i = self._find(perm)
-        if i < 0:
-            raise ValueError("Board.remove(x): x not in board")
-        self._drop(super().__getitem__(i))
-        super().__delitem__(i)
+        super().remove(perm)
+        self._drop(perm)
+        if self.watch is not None:
+            self.watch.left(perm)
 
-    def __contains__(self, perm):
-        """IDENTITY FIRST (queue item 55, §0z285): an entry that IS `perm`
-        answers at once; only when none is does `_find`'s equality scan
-        run. The same answer by construction -- `_find` also accepts an
-        entry that is `perm` -- so no game can move; it skips comparing
-        every same-named entry field by field (an azusa board of Scute
-        Swarm tokens), which was most of azusa's time (§0z279).
-        `remove` keeps `_find` alone: WHICH equal entry it removes is
-        `list.remove`'s rule, and changing it could move a game."""
-        for q in list.__iter__(self):
-            if q is perm:
-                return True
-        return self._find(perm) >= 0
-
-    def _find(self, perm) -> int:
-        """`list.index`'s answer (-1 for absent), reading less (§0z149). It
-        takes the first entry that IS `perm` or EQUALS it, and a Permanent's
-        dataclass `==` compares every field, its Card's included, of every
-        entry ahead of the one found -- on an azusa board of Scute Swarm
-        tokens, most of `crack_fetch`'s time. Equal permanents hold equal
-        cards, and equal cards have equal names, so a different name rules an
-        entry out before `==` is asked; the entry found is the one `index`
-        found. Anything that is not a Permanent gets the list's own scan."""
-        if not isinstance(perm, Permanent):
-            try:
-                return super().index(perm)
-            except ValueError:
-                return -1
-        name = perm.card.name
-        for i, q in enumerate(list.__iter__(self)):
-            if q is perm or (q.card.name == name and q == perm):
-                return i
-        return -1
+    def recard(self, perm, card):
+        """`perm`, still here, is `card` now (a crewed Vehicle, a creature
+        turned face up): the one way to change it and keep the index."""
+        self._drop(perm)
+        perm.card = card
+        self._add(perm)
 
     def extend(self, it):
         for p in it:
@@ -306,10 +337,14 @@ class Board(list):
     def insert(self, i, perm):
         super().insert(i, perm)
         self._add(perm)
+        if self.watch is not None:
+            self.watch.entered(perm)
 
     def pop(self, i=-1):
         p = super().pop(i)
         self._drop(p)
+        if self.watch is not None:
+            self.watch.left(p)
         return p
 
     def clear(self):
@@ -625,15 +660,17 @@ def london_mulligan(g) -> None:
     A FREE SEVEN IS JUDGED HARDER (§0z372, the owner's yes 2026-12-23): with
     two lands it is kept only if they do something (`two_lander_works`). A
     pilot's choice, so a knob: `free_mulligan_two_lands=True` keeps any.
+    So is how many lands a hand is kept on: `mulligan_lands` (2, 5).
 
     `g.rng` is the ONLY randomness here and this is the last place it is
     allowed: `seal_rng` follows this call in every `simulate`. §0z17.
     """
     mulls = 0
+    least, most = g.cfg.get("mulligan_lands", (2, 5))
     for mulls in range(4):
         g.hand = [g.library.pop() for _ in range(7)]
         lands = sum(1 for c in g.hand if counts_as_land_in_hand(c))
-        keep = 2 <= lands <= 5
+        keep = least <= lands <= most
         if (lands == 2 and mulls < OPP.FREE_MULLIGANS
                 and not g.cfg.get("free_mulligan_two_lands", False)):
             keep = two_lander_works(g.hand)
@@ -719,6 +756,9 @@ def convoke_pool(g, units, precombat):
                      surplus=units.surplus)
 
 
+X_SEARCH = {"Chord of Calling": "chord", "Green Sun's Zenith": "zenith"}
+
+
 def x_plan(g, card, units):
     """Chord of Calling and Green Sun's Zenith: the best creature whose
     mana value X this pool affords. Returns (target, cost, pay) or None.
@@ -738,6 +778,10 @@ def x_plan(g, card, units):
                    and c.priority >= floor
                    and (any_colour or "G" in colours_of(c))),
                   key=lambda c: (c.priority, c.mv), reverse=True)
+    names = fetch_order(g, X_SEARCH[card.name])
+    if names:                                                   # §0z391
+        pool.sort(key=lambda c: names.index(c.name) if c.name in names
+                  else len(names))
     for c in pool:
         cost = dict(base)
         x = int(c.free_mv)
@@ -1210,15 +1254,29 @@ def castable_modes(card: Card, base_cost: dict):
     mode declares a positive one. The policy takes the best AFFORDABLE mode
     rather than the first one that fits.
 
+    A keyword's ways (kicker, evoke, convoke, §0z393) are added by `_ways`,
+    when `choose_mode` is handed the game; their tag is a tuple.
+
     Ties break toward the CHEAPEST, which is what makes a hybrid pip work
     without any preference at all: {B} and {G} are both preference 0 and both
     cost one, so whichever the pool can actually pay wins.
     """
     modes = [(base_cost, None, 0.0)]
+    off = card.cost.get("gen", 0) - base_cost.get("gen", 0)
     for entry in card.alt_costs:
         cost, tag = entry[0], entry[1]
+        if off:      # a reduction or a tax is on the spell, 601.2f (§0z400)
+            cost = {**cost, "gen": max(0, cost.get("gen", 0) - off)}
         pref = entry[2] if len(entry) > 2 else -1.0
         modes.append((cost, tag, pref))
+    return modes
+
+
+def _ways(card, base_cost, units, g):
+    """`castable_modes`, and the ways its keywords add (§0z393)."""
+    modes = castable_modes(card, base_cost)
+    if g is not None and g.kw is not None:
+        return KW.modes(g, card, base_cost, modes, units)
     return modes
 
 
@@ -1241,7 +1299,7 @@ def hybrid_pips(card: Card, colour: str) -> int:
     return n
 
 
-def choose_mode(card: Card, base_cost: dict, units):
+def choose_mode(card: Card, base_cost: dict, units, g=None):
     """The best affordable mode. Returns (cost, tag, pay_idx) or None.
 
     THE ONE PLACE THIS DECISION IS MADE, for all six engines. Before §0z20 it
@@ -1251,14 +1309,18 @@ def choose_mode(card: Card, base_cost: dict, units):
     error and no way to notice. `check_alt_cost_coverage` now raises on that.
     """
     best = None
-    for cost, tag, pref in castable_modes(card, base_cost):
+    for cost, tag, pref in _ways(card, base_cost, units, g):
         pay = can_pay(cost, units)
         if pay is None:
             continue
         key = mode_key(cost, pref)
         if best is None or key > best[0]:
             best = (key, cost, tag, pay)
-    return None if best is None else (best[1], best[2], best[3])
+    if best is None:
+        return None
+    if g is not None and g.kw is not None:
+        KW.chose(g, card, best[2])
+    return best[1], best[2], best[3]
 
 
 def mode_key(cost: dict, pref: float) -> tuple:
@@ -1267,19 +1329,23 @@ def mode_key(cost: dict, pref: float) -> tuple:
     return (pref, -sum(cost.values()))
 
 
-def choose_mode_cost(card: Card, base_cost: dict, units):
+def choose_mode_cost(card: Card, base_cost: dict, units, g=None):
     """`choose_mode` without the payment: (cost, tag) of the mode it would
     choose, or None (§0z147). For a caller that prices only the card it
     casts; `choose_mode` keeps pricing every mode in one pass, which is the
     cheaper shape when the payment is wanted."""
     best = None
-    for cost, tag, pref in castable_modes(card, base_cost):
+    for cost, tag, pref in _ways(card, base_cost, units, g):
         if not can_afford(cost, units):
             continue
         key = mode_key(cost, pref)
         if best is None or key > best[0]:
             best = (key, cost, tag)
-    return None if best is None else (best[1], best[2])
+    if best is None:
+        return None
+    if g is not None and g.kw is not None:
+        KW.chose(g, card, best[2])
+    return best[1], best[2]
 
 
 def lazy_pay_of(mode_cost: dict, pool, pools: Optional[dict] = None,
@@ -1346,6 +1412,10 @@ PAIN_ON_COLOURED_TAP = {
         "to you."),
     # trostani, 2026-10-01 (Scryfall). Charged where trostani pays
     # (`TrostaniGame.pay_from`), the karlov pattern.
+    "Talisman of Hierarchy": (                          # shilgengar, §0z400
+        1.0, frozenset({"W", "B"}),
+        "{T}: Add {C}.  {T}: Add {W} or {B}. This artifact deals 1 damage "
+        "to you."),
     "Talisman of Unity": (
         1.0, frozenset({"G", "W"}),
         "{T}: Add {C}.  {T}: Add {G} or {W}. This artifact deals 1 damage "
@@ -1565,6 +1635,10 @@ class BaseGame:
     # built and pinned FIRST and the cards come to a tested mechanism.
     monarch = False
 
+    kw = None       # the state of `edhmc.keywords`, which plays the keywords your cards print; None in a game with none (§0z393)
+
+    hand, library, graveyard = map(_zone, ("hand", "library", "graveyard"))
+
     # YOUR LIFE, and the state-based action that reads it (704.5a, §0z340).
     # Every engine writes `your_life` from dozens of places -- a painland, a
     # Necropotence, a drain -- so the rule lives in the write: on your turn a
@@ -1601,6 +1675,11 @@ class BaseGame:
         """Which land, among lands: larger is wanted more. 0 everywhere a
         deck has not said -- the first land found then wins."""
         return 0.0
+
+    # WHAT EACH SEARCH LOOKS FOR FIRST (§0z391), read by `engine.fetch_order`:
+    # {search: ((last turn, (names, best first)), ...)}. A deck's measured
+    # list; what it does not name is the search's own rule.
+    FETCH: dict = {}
 
     # THE METHODS SHARED CODE CALLS DIRECTLY (the engine refactor's Stage
     # 3.3). Not optional hooks: shared functions call these as `g.name(...)`
@@ -1668,10 +1747,13 @@ class BaseGame:
     pod_pieces_window = None          # (): a combo is going off, and your answer is not in hand (§0z160)
     pod_static_pt = None              # (): a static P/T shift on the pod's bodies
     pod_event_depth = 0               # nested triggers of the pod's (`pod_events`)
+    pod_worth_hit = 0                 # mana value of what a pod card last hit
+    attacks_turned_away = False       # "each creature attacks each combat if able and attacks a player other than you if able" (Maximum Carnage I, §0z389)
     pod_draws_told = 0                # your draws its cards have heard of
-    pod_tokens_enter = None           # (kind, n[, p, t]): tokens entered under an opponent (pod_gift's Treasures)
+    pod_tokens_enter = None           # (kind, n[, p, t, fly]): tokens entered under an opponent (pod_gift's Treasures)
     #   the pod's events reported to you
     on_pod_cast = None                # (o, what, piece): each pod spell (pod_cast, §0z281)
+    on_pod_draw = None                # (o): opponent o drew a card, each one, whoever's turn it is (pod_decks.draw, §0z381)
     on_pod_bodies_entered = None      # (o, n): bodies entered (bodies_entered, §0z281)
     on_pod_lands_entered = None       # (o, n): a land your removal gave o (pod_gift)
     on_pod_creature_deaths = None     # (o, n): o's creatures died -- bodies killed, or goaded chump-blockers (§0z132)
@@ -1682,31 +1764,38 @@ class BaseGame:
     #   your permanents, as the pod's removal and combat touch them
     on_creature_death = None          # (n, perm): n creatures of yours died -- the pod's removal calls it, as an engine's own sacrifice may; BEFORE the card reaches the graveyard
     after_died = None                 # (perm): once the dead creature's card IS in the graveyard -- what moves it back out (persist, §0z84)
-    on_creature_exiled = None         # (perm): exiled, not died
+    on_creature_exiled = None         # (n): creatures exiled from the battlefield, theirs or yours
+    leng_takes = None                 # (card) -> bool: an effect's discard goes on top of your library instead (put_discarded, §0z400)
+    pod_turn_over = False             # a card of yours ended this turn of theirs (Ultima, §0z400)
+    you_sacrificed = None             # (perm): to a card of theirs that said so (sacrifice_yours, §0z400)
     on_token_left = None              # (perm): a token of yours left without dying (leave_undying, §0z340)
+    on_token_died = None              # (perm): a NONCREATURE token of yours was destroyed (destroy, §0z386); a creature token is on_creature_death's
     exiled_if_it_leaves = None        # (perm): a bounce or a tuck exiles it instead (Whip of Erebos; leave_undying, §0z340)
+    enters_with = None                # (card): the +1/+1 counters a creature card enters with when shared code returns it (`pod_copies.returned_to_you`, §0z389)
     exiled_instead_of_dying = None    # (perm): destroy asks after removing it; True = exiled, no graveyard, NO death trigger (finality, §0z75)
     artifact_died = None              # (card): an artifact of yours went to the graveyard (recursion)
     on_targeted = None                # (perm): picked as the pod's spot removal's target, before destroy; not when try_protect blanked the event (§0z77)
     before_wipe = None                # (): the pod's wrath is about to resolve and no card from hand answered it -- a response from the battlefield
     on_your_creature_damaged = None   # (perm, n): damage that did not kill
     self_protects = None              # (perm): True = it protects ITSELF from the pod's spot removal, at a cost the engine pays (§0z261)
-    shroud_attached = None            # (perm): shroud from an attachment
     #   what your permanents are and can do, read by the pod
     counts_as_creature = None         # (perm): a land that is a creature right now
     is_land_creature_now = None       # (perm): Autumn Willow's question, asked by on_mana_tap and spend (§0z74)
     animation_of = None               # (perm): an animated land's P/T
     animated_lands = None             # (): the lands animated now
+    hexproof_granted = None           # (perm): a GRANT, read only by opponents.untargetable (Avatar Kyoshi's lands, §0z400)
     indestructible_granted = None     # (perm): a GRANT, read only by opponents.indestructible_of beside the generated set
     flying_granted = None             # (perm): a grant, read only by opponents.flying_of
     reach_granted = None              # (perm): a grant of reach, so it blocks the pod's fliers (opponents.reach_of)
     keyword_granted = None            # (perm, kw): trample, first strike (§0z321)
     grants_vigilance = None           # (perm): vigilance a name cannot carry, read by opponents.vigilant
     lifelink_of = None                # (perm): the pilot's lifelink read (§0z201)
+    cant_be_blocked = None            # (): your permanents no creature of the pod's can block (opponents.unblockable_ids, §0z389)
     cant_block = None                 # (perm): a "can't block" a name cannot carry, read by opponents.your_blockers (§0z322)
     craterhoof_reaches = None         # (perm): Craterhoof's pump reaches it
     planned_attackers = None          # (): your attack, before the hold-back
     known_win = None                  # a card whose next resolution wins, which the pod has seen: known_win_share and countered read it (§0z62)
+    aim_attackers = None              # (groups, defenders): move an attacker between the planned [[defender, attackers], ...]; returns the groups and writes nothing, for the pilot's preview reads it too (_attack_groups, §0z388)
     combat_hits = None                # set to [] before combat_damage: it fills with the attackers that CONNECTED (§0z74); combat_damage_step does
     #   paying, responding, gaining
     response_pay = None               # (cost, dry, now): pay from mana held up through the pod's turn; dry asks only, now asks about your main phase (§0z134). Without it, no responses, silently
@@ -1715,21 +1804,46 @@ class BaseGame:
     extra_mana = None                 # (perm): [(colours, n)] an engine's doublers add (§0z332)
     sacrifice_response = None         # (perm, fate) -> bool: sacrifice perm to the pod's removal on the stack (stack.sacrifice_in_response, §0z345)
     response_cast = None              # (card): an instant cast in response (§0z323)
+    combat_mana = None                # (n): firebending's n {R}, gone at end of combat (keywords.attacked, §0z393)
     add_ritual_mana = None            # (n, colours): a ritual's floating mana
     land_tapped_for_mana = None       # (perm): on_mana_tap's report; queue anything it triggers, never act mid-payment (§0z135)
     gain_life = None                  # (n): this engine's lifegain event
     #   the shared rules modules: sagas.py (CR 714), dice.py (CR 706)
     on_land_given = None              # (perm): a land an opponent's card gave you, on the battlefield (pod_gifts, §0z368)
     on_lore_put = None                # (perm, n): lore counters added
+    effect_counters = None            # (n) -> n: what an EFFECT's n become
     on_final_chapter = None           # (perm): the last chapter resolved
     on_dice_rolled = None             # (results): every roll's triggers
     die_gates = None                  # (): the results this engine nudges toward
 
+    land_put_in_yard = None           # (perm): a land of yours went to the graveyard from play, destroyed (§0z400)
+    collect_tax = None                # (kind): Rhystic Study, Smothering Tithe or Monologue Tax owes you now: `opponents.take_owed` (§0z400)
+    on_pod_land_played = None         # (o): an opponent played a land (Horn of Greed, §0z400)
+    blockers_dealt = None             # (perms): your blockers that dealt combat damage (Umezawa's Jitte, §0z400)
+    card_binned = None                # (card): the pod put a creature card into a graveyard, not from play (Syr Konrad, §0z400)
+    card_left_yard = None             # (card): the pod took a creature card out of your graveyard (Syr Konrad, §0z400)
+    exile_instead = None              # (o, gone) -> bodies: those exiled instead of dying (Kalitas, §0z400)
+    attached = None                   # {id: (it, host)}, `attach`'s, once anything is
+
+    def wear_step(self, before_combat=False) -> None:
+        """Who wears your Equipment, asked before combat and as main phase 2
+        ends. The default is `attach.wear_step`: the commander."""
+        AT.wear_step(self, before_combat)
+        AT.clamp_step(self)
+
+    pod_seat = None                   # whose turn of theirs it is
+    shrunk_on = 0                     # a turn a spell of yours shrank your board
+    pod_fate = ""                     # what their removal, now aimed, does (§0z400)
+    teferi_turn = None                # the turn whose round you are phased out
+
     def has(self, name: str) -> bool:
-        return name in self.board.names
+        """Phased out (Teferi's Protection, Perch Protection's gift), nothing
+        you control is there to be asked (702.26b, §0z400)."""
+        return name in self.board.names and self.teferi_turn != self.turn
 
     def count(self, name: str) -> int:
-        return self.board.names.get(name, 0)
+        return (0 if self.teferi_turn == self.turn
+                else self.board.names.get(name, 0))
 
     def draw(self, n=1):
         for _ in range(int(n)):
@@ -1833,13 +1947,25 @@ class BaseGame:
         game is decided, and the pod's round does not follow)."""
         gates = self.TURN_GATES
         self.turn_begin(extra)
+        kw = self.kw is not None                 # §0z393
+        if kw:
+            KW.begin(self)
         if "begin" in gates and self.result is not None:
             return True
         for phase in self.TURN_PHASES:
             if phase == "end":
                 OPP.monarch_end_step(self)  # 725.2, before the cleanup, §0z340
+            if kw:
+                KW.phase_begins(self, phase)
+            if phase == "combat" and self.result is None:
+                self.wear_step(True)             # equip is sorcery speed, §0z400
             if getattr(self, "turn_" + phase)() is True:
                 return True                # the hook stopped the turn
+            if phase == "main2" and self.result is None:
+                self.wear_step()
+            if kw and self.result is None:
+                KW.phase_ends(self, phase)
+            OPP.state_based(self)
             if phase == "end" and self.cfg.get("opponents", True):
                 # A6's last window: what an opponent still holds is cast in
                 # YOUR END STEP (513), after its triggers and your own sinks
@@ -1857,6 +1983,8 @@ class BaseGame:
         if "float" in gates and self.result is not None:
             return True
         self.turn_cleanup()
+        if kw:
+            KW.cleanup(self)
         self.after_cleanup()
         return "cleanup" in gates and self.result is not None
 
@@ -2011,10 +2139,16 @@ class BaseGame:
         if not attackers:
             self.damage_by_turn.append(0.0)
             return
+        if self.kw is not None:
+            attackers = KW.choose(self, attackers)
         attackers = self.declare_attackers(attackers)
         if attackers is None:
             return
+        if self.kw is not None:                  # 508.3, then 702.49
+            attackers = KW.swap(self, KW.attacked(self, attackers))
         dmg = self.combat_damage_step(attackers)
+        if self.kw is not None:
+            KW.hits(self, attackers)
         self.end_of_combat(attackers, dmg)
 
     def held_window_on(self) -> bool:
@@ -2118,6 +2252,26 @@ def scry(g, n) -> int:
     g.library[:0] = gone
     g.m["scry_bottomed"] += len(gone)
     return len(gone)
+
+
+def surveil(g, n) -> int:
+    """Surveil n: what `scry` would put on the bottom goes to the graveyard."""
+    gone = scry(g, n)
+    cards, g.library[:gone] = g.library[:gone], []
+    g.graveyard.extend(cards)
+    g.m["surveil_binned"] = g.m.get("surveil_binned", 0) + gone
+    return gone
+
+
+def emeria_shield(g) -> None:
+    """EMERIA'S CALL (§0z389): "Non-Angel creatures you control gain
+    indestructible until your next turn." The creatures there as it resolves;
+    `g.shielded` empties at your next untap step, and the engine's
+    `indestructible_granted` reads it."""
+    g.shielded = {id(p): p for p in g.board
+                  if is_battlefield_creature(g, p)
+                  and not {"Angel", "Shapeshifter"} & creature_types(g, p)}
+    g.m["emeria_shielded"] += len(g.shielded)
 
 
 def draw_is_safe(g, n) -> bool:
@@ -2312,6 +2466,7 @@ REMOVED_SWITCHES = {
     "eot_at_cleanup": "§0z187 (514.2: until-end-of-turn effects end in your cleanup)",
     "hand_size_rule": "§0z171 (514.1: discard to the maximum hand size)",
     "decking_loss": "§0z42 (704.5b: a draw from an empty library loses)",
+    "combat_targeting": "§0z383 (`attack_threat_weight` 0 is \"open\", 1 is \"threat\")",
     "untapped_blockers": "§0z186 (509.1a: a tapped creature does not block)",
     "commander_damage": "§0z65 (704.6c: 21 combat damage from one commander)",
     "trample": "§0z92 (702.19: trample assigns past a blocker)",
@@ -2508,6 +2663,7 @@ def run_game(make_game, take_turn, cfg, outputs=None, *, play_round=None,
     g.opening_hand()
     # From here the game RNG must never be touched again. §0z17.
     seal_rng(g)
+    KW.start(g)                            # §0z393
     OPP.before_your_first_turn(g)          # 103.1: who goes first, §0z362
     out_fn = outputs or finish
     snaps = Snapshots(cfg)                 # §0z93
@@ -2668,6 +2824,8 @@ def land_types(card) -> tuple:
     """A land's basic land types -- Plains, Island, Swamp, Mountain, Forest
     -- from its type line. A basic is its own; a shock or a battle land has
     two; a Command Tower has none."""
+    if card.name == "Everywhere token":        # "that is every basic land type"
+        return BASIC_TYPES
     return LAND_TYPES.get(card.name, ())
 
 
@@ -2809,7 +2967,7 @@ def modal_land_face(g, card) -> Card:
     yet, then the one the nonland cards in hand ask for more, then the one
     with fewer sources. The chosen face is a new `Card` with one colour and
     the same name, as `play_land`'s MDFC land face is; bounced to hand, it
-    comes back as that face.
+    is the whole card again (`turned`, §0z389).
     """
     if (card.name not in MODAL_LANDS or len(card.produces) < 2
             or not g.cfg.get("modal_land_face", True)):
@@ -2822,7 +2980,7 @@ def modal_land_face(g, card) -> Card:
     col = min(sorted(card.produces),
               key=lambda c: (sources[c] > 0, -demand[c], sources[c]))
     g.m["modal_land_faces"] += 1
-    return _replace(card, produces=frozenset({col}))
+    return turned(_replace(card, produces=frozenset({col})), card)
 
 
 def enter_land(g, card, tapped=None) -> "Permanent":
@@ -2845,6 +3003,16 @@ def enter_land(g, card, tapped=None) -> "Permanent":
     return perm
 
 
+# "When this land enters, ..." (Scryfall), of the lands the lists hold (§0z400:
+# four were tapped lands and nothing more).
+LAND_ENTERS = {
+    "Temple of Silence": lambda g: scry(g, 1),
+    "Temple of Triumph": lambda g: scry(g, 1),
+    "Elegant Parlor": lambda g: surveil(g, 1),
+    "Bojuka Bog": lambda g: OPP.exile_a_graveyard(g),
+}
+
+
 def after_land_enters(g, perm) -> None:
     """A land's own enter trigger and the pilot's immediate crack (§0z115):
     a karoo returns a land to hand; a fetchland searches."""
@@ -2853,6 +3021,9 @@ def after_land_enters(g, perm) -> None:
         karoo_bounce(g, perm)
     if "fetch" in rule and perm in g.board:
         crack_land_fetch(g, perm, rule["fetch"])
+    own = LAND_ENTERS.get(perm.card.name)
+    if own is not None:
+        own(g)
 
 
 def karoo_bounce(g, perm) -> None:
@@ -2945,7 +3116,8 @@ def vault_of_the_archangel(g, attackers, pay) -> bool:
 
 
 def vault_active(g) -> bool:
-    return getattr(g, "vault_turn", None) == g.turn
+    return getattr(g, "vault_turn", None) == g.turn \
+        and not getattr(g, "in_pod_phase", False)     # it ended, §0z400
 
 
 def castle_locthwain(g, pay) -> bool:
@@ -3159,9 +3331,14 @@ def available_mana(g: BaseGame) -> list[frozenset]:
                 if not src:
                     continue          # it would be the last life you have
             amt = named_land_mana(g, p)
-            if amt is None:
-                amt = 2 if "bounce" in c.tags else 1
-            add(src, amt, p)
+            if amt is None and "bounce" in c.tags:
+                # A KAROO makes "{B}{G}": one of each, never {B}{B} (§0z400)
+                each = sorted(c.produces) if not dryad_rule else ()
+                for col in (each if len(each) == 2 and src == c.produces
+                            else (src, src)):
+                    add(frozenset(col), 1, p)
+            else:
+                add(src, 1 if amt is None else amt, p)
             # Crypt Ghast: "Whenever you tap a SWAMP for mana, add an
             # additional {B}." Swamp is a land subtype the Card model does not
             # carry, so the lands that actually have it are tagged "swamp" in
@@ -3192,6 +3369,33 @@ def available_mana(g: BaseGame) -> list[frozenset]:
 
     return ManaUnits(units, owners, weights,
                      surplus=g.cfg.get("mana_surplus", True))
+
+
+# "As this land enters, you may pay 3 life. If you don't, it enters tapped"
+# (Scryfall): the land sides of the double-faced cards that say so.
+BOLT_LANDS = ("Agadeem's Awakening", "Emeria's Call", "Shatterskull Smashing",
+              "Sea Gate Restoration", "Turntimber Symbiosis",
+              "Pinnacle Monk")
+
+
+def bolt_land(g, card, preview=False) -> bool:
+    """Is 3 life paid for `card`'s land side to enter untapped (§0z400)? THE
+    POLICY is a shockland's: while it leaves `shock_life_floor`, and only
+    when the mana lets a card in hand be cast this turn."""
+    if not card.name.startswith(BOLT_LANDS) or not can_pay_life(g, 3) \
+            or g.your_life - 3 < g.cfg.get("shock_life_floor", 15):
+        return False
+    units = list(available_mana(g))
+    more = units + [frozenset(card.land_face[0])]
+    if not any(not c.is_land and c.cost and can_pay(c.cost, units) is None
+               and can_pay(c.cost, more) is not None
+               for c in g.hand if c is not card):
+        return False
+    if not preview:
+        pay_life(g, 3)
+        g.m["shock_life"] += 3
+        g.m["life_lost_to_own_cards"] += 3
+    return True
 
 
 def play_land(g: BaseGame):
@@ -3230,7 +3434,8 @@ def play_land(g: BaseGame):
     def face(c: Card):
         if c.is_land:
             return c.produces, land_enters_tapped(g, c, preview=True)
-        return frozenset(c.land_face[0]), c.land_face[1]
+        return frozenset(c.land_face[0]), c.land_face[1] \
+            and not bolt_land(g, c, preview=True)
 
     def score(c: Card):
         prod, tapped = face(c)
@@ -3240,11 +3445,11 @@ def play_land(g: BaseGame):
     remove_card(g.hand, best)
     prod, tapped = face(best)
     if not best.is_land:                      # played as its land face
-        best = Card(name=best.name + " (land)", types=frozenset({"Land"}),
-                    is_land=True, produces=prod, tapped=tapped)
-        perm = Permanent(card=best, tapped=tapped, sick=True,
-                         base_p=best.power, base_t=best.toughness)
-        g.board.append(perm)
+        tapped = best.land_face[1] and not bolt_land(g, best)
+        best = turned(Card(name=best.name + " (land)",
+                           types=frozenset({"Land"}), is_land=True,
+                           produces=prod, tapped=tapped), best)
+        perm = enter_land(g, best, tapped)    # a landfall like any (§0z400)
     else:
         perm = enter_land(g, best)            # its own rule (§0z115)
     g.land_drops_used += 1
@@ -3275,7 +3480,9 @@ def late_land_drop(g, step=None) -> bool:
         return False
     if g.result is not None or g.land_drops_used >= g.land_drops:
         return False
-    if not any(c.is_land or c.land_face for c in g.hand):
+    if not any(c.is_land or c.land_face for c in g.hand) and not (
+            getattr(g, "top_wants_land", lambda: False)()
+            and top_finds(g, "land", lambda c: c.is_land)):   # §0z382
         return False
     before = g.land_drops_used
     (step or play_land)(g)
@@ -4207,8 +4414,13 @@ def put_discarded(g, card) -> None:
     looks -- unless Necropotence is out: "Whenever you discard a card, exile
     that card from your graveyard." The trigger resolves before anything can
     use the card, so the card simply never stays."""
+    if g.kw is not None and KW.discarded(g, card):
+        return                                     # madness, §0z393
     if g.has("Necropotence"):
         g.m["necro_discard_exiled"] += 1
+        return
+    takes = getattr(g, "leng_takes", None)
+    if takes is not None and takes(card):
         return
     g.graveyard.append(card)
 
@@ -4290,7 +4502,7 @@ def _discard_to_hand_size(g, pick=None, after=None) -> int:
                 g.m["cleanup_aliased"] += 1
         for i in range(n):
             card = gone[i] if pick is None else pick(g)
-            remove_exact(g.hand, card)
+            remove_card(g.hand, card)
             put_discarded(g, card)
             if card.is_land:
                 g.m["cleanup_lands"] += 1
@@ -4319,39 +4531,128 @@ def stack_top(g, n: int) -> list:
     return order
 
 
+# --------------------------------------------------------------------------
+# SENSEI'S DIVINING TOP'S SECOND ABILITY (§0z382; Scryfall 2026-12-25): "{T}:
+# Draw a card, then put this artifact on top of its owner's library." A card
+# now, and Top itself is your NEXT draw, {1} to cast again: it is never a free
+# card but the last time. `top_tap` names the uses the pilot has for it:
+#   "save"     in response to what would remove it (the pod's removal or
+#              wrath, your own sweeper): the one use that costs nothing
+#   "land"     a land it knows is on top, with a land drop and no land in hand
+#   "cast"     karlov, main phase 2: a spell it knows is on top and can pay for
+#   "miracle"  lorehold, with no hand to rummage: the first draw of an
+#              opponent's turn, when the card on top is a miracle it can pay
+# Known means the last spin put it there (`g.top_known`, ids). The Citadel's
+# dig (`karlov.citadel_skip`) uses it on its own terms.
+# --------------------------------------------------------------------------
+TOP = "Sensei's Divining Top"
+TOP_USES = ("save", "land", "cast", "miracle")
+
+
+def top_for(g, use):
+    """An untapped Top the pilot would tap for `use`, or None."""
+    if use not in turn_knob(g, "top_tap", TOP_USES) or not draw_is_safe(g, 1):
+        return None
+    return next((p for p in g.board if p.card.name == TOP and not p.tapped
+                 and not p.is_token), None)
+
+
+def top_card_known(g):
+    """The card on top of the library, when a spin put it there."""
+    return (g.library[-1] if g.library
+            and id(g.library[-1]) in getattr(g, "top_known", ()) else None)
+
+
+def top_goes_up(g, top) -> None:
+    """"Then put this artifact on top of its owner's library": if it is still
+    on the battlefield."""
+    if any(p is top for p in g.board):
+        g.board.remove(top)
+        g.library.append(top.card)
+
+
+def tap_top(g, top, why) -> None:
+    """Tap it for a card; the card you draw next is Top."""
+    top.tapped = True
+    g.draw(1)
+    top_goes_up(g, top)
+    g.m["top_taps"] += 1
+    g.m[f"top_taps_{why}"] += 1
+
+
+def top_saved(g, doomed) -> bool:
+    """Something of `doomed` is a Top about to leave: respond."""
+    if not any(p.card.name == TOP for p in doomed):
+        return False
+    top = top_for(g, "save")
+    if top is None or not any(p is top for p in doomed):
+        return False
+    tap_top(g, top, "save")
+    return True
+
+
+def top_finds(g, use, ok) -> bool:
+    """Tap it for the card it knows is on top, if that is `ok`."""
+    card = top_card_known(g)
+    if card is None or not ok(card):
+        return False
+    top = top_for(g, use)
+    if top is None:
+        return False
+    tap_top(g, top, use)
+    return True
+
+
 def remove_card(cards: list, card) -> None:
-    """`cards.remove(card)`, EXACTLY, reading less of the cards it passes
-    (§0z146).
-
-    `list.remove` takes the first element that IS `card` or EQUALS it, and a
-    Card's dataclass `==` compares every field, `name` first, of every card
-    ahead of the one removed -- so removing a land from the library read the
-    name of every card above it, which is what makes an ablation unable to
-    skip the game (§0z145). Two equal cards have the same `is_land` and the
-    same `cost`, so testing those first rules out a card that is not equal
-    without reading any field a blank differs on, and the element removed is
-    the element `list.remove` removed: the first that is `card` or equals it.
-    """
-    land, cost = card.is_land, card.cost
-    for i, c in enumerate(cards):
-        if c is card or (c.is_land == land and c.cost == cost and c == card):
-            del cards[i]
-            return
-    raise ValueError("remove_card(cards, card): card not in cards")
-
-
-def remove_exact(cards: list, card) -> None:
-    """Remove THIS object from `cards`, by identity -- for code that moves a
-    card it CHOSE to another zone. `remove_card` is `list.remove`, which takes
-    the FIRST EQUAL card: with two Forests in hand it took the other one, and
-    the chosen Forest was then in the hand AND the graveyard (azusa, seed
-    6244, the cleanup step's first run, §0z171). `remove_card` keeps
-    `list.remove`'s choice because old games depend on it (§0z146)."""
+    """THIS card leaves `cards`. A card and a permanent are equal only to
+    themselves (`eq=False`, §0z389): `list.remove` took the first of two
+    equal Forests, and the one chosen was then in two zones (§0z171)."""
     for i, c in enumerate(cards):
         if c is card:
             del cards[i]
             return
-    raise ValueError("remove_exact(cards, card): card not in cards")
+    raise ValueError(f"remove_card(cards, card): {card.name} not in cards")
+
+
+def fetch_order(g, source) -> tuple:
+    """The names the search called `source` looks for first this turn (§0z391):
+    the deck's `FETCH`, or `fetch_lists` in its place. `fetch_force`
+    (source, name) is `diagnostics.run_fetch_fork`'s question: what if every
+    such search took this card?"""
+    force = g.cfg.get("fetch_force")
+    if force is not None and force[0] == source:
+        return (force[1],)
+    lists = g.cfg.get("fetch_lists")
+    for last, names in (g.FETCH if lists is None else lists).get(source, ()):
+        if g.turn <= last:
+            return names
+    return ()
+
+
+def fetch_note(g, source, pool) -> None:
+    """Tell `fetch_log`, a list `run_fetch_fork` hands in, of a search."""
+    log = g.cfg.get("fetch_log")
+    if log is not None:
+        log.append((g.turn, source, sorted({c.name for c in pool})))
+
+
+def fetch_pick(g, source, pool, default, ok=None):
+    """What the search called `source` takes from `pool`: the first of
+    `fetch_order` that is there, else `default(pool)`. A card that completes
+    the deck's engine (`want_tier`) is `default`'s and comes before the list.
+    `ok`, what the search may find, is asked as `best_where` asks it."""
+    if ok is not None:
+        if not fetch_order(g, source) and g.cfg.get("fetch_log") is None:
+            return best_where(pool, default, ok)
+        pool = [c for c in pool if ok(c)]
+    if not pool:
+        return None
+    fetch_note(g, source, pool)
+    names, pick = fetch_order(g, source), None
+    if names and (g.cfg.get("fetch_force") is not None
+                  or not any(g.want_tier(c) > 0 for c in pool)):
+        pick = next((c for n in names for c in pool if c.name == n), None)
+    return pick if pick is not None else default(pool)
 
 
 def tutor_take(g, pool, stream: str):
@@ -4360,7 +4661,7 @@ def tutor_take(g, pool, stream: str):
     put where its text says -- hand, top, or battlefield -- or None, in
     which case the library is still shuffled (701.19: a search shuffles
     whether or not it finds)."""
-    pick = want_best(g, pool)
+    pick = fetch_pick(g, stream, pool, lambda p: want_best(g, p))
     if pick is not None:
         at = next(i for i, c in enumerate(g.library) if c is pick)
         g.library.pop(at)

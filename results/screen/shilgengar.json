@@ -1,0 +1,4910 @@
+{
+ "first": {
+  "base": 0.556,
+  "broke": {
+   "Aclazotz, Deepest Betrayal // Temple of the Dead": "ValueError: remove_card(cards, card): Aclazotz, Deepest Betrayal // Temple of the Dead not in cards (seed 1200114)",
+   "Aerial Extortionist": "ValueError: list.remove(x): x not in list (seed 1200924)",
+   "Junji, the Midnight Sky": "ValueError: remove_card(cards, card): Bishop of Wings not in cards (seed 1200196)"
+  },
+  "date": "2026-12-27",
+  "rows": {
+   "Abstruse Appropriation": {
+    "bar": 0.0072,
+    "dbar": 0.468,
+    "dmg": -0.429,
+    "fires": 0.564,
+    "n": 500,
+    "win": -0.00282
+   },
+   "Abzan Falconer": {
+    "bar": 0.00693,
+    "dbar": 0.452,
+    "dmg": 0.123,
+    "fires": 0.504,
+    "n": 500,
+    "win": -0.00121
+   },
+   "Accursed Marauder": {
+    "bar": 0.0075,
+    "dbar": 0.485,
+    "dmg": 0.234,
+    "fires": 2.186,
+    "n": 500,
+    "win": 0.0
+   },
+   "Adaptive Automaton": {
+    "bar": 0.00756,
+    "dbar": 0.489,
+    "dmg": 0.4,
+    "fires": 0.004,
+    "n": 500,
+    "win": 0.00564
+   },
+   "Adaptive Omnitool": {
+    "bar": 0.00627,
+    "dbar": 0.414,
+    "dmg": -0.756,
+    "fires": 0.672,
+    "n": 500,
+    "win": -0.00967
+   },
+   "Aerith Gainsborough": {
+    "bar": 0.0073,
+    "dbar": 0.492,
+    "dmg": 0.865,
+    "fires": 5.866,
+    "n": 500,
+    "win": 0.01168
+   },
+   "Aetheric Amplifier": {
+    "bar": 0.00706,
+    "dbar": 0.512,
+    "dmg": -0.103,
+    "fires": 0.0,
+    "n": 500,
+    "win": 0.00322
+   },
+   "Aettir and Priwen": {
+    "bar": 0.00742,
+    "dbar": 0.491,
+    "dmg": -1.212,
+    "fires": 0.266,
+    "n": 500,
+    "win": -0.00846
+   },
+   "Airbender Ascension": {
+    "bar": 0.00642,
+    "dbar": 0.415,
+    "dmg": -0.404,
+    "fires": 8.888,
+    "n": 500,
+    "win": 0.0
+   },
+   "Ajani's Pridemate": {
+    "bar": 0.00707,
+    "dbar": 0.428,
+    "dmg": 0.291,
+    "fires": 3.826,
+    "n": 500,
+    "win": 0.00081
+   },
+   "Ajani's Welcome": {
+    "bar": 0.00641,
+    "dbar": 0.405,
+    "dmg": 0.131,
+    "fires": 6.14,
+    "n": 500,
+    "win": 0.00403
+   },
+   "All That Glitters": {
+    "bar": 0.00667,
+    "dbar": 0.422,
+    "dmg": -0.591,
+    "fires": 0.35,
+    "n": 500,
+    "win": -0.00806
+   },
+   "Ancient Stone Idol": {
+    "bar": 0.00651,
+    "dbar": 0.4,
+    "dmg": -0.017,
+    "fires": 0.08,
+    "n": 500,
+    "win": 0.00242
+   },
+   "And\u00faril, Narsil Reforged": {
+    "bar": 0.00694,
+    "dbar": 0.44,
+    "dmg": -0.012,
+    "fires": 2.394,
+    "n": 500,
+    "win": -0.0004
+   },
+   "Angel of Indemnity": {
+    "bar": 0.00695,
+    "dbar": 0.417,
+    "dmg": 0.459,
+    "fires": 0.486,
+    "n": 500,
+    "win": 0.01168
+   },
+   "Angel of Vitality": {
+    "bar": 0.00689,
+    "dbar": 0.445,
+    "dmg": 0.379,
+    "fires": 0.004,
+    "n": 500,
+    "win": 0.0
+   },
+   "Angelic Accord": {
+    "bar": 0.00673,
+    "dbar": 0.454,
+    "dmg": -0.547,
+    "fires": 0.796,
+    "n": 500,
+    "win": -0.00604
+   },
+   "Angelic Destiny": {
+    "bar": 0.00696,
+    "dbar": 0.452,
+    "dmg": -0.344,
+    "fires": 0.468,
+    "n": 500,
+    "win": -0.00564
+   },
+   "Angelic Field Marshal": {
+    "bar": 0.00661,
+    "dbar": 0.44,
+    "dmg": 0.908,
+    "fires": 0.0,
+    "n": 500,
+    "win": 0.00927
+   },
+   "Anticausal Vestige": {
+    "bar": 0.00687,
+    "dbar": 0.458,
+    "dmg": 0.362,
+    "fires": 2.582,
+    "n": 500,
+    "win": 0.00645
+   },
+   "Archaeomancer's Map": {
+    "bar": 0.00781,
+    "dbar": 0.526,
+    "dmg": 0.437,
+    "fires": 1.4,
+    "n": 500,
+    "win": 0.00483
+   },
+   "Archangel of Tithes": {
+    "bar": 0.00661,
+    "dbar": 0.434,
+    "dmg": 0.226,
+    "fires": 0.0,
+    "n": 500,
+    "win": 0.00242
+   },
+   "Archenemy's Charm": {
+    "bar": 0.00684,
+    "dbar": 0.465,
+    "dmg": -0.175,
+    "fires": 0.594,
+    "n": 500,
+    "win": -0.00282
+   },
+   "Archon of Cruelty": {
+    "bar": 0.00692,
+    "dbar": 0.436,
+    "dmg": 0.165,
+    "fires": 2.216,
+    "n": 500,
+    "win": 0.00524
+   },
+   "Archon of Sun's Grace": {
+    "bar": 0.00683,
+    "dbar": 0.438,
+    "dmg": 0.661,
+    "fires": 0.158,
+    "n": 500,
+    "win": 0.01047
+   },
+   "Archpriest of Shadows": {
+    "bar": 0.00679,
+    "dbar": 0.442,
+    "dmg": 0.316,
+    "fires": 1.12,
+    "n": 500,
+    "win": 0.00483
+   },
+   "Ardyn, the Usurper": {
+    "bar": 0.00679,
+    "dbar": 0.417,
+    "dmg": -0.001,
+    "fires": 0.09,
+    "n": 500,
+    "win": 0.00403
+   },
+   "Argentum Armor": {
+    "bar": 0.00734,
+    "dbar": 0.477,
+    "dmg": -0.989,
+    "fires": 0.63,
+    "n": 500,
+    "win": -0.00765
+   },
+   "Army of the Damned": {
+    "bar": 0.00679,
+    "dbar": 0.432,
+    "dmg": 0.295,
+    "fires": 5.482,
+    "n": 500,
+    "win": 0.00483
+   },
+   "Artisan of Kozilek": {
+    "bar": 0.00666,
+    "dbar": 0.412,
+    "dmg": -0.024,
+    "fires": 0.644,
+    "n": 500,
+    "win": 0.00282
+   },
+   "Astelli Reclaimer": {
+    "bar": 0.00739,
+    "dbar": 0.467,
+    "dmg": -0.583,
+    "fires": 0.85,
+    "n": 500,
+    "win": -0.00645
+   },
+   "Atrocious Experiment": {
+    "bar": 0.00724,
+    "dbar": 0.49,
+    "dmg": -0.088,
+    "fires": 1.356,
+    "n": 500,
+    "win": 0.00161
+   },
+   "Aura of Silence": {
+    "bar": 0.00711,
+    "dbar": 0.465,
+    "dmg": -0.401,
+    "fires": 0.524,
+    "n": 500,
+    "win": -0.00121
+   },
+   "Ayara, First of Locthwain": {
+    "bar": 0.00754,
+    "dbar": 0.468,
+    "dmg": 0.44,
+    "fires": 4.794,
+    "n": 500,
+    "win": 0.0004
+   },
+   "Baleful Mastery": {
+    "bar": 0.00727,
+    "dbar": 0.473,
+    "dmg": -0.52,
+    "fires": 0.538,
+    "n": 500,
+    "win": -0.00604
+   },
+   "Banishing Light": {
+    "bar": 0.00675,
+    "dbar": 0.466,
+    "dmg": -0.077,
+    "fires": 0.574,
+    "n": 500,
+    "win": -0.00282
+   },
+   "Banner of Kinship": {
+    "bar": 0.00688,
+    "dbar": 0.482,
+    "dmg": -0.721,
+    "fires": 0.0,
+    "n": 500,
+    "win": -0.00483
+   },
+   "Basilisk Collar": {
+    "bar": 0.00645,
+    "dbar": 0.414,
+    "dmg": 0.028,
+    "fires": 0.888,
+    "n": 500,
+    "win": 0.00604
+   },
+   "Bastion of Remembrance": {
+    "bar": 0.00712,
+    "dbar": 0.457,
+    "dmg": 0.62,
+    "fires": 5.368,
+    "n": 500,
+    "win": 0.00806
+   },
+   "Belladonna Took": {
+    "bar": 0.00684,
+    "dbar": 0.413,
+    "dmg": 0.06,
+    "fires": 0.464,
+    "n": 500,
+    "win": 0.0004
+   },
+   "Bennie Bracks, Zoologist": {
+    "bar": 0.00707,
+    "dbar": 0.447,
+    "dmg": 0.007,
+    "fires": 0.54,
+    "n": 500,
+    "win": -0.00081
+   },
+   "Bitter Triumph": {
+    "bar": 0.00719,
+    "dbar": 0.458,
+    "dmg": -0.741,
+    "fires": 0.436,
+    "n": 500,
+    "win": -0.00524
+   },
+   "Bitterbloom Bearer": {
+    "bar": 0.00697,
+    "dbar": 0.47,
+    "dmg": 0.487,
+    "fires": 3.058,
+    "n": 500,
+    "win": 0.00483
+   },
+   "Bitterthorn, Nissa's Animus": {
+    "bar": 0.00736,
+    "dbar": 0.488,
+    "dmg": 0.157,
+    "fires": 3.07,
+    "n": 500,
+    "win": 0.00443
+   },
+   "Black Mage's Rod": {
+    "bar": 0.00707,
+    "dbar": 0.409,
+    "dmg": -0.071,
+    "fires": 1.15,
+    "n": 500,
+    "win": -0.00081
+   },
+   "Black Market": {
+    "bar": 0.00685,
+    "dbar": 0.459,
+    "dmg": -1.063,
+    "fires": 4.682,
+    "n": 500,
+    "win": -0.00886
+   },
+   "Blackblade Reforged": {
+    "bar": 0.00639,
+    "dbar": 0.428,
+    "dmg": -0.685,
+    "fires": 0.308,
+    "n": 500,
+    "win": -0.00725
+   },
+   "Blade of the Bloodchief": {
+    "bar": 0.00585,
+    "dbar": 0.415,
+    "dmg": -0.462,
+    "fires": 1.052,
+    "n": 500,
+    "win": -0.00363
+   },
+   "Blasting Station": {
+    "bar": 0.00708,
+    "dbar": 0.476,
+    "dmg": -1.011,
+    "fires": 1.41,
+    "n": 500,
+    "win": -0.01209
+   },
+   "Blightbelly Rat": {
+    "bar": 0.00666,
+    "dbar": 0.396,
+    "dmg": 0.066,
+    "fires": 2.428,
+    "n": 500,
+    "win": 0.0004
+   },
+   "Blitzball": {
+    "bar": 0.00706,
+    "dbar": 0.512,
+    "dmg": -0.103,
+    "fires": 0.0,
+    "n": 500,
+    "win": 0.00322
+   },
+   "Blood Fountain": {
+    "bar": 0.00687,
+    "dbar": 0.485,
+    "dmg": -0.618,
+    "fires": 0.99,
+    "n": 500,
+    "win": -0.00564
+   },
+   "Blood Money": {
+    "bar": 0.00642,
+    "dbar": 0.435,
+    "dmg": -0.135,
+    "fires": 0.134,
+    "n": 500,
+    "win": 0.0
+   },
+   "Blood Pet": {
+    "bar": 0.00684,
+    "dbar": 0.452,
+    "dmg": -0.048,
+    "fires": 0.554,
+    "n": 500,
+    "win": 0.00201
+   },
+   "Blood Seeker": {
+    "bar": 0.00698,
+    "dbar": 0.443,
+    "dmg": 0.994,
+    "fires": 9.616,
+    "n": 500,
+    "win": 0.00242
+   },
+   "Bloodforged Battle-Axe": {
+    "bar": 0.00664,
+    "dbar": 0.421,
+    "dmg": -0.282,
+    "fires": 0.852,
+    "n": 500,
+    "win": -0.00524
+   },
+   "Bloodline Bidding": {
+    "bar": 0.00684,
+    "dbar": 0.469,
+    "dmg": -0.149,
+    "fires": 0.612,
+    "n": 500,
+    "win": 0.00121
+   },
+   "Bloodline Keeper // Lord of Lineage": {
+    "bar": 0.0067,
+    "dbar": 0.432,
+    "dmg": 0.287,
+    "fires": 0.336,
+    "n": 500,
+    "win": 0.00242
+   },
+   "Bloodline Pretender": {
+    "bar": 0.00724,
+    "dbar": 0.466,
+    "dmg": 0.19,
+    "fires": 1.962,
+    "n": 500,
+    "win": 0.00161
+   },
+   "Bloodthirsty Blade": {
+    "bar": 0.00599,
+    "dbar": 0.419,
+    "dmg": -0.622,
+    "fires": 0.006,
+    "n": 500,
+    "win": -0.00645
+   },
+   "Bone Shards": {
+    "bar": 0.00687,
+    "dbar": 0.432,
+    "dmg": -0.824,
+    "fires": 0.33,
+    "n": 500,
+    "win": -0.00564
+   },
+   "Bontu's Monument": {
+    "bar": 0.00716,
+    "dbar": 0.454,
+    "dmg": 0.612,
+    "fires": 6.432,
+    "n": 500,
+    "win": 0.00081
+   },
+   "Brainstealer Dragon": {
+    "bar": 0.00702,
+    "dbar": 0.427,
+    "dmg": 0.055,
+    "fires": 1.41,
+    "n": 500,
+    "win": 0.00121
+   },
+   "Brave the Sands": {
+    "bar": 0.00683,
+    "dbar": 0.428,
+    "dmg": 0.023,
+    "fires": 0.006,
+    "n": 500,
+    "win": 0.00443
+   },
+   "Brimaz, King of Oreskos": {
+    "bar": 0.00706,
+    "dbar": 0.46,
+    "dmg": 0.856,
+    "fires": 2.122,
+    "n": 500,
+    "win": 0.01007
+   },
+   "Bronze Guardian": {
+    "bar": 0.00675,
+    "dbar": 0.419,
+    "dmg": 0.054,
+    "fires": 0.0,
+    "n": 500,
+    "win": 0.00121
+   },
+   "Brotherhood Regalia": {
+    "bar": 0.00617,
+    "dbar": 0.421,
+    "dmg": -0.817,
+    "fires": 0.684,
+    "n": 500,
+    "win": -0.00886
+   },
+   "Bruna, the Fading Light": {
+    "bar": 0.00646,
+    "dbar": 0.415,
+    "dmg": 0.151,
+    "fires": 0.196,
+    "n": 500,
+    "win": 0.00443
+   },
+   "Bubbling Muck": {
+    "bar": 0.00602,
+    "dbar": 0.403,
+    "dmg": -0.349,
+    "fires": 0.714,
+    "n": 500,
+    "win": -0.00242
+   },
+   "Burglar Rat": {
+    "bar": 0.0072,
+    "dbar": 0.456,
+    "dmg": 0.074,
+    "fires": 2.448,
+    "n": 500,
+    "win": 0.00121
+   },
+   "Buried Alive": {
+    "bar": 0.00825,
+    "dbar": 0.546,
+    "dmg": -0.187,
+    "fires": 2.034,
+    "n": 500,
+    "win": 0.00201
+   },
+   "Butcher of Malakir": {
+    "bar": 0.00666,
+    "dbar": 0.423,
+    "dmg": -0.006,
+    "fires": 0.932,
+    "n": 500,
+    "win": 0.0004
+   },
+   "Caduceus, Staff of Hermes": {
+    "bar": 0.00755,
+    "dbar": 0.498,
+    "dmg": 0.1,
+    "fires": 0.734,
+    "n": 500,
+    "win": 0.00806
+   },
+   "Call of the Ring": {
+    "bar": 0.00688,
+    "dbar": 0.527,
+    "dmg": 0.834,
+    "fires": 10.36,
+    "n": 500,
+    "win": 0.00483
+   },
+   "Canoptek Spyder": {
+    "bar": 0.00716,
+    "dbar": 0.438,
+    "dmg": -0.033,
+    "fires": 0.062,
+    "n": 500,
+    "win": 0.00081
+   },
+   "Captivating Vampire": {
+    "bar": 0.00703,
+    "dbar": 0.456,
+    "dmg": -0.054,
+    "fires": 0.0,
+    "n": 500,
+    "win": -0.0004
+   },
+   "Carrion Feeder": {
+    "bar": 0.00643,
+    "dbar": 0.386,
+    "dmg": -0.767,
+    "fires": 1.414,
+    "n": 500,
+    "win": -0.00846
+   },
+   "Cathar Commando": {
+    "bar": 0.00702,
+    "dbar": 0.43,
+    "dmg": 0.25,
+    "fires": 0.552,
+    "n": 500,
+    "win": 0.00121
+   },
+   "Cathars' Crusade": {
+    "bar": 0.00689,
+    "dbar": 0.453,
+    "dmg": -0.287,
+    "fires": 3.102,
+    "n": 500,
+    "win": -0.00242
+   },
+   "Cauldron Familiar": {
+    "bar": 0.00659,
+    "dbar": 0.398,
+    "dmg": 0.425,
+    "fires": 1.972,
+    "n": 500,
+    "win": 0.00645
+   },
+   "Celestial Armor": {
+    "bar": 0.00737,
+    "dbar": 0.486,
+    "dmg": -0.279,
+    "fires": 0.908,
+    "n": 500,
+    "win": -0.00886
+   },
+   "Cemetery Reaper": {
+    "bar": 0.00703,
+    "dbar": 0.455,
+    "dmg": -0.066,
+    "fires": 0.0,
+    "n": 500,
+    "win": -0.0004
+   },
+   "Ceremonial Knife": {
+    "bar": 0.00641,
+    "dbar": 0.429,
+    "dmg": -0.235,
+    "fires": 0.848,
+    "n": 500,
+    "win": -0.00483
+   },
+   "Chain of Smog": {
+    "bar": 0.00706,
+    "dbar": 0.47,
+    "dmg": -0.656,
+    "fires": 1.394,
+    "n": 500,
+    "win": -0.00483
+   },
+   "Champion of the Perished": {
+    "bar": 0.00564,
+    "dbar": 0.369,
+    "dmg": 0.102,
+    "fires": 0.084,
+    "n": 500,
+    "win": 0.00201
+   },
+   "Champion's Helm": {
+    "bar": 0.00749,
+    "dbar": 0.463,
+    "dmg": -0.143,
+    "fires": 0.928,
+    "n": 500,
+    "win": -0.00483
+   },
+   "Charcoal Diamond": {
+    "bar": 0.00666,
+    "dbar": 0.506,
+    "dmg": 0.246,
+    "fires": 0.0,
+    "n": 500,
+    "win": 0.00282
+   },
+   "Charming Prince": {
+    "bar": 0.00688,
+    "dbar": 0.422,
+    "dmg": 0.352,
+    "fires": 0.996,
+    "n": 500,
+    "win": 0.00483
+   },
+   "Chief of the Foundry": {
+    "bar": 0.00716,
+    "dbar": 0.455,
+    "dmg": 0.079,
+    "fires": 0.004,
+    "n": 500,
+    "win": 0.00161
+   },
+   "Chimil, the Inner Sun": {
+    "bar": 0.00769,
+    "dbar": 0.507,
+    "dmg": -0.082,
+    "fires": 3.988,
+    "n": 500,
+    "win": 0.00524
+   },
+   "Chittering Witch": {
+    "bar": 0.00702,
+    "dbar": 0.451,
+    "dmg": 0.102,
+    "fires": 2.572,
+    "n": 500,
+    "win": 0.00201
+   },
+   "Chromatic Lantern": {
+    "bar": 0.00706,
+    "dbar": 0.507,
+    "dmg": -0.134,
+    "fires": 0.0,
+    "n": 500,
+    "win": 0.00322
+   },
+   "Chromatic Star": {
+    "bar": 0.00642,
+    "dbar": 0.44,
+    "dmg": -0.106,
+    "fires": 1.148,
+    "n": 500,
+    "win": -0.00161
+   },
+   "Chthonian Nightmare": {
+    "bar": 0.00605,
+    "dbar": 0.419,
+    "dmg": -0.623,
+    "fires": 0.742,
+    "n": 500,
+    "win": -0.00604
+   },
+   "Cid, Freeflier Pilot": {
+    "bar": 0.00694,
+    "dbar": 0.412,
+    "dmg": 0.199,
+    "fires": 0.1,
+    "n": 500,
+    "win": -0.0004
+   },
+   "Circle of Power": {
+    "bar": 0.0072,
+    "dbar": 0.46,
+    "dmg": -0.149,
+    "fires": 1.98,
+    "n": 500,
+    "win": -0.00121
+   },
+   "Circuit Mender": {
+    "bar": 0.00737,
+    "dbar": 0.453,
+    "dmg": 0.607,
+    "fires": 1.362,
+    "n": 500,
+    "win": 0.00886
+   },
+   "Cityscape Leveler": {
+    "bar": 0.0068,
+    "dbar": 0.431,
+    "dmg": 0.086,
+    "fires": 0.504,
+    "n": 500,
+    "win": 0.00161
+   },
+   "Claim Jumper": {
+    "bar": 0.0076,
+    "dbar": 0.488,
+    "dmg": 0.578,
+    "fires": 0.438,
+    "n": 500,
+    "win": 0.00685
+   },
+   "Cleric Class": {
+    "bar": 0.00622,
+    "dbar": 0.402,
+    "dmg": -0.309,
+    "fires": 1.908,
+    "n": 500,
+    "win": 0.0
+   },
+   "Clever Concealment": {
+    "bar": 0.00642,
+    "dbar": 0.416,
+    "dmg": -0.162,
+    "fires": 0.088,
+    "n": 500,
+    "win": -0.00161
+   },
+   "Cloudshift": {
+    "bar": 0.00596,
+    "dbar": 0.385,
+    "dmg": -0.403,
+    "fires": 0.098,
+    "n": 500,
+    "win": -0.00363
+   },
+   "Coalition Relic": {
+    "bar": 0.00702,
+    "dbar": 0.509,
+    "dmg": -0.193,
+    "fires": 2.198,
+    "n": 500,
+    "win": 0.00121
+   },
+   "Codex Shredder": {
+    "bar": 0.00557,
+    "dbar": 0.382,
+    "dmg": -0.46,
+    "fires": 0.246,
+    "n": 500,
+    "win": -0.00483
+   },
+   "Coldsteel Heart": {
+    "bar": 0.00599,
+    "dbar": 0.419,
+    "dmg": -0.622,
+    "fires": 0.004,
+    "n": 500,
+    "win": -0.00645
+   },
+   "Collective Effort": {
+    "bar": 0.0072,
+    "dbar": 0.45,
+    "dmg": -0.047,
+    "fires": 0.726,
+    "n": 500,
+    "win": 0.0004
+   },
+   "Collector's Vault": {
+    "bar": 0.00716,
+    "dbar": 0.458,
+    "dmg": -0.234,
+    "fires": 2.964,
+    "n": 500,
+    "win": 0.00081
+   },
+   "Colossus Hammer": {
+    "bar": 0.00631,
+    "dbar": 0.4,
+    "dmg": -0.409,
+    "fires": 0.264,
+    "n": 500,
+    "win": -0.00483
+   },
+   "Commander's Sphere": {
+    "bar": 0.00706,
+    "dbar": 0.512,
+    "dmg": -0.103,
+    "fires": 0.0,
+    "n": 500,
+    "win": 0.00322
+   },
+   "Conduit of Ruin": {
+    "bar": 0.00689,
+    "dbar": 0.406,
+    "dmg": -0.219,
+    "fires": 0.0,
+    "n": 500,
+    "win": -0.00161
+   },
+   "Conqueror's Flail": {
+    "bar": 0.00645,
+    "dbar": 0.416,
+    "dmg": -0.679,
+    "fires": 0.796,
+    "n": 500,
+    "win": -0.01047
+   },
+   "Contagion Clasp": {
+    "bar": 0.00632,
+    "dbar": 0.427,
+    "dmg": -0.714,
+    "fires": 1.316,
+    "n": 500,
+    "win": -0.00927
+   },
+   "Contagion Engine": {
+    "bar": 0.00732,
+    "dbar": 0.48,
+    "dmg": -1.193,
+    "fires": 0.676,
+    "n": 500,
+    "win": -0.01007
+   },
+   "Cornered by Black Mages": {
+    "bar": 0.0077,
+    "dbar": 0.502,
+    "dmg": 0.049,
+    "fires": 1.18,
+    "n": 500,
+    "win": 0.0004
+   },
+   "Corpse Knight": {
+    "bar": 0.00692,
+    "dbar": 0.416,
+    "dmg": 0.986,
+    "fires": 4.376,
+    "n": 500,
+    "win": 0.00524
+   },
+   "Corrupted Conviction": {
+    "bar": 0.00622,
+    "dbar": 0.412,
+    "dmg": -0.313,
+    "fires": 0.328,
+    "n": 500,
+    "win": -0.00161
+   },
+   "Cosmogrand Zenith": {
+    "bar": 0.00731,
+    "dbar": 0.464,
+    "dmg": 0.56,
+    "fires": 1.708,
+    "n": 500,
+    "win": 0.00645
+   },
+   "Court of Ambition": {
+    "bar": 0.00725,
+    "dbar": 0.477,
+    "dmg": 1.616,
+    "fires": 3.378,
+    "n": 500,
+    "win": 0.00846
+   },
+   "Court of Grace": {
+    "bar": 0.00737,
+    "dbar": 0.476,
+    "dmg": 0.346,
+    "fires": 3.486,
+    "n": 500,
+    "win": 0.00363
+   },
+   "Cranial Plating": {
+    "bar": 0.00662,
+    "dbar": 0.461,
+    "dmg": -0.436,
+    "fires": 1.032,
+    "n": 500,
+    "win": -0.00846
+   },
+   "Crashing Drawbridge": {
+    "bar": 0.00586,
+    "dbar": 0.391,
+    "dmg": -0.299,
+    "fires": 3.32,
+    "n": 500,
+    "win": -0.00121
+   },
+   "Creeping Bloodsucker": {
+    "bar": 0.00627,
+    "dbar": 0.374,
+    "dmg": 0.595,
+    "fires": 3.196,
+    "n": 500,
+    "win": 0.0004
+   },
+   "Crib Swap": {
+    "bar": 0.00706,
+    "dbar": 0.466,
+    "dmg": -0.218,
+    "fires": 0.514,
+    "n": 500,
+    "win": -0.00483
+   },
+   "Crowded Crypt": {
+    "bar": 0.00689,
+    "dbar": 0.5,
+    "dmg": -0.255,
+    "fires": 1.716,
+    "n": 500,
+    "win": 0.00081
+   },
+   "Cruel Celebrant": {
+    "bar": 0.00631,
+    "dbar": 0.413,
+    "dmg": 0.619,
+    "fires": 3.814,
+    "n": 500,
+    "win": 0.00403
+   },
+   "Cryptbreaker": {
+    "bar": 0.00596,
+    "dbar": 0.4,
+    "dmg": 0.113,
+    "fires": 0.254,
+    "n": 500,
+    "win": 0.00201
+   },
+   "Culling the Weak": {
+    "bar": 0.00675,
+    "dbar": 0.528,
+    "dmg": -0.131,
+    "fires": 0.32,
+    "n": 500,
+    "win": -0.0004
+   },
+   "Cultivator's Caravan": {
+    "bar": 0.00766,
+    "dbar": 0.522,
+    "dmg": 0.037,
+    "fires": 1.572,
+    "n": 500,
+    "win": -0.00242
+   },
+   "Damnable Pact": {
+    "bar": 0.0072,
+    "dbar": 0.445,
+    "dmg": -0.314,
+    "fires": 1.8,
+    "n": 500,
+    "win": -0.0004
+   },
+   "Danitha Capashen, Paragon": {
+    "bar": 0.00732,
+    "dbar": 0.477,
+    "dmg": 0.535,
+    "fires": 0.004,
+    "n": 500,
+    "win": 0.01007
+   },
+   "Dark Deal": {
+    "bar": 0.00736,
+    "dbar": 0.485,
+    "dmg": 0.17,
+    "fires": 1.356,
+    "n": 500,
+    "win": 0.00443
+   },
+   "Dark Ritual": {
+    "bar": 0.0072,
+    "dbar": 0.459,
+    "dmg": 0.324,
+    "fires": 0.576,
+    "n": 500,
+    "win": 0.00282
+   },
+   "Darkstar Augur": {
+    "bar": 0.00789,
+    "dbar": 0.539,
+    "dmg": 0.077,
+    "fires": 3.604,
+    "n": 500,
+    "win": -0.00483
+   },
+   "Darksteel Ingot": {
+    "bar": 0.00706,
+    "dbar": 0.512,
+    "dmg": 0.005,
+    "fires": 0.0,
+    "n": 500,
+    "win": 0.00483
+   },
+   "Darksteel Plate": {
+    "bar": 0.00696,
+    "dbar": 0.476,
+    "dmg": -0.786,
+    "fires": 0.75,
+    "n": 500,
+    "win": -0.00645
+   },
+   "Darksteel Reactor": {
+    "bar": 0.0068,
+    "dbar": 0.446,
+    "dmg": -0.956,
+    "fires": 3.214,
+    "n": 500,
+    "win": -0.00927
+   },
+   "Dazzling Angel": {
+    "bar": 0.0073,
+    "dbar": 0.468,
+    "dmg": 0.746,
+    "fires": 4.614,
+    "n": 500,
+    "win": 0.00806
+   },
+   "Decanter of Endless Water": {
+    "bar": 0.00706,
+    "dbar": 0.512,
+    "dmg": -0.103,
+    "fires": 0.0,
+    "n": 500,
+    "win": 0.00322
+   },
+   "Decorum Dissertation": {
+    "bar": 0.00682,
+    "dbar": 0.433,
+    "dmg": -0.734,
+    "fires": 1.2,
+    "n": 500,
+    "win": -0.00685
+   },
+   "Demon's Disciple": {
+    "bar": 0.0081,
+    "dbar": 0.523,
+    "dmg": 0.317,
+    "fires": 2.256,
+    "n": 500,
+    "win": -0.0004
+   },
+   "Demonic Counsel": {
+    "bar": 0.00606,
+    "dbar": 0.411,
+    "dmg": -0.552,
+    "fires": 0.004,
+    "n": 500,
+    "win": -0.00363
+   },
+   "Diabolic Tutor": {
+    "bar": 0.00745,
+    "dbar": 0.516,
+    "dmg": 0.086,
+    "fires": 0.65,
+    "n": 500,
+    "win": 0.00363
+   },
+   "Diregraf Colossus": {
+    "bar": 0.00711,
+    "dbar": 0.458,
+    "dmg": 0.081,
+    "fires": 0.068,
+    "n": 500,
+    "win": 0.00121
+   },
+   "Diresight": {
+    "bar": 0.0072,
+    "dbar": 0.482,
+    "dmg": -0.249,
+    "fires": 3.39,
+    "n": 500,
+    "win": 0.00201
+   },
+   "Disciple of Bolas": {
+    "bar": 0.00724,
+    "dbar": 0.461,
+    "dmg": -0.307,
+    "fires": 1.178,
+    "n": 500,
+    "win": 0.00081
+   },
+   "Disenchant": {
+    "bar": 0.00647,
+    "dbar": 0.42,
+    "dmg": -0.451,
+    "fires": 0.204,
+    "n": 500,
+    "win": -0.00201
+   },
+   "Dismember": {
+    "bar": 0.00706,
+    "dbar": 0.467,
+    "dmg": -0.137,
+    "fires": 0.496,
+    "n": 500,
+    "win": -0.00403
+   },
+   "Doom Blade": {
+    "bar": 0.00656,
+    "dbar": 0.436,
+    "dmg": -0.123,
+    "fires": 0.438,
+    "n": 500,
+    "win": -0.00201
+   },
+   "Doom Whisperer": {
+    "bar": 0.00753,
+    "dbar": 0.435,
+    "dmg": -0.002,
+    "fires": 5.686,
+    "n": 500,
+    "win": -0.00524
+   },
+   "Doomwake Giant": {
+    "bar": 0.00697,
+    "dbar": 0.424,
+    "dmg": -0.231,
+    "fires": 0.316,
+    "n": 500,
+    "win": -0.00322
+   },
+   "Door of Destinies": {
+    "bar": 0.00714,
+    "dbar": 0.47,
+    "dmg": -0.551,
+    "fires": 1.242,
+    "n": 500,
+    "win": -0.00483
+   },
+   "Dowsing Dagger // Lost Vale": {
+    "bar": 0.00745,
+    "dbar": 0.41,
+    "dmg": -0.059,
+    "fires": 2.354,
+    "n": 500,
+    "win": -0.00443
+   },
+   "Dragon's Hoard": {
+    "bar": 0.00697,
+    "dbar": 0.512,
+    "dmg": -0.088,
+    "fires": 0.266,
+    "n": 500,
+    "win": 0.00322
+   },
+   "Dragonfire Blade": {
+    "bar": 0.00635,
+    "dbar": 0.423,
+    "dmg": -0.553,
+    "fires": 0.572,
+    "n": 500,
+    "win": -0.00604
+   },
+   "Dragonstorm Globe": {
+    "bar": 0.00706,
+    "dbar": 0.512,
+    "dmg": -0.103,
+    "fires": 0.0,
+    "n": 500,
+    "win": 0.00322
+   },
+   "Dread Presence": {
+    "bar": 0.00698,
+    "dbar": 0.437,
+    "dmg": -0.104,
+    "fires": 0.0,
+    "n": 500,
+    "win": -0.00242
+   },
+   "Dread Return": {
+    "bar": 0.00651,
+    "dbar": 0.435,
+    "dmg": -0.513,
+    "fires": 0.2,
+    "n": 500,
+    "win": -0.00403
+   },
+   "Dreadhorde Invasion": {
+    "bar": 0.00683,
+    "dbar": 0.438,
+    "dmg": -0.008,
+    "fires": 7.984,
+    "n": 500,
+    "win": -0.00443
+   },
+   "Dreamstone Hedron": {
+    "bar": 0.00684,
+    "dbar": 0.451,
+    "dmg": -0.522,
+    "fires": 0.044,
+    "n": 500,
+    "win": -0.00282
+   },
+   "Drown in Ichor": {
+    "bar": 0.00671,
+    "dbar": 0.442,
+    "dmg": -0.139,
+    "fires": 1.824,
+    "n": 500,
+    "win": -0.00161
+   },
+   "Duplicant": {
+    "bar": 0.00745,
+    "dbar": 0.446,
+    "dmg": -0.247,
+    "fires": 0.646,
+    "n": 500,
+    "win": -0.00282
+   },
+   "Dusk // Dawn": {
+    "bar": 0.00668,
+    "dbar": 0.455,
+    "dmg": -0.912,
+    "fires": 0.596,
+    "n": 500,
+    "win": -0.00725
+   },
+   "Duty Beyond Death": {
+    "bar": 0.00656,
+    "dbar": 0.451,
+    "dmg": -0.182,
+    "fires": 0.308,
+    "n": 500,
+    "win": -0.00121
+   },
+   "Eaten Alive": {
+    "bar": 0.00622,
+    "dbar": 0.404,
+    "dmg": -0.335,
+    "fires": 0.146,
+    "n": 500,
+    "win": -0.00242
+   },
+   "Echoes of Eternity": {
+    "bar": 0.00646,
+    "dbar": 0.428,
+    "dmg": -0.488,
+    "fires": 0.076,
+    "n": 500,
+    "win": -0.00443
+   },
+   "Eerie Interlude": {
+    "bar": 0.00722,
+    "dbar": 0.47,
+    "dmg": -0.754,
+    "fires": 0.142,
+    "n": 500,
+    "win": -0.00725
+   },
+   "Eldrazi Conscription": {
+    "bar": 0.00693,
+    "dbar": 0.446,
+    "dmg": -0.066,
+    "fires": 0.368,
+    "n": 500,
+    "win": -0.00282
+   },
+   "Eldrazi Displacer": {
+    "bar": 0.00737,
+    "dbar": 0.451,
+    "dmg": 0.358,
+    "fires": 0.546,
+    "n": 500,
+    "win": 0.00363
+   },
+   "Elenda's Hierophant": {
+    "bar": 0.00729,
+    "dbar": 0.445,
+    "dmg": 0.133,
+    "fires": 4.858,
+    "n": 500,
+    "win": -0.00121
+   },
+   "Elenda, the Dusk Rose": {
+    "bar": 0.00705,
+    "dbar": 0.464,
+    "dmg": 0.788,
+    "fires": 7.52,
+    "n": 500,
+    "win": 0.01088
+   },
+   "Emerald Medallion": {
+    "bar": 0.00599,
+    "dbar": 0.419,
+    "dmg": -0.622,
+    "fires": 0.004,
+    "n": 500,
+    "win": -0.00645
+   },
+   "Emeria Angel": {
+    "bar": 0.00682,
+    "dbar": 0.448,
+    "dmg": 0.767,
+    "fires": 1.608,
+    "n": 500,
+    "win": 0.00685
+   },
+   "Emeritus of Woe // Demonic Tutor": {
+    "bar": 0.00748,
+    "dbar": 0.467,
+    "dmg": 0.557,
+    "fires": 1.192,
+    "n": 500,
+    "win": 0.00564
+   },
+   "Endless Atlas": {
+    "bar": 0.00611,
+    "dbar": 0.422,
+    "dmg": -0.502,
+    "fires": 0.328,
+    "n": 500,
+    "win": -0.00403
+   },
+   "Endless Ranks of the Dead": {
+    "bar": 0.0068,
+    "dbar": 0.452,
+    "dmg": -0.937,
+    "fires": 0.0,
+    "n": 500,
+    "win": -0.00846
+   },
+   "Enduring Innocence": {
+    "bar": 0.00704,
+    "dbar": 0.463,
+    "dmg": 0.412,
+    "fires": 0.808,
+    "n": 500,
+    "win": 0.00725
+   },
+   "Entreat the Angels": {
+    "bar": 0.00665,
+    "dbar": 0.467,
+    "dmg": 0.159,
+    "fires": 1.214,
+    "n": 500,
+    "win": 0.00443
+   },
+   "Envoy of the Ancestors": {
+    "bar": 0.00693,
+    "dbar": 0.452,
+    "dmg": 0.123,
+    "fires": 0.504,
+    "n": 500,
+    "win": -0.00121
+   },
+   "Eradicator Valkyrie": {
+    "bar": 0.00699,
+    "dbar": 0.489,
+    "dmg": 1.117,
+    "fires": 0.744,
+    "n": 500,
+    "win": 0.01209
+   },
+   "Erode": {
+    "bar": 0.00671,
+    "dbar": 0.426,
+    "dmg": -0.196,
+    "fires": 0.344,
+    "n": 500,
+    "win": -0.00161
+   },
+   "Etchings of the Chosen": {
+    "bar": 0.0075,
+    "dbar": 0.48,
+    "dmg": -0.286,
+    "fires": 0.0,
+    "n": 500,
+    "win": -0.00161
+   },
+   "Ethereal Armor": {
+    "bar": 0.00595,
+    "dbar": 0.383,
+    "dmg": -0.451,
+    "fires": 0.3,
+    "n": 500,
+    "win": -0.00524
+   },
+   "Everflowing Chalice": {
+    "bar": 0.00597,
+    "dbar": 0.407,
+    "dmg": -0.216,
+    "fires": 0.0,
+    "n": 500,
+    "win": -0.00121
+   },
+   "Excalbian Gamemaster": {
+    "bar": 0.0072,
+    "dbar": 0.422,
+    "dmg": 0.035,
+    "fires": 0.692,
+    "n": 500,
+    "win": -0.0004
+   },
+   "Explorer's Scope": {
+    "bar": 0.00585,
+    "dbar": 0.415,
+    "dmg": -0.462,
+    "fires": 1.052,
+    "n": 500,
+    "win": -0.00363
+   },
+   "Exsanguinate": {
+    "bar": 0.00719,
+    "dbar": 0.455,
+    "dmg": 0.279,
+    "fires": 1.2,
+    "n": 500,
+    "win": 0.00443
+   },
+   "Extraplanar Lens": {
+    "bar": 0.00678,
+    "dbar": 0.464,
+    "dmg": -0.747,
+    "fires": 0.004,
+    "n": 500,
+    "win": -0.00645
+   },
+   "Fain, the Broker": {
+    "bar": 0.00719,
+    "dbar": 0.454,
+    "dmg": 0.075,
+    "fires": 0.444,
+    "n": 500,
+    "win": -0.00363
+   },
+   "Falkenrath Noble": {
+    "bar": 0.00718,
+    "dbar": 0.49,
+    "dmg": 0.66,
+    "fires": 9.026,
+    "n": 500,
+    "win": 0.00604
+   },
+   "Fate Unraveler": {
+    "bar": 0.00735,
+    "dbar": 0.465,
+    "dmg": 1.51,
+    "fires": 11.364,
+    "n": 500,
+    "win": 0.00604
+   },
+   "Felidar Guardian": {
+    "bar": 0.00665,
+    "dbar": 0.428,
+    "dmg": -0.272,
+    "fires": 0.29,
+    "n": 500,
+    "win": -0.00443
+   },
+   "Fell": {
+    "bar": 0.00656,
+    "dbar": 0.436,
+    "dmg": -0.123,
+    "fires": 0.438,
+    "n": 500,
+    "win": -0.00201
+   },
+   "Fell the Profane // Fell Mire": {
+    "bar": 0.00716,
+    "dbar": 0.497,
+    "dmg": -0.191,
+    "fires": 0.26,
+    "n": 500,
+    "win": 0.00081
+   },
+   "Final Parting": {
+    "bar": 0.00786,
+    "dbar": 0.499,
+    "dmg": -0.575,
+    "fires": 1.2,
+    "n": 500,
+    "win": -0.00282
+   },
+   "Finale of Glory": {
+    "bar": 0.00698,
+    "dbar": 0.438,
+    "dmg": -0.104,
+    "fires": 1.788,
+    "n": 500,
+    "win": 0.0
+   },
+   "Firdoch Core": {
+    "bar": 0.00706,
+    "dbar": 0.512,
+    "dmg": -0.103,
+    "fires": 0.0,
+    "n": 500,
+    "win": 0.00322
+   },
+   "Firemane Commando": {
+    "bar": 0.0073,
+    "dbar": 0.455,
+    "dmg": 0.913,
+    "fires": 2.63,
+    "n": 500,
+    "win": 0.00806
+   },
+   "Fireshrieker": {
+    "bar": 0.00692,
+    "dbar": 0.455,
+    "dmg": -0.126,
+    "fires": 0.694,
+    "n": 500,
+    "win": -0.00443
+   },
+   "Firja, Judge of Valor": {
+    "bar": 0.007,
+    "dbar": 0.433,
+    "dmg": 0.185,
+    "fires": 0.704,
+    "n": 500,
+    "win": 0.00685
+   },
+   "Flare of Fortitude": {
+    "bar": 0.00637,
+    "dbar": 0.388,
+    "dmg": -0.108,
+    "fires": 0.25,
+    "n": 500,
+    "win": 0.0004
+   },
+   "Flare of Malice": {
+    "bar": 0.00737,
+    "dbar": 0.516,
+    "dmg": 0.06,
+    "fires": 1.554,
+    "n": 500,
+    "win": 0.0004
+   },
+   "Flayer of Loyalties": {
+    "bar": 0.00657,
+    "dbar": 0.416,
+    "dmg": -0.116,
+    "fires": 0.266,
+    "n": 500,
+    "win": 0.0004
+   },
+   "Fleshbag Marauder": {
+    "bar": 0.0081,
+    "dbar": 0.523,
+    "dmg": 0.317,
+    "fires": 2.256,
+    "n": 500,
+    "win": -0.0004
+   },
+   "Flowering of the White Tree": {
+    "bar": 0.00617,
+    "dbar": 0.481,
+    "dmg": 0.085,
+    "fires": 0.0,
+    "n": 500,
+    "win": 0.0004
+   },
+   "Font of Mythos": {
+    "bar": 0.00863,
+    "dbar": 0.588,
+    "dmg": -1.124,
+    "fires": 5.212,
+    "n": 500,
+    "win": -0.01168
+   },
+   "Force of Despair": {
+    "bar": 0.00687,
+    "dbar": 0.455,
+    "dmg": -0.792,
+    "fires": 0.0,
+    "n": 500,
+    "win": -0.00645
+   },
+   "Forsaken Monument": {
+    "bar": 0.00687,
+    "dbar": 0.474,
+    "dmg": -0.848,
+    "fires": 0.322,
+    "n": 500,
+    "win": -0.00564
+   },
+   "Funeral Rites": {
+    "bar": 0.00765,
+    "dbar": 2.438,
+    "dmg": 1.565,
+    "fires": 2.034,
+    "n": 500,
+    "win": 0.00564
+   },
+   "Funeral Room // Awakening Hall": {
+    "bar": 0.00689,
+    "dbar": 0.457,
+    "dmg": -0.051,
+    "fires": 3.362,
+    "n": 500,
+    "win": 0.0
+   },
+   "Gathering Stone": {
+    "bar": 0.0064,
+    "dbar": 0.429,
+    "dmg": -0.6,
+    "fires": 0.0,
+    "n": 500,
+    "win": -0.00564
+   },
+   "Genji Glove": {
+    "bar": 0.00706,
+    "dbar": 0.478,
+    "dmg": -1.012,
+    "fires": 0.504,
+    "n": 500,
+    "win": -0.01007
+   },
+   "Get Lost": {
+    "bar": 0.00694,
+    "dbar": 0.439,
+    "dmg": -0.133,
+    "fires": 0.488,
+    "n": 500,
+    "win": -0.0004
+   },
+   "Getaway Glamer": {
+    "bar": 0.00674,
+    "dbar": 0.427,
+    "dmg": -0.392,
+    "fires": 0.242,
+    "n": 500,
+    "win": -0.00443
+   },
+   "Geth's Grimoire": {
+    "bar": 0.00701,
+    "dbar": 8.056,
+    "dmg": 3.448,
+    "fires": 1.76,
+    "n": 500,
+    "win": -0.00524
+   },
+   "Ghoulcaller Gisa": {
+    "bar": 0.00688,
+    "dbar": 0.422,
+    "dmg": -0.403,
+    "fires": 0.508,
+    "n": 500,
+    "win": -0.00322
+   },
+   "Ghoulish Impetus": {
+    "bar": 0.00718,
+    "dbar": 0.465,
+    "dmg": -0.59,
+    "fires": 0.432,
+    "n": 500,
+    "win": -0.00685
+   },
+   "Giggling Skitterspike": {
+    "bar": 0.00656,
+    "dbar": 0.426,
+    "dmg": 0.802,
+    "fires": 3.082,
+    "n": 500,
+    "win": 0.00363
+   },
+   "Gingerbrute": {
+    "bar": 0.00617,
+    "dbar": 0.388,
+    "dmg": 0.019,
+    "fires": 0.536,
+    "n": 500,
+    "win": 0.00121
+   },
+   "Glaring Fleshraker": {
+    "bar": 0.00697,
+    "dbar": 0.453,
+    "dmg": 0.19,
+    "fires": 1.172,
+    "n": 500,
+    "win": 0.00322
+   },
+   "Glass-Cast Heart": {
+    "bar": 0.00741,
+    "dbar": 0.485,
+    "dmg": 0.116,
+    "fires": 3.314,
+    "n": 500,
+    "win": 0.00242
+   },
+   "Glasswing Grace // Age-Graced Chapel": {
+    "bar": 0.00735,
+    "dbar": 0.473,
+    "dmg": 0.406,
+    "fires": 0.182,
+    "n": 500,
+    "win": 0.01128
+   },
+   "Glistening Sphere": {
+    "bar": 0.00671,
+    "dbar": 0.466,
+    "dmg": -0.244,
+    "fires": 1.416,
+    "n": 500,
+    "win": 0.00161
+   },
+   "Glorious Protector": {
+    "bar": 0.00702,
+    "dbar": 0.447,
+    "dmg": 0.344,
+    "fires": 0.54,
+    "n": 500,
+    "win": 0.00201
+   },
+   "Gluttonous Guest": {
+    "bar": 0.00745,
+    "dbar": 0.464,
+    "dmg": 0.166,
+    "fires": 1.65,
+    "n": 500,
+    "win": 0.00282
+   },
+   "Go for the Throat": {
+    "bar": 0.00656,
+    "dbar": 0.436,
+    "dmg": -0.123,
+    "fires": 0.438,
+    "n": 500,
+    "win": -0.00201
+   },
+   "God-Eternal Oketra": {
+    "bar": 0.00669,
+    "dbar": 0.431,
+    "dmg": 0.527,
+    "fires": 1.772,
+    "n": 500,
+    "win": 0.00483
+   },
+   "God-Pharaoh's Statue": {
+    "bar": 0.00716,
+    "dbar": 0.457,
+    "dmg": -0.686,
+    "fires": 2.038,
+    "n": 500,
+    "win": -0.00846
+   },
+   "Gods Willing": {
+    "bar": 0.00632,
+    "dbar": 0.416,
+    "dmg": 0.01,
+    "fires": 0.666,
+    "n": 500,
+    "win": 0.00081
+   },
+   "Gold Myr": {
+    "bar": 0.00689,
+    "dbar": 0.503,
+    "dmg": 0.258,
+    "fires": 0.006,
+    "n": 500,
+    "win": 0.00242
+   },
+   "Golden Argosy": {
+    "bar": 0.00717,
+    "dbar": 0.482,
+    "dmg": -0.903,
+    "fires": 2.234,
+    "n": 500,
+    "win": -0.01491
+   },
+   "Goldvein Pick": {
+    "bar": 0.0068,
+    "dbar": 0.489,
+    "dmg": 0.073,
+    "fires": 3.284,
+    "n": 500,
+    "win": 0.00081
+   },
+   "Grafted Exoskeleton": {
+    "bar": 0.00681,
+    "dbar": 0.461,
+    "dmg": -0.722,
+    "fires": 0.672,
+    "n": 500,
+    "win": -0.00765
+   },
+   "Grand Crescendo": {
+    "bar": 0.00627,
+    "dbar": 0.41,
+    "dmg": -0.15,
+    "fires": 0.232,
+    "n": 500,
+    "win": -0.0004
+   },
+   "Grasp of Fate": {
+    "bar": 0.00647,
+    "dbar": 0.446,
+    "dmg": -0.042,
+    "fires": 0.566,
+    "n": 500,
+    "win": -0.00121
+   },
+   "Grave Researcher // Reanimate": {
+    "bar": 0.00698,
+    "dbar": 0.445,
+    "dmg": 0.354,
+    "fires": 5.952,
+    "n": 500,
+    "win": 0.00242
+   },
+   "Graveshifter": {
+    "bar": 0.00698,
+    "dbar": 0.432,
+    "dmg": -0.299,
+    "fires": 0.234,
+    "n": 500,
+    "win": -0.00242
+   },
+   "Gray Merchant of Asphodel": {
+    "bar": 0.00716,
+    "dbar": 0.451,
+    "dmg": 1.252,
+    "fires": 1.488,
+    "n": 500,
+    "win": 0.01571
+   },
+   "Greed": {
+    "bar": 0.00693,
+    "dbar": 0.475,
+    "dmg": -1.105,
+    "fires": 1.504,
+    "n": 500,
+    "win": -0.01329
+   },
+   "Greedy Freebooter": {
+    "bar": 0.00627,
+    "dbar": 0.407,
+    "dmg": 0.125,
+    "fires": 1.194,
+    "n": 500,
+    "win": 0.00282
+   },
+   "Grim Hireling": {
+    "bar": 0.00696,
+    "dbar": 0.442,
+    "dmg": 0.596,
+    "fires": 4.336,
+    "n": 500,
+    "win": 0.00564
+   },
+   "Guardian of Ghirapur": {
+    "bar": 0.0072,
+    "dbar": 0.479,
+    "dmg": 0.43,
+    "fires": 0.322,
+    "n": 500,
+    "win": 0.00201
+   },
+   "Gwenom, Remorseless": {
+    "bar": 0.00694,
+    "dbar": 0.476,
+    "dmg": 0.653,
+    "fires": 1.624,
+    "n": 500,
+    "win": 0.01249
+   },
+   "Haliya, Guided by Light": {
+    "bar": 0.0074,
+    "dbar": 0.459,
+    "dmg": 0.869,
+    "fires": 9.572,
+    "n": 500,
+    "win": 0.01007
+   },
+   "Hallowed Haunting": {
+    "bar": 0.00653,
+    "dbar": 0.439,
+    "dmg": -0.915,
+    "fires": 0.0,
+    "n": 500,
+    "win": -0.00765
+   },
+   "Hammer of Nazahn": {
+    "bar": 0.00714,
+    "dbar": 0.483,
+    "dmg": -1.053,
+    "fires": 0.448,
+    "n": 500,
+    "win": -0.01088
+   },
+   "Hangarback Walker": {
+    "bar": 0.00702,
+    "dbar": 0.447,
+    "dmg": -0.464,
+    "fires": 1.16,
+    "n": 500,
+    "win": -0.00282
+   },
+   "Harvester of Souls": {
+    "bar": 0.00736,
+    "dbar": 0.454,
+    "dmg": 0.257,
+    "fires": 3.436,
+    "n": 500,
+    "win": 0.00524
+   },
+   "Haunted Cloak": {
+    "bar": 0.0068,
+    "dbar": 0.445,
+    "dmg": -0.347,
+    "fires": 0.934,
+    "n": 500,
+    "win": 0.0
+   },
+   "Hazoret's Monument": {
+    "bar": 0.00678,
+    "dbar": 0.464,
+    "dmg": -0.747,
+    "fires": 0.004,
+    "n": 500,
+    "win": -0.00645
+   },
+   "Headless Rider": {
+    "bar": 0.00671,
+    "dbar": 0.439,
+    "dmg": 0.364,
+    "fires": 0.416,
+    "n": 500,
+    "win": 0.00081
+   },
+   "Hedron Archive": {
+    "bar": 0.00716,
+    "dbar": 0.492,
+    "dmg": -0.243,
+    "fires": 0.0,
+    "n": 500,
+    "win": 0.0
+   },
+   "Helm of the Host": {
+    "bar": 0.00706,
+    "dbar": 0.46,
+    "dmg": -0.6,
+    "fires": 1.27,
+    "n": 500,
+    "win": -0.00322
+   },
+   "Helpful Hunter": {
+    "bar": 0.00736,
+    "dbar": 0.473,
+    "dmg": 0.37,
+    "fires": 1.002,
+    "n": 500,
+    "win": 0.00524
+   },
+   "Helping Hand": {
+    "bar": 0.00596,
+    "dbar": 0.378,
+    "dmg": -0.302,
+    "fires": 0.092,
+    "n": 500,
+    "win": -0.00363
+   },
+   "Herald of the Host": {
+    "bar": 0.00664,
+    "dbar": 0.45,
+    "dmg": 0.711,
+    "fires": 1.626,
+    "n": 500,
+    "win": 0.00604
+   },
+   "Herald's Horn": {
+    "bar": 0.00666,
+    "dbar": 0.457,
+    "dmg": -0.231,
+    "fires": 0.004,
+    "n": 500,
+    "win": -0.00201
+   },
+   "Hero of Bladehold": {
+    "bar": 0.00688,
+    "dbar": 0.443,
+    "dmg": 0.773,
+    "fires": 5.16,
+    "n": 500,
+    "win": 0.01007
+   },
+   "Hero's Blade": {
+    "bar": 0.00656,
+    "dbar": 0.454,
+    "dmg": -0.577,
+    "fires": 0.552,
+    "n": 500,
+    "win": -0.00967
+   },
+   "Hero's Downfall": {
+    "bar": 0.0071,
+    "dbar": 0.465,
+    "dmg": -0.182,
+    "fires": 0.518,
+    "n": 500,
+    "win": -0.00443
+   },
+   "Heroes' Podium": {
+    "bar": 0.00724,
+    "dbar": 0.452,
+    "dmg": -0.705,
+    "fires": 0.596,
+    "n": 500,
+    "win": -0.00322
+   },
+   "Hex Parasite": {
+    "bar": 0.00656,
+    "dbar": 0.41,
+    "dmg": 0.146,
+    "fires": 2.594,
+    "n": 500,
+    "win": -0.00121
+   },
+   "Hinterland Sanctifier": {
+    "bar": 0.00667,
+    "dbar": 0.392,
+    "dmg": 0.471,
+    "fires": 5.152,
+    "n": 500,
+    "win": 0.00806
+   },
+   "Hoarding Broodlord": {
+    "bar": 0.00701,
+    "dbar": 0.469,
+    "dmg": 0.438,
+    "fires": 0.854,
+    "n": 500,
+    "win": 0.00604
+   },
+   "Holy Cow": {
+    "bar": 0.00732,
+    "dbar": 0.467,
+    "dmg": 0.086,
+    "fires": 2.77,
+    "n": 500,
+    "win": -0.00322
+   },
+   "Horn of Gondor": {
+    "bar": 0.00703,
+    "dbar": 0.474,
+    "dmg": -0.287,
+    "fires": 1.494,
+    "n": 500,
+    "win": -0.0004
+   },
+   "Howling Mine": {
+    "bar": 0.00811,
+    "dbar": 0.568,
+    "dmg": -0.921,
+    "fires": 3.746,
+    "n": 500,
+    "win": -0.00806
+   },
+   "Hyena Umbra": {
+    "bar": 0.00622,
+    "dbar": 0.412,
+    "dmg": -0.153,
+    "fires": 0.362,
+    "n": 500,
+    "win": -0.00242
+   },
+   "Hymn of the Faller": {
+    "bar": 0.00741,
+    "dbar": 0.504,
+    "dmg": -0.137,
+    "fires": 2.172,
+    "n": 500,
+    "win": -0.00242
+   },
+   "Ichor Rats": {
+    "bar": 0.00724,
+    "dbar": 0.462,
+    "dmg": -0.396,
+    "fires": 3.884,
+    "n": 500,
+    "win": -0.00322
+   },
+   "Ichor Wellspring": {
+    "bar": 0.00728,
+    "dbar": 0.477,
+    "dmg": -0.129,
+    "fires": 0.738,
+    "n": 500,
+    "win": -0.00282
+   },
+   "Icon of Ancestry": {
+    "bar": 0.00762,
+    "dbar": 0.501,
+    "dmg": 0.006,
+    "fires": 0.512,
+    "n": 500,
+    "win": 0.0004
+   },
+   "Illusionist's Bracers": {
+    "bar": 0.00617,
+    "dbar": 0.421,
+    "dmg": -0.817,
+    "fires": 0.684,
+    "n": 500,
+    "win": -0.00886
+   },
+   "In Garruk's Wake": {
+    "bar": 0.00666,
+    "dbar": 0.459,
+    "dmg": -0.18,
+    "fires": 1.05,
+    "n": 500,
+    "win": -0.00282
+   },
+   "Incarnation Technique": {
+    "bar": 0.00737,
+    "dbar": 0.468,
+    "dmg": -0.236,
+    "fires": 1.454,
+    "n": 500,
+    "win": 0.00282
+   },
+   "Infectious Inquiry": {
+    "bar": 0.00724,
+    "dbar": 0.486,
+    "dmg": -0.101,
+    "fires": 2.034,
+    "n": 500,
+    "win": 0.00161
+   },
+   "Infernal Grasp": {
+    "bar": 0.00659,
+    "dbar": 0.438,
+    "dmg": -0.304,
+    "fires": 0.438,
+    "n": 500,
+    "win": -0.00564
+   },
+   "Inkshield": {
+    "bar": 0.00709,
+    "dbar": 0.441,
+    "dmg": -0.474,
+    "fires": 0.606,
+    "n": 500,
+    "win": -0.00685
+   },
+   "Insatiable Avarice": {
+    "bar": 0.00661,
+    "dbar": 0.447,
+    "dmg": -0.286,
+    "fires": 0.816,
+    "n": 500,
+    "win": -0.00242
+   },
+   "Inspiring Overseer": {
+    "bar": 0.00711,
+    "dbar": 0.44,
+    "dmg": 0.331,
+    "fires": 1.85,
+    "n": 500,
+    "win": 0.00282
+   },
+   "Intangible Virtue": {
+    "bar": 0.00661,
+    "dbar": 0.431,
+    "dmg": -0.388,
+    "fires": 0.004,
+    "n": 500,
+    "win": -0.00322
+   },
+   "Iridescent Vinelasher": {
+    "bar": 0.00655,
+    "dbar": 0.396,
+    "dmg": 0.697,
+    "fires": 3.33,
+    "n": 500,
+    "win": 0.00443
+   },
+   "It That Betrays": {
+    "bar": 0.00652,
+    "dbar": 0.41,
+    "dmg": -0.116,
+    "fires": 0.194,
+    "n": 500,
+    "win": -0.00081
+   },
+   "It That Heralds the End": {
+    "bar": 0.00679,
+    "dbar": 0.461,
+    "dmg": 0.081,
+    "fires": 0.004,
+    "n": 500,
+    "win": -0.00403
+   },
+   "Jacked Rabbit": {
+    "bar": 0.00704,
+    "dbar": 0.443,
+    "dmg": 0.345,
+    "fires": 5.768,
+    "n": 500,
+    "win": 0.00725
+   },
+   "Jhoira's Familiar": {
+    "bar": 0.00693,
+    "dbar": 0.451,
+    "dmg": 0.049,
+    "fires": 0.0,
+    "n": 500,
+    "win": -0.00282
+   },
+   "K'rrik, Son of Yawgmoth": {
+    "bar": 0.00689,
+    "dbar": 0.433,
+    "dmg": -0.438,
+    "fires": 0.67,
+    "n": 500,
+    "win": -0.00242
+   },
+   "Kaldra Compleat": {
+    "bar": 0.00689,
+    "dbar": 0.414,
+    "dmg": -0.349,
+    "fires": 0.528,
+    "n": 500,
+    "win": -0.00242
+   },
+   "Kamber, the Plunderer": {
+    "bar": 0.00739,
+    "dbar": 0.474,
+    "dmg": 0.779,
+    "fires": 6.98,
+    "n": 500,
+    "win": 0.01168
+   },
+   "Knight of the White Orchid": {
+    "bar": 0.00715,
+    "dbar": 0.442,
+    "dmg": 0.032,
+    "fires": 0.434,
+    "n": 500,
+    "win": 0.00242
+   },
+   "Kor Spiritdancer": {
+    "bar": 0.00586,
+    "dbar": 0.43,
+    "dmg": 0.083,
+    "fires": 0.006,
+    "n": 500,
+    "win": 0.00201
+   },
+   "Kozilek's Command": {
+    "bar": 0.00642,
+    "dbar": 0.44,
+    "dmg": -0.07,
+    "fires": 0.792,
+    "n": 500,
+    "win": 0.0
+   },
+   "Kozilek, the Broken Reality": {
+    "bar": 0.00675,
+    "dbar": 0.423,
+    "dmg": -0.008,
+    "fires": 0.39,
+    "n": 500,
+    "win": 0.00121
+   },
+   "Krark-Clan Ironworks": {
+    "bar": 0.00679,
+    "dbar": 0.451,
+    "dmg": -1.076,
+    "fires": 0.048,
+    "n": 500,
+    "win": -0.01007
+   },
+   "Kuldotha Forgemaster": {
+    "bar": 0.00693,
+    "dbar": 0.431,
+    "dmg": -0.234,
+    "fires": 0.0,
+    "n": 500,
+    "win": -0.00201
+   },
+   "Lavaspur Boots": {
+    "bar": 0.0065,
+    "dbar": 0.441,
+    "dmg": -0.036,
+    "fires": 1.044,
+    "n": 500,
+    "win": -0.00483
+   },
+   "Legion Lieutenant": {
+    "bar": 0.00684,
+    "dbar": 0.426,
+    "dmg": 0.113,
+    "fires": 0.0,
+    "n": 500,
+    "win": 0.0004
+   },
+   "Lembas": {
+    "bar": 0.0072,
+    "dbar": 0.466,
+    "dmg": -0.346,
+    "fires": 3.224,
+    "n": 500,
+    "win": -0.00282
+   },
+   "Leonin Warleader": {
+    "bar": 0.00698,
+    "dbar": 0.447,
+    "dmg": 0.667,
+    "fires": 3.632,
+    "n": 500,
+    "win": 0.00927
+   },
+   "Lethal Scheme": {
+    "bar": 0.00735,
+    "dbar": 0.464,
+    "dmg": -0.385,
+    "fires": 2.008,
+    "n": 500,
+    "win": -0.00604
+   },
+   "Leyline Axe": {
+    "bar": 0.00715,
+    "dbar": 0.472,
+    "dmg": -0.319,
+    "fires": 0.56,
+    "n": 500,
+    "win": -0.00403
+   },
+   "Leyline of Hope": {
+    "bar": 0.00624,
+    "dbar": 0.433,
+    "dmg": -0.715,
+    "fires": 0.0,
+    "n": 500,
+    "win": -0.00685
+   },
+   "Liberator, Urza's Battlethopter": {
+    "bar": 0.0072,
+    "dbar": 0.463,
+    "dmg": 0.387,
+    "fires": 2.064,
+    "n": 500,
+    "win": 0.00201
+   },
+   "Liliana's Caress": {
+    "bar": 0.00637,
+    "dbar": 0.457,
+    "dmg": 0.1,
+    "fires": 2.246,
+    "n": 500,
+    "win": -0.00121
+   },
+   "Lion Sash": {
+    "bar": 0.00697,
+    "dbar": 0.41,
+    "dmg": -0.549,
+    "fires": 0.698,
+    "n": 500,
+    "win": -0.01007
+   },
+   "Liquimetal Torque": {
+    "bar": 0.00675,
+    "dbar": 0.5,
+    "dmg": 0.352,
+    "fires": 0.006,
+    "n": 500,
+    "win": 0.00282
+   },
+   "Lively Dirge": {
+    "bar": 0.00697,
+    "dbar": 0.469,
+    "dmg": -0.345,
+    "fires": 0.5,
+    "n": 500,
+    "win": -0.00403
+   },
+   "Loran of the Third Path": {
+    "bar": 0.00781,
+    "dbar": 0.511,
+    "dmg": 0.5,
+    "fires": 2.584,
+    "n": 500,
+    "win": 0.00564
+   },
+   "Loran's Escape": {
+    "bar": 0.00632,
+    "dbar": 0.416,
+    "dmg": 0.01,
+    "fires": 0.666,
+    "n": 500,
+    "win": 0.00081
+   },
+   "Lord Skitter, Sewer King": {
+    "bar": 0.00754,
+    "dbar": 0.507,
+    "dmg": 1.099,
+    "fires": 3.686,
+    "n": 500,
+    "win": 0.01249
+   },
+   "Lord of the Accursed": {
+    "bar": 0.00698,
+    "dbar": 0.451,
+    "dmg": 0.03,
+    "fires": 0.004,
+    "n": 500,
+    "win": 0.0
+   },
+   "Lord of the Undead": {
+    "bar": 0.0072,
+    "dbar": 0.461,
+    "dmg": -0.02,
+    "fires": 0.082,
+    "n": 500,
+    "win": 0.0004
+   },
+   "Loxodon Warhammer": {
+    "bar": 0.00745,
+    "dbar": 0.505,
+    "dmg": -0.18,
+    "fires": 0.614,
+    "n": 500,
+    "win": 0.00282
+   },
+   "Loyal Warhound": {
+    "bar": 0.00699,
+    "dbar": 0.446,
+    "dmg": 0.787,
+    "fires": 0.444,
+    "n": 500,
+    "win": 0.00846
+   },
+   "Lunar Convocation": {
+    "bar": 0.00693,
+    "dbar": 0.44,
+    "dmg": -0.222,
+    "fires": 2.512,
+    "n": 500,
+    "win": -0.00363
+   },
+   "Lunarch Veteran // Luminous Phantom": {
+    "bar": 0.00668,
+    "dbar": 0.407,
+    "dmg": 0.334,
+    "fires": 5.426,
+    "n": 500,
+    "win": 0.00725
+   },
+   "Malakir Bloodwitch": {
+    "bar": 0.00692,
+    "dbar": 0.428,
+    "dmg": 0.458,
+    "fires": 1.468,
+    "n": 500,
+    "win": 0.00604
+   },
+   "Mangara, the Diplomat": {
+    "bar": 0.00735,
+    "dbar": 0.447,
+    "dmg": 0.772,
+    "fires": 2.656,
+    "n": 500,
+    "win": 0.0141
+   },
+   "Mantle of the Ancients": {
+    "bar": 0.00693,
+    "dbar": 0.452,
+    "dmg": -1.016,
+    "fires": 0.538,
+    "n": 500,
+    "win": -0.00967
+   },
+   "Martial Coup": {
+    "bar": 0.00665,
+    "dbar": 0.424,
+    "dmg": -0.491,
+    "fires": 1.788,
+    "n": 500,
+    "win": -0.00363
+   },
+   "Mask of Griselbrand": {
+    "bar": 0.00711,
+    "dbar": 0.479,
+    "dmg": -0.51,
+    "fires": 0.602,
+    "n": 500,
+    "win": 0.0004
+   },
+   "Mask of Memory": {
+    "bar": 0.00748,
+    "dbar": 0.498,
+    "dmg": 0.158,
+    "fires": 5.304,
+    "n": 500,
+    "win": 0.00645
+   },
+   "Maskwood Nexus": {
+    "bar": 0.00705,
+    "dbar": 0.436,
+    "dmg": -0.625,
+    "fires": 0.75,
+    "n": 500,
+    "win": -0.00564
+   },
+   "Master of Dark Rites": {
+    "bar": 0.00652,
+    "dbar": 0.453,
+    "dmg": -0.211,
+    "fires": 0.408,
+    "n": 500,
+    "win": -0.00081
+   },
+   "Matzalantli, the Great Door // The Core": {
+    "bar": 0.00754,
+    "dbar": 0.509,
+    "dmg": -0.47,
+    "fires": 3.828,
+    "n": 500,
+    "win": -0.00282
+   },
+   "Megrim": {
+    "bar": 0.00684,
+    "dbar": 0.48,
+    "dmg": -0.183,
+    "fires": 1.94,
+    "n": 500,
+    "win": -0.00282
+   },
+   "Mentor of the Meek": {
+    "bar": 0.00707,
+    "dbar": 0.46,
+    "dmg": 0.227,
+    "fires": 0.59,
+    "n": 500,
+    "win": 0.00161
+   },
+   "Merchant of Truth": {
+    "bar": 0.00632,
+    "dbar": 0.422,
+    "dmg": 0.108,
+    "fires": 2.986,
+    "n": 500,
+    "win": 0.00161
+   },
+   "Merciless Executioner": {
+    "bar": 0.0081,
+    "dbar": 0.523,
+    "dmg": 0.317,
+    "fires": 2.256,
+    "n": 500,
+    "win": -0.0004
+   },
+   "Metamorphosis Fanatic": {
+    "bar": 0.00693,
+    "dbar": 0.424,
+    "dmg": 0.522,
+    "fires": 0.49,
+    "n": 500,
+    "win": 0.00967
+   },
+   "Metastatic Evangel": {
+    "bar": 0.00626,
+    "dbar": 0.424,
+    "dmg": 0.486,
+    "fires": 7.75,
+    "n": 500,
+    "win": 0.00443
+   },
+   "Meteor Golem": {
+    "bar": 0.00719,
+    "dbar": 0.461,
+    "dmg": -0.346,
+    "fires": 0.554,
+    "n": 500,
+    "win": -0.00443
+   },
+   "Mikaeus, the Lunarch": {
+    "bar": 0.00715,
+    "dbar": 0.446,
+    "dmg": 0.081,
+    "fires": 0.572,
+    "n": 500,
+    "win": -0.00242
+   },
+   "Mirrormind Crown": {
+    "bar": 0.00689,
+    "dbar": 0.457,
+    "dmg": -1.07,
+    "fires": 0.69,
+    "n": 500,
+    "win": -0.00927
+   },
+   "Mishra's Bauble": {
+    "bar": 0.0068,
+    "dbar": 0.449,
+    "dmg": 0.263,
+    "fires": 0.934,
+    "n": 500,
+    "win": 0.00242
+   },
+   "Mj\u00f6lnir, Storm Hammer": {
+    "bar": 0.00692,
+    "dbar": 0.469,
+    "dmg": -1.125,
+    "fires": 1.422,
+    "n": 500,
+    "win": -0.01047
+   },
+   "Moon-Blessed Cleric": {
+    "bar": 0.00835,
+    "dbar": 0.561,
+    "dmg": -0.106,
+    "fires": 0.916,
+    "n": 500,
+    "win": -0.00483
+   },
+   "Moonshaker Cavalry": {
+    "bar": 0.00689,
+    "dbar": 0.425,
+    "dmg": 0.065,
+    "fires": 0.482,
+    "n": 500,
+    "win": 0.0
+   },
+   "Moonsilver Spear": {
+    "bar": 0.00692,
+    "dbar": 0.462,
+    "dmg": -0.671,
+    "fires": 1.46,
+    "n": 500,
+    "win": -0.00604
+   },
+   "Moonstone Eulogist": {
+    "bar": 0.0072,
+    "dbar": 0.451,
+    "dmg": 0.13,
+    "fires": 3.952,
+    "n": 500,
+    "win": 0.00201
+   },
+   "Morbid Opportunist": {
+    "bar": 0.00752,
+    "dbar": 0.502,
+    "dmg": 0.641,
+    "fires": 3.272,
+    "n": 500,
+    "win": 0.0141
+   },
+   "Murder": {
+    "bar": 0.0071,
+    "dbar": 0.463,
+    "dmg": -0.188,
+    "fires": 0.512,
+    "n": 500,
+    "win": -0.00443
+   },
+   "Murderous Rider // Swift End": {
+    "bar": 0.00753,
+    "dbar": 0.527,
+    "dmg": 0.292,
+    "fires": 0.492,
+    "n": 500,
+    "win": 0.00524
+   },
+   "Myr Battlesphere": {
+    "bar": 0.00707,
+    "dbar": 0.441,
+    "dmg": -0.224,
+    "fires": 2.36,
+    "n": 500,
+    "win": -0.00081
+   },
+   "Myr Convert": {
+    "bar": 0.00736,
+    "dbar": 0.501,
+    "dmg": -0.198,
+    "fires": 1.95,
+    "n": 500,
+    "win": -0.00443
+   },
+   "Mystic Forge": {
+    "bar": 0.00662,
+    "dbar": 0.443,
+    "dmg": -0.867,
+    "fires": 0.228,
+    "n": 500,
+    "win": -0.00846
+   },
+   "Nashi, Moon Sage's Scion": {
+    "bar": 0.0072,
+    "dbar": 0.473,
+    "dmg": 0.607,
+    "fires": 1.414,
+    "n": 500,
+    "win": 0.00886
+   },
+   "Nasty End": {
+    "bar": 0.00661,
+    "dbar": 0.434,
+    "dmg": -0.457,
+    "fires": 0.384,
+    "n": 500,
+    "win": -0.00242
+   },
+   "Nautiloid Ship": {
+    "bar": 0.00726,
+    "dbar": 0.477,
+    "dmg": -0.433,
+    "fires": 1.87,
+    "n": 500,
+    "win": -0.01128
+   },
+   "Necrogoyf": {
+    "bar": 0.00702,
+    "dbar": 0.448,
+    "dmg": -0.679,
+    "fires": 2.814,
+    "n": 500,
+    "win": -0.00282
+   },
+   "Necroskitter": {
+    "bar": 0.00675,
+    "dbar": 0.435,
+    "dmg": -0.143,
+    "fires": 0.0,
+    "n": 500,
+    "win": -0.00282
+   },
+   "Nether Traitor": {
+    "bar": 0.00651,
+    "dbar": 0.421,
+    "dmg": -0.182,
+    "fires": 0.006,
+    "n": 500,
+    "win": -0.00242
+   },
+   "Nettlecyst": {
+    "bar": 0.00728,
+    "dbar": 0.481,
+    "dmg": -0.364,
+    "fires": 1.35,
+    "n": 500,
+    "win": -0.00201
+   },
+   "Nevinyrral's Disk": {
+    "bar": 0.00675,
+    "dbar": 0.446,
+    "dmg": -0.992,
+    "fires": 0.0,
+    "n": 500,
+    "win": -0.00967
+   },
+   "Night's Whisper": {
+    "bar": 0.00698,
+    "dbar": 0.48,
+    "dmg": -0.098,
+    "fires": 1.416,
+    "n": 500,
+    "win": -0.00081
+   },
+   "Nightscape Familiar": {
+    "bar": 0.00617,
+    "dbar": 0.396,
+    "dmg": -0.048,
+    "fires": 0.16,
+    "n": 500,
+    "win": -0.00121
+   },
+   "Nirkana Revenant": {
+    "bar": 0.00688,
+    "dbar": 0.488,
+    "dmg": -0.431,
+    "fires": 1.426,
+    "n": 500,
+    "win": -0.00483
+   },
+   "Nowhere to Run": {
+    "bar": 0.00663,
+    "dbar": 0.459,
+    "dmg": -0.449,
+    "fires": 0.382,
+    "n": 500,
+    "win": -0.00685
+   },
+   "Nuka-Cola Vending Machine": {
+    "bar": 0.00707,
+    "dbar": 0.467,
+    "dmg": -0.496,
+    "fires": 7.014,
+    "n": 500,
+    "win": 0.0
+   },
+   "Nyx Lotus": {
+    "bar": 0.00675,
+    "dbar": 0.446,
+    "dmg": -0.992,
+    "fires": 0.0,
+    "n": 500,
+    "win": -0.00967
+   },
+   "Ob Nixilis, the Ascended": {
+    "bar": 0.00754,
+    "dbar": 0.476,
+    "dmg": 0.253,
+    "fires": 2.536,
+    "n": 500,
+    "win": 0.00282
+   },
+   "Ob Nixilis, the Fallen": {
+    "bar": 0.00693,
+    "dbar": 0.424,
+    "dmg": -0.129,
+    "fires": 1.03,
+    "n": 500,
+    "win": -0.00121
+   },
+   "Ogre Slumlord": {
+    "bar": 0.0071,
+    "dbar": 0.428,
+    "dmg": 0.185,
+    "fires": 3.438,
+    "n": 500,
+    "win": 0.00443
+   },
+   "Oketra's Monument": {
+    "bar": 0.00701,
+    "dbar": 0.49,
+    "dmg": 0.558,
+    "fires": 3.484,
+    "n": 500,
+    "win": 0.01047
+   },
+   "On Wings of Gold": {
+    "bar": 0.0067,
+    "dbar": 0.45,
+    "dmg": -0.912,
+    "fires": 0.402,
+    "n": 500,
+    "win": -0.00927
+   },
+   "Open the Armory": {
+    "bar": 0.00735,
+    "dbar": 0.512,
+    "dmg": -0.581,
+    "fires": 0.616,
+    "n": 500,
+    "win": -0.00685
+   },
+   "Overkill": {
+    "bar": 0.00697,
+    "dbar": 0.459,
+    "dmg": -0.161,
+    "fires": 0.51,
+    "n": 500,
+    "win": -0.00403
+   },
+   "Paradise Mantle": {
+    "bar": 0.00617,
+    "dbar": 0.434,
+    "dmg": -0.262,
+    "fires": 1.116,
+    "n": 500,
+    "win": -0.00121
+   },
+   "Parasitic Impetus": {
+    "bar": 0.00709,
+    "dbar": 0.448,
+    "dmg": -0.434,
+    "fires": 0.432,
+    "n": 500,
+    "win": -0.00685
+   },
+   "Parhelion II": {
+    "bar": 0.00684,
+    "dbar": 0.446,
+    "dmg": -0.208,
+    "fires": 1.972,
+    "n": 500,
+    "win": -0.0004
+   },
+   "Parting Gust": {
+    "bar": 0.00647,
+    "dbar": 0.438,
+    "dmg": -0.176,
+    "fires": 0.504,
+    "n": 500,
+    "win": -0.00201
+   },
+   "Patchwork Banner": {
+    "bar": 0.00752,
+    "dbar": 0.54,
+    "dmg": 0.52,
+    "fires": 0.0,
+    "n": 500,
+    "win": 0.00685
+   },
+   "Pathrazer of Ulamog": {
+    "bar": 0.00642,
+    "dbar": 0.41,
+    "dmg": -0.108,
+    "fires": 0.254,
+    "n": 500,
+    "win": -0.00081
+   },
+   "Patriar's Seal": {
+    "bar": 0.00706,
+    "dbar": 0.512,
+    "dmg": -0.103,
+    "fires": 0.0,
+    "n": 500,
+    "win": 0.00322
+   },
+   "Patriarch's Bidding": {
+    "bar": 0.00656,
+    "dbar": 0.446,
+    "dmg": -0.501,
+    "fires": 0.418,
+    "n": 500,
+    "win": -0.00282
+   },
+   "Patrolling Peacemaker": {
+    "bar": 0.00729,
+    "dbar": 0.462,
+    "dmg": 0.031,
+    "fires": 0.004,
+    "n": 500,
+    "win": 0.0004
+   },
+   "Pawn of Ulamog": {
+    "bar": 0.00724,
+    "dbar": 0.47,
+    "dmg": 0.262,
+    "fires": 1.454,
+    "n": 500,
+    "win": 0.00403
+   },
+   "Pearl Medallion": {
+    "bar": 0.00622,
+    "dbar": 0.404,
+    "dmg": -0.018,
+    "fires": 0.006,
+    "n": 500,
+    "win": -0.00242
+   },
+   "Perpetual Timepiece": {
+    "bar": 0.00789,
+    "dbar": 0.541,
+    "dmg": 0.235,
+    "fires": 4.332,
+    "n": 500,
+    "win": 0.00564
+   },
+   "Persist": {
+    "bar": 0.00612,
+    "dbar": 0.407,
+    "dmg": -0.439,
+    "fires": 0.138,
+    "n": 500,
+    "win": -0.00322
+   },
+   "Persistent Constrictor": {
+    "bar": 0.00689,
+    "dbar": 0.417,
+    "dmg": -0.006,
+    "fires": 0.29,
+    "n": 500,
+    "win": 0.00081
+   },
+   "Peter Parker's Camera": {
+    "bar": 0.00558,
+    "dbar": 0.387,
+    "dmg": -0.43,
+    "fires": 0.742,
+    "n": 500,
+    "win": -0.00322
+   },
+   "Phyrexian Triniform": {
+    "bar": 0.00652,
+    "dbar": 0.401,
+    "dmg": -0.017,
+    "fires": 0.306,
+    "n": 500,
+    "win": 0.00161
+   },
+   "Pip-Boy 3000": {
+    "bar": 0.00564,
+    "dbar": 0.399,
+    "dmg": -0.099,
+    "fires": 4.948,
+    "n": 500,
+    "win": -0.00121
+   },
+   "Piper of the Swarm": {
+    "bar": 0.00617,
+    "dbar": 0.39,
+    "dmg": -0.029,
+    "fires": 0.402,
+    "n": 500,
+    "win": 0.0004
+   },
+   "Plague Myr": {
+    "bar": 0.00661,
+    "dbar": 0.498,
+    "dmg": 0.085,
+    "fires": 0.79,
+    "n": 500,
+    "win": 0.0
+   },
+   "Plaguecrafter": {
+    "bar": 0.00798,
+    "dbar": 0.52,
+    "dmg": 0.29,
+    "fires": 2.25,
+    "n": 500,
+    "win": -0.00081
+   },
+   "Planetarium of Wan Shi Tong": {
+    "bar": 0.00726,
+    "dbar": 0.485,
+    "dmg": -1.176,
+    "fires": 3.798,
+    "n": 500,
+    "win": -0.01128
+   },
+   "Pointed Discussion": {
+    "bar": 0.00715,
+    "dbar": 0.499,
+    "dmg": -0.039,
+    "fires": 2.034,
+    "n": 500,
+    "win": 0.00242
+   },
+   "Priest of Forgotten Gods": {
+    "bar": 0.00607,
+    "dbar": 0.406,
+    "dmg": -0.192,
+    "fires": 0.144,
+    "n": 500,
+    "win": -0.00282
+   },
+   "Priest of Gix": {
+    "bar": 0.0068,
+    "dbar": 0.43,
+    "dmg": 0.225,
+    "fires": 0.932,
+    "n": 500,
+    "win": 0.0
+   },
+   "Primal Amulet // Primal Wellspring": {
+    "bar": 0.00694,
+    "dbar": 0.447,
+    "dmg": -0.828,
+    "fires": 0.67,
+    "n": 500,
+    "win": -0.00806
+   },
+   "Primevals' Glorious Rebirth": {
+    "bar": 0.0067,
+    "dbar": 0.47,
+    "dmg": -0.35,
+    "fires": 0.75,
+    "n": 500,
+    "win": -0.00322
+   },
+   "Prismatic Lens": {
+    "bar": 0.00675,
+    "dbar": 0.5,
+    "dmg": 0.352,
+    "fires": 0.006,
+    "n": 500,
+    "win": 0.00282
+   },
+   "Prized Statue": {
+    "bar": 0.00647,
+    "dbar": 0.429,
+    "dmg": -0.746,
+    "fires": 0.736,
+    "n": 500,
+    "win": -0.00886
+   },
+   "Profane Tutor": {
+    "bar": 0.00729,
+    "dbar": 0.489,
+    "dmg": 0.601,
+    "fires": 1.518,
+    "n": 500,
+    "win": 0.00886
+   },
+   "Psychosis Crawler": {
+    "bar": 0.00693,
+    "dbar": 0.43,
+    "dmg": -0.24,
+    "fires": 1.798,
+    "n": 500,
+    "win": -0.00282
+   },
+   "Puppeteer Clique": {
+    "bar": 0.00693,
+    "dbar": 0.445,
+    "dmg": -0.074,
+    "fires": 0.254,
+    "n": 500,
+    "win": -0.00201
+   },
+   "Puresteel Paladin": {
+    "bar": 0.00637,
+    "dbar": 0.41,
+    "dmg": -0.1,
+    "fires": 0.0,
+    "n": 500,
+    "win": 0.0004
+   },
+   "Quietus Spike": {
+    "bar": 0.00685,
+    "dbar": 0.478,
+    "dmg": -1.004,
+    "fires": 0.586,
+    "n": 500,
+    "win": -0.00886
+   },
+   "Radiant Solar": {
+    "bar": 0.00694,
+    "dbar": 0.418,
+    "dmg": 0.392,
+    "fires": 7.754,
+    "n": 500,
+    "win": 0.00886
+   },
+   "Raise the Past": {
+    "bar": 0.00611,
+    "dbar": 0.431,
+    "dmg": -0.558,
+    "fires": 0.14,
+    "n": 500,
+    "win": -0.00403
+   },
+   "Rampage of the Valkyries": {
+    "bar": 0.00706,
+    "dbar": 0.453,
+    "dmg": 0.291,
+    "fires": 1.5,
+    "n": 500,
+    "win": 0.00403
+   },
+   "Rankle, Master of Pranks": {
+    "bar": 0.0081,
+    "dbar": 0.534,
+    "dmg": 1.659,
+    "fires": 5.61,
+    "n": 500,
+    "win": 0.01249
+   },
+   "Ransack the Lab": {
+    "bar": 0.00669,
+    "dbar": 0.507,
+    "dmg": 0.371,
+    "fires": 0.712,
+    "n": 500,
+    "win": 0.00564
+   },
+   "Rapacious Guest": {
+    "bar": 0.00787,
+    "dbar": 0.457,
+    "dmg": 0.705,
+    "fires": 8.672,
+    "n": 500,
+    "win": 0.00806
+   },
+   "Ratadrabik of Urborg": {
+    "bar": 0.00702,
+    "dbar": 0.423,
+    "dmg": 0.214,
+    "fires": 0.0,
+    "n": 500,
+    "win": 0.00121
+   },
+   "Ravenous Chupacabra": {
+    "bar": 0.0072,
+    "dbar": 0.454,
+    "dmg": 0.122,
+    "fires": 0.7,
+    "n": 500,
+    "win": 0.0004
+   },
+   "Razaketh, the Foulblooded": {
+    "bar": 0.0068,
+    "dbar": 0.438,
+    "dmg": 0.187,
+    "fires": 0.47,
+    "n": 500,
+    "win": 0.00242
+   },
+   "Read the Bones": {
+    "bar": 0.00728,
+    "dbar": 0.488,
+    "dmg": -0.192,
+    "fires": 3.39,
+    "n": 500,
+    "win": 0.00282
+   },
+   "Reanimate": {
+    "bar": 0.00586,
+    "dbar": 0.389,
+    "dmg": -0.246,
+    "fires": 0.128,
+    "n": 500,
+    "win": -0.00282
+   },
+   "Recruiter of the Guard": {
+    "bar": 0.00749,
+    "dbar": 0.504,
+    "dmg": -0.123,
+    "fires": 0.94,
+    "n": 500,
+    "win": -0.00403
+   },
+   "Regal Caracal": {
+    "bar": 0.0069,
+    "dbar": 0.439,
+    "dmg": 0.281,
+    "fires": 1.572,
+    "n": 500,
+    "win": 0.00765
+   },
+   "Relic of Legends": {
+    "bar": 0.00706,
+    "dbar": 0.512,
+    "dmg": -0.103,
+    "fires": 0.0,
+    "n": 500,
+    "win": 0.00322
+   },
+   "Renegade Reaper": {
+    "bar": 0.00765,
+    "dbar": 0.547,
+    "dmg": 0.587,
+    "fires": 0.93,
+    "n": 500,
+    "win": 0.00483
+   },
+   "Renewed Solidarity": {
+    "bar": 0.00711,
+    "dbar": 0.475,
+    "dmg": -0.417,
+    "fires": 0.004,
+    "n": 500,
+    "win": -0.00363
+   },
+   "Replicating Ring": {
+    "bar": 0.00654,
+    "dbar": 0.456,
+    "dmg": -0.601,
+    "fires": 3.524,
+    "n": 500,
+    "win": -0.00604
+   },
+   "Reprieve": {
+    "bar": 0.00733,
+    "dbar": 0.484,
+    "dmg": -0.112,
+    "fires": 0.714,
+    "n": 500,
+    "win": -0.00242
+   },
+   "Requisition Raid": {
+    "bar": 0.00651,
+    "dbar": 0.419,
+    "dmg": -0.495,
+    "fires": 0.134,
+    "n": 500,
+    "win": -0.00242
+   },
+   "Resentful Revelation": {
+    "bar": 0.00696,
+    "dbar": 0.515,
+    "dmg": 0.478,
+    "fires": 1.132,
+    "n": 500,
+    "win": 0.00645
+   },
+   "Restoration Angel": {
+    "bar": 0.00711,
+    "dbar": 0.446,
+    "dmg": 0.362,
+    "fires": 0.302,
+    "n": 500,
+    "win": 0.00201
+   },
+   "Retreat to Hagra": {
+    "bar": 0.00684,
+    "dbar": 0.448,
+    "dmg": 0.221,
+    "fires": 4.55,
+    "n": 500,
+    "win": 0.00121
+   },
+   "Rhonas's Monument": {
+    "bar": 0.00706,
+    "dbar": 0.46,
+    "dmg": -0.193,
+    "fires": 2.532,
+    "n": 500,
+    "win": -0.00403
+   },
+   "Rhox Faithmender": {
+    "bar": 0.00653,
+    "dbar": 0.476,
+    "dmg": 0.353,
+    "fires": 0.0,
+    "n": 500,
+    "win": 0.01209
+   },
+   "Ripples of Undeath": {
+    "bar": 0.00795,
+    "dbar": 0.566,
+    "dmg": 0.65,
+    "fires": 3.986,
+    "n": 500,
+    "win": 0.01249
+   },
+   "Rise of the Dark Realms": {
+    "bar": 0.00642,
+    "dbar": 0.433,
+    "dmg": -0.132,
+    "fires": 0.162,
+    "n": 500,
+    "win": -0.00081
+   },
+   "Risky Research": {
+    "bar": 0.0072,
+    "dbar": 0.482,
+    "dmg": -0.249,
+    "fires": 3.39,
+    "n": 500,
+    "win": 0.00201
+   },
+   "Risky Shortcut": {
+    "bar": 0.00715,
+    "dbar": 0.468,
+    "dmg": 0.442,
+    "fires": 2.034,
+    "n": 500,
+    "win": 0.00403
+   },
+   "Robe of Stars": {
+    "bar": 0.00649,
+    "dbar": 0.465,
+    "dmg": -0.498,
+    "fires": 1.002,
+    "n": 500,
+    "win": -0.00725
+   },
+   "Rootborn Defenses": {
+    "bar": 0.00637,
+    "dbar": 0.419,
+    "dmg": -0.147,
+    "fires": 0.366,
+    "n": 500,
+    "win": -0.0004
+   },
+   "Rosie Cotton of South Lane": {
+    "bar": 0.00733,
+    "dbar": 0.459,
+    "dmg": 0.232,
+    "fires": 4.19,
+    "n": 500,
+    "win": 0.00242
+   },
+   "Royal Assassin": {
+    "bar": 0.00771,
+    "dbar": 0.509,
+    "dmg": 0.348,
+    "fires": 1.052,
+    "n": 500,
+    "win": 0.00806
+   },
+   "Rumor Gatherer": {
+    "bar": 0.00706,
+    "dbar": 0.457,
+    "dmg": 0.137,
+    "fires": 8.904,
+    "n": 500,
+    "win": 0.00322
+   },
+   "Rune-Scarred Demon": {
+    "bar": 0.00744,
+    "dbar": 0.464,
+    "dmg": 0.409,
+    "fires": 0.566,
+    "n": 500,
+    "win": 0.00524
+   },
+   "Sage's Reverie": {
+    "bar": 0.00707,
+    "dbar": 0.454,
+    "dmg": -0.881,
+    "fires": 0.452,
+    "n": 500,
+    "win": -0.00927
+   },
+   "Salt Vampire": {
+    "bar": 0.00659,
+    "dbar": 0.444,
+    "dmg": 0.547,
+    "fires": 0.006,
+    "n": 500,
+    "win": 0.00645
+   },
+   "Sanctum Seeker": {
+    "bar": 0.00716,
+    "dbar": 0.444,
+    "dmg": 0.512,
+    "fires": 4.144,
+    "n": 500,
+    "win": 0.00161
+   },
+   "Sapphire Medallion": {
+    "bar": 0.00599,
+    "dbar": 0.419,
+    "dmg": -0.622,
+    "fires": 0.004,
+    "n": 500,
+    "win": -0.00645
+   },
+   "Saw in Half": {
+    "bar": 0.0071,
+    "dbar": 0.46,
+    "dmg": -0.234,
+    "fires": 0.508,
+    "n": 500,
+    "win": -0.00443
+   },
+   "Scavenger's Talent": {
+    "bar": 0.00581,
+    "dbar": 0.407,
+    "dmg": -0.34,
+    "fires": 5.834,
+    "n": 500,
+    "win": 0.00161
+   },
+   "Scheming Silvertongue // Sign in Blood": {
+    "bar": 0.00697,
+    "dbar": 0.442,
+    "dmg": 0.269,
+    "fires": 0.024,
+    "n": 500,
+    "win": 0.00483
+   },
+   "Scholar of New Horizons": {
+    "bar": 0.00689,
+    "dbar": 0.406,
+    "dmg": 0.079,
+    "fires": 0.004,
+    "n": 500,
+    "win": 0.0
+   },
+   "Scrawling Crawler": {
+    "bar": 0.00823,
+    "dbar": 0.542,
+    "dmg": 2.089,
+    "fires": 18.95,
+    "n": 500,
+    "win": 0.00604
+   },
+   "Seal of Cleansing": {
+    "bar": 0.00707,
+    "dbar": 0.446,
+    "dmg": -0.255,
+    "fires": 0.58,
+    "n": 500,
+    "win": 0.0
+   },
+   "Secret Rendezvous": {
+    "bar": 0.0077,
+    "dbar": 0.479,
+    "dmg": -0.334,
+    "fires": 1.974,
+    "n": 500,
+    "win": -0.00282
+   },
+   "Secure the Wastes": {
+    "bar": 0.00703,
+    "dbar": 0.441,
+    "dmg": -0.161,
+    "fires": 1.98,
+    "n": 500,
+    "win": 0.0004
+   },
+   "Sedgemoor Witch": {
+    "bar": 0.00719,
+    "dbar": 0.445,
+    "dmg": 0.479,
+    "fires": 0.544,
+    "n": 500,
+    "win": 0.00524
+   },
+   "Sepulchral Primordial": {
+    "bar": 0.00688,
+    "dbar": 0.415,
+    "dmg": -0.397,
+    "fires": 0.0,
+    "n": 500,
+    "win": -0.00483
+   },
+   "Sevinne's Reclamation": {
+    "bar": 0.00715,
+    "dbar": 0.458,
+    "dmg": -0.512,
+    "fires": 0.916,
+    "n": 500,
+    "win": -0.00322
+   },
+   "Shadrix Silverquill": {
+    "bar": 0.00753,
+    "dbar": 0.47,
+    "dmg": 0.354,
+    "fires": 2.386,
+    "n": 500,
+    "win": 0.00524
+   },
+   "Shambling Ghast": {
+    "bar": 0.00601,
+    "dbar": 0.403,
+    "dmg": 0.282,
+    "fires": 0.4,
+    "n": 500,
+    "win": 0.00403
+   },
+   "Shelter": {
+    "bar": 0.00647,
+    "dbar": 0.428,
+    "dmg": -0.062,
+    "fires": 0.292,
+    "n": 500,
+    "win": -0.0004
+   },
+   "Sheltered by Ghosts": {
+    "bar": 0.0072,
+    "dbar": 0.448,
+    "dmg": 0.067,
+    "fires": 0.866,
+    "n": 500,
+    "win": 0.00282
+   },
+   "Sheoldred's Edict": {
+    "bar": 0.00711,
+    "dbar": 0.47,
+    "dmg": 0.244,
+    "fires": 1.166,
+    "n": 500,
+    "win": 0.00201
+   },
+   "Shriekmaw": {
+    "bar": 0.00697,
+    "dbar": 0.478,
+    "dmg": 0.32,
+    "fires": 1.232,
+    "n": 500,
+    "win": 0.00403
+   },
+   "Sidisi, Undead Vizier": {
+    "bar": 0.00741,
+    "dbar": 0.485,
+    "dmg": 0.114,
+    "fires": 0.752,
+    "n": 500,
+    "win": 0.00403
+   },
+   "Sigil of the Empty Throne": {
+    "bar": 0.00663,
+    "dbar": 0.456,
+    "dmg": -1.112,
+    "fires": 0.136,
+    "n": 500,
+    "win": -0.01128
+   },
+   "Sign in Blood": {
+    "bar": 0.00703,
+    "dbar": 0.5,
+    "dmg": -0.105,
+    "fires": 1.39,
+    "n": 500,
+    "win": -0.0004
+   },
+   "Silver Shroud Costume": {
+    "bar": 0.00613,
+    "dbar": 0.412,
+    "dmg": -0.713,
+    "fires": 1.07,
+    "n": 500,
+    "win": -0.00846
+   },
+   "Skirge Familiar": {
+    "bar": 0.00716,
+    "dbar": 0.459,
+    "dmg": -0.231,
+    "fires": 0.336,
+    "n": 500,
+    "win": -0.00081
+   },
+   "Skithiryx, the Blight Dragon": {
+    "bar": 0.00709,
+    "dbar": 0.468,
+    "dmg": -1.302,
+    "fires": 9.646,
+    "n": 500,
+    "win": -0.01128
+   },
+   "Skrelv's Hive": {
+    "bar": 0.00702,
+    "dbar": 0.459,
+    "dmg": 0.102,
+    "fires": 4.046,
+    "n": 500,
+    "win": -0.00121
+   },
+   "Skyclave Relic": {
+    "bar": 0.00706,
+    "dbar": 0.512,
+    "dmg": 0.005,
+    "fires": 0.0,
+    "n": 500,
+    "win": 0.00483
+   },
+   "Skyhunter Strike Force": {
+    "bar": 0.00728,
+    "dbar": 0.456,
+    "dmg": 0.436,
+    "fires": 2.316,
+    "n": 500,
+    "win": 0.00201
+   },
+   "Skysovereign, Consul Flagship": {
+    "bar": 0.00714,
+    "dbar": 0.457,
+    "dmg": -0.244,
+    "fires": 2.688,
+    "n": 500,
+    "win": -0.00564
+   },
+   "Smile at Death": {
+    "bar": 0.00673,
+    "dbar": 0.478,
+    "dmg": -0.762,
+    "fires": 0.562,
+    "n": 500,
+    "win": -0.00604
+   },
+   "Smuggler's Copter": {
+    "bar": 0.00765,
+    "dbar": 0.539,
+    "dmg": -0.218,
+    "fires": 5.542,
+    "n": 500,
+    "win": -0.01007
+   },
+   "Snuff Out": {
+    "bar": 0.00736,
+    "dbar": 0.512,
+    "dmg": -0.521,
+    "fires": 0.8,
+    "n": 500,
+    "win": -0.00524
+   },
+   "Sol Talisman": {
+    "bar": 0.00774,
+    "dbar": 0.512,
+    "dmg": 0.385,
+    "fires": 1.298,
+    "n": 500,
+    "win": 0.00081
+   },
+   "Solar Transformer": {
+    "bar": 0.00666,
+    "dbar": 0.504,
+    "dmg": 0.245,
+    "fires": 1.726,
+    "n": 500,
+    "win": 0.00282
+   },
+   "Sonic Screwdriver": {
+    "bar": 0.00707,
+    "dbar": 0.499,
+    "dmg": -0.313,
+    "fires": 2.42,
+    "n": 500,
+    "win": -0.00161
+   },
+   "Soul Shatter": {
+    "bar": 0.00758,
+    "dbar": 0.528,
+    "dmg": 0.189,
+    "fires": 1.36,
+    "n": 500,
+    "win": 0.0
+   },
+   "Spawnbed Protector": {
+    "bar": 0.0067,
+    "dbar": 0.44,
+    "dmg": 0.04,
+    "fires": 3.234,
+    "n": 500,
+    "win": 0.00403
+   },
+   "Spectacular Spider-Man": {
+    "bar": 0.00651,
+    "dbar": 0.423,
+    "dmg": 0.443,
+    "fires": 2.508,
+    "n": 500,
+    "win": -0.00322
+   },
+   "Spine of Ish Sah": {
+    "bar": 0.00685,
+    "dbar": 0.452,
+    "dmg": -0.735,
+    "fires": 0.454,
+    "n": 500,
+    "win": -0.00806
+   },
+   "Spirit Mantle": {
+    "bar": 0.00667,
+    "dbar": 0.422,
+    "dmg": -0.591,
+    "fires": 0.35,
+    "n": 500,
+    "win": -0.00806
+   },
+   "Spirited Companion": {
+    "bar": 0.00753,
+    "dbar": 0.477,
+    "dmg": 0.283,
+    "fires": 1.01,
+    "n": 500,
+    "win": 0.00363
+   },
+   "Springleaf Drum": {
+    "bar": 0.00612,
+    "dbar": 0.455,
+    "dmg": -0.157,
+    "fires": 0.912,
+    "n": 500,
+    "win": -0.00081
+   },
+   "Squall, SeeD Mercenary": {
+    "bar": 0.00702,
+    "dbar": 0.456,
+    "dmg": 0.263,
+    "fires": 0.636,
+    "n": 500,
+    "win": 0.00282
+   },
+   "Sram, Senior Edificer": {
+    "bar": 0.00689,
+    "dbar": 0.411,
+    "dmg": 0.061,
+    "fires": 0.004,
+    "n": 500,
+    "win": 0.0
+   },
+   "Staff of Compleation": {
+    "bar": 0.00756,
+    "dbar": 0.544,
+    "dmg": 0.771,
+    "fires": 3.328,
+    "n": 500,
+    "win": 0.00645
+   },
+   "Staff of the Storyteller": {
+    "bar": 0.00684,
+    "dbar": 0.453,
+    "dmg": 0.185,
+    "fires": 4.12,
+    "n": 500,
+    "win": 0.00282
+   },
+   "Starfall Invocation": {
+    "bar": 0.00684,
+    "dbar": 0.471,
+    "dmg": -0.402,
+    "fires": 0.0,
+    "n": 500,
+    "win": -0.00201
+   },
+   "Starfield Mystic": {
+    "bar": 0.0068,
+    "dbar": 0.408,
+    "dmg": 0.124,
+    "fires": 0.004,
+    "n": 500,
+    "win": 0.00161
+   },
+   "Starfield Shepherd": {
+    "bar": 0.00809,
+    "dbar": 0.555,
+    "dmg": 0.403,
+    "fires": 2.848,
+    "n": 500,
+    "win": 0.00443
+   },
+   "Starnheim Aspirant": {
+    "bar": 0.00749,
+    "dbar": 0.449,
+    "dmg": 0.55,
+    "fires": 0.004,
+    "n": 500,
+    "win": 0.00483
+   },
+   "Starnheim Courser": {
+    "bar": 0.00737,
+    "dbar": 0.465,
+    "dmg": 0.404,
+    "fires": 0.004,
+    "n": 500,
+    "win": 0.00201
+   },
+   "Starnheim Unleashed": {
+    "bar": 0.00661,
+    "dbar": 0.426,
+    "dmg": 0.307,
+    "fires": 0.948,
+    "n": 500,
+    "win": 0.00242
+   },
+   "Steel Hellkite": {
+    "bar": 0.00702,
+    "dbar": 0.431,
+    "dmg": -0.253,
+    "fires": 1.052,
+    "n": 500,
+    "win": -0.00201
+   },
+   "Steelshaper's Gift": {
+    "bar": 0.00718,
+    "dbar": 0.529,
+    "dmg": -0.107,
+    "fires": 0.624,
+    "n": 500,
+    "win": -0.00604
+   },
+   "Sting, the Glinting Dagger": {
+    "bar": 0.00637,
+    "dbar": 0.408,
+    "dmg": -0.533,
+    "fires": 0.876,
+    "n": 500,
+    "win": -0.00886
+   },
+   "Stinkweed Imp": {
+    "bar": 0.00698,
+    "dbar": 0.475,
+    "dmg": -0.127,
+    "fires": 0.402,
+    "n": 500,
+    "win": -0.00161
+   },
+   "Stitch Together": {
+    "bar": 0.00654,
+    "dbar": 0.43,
+    "dmg": -0.582,
+    "fires": 0.166,
+    "n": 500,
+    "win": -0.00604
+   },
+   "Stitcher's Supplier": {
+    "bar": 0.00762,
+    "dbar": 0.506,
+    "dmg": 0.259,
+    "fires": 1.018,
+    "n": 500,
+    "win": 0.00121
+   },
+   "Stonecoil Serpent": {
+    "bar": 0.00741,
+    "dbar": 0.454,
+    "dmg": 0.241,
+    "fires": 0.004,
+    "n": 500,
+    "win": 0.00322
+   },
+   "Stonespeaker Crystal": {
+    "bar": 0.00716,
+    "dbar": 0.492,
+    "dmg": -0.243,
+    "fires": 0.0,
+    "n": 500,
+    "win": 0.0
+   },
+   "Stroke of Midnight": {
+    "bar": 0.00702,
+    "dbar": 0.454,
+    "dmg": -0.147,
+    "fires": 0.558,
+    "n": 500,
+    "win": -0.00282
+   },
+   "Subjugator Angel": {
+    "bar": 0.00675,
+    "dbar": 0.435,
+    "dmg": -0.359,
+    "fires": 0.686,
+    "n": 500,
+    "win": -0.00201
+   },
+   "Summon: Primal Odin": {
+    "bar": 0.00737,
+    "dbar": 0.451,
+    "dmg": -0.033,
+    "fires": 1.958,
+    "n": 500,
+    "win": 0.0004
+   },
+   "Summon: Yojimbo": {
+    "bar": 0.00763,
+    "dbar": 0.458,
+    "dmg": 1.133,
+    "fires": 0.876,
+    "n": 500,
+    "win": 0.01249
+   },
+   "Sunfall": {
+    "bar": 0.00678,
+    "dbar": 0.465,
+    "dmg": -0.473,
+    "fires": 0.71,
+    "n": 500,
+    "win": -0.00645
+   },
+   "Surge Conductor": {
+    "bar": 0.00716,
+    "dbar": 0.439,
+    "dmg": 0.087,
+    "fires": 1.008,
+    "n": 500,
+    "win": 0.0
+   },
+   "Swarmyard Massacre": {
+    "bar": 0.00689,
+    "dbar": 0.426,
+    "dmg": -0.551,
+    "fires": 1.2,
+    "n": 500,
+    "win": -0.00161
+   },
+   "Sword of Forge and Frontier": {
+    "bar": 0.0072,
+    "dbar": 0.474,
+    "dmg": -0.251,
+    "fires": 2.154,
+    "n": 500,
+    "win": -0.00201
+   },
+   "Sword of Hearth and Home": {
+    "bar": 0.00711,
+    "dbar": 0.466,
+    "dmg": -0.384,
+    "fires": 1.764,
+    "n": 500,
+    "win": -0.00201
+   },
+   "Sword of Light and Shadow": {
+    "bar": 0.00702,
+    "dbar": 0.472,
+    "dmg": -0.321,
+    "fires": 2.796,
+    "n": 500,
+    "win": 0.00201
+   },
+   "Sword of Vengeance": {
+    "bar": 0.00702,
+    "dbar": 0.488,
+    "dmg": -0.5,
+    "fires": 0.592,
+    "n": 500,
+    "win": -0.00282
+   },
+   "Sword of War and Peace": {
+    "bar": 0.00724,
+    "dbar": 0.468,
+    "dmg": -0.282,
+    "fires": 1.962,
+    "n": 500,
+    "win": -0.00081
+   },
+   "Sword of the Animist": {
+    "bar": 0.00689,
+    "dbar": 0.464,
+    "dmg": -0.401,
+    "fires": 2.856,
+    "n": 500,
+    "win": -0.00242
+   },
+   "Tainted Strike": {
+    "bar": 0.0057,
+    "dbar": 0.387,
+    "dmg": -0.4,
+    "fires": 0.266,
+    "n": 500,
+    "win": -0.00242
+   },
+   "Take Up the Shield": {
+    "bar": 0.00647,
+    "dbar": 0.438,
+    "dmg": -0.176,
+    "fires": 0.288,
+    "n": 500,
+    "win": -0.00121
+   },
+   "Tarrian's Soulcleaver": {
+    "bar": 0.0057,
+    "dbar": 0.415,
+    "dmg": -0.122,
+    "fires": 0.88,
+    "n": 500,
+    "win": 0.00161
+   },
+   "Tempered Steel": {
+    "bar": 0.00674,
+    "dbar": 0.456,
+    "dmg": -0.752,
+    "fires": 0.0,
+    "n": 500,
+    "win": -0.00443
+   },
+   "Temple Bell": {
+    "bar": 0.00829,
+    "dbar": 0.548,
+    "dmg": -0.981,
+    "fires": 3.686,
+    "n": 500,
+    "win": -0.00927
+   },
+   "Teshar, Ancestor's Apostle": {
+    "bar": 0.00675,
+    "dbar": 0.429,
+    "dmg": 0.135,
+    "fires": 0.208,
+    "n": 500,
+    "win": 0.0004
+   },
+   "Test of Endurance": {
+    "bar": 0.00654,
+    "dbar": 0.47,
+    "dmg": -1.821,
+    "fires": 0.12,
+    "n": 500,
+    "win": -0.00604
+   },
+   "Teval's Judgment": {
+    "bar": 0.00682,
+    "dbar": 0.465,
+    "dmg": -0.717,
+    "fires": 0.442,
+    "n": 500,
+    "win": -0.00604
+   },
+   "Teysa Karlov": {
+    "bar": 0.00693,
+    "dbar": 0.471,
+    "dmg": -0.039,
+    "fires": 0.0,
+    "n": 500,
+    "win": 0.00121
+   },
+   "The Battle of Bywater": {
+    "bar": 0.00698,
+    "dbar": 0.433,
+    "dmg": -0.539,
+    "fires": 1.81,
+    "n": 500,
+    "win": -0.00242
+   },
+   "The Book of Exalted Deeds": {
+    "bar": 0.00663,
+    "dbar": 0.437,
+    "dmg": -0.838,
+    "fires": 0.848,
+    "n": 500,
+    "win": -0.00685
+   },
+   "The Eldest Reborn": {
+    "bar": 0.00698,
+    "dbar": 0.509,
+    "dmg": -0.025,
+    "fires": 2.884,
+    "n": 500,
+    "win": -0.00081
+   },
+   "The Eternity Elevator": {
+    "bar": 0.00699,
+    "dbar": 0.494,
+    "dmg": -1.204,
+    "fires": 2.604,
+    "n": 500,
+    "win": -0.01491
+   },
+   "The Gaffer": {
+    "bar": 0.00737,
+    "dbar": 0.468,
+    "dmg": 0.22,
+    "fires": 0.956,
+    "n": 500,
+    "win": 0.00201
+   },
+   "The Immortal Sun": {
+    "bar": 0.00707,
+    "dbar": 0.44,
+    "dmg": -0.101,
+    "fires": 1.618,
+    "n": 500,
+    "win": 0.00242
+   },
+   "The Mightstone and Weakstone": {
+    "bar": 0.00702,
+    "dbar": 0.469,
+    "dmg": -0.181,
+    "fires": 0.7,
+    "n": 500,
+    "win": 0.00121
+   },
+   "The Regalia": {
+    "bar": 0.00745,
+    "dbar": 0.467,
+    "dmg": -0.62,
+    "fires": 2.54,
+    "n": 500,
+    "win": -0.01329
+   },
+   "The Seriema": {
+    "bar": 0.00766,
+    "dbar": 0.543,
+    "dmg": 0.413,
+    "fires": 2.442,
+    "n": 500,
+    "win": 0.00322
+   },
+   "Thraben Watcher": {
+    "bar": 0.00693,
+    "dbar": 0.447,
+    "dmg": 0.503,
+    "fires": 0.0,
+    "n": 500,
+    "win": 0.00967
+   },
+   "Thran Dynamo": {
+    "bar": 0.00714,
+    "dbar": 0.488,
+    "dmg": 0.317,
+    "fires": 0.052,
+    "n": 500,
+    "win": 0.00564
+   },
+   "Thran Power Suit": {
+    "bar": 0.00645,
+    "dbar": 0.416,
+    "dmg": -0.679,
+    "fires": 0.796,
+    "n": 500,
+    "win": -0.01047
+   },
+   "Threefold Thunderhulk": {
+    "bar": 0.00715,
+    "dbar": 0.449,
+    "dmg": -0.094,
+    "fires": 4.93,
+    "n": 500,
+    "win": 0.00242
+   },
+   "Throne of the God-Pharaoh": {
+    "bar": 0.00666,
+    "dbar": 0.423,
+    "dmg": 0.557,
+    "fires": 2.67,
+    "n": 500,
+    "win": 0.00121
+   },
+   "Together Forever": {
+    "bar": 0.00657,
+    "dbar": 0.423,
+    "dmg": -0.627,
+    "fires": 1.416,
+    "n": 500,
+    "win": -0.00806
+   },
+   "Tome of Legends": {
+    "bar": 0.00698,
+    "dbar": 0.456,
+    "dmg": -0.094,
+    "fires": 2.11,
+    "n": 500,
+    "win": 0.0
+   },
+   "Touch the Spirit Realm": {
+    "bar": 0.00684,
+    "dbar": 0.466,
+    "dmg": -0.067,
+    "fires": 0.568,
+    "n": 500,
+    "win": -0.00282
+   },
+   "Trading Post": {
+    "bar": 0.00697,
+    "dbar": 0.445,
+    "dmg": -0.584,
+    "fires": 1.982,
+    "n": 500,
+    "win": -0.00403
+   },
+   "Tragic Slip": {
+    "bar": 0.00602,
+    "dbar": 0.41,
+    "dmg": -0.351,
+    "fires": 0.11,
+    "n": 500,
+    "win": -0.00161
+   },
+   "Trailblazer's Boots": {
+    "bar": 0.00623,
+    "dbar": 0.424,
+    "dmg": -0.817,
+    "fires": 0.806,
+    "n": 500,
+    "win": -0.00846
+   },
+   "Transcendent Envoy": {
+    "bar": 0.0065,
+    "dbar": 0.425,
+    "dmg": -0.174,
+    "fires": 0.006,
+    "n": 500,
+    "win": -0.00564
+   },
+   "Transpose": {
+    "bar": 0.0073,
+    "dbar": 0.504,
+    "dmg": -1.241,
+    "fires": 3.262,
+    "n": 500,
+    "win": -0.01168
+   },
+   "Treasure Map // Treasure Cove": {
+    "bar": 0.00646,
+    "dbar": 0.442,
+    "dmg": -0.385,
+    "fires": 6.86,
+    "n": 500,
+    "win": -0.00363
+   },
+   "Triplicate Titan": {
+    "bar": 0.00656,
+    "dbar": 0.412,
+    "dmg": 0.088,
+    "fires": 0.252,
+    "n": 500,
+    "win": 0.00363
+   },
+   "True Conviction": {
+    "bar": 0.00701,
+    "dbar": 0.488,
+    "dmg": 1.156,
+    "fires": 0.0,
+    "n": 500,
+    "win": 0.01893
+   },
+   "Twilight Diviner": {
+    "bar": 0.00707,
+    "dbar": 0.442,
+    "dmg": 0.369,
+    "fires": 2.758,
+    "n": 500,
+    "win": 0.00161
+   },
+   "Twilight Prophet": {
+    "bar": 0.00697,
+    "dbar": 0.441,
+    "dmg": -0.1,
+    "fires": 0.0,
+    "n": 500,
+    "win": -0.00403
+   },
+   "Umbral Mantle": {
+    "bar": 0.00678,
+    "dbar": 0.464,
+    "dmg": -0.747,
+    "fires": 0.43,
+    "n": 500,
+    "win": -0.00645
+   },
+   "Unburial Rites": {
+    "bar": 0.00665,
+    "dbar": 0.446,
+    "dmg": -0.585,
+    "fires": 0.832,
+    "n": 500,
+    "win": -0.00443
+   },
+   "Undead Augur": {
+    "bar": 0.0072,
+    "dbar": 0.429,
+    "dmg": -0.114,
+    "fires": 0.394,
+    "n": 500,
+    "win": -0.0004
+   },
+   "Undead Warchief": {
+    "bar": 0.00694,
+    "dbar": 0.442,
+    "dmg": -0.09,
+    "fires": 0.0,
+    "n": 500,
+    "win": 0.0004
+   },
+   "Underworld Dreams": {
+    "bar": 0.0072,
+    "dbar": 0.466,
+    "dmg": 1.041,
+    "fires": 13.354,
+    "n": 500,
+    "win": 0.00201
+   },
+   "Unearth": {
+    "bar": 0.0057,
+    "dbar": 0.378,
+    "dmg": -0.286,
+    "fires": 0.098,
+    "n": 500,
+    "win": -0.00242
+   },
+   "Unmarked Grave": {
+    "bar": 0.0075,
+    "dbar": 0.549,
+    "dmg": -0.705,
+    "fires": 0.712,
+    "n": 500,
+    "win": -0.00927
+   },
+   "Unquestioned Authority": {
+    "bar": 0.00693,
+    "dbar": 0.482,
+    "dmg": -0.422,
+    "fires": 0.708,
+    "n": 500,
+    "win": -0.00363
+   },
+   "Urza's Bauble": {
+    "bar": 0.0068,
+    "dbar": 0.449,
+    "dmg": 0.263,
+    "fires": 0.934,
+    "n": 500,
+    "win": 0.00242
+   },
+   "Valkyrie Harbinger": {
+    "bar": 0.00708,
+    "dbar": 0.433,
+    "dmg": 0.574,
+    "fires": 1.29,
+    "n": 500,
+    "win": 0.01209
+   },
+   "Vampire's Kiss": {
+    "bar": 0.00716,
+    "dbar": 0.435,
+    "dmg": 0.066,
+    "fires": 2.128,
+    "n": 500,
+    "win": 0.00161
+   },
+   "Vanquish the Horde": {
+    "bar": 0.00642,
+    "dbar": 0.426,
+    "dmg": -0.074,
+    "fires": 0.0,
+    "n": 500,
+    "win": -0.00081
+   },
+   "Vanquisher's Banner": {
+    "bar": 0.00692,
+    "dbar": 0.459,
+    "dmg": -0.747,
+    "fires": 1.132,
+    "n": 500,
+    "win": -0.00524
+   },
+   "Varragoth, Bloodsky Sire": {
+    "bar": 0.00711,
+    "dbar": 0.457,
+    "dmg": 0.397,
+    "fires": 0.004,
+    "n": 500,
+    "win": 0.00363
+   },
+   "Vat of Rebirth": {
+    "bar": 0.00541,
+    "dbar": 0.387,
+    "dmg": -0.467,
+    "fires": 0.0,
+    "n": 500,
+    "win": -0.00363
+   },
+   "Vein Ripper": {
+    "bar": 0.00707,
+    "dbar": 0.446,
+    "dmg": 0.941,
+    "fires": 5.654,
+    "n": 500,
+    "win": 0.01289
+   },
+   "Venat, Heart of Hydaelyn // Hydaelyn, the Mothercrystal": {
+    "bar": 0.00675,
+    "dbar": 0.417,
+    "dmg": 0.632,
+    "fires": 0.974,
+    "n": 500,
+    "win": 0.00967
+   },
+   "Vengeful Bloodwitch": {
+    "bar": 0.00622,
+    "dbar": 0.402,
+    "dmg": 0.221,
+    "fires": 3.832,
+    "n": 500,
+    "win": 0.00242
+   },
+   "Venser's Journal": {
+    "bar": 0.00652,
+    "dbar": 0.454,
+    "dmg": -0.546,
+    "fires": 2.044,
+    "n": 500,
+    "win": 0.00161
+   },
+   "Vexing Bauble": {
+    "bar": 0.00689,
+    "dbar": 0.455,
+    "dmg": 0.016,
+    "fires": 0.812,
+    "n": 500,
+    "win": -0.00081
+   },
+   "Vile Entomber": {
+    "bar": 0.00798,
+    "dbar": 0.567,
+    "dmg": 0.123,
+    "fires": 0.894,
+    "n": 500,
+    "win": -0.00161
+   },
+   "Vincent Valentine // Galian Beast": {
+    "bar": 0.00691,
+    "dbar": 0.432,
+    "dmg": 0.18,
+    "fires": 0.584,
+    "n": 500,
+    "win": 0.00685
+   },
+   "Vindictive Triumph": {
+    "bar": 0.00728,
+    "dbar": 0.467,
+    "dmg": -0.175,
+    "fires": 0.534,
+    "n": 500,
+    "win": -0.00443
+   },
+   "Virtue of Loyalty // Ardenvale Fealty": {
+    "bar": 0.00711,
+    "dbar": 0.458,
+    "dmg": -0.016,
+    "fires": 3.376,
+    "n": 500,
+    "win": -0.00121
+   },
+   "Virtue of Persistence // Locthwain Scorn": {
+    "bar": 0.00724,
+    "dbar": 0.467,
+    "dmg": -0.332,
+    "fires": 1.826,
+    "n": 500,
+    "win": 0.0
+   },
+   "Vorpal Sword": {
+    "bar": 0.00646,
+    "dbar": 0.413,
+    "dmg": -0.263,
+    "fires": 0.866,
+    "n": 500,
+    "win": -0.00443
+   },
+   "Voyager Quickwelder": {
+    "bar": 0.00732,
+    "dbar": 0.491,
+    "dmg": 0.406,
+    "fires": 0.004,
+    "n": 500,
+    "win": 0.00322
+   },
+   "Vraska's Fall": {
+    "bar": 0.00758,
+    "dbar": 0.527,
+    "dmg": 0.184,
+    "fires": 2.038,
+    "n": 500,
+    "win": 0.0
+   },
+   "Walking Ballista": {
+    "bar": 0.00711,
+    "dbar": 0.445,
+    "dmg": -0.553,
+    "fires": 0.332,
+    "n": 500,
+    "win": -0.00363
+   },
+   "Wall of Omens": {
+    "bar": 0.00715,
+    "dbar": 0.456,
+    "dmg": 0.543,
+    "fires": 0.956,
+    "n": 500,
+    "win": 0.00927
+   },
+   "Warping Wail": {
+    "bar": 0.00632,
+    "dbar": 0.414,
+    "dmg": -0.088,
+    "fires": 0.6,
+    "n": 500,
+    "win": -0.00161
+   },
+   "Waste Not": {
+    "bar": 0.00627,
+    "dbar": 0.441,
+    "dmg": -0.06,
+    "fires": 2.508,
+    "n": 500,
+    "win": -0.00121
+   },
+   "Weathered Sentinels": {
+    "bar": 0.007,
+    "dbar": 0.436,
+    "dmg": 0.222,
+    "fires": 0.006,
+    "n": 500,
+    "win": 0.00685
+   },
+   "Weathered Wayfarer": {
+    "bar": 0.00622,
+    "dbar": 0.389,
+    "dmg": 0.06,
+    "fires": 0.398,
+    "n": 500,
+    "win": 0.00081
+   },
+   "Weatherlight": {
+    "bar": 0.00717,
+    "dbar": 0.477,
+    "dmg": -0.595,
+    "fires": 2.016,
+    "n": 500,
+    "win": -0.01209
+   },
+   "Welcoming Vampire": {
+    "bar": 0.00728,
+    "dbar": 0.452,
+    "dmg": 0.443,
+    "fires": 0.87,
+    "n": 500,
+    "win": 0.00201
+   },
+   "White Plume Adventurer": {
+    "bar": 0.00766,
+    "dbar": 0.534,
+    "dmg": 1.61,
+    "fires": 2.196,
+    "n": 500,
+    "win": 0.01289
+   },
+   "White Sun's Twilight": {
+    "bar": 0.00671,
+    "dbar": 0.456,
+    "dmg": -0.129,
+    "fires": 1.056,
+    "n": 500,
+    "win": 0.0
+   },
+   "Will of the Abzan": {
+    "bar": 0.0065,
+    "dbar": 0.433,
+    "dmg": -0.513,
+    "fires": 0.2,
+    "n": 500,
+    "win": -0.00483
+   },
+   "Winds of Abandon": {
+    "bar": 0.00733,
+    "dbar": 0.489,
+    "dmg": -0.021,
+    "fires": 0.798,
+    "n": 500,
+    "win": -0.00161
+   },
+   "Wishclaw Talisman": {
+    "bar": 0.00732,
+    "dbar": 0.552,
+    "dmg": 0.451,
+    "fires": 2.036,
+    "n": 500,
+    "win": 0.00483
+   },
+   "Witch Enchanter // Witch-Blessed Meadow": {
+    "bar": 0.00709,
+    "dbar": 0.46,
+    "dmg": 0.178,
+    "fires": 0.166,
+    "n": 500,
+    "win": 0.00604
+   },
+   "Witch of the Moors": {
+    "bar": 0.00713,
+    "dbar": 0.447,
+    "dmg": 0.273,
+    "fires": 1.702,
+    "n": 500,
+    "win": 0.00645
+   },
+   "Withering Torment": {
+    "bar": 0.00704,
+    "dbar": 0.454,
+    "dmg": -0.419,
+    "fires": 0.544,
+    "n": 500,
+    "win": -0.00725
+   },
+   "Wojek Investigator": {
+    "bar": 0.00719,
+    "dbar": 0.461,
+    "dmg": 0.79,
+    "fires": 7.186,
+    "n": 500,
+    "win": 0.00967
+   },
+   "World Map": {
+    "bar": 0.00749,
+    "dbar": 0.5,
+    "dmg": 0.066,
+    "fires": 0.882,
+    "n": 500,
+    "win": 0.00322
+   },
+   "Worn Powerstone": {
+    "bar": 0.00754,
+    "dbar": 0.513,
+    "dmg": -0.251,
+    "fires": 0.006,
+    "n": 500,
+    "win": -0.00201
+   },
+   "Wrecking Ball Arm": {
+    "bar": 0.00628,
+    "dbar": 0.42,
+    "dmg": -0.728,
+    "fires": 0.312,
+    "n": 500,
+    "win": -0.00806
+   },
+   "Yahenni, Undying Partisan": {
+    "bar": 0.00729,
+    "dbar": 0.449,
+    "dmg": 0.289,
+    "fires": 3.028,
+    "n": 500,
+    "win": -0.00121
+   },
+   "Your Temple Is Under Attack": {
+    "bar": 0.00724,
+    "dbar": 0.48,
+    "dmg": -0.09,
+    "fires": 1.36,
+    "n": 500,
+    "win": 0.00242
+   },
+   "Zack Fair": {
+    "bar": 0.00591,
+    "dbar": 0.384,
+    "dmg": 0.089,
+    "fires": 0.0,
+    "n": 500,
+    "win": 0.0
+   },
+   "Zombie Apocalypse": {
+    "bar": 0.00666,
+    "dbar": 0.488,
+    "dmg": -0.459,
+    "fires": 0.492,
+    "n": 500,
+    "win": -0.00201
+   },
+   "Zombify": {
+    "bar": 0.0065,
+    "dbar": 0.433,
+    "dmg": -0.513,
+    "fires": 0.2,
+    "n": 500,
+    "win": -0.00483
+   }
+  },
+  "seconds": 9905,
+  "share": 0.2014,
+  "want": {
+   "cut": "Viscera Seer",
+   "depth": 21,
+   "list": "17d91666",
+   "n": 500,
+   "seed0": 1200000
+  }
+ },
+ "second": {
+  "base": 0.522,
+  "broke": {},
+  "date": "2026-12-27",
+  "rows": {
+   "Caduceus, Staff of Hermes": {
+    "bar": 0.00318,
+    "dbar": 0.205,
+    "dmg": 0.172,
+    "fires": 0.76,
+    "n": 2500,
+    "win": 0.00849
+   },
+   "Gray Merchant of Asphodel": {
+    "bar": 0.00312,
+    "dbar": 0.199,
+    "dmg": 1.04,
+    "fires": 1.519,
+    "n": 2500,
+    "win": 0.01233
+   },
+   "Lord Skitter, Sewer King": {
+    "bar": 0.00304,
+    "dbar": 0.202,
+    "dmg": 0.897,
+    "fires": 3.571,
+    "n": 2500,
+    "win": 0.01009
+   },
+   "Mangara, the Diplomat": {
+    "bar": 0.00321,
+    "dbar": 0.211,
+    "dmg": 0.83,
+    "fires": 2.403,
+    "n": 2500,
+    "win": 0.01458
+   },
+   "Morbid Opportunist": {
+    "bar": 0.00324,
+    "dbar": 0.21,
+    "dmg": 0.651,
+    "fires": 3.119,
+    "n": 2500,
+    "win": 0.01073
+   },
+   "Rankle, Master of Pranks": {
+    "bar": 0.00339,
+    "dbar": 0.224,
+    "dmg": 1.381,
+    "fires": 5.51,
+    "n": 2500,
+    "win": 0.01097
+   },
+   "Ripples of Undeath": {
+    "bar": 0.00335,
+    "dbar": 0.236,
+    "dmg": 0.341,
+    "fires": 3.896,
+    "n": 2500,
+    "win": 0.01017
+   },
+   "Salt Vampire": {
+    "bar": 0.00294,
+    "dbar": 0.185,
+    "dmg": 0.554,
+    "fires": 0.001,
+    "n": 2500,
+    "win": 0.00689
+   },
+   "Summon: Yojimbo": {
+    "bar": 0.00313,
+    "dbar": 0.201,
+    "dmg": 0.627,
+    "fires": 0.868,
+    "n": 2500,
+    "win": 0.00529
+   },
+   "True Conviction": {
+    "bar": 0.00318,
+    "dbar": 0.215,
+    "dmg": 0.993,
+    "fires": 0.001,
+    "n": 2500,
+    "win": 0.01578
+   },
+   "Vein Ripper": {
+    "bar": 0.00314,
+    "dbar": 0.2,
+    "dmg": 0.682,
+    "fires": 5.219,
+    "n": 2500,
+    "win": 0.00721
+   },
+   "White Plume Adventurer": {
+    "bar": 0.00331,
+    "dbar": 0.235,
+    "dmg": 1.624,
+    "fires": 2.221,
+    "n": 2500,
+    "win": 0.0153
+   }
+  },
+  "seconds": 1354,
+  "share": 0.2002,
+  "want": {
+   "cut": "Viscera Seer",
+   "depth": 21,
+   "list": "17d91666",
+   "n": 2500,
+   "seed0": 1600000
+  }
+ }
+}

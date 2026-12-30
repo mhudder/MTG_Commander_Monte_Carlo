@@ -27,10 +27,12 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   Biotransference blank        -> C, D, E, F, G   (was
                                 `biotransference_text=False`, Stage 3.4)
   the old discards: triggers fired, no card removed
-                              -> H, I   (was `discard_text=False`, Stage 3.4;
+                              -> I (and H, until §0z400: Thrill's is a cost)
+                                        (was `discard_text=False`, Stage 3.4;
                                          a copy of Looting now fires its
                                          triggers, which the old code did
                                          not -- no case reads that)
+  the additional cost is never paid -> H, J
   the Portal wipes creatures only -> M   (was `portal_text=False`, Stage 3.4)
 
 UNMUTATED (§0z15): J is the copy rule, which holds with the fix off too (the
@@ -56,7 +58,11 @@ LISTS = {d: build_pending(d) for d in ("rendmaw", "lorehold", "shilgengar",
 
 
 def card(deck, name):
-    return next(c for c in LISTS[deck][0] if c.name == name)
+    # The staged list, else the module's: a card staged OUT (Coercive
+    # Portal, §0z381) keeps its text and its case here.
+    return next(c for c in LISTS[deck][0]
+                + build_pending(deck, apply_pending=False)[0]
+                if c.name == name)
 
 
 def check(label, got, want):
@@ -153,8 +159,12 @@ def run_cases():
     check("I Faithless Looting: draw two, discard two",
           (len(g.hand), len(g.graveyard)), (6, 2))
     g = fresh("lorehold", hand=[filler(100 + i) for i in range(6)])
+    LO.apply_spell_effects(g, thrill, is_copy=True, was_cast=False)
+    n = len(g.hand)
+    g = fresh("lorehold", hand=[filler(100 + i) for i in range(6)])
     LO.apply_spell_effects(g, thrill, is_copy=True)
-    check("J a copy of Thrill pays no additional cost", len(g.hand), 8)
+    check("J a copy of Thrill pays no additional cost, a CAST copy does "
+          "(601.2h, §0z400)", (n, len(g.hand)), (8, 7))
 
     tags = {n: card("shilgengar", n).tags & {"angel", "cleric"}
             for n in ("Avacyn, Angel of Hope", "Angel of Suffering",
@@ -205,12 +215,18 @@ def main() -> int:
         LO.discard_cards = lambda g, n: LO.discard_triggers(g, n) and 0
         return lambda: setattr(LO, "discard_cards", real)
 
+    def no_cost():
+        real = LO.discard_cost
+        LO.discard_cost = lambda g, card: None
+        return lambda: setattr(LO, "discard_cost", real)
+
     # (cfg overrides, expected set[, patch]): a patch mutates a rule whose
     # switch Stage 3.4 removed and returns its undo.
     mutations = [
         ({"kokusho_text": False}, {"A", "B"}),
         ({}, {"C", "D", "E", "F", "G"}, no_bio),
-        ({}, {"H", "I"}, old_discards),
+        ({}, {"I"}, old_discards),       # Thrill's is a cost since §0z400
+        ({}, {"H", "J"}, no_cost),
         ({}, {"M"}, old_portal),
     ]
     print("MUTATION RUN -- exact sets\n")

@@ -140,6 +140,7 @@ from edhmc.engine import (
     draw_is_safe, drew_from_empty, ManaUnits, BASIC_LANDS,
     convoke_pool as shared_convoke_pool, x_plan as shared_x_plan, run_game)
 from edhmc import opponents as OPP
+from edhmc import attach as AT                    # §0z400
 from edhmc import engine as EN       # §0z271: the one scry rule
 from edhmc.decks._evasion import FOREST, PLAINS, LEGENDARY
 
@@ -262,7 +263,6 @@ class TrostaniGame(BaseGame):
         self.held: list = []
         self.exile_at_end: list = []          # Mimic Vat tokens
         self.sacrifice_at_end: list = []      # encore tokens
-        self.blade_on = None                  # the creature Blade of Selves equips
         self.emblems = 0                      # Elspeth's -7
         self.team_indestructible = False      # Selfless Spirit, until your turn
         self.tokens_indestructible = False    # King Darien, until your turn
@@ -762,8 +762,6 @@ class TrostaniGame(BaseGame):
         if name == "Solemn Simulacrum":
             if self.may_draw(1):
                 self.m["solemn_draws"] += 1
-        if self.blade_on is perm:
-            self.blade_on = None
 
     def after_died(self, perm):
         """The dead creature's CARD is in the graveyard now. MIMIC VAT:
@@ -1059,7 +1057,7 @@ class TrostaniGame(BaseGame):
                     continue
                 if not self.worth_casting(c):
                     continue
-                _m = choose_mode(c, c.cost, units)
+                _m = choose_mode(c, c.cost, units, g=self)
                 if _m is None:
                     continue
                 options.append((c, _m[2]))
@@ -1391,10 +1389,13 @@ class TrostaniGame(BaseGame):
         best = self.tutor_pick(pool)
         return (best, {}, []) if best is not None else None
 
+    @property
+    def blade_on(self):
+        """The creature Blade of Selves equips, or None."""
+        return AT.bearer(self, "Blade of Selves")
+
     def equip_blade(self):
-        blade = next((p for p in self.board if p.card.name == "Blade of Selves"),
-                     None)
-        if blade is None:
+        if not self.has("Blade of Selves"):
             return
         cands = [p for p in self.creatures() if not p.sick
                  and p.card is not self.commander
@@ -1402,13 +1403,12 @@ class TrostaniGame(BaseGame):
         if not cands:
             return
         best = max(cands, key=self.power_of)
-        cur = self.blade_on if self.blade_on in self.board else None
+        cur = self.blade_on
         if cur is best or self.power_of(best) < 4:
             return
         if cur is not None and self.power_of(cur) >= self.power_of(best):
             return
-        if self.pay({"gen": 4}):
-            self.blade_on = best
+        if AT.equip(self, "Blade of Selves", best):
             self.m["blade_equips"] += 1
 
     def elspeth_step(self):
@@ -1693,17 +1693,11 @@ class TrostaniGame(BaseGame):
         self.turn_key = (self.turn, 0)
 
     def attack_share(self, i):
-        """The share of opponent `i`'s swing aimed at you: THE SAME SELECTION
-        `opponents.chip_share` makes -- `combat_targeting` picks the
-        share, the monarch floors it. Written twice is §0u's shape, so
-        `tests/test_trostani.py` T checks the two agree on random boards."""
+        """The share of opponent `i`'s swing aimed at you, `opponents.
+        chip_share`'s (`tests/test_trostani.py` T)."""
         opp = self.opponents[i]
         others = [o for j, o in enumerate(self.opponents) if j != i and o.alive]
-        if self.cfg.get("combat_targeting", "threat") == "open":
-            share = OPP.combat_share(self, opp, others)
-        else:
-            share = OPP.your_share(self, opp, others)
-        return OPP.monarch_attack_share(self, share)
+        return OPP.chip_share(self, opp, others)
 
     def luminarch_rolls(self):
         """Which opponents' turns will cost you no life this round -- for

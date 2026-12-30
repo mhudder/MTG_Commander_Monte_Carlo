@@ -396,7 +396,7 @@ def main():
                 self.creature_entered(perm)
         return made
 
-    def put_top_only(g, perm, k=1, only=None):
+    def put_top_only(g, perm, k=1, only=None, replaced=False):
         top = S.lore_of(g, perm) + k
         return real_put(g, perm, k, only=only if only is not None else top)
 

@@ -249,7 +249,7 @@ def worth_casting(g, o, card) -> bool:
             if e[0] not in WORDS or has(o, WORDS[e[0]])]
     if not todo:
         return True                                # a blank, cast as one
-    return any(e[0] not in ("mana", "untap", "pump")
+    return any(e[0] not in ("mana", "untap", "pump", "lose")
                and CP.useful(g, o, e, card) for e in todo)
 
 
@@ -261,6 +261,8 @@ def pitch(g, o, card):
     the ones it misses least."""
     e = next((e for e in card.statics if e[0] == "free"
               and e[1] != "commander"), None)
+    if o.yoke == "attack":                          # Angelic Arbiter, §0z382
+        return None
     if e is None or not has(o, "pod_free_spells") or o.life <= e[3] + 5 or (
             e[1] == "notmine" and OPP.on_own_turn(g, o)):
         return None
@@ -571,11 +573,10 @@ def outlets(g, o, free=True) -> list:
 def sacrifice(g, o, body, card, e) -> None:
     """`body` is the cost of `card`'s ability, and the ability resolves."""
     PD = _pd()
-    power = body.power
+    power, told = body.power, EV.of_body(body)
     PD.kill_body(g, o, body)
     g.m["pod_sacrificed"] += 1
-    if body.card is None:
-        EV.tell(g, "ysac", o, EV.of_body(body))
+    EV.tell(g, "ysac", o, told)
     if OPP.game_over(g) or not o.alive or e[0] == "none":
         return
     if e[0] == "draw" and e[4] == 3:         # Greater Good: its power
@@ -644,7 +645,7 @@ def feast(g, o) -> None:
         b.cmdr or "death" in b.card.effects or b.card is card)]
     food.sort(key=lambda b: (b.card is not None, b.power))
     marks = [(r.life, r) for r in open_to(OPP.living(g)) if r is not o]
-    if not OPP.phased_out(g):
+    if not OPP.phased_out(g) and not (burn and g.has("Angel of Suffering")):
         marks.append((g.your_life, None))
     if not marks:
         return
@@ -663,7 +664,7 @@ def feast(g, o) -> None:
             PD.kill_body(g, o, b)
             g.m["pod_sacrificed"] += 1
             if burn and not OPP.game_over(g):
-                PD.ping_player(g, o, who, burn)
+                PD.ping_player(g, o, who, burn, card)
     finally:
         o.deck.mark = ()
 

@@ -42,6 +42,7 @@ import edhmc.karlov as K
 from edhmc.decks import karlov_v2 as KM
 from edhmc.decks import rendmaw_v12 as RM
 from edhmc.experiment import DEFAULT_CFG
+from tests import _pod as P
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -96,7 +97,7 @@ def run_cases():
                  seed_for_pod=1)
     rg.board = EN.Board()
     for n in ("Erebos, Bleak-Hearted", "Blood Artist"):
-        rg.board.append(EN.Permanent(card=next(c for c in RDECK if c.name == n),
+        rg.board.append(EN.Permanent(card=P.known("rendmaw")[n],
                                      sick=False))
     check("F rendmaw's devotion to black: 2", EN.devotion(rg, "B"), 2)
     rnd, same = random.Random(9), True

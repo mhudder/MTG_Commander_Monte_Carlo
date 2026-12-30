@@ -20,16 +20,14 @@ named "deck card". It FAILS when
     (the reason rotted).
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
-  Torment of Hailfire's reason is deleted        -> tivit Torment of Hailfire
-  (Rhystic Study was this mutation's card until §0z246 made it read the
-  pod's casting: PARTLY_MODELLED, out of KNOWN_BLIND. The new card and its
-  set were written before the run.)
+  Summon: Ixion's reason is deleted              -> saga Summon: Ixion
+  (Rhystic Study, Torment of Hailfire and Sejiri Shelter were this
+  mutation's cards: each is PARTLY_MODELLED now.)
   Village Rites is put back in KNOWN_BLIND       -> rendmaw Village Rites
-  Trap the Trespassers (inert: it plays as its
-    blank) is given a BLIND_BUT_LIVE reason      -> tivit Trap the Trespassers
-  (Propaganda was this mutation's inert card until §0z140 made POD_V4 the
-  default, under which the attack tax is read: live, so PARTLY_MODELLED. The
-  new card and its set were written before the run.)
+  Summon: Ixion plays as its blank, its reason
+    kept                                         -> saga Summon: Ixion
+  (Propaganda, Trap the Trespassers and Bolt Bend were inert cards here; no
+  list in use has one since §0z400, so the comparison is patched.)
 
 What this cannot see: a KNOWN_BLIND card the engine acts on only past the
 40 seeds, or only at another horizon. The back-test used the same 40.
@@ -87,22 +85,22 @@ def main() -> int:
     print("MUTATION RUN -- exact sets\n")
     live, blind = AB.BLIND_BUT_LIVE, AB.KNOWN_BLIND
 
-    def drop_torment():
-        del live["tivit"]["Torment of Hailfire"]
+    def drop_reason():
+        del live["saga"]["Summon: Ixion"]
 
     def rites_back():
         blind["rendmaw"].add("Village Rites")
 
-    def propaganda_live():
-        live["tivit"]["Trap the Trespassers"] = "a reason for a card nothing reads"
+    def inert_live():
+        _SAME["saga", "Summon: Ixion"] = (True, "")
 
     muts = {
-        "Torment of Hailfire's reason is deleted":
-            ({"tivit Torment of Hailfire"}, drop_torment),
+        "Summon: Ixion's reason is deleted":
+            ({"saga Summon: Ixion"}, drop_reason),
         "Village Rites is put back in KNOWN_BLIND":
             ({"rendmaw Village Rites"}, rites_back),
-        "Trap the Trespassers is given a BLIND_BUT_LIVE reason":
-            ({"tivit Trap the Trespassers"}, propaganda_live),
+        "Summon: Ixion plays as its blank":
+            ({"saga Summon: Ixion"}, inert_live),
     }
     bad = 0
     for label, (want, apply) in muts.items():

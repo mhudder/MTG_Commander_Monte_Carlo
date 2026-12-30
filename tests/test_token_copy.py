@@ -34,6 +34,7 @@ import sys
 
 import edhmc.engine as EN
 import edhmc.opponents as OPP
+from edhmc import attach as AT
 from edhmc.azusa import AzusaGame
 from edhmc.experiment import DEFAULT_CFG
 from edhmc.pending import build_pending
@@ -62,7 +63,7 @@ def azusa(**kw):
     for i in range(4):
         g.make_permanent(ACARD["Forest"], sick=False)
     host = g.make_permanent(ACARD["Lotus Cobra"], sick=False)
-    g.springheart_host = host
+    AT.bestow(g, g.make_permanent(ACARD["Springheart Nantuko"], sick=False), host)
     return g, host
 
 
@@ -84,7 +85,7 @@ def run_cases():
     g.springheart_landfall()
     toks = copies_of(g, host)
     check("A Springheart's copy: an equal card, not the host's object",
-          (len(toks), toks[0].card == host.card if toks else None,
+          (len(toks), repr(toks[0].card) == repr(host.card) if toks else None,
            toks[0].card is host.card if toks else None), (1, True, False))
 
     OPP.destroy(g, host)
@@ -97,7 +98,7 @@ def run_cases():
     wurm = TCARD["Wurmcoil Engine"]
     made = g.copy_token(wurm)
     check("C trostani's copy_token: an equal card, not the creature's object",
-          (len(made), made[0].card == wurm if made else None,
+          (len(made), repr(made[0].card) == repr(wurm) if made else None,
            made[0].card is wurm if made else None), (1, True, False))
 
     return set(FAIL)

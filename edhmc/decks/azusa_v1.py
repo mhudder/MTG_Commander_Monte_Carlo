@@ -84,7 +84,7 @@ CREATURES = [
     C("Bane of Progress", "Creature", {"gen": 4, "G": 2}, 2, 2,
       priority=5, threat=7.0),
     C("Courser of Kruphix", "Creature/Enchantment", {"gen": 1, "G": 2}, 2, 4,
-      priority=8, threat=6.0),
+      priority=9, threat=6.0),
     C("Craterhoof Behemoth", "Creature", {"gen": 5, "G": 3}, 5, 5,
       priority=9, threat=9.0, haste=True),
     C("Eternal Witness", "Creature", {"gen": 1, "G": 2}, 2, 1,
@@ -154,9 +154,13 @@ ARTIFACTS = [
     C("Sol Ring", "Artifact", {"gen": 1}, priority=10, threat=4.0, mana=(2, "C")),
     C("Horn of Greed", "Artifact", {"gen": 3}, priority=7, threat=5.0),
     C("Crucible of Worlds", "Artifact", {"gen": 3}, priority=6.5, threat=6.0),
-    C("Seer's Sundial", "Artifact", {"gen": 4}, priority=6, threat=5.0),
-    C("Storm Cauldron", "Artifact", {"gen": 5}, priority=3, threat=6.5),
-    C("Mind's Eye", "Artifact", {"gen": 5}, priority=3, threat=5.5),
+    # In Seer's Sundial's position (2026-12-30).
+    C("Nissa, Who Shakes the World", "Planeswalker", {"gen": 3, "G": 2},
+      priority=8.5, threat=8.0, tags=("Legendary",)),
+    # In Storm Cauldron's position (2026-12-26).
+    C("Primeval Bounty", "Enchantment", {"gen": 5, "G": 1},
+      priority=9, threat=7.0),
+    C("Mind's Eye", "Artifact", {"gen": 5}, priority=2, threat=5.5),
     C("Memory Jar", "Artifact", {"gen": 5}, priority=3, threat=5.0),
 ]
 
@@ -567,9 +571,9 @@ SAPLING_NURSERY = C(
     "Sapling Nursery", "Enchantment", {"gen": 6, "G": 2},
     priority=8.0, threat=7.5)
 
-NISSA_WHO_SHAKES_THE_WORLD = C(
-    "Nissa, Who Shakes the World", "Planeswalker", {"gen": 3, "G": 2},
-    priority=8.5, threat=8.0, tags=("Legendary",))
+# COMMITTED 2026-12-30, in Seer's Sundial's position: THAT object.
+NISSA_WHO_SHAKES_THE_WORLD = next(
+    c for c in ARTIFACTS if c.name == 'Nissa, Who Shakes the World')
 
 # "{3}, {T}, Pay life equal to the number of colors in your commanders' color
 # identity: Draw a card." Mono-green, so one life.
@@ -894,6 +898,29 @@ PERILOUS_FORAYS = C("Perilous Forays", "Enchantment", {"gen": 3, "G": 2}, priori
 HEXHAVEN_CANDIDATES = (HEXHAVEN_INVIGORATOR,)
 
 
+# ---------------------------------------------------------------------------
+# THE CARD SCREEN'S LEADERS, 2026-12-26 (§0z387, §0z388). Oracle text from
+# api.scryfall.com that day, verbatim on the Proposals in
+# edhmc/ledger/azusa.py.
+# "Whenever you cast a creature spell, create a 3/3 green Beast creature
+# token. / Whenever you cast a noncreature spell, put three +1/+1 counters on
+# target creature you control. / Landfall -- ... you gain 3 life."
+# COMMITTED 2026-12-26, in Storm Cauldron's position: THAT object.
+PRIMEVAL_BOUNTY = next(c for c in ARTIFACTS if c.name == 'Primeval Bounty')
+
+# ---------------------------------------------------------------------------
+# CUT 2026-12-26 (§0z390, the owner), kept as constants for the tests and a way back.
+STORM_CAULDRON = C("Storm Cauldron", "Artifact", {"gen": 5}, priority=3, threat=6.5)
+# CUT 2026-12-30 (§0z399, the owner), for Nissa, Who Shakes the World.
+SEERS_SUNDIAL = C("Seer's Sundial", "Artifact", {"gen": 4}, priority=6, threat=5.0)
+# "Reach, vigilance / Lumra's power and toughness are each equal to the number
+# of lands you control. / When Lumra enters, mill four cards. Then return all
+# land cards from your graveyard to the battlefield tapped."
+LUMRA = C("Lumra, Bellow of the Woods", "Creature", {"gen": 4, "G": 2}, 0, 0,
+          priority=8.5, threat=7.5)
+SCREEN_CANDIDATES = (PRIMEVAL_BOUNTY, LUMRA)
+
+
 def _check_inline_copies():
     """The list's committed batch-6 cards and the catalog's constants are ONE
     card written twice each (the list cannot reference a constant defined
@@ -902,7 +929,7 @@ def _check_inline_copies():
     deck = build()[0]
     for const in (MOLE_MAN, MOSSBORN_HYDRA):
         listed = next(c for c in deck if c.name == const.name)
-        if listed != const:
+        if repr(listed) != repr(const):
             raise AssertionError(f"azusa_v1: the deck list's {const.name} "
                                  f"differs from its catalog constant")
 

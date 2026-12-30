@@ -55,7 +55,7 @@ def kills_you(g, o, bodies, ks) -> bool:
     blockers = OPP.your_blockers(g)
     atk = OPP._body_facts(bodies, ks, o.cmdr_to_you, PO.left(g, g))
     asg = OPP.plan_blocks(g, g.your_life, atk, blockers, len(blockers),
-                          floor=g.cfg.get("your_chump_floor", 10))
+                          floor=OPP.chump_floor(g))
     return PO.kills(atk, asg, g.your_life)
 
 
@@ -81,7 +81,8 @@ def order_of(g, o) -> list:
     order = sorted(others, key=lambda x: -OPP.rival_threat(g, x))
     aim = g.opp_rolls[min(t, len(g.opp_rolls) - 1)][i][6]
     at_you = aim < OPP.your_share(g, o, others)
-    order.insert(0 if at_you else 1, "you")
+    if not (OPP.turned_away(g) and others):                  # §0z389
+        order.insert(0 if at_you else 1, "you")
     return order
 
 

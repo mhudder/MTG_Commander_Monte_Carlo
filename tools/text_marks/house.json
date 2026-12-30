@@ -1,0 +1,282 @@
+{
+ "Adeline, Resplendent Cathar": [
+  ["Adeline's power is equal to the number of creatures you control.", "played", "house.HouseGame.base_pt", "return len(self.creatures()), perm.card.toughness"],
+  ["Whenever you attack, for each opponent, create a 1/1 white Human creature token that's tapped and attacking that player or a planeswalker they control.", "played", "house.HouseGame.attack_triggers", "self.m[\"adeline_humans\"] += len(made)"]],
+ "Ancient Copper Dragon": [
+  ["Whenever this creature deals combat damage to a player, roll a d20.", "played", "house.HouseGame.damage_triggers", "r = self.roll(20, 1, \"copper\")[0]"],
+  ["You create a number of Treasure tokens equal to the result.", "played", "house.HouseGame.damage_triggers", "self.m[\"copper_treasures\"] += len("]],
+ "Ancient Gold Dragon": [
+  ["Whenever this creature deals combat damage to a player, roll a d20.", "played", "house.HouseGame.damage_triggers", "r = self.roll(20, 1, \"gold\")[0]"],
+  ["You create a number of 1/1 blue Faerie Dragon creature tokens with flying equal to the result.", "played", "house.HouseGame.damage_triggers", "self.m[\"gold_dragons\"] += len("]],
+ "Anointed Procession": [
+  ["If an effect would create one or more tokens under your control, it creates twice that many of those tokens instead.", "played", "house.HouseGame.tokens", "k *= mult"]],
+ "Arid Mesa": [
+  ["{T}, Pay 1 life, Sacrifice this land: Search your library for a Mountain or Plains card, put it onto the battlefield, then shuffle.", "played", "engine.crack_land_fetch", "found = enter_land(g, pick, tapped=tapped)"]],
+ "Attempted Murder": [
+  ["Choose target creature.", "played", "house.HouseGame.attempted_murder", "aim = self.aim_creature(\"Attempted Murder\", odds)"],
+  ["Roll X six-sided dice.", "played", "house.HouseGame.attempted_murder", "rs = self.roll(6, x, \"attempted_murder\")"],
+  ["For each even result, put two -1/-1 counters on that creature.", "played", "house.HouseGame.attempted_murder", "self.shrink(aim[0], aim[1], 2 * ev)"],
+  ["For each odd result, create a 1/2 blue Bird creature token with flying named Storm Crow.", "played", "house.HouseGame.attempted_murder", "self.tokens(STORM_CROW, len(rs) - ev)"]],
+ "Barbarian Class": [
+  ["If you would roll one or more dice, instead roll that many dice plus one and ignore the lowest roll.", "played", "dice.throw", "natural += [1 + crn_randrange(g, stream + \":extra\", sides)"],
+  ["{1}{R}: Level 2", "played", "house.HouseGame.class_levels", "lv = 2"],
+  ["Whenever you roll one or more dice, target creature you control gets +2/+0 and gains menace until end of turn.", "played", "house.HouseGame.on_dice_rolled", "self.pump(best, 2, 0)"],
+  ["{2}{R}: Level 3", "played", "house.HouseGame.class_levels", "lv = 3"],
+  ["Creatures you control have haste.", "played", "house.HouseGame.attackers", "out += [p for p in self.creatures() if p.sick and not p.tapped"]],
+ "Berserker's Frenzy": [
+  ["Cast this spell only before combat or during combat before blockers are declared.", "part of", "Roll two d20"],
+  ["Roll two d20 and ignore the lower roll.", "played", "house.HouseGame.resolve", "if self.roll(20, 2, n, keep=1, gates=(15,))[0] >= 15:"],
+  ["1—14 | Choose any number of creatures.", "left out", "small", "Forcing their creatures to block adds no damage; the pilot chooses none."],
+  ["They block this turn if able.", "part of", "1—14 | Choose any number"],
+  ["15—20 | You choose which creatures block this turn and how those creatures block.", "played", "house.HouseGame.resolve", "self.no_block_turn = self.turn"]],
+ "Big Score": [
+  ["As an additional cost to cast this spell, discard a card.", "played", "house.HouseGame.cast_and_resolve", "self.m[\"score_discards\"] += 1"],
+  ["Draw two cards and create two Treasure tokens.", "played", "house.HouseGame.resolve", "self.tokens(TREASURE, 2)"]],
+ "Black Market Connections": [
+  ["At the beginning of your first main phase, choose one or more —", "played", "house.HouseGame.black_market", "if not chosen:"],
+  ["• Sell Contraband — Create a Treasure token.", "played", "house.HouseGame.sell_contraband", "self.tokens(TREASURE, 1)"],
+  ["You lose 1 life.", "played", "house.HouseGame.sell_contraband", "self.lose_life(1)"],
+  ["• Buy Information — Draw a card.", "played", "house.HouseGame.black_market", "self.m[\"bmc_draws\"] += 1"],
+  ["You lose 2 life.", "played", "house.HouseGame.black_market", "self.lose_life(2)"],
+  ["• Hire a Mercenary — Create a 3/2 colorless Shapeshifter creature token with changeling.", "played", "house.HouseGame.black_market", "self.m[\"bmc_shapeshifters\"] += 1"],
+  ["You lose 3 life.", "played", "house.HouseGame.black_market", "self.lose_life(3)"]],
+ "Bloodstained Mire": [
+  ["{T}, Pay 1 life, Sacrifice this land: Search your library for a Swamp or Mountain card, put it onto the battlefield, then shuffle.", "played", "engine.crack_land_fetch", "found = enter_land(g, pick, tapped=tapped)"]],
+ "Brazen Dwarf": [
+  ["Whenever you roll one or more dice, this creature deals 1 damage to each opponent.", "played", "house.HouseGame.on_dice_rolled", "self.m[\"dwarf_damage\"] += self.burn_each(1)"]],
+ "Celebr-8000": [
+  ["At the beginning of combat on your turn, roll two six-sided dice.", "played", "house.HouseGame.begin_combat", "rs = self.roll(6, 2, \"celebr\")"],
+  ["For each result of 1, this creature gets +1/+1 until end of turn.", "played", "house.HouseGame.begin_combat", "self.pump(p, 1, 1)"],
+  ["For each other result, it gains the indicated ability until end of turn.", "part of", "At the beginning of combat"],
+  ["If you rolled doubles, it also gains double strike until end of turn.", "played", "house.HouseGame.begin_combat", "self.grant(p, \"double strike\")"],
+  ["• 2 — menace", "played", "house.HouseGame.begin_combat", "self.grant(p, \"menace\")"],
+  ["• 3 — vigilance", "played", "house.HouseGame.begin_combat", "self.vigilance_eot.add(id(p))"],
+  ["• 4 — lifelink", "played", "house.HouseGame.begin_combat", "self.lifelink_eot.add(id(p))"],
+  ["• 5 — flying", "played", "house.HouseGame.begin_combat", "self.flying_eot.add(id(p))"],
+  ["• 6 — indestructible", "played", "house.HouseGame.begin_combat", "self.indestructible_eot.add(id(p))"]],
+ "Chaos Channeler": [
+  ["Wild Magic Surge — Whenever this creature attacks, roll a d20.", "played", "house.HouseGame.attack_triggers", "r = self.roll(20, 1, \"channeler\", gates=(10, 20))[0]"],
+  ["1—9 | Exile the top card of your library.", "played", "house.HouseGame.attack_triggers", "self.impulse(1 + (r >= 10) + (r >= 20))"],
+  ["You may play it this turn.", "played", "house.HouseGame.impulse", "self.playable.append(c)"],
+  ["10—19 | Exile the top two cards of your library.", "played", "house.HouseGame.attack_triggers", "self.impulse(1 + (r >= 10) + (r >= 20))"],
+  ["You may play them this turn.", "played", "house.HouseGame.impulse", "self.playable.append(c)"],
+  ["20 | Exile the top three cards of your library.", "played", "house.HouseGame.attack_triggers", "self.impulse(1 + (r >= 10) + (r >= 20))"]],
+ "Chaos Dragon": [
+  ["This creature attacks each combat if able.", "played", "house.HouseGame.choose_attackers", "out = out + [p]"],
+  ["At the beginning of combat on your turn, each player rolls a d20.", "played", "house.HouseGame.begin_combat", "self.roll(20, 1, \"chaos_dragon\")"],
+  ["If one or more opponents had the highest result, this creature can't attack those players or planeswalkers they control this combat.", "played", "house.HouseGame.begin_combat", "self.dragon_barred = {id(o) for o, r in theirs if r == top}"]],
+ "Chaos Warp": [
+  ["The owner of target permanent shuffles it into their library, then reveals the top card of their library.", "played", "pod_decks.warped", "lib.insert(crn_randrange(g, \"warp\", len(lib) + 1), card)"],
+  ["If it's a permanent card, they put it onto the battlefield.", "played", "pod_decks.warped", "g.m[\"warp_gifts\"] += 1"]],
+ "Clown Car": [
+  ["When this Vehicle enters, roll X six-sided dice.", "played", "house.HouseGame.etb", "rs = self.roll(6, self.x_for.get(name, 0), \"clown_car\")"],
+  ["For each odd result, create a 1/1 white Clown Robot artifact creature token.", "played", "house.HouseGame.etb", "self.m[\"clown_robots\"] += len(self.tokens("],
+  ["For each even result, put a +1/+1 counter on this Vehicle.", "played", "house.HouseGame.etb", "perm.counters += sum(1 for r in rs if r % 2 == 0)"]],
+ "Comet, Stellar Pup": [
+  ["0: Roll a six-sided die.", "played", "house.HouseGame.comet_step", "self.comet_done[id(p)] = self.turn"],
+  ["1 or 2 — [+2], then create two 1/1 green Squirrel creature tokens.", "played", "house.HouseGame.comet_step", "self.tokens(SQUIRREL, 2, hasty=True)"],
+  ["They gain haste until end of turn.", "part of", "1 or 2"],
+  ["3 — [−1], then return a card with mana value 2 or less from your graveyard to your hand.", "played", "house.HouseGame.comet_step", "or low)"],
+  ["4 or 5 — Comet deals damage equal to the number of loyalty counters on him to a creature or player, then [−2].", "played", "house.HouseGame.comet_step", "self.m[\"comet_damage\"] += self.burn_one(loy)"],
+  ["6 — [+1], and you may activate Comet's loyalty ability two more times this turn.", "played", "house.HouseGame.comet_step", "left += 2"]],
+ "Component Pouch": [
+  ["{T}, Remove a component counter from this artifact: Add two mana of different colors.", "left out", "small", "Both units are any colour, so two of one colour is allowed: it matters only with no other source of that colour."],
+  ["{T}: Roll a d20.", "played", "house.HouseGame.end_step", "r = self.roll(20, 1, \"pouch\", gates=(10,))[0]"],
+  ["1—9 | Put a component counter on this artifact.", "played", "house.HouseGame.end_step", "self.pouch[id(p)] = self.pouch.get(id(p), 0) + ("],
+  ["10—20 | Put two component counters on this artifact.", "played", "house.HouseGame.end_step", "self.pouch[id(p)] = self.pouch.get(id(p), 0) + ("]],
+ "Contraband Livestock": [
+  ["Exile target creature, then roll a d20.", "played", "house.HouseGame.resolve", "hit = self.remove_creature(n, aim, \"exile\")"],
+  ["1—9 | Its controller creates a 4/4 green Ox creature token.", "played", "opponents.pod_tokens_given", "pod_token(g, o, kind, p, t, fly, n, announce, heard)"],
+  ["10—19 | Its controller creates a 2/2 green Boar creature token.", "played", "opponents.pod_tokens_given", "pod_token(g, o, kind, p, t, fly, n, announce, heard)"],
+  ["20 | Its controller creates a 0/1 white Goat creature token.", "played", "opponents.pod_tokens_given", "pod_token(g, o, kind, p, t, fly, n, announce, heard)"]],
+ "Danse Macabre": [
+  ["Each player sacrifices a nontoken creature of their choice.", "played", "house.HouseGame.danse", "(p.card is self.commander,"],
+  ["Roll a d20 and add the toughness of the creature you sacrificed this way.", "played", "house.HouseGame.danse", "r = self.roll(20, 1, card.name, modifier=t, gates=(15,))[0]"],
+  ["1—14 | Return a creature card put into a graveyard this way to the battlefield under your control.", "played", "house.HouseGame.danse", "self.enter_permanent(thing)"],
+  ["15+ | Return up to two creature cards put into graveyards this way to the battlefield under your control.", "played", "house.HouseGame.danse", "self.m[\"danse_returns\"] += 1"]],
+ "Deadly Dispute": [
+  ["As an additional cost to cast this spell, sacrifice an artifact or creature.", "played", "house.HouseGame.cast_and_resolve", "self.m[\"dispute_sacrifices\"] += 1"],
+  ["Draw two cards and create a Treasure token.", "played", "house.HouseGame.resolve", "self.tokens(TREASURE, 1)"]],
+ "Delina, Wild Mage": [
+  ["Whenever Delina attacks, choose target creature you control, then roll a d20.", "played", "house.HouseGame.delina", "r = self.roll(20, 1, \"delina\", gates=(15,))[0]"],
+  ["1—14 | Create a tapped and attacking token that's a copy of that creature, except it's not legendary and it has \"At end of combat, exile this token.\"", "played", "house.HouseGame.delina", "made = self.tokens(copy, 1, tapped=True)"],
+  ["15—20 | Create one of those tokens.", "played", "house.HouseGame.delina", "made = self.tokens(copy, 1, tapped=True)"],
+  ["You may roll again.", "played", "house.HouseGame.delina", "self.m[\"delina_copies\"] += len(out)"]],
+ "Dispatch": [
+  ["Tap target creature.", "left out", "choice", "Without metalcraft the pilot never casts it: a tapped blocker is not worth the card, and with metalcraft the creature is exiled."],
+  ["Metalcraft — If you control three or more artifacts, exile that creature.", "played", "house.HouseGame.resolve", "aim = self.aim_creature(n) if self.metalcraft() else None"]],
+ "Exotic Orchard": [
+  ["{T}: Add one mana of any color that a land an opponent controls could produce.", "played", "house.HouseGame.orchard", "bits |= land.makes"]],
+ "Flooded Strand": [
+  ["{T}, Pay 1 life, Sacrifice this land: Search your library for a Plains or Island card, put it onto the battlefield, then shuffle.", "played", "engine.crack_land_fetch", "found = enter_land(g, pick, tapped=tapped)"]],
+ "Goldspan Dragon": [
+  ["Whenever this creature attacks or becomes the target of a spell, create a Treasure token.", "played", "house.HouseGame.on_targeted", "self.m[\"goldspan_treasures\"] += 1"],
+  ["Treasures you control have \"{T}, Sacrifice this artifact: Add two mana of any one color.\"", "left out", "small", "The two units may pay two colours: it matters only when no other source of the second colour is untapped."]],
+ "Hoarding Ogre": [
+  ["Whenever this creature attacks, roll a d20.", "played", "house.HouseGame.attack_triggers", "r = self.roll(20, 1, \"ogre\", gates=(10, 20))[0]"],
+  ["1—9 | Create a Treasure token.", "played", "house.HouseGame.attack_triggers", "self.m[\"ogre_treasures\"] += len(self.tokens("],
+  ["10—19 | Create two Treasure tokens.", "played", "house.HouseGame.attack_triggers", "self.m[\"ogre_treasures\"] += len(self.tokens("],
+  ["20 | Create three Treasure tokens.", "played", "house.HouseGame.attack_triggers", "self.m[\"ogre_treasures\"] += len(self.tokens("]],
+ "Idol of Oblivion": [
+  ["{T}: Draw a card.", "played", "house.HouseGame.dice_sinks", "self.m[\"idol_draws\"] += 1"],
+  ["Activate only if you created a token this turn.", "part of", "{T}: Draw a card."],
+  ["{8}, {T}, Sacrifice this artifact: Create a 10/10 colorless Eldrazi creature token.", "played", "house.HouseGame.dice_sinks", "self.tokens(ELDRAZI, 1)"]],
+ "Impact Tremors": [
+  ["Whenever a creature you control enters, this enchantment deals 1 damage to each opponent.", "played", "house.HouseGame.etb", "self.m[\"tremors_damage\"] += self.burn_each(1)"]],
+ "Ingenious Artillerist": [
+  ["Whenever one or more artifacts you control enter, this creature deals that much damage to each opponent.", "played", "house.HouseGame.entry_burn", "self.m[\"artillerist_damage\"] += self.burn_each(1)"]],
+ "Iron Mastiff": [
+  ["Whenever this creature attacks, roll a d20 for each player being attacked and ignore all but the highest roll.", "played", "house.HouseGame.mastiff", "r = self.roll(20, len(groups), \"mastiff\", keep=1, gates=(10, 20))[0]"],
+  ["1—9 | This creature deals damage equal to its power to you.", "played", "house.HouseGame.mastiff", "self.your_life -= EN.damage_you(self, pw)"],
+  ["10—19 | This creature deals damage equal to its power to defending player.", "played", "house.HouseGame.mastiff", "self.burn_one(pw, target=foe)"],
+  ["20 | This creature deals damage equal to its power to each opponent.", "played", "house.HouseGame.mastiff", "self.burn_each(pw)"]],
+ "Jan Jansen, Chaos Crafter": [
+  ["{T}, Sacrifice an artifact creature: Create two Treasure tokens.", "played", "house.HouseGame.jan_jansen", "self.m[\"jan_treasures\"] += len(self.tokens(TREASURE, 2))"],
+  ["{T}, Sacrifice a noncreature artifact: Create two 1/1 colorless Construct artifact creature tokens.", "played", "house.HouseGame.jan_jansen", "junk += spare[self.cfg.get(\"jan_keep\", 6):]"]],
+ "Lightfoot Rogue": [
+  ["Sneak Attack — Whenever this creature attacks, roll a d20.", "played", "house.HouseGame.attack_triggers", "r = self.roll(20, 1, \"rogue\", gates=(10, 20))[0]"],
+  ["1—9 | This creature gains deathtouch until end of turn.", "played", "house.HouseGame.attack_triggers", "self.grant(p, \"deathtouch\","],
+  ["10—19 | It gets +1/+0 and gains deathtouch until end of turn.", "played", "house.HouseGame.attack_triggers", "self.pump(p, 3 if r >= 20 else int(r >= 10), 0)"],
+  ["20 | It gets +3/+0 and gains first strike and deathtouch until end of turn.", "played", "house.HouseGame.attack_triggers", "self.pump(p, 3 if r >= 20 else int(r >= 10), 0)"]],
+ "Lightning Greaves": [
+  ["Equipped creature has haste and shroud.", "played", "house.HouseGame.house_activation", "AT.equip(self, \"Lightning Greaves\", h)"],
+  ["Equip {0}", "part of", "Equipped creature"]],
+ "Luck Bobblehead": [
+  ["{1}, {T}: Roll X six-sided dice, where X is the number of Bobbleheads you control.", "played", "house.HouseGame.dice_sinks", "rs = self.roll(6, x, \"bobblehead\")"],
+  ["Create a tapped Treasure token for each even result.", "played", "house.HouseGame.dice_sinks", "self.tokens(TREASURE, sum(1 for r in rs if r % 2 == 0),"],
+  ["If you rolled 6 exactly seven times, you win the game.", "left out", "never", "One Bobblehead is in the list and nothing copies an artifact, so seven sixes can never be rolled at once."]],
+ "Maddening Hex": [
+  ["Enchant player", "played", "house.HouseGame.etb", "self.hexed = self.hex_pick(None)"],
+  ["Whenever enchanted player casts a noncreature spell, roll a d6.", "played", "house.HouseGame.on_pod_cast", "r = self.roll(6, 1, \"hex\")[0]"],
+  ["This Aura deals damage to that player equal to the result.", "played", "house.HouseGame.on_pod_cast", "self.m[\"hex_damage\"] += self.burn_one(r, target=o)"],
+  ["Then attach this Aura to another one of your opponents chosen at random.", "played", "house.HouseGame.on_pod_cast", "self.hexed = self.hex_pick(o) or o"]],
+ "Marionette Apprentice": [
+  ["Whenever another creature or artifact you control is put into a graveyard from the battlefield, each opponent loses 1 life.", "played", "house.HouseGame.into_graveyard", "self.m[\"apprentice_drain\"] += self.burn_each(1)"]],
+ "Marsh Flats": [
+  ["{T}, Pay 1 life, Sacrifice this land: Search your library for a Plains or Swamp card, put it onto the battlefield, then shuffle.", "played", "engine.crack_land_fetch", "found = enter_land(g, pick, tapped=tapped)"]],
+ "Mirkwood Bats": [
+  ["Whenever you create or sacrifice a token, each opponent loses 1 life.", "played", "house.HouseGame.etb", "self.m[\"bats_drain\"] += self.burn_each(1)"]],
+ "Mondrak, Glory Dominus": [
+  ["If one or more tokens would be created under your control, twice that many of those tokens are created instead.", "played", "house.HouseGame.tokens", "k *= mult"],
+  ["{1}{W/P}{W/P}, Sacrifice two other artifacts and/or creatures: Put an indestructible counter on Mondrak.", "played", "house.HouseGame.mondrak_counter", "self.indestructible_counters.add(id(p))"]],
+ "Mr. House, President and CEO": [
+  ["Whenever you roll a 4 or higher, create a 3/3 colorless Robot artifact creature token.", "played", "house.HouseGame.on_dice_rolled", "self.m[\"robots_made\"] += len(self.tokens(ROBOT, 1))"],
+  ["If you rolled 6 or higher, instead create that token and a Treasure token.", "played", "house.HouseGame.on_dice_rolled", "self.m[\"house_treasures\"] += len("],
+  ["{4}, {T}: Roll a six-sided die plus an additional six-sided die for each mana from Treasures spent to activate this ability.", "played", "house.HouseGame.house_activation", "self.roll(6, 1 + k, \"house\")"]],
+ "Myrkul's Edict": [
+  ["Roll a d20.", "played", "house.HouseGame.resolve", "r = self.roll(20, 1, n, gates=(10, 20))[0]"],
+  ["1—9 | Choose an opponent.", "played", "house.HouseGame.resolve", "self.edict(max(foes, key=lambda o: min("],
+  ["That player sacrifices a creature of their choice.", "played", "house.HouseGame.edict", "return OPP.kill_pod_count(self, o, 1, biggest=False)"],
+  ["10—19 | Each opponent sacrifices a creature of their choice.", "played", "house.HouseGame.edict", "return OPP.kill_pod_count(self, o, 1, biggest=False)"],
+  ["20 | Each opponent sacrifices a creature with the greatest power among creatures that player controls.", "played", "house.HouseGame.edict", "return OPP.kill_pod_bodies(self, o, lambda x: x is b)"]],
+ "Nadier's Nightblade": [
+  ["Whenever a token you control leaves the battlefield, each opponent loses 1 life and you gain 1 life.", "played", "house.HouseGame.token_left", "self.m[\"nightblade_drain\"] += self.burn_each(1)"]],
+ "Night Shift of the Living Dead": [
+  ["After you roll a die, you may pay 1 life.", "played", "dice.nudge", "g.m[\"night_shift_nudges\"] += 1"],
+  ["If you do, increase or decrease the result by 1.", "played", "dice.nudge", "out[i] = r + 1"],
+  ["Do this only once each turn.", "part of", "If you do, increase"],
+  ["Whenever you roll a 6, create a 2/2 black Zombie Employee creature token.", "played", "house.HouseGame.on_dice_rolled", "self.m[\"night_shift_zombies\"] += len(self.tokens(ZOMBIE, k))"]],
+ "Path to Exile": [
+  ["Exile target creature.", "played", "pod_permanents.answered", "PD.take(g, o, p, answer_fate(name, reach), by_you=True)"],
+  ["Its controller may search their library for a basic land card, put that card onto the battlefield tapped, then shuffle.", "played", "opponents.pod_gift", "give_land(g, o, n, tapped)"]],
+ "Polluted Delta": [
+  ["{T}, Pay 1 life, Sacrifice this land: Search your library for an Island or Swamp card, put it onto the battlefield, then shuffle.", "played", "engine.crack_land_fetch", "found = enter_land(g, pick, tapped=tapped)"]],
+ "Prismatic Vista": [
+  ["{T}, Pay 1 life, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield, then shuffle.", "played", "engine.crack_land_fetch", "found = enter_land(g, pick, tapped=tapped)"]],
+ "Professional Face-Breaker": [
+  ["Whenever one or more creatures you control deal combat damage to a player, create a Treasure token.", "played", "house.HouseGame.damage_triggers", "self.m[\"facebreaker_treasures\"] += 1"],
+  ["Sacrifice a Treasure: Exile the top card of your library.", "played", "house.HouseGame.treasure_cards", "self.impulse(1)"],
+  ["You may play that card this turn.", "played", "house.HouseGame.impulse", "self.playable.append(c)"]],
+ "Reckless Endeavor": [
+  ["Roll two d12 and choose one result.", "played", "house.HouseGame.resolve", "a, b = self.roll(12, 2, n)"],
+  ["Reckless Endeavor deals damage equal to that result to each creature.", "played", "house.HouseGame.resolve", "with OPP.simultaneous(self):"],
+  ["Then create a number of Treasure tokens equal to the other result.", "played", "house.HouseGame.resolve", "self.tokens(TREASURE, t)"]],
+ "Reckless Fireweaver": [
+  ["Whenever an artifact you control enters, this creature deals 1 damage to each opponent.", "played", "house.HouseGame.entry_burn", "self.m[\"fireweaver_damage\"] += self.burn_each(1)"]],
+ "Revivify": [
+  ["Roll a d20 and add the number of creature cards in your graveyard that were put there from the battlefield this turn.", "played", "house.HouseGame.resolve", "r = self.roll(20, 1, n, modifier=len(back), gates=(15,))[0]"],
+  ["1—14 | Return all creature cards in your graveyard that were put there from the battlefield this turn to your hand.", "played", "house.HouseGame.resolve", "self.hand.append(c)"],
+  ["15+ | Return those cards from your graveyard to the battlefield.", "played", "house.HouseGame.resolve", "self.enter_permanent(c)"]],
+ "Ruinous Ultimatum": [
+  ["Destroy all nonland permanents your opponents control.", "played", "opponents.own_wipe_pod_kill", "kill_pod_bodies(g, o, rule, exiled=exiled,"]],
+ "Scalding Tarn": [
+  ["{T}, Pay 1 life, Sacrifice this land: Search your library for an Island or Mountain card, put it onto the battlefield, then shuffle.", "played", "engine.crack_land_fetch", "found = enter_land(g, pick, tapped=tapped)"]],
+ "Securitron Squadron": [
+  ["Whenever a creature token you control enters, put a +1/+1 counter on it.", "played", "house.HouseGame.etb", "self.m[\"securitron_counters\"] += 1"]],
+ "Six-Sided Die": [
+  ["Choose target creature.", "played", "house.HouseGame.six_sided_die", "aim = self.aim_creature(\"Six-Sided Die\", odds)"],
+  ["Roll a six-sided die.", "played", "house.HouseGame.six_sided_die", "r = self.roll(6, 1, \"Six-Sided Die\")[0]"],
+  ["1 — It has base toughness 1 until end of turn.", "left out", "small", "Base toughness 1 kills nothing at sorcery timing against a pod that carries no damage, so nothing is done."],
+  ["2 — Put two -1/-1 counters on it.", "played", "house.HouseGame.six_sided_die", "self.shrink(o, thing, 2)"],
+  ["3 — Six-Sided Die deals 3 damage to it and you gain 3 life.", "played", "house.HouseGame.six_sided_die", "self.gain_life(3)"],
+  ["4 — It gets -4/-4 until end of turn.", "played", "house.HouseGame.six_sided_die", "self.remove_creature(\"Six-Sided Die\", aim, \"dies\")"],
+  ["5 — Destroy it.", "played", "house.HouseGame.six_sided_die", "self.remove_creature(\"Six-Sided Die\", aim, \"destroy\")"],
+  ["6 — Exile it.", "played", "house.HouseGame.six_sided_die", "self.remove_creature(\"Six-Sided Die\", aim, \"exile\")"]],
+ "Smothering Tithe": [
+  ["Whenever an opponent draws a card, that player may pay {2}.", "played", "opponents.settle_pod_taxes", "\"tithe\""],
+  ["If the player doesn't, you create a Treasure token.", "played", "house.HouseGame.collect_tax", "self.m[\"tithe_treasures\"] += len(self.tokens(TREASURE, n))"]],
+ "Swords to Plowshares": [
+  ["Exile target creature.", "played", "pod_permanents.answered", "PD.take(g, o, p, answer_fate(name, reach), by_you=True)"],
+  ["Its controller gains life equal to its power.", "played", "opponents.pod_gift", "pod_gain_life(g, o, GF.life_for(g, card_name, thing), \"gift_life\")"]],
+ "Talisman of Conviction": [
+  ["This artifact deals 1 damage to you.", "played", "engine.coloured_tap_life", "lost += hurt[0]"]],
+ "Talisman of Hierarchy": [
+  ["This artifact deals 1 damage to you.", "played", "engine.coloured_tap_life", "lost += hurt[0]"]],
+ "Talisman of Indulgence": [
+  ["This artifact deals 1 damage to you.", "played", "house.HouseGame.talisman_pain", "lost += 1.0"]],
+ "Teferi's Protection": [
+  ["Until your next turn, your life total can't change and you gain protection from everything.", "played", "house.HouseGame.__init__", "(\"Heroic Intervention\", \"Teferi's Protection\"))"],
+  ["All permanents you control phase out.", "part of", "Until your next turn"],
+  ["Exile Teferi's Protection.", "played", "opponents.pay_response", "if not rule.get(\"exile\"):"]],
+ "The Deck of Many Things": [
+  ["{2}, {T}: Roll a d20 and subtract the number of cards in your hand.", "played", "house.HouseGame.deck_of_many", "r = self.roll(20, 1, \"deck_of_many\", modifier=-len(self.hand),"],
+  ["If the result is 0 or less, discard your hand.", "played", "house.HouseGame.deck_of_many", "self.graveyard.append(self.hand.pop())"],
+  ["1—9 | Return a card at random from your graveyard to your hand.", "played", "house.HouseGame.deck_of_many", "self.hand.append(self.graveyard.pop(i))"],
+  ["10—19 | Draw two cards.", "played", "house.HouseGame.deck_of_many", "self.draw(2)"],
+  ["20 | Put a creature card from any graveyard onto the battlefield under your control.", "played", "house.HouseGame.deck_reanimate", "perm = self.take_dead(o, c.body)"],
+  ["When that creature dies, its owner loses the game.", "played", "house.HouseGame.lose_by_deck", "self.m[\"deck_of_many_kills\"] += 1"]],
+ "Treasure Chest": [
+  ["{4}, Sacrifice this artifact: Roll a d20.", "played", "house.HouseGame.treasure_chest", "r = self.roll(20, 1, \"chest\", gates=(2, 10, 20))[0]"],
+  ["1 | Trapped!", "part of", "— You lose 3 life."],
+  ["— You lose 3 life.", "played", "house.HouseGame.treasure_chest", "self.lose_life(3)"],
+  ["2—9 | Create five Treasure tokens.", "played", "house.HouseGame.treasure_chest", "self.tokens(TREASURE, 5)"],
+  ["10—19 | You gain 3 life and draw three cards.", "played", "house.HouseGame.treasure_chest", "self.draw(3)"],
+  ["20 | Search your library for a card.", "played", "house.HouseGame.treasure_chest", "c = EN.fetch_pick(self, \"chest\", list(self.library),"],
+  ["If it's an artifact card, you may put it onto the battlefield.", "played", "house.HouseGame.treasure_chest", "self.enter_permanent(c)"],
+  ["Otherwise, put that card into your hand.", "played", "house.HouseGame.treasure_chest", "self.hand.append(c)"],
+  ["Then shuffle.", "played", "house.HouseGame.treasure_chest", "EN.crn_shuffle(self, \"chest\", self.library)"]],
+ "Treasure Vault": [
+  ["{X}{X}, {T}, Sacrifice this land: Create X Treasure tokens.", "played", "house.HouseGame.treasure_vault", "self.tokens(TREASURE, x)"]],
+ "Underdark Rift": [
+  ["{5}, {T}, Exile this land: Roll a d10.", "played", "house.HouseGame.underdark_rift", "x = self.roll(10, 1, \"underdark_rift\")[0]"],
+  ["Put target artifact, creature, or planeswalker into its owner's library just beneath the top X cards of that library, where X is the result.", "played", "house.HouseGame.underdark_rift", "lib.insert(min(x, len(lib)), card)"],
+  ["Activate only as a sorcery.", "part of", "{5}"]],
+ "Verdant Catacombs": [
+  ["{T}, Pay 1 life, Sacrifice this land: Search your library for a Swamp or Forest card, put it onto the battlefield, then shuffle.", "played", "engine.crack_land_fetch", "found = enter_land(g, pick, tapped=tapped)"]],
+ "Vexing Puzzlebox": [
+  ["Whenever you roll one or more dice, put a number of charge counters on this artifact equal to the result.", "played", "house.HouseGame.on_dice_rolled", "self.charge[id(p)] = self.charge.get(id(p), 0) + sum(results)"],
+  ["Roll a d20.", "played", "house.HouseGame.pay_from", "self.puzzlebox_roll()"],
+  ["{T}, Remove 100 charge counters from this artifact: Search your library for an artifact card, put that card onto the battlefield, then shuffle.", "played", "house.HouseGame.tutor_artifact", "self.enter_permanent(c)"]],
+ "Wand of Wonder": [
+  ["{4}, {T}: Roll a d20.", "played", "house.HouseGame.wand", "r = self.roll(20, 1, \"wand\", gates=(10, 20))[0]"],
+  ["Each opponent exiles cards from the top of their library until they exile an instant or sorcery card, then shuffles the rest into their library.", "played", "house.HouseGame.wand", "EN.crn_shuffle(self, \"wand\", lib)"],
+  ["You may cast up to X instant and/or sorcery spells from among cards exiled this way without paying their mana costs.", "played", "house.HouseGame.wand", "self.wand_cast(c)"],
+  ["1—9 | X is one.", "played", "house.HouseGame.wand", "left = 1 + (r >= 10) + (r >= 20)"],
+  ["10—19 | X is two.", "part of", "1—9 | X is one"],
+  ["20 | X is three.", "part of", "1—9 | X is one"]],
+ "Weftstalker Ardent": [
+  ["Whenever another creature or artifact you control enters, this creature deals 1 damage to each opponent.", "played", "house.HouseGame.entry_burn", "self.m[\"ardent_damage\"] += self.burn_each(1)"]],
+ "Windswept Heath": [
+  ["{T}, Pay 1 life, Sacrifice this land: Search your library for a Forest or Plains card, put it onto the battlefield, then shuffle.", "played", "engine.crack_land_fetch", "found = enter_land(g, pick, tapped=tapped)"]],
+ "Wooded Foothills": [
+  ["{T}, Pay 1 life, Sacrifice this land: Search your library for a Mountain or Forest card, put it onto the battlefield, then shuffle.", "played", "engine.crack_land_fetch", "found = enter_land(g, pick, tapped=tapped)"]],
+ "Wyll's Reversal": [
+  ["Choose target spell or ability with one or more targets.", "played", "house.HouseGame.self_protects", "if not self.reversal_targets(victim) or not OPP._cast_response("],
+  ["Roll a d20 and add the greatest power among creatures you control.", "played", "house.HouseGame.self_protects", "r = self.roll(20, 1, \"reversal\", modifier=power, gates=(15,))[0]"],
+  ["1—14 | You may choose new targets for that spell or ability.", "played", "house.HouseGame.self_protects", "self.remove_creature(card.name, aim, self.pod_fate or \"destroy\")"],
+  ["15+ | You may choose new targets for that spell or ability.", "played", "house.HouseGame.self_protects", "for aim in self.reversal_targets(victim)[:2 if r >= 15 else 1]:"],
+  ["Then copy it.", "part of", "15+ |"],
+  ["You may choose new targets for the copy.", "part of", "15+ |"]],
+ "Xorn": [
+  ["If you would create one or more Treasure tokens, instead create those tokens plus an additional Treasure token.", "played", "house.HouseGame.tokens", "t += x"]]
+}

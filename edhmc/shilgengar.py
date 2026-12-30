@@ -148,8 +148,10 @@ from edhmc.engine import (
     choose_mode_cost, tithe_treasures, land_types, lazy_pay_of, draw_is_safe,
     CRNStreams, make_rng, enter_loyalty, thomil_step, lord_of_the_pit_card,
     lord_of_the_pit_upkeep, pearl_collector_trigger, pearl_collector_lifelink,
-    perpetual_lifelink, counts_as_land_in_hand, largest_x, x_cost, run_game)
+    perpetual_lifelink, counts_as_land_in_hand, largest_x, x_cost, run_game,
+    enter_land, after_land_enters, can_pay)
 from edhmc import opponents as OPP
+from edhmc import attach as AT                    # §0z400
 from edhmc import engine as EN       # §0z271: the one scry rule
 from edhmc.decks._evasion import HUMAN   # Herald of War (§0z84)
 
@@ -174,6 +176,12 @@ ETB_RETURN_KNOBS = {"Angel of Despair": "despair_etb_returns",
 CREATURE_ETB_KNOBS = {"Massacre Wurm": "wurm_etb_returns",
                       "Sun Titan": "titan_etb_returns",
                       "Twilight Shepherd": "shepherd_etb_returns"}
+
+
+# The card screen's leaders (candidates, §0z388).
+DESTINY = "Angel of Destiny"
+INVENTION = "Angel of Invention"
+LINVALA = "Linvala, the Preserver"
 
 
 def check_etb_return_knobs(knobs=None, run_by=None) -> None:
@@ -201,6 +209,8 @@ from edhmc.decks._evasion import CREATURE_SUBTYPES   # Requiem Angel, §0z215
 ANGEL_TOKEN_STATS = (4, 4)   # every Angel token this deck makes is a 4/4 flier
 
 
+ULT_COSTS = tuple({c: n for c, n in (("W", w), ("B", 3 - w)) if n}
+                  for w in (0, 1, 2, 3))        # {W/B}{W/B}{W/B}
 BLOODCASTER = "Voldaren Bloodcaster // Bloodbat Summoner"
 BLOODBAT_PT = (1, 2)          # the back face's 3/3 over the front's 2/1
 
@@ -214,6 +224,8 @@ def bat_token():
 
 
 NORN = "Elesh Norn, Grand Cenobite"     # §0z268
+SERENITY = "Angel of Serenity"
+TOWER_B = frozenset("B")                # Phyrexian Tower's {B}{B}
 
 
 class ShilgengarGame(BaseGame):
@@ -244,6 +256,7 @@ class ShilgengarGame(BaseGame):
         self.blood_bats = {}         # §0z229: id -> the Blood that is a Bat, held
         self.life_gained_this_turn = 0.0     # Resplendent Angel / Speaker
         self.died_this_turn = 0              # diagnostics only
+        self.destiny_marks = []              # (Angel of Destiny, whom she attacked)
         self.marble_diamond_played = set()   # ids already handled as tapped
         # Cards carrying a finality counter, by id(). A set of Card objects
         # would be wrong twice over: Card is an unfrozen dataclass and so
@@ -256,11 +269,21 @@ class ShilgengarGame(BaseGame):
         # step reads its own slice of it. Kept whatever the switch.
         self.land_entry_log = []
         # Twilight Shepherd (§0z84): ids of cards put into the graveyard from
-        # the battlefield this turn (cleared by take_turn), and ids of
-        # Shepherds that have persisted once.
+        # the battlefield this turn (cleared by take_turn).
         self.to_yard_this_turn: set[int] = set()
+        self.together = None          # the board as a group enters (§0z389)
         self.resplendent_pump = {}      # id -> perm, §0z261: +2/+2, lifelink
-        self.persisted: dict = {}
+        self.resplendent_count = {}     # id -> pumps this turn
+        self.was_in_play: set = set()   # Twilight Shepherd: cards, this turn
+        self.log_mark = 0
+        self.wurm_shrink = None         # ((turn, seat), Wurm ETBs)
+        # §0z400, Angel of Serenity: her permanent and what she holds (the
+        # pod's cards, by `opponents.piece_exiled`, and your own).
+        self.serenity = None
+        self.serenity_yard: list = []
+        self.serenity_mark = 0
+        self.exiled_by = {SERENITY: []}
+        self.tower_mana = 0             # Phyrexian Tower's, this main phase
         # Avacyn, Angel of Horror (candidate, 2026-10-23): the cards her
         # trigger returns "at the beginning of the next end step".
         self.avacyn_queue: list = []
@@ -305,6 +328,10 @@ class ShilgengarGame(BaseGame):
             # Reality Fracture, 2026-09-21 (preview text).
             "lyra_counters": 0,
             "angel_tokens_made": 0, "spirit_tokens_made": 0,
+            "clamp_kills": 0, "tithe_at_once": 0,     # §0z400
+            "serenity_returned": 0, "serenity_yard_taken": 0,
+            "tower_mana_sacs": 0, "market_responses": 0, "clearing_draws": 0,
+            "wurm_shrinks": 0, "shepherd_noncreature": 0, "titan_lands": 0,
         })
         self.damage_by_turn = []
 
@@ -337,6 +364,7 @@ class ShilgengarGame(BaseGame):
             if self.has("Lyra Dawnbringer") and self.is_angel(perm) \
                     and perm.card.name != "Lyra Dawnbringer":
                 p += 1
+        p += self.invention_anthem(perm) + AT.bonus(self, perm)[0]
         if self.has("Righteous Valkyrie") and self._life_threshold():
             p += 2
         return p
@@ -347,17 +375,34 @@ class ShilgengarGame(BaseGame):
         body reads it while she is on the battlefield (`opponents.
         pod_pt_shift`), so a survivor is a 2-smaller blocker and attacker,
         and dies to 2 less damage. The old rule (only the bodies of
-        toughness 2 or less, killed) has no switch since Stage 3.4 (§0z335)."""
-        if not self.has(NORN):
-            return OPP.NO_SHIFT
-        self.m["norn_static_reads"] += 1       # the reach
-        return (-2, -2)
+        toughness 2 or less, killed) has no switch since Stage 3.4 (§0z335).
+
+        MASSACRE WURM's "-2/-2 until end of turn" is read here too (§0z400),
+        for the turn its ETB resolved in."""
+        n = 0
+        if self.wurm_shrink and self.wurm_shrink[0] == self.turn_stamp():
+            n = self.wurm_shrink[1]
+        if self.has(NORN):
+            self.m["norn_static_reads"] += 1       # the reach
+            n += 1
+        return (-2 * n, -2 * n) if n else OPP.NO_SHIFT
+
+    def turn_stamp(self):
+        return (self.turn, getattr(self, "pod_seat", None))
+
+    def invention_anthem(self, perm) -> int:
+        """ANGEL OF INVENTION (candidate, §0z388): "Other creatures you
+        control get +1/+1." The commander too; not itself."""
+        return (self.count(INVENTION) - (perm.card.name == INVENTION)
+                if self.has(INVENTION) else 0)
 
     def pumped(self, perm) -> int:
         """§0z261: Resplendent Angel's "+2/+2 and lifelink until end of
         turn", read by power, toughness and lifelink alike."""
         e = self.resplendent_pump.get(id(perm))
-        return 2 if e is not None and e is perm else 0
+        if e is None or e is not perm:
+            return 0
+        return 2 * self.resplendent_count.get(id(perm), 1)
 
     def toughness_of(self, perm):
         base = perm.base_t if perm.is_token else perm.card.toughness
@@ -377,6 +422,7 @@ class ShilgengarGame(BaseGame):
             if self.has("Lyra Dawnbringer") and self.is_angel(perm) \
                     and perm.card.name != "Lyra Dawnbringer":
                 t += 1
+        t += self.invention_anthem(perm) + AT.bonus(self, perm)[1]
         if self.has("Righteous Valkyrie") and self._life_threshold():
             t += 2
         return t
@@ -437,11 +483,23 @@ class ShilgengarGame(BaseGame):
     def make_permanent(self, card, sick=True, tapped=False, is_token=False,
                        counters=0, cast=False):
         counters += self.giada_counters(card)       # §0z335: no switch
+        if card.name == SERENITY:
+            self.serenity_check()
         perm = Permanent(card=card, sick=sick, tapped=tapped,
                          is_token=is_token, counters=counters,
                          base_p=card.power, base_t=card.toughness)
         enter_loyalty(perm)          # Thomil (§0z74); a no-op for the rest
         self.board.append(perm)
+        if not is_token:
+            self.was_in_play.add(id(card))
+        if card.name == SERENITY:
+            self.serenity = perm
+        if self.together is None:
+            self.entry_etbs(card, cast)
+        return perm
+
+    def entry_etbs(self, card, cast=False) -> None:
+        """What a card does as it enters by any path."""
         if card.name == "Elesh Norn, Grand Cenobite":
             # "Creatures your opponents control get -2/-2" (§0z151): a STATIC,
             # so what it kills dies as she enters -- cast or reanimated, which
@@ -455,7 +513,10 @@ class ShilgengarGame(BaseGame):
             # where every return path enters -- the ultimate, Avacyn, Sun
             # Titan, Emeria Shepherd, the upkeep and activated returns.
             self.m["etb_answer_returns"] += 1
+            self.serenity_mark = self.m["pod_engines_answered"]
             OPP.answer_on_entry(self, card)
+        if card.name == SERENITY:
+            self.serenity_takes_yard()
         if not cast and card.name in CREATURE_ETB_KNOBS:
             # §0z254: Massacre Wurm's, Sun Titan's and Twilight Shepherd's
             # ETBs, on every entry but the cast (`resolve` fires those). Each
@@ -465,7 +526,6 @@ class ShilgengarGame(BaseGame):
             # act on a stale selection.
             self.m["creature_etb_returns"] += 1
             self.returned_etb(card)
-        return perm
 
     def returned_etb(self, card) -> None:
         """The ETB of `card` (in CREATURE_ETB_KNOBS), entering by a path that
@@ -480,6 +540,50 @@ class ShilgengarGame(BaseGame):
             self.m["shepherd_etb_returns"] += 1
             self.shepherd_etb()
 
+    # -- Angel of Serenity (§0z400) -----------------------------------------
+
+    def serenity_takes_yard(self) -> None:
+        """"Exile up to three other target creatures from the battlefield
+        and/or creature cards from graveyards." THE POLICY: the pod's
+        creatures first (the cast's answer); with the slots left, your own
+        creature cards -- they come to your hand when she leaves -- unless
+        something of yours would use them in the graveyard.
+        `serenity_yard=False`: the battlefield only."""
+        if not self.cfg.get("serenity_yard", True) or self.commander_cast \
+                or any(self.has(n) for n in ("Reya Dawnbringer", "Sun Titan",
+                       "Emeria Shepherd", "Priest of Fell Rites")):
+            return
+        slots = 3 - (self.m["pod_engines_answered"] - self.serenity_mark)
+        picks = sorted((c for c in self.yard_creatures()
+                        if c.name != SERENITY), key=lambda c: -c.priority)
+        for card in picks[:max(0, slots)]:
+            remove_card(self.graveyard, card)
+            self.serenity_yard.append(card)
+            self.m["serenity_yard_taken"] += 1
+
+    def serenity_check(self) -> None:
+        """"When this creature leaves the battlefield, return the exiled cards
+        to their owners' hands." """
+        if self.serenity is None \
+                or any(p is self.serenity for p in self.board):
+            return
+        self.serenity = None
+        pod = self.exiled_by[SERENITY]
+        for o, body in pod:
+            if o.alive:
+                OPP.PD.put(self, o, body.card, "hand")
+                self.m["serenity_returned"] += 1
+        pod.clear()
+        mine, self.serenity_yard = self.serenity_yard, []
+        self.hand.extend(mine)
+        self.m["serenity_returned"] += len(mine)
+
+    def on_creature_exiled(self, n=1) -> None:
+        self.serenity_check()
+
+    def enters_with(self, card) -> int:
+        return self.giada_counters(card)
+
     def giada_counters(self, card) -> int:
         """GIADA, FONT OF HOPE: "Each other Angel you control enters with an
         additional +1/+1 counter on it for each Angel you already control."
@@ -488,11 +592,16 @@ class ShilgengarGame(BaseGame):
         `make_angel_tokens` only, so a cast or reanimated Angel got none.
         That old rule has no switch since Stage 3.4 (§0z335). Counted before the newcomer is on
         the battlefield, so the board is what you "already control"."""
+        if getattr(self, "dying", None) is not None:
+            return 0       # inside a wipe (a persist): she may be dying too
         if (not card.is_creature or "angel" not in card.tags
                 or card.name == "Giada, Font of Hope"
                 or not self.has("Giada, Font of Hope")):
             return 0
-        n = sum(1 for q in self.board if self.is_angel(q))
+        here = self.board if self.together is None else self.together
+        if not any(q.card.name == "Giada, Font of Hope" for q in here):
+            return 0                  # she enters with it: not yet there
+        n = sum(1 for q in here if self.is_angel(q))
         self.m["giada_counters"] += n
         return n
 
@@ -510,6 +619,8 @@ class ShilgengarGame(BaseGame):
         (Vampire Spirit, the deck's recurring fodder) and Kokusho (Dragon
         Spirit). The subtype is data, `_evasion.CREATURE_SUBTYPES` (§0z4);
         `requiem_subtypes=False` is the name test alone."""
+        if perm.card.name == "Shapeshifter token":
+            return True               # changeling: every creature type
         return (self.cfg.get("requiem_subtypes", True)
                 and "Spirit" in CREATURE_SUBTYPES.get(perm.card.name, ()))
 
@@ -549,6 +660,7 @@ class ShilgengarGame(BaseGame):
         # honours finality -- `exiled_instead_of_dying` keeps such a creature
         # from reaching this method at all -- and this check stays so that
         # `finality_exiles=False` reproduces the §0z74 engine exactly.
+        self.serenity_check()
         if perm is not None and not perm.is_token:
             # "cards in your graveyard that were put there FROM THE
             # BATTLEFIELD THIS TURN" -- Twilight Shepherd's ETB (§0z84).
@@ -557,6 +669,7 @@ class ShilgengarGame(BaseGame):
                 and not perm.is_token and id(perm.card) not in self.finality):
             OPP.curse_opponent(self)
         self.avacyn_died(perm)
+        AT.wearer_died(self, perm)               # Skullclamp, §0z400
         # KOKUSHO, THE EVENING STAR (§0z117): "When Kokusho dies, each
         # opponent loses 5 life. You gain life equal to the life lost this
         # way." It was SCRIPTED and nothing read its name (§0z116 item 1).
@@ -610,10 +723,22 @@ class ShilgengarGame(BaseGame):
             if perm is not None and perm.card.tags and "angel" in perm.card.tags \
                     and OPP.watching(self, "Bishop of Wings", perm):
                 self.make_spirit_tokens(1)
-            if nontoken and OPP.watching(self, "Voldaren Bloodcaster // Bloodbat Summoner", perm):
+            if nontoken and self.bloodcaster_sees(perm):
                 self.blood += 1
                 self.m["blood_made"] += 1
                 self.blood_created()
+
+    def bloodcaster_sees(self, perm) -> bool:
+        """"Whenever this creature or another nontoken creature you control
+        dies, create a Blood token": the FRONT face only -- Bloodbat Summoner
+        has no such ability (§0z400)."""
+        name = "Voldaren Bloodcaster // Bloodbat Summoner"
+        if not OPP.watching(self, name, perm):
+            return False
+        there = [*self.board, *(getattr(self, "dying", None) or ()), perm]
+        return any(q.card.name == name
+                   and self.bloodbat_flipped.get(id(q)) is not q
+                   for q in there)
 
     def on_pod_creature_deaths(self, o, n):
         """`n` of opponent `o`'s creatures died. Blood Artist ("this creature or
@@ -737,13 +862,14 @@ class ShilgengarGame(BaseGame):
         A FINALITY creature is still SACRIFICED -- the cost is paid, so
         Shilgengar still makes its Blood -- but it is exiled instead of
         dying: no death triggers, no graveyard (§0z75)."""
+        amt = self.blood_yield(perm)     # its toughness on the battlefield
         self.board.remove(perm)
+        self.serenity_check()
         exiled = self.exiled_instead_of_dying(perm)
         if not perm.is_token and not exiled:
             self.graveyard.append(perm.card)
         self.m["creatures_sacrificed"] += 1
         if to_shilgengar:
-            amt = self.toughness_of(perm) if self.is_angel(perm) else 1
             self.blood += amt
             self.m["blood_made"] += amt
             self.blood_created()
@@ -871,12 +997,25 @@ class ShilgengarGame(BaseGame):
         """`stack.sacrifice_in_response`'s hook (§0z345): the pod's removal is
         about to take `perm`. "Sacrifice another creature: Create a Blood
         token", or an Angel's toughness in them, while Shilgengar is out: free,
-        and the creature was lost anyway."""
-        if perm.card is self.commander or not any(
-                p.card is self.commander for p in self.board):
+        and the creature was lost anyway. Without him or another free outlet,
+        HIGH MARKET: "{T}, Sacrifice a creature: You gain 1 life." (§0z400)."""
+        if perm.card is self.commander:
             return False
-        self.sacrifice(perm, to_shilgengar=True)
-        self.m["blood_in_response"] += 1
+        if any(p.card is self.commander for p in self.board):
+            self.sacrifice(perm, to_shilgengar=True)
+            self.m["blood_in_response"] += 1
+            return True
+        if fate not in ("destroy", "dies", "exile") or self.has("Viscera Seer") \
+                or self.has("Cartel Aristocrat"):
+            return False
+        market = next((p for p in self.board if p.card.name == "High Market"
+                       and not p.tapped), None)
+        if market is None:
+            return False
+        market.tapped = True
+        self.sacrifice(perm, to_shilgengar=False)
+        self.m["market_responses"] += 1
+        self.trigger_gain(1)
         return True
 
     def self_protects(self, victim) -> bool:
@@ -915,8 +1054,15 @@ class ShilgengarGame(BaseGame):
             if p.card.name != "Resplendent Angel":
                 continue
             self.m["resplendent_ready"] += 1     # the reach
-            if (id(p) not in self.resplendent_pump
-                    and self.pay({"gen": 3, "W": 3})):
+            # once always; again while nothing in hand wants the mana
+            while (self.resplendent_pump.get(id(p)) is not p or not any(
+                    c.cost and not c.is_land and self.can_afford(c.cost)
+                    for c in self.hand)):
+                if not self.pay({"gen": 3, "W": 3}):
+                    break
+                again = self.resplendent_pump.get(id(p)) is p
+                self.resplendent_count[id(p)] = (
+                    self.resplendent_count.get(id(p), 1) + 1 if again else 1)
                 self.resplendent_pump[id(p)] = p
                 self.m["resplendent_pumps"] += 1
 
@@ -1084,13 +1230,14 @@ class ShilgengarGame(BaseGame):
         """Twilight Shepherd's PERSIST: "When this creature dies, if it had no
         -1/-1 counters on it, return it to the battlefield under its owner's
         control with a -1/-1 counter on it." (§0z84.) A -1/-1 counter is
-        written as -1 on `counters` (the +1/+1 count; the two annihilate as
-        the rules say) and remembered in `persisted`, because a returned
-        Shepherd that later gains a +1/+1 counter still HAS had one.
+        written as -1 on `counters`: +1/+1 and -1/-1 counters cancel in pairs
+        (704.5q), so the net below zero is a Shepherd that has one, and one a
+        +1/+1 counter has reached since persists again (§0z386; it was
+        remembered for good before, which 702.79a does not say).
         A finality Shepherd never gets here: it was exiled (§0z75)."""
         if (perm is None or perm.is_token
                 or perm.card.name != "Twilight Shepherd"
-                or id(perm) in self.persisted):
+                or perm.counters < 0):
             return False
         at = next((i for i, c in enumerate(self.graveyard) if c is perm.card),
                   None)
@@ -1098,16 +1245,71 @@ class ShilgengarGame(BaseGame):
             return False
         self.graveyard.pop(at)
         back = self.make_permanent(perm.card, sick=True, counters=-1)
-        self.persisted[id(back)] = back   # held, so the id is not reused
         self.m["shepherd_persists"] += 1
         self.creature_entered(back)
         return True
+
+    def shepherd_loop_wants(self) -> int:
+        """How many passes of `shepherd_loop` are worth making now."""
+        cap = self.cfg.get("shepherd_loop_cap", 200)
+        if self.has("Blood Artist") or self.has("Zulaport Cutthroat"):
+            return cap                        # until the table is dead
+        if any(self.has(n) for n in ("Bishop of Wings", "Pitiless Plunderer",
+                                     "Requiem Angel")):
+            return min(cap, 40)               # a board, or the mana
+        if self.commander_cast and self.blood_total() < 12:
+            return cap                        # two ultimates' Blood
+        return 0
+
+    def shepherd_loop(self) -> int:
+        """GIADA + TWILIGHT SHEPHERD + A FREE OUTLET (§0z386). The Shepherd
+        dies with no -1/-1 counter, persists back with one, and Giada's +1/+1
+        counters cancel it (704.5q): again, for nothing. The outlet is
+        Shilgengar, Viscera Seer or Cartel Aristocrat. Every pass is a death,
+        an Angel entering and, with Shilgengar, the Blood.
+
+        THE POLICY, said: in either main phase, as many passes as
+        `shepherd_loop_wants` says (`shepherd_loop_cap`, 200 with a drain; 0
+        never loops). It stops before a mandatory draw would deck you or cost
+        the last 10 life (Midnight Reaper, Grim Haruspex, Dark Prophecy). The
+        pod may answer the combo before the first pass (A6, §0z221)."""
+        n = 0
+        while self.result is None and n < self.shepherd_loop_wants():
+            shep = next((p for p in self.board
+                         if p.card.name == "Twilight Shepherd"
+                         and not p.is_token and p.counters >= 0
+                         and not self.exiled_instead_of_dying(p)), None)
+            outlet = (self.commander_cast or self.has("Viscera Seer")
+                      or self.has("Cartel Aristocrat"))
+            if shep is None or not outlet or not self.has("Giada, Font of Hope"):
+                break
+            draws = sum(self.count(c) for c in (
+                "Midnight Reaper", "Grim Haruspex", "Dark Prophecy"))
+            if draws and (not draw_is_safe(self, draws)
+                          or self.your_life - draws < 10):
+                break
+            if n == 0:
+                pieces = [p for p in self.board if p is shep
+                          or p.card.name in ("Giada, Font of Hope",
+                                             "Shilgengar, Sire of Famine")]
+                OPP.held_answer_window(self, "combo", pieces=pieces)
+                if any(p not in self.board for p in pieces):
+                    break
+            self.sacrifice(shep, to_shilgengar=self.commander_cast)
+            self.seer_scry()
+            n += 1
+        self.m["shepherd_loops"] += n
+        return n
 
     def shepherd_etb(self):
         """Twilight Shepherd: "When this creature enters, return to your hand
         all cards in your graveyard that were put there from the battlefield
         this turn." (§0z84)"""
-        back = [c for c in self.graveyard if id(c) in self.to_yard_this_turn]
+        there = self.was_in_play | self.to_yard_this_turn | {
+            id(p.card) for p in self.land_entry_log[self.log_mark:]}
+        back = [c for c in self.graveyard if id(c) in there]
+        self.m["shepherd_noncreature"] += sum(
+            1 for c in back if not c.is_creature)
         for c in back:
             at = next(i for i, x in enumerate(self.graveyard) if x is c)
             self.graveyard.pop(at)
@@ -1127,6 +1329,20 @@ class ShilgengarGame(BaseGame):
         if perm.is_token:
             return False
         return not self.exiled_instead_of_dying(perm)
+
+    def feed_order(self, plan) -> tuple:
+        """`plan` with its anthem sources fed last, and the Blood it makes in
+        that order: an Angel's toughness is read as it dies, after the anthems
+        fed before it are gone (§0z400)."""
+        gives = {NORN: 2, "Lyra Dawnbringer": 1, INVENTION: 1,
+                 "Righteous Valkyrie": 2 if self._life_threshold() else 0}
+        order = sorted(plan, key=lambda p: (p.card.name == NORN,
+                                            p.card.name in gives))
+        total, gone = 0, 0
+        for p in order:
+            total += self.blood_yield(p) - (gone if self.is_angel(p) else 0)
+            gone += gives.get(p.card.name, 0)
+        return order, total
 
     def ult_plan(self):
         """The sacrifices that would fire the ultimate THIS TURN, or None.
@@ -1148,8 +1364,7 @@ class ShilgengarGame(BaseGame):
         for p in self.ult_fodder():
             if gained >= need:
                 break
-            chosen.append(p)
-            gained += self.blood_yield(p)
+            chosen, gained = self.feed_order([*chosen, p])
         if gained < need:
             return None
         # The line must be a real gain and not a shuffle: count what the
@@ -1233,7 +1448,8 @@ class ShilgengarGame(BaseGame):
         (`engine.treasure_unit_weight`, item 60, §0z334).
         """
         n = self.spendable_treasures()
-        units = available_mana(self) + [self.ANY] * n
+        units = (available_mana(self) + [TOWER_B] * self.tower_mana
+                 + [self.ANY] * n)
         if n:
             w = EN.treasure_unit_weight(self, self.ANY)
             units.weights[-n:] = [w] * n
@@ -1248,7 +1464,10 @@ class ShilgengarGame(BaseGame):
         (§0z115). `spend` counts the real half's `mana_spent`; the Treasures
         are counted here (§0z330)."""
         real = [i for i in idx if units.owners[i] is not None]
-        used = len(idx) - len(real)
+        floated = sum(1 for i in idx if units[i] is TOWER_B)
+        self.tower_mana -= floated
+        self.m["mana_spent"] += floated
+        used = len(idx) - len(real) - floated
         spend(self, real, units)
         charge_coloured_pain(self, idx, units)
         if used:
@@ -1290,7 +1509,7 @@ class ShilgengarGame(BaseGame):
             plan = self.ult_plan()
             if plan is None:
                 break
-            if not self.can_afford({"gen": 3}):
+            if self.ult_payment() is None:
                 break
             for p in plan:
                 if p not in self.board:
@@ -1305,19 +1524,42 @@ class ShilgengarGame(BaseGame):
             if self.m["shilgengar_ults"] == before:
                 break
 
-    def shilgengar_ultimate(self):
-        """{W/B}{W/B}{W/B}, sac 6 Blood: mass-reanimate the graveyard.
+    def ult_payment(self):
+        """{W/B}{W/B}{W/B} as this board can pay it, or None. Each pip is
+        white or black (107.4e): it was three generic, and Sol Ring paid two
+        of them (§0z389)."""
+        return next((c for c in ULT_COSTS if self.can_afford(c)), None)
 
-        Hybrid pips modelled as 3 generic — this deck floods WB mana anyway,
-        so the simplification almost never changes whether it is affordable.
-        """
+    def enter_together(self, cards, finality=False) -> None:
+        """"Return each creature card ..." is one event (§0z389, 603.6a):
+        every card is in before any of them is told of the others, so a
+        Righteous Valkyrie among them gains for each Angel AND Cleric, and
+        Giada counts only the Angels that were there before."""
+        for card in cards:
+            remove_card(self.graveyard, card)
+        self.together = list(self.board)
+        perms = []
+        for card in cards:
+            if finality:
+                self.finality.add(id(card))
+                self.m["finality_marked"] += 1
+            perms.append(self.make_permanent(card, sick=True))
+        self.together = None
+        for perm in perms:
+            self.entry_etbs(perm.card)
+        for perm in perms:
+            self.creature_entered(perm)
+
+    def shilgengar_ultimate(self):
+        """{W/B}{W/B}{W/B}, sac 6 Blood: mass-reanimate the graveyard."""
         if not self.commander_cast or self.blood_total() < 6:
             return
         pool = self.yard_creatures()
         if not pool:
             return
         # Treasures may pay for this -- see pay() and queued item 13.
-        if not self.pay({"gen": 3}):
+        cost = self.ult_payment()
+        if cost is None or not self.pay(cost):
             return
         plain = min(6, self.blood)
         self.blood -= plain
@@ -1335,23 +1577,17 @@ class ShilgengarGame(BaseGame):
         # deck's whole ablation table and diffing it byte for byte, not
         # argued -- but the interleaved form is the shape that crashed the
         # Azusa engine's Genesis Wave on 2026-09-07.
-        for card in pool:
-            remove_card(self.graveyard, card)
-        for card in pool:
-            perm = self.make_permanent(card, sick=True)
-            # "...with a finality counter on it." Marked here, enforced in
-            # yard_creatures(): this card can never be returned again.
-            self.finality.add(id(card))
-            self.m["finality_marked"] += 1
-            if self.is_angel(perm):
-                self.angel_entered(perm)
+        # "...with a finality counter on it." Marked there, enforced in
+        # yard_creatures(): such a card can never be returned again.
+        self.enter_together(pool, finality=True)
         self.m["shilgengar_ults"] += 1
         self.m["shilgengar_reanimated"] += len(pool)
 
     # -- lifegain / Angel triggers -------------------------------------------
 
     def gain_life(self, amount):
-        if amount <= 0:
+        # Teferi's Protection: "your life total can't change" (§0z400)
+        if amount <= 0 or OPP.phased_out(self):
             return
         # SELENIA, THE CURSED HEART (§0z74): "If you would gain life, you gain
         # twice that much life instead." A REPLACEMENT on the amount, so the
@@ -1453,17 +1689,111 @@ class ShilgengarGame(BaseGame):
                             or c.priority > best[mv].priority):
                 best[mv] = c
         picks = [best[mv] for mv in sorted(best)]
-        for c in picks:
-            remove_card(self.graveyard, c)
-        for c in picks:
-            perm = self.make_permanent(c, sick=True)
-            if perm.card.is_creature:
-                self.creature_entered(perm)
+        self.enter_together(picks)
         self.m["agadeem_x_casts"] += 1
         self.m["agadeem_x"] += x
         self.m["agadeem_returned"] += len(picks)
 
+    def screen_etb(self, perm) -> None:
+        """The candidates' "when this creature enters" (§0z388), here because
+        every path a creature enters by calls `creature_entered`: the cast,
+        the ultimate, Emeria, Priest, Sun Titan (603.6a).
+
+        ANGEL OF INVENTION, fabricate 2: "put two +1/+1 counters on it or
+        create two 1/1 colorless Servo artifact creature tokens." A POLICY,
+        `invention_servos` (True): the Servos, 2/2s under her own anthem and
+        Shilgengar's fodder; False is the counters.
+        LINVALA, THE PRESERVER: "if an opponent has more life than you, you
+        gain 5 life" and "if an opponent controls more creatures than you,
+        create a 3/3 white Angel creature token with flying." Two triggers,
+        each condition read as it resolves."""
+        if perm.card.name == INVENTION:
+            if not self.cfg.get("invention_servos", True):
+                perm.counters += 2
+                return
+            for _ in range(2):
+                self.make_creature_token(Card(
+                    name="Servo token", power=1, toughness=1,
+                    types=frozenset({"Artifact", "Creature"})))
+                self.m["invention_servos"] += 1
+        elif perm.card.name == LINVALA:
+            foes = OPP.living(self)
+            if any(o.life > self.your_life for o in foes):
+                self.m["linvala_gains"] += 1
+                self.gain_life(5)
+            mine = sum(1 for p in self.board if p.card.is_creature)
+            if any(o.creatures + o.goaded_birds > mine for o in foes):
+                self.m["linvala_angels"] += 1
+                self.angel_entered(self.make_permanent(
+                    Card(name="Angel token", types=frozenset({"Creature"}),
+                         power=3, toughness=3, flying=True,
+                         tags=frozenset({"angel"})),
+                    sick=True, is_token=True))
+
+    def destiny_live(self, perm) -> bool:
+        """Would she end a player this turn? 15 over the starting life, her
+        own hit's gain counted (double strike, both ways)."""
+        return (self.your_life + 2 * self.power_of(perm)
+                >= self.cfg.get("starting_life", 40) + 15)
+
+    def aim_attackers(self, groups, alive):
+        """ANGEL OF DESTINY, WHERE THE PILOT SENDS HER (`destiny_aim`, a
+        policy): "each player this creature ATTACKED this turn loses the
+        game", so once the life is there (`destiny_live`) she attacks the
+        player the damage is furthest from killing, the one with the most
+        life. She need not connect. Otherwise the damage plan has her."""
+        if not self.has(DESTINY) or not self.cfg.get("destiny_aim", True):
+            return groups
+        far = max(alive, key=lambda o: o.life)
+        hers = [p for _o, grp in groups for p in grp
+                if p.card.name == DESTINY and self.destiny_live(p)]
+        if not hers:
+            return groups
+        ids = {id(p) for p in hers}
+        out = [[o, [p for p in grp if id(p) not in ids]] for o, grp in groups]
+        mine = next((grp for grp in out if grp[0] is far), None)
+        if mine is None:
+            out.append([far, hers])
+        else:
+            mine[1] = mine[1] + hers
+        return out
+
+    def destiny_damage(self) -> None:
+        """ANGEL OF DESTINY (candidate, §0z388; Scryfall 2026-12-26):
+        "Whenever a creature you control deals combat damage to a player, you
+        and that player each gain that much life." One lifegain event a
+        creature; a player the damage killed is gone and gains nothing. And
+        whom she attacked is remembered for the end step."""
+        self.destiny_marks = [(p, o) for o, grp in self.attacked for p in grp
+                              if p.card.name == DESTINY]
+        if not self.has(DESTINY):
+            return
+        for o, lost, through in self.combat_losses:
+            left = lost
+            for p in through:
+                n = min(left, self.combat_dealt.get(id(p), (p, 0, False))[1])
+                if n <= 0:
+                    continue
+                left -= n
+                self.m["destiny_gains"] += 1
+                self.trigger_gain(n)
+                if o.alive:
+                    o.life += n
+
+    def destiny_end(self) -> None:
+        """"At the beginning of your end step, if you have at least 15 life
+        more than your starting life total, each player this creature
+        attacked this turn loses the game." Hers only while she is here."""
+        marks, self.destiny_marks = self.destiny_marks, []
+        if self.your_life < self.cfg.get("starting_life", 40) + 15:
+            return
+        for perm, o in marks:
+            if any(p is perm for p in self.board) and OPP.loses_the_game(self, o):
+                self.m["destiny_kills"] += 1
+        self.stamp_combat_lethal()
+
     def creature_entered(self, perm):
+        self.screen_etb(perm)
         if self.is_angel(perm) or "cleric" in perm.card.tags:
             self.angel_entered(perm)
 
@@ -1481,6 +1811,7 @@ class ShilgengarGame(BaseGame):
                                  card=card)
 
         if card.script == "emeria_call":
+            EN.emeria_shield(self)
             self.make_angel_tokens(2)
 
         if not card.is_permanent:
@@ -1512,6 +1843,11 @@ class ShilgengarGame(BaseGame):
         # paid by `on_pod_creature_deaths` -- the same hook a pod wrath
         # reaches, which the card's "whenever" also covers.
         OPP.minus_two_pod(self, card)        # rendmaw's rule, §0z151
+        stamp = self.turn_stamp()            # the survivors' -2/-2, §0z400
+        more = self.wurm_shrink[1] if self.wurm_shrink \
+            and self.wurm_shrink[0] == stamp else 0
+        self.wurm_shrink = (stamp, more + 1)
+        self.m["wurm_shrinks"] += 1
 
     # -- casting and turn loop -----------------------------------------------
 
@@ -1571,7 +1907,7 @@ class ShilgengarGame(BaseGame):
                 # Only the card cast is priced (§0z149).
                 _m = choose_mode_cost(c, OPP.wipe_mode_cost(
                     self, c, self.giada_cost(c, self.herald_cost(c)), pool),
-                    pool)
+                    pool, g=self)
                 # THE RESERVE COUNTS THE WHOLE POOL, Treasures included: what
                 # it exists to protect is the three mana the ultimate needs
                 # after combat, and a Treasure pays that as well as a land
@@ -1584,6 +1920,8 @@ class ShilgengarGame(BaseGame):
                     options.append((c, None))
                     mode_cost[id(c)] = _m[0]
             if not options:
+                if self.tower_sacrifice(reserve):
+                    continue
                 break
             pay_of = lazy_pay_of(mode_cost, pool)
             pick = lookahead_pick(           # item 18; greedy unless enabled
@@ -1605,31 +1943,38 @@ class ShilgengarGame(BaseGame):
                 self.m["giada_mana"] += 1
             idx = self.spells_this_turn
             self.spells_this_turn += 1
+            if card.name == SERENITY:
+                self.serenity_check()
+                self.serenity_mark = self.m["pod_engines_answered"]
             if OPP.countered(self, card, idx):
                 self.spell_countered(card)
                 continue
             if id(card) in xs:
                 self.agadeem_return(xs[id(card)])
             self.resolve(card)
+        self.tower_mana = 0              # unspent mana empties
 
     def activations(self):
-        # Skullclamp — restricted to TOKEN fodder; see the module docstring.
-        if self.has("Skullclamp"):
-            for _ in range(3):
-                fodder = [p for p in self.board if p.is_token
-                         and p.card.is_creature and self.toughness_of(p) == 1]
-                if not fodder or not self.pay({"gen": 1}):
-                    break
-                self.sacrifice(fodder[0], to_shilgengar=False)
-                self.draw(2)
+        # SKULLCLAMP, "Equipped creature gets +1/-1": on a 1-toughness token
+        # it dies to state-based actions, and `attach.wearer_died` draws the
+        # two (§0z400).
+        while self.has("Skullclamp") and draw_is_safe(self, 2):
+            fodder = next((p for p in self.board if p.is_token
+                           and p.card.is_creature
+                           and self.toughness_of(p) == 1), None)
+            if fodder is None or not AT.equip(self, "Skullclamp", fodder):
+                break
+            if self.toughness_of(fodder) <= 0:
+                self.m["clamp_kills"] += 1
+                OPP.destroy(self, fodder, destroys=False)
 
         # Priest of Fell Rites: {T}, pay 3 life, sac itself, sorcery-speed
-        # reanimate. Unearth is not modelled (a one-shot value line; scope).
+        # reanimate. Unearth is `priest_unearth`.
         if self.count("Priest of Fell Rites") and self.your_life > 10:
             pool = self.yard_creatures()
             priest = next((p for p in self.board
                           if p.card.name == "Priest of Fell Rites"
-                          and not p.sick), None)
+                          and not p.sick and not p.tapped), None)
             if pool and priest is not None:
                 best = max(pool, key=lambda c: c.mv)
                 remove_card(self.graveyard, best)
@@ -1655,6 +2000,7 @@ class ShilgengarGame(BaseGame):
                           if p.card.name == "Wayfarer's Bauble"), None)
             if basics and bauble is not None and self.pay({"gen": 2}):
                 self.board.remove(bauble)
+                self.graveyard.append(bauble.card)         # it vanished, §0z389
                 land = basics[0]
                 remove_card(self.library, land)
                 perm = self.make_permanent(land, sick=False, tapped=True)
@@ -1724,6 +2070,7 @@ class ShilgengarGame(BaseGame):
     def end_of_combat(self, attackers, dmg):
         self.record_combat(dmg)
         self.combat_lifelink(attackers)
+        self.destiny_damage()                    # with it, §0z388
         self.stamp_combat_lethal()
         # SELUMA, LIGHT OF AYSEN (§0z74): "Whenever Seluma deals combat damage
         # to a player, return target Angel creature card from your graveyard
@@ -1750,10 +2097,16 @@ class ShilgengarGame(BaseGame):
         if best is None:
             return
         remove_card(self.graveyard, best)
+        self.m["single_reanimations"] += 1
+        if best.is_land:                 # its own entry, and a landfall
+            start = len(self.land_entry_log)
+            after_land_enters(self, enter_land(self, best))
+            self.m["titan_lands"] += 1
+            self.landfall(self.land_entry_log[start:])
+            return
         perm = self.make_permanent(best, sick=True)
         if perm.card.is_creature:
             self.creature_entered(perm)
-        self.m["single_reanimations"] += 1
 
     def upkeep(self):
         # REVEL IN RICHES: "At the beginning of your upkeep, if you control
@@ -1829,6 +2182,9 @@ class ShilgengarGame(BaseGame):
             self.your_life -= 2
 
     def end_step(self):
+        self.destiny_end()                       # §0z388
+        if self.result is not None:
+            return
         self.avacyn_returns()
         # Resplendent Angel / Speaker of the Heavens both key off "gained 5+
         # life this turn" / "7+ over starting life", checked once here rather
@@ -1858,6 +2214,63 @@ class ShilgengarGame(BaseGame):
                 p.tapped = True
                 self.make_angel_tokens(1)
                 self.m["speaker_angels"] += 1
+
+    def collect_tax(self, kind: str) -> None:
+        """SMOTHERING TITHE: "If the player doesn't, you create a Treasure
+        token" -- there for the rest of the round, not from your upkeep
+        (§0z400)."""
+        if kind != "tithe":
+            return
+        n = tithe_treasures(self)
+        self.treasures += n
+        self.m["treasures_made"] += n
+        self.m["tithe_at_once"] += n
+
+    def tower_sacrifice(self, reserve) -> bool:
+        """PHYREXIAN TOWER: "{T}, Sacrifice a creature: Add {B}{B}." THE
+        POLICY: an idle token, only when the two mana cast something in hand
+        (or your commander) that the pool cannot (§0z400)."""
+        tower = next((p for p in self.board if p.card.name
+                      == "Phyrexian Tower" and not p.tapped), None)
+        if tower is None or self.tower_mana:
+            return False
+        fodder = [p for p in self.board if p.is_token and p.card.is_creature
+                  and self.power_of(p) <= 1] + self.bloodghast_fodder()
+        if not fodder:
+            return False
+        pool = self.available_mana()
+        tower.tapped, self.tower_mana = True, 2
+        more = self.available_mana()
+        wants = [] if self.commander_cast else [self.commander_cost()]
+        wants += [self.giada_cost(c, self.herald_cost(c)) for c in self.hand
+                  if not c.is_land and c.cost and "wipe" not in c.tags
+                  and c.name != AGADEEM and not OPP.hold_answer(self, c)]
+        if not any(can_pay(w, pool) is None and can_pay(w, more) is not None
+                   and len(more) - sum(w.values()) >= reserve for w in wants):
+            tower.tapped, self.tower_mana = False, 0
+            return False
+        self.sacrifice(fodder[0], to_shilgengar=False)
+        self.m["tower_mana_sacs"] += 1
+        return True
+
+    def silent_clearing(self) -> None:
+        """SILENT CLEARING: "{1}, {T}, Sacrifice this land: Draw a card." THE
+        POLICY: at the end of your turn, on spare mana, with
+        `clearing_min_lands` (7) lands out and the draw safe (§0z400)."""
+        lands = [p for p in self.board if p.card.is_land]
+        land = next((p for p in lands if p.card.name == "Silent Clearing"
+                     and not p.tapped), None)
+        if land is None or len(lands) < self.cfg.get("clearing_min_lands", 7) \
+                or not draw_is_safe(self, 1):
+            return
+        land.tapped = True
+        if not self.pay({"gen": 1}):
+            land.tapped = False
+            return
+        self.board.remove(land)
+        self.graveyard.append(land.card)
+        self.draw(1)
+        self.m["clearing_draws"] += 1
 
     def pod_end_step(self, i):
         """An opponent's END STEP (`opponents._pod_seat_round`).
@@ -2018,20 +2431,39 @@ class ShilgengarGame(BaseGame):
 
 
     # ---- the turn's phases (BaseGame.take_turn, §0z328) ---------------
-    EOT_STATE = ("resplendent_pump",)  # Resplendent Angel (§0z261)
+    EOT_STATE = ("resplendent_pump", "resplendent_count")  # Resplendent Angel (§0z261)
     # A decided game stops after the upkeep and after each main phase.
     TURN_GATES = frozenset({"upkeep", "main1", "main2"})
     TURN_STATE = {"resplendent_pump": dict,          # §0z261, if the cleanup did not
+                  "resplendent_count": dict,
                   "life_gained_this_turn": 0.0}
 
+    def new_turn(self) -> None:
+        """Twilight Shepherd's "this turn" begins: what is in play now."""
+        self.serenity_check()
+        self.to_yard_this_turn.clear()
+        self.was_in_play = {id(p.card) for p in self.board if not p.is_token}
+        self.log_mark = len(self.land_entry_log)
+
+    def pod_upkeep(self, i: int) -> None:
+        self.new_turn()                          # their turn is a turn
+
+    shielded: dict = {}                       # Emeria's Call
+
+    def indestructible_granted(self, perm) -> bool:
+        return id(perm) in self.shielded
+
     def before_untap(self):
-        self.to_yard_this_turn.clear()           # Twilight Shepherd's "this turn"
+        self.shielded = {}                    # "until your next turn"
+        self.new_turn()
 
     def turn_main1(self):
         self.black_market_step()                 # first main phase begins, §0z215
         self.land_step()
         self.main_phase(reserve=self.ult_reserve())
         if late_land_drop(self, ShilgengarGame.land_step):   # drawn in main 1, §0z182
+            self.main_phase(reserve=self.ult_reserve())
+        if self.shepherd_loop() and self.result is None:      # §0z386
             self.main_phase(reserve=self.ult_reserve())
 
     def turn_combat(self):
@@ -2054,11 +2486,15 @@ class ShilgengarGame(BaseGame):
         self.main_phase()
         if late_land_drop(self, ShilgengarGame.land_step):   # drawn in main 2
             self.main_phase()
+        if self.shepherd_loop() and self.result is None:      # §0z386
+            self.main_phase()
 
     def turn_end(self):
         self.walker_step()
         self.speaker_step()                      # sorcery speed, §0z153
         self.pearl_sink()
+        self.silent_clearing()                   # §0z400
+        self.serenity_check()
         self.avacyn_feed()                       # a policy, `avacyn_feed`
         self.end_step()
         # Revel in Riches — its OWN Treasure generation is model-blind (needs

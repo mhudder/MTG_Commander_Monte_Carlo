@@ -345,6 +345,8 @@ if __name__ == "__main__":
     want = [a for a in args if not a.startswith("--")] or list(DECKS)
     for label, name, sim, turns, victim, cands in (DECKS[w] for w in want):
         turns = override or turns
+        from tools.text_check import refuse  # every line of its text, §0z400
+        refuse(name, cands)
         print(f"\n{label} candidates — value over a blank of the same cost "
               f"({turns} turns, n={n:,} paired)")
         # Lorehold's primary metric is mana cheated, not damage; the deck is

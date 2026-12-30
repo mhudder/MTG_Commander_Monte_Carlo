@@ -49,15 +49,20 @@ SHARED = ["edhmc/opponents.py", "edhmc/experiment.py", "edhmc/engine.py",
           "edhmc/pod_colours.py", "edhmc/pod_events.py",
           "edhmc/pod_theft.py", "edhmc/pod_decks.py", "edhmc/decks/_pod_decks.py",
           "ablation.py", "tools/replay.py"]
-# Every module of the pod's, from the disk: seven written since §0z361 were
-# not in the list, so a change to one moved no fingerprint (§0z370).
+# Every other module of the simulator, from the disk: a list by hand left out
+# seven of the pod's (§0z370), decks/_pod_combos.py (§0z376), and then the
+# keywords, the effects and the attachments (§0z400). What is not here is one
+# deck's (PER_DECK) or plays no game; `_return_rank.py` is made FROM the caches,
+# and `test_return_rank` E watches it (§0z279).
+NO_GAME = {"__init__.py", "pending.py", "registry.py", "deck_template.py",
+           "_legality.py", "_return_rank.py"}
+ONE_DECKS = {f for spec in DECKS.values() for f in spec.fingerprint_files}
 SHARED += sorted({f"edhmc/{f}" for f in os.listdir("edhmc")
-                  if f.startswith("pod_") and f.endswith(".py")
-                  or f == "timesifter.py"} - set(SHARED))
-# And every generated file of the pod's: decks/_pod_combos.py was in no
-# fingerprint until §0z376.
+                  if f.endswith(".py") and f not in NO_GAME}
+                 - ONE_DECKS - set(SHARED))
 SHARED += sorted({f"edhmc/decks/{f}" for f in os.listdir("edhmc/decks")
-                  if f.startswith("_pod_") and f.endswith(".py")} - set(SHARED))
+                  if f.startswith("_") and f.endswith(".py")
+                  and f not in NO_GAME} - set(SHARED))
 
 # Files that have MOVED on disk since the fingerprint scheme was introduced,
 # keyed by the name the hash still uses. `fingerprint()` hashes the KEY as well

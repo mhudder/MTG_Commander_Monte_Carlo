@@ -19,6 +19,7 @@ python -m tools.knobs --write           # if you touched any cfg.get
 python -m tools.tag_flying --write      # if you added a card to any deck module
                                         # (needs Scryfall; check_docs fails
                                         # until it is run -- §0z29)
+python -m tools.keyword_census --write  # likewise (§0z393; the tests check it)
 python -m tools.cache_manifest --write  # ONLY if the caches were regenerated
 python -m tools.status --write          # always; cheap, fully derived; writes
                                         # STATUS.md, COMMANDS.md, RESULTS.md

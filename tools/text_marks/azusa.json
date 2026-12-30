@@ -1,0 +1,232 @@
+{
+ "Abundance": [
+  ["If you would draw a card, you may instead choose land or nonland and reveal cards from the top of your library until you reveal a card of the chosen kind.", "played", "engine.abundance_draw", "g.m[\"abundance_draws\"] += 1"],
+  ["Put that card into your hand and put all other cards revealed this way on the bottom of your library in any order.", "played", "engine.abundance_draw", "lib[0:0] = revealed"]],
+ "Ancient Greenwarden": [
+  ["You may play lands from your graveyard.", "played", "azusa.AzusaGame.playable_lands", "out += [(c, \"graveyard\") for c in self.graveyard if c.is_land]"],
+  ["If a land entering causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.", "played", "azusa.AzusaGame.etb_reps", "return 1 + (warden if land else 0)"]],
+ "Animist's Awakening": [
+  ["Reveal the top X cards of your library.", "played", "azusa.AzusaGame.awakening_reveal", "revealed = [self.library.pop()"],
+  ["Put all land cards from among them onto the battlefield tapped and the rest on the bottom of your library in a random order.", "played", "azusa.AzusaGame.awakening_reveal", "self.make_permanent(c, sick=False, tapped=not mastery)"],
+  ["Spell mastery — If there are two or more instant and/or sorcery cards in your graveyard, untap those lands.", "played", "azusa.AzusaGame.awakening_reveal", "self.make_permanent(c, sick=False, tapped=not mastery)"]],
+ "Ashaya, Soul of the Wild": [
+  ["Ashaya's power and toughness are each equal to the number of lands you control.", "played", "azusa.AzusaGame.power_of", "base = self.land_count()"],
+  ["Nontoken creatures you control are Forest lands in addition to their other types.", "played", "azusa.AzusaGame.creature_land_mana", "return not perm.sick"]],
+ "Augur of Autumn": [
+  ["You may look at the top card of your library any time.", "left out", "small", "The pilot reads the top card in the engine; looking at it changes nothing else."],
+  ["You may play lands from the top of your library.", "played", "azusa.AzusaGame.playable_lands", "out.append((self.library[-1], \"library\"))"],
+  ["Coven — As long as you control three or more creatures with different powers, you may cast creature spells from the top of your library.", "played", "azusa.AzusaGame.main_phase", "self.library.pop()"]],
+ "Avenger of Zendikar": [
+  ["When this creature enters, create a 0/1 green Plant creature token for each land you control.", "played", "azusa.AzusaGame.enter_ability", "self.make_tokens(self.land_count(), 0, 1, \"Plant\")"],
+  ["Landfall — Whenever a land you control enters, you may put a +1/+1 counter on each Plant creature you control.", "played", "azusa.AzusaGame._landfall_payoffs", "if ((p.is_token and p.card.name == \"Plant token\")"]],
+ "Azusa, Lost but Seeking": [
+  ["You may play two additional lands on each of your turns.", "played", "azusa.AzusaGame.land_drops_for_turn", "n += 2"]],
+ "Bane of Progress": [
+  ["When this creature enters, destroy all artifacts and enchantments.", "played", "azusa.AzusaGame.bane_etb", "made = sum(OPP.kill_pod_bodies("],
+  ["Put a +1/+1 counter on this creature for each permanent destroyed this way.", "played", "azusa.AzusaGame.bane_etb", "perm.counters += n"]],
+ "Beast Within": [
+  ["Destroy target permanent.", "played", "opponents.answer_pieces", "done += 1"],
+  ["Its controller creates a 3/3 green Beast creature token.", "played", "opponents.pod_tokens_given", "g.m[\"pod_tokens_given\"] += n"]],
+ "Buried Ruin": [
+  ["{2}, {T}, Sacrifice this land: Return target artifact card from your graveyard to your hand.", "played", "azusa.AzusaGame.utility_land_step", "self.hand.append(best)"]],
+ "Cavern of Souls": [
+  ["As this land enters, choose a creature type.", "played", "opponents.cavern_covers", "named = set(_evasion.CREATURE_SUBTYPES.get(g.commander.name, ()))"],
+  ["Spend this mana only to cast a creature spell of the chosen type, and that spell can't be countered.", "left out", "gap", "the spend restriction is not enforced; a mono-green creature deck spends it on creatures"]],
+ "Chord of Calling": [
+  ["Search your library for a creature card with mana value X or less, put it onto the battlefield, then shuffle.", "played", "azusa.AzusaGame.chord_resolve", "perm = self.make_permanent(target, sick=True)"]],
+ "Courser of Kruphix": [
+  ["You may play lands from the top of your library.", "played", "azusa.AzusaGame.playable_lands", "out.append((self.library[-1], \"library\"))"],
+  ["Play with the top card of your library revealed.", "left out", "small", "Revealing the top card only informs the opponents, whose choices do not turn on it."],
+  ["Landfall — Whenever a land you control enters, you gain 1 life.", "played", "azusa.AzusaGame._landfall_payoffs", "self.gain_life(self.count(\"Courser of Kruphix\"))"]],
+ "Craterhoof Behemoth": [
+  ["When this creature enters, creatures you control gain trample and get +X/+X until end of turn, where X is the number of creatures you control.", "played", "azusa.AzusaGame.enter_ability", "self.craterhoof_bonus += n"]],
+ "Crop Rotation": [
+  ["As an additional cost to cast this spell, sacrifice a land.", "played", "azusa.AzusaGame.pay_sacrifice", "self.m[\"crop_rotation_sacrificed\"] += 1"],
+  ["Search your library for a land card, put that card onto the battlefield, then shuffle.", "played", "azusa.AzusaGame.crop_rotation", "self.make_permanent(pick, sick=False, tapped=bool(pick.tapped))"]],
+ "Crucible of Worlds": [
+  ["You may play lands from your graveyard.", "played", "azusa.AzusaGame.playable_lands", "out += [(c, \"graveyard\") for c in self.graveyard if c.is_land]"]],
+ "Crystal Vein": [
+  ["{T}, Sacrifice this land: Add {C}{C}.", "played", "azusa.AzusaGame.crystal_vein_step", "self.m[\"crystal_vein_sacs\"] += 1"]],
+ "Cultivate": [
+  ["Search your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle.", "played", "azusa.AzusaGame._resolve", "self.make_permanent(land, sick=False, tapped=True)"]],
+ "Dust Bowl": [
+  ["{3}, {T}, Sacrifice a land: Destroy target nonbasic land.", "played", "azusa.AzusaGame.utility_land_step", "PP.destroy_land(self, True)"]],
+ "Eldrazi Temple": [
+  ["{T}: Add {C}{C}.", "played", "azusa.AzusaGame.cost_of", "cost[\"gen\"] = max(0, cost.get(\"gen\", 0) - 1)"],
+  ["Spend this mana only to cast colorless Eldrazi spells or activate abilities of colorless Eldrazi.", "played", "azusa.AzusaGame.creature_spell_cast", "self.eldrazi_temple_turn = self.turn"]],
+ "Eternal Witness": [
+  ["When this creature enters, you may return target card from your graveyard to your hand.", "played", "azusa.AzusaGame.enter_ability", "self.hand.append(best)"]],
+ "Evolving Wilds": [
+  ["{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.", "played", "azusa.AzusaGame.crack_fetch", "perm = self.make_permanent(forest, sick=False, tapped=enters_tapped)"]],
+ "Exploration": [
+  ["You may play an additional land on each of your turns.", "played", "azusa.AzusaGame.land_drops_for_turn", "if self.has(\"Exploration\"):"]],
+ "Eye of Ugin": [
+  ["Colorless Eldrazi spells you cast cost {2} less to cast.", "played", "azusa.AzusaGame.cost_of", "cost[\"gen\"] = max(0, cost.get(\"gen\", 0) - 2)"],
+  ["{7}, {T}: Search your library for a colorless creature card, reveal it, put it into your hand, then shuffle.", "played", "azusa.AzusaGame.eye_of_ugin_step", "self.m[\"eye_tutors\"] += 1"]],
+ "Fabled Passage": [
+  ["{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.", "played", "azusa.AzusaGame.crack_fetch", "perm = self.make_permanent(forest, sick=False, tapped=enters_tapped)"],
+  ["Then if you control four or more lands, untap that land.", "played", "azusa.AzusaGame.crack_fetch", "perm.tapped = False"]],
+ "Genesis Wave": [
+  ["Reveal the top X cards of your library.", "played", "azusa.AzusaGame.wave", "revealed = [self.library.pop()"],
+  ["You may put any number of permanent cards with mana value X or less from among them onto the battlefield.", "played", "azusa.AzusaGame.wave", "self.wave_enter(put)"],
+  ["Then put all cards revealed this way that weren't put onto the battlefield into your graveyard.", "played", "azusa.AzusaGame.wave", "self.graveyard.extend(milled)"]],
+ "Ghost Quarter": [
+  ["{T}, Sacrifice this land: Destroy target land.", "played", "azusa.AzusaGame.ghost_quarter_own", "self.land_died(target.card)"],
+  ["Its controller may search their library for a basic land card, put it onto the battlefield, then shuffle.", "played", "azusa.AzusaGame.ghost_quarter_own", "self.make_permanent(find, sick=False)"]],
+ "Greater Good": [
+  ["Sacrifice a creature: Draw cards equal to the sacrificed creature's power, then discard three cards.", "played", "azusa.AzusaGame.greater_good_step", "OPP.destroy(self, victim, destroys=False)"]],
+ "Green Sun's Zenith": [
+  ["Search your library for a green creature card with mana value X or less, put it onto the battlefield, then shuffle.", "played", "azusa.AzusaGame.planned_tutor", "perm = self.make_permanent(target, sick=True)"],
+  ["Shuffle Green Sun's Zenith into its owner's library.", "played", "azusa.AzusaGame._resolve", "self.library.append(card)"]],
+ "Greensleeves, Maro-Sorcerer": [
+  ["Greensleeves's power and toughness are each equal to the number of lands you control.", "played", "azusa.AzusaGame.power_of", "base = self.land_count()"],
+  ["Landfall — Whenever a land you control enters, create a 3/3 green Badger creature token.", "played", "azusa.AzusaGame._landfall_payoffs", "self.make_tokens(self.count(\"Greensleeves, Maro-Sorcerer\"), 3, 3,"]],
+ "Hall of Gemstone": [
+  ["At the beginning of each player's upkeep, that player chooses a color.", "played", "pod_yokes.hall", "colour = CO.LETTERS[\"G\"] if chooser is None else _named(chooser)"],
+  ["Until end of turn, lands tapped for mana produce mana of the chosen color instead of any other color.", "played", "azusa.AzusaGame.hall_dye", "dyed = frozenset({self.hall_colour})"]],
+ "Harmonize": [
+  ["Draw three cards.", "played", "azusa.AzusaGame._resolve", "self.draw(3)"]],
+ "Hexhaven Invigorator": [
+  ["Whenever this creature is dealt damage, you may search your library for up to that many land cards, put them onto the battlefield tapped, then shuffle.", "left out", "gap", "combat damage searches; the pod has no noncombat damage that reaches this hook"]],
+ "Homeward Path": [
+  ["{T}: Each player gains control of all creatures they own.", "played", "azusa.AzusaGame.homeward_step", "TH.give_back(self, b.card)"]],
+ "Horn of Greed": [
+  ["Whenever a player plays a land, that player draws a card.", "played", "azusa.AzusaGame.on_pod_land_played", "PD.draw(self, o, 1)"]],
+ "Journey of Discovery": [
+  ["Choose one —", "part of", "• Search your library"],
+  ["• Search your library for up to two basic land cards, reveal them, put them into your hand, then shuffle.", "played", "azusa.AzusaGame.journey_of_discovery", "self.m[\"journey_basics\"] += 1"],
+  ["• You may play up to two additional lands this turn.", "played", "azusa.AzusaGame.journey_of_discovery", "self.journey_drops += 2"],
+  ["Entwine {2}{G}", "played", "azusa.AzusaGame.journey_of_discovery", "self.m[\"journey_entwined\"] += 1"]],
+ "Kodama's Reach": [
+  ["Search your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle.", "played", "azusa.AzusaGame._resolve", "self.make_permanent(land, sick=False, tapped=True)"]],
+ "Kozilek, Butcher of Truth": [
+  ["When you cast this spell, draw four cards.", "played", "azusa.AzusaGame.creature_spell_cast", "self.draw(4)"],
+  ["When Kozilek is put into a graveyard from anywhere, its owner shuffles their graveyard into their library.", "played", "azusa.AzusaGame.titan_shuffle", "self.library += self.graveyard"]],
+ "Krosan Grip": [
+  ["Destroy target artifact or enchantment.", "played", "opponents.answer_pieces", "done += 1"]],
+ "Lotus Cobra": [
+  ["Landfall — Whenever a land you control enters, add one mana of any color.", "played", "azusa.AzusaGame._landfall_payoffs", "self.bonus_mana.append(FloatingMana(frozenset({\"G\"})))"]],
+ "Memory Jar": [
+  ["{T}, Sacrifice this artifact: Each player exiles all cards from their hand face down and draws seven cards.", "played", "azusa.memory_jar_crack", "g.draw(7)"],
+  ["At the beginning of the next end step, each player discards their hand and returns to their hand each card they exiled this way.", "played", "azusa.memory_jar_return", "g.hand, g.jar_exiled = g.jar_exiled, None"]],
+ "Mind's Eye": [
+  ["Whenever an opponent draws a card, you may pay {1}.", "played", "azusa.AzusaGame.minds_eye", "self.m[\"minds_eye_triggers\"] += 1"],
+  ["If you do, draw a card.", "played", "azusa.AzusaGame.minds_eye", "self.draw(1)"]],
+ "Mole Man, Moloid Master": [
+  ["You may play lands from your graveyard.", "played", "azusa.AzusaGame.playable_lands", "out += [(c, \"graveyard\") for c in self.graveyard if c.is_land]"],
+  ["Landfall — Whenever a land you control enters, create a 1/1 green Minion creature token named Moloid with \"Whenever this token attacks, you may mill a card.\"", "played", "azusa.AzusaGame._landfall_payoffs", "self.make_tokens(n, 1, 1, \"Moloid\")"]],
+ "Momentous Fall": [
+  ["As an additional cost to cast this spell, sacrifice a creature.", "played", "azusa.AzusaGame.pay_sacrifice", "self.m[\"creatures_sacrificed\"] += 1"],
+  ["You draw cards equal to the sacrificed creature's power, then you gain life equal to its toughness.", "played", "azusa.AzusaGame._resolve", "self.draw(paid[0])"]],
+ "Mossborn Hydra": [
+  ["This creature enters with a +1/+1 counter on it.", "played", "azusa.AzusaGame.make_permanent", "counters += self.enters_with(card)"],
+  ["Landfall — Whenever a land you control enters, double the number of +1/+1 counters on this creature.", "played", "azusa.AzusaGame._landfall_last", "self.m[\"mossborn_doublings\"] += 1"]],
+ "Nissa, Vastwood Seer // Nissa, Sage Animist": [
+  ["When Nissa enters, you may search your library for a basic Forest card, reveal it, put it into your hand, then shuffle.", "played", "azusa.AzusaGame.enter_ability", "self.hand.append(land)"],
+  ["Whenever a land you control enters, if you control seven or more lands, exile Nissa, then return her to the battlefield transformed under her owner's control.", "played", "azusa.AzusaGame.transform_nissa", "self.m[\"nissa_transforms\"] += 1"],
+  ["+1: Reveal the top card of your library.", "played", "azusa.AzusaGame._nissa_sage_animist", "top = self.library.pop()"],
+  ["If it's a land card, put it onto the battlefield.", "played", "azusa.AzusaGame._nissa_sage_animist", "self.make_permanent(top, sick=True, tapped=bool(top.tapped))"],
+  ["Otherwise, put it into your hand.", "played", "azusa.AzusaGame._nissa_sage_animist", "self.hand.append(top)"],
+  ["−2: Create Ashaya, the Awoken World, a legendary 4/4 green Elemental creature token.", "played", "azusa.AzusaGame._nissa_sage_animist", "self.make_tokens(1, 4, 4, \"Ashaya, the Awoken World\")"],
+  ["−7: Untap up to six target lands.", "played", "azusa.AzusaGame._nissa_sage_animist", "p.tapped = False"],
+  ["They become 6/6 Elemental creatures.", "played", "azusa.AzusaGame._nissa_sage_animist", "self.animate_lands(6, 6, targets=targets, permanent=True,"],
+  ["They're still lands.", "part of", "−7"]],
+ "Nissa, Who Shakes the World": [
+  ["Whenever you tap a Forest for mana, add an additional {G}.", "played", "azusa.AzusaGame.extra_mana", "if nissa and is_forest(c):"],
+  ["+1: Put three +1/+1 counters on up to one target noncreature land you control.", "played", "azusa.AzusaGame._nissa_who_shakes", "target.counters += 3"],
+  ["Untap it.", "played", "azusa.AzusaGame._nissa_who_shakes", "target.tapped = False"],
+  ["It becomes a 0/0 Elemental creature with vigilance and haste that's still a land.", "played", "azusa.AzusaGame._nissa_who_shakes", "self.animate_lands(0, 0, targets=[target], haste=True, permanent=True,"],
+  ["−8: You get an emblem with \"Lands you control have indestructible.\"", "played", "azusa.AzusaGame._nissa_who_shakes", "self.nissa_emblem = True"],
+  ["Search your library for any number of Forest cards, put them onto the battlefield tapped, then shuffle.", "played", "azusa.AzusaGame._nissa_who_shakes", "self.make_permanent(c, sick=True, tapped=True)"]],
+ "Nykthos, Shrine to Nyx": [
+  ["{2}, {T}: Choose a color.", "part of", "Add an amount"],
+  ["Add an amount of mana of that color equal to your devotion to that color.", "played", "azusa.AzusaGame.nykthos_step", "self.m[\"nykthos_mana\"] += d"]],
+ "Nylea's Intervention": [
+  ["Choose one —", "part of", "• Search your library"],
+  ["• Search your library for up to X land cards, reveal them, put them into your hand, then shuffle.", "played", "azusa.AzusaGame._resolve", "self.m[\"nylea_lands\"] += 1"],
+  ["• Nylea's Intervention deals twice X damage to each creature with flying.", "played", "azusa.AzusaGame.nylea_burns", "return b.reach and not b.reach_only and b.toughness <= 2 * x"]],
+ "Oracle of Mul Daya": [
+  ["You may play an additional land on each of your turns.", "played", "azusa.AzusaGame.land_drops_for_turn", "if self.has(\"Oracle of Mul Daya\"):"],
+  ["Play with the top card of your library revealed.", "left out", "small", "Revealing the top card only informs the opponents, whose choices do not turn on it."],
+  ["You may play lands from the top of your library.", "played", "azusa.AzusaGame.playable_lands", "out.append((self.library[-1], \"library\"))"]],
+ "Petrified Field": [
+  ["{T}, Sacrifice this land: Return target land card from your graveyard to your hand.", "played", "azusa.AzusaGame.petrified_field_step", "self.hand.append(pick)"]],
+ "Primeval Bounty": [
+  ["Whenever you cast a creature spell, create a 3/3 green Beast creature token.", "played", "azusa.AzusaGame.spell_cast", "self.m[\"bounty_beasts\"] += 1"],
+  ["Whenever you cast a noncreature spell, put three +1/+1 counters on target creature you control.", "played", "azusa.AzusaGame.response_cast", "self.spell_cast(card)"],
+  ["Landfall — Whenever a land you control enters, you gain 3 life.", "played", "azusa.AzusaGame._landfall_payoffs", "self.m[\"bounty_life\"] += n"]],
+ "Quirion Ranger": [
+  ["Return a Forest you control to its owner's hand: Untap target creature.", "played", "azusa.AzusaGame.quirion_block_untap", "target.tapped = False"],
+  ["Activate only once each turn.", "part of", "Return a Forest"]],
+ "Rampaging Baloths": [
+  ["Landfall — Whenever a land you control enters, create a 4/4 green Beast creature token.", "played", "azusa.AzusaGame._landfall_payoffs", "self.make_tokens(self.count(\"Rampaging Baloths\"), 4, 4, \"Beast\")"]],
+ "Ramunap Excavator": [
+  ["You may play lands from your graveyard.", "played", "azusa.AzusaGame.playable_lands", "out += [(c, \"graveyard\") for c in self.graveyard if c.is_land]"]],
+ "Realms Uncharted": [
+  ["Search your library for up to four land cards with different names and reveal them.", "played", "azusa.AzusaGame.realms_uncharted", "remove_card(self.library, c)"],
+  ["An opponent chooses two of those cards.", "played", "azusa.AzusaGame.realms_uncharted", "ranked = sorted(lands, key=self.realms_value, reverse=True)"],
+  ["Put the chosen cards into your graveyard and the rest into your hand.", "played", "azusa.AzusaGame.realms_uncharted", "self.graveyard.extend(ranked[:2])"],
+  ["Then shuffle.", "played", "azusa.AzusaGame.realms_uncharted", "self.searched()"]],
+ "Regrowth": [
+  ["Return target card from your graveyard to your hand.", "played", "azusa.AzusaGame._resolve", "self.hand.append(best)"]],
+ "Scavenger Grounds": [
+  ["{2}, {T}, Sacrifice a Desert: Exile all graveyards.", "played", "azusa.AzusaGame.grounds_step", "while OPP.exile_a_graveyard(self):"]],
+ "Scene of the Crime": [
+  ["{T}, Tap an untapped creature you control: Add one mana of any color.", "left out", "small", "mono-green list: the {G} matters only when Forests run short, and tapping a creature costs a blocker"],
+  ["{2}, Sacrifice this land: Draw a card.", "played", "azusa.AzusaGame.activations", "self.m[\"caves_cracked\"] += 1"]],
+ "Scute Swarm": [
+  ["Landfall — Whenever a land you control enters, create a 1/1 green Insect creature token.", "played", "azusa.AzusaGame._landfall_payoffs", "self.make_tokens(1, 1, 1, \"Insect\")"],
+  ["If you control six or more lands, create a token that's a copy of this creature instead.", "left out", "small", "the copy stops past 90 permanents, where the game is decided; the limit keeps the run finite"]],
+ "Seek the Horizon": [
+  ["Search your library for up to three basic land cards, reveal them, put them into your hand, then shuffle.", "played", "azusa.AzusaGame._resolve", "for _ in range(n - to_battlefield):"]],
+ "Springheart Nantuko": [
+  ["Enchanted creature gets +1/+1.", "played", "attach.bonus", "return sum(x.power for x in on), sum(x.toughness for x in on)"],
+  ["Landfall — Whenever a land you control enters, you may pay {1}{G} if this permanent is attached to a creature you control.", "part of", "If you do"],
+  ["If you do, create a token that's a copy of that creature.", "played", "azusa.AzusaGame.springheart_landfall", "tok = self.make_permanent(card, sick=True, is_token=True)"],
+  ["If you didn't create a token this way, create a 1/1 green Insect creature token.", "played", "azusa.AzusaGame.springheart_landfall", "self.make_tokens(1, 1, 1, \"Insect\")"]],
+ "Strip Mine": [
+  ["{T}, Sacrifice this land: Destroy target land.", "played", "azusa.AzusaGame.utility_land_step", "PP.destroy_land(self, targets == \"nonbasic\")"]],
+ "Sylvan Awakening": [
+  ["Until your next turn, all lands you control become 2/2 Elemental creatures with reach, indestructible, and haste.", "played", "azusa.AzusaGame._resolve", "self.animate_lands(2, 2, targets=self.your_lands(), haste=True,"],
+  ["They're still lands.", "part of", "Until your next turn"]],
+ "Sylvan Library": [
+  ["At the beginning of your draw step, you may draw two additional cards.", "played", "engine.sylvan_library", "g.draw(2)"],
+  ["If you do, choose two cards in your hand drawn this turn.", "part of", "For each of those"],
+  ["For each of those cards, pay 4 life or put the card on top of your library.", "played", "engine.sylvan_library", "g.library.append(g.hand.pop(at))"]],
+ "Sylvan Scrying": [
+  ["Search your library for a land card, reveal it, put it into your hand, then shuffle.", "played", "azusa.AzusaGame.sylvan_scrying", "self.hand.append(pick)"]],
+ "Tectonic Edge": [
+  ["{1}, {T}, Sacrifice this land: Destroy target nonbasic land.", "played", "azusa.AzusaGame.utility_land_step", "PP.destroy_land(self, targets == \"nonbasic\")"],
+  ["Activate only if an opponent controls four or more lands.", "part of", "{1}, {T}"]],
+ "Temple of the False God": [
+  ["{T}: Add {C}{C}.", "played", "engine.named_land_mana", "return 2 if n >= rule[1] else 0"],
+  ["Activate only if you control five or more lands.", "played", "azusa.AzusaGame.extra_mana", "out.append((self.C_UNIT, 2))"]],
+ "Terastodon": [
+  ["When this creature enters, you may destroy up to three target noncreature permanents.", "played", "opponents.answer_pieces", "done += 1"],
+  ["For each permanent put into a graveyard this way, its controller creates a 3/3 green Elephant creature token.", "played", "opponents.pod_tokens_given", "g.m[\"pod_tokens_given\"] += n"]],
+ "Terramorphic Expanse": [
+  ["{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.", "played", "azusa.AzusaGame.crack_fetch", "perm = self.make_permanent(forest, sick=False, tapped=enters_tapped)"]],
+ "Tireless Provisioner": [
+  ["Landfall — Whenever a land you control enters, create a Food token or a Treasure token.", "played", "azusa.AzusaGame._landfall_payoffs", "kind(frozenset({\"W\", \"U\", \"B\", \"R\", \"G\", \"C\"})))"]],
+ "Tireless Tracker": [
+  ["Landfall — Whenever a land you control enters, investigate.", "played", "azusa.AzusaGame._landfall_payoffs", "self.clues = getattr(self, \"clues\", 0) + self.count(\"Tireless Tracker\")"],
+  ["Whenever you sacrifice a Clue, put a +1/+1 counter on this creature.", "played", "azusa.AzusaGame.crack_clues", "p.counters += 1"]],
+ "Titania, Protector of Argoth": [
+  ["When Titania enters, return target land card from your graveyard to the battlefield.", "played", "azusa.AzusaGame.enter_ability", "self.make_permanent(best, sick=False, tapped=bool(best.tapped))"],
+  ["Whenever a land you control is put into a graveyard from the battlefield, create a 5/3 green Elemental creature token.", "played", "azusa.AzusaGame.land_put_in_yard", "self.make_tokens(1, 5, 3, \"Elemental\")"]],
+ "Traveling Chocobo": [
+  ["You may look at the top card of your library any time.", "left out", "small", "The pilot reads the top card in the engine; looking at it changes nothing else."],
+  ["You may play lands and cast Bird spells from the top of your library.", "played", "azusa.AzusaGame.playable_lands", "out.append((self.library[-1], \"library\"))"],
+  ["If a land or Bird you control entering the battlefield causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.", "played", "azusa.AzusaGame.etb_reps", "return 1 + (warden if land else 0)"]],
+ "Ulamog, the Infinite Gyre": [
+  ["When you cast this spell, destroy target permanent.", "played", "azusa.AzusaGame.spell_countered", "OPP.answer_pod_threat(self, card)"],
+  ["When Ulamog is put into a graveyard from anywhere, its owner shuffles their graveyard into their library.", "played", "azusa.AzusaGame.titan_shuffle", "self.library += self.graveyard"]],
+ "Wasteland": [
+  ["{T}, Sacrifice this land: Destroy target nonbasic land.", "played", "azusa.AzusaGame.utility_land_step", "PP.destroy_land(self, targets == \"nonbasic\")"]],
+ "Windswept Heath": [
+  ["{T}, Pay 1 life, Sacrifice this land: Search your library for a Forest or Plains card, put it onto the battlefield, then shuffle.", "played", "azusa.AzusaGame.crack_fetch", "perm = self.make_permanent(forest, sick=False, tapped=enters_tapped)"]],
+ "Wooded Foothills": [
+  ["{T}, Pay 1 life, Sacrifice this land: Search your library for a Mountain or Forest card, put it onto the battlefield, then shuffle.", "played", "azusa.AzusaGame.crack_fetch", "perm = self.make_permanent(forest, sick=False, tapped=enters_tapped)"]],
+ "Woodland Bellower": [
+  ["When this creature enters, you may search your library for a nonlegendary green creature card with mana value 3 or less, put it onto the battlefield, then shuffle.", "played", "azusa.AzusaGame.enter_ability", "self.tutor_creature(3, nonlegendary_only=True)"]]
+}

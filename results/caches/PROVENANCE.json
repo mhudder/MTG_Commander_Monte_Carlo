@@ -1,10 +1,10 @@
 {
   "ablation_cache_azusa_10-20_n15000_medblank.json": {
-    "built_at": "365e60b1331330a9",
-    "built_commit": "9c24651",
-    "built_utc": "2026-12-24T21:16:39Z",
+    "built_at": "e5d16403fcd2e6c1",
+    "built_commit": "68aa23a",
+    "built_utc": "2026-12-29T10:13:04Z",
     "deck": "azusa",
-    "parts": 2,
+    "parts": 3,
     "superseded": [
       {
         "built_at": "9574b38be817712d",
@@ -1046,23 +1046,66 @@
         "built_utc": "2026-12-23T19:59:10Z",
         "deck": "azusa",
         "verified": []
+      },
+      {
+        "built_at": "365e60b1331330a9",
+        "built_commit": "9c24651",
+        "built_utc": "2026-12-24T21:16:39Z",
+        "deck": "azusa",
+        "parts": 2,
+        "verified": [
+          {
+            "commit": "b92fad1",
+            "evidence": "2026-12-24, the older pod removed (\u00a70z379): the whole output of 2,500 games (every key but the count of random draws, which fell in rendmaw), seeds 5000.., staged list, T20, IDENTICAL to 61d8b86, whose engine files are 9c24651's.",
+            "fingerprint": "c2a65a13e9cfadde",
+            "utc": "2026-12-24T21:48:47Z"
+          }
+        ]
+      },
+      {
+        "built_at": "3d849d5b4a4caddd",
+        "built_commit": "4c92f57",
+        "built_utc": "2026-12-26T01:54:16Z",
+        "deck": "azusa",
+        "parts": 2,
+        "verified": []
+      },
+      {
+        "built_at": "d6e3fcba680befe9",
+        "built_commit": "236e761",
+        "built_utc": "2026-12-26T06:31:27Z",
+        "deck": "azusa",
+        "parts": 2,
+        "verified": [
+          {
+            "commit": "3aa6ede",
+            "evidence": "\u00a70z388 (candidates only): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical",
+            "fingerprint": "383a45f1cf71d63d",
+            "utc": "2026-12-26T15:08:13Z"
+          },
+          {
+            "commit": "fa7ddce",
+            "evidence": "\u00a70z388 (opponents.MOST_BODIES, 1,000 creatures of one opponent): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., before and after: every output key identical",
+            "fingerprint": "9a9b3ee31dd015bd",
+            "utc": "2026-12-26T16:52:14Z"
+          }
+        ]
+      },
+      {
+        "built_at": "66c874b3a4d195d1",
+        "built_commit": "229453e",
+        "built_utc": "2026-12-27T12:44:26Z",
+        "deck": "azusa",
+        "verified": []
       }
     ],
-    "verified": [
-      {
-        "commit": "b92fad1",
-        "evidence": "2026-12-24, the older pod removed (\u00a70z379): the whole output of 2,500 games (every key but the count of random draws, which fell in rendmaw), seeds 5000.., staged list, T20, IDENTICAL to 61d8b86, whose engine files are 9c24651's.",
-        "fingerprint": "c2a65a13e9cfadde",
-        "utc": "2026-12-24T21:48:47Z"
-      }
-    ]
+    "verified": []
   },
   "ablation_cache_dathonlist_10-20_n15000_medblank.json": {
-    "built_at": "20100a90f5dad156",
-    "built_commit": "9c24651",
-    "built_utc": "2026-12-24T20:08:34Z",
+    "built_at": "354c5bbd440c45f6",
+    "built_commit": "68aa23a",
+    "built_utc": "2026-12-29T07:40:03Z",
     "deck": "dathonlist",
-    "parts": 2,
     "superseded": [
       {
         "built_at": "1c290e9dca4700c7",
@@ -1179,21 +1222,82 @@
         "built_utc": "2026-12-23T20:04:36Z",
         "deck": "dathonlist",
         "verified": []
+      },
+      {
+        "built_at": "20100a90f5dad156",
+        "built_commit": "9c24651",
+        "built_utc": "2026-12-24T20:08:34Z",
+        "deck": "dathonlist",
+        "parts": 2,
+        "verified": [
+          {
+            "commit": "b92fad1",
+            "evidence": "2026-12-24, the older pod removed (\u00a70z379): the whole output of 2,500 games (every key but the count of random draws, which fell in rendmaw), seeds 5000.., staged list, T20, IDENTICAL to 61d8b86, whose engine files are 9c24651's.",
+            "fingerprint": "2f9ecae3a9b28361",
+            "utc": "2026-12-24T21:48:47Z"
+          }
+        ]
+      },
+      {
+        "built_at": "65cae2132205f3ba",
+        "built_commit": "4c92f57",
+        "built_utc": "2026-12-26T01:42:42Z",
+        "deck": "dathonlist",
+        "parts": 2,
+        "verified": [
+          {
+            "commit": "236e761",
+            "evidence": "2026-12-26: the list the cache measured (build_pending) played on 2,500 seeds (1234+) in a worktree at 4c92f57 and at 236e761: every output key identical in all 2,500 games once both read the same decks/_return_rank.py. That file is regenerated from this very table after each rebuild (\u00a70z277), and with the old one 283 games differ, as they do after every rebuild (\u00a70z386)",
+            "fingerprint": "c526b46776cc19d8",
+            "utc": "2026-12-26T05:02:09Z"
+          },
+          {
+            "commit": "3aa6ede",
+            "evidence": "\u00a70z388 (candidates only): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical",
+            "fingerprint": "073c5117d2068613",
+            "utc": "2026-12-26T15:08:14Z"
+          },
+          {
+            "commit": "fa7ddce",
+            "evidence": "\u00a70z388 (opponents.MOST_BODIES, 1,000 creatures of one opponent): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., before and after: every output key identical",
+            "fingerprint": "f8fd435210c2a92d",
+            "utc": "2026-12-26T16:52:14Z"
+          }
+        ]
+      },
+      {
+        "built_at": "c1d8df001cf87e5c",
+        "built_commit": "229453e",
+        "built_utc": "2026-12-27T08:54:56Z",
+        "deck": "dathonlist",
+        "verified": []
       }
     ],
     "verified": [
       {
-        "commit": "b92fad1",
-        "evidence": "2026-12-24, the older pod removed (\u00a70z379): the whole output of 2,500 games (every key but the count of random draws, which fell in rendmaw), seeds 5000.., staged list, T20, IDENTICAL to 61d8b86, whose engine files are 9c24651's.",
-        "fingerprint": "2f9ecae3a9b28361",
-        "utc": "2026-12-24T21:48:47Z"
+        "commit": "c68a03a",
+        "evidence": "\u00a70z398: whole output of 2,500 staged-list games (seeds 30000..32499) identical to c68a03a, whose engine is the build's; the one shared change needs Viscera Seer",
+        "fingerprint": "cae73c2f7f166c5c",
+        "utc": "2026-12-29T16:36:18Z"
+      },
+      {
+        "commit": "52b587bb",
+        "evidence": "\u00a70z399: every output key of 2,000 whole games (seeds 9000000.., build_pending) identical to a worktree at 52b587b, which \u00a70z398 verified against the build",
+        "fingerprint": "174fcf7a33816c8d",
+        "utc": "2026-12-29T19:56:47Z"
+      },
+      {
+        "commit": "b0c7bba9",
+        "evidence": "\u00a70z399: every output key of 2,000 whole games (seeds 9000000.., build_pending) identical to a worktree at 52b587b, which \u00a70z398 verified against the build; the same again after azusa's Nissa swap moved names in the shared generated tables",
+        "fingerprint": "21c539038aab5e42",
+        "utc": "2026-12-30T01:06:57Z"
       }
     ]
   },
   "ablation_cache_house_10-20_n15000_medblank.json": {
-    "built_at": "de5675857fbc4741",
-    "built_commit": "0da151e",
-    "built_utc": "2026-12-19T19:04:42Z",
+    "built_at": "9d95532a8b5f4990",
+    "built_commit": "68aa23a",
+    "built_utc": "2026-12-29T07:06:15Z",
     "deck": "house",
     "superseded": [
       {
@@ -1240,21 +1344,74 @@
             "utc": "2026-12-17T14:40:26Z"
           }
         ]
+      },
+      {
+        "built_at": "de5675857fbc4741",
+        "built_commit": "0da151e",
+        "built_utc": "2026-12-19T19:04:42Z",
+        "deck": "house",
+        "verified": [
+          {
+            "commit": "6995fb2",
+            "evidence": "Queue item 61 (\u00a70z336): tools/ablation.py moved by note TEXT only -- five PARTLY_MODELLED strings reworded to drop removed switch names (nylea_any_land; serenity/despair/ruins_etb_returns; teferi_full) and two comments; the old and new files parse to the same AST with string constants blanked, 1157 strings each, 5 differing, all notes. The table re-rendered from this cache, differs from the committed table ONLY in the note lines named (no numeric row touched), and was replaced with the re-render. No simulation code moved; no rebuild (\u00a70z27).",
+            "fingerprint": "3e5790e8ee4497ed",
+            "utc": "2026-12-20T04:20:27Z"
+          }
+        ]
+      },
+      {
+        "built_at": "740f299abfb96134",
+        "built_commit": "236e761",
+        "built_utc": "2026-12-26T05:32:57Z",
+        "deck": "house",
+        "verified": [
+          {
+            "commit": "3aa6ede",
+            "evidence": "\u00a70z388 (candidates only): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical",
+            "fingerprint": "811292c34621c2ea",
+            "utc": "2026-12-26T15:08:14Z"
+          },
+          {
+            "commit": "fa7ddce",
+            "evidence": "\u00a70z388 (opponents.MOST_BODIES, 1,000 creatures of one opponent): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., before and after: every output key identical",
+            "fingerprint": "9922ac8a9190687d",
+            "utc": "2026-12-26T16:52:14Z"
+          }
+        ]
+      },
+      {
+        "built_at": "54729aad7274ae9d",
+        "built_commit": "229453e",
+        "built_utc": "2026-12-27T07:58:51Z",
+        "deck": "house",
+        "verified": []
       }
     ],
     "verified": [
       {
-        "commit": "6995fb2",
-        "evidence": "Queue item 61 (\u00a70z336): tools/ablation.py moved by note TEXT only -- five PARTLY_MODELLED strings reworded to drop removed switch names (nylea_any_land; serenity/despair/ruins_etb_returns; teferi_full) and two comments; the old and new files parse to the same AST with string constants blanked, 1157 strings each, 5 differing, all notes. The table re-rendered from this cache, differs from the committed table ONLY in the note lines named (no numeric row touched), and was replaced with the re-render. No simulation code moved; no rebuild (\u00a70z27).",
-        "fingerprint": "3e5790e8ee4497ed",
-        "utc": "2026-12-20T04:20:27Z"
+        "commit": "c68a03a",
+        "evidence": "\u00a70z398: whole output of 2,500 staged-list games (seeds 30000..32499) identical to c68a03a, whose engine is the build's; the one shared change needs Viscera Seer",
+        "fingerprint": "9719216b5b2742ab",
+        "utc": "2026-12-29T16:36:18Z"
+      },
+      {
+        "commit": "52b587bb",
+        "evidence": "\u00a70z399: every output key of 2,000 whole games (seeds 9000000.., build_pending) identical to a worktree at 52b587b, which \u00a70z398 verified against the build",
+        "fingerprint": "293a9e800a17ff68",
+        "utc": "2026-12-29T19:56:47Z"
+      },
+      {
+        "commit": "b0c7bba9",
+        "evidence": "\u00a70z399: every output key of 2,000 whole games (seeds 9000000.., build_pending) identical to a worktree at 52b587b, which \u00a70z398 verified against the build; the same again after azusa's Nissa swap moved names in the shared generated tables",
+        "fingerprint": "1f4fbfaf8291dfef",
+        "utc": "2026-12-30T01:06:58Z"
       }
     ]
   },
   "ablation_cache_karlov_10-20_n15000_medblank.json": {
-    "built_at": "73af38f7eb2bf741",
-    "built_commit": "9c24651",
-    "built_utc": "2026-12-24T19:48:28Z",
+    "built_at": "36a7ef0c384493a0",
+    "built_commit": "68aa23a",
+    "built_utc": "2026-12-29T08:24:00Z",
     "deck": "karlov",
     "superseded": [
       {
@@ -2132,21 +2289,68 @@
         "built_utc": "2026-12-23T19:48:51Z",
         "deck": "karlov",
         "verified": []
+      },
+      {
+        "built_at": "73af38f7eb2bf741",
+        "built_commit": "9c24651",
+        "built_utc": "2026-12-24T19:48:28Z",
+        "deck": "karlov",
+        "verified": [
+          {
+            "commit": "b92fad1",
+            "evidence": "2026-12-24, the older pod removed (\u00a70z379): the whole output of 2,500 games (every key but the count of random draws, which fell in rendmaw), seeds 5000.., staged list, T20, IDENTICAL to 61d8b86, whose engine files are 9c24651's.",
+            "fingerprint": "76e344e2e3e6a34f",
+            "utc": "2026-12-24T21:48:46Z"
+          }
+        ]
+      },
+      {
+        "built_at": "6b474754926c5437",
+        "built_commit": "4c92f57",
+        "built_utc": "2026-12-26T01:29:32Z",
+        "deck": "karlov",
+        "verified": [
+          {
+            "commit": "236e761",
+            "evidence": "2026-12-26: the list the cache measured (build_pending) played on 2,500 seeds (1234+) in a worktree at 4c92f57 and at 236e761: every output key identical in all 2,500 games (\u00a70z386)",
+            "fingerprint": "eb301e7a79bb2ba0",
+            "utc": "2026-12-26T05:00:37Z"
+          },
+          {
+            "commit": "3aa6ede",
+            "evidence": "\u00a70z388 (candidates only): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical",
+            "fingerprint": "3dcb5f8b3cb2e3bd",
+            "utc": "2026-12-26T15:08:13Z"
+          },
+          {
+            "commit": "fa7ddce",
+            "evidence": "\u00a70z388 (opponents.MOST_BODIES, 1,000 creatures of one opponent): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., before and after: every output key identical",
+            "fingerprint": "2d6efd79f01208d3",
+            "utc": "2026-12-26T16:52:13Z"
+          }
+        ]
+      },
+      {
+        "built_at": "707c37cc2bca32fc",
+        "built_commit": "229453e",
+        "built_utc": "2026-12-27T07:43:58Z",
+        "deck": "karlov",
+        "verified": []
       }
     ],
     "verified": [
       {
-        "commit": "b92fad1",
-        "evidence": "2026-12-24, the older pod removed (\u00a70z379): the whole output of 2,500 games (every key but the count of random draws, which fell in rendmaw), seeds 5000.., staged list, T20, IDENTICAL to 61d8b86, whose engine files are 9c24651's.",
-        "fingerprint": "76e344e2e3e6a34f",
-        "utc": "2026-12-24T21:48:46Z"
+        "commit": "c68a03a",
+        "evidence": "\u00a70z398: whole output of 2,500 staged-list games (seeds 30000..32499) identical to c68a03a, whose engine is the build's; the one shared change needs Viscera Seer",
+        "fingerprint": "b0eee9105697c37d",
+        "utc": "2026-12-29T16:36:17Z"
       }
     ]
   },
   "ablation_cache_lorehold_10-20_n15000_medblank.json": {
-    "built_at": "3f5d1cf760b889e7",
-    "built_commit": "9c24651",
-    "built_utc": "2026-12-24T20:02:42Z",
+    "built_at": "73da21af04dbf369",
+    "built_commit": "68aa23a",
+    "built_utc": "2026-12-29T07:38:17Z",
     "deck": "lorehold",
     "superseded": [
       {
@@ -3055,21 +3259,68 @@
         "built_utc": "2026-12-23T19:51:24Z",
         "deck": "lorehold",
         "verified": []
+      },
+      {
+        "built_at": "3f5d1cf760b889e7",
+        "built_commit": "9c24651",
+        "built_utc": "2026-12-24T20:02:42Z",
+        "deck": "lorehold",
+        "verified": [
+          {
+            "commit": "b92fad1",
+            "evidence": "2026-12-24, the older pod removed (\u00a70z379): the whole output of 2,500 games (every key but the count of random draws, which fell in rendmaw), seeds 5000.., staged list, T20, IDENTICAL to 61d8b86, whose engine files are 9c24651's.",
+            "fingerprint": "ba16fc7fe0fb2731",
+            "utc": "2026-12-24T21:48:45Z"
+          }
+        ]
+      },
+      {
+        "built_at": "0da77c555a2c96c2",
+        "built_commit": "4c92f57",
+        "built_utc": "2026-12-26T01:36:34Z",
+        "deck": "lorehold",
+        "verified": [
+          {
+            "commit": "236e761",
+            "evidence": "2026-12-26: the list the cache measured (build_pending) played on 2,500 seeds (1234+) in a worktree at 4c92f57 and at 236e761: every output key identical in all 2,500 games (\u00a70z386)",
+            "fingerprint": "6abff6b1e42c71f8",
+            "utc": "2026-12-26T05:00:37Z"
+          },
+          {
+            "commit": "3aa6ede",
+            "evidence": "\u00a70z388 (candidates only): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical",
+            "fingerprint": "8844c6bd94d9dbf9",
+            "utc": "2026-12-26T15:08:12Z"
+          },
+          {
+            "commit": "fa7ddce",
+            "evidence": "\u00a70z388 (opponents.MOST_BODIES, 1,000 creatures of one opponent): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., before and after: every output key identical",
+            "fingerprint": "a84aeeb91c915a59",
+            "utc": "2026-12-26T16:52:12Z"
+          }
+        ]
+      },
+      {
+        "built_at": "a2f5224295d59665",
+        "built_commit": "229453e",
+        "built_utc": "2026-12-27T08:18:06Z",
+        "deck": "lorehold",
+        "verified": []
       }
     ],
     "verified": [
       {
-        "commit": "b92fad1",
-        "evidence": "2026-12-24, the older pod removed (\u00a70z379): the whole output of 2,500 games (every key but the count of random draws, which fell in rendmaw), seeds 5000.., staged list, T20, IDENTICAL to 61d8b86, whose engine files are 9c24651's.",
-        "fingerprint": "ba16fc7fe0fb2731",
-        "utc": "2026-12-24T21:48:45Z"
+        "commit": "c68a03a",
+        "evidence": "\u00a70z398: whole output of 2,500 staged-list games (seeds 30000..32499) identical to c68a03a, whose engine is the build's; the one shared change needs Viscera Seer",
+        "fingerprint": "56a814da52a967c5",
+        "utc": "2026-12-29T16:36:17Z"
       }
     ]
   },
   "ablation_cache_rendmaw_10-20_n15000_medblank.json": {
-    "built_at": "b461510cc7bd8af8",
-    "built_commit": "9c24651",
-    "built_utc": "2026-12-24T19:50:59Z",
+    "built_at": "e9782a24521a3d61",
+    "built_commit": "68aa23a",
+    "built_utc": "2026-12-29T07:12:02Z",
     "deck": "rendmaw",
     "superseded": [
       {
@@ -4016,21 +4267,74 @@
         "built_utc": "2026-12-23T19:48:00Z",
         "deck": "rendmaw",
         "verified": []
+      },
+      {
+        "built_at": "b461510cc7bd8af8",
+        "built_commit": "9c24651",
+        "built_utc": "2026-12-24T19:50:59Z",
+        "deck": "rendmaw",
+        "verified": [
+          {
+            "commit": "b92fad1",
+            "evidence": "2026-12-24, the older pod removed (\u00a70z379): the whole output of 2,500 games (every key but the count of random draws, which fell in rendmaw), seeds 5000.., staged list, T20, IDENTICAL to 61d8b86, whose engine files are 9c24651's.",
+            "fingerprint": "1fbfae510829bb87",
+            "utc": "2026-12-24T21:48:45Z"
+          }
+        ]
+      },
+      {
+        "built_at": "f8de422826b73eb6",
+        "built_commit": "4c92f57",
+        "built_utc": "2026-12-26T01:26:57Z",
+        "deck": "rendmaw",
+        "verified": [
+          {
+            "commit": "236e761",
+            "evidence": "2026-12-26: the list the cache measured (build_pending) played on 2,500 seeds (1234+) in a worktree at 4c92f57 and at 236e761: every output key identical in all 2,500 games (\u00a70z386)",
+            "fingerprint": "364e840b2390b0c8",
+            "utc": "2026-12-26T05:00:37Z"
+          },
+          {
+            "commit": "3aa6ede",
+            "evidence": "\u00a70z388 (candidates only): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical",
+            "fingerprint": "22ac9a9e3d0cc44e",
+            "utc": "2026-12-26T15:08:13Z"
+          },
+          {
+            "commit": "ef28e24",
+            "evidence": "\u00a70z388 (the gift tokens' colours, read only beside Creakwood Liege): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical",
+            "fingerprint": "2d2cd24e09fe659b",
+            "utc": "2026-12-26T15:16:56Z"
+          },
+          {
+            "commit": "fa7ddce",
+            "evidence": "\u00a70z388 (opponents.MOST_BODIES, 1,000 creatures of one opponent): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., before and after: every output key identical",
+            "fingerprint": "abf2119b55b2c61c",
+            "utc": "2026-12-26T16:52:13Z"
+          }
+        ]
+      },
+      {
+        "built_at": "e3e1fd48877acd11",
+        "built_commit": "229453e",
+        "built_utc": "2026-12-27T08:01:03Z",
+        "deck": "rendmaw",
+        "verified": []
       }
     ],
     "verified": [
       {
-        "commit": "b92fad1",
-        "evidence": "2026-12-24, the older pod removed (\u00a70z379): the whole output of 2,500 games (every key but the count of random draws, which fell in rendmaw), seeds 5000.., staged list, T20, IDENTICAL to 61d8b86, whose engine files are 9c24651's.",
-        "fingerprint": "1fbfae510829bb87",
-        "utc": "2026-12-24T21:48:45Z"
+        "commit": "c68a03a",
+        "evidence": "\u00a70z398: whole output of 2,500 staged-list games (seeds 30000..32499) identical to c68a03a, whose engine is the build's; the one shared change needs Viscera Seer",
+        "fingerprint": "34adfbacd10d3c32",
+        "utc": "2026-12-29T16:36:17Z"
       }
     ]
   },
   "ablation_cache_shilgengar_10-20_n15000_medblank.json": {
-    "built_at": "9c2d1fc796957e80",
-    "built_commit": "9c24651",
-    "built_utc": "2026-12-24T19:52:39Z",
+    "built_at": "177d0537ca400be8",
+    "built_commit": "68aa23a",
+    "built_utc": "2026-12-29T07:08:38Z",
     "deck": "shilgengar",
     "superseded": [
       {
@@ -4935,21 +5239,62 @@
         "built_utc": "2026-12-23T19:47:49Z",
         "deck": "shilgengar",
         "verified": []
+      },
+      {
+        "built_at": "9c2d1fc796957e80",
+        "built_commit": "9c24651",
+        "built_utc": "2026-12-24T19:52:39Z",
+        "deck": "shilgengar",
+        "verified": [
+          {
+            "commit": "b92fad1",
+            "evidence": "2026-12-24, the older pod removed (\u00a70z379): the whole output of 2,500 games (every key but the count of random draws, which fell in rendmaw), seeds 5000.., staged list, T20, IDENTICAL to 61d8b86, whose engine files are 9c24651's.",
+            "fingerprint": "3855b4d169ffb049",
+            "utc": "2026-12-24T21:48:46Z"
+          }
+        ]
+      },
+      {
+        "built_at": "461a108335ac5ac9",
+        "built_commit": "4c92f57",
+        "built_utc": "2026-12-26T01:15:43Z",
+        "deck": "shilgengar",
+        "verified": []
+      },
+      {
+        "built_at": "a01a1bfc48440597",
+        "built_commit": "236e761",
+        "built_utc": "2026-12-26T05:30:59Z",
+        "deck": "shilgengar",
+        "verified": [
+          {
+            "commit": "3aa6ede",
+            "evidence": "\u00a70z388 (candidates only): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical",
+            "fingerprint": "ce7e70b817bb5108",
+            "utc": "2026-12-26T15:08:13Z"
+          },
+          {
+            "commit": "fa7ddce",
+            "evidence": "\u00a70z388 (opponents.MOST_BODIES, 1,000 creatures of one opponent): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., before and after: every output key identical",
+            "fingerprint": "fc688f2c06ab0a91",
+            "utc": "2026-12-26T16:52:13Z"
+          }
+        ]
+      },
+      {
+        "built_at": "a963353986e1787a",
+        "built_commit": "229453e",
+        "built_utc": "2026-12-27T08:18:30Z",
+        "deck": "shilgengar",
+        "verified": []
       }
     ],
-    "verified": [
-      {
-        "commit": "b92fad1",
-        "evidence": "2026-12-24, the older pod removed (\u00a70z379): the whole output of 2,500 games (every key but the count of random draws, which fell in rendmaw), seeds 5000.., staged list, T20, IDENTICAL to 61d8b86, whose engine files are 9c24651's.",
-        "fingerprint": "3855b4d169ffb049",
-        "utc": "2026-12-24T21:48:46Z"
-      }
-    ]
+    "verified": []
   },
   "ablation_cache_tivit_10-20_n15000_medblank.json": {
-    "built_at": "7e918c76d6e5e49a",
-    "built_commit": "9c24651",
-    "built_utc": "2026-12-24T19:50:41Z",
+    "built_at": "73f46333298abd72",
+    "built_commit": "68aa23a",
+    "built_utc": "2026-12-29T07:05:15Z",
     "deck": "tivit",
     "superseded": [
       {
@@ -5911,14 +6256,61 @@
         "built_utc": "2026-12-23T19:49:16Z",
         "deck": "tivit",
         "verified": []
+      },
+      {
+        "built_at": "7e918c76d6e5e49a",
+        "built_commit": "9c24651",
+        "built_utc": "2026-12-24T19:50:41Z",
+        "deck": "tivit",
+        "verified": [
+          {
+            "commit": "b92fad1",
+            "evidence": "2026-12-24, the older pod removed (\u00a70z379): the whole output of 2,500 games (every key but the count of random draws, which fell in rendmaw), seeds 5000.., staged list, T20, IDENTICAL to 61d8b86, whose engine files are 9c24651's.",
+            "fingerprint": "a2ab02b94c9f740e",
+            "utc": "2026-12-24T21:48:46Z"
+          }
+        ]
+      },
+      {
+        "built_at": "04b3d3a7b6fc01e2",
+        "built_commit": "4c92f57",
+        "built_utc": "2026-12-26T01:36:04Z",
+        "deck": "tivit",
+        "verified": [
+          {
+            "commit": "236e761",
+            "evidence": "2026-12-26: the list the cache measured (build_pending) played on 2,500 seeds (1234+) in a worktree at 4c92f57 and at 236e761: every output key identical in all 2,500 games (\u00a70z386)",
+            "fingerprint": "a4aaeb45c946a51b",
+            "utc": "2026-12-26T05:00:37Z"
+          },
+          {
+            "commit": "3aa6ede",
+            "evidence": "\u00a70z388 (candidates only): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., at 3aa6ede and at this tree: every output key identical",
+            "fingerprint": "3120217391926aab",
+            "utc": "2026-12-26T15:08:12Z"
+          },
+          {
+            "commit": "fa7ddce",
+            "evidence": "\u00a70z388 (opponents.MOST_BODIES, 1,000 creatures of one opponent): 2,000 games of the build_pending list at T20 with the T10 snapshot, seeds 300000.., before and after: every output key identical",
+            "fingerprint": "84a1b92fe88a1571",
+            "utc": "2026-12-26T16:52:12Z"
+          }
+        ]
+      },
+      {
+        "built_at": "37076c9fbb4e8376",
+        "built_commit": "229453e",
+        "built_utc": "2026-12-27T07:50:26Z",
+        "deck": "tivit",
+        "verified": []
       }
     ],
     "verified": [
       {
-        "commit": "b92fad1",
-        "evidence": "2026-12-24, the older pod removed (\u00a70z379): the whole output of 2,500 games (every key but the count of random draws, which fell in rendmaw), seeds 5000.., staged list, T20, IDENTICAL to 61d8b86, whose engine files are 9c24651's.",
-        "fingerprint": "a2ab02b94c9f740e",
-        "utc": "2026-12-24T21:48:46Z"
+        "commit": "c68a03a",
+        "evidence": "\u00a70z398: whole output of 2,500 staged-list games (seeds 30000..32499) identical to c68a03a, whose engine is the build's; the one shared change needs Viscera Seer",
+        "fingerprint": "ad06aaae7b202ee3",
+        "utc": "2026-12-29T16:36:18Z"
       }
     ]
   },

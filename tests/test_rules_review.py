@@ -42,7 +42,7 @@ CASES
      more than the life there is
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
-  no free mulligan                              -> A, B
+  no free mulligan                              -> A, AL, B
   every other answer is a death (the old rule)  -> C, D, E
   a wrath's exile is a death                    -> F
   the pod cannot aim at a token (the old rule)  -> G
@@ -103,14 +103,14 @@ def body(name, p=2, t=2, types=("Creature",), token=False, **kw):
                         is_token=token)
 
 
-def mulligan(hands):
+def mulligan(hands, **cfg):
     """`london_mulligan` on scripted hands ("L" a land, "S" a spell)."""
     land = EN.Card(name="Plains", types=frozenset({"Land"}), is_land=True)
     spell = EN.Card(name="Spell", types=frozenset({"Sorcery"}),
                     cost={"gen": 2})
     pick = {"L": land, "S": spell}
     todo = [[pick[x] for x in h] for h in hands]
-    g = SimpleNamespace(hand=[], library=[])
+    g = SimpleNamespace(hand=[], library=[], cfg=cfg)
 
     def deal(library):
         library[:] = [spell] * 50 + todo.pop(0)
@@ -128,6 +128,11 @@ def run_cases():
           mulligan(["SSSSSSS", "LLLSSSS"]), 7)
     check("B the second costs one card",
           mulligan(["SSSSSSS", "SSSSSSS", "LLLSSSS"]), 6)
+    three_up = {"mulligan_lands": (3, 5)}
+    check("AL `mulligan_lands` (3, 5) sends two lands back twice; (2, 5), the "
+          "default, keeps them when the hand costs a card",
+          (mulligan(["SSSSSSS", "LLSSSSS", "LLLSSSS"], **three_up),
+           mulligan(["SSSSSSS", "LLSSSSS", "LLLSSSS"])), (6, 7))
 
     got = {}
     for fate in ("destroy", "dies", "exile", "hand", "library"):
@@ -393,7 +398,7 @@ def main() -> int:
             OPP.life_check(self)
 
     muts = {
-        "no free mulligan": ({"A", "B"}, OPP, "FREE_MULLIGANS", 0),
+        "no free mulligan": ({"A", "AL", "B"}, OPP, "FREE_MULLIGANS", 0),
         "every other answer is a death": (
             {"C", "D", "E"}, OPP, "leaves_by", only_deaths),
         "the pod cannot aim at a token": (

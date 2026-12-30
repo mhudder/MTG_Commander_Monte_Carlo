@@ -433,7 +433,27 @@ Each row is a headline and its key number, at most 250 characters
 | [0z378](#0z378) | DONE | **The seven tables rebuilt at `9c24651`**: opponents win with their own cards, so every deck wins 4 to 10 points less. One significant row changed sign: azusa's Seer's Sundial, now +0.0047. |
 | [0z379](#0z379) | DONE | **The older pod is gone from the code**: creatures, permanents, mana and answers drawn from averages, which no game had used since every opponent got a real deck (§0z348). Every deck plays identically. |
 | [0z380](#0z380) | FIXED / DONE | **A wipe takes the artifact tokens kept as a count, and a ward is paid on top of the spell's own cost**, on both sides of the table. No rebuild: every table is from before it. |
-| [0z410](#0z410) | BUILT / OPEN | **A search over every one-card swap** (`tools/swap_search.py`). Karlov: Necropotence → Crusher **+0.0105**; its Reservoir swaps measured **the pilot firing the Reservoir down to 1 life** (+0.0091 to hold it) |
+| [0z381](#0z381) | MEASURED | **Coercive Portal's slot in tivit**: Tataru Taru +0.0241, Mister Fantastic +0.0195, Stridehangar Automaton +0.0182 at T20; her lead over the other two needs the opponent to take her card. She is STAGED (the owner). |
+| [0z382](#0z382) | FIXED | **The owner's items 1-6**: opponents vote for themselves; Sensei's Divining Top draws and goes on the library; Tempest cascades (lorehold +0.041 at T20); Lignify, Reap, Trap, Hall, Arbiter; Swords' life. |
+| [0z383](#0z383) | FIXED | **Who the pod attacks**: a rival's tapped creatures no longer count as blockers, and `attack_threat_weight` (0.6, the owner's) of the choice goes to who is ahead. T20: +0.054 lorehold, +0.046 tivit, 0 azusa, dathonlist. |
+| [0z384](#0z384) | DONE | **The seven tables rebuilt at `4c92f57`**: two rows carry most of it, Call Forth the Tempest (lorehold) and Angelic Arbiter (shilgengar); no sign flipped. Tataru Taru's own row in tivit is +0.0109 |
+| [0z385](#0z385) | MEASURED / OPEN | **EDHREC's combos against every list, and new cards for Mr. House**: five cheap drains are +7 points; no House combo piece is worth a slot; azusa, shilgengar and rendmaw each miss a loop, the largest +0.3 points |
+| [0z386](#0z386) | DONE | **Mr. House's five drains committed, and two loops of creatures played**: House +7.5 points at T20; Twilight Shepherd persists again once Giada's counters cancel the -1/-1; both loops are inside their bars |
+| [0z387](#0z387) | OPEN | **140 new cards screened on prototypes, nothing swapped**: every deck has one worth +0.013 to +0.040 at T20 on fresh seeds, Shilgengar's Angel of Destiny the largest; forced draw and mill lose games |
+| [0z388](#0z388) | MEASURED / OPEN | **The screen's eighteen leaders, built, pinned and measured as real swaps**: every one helps at T20, +0.0085 to +0.0385; packages up to +0.0688 (shilgengar). No list changed: the owner chooses |
+| [0z389](#0z389) | FIXED / REBUILD OWED | **A checker of whole games, and every card read against its text**: 129 impossible states found and closed, about 45 card rules written, `tools.card_db` offline. All eight baselines moved; the tables wait |
+| [0z390](#0z390) | MEASURED / COMMITTED | **The owner took sixteen of the eighteen swaps**: every package still helps on the corrected engine, +0.0070 to +0.0692 at T20. Increasing Devotion and Alela add nothing measurable. Committed on all legs |
+| [0z391](#0z391) | BUILT / OPEN | **How the decks are played, tuned**: `tools.tune` moves every card's casting priority at once; `run_fetch_fork` replays each search with each card it could have found. One place says what a search looks for (`FETCH`) |
+| [0z392](#0z392) | BUILT / OPEN | **The card database, widened**: EDHREC's published combos under all 32 colour identities, official rulings, and its theme pages; `tools.card_facts`. The screen saves as it goes, for a wide pool |
+| [0z393](#0z393) | BUILT | **Every keyword of your cards, once, for all nine engines**: 140 of them and 27 keyword actions, off a table generated from the cards' text. The screen plays them too, and reads far more texts |
+| [0z394](#0z394) | DONE | **The eight tables rebuilt at `229453e`** after the scan, the sixteen swaps, the retuning and the keywords: every baseline up (dathonlist 0.47 -> 0.62), no sign flip; azusa's leg took 5 h 35 min |
+| [0z395](#0z395) | MEASURED / OPEN | **The wide card search, 600 cards a deck**: leads worth +0.007 to +0.025 on fresh games, Essence Warden best in three decks. Five leaders were misread in their own favour; nothing is swapped |
+| [0z396](#0z396) | DONE | **The pod's cards pay what they cost and ask what they ask**: 1,433 of 7,590 rows changed, seven cards in ten that fired every turn no longer do. The pod is weaker: mean win rate 0.56 -> 0.61, not re-fitted |
+| [0z397](#0z397) | DONE | **The eight tables rebuilt at `68aa23a`** on the pod that pays its own costs (§0z396): every baseline up 3 to 7 points, no sign flip. One third of azusa took 3 h 50 min, the other two half that |
+| [0z398](#0z398) | FIXED | **Seven possible cuts, how they are played**: azusa's Clues waited and Sylvan Awakening swung with 3 of 17 lands; both fixed, +0.0048 ±0.0036. Viscera Seer is played right and is a real cut |
+| [0z399](#0z399) | FIXED | **Every deck change on record, re-played**: 37 swaps, their cards read against their text. some two dozen were misplayed, mostly the ones cut. No swap is reversed; five are level. A shared token card was written on |
+| [0z400](#0z400) | FIXED | **Every line of every card's text, marked**: played WHERE, left out and why, or missing, which stops a measurement. 323 lines were missing in eight decks. Equipment, Auras, blinks once; a report of what never fires |
+| [0z410](#0z410) | BUILT / OPEN | **A search over every one-card swap** (`tools/swap_search.py`), its result stamped with the engine it was played on. It found **karlov's Reservoir fired down to 1 life**: fixed, +0.0077 at T20. Re-run under way |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -4993,80 +5013,6 @@ own test is the only guard.
 not run does not exist; two cards on one hook are one indentation apart;
 read `$?` only from an unpiped command.
 
-
-<a id="0z410"></a>
-
-## 0z410. BUILT / OPEN -- a search over every one-card swap
-
-2026-12-30. The owner asked how to take the simulator towards machine learning that finds
-the best deck, then: "Build swap search". `python -m tools.swap_search <deck>`; its
-docstring is the design. It reads the simulator and writes to no deck and no ledger: a
-finalist is a head-to-head like any other, and staging one is the owner's.
-
-**What bounds it is the pool, not the search.** The adds are the nonland cards a deck's
-module or catalog defines outside its list: 16 for karlov, against 44 cards that may be
-cut. A PARTLY MODELLED or MODEL-BLIND card is locked (20 in karlov): its low row is not
-evidence (§0z36), and a search left free would cut exactly those.
-
-**The first pass reads a grid, not a swap.** Every cut meets every add, so a swap is read
-as its add's effect plus its cut's, with the part of the remainder that is more than noise
-put back (`fit_grid`). Simulated with this repo's row sizes and noise (44 x 18 swaps,
-600 made-up grids an arm), 100 games a swap read that way picks as well as 300 read swap
-by swap, for a bit over half the games. The games are scattered over many seeds; on common
-ones a cut that was lucky would be lucky with every add.
-
-**Two shortcuts tried first, and not used.** Both were throwaway scripts, not kept.
-
-- *Regress the winner on which cards were in the first 17.* 10,000 karlov games agreed with
-  the committed table at r = 0.84, and 750 seeds of ablation, the same CPU, at 0.80. On
-  lorehold it was **0.18 against 0.84**. Not the blank's doing: with eleven lorehold cards
-  each cut for one common filler (N=800), six dear finishers beat five cheap cards by
-  +0.028 +-0.010, the table says +0.034, the regression -0.004. A card's worth is not only
-  being drawn early: a third of Exquisite Blood's row comes from games where it starts
-  below the top 17.
-- *`tools.replay` with a real card in place of a blank.* Four of five karlov swaps came
-  back different in 3-8% of 240 games. It is sound for blanks, which is what it was built
-  and audited for; the search plays whole games.
-
-`tests/test_swap_search.py`: 13 cases, 6 mutations. The first mutation run found case E
-blind: a dropped priority move changed no winner in its 40 games.
-
-**Karlov's run** (`results/swap_search_karlov.txt`; 41 minutes beside the test suites). 704
-swaps screened, 40 raced, 6 adds tuned (no priority move earned its bar), 4 confirmed at
-N=15,000. All four were past their bar at T20, there and against both other pods. **All
-four cut Aetherflux Reservoir or Necropotence**, which is why this did not stop there.
-
-**The pilot fires the Reservoir into its own death.** `karlov.aetherflux_fire` pays 50 life
-the moment there are 51, whoever is left (§0z153 moved WHEN it is asked and kept the rule).
-Over 8,000 games on seeds from 2600000 it fired in 5.1%, and in 70% of those with two or
-three opponents alive, at a median of 6 and 3 life left. `trostani.py` plays the same card
-with a floor (`reservoir_floor`, 15): one rule written twice (§0u). Holding the shot unless
-it kills the last opponent or leaves 20 life was the pick of five rules there (+0.0094;
-"only the last opponent" +0.0089, leave 10 +0.0077, the clock floor +0.0059).
-
-The finalists again on the confirm seeds, which picked neither them nor the 20
-(`diagnostics/diag_reservoir_shot.py`, `results/karlov_reservoir_shot.txt`; its "as it is"
-columns are the search's rows to the last digit). T20 unless said:
-
-| | the shot as it is | the shot held |
-|---|---|---|
-| the list itself, held against not | | **+0.0091 +-0.0016** (T10 +0.0050 +-0.0014) |
-| Reservoir -> Selenia, the Cursed Heart | +0.0131 +-0.0028 | +0.0039 +-0.0024 (T10 **-0.0082** +-0.0025) |
-| Reservoir -> Polluted Bonds | +0.0091 +-0.0025 | +0.0000 +-0.0022 (T10 **-0.0098** +-0.0022) |
-| Necropotence -> Dr. Beverly Crusher | +0.0108 +-0.0030 | **+0.0105 +-0.0030** (T10 +0.0038 +-0.0027) |
-| Necropotence -> Guide of Souls | +0.0062 +-0.0036 | +0.0071 +-0.0036 (T10 +0.0005 +-0.0033) |
-
-**So one swap stands: Necropotence -> Dr. Beverly Crusher**, and holding the shot is worth
-about as much as it with no card changed. Necropotence's own policy explains little of it:
-a floor of 15 or 20 life for its 10 read +0.0020 (+-0.0014 and +-0.0020, N=8,000, the
-better of five on their own seeds), and 5 or the clock floor read worse.
-
-**A search finds the pilot's mistakes as readily as the list's.** A card played badly reads
-as a good cut, and every add tried in its slot reads as good. When finalists share a cut,
-audit how that card is played before believing them.
-
-**Open**: the floor is not in the engine (queue item 80). Once it is, karlov's baseline has
-moved and the search should be run again.
 
 <a id="1"></a>
 
@@ -22479,7 +22425,8 @@ best by azusa's `land_rank` (a fetch first, then one that makes green,
 then one that enters untapped -- the order every search here uses),
 recomputed per pick; `x_limit` caps X at the lands left, not the Forests.
 
-**The flier mode is NOT built, and why**: the pod's bodies carry one flag
+**The flier mode was NOT built, and why** (BUILT in §0z400: a body has known which it
+has since `reach_only`): the pod's bodies carry one flag
 for flying OR reach (`PodBody.reach`, A1's "fliers plus reach" share,
 `flier_block_share` 0.3), so "each creature with flying" cannot be told
 from "each creature with reach". Splitting the flag would add a draw to
@@ -31733,3 +31680,1308 @@ Every table is from before this, so each is SUSPECT and only a rebuild clears it
 68, the owner's call).
 
 `tests/test_counted_tokens.py` (new), `tests/test_ward.py` (rewritten on real cards).
+
+<a id="0z381"></a>
+
+## 0z381. MEASURED -- Coercive Portal's slot in tivit: three candidates
+
+2026-12-25. Portal is the one row in tivit's table that is evidence of a cut (-0.0053
++-0.0031, §0z378). The owner asked for replacements that fit the artifact and council theme,
+proposed Tataru Taru, and asked for the comparison. Scryfall lists 24 voting cards in these
+colours; the deck runs 20 with its commander, and the rest are Council Guardian and three
+sorceries that need Planechase, so the candidates pay for what the votes make.
+
+**What was built**, every clause, text from Scryfall the same day (`tests/test_portal_slot.py`):
+
+- **Tataru Taru**: on entering you draw and an opponent may; a draw off its own turn makes a
+  tapped Treasure, once a turn. She hears the pod's real draws through a new shared hook,
+  `on_pod_draw` (`pod_decks.draw`). Their "may" is a policy, `tataru_offer_taken` (they take
+  it); the offer goes to the opponent nearest dying.
+- **Stridehangar Automaton**: one Thopter with each batch of artifact tokens, in the same
+  event (Kambal triggers once), tapped if the batch is; +1/+1 to Thopters; Time Sieve may eat
+  them, after the piles and before real artifacts.
+- **Mister Fantastic**: a card for each batch of tokens, not into the last `decking_reserve`.
+
+**Two old gaps closed on the way**, neither in any played list: Sai's Thopters did not fly
+(his row, 2026-09-16, is from before), and an artifact creature TOKEN that died was not heard
+by Disciple of the Vault or Marionette Master.
+
+Seven decks bit-identical on 400 games against `4f9022e` (`check_unchanged_decks`).
+
+**Read as floors**: a vote's Clues are one batch here, and its Treasures one; if each
+investigate is its own event, the Automaton and Mister Fantastic get more. Blink cards still
+choose Tivit only, so Tataru is never blinked.
+
+**The swaps**, N=15,000 paired, seeds 5000.. (not the seeds the shortlist was picked on),
+`diagnostics/run_portal_slot.py`, `results/portal_slot_20261225.txt`:
+
+| -Coercive Portal, + | T10 | T20 |
+|---|---|---|
+| Tataru Taru | +0.0419 +-0.0039 | +0.0241 +-0.0038 |
+| Mister Fantastic | +0.0350 +-0.0037 | +0.0195 +-0.0035 |
+| Stridehangar Automaton | +0.0313 +-0.0037 | +0.0182 +-0.0037 |
+| Tataru Taru, her offer declined | +0.0341 +-0.0038 | +0.0209 +-0.0037 |
+
+Head to head in the one slot at T20 (§0e), Tataru beats the Automaton by 0.0059 +-0.0034 and
+Mister Fantastic by 0.0047 +-0.0034; those two are level (0.0013 +-0.0028).
+
+**Her lead is the knob `tataru_offer_taken`.** If the opponent refuses the card, no Treasure
+comes with her and she is level with the other two. All three beat Portal either way.
+
+**Why she wins is cheapness, not a Treasure engine.** She enters in 0.235 of games and makes
+0.353 Treasures a game, 1.5 for each time she enters, one of them on entering. Part of every
+row is Portal leaving: in a 4,000-game screen a blank in its slot was +0.0055 at T20. Portal's
+own loss swings on `opp_vote_policy`, whose default has opponents vote against you.
+
+**STAGED 2026-12-25 by the owner** ("Stage the swap"): -Coercive Portal +Tataru Taru, uncommitted,
+so tivit's table waits for a rebuild (§0z27), as every table already does (item 68).
+
+<a id="0z382"></a>
+
+## 0z382. FIXED -- the owner's items 1-6: votes, Top's draw, and six cards that did nothing
+
+2026-12-25. The owner: "Go ahead with items 1-6", from the engine review, and asked that
+Top's text be captured: "{1}: Look at the top three cards of your library, then put them back
+in any order. {T}: Draw a card, then put Sensei's Divining Top on top of its owner's library."
+Every text below is Scryfall's, the same day.
+
+**What was built**
+
+1. **Opponents vote in their own interest** (`voting.BALLOTS`, `voting.tally`), the new
+   default of `opp_vote_policy`. One rule a card, each asking the voter's own board and hand:
+   Expropriate, money unless it owns so much that you would take more from it, or unless
+   losing to your extra turn is worse; Capital Punishment and Bite, whichever half costs it
+   less; Magister, grace when that gains it more than the wipe; Trial, guilty unless the card
+   is its own. A vote for a permanent (Council's Judgment, Vault 11, Trap) is counted a
+   permanent at a time, nobody names its own, and every one tied for the most goes. Grudge
+   Keeper drains the players who voted against you. "adversarial", the old bloc, is kept.
+   Vault with no creature: everybody draws. Trial's exile returns when the Saga leaves.
+2. **Deathreap Ritual** (rendmaw) draws only in an end step in which a creature died. The roll
+   that added deaths nobody saw, and its knob `opp_death_rate`, are gone.
+3. **Your Swords to Plowshares gives life** equal to the creature's power (§0z368 did the
+   pod's; yours was missed).
+4. **Cards that did nothing**: Call Forth the Tempest cascades twice on the cast and burns for
+   the turn's other spells (`lorehold.cascades`, `tempest`); Trap the Trespassers stuns, a
+   counter a vote, one off at each untap (`pod_yokes.trap`); Reap returns a card for each
+   black permanent of one opponent's; Lignify makes the pod's best creature a 0/4 with no
+   abilities until it leaves; Hall of Gemstone makes every land tap for one colour in each
+   turn; Angelic Arbiter makes each opponent choose between attacking and casting.
+5. **Top's draw** (`engine.tap_top`), one rule for karlov and lorehold. The card is drawn,
+   Top leaves the battlefield and goes on the library, so **Top is the next card drawn** and
+   is cast again for {1}. The pilot does it (`top_tap`) in response to Top's removal or a
+   wrath, for a land it knows is on top, for a spell it can cast (karlov), and in lorehold as
+   an opponent's turn's first draw, for a miracle. Karlov's Citadel uses the same function.
+6. **Notes**: 20 card notes in `tools/card_notes.py` were out of date. Six settings that
+   change 0 of 800 games in the default pod are marked where they are defined
+   (`experiment.DEFAULT_CFG`); they still serve the tests that switch part of the pod off.
+
+**Measured**, old tree (`a2ff322`) against new, paired, seeds 700000.., N=5,000 (karlov and
+azusa 560000.., N=3,000), T20 with T10 read off it (`results/owner_items_20261225.txt`):
+
+| deck | T10 | T20 | from |
+|---|---|---|---|
+| lorehold | +0.0294 +-0.0064 | +0.0416 +-0.0074 | 0.424 |
+| rendmaw | +0.0016 +-0.0032 | +0.0136 +-0.0059 | 0.300 |
+| tivit | +0.0054 +-0.0054 | +0.0092 +-0.0059 | 0.576 |
+| shilgengar | -0.0008 +-0.0021 | +0.0050 +-0.0038 | 0.444 |
+| azusa | +0.0027 +-0.0028 | +0.0030 +-0.0041 | 0.478 |
+| karlov | +0.0013 +-0.0044 | -0.0023 +-0.0048 | 0.564 |
+
+**What each part is worth**, the new tree with that part off, at T20 (sign turned):
+
+- **Tempest +0.0410 +-0.0062, the whole of lorehold's gain**, and 0.031 of it the cascades.
+  It is cast in 531 of 3,000 games, 1.25 times each, most often for {2} as a miracle or for
+  nothing off Arcane Bombardment: two free spells below 8 with each cast, and 18.7 damage to
+  every creature of the pod's, killing 4.1. It played as an 8-mana blank before.
+- **Lignify +0.0120 +-0.0040, Reap +0.0046 +-0.0034**: rendmaw's gain.
+- **Top's draw: lorehold +0.0046 +-0.0042** (0.22 times a game, 0.135 of them to save it), so
+  just outside its bar; **karlov nothing** (-0.0020 +-0.0041, 0.27 times a game).
+
+**The knobs.** `opp_vote_policy`: the old bloc is 0.0090 +-0.0075 worse for tivit at T20 and
+level at T10, so its councils do not hang on the policy as they did (coin-flip votes had
+measured +0.060). `reap_min`, `lignify_min`, `arbiter_attack_ratio` (0.5 to 2.0) and karlov's
+`top_tap` moved nothing outside a bar at N=3,000.
+
+**Tivit's staged swap holds under the new votes** (§0z381 measured it against the old bloc,
+which helped the case against Portal): -Portal +Tataru Taru +0.0198 +-0.0064 at T20, +0.0334
++-0.0065 at T10, and still ahead of the Automaton (0.0082 +-0.0059) and Mister Fantastic
+(0.0088 +-0.0059). N=5,000, seeds 5000.., `results/portal_slot_interest_20261225.txt`. With her
+card refused she is +0.0154 +-0.0062, level with both, so `tataru_offer_taken` is still the
+knob.
+
+**Left out, said**: Lignify removes +1/+1 counters with the creature's size and is undone up
+to a turn late. Split Decision is still cast with no spell to name. Blasphemous Act does not
+use `burn_the_pod`, so no Scrollwielder lifelink there. Top's draw in response to removal on
+an opponent's turn is not offered as a miracle. You cast all your votes the same way.
+
+Pinned: `tests/test_votes_and_yokes.py`, 18 cases, 17 mutations, each exact. Every table was
+SUSPECT before this (item 68) and only the rebuild clears them.
+
+<a id="0z383"></a>
+
+## 0z383. FIXED -- who the pod attacks: blockers counted alike, and the player who is ahead
+
+2026-12-26. Each attacker of an opponent's chose among the other three players by
+1 / (1 + blockers) and by nothing else. Reviewed with the owner before the rebuild (item 68):
+
+1. **Two sides read two ways** (§0z359's lesson again). Your blockers were your untapped
+   creatures (§0z186); a rival's were all of its creatures, tapped or stunned. So you looked
+   more open than you were. 509.1a: only an untapped creature blocks. Corrected, no switch
+   (`opponents.open_blockers`).
+2. **Nobody looked at who was winning.** The player with the most threatening board drew 0.29
+   to 0.35 of the attacks aimed at three players, which is chance. §0v had taken threat out of
+   combat because a wide board deters; both are true, so the choice is a mix now
+   (`opponents.attack_shares`): `attack_threat_weight` of it by share of the table's threat
+   (`board_threat`, `rival_threat`, and a win the table has seen), the rest by openness.
+   **0.6 is the owner's**: "my pod is fairly aggressive towards the winner. Let's try 60/40 for
+   now and see where things go." A fact about a table, not a measurement. `combat_targeting`
+   ("open" / "threat") is removed: 0 and 1 of the new knob.
+
+You and a rival are weighed by one function, and the rival attacked is picked by it too. The
+earlier readings of "threat" (§0z379, and the review of 2026-12-25) moved your share only.
+The crown's floor (`monarch_attack_floor`) still stands on top.
+
+**Measured**, T20, paired on 4,000 fresh seeds a deck (`results/attack_aim_20261226.txt`):
+
+| deck | before | the correction alone | 0.6 on top of it | both |
+|---|---|---|---|---|
+| lorehold | 0.464 | +0.0235 +-0.0073 | +0.0305 +-0.0111 | +0.0540 +-0.0114 |
+| tivit | 0.591 | +0.0227 +-0.0074 | +0.0232 +-0.0098 | +0.0460 +-0.0102 |
+| karlov | 0.579 | +0.0393 +-0.0082 | -0.0120 +-0.0107 | +0.0272 +-0.0109 |
+| shilgengar | 0.434 | +0.0340 +-0.0088 | -0.0123 +-0.0120 | +0.0217 +-0.0117 |
+| rendmaw | 0.310 | +0.0210 +-0.0088 | -0.0065 +-0.0120 | +0.0145 +-0.0121 |
+| azusa | 0.482 | +0.0225 +-0.0078 | -0.0227 +-0.0113 | -0.0003 +-0.0116 |
+| dathonlist | 0.488 | +0.0410 +-0.0086 | -0.0445 +-0.0120 | -0.0035 +-0.0120 |
+
+**The deck that leads the table pays**: in the review's screen dathonlist had the most
+threatening board of the three choices in 0.49 of the pod's attacks and tivit in 0.35; the first
+loses most to the weight and the second gains, because its rivals are hit instead. Karlov leads
+most (0.56) and loses little: a guess is its life. By 0.5 the leader draws 0.47 to 0.49 of the
+attacks.
+
+**Not re-fitted.** The mean of the seven moves +0.023, all of it the correction's (+0.029; the
+weight is -0.006). The pod was fitted with the error in it, but `incidental_rate` is at its top
+(nearly every body that can attack does), and a row's sign does not hang on the baseline
+(§0z195). **Say the knob**: `attack_threat_weight` moves dathonlist, lorehold, azusa and tivit by
+2 to 4 points, so a table is a table for a pod that swings at the leader this much.
+
+Pinned: `tests/test_attack_aim.py`, 8 cases, 5 mutations, each exact.
+
+<a id="0z384"></a>
+
+## 0z384. DONE -- the seven tables rebuilt at `4c92f57`
+
+2026-12-26. Item 68, called by the owner. What rode along since §0z378: the two gaps in the
+pod's answers (§0z380), tivit's staged swap (§0z381), the owner's items 1-6 (§0z382) and the
+pod's aim (§0z383). Nine legs, azusa and dathonlist split in two, N = 15,000 at T10 and T20,
+every leg on Python 3.13.18 and numpy 2.5.3. **The slowest leg took 64 minutes** (azusa 1 of
+2), against 2h05.
+
+| deck | T20 before | T20 now | rows beyond the wider bar | sign flips |
+|---|---|---|---|---|
+| tivit | 0.5549 | 0.6379 | 14 of 63 | 0 |
+| karlov | 0.5761 | 0.6026 | 3 of 64 | 0 |
+| lorehold | 0.4261 | 0.5059 | 14 of 65 | 0 |
+| azusa | 0.4857 | 0.4875 | 10 of 58 | 0 |
+| dathonlist | 0.4866 | 0.4747 | 8 of 62 | 0 |
+| shilgengar | 0.4433 | 0.4729 | 14 of 64 | 0 |
+| rendmaw | 0.3006 | 0.3263 | 12 of 64 | 0 |
+
+The baselines moved about as §0z382 and §0z383 measured them apart. The rows that moved most
+have a known cause where one was looked for:
+
+- **Call Forth the Tempest** (lorehold) +0.0032 -> +0.0359: it cascades and burns now (§0z382).
+- **Tataru Taru** (tivit), new to the table: +0.0109 +-0.0034, against a blank. §0z381's
+  +0.0241 was against the card she replaced, whose slot was worth less than a blank's.
+- **Angelic Arbiter** (shilgengar) +0.0080 -> +0.0191, **Trap the Trespassers** and **Council's
+  Judgment** (tivit), **Lignify** and **Reap** (rendmaw): not traced card by card.
+
+Rows are not ranked across this change: the pod attacks someone else now.
+
+<a id="0z385"></a>
+
+## 0z385. MEASURED / OPEN -- EDHREC's combos against every list, and new cards for Mr. House
+
+2026-12-26. The owner: "evaluate the Mr. House deck? Can you search for new potential cards?",
+then "going through the combos for Mr. House ... afterwards check the same for every deck in the
+repo, see if possible combos are being implemented correctly". Nothing here is staged or built.
+Every number: `results/house_candidates_20261226.txt`. The candidates are a prototype
+(`diagnostics/archive/house_candidates_20261226`), with no pinned tests: each needs the add-card
+skill before it is staged.
+
+### Mr. House
+
+**The list wins 0.37 at T20 on today's pod** (0.50 in its table, built on the pod before
+§0z374): its table is stale and wants one rebuild once the list settles.
+
+**What it lacks is a payoff for its tokens coming and going.** Each alone in a slot is worth 1.5
+to 2 points: Nadier's Nightblade, Weftstalker Ardent, Marionette Apprentice, Impact Tremors,
+Ingenious Artillerist. **All five together +0.077 +-0.013** (-Academy Manufactor, Losheel, Sword
+of Hours, Anguished Unmaking, Generous Gift), +0.069 on other seeds. Keeping the two removal
+spells and cutting Xorn and Wyll's Reversal instead: +0.065, 0.012 +-0.012 less. Akroma's Will and
+Exalted Sunborn on top: about +0.10 in all. **Sword of Hours and Wyll's Reversal are
+MODEL-BLIND**, so cutting them is the owner's judgement, not a finding.
+
+**None of EDHREC's 100 combos is complete in the list, and no card that completes one is worth a
+slot** (§0z327's lesson again). Aggravated Assault, Dragon Tempest, Port Razer, Gleaming
+Splendor and Plague of Vermin are all inside their bars, though each works on a forced board.
+Clock of Omens + Vexing Puzzlebox + Mr. House, with any doubler, never runs dry; it assembles
+too rarely to matter (+0.005 +-0.005).
+
+### The other decks
+
+Checked against 10,952 combos on EDHREC's commander and card pages (Commander Spellbook's own
+site is not reachable from a cloud session). A page lists at most 100, and 368 of 692 cards
+have none, so a combo missing here is not proof there is none.
+
+| deck | complete in the list | in the engine |
+|---|---|---|
+| karlov | 19: Exquisite Blood or Bloodthirsty Conqueror with nine partners; Top + Aetherflux + Citadel | **all**, each won on a forced board |
+| tivit | Time Sieve, Time Sieve + Manufactor, Deadeye Navigator | all, by reading (§0z217, §0z218) |
+| azusa | Ashaya + Quirion Ranger; Springheart Nantuko + Dryad Arbor + two landfall mana makers | **neither** |
+| shilgengar | Giada + Twilight Shepherd + a free outlet | **no** |
+| rendmaw | Scrap Trawler + Myr Retriever + Foundry Inspector + Ashnod's Altar | **no** |
+| lorehold, dathonlist, trostani, saga, dathon, house | none | -- |
+
+- **Azusa.** With Ashaya out every nontoken creature is a Forest: tap one for {G}, return the
+  Ranger to untap it, recast the Ranger with that {G}. A new object each time, so "only once
+  each turn" does not bind, and each pass is a landfall. The engine never bounces a
+  creature-land. **+0.0033 +-0.0023**; both are out in 5 to 7% of games, which it wins 84% of
+  already. The Springheart one was out in 3%, won 95%: not measured.
+- **Shilgengar is a rules error.** Persist asks whether the creature HAD a -1/-1 counter as it
+  died (702.79a), and Giada's +1/+1 counter has cancelled it by then (704.5q).
+  `shepherd_persists` remembers "it once had one" and refuses the second return. With the loop
+  played: **+0.0017 +-0.0017**, 1.6% of games.
+- **Rendmaw's four pieces** were together in 0.25% of 2,000 games: not worth a measurement.
+
+Queued as item 69.
+
+<a id="0z386"></a>
+
+## 0z386. DONE -- Mr. House's five drains committed, and two loops of creatures played
+
+2026-12-26. The owner, on §0z385: "Yes, make the swaps, fix both combos and rebuild the tables".
+Every number: `results/combo_fixes_20261226.txt` (`diagnostics/run_combo_fixes.py`), paired, on
+seeds the prototypes never saw.
+
+**Mr. House: +0.0748 +-0.0105 at T20** (0.3790 -> 0.4538, N = 5,000). In: Nadier's Nightblade,
+Weftstalker Ardent, Marionette Apprentice, Impact Tremors, Ingenious Artillerist. Out: Sword of
+Hours, Academy Manufactor, Losheel, Anguished Unmaking, Generous Gift. Each drain is on the board
+in 13 to 17% of games and deals 2 to 5 damage a game. Warp on the Ardent is not modelled.
+
+What leaves the battlefield is heard in one place each (`HouseGame.token_left`,
+`into_graveyard`), so a sacrificed Robot is counted once; the prototype counted it twice. A
+Treasure, Clue or Food the pod destroys had no hook at all: `on_token_died`, new, declared on
+`BaseGame`, defined by house alone.
+
+**Twilight Shepherd, a rules error, no switch.** Persist asks whether the creature had a -1/-1
+counter as it died (702.79a), and a +1/+1 counter cancels one (704.5q). The engine remembered
+"has persisted once" for good. Now the net count is the answer, so Giada's counters let it
+return every time, and `shepherd_loop` (`shepherd_loop_cap`, 200) plays Giada + Shepherd + a
+free outlet: **+0.0012 +-0.0015**, 1.8% of games, those won 81% -> 88%.
+
+**Azusa's Ashaya + Quirion Ranger**, `ranger_loop` (`ranger_loop_cap`, 40 passes, "as many as it
+takes"): **+0.0002 +-0.0015**, 3.3% of games, those won 89% -> 90%. On the prototype's seeds it is
++0.0020 +-0.0022 where the prototype said +0.0033. **§0z327's lesson: a loop that assembles in
+games already won is worth nothing.** It plays because the deck can.
+
+Pinned: `tests/test_house.py` J to N, `tests/test_creature_loops.py`. Left unbuilt, as
+recommended: Rendmaw's Scrap Trawler loop and Azusa's Springheart + Dryad Arbor.
+
+**The rebuild** (at `236e761`, 2026-12-26; four sessions, the slowest 97 minutes). House's
+baseline is 0.4532 at T20 and the five new cards' rows run +0.0115 to +0.0188, every one `both`; 19
+older rows moved past their old bar, as a new list's do: Smothering Tithe +0.0079 -> +0.0237 (its
+Treasures now drain), Vexing Puzzlebox +0.0373 -> +0.0277. Azusa (0.4887) and Shilgengar (0.4734):
+no row moved past its old bar. The other five were not rebuilt: the list each cache measured,
+2,500 seeds at `4c92f57` and here, every output key identical. **Dathon's needed one more step**:
+283 games differed, all from `decks/_return_rank.py`, which is regenerated from that very table
+after each rebuild (§0z277); with one rank file in both trees, none do.
+
+<a id="0z387"></a>
+
+## 0z387. OPEN -- 140 new cards screened, 15 to 20 a deck; nothing swapped
+
+2026-12-26. The owner: "For each deck, test approximately 15 new cards of your choosing", obscure
+ones encouraged. Every number: `results/card_screen_20261226.txt`. The cards are prototypes
+(`diagnostics/archive/card_screen_20261226`), each card's text as handlers around the committed
+engine; with no candidate the wrapped engine plays the unwrapped game exactly. No pinned tests:
+**a card to be committed goes through the add-card skill from step 1, and is measured again.**
+
+Round 1 was every card in one weak slot at N = 3,000. Round 2 re-measured the leaders at N = 10,000
+on seeds they were not picked on (§0z170), and these are its numbers: win rate at T20, the card in
+the named cut's slot, against the deck as it is.
+
+| deck | win | cut | leaders |
+|---|---|---|---|
+| Shilgengar | 0.471 | Dark Prophecy | Angel of Destiny +0.0400 +-0.0044, Valkyrie Harbinger +0.0336, Angel of Invention +0.0281, Linvala, the Preserver +0.0266, Vein Ripper +0.0261 |
+| Tivit | 0.629 | Lightning Greaves | Smothering Tithe +0.0339 +-0.0050, Alela +0.0155, Teysa, Opulent Oligarch +0.0145, Ethereal Investigator +0.0135, Marneus Calgar +0.0080 |
+| Dathon | 0.481 | Enchantress's Presence | Doubling Season +0.0312 +-0.0055, Fat Chocobo +0.0255, Flux Channeler +0.0247, Hunger Tide Rises +0.0228, Huntsman's Redemption +0.0207, Cave of Two Lovers +0.0197 |
+| Azusa | 0.489 | Abundance | Primeval Bounty +0.0263 +-0.0045, Lumra +0.0241, Scythecat Cub +0.0159, Multani +0.0150, Zopandrel +0.0146 |
+| Lorehold | 0.509 | Artist's Talent | Dance with Calamity +0.0220 +-0.0060, Impulsivity +0.0182, Increasing Devotion +0.0175, Thermo-Alchemist +0.0132, Firebrand Archer +0.0112 |
+| Rendmaw | 0.329 | Erebos, Bleak-Hearted | Poison-Tip Archer +0.0212 +-0.0038, Creakwood Liege +0.0187, Chatterfang +0.0127, Myr Battlesphere +0.0122, Shield Sphere +0.0090 |
+| Mr. House | 0.451 | Wyll, Blade of Frontiers | Adeline +0.0149 +-0.0040, Agate Instigator +0.0141, Purphoros +0.0108, Kambal +0.0060 |
+| Karlov | 0.607 | Mother of Runes | Ocelot Pride +0.0129 +-0.0034, Rhox Faithmender +0.0054, Revival // Revenge +0.0049, Crested Sunmare +0.0040 |
+
+**Neighbours in a cell are not ranked** (§0e), and their gains do not add: five six-mana Angels
+share one slot's worth of mana.
+
+- **Angel of Destiny is a second way to win.** In a round 1 sample her last clause fired on 46 of
+  the 56 casts, always at 55 life or more, and 24 of those ended the game. The prototype takes the
+  highest-life player any attacker hit, not strictly hers: a slight ceiling.
+- **Mandatory draw and mill lose games outright** (§0z42, §0z290): Elemental Bond in Azusa -0.0570
+  (decked in 53 of 70 newly lost games sampled), Icetill Explorer -0.0147 (45 of 70), Fateful
+  Discovery in Tivit -0.0123 (33 of 70).
+- **Dance with Calamity costs 8, and Lorehold's miracle asks 2.** The same discount carries
+  Increasing Devotion; Impulsivity has no miracle and recasts the best spell in a graveyard.
+- **Karlov is short of room, not of cards**: nineteen of its kind tried, one past +0.006.
+- Strionic Resonator is a blank in the Dathon list even once it stops paying before the turn's
+  spells (+0.0002 +-0.0057).
+- **Two of Dathon's leaders were in its drafts and left before anything was measured**: Flux
+  Channeler was the owner's cut (draft 5, "cut Flux Channeler and Inexorable Tide too"), and Summon:
+  Fat Chocobo went in draft 3 as one of "the three weakest Sagas". These are their first numbers
+  against that list; the choice stays the owner's.
+
+The recommended first swaps are `docs/QUEUE.md`'s item 70.
+
+<a id="0z388"></a>
+
+## 0z388. MEASURED / OPEN -- The card screen's eighteen leaders, built properly
+
+2026-12-26. The owner, on §0z387: "Go ahead and add doubling season and limra to the tests", happy to
+have Flux Channeler retested, a card may be in two decks, and "I'm hesitant to remove Abundance since
+it can combo with a few other cards. All the rest are good." So eighteen cards are candidates now:
+Scryfall's text on a `Proposal` each, code in the engines, `tests/test_screen_leaders.py` (29 cases,
+17 mutations). **No list changed.** Smothering Tithe, Scythecat Cub and Ocelot Pride are not measured
+again: the owner knows they are useful.
+
+What the engines gained, and the policies, said out loud:
+
+- **Angel of Destiny is by the text now** (§0z387's prototype flattered her). `combat_damage` leaves two
+  facts, `g.attacked` (who attacked which player) and `g.combat_losses`; "each player this creature
+  attacked this turn" reads the first. `destiny_aim` (on): once your life would end a player she
+  attacks the one with the most, since she need not connect.
+- `invention_servos` (on): fabricate makes two Servos rather than two counters.
+- `calamity_stop` (7): Dance with Calamity exiles while the total is 7 or less; past 13 it casts
+  nothing. Not cast into the last `capstone_min_library` cards.
+- **Doubling Season doubles the counter a Saga enters with (714.3a, a replacement effect) and the one
+  Dathon's {2} puts, not the precombat main phase's (714.3c, a turn-based action).**
+  `sagas.effect_counters` says which. The pilot looks two chapters ahead with it out.
+- Creakwood Liege reads each creature's colours; a token's are `rendmaw.TOKEN_COLOURS`, and a test
+  reads every maker for one that is missing.
+- **Impulsivity is a floor**: encore and the opponents' graveyards are not modelled.
+- Adeline's Humans are aimed by the combat split, not one at each player: a slight ceiling.
+
+**Nothing in play moved**: 2,000 games of each of the eight lists (`build_pending`, T20 with the T10
+snapshot) at `3aa6ede` and here agree on every output key.
+
+**Found by the long run: a game that ate 13 GB** (shilgengar, seed 406738, its own list). An opponent
+with Doubling Season and Anointed Procession copied Exalted Sunborn up to 32 copies, and its next
+Gnome was 2^34 of them. Legal, but no machine holds it: `opponents.MOST_BODIES` (1,000) bounds one
+opponent's creatures, where `pod_copies.MOST` bounded copies alone. `tests/test_pod_statics.py` R.
+2,000 games of each of the eight lists are unmoved.
+
+### The real swaps
+
+N = 15,000 paired, seeds 400000.., which nobody picked a card on; win rate against the deck as it is.
+`diagnostics/run_screen_leaders.py`, `results/screen_leaders_20261226.txt` (T10, damage, counters).
+
+| deck | win T20 | one card, one cut | together |
+|---|---|---|---|
+| shilgengar | 0.4647 | -Dark Prophecy: Angel of Destiny +0.0385 +-0.0036, Angel of Invention +0.0273, Linvala +0.0236 | +0.0688 +-0.0052 (also -Cartel Aristocrat -Bloodghast) |
+| azusa | 0.4829 | -Storm Cauldron: Primeval Bounty +0.0339 +-0.0038, Lumra +0.0306 | +0.0599 +-0.0051 (also -Seer's Sundial) |
+| dathonlist | 0.4755 | -Enchantress's Presence: Fat Chocobo +0.0217 +-0.0045, Doubling Season +0.0206, Flux Channeler +0.0198, Hunger Tide +0.0195 | +0.0581 +-0.0069 (also -Rydia -Pia -Eidolon of Blossoms) |
+| lorehold | 0.5058 | -Artist's Talent: Dance with Calamity +0.0227 +-0.0048, Impulsivity +0.0142, Increasing Devotion +0.0131 | +0.0365 +-0.0067 (also -Mother of Runes -Dragon's Rage Channeler) |
+| rendmaw | 0.3256 | -Erebos: Creakwood Liege +0.0131 +-0.0029, Poison-Tip Archer +0.0115 | +0.0234 +-0.0042 (also -Dryad of the Ilysian Grove) |
+| tivit | 0.6363 | -Lightning Greaves: Investigator +0.0119 +-0.0031, Teysa +0.0113, Alela +0.0085 | +0.0192 +-0.0050 (also -Split Decision -Disciple of the Vault) |
+| house | 0.4487 | -Wyll: Adeline +0.0099 +-0.0031 | |
+
+- **All eighteen are past their bars at T20.** Most are smaller than the prototype's row, as a picked
+  winner's is (§0z170) and as the stricter texts make them.
+- **Doubling Season is worth what the 25-cent Sagas are**: no pair of Dathon's four differs at T20.
+- Tivit's three do nothing at T10 together (-0.0007 +-0.0050): they are slow.
+- **Angel of Destiny kills**: 0.128 players out a game, cast in 17% of games. `destiny_aim` off
+  is +0.0365, two Servos for two counters +0.0283: neither policy carries its card.
+
+<a id="0z389"></a>
+
+## 0z389. FIXED / REBUILD OWED -- A checker of whole games, and every card read against its text
+
+2026-12-26. The owner, choosing between three long jobs: "Go ahead with the engine scan you proposed
+first. If you can do the database (number 3) at the same time that would be great." Three tools and a
+reading; **every deck's baseline moved, so all eight tables are owed a rebuild** (one, after the
+owner's choice of swaps, QUEUE item 70).
+
+### The checker, `tools.check_games`
+
+A test holds a mechanism somebody thought of. This plays each staged list and asks, after every phase
+of yours and every opponent's turn, what must be true of any game (its docstring has the list: a card in
+two zones, a creature at toughness 0, two of a legend, more lands than drops, a count that is not one).
+First run, 129 lines of findings; now none. `--gone` lists the cards that left every zone, to read.
+**It cannot see a rule nobody wrote**: that is what the reading was for.
+
+What it found, by cause:
+
+- **Cards and permanents were compared by VALUE.** Two Forests are equal, so `remove`, `in` and
+  `index` took the first that looked the same: a card in two zones, a copy that left in its original's
+  place. `Card` and `Permanent` are compared by identity now; a card that turns over is
+  `EN.turned(card)`, a token of a card `EN.token_of(card)`: new objects both.
+- **704.5f was asked of an opponent once a turn and of you never**: `OPP.state_based` asks both sides
+  after each phase and each opponent's turn. A creature that enters with counters has them as it
+  enters (`enters_with`).
+- **A permanent built with no `base_p` was a 0/1** (`Permanent.base_p` had a default). A stolen
+  creature arrived as one in three engines. It is the card's own power and toughness now.
+- A stolen */* creature is as large as it was; Wayfarer's Bauble, Momentous Fall, Skullclamp, Bolas's
+  Citadel and Cauldron of Essence put their card in the graveyard, where it had vanished.
+- **Rats without end**: two of an opponent's cards were misread. "Totentanz or another NONTOKEN creature
+  you control dies" was every creature's death, so under Elesh Norn each dying Rat made another; Wick
+  made a Snail for each Rat, not one that grows. The census reads "~ or another ... dies" now, eleven
+  cards of the pod's (Cruel Celebrant, Undead Augur) that had heard only their own death.
+
+### The reading
+
+Every nonland card of the eight lists, and azusa's lands, beside the code that names it and the note on it
+(`tools/card_notes.py`, corrected with them). Pinned in `tests/test_card_audit.py` (Mr. House, the
+Dathon list) and `tests/test_card_audit_more.py` (the other six): 33 cases, 26 mutations.
+
+- **Mr. House**: "a creature of their choice" is its smallest, "greatest power" its biggest; Danse
+  Macabre returns anyone's dead to you; what Lightfoot Rogue, Celebr-8000 and Barbarian Class grant;
+  Delina copies your best creature; Face-Breaker's Treasure for each player, and its Treasures as cards
+  (`facebreaker_keep` 4); Lightning Greaves.
+- **Dathon list**: a removal chapter takes any legal target (it costs no card); Kiora III steals;
+  Maximum Carnage I turns the pod's attacks away; Kuruk's Spirits are not blocked; Destiny Spinner's
+  land (`spinner_min` 1); Arcane Denial's draws; **Cyclonic Rift overloaded** at a board worth
+  `rift_overload_min` (24) mana.
+- **Tivit**: **Muddle the Mixture transmutes for Time Sieve** (`transmute_when` "any"); a blink with no
+  Tivit takes another creature; Expropriate exiles itself.
+- **Lorehold**: **Mizzix's Mastery was never overloaded** -- its test asked for 9 mana, and the overload
+  costs 8; Soulfire Eruption threw away the cards it exiles, and hits creatures too; Rise of the
+  Eldrazi, Mastery and Perch Protection exile themselves; an instant cast in response is a cast;
+  Storm-Kiln Artist hears a copy; Reforge the Soul's own miracle; the once-a-turn abilities work on
+  each player's turn.
+- **Shilgengar**: the ultimate's creatures enter together (603.6a), Clerics included (QUEUE item 71,
+  closed), for three WHITE OR BLACK mana rather than any three; a tapped Priest of Fell Rites does
+  nothing; Twilight Shepherd's "this turn" is one player's turn.
+- **Azusa**: a fetchland that came in by any way but the land drop was never cracked (one game in
+  three); Ashaya's Forests count for Avenger, Scute Swarm, Nissa and Field of the Dead; Kozilek and
+  Ulamog shuffle the graveyard in; Greater Good on your own turn (`greater_good_min` 6); Woodland
+  Bellower and Zenith take the best creature by the table's rows, not the first of a dozen three-drops
+  (`tutor_by_row`).
+- **Karlov**: Dawn of Hope's Soldiers. **Rendmaw**: Baba Lysaga taps and gains the 3. Both lists'
+  rules match their cards otherwise.
+- **Emeria's Call** shields your non-Angels until your next turn (lorehold, shilgengar).
+
+### What the knobs are worth
+
+Paired, same seeds, win rate at T20 / T10. None is claimed past its bar.
+
+| knob | deck | games | T20 | T10 |
+|---|---|---|---|---|
+| `rift_overload_min` 999 -> 24 | dathonlist | 800 | +0.0350 +-0.0157 | +0.0050 +-0.0120 |
+| `transmute_when` "off" -> "any" | tivit | 1,200 | +0.0133 +-0.0086 | +0.0225 +-0.0111 |
+| `tutor_by_row` off -> on | azusa | 800 | +0.0138 +-0.0106 | +0.0025 +-0.0098 |
+| `greater_good_min` 99 -> 6 | azusa | 800 | +0.0075 +-0.0077 | +0.0050 +-0.0069 |
+| `spread_surplus` off -> on | azusa | 800 | +0.0037 +-0.0042 | +0.0100 +-0.0069 |
+| `spinner_min` 99 -> 1 | dathonlist | 700 | +0.0014 +-0.0074 | +0.0100 +-0.0074 |
+
+**Knobs that do NOT matter**: `rift_overload_min` at 14 or 36 is 24's equal on fresh seeds, `transmute_when`
+"tivit" is "any"'s, Greater Good at power 4 is 6's. Well of Lost Dreams paying for every point of life
+rather than two was -0.0013 +-0.0024, so it is not built.
+`spread_surplus` (on): attackers past what kills a player go at the next one.
+
+### What it all moved
+
+2,000 games of each staged list (`build_pending`), seeds 300000.., against `70f5a45`, paired: win rate at
+T20 / T10, and the games in which any output key differs.
+
+| deck | games moved | T20 | T10 |
+|---|---|---|---|
+| dathonlist | 1,204 | +0.0510 +-0.0133 | +0.0245 +-0.0107 |
+| lorehold | 1,094 | +0.0340 +-0.0131 | +0.0340 +-0.0128 |
+| tivit | 464 | +0.0275 +-0.0086 | +0.0435 +-0.0098 |
+| azusa | 1,110 | +0.0225 +-0.0124 | +0.0240 +-0.0111 |
+| karlov | 117 | +0.0005 +-0.0029 | +0.0005 +-0.0010 |
+| house | 947 | -0.0030 +-0.0114 | +0.0045 +-0.0087 |
+| rendmaw | 112 | -0.0035 +-0.0038 | -0.0025 +-0.0026 |
+| shilgengar | 945 | -0.0075 +-0.0070 | -0.0020 +-0.0044 |
+
+The four gains are cards that had been doing less than their text. Shilgengar's small loss is
+at the edge of its bar and not traced to a card.
+Every absolute win rate and every row printed before this section is the old engine's.
+
+### The card database, `tools.card_db`
+
+32,653 Commander-legal cards with text, cheapest paper price, EDHREC popularity by commander and
+Scryfall's function tags, committed (`results/card_db.jsonl.gz`) and searched offline. `for_deck(deck)`
+is what a screen draws from.
+
+### The automatic screen, `tools.screen`
+
+A card's text, read by the pod census's own grammar (`tools.screen_read`), played by hooks round the
+engine (`tools.screen_play`), in one weak slot, on only the seeds that show that slot by the median
+game's depth (one in five for karlov, about one in two for lorehold). With no candidate every game is
+the engine's own, in all eight decks. Half or more of the text is read on about 1,500 of the 2,700
+best-known nonland cards.
+
+**Checked against §0z387's hand-written prototypes** (round 1, N = 3,000; the screen at 500 played
+games): 76 cards of seven decks, correlation inside a deck **+0.66**, and in four of the seven decks all
+three of the prototypes' best are in the screen's best five.
+
+| deck | cards | rank correlation | the best three found in its best five |
+|---|---|---|---|
+| shilgengar | 13 | +0.90 | 3 |
+| tivit | 11 | +0.80 | 2 |
+| rendmaw | 11 | +0.75 | 3 |
+| azusa | 10 | +0.70 | 3 |
+| house | 11 | +0.59 | 3 |
+| karlov | 9 | +0.35 | 2 |
+| lorehold | 11 | -0.34 | 0 |
+
+- **Lorehold's rows are not to be ranked at 500 games**: its bars are +-0.013 and its prototypes' whole
+  spread was 0.025; its engine moved most since those rows, too.
+- Dathon's candidates are nearly all Sagas, which the reader does not play: 1 of 19.
+- Two gaps the comparison found and closed: "if you gained 4 or more life this turn" was read as always
+  true, and a depth of 18 cards missed most of what a drawing deck does.
+
+<a id="0z390"></a>
+
+## 0z390. MEASURED / COMMITTED -- Sixteen swaps, the owner's
+
+2026-12-26. The owner does not own Doubling Season or Lumra, saw the list of sixteen cards going out,
+and said "Yes, swap out all 16 cards". Measured again first, because §0z389 moved every baseline:
+`run_screen_leaders 5000 OUT --final` at d0e60fb, seeds 700000.. that nothing had used,
+`results/screen_swaps_20261226.txt`. "Alone" is the package minus the package with that one swap undone.
+
+| deck | out | in | alone, T20 | package T10 | package T20 |
+|---|---|---|---|---|---|
+| shilgengar | Dark Prophecy | Angel of Destiny | **+0.0336 +-0.0057** | **+0.0494 +-0.0068** | **+0.0692 +-0.0091** |
+| | Cartel Aristocrat | Angel of Invention | **+0.0164 +-0.0056** | | |
+| | Bloodghast | Linvala, the Preserver | **+0.0150 +-0.0055** | | |
+| dathonlist | Enchantress's Presence | Summon: Fat Chocobo | **+0.0116 +-0.0076** | **+0.0614 +-0.0102** | **+0.0422 +-0.0109** |
+| | Rydia, Summoner of Mist | Flux Channeler | **+0.0102 +-0.0071** | | |
+| | Pia, Aether Ascetic | The Hunger Tide Rises | **+0.0170 +-0.0075** | | |
+| azusa | Storm Cauldron | Primeval Bounty | | **+0.0070 +-0.0052** | **+0.0362 +-0.0067** |
+| lorehold | Artist's Talent | Dance with Calamity | **+0.0156 +-0.0082** | **+0.0150 +-0.0108** | **+0.0310 +-0.0114** |
+| | Mother of Runes | Impulsivity | **+0.0106 +-0.0068** | | |
+| | Dragon's Rage Channeler | Increasing Devotion | +0.0038 +-0.0075 | | |
+| rendmaw | Erebos, Bleak-Hearted | Creakwood Liege | **+0.0108 +-0.0048** | **+0.0156 +-0.0048** | **+0.0184 +-0.0068** |
+| | Dryad of the Ilysian Grove | Poison-Tip Archer | **+0.0068 +-0.0050** | | |
+| tivit | Lightning Greaves | Ethereal Investigator | **+0.0074 +-0.0054** | +0.0026 +-0.0085 | **+0.0146 +-0.0087** |
+| | Split Decision | Teysa, Opulent Oligarch | **+0.0078 +-0.0049** | | |
+| | Disciple of the Vault | Alela, Artful Provocateur | +0.0008 +-0.0055 | | |
+| house | Wyll, Blade of Frontiers | Adeline, Resplendent Cathar | | **+0.0108 +-0.0051** | **+0.0070 +-0.0057** |
+
+**Two of the sixteen add nothing measurable in their packages**: Increasing Devotion (lorehold) and
+Alela (tivit; -0.0052 +-0.0056 at T10). Both are in, as the owner asked; they are the first slots to
+look at again. Split Decision's row was a floor (countering a spell is not modelled), so Teysa's
+number is a ceiling by that much.
+
+Each card is in its cut's own slot of the module, the four spreadsheets have the rows (price from
+`tools.card_db`; Shilgengar's stored totals were stale and are right now), and the cut cards are
+constants of their modules, so their tests still stand (`tests._pod.known`). **Every table is owed a
+rebuild** (QUEUE 72), after the tuning (§0z391).
+
+<a id="0z391"></a>
+
+## 0z391. BUILT / OPEN -- Tuning how the decks are played
+
+2026-12-26. The owner: "work on number 2, retuning how the decks are played ... explore optimum play
+styles (eg changing what tutors search for in each deck)".
+
+- **`tools.tune`: every card's priority in every game.** §0z44 moved one card at a time. Here a seed is
+  played twice, each nonland card's priority up or down by 2 at random and then the exact opposite;
+  a card's slope is the signed difference, averaged. All the cards are read from the same games.
+- **One place says what a search looks for**: `BaseGame.FETCH`, read by `engine.fetch_pick` from
+  Enlightened Tutor, Gamble, Ranger of Eos, Demonic and Idyllic Tutor, Tamiyo's Journal, Chord, Green
+  Sun's Zenith, Woodland Bellower, Crop Rotation, Sylvan Scrying, Puzzlebox and Treasure Chest. Empty, it changes
+  nothing: 300 games of each deck identical on every key.
+- **`diagnostics.run_fetch_fork`** plays a game that searched again, once for each card the search could
+  have found, and reads the change by the turn of the first search.
+- **The tuner is a crash test too.** Karlov's first run ended in a recursion error: an opponent on
+  thousands of life (Staff of Domination's loop), and Aetherflux Reservoir's 50 paid back by
+  Bloodthirsty Conqueror, each shot resolved INSIDE the one before. A shot asked for while one resolves
+  waits its turn now (608.2). KR14 fires 800.- **And Azusa's**: Springheart Nantuko on Titania, spent fetch lands, Lotus Cobra and Ancient Greenwarden
+  make a 5/3 a copy for as long as the pilot says yes (two hundred deep, then a crash). The copy is a
+  "may": past `springheart_chain` (40) in one turn the pilot takes the Insect. The tuner prints a crashed
+  game's seed now and goes on.
+
+### The casting orders, eight decks
+
+`tools.tune`, results/tune/<deck>.json: 12,000 pairs for the slopes, eight sets climbed at 3,000 games,
+the best set on 10,000 games that did not pick it. Python 3.13. Adopted, each card's `priority` moved in
+its module:
+
+| deck | cards moved | by | T10 | T20 |
+|---|---|---|---|---|
+| dathonlist | 22 | 2 | **+0.0294 +-0.0080** | **+0.0402 +-0.0084** |
+| shilgengar | 11 | 2 | **+0.0069 +-0.0038** | **+0.0138 +-0.0054** |
+| lorehold | 15 | 1 | **+0.0093 +-0.0048** | **+0.0110 +-0.0050** |
+| house | 12 | 2 | **+0.0082 +-0.0055** | **+0.0093 +-0.0061** |
+| azusa | 3 | 1 | -0.0009 +-0.0038 | **+0.0094 +-0.0046** |
+| house, second round | 12 | 1 | **+0.0094 +-0.0047** | **+0.0085 +-0.0053** |
+| rendmaw | 13 | 1 | **+0.0053 +-0.0029** | **+0.0066 +-0.0049** |
+| dathonlist, second round | 3 | 2 | -0.0015 +-0.0051 | **+0.0063 +-0.0049** |
+| karlov | 9 | 2 | **+0.0101 +-0.0046** | **+0.0075 +-0.0049** |
+| tivit | 8 | 1 | **+0.0069 +-0.0044** | **+0.0048 +-0.0044** |
+
+- **The best set was the widest every time** (the cards past 1.5 standard errors): many small moves, no
+  one card's. A single name in a set is weak evidence about that card.
+- The three whose largest step did best had a second round from the new list, on new seeds
+  (`--round=2`): dathonlist and house gained again, shilgengar +0.0028 +-0.0040, not adopted.
+- What moved up in dathonlist is what answers the table (Cyclonic Rift, Chaos Warp) and its big Sagas;
+  down, the draw engines and the held counterspells. Shilgengar: the Angels that win (Angel of Destiny,
+  Elesh Norn, Lyra Dawnbringer) before the ones that make value.
+  Karlov: the loop's pieces (Exquisite Blood, Bloodthirsty Conqueror) before him and the small lifegain.
+
+### What the searches should look for
+
+`diagnostics.run_fetch_fork`, 6,000 games a deck, the change per game that searched:
+
+- **karlov's Enlightened Tutor and Ranger of Eos, tivit's Demonic Tutor**: nothing beats what they take
+  now (Exquisite Blood +0.021 +-0.027; Time Sieve is already Demonic's pick, a zero in every game).
+- **azusa's Bellower, Chord, Zenith, Crop Rotation and Sylvan Scrying**: nothing beyond its bar at T20
+  (Cavern of Souls off Scrying +0.029 +-0.033, the largest).
+- **lorehold's Enlightened Tutor and Gamble**: nothing beyond its bar at T20 (Smothering Tithe
+  +0.021 +-0.025).
+- **tivit's Idyllic Tutor was looking for the wrong card.** Mechanized Production +0.023 +-0.022 and
+  Rhystic Study +0.025 +-0.017 in the 20% of games that cast it. As a list over all games, 12,000 fresh
+  seeds from 3,200,000: Production first **+0.0045 +-0.0026** (T10 **+0.0098 +-0.0030**), Rhystic first
+  +0.0002, by stage +0.0022. ADOPTED: `TivitGame.FETCH`.
+
+### The other policies: one moves
+
+`diagnostics.run_policy_screen`, results/policy_screen_20261227.txt: 349 comparisons of a policy at another value, some
+1,200 games a deck; then the two that led, 3,700 fresh games a deck from 7,300,000.
+
+- **`your_chump_floor` 10 -> 15.** You block with a creature that will die for it when the swing would leave you
+  under this life. On fresh seeds 15 is **+0.0047 +-0.0020** over the eight decks, 20 **+0.0042 +-0.0024**, 30
+  nothing. By deck at 15: rendmaw +0.0108, house +0.0095, shilgengar +0.0062, lorehold +0.0055, tivit
+  +0.0054; karlov -0.0019 and dathonlist -0.0011, inside their bars. One value for all: 20 is better in house
+  (+0.0141) and costs karlov 0.0070, who lives on low life. §0z205's sweep had 10 ahead of 15 on the pod of its day.
+- **`ramp_rank_bonus` 3 led the screen (+0.0029) and is +0.0005 +-0.0012 on fresh seeds**: noise that had won.
+- Everything else holds, most of it by a lot: no reserve for responses (a reserve costs 0.0395), Havengul Lab after
+  combat, the wipe gate counting bodies, the opening hands kept, blockers held home.
+
+<a id="0z392"></a>
+
+## 0z392. BUILT / OPEN -- The card database, widened
+
+2026-12-26. The owner: "Still have lots of compute to go, can you add to the database at all for
+future use?" Beside §0z389's snapshot of cards, offline and committed:
+
+- **Combos** (`results/card_combos.jsonl.gz`): every combo EDHREC lists under each of the 32 colour
+  identities, with how many decks play it and what it gives. `python -m tools.card_facts --combos karlov`
+  prints the ones the list holds whole; `--missing 1 --max 5` the ones a single card of five dollars or
+  less would complete. It is a list of names: whether an engine PLAYS a combo is a question for the engine.
+- **Rulings** (`results/card_rulings.jsonl.gz`): Wizards' rulings through Scryfall, for every card the
+  repo or its pod names and then by EDHREC rank: 25,537 of them for 8,000 cards. Read them before writing a card's rule.
+- **Theme pages**: a commander's own EDHREC page lists some 280 cards; its themes' pages (`theme` on a
+  row) add 84 (dathonlist) to 332 (lorehold). The screen's pool takes them after the commander's.
+- **The screen saves every 40 cards** and goes on where it stopped, so a wide pool (`--pool=600`) can
+  run for hours; a row is of one list and one casting order (`list_id`) and is never mixed with
+  another's. `python -m tools.card_db CARD` prints a card's rows, rulings and popularity together.
+- **Seven of the screen's eight slots had been cut from their lists by §0z390**, so it had no slot to put
+  a card in. New ones, each a row inside its bar; `test_screen` K fails when a slot leaves its list.
+
+<a id="0z393"></a>
+
+## 0z393. BUILT -- Every keyword of your cards, once, for every engine
+
+2026-12-27. The owner asked how many of the evergreen and expert keywords the shared engine plays, and
+then: "do all the keywords in one batch and add as many as you can in the next 7 hours".
+
+**What was there.** Flying, trample, lifelink, vigilance, deathtouch, menace, first and double strike,
+hexproof, indestructible, ward and protection in combat; haste, flash and defender in some engines and not
+others; every other keyword only where somebody had written it for one card in one engine.
+
+**What is there now.**
+
+- `tools/keyword_census.py` reads what each card PRINTS off the card database (`crew 3`,
+  `evoke {1}{U}`, `suspend 4--{U}`), into `decks/_keywords.py`: a grant ("creatures you control have
+  exalted"), a quoted ability and a reminder are not the card's. `tests/test_keyword_census.py`, whose E
+  fails when the file is stale.
+- `edhmc/keywords.py` plays them (`PLAYED`, each with what is left out of it), asked by the turn, the
+  battlefield, the cast and combat; a new card with a keyword needs no line in any engine. A keyword an
+  engine already played for a card stays the engine's (`BY_ENGINE`, each entry tested real).
+  `tests/test_keywords.py` has at least one check for each.
+- `edhmc/actions.py`: the keyword ACTIONS (investigate, explore, incubate, connive, amass, discover,
+  manifest, the monarch, the Ring, venture ...). `edhmc/effects.py`: a token, a Treasure, a drain, a
+  draw, each engine's own way.
+- **The screen** (`screen_read`, `screen_play`) plays the same keywords and reads kicker clauses, Sagas,
+  Classes, lent keywords, cost reduction, extra turns and combats, token doublers, clones, wipes, prices
+  in life or cards. Of the 2,102 cards best known to these commanders' players it read 724 whole and now
+  992; half or more of 1,141, now 1,456.
+
+**On our own cards** nine changed: Impulsivity's encore, Pinnacle Monk's prowess, Grim Haruspex's morph,
+Krosan Grip's split second, Avatar Roku's firebending, Avatar Kuruk's extra turn, Clown Car's crew,
+Weftstalker Ardent's warp, and Karlov's Treasures (his counter made no mana: they are Treasures now).
+A keyword is in few of these lists, so the decks barely move: 400 games each, T20, against the commit
+before: rendmaw and tivit bit-identical; won, lorehold .5425 -> .5525, karlov .6525 -> .6600, dathonlist
+.5875 -> .5900, shilgengar and azusa the same games won with other damage.
+
+**The second wave, the same night.** Nine rarer keywords (awaken, prowl, amplify, champion, bloodrush,
+cipher, dredge, mutate, umbra armor) and the initiative with its Undercity. None is on a card of these
+lists: seven decks, 400 games each, bit-identical to the commit before.
+
+Most of it is the screen's. It now plays:
+
+- the OTHER HALF of a card: a land face, an adventure, an omen, a split card, aftermath, a prepared spell;
+- MODES ("choose one --", entwine, escalate, spree, overload), tried in the census's order, a mode that
+  finds nothing to do leaving its choice to the next;
+- energy, "you may pay ... if you do", additional costs, costs with no mana in them (a commander on the
+  battlefield, life, a sacrifice, a card of that colour), "costs {1} less for each";
+- RESPONSES on the pod's turn: hexproof, indestructible, phasing, "when this creature dies, return it"
+  and counterspells from the text, held up as Heroic Intervention is;
+- what is COUNTED ("a card for each creature you control", "X is the number of ..."): it was a constant
+  3 before;
+- creature types and "the chosen type" (the library's commonest), which were not read at all;
+- the top of the library, copies of spells, a spell from the graveyard, soulbond, reconfigure, a dig,
+  goad and tapping a rival's creatures, gains until end of turn (bought before combat, not after it).
+
+It is stricter too: a tutor or a dig finds only what its words name, a line whose "if" is not read is not
+played, a mode not read is listed as unread, and what an answer gives its victim's controller is no longer
+yours. Of the 2,510 best known cards the
+first wave called 1,185 whole; 100 of those were not, 130 more are now, so 1,215 are, and 1,853 at least half
+(1,751). `tests/test_screen.py` U to Z and a to n.
+
+**The third wave** (tools only): counters that are a number and the costs, counts and thresholds that
+read them, "you win the game", a face it turns into (its mana and no more), "leaves the battlefield",
+eight more conditions. Two errors it found. **"Then if there are three or more ..., " happened every
+time**: Treasure Map made three Treasures a turn, so its +.0154 in House was the reader's and is
+withdrawn; 17 of the best known cards say it. And an activated ability with two effects paid for the first and
+stopped, tapped, at the second.
+
+**Cards that turn into something** (712): the other face, its size (`card_db --fetch-backs`, 299 cards with a creature there)
+and its own text, by "transform", "exile it, then return it transformed", disturb and craft. A front had been given the
+back's flying. With what you sacrifice (Clues, Food, Treasures), what leaves your graveyard and the tokens you
+create heard too, 1,239 are read whole and 1,868 at least half. `tests/test_screen.py` o to q.
+
+**The fourth wave**: fights (it takes the biggest body it survives, or trades up), doubled counters and power,
+"enters prepared", daybound and the older werewolves (day and night counted from the spells of each turn),
+increment, more than meets the eye, waterbend, collect evidence and blight as costs, "activate only if" and fourteen
+more conditions of an "if" or an "as long as". A search now puts what it finds where its text says: Entomb's went to
+the hand, Vampiric Tutor's too, and a land for the hand was never found (Land Tax did nothing). 1,259 whole, 1,882
+at least half. `tests/test_screen.py` r to t. Rendmaw's Creakwood Liege asks each token's colour and stopped the game
+at one a keyword makes (an Army, a Servo): on record now, and read by `test_screen_leaders` RM4.
+
+**The fifth wave: mana for one turn** (`tools/screen_mana.py`). Rituals, Lotus Petal, the altars, Lotus Cobra: a
+floating mana is a source only the payment sees, spent before a land and gone with the phase (106.4). What is spent
+for good is spent only when it casts a permanent in hand, or the commander, that was not castable without it. And
+what a permanent says of the whole table, by the engine's own rule: +1/+1 counter replacements, "can't be countered",
+attack taxes, creatures entering tapped, creatures or lands that tap for any colour, lands from the graveyard; and a
+legend by the first word of its name. 1,314 whole, 1,922 at least half. `tests/test_screen.py` u and v.
+
+**The audit: a thousand cards read against their text by four readers**, who could change nothing; each finding
+was then confirmed here. About a hundred cards claimed whole were played too well: "you lose 2 life" was free, a
+wipe that spares some took everything, "discard your hand, then draw" kept the hand, a Kiki-Jiki copy stayed for
+good, a price in the middle of a spell was never paid, "+X/+X" was 3, a dying pod creature drained twice and
+"once each turn" was not asked of the pod's deaths. All are charged now, or the line is unread (`UNSAID`, `UNPAID`,
+`sweeps`): 1,104 whole, 1,829 at least half. **Every lead a screen gave before this is void until screened again**:
+Morbid Opportunist, Mahadi, Smuggler's Share, Descent into Avernus were among the misread. Tests w and x.
+**A count of cards read says nothing of how they are read**: it only went up until somebody read the cards.
+
+**The other 886, by four more readers.** The largest group left was a good body or draw whose drawback was
+the one line not played (Eldrazi Monument, Xenagos, Pact of Negation, Mox Diamond): such a card
+is under half read now, whatever else is (`OWES`). The rest were charged or left unread: "X" that nothing counts was
+3, a trailing "if" was dropped, a quoted ability was taken for the card's own, a chapter's price was free, boast did
+not ask for an attack, and an ability was paid for with nothing to aim at. 1,059 whole, 1,724 at least half; leads
+measured before this are screened again where the reading moved. Test y.
+
+**A bug of the pod's, found by `check_games --mix`**: an opponent's removal phase walked a list of its hand made as it
+began, so a card it discarded as the first was cast was cast too, and was then two cards
+(`pod_decks.removal`; `pod_gifts`' channel likewise). `tests/test_pod_removal_mana.py` E.
+
+**LEFT OUT**: attractions, banding, haunt, epic, a creature lending "{T}: add" to the others, death insurance
+as a trigger, and what a keyword's entry in `PLAYED` says. A mana cost paid as "X" is 3. A rival's
+keywords are the pod's own (`pod_deck_census`).
+
+**`check_games --mix=K`**: whole games with K cards nobody wrote, others each game, looked at after every
+phase. 2,250 games of 30 found a token buried in a graveyard, a colour asked of a costless copy, and a
+subtype read off a card's back face; the second wave's, a Saga the engine
+kept lore for and had no chapters of. The last line counts what each keyword did.
+
+<a id="0z394"></a>
+
+## 0z394. DONE -- the eight tables rebuilt at `229453e`
+
+2026-12-27. Item 72, called by the owner. What rode along since §0z384 and §0z386: the engine
+scan (§0z389), sixteen swaps (§0z390), casting orders, searches and pilot's knobs tuned
+(§0z391) and every keyword of your cards (§0z393). Eight legs, one a deck, N = 15,000 at T10
+and T20, every leg on Python 3.13.18 and numpy 2.5.3. **The slowest leg took 5 h 35 min** (azusa,
+whole); the other seven took 35 to 105 minutes. Azusa's
+games cost 2 to 5 times dathonlist's, nearly all of it in a few: of seeds 5000 to 6650, 18 took
+over 5 seconds of processor time, two of them (5489, 6175) a minute or more, and a table plays such a game
+once per card seen. **Split azusa in three next time**, or fix what those turns repeat first (item 75).
+
+| deck | T20 before | T20 now | T10 before | T10 now | rows beyond the wider bar | sign flips |
+|---|---|---|---|---|---|---|
+| dathonlist | 0.4747 | 0.6191 | 0.2239 | 0.3437 | 24 of 59 | 0 |
+| lorehold | 0.5059 | 0.5996 | 0.3008 | 0.3637 | 18 of 62 | 0 |
+| shilgengar | 0.4734 | 0.5573 | 0.1006 | 0.1491 | 8 of 61 | 0 |
+| tivit | 0.6379 | 0.6905 | 0.4823 | 0.5361 | 16 of 61 | 0 |
+| rendmaw | 0.3263 | 0.3651 | 0.0959 | 0.1147 | 3 of 62 | 0 |
+| house | 0.4532 | 0.4920 | 0.2647 | 0.2975 | 13 of 61 | 0 |
+| karlov | 0.6026 | 0.6133 | 0.3785 | 0.3867 | 2 of 64 | 0 |
+| azusa | 0.4887 | 0.5552 | 0.2967 | 0.3257 | 16 of 57 | 0 |
+
+Every deck rose. The pod was not re-fitted, so the rise is the lists, the pilot and the rules
+together, and it is not evidence about any one of them. The rows that moved most:
+
+- **Fixed in the scan (§0z389), and worth it**: Soulfire Eruption (lorehold) +0.0011 -> +0.0197,
+  which threw away the cards it exiles; Muddle the Mixture (tivit) +0.0043 -> +0.0223, which
+  transmutes for Time Sieve; Cyclonic Rift (dathonlist) +0.0101 -> +0.0353, overloaded; Maximum
+  Carnage (dathonlist) +0.0228 -> +0.0405; Lightning Greaves (house) +0.0015 -> +0.0087.
+- **Dathonlist's draw reads as something now**: Eidolon of Blossoms, Setessan Champion and
+  Rhystic Study were `--` and are +0.012 to +0.021. Not traced.
+- **Down**: azusa's landfall payoffs (Mossborn Hydra, Rampaging Baloths, Scute Swarm, Avenger of
+  Zendikar); lorehold's Rise of the Eldrazi, Improvisation Capstone and Apex of Power; tivit's
+  Demonic Tutor, Deadeye Navigator and Expropriate. Likely the better cards beside them
+  (§0z27); not traced.
+- **Lorehold's Enlightened Tutor** is -0.0027 +-0.0037 (`--`): the first cut to test there.
+
+<a id="0z395"></a>
+
+## 0z395. MEASURED / OPEN -- the wide card search: six hundred cards a deck
+
+2026-12-27. The owner's yes (item 73). `tools.screen --pool=600` on every deck: 4,823 card-in-deck
+rows at 500 games (seeds 1,200,000 on), then each deck's best 12 to 16 on 2,500 FRESH games (seeds
+1,600,000 on). Points of win rate at T20 for the card in a slot the deck lends; every card below
+clears its own bar, at most ten a deck. Rows: `results/screen/<deck>.json`.
+
+| deck | the slot | cards | bar | leaders, fresh games |
+|---|---|---|---|---|
+| azusa | Seer's Sundial | 600 | 0.43 | Essence Warden +2.5, Wall of Blossoms +1.6, Apex Devastator +1.4, Prosperous Innkeeper +1.3, Up the Beanstalk +1.3, Lembas +1.1, Shared Roots +1.0, World Map +0.9, Joraga Treespeaker +0.9, Aftermath Analyst +0.9 |
+| rendmaw | Midnight Reaper | 601 | 0.30 | Essence Warden +1.5, Aclazotz, Deepest Betrayal +1.4, Demonic Covenant +1.4, Rankle, Master of Pranks +1.3, The Earth King +1.3, Throne of the God-Pharaoh +1.1, Morbid Opportunist +1.1, Grismold, the Dreadsower +0.9, Glissa Sunslayer +0.8, Archon of Cruelty +0.7 |
+| shilgengar | Viscera Seer | 597 | 0.32 | True Conviction +1.6, White Plume Adventurer +1.5, Mangara, the Diplomat +1.5, Gray Merchant of Asphodel +1.2, Rankle, Master of Pranks +1.1, Morbid Opportunist +1.1, Ripples of Undeath +1.0, Lord Skitter, Sewer King +1.0, Caduceus, Staff of Hermes +0.8, Vein Ripper +0.7 |
+| dathonlist | Eidolon of Blossoms | 602 | 0.55 | Essence Warden +1.4, Druid Class +1.1, Time Warp +0.9 |
+| house | Black Market Connections | 612 | 0.26 | True Conviction +1.4, Pactdoll Terror +1.2, Haliya, Guided by Light +1.0, Arabella, Abandoned Doll +0.8, Agate Instigator +0.8, Bastion of Remembrance +0.8, Chimil, the Inner Sun +0.7, Ajani's Welcome +0.7, Wall of Omens +0.6, Mangara, the Diplomat +0.5 |
+| tivit | Alela, Artful Provocateur | 611 | 0.37 | Scour for Scrap +1.3, Tribute Mage +1.1, Fabricate +1.1, Thran Dynamo +1.1, Ringsight +1.1, Time Warp +1.0, Worn Powerstone +1.0, Talisman of Progress +0.9, Talisman of Dominance +0.9, Liquimetal Torque +0.8 |
+| lorehold | Increasing Devotion | 600 | 0.61 | Return to the Light Realms +0.9, Wall of Omens +0.8 |
+| karlov | Mother of Runes | 600 | 0.31 | Splinter's Technique +0.8, Diabolic Tutor +0.7, Leonardo, Cutting Edge +0.7, Aclazotz, Deepest Betrayal +0.7, Mangara, the Diplomat +0.6, Witch of the Moors +0.6, Recruiter of the Guard +0.6, Moon-Blessed Cleric +0.5, Chimil, the Inner Sun +0.5, Witch Enchanter +0.4 |
+
+**What these are.** A card read by a machine from its text, against a weak slot: a lead, not a swap
+(§0e). Nothing here is built, pinned or staged. Rows of one deck share a slot, so two leaders do
+not add up. Lorehold and dathonlist gave least; for lorehold try the cut on Enlightened Tutor
+(-0.0027 +-0.0037).
+
+**The 104 finalists were read against their text, and five cards were wrong in their own favour.**
+Each was a price or a condition the reader dropped, and each had come out at or near the top:
+
+| card | what was free | before | after |
+|---|---|---|---|
+| Uro, Titan of Nature's Wrath (dathonlist) | "sacrifice it unless it escaped" | +1.5 | -0.1 |
+| Caduceus, Staff of Hermes (house; shilgengar) | its equip cost, and "as long as you have 30 or more life" | +1.0; +1.9 | 0.0; +0.85 |
+| Thrilling Discovery (lorehold) | "you may discard two cards. If you do" | +1.2 | +0.4 |
+| Salt Vampire (shilgengar) | a card its OPPONENT draws | +1.4 | +0.7 |
+| Joraga Treespeaker (azusa) | its level: {G}{G} from an unlevelled body (711.2) | +1.3 | +0.9 |
+
+A search that ranks cards finds its own misreadings first: the free half of a card is what puts it
+at the top. Read the winners before believing the list. `tests/test_screen.py` pins each.
+
+**Floors**: Ripples of Undeath mills and never buys a card back; Aftermath Analyst never returns its
+lands, Six never retraces, and both matter in azusa. **Untested**: Junji, the Midnight Sky in
+shilgengar, whose return takes a card out of `enter_together`'s list, a crash.
+
+<a id="0z396"></a>
+
+## 0z396. DONE -- what the pod's cards cost, and what they ask first
+
+2026-12-29. Queue items 74 and 75, the owner's yes. The audit (`docs/POD_CARD_AUDIT_2026-12-27.md`)
+read 720 of the pod's cards and found about 180 wrong, nearly all in the pod's favour: a rival's
+Reanimate, Phyrexian Arena and Village Rites were free.
+
+**What was wrong, by cause, and what it does now** (`tools/pod_deck_prices.py` reads it,
+`edhmc/pod_prices.py` plays it):
+
+| cause | now |
+|---|---|
+| a price dropped: life, a sacrifice, a discard, cumulative upkeep, X in life | paid, or the card is not cast (601.2h). A shock land's 2, a fetch land's 1 too |
+| a trigger nobody could read happened EVERY TURN | it does nothing. Rows with a "turn" ability: 802 -> 243 |
+| a condition dropped ("if you gained life this turn") | asked as it resolves (603.4): 132 rows |
+| an end step, "deals combat damage", counters, sacrifices, the graveyard | events of their own, heard when they happen |
+| a tutor "on top" went to the hand, an Entomb too | on top; into the graveyard |
+| Toxic Deluge never cast, Torment of Hailfire for 2 mana | X chosen for what it wins, and paid |
+| cascade, discover, amass, Clues, "for each", a board that counts | played |
+| an untyped fallback: an artifact nobody could read drew a card | gone (an unread planeswalker still draws one) |
+
+78 cards no rule fits have an entry each in `tools/pod_deck_fixes.py`, tied to words of the card's
+text: `apply` stops if the text no longer holds them. 1,433 of 7,590 rows changed.
+
+**Three bugs of this change's own, none visible in a win rate.** (1) A land played left the hand
+twice, taking a second copy of the same basic with it: found by its test. (2) A card an Etali cast
+off a rival's library became its caster's when it left the battlefield: `check_games` found it
+in 273 lines, no test did (108.3; test N). (3) The card screener (`tools/screen_read.py`) reads the
+same grammar and lost about 325 lines until it was taught the new words; 22 cards still read fewer
+lines, each a filter nobody understands that used to fire anyway.
+
+**How strong the pod is.** Seeds 3000 to 4999, T20, the staged lists, before (`2538dca`) and after:
+
+| | rendmaw | lorehold | karlov | tivit | shilgengar | azusa | dathonlist | house | mean |
+|---|---|---|---|---|---|---|---|---|---|
+| before | 0.381 | 0.598 | 0.630 | 0.682 | 0.543 | 0.560 | 0.606 | 0.485 | 0.561 |
+| after | 0.436 | 0.647 | 0.653 | 0.718 | 0.611 | 0.596 | 0.624 | 0.558 | 0.605 |
+
+**The pod is weaker by 4.5 points, and that is the correction**: three opponents lose 6.6 life a game
+to their own cards, and their engines work when their text says. It is NOT re-fitted: no constant was
+moved to put the mean back. By §0z195 the tables' sizes move with it, not their signs.
+
+**Still left out**: the 1 damage of a pain land, a Talisman and Ancient Tomb; a ward's cost; every
+trigger still unread, which now does nothing. Mean lines a deck with no effect read: creatures 9.5,
+permanents 2.6, spells 1.4. All floors on the pod.
+
+**Azusa's slow games (item 75).** `keywords.attacked` walked the whole board once per attacker to ask
+whether it was still there; it asks once now, by identity. Bit-identical on every deck: the whole
+output of 700 azusa games and 250 of each other deck, the fix alone against `2538dca`. The rest of
+her long games is the payment solver and the board walks around it, not touched.
+
+`tests/test_pod_prices.py`, fourteen cases and fifteen mutations.
+
+<a id="0z397"></a>
+
+## 0z397. DONE -- the eight tables rebuilt at `68aa23a`
+
+2026-12-29. Called by the owner with §0z396, which is all that rode along. N = 15,000 at T10 and
+T20, every leg on Python 3.13.18 and numpy 2.5.3. Ten legs. The
+seven whole decks took 40 to 80 minutes each. **Azusa's three parts took 1 h 41, 1 h 26 and 3 h 50
+min**: they are shares of the games to be played, equal in number, and her cost is in a few long
+games that a share does not know about. Weigh them by the last run's time, or cut her in five.
+
+| deck | T20 before | T20 now | T10 before | T10 now | rows beyond the wider bar | sign flips |
+|---|---|---|---|---|---|---|
+| dathonlist | 0.6191 | 0.6547 | 0.3437 | 0.3649 | 11 of 62 | 0 |
+| lorehold | 0.5996 | 0.6496 | 0.3637 | 0.3841 | 9 of 65 | 0 |
+| shilgengar | 0.5573 | 0.5961 | 0.1491 | 0.1563 | 24 of 64 | 0 |
+| tivit | 0.6905 | 0.7232 | 0.5361 | 0.5559 | 18 of 64 | 0 |
+| rendmaw | 0.3651 | 0.4375 | 0.1147 | 0.1351 | 8 of 64 | 0 |
+| house | 0.4920 | 0.5531 | 0.2975 | 0.3240 | 6 of 62 | 0 |
+| karlov | 0.6133 | 0.6500 | 0.3867 | 0.4029 | 9 of 64 | 0 |
+| azusa | 0.5552 | 0.5826 | 0.3257 | 0.3373 | 13 of 58 | 0 |
+
+**Most of what moved went down a little**, in the decks that win most: tivit's mean row 0.0117 ->
+0.0100, shilgengar's 0.0122 -> 0.0101. A weaker pod leaves a card less to add (§0z195). Not traced
+row by row.
+
+- **Below its bar, and the only such row**: shilgengar's Viscera Seer, -0.0036 +-0.0020.
+- **No longer a cut by its row**: lorehold's Enlightened Tutor, -0.0027 (`--`) -> +0.0047 +-0.0036.
+- **Now inside their bars on win rate**: tivit's Grudge Keeper and Magister of Worth; shilgengar's
+  Black Market Connections, Priest of Fell Rites, Midnight Reaper and Voldaren Bloodcaster; karlov's
+  Well of Lost Dreams, Dawn of Hope, Umezawa's Jitte and Phyrexian Reclamation; lorehold's Storm-Kiln
+  Artist and Goliath Daydreamer; house's Night Shift of the Living Dead; azusa's Oracle of Mul Daya, Sylvan Library and Sylvan
+  Awakening; five of rendmaw's, Idol of
+  Oblivion and Overwhelming Stampede among them. Unmeasured, not bad.
+
+**Nine legs run at once; the tenth is refused.** Karlov's, run on the coordinator instead, died when
+its container slept between turns, and was launched again.
+
+<a id="0z398"></a>
+
+## 0z398. FIXED -- how the simulator plays the seven possible cuts
+
+2026-12-29. The owner, on azusa's Tireless Tracker (-0.0004 +-0.0031 in §0z397): "Anecdotally it is
+one of the best cards in the deck, I want to make sure it is being used correctly"; then all the
+possible cuts, "before initiating a cut". Text against code, a count in real games, then arms.
+`results/play_patterns_20261229.txt` has every number.
+
+| card | played right? | card minus a blank, T10 | T20 |
+|---|---|---|---|
+| Tireless Tracker (azusa) | **no**, fixed | **+0.0103 +-0.0042** | +0.0027 +-0.0045 |
+| Sylvan Awakening (azusa) | **no**, fixed | **+0.0077 +-0.0031** | **+0.0040 +-0.0034** |
+| Abundance (azusa) | yes | **+0.0070 +-0.0032** | **+0.0050 +-0.0040** |
+| Seer's Sundial (azusa) | yes (§0z375) | +0.0039 +-0.0039 | +0.0006 +-0.0042 |
+| Grudge Keeper (tivit) | yes | **+0.0056 +-0.0025** | +0.0011 +-0.0025 |
+| Enlightened Tutor (lorehold) | yes | **+0.0060 +-0.0058** | +0.0032 +-0.0058 |
+| Viscera Seer (shilgengar) | yes, but for a response | -0.0006 +-0.0007 | **-0.0018 +-0.0012** |
+
+**Tireless Tracker.** Clues were cracked once a turn, after combat: no counter for the attack, and
+nothing for the Clues of lands played later. Now (`clue_step`) one at a time at the end of each main
+phase, what it draws played before the next, and before a spell ranked under `clue_rank` (4: Mind's
+Eye, Memory Jar). Each Tracker gets its own counter (it was the first only). Worth +0.0023 +-0.0022
+at T10 and nothing at T20. **The card is held down by its {2}**: with free Clues it would add another
++0.0190 +-0.0059. While Clues wait there are five cards in hand and 0.4 mana floating, and a Clue put
+before better spells loses games (-0.0043 at rank 8.2). It dies no faster than its neighbours.
+
+**Sylvan Awakening.** Cast in its place in the order, on 17 lands with three untapped: the lands had
+paid for the spells. Now (`awakening_policy` "strike") it is held, and cast BEFORE the spells when the
+lands' swing kills somebody and leaves one opponent at most, or with Craterhoof Behemoth behind it; or
+after the spells with `awakening_leftover` (4) lands still up. +0.0056 +-0.0029 on fresh seeds. A kill
+with two left to punish the spent turn is worth less (`awakening_need` "kill", +0.0037).
+
+**Viscera Seer.** Shilgengar is the better outlet and is nearly always out: 4 scrys in 800 games. It
+sacrifices a creature the pod is destroying now, for the scry (`seer_in_response`): nothing. Taken
+apart, the text is worth +0.0001 +-0.0010; the rest is a 1/1 the pod counts as a threat of 4.
+**24,000 games said the text COST 0.0022 +-0.0014, and 48,000 fresh ones said nothing**: the arm was
+picked by the seeds that graded it.
+
+**Not adopted.** Copies of Enlightened Tutor searching (-0.0017 +-0.0015: the card takes the place of
+a miracle); a Clue cracked before the spells for a land (null).
+
+The other six decks are identical over 2,500 whole games each, so their caches are VERIFIED. **Azusa's
+and shilgengar's tables are of the old pilot and read SUSPECT** until a rebuild (QUEUE item 76).
+`tests/test_play_patterns.py`, twelve cases and six mutations.
+
+<a id="0z399"></a>
+
+## 0z399. FIXED -- every deck change on record, re-played
+
+2026-12-29. The owner: review every change made to the decks since inception, for what the engine's
+own changes moved and for "any playstyle errors similar to Tireless Tracker that may have affected
+the results". The five decks that had a list before the simulator: rendmaw, lorehold, karlov, tivit,
+azusa. The ledger's changes rebuild the oldest spreadsheet exactly, so none is missing: 34 committed,
+3 staged. Both cards of each were read against their text, the misplays fixed, and each swap undone
+on today's list. **Positive is the OLD card better.** N = 6,000 (lorehold 4,000, azusa 3,000), seeds
+5000000.., and 10,000 fresh ones for six near zero. `results/deck_changes_20261229.txt` has them all.
+
+**No swap is reversed, and undoing all of a deck's costs 3 to 18 points**: rendmaw T20 -0.0490, tivit
+-0.0283, karlov -0.0477, azusa -0.1383, lorehold -0.1767. What is close:
+
+| deck | in, for | T10 | T20 |
+|---|---|---|---|
+| tivit | Alela, Artful Provocateur, for Disciple of the Vault | **+0.0055 +-0.0038** | -0.0006 +-0.0035 |
+| tivit | Teysa, Opulent Oligarch, for Split Decision | -0.0037 +-0.0034 | -0.0062 +-0.0034 |
+| lorehold | Increasing Devotion, for Dragon's Rage Channeler | **+0.0053 +-0.0048** | -0.0016 +-0.0049 |
+| lorehold | Monastery Mentor, for Urabrask // The Great Work | -0.0017 +-0.0042 | -0.0010 +-0.0040 |
+| lorehold | Double Vision, for Hidden Retreat | -0.0017 +-0.0047 | -0.0032 +-0.0046 |
+| lorehold | Arcane Bombardment, for Monologue Tax | -0.0046 +-0.0053 | -0.0053 +-0.0051 |
+| azusa | Scene of the Crime, for a Forest | -0.0033 +-0.0089 | +0.0007 +-0.0087 |
+
+The Disciple was ahead at T10 on three separate sets of games: it wins sooner and no oftener. The other
+30 swaps are significant at T10 or T20, all for the card that is in.
+
+**What was misplayed.** Mostly the card that was cut: a card's rule was written when it was measured,
+and nobody re-read the ones already in the list.
+
+* **karlov.** Lightning Greaves, Swiftfoot Boots (in the list) and Whispersilk Cloak protected Karlov
+  for being on the battlefield: no equip was paid, no haste given, nothing made unblockable.
+* **rendmaw.** Idol of Oblivion (in the list) was asked once a turn, before the commander's own Bird:
+  0.20 cards a game, now 0.71. Skullclamp stayed on nobody. Erebos had no activated ability. A Dryad
+  cast this turn gave no land drop.
+* **azusa.** Oblivion Stone did nothing. Rude Awakening tapped its lands for spells, then swung.
+  Worldwaker's land stopped being a creature at end of turn, and so did Nissa, Who Shakes the World's
+  (a candidate; ruling 2019-05-03). Yavimaya Elder could not be sacrificed, Wayward Swordtooth's land
+  drop waited for the blessing, Perilous Forays took two tokens a turn. **In the list**: Springheart
+  Nantuko attacked and blocked while it was an Aura.
+* **lorehold.** Half of all top-setting was done with Lorehold away, for a miracle nobody gave. Scroll
+  Rack put a card on top and took none back. Verge Rangers played lands in the pod's upkeeps.
+  Urabrask made no {R}. **In the list**: a removal spell copied, or cast free, from exile or from the
+  graveyard, did nothing (answers a game 0.59, now 1.28); a reanimation spell took Sol Ring before
+  The Dawning Archaic; Impulsivity would not cast a one-sided wipe.
+* **tivit.** **In the list**: a blinked Tivit attacked the turn it came back (12% of its attacks).
+  Fixed, a blink now waits for the attack, and so do noncreature spells with Displacer Kitten out
+  (`kitten_waits`: +0.0046 +-0.0026 / +0.0024 +-0.0020 on fresh seeds; `blink_waits` alone is inside
+  its bar). Split Decision was cast in a main phase at nothing; it now counters a wrath or a winning
+  spell the others also vote down. Disciple of the Vault spread one life over three players.
+
+**Still a floor**: The Great Work (three spells in a turn, 1 game in 10 with Urabrask), Oblivion
+Stone's fate counters, Scroll Rack for more than one card, Split Decision's copy, the Idol's {8}.
+
+**Measured and not kept**: karlov's equips after the spells; Springheart's {1}{G} only when spare
+(-0.0006 / +0.0006); the Moloids milling with no land drop left (T10 -0.0050 +-0.0046); Creakwood
+Liege cast before combat (+0.0030 +-0.0055).
+
+**A Card is shared, and one line wrote on it.** A flying token given to you (`pod_gifts.your_token`)
+set `flying` on the Card of every creature that arrived with it, and a token's Card is one object for
+every token of its kind in every later game: trostani's Soldiers flew for the rest of the process, 1
+game in 14. Both legs of an A/A play the seeds in the same order, so `validate` read +0.00. The other
+eight decks play the same forwards and backwards. `tests/test_seed_order.py` plays each both ways and
+checks no Card was written on.
+
+**A candidate this turned up: Nissa, Who Shakes the World in azusa**, her land now lasting. N = 3,000,
+seeds 7000000.., T10 / T20: for Seer's Sundial **+0.0197 +-0.0071 / +0.0273 +-0.0082**, for Sylvan
+Awakening +0.0113 / +0.0147, for Tireless Tracker +0.0200 / +0.0133, all significant. For Seer's Sundial on 5,000
+fresh games (seeds 8000000..): **+0.0248 +-0.0060 / +0.0180 +-0.0059**. **COMMITTED 2026-12-30 by the owner**, for
+the Sundial (two legs: azusa has no `.xlsx`).
+
+Shilgengar, dathonlist and house are identical over 2,000 whole games each. **The five decks' tables
+are of the old pilot and read SUSPECT** until the rebuild, which the owner has put off (QUEUE item
+76). `tests/test_deck_changes.py`, 25 cases and 13 mutations.
+
+<a id="0z400"></a>
+
+## 0z400. FIXED -- every line of every card's text is played, left out with a reason, or missing
+
+2026-12-30. §0z399 found some two dozen cards misplayed, of three kinds: a line nobody had written,
+a rule each engine had written its own way, and a card played but never doing its job. The owner's go-ahead: "yes,
+build all three, starting with the line-by-line text check", before any new card or rebuild.
+
+**1. The text check** (`python -m tools.text_check --deck D`). Every line of every card of the eight
+lists has one mark in `tools/text_marks/<deck>.json`: *played*, with the def and a snippet found on
+exactly one line of it; *data*; *part of* another line; *left out*, of a KIND (never, pod, choice, small, gap) and
+why; or *missing*. A keyword, a mana line and a land's rule are proved from the generated data with no
+mark. A line with no mark, or a mark whose snippet has gone, is a fault. `test_text_check` fails on
+any, and `ablation` and `candidates` refuse to measure the card. It proves a line HAS code, not that
+the code is right: `tests/test_text_<deck>.py` pins what was written here.
+
+**323 lines were missing.** All are played or left out with a reason now:
+
+<!--t-->
+| deck | lines missing | wins before | wins after | T20 |
+|---|---|---|---|---|
+| rendmaw | 55 | 1314 | 1366 | **+0.0173 ±0.0164** |
+| lorehold | 54 | 1960 | 1817 | **-0.0477 ±0.0173** |
+| karlov | 35 | 1955 | 1958 | +0.0010 ±0.0078 |
+| tivit | 40 | 2141 | 2162 | **+0.0070 ±0.0069** |
+| azusa | 22 | 1830 | 1843 | +0.0043 ±0.0110 |
+| shilgengar | 26 | 1743 | 1780 | **+0.0123 ±0.0092** |
+| dathonlist | 33 | 1915 | 1909 | -0.0020 ±0.0092 |
+| house | 58 | 1638 | 1683 | **+0.0150 ±0.0119** |
+<!--/t-->
+
+"wins" is games won of 3,000, seeds 31000000.., before and after everything in this section; the bar is paired.
+
+What the largest were:
+
+* **rendmaw.** The Great Henge made no mana. Grist had no loyalty abilities, Bow of Nylea none of its modes.
+  Your goaded Birds did not attack; the commander's cast set off nothing; Enduring Vitality never came back.
+* **lorehold.** Victory Chimes' and Bender's Waterskin's mana was KEPT from turn to turn (+32 wins of 1,500 it
+  should not have had), Plaza of Heroes was a free shroud for ever (+15), and Double Vision and Arcane
+  Bombardment took a copy or a free cast for "your first spell". **The deck is weaker for being played right.**
+* **karlov.** The Well of Lost Dreams drew one card a turn, Jitte counters died with their holder,
+  Sorin's +1 lasted for ever, Austere Command had one mode, Aetherflux fired once.
+* **tivit.** A blinked creature entered without its ability but for a few names. Tithe and Rhystic waited a turn.
+* **shilgengar.** Skullclamp was not equipped; phased out under Teferi's Protection, its permanents still worked.
+* **azusa.** Horn of Greed drew for nobody else; Momentous Fall and Crop Rotation were cast with nothing to
+  sacrifice; Greenwarden and Chocobo did not double what a creature-land sets off; a walker cast after combat waited a turn.
+* **dathonlist.** Fenrir's howl missed the commander, Jugan's {X} was free, Boseiju's removal was an exile.
+* **house.** Wyll's Reversal, Wand of Wonder's casts, Teferi's Protection and the Deck of Many Things' 20 did nothing; removal by die
+  chose its target after the roll, so it never wasted one.
+
+**The owner's policies are the defaults still** (Sorin, Solemn Visitor's +1 only, §0z153; Tivit's Greaves, §0z216; Weaver, §0z297;
+Nissa's -2, §0z276; the fixed X's, §0z248): a line one of them never uses is *left out, choice*, and Sorin's others are behind `sorin_minus`.
+
+**2. The shared rules** (`edhmc/attach.py`). Equip, attach, fall off, bestow and blink once for every
+engine, with who wears what as the deck's policy; `tests/test_shared_rules.py` asks each of ten cases of every
+engine's own Game class. In the pod's code (`tests/test_shared_text.py`): what your card does to the pod
+(Primal Vigor doubles theirs too), damage told from life loss (Angel of Suffering), Serra's Emissary against their
+creatures' abilities, phasing, an exile or edict of theirs told to your board, "target of a spell"
+(Goldspan Dragon heard abilities too).
+
+**3. The job report** (`python -m tools.job_report DECK 300`): for each played line, the games the card was out,
+the share in which the line ran, and how often. SILENT is never, RARE under 10%. "NOT ITS": the
+code runs with the card away too, so the count is not the card's. It found marks on the
+wrong line and the Reservoir's 50 as rare as it is (life 51 with it out). **What stays silent is silent for a
+reason**: a 1 in 20 roll (the Deck, the Chest, the Edict), a rare state (Homeward Path, Temple of
+the False God under Ashaya, an Ulamog countered), Farewell's artifact mode, Boseiju II (§0z322), Jitte's
++2/+2 (the counters go as they come).
+
+**What the checks caught in the new code itself.** `check_games`: a Toxic Deluge shrank the Zombies Kalitas made of
+what it killed (611.2c), and a token under Skullclamp lived at toughness 0 when its anthem left. 3,000
+games: Wyll's Reversal, turning aside a "gain control of", crashed one House game that 500 had not
+met. Azusa's combat damage read a quarter lower for no fewer kills: one old game of 60,066 damage.
+`check_games` over 3,000 games a deck (seeds 52000000..) leaves one finding, a real loop stopped after ten rounds: an opponent's
+Chatterfang and a Treasure for each creature that dies, under your Elesh Norn (1 game in 3,000).
+
+**New pilot knobs, each against its alternative** on 1,500 fresh paired games: `fountain_sac` off **-0.0033 ±0.0029**;
+`grist_ult_min` 3 -0.0013 ±0.0018; `well_x_max` 2, `kalitas_sac` off, `chef_keep` 0 and 99, `bow_life` 0: no game moved. Azusa's
+`greater_good_min` 4, 6 and never: 713, 712, 709 of 1,200. None is worth tuning.
+
+**Still left out as a gap**: a filter land's or Signet's input mana, what a Cavern's mana may be
+spent on, Eyeblight's Ending's non-Elf, Hexhaven on damage outside combat, Exquisite Blood and Bloodthirsty Conqueror on what the pod
+does to itself. `tools.text_check --deck D --list` has them all.
+
+**The table's three sections come from the marks now** (`card_notes.by_marks`): a card with a gap is PARTLY, its
+note the line itself; the hand-written notes, two in three of them stale, are read for candidates and drafts only.
+No list holds a MODEL-BLIND card any more. **All eight tables are of the old engine** and read SUSPECT until the owner's rebuild
+(QUEUE item 76); `test_metrics_and_render` C holds a SUSPECT deck's rendering to itself, not to the table on disk.
+
+<a id="0z410"></a>
+
+## 0z410. BUILT / OPEN -- a search over every one-card swap
+
+2026-12-30. The owner asked how to take the simulator towards machine learning that finds
+the best deck, then: "Build swap search". `python -m tools.swap_search <deck>`; its
+docstring is the design. (Written as §0z381 on another branch, and renumbered when merged
+with the one that holds that number.) It reads the simulator and writes to no deck and no ledger: a
+finalist is a head-to-head like any other, and staging one is the owner's.
+
+**What bounds it is the pool, not the search.** The adds are the nonland cards a deck's
+module or catalog defines outside its list, 16 for karlov. A PARTLY MODELLED or MODEL-BLIND
+card is locked: its low row is not evidence (§0z36), and a search left free would cut
+exactly those.
+
+**The first pass reads a grid, not a swap.** Every cut meets every add, so a swap is read
+as its add's effect plus its cut's, with the part of the remainder that is more than noise
+put back (`fit_grid`). Simulated with this repo's row sizes and noise (44 x 18 swaps,
+600 made-up grids an arm), 100 games a swap read that way picks as well as 300 read swap
+by swap, for a bit over half the games. The games are scattered over many seeds; on common
+ones a cut that was lucky would be lucky with every add.
+
+**Two shortcuts tried first, and not used.** Both were throwaway scripts, not kept.
+
+- *Regress the winner on which cards were in the first 17.* 10,000 karlov games agreed with
+  the committed table at r = 0.84, and 750 seeds of ablation, the same CPU, at 0.80. On
+  lorehold it was **0.18 against 0.84**. Not the blank's doing: with eleven lorehold cards
+  each cut for one common filler (N=800), six dear finishers beat five cheap cards by
+  +0.028 +-0.010, the table says +0.034, the regression -0.004. A card's worth is not only
+  being drawn early: a third of Exquisite Blood's row comes from games where it starts
+  below the top 17.
+- *`tools.replay` with a real card in place of a blank.* Four of five karlov swaps came
+  back different in 3-8% of 240 games. It is sound for blanks, which is what it was built
+  and audited for; the search plays whole games.
+
+`tests/test_swap_search.py`: 13 cases, 6 mutations. The first mutation run found case E
+blind: a dropped priority move changed no winner in its 40 games.
+
+**Karlov's first run, on the engine at `4f9022e`** (its files are in git at `6499f9a`; 41
+minutes beside the test suites; its seeds, 2000000 on, are ones `tools.tune` later fitted
+the casting orders on, so the search now starts at 7000000). 44 cuts, 20 locked. 704
+swaps screened, 40 raced, 6 adds tuned (no priority move earned its bar), 4 confirmed at
+N=15,000. All four were past their bar at T20, there and against both other pods. **All
+four cut Aetherflux Reservoir or Necropotence**, which is why this did not stop there.
+
+**The pilot fires the Reservoir into its own death.** `karlov.aetherflux_fire` pays 50 life
+the moment there are 51, whoever is left (§0z153 moved WHEN it is asked and kept the rule).
+Over 8,000 games on seeds from 2600000 it fired in 5.1%, and in 70% of those with two or
+three opponents alive, at a median of 6 and 3 life left. `trostani.py` plays the same card
+with a floor (`reservoir_floor`, 15): one rule written twice (§0u). Holding the shot unless
+it kills the last opponent or leaves 20 life was the pick of five rules there (+0.0094;
+"only the last opponent" +0.0089, leave 10 +0.0077, the clock floor +0.0059).
+
+The finalists again on the confirm seeds, which picked neither them nor the 20
+(`karlov_reservoir_shot.txt` at `6499f9a`; its "as it is" columns are the search's rows to
+the last digit). T20 unless said:
+
+| | the shot as it is | the shot held |
+|---|---|---|
+| the list itself, held against not | | **+0.0091 +-0.0016** (T10 +0.0050 +-0.0014) |
+| Reservoir -> Selenia, the Cursed Heart | +0.0131 +-0.0028 | +0.0039 +-0.0024 (T10 **-0.0082** +-0.0025) |
+| Reservoir -> Polluted Bonds | +0.0091 +-0.0025 | +0.0000 +-0.0022 (T10 **-0.0098** +-0.0022) |
+| Necropotence -> Dr. Beverly Crusher | +0.0108 +-0.0030 | **+0.0105 +-0.0030** (T10 +0.0038 +-0.0027) |
+| Necropotence -> Guide of Souls | +0.0062 +-0.0036 | +0.0071 +-0.0036 (T10 +0.0005 +-0.0033) |
+
+**So one swap stands: Necropotence -> Dr. Beverly Crusher**, and holding the shot is worth
+about as much as it with no card changed. Necropotence's own policy explains little of it:
+a floor of 15 or 20 life for its 10 read +0.0020 (+-0.0014 and +-0.0020, N=8,000, the
+better of five on their own seeds), and 5 or the clock floor read worse.
+
+**A search finds the pilot's mistakes as readily as the list's.** A card played badly reads
+as a good cut, and every add tried in its slot reads as good. When finalists share a cut,
+audit how that card is played before believing them.
+
+**FIXED, on the engine of §0z400** (the owner, 2026-12-30: "yes, fix reservoir and rerun").
+That engine is 91 commits on: the pod pays its costs, the casting orders are tuned, every
+line of text is marked. Its Reservoir still fired at 51. `karlov.reservoir_ready`: pay 50
+when it wins the game, or when it leaves `reservoir_floor` (20) after what Exquisite Blood's
+text gives back. `diagnostics/diag_reservoir_shot.py`, N=15,000, against a floor of 1
+(`results/karlov_reservoir_shot.txt` is the second block):
+
+| floor | T10, seeds 7600000 on | T20 | T20, seeds 7700000 on | over 20, there |
+|---|---|---|---|---|
+| 10 | +0.0049 +-0.0012 | +0.0070 +-0.0014 | | |
+| 15 | +0.0055 +-0.0013 | +0.0078 +-0.0015 | | |
+| **20** | +0.0067 +-0.0014 | +0.0083 +-0.0015 | **+0.0077 +-0.0015** | |
+| 30 | +0.0072 +-0.0015 | +0.0091 +-0.0016 | +0.0082 +-0.0015 | +0.0005 +-0.0005 |
+| 40 | +0.0075 +-0.0015 | +0.0093 +-0.0016 | +0.0084 +-0.0016 | +0.0007 +-0.0005 |
+| only to win | +0.0040 +-0.0017 | +0.0083 +-0.0017 | | |
+
+A floor matters and its size hardly does. KR15 pins it.
+
+**The candidates' text, marked** (`tools/text_marks/karlov.json`, §0z400): the 16 cards
+karlov could add, 35 lines, each found in the code. Five gaps make their cards floors: Guide
+of Souls' flying counter, Edgar's sacrifice, Liliana's hexproof, Ginger's tokens' evasion and
+The Wind Crystal's flying, which nothing had said. The other decks' candidates are unmarked,
+so the search leaves them all out until somebody marks them.
+
+**Which engine a result is of.** The first line of a result is the deck's fingerprint and the
+commit; `python -m tools.swap_search karlov --check` and docs/STATUS.md compare it with the
+code as it is: CURRENT, STALE, or POOL MOVED when a card has since become one to add or cut.
+
+**Open**: karlov's search on this engine.

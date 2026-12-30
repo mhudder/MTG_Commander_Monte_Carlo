@@ -16,7 +16,37 @@ from edhmc.decks import tivit_v1
 from edhmc.ledger.records import Change, Candidate, Simulated, Proposal
 
 
-COMMITTED: list[Change] = []
+COMMITTED: list[Change] = [
+    # §0z390: the owner took sixteen of §0z388's eighteen.
+    Change(
+        deck='tivit', remove='Lightning Greaves', add='Ethereal Investigator',
+        staged="2026-12-26",
+        rationale="Three Clues entering, and a flier for each second draw, which Tivit's Clues give.",
+        evidence="IN CONTEXT, N=5,000 paired, seeds 700000.., python 3.13: the deck's whole package +0.0026 +-0.0085 at T10 and +0.0146 +-0.0087 (significant) at T20; this swap, the others made: +0.0078 +-0.0051 (significant) at T10 and +0.0074 +-0.0054 (significant) at T20. results/screen_swaps_20261226.txt.",
+        notes="COMMITTED 2026-12-26 BY THE OWNER (\"Yes, swap out all 16 cards\"; "
+              "§0z390), in the cut card's own slot. First measured in §0z388"
+              ", on the engine before the scan (§0z389)."),
+    Change(
+        deck='tivit', remove='Split Decision', add='Teysa, Opulent Oligarch',
+        staged="2026-12-26",
+        rationale='Clues for each opponent who lost life, and a flier when one goes.',
+        evidence="IN CONTEXT, N=5,000 paired, seeds 700000.., python 3.13: the deck's whole package +0.0026 +-0.0085 at T10 and +0.0146 +-0.0087 (significant) at T20; this swap, the others made: +0.0050 +-0.0049 (significant) at T10 and +0.0078 +-0.0049 (significant) at T20. results/screen_swaps_20261226.txt.",
+        notes="COMMITTED 2026-12-26 BY THE OWNER (\"Yes, swap out all 16 cards\"; "
+              "§0z390), in the cut card's own slot. First measured in §0z388"
+              ", on the engine before the scan (§0z389).",
+        cut_unmeasured='PARTLY modelled (its counter half is not)'
+                       '. The owner chose the cut.'),
+    Change(
+        deck='tivit', remove='Disciple of the Vault', add='Alela, Artful Provocateur',
+        staged="2026-12-26",
+        rationale='A flier for every artifact and enchantment cast.',
+        evidence="IN CONTEXT, N=5,000 paired, seeds 700000.., python 3.13: the deck's whole package +0.0026 +-0.0085 at T10 and +0.0146 +-0.0087 (significant) at T20; this swap, the others made: -0.0052 +-0.0056 at T10 and +0.0008 +-0.0055 at T20. results/screen_swaps_20261226.txt.",
+        notes="COMMITTED 2026-12-26 BY THE OWNER (\"Yes, swap out all 16 cards\"; "
+              "§0z390), in the cut card's own slot. First measured in §0z388"
+              ", on the engine before the scan (§0z389).",
+        cut_unmeasured='PARTLY modelled'
+                       '. The owner chose the cut.'),
+]
 
 
 MEASURED: list[Candidate] = [
@@ -138,6 +168,13 @@ MEASURED: list[Candidate] = [
 
 
 CHANGES: list[Change] = [
+    Change(
+        deck="tivit", remove="Coercive Portal", add="Tataru Taru",
+        staged="2026-12-25",
+        rationale="STAGED BY THE OWNER 2026-12-25 (\"Stage the swap\"). Portal is the one row of tivit's table that is evidence of a cut (-0.0053 +-0.0031 at T20): opponents vote for carnage. Tataru is two mana that replaces herself and brings a Treasure when the opponent takes her card.",
+        evidence="REAL SWAP -Coercive Portal +Tataru Taru, IN CONTEXT (build_pending), N=15,000 paired, seeds 5000..19999, T10 read off the T20 game, python 3.13.18: +0.0419 +-0.0039 (significant) at T10 and +0.0241 +-0.0038 (significant) at T20.",
+        notes="§0z381. The best of three in one slot (§0e): +0.0059 +-0.0034 over Stridehangar Automaton and +0.0047 +-0.0034 over Mister Fantastic at T20, both clear at T10 too. THAT LEAD IS A KNOB: with `tataru_offer_taken` off (the opponent refuses her card) the swap is +0.0341 +-0.0038 at T10 and +0.0209 +-0.0037 at T20, level with the other two. The seeds are not the ones the shortlist was picked on.",
+    ),
 ]
 
 
@@ -212,6 +249,18 @@ WITHDRAWN: list[Change] = [
 
 
 SIMULATED: list[Simulated] = [
+    Simulated(
+        deck='tivit', remove='Coercive Portal', add='Stridehangar Automaton',
+        measured='2026-12-25', source='results/portal_slot_20261225.txt',
+        result="REAL SWAP -Coercive Portal +Stridehangar Automaton, IN CONTEXT (build_pending), N=15,000 paired, seeds 5000..19999, T10 read off the T20 game, python 3.13.18: +0.0313 +-0.0037 (significant) at T10 and +0.0182 +-0.0037 (significant) at T20.",
+        notes="§0z381. Behind Tataru Taru in the same slot; level with Mister Fantastic at T20 (-0.0013 +-0.0028), behind him at T10 (-0.0037 +-0.0029). A FLOOR: a vote's Clues are one batch here. The seeds are not the ones the shortlist was picked on. NOT STAGED: the owner's call.",
+    ),
+    Simulated(
+        deck='tivit', remove='Coercive Portal', add='Mister Fantastic, Reed Richards',
+        measured='2026-12-25', source='results/portal_slot_20261225.txt',
+        result="REAL SWAP -Coercive Portal +Mister Fantastic, Reed Richards, IN CONTEXT (build_pending), N=15,000 paired, seeds 5000..19999, T10 read off the T20 game, python 3.13.18: +0.0350 +-0.0037 (significant) at T10 and +0.0195 +-0.0035 (significant) at T20.",
+        notes="§0z381. Behind Tataru Taru in the same slot; level with Stridehangar Automaton at T20. A FLOOR: a vote's Clues are one batch here. The seeds are not the ones the shortlist was picked on. NOT STAGED: the owner's call.",
+    ),
     Simulated(
         deck='tivit', remove="Tamiyo's Journal", add='Venser, Visionary Traveler',
         measured='2026-11-29', source='results/remeasure_simulated_20261129.txt',
@@ -339,6 +388,76 @@ PROPOSED: list[Proposal] = [
         triage='LIVE',
         rejected='MEASURED 2026-10-23 and PROMOTED: the Candidate in MEASURED carries the number (§0z159). Closed rather than deleted so the verified oracle text stays where it was written.',
     ),
+    # COERCIVE PORTAL'S SLOT, 2026-12-25 (§0z381). Oracle text from
+    # api.scryfall.com the same day.
+    Proposal(
+        deck='tivit', card='Tataru Taru', cost='{1}{W}',
+        identity='W', type_line='Legendary Creature — Dwarf Advisor',
+        oracle="When Tataru Taru enters, you draw a card and target opponent may draw a card.\nScions' Secretary — Whenever an opponent draws a card, if it isn't that player's turn, create a tapped Treasure token. This ability triggers only once each turn.",
+        verified='2026-12-25',
+        rationale="Two mana that replaces itself: her entry trigger draws you a card, and the opponent's half is a draw off its own turn, so she makes a Treasure at once; then one a turn off the pod's off-turn draws. Academy Manufactor triples each.",
+        implement="DONE 2026-12-25. `tivit.tataru_enters` and `tataru_hears`, on a new shared hook, `on_pod_draw` (`pod_decks.draw`); `tataru_treasures`. The opponent's 'may' is a policy, `tataru_offer_taken`.",
+        rejected='SIMULATED 2026-12-25 and STAGED: the Change in CHANGES carries the number (§0z381). Closed rather than deleted so the verified oracle text stays where it was written.',
+        triage='LIVE',
+        prepared='tests/test_portal_slot.py',
+    ),
+    Proposal(
+        deck='tivit', card='Stridehangar Automaton', cost='{3}',
+        identity='', type_line='Artifact Creature — Construct',
+        oracle='Thopters you control get +1/+1.\nIf one or more artifact tokens would be created under your control, those tokens plus an additional 1/1 colorless Thopter artifact creature token with flying are created instead.',
+        verified='2026-12-25',
+        rationale="Every batch of artifact tokens Tivit's votes make carries a 2/2 flier with it, itself an artifact for Time Sieve, Marionette Master and Disciple of the Vault.",
+        implement='DONE 2026-12-25. `tivit.extra_thopter`, called once a batch by every artifact-token path; the +1/+1 in `power_of` / `toughness_of`; Thopters are Time Sieve fuel and their deaths artifact deaths; `stridehangar_thopters`.',
+        rejected='SIMULATED 2026-12-25 and PROMOTED: the Simulated entry carries the number (§0z381). Closed rather than deleted so the verified oracle text stays where it was written.',
+        triage='LIVE',
+        prepared='tests/test_portal_slot.py',
+    ),
+    Proposal(
+        deck='tivit', card='Mister Fantastic, Reed Richards', cost='{3}{U}',
+        identity='U', type_line='Legendary Creature — Human Scientist Hero',
+        oracle='Reach\nWhenever one or more tokens you control enter, you may draw a card.',
+        verified='2026-12-25',
+        rationale="Tivit's votes make Treasures and Clues, two batches and two cards a vote; every other token maker in the list draws too.",
+        implement="DONE 2026-12-25. `tivit.on_tokens_created`, once a batch, guarded by `draw_is_safe` (a 'may'); `fantastic_draws`.",
+        rejected='SIMULATED 2026-12-25 and PROMOTED: the Simulated entry carries the number (§0z381). Closed rather than deleted so the verified oracle text stays where it was written.',
+        triage='LIVE',
+        prepared='tests/test_portal_slot.py',
+    ),
+    # THE CARD SCREEN'S LEADERS, 2026-12-26 (§0z387, §0z388). Oracle text from
+    # api.scryfall.com the same day.
+    Proposal(
+        deck='tivit', card='Alela, Artful Provocateur', cost='{1}{W}{U}{B}',
+        identity='BUW', type_line='Legendary Creature — Faerie Warlock',
+        oracle='Flying, deathtouch, lifelink\nOther creatures you control with flying get +1/+0.\nWhenever you cast an artifact or enchantment spell, create a 1/1 blue Faerie creature token with flying.',
+        verified='2026-12-26',
+        rationale='A flier for every artifact or enchantment spell, each a 2/1, in a list of artifacts and will-of-the-council enchantments; flying, deathtouch and lifelink on her own body.',
+        implement='DONE 2026-12-26. `tivit.on_cast` (`alela_faeries`), her +1/+0 in `power_of`.',
+        triage='LIVE',
+        prepared='tests/test_screen_leaders.py',
+        rejected="MEASURED 2026-12-26 and PROMOTED: the real swap is a Simulated entry (§0z388). Closed rather than deleted so the verified oracle text stays where it was written.",
+    ),
+    Proposal(
+        deck='tivit', card='Teysa, Opulent Oligarch', cost='{1}{W}{B}',
+        identity='BW', type_line='Legendary Creature — Human Advisor',
+        oracle='Deathtouch\nAt the beginning of your end step, investigate for each opponent who lost life this turn.\nWhenever a Clue you control is put into a graveyard from the battlefield, create a 1/1 white and black Spirit creature token with flying. This ability triggers only once each turn.',
+        verified='2026-12-26',
+        rationale='The votes make Clues and the pod loses life every turn: up to three Clues an end step, and a flier the first time one is used each turn.',
+        implement='DONE 2026-12-26. `teysa_end`, `teysa_clue_died` from every path a Clue leaves by; `teysa_clues`, `teysa_spirits`.',
+        triage='LIVE',
+        prepared='tests/test_screen_leaders.py',
+        rejected="MEASURED 2026-12-26 and PROMOTED: the real swap is a Simulated entry (§0z388). Closed rather than deleted so the verified oracle text stays where it was written.",
+    ),
+    Proposal(
+        deck='tivit', card='Ethereal Investigator', cost='{3}{U}',
+        identity='U', type_line='Creature — Spirit',
+        oracle='Flying\nWhen this creature enters, investigate X times, where X is the number of opponents you have. (To investigate, create a Clue token. It\'s an artifact with "{2}, Sacrifice this token: Draw a card.")\nWhenever you draw your second card each turn, create a 1/1 white Spirit creature token with flying.',
+        verified='2026-12-26',
+        rationale="Three artifacts on entering, and a flier for the second card drawn in any turn, which a Clue makes on the pod's turns too.",
+        implement='DONE 2026-12-26. `investigator_enters`, `investigator_drawn` (counted whether or not it is out); `investigator_clues`, `investigator_spirits`.',
+        triage='LIVE',
+        prepared='tests/test_screen_leaders.py',
+        rejected="MEASURED 2026-12-26 and PROMOTED: the real swap is a Simulated entry (§0z388). Closed rather than deleted so the verified oracle text stays where it was written.",
+    ),
 ]
 
 
@@ -357,4 +476,10 @@ CATALOG = (tivit_v1, {
     # LAND CANDIDATES, 2026-10-06 (§0z113).
     "Treasure Vault": tivit_v1.TREASURE_VAULT,
     # STAR TREK, 2026-10-23 (the owner's set review).
-    "Mr. Spock, Science Officer": tivit_v1.MR_SPOCK})
+    "Mr. Spock, Science Officer": tivit_v1.MR_SPOCK,
+    # COERCIVE PORTAL'S SLOT, 2026-12-25 (§0z381).
+    "Tataru Taru": tivit_v1.TATARU_TARU,
+    "Stridehangar Automaton": tivit_v1.STRIDEHANGAR_AUTOMATON,
+    "Mister Fantastic, Reed Richards": tivit_v1.MISTER_FANTASTIC,
+    # The card screen's leaders, 2026-12-26 (§0z388).
+    **{c.name: c for c in tivit_v1.SCREEN_CANDIDATES}})

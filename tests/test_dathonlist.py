@@ -54,7 +54,8 @@ CASES, one per clause (oracle text quoted in `edhmc/saga.py`):
   W  Blasphemous Act: {1} less per creature
   X  `chapter_draws` reads the generated text
   Y  Avatar Roku: {8}, a 4/4 flying Dragon
-  AA smoke: 40 games of the list, every counter below fires
+  AA smoke: 40 games of the list (Pia and Rydia, cut in §0z390, in two
+     slots), every counter below fires
 
 THE SIX §0z290 LEFT BLIND (§0z291):
   HX Argothian Enchantress is not the pod's target (hexproof/shroud,
@@ -206,6 +207,7 @@ import edhmc.pod_decks as PD
 import edhmc.pod_permanents as PP
 import edhmc.saga as SA
 import edhmc.sagas as S
+from edhmc import attach as AT
 from edhmc.decks import dathonlist_v1 as DL
 from edhmc.experiment import DEFAULT_CFG
 from edhmc.decks._return_rank import RANK as _RANK
@@ -220,7 +222,7 @@ MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
 CFG = {}
 DECK, CMD = DL.build()
-CARD = {c.name: c for c in DECK}
+CARD = {**P.known("dathonlist"), **{c.name: c for c in DECK}}
 # The cut (§0z296): out of the list, its rule still pinned (Q, O).
 CARD["Mystic Remora"] = DL.MYSTIC_REMORA
 # The cuts of §0z302: out of the list, their rules still pinned (J, HX).
@@ -324,7 +326,7 @@ def run_cases():
     s = g.enter_permanent(CARD["The Legend of Kyoshi"])
     drew = len(g.hand) - hand
     S.put_lore(g, s, 2)
-    av = [p for p in g.board if p.card is SA.KYOSHI]
+    av = [p for p in g.board if p.card.name == SA.KYOSHI.name]
     for p in av:
         p.sick = False
     check("D Kyoshi: I draws 6, III flips, Avatar Kyoshi taps for 6",
@@ -419,8 +421,7 @@ def run_cases():
     g.resolve(CARD["Utopia Sprawl"])
     sprawl = [p for p in g.board if p.card.name == "Utopia Sprawl"]
     chosen = g.aura_colour.get(id(sprawl[0])) if sprawl else None
-    land = g.enchanted[id([p for p in g.board
-                           if p.card.name == "Wild Growth"][0])]
+    land = AT.bearer(g, "Wild Growth")
     g.board.remove(land)
     g.available_mana()
     check("M land Auras: one more unit; Sprawl chooses a colour; the Aura "
@@ -1019,7 +1020,7 @@ def run_cases():
     for when in ("off", "main1"):
         moves[when] = sum(SA.simulate(slot, CMD, dict(
             DEFAULT_CFG, turns=20, **{"nesting_when": when, **CFG}),
-            seed)["nesting_moves"] for seed in range(5000, 5012))
+            seed)["nesting_moves"] for seed in range(5000, 5030))
     check("NG Nesting Grounds: a lore counter from the cheapest Saga onto "
           "the dearest, whose next chapter fires; one Saga, no move; the "
           "turn moves",
@@ -1076,10 +1077,13 @@ def run_cases():
           (0, 9, 1))
 
     tot = {k: 0 for k in SMOKE}
+    back = {"The Hunger Tide Rises": CARD["Pia, Aether Ascetic"],
+            "Flux Channeler": CARD["Rydia, Summoner of Mist"]}
+    deck = [back.get(c.name, c) for c in DECK]
     for seed in range(5000, 5040):
         # Weaver copies here so its counter is smoked (False is the
         # default since §0z297); a mutation's knob wins.
-        r = SA.simulate(DECK, CMD, dict(DEFAULT_CFG, turns=20, **{
+        r = SA.simulate(deck, CMD, dict(DEFAULT_CFG, turns=20, **{
             "weaver_copies": True, **CFG}), seed)
         for k in SMOKE:
             tot[k] += r[k]

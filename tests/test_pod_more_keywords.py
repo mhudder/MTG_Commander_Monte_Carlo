@@ -183,13 +183,15 @@ def run_cases():
         fn(g, o)
         return mvs(o), o.creatures
 
-    def theirs(name):
-        return lambda g, o: PD.sweep(g, o, P.CARD[name].data,
+    def theirs(name, x=None):               # `x`: what its caster chose
+        a = P.CARD[name].data
+        a = a if x is None else a[:4] + (x,) + a[5:]
+        return lambda g, o: PD.sweep(g, o, a,
                                      [0.99] * OPP.N_SLOTS, name)
     check("H who survives what",
           (after(theirs("Wrath of God")),
            after(theirs("Farewell")),
-           after(theirs("Toxic Deluge")),
+           after(theirs("Toxic Deluge", 5)),
            after(lambda g, o: OPP.own_wipe_pod_kill(g, WIPE["Damnation"], o)),
            after(lambda g, o: OPP.own_wipe_pod_kill(
                g, WIPE["Toxic Deluge"], o)),

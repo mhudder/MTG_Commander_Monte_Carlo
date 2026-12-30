@@ -163,7 +163,8 @@ def run_cases():
     seat(g)
     check("H Selenia's Curse doubles a rival's loss", r.life, 34.0)
 
-    g, a, r = game([THREE])
+    # Openness alone; the lead's half is `tests/test_attack_aim.py`'s.
+    g, a, r = game([THREE], attack_threat_weight=0.0)
     o1, o2 = r, g.opponents[2]
     P.field(o1)
     P.field(o2, *[P.body(2, 2)] * 3)
@@ -210,7 +211,7 @@ def main() -> int:
             ({"G"}, OPP, "lost_life", lambda g, losses: None),
         "rivals are chosen evenly":
             ({"I"}, OPP, "rival_target",
-             lambda g, others, u: others[int(u * len(others))]),
+             lambda g, others, u, shares=None: others[int(u * len(others))]),
         "the curse is ignored on a rival":
             ({"H"}, OPP, "life_loss", lambda o, n: n),
         "bodies that die in combat do not die":

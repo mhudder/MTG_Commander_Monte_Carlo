@@ -79,6 +79,7 @@ AB is itself a check of a check.
 import sys
 
 import edhmc.azusa as AZ
+from edhmc import attach as AT
 from edhmc.azusa import AzusaGame
 from edhmc.decks import azusa_v1 as M
 from edhmc.engine import Card
@@ -273,8 +274,7 @@ def run_cases():
 
     g = fresh()
     h = put(g, M.MOSSBORN_HYDRA)
-    put(g, named("Springheart Nantuko"))
-    g.springheart_host = h
+    AT.bestow(g, put(g, named("Springheart Nantuko")), h)
     h.counters += 1                     # "enchanted creature gets +1/+1"
     untapped_forests(g, 3)
     landfall(g, 1)

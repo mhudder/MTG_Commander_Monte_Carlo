@@ -78,22 +78,26 @@ def outcome(changes, candidates=()):
         return "refused", str(exc)
 
 
-# AZUSA SINCE §0z140: karlov has no KNOWN_BLIND card left once POD_V4 made
-# its removal live, and the cases need one.
-BLIND_DECK = "azusa"
+# LOREHOLD SINCE §0z382 (azusa from §0z140, karlov before).
+BLIND_DECK = "lorehold"
 
 
 def a_blind_card():
-    """A KNOWN_BLIND card of BLIND_DECK in its module list, not staged."""
+    """A card of BLIND_DECK's module list, not staged, planted as blind: no
+    list has held a real one since its text was marked (§0z400)."""
     import tools.ablation as AB
     module, _ = P.DECKS[BLIND_DECK]
     deck, _ = module.build()
     staged_out = {c.remove for c in P.CHANGES if c.deck == BLIND_DECK}
     for c in deck:
-        if (c.name in AB.KNOWN_BLIND[BLIND_DECK] and not c.is_land
-                and c.name not in staged_out):
+        if not c.is_land and c.name not in staged_out:
+            AB.KNOWN_BLIND[BLIND_DECK] = {c.name}
+            for sets in (AB.SCRIPTED_BY_DECK, AB.PARTLY_MODELLED):
+                sets[BLIND_DECK] = {k: v for k, v in
+                                    dict.fromkeys(sets[BLIND_DECK], "").items()
+                                    if k != c.name}
             return c.name
-    raise SystemExit(f"no unstaged KNOWN_BLIND {BLIND_DECK} card to test with")
+    raise SystemExit(f"no unstaged {BLIND_DECK} card to test with")
 
 
 def run_cases(classify):

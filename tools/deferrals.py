@@ -101,6 +101,14 @@ CLASSES: dict[str, tuple[str, str]] = {
     "rendmaw.main_phase | not main_phase_may_cast(g, c)": (
         "ROUTED", "Village Rites is cast by its sacrifice outlet, which pays "
         "its creature (§0z73)"),
+    "rendmaw.main_phase | c.name == 'Reap' and len(reap_picks(g)) < g.cfg.get('reap_min', 1)": (
+        "WASTE_GUARD", "Reap with nothing to return, or no black permanent to "
+        "count (§0z382)"),
+    "rendmaw.main_phase | c.name == 'Lignify' and YO.lignify_target(g) is None": (
+        "NOT_A_CHOICE", "an Aura with no creature to enchant (601.2c, "
+        "§0z382)"),
+    "tivit.main_phase | c.name == 'Trap the Trespassers' and YO.trap_pick(g) is None": (
+        "WASTE_GUARD", "no attacker of the pod's to stun (§0z382)"),
     # --- karlov -------------------------------------------------------------
     "karlov.main_phase | c.is_land": (
         "NOT_A_CHOICE", "a land is played by the land step"),
@@ -118,9 +126,11 @@ CLASSES: dict[str, tuple[str, str]] = {
     "tivit.main_phase | OPP.hold_answer(g, c)": (
         "WASTE_GUARD", "a pure answer with nothing to hit; tivit's "
         "counterspells (§0z131, §0z134)"),
-    "tivit.main_phase | 'blink' in c.tags and (not c.is_permanent) and (not g.has('Tivit, Seller of Secrets'))": (
-        "WASTE_GUARD", "a one-shot blink with no Tivit to blink"),
-    "tivit.main_phase | 'blink' in c.tags and (not c.is_permanent) and (c.name in TARGETED_BLINKS) and greaves_rule(g) and g.greaves_on_tivit": (
+    "tivit.main_phase | 'blink' in c.tags and (not c.is_permanent) and (not g.has('Tivit, Seller of Secrets')) and (blink_target(g, c.name) is None)": (
+        "WASTE_GUARD", "a one-shot blink with nothing to blink (§0z400)"),
+    "tivit.main_phase | c.name == MECH and mech_text(g) and (not g.artifact_count())": (
+        "NOT_A_CHOICE", "an Aura needs its artifact to be cast (303.4, §0z400)"),
+    "tivit.main_phase | 'blink' in c.tags and (not c.is_permanent) and (c.name in TARGETED_BLINKS) and g.greaves_on_tivit and (blink_target(g, c.name) is None)": (
         "WASTE_GUARD", "a targeted one-shot blink while Greaves is stuck on "
         "Tivit, no other creature to equip (§0z216)"),
     # --- lorehold -----------------------------------------------------------
@@ -135,8 +145,9 @@ CLASSES: dict[str, tuple[str, str]] = {
         "unmeasured"),
     "lorehold._main_phase | not OPP.own_wipe_castable(g, c)": (
         "JUDGEMENT", "the wipe gate (§0z104, §0z106)"),
-    "lorehold._main_phase | OPP.hold_answer(g, c)": (
-        "WASTE_GUARD", "a pure answer with nothing to hit (§0z131, §0z134)"),
+    "lorehold._main_phase | c.script != 'extra_turn' and OPP.hold_answer(g, c)": (
+        "WASTE_GUARD", "a pure answer with nothing to hit (§0z131, §0z134); "
+        "never an extra turn (§0z400)"),
     "lorehold._main_phase | c.name in TURN_ENDERS and g.precombat and g.cfg.get('own_wipe_scope', True)": (
         "SAME_TURN", "a spell that ends the turn waits for after combat "
         "(§0z118)"),
@@ -175,6 +186,21 @@ CLASSES: dict[str, tuple[str, str]] = {
         "SAME_TURN", "the pre-land phase casts only land enablers, and "
         "Journey of Discovery (§0z253, `journey_pre_land`); the rest is "
         "cast after the lands this turn"),
+    "tivit.main_phase | 'blink' in c.tags and (not c.is_permanent) and attack_ready(g)": (
+        "SAME_TURN", "a one-shot blink costs a ready Tivit its attack: main "
+        "phase 2 (`blink_waits`, §0z399)"),
+    "tivit.main_phase | 'Creature' not in c.types and g.has('Displacer Kitten') and g.cfg.get('kitten_waits', True) and attack_ready(g)": (
+        "SAME_TURN", "each noncreature spell is a Kitten blink: main phase 2, "
+        "after Tivit's attack (`kitten_waits`, §0z399)"),
+    "azusa.AzusaGame.main_phase | not self.can_pay_sacrifice(c)": (
+        "NOT_A_CHOICE", "Momentous Fall's creature and Crop Rotation's land "
+        "are costs (601.2h, §0z400)"),
+    "shilgengar.ShilgengarGame.tower_sacrifice | not any((can_pay(w, pool) is None and can_pay(w, more) is not None and (len(more) - sum(w.values()) >= reserve) for w in wants))": (
+        "WASTE_GUARD", "Phyrexian Tower's {B}{B} with nothing it alone would "
+        "cast; the reserve is the main phase's own (§0z400)"),
+    "azusa.AzusaGame.main_phase | self.awakening_waits(c, only)": (
+        "JUDGEMENT", "Sylvan Awakening waits for a swing that finishes, or "
+        "for lands left over (`awakening_step`, §0z398)"),
     "azusa.AzusaGame.main_phase | not OPP.own_wipe_castable(self, c)": (
         "JUDGEMENT", "the wipe gate (§0z104, §0z106)"),
     "azusa.AzusaGame.main_phase | OPP.hold_answer(self, c)": (

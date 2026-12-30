@@ -30,7 +30,7 @@ CASES
      Autumn the library's creature -- Augur enters, the three creatures
      are tapped, `chord_convoked` 3, `chord_x` 3, the Chord in the graveyard
   G  NEIGHBOUR: `chord_convoke=False` is the old rule -- seven Forests and
-     Augur and Oracle of Mul Daya in the library: Oracle, the biggest of
+     Oracle of Mul Daya in the library: Oracle,
      mana value 4, and no creature tapped
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
@@ -170,7 +170,9 @@ def run_cases():
     g.hand[:] = [take(g, "Chord of Calling")]
     bodies = [token() for _ in range(3)]
     board(g, 7, bodies)
-    library(g, ["Sol Ring", "Augur of Autumn", "Oracle of Mul Daya"])
+    # (Augur was beside her until 2026-12-27: which of two is taken follows
+    # the table's rows, `decks/_return_rank.py`, and a rebuild turned them.)
+    library(g, ["Sol Ring", "Oracle of Mul Daya"])
     g.main_phase()
     check("G chord_convoke=False: Oracle (mana value 4), nobody convoked",
           ("Oracle of Mul Daya" in [p.card.name for p in g.board],

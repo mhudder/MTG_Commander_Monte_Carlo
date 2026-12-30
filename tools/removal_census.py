@@ -246,7 +246,7 @@ NOT_RAMP_RULES = (
     ("sacrifice outlet", r"(^|\n)sacrifice a creature: add"),
     ("net zero", r"as an additional cost to cast this spell, sacrifice a land"),
     ("symmetric", r"each player may play an additional land"),
-    ("land trigger", r"whenever (you tap a land for mana|a land you control "
+    ("land trigger", r"whenever (you tap a (?:land|forest) for mana|a land you control "
                      r"enters), add"),
     ("fixing", r"lands tapped for mana produce mana of the chosen color"),
     ("reveal", r"reveal the top [^.]*\.? ?[^.]*land cards?[^.]*onto the "

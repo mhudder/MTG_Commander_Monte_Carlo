@@ -1,0 +1,340 @@
+CARD SCREEN: ABOUT 15 NEW CARDS IN EACH OF THE EIGHT DECKS IN PLAY (§0z387)
+Engine at 236e761 (nothing that plays a game has changed since), T20, paired on seeds, 95% bars.
+Each card takes one named slot of the deck as it is; `fires/game` counts its own trigger where the
+prototype counts one, `won when cast` is the change in win rate over the games it was cast in.
+The code is a prototype: diagnostics/archive/card_screen_20261226 (from the repo root,
+PYTHONPATH=$PWD:$PWD/diagnostics/archive/card_screen_20261226 python
+diagnostics/archive/card_screen_20261226/card_screen.py DECK N SEED0 [CARD ...]).
+
+The blank here is always a three-mana artifact with no body; the tables' blank copies the cut
+card's cost and type, so a cut creature reads worse against this one. Only the last column and
+the (blank) row are affected.
+Strionic Resonator's round 1 paid its {2} before the turn's spells; round 2 has it fixed.
+DROPPED: one game ran past 45 seconds, and its seed was left out of every arm.
+
+===== ROUND 1: every card, N=3,000, seeds 910000+
+
+house: 3000 games a card, seeds 910000+, T20, one slot: Jan Jansen, Chaos Crafter out (530s)
+  deck as it is: win 0.4617
+  card                                                win           damage  cast  fires/game  won when cast          win against the blank
+  Adeline, Resplendent Cathar          +0.0177 +-0.0071    +1.78 +-0.43  0.18      1.18  +0.099  both  +0.0237 +-0.0074
+  Agate Instigator                     +0.0113 +-0.0064    +1.32 +-0.35  0.18      2.07  +0.062  both  +0.0173 +-0.0066
+  Purphoros, God of the Forge          +0.0110 +-0.0063    +0.72 +-0.36  0.17      1.10  +0.064  both  +0.0170 +-0.0065
+  Kambal, Profiteering Mayor           +0.0097 +-0.0061    +0.00 +-0.33  0.17      1.25  +0.056  win   +0.0157 +-0.0061
+  Recruitment Drive                    +0.0033 +-0.0063    +0.01 +-0.31  0.17      0.41  +0.019  --    +0.0093 +-0.0065
+  Warleader's Call                     +0.0030 +-0.0066    +0.44 +-0.37  0.18      1.38  +0.017  dmg   +0.0090 +-0.0069
+  Witty Roastmaster                    +0.0020 +-0.0062    +0.28 +-0.32  0.18      1.10  +0.011  --    +0.0080 +-0.0062
+  Swarming Goblins                     +0.0020 +-0.0058    +0.18 +-0.31  0.16      0.32  +0.009  --    +0.0080 +-0.0058
+  Clowning Around                      +0.0010 +-0.0064    -0.09 +-0.33  0.18      0.55  +0.006  --    +0.0070 +-0.0065
+  Cathars' Crusade                     +0.0003 +-0.0066    -0.48 +-0.36  0.16      1.11  -0.002  dmg   +0.0063 +-0.0065
+  Warstorm Surge                       +0.0000 +-0.0063    -0.48 +-0.33  0.16      1.02  -0.006  dmg   +0.0060 +-0.0061
+  Disciple of the Vault                -0.0003 +-0.0060    -0.11 +-0.35  0.18      0.50  -0.002  --    +0.0057 +-0.0062
+  Chira, All In                        -0.0027 +-0.0062    -0.49 +-0.34  0.17      0.58  -0.015  dmg   +0.0033 +-0.0060
+  Clay Golem                           -0.0030 +-0.0059    -0.57 +-0.27  0.16      0.03  -0.019  dmg   +0.0030 +-0.0058
+  Strength-Testing Hammer              -0.0040 +-0.0066    -0.93 +-0.39  0.18      1.04  -0.022  dmg   +0.0020 +-0.0065
+  Shared Animosity                     -0.0053 +-0.0061    -1.17 +-0.32  0.18      1.16  -0.030  dmg   +0.0007 +-0.0050
+  Goblin Bombardment                   -0.0060 +-0.0061    -1.04 +-0.31  0.18      0.34  -0.034  dmg   +0.0000 +-0.0056
+  (blank)                              -0.0060 +-0.0050    -0.86 +-0.26  0.00      0.00  +0.000  both  +0.0000 +-0.0000
+  Dissatisfied Customer                -0.0067 +-0.0058    -0.46 +-0.31  0.17      0.00  -0.038  both  -0.0007 +-0.0056
+
+tivit: 3000 games a card, seeds 910000+, T20, one slot: Lightning Greaves out (393s)
+  deck as it is: win 0.6367
+  card                                                win           damage  cast  fires/game  won when cast          win against the blank
+  Smothering Tithe                     +0.0163 +-0.0092    +1.87 +-0.66  0.37      2.33  +0.047  both  +0.0267 +-0.0087
+  Ethereal Investigator                +0.0143 +-0.0070    +0.84 +-0.51  0.22      1.08  +0.071  both  +0.0247 +-0.0070
+  Marneus Calgar                       +0.0100 +-0.0073    +1.03 +-0.71  0.21      1.54  +0.050  both  +0.0203 +-0.0073
+  Teysa, Opulent Oligarch              +0.0097 +-0.0069    +0.62 +-0.51  0.22      0.99  +0.046  both  +0.0200 +-0.0063
+  Alela, Artful Provocateur            +0.0090 +-0.0072    +0.83 +-0.49  0.22      0.48  +0.045  both  +0.0193 +-0.0072
+  Nadier, Agent of the Duskenel        +0.0070 +-0.0071    +0.79 +-0.51  0.17      2.89  +0.046  dmg   +0.0173 +-0.0072
+  Idol of Oblivion                     +0.0057 +-0.0059    +0.36 +-0.39  0.24      0.60  +0.024  --    +0.0160 +-0.0066
+  Marionette Apprentice                +0.0050 +-0.0068    +1.81 +-0.48  0.24      1.31  +0.021  dmg   +0.0153 +-0.0073
+  Donatello, Way with Machines         +0.0050 +-0.0067    +0.85 +-0.47  0.23      6.74  +0.020  dmg   +0.0153 +-0.0064
+  Baron Bertram Graywater              +0.0043 +-0.0071    +0.44 +-0.50  0.21      0.54  +0.027  --    +0.0147 +-0.0070
+  Brago, King Eternal                  +0.0040 +-0.0070    +0.28 +-0.49  0.22      0.27  +0.023  --    +0.0143 +-0.0070
+  Thopter Spy Network                  +0.0037 +-0.0086    +0.20 +-0.61  0.36      1.60  +0.017  --    +0.0140 +-0.0088
+  Golbez, Crystal Collector            +0.0010 +-0.0063    +0.27 +-0.45  0.23      0.18  +0.004  --    +0.0113 +-0.0070
+  Caretaker's Talent                   +0.0007 +-0.0083    -0.35 +-0.61  0.38      1.68  +0.002  --    +0.0110 +-0.0081
+  Cranial Plating                      -0.0043 +-0.0064    -0.08 +-0.41  0.24      0.52  -0.018  --    +0.0060 +-0.0068
+  (blank)                              -0.0103 +-0.0066    -0.59 +-0.48  0.00      0.00  +0.000  both  +0.0000 +-0.0000
+  Fateful Discovery                    -0.0123 +-0.0100    +1.70 +-1.16  0.35      9.53  -0.029  both  -0.0020 +-0.0099
+
+karlov: 3000 games a card, seeds 910000+, T20, one slot: Mother of Runes out (456s)
+  deck as it is: win 0.6100
+  card                                                win           damage  cast  fires/game  won when cast          win against the blank
+  Ocelot Pride                         +0.0087 +-0.0062    +1.44 +-0.39  0.20      1.02  +0.044  both  +0.0170 +-0.0069
+  Revival // Revenge                   +0.0023 +-0.0064    +2.39 +-3.34  0.10      0.19  +0.010  --    +0.0107 +-0.0055
+  Rhox Faithmender                     +0.0017 +-0.0067    +0.31 +-0.41  0.15      0.00  -0.002  --    +0.0100 +-0.0060
+  Tree of Perdition                    +0.0010 +-0.0067    +1.27 +-0.42  0.15      0.12  -0.007  dmg   +0.0093 +-0.0060
+  Crested Sunmare                      +0.0000 +-0.0063    +0.40 +-0.46  0.12      0.22  -0.003  --    +0.0083 +-0.0057
+  Axis of Mortality                    -0.0003 +-0.0063    +0.06 +-0.41  0.09      0.09  -0.011  --    +0.0080 +-0.0053
+  Nykthos Paragon                      -0.0010 +-0.0065    -0.08 +-0.43  0.10      0.28  -0.013  --    +0.0073 +-0.0055
+  Bloodchief Ascension                 -0.0010 +-0.0063    +0.42 +-0.38  0.18      1.58  -0.005  dmg   +0.0073 +-0.0065
+  Essence Channeler                    -0.0013 +-0.0063    +0.60 +-0.45  0.17      1.66  -0.004  dmg   +0.0070 +-0.0061
+  Cleric Class                         -0.0023 +-0.0059    -0.20 +-0.37  0.18      0.60  -0.013  --    +0.0060 +-0.0060
+  Niv-Mizzet, Ghost Counsel            -0.0027 +-0.0066    -0.30 +-0.43  0.10      0.41  -0.027  --    +0.0057 +-0.0054
+  Resplendent Angel                    -0.0040 +-0.0063    -0.17 +-0.39  0.14      0.13  -0.028  --    +0.0043 +-0.0049
+  Defiant Bloodlord                    -0.0043 +-0.0064    +0.26 +-0.42  0.08      0.66  -0.044  --    +0.0040 +-0.0051
+  Angelic Accord                       -0.0057 +-0.0068    -0.60 +-0.42  0.14      0.17  -0.049  dmg   +0.0027 +-0.0051
+  Test of Endurance                    -0.0073 +-0.0070    -2.55 +-0.53  0.13      0.04  -0.063  both  +0.0010 +-0.0053
+  Lunar Convocation                    -0.0080 +-0.0065    -0.20 +-0.41  0.17      0.79  -0.044  win   +0.0003 +-0.0064
+  (blank)                              -0.0083 +-0.0063    -0.49 +-0.41  0.00      0.00  +0.000  both  +0.0000 +-0.0000
+  The Book of Exalted Deeds            -0.0087 +-0.0064    -0.66 +-0.44  0.11      0.15  -0.066  both  -0.0003 +-0.0050
+  Excalibur II                         -0.0107 +-0.0069    -0.38 +-0.45  0.18      2.81  -0.056  win   -0.0023 +-0.0062
+  Light of Promise                     -0.0127 +-0.0068    -0.83 +-0.43  0.15      1.26  -0.085  both  -0.0043 +-0.0049
+
+lorehold: 3000 games a card, seeds 910000+, T20, one slot: Artist's Talent out (404s)
+  deck as it is: win 0.5083
+  card                                                win           damage  cast  fires/game  won when cast          win against the blank
+  Increasing Devotion                  +0.0170 +-0.0106    +1.56 +-0.73  0.27      2.90  +0.040  both  +0.0210 +-0.0094
+  Impulsivity                          +0.0167 +-0.0096    +1.27 +-0.85  0.13      0.15  +0.082  both  +0.0207 +-0.0078
+  Thermo-Alchemist                     +0.0160 +-0.0091    +1.71 +-0.59  0.29      1.54  +0.046  both  +0.0200 +-0.0079
+  Dance with Calamity                  +0.0140 +-0.0110    +1.10 +-0.74  0.23      0.50  +0.076  both  +0.0180 +-0.0098
+  Firebrand Archer                     +0.0110 +-0.0088    +1.37 +-0.57  0.29      1.64  +0.032  both  +0.0150 +-0.0077
+  Charmbreaker Devils                  +0.0103 +-0.0093    +1.08 +-1.22  0.15      0.21  +0.022  win   +0.0143 +-0.0079
+  Chandra, Hope's Beacon               +0.0097 +-0.0093    +1.08 +-1.17  0.16      0.36  +0.010  win   +0.0137 +-0.0076
+  Velomachus Lorehold                  +0.0093 +-0.0096    +1.19 +-0.81  0.14      0.20  +0.037  dmg   +0.0133 +-0.0079
+  Young Pyromancer                     +0.0093 +-0.0090    +0.89 +-0.60  0.29      1.52  +0.025  both  +0.0133 +-0.0076
+  Electro, Assaulting Battery          +0.0090 +-0.0095    +0.91 +-0.62  0.26      1.60  +0.024  dmg   +0.0130 +-0.0076
+  Rite of the Dragoncaller             +0.0087 +-0.0093    +1.13 +-1.18  0.17      1.17  +0.015  --    +0.0127 +-0.0078
+  Electrostatic Field                  +0.0080 +-0.0091    +1.03 +-0.58  0.29      1.39  +0.019  dmg   +0.0120 +-0.0076
+  Solphim, Mayhem Dominus              +0.0067 +-0.0091    +1.01 +-0.73  0.22      2.68  +0.009  dmg   +0.0107 +-0.0071
+  Inferno Titan                        +0.0063 +-0.0094    +1.07 +-1.17  0.15      0.32  +0.000  --    +0.0103 +-0.0076
+  Stormsplitter                        +0.0023 +-0.0092    +0.46 +-0.64  0.23      4.86  -0.004  --    +0.0063 +-0.0069
+  Fiery Inscription                    +0.0020 +-0.0089    +1.63 +-0.63  0.27      1.42  -0.001  dmg   +0.0060 +-0.0061
+  (blank)                              -0.0040 +-0.0091    -0.04 +-0.63  0.00      0.00  +0.000  --    +0.0000 +-0.0000
+  Aria of Flame                        -0.0113 +-0.0092    +4.48 +-0.87  0.27      1.50  -0.051  both  -0.0073 +-0.0061
+
+shilgengar: 3000 games a card, seeds 910000+, T20, one slot: Dark Prophecy out (440s)
+  deck as it is: win 0.4897
+  card                                                win           damage  cast  fires/game  won when cast          win against the blank
+  Angel of Destiny                     +0.0363 +-0.0078    +9.89 +-6.72  0.17      0.62  +0.212  both  +0.0367 +-0.0077
+  Angel of Invention                   +0.0290 +-0.0077    +2.34 +-0.52  0.17      0.47  +0.166  both  +0.0293 +-0.0077
+  Valkyrie Harbinger                   +0.0280 +-0.0074    +2.25 +-0.50  0.16      0.34  +0.176  both  +0.0283 +-0.0074
+  Linvala, the Preserver               +0.0250 +-0.0076    +2.29 +-0.51  0.15      0.26  +0.158  both  +0.0253 +-0.0074
+  Vein Ripper                          +0.0230 +-0.0074    +2.19 +-0.48  0.15      1.47  +0.146  both  +0.0233 +-0.0070
+  Angel of Indemnity                   +0.0217 +-0.0073    +1.90 +-0.49  0.15      0.11  +0.138  both  +0.0220 +-0.0072
+  Twilight Prophet                     +0.0213 +-0.0069    +1.90 +-0.47  0.18      0.93  +0.117  both  +0.0217 +-0.0068
+  Starnheim Unleashed                  +0.0203 +-0.0079    +2.08 +-0.49  0.01      0.82  +0.059  both  +0.0207 +-0.0075
+  Angelic Aberration                   +0.0183 +-0.0072    +1.57 +-0.46  0.15      0.24  +0.123  both  +0.0187 +-0.0069
+  Court of Grace                       +0.0167 +-0.0073    +1.50 +-0.51  0.18      0.65  +0.092  both  +0.0170 +-0.0074
+  Karmic Guide                         +0.0130 +-0.0068    +1.41 +-0.46  0.13      0.13  +0.094  both  +0.0133 +-0.0066
+  Cruel Celebrant                      +0.0123 +-0.0069    +1.49 +-0.42  0.19      0.98  +0.063  both  +0.0127 +-0.0065
+  Harvester of Souls                   +0.0120 +-0.0066    +1.28 +-0.46  0.15      0.71  +0.072  both  +0.0123 +-0.0071
+  Moonshaker Cavalry                   +0.0117 +-0.0071    +1.52 +-0.45  0.12      1.01  +0.090  both  +0.0120 +-0.0066
+  Victimize                            +0.0077 +-0.0067    +1.03 +-0.44  0.10      0.13  +0.094  both  +0.0080 +-0.0061
+  Reanimate                            +0.0060 +-0.0067    +1.12 +-0.44  0.12      0.08  +0.096  dmg   +0.0063 +-0.0065
+  Angelic Accord                       +0.0047 +-0.0066    +0.48 +-0.42  0.18      0.17  +0.025  dmg   +0.0050 +-0.0057
+  (blank)                              -0.0003 +-0.0053    +0.17 +-0.28  0.00      0.00  +0.000  --    +0.0000 +-0.0000
+
+rendmaw: 3000 games a card, seeds 910000+, T20, one slot: Erebos, Bleak-Hearted out (518s)
+  deck as it is: win 0.3370
+  card                                                win           damage  cast  fires/game  won when cast          win against the blank
+  Creakwood Liege                      +0.0233 +-0.0069    +1.80 +-0.46  0.18      0.46  +0.125  both  +0.0210 +-0.0070
+  Poison-Tip Archer                    +0.0230 +-0.0074    +2.76 +-0.42  0.19      1.22  +0.125  both  +0.0207 +-0.0070
+  Chatterfang, Squirrel General        +0.0127 +-0.0070    +1.45 +-0.48  0.20      0.90  +0.067  both  +0.0103 +-0.0065
+  Shield Sphere                        +0.0127 +-0.0067    +1.32 +-0.36  0.21      0.00  +0.059  both  +0.0103 +-0.0066
+  Myr Battlesphere                     +0.0123 +-0.0064    +0.94 +-0.32  0.12      0.61  +0.101  both  +0.0100 +-0.0059
+  Doomwake Giant                       +0.0120 +-0.0065    +0.82 +-0.33  0.15      0.30  +0.081  both  +0.0097 +-0.0060
+  The Warring Triad                    +0.0117 +-0.0071    +0.86 +-0.36  0.19      0.00  +0.060  both  +0.0093 +-0.0065
+  Overlord of the Balemurk             +0.0107 +-0.0071    +1.12 +-0.40  0.19      0.48  +0.057  both  +0.0083 +-0.0069
+  Kokusho, the Evening Star            +0.0107 +-0.0065    +0.88 +-0.33  0.13      0.05  +0.072  both  +0.0083 +-0.0059
+  Memnite                              +0.0100 +-0.0064    +1.23 +-0.34  0.21      0.00  +0.047  both  +0.0077 +-0.0066
+  Grim Guardian                        +0.0093 +-0.0064    +1.36 +-0.34  0.18      0.39  +0.051  both  +0.0070 +-0.0063
+  Moldervine Reclamation               +0.0090 +-0.0066    +0.52 +-0.37  0.17      1.56  +0.049  both  +0.0067 +-0.0068
+  Psychosis Crawler                    +0.0080 +-0.0060    +0.97 +-0.32  0.16      0.52  +0.053  both  +0.0057 +-0.0057
+  Nyx Weaver                           +0.0077 +-0.0071    +0.93 +-0.54  0.18      0.05  +0.043  both  +0.0053 +-0.0067
+  Nighthowler                          +0.0070 +-0.0061    +0.65 +-0.30  0.18      0.00  +0.039  both  +0.0047 +-0.0059
+  Hangarback Walker                    +0.0057 +-0.0057    +0.75 +-0.30  0.18      0.27  +0.032  both  +0.0033 +-0.0057
+  Golgari Findbroker                   +0.0053 +-0.0063    +0.64 +-0.30  0.16      0.12  +0.025  dmg   +0.0030 +-0.0057
+  Walking Ballista                     +0.0037 +-0.0056    +0.56 +-0.32  0.18      0.18  +0.021  dmg   +0.0013 +-0.0058
+  (blank)                              +0.0023 +-0.0060    +0.37 +-0.28  0.00      0.00  +0.000  dmg   +0.0000 +-0.0000
+
+dathonlist: 3000 games a card, seeds 910000+, T20, one slot: Enchantress's Presence out (711s)
+  deck as it is: win 0.4897
+  card                                                win           damage  cast  fires/game  won when cast          win against the blank
+  Doubling Season                      +0.0293 +-0.0102    +1.43 +-0.70  0.48      6.80  +0.061  both  +0.0237 +-0.0099
+  Summon: Fat Chocobo                  +0.0287 +-0.0102    +2.25 +-0.53  0.47      0.00  +0.062  both  +0.0230 +-0.0092
+  The Hunger Tide Rises                +0.0280 +-0.0098    +2.39 +-0.73  0.51      0.00  +0.055  both  +0.0223 +-0.0097
+  The Cave of Two Lovers               +0.0267 +-0.0098    +1.75 +-0.52  0.48      0.00  +0.057  both  +0.0210 +-0.0097
+  Flux Channeler                       +0.0243 +-0.0106    +2.31 +-2.38  0.53      0.00  +0.046  win   +0.0187 +-0.0091
+  The Huntsman's Redemption            +0.0233 +-0.0099    +1.77 +-0.52  0.51      0.00  +0.046  both  +0.0177 +-0.0096
+  The First Tyrannic War               +0.0223 +-0.0102    +1.84 +-0.52  0.48      0.00  +0.047  both  +0.0167 +-0.0093
+  Fall of Gil-galad                    +0.0210 +-0.0102    +1.54 +-0.53  0.53      0.00  +0.040  both  +0.0153 +-0.0098
+  Vorinclex, Monstrous Raider          +0.0197 +-0.0107    +1.99 +-0.85  0.48      3.60  +0.040  both  +0.0140 +-0.0094
+  Inexorable Tide                      +0.0183 +-0.0102    +1.65 +-2.11  0.48      0.00  +0.039  win   +0.0127 +-0.0095
+  World War Hulk                       +0.0183 +-0.0100    +1.76 +-0.54  0.46      0.62  +0.041  both  +0.0127 +-0.0091
+  Long List of the Ents                +0.0170 +-0.0104    +1.52 +-0.54  0.56      0.00  +0.030  both  +0.0113 +-0.0098
+  Terra, Magical Adept                 +0.0143 +-0.0104    +1.61 +-0.61  0.52      0.51  +0.027  both  +0.0087 +-0.0101
+  Thrummingbird                        +0.0140 +-0.0104    +1.20 +-0.66  0.55      0.00  +0.026  both  +0.0083 +-0.0088
+  Keldon Warcaller                     +0.0133 +-0.0102    +0.84 +-0.57  0.55      0.24  +0.024  both  +0.0077 +-0.0090
+  (blank)                              +0.0057 +-0.0094    +0.46 +-0.52  0.00      0.00  +0.000  --    +0.0000 +-0.0000
+  Tezzeret's Gambit                    +0.0050 +-0.0098    +0.11 +-0.51  0.52      1.61  +0.010  --    -0.0007 +-0.0094
+  The Apprentice's Folly               -0.0043 +-0.0103    +0.16 +-0.51  0.49      0.00  -0.007  --    -0.0100 +-0.0099
+  Contagion Engine                     -0.0047 +-0.0100    -0.68 +-0.58  0.45      0.31  -0.011  dmg   -0.0103 +-0.0091
+  Strionic Resonator                   -0.0097 +-0.0103    -0.74 +-0.53  0.54      1.00  -0.018  dmg   -0.0153 +-0.0089
+
+DROPPED seed 912208: Undergrowth Champion ran past 45s
+DROPPED seed 912241: (blank) ran past 45s
+azusa: 2998 games a card, seeds 910000+, T20, one slot: Abundance out (1766s)
+  deck as it is: win 0.4937
+  card                                                win           damage  cast  fires/game  won when cast          win against the blank
+  Primeval Bounty                      +0.0220 +-0.0075    +1.12 +-0.67  0.20      6.93  +0.096  both  +0.0260 +-0.0077
+  Lumra, Bellow of the Woods           +0.0193 +-0.0078    +2.04 +-0.76  0.22      1.11  +0.079  both  +0.0233 +-0.0077
+  Scythecat Cub                        +0.0147 +-0.0086    +1.48 +-0.79  0.28      5.72  +0.050  both  +0.0187 +-0.0083
+  Multani, Yavimaya's Avatar           +0.0120 +-0.0072    +0.98 +-0.71  0.21      0.00  +0.054  both  +0.0160 +-0.0073
+  Zopandrel, Hunger Dominus            +0.0113 +-0.0068    +1.00 +-0.49  0.20    145.60  +0.062  both  +0.0153 +-0.0067
+  Boundless Realms                     +0.0100 +-0.0068    +0.69 +-0.50  0.19      1.07  +0.057  both  +0.0140 +-0.0069
+  Tifa Lockhart                        +0.0097 +-0.0081    +0.89 +-0.87  0.28      5.25  +0.033  both  +0.0137 +-0.0078
+  Khalni Heart Expedition              +0.0073 +-0.0079    +0.82 +-0.53  0.28      0.40  +0.027  dmg   +0.0113 +-0.0077
+  Ulvenwald Hydra                      +0.0067 +-0.0072    +0.61 +-0.56  0.21      0.23  +0.031  dmg   +0.0107 +-0.0074
+  Baru, Fist of Krosa                  +0.0060 +-0.0071    +0.31 +-0.52  0.22      0.92  +0.029  --    +0.0100 +-0.0067
+  Undergrowth Champion                 +0.0047 +-0.0073    -0.12 +-0.79  0.26      5.59  +0.024  --    +0.0087 +-0.0070
+  Sporemound                           +0.0047 +-0.0072    +0.28 +-0.51  0.22      4.43  +0.020  --    +0.0087 +-0.0070
+  Eusocial Engineering                 +0.0033 +-0.0075    +0.11 +-0.52  0.23      4.46  +0.014  --    +0.0073 +-0.0069
+  Manabond                             +0.0007 +-0.0071    -0.10 +-0.45  0.28      0.53  +0.004  --    +0.0047 +-0.0071
+  Parallel Lives                       -0.0013 +-0.0072    -0.17 +-0.81  0.25     65.97  -0.004  --    +0.0027 +-0.0063
+  (blank)                              -0.0040 +-0.0063    -0.46 +-0.45  0.00      0.00  +0.000  dmg   +0.0000 +-0.0000
+  Icetill Explorer                     -0.0147 +-0.0092    +0.07 +-0.64  0.25      5.08  -0.040  win   -0.0107 +-0.0088
+  Elemental Bond                       -0.0570 +-0.0104    -6.70 +-6.71  0.26      3.19  -0.166  win   -0.0530 +-0.0101
+done
+
+===== ROUND 2: the leaders on seeds they were not picked on, N=10,000 (azusa 8,000), seeds 1000000+
+
+house: 10000 games a card, seeds 1000000+, T20, one slot: Wyll, Blade of Frontiers out (631s)
+  deck as it is: win 0.4509
+  card                                                win           damage  cast  fires/game  won when cast          win against the blank
+  Adeline, Resplendent Cathar          +0.0149 +-0.0040    +2.28 +-0.28  0.18      1.24  +0.084  both  +0.0236 +-0.0041
+  Agate Instigator                     +0.0141 +-0.0037    +1.94 +-0.23  0.18      2.11  +0.076  both  +0.0228 +-0.0039
+  Purphoros, God of the Forge          +0.0108 +-0.0040    +1.31 +-0.25  0.17      1.15  +0.060  both  +0.0195 +-0.0039
+  Kambal, Profiteering Mayor           +0.0060 +-0.0037    +0.43 +-0.22  0.18      1.26  +0.034  both  +0.0147 +-0.0034
+  Warleader's Call                     +0.0024 +-0.0039    +0.91 +-0.24  0.18      1.36  +0.012  dmg   +0.0111 +-0.0037
+  (blank)                              -0.0087 +-0.0035    -0.59 +-0.22  0.00      0.00  +0.000  both  +0.0000 +-0.0000
+
+tivit: 10000 games a card, seeds 1000000+, T20, one slot: Lightning Greaves out (462s)
+  deck as it is: win 0.6288
+  card                                                win           damage  cast  fires/game  won when cast          win against the blank
+  Smothering Tithe                     +0.0339 +-0.0050    +2.36 +-0.37  0.36      2.36  +0.092  both  +0.0373 +-0.0050
+  Alela, Artful Provocateur            +0.0155 +-0.0041    +0.91 +-0.28  0.21      0.46  +0.068  both  +0.0189 +-0.0039
+  Teysa, Opulent Oligarch              +0.0145 +-0.0039    +0.70 +-0.28  0.22      0.97  +0.066  both  +0.0179 +-0.0034
+  Ethereal Investigator                +0.0135 +-0.0041    +0.78 +-0.28  0.21      1.04  +0.062  both  +0.0169 +-0.0037
+  Marneus Calgar                       +0.0080 +-0.0039    +0.55 +-0.29  0.20      1.43  +0.033  both  +0.0114 +-0.0038
+  (blank)                              -0.0034 +-0.0036    -0.44 +-0.26  0.00      0.00  +0.000  dmg   +0.0000 +-0.0000
+
+karlov: 10000 games a card, seeds 1000000+, T20, one slot: Mother of Runes out (466s)
+  deck as it is: win 0.6074
+  card                                                win           damage  cast  fires/game  won when cast          win against the blank
+  Ocelot Pride                         +0.0129 +-0.0034    +1.39 +-0.22  0.20      1.02  +0.063  both  +0.0216 +-0.0040
+  Rhox Faithmender                     +0.0054 +-0.0037    +0.32 +-0.25  0.16      0.00  +0.034  both  +0.0141 +-0.0034
+  Revival // Revenge                   +0.0049 +-0.0037    +0.97 +-0.25  0.10      0.19  +0.062  both  +0.0136 +-0.0032
+  Crested Sunmare                      +0.0040 +-0.0037    +0.67 +-0.25  0.13      0.21  +0.037  both  +0.0127 +-0.0033
+  Tree of Perdition                    +0.0014 +-0.0039    +1.50 +-0.26  0.16      0.11  +0.009  dmg   +0.0101 +-0.0035
+  (blank)                              -0.0087 +-0.0037    -0.48 +-0.24  0.00      0.00  +0.000  both  +0.0000 +-0.0000
+
+lorehold: 10000 games a card, seeds 1000000+, T20, one slot: Artist's Talent out (461s)
+  deck as it is: win 0.5093
+  card                                                win           damage  cast  fires/game  won when cast          win against the blank
+  Dance with Calamity                  +0.0220 +-0.0060    +1.52 +-0.39  0.21      0.48  +0.107  both  +0.0226 +-0.0053
+  Impulsivity                          +0.0182 +-0.0052    +1.01 +-0.34  0.13      0.15  +0.093  both  +0.0188 +-0.0043
+  Increasing Devotion                  +0.0175 +-0.0057    +1.03 +-0.36  0.26      2.77  +0.053  both  +0.0181 +-0.0050
+  Thermo-Alchemist                     +0.0132 +-0.0048    +1.35 +-0.30  0.29      1.51  +0.045  both  +0.0138 +-0.0042
+  Firebrand Archer                     +0.0112 +-0.0049    +1.14 +-0.31  0.29      1.57  +0.038  both  +0.0118 +-0.0043
+  (blank)                              -0.0006 +-0.0049    -0.18 +-0.32  0.00      0.00  +0.000  --    +0.0000 +-0.0000
+
+shilgengar: 10000 games a card, seeds 1000000+, T20, one slot: Dark Prophecy out (531s)
+  deck as it is: win 0.4708
+  card                                                win           damage  cast  fires/game  won when cast          win against the blank
+  Angel of Destiny                     +0.0400 +-0.0044    +7.80 +-2.00  0.17      0.64  +0.235  both  +0.0352 +-0.0043
+  Valkyrie Harbinger                   +0.0336 +-0.0041    +2.11 +-0.25  0.16      0.34  +0.215  both  +0.0288 +-0.0040
+  Angel of Invention                   +0.0281 +-0.0041    +2.13 +-0.26  0.17      0.47  +0.162  both  +0.0233 +-0.0040
+  Linvala, the Preserver               +0.0266 +-0.0039    +1.95 +-0.24  0.15      0.26  +0.172  both  +0.0218 +-0.0038
+  Vein Ripper                          +0.0261 +-0.0039    +1.95 +-0.23  0.15      1.46  +0.172  both  +0.0213 +-0.0038
+  (blank)                              +0.0048 +-0.0031    +0.24 +-0.17  0.00      0.00  +0.000  both  +0.0000 +-0.0000
+
+rendmaw: 10000 games a card, seeds 1000000+, T20, one slot: Erebos, Bleak-Hearted out (680s)
+  deck as it is: win 0.3294
+  card                                                win           damage  cast  fires/game  won when cast          win against the blank
+  Poison-Tip Archer                    +0.0212 +-0.0038    +2.77 +-0.24  0.18      1.22  +0.115  both  +0.0215 +-0.0038
+  Creakwood Liege                      +0.0187 +-0.0037    +1.79 +-0.22  0.18      0.45  +0.104  both  +0.0190 +-0.0037
+  Chatterfang, Squirrel General        +0.0127 +-0.0036    +1.34 +-0.20  0.20      0.91  +0.064  both  +0.0130 +-0.0033
+  Myr Battlesphere                     +0.0122 +-0.0035    +0.99 +-0.18  0.12      0.59  +0.108  both  +0.0125 +-0.0033
+  Shield Sphere                        +0.0090 +-0.0037    +1.08 +-0.20  0.21      0.00  +0.041  both  +0.0093 +-0.0033
+  Doomwake Giant                       +0.0069 +-0.0034    +1.62 +-1.63  0.15      0.29  +0.051  win   +0.0072 +-0.0033
+  (blank)                              -0.0003 +-0.0031    +0.19 +-0.15  0.00      0.00  +0.000  dmg   +0.0000 +-0.0000
+
+dathonlist: 10000 games a card, seeds 1000000+, T20, one slot: Enchantress's Presence out (955s)
+  deck as it is: win 0.4810
+  card                                                win           damage  cast  fires/game  won when cast          win against the blank
+  Doubling Season                      +0.0312 +-0.0055    +1.36 +-0.33  0.47      6.96  +0.066  both  +0.0275 +-0.0054
+  Summon: Fat Chocobo                  +0.0255 +-0.0057    +2.01 +-0.29  0.46      0.00  +0.056  both  +0.0218 +-0.0052
+  Flux Channeler                       +0.0247 +-0.0056    +1.15 +-0.30  0.52      0.00  +0.047  both  +0.0210 +-0.0052
+  The Hunger Tide Rises                +0.0228 +-0.0056    +1.76 +-0.30  0.51      0.00  +0.045  both  +0.0191 +-0.0055
+  The Huntsman's Redemption            +0.0207 +-0.0056    +1.59 +-0.29  0.51      0.00  +0.041  both  +0.0170 +-0.0055
+  The Cave of Two Lovers               +0.0197 +-0.0056    +1.67 +-0.29  0.48      0.00  +0.040  both  +0.0160 +-0.0053
+  (blank)                              +0.0037 +-0.0055    +0.18 +-0.29  0.00      0.00  +0.000  --    +0.0000 +-0.0000
+  Strionic Resonator                   +0.0002 +-0.0057    -0.00 +-0.30  0.54      0.82  +0.000  --    -0.0035 +-0.0049
+
+DROPPED seed 1002811: (deck as it is) ran past 45s
+DROPPED seed 1004692: Primeval Bounty ran past 45s
+DROPPED seed 1005738: Primeval Bounty ran past 45s
+azusa: 7997 games a card, seeds 1000000+, T20, one slot: Abundance out (1340s)
+  deck as it is: win 0.4888
+  card                                                win           damage  cast  fires/game  won when cast          win against the blank
+  Primeval Bounty                      +0.0263 +-0.0045    +1.61 +-0.51  0.20      6.92  +0.117  both  +0.0260 +-0.0047
+  Lumra, Bellow of the Woods           +0.0241 +-0.0052    +1.30 +-1.84  0.23      1.23  +0.107  win   +0.0239 +-0.0053
+  Scythecat Cub                        +0.0159 +-0.0052    +3.51 +-2.91  0.28      6.57  +0.057  both  +0.0156 +-0.0050
+  Multani, Yavimaya's Avatar           +0.0150 +-0.0044    +1.08 +-0.54  0.21      0.00  +0.064  both  +0.0148 +-0.0046
+  Zopandrel, Hunger Dominus            +0.0146 +-0.0044    +1.00 +-0.52  0.20    164.88  +0.065  both  +0.0144 +-0.0046
+  (blank)                              +0.0003 +-0.0042    -0.33 +-0.36  0.00      0.00  +0.000  --    +0.0000 +-0.0000
+
+===== WHAT EACH PROTOTYPE LEAVES OUT (floor: the number is too low; ceiling: too high)
+
+  house      Purphoros, God of the Forge: +1/+0 for {2}{R} and his own body: floor
+  house      Kambal, Profiteering Mayor: copies of the pod's tokens: floor
+  house      Disciple of the Vault: the pod's artifacts: floor
+  house      Goblin Bombardment: only fires to finish a player; no sacrifice in response: floor
+  house      Clay Golem: Berserk's destroyed permanent: floor
+  house      Adeline, Resplendent Cathar: she must be on the battlefield, not attacking
+  tivit      Idol of Oblivion: the {8} Eldrazi: floor
+  tivit      Ethereal Investigator: second draws on the pod's turns: floor
+  tivit      Brago, King Eternal: blinks only Tivit: floor
+  tivit      Golbez, Crystal Collector: surveil 1 per artifact: floor
+  karlov     Lunar Convocation: other life losses for the Bat: floor
+  karlov     Essence Channeler: flying and vigilance after a life loss: floor
+  karlov     Angelic Accord: the pod's end steps: floor
+  karlov     Resplendent Angel: the pod's end steps, her pump: floor
+  karlov     Crested Sunmare: the pod's end steps: floor; Horses keep indestructible: ceiling
+  karlov     Revival // Revenge: Revival's half: floor
+  karlov     Tree of Perdition: one exchange only: floor
+  karlov     Bloodchief Ascension: spells into the pod's graveyards, two of the pod's end steps: floor
+  karlov     The Book of Exalted Deeds: the can't-lose counter: floor
+  karlov     Niv-Mizzet, Ghost Counsel: his {T} drain: floor
+  lorehold   Solphim, Mayhem Dominus: damage to creatures: floor
+  lorehold   Fiery Inscription: the Ring: floor
+  lorehold   Chandra, Hope's Beacon: attacks on the walker: ceiling; -X and +1: floor
+  lorehold   Electro, Assaulting Battery: the kept {R} is held as a Treasure: ceiling; X damage: floor
+  lorehold   Inferno Titan: the {R} pump: floor
+  lorehold   Impulsivity: encore: floor
+  shilgengar Karmic Guide: echo is never paid; protection from black: floor
+  shilgengar Valkyrie Harbinger: the pod's end steps: floor
+  shilgengar Reanimate: the pod's graveyards: floor
+  shilgengar Harvester of Souls: the pod's tokens count as nontoken: ceiling
+  shilgengar Vein Ripper: ward: floor
+  shilgengar Angel of Indemnity: encore: floor
+  shilgengar Angelic Accord: the pod's end steps: floor
+  rendmaw    Hangarback Walker: always cast for X=2: floor
+  rendmaw    Walking Ballista: always cast for X=2; pings no creature: floor
+  rendmaw    Nyx Weaver: its mill stops at 25 cards: ceiling
+  rendmaw    Nighthowler: bestow, the pod's graveyards: floor
+  rendmaw    Chatterfang, Squirrel General: Treasures, the sacrifice, forestwalk: floor
+  rendmaw    Overlord of the Balemurk: impending one turn short: ceiling
+  rendmaw    Shield Sphere: its shrinking when it blocks: ceiling
+  dathonlist Long List of the Ents: its +1/+1 counters: floor
+  dathonlist Fall of Gil-galad: III's fight: floor
+  dathonlist Terra, Magical Adept: Trance's other side: floor
+  azusa      Multani, Yavimaya's Avatar: his return from the graveyard: floor
+  azusa      Undergrowth Champion: damage prevention: floor
+  azusa      Icetill Explorer: the drop counts from the next land step: floor
+  azusa      Baru, Fist of Krosa: trample for the team: floor
+  azusa      Eusocial Engineering: warp: floor
+  shilgengar Angel of Destiny: her last clause takes the highest-life player ANY attacker hit: ceiling
+  azusa      Zopandrel, Hunger Dominus: the pod's combats: floor

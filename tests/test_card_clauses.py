@@ -46,6 +46,7 @@ import edhmc.pod_kills as KL
 import edhmc.pod_statics as SX
 import edhmc.pod_theft as TH
 import edhmc.tivit as TV
+from edhmc import attach as AT
 from edhmc.decks import karlov_v2 as KD
 from edhmc.decks import tivit_v1 as TD
 from edhmc.experiment import DEFAULT_CFG
@@ -134,7 +135,7 @@ def take(*bodies, perms=(), lands=0):
 
 def jitte(card):
     g, o = table(bodies=[card], board=["Umezawa's Jitte", mine()])
-    g.jitte_on, g.jitte_bound = g.board[1], g.board[0]
+    AT.attach(g, g.board[0], g.board[1])
     life = g.your_life
     KV.jitte_combat(g, [g.board[1]])
     return len(o.bodies), g.your_life - life
@@ -182,7 +183,7 @@ def run_cases():
            (["Stolen land"], 0, 0, 2, 0), ([], 0, 0, 0, 0),
            ["Stolen Plain"]])
 
-    g, o = table("tivit", living=3)
+    g, o = table("tivit", living=3, opp_vote_policy="adversarial")
     for r in g.opponents:
         T.give(r, PLAIN.body)
     TV.resolve(g, YOURS["Expropriate"])
@@ -262,7 +263,7 @@ def main():
         "every two-land hand works":
             ({"A"}, EN, "two_lander_works", lambda h: True),
         "nothing of yours taps": ({"B"}, SX, "YOUR_TAPPERS", {}),
-        "you take nothing": ({"C", "D"}, TH, "to_you", lambda g, o: False),
+        "you take nothing": ({"C", "D"}, TH, "to_you", lambda g, o, *a: False),
         "grace returns nothing": ({"E"}, CP, "grace", lambda g: None),
         "no vow": ({"F"}, OPP, "vow", lambda o, k: None),
         "chapter II is blind":

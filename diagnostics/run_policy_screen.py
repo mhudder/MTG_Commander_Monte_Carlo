@@ -30,12 +30,16 @@ sys.path.insert(0, os.getcwd())
 CHUNK, LIMIT = 100, 60
 SHARED = {
     "hold_back": ["none"], "hold_back_pad": [5.0, 20.0],
-    "your_chump_floor": [5, 20], "wipe_threshold": [1.0, 2.0],
+    "your_chump_floor": [10, 20], "wipe_threshold": [1.0, 2.0],
     "wipe_gate_measure": ["power"], "counter_war_bar": [4.0, 8.0],
     "response_threat": [2.0, 6.0], "response_reserve": ["hold"],
     "commander_aim": ["focus"], "split_blockers": ["untapped"],
     "answer_permanents": ["all"], "shock_life_floor": [5, 25],
-    "pilot_life_value": [0.05], "mdfc_land_floor": [4, 6]}
+    "pilot_life_value": [0.05], "mdfc_land_floor": [4, 6],
+    # Play styles (§0z391): the opening hand, ramp first, when land is enough.
+    "mulligan_lands": [(3, 5), (2, 4), (3, 4)], "ramp_rank_bonus": [3.0],
+    "free_mulligan_two_lands": [True],
+    "want_land_target": [5, 9], "scry_land_bottom": [4, 7]}
 # Only what the engine reads with today's list (a read count, 200 games).
 OWN = {
     "rendmaw": {"altar_keep": [3, 9], "altar_death_step": ["two", "none"],
@@ -60,7 +64,10 @@ OWN = {
                    "mother_use": ["attack"]},
     "azusa": {"library_life_floor": [10, 30], "library_floor_mode": ["clock"],
               "moloid_mill_floor": [20], "mother_use": ["attack"],
-              "greater_good_response_min": [2, 6]},
+              "greater_good_response_min": [2, 6], "tutor_floor": [5, 7, 8]},
+    "house": {"deck_max_hand": [1, 4], "house_treasure_dice": [False],
+              "jan_mode": ["constructs"], "jan_robots": [False],
+              "facebreaker_keep": [2, 6], "bmc_floor": [10, 30], "x_cap": [4, 12]},
     "dathonlist": {"decking_reserve": [5, 15], "dathon_when": ["main2"],
                    "dathon_skip": ["none"], "counter_remove": ["rewind"],
                    "nesting_when": ["main2"], "channel_min_lands": [4, 7],
@@ -154,7 +161,8 @@ def main(argv):
         return 0
     from edhmc.registry import ACTIVE
     n, seed0, path = int(args[0]), int(args[1]), args[2]
-    decks = opt["--decks"].split(",") if "--decks" in opt else list(ACTIVE)
+    decks = (opt["--decks"].split(",") if "--decks" in opt
+             else [*ACTIVE, "house"])
     only = tuple(opt.get("--only", "").split(",")) if "--only" in opt else ()
     got = {}
     if os.path.exists(path):

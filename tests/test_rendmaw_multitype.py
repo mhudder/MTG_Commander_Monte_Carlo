@@ -69,6 +69,7 @@ MENACE, both pinned elsewhere.
 import random
 import sys
 
+import edhmc.decks._evasion as EV
 import edhmc.engine as EN
 import edhmc.rendmaw as RM_
 import edhmc.opponents as OPP
@@ -298,8 +299,9 @@ def main() -> int:
         "the graveyard cast pays no life":
             ({"K"}, RM_, "wickerfolk_additional_costs", no_life),
         "defender is ignored":
-            # rendmaw.py reads DEFENDER from decks._evasion itself (§0z328)
-            ({"O", "R"}, RM_, "DEFENDER", frozenset()),
+            # Two readers (§0z393): rendmaw's own filter, emptied for the
+            # whole of this mutation below, and `opponents.hold_back`'s.
+            ({"O", "R"}, EV, "DEFENDER", frozenset()),
         "the Boulder is never sacrificed":
             ({"Q"}, RM_, "boulder_end_step", lambda g: None),
         "the myriad copies are never exiled":
@@ -313,10 +315,14 @@ def main() -> int:
         real = (mod.__dict__[name] if isinstance(mod, type)
                 else getattr(mod, name))
         setattr(mod, name, fn)
+        own = RM_.DEFENDER
+        if mod is EV:
+            RM_.DEFENDER = fn
         try:
             broke = run_cases()
         finally:
             setattr(mod, name, real)
+            RM_.DEFENDER = own
         ok = broke == want
         bad += (not ok)
         print(f"   broke {sorted(broke) or 'nothing'}  expected "

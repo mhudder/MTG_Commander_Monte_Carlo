@@ -1,0 +1,256 @@
+{
+ "All Good Things...": [
+  ["I, II, III — Draw two cards, then exile a card from your hand.", "played", "saga._agt_123", "g.exile.append(pick)"],
+  ["IV — If all cards exiled with this Saga share a card type, you gain 10 life.", "played", "saga._agt_4", "g.m[\"agt_life\"] += 10"]],
+ "Arcane Denial": [
+  ["Counter target spell.", "played", "opponents.respond_to_event", "return \"countered\""],
+  ["Its controller may draw up to two cards at the beginning of the next turn's upkeep.", "played", "opponents.pod_gift", "if card_name == \"Arcane Denial\":"],
+  ["You draw a card at the beginning of the next turn's upkeep.", "left out", "small", "the two draws are taken at once, not at the next upkeep (shared pod_gift, 0z389)"]],
+ "Arid Mesa": [
+  ["{T}, Pay 1 life, Sacrifice this land: Search your library for a Mountain or Plains card, put it onto the battlefield, then shuffle.", "played", "engine.crack_land_fetch", "found = enter_land(g, pick, tapped=tapped)"]],
+ "Azusa's Many Journeys": [
+  ["I — You may play an additional land this turn.", "played", "saga._azusa_1", "g.land_drops += 1"],
+  ["II — You gain 3 life.", "played", "saga.SagaGame.gain_life", "self.m[\"life_gained\"] += amount"],
+  ["III — Exile this Saga, then return it to the battlefield transformed under your control.", "played", "saga.SagaGame.flip", "self.m[\"sagas_flipped\"] += 1"],
+  ["Whenever this creature becomes blocked, untap up to three lands you control.", "played", "saga.SagaGame.likeness_untaps", "q.tapped = False"]],
+ "Beast Within": [
+  ["Destroy target permanent.", "played", "pod_permanents.answered", "leave(g, o, p, answer_fate(name, reach))"],
+  ["Its controller creates a 3/3 green Beast creature token.", "played", "opponents.pod_tokens_given", "pod_token(g, o, kind, p, t, fly, n, announce, heard)"]],
+ "Blasphemous Act": [
+  ["This spell costs {1} less to cast for each creature on the battlefield.", "played", "saga.SagaGame.cost_of", "red += min(9, len(self.creatures()) + OPP.pod_creatures(self))"],
+  ["Blasphemous Act deals 13 damage to each creature.", "played", "saga.SagaGame.resolve", "OPP.resolve_own_wipe(self, spare_own=\"onesided\" in card.tags,"]],
+ "Bloodstained Mire": [
+  ["{T}, Pay 1 life, Sacrifice this land: Search your library for a Swamp or Mountain card, put it onto the battlefield, then shuffle.", "played", "engine.crack_land_fetch", "found = enter_land(g, pick, tapped=tapped)"]],
+ "Boseiju Reaches Skyward": [
+  ["I — Search your library for up to two basic Forest cards, reveal them, put them into your hand, then shuffle.", "played", "saga._boseiju_1", "g.fetch_land(lambda c: c.name == \"Forest\", to=\"hand\", n=2)"],
+  ["II — Put up to one target land card from your graveyard on top of your library.", "played", "saga._land_to_top", "g.library.append(c)"],
+  ["III — Exile this Saga, then return it to the battlefield transformed under your control.", "played", "saga.SagaGame.flip", "self.m[\"sagas_flipped\"] += 1"],
+  ["Reach", "played", "saga.SagaGame.reach_granted", "return perm.card.name == BRANCH.name"],
+  ["This creature gets +1/+1 for each land you control.", "played", "saga.SagaGame.base_pt", "return n, n"]],
+ "Boseiju, Who Endures": [
+  ["Channel — {1}{G}, Discard this card: Destroy target artifact, enchantment, or nonbasic land an opponent controls.", "played", "saga.SagaGame.channel_step", "destroys=c.name == \"Boseiju, Who Endures\")"],
+  ["That player may search their library for a land card with a basic land type, put it onto the battlefield, then shuffle.", "played", "saga.SagaGame.channel_step", "OPP.give_land(self, pick[0], 1, False)"],
+  ["This ability costs {1} less to activate for each legendary creature you control.", "played", "saga.SagaGame.channel_step", "cost[\"gen\"] = max(0, cost[\"gen\"] - legends)"]],
+ "Chaos Warp": [
+  ["The owner of target permanent shuffles it into their library, then reveals the top card of their library.", "played", "pod_decks.warped", "lib.insert(crn_randrange(g, \"warp\", len(lib) + 1), card)"],
+  ["If it's a permanent card, they put it onto the battlefield.", "played", "pod_decks.warped", "elif top.kind == \"creature\" or top.kind == \"perm\" and not top.asks:"]],
+ "City of Death": [
+  ["I — Create a Treasure token.", "played", "saga.SagaGame.tokens", "self.m[\"tokens_made\"] += 1"],
+  ["II, III, IV, V, VI — Create a token that's a copy of target non-Saga token you control.", "played", "saga.SagaGame.copy_token", "return self.tokens(copy_of(best.card), 1)"]],
+ "Cloud Key": [
+  ["As this artifact enters, choose artifact, creature, enchantment, instant, or sorcery.", "part of", "Spells you cast of the chosen type"],
+  ["Spells you cast of the chosen type cost {1} less to cast.", "played", "saga.SagaGame.cost_of", "cost[\"gen\"] = max(0, cost[\"gen\"] - red)"]],
+ "Counterspell": [
+  ["Counter target spell.", "played", "opponents.respond_to_event", "return \"countered\""]],
+ "Cultivate": [
+  ["Search your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle.", "played", "saga.SagaGame.resolve", "self.fetch_land(lambda c: c.name in BASIC_LANDS, to=\"hand\")"]],
+ "Cyclonic Rift": [
+  ["Return target nonland permanent you don't control to its owner's hand.", "played", "pod_permanents.answered", "PD.take(g, o, p, answer_fate(name, reach), by_you=True)"],
+  ["Overload {6}{U}", "played", "saga.SagaGame.rift_step", "self.m[\"rift_bounced\"] += OPP.bounce_nonland(self)"]],
+ "Dathon, His Heart Open": [
+  ["Whenever you cast an enchantment spell, draw a card.", "played", "saga.SagaGame.on_cast", "self.m[\"dathon_draws\"] += 1"],
+  ["If it's a Saga spell, Dathon deals 2 damage to each opponent.", "played", "saga.SagaGame.on_cast", "self.deal_pod_damage(2 * OPP.pod_size(self), each=True)"],
+  ["{2}: Choose a counter on target enchantment you control.", "played", "saga.SagaGame.dathon_counters", "self.add_counters(self.best_creature(among=pool), 1)"],
+  ["Put another counter of that kind on it.", "played", "saga.SagaGame.dathon_step", "S.put_lore(self, pick, 1)"],
+  ["Activate only as a sorcery.", "part of", "Put another counter"]],
+ "Destiny Spinner": [
+  ["Creature and enchantment spells you control can't be countered.", "played", "opponents._countered", "g.m[\"counters_shielded\"] += 1"],
+  ["{3}{G}: Target land you control becomes an X/X Elemental creature with trample and haste until end of turn, where X is the number of enchantments you control.", "played", "saga.SagaGame.spinner_step", "self.pump(land, x, x)"],
+  ["It's still a land.", "part of", "{3}{G}: Target land"]],
+ "Eidolon of Blossoms": [
+  ["Constellation — Whenever this creature or another enchantment you control enters, draw a card.", "played", "saga.SagaGame.etb", "self.m[\"constellation_draws\"] += 1"]],
+ "Eternal Witness": [
+  ["When this creature enters, you may return target card from your graveyard to your hand.", "played", "saga.SagaGame.etb", "self.m[\"witness_returns\"] += 1"]],
+ "Exotic Orchard": [
+  ["{T}: Add one mana of any color that a land an opponent controls could produce.", "left out", "pod", "The pod's lands have no colours to read, so the Orchard is read as this deck's colours, on purpose (dathonlist_v1 LANDS comment)."]],
+ "Exploration": [
+  ["You may play an additional land on each of your turns.", "played", "saga.SagaGame.etb", "self.land_drops += 1"]],
+ "Fable of the Mirror-Breaker": [
+  ["I — Create a 2/2 red Goblin Shaman creature token with \"Whenever this token attacks, create a Treasure token.\"", "played", "saga.SagaGame.declare_attackers", "self.tokens(TREASURE, 1)"],
+  ["II — You may discard up to two cards.", "played", "saga._fable_2", "g.draw(len(lands))"],
+  ["If you do, draw that many cards.", "part of", "II — You may discard"],
+  ["III — Exile this Saga, then return it to the battlefield transformed under your control.", "played", "saga.SagaGame.flip", "self.m[\"sagas_flipped\"] += 1"],
+  ["{1}, {T}: Create a token that's a copy of another target nonlegendary creature you control, except it has haste.", "played", "saga.SagaGame.kiki_step", "self.sac_at_end += self.tokens(copy_of(best.card), 1, hasty=True)"],
+  ["Sacrifice it at the beginning of the next end step.", "played", "saga.SagaGame.end_step", "self.sacrifice(p)"]],
+ "Fabled Passage": [
+  ["{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.", "played", "engine.crack_land_fetch", "found = enter_land(g, pick, tapped=tapped)"],
+  ["Then if you control four or more lands, untap that land.", "played", "engine.crack_land_fetch", "found.tapped = False"]],
+ "Farseek": [
+  ["Search your library for a Plains, Island, Swamp, or Mountain card, put it onto the battlefield tapped, then shuffle.", "played", "saga.SagaGame.resolve", "self.fetch_land(lambda c: bool(set(LAND_TYPES.get(c.name, ()))"]],
+ "Fertile Ground": [
+  ["Enchant land", "played", "saga.SagaGame.resolve", "AT.attach(self, perm, land)"],
+  ["Whenever enchanted land is tapped for mana, its controller adds an additional one mana of any color.", "played", "saga.SagaGame.available_mana", "add = [ANY]"]],
+ "Flooded Strand": [
+  ["{T}, Pay 1 life, Sacrifice this land: Search your library for a Plains or Island card, put it onto the battlefield, then shuffle.", "played", "engine.crack_land_fetch", "found = enter_land(g, pick, tapped=tapped)"]],
+ "Flux Channeler": [
+  ["Whenever you cast a noncreature spell, proliferate.", "played", "saga.SagaGame.on_cast", "self.m[\"cast_proliferates\"] += 1"]],
+ "Geist of Saint Thalia": [
+  ["Noncreature spells you cast cost {1} less to cast.", "played", "saga.SagaGame.rift_step", "self.cost_of(replace(c, cost={\"gen\": 6, \"U\": 1}))):"]],
+ "Heaven Sent": [
+  ["I, II — Investigate.", "played", "saga.SagaGame.tokens", "self.m[\"tokens_made\"] += 1"],
+  ["III — This Saga deals 1 damage to each opponent.", "played", "saga._heaven_3", "g.deal_pod_damage(1 * OPP.pod_size(g), each=True)"],
+  ["Then if an opponent has 0 or less life, draw seven cards.", "played", "saga._heaven_3", "g.draw(7)"],
+  ["Otherwise, exile this Saga and you may cast it this turn.", "played", "saga._heaven_3", "g.playable.append(s.card)"]],
+ "Herald of the Pantheon": [
+  ["Enchantment spells you cast cost {1} less to cast.", "played", "saga.SagaGame.cost_of", "cost[\"gen\"] = max(0, cost[\"gen\"] - red)"],
+  ["Whenever you cast an enchantment spell, you gain 1 life.", "played", "saga.SagaGame.on_cast", "self.gain_life(life)"]],
+ "Heroic Intervention": [
+  ["Permanents you control gain hexproof and indestructible until end of turn.", "played", "opponents.grant_team", "g.team_grant = ((g.turn, getattr(g, \"pod_seat\", None)),"]],
+ "Jugan Defends the Temple": [
+  ["I — Create a 1/1 green Human Monk creature token with \"{T}: Add {G}.\"", "played", "saga.SagaGame.tokens", "self.m[\"tokens_made\"] += 1"],
+  ["II — Put a +1/+1 counter on each of up to two target creatures.", "played", "saga._counters.f", "g.add_counters(p, n)"],
+  ["III — Exile this Saga, then return it to the battlefield transformed under your control.", "played", "saga.SagaGame.flip", "self.m[\"sagas_flipped\"] += 1"],
+  ["Flying", "played", "saga.SagaGame.flip", "back = self.make_permanent("],
+  ["Whenever another creature you control enters, you may pay {X}.", "played", "saga.SagaGame.rising_star", "x = len(units)"],
+  ["When you do, put X +1/+1 counters on that creature.", "played", "saga.SagaGame.rising_star", "self.add_counters(entered, x)"],
+  ["As long as you control five or more modified creatures, this creature gets +5/+5 and has trample.", "played", "saga.SagaGame.remnant_on", "or id(q) in other or id(q) in worn) >= 5"]],
+ "Karn's Bastion": [
+  ["{4}, {T}: Proliferate.", "played", "saga.SagaGame.sinks", "self.m[\"bastion_proliferates\"] += 1"]],
+ "Kiora Bests the Sea God": [
+  ["I — Create an 8/8 blue Kraken creature token with hexproof.", "played", "saga.SagaGame.tokens", "self.m[\"tokens_made\"] += 1"],
+  ["II — Tap all nonland permanents target opponent controls.", "played", "opponents.stun_opponent", "return sum(stun_body(g, o, k) for k in range(len(pod_bodies(g, o))))"],
+  ["They don't untap during their controller's next untap step.", "part of", "II — Tap all"],
+  ["III — Gain control of target permanent an opponent controls.", "played", "saga._kiora_3", "if TH.to_you(g, o, thing) and engine:"],
+  ["Untap it.", "part of", "III — Gain control"]],
+ "Maximum Carnage": [
+  ["I — Until your next turn, each creature attacks each combat if able and attacks a player other than you if able.", "played", "saga.SagaGame.attackers", "if not self.attacks_turned_away and ("],
+  ["II — Add {R}{R}{R}.", "played", "saga.SagaGame.add_mana", "self.m[\"chapter_mana\"] += n"],
+  ["III — This Saga deals 5 damage to each opponent.", "played", "saga._carnage_3", "g.deal_pod_damage(5 * OPP.pod_size(g), each=True)"]],
+ "Misty Rainforest": [
+  ["{T}, Pay 1 life, Sacrifice this land: Search your library for a Forest or Island card, put it onto the battlefield, then shuffle.", "played", "engine.crack_land_fetch", "found = enter_land(g, pick, tapped=tapped)"]],
+ "Nature's Lore": [
+  ["Search your library for a Forest card, put that card onto the battlefield, then shuffle.", "played", "saga.SagaGame.resolve", "self.fetch_land(lambda c: c.name in FOREST, tapped=None)"]],
+ "Otawara, Soaring City": [
+  ["Channel — {3}{U}, Discard this card: Return target artifact, creature, enchantment, or planeswalker to its owner's hand.", "played", "pod_permanents.answer_fate", "return ABILITY_FATE[name]"],
+  ["This ability costs {1} less to activate for each legendary creature you control.", "played", "saga.SagaGame.channel_step", "cost[\"gen\"] = max(0, cost[\"gen\"] - legends)"]],
+ "Polluted Delta": [
+  ["{T}, Pay 1 life, Sacrifice this land: Search your library for an Island or Swamp card, put it onto the battlefield, then shuffle.", "played", "engine.crack_land_fetch", "found = enter_land(g, pick, tapped=tapped)"]],
+ "Power Conduit": [
+  ["{T}, Remove a counter from a permanent you control: Choose one —", "played", "saga.SagaGame.counter_removal", "self.remove_counter(*pick)"],
+  ["• Put a charge counter on target artifact.", "left out", "small", "No artifact in this list reads charge counters, so this mode is worth nothing; counter_removal's docstring says it does nothing here."],
+  ["• Put a +1/+1 counter on target creature.", "played", "saga.SagaGame.counter_removal", "self.add_counters(self.best_creature(), 1)"]],
+ "Prismatic Vista": [
+  ["{T}, Pay 1 life, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield, then shuffle.", "played", "engine.crack_land_fetch", "found = enter_land(g, pick, tapped=tapped)"]],
+ "Rhystic Study": [
+  ["Whenever an opponent casts a spell, you may draw a card unless that player pays {1}.", "played", "saga.SagaGame.upkeep", "for _ in range(OPP.take_owed(self, \"rhystic\")):"]],
+ "Sanctum Weaver": [
+  ["{T}: Add X mana of any one color, where X is the number of enchantments you control.", "played", "saga.SagaGame.pay_from", "self.floating += [units[j] for j, o in enumerate(units.owners)"]],
+ "Scalding Tarn": [
+  ["{T}, Pay 1 life, Sacrifice this land: Search your library for an Island or Mountain card, put it onto the battlefield, then shuffle.", "played", "engine.crack_land_fetch", "found = enter_land(g, pick, tapped=tapped)"]],
+ "Setessan Champion": [
+  ["Constellation — Whenever an enchantment you control enters, put a +1/+1 counter on this creature and draw a card.", "played", "saga.SagaGame.etb", "self.add_counters(q, 1)"]],
+ "Song of Eärendil": [
+  ["I — Scry 2, then draw two cards.", "played", "saga._song_1", "g.draw(2)"],
+  ["II — Create a Treasure token and a 2/2 blue Bird creature token with flying.", "played", "saga._song_2", "g.tokens(SONG_BIRD, 1)"],
+  ["III — Put a flying counter on each creature you control without flying.", "played", "saga._song_3", "g.flying_counters.add(id(p))"]],
+ "Song of Freyalise": [
+  ["I, II — Until your next turn, creatures you control gain \"{T}: Add one mana of any color.\"", "played", "saga.SagaGame.available_mana", "base = [ANY if o is not None and o.card.mana_ability"],
+  ["III — Put a +1/+1 counter on each creature you control.", "played", "saga._freyalise_3", "g.add_counters(p, 1)"],
+  ["Those creatures gain vigilance, trample, and indestructible until end of turn.", "played", "saga._freyalise_3", "g.indestructible_eot.add(id(p))"]],
+ "Summon: Bahamut": [
+  ["I, II — Destroy up to one target nonland permanent.", "played", "saga.SagaGame.answer_chapter", "done = OPP.answer_pieces(self, saga.card.name, reach, anything=True)"],
+  ["III — Draw two cards.", "played", "engine.BaseGame.draw", "self.hand.append(self.library.pop())"],
+  ["IV — Mega Flare — This creature deals damage equal to the total mana value of other permanents you control to each opponent.", "played", "saga._bahamut_4", "x = sum(p.card.mv for p in g.board if p is not s)"]],
+ "Summon: Fat Chocobo": [
+  ["I — Wark — Create a 2/2 green Bird creature token with \"Whenever a land you control enters, this token gets +1/+0 until end of turn.\"", "played", "saga.SagaGame.landfall", "self.pump(q, 1, 0)"],
+  ["II, III, IV — Kerplunk — Creatures you control gain trample until end of turn.", "played", "saga._team_trample", "g.stampede_bonus = 1"]],
+ "Summon: Fenrir": [
+  ["I — Crescent Fang — Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.", "played", "saga._weatherseed_1", "g.fetch_land(lambda c: c.name in BASIC_LANDS)"],
+  ["II — Heavenward Howl — When you next cast a creature spell this turn, that creature enters with an additional +1/+1 counter on it.", "played", "saga.SagaGame.enter_with_howl", "self.add_counters(perm, 1)"],
+  ["III — Ecliptic Growl — Draw a card if you control the creature with the greatest power or tied for the greatest power.", "played", "saga._fenrir_3", "if theirs is None or mine >= theirs:"]],
+ "Summon: Kujata": [
+  ["I — Lightning — This creature deals 3 damage to each of up to two target creatures.", "played", "saga.SagaGame.answer_chapter", "done = OPP.answer_pieces(self, saga.card.name, reach, anything=True)"],
+  ["II — Ice — Up to three target creatures can't block this turn.", "played", "opponents.cant_block_bodies", "o.body_tapped[i] = True"],
+  ["III — Fire — Discard a card, then draw two cards.", "played", "saga._kujata_3", "g.draw(2)"],
+  ["When you discard a card this way, this creature deals damage equal to that card's mana value to each opponent.", "played", "saga._kujata_3", "g.deal_pod_damage(gone.mv * OPP.pod_size(g), each=True)"]],
+ "Summon: Titan": [
+  ["I — Mill five cards.", "played", "saga.SagaGame.mill", "self.graveyard.append(self.library.pop())"],
+  ["II — Return all land cards from your graveyard to the battlefield tapped.", "played", "saga._titan_2", "g.put_land(c, tapped=True)"],
+  ["III — Until end of turn, another target creature you control gains trample and gets +X/+X, where X is the number of lands you control.", "played", "saga._titan_3", "g.pump(target, x, x)"]],
+ "Summon: Valefor": [
+  ["I — Sonic Wings — Each opponent chooses a creature with the greatest mana value among creatures they control.", "played", "opponents.bounce_greatest_mv", "PD.to_hand(g, o, _body_leaves(o, k))"],
+  ["Return those creatures to their owners' hands.", "part of", "I — Sonic Wings"],
+  ["II, III, IV — Tap up to one target creature and put a stun counter on it.", "played", "opponents.stun_best_body", "return best is not None and stun_body(g, *best)"]],
+ "Swan Song": [
+  ["Counter target enchantment, instant, or sorcery spell.", "played", "opponents.respond_to_event", "return \"countered\""],
+  ["Its controller creates a 2/2 blue Bird creature token with flying.", "played", "stack.resolves", "OPP.pod_gift(g, spell.by, answer.name)"]],
+ "The Aesir Escape Valhalla": [
+  ["I — Exile a permanent card from your graveyard.", "played", "saga._aesir_1", "g.exile.append(card)"],
+  ["You gain life equal to its mana value.", "played", "saga._aesir_1", "g.gain_life(card.mv)"],
+  ["II — Put a number of +1/+1 counters on target creature you control equal to the mana value of the exiled card.", "played", "saga._aesir_2", "g.add_counters(g.best_creature(), card.mv)"],
+  ["III — Return this Saga and the exiled card to their owner's hand.", "played", "saga._aesir_3", "g.hand.append(s.card)"]],
+ "The Bath Song": [
+  ["I, II — Draw two cards, then discard a card.", "played", "saga._bath_12", "_discard(g, _worst(g))"],
+  ["III — Shuffle any number of target cards from your graveyard into your library.", "played", "saga._bath_3", "g.library.append(c)"],
+  ["Add {U}{U}.", "played", "saga._bath_3", "g.add_mana(\"U\", 2)"]],
+ "The First Iroan Games": [
+  ["I — Create a 1/1 white Human Soldier creature token.", "played", "saga.SagaGame.tokens", "self.m[\"tokens_made\"] += 1"],
+  ["II — Put three +1/+1 counters on target creature you control.", "played", "saga._counters.f", "g.add_counters(p, n)"],
+  ["III — If you control a creature with power 4 or greater, draw two cards.", "played", "saga._iroan_3", "g.draw(2)"],
+  ["IV — Create a Gold token.", "played", "saga.SagaGame.tokens", "self.m[\"tokens_made\"] += 1"]],
+ "The Hunger Tide Rises": [
+  ["I, II, III — Create a 1/1 black and green Insect creature token.", "played", "saga.SagaGame.tokens", "self.m[\"tokens_made\"] += 1"],
+  ["IV — Sacrifice any number of creatures.", "played", "saga._hunger_4", "g.sacrifice(p)"],
+  ["Search your library and/or graveyard for a creature card with mana value less than or equal to the number of creatures sacrificed this way and put it onto the battlefield.", "played", "saga._hunger_4", "g.enter_permanent(pick)"],
+  ["If you search your library this way, shuffle.", "part of", "Search your library and/or graveyard"]],
+ "The Legend of Kuruk": [
+  ["I, II — Scry 2, then draw a card.", "played", "saga._kuruk_12", "g.draw(1)"],
+  ["III — Exile this Saga, then return it to the battlefield transformed under your control.", "played", "saga.SagaGame.flip", "self.m[\"sagas_flipped\"] += 1"],
+  ["Whenever you cast a spell, create a 1/1 colorless Spirit creature token with \"This token can't block or be blocked by non-Spirit creatures.\"", "played", "saga.SagaGame.on_cast", "self.tokens(KURUK_SPIRIT, 1)"],
+  ["Exhaust — Waterbend {20}: Take an extra turn after this one.", "played", "saga.SagaGame.kuruk_waterbend", "self.turns_waterbent += 1"]],
+ "The Legend of Kyoshi": [
+  ["I — Draw cards equal to the greatest power among creatures you control.", "played", "saga._kyoshi_1", "g.draw(x)"],
+  ["II — Earthbend X, where X is the number of cards in your hand.", "played", "saga._kyoshi_2", "g.earthbend(len(g.hand))"],
+  ["That land becomes an Island in addition to its other types.", "played", "saga.SagaGame.available_mana", "base[i] = base[i] | {\"U\"}"],
+  ["III — Exile this Saga, then return it to the battlefield transformed under your control.", "played", "saga.SagaGame.flip", "self.m[\"sagas_flipped\"] += 1"],
+  ["Lands you control have trample and hexproof.", "played", "saga.SagaGame.hexproof_granted", "return perm.card.is_land and self.has(KYOSHI.name)"],
+  ["{T}: Add X mana of any one color, where X is the greatest power among creatures you control.", "played", "saga.SagaGame.available_mana", "extra += [one] * x"]],
+ "The Legend of Roku": [
+  ["I — Exile the top three cards of your library.", "played", "saga._roku_1", "g.playable.append(c)"],
+  ["Until the end of your next turn, you may play those cards.", "left out", "small", "an exiled counterspell or protection spell is never cast; 4 in 99 cards, two turns"],
+  ["II — Add one mana of any color.", "played", "saga.SagaGame.add_mana", "self.m[\"chapter_mana\"] += n"],
+  ["III — Exile this Saga, then return it to the battlefield transformed under your control.", "played", "saga.SagaGame.flip", "self.m[\"sagas_flipped\"] += 1"],
+  ["Firebending 4", "played", "saga.SagaGame.combat_mana", "self.m[\"firebent_dragons\"] += 1"],
+  ["{8}: Create a 4/4 red Dragon creature token with flying and firebending 4.", "played", "saga.SagaGame.roku_dragons", "self.tokens(ROKU_DRAGON, 1)"]],
+ "The Mending of Dominaria": [
+  ["I, II — Mill two cards, then you may return a creature card from your graveyard to your hand.", "played", "saga._mending_12", "g.regrow(lambda c: c.is_creature)"],
+  ["III — Return all land cards from your graveyard to the battlefield, then shuffle your graveyard into your library.", "played", "saga._mending_3", "g.put_land(c, tapped=None)"]],
+ "The Misty Mountains Cold": [
+  ["I, II, III, IV — Create a Treasure token.", "played", "saga._misty", "g.tokens(TREASURE, 1)"],
+  ["Then if you control four or more Treasures, sacrifice this Saga.", "played", "saga._misty", "if \"treasure\" in p.card.tags) >= 4"],
+  ["If you do, create a 6/6 red Dragon creature token with flying.", "played", "saga._misty", "g.tokens(DRAGON, 1)"]],
+ "The Wrath of Khan": [
+  ["I — This Saga deals 4 damage to target creature an opponent controls.", "played", "saga.SagaGame.answer_chapter", "done = OPP.answer_pieces(self, saga.card.name, reach, anything=True)"],
+  ["At the beginning of the next combat this turn, gain control of that creature until end of turn.", "played", "saga.SagaGame.take_borrowed", "self.borrowed.append((perm, o, body, base))"],
+  ["Untap it.", "played", "saga.SagaGame.take_borrowed", "perm = Permanent(card=card, sick=False, is_token=True,"],
+  ["It gains haste until end of turn.", "played", "saga.SagaGame.take_borrowed", "self.hasty.add(id(perm))"],
+  ["II — You may exile a card from your hand.", "played", "saga._khan_2", "g.exile.append(lands[0])"],
+  ["If you do, draw a card.", "part of", "II — You may exile"],
+  ["III — Each opponent sacrifices a nontoken permanent of their choice.", "played", "opponents.pod_edict", "RZ.lose(g, o)"]],
+ "There and Back Again": [
+  ["I — Up to one target creature can't block for as long as you control this Saga.", "played", "saga.SagaGame.hold_back", "o.body_tapped[i] = True"],
+  ["The Ring tempts you.", "left out", "small", "one temptation gives a Ring-bearer only \"not blocked by bigger creatures\""],
+  ["II — Search your library for a Mountain card, put it onto the battlefield, then shuffle.", "played", "saga._mountain_to_battlefield", "g.fetch_land(lambda c: \"Mountain\" in LAND_TYPES.get(c.name, ()),"],
+  ["III — Create Smaug, a legendary 6/6 red Dragon creature token with flying, haste, and \"When Smaug dies, create fourteen Treasure tokens.\"", "played", "saga.SagaGame.tokens", "self.m[\"tokens_made\"] += 1"]],
+ "Three Visits": [
+  ["Search your library for a Forest card, put it onto the battlefield, then shuffle.", "played", "saga.SagaGame.resolve", "self.fetch_land(lambda c: c.name in FOREST, tapped=None)"]],
+ "Utopia Sprawl": [
+  ["Enchant Forest", "played", "saga.SagaGame.resolve", "AT.attach(self, perm, land)"],
+  ["As this Aura enters, choose a color.", "played", "saga.SagaGame.resolve", "self.aura_colour[id(perm)] = self.sprawl_colour()"],
+  ["Whenever enchanted Forest is tapped for mana, its controller adds an additional one mana of the chosen color.", "played", "saga.SagaGame.available_mana", "add = [frozenset(self.aura_colour.get(id(a), \"G\"))]"]],
+ "Verdant Catacombs": [
+  ["{T}, Pay 1 life, Sacrifice this land: Search your library for a Swamp or Forest card, put it onto the battlefield, then shuffle.", "played", "engine.crack_land_fetch", "found = enter_land(g, pick, tapped=tapped)"]],
+ "Weaver of Harmony": [
+  ["Other enchantment creatures you control get +1/+1.", "played", "saga.SagaGame.bonus", "p, t = p + w, t + w"],
+  ["{G}, {T}: Copy target activated or triggered ability you control from an enchantment source.", "left out", "choice", "the owner's policy (0z297): weaver_copies is off; on, it copies Saga chapters only"],
+  ["You may choose new targets for the copy.", "left out", "choice", "the owner's policy (0z297): weaver_copies is off"]],
+ "Wild Growth": [
+  ["Enchant land", "played", "saga.SagaGame.resolve", "AT.attach(self, perm, land)"],
+  ["Whenever enchanted land is tapped for mana, its controller adds an additional {G}.", "played", "saga.SagaGame.available_mana", "add = [frozenset(c) for c in kind]"]],
+ "Wildsear, Scouring Maw": [
+  ["Enchantment spells you cast from your hand have cascade.", "played", "saga.SagaGame.cascade", "self.cast_and_resolve(hit, from_hand=False)"]],
+ "Windswept Heath": [
+  ["{T}, Pay 1 life, Sacrifice this land: Search your library for a Forest or Plains card, put it onto the battlefield, then shuffle.", "played", "engine.crack_land_fetch", "found = enter_land(g, pick, tapped=tapped)"]],
+ "Wooded Foothills": [
+  ["{T}, Pay 1 life, Sacrifice this land: Search your library for a Mountain or Forest card, put it onto the battlefield, then shuffle.", "played", "engine.crack_land_fetch", "found = enter_land(g, pick, tapped=tapped)"]]
+}

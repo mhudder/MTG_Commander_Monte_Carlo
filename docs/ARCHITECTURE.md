@@ -43,26 +43,35 @@ Read this before changing code: what else a change touches.
    ─ pod_deck_statics.py   its grammar: what a filter names, what a static ability does
                           (§0z360, §0z361)
    ─ pod_deck_tricks.py   the rest of it: pumps, copies, mana, protection (§0z363)
+   ─ pod_deck_prices.py   what a card costs its player and asks first (§0z396)
+   ─ pod_deck_fixes.py   the cards no rule fits, one by one (§0z396)
    ─ pod_deck_combats.py   its extra combats (§0z365)
    ─ pod_deck_razing.py   lands it destroys, permanents it makes you sacrifice (§0z366)
    ─ pod_deck_poison.py   infect, toxic, poison counters (§0z367)
    ─ pod_deck_gifts.py   what a removal spell gives its victim (§0z368)
+   ─ keyword_census.py    the keywords each card prints, into decks/_keywords.py (§0z393)
    ─ return_rank.py       decks/_return_rank.py from a cache (§0z277)
    ─ audit_cards.py       every card against Scryfall
-   ─ card_known.py        is a card already in a list, catalog, candidates batch, the
-                          ledger or an engine? DERIVED (candidates.py names constants)
+   ─ card_db.py           every legal card, offline: text, price, popularity (§0z389)
+   ─ card_facts.py        published combos and official rulings beside it (§0z392)
+   ─ check_games.py       whole games, stopped at states no legal game has (§0z389)
+   ─ screen.py            hundreds of new cards a deck, their text read by machine
+                          (screen_read.py, screen_counts.py) and played (screen_play.py, screen_mana.py)
+   ─ tune.py              every card's casting priority moved in every game
+   ─ card_known.py        is a card already in a list, catalog, batch, ledger or engine?
    ─ triage.py            can the engine SEE a card (tier 0), does its counter fire
                           (tier 2, --smoke)? A blind card must play IDENTICALLY to a
                           matched blank under CRN (§0z66)
    ─ deferrals.py         where a main phase holds a spell back (§0z165)
    ─ card_notes.py        what the engines do with each card: the notes a table prints.
                           Data, in no fingerprint (§0z376)
-   ─ tutor_policy.py   an older one-purpose tool
+   ─ text_check.py        every line of every card: played WHERE, or why not; a
+                          missing one stops the tables (§0z400)
+   ─ job_report.py        how often each line ran in the games its card was in
+   ─ tutor_policy.py      an older one-purpose tool
    ─ regen_tables.sh      every deck's table at the common N, in series
-   ─ rebuild_deck.sh      ONE deck's table, as one leg of a parallel rebuild: checks
-                          out a commit, rebuilds, stamps a provenance SHARD, pushes
-                          its three files. The protocol is .claude/skills/
-                          parallel-rebuild (§0z94)
+   ─ rebuild_deck.sh      ONE deck's table, one leg of a parallel rebuild
+                          (.claude/skills/parallel-rebuild, §0z94)
    ─ issue.py             one KNOWN_ISSUES section by id, or --find over the index
    ─ where.py             one def's lines or source, a module's outline, or every
                           def naming a card -- from the syntax tree, per call
@@ -112,6 +121,11 @@ Read this before changing code: what else a change touches.
             │   can_pay, spend, play_land, run_etb, choose_mode, engine_cfg, CRNStreams,
             │   crn_random/crn_randrange/crn_shuffle, make_rng, seal_rng
             ▼
+   edhmc/keywords.py      every keyword of YOUR cards, once for all engines, off
+                          decks/_keywords.py (§0z393); actions.py: investigate,
+                          explore ...; effects.py: a token, a life, a draw, in
+                          the engine's own way
+   edhmc/attach.py        your Equipment, Auras and blinks, once for all (§0z400)
    edhmc/pod_decks.py     each opponent's real deck: library, hand, graveyard, what it
                           casts and what its cards' text does (§0z348-§0z350); called
                           by opponents.py a step at a time
@@ -125,6 +139,8 @@ Read this before changing code: what else a change touches.
                           sizes that count, doubled damage (§0z363)
    edhmc/pod_tricks.py    its cards that work for a moment: rituals, free spells,
                           protection spells, pumps, outlets, extra turns (§0z363)
+   edhmc/pod_prices.py    what its cards cost their own player and ask first:
+                          life, sacrifices, conditions, X, cascade (§0z396)
    edhmc/pod_copies.py    clones, token copies, blinks, mass reanimation (§0z363)
    edhmc/pod_combats.py   its extra combat phases (§0z365)
    edhmc/pod_razing.py    lands destroyed, permanents sacrificed (§0z366)
@@ -132,6 +148,8 @@ Read this before changing code: what else a change touches.
    edhmc/pod_gifts.py     what its cards give their victim; channel lands (§0z368)
    edhmc/pod_wins.py      how it wins: combos, finishers, "you win the game", and
                           who stops it (§0z374); no kill turn is rolled
+   edhmc/pod_yokes.py     your cards that change what a player may do: Lignify,
+                          Hall of Gemstone, Angelic Arbiter, stun counters (§0z382)
    edhmc/timesifter.py    turns out of order: Timesifter's, and an extra turn of
                           yours made on an opponent's turn (§0z364)
    edhmc/pod_theft.py     what it takes control of, and how it comes back (§0z356)

@@ -18,7 +18,9 @@ from" (702.11d) is the targeting alone. A wrath still kills it. Yours is
 NOT READ: Equipment and Auras falling off, and protection a card only grants.
 """
 from functools import lru_cache
+from itertools import combinations
 
+import edhmc.pod_prices as PR
 import edhmc.pod_statics as SX
 
 ANY, COLOURLESS = 31, 32
@@ -101,6 +103,10 @@ def fits(pool, needs) -> bool:
 
 def can_pay(o, card, mana=None) -> bool:
     """Can `o` cast this card for its cost with `mana` of what it has?"""
+    if o.yoke == "attack":                          # Angelic Arbiter, §0z382
+        return False
+    if card.asks and not PR.payable(o, card):       # §0z396
+        return False
     if SX.cost(o, card) > (o.mana_left if mana is None else mana) + 1e-9:
         return False
     return (not o.deck.coloured or not card.needs or SX.free(o, card)
@@ -156,6 +162,10 @@ def quality(colours, types) -> frozenset:
     if n:
         out.add("multicolored" if n > 1 else "monocolored")
     out |= {word for letter, word in KINDS.items() if letter in types}
+    if "A" not in types:          # 702.13b, 702.36b: fear is "unlike B"
+        out |= {"unlike " + s for k in range(6)
+                for s in map("".join, combinations(LETTERS, k))
+                if not any(c in out for c in s)}
     return frozenset(out | {"everything"})
 
 

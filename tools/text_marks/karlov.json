@@ -1,0 +1,217 @@
+{
+ "Aetherflux Reservoir": [
+  ["Whenever you cast a spell, you gain 1 life for each spell you've cast this turn.", "played", "karlov.cast_triggers", "gain_life(g, g.spells_this_turn)"],
+  ["Pay 50 life: This artifact deals 50 damage to any target.", "played", "karlov._aetherflux_shot", "EN.pay_life(g, 50)"]],
+ "Ajani's Mantra": [
+  ["At the beginning of your upkeep, you may gain 1 life.", "played", "karlov.upkeep", "if g.has(\"Ajani's Mantra\"):"]],
+ "Anguished Unmaking": [
+  ["Exile target nonland permanent.", "played", "pod_permanents.answered", "g.m[\"pod_perms_answered\"] += 1"],
+  ["You lose 3 life.", "played", "opponents.spell_life_loss", "g.your_life -= n"]],
+ "Archangel of Thune": [
+  ["Whenever you gain life, put a +1/+1 counter on each creature you control.", "played", "karlov._lifegain_triggers", "q.counters += 1"]],
+ "Auriok Champion": [
+  ["Whenever another creature enters, you may gain 1 life.", "played", "karlov.creature_entered", "+ others(\"Auriok Champion\")):"]],
+ "Austere Command": [
+  ["Choose two —", "part of", "• Destroy all creatures with mana value 3 or less."],
+  ["• Destroy all artifacts.", "played", "karlov.austere_command", "PP.leave(g, o, p, \"destroy\")"],
+  ["• Destroy all enchantments.", "played", "karlov.austere_command", "for letter, kind in ((\"A\", \"Artifact\"), (\"E\", \"Enchantment\")):"],
+  ["• Destroy all creatures with mana value 3 or less.", "played", "opponents.own_wipe_pod_kill", "kill_pod_bodies(g, o, rule, exiled=exiled,"],
+  ["• Destroy all creatures with mana value 4 or greater.", "played", "opponents.own_wipe_pod_kill", "kill_pod_bodies(g, o, rule, exiled=exiled,"]],
+ "Authority of the Consuls": [
+  ["Creatures your opponents control enter tapped.", "played", "opponents.cast_pod_commander", "o.body_tapped.insert(0, SX.enters_tapped(g, o))"],
+  ["Whenever a creature an opponent controls enters, you gain 1 life.", "played", "karlov.creature_entered", "if not mine and g.has(\"Authority of the Consuls\"):"]],
+ "Benevolent Offering": [
+  ["Choose an opponent.", "part of", "You and that player each create three 1/1 white Spirit creature tokens with flying."],
+  ["You and that player each create three 1/1 white Spirit creature tokens with flying.", "played", "karlov.benevolent_offering", "g.m[\"offering_spirits\"] += 3"],
+  ["You gain 2 life for each creature you control and that player gains 2 life for each creature they control.", "played", "karlov.benevolent_offering", "gain_life(g, 2 * mine)"]],
+ "Blind Obedience": [
+  ["Artifacts and creatures your opponents control enter tapped.", "left out", "pod", "the pod's creatures and commander enter tapped (shared); its artifacts' mana is still usable the turn they land"]],
+ "Blood Artist": [
+  ["Whenever this creature or another creature dies, target player loses 1 life and you gain 1 life.", "played", "karlov.KarlovGame.on_creature_death", "drain(self, 1)"]],
+ "Bloodthirsty Conqueror": [
+  ["Whenever an opponent loses life, you gain that much life.", "left out", "pod", "life lost to a rival's finisher or a pitch cost in the pod's code does not call lost_life"]],
+ "Bojuka Bog": [
+  ["When this land enters, exile target player's graveyard.", "played", "engine.after_land_enters", "own = LAND_ENTERS.get(perm.card.name)"]],
+ "Bolas's Citadel": [
+  ["You may look at the top card of your library any time.", "part of", "You may play lands and cast spells from the top of your library."],
+  ["You may play lands and cast spells from the top of your library.", "played", "karlov.citadel_cast", "g.m[\"citadel_casts\"] += 1"],
+  ["If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost.", "played", "karlov.citadel_cast", "EN.pay_life(g, cost)"],
+  ["{T}, Sacrifice ten nonland permanents: Each opponent loses 10 life.", "played", "karlov.citadel_step", "g.m[\"citadel_drains\"] += 1"]],
+ "Cavern of Souls": [
+  ["As this land enters, choose a creature type.", "part of", "Spend this mana only to cast a creature spell of the chosen type, and that spell can't be countered."],
+  ["Spend this mana only to cast a creature spell of the chosen type, and that spell can't be countered.", "left out", "gap", "the spend restriction of a restricted-colour land is not tracked by the mana model"]],
+ "Caves of Koilos": [
+  ["This land deals 1 damage to you.", "played", "engine.charge_coloured_pain", "g.m[\"painland_life\"] += lost"]],
+ "Cliffhaven Vampire": [
+  ["Whenever you gain life, each opponent loses 1 life.", "played", "karlov._lifegain_triggers", "elif n == \"Cliffhaven Vampire\":"]],
+ "Cosmos Elixir": [
+  ["At the beginning of your end step, draw a card if your life total is greater than your starting life total.", "played", "karlov.end_step", "if g.your_life > g.cfg.get(\"starting_life\", 40):"],
+  ["Otherwise, you gain 2 life.", "played", "karlov.end_step", "gain_life(g, 2)"]],
+ "Damn": [
+  ["Destroy target creature.", "played", "opponents.answer_pod_threat", "g.m[\"single_target_casts\"] += 1"],
+  ["A creature destroyed this way can't be regenerated.", "left out", "pod", "No creature of yours or of the pod can regenerate against this in the model: pod bodies have no regeneration."],
+  ["Overload {2}{W}{W}", "played", "opponents.wipe_mode_cost", "over = dict(OVERLOAD_WIPES[card.name])"]],
+ "Damnation": [
+  ["Destroy all creatures.", "played", "opponents.own_wipe_pod_kill", "kill_pod_bodies(g, o, rule, exiled=exiled,"],
+  ["They can't be regenerated.", "left out", "pod", "No creature of yours or of the pod can regenerate against this in the model: pod bodies have no regeneration."]],
+ "Dawn of Hope": [
+  ["Whenever you gain life, you may pay {2}.", "played", "karlov._lifegain_triggers", "and pay_cost(g, {\"gen\": 2}):"],
+  ["If you do, draw a card.", "part of", "Whenever you gain life, you may pay {2}."],
+  ["{3}{W}: Create a 1/1 white Soldier creature token with lifelink.", "played", "karlov.dawn_soldiers", "g.m[\"dawn_soldiers\"] += 1"]],
+ "Debt to the Deathless": [
+  ["Each opponent loses two times X life.", "played", "karlov.resolve", "dealt = OPP.damage_each(g, 2 * x)"],
+  ["You gain life equal to the life lost this way.", "played", "karlov.resolve", "gain_life(g, total)"]],
+ "Drana's Emissary": [
+  ["At the beginning of your upkeep, each opponent loses 1 life and you gain 1 life.", "played", "karlov.upkeep", "dealt = OPP.damage_each(g, 1)"]],
+ "Elas il-Kor, Sadistic Pilgrim": [
+  ["Whenever another creature you control enters, you gain 1 life.", "played", "karlov.creature_entered", "for _ in range(others(\"Elas il-Kor, Sadistic Pilgrim\")):"],
+  ["Whenever another creature you control dies, each opponent loses 1 life.", "played", "karlov.KarlovGame.on_creature_death", "dealt = OPP.damage_each(self, 1)"]],
+ "Enduring Tenacity": [
+  ["Whenever you gain life, target opponent loses that much life.", "played", "karlov._lifegain_triggers", "g.m[\"damage\"] += OPP.damage_single(g, amount)"],
+  ["When Enduring Tenacity dies, if it was a creature, return it to the battlefield under its owner's control.", "played", "karlov.KarlovGame.on_creature_death", "self.m[\"tenacity_returns\"] += 1"],
+  ["It's an enchantment.", "part of", "When Enduring Tenacity dies, if it was a creature, return it to the battlefield under its owner's control."]],
+ "Enlightened Tutor": [
+  ["Search your library for an artifact or enchantment card, reveal it, then shuffle and put that card on top.", "played", "karlov.enlightened_tutor", "g.library.append(pick)"]],
+ "Exemplar of Light": [
+  ["Whenever you gain life, put a +1/+1 counter on this creature.", "played", "karlov._lifegain_triggers", "elif n == \"Exemplar of Light\":"],
+  ["Whenever you put one or more +1/+1 counters on this creature, draw a card.", "played", "karlov._lifegain_triggers", "g.exemplar_drew_this_turn = True"],
+  ["This ability triggers only once each turn.", "part of", "Whenever you put one or more +1/+1 counters on this creature, draw a card."]],
+ "Exquisite Blood": [
+  ["Whenever an opponent loses life, you gain that much life.", "left out", "pod", "life lost to a rival's finisher or a pitch cost in the pod's code does not call lost_life"]],
+ "Farewell": [
+  ["Choose one or more —", "part of", "• Exile all creatures."],
+  ["• Exile all artifacts.", "played", "pod_permanents.modes", "out += k"],
+  ["• Exile all creatures.", "played", "opponents.own_wipe_pod_kill", "kill_pod_bodies(g, o, rule, exiled=exiled,"],
+  ["• Exile all enchantments.", "played", "pod_permanents.modes", "out += k"],
+  ["• Exile all graveyards.", "played", "karlov.farewell_graveyards", "while OPP.exile_a_graveyard(g):"]],
+ "Felidar Sovereign": [
+  ["At the beginning of your upkeep, if you have 40 or more life, you win the game.", "played", "karlov.upkeep", "felidar_win(g)"]],
+ "Fetid Heath": [
+  ["{W/B}, {T}: Add {W}{W}, {W}{B}, or {B}{B}.", "left out", "gap", "filter land played as a plain W or B source"]],
+ "Fountain of Renewal": [
+  ["At the beginning of your upkeep, you gain 1 life.", "played", "karlov.upkeep", "if g.has(\"Fountain of Renewal\"):"],
+  ["{3}, Sacrifice this artifact: Draw a card.", "played", "karlov.fountain_step", "OPP.destroy(g, perm)"]],
+ "Fracture": [
+  ["Destroy target artifact, enchantment, or planeswalker.", "played", "pod_permanents.answered", "leave(g, o, p, answer_fate(name, reach))"]],
+ "Kalitas, Traitor of Ghet": [
+  ["If a nontoken creature an opponent controls would die, instead exile that card and create a 2/2 black Zombie creature token.", "played", "karlov.KarlovGame.exile_instead", "taken = [b for b in gone if b.cmdr or b.card is not None"],
+  ["{2}{B}, Sacrifice another Vampire or Zombie: Put two +1/+1 counters on Kalitas.", "played", "karlov.kalitas_step", "me.counters += 2"]],
+ "Kambal, Consul of Allocation": [
+  ["Whenever an opponent casts a noncreature spell, that player loses 2 life and you gain 2 life.", "played", "karlov._opponent_spell", "drain(g, 2, target=opp)"]],
+ "Karlov of the Ghost Council": [
+  ["Whenever you gain life, put two +1/+1 counters on Karlov.", "played", "karlov._lifegain_triggers", "g.karlov_counters += 2"],
+  ["{W}{B}, Remove six +1/+1 counters from Karlov: Exile target creature.", "played", "karlov.karlov_exile_step", "g.m[\"karlov_exiles\"] += 1"]],
+ "Land Tax": [
+  ["At the beginning of your upkeep, if an opponent controls more lands than you, you may search your library for up to three basic land cards, reveal them, put them into your hand, then shuffle.", "played", "engine.land_tax", "g.m[\"land_tax_fetches\"] += len(found)"]],
+ "Lurrus of the Dream-Den": [
+  ["Companion — Each permanent card in your starting deck has mana value 2 or less.", "left out", "never", "Companion is a deck-building rule for a card outside the game; here Lurrus is one of the 99."],
+  ["Once during each of your turns, you may cast a permanent spell with mana value 2 or less from your graveyard.", "played", "karlov.main_phase", "g.m[\"lurrus_casts\"] += 1"]],
+ "Marauding Blight-Priest": [
+  ["Whenever you gain life, each opponent loses 1 life.", "played", "karlov._lifegain_triggers", "elif n in (\"Marauding Blight-Priest\", \"Starscape Cleric\"):"]],
+ "Mother of Runes": [
+  ["{T}: Target creature you control gains protection from the color of your choice until end of turn.", "left out", "small", "protection is from a colour, but opponents.mother_protects also stops a colorless source"]],
+ "Necropotence": [
+  ["Skip your draw step.", "played", "karlov.KarlovGame.turn_draw", "self.m[\"draw_steps_skipped\"] += 1"],
+  ["Whenever you discard a card, exile that card from your graveyard.", "played", "pod_decks.you_discard", "put_discarded(g, card)"],
+  ["Pay 1 life: Exile the top card of your library face down.", "played", "karlov.necropotence_step", "g.hand.append(g.library.pop())"],
+  ["Put that card into your hand at the beginning of your next end step.", "part of", "Pay 1 life: Exile the top card of your library face down."]],
+ "Opal Palace": [
+  ["{1}, {T}: Add one mana of any color in your commander's color identity.", "played", "karlov.palace_pay", "pip = \"W\" if ccost.get(\"W\") else \"B\""],
+  ["If you spend this mana to cast your commander, it enters with a number of additional +1/+1 counters on it equal to the number of times it's been cast from the command zone this game.", "played", "karlov.palace_pay", "n = g.commander_tax // 2 + 1"]],
+ "Orzhov Signet": [
+  ["{1}, {T}: Add {W}{B}.", "left out", "gap", "signet played as one mana of W, B or C"]],
+ "Path to Exile": [
+  ["Exile target creature.", "played", "pod_permanents.answered", "PD.take(g, o, p, answer_fate(name, reach), by_you=True)"],
+  ["Its controller may search their library for a basic land card, put that card onto the battlefield tapped, then shuffle.", "played", "opponents.pod_gift", "give_land(g, o, n, tapped)"]],
+ "Phyrexian Arena": [
+  ["At the beginning of your upkeep, you draw a card and lose 1 life.", "played", "karlov.upkeep", "g.your_life -= 1"]],
+ "Phyrexian Reclamation": [
+  ["{1}{B}, Pay 2 life: Return target creature card from your graveyard to your hand.", "played", "karlov.reclamation_step", "g.hand.append(g.graveyard.pop(at))"]],
+ "Pristine Talisman": [
+  ["You gain 1 life.", "played", "karlov.spend_lg", "gain_life(g, TAP_LIFEGAIN[p.card.name])"]],
+ "Radiant Fountain": [
+  ["When this land enters, you gain 2 life.", "played", "karlov.KarlovGame.play_card_trigger", "gain_life(self, card.lifegain)"]],
+ "Ranger of Eos": [
+  ["When this creature enters, you may search your library for up to two creature cards with mana value 1 or less, reveal them, put them into your hand, then shuffle.", "played", "karlov.ranger_of_eos_etb", "g.hand.append(c)"]],
+ "Return to Dust": [
+  ["Exile target artifact or enchantment.", "played", "pod_permanents.answered", "leave(g, o, p, answer_fate(name, reach))"],
+  ["If you cast this spell during your main phase, you may exile up to one other target artifact or enchantment.", "played", "opponents.main_phase_reach", "return reach._replace(n=reach.n + extra[0])"]],
+ "Rogue's Passage": [
+  ["{4}, {T}: Target creature can't be blocked this turn.", "played", "opponents.rogues_passage", "g.m[\"passage_activations\"] += 1"]],
+ "Sanguine Bond": [
+  ["Whenever you gain life, target opponent loses that much life.", "played", "karlov._lifegain_triggers", "g.m[\"damage\"] += OPP.damage_single(g, amount)"]],
+ "Sensei's Divining Top": [
+  ["{1}: Look at the top three cards of your library, then put them back in any order.", "left out", "choice", "the pilot looks once a turn (and once per Citadel dig)"],
+  ["{T}: Draw a card, then put this artifact on top of its owner's library.", "played", "engine.tap_top", "top_goes_up(g, top)"]],
+ "Serra Ascendant": [
+  ["As long as you have 30 or more life, this creature gets +5/+5 and has flying.", "played", "karlov.KarlovGame.power_of", "base += 5"]],
+ "Shizo, Death's Storehouse": [
+  ["{B}, {T}: Target legendary creature gains fear until end of turn.", "played", "karlov.shizo_fear", "g.m[\"shizo_fears\"] += 1"]],
+ "Sorin, Solemn Visitor": [
+  ["+1: Until your next turn, creatures you control get +1/+0 and gain lifelink.", "played", "karlov.sorin_solemn_step", "g.sorin_buff = (g.turn, frozenset("],
+  ["−2: Create a 2/2 black Vampire creature token with flying.", "left out", "choice", "the owner's policy (§0z153): the +1 every turn; `sorin_minus` plays it"],
+  ["−6: You get an emblem with \"At the beginning of each opponent's upkeep, that player sacrifices a creature of their choice.\"", "left out", "choice", "the owner's policy (§0z153): the +1 every turn; `sorin_minus` plays it"]],
+ "Sorin, Vengeful Bloodlord": [
+  ["During your turn, creatures and planeswalkers you control have lifelink.", "played", "karlov.KarlovGame.end_of_combat", "team_lifelink = (self.has(\"Sorin, Vengeful Bloodlord\")"],
+  ["+2: Sorin deals 1 damage to target player or planeswalker.", "played", "karlov.sorin_bloodlord_step", "dealt = OPP.damage_single(g, 1)"],
+  ["−X: Return target creature card with mana value X from your graveyard to the battlefield.", "played", "karlov.sorin_bloodlord_step", "g.m[\"sorin_reanimations\"] += 1"],
+  ["That creature is a Vampire in addition to its other types.", "left out", "small", "Nothing this list plays reads a Vampire type on a returned creature (Kalitas's sacrifice is not played)."]],
+ "Soul Warden": [
+  ["Whenever another creature enters, you gain 1 life.", "played", "karlov.creature_entered", "for _ in range(others(\"Soul Warden\") + others(\"Soul's Attendant\")"]],
+ "Soul's Attendant": [
+  ["Whenever another creature enters, you may gain 1 life.", "played", "karlov.creature_entered", "for _ in range(others(\"Soul Warden\") + others(\"Soul's Attendant\")"]],
+ "South Wind Avatar": [
+  ["Whenever another creature you control dies, you gain life equal to its toughness.", "played", "karlov.KarlovGame.on_creature_death", "gain_life(self, self.toughness_of(perm))"],
+  ["Whenever you gain life, each opponent loses 1 life.", "played", "karlov._lifegain_triggers", "g.m[\"southwind_drains\" if n == \"South Wind Avatar\""]],
+ "Starscape Cleric": [
+  ["This creature can't block.", "played", "opponents.your_blockers", "if p.tapped or n in CANT_BLOCK or (cant is not None and cant(p))"],
+  ["Whenever you gain life, each opponent loses 1 life.", "played", "karlov._lifegain_triggers", "elif n in (\"Marauding Blight-Priest\", \"Starscape Cleric\"):"]],
+ "Sun Titan": [
+  ["Whenever this creature enters or attacks, you may return target permanent card with mana value 3 or less from your graveyard to the battlefield.", "played", "karlov.sun_titan", "g.m[\"sun_titan_returns\"] += 1"]],
+ "Sunscorch Regent": [
+  ["Whenever an opponent casts a spell, put a +1/+1 counter on this creature and you gain 1 life.", "played", "karlov._opponent_spell", "gain_life(g, 1)"]],
+ "Suture Priest": [
+  ["Whenever another creature you control enters, you may gain 1 life.", "played", "karlov.creature_entered", "for _ in range(others(\"Suture Priest\")):"],
+  ["Whenever a creature an opponent controls enters, you may have that player lose 1 life.", "played", "karlov.creature_entered", "dealt = OPP.damage_single("]],
+ "Swiftfoot Boots": [
+  ["Equipped creature has hexproof and haste.", "played", "attach.protected", "return any(x.shroud or x.hexproof for x in _gear_on(g, perm))"],
+  ["Equip {1}", "played", "attach.equip", "if cost and not g.pay(dict(cost)):"]],
+ "Swords to Plowshares": [
+  ["Exile target creature.", "played", "pod_permanents.answered", "PD.take(g, o, p, answer_fate(name, reach), by_you=True)"],
+  ["Its controller gains life equal to its power.", "played", "opponents.pod_gift", "pod_gain_life(g, o, GF.life_for(g, card_name, thing), \"gift_life\")"]],
+ "Syr Konrad, the Grim": [
+  ["Whenever another creature dies, or a creature card is put into a graveyard from anywhere other than the battlefield, or a creature card leaves your graveyard, Syr Konrad deals 1 damage to each opponent.", "played", "karlov.konrad_card", "g.m[\"konrad_card_triggers\"] += 1"],
+  ["{1}{B}: Each player mills a card.", "played", "karlov.konrad_mill_one", "g.m[\"konrad_mills\"] += 1"]],
+ "Tainted Field": [
+  ["Activate only if you control a Swamp.", "played", "engine.land_colours", "return frozenset({\"C\"})"]],
+ "Temple of Silence": [
+  ["When this land enters, scry 1.", "played", "engine.after_land_enters", "own = LAND_ENTERS.get(perm.card.name)"]],
+ "Temple of the False God": [
+  ["{T}: Add {C}{C}.", "played", "engine.named_land_mana", "return 2 if n >= rule[1] else 0"],
+  ["Activate only if you control five or more lands.", "part of", "{T}: Add {C}{C}."]],
+ "Toxic Deluge": [
+  ["As an additional cost to cast this spell, pay X life.", "played", "opponents.resolve_own_wipe", "paid = pay_deluge(g)"],
+  ["All creatures get -X/-X until end of turn.", "played", "karlov.deluge_minus", "g.deluge_shrink = (g.turn, int(x), ids)"]],
+ "Umezawa's Jitte": [
+  ["Whenever equipped creature deals combat damage, put two charge counters on Umezawa's Jitte.", "played", "karlov.jitte_charge", "g.jitte_counters += 2"],
+  ["Remove a charge counter from Umezawa's Jitte: Choose one —", "part of", "• You gain 2 life."],
+  ["• Equipped creature gets +2/+2 until end of turn.", "played", "karlov.jitte_pump", "g.jitte_pump = (g.turn, id(holder), n)"],
+  ["• Target creature gets -1/-1 until end of turn.", "played", "karlov.jitte_shrink", "g.jitte_counters -= max(1, int(need))"],
+  ["• You gain 2 life.", "played", "karlov.jitte_spend", "gain_life(g, 2)"],
+  ["Equip {2}", "played", "karlov.jitte_equip", "if AT.equip(g, \"Umezawa's Jitte\", target):"]],
+ "Vault of the Archangel": [
+  ["{2}{W}{B}, {T}: Creatures you control gain deathtouch and lifelink until end of turn.", "played", "engine.vault_of_the_archangel", "g.m[\"archangel_vault_activations\"] += 1"]],
+ "Vito, Thorn of the Dusk Rose": [
+  ["Whenever you gain life, target opponent loses that much life.", "played", "karlov._lifegain_triggers", "g.m[\"damage\"] += OPP.damage_single(g, amount)"],
+  ["{3}{B}{B}: Creatures you control gain lifelink until end of turn.", "played", "karlov.lifelink_abilities", "g.m[\"vito_grants\"] += 1"]],
+ "Vizkopa Guildmage": [
+  ["{1}{W}{B}: Target creature gains lifelink until end of turn.", "played", "karlov.lifelink_abilities", "g.m[\"vizkopa_lifelinks\"] += 1"],
+  ["{1}{W}{B}: Whenever you gain life this turn, each opponent loses that much life.", "played", "karlov.vizkopa_drains", "return n if turn == g.turn else 0"]],
+ "Voice of the Blessed": [
+  ["Whenever you gain life, put a +1/+1 counter on this creature.", "played", "karlov._lifegain_triggers", "if n == \"Voice of the Blessed\":"],
+  ["As long as this creature has four or more +1/+1 counters on it, it has flying and vigilance.", "played", "opponents.flying_of", "return perm.counters >= 4"],
+  ["As long as this creature has ten or more +1/+1 counters on it, it has indestructible.", "played", "opponents.indestructible_of", "return perm.counters >= 10"]],
+ "Well of Lost Dreams": [
+  ["Whenever you gain life, you may pay {X}, where X is less than or equal to the amount of life you gained.", "played", "karlov.well_x", "k = min(int(amount), max(0, 7 - len(g.hand)), g.cfg.get(\"well_x_max\", 99))"],
+  ["If you do, draw X cards.", "played", "karlov._lifegain_triggers", "g.draw(n)"]]
+}

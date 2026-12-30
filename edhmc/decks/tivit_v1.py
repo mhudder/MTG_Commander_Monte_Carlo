@@ -30,7 +30,7 @@ from edhmc.decks._evasion import FLYING, INDESTRUCTIBLE
 
 def C(name, types, cost=None, p=0, t=0, script=None, priority=0.0, tags=(),
       threat=0.0, mana=None, treasures=0, x_pips=0, haste=False,
-      land_face=()):
+      land_face=(), lifelink=False):
     """mana: (amount, "WUBC") if the permanent taps for mana.
     tags: "vote" marks a card that CASTS a vote — the Dashboard category and
     the engine's vote hook agree on that set."""
@@ -39,6 +39,7 @@ def C(name, types, cost=None, p=0, t=0, script=None, priority=0.0, tags=(),
                 power=p, toughness=t, script=script, priority=priority,
                 threat=threat, tags=frozenset(tags), mana_ability=ma,
                 treasures=treasures, x_pips=x_pips, haste=haste,
+                lifelink=lifelink,
                 land_face=land_face, flying=name in FLYING,
                 indestructible=name in INDESTRUCTIBLE)
 
@@ -76,8 +77,9 @@ VOTING = [
     # didn't vote for loses 2 life."
     C("Grudge Keeper", "Creature", {"gen": 1, "B": 1}, 2, 1,
       priority=7, threat=6.5, tags=("vote_payoff",)),
-    C("Split Decision", "Instant", {"gen": 1, "U": 1}, priority=4, threat=4.0,
-      script="split_decision", tags=("vote",)),
+    # In Split Decision's position (2026-12-26).
+    C("Teysa, Opulent Oligarch", "Creature", {"gen": 1, "W": 1, "B": 1},
+      2, 3, priority=7, threat=6.0),
     # {1}{B}: each opponent sacrifices a creature, or each loses 4 life.
     C("Tyrant's Choice", "Sorcery", {"gen": 1, "B": 1}, priority=5,
       script="tyrants_choice", tags=("vote",)),
@@ -98,13 +100,13 @@ VOTING = [
     C("Coercive Portal", "Artifact", {"gen": 4}, priority=6, threat=6.5,
       script="coercive_portal", tags=("vote",)),
     C("Master of Ceremonies", "Creature", {"gen": 3, "W": 1}, 3, 4,
-      priority=7.5, threat=7.0, script="master_of_ceremonies"),
+      priority=8.5, threat=7.0, script="master_of_ceremonies"),
     C("Plea for Power", "Sorcery", {"gen": 3, "U": 1}, priority=7, threat=7.0,
       script="plea", tags=("vote",)),
     C("Tempting Contract", "Artifact", {"gen": 4}, priority=8.5, threat=6.0,
       script="tempting_contract"),  # §0z44: priority 6.5 -> 8.5, adopted 2026-09-25
     C("Vault 11: Voter's Dilemma", "Enchantment", {"gen": 2, "W": 1, "B": 1},
-      priority=5, threat=6.0, script="vault11", tags=("vote",)),
+      priority=4, threat=6.0, script="vault11", tags=("vote",)),
     C("Custodi Squire", "Creature", {"gen": 4, "W": 1}, 3, 3, priority=5,
       threat=5.0, script="custodi", tags=("vote",)),
     C("Lieutenants of the Guard", "Creature", {"gen": 4, "W": 1}, 2, 2,
@@ -125,7 +127,7 @@ VOTING = [
 BLINK = [
     # "Exile target creature you control, then return it." REBOUND casts it a
     # second time from exile on your next upkeep, so one {W} is two dilemmas.
-    C("Ephemerate", "Instant", {"W": 1}, priority=8, script="ephemerate",
+    C("Ephemerate", "Instant", {"W": 1}, priority=9, script="ephemerate",
       tags=("blink",)),
     C("Soulherder", "Creature", {"gen": 1, "W": 1, "U": 1}, 1, 1,
       priority=9, threat=7.5, script="soulherder", tags=("blink",)),
@@ -150,10 +152,12 @@ BLINK = [
 # Token & Artifact Payoffs (10)
 # ---------------------------------------------------------------------------
 PAYOFFS = [
-    C("Disciple of the Vault", "Creature", {"B": 1}, 1, 1, priority=7,
-      threat=6.5, tags=("artifact_drain",)),
+    # In Disciple of the Vault's position (2026-12-26).
+    C("Alela, Artful Provocateur", "Creature",
+      {"gen": 1, "W": 1, "U": 1, "B": 1}, 2, 3, priority=8, threat=7.0,
+      lifelink=True),
     # {T}, sac five artifacts: take an extra turn.
-    C("Time Sieve", "Artifact", {"U": 1, "B": 1}, priority=11, threat=8.5,
+    C("Time Sieve", "Artifact", {"U": 1, "B": 1}, priority=12, threat=8.5,
       script="time_sieve"),  # §0z86/§0z150: priority 9 -> 11, adopted 2026-10-22
     # "If you would create a Clue, Food, or Treasure token, instead create one
     # of each." Triples every token this deck makes.
@@ -183,9 +187,9 @@ PAYOFFS = [
 DRAW = [
     C("Demonic Tutor", "Sorcery", {"gen": 1, "B": 1}, priority=7,
       script="tutor"),
-    C("Idyllic Tutor", "Sorcery", {"gen": 2, "W": 1}, priority=6,
+    C("Idyllic Tutor", "Sorcery", {"gen": 2, "W": 1}, priority=5,
       script="tutor_ench"),
-    C("Rhystic Study", "Enchantment", {"gen": 2, "U": 1}, priority=7.5,
+    C("Rhystic Study", "Enchantment", {"gen": 2, "U": 1}, priority=8.5,
       threat=8.5, script="rhystic"),  # §0z44: priority 9.5 -> 7.5, adopted 2026-09-25
     C("Tamiyo's Journal", "Artifact", {"gen": 5}, priority=6.5, threat=6.0,
       script="journal"),
@@ -195,9 +199,9 @@ DRAW = [
 # Ramp & Fixing (7)
 # ---------------------------------------------------------------------------
 RAMP = [
-    C("Sol Ring", "Artifact", {"gen": 1}, priority=10, threat=4.0,
+    C("Sol Ring", "Artifact", {"gen": 1}, priority=11, threat=4.0,
       mana=(2, "C"), tags=("ramp",)),
-    C("Arcane Signet", "Artifact", {"gen": 2}, priority=8, mana=(1, "WUBC"),
+    C("Arcane Signet", "Artifact", {"gen": 2}, priority=9, mana=(1, "WUBC"),
       tags=("ramp",)),
     C("Azorius Signet", "Artifact", {"gen": 2}, priority=8, mana=(1, "WUC"),
       tags=("ramp",)),
@@ -251,10 +255,9 @@ REMOVAL = [
 # Protection & Taxation (3)
 # ---------------------------------------------------------------------------
 PROTECTION = [
-    # Haste is real here: Tivit's SECOND dilemma is on combat damage, so
-    # Greaves is a whole extra vote the turn Tivit lands.
-    C("Lightning Greaves", "Artifact", {"gen": 2}, priority=8, threat=4.0,
-      script="greaves"),
+    # In Lightning Greaves's position (2026-12-26).
+    C("Ethereal Investigator", "Creature",
+      {"gen": 3, "U": 1}, 2, 3, priority=7, threat=6.0),
     C("Ghostly Prison", "Enchantment", {"gen": 2, "W": 1}, priority=6,
       threat=5.5, tags=("fog",)),
     C("Propaganda", "Enchantment", {"gen": 2, "U": 1}, priority=6, threat=5.5,
@@ -416,3 +419,55 @@ LAND_CANDIDATES = (TREASURE_VAULT,)
 MR_SPOCK = C("Mr. Spock, Science Officer", "Creature", {"gen": 2, "U": 2},
              2, 4, priority=8, threat=8.0)
 STAR_TREK_CANDIDATES = (MR_SPOCK,)
+
+# ---------------------------------------------------------------------------
+# COERCIVE PORTAL'S SLOT, 2026-12-25 (§0z381). Oracle text from
+# api.scryfall.com the same day, verbatim on each Proposal in
+# edhmc/ledger/tivit.py.
+# "When Tataru Taru enters, you draw a card and target opponent may draw a
+# card." An opponent's draw off its own turn: a tapped Treasure, once a turn.
+TATARU_TARU = C("Tataru Taru", "Creature", {"gen": 1, "W": 1}, 0, 3,
+                priority=8.5, threat=5.5)
+# "...those tokens plus an additional 1/1 colorless Thopter artifact creature
+# token with flying." Before Tivit: it reads his votes.
+STRIDEHANGAR_AUTOMATON = C("Stridehangar Automaton", "Artifact/Creature",
+                           {"gen": 3}, 1, 4, priority=9, threat=6.5)
+# "Whenever one or more tokens you control enter, you may draw a card."
+MISTER_FANTASTIC = C("Mister Fantastic, Reed Richards", "Creature",
+                     {"gen": 3, "U": 1}, 2, 4, priority=8.5, threat=6.5)
+PORTAL_SLOT_CANDIDATES = (TATARU_TARU, STRIDEHANGAR_AUTOMATON,
+                          MISTER_FANTASTIC)
+
+# ---------------------------------------------------------------------------
+# THE CARD SCREEN'S LEADERS, 2026-12-26 (§0z387, §0z388). Oracle text from
+# api.scryfall.com that day, verbatim on the Proposals in
+# edhmc/ledger/tivit.py; the triggers are `tivit.on_cast`, `teysa_*` and
+# `investigator_*`.
+# "Flying, deathtouch, lifelink / Other creatures you control with flying get
+# +1/+0. / Whenever you cast an artifact or enchantment spell, create a 1/1
+# blue Faerie creature token with flying."
+# COMMITTED 2026-12-26, in Disciple of the Vault's position: THAT object.
+ALELA = next(c for c in PAYOFFS if c.name == 'Alela, Artful Provocateur')
+# "Deathtouch / At the beginning of your end step, investigate for each
+# opponent who lost life this turn. / Whenever a Clue you control is put into a
+# graveyard from the battlefield, create a 1/1 white and black Spirit creature
+# token with flying. This ability triggers only once each turn."
+# COMMITTED 2026-12-26, in Split Decision's position: THAT object.
+TEYSA = next(c for c in VOTING if c.name == 'Teysa, Opulent Oligarch')
+# "Flying / When this creature enters, investigate X times, where X is the
+# number of opponents you have. / Whenever you draw your second card each turn,
+# create a 1/1 white Spirit creature token with flying."
+# COMMITTED 2026-12-26, in Lightning Greaves's position: THAT object.
+ETHEREAL_INVESTIGATOR = next(c for c in PROTECTION if c.name == 'Ethereal Investigator')
+
+# ---------------------------------------------------------------------------
+# CUT 2026-12-26 (§0z390, the owner), kept as constants for the tests and a way back.
+# Haste is real here: Tivit's SECOND dilemma is on combat damage, so
+# Greaves is a whole extra vote the turn Tivit lands.
+LIGHTNING_GREAVES = C("Lightning Greaves", "Artifact", {"gen": 2}, priority=8, threat=4.0,
+                      script="greaves")
+SPLIT_DECISION = C("Split Decision", "Instant", {"gen": 1, "U": 1}, priority=4, threat=4.0,
+                   script="split_decision", tags=("vote",))
+DISCIPLE_OF_THE_VAULT = C("Disciple of the Vault", "Creature", {"B": 1}, 1, 1, priority=7,
+                          threat=6.5, tags=("artifact_drain",))
+SCREEN_CANDIDATES = (ALELA, TEYSA, ETHEREAL_INVESTIGATOR)

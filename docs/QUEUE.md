@@ -40,7 +40,7 @@ group on the owner's word; six pilot policies kept). Stage 3 is complete.
 **Stage 4 DONE 2026-12-19** (§0z336): the freeze lifted, eight tables
 rebuilt at `0da151e`, nothing moved by the refactor beyond its bars.
 Item 59 is closed (`docs/HISTORY.md`). So is item 62. Items 63 (the rebuild, §0z373)
-64 (§0z372) and 65 (§0z374, §0z375) too. **Next is the owner's: item 66, a rebuild.**
+64 (§0z372) and 65 (§0z374, §0z375) too. Items 66 to 68 are closed too (§0z384), and 74 and 75 (§0z396).
 
 **Start here.** Set on 2026-11-15, when the owner asked for both reviews
 (§0z192, §0z197) to be checked against the work since and the rest put in
@@ -724,17 +724,25 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     - **What the model leaves out**, each a line in `tools/ablation.py`'s
       PARTLY_MODELLED["house"]: Wand of Wonder's casts, the equipment,
       Losheel's prevention, Comet never attacked.
-    - **Swaps for the owner's review**: the table's bottom (Academy
-      Manufactor, Xorn, Brazen Dwarf, Jan Jansen inside their bars), each as
-      a swap, not a row (§0e).
+    - **Swaps for the owner's review**: the table's bottom (Xorn, Brazen Dwarf,
+      Jan Jansen inside their bars), each as a swap, not a row (§0e).
     - **Promotion** (deleting the DRAFT entry) puts its removal in the census
       and moves every deck's pod: the owner's call, and a rebuild.
-80. **KARLOV'S AETHERFLUX RESERVOIR FIRES DOWN TO 1 LIFE (§0z410).** `aetherflux_fire`
-    pays 50 at 51 life with opponents still alive; `trostani.py` keeps a floor
-    (`reservoir_floor`, 15). Holding the shot unless it wins or leaves 20 life is
-    +0.0091 +-0.0016 at T20 out of sample. A policy, so a knob; **the owner's call**. It
-    moves karlov alone, so do it before item 68, then run `tools.swap_search karlov` again.
-68. **REBUILD THE SEVEN TABLES (§0z380, 2026-12-24).** The two gaps of item 67 are fixed
-    and move games in every deck, so all seven caches are SUSPECT and only a rebuild clears
-    them (§0z27). The parallel-rebuild skill; the last took 2h05 (§0z378). **The owner's
-    call** ("dont rebuild"): engine changes that come first ride along.
+
+69. **TWO LOOPS THE ENGINES DO NOT PLAY (§0z385, 2026-12-26).** Shilgengar's Twilight Shepherd and
+    Azusa's Ashaya + Quirion Ranger are built (§0z386), each worth nothing measurable. Left, and
+    recommended to stay left: **Rendmaw's Scrap Trawler loop** (0.25% of games) and **Azusa's
+    Springheart Nantuko + Dryad Arbor** (smaller than the Ranger's).
+
+73. **RETUNE HOW THE DECKS ARE PLAYED (§0z391, 2026-12-26, the owner's go-ahead).** The casting order
+    (`tools.tune`), what each search looks for (`run_fetch_fork`) and the pilot's knobs, on the new
+    lists. A change is adopted only on seeds that did not pick it.
+    **Done**: eight decks' casting orders, every search, tivit's Idyllic Tutor, the pilot's knobs
+    (`your_chump_floor` 15); the screen at `--pool=600` on every deck (§0z392, §0z395). **Left**: its
+    leaders built, pinned and measured as real swaps against named cuts, as §0z388 did (the owner
+    picks which); Junji, the Midnight Sky in shilgengar, which crashes `enter_together`.
+
+76. **ALL EIGHT TABLES ARE OF THE OLD ENGINE (§0z398-§0z400, 2026-12-30).** Every deck plays lines
+    of its cards it did not. The caches read SUSPECT and `check_docs` fails on them until the owner
+    calls the rebuild ("hold off on the rebuild for awhile"): azusa in five legs, the others in one
+    each. The rebuild also prints the new notes, which come from the text marks (§0z400).

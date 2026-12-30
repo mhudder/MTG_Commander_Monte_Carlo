@@ -18,6 +18,8 @@ CASES
      the opponent is left 0
   D  artifact removal at you (Krosan Grip on Ashnod's Altar, 3): with 2 it
      stays; with 3 it goes
+  E  two answers and the mana for both, the second discarded as the first is
+     cast: it is not cast from where it was (§0z393)
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   a wrath costs nothing                       -> A
@@ -106,6 +108,27 @@ def run_cases():
         got.append(has(g, "Ashnod's Altar"))
     check("D artifact removal at you: stays with 2, goes with 3", got,
           [True, False])
+
+    # What the first answer costs it (a wheel, your discard) may be the second.
+    g, o = game("Vindicate", 6, mine=("Blood Artist", "Ashnod's Altar"))
+    P.holds(o, "Vindicate", "Krosan Grip", lands=6)
+    real, cast = PD.EV.tell, []
+
+    def tell(g, event, who, what=None, *a, **k):
+        if event == "cast":
+            cast.append(what)
+            if len(cast) == 1:
+                PD.discard(g, o, 9)
+        return real(g, event, who, what, *a, **k)
+    PD.EV.tell = tell
+    try:
+        PD.removal(g, 0)
+    finally:
+        PD.EV.tell = real
+    check("E a card it discarded in between is not cast, and is one card",
+          (len(cast), sorted(c.name for c in o.deck.graveyard),
+           has(g, "Blood Artist") + has(g, "Ashnod's Altar")),
+          (1, ["Krosan Grip", "Vindicate"], 1))
     return set(FAIL)
 
 

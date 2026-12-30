@@ -1,0 +1,206 @@
+{
+ "Arasta of the Endless Web": [
+  ["Whenever an opponent casts an instant or sorcery spell, create a 1/2 green Spider creature token with reach.", "played", "rendmaw.arasta_spider", "tags=(\"reach\",)"]],
+ "Ashnod's Altar": [
+  ["Sacrifice a creature: Add {C}{C}.", "played", "rendmaw.altar_enable", "units.append(frozenset({\"C\"}))"]],
+ "Assassin's Trophy": [
+  ["Destroy target permanent an opponent controls.", "played", "pod_permanents.answered", "PD.take(g, o, p, answer_fate(name, reach), by_you=True)"],
+  ["Its controller may search their library for a basic land card, put it onto the battlefield, then shuffle.", "played", "opponents.give_land", "o.gift_lands += n"]],
+ "Beast Within": [
+  ["Destroy target permanent.", "played", "pod_permanents.answered", "PD.take(g, o, p, answer_fate(name, reach), by_you=True)"],
+  ["Its controller creates a 3/3 green Beast creature token.", "played", "opponents.pod_tokens_given", "pod_token(g, o, kind, p, t, fly, n, announce, heard)"]],
+ "Beastmaster Ascension": [
+  ["Whenever a creature you control attacks, you may put a quest counter on this enchantment.", "played", "rendmaw.Game.beast_quest_counters", "p.quest = getattr(p, \"quest\", 0) + len(attackers)"],
+  ["As long as this enchantment has seven or more quest counters on it, creatures you control get +5/+5.", "played", "rendmaw.Game.power_of", "p += 5"]],
+ "Biotransference": [
+  ["Creatures you control are artifacts in addition to their other types.", "played", "engine.card_types", "return card.types | {\"Artifact\"}"],
+  ["The same is true for creature spells you control and creature cards you own that aren't on the battlefield.", "played", "engine.card_types", "return card.types | {\"Artifact\"}"],
+  ["Whenever you cast an artifact spell, you lose 1 life and create a 2/2 black Necron Warrior artifact creature token.", "played", "rendmaw.biotransference_cast", "g.make_tokens(1, 2, 2, \"Necron\")"]],
+ "Bitterblossom": [
+  ["At the beginning of your upkeep, you lose 1 life and create a 1/1 black Faerie Rogue creature token with flying.", "played", "rendmaw.upkeep", "g.make_tokens(1, 1, 1, \"Faerie\")"]],
+ "Blood Artist": [
+  ["Whenever this creature or another creature dies, target player loses 1 life and you gain 1 life.", "played", "rendmaw.Game.on_creature_death", "self.deal_pod_damage(1.0 * n * single, each=False)"]],
+ "Bojuka Bog": [
+  ["When this land enters, exile target player's graveyard.", "played", "opponents.exile_a_graveyard", "o.deck.graveyard.clear()"]],
+ "Bow of Nylea": [
+  ["Attacking creatures you control have deathtouch.", "played", "opponents.deathtouch_of", "or g.has(\"Bow of Nylea\")"],
+  ["{1}{G}, {T}: Choose one —", "played", "rendmaw.bow_of_nylea", "bow.tapped = True"],
+  ["• Put a +1/+1 counter on target creature.", "played", "rendmaw.bow_of_nylea", "max(mine, key=g.power_of).counters += EN.plus_counters(g, 1)"],
+  ["• Bow of Nylea deals 2 damage to target creature with flying.", "played", "rendmaw.bow_of_nylea", "OPP.kill_birds(g, o, 1)"],
+  ["• You gain 3 life.", "played", "rendmaw.bow_of_nylea", "g.your_life += 3"],
+  ["• Put up to four target cards from your graveyard on the bottom of your library in any order.", "played", "rendmaw.bow_of_nylea", "g.library[:0] = back"]],
+ "Burnished Hart": [
+  ["{3}, Sacrifice this creature: Search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle.", "played", "rendmaw.burnished_hart", "EN.fetch_basics(g, 2)"]],
+ "Castle Locthwain": [
+  ["{1}{B}{B}, {T}: Draw a card, then you lose life equal to the number of cards in your hand.", "played", "engine.castle_locthwain", "g.your_life -= loss"]],
+ "Cavern of Souls": [
+  ["As this land enters, choose a creature type.", "part of", "Spend this mana only"],
+  ["Spend this mana only to cast a creature spell of the chosen type, and that spell can't be countered.", "left out", "gap", "The type-restricted mana is played as ordinary {B}/{G}: the pool has no per-spell restriction; only the can't-be-countered half is played."]],
+ "Coat of Arms": [
+  ["Each creature gets +1/+1 for each other creature on the battlefield that shares at least one creature type with it.", "played", "rendmaw.Game.static_bonus", "n += coat_bonus(self, perm) * self.count(\"Coat of Arms\")"]],
+ "Creakwood Liege": [
+  ["Other black creatures you control get +1/+1.", "played", "rendmaw.liege_bonus", "return n * ((\"B\" in cols) + (\"G\" in cols))"],
+  ["Other green creatures you control get +1/+1.", "played", "rendmaw.liege_bonus", "return n * ((\"B\" in cols) + (\"G\" in cols))"],
+  ["At the beginning of your upkeep, you may create a 1/1 black and green Worm creature token.", "played", "rendmaw.upkeep", "g.m[\"liege_worms\"] += len(g.make_tokens(1, 1, 1, \"Worm\"))"]],
+ "Culling Ritual": [
+  ["Destroy each nonland permanent with mana value 2 or less.", "played", "opponents.resolve_own_wipe", "g.m[\"own_wipes_cast\"] += 1"],
+  ["Add {B} or {G} for each permanent destroyed this way.", "played", "rendmaw.Game.add_ritual_mana", "self.ritual_float += n"]],
+ "Deathreap Ritual": [
+  ["Morbid — At the beginning of each end step, if a creature died this turn, you may draw a card.", "played", "rendmaw.deathreap_end_step", "g.m[\"deathreap_draws\"] += g.m[\"cards_drawn\"] - before"]],
+ "Dockside Chef": [
+  ["{1}{B}, Sacrifice an artifact or creature: Draw a card.", "played", "rendmaw.chef_and_backwoods", "g.m[\"chef_activations\"] += 1"]],
+ "Enduring Vitality": [
+  ["Creatures you control have \"{T}: Add one mana of any color.\"", "played", "rendmaw.arbor_taps_once", "units.pop(min(at, key=lambda i: len(units[i])))"],
+  ["When Enduring Vitality dies, if it was a creature, return it to the battlefield under its owner's control.", "played", "rendmaw.vitality_returns", "g.board.append(Permanent(card=card, sick=True))"],
+  ["It's an enchantment.", "played", "rendmaw.vitality_returns", "card = EN.turned(EN._replace(perm.card, types=frozenset({\"Enchantment\"})),"]],
+ "Eyeblight's Ending": [
+  ["Destroy target non-Elf creature.", "left out", "gap", "The pod's creatures carry no creature types in the shared answer code, so non-Elf is not checked (a shared change)."]],
+ "Filigree Familiar": [
+  ["When this creature enters, you gain 2 life.", "played", "engine.run_etb", "g.your_life += 2"],
+  ["When this creature dies, draw a card.", "played", "rendmaw.Game.on_creature_death", "self.m[\"familiar_draws\"] += 1"]],
+ "Foundry Inspector": [
+  ["Artifact spells you cast cost {1} less to cast.", "played", "rendmaw.Game.commander_cost", "cost[\"gen\"] = max(0, cost.get(\"gen\", 0) - 1)"]],
+ "Gloomshrieker": [
+  ["When this creature enters, return target permanent card from your graveyard to your hand.", "played", "engine.run_etb", "g.hand.append(best)"],
+  ["If this creature would die, exile it instead.", "played", "opponents.destroy", "g.m[\"finality_exiled\"] += 1"]],
+ "Golgari Rot Farm": [
+  ["When this land enters, return a land you control to its owner's hand.", "played", "engine.karoo_bounce", "g.hand.append(target.card)"],
+  ["{T}: Add {B}{G}.", "played", "engine.available_mana", "add(frozenset(col), 1, p)"]],
+ "Golgari Signet": [
+  ["{1}, {T}: Add {B}{G}.", "left out", "gap", "A plain one-mana rock of B, G or C: the {1} input and the two colours out are not modelled, a net one mana either way."]],
+ "Grave Titan": [
+  ["Whenever this creature enters or attacks, create two 2/2 black Zombie creature tokens.", "played", "engine.run_etb", "g.make_tokens(2, 2, 2, \"Zombie\")"]],
+ "Grim Backwoods": [
+  ["{2}{B}{G}, {T}, Sacrifice a creature: Draw a card.", "played", "rendmaw.chef_and_backwoods", "g.m[\"backwoods_activations\"] += 1"]],
+ "Grist, the Hunger Tide": [
+  ["As long as Grist isn't on the battlefield, it's a 1/1 Insect creature in addition to its other types.", "played", "rendmaw.etb", "perm.impending, perm.counters = NEVER, 3"],
+  ["+1: Create a 1/1 black and green Insect creature token, then mill a card.", "played", "rendmaw.grist_step", "g.m[\"grist_insects\"] += 1"],
+  ["If an Insect card was milled this way, put a loyalty counter on Grist and repeat this process.", "played", "rendmaw.grist_step", "if \"Insect\" not in CREATURE_SUBTYPES.get(card.name, ()):"],
+  ["−2: You may sacrifice a creature.", "played", "rendmaw.grist_step", "p.counters -= 2"],
+  ["When you do, destroy target creature or planeswalker.", "played", "rendmaw.grist_step", "g.m[\"grist_kills\"] += OPP.answer_pieces(g, GRIST, GRIST_KILLS)"],
+  ["−5: Each opponent loses life equal to the number of creature cards in your graveyard.", "played", "rendmaw.grist_step", "g.deal_pod_damage(float(n * OPP.pod_size(g)))"]],
+ "Hagra Mauling": [
+  ["This spell costs {1} less to cast if an opponent controls no basic lands.", "left out", "small", "The {1} off needs an opponent with no basic land, which the pod's real decks almost never are; the cost stays {2}{B}{B}, against the deck."],
+  ["Destroy target creature.", "played", "pod_permanents.answered", "PD.take(g, o, p, answer_fate(name, reach), by_you=True)"],
+  ["{T}: Add {B}.", "data", "land_face", "('B', True)"]],
+ "Haywire Mite": [
+  ["When this creature dies, you gain 2 life.", "played", "rendmaw.Game.on_creature_death", "self.m[\"mite_life\"] += 2"],
+  ["{G}, Sacrifice this creature: Exile target noncreature artifact or noncreature enchantment.", "played", "rendmaw.haywire_mite", "g.m[\"mite_exiles\"] += 1"]],
+ "Heroic Intervention": [
+  ["Permanents you control gain hexproof and indestructible until end of turn.", "played", "opponents.grant_team", "g.team_grant = ((g.turn, getattr(g, \"pod_seat\", None)),"]],
+ "High Market": [
+  ["{T}, Sacrifice a creature: You gain 1 life.", "played", "rendmaw.high_market", "g.your_life += 1"]],
+ "Idol of Oblivion": [
+  ["{T}: Draw a card.", "played", "rendmaw.idol_step", "g.m[\"idol_draws\"] += 1"],
+  ["Activate only if you created a token this turn.", "part of", "{T}: Draw a card."],
+  ["{8}, {T}, Sacrifice this artifact: Create a 10/10 colorless Eldrazi creature token.", "played", "rendmaw.idol_eldrazi", "g.make_tokens(1, 10, 10, \"Eldrazi\")"]],
+ "Junk Diver": [
+  ["When this creature dies, return another target artifact card from your graveyard to your hand.", "played", "rendmaw.Game.artifact_died", "take(lambda c: True, \"retriever_returns\")"]],
+ "Khalni Garden": [
+  ["When this land enters, create a 0/1 green Plant creature token.", "played", "engine.run_etb", "g.make_tokens(1, 0, 1, \"Plant\")"]],
+ "Lignify": [
+  ["Enchant creature", "part of", "Enchanted creature is a Treefolk"],
+  ["Enchanted creature is a Treefolk with base power and toughness 0/4 and loses all abilities.", "played", "pod_yokes.lignify", "_put(g, o, k, wood)"]],
+ "Llanowar Wastes": [
+  ["This land deals 1 damage to you.", "played", "engine.charge_coloured_pain", "g.m[\"painland_life\"] += lost"]],
+ "March of the World Ooze": [
+  ["Creatures you control have base power and toughness 6/6 and are Oozes in addition to their other types.", "played", "rendmaw.Game.power_of", "base = 6"],
+  ["Whenever an opponent casts a spell, if it's not their turn, you create a 3/3 green Elephant creature token.", "played", "rendmaw.march_elephant", "g.m[\"march_elephants\"] += 1"]],
+ "Massacre Wurm": [
+  ["When this creature enters, creatures your opponents control get -2/-2 until end of turn.", "played", "opponents.resolve_own_wipe", "g.m[\"own_wipes_cast\"] += 1"],
+  ["Whenever a creature an opponent controls dies, that player loses 2 life.", "played", "rendmaw.Game.on_pod_creature_deaths", "self.m[\"wurm_drains\"] += n * wurms"]],
+ "Metallic Mimic": [
+  ["As this creature enters, choose a creature type.", "part of", "Each other creature you control"],
+  ["This creature is the chosen type in addition to its other types.", "played", "rendmaw.kinds_of", "kinds.add(chosen)"],
+  ["Each other creature you control of the chosen type enters with an additional +1/+1 counter on it.", "played", "rendmaw.Game.make_tokens", "perm.counters += EN.plus_counters(self, 1)"]],
+ "Midnight Reaper": [
+  ["Whenever a nontoken creature you control dies, this creature deals 1 damage to you and you draw a card.", "played", "engine.midnight_reaper", "g.m[\"reaper_draws\"] += 1"]],
+ "Myr Retriever": [
+  ["When this creature dies, return another target artifact card from your graveyard to your hand.", "played", "rendmaw.Game.artifact_died", "take(lambda c: True, \"retriever_returns\")"]],
+ "Nameless Inversion": [
+  ["Changeling", "left out", "never", "The card is not a creature, and changeling on an instant in hand or graveyard is read by nothing this deck plays."],
+  ["Target creature gets +3/-3 and loses all creature types until end of turn.", "played", "pod_permanents.answer_fate", "return ABILITY_FATE[name]"]],
+ "Necroblossom Snarl": [
+  ["As this land enters, you may reveal a Swamp or Forest card from your hand.", "played", "engine.land_enters_tapped", "return not any(c is not card and c.is_land"]],
+ "Ohran Frostfang": [
+  ["Attacking creatures you control have deathtouch.", "played", "opponents.deathtouch_of", "or g.has(\"Ohran Frostfang\")"],
+  ["Whenever a creature you control deals combat damage to a player, draw a card.", "played", "rendmaw.Game.combat_damage_step", "self.m[\"frostfang_draws\"] += len(self.combat_hits)"]],
+ "Ophiomancer": [
+  ["At the beginning of each upkeep, if you control no Snakes, create a 1/1 black Snake creature token with deathtouch.", "played", "rendmaw.ophiomancer_snake", "tags=(\"deathtouch\",)"]],
+ "Overlord of the Hauntwoods": [
+  ["Whenever this permanent enters or attacks, create a tapped colorless land token named Everywhere that is every basic land type.", "played", "rendmaw.everywhere_is_land", "produces=frozenset(\"BGRUW\")))"]],
+ "Overwhelming Stampede": [
+  ["Until end of turn, creatures you control gain trample and get +X/+X, where X is the greatest power among creatures you control.", "played", "rendmaw.Game.toughness_of", "t += self.stampede_bonus"]],
+ "Poison-Tip Archer": [
+  ["Whenever another creature dies, each opponent loses 1 life.", "played", "rendmaw.Game.on_creature_death", "self.m[\"archer_drains\"] += int(n) * archers"]],
+ "Primal Vigor": [
+  ["If one or more tokens would be created, twice that many of those tokens are created instead.", "played", "pod_statics.vigor", "return 2 ** g.count(\"Primal Vigor\")"],
+  ["If one or more +1/+1 counters would be put on a creature, twice that many +1/+1 counters are put on that creature instead.", "played", "engine.plus_counters", "return n * 2 ** g.count(\"Primal Vigor\")"]],
+ "Pygmy Kavu": [
+  ["When this creature enters, draw a card for each black creature your opponents control.", "played", "rendmaw.etb", "n = int(sum(o.goaded_birds for o in OPP.living(g)) + 1e-9)"]],
+ "Reap": [
+  ["Return up to X target cards from your graveyard to your hand, where X is the number of black permanents target opponent controls as you cast this spell.", "played", "rendmaw.main_phase", "g.m[\"reaped\"] += 1"]],
+ "Rendmaw, Creaking Nest": [
+  ["When Rendmaw enters and whenever you play a card with two or more card types, each player creates a tapped 2/2 black Bird creature token with flying.", "played", "rendmaw.Game.response_cast", "self.play_card_trigger(card)"],
+  ["The tokens are goaded for the rest of the game.", "played", "rendmaw.Game.choose_attackers", "chosen = PP.affordable(self, chosen + forced)"]],
+ "Roaming Throne": [
+  ["As this creature enters, choose a creature type.", "part of", "If a triggered ability"],
+  ["This creature is the chosen type in addition to its other types.", "played", "rendmaw.kinds_of", "kinds.add(chosen)"],
+  ["If a triggered ability of another creature you control of the chosen type triggers, it triggers an additional time.", "played", "rendmaw.Game.play_card_trigger", "n = 1 + sum(1 for p in self.board if p.card.name == \"Roaming Throne\")"]],
+ "Sakura-Tribe Elder": [
+  ["Sacrifice this creature: Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.", "played", "engine.sakura_tribe_elder", "fetch_basics(g, 1)"]],
+ "Scrap Trawler": [
+  ["Whenever this creature dies or another artifact you control is put into a graveyard from the battlefield, return to your hand target artifact card in your graveyard with lesser mana value.", "played", "rendmaw.Game.artifact_died", "take(lambda c: c.mv < dead.mv, \"trawler_returns\")"]],
+ "Shigeki, Jukai Visionary": [
+  ["{1}{G}, {T}, Return Shigeki to its owner's hand: Reveal the top four cards of your library.", "played", "rendmaw.shigeki", "top = [g.library.pop() for _ in range(4)]"],
+  ["You may put a land card from among them onto the battlefield tapped.", "played", "rendmaw.shigeki", "perm = EN.enter_land(g, c, tapped=True)"],
+  ["Put the rest into your graveyard.", "played", "rendmaw.shigeki", "g.graveyard.append(c)"],
+  ["Channel — {X}{X}{G}{G}, Discard this card: Return X target nonlegendary cards from your graveyard to your hand.", "played", "rendmaw.shigeki_channel", "g.m[\"shigeki_channels\"] += 1"]],
+ "Solemn Simulacrum": [
+  ["When this creature enters, you may search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.", "played", "engine.run_etb", "fetch_basics(g, 1)"],
+  ["When this creature dies, you may draw a card.", "played", "rendmaw.Game.on_creature_death", "self.m[\"solemn_death_draws\"] += 1"]],
+ "Steel Overseer": [
+  ["{T}: Put a +1/+1 counter on each artifact creature you control.", "played", "rendmaw.steel_overseer", "p.counters += EN.plus_counters(g, 1)"]],
+ "Tainted Wood": [
+  ["Activate only if you control a Swamp.", "played", "engine.land_colours", "return frozenset({\"C\"})"]],
+ "Tendershoot Dryad": [
+  ["At the beginning of each upkeep, create a 1/1 green Saproling creature token.", "played", "rendmaw.tendershoot_saprolings", "g.make_tokens(n, 1, 1, \"Saproling\")"],
+  ["Saprolings you control get +2/+2 as long as you have the city's blessing.", "played", "rendmaw.Game.static_bonus", "n += 2 * self.count(\"Tendershoot Dryad\")"]],
+ "The Great Henge": [
+  ["This spell costs {X} less to cast, where X is the greatest power among creatures you control.", "played", "rendmaw.cost_after_reduction", "cost[\"gen\"] = max(0, cost.get(\"gen\", 0) - best)"],
+  ["{T}: Add {G}{G}.", "played", "engine.available_mana", "amt, colors = c.mana_ability"],
+  ["You gain 2 life.", "played", "rendmaw.Game.land_tapped_for_mana", "self.your_life += 2"],
+  ["Whenever a nontoken creature you control enters, put a +1/+1 counter on it and draw a card.", "played", "engine.run_etb", "if g.has(\"The Great Henge\") and is_battlefield_creature(g, perm)"]],
+ "The Meathook Massacre": [
+  ["When The Meathook Massacre enters, each creature gets -X/-X until end of turn.", "played", "rendmaw.meathook_etb", "g.m[\"meathook_pod_killed\"] += OPP.kill_birds(g, o)"],
+  ["Whenever a creature you control dies, each opponent loses 1 life.", "played", "rendmaw.Game.on_creature_death", "self.deal_pod_damage(3.0 * n * each_opp)"],
+  ["Whenever a creature an opponent controls dies, you gain 1 life.", "played", "rendmaw.Game.on_pod_creature_deaths", "self.m[\"meathook_pod_gains\"] += n * meathook"]],
+ "Toxic Deluge": [
+  ["As an additional cost to cast this spell, pay X life.", "played", "opponents.pay_deluge", "pay_life(g, x)"],
+  ["All creatures get -X/-X until end of turn.", "played", "opponents.own_wipe_pod_kill", "before += kill_birds(g, o, exiled=exiled)"]],
+ "Treasure Vault": [
+  ["{X}{X}, {T}, Sacrifice this land: Create X Treasure tokens.", "played", "rendmaw.treasure_vault", "g.make_treasures(x)"]],
+ "Twitching Doll": [
+  ["Put a nest counter on this creature.", "played", "engine.on_mana_tap", "p.nest += 1"],
+  ["{T}, Sacrifice this creature: Create a 2/2 green Spider creature token with reach for each counter on this creature.", "played", "rendmaw.twitching_doll_sacrifice", "n = p.nest + max(0, p.counters)"],
+  ["Activate only as a sorcery.", "part of", "{T}, Sacrifice this creature"]],
+ "Verdurous Gearhulk": [
+  ["When this creature enters, distribute four +1/+1 counters among any number of target creatures you control.", "played", "rendmaw.gearhulk_moves", "p.counters -= n"]],
+ "Village Rites": [
+  ["As an additional cost to cast this spell, sacrifice a creature.", "played", "rendmaw.village_rites", "g.on_creature_death(1, chaff[0])"],
+  ["Draw two cards.", "played", "rendmaw.village_rites", "g.m[\"village_rites_cast\"] += 1"]],
+ "Whip of Erebos": [
+  ["Creatures you control have lifelink.", "played", "opponents.lifelink_of", "or g.has(\"Whip of Erebos\"))"],
+  ["{2}{B}{B}, {T}: Return target creature card from your graveyard to the battlefield.", "played", "rendmaw.whip_of_erebos", "g.m[\"whip_returns\"] += 1"],
+  ["It gains haste.", "played", "rendmaw.whip_of_erebos", "perm = Permanent(card=best, sick=False, base_p=best.power,"],
+  ["Exile it at the beginning of the next end step.", "played", "rendmaw.whip_end_step", "g.m[\"whip_exiled\"] += 1"],
+  ["If it would leave the battlefield, exile it instead of putting it anywhere else.", "played", "rendmaw.Game.exiled_if_it_leaves", "return id(perm) in self.__dict__.get(\"whip_returned\", ())"],
+  ["Activate only as a sorcery.", "part of", "{2}{B}{B}, {T}: Return"]],
+ "Witch's Cottage": [
+  ["When this land enters untapped, you may put target creature card from your graveyard on top of your library.", "played", "rendmaw.witchs_cottage", "g.library.append(best)"]],
+ "Woe Strider": [
+  ["When this creature enters, create a 0/1 white Goat creature token.", "played", "engine.run_etb", "g.make_tokens(1, 0, 1, \"Goat\")"],
+  ["Sacrifice another creature: Scry 1.", "played", "rendmaw.activations", "EN.scry(g, 1)"],
+  ["Escape—{3}{B}{B}, Exile four other cards from your graveyard.", "played", "rendmaw.woe_strider_escape_costs", "g.m[\"woe_strider_escapes\"] += 1"],
+  ["This creature escapes with two +1/+1 counters on it.", "played", "rendmaw.main_phase", "perm.counters += EN.plus_counters(g, 2)"]]
+}

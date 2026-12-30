@@ -1,6 +1,6 @@
 """
 Mr. House, President and CEO: the owner's draft 1, 37 lands (§0z324,
-§0z325), on the dice engine (`edhmc/house.py`).
+§0z325), five swaps since (§0z386), on the dice engine (`edhmc/house.py`).
 
     Mr. House, President and CEO     {R}{W}{B}     0/4
       Whenever you roll a 4 or higher, create a 3/3 colorless Robot artifact
@@ -18,9 +18,9 @@ out, a Mountain in (red has 30 of the list's 69 coloured pips).
 A DRAFT (`registry.DRAFT`): out of every review and out of the pod's census
 (`tools.removal_census` reads `POD_DECKS`), so no other deck's pod moves
 with this list. Its removal the census does not read is answered by the
-engine itself (`HouseGame.creature_answer`); Swords to Plowshares, Path to
-Exile, Chaos Warp, Anguished Unmaking and Generous Gift are in other decks'
-lists, so the census reads them already. Like azusa it has no .xlsx: this
+engine itself (`HouseGame.aim_creature`); Swords to Plowshares, Path to
+Exile and Chaos Warp are in other decks' lists, so the census reads them
+already. Like azusa it has no .xlsx: this
 module is the system of record.
 
 Every card's cost, card types and power/toughness were generated from
@@ -40,7 +40,7 @@ from edhmc.decks.dathonlist_v1 import check_fetch_colours
 IDENTITY = "BRW"
 
 HOUSE = C("Mr. House, President and CEO", "Artifact/Creature",
-          {"R": 1, "W": 1, "B": 1}, 0, 4, priority=10, threat=7.0)
+          {"R": 1, "W": 1, "B": 1}, 0, 4, priority=11, threat=7.0)
 COMMANDER = HOUSE
 
 
@@ -56,22 +56,24 @@ def ARTIFACT_LAND(card):
     Fireweaver) and for metalcraft (Dispatch)."""
     return dataclasses.replace(card, types=frozenset({"Artifact", "Land"}))
 
-# Dice: rollers, re-rollers and roll payoffs (32) -- every roll of 4+ is a 3/3 Robot, 6+ adds a Treasure
+# Dice: rollers, re-rollers and roll payoffs (31) -- every roll of 4+ is a 3/3 Robot, 6+ adds a Treasure
 DICE = [
-    C('Barbarian Class', 'Enchantment', {'R': 1}, priority=9, threat=4.0),
-    C('Wyll, Blade of Frontiers', 'Creature', {'gen': 1, 'R': 1}, 1, 1, priority=9, threat=4.0),
-    C('Vexing Puzzlebox', 'Artifact', {'gen': 3}, priority=8, mana=(1, 'WUBRG')),
-    C('Hoarding Ogre', 'Creature', {'gen': 3, 'R': 1}, 3, 3, priority=7),
+    C('Barbarian Class', 'Enchantment', {'R': 1}, priority=11, threat=4.0),
+    # In Wyll, Blade of Frontiers's position (2026-12-26).
+    C("Adeline, Resplendent Cathar", "Creature", {"gen": 1, "W": 2},
+      0, 4, priority=8, threat=7.5),
+    C('Vexing Puzzlebox', 'Artifact', {'gen': 3}, priority=10, mana=(1, 'WUBRG')),
+    C('Hoarding Ogre', 'Creature', {'gen': 3, 'R': 1}, 3, 3, priority=8),
     C('Contraband Livestock', 'Instant', {'gen': 1, 'W': 1}, priority=5),
-    C('Delina, Wild Mage', 'Creature', {'gen': 3, 'R': 1}, 3, 2, priority=6),
+    C('Delina, Wild Mage', 'Creature', {'gen': 3, 'R': 1}, 3, 2, priority=7),
     C("Wyll's Reversal", 'Instant', {'gen': 2, 'R': 1}, priority=4),
     C('Wand of Wonder', 'Artifact', {'gen': 3, 'R': 1}, priority=5),
-    C('Component Pouch', 'Artifact', {'gen': 3}, priority=7),
+    C('Component Pouch', 'Artifact', {'gen': 3}, priority=9),
     C("Myrkul's Edict", 'Sorcery', {'gen': 1, 'B': 1}, priority=5),
     C('The Deck of Many Things', 'Artifact', {'gen': 5}, priority=5),
     C('Lightfoot Rogue', 'Creature', {'gen': 1, 'B': 1}, 2, 1, priority=5),
-    C('Chaos Dragon', 'Creature', {'gen': 1, 'R': 2}, 4, 4, priority=6, haste=True),
-    C('Comet, Stellar Pup', 'Planeswalker', {'gen': 2, 'R': 1, 'W': 1}, priority=6),
+    C('Chaos Dragon', 'Creature', {'gen': 1, 'R': 2}, 4, 4, priority=7, haste=True),
+    C('Comet, Stellar Pup', 'Planeswalker', {'gen': 2, 'R': 1, 'W': 1}, priority=8),
     C('Brazen Dwarf', 'Creature', {'gen': 1, 'R': 1}, 1, 3, priority=8, threat=4.0),
     C('Maddening Hex', 'Enchantment', {'gen': 1, 'R': 2}, priority=6),
     C('Chaos Channeler', 'Creature', {'gen': 2, 'R': 2}, 4, 3, priority=6),
@@ -79,39 +81,42 @@ DICE = [
     X(C('Attempted Murder', 'Sorcery', {'gen': 1, 'B': 2}, priority=5)),
     C('Danse Macabre', 'Sorcery', {'gen': 3, 'B': 2}, priority=4),
     C('Celebr-8000', 'Artifact/Creature', {'gen': 5}, 3, 3, priority=5),
-    X(C('Clown Car', 'Artifact', {'gen': 1}, 1, 1, priority=5)),
-    C('Treasure Chest', 'Artifact', {'gen': 3}, priority=6),
+    X(C('Clown Car', 'Artifact', {'gen': 1}, 1, 1, priority=3)),
+    C('Treasure Chest', 'Artifact', {'gen': 3}, priority=4),
     C('Ancient Copper Dragon', 'Creature', {'gen': 4, 'R': 2}, 6, 5, priority=6, threat=6.0),
     C('Revivify', 'Instant', {'gen': 2, 'W': 1}, priority=4),
-    C('Luck Bobblehead', 'Artifact', {'gen': 3}, priority=7, mana=(1, 'WUBRG')),
+    C('Luck Bobblehead', 'Artifact', {'gen': 3}, priority=8, mana=(1, 'WUBRG')),
     C('Six-Sided Die', 'Instant', {'gen': 2, 'B': 1}, priority=5),
     C('Night Shift of the Living Dead', 'Enchantment', {'gen': 3, 'B': 1}, priority=7),
     C('Reckless Endeavor', 'Sorcery', {'gen': 5, 'R': 2}, priority=3),
-    C('Sword of Hours', 'Artifact', {'gen': 2}, priority=4),
-    C('Ancient Gold Dragon', 'Creature', {'gen': 5, 'W': 2}, 7, 10, priority=5, threat=6.0),
-    C("Berserker's Frenzy", 'Instant', {'gen': 2, 'R': 1}, priority=4),
+    C('Ancient Gold Dragon', 'Creature', {'gen': 5, 'W': 2}, 7, 10, priority=7, threat=6.0),
+    C("Berserker's Frenzy", 'Instant', {'gen': 2, 'R': 1}, priority=2),
 ]
 
-# Robots, Treasures and artifact payoffs (13; Pitiless Plunderer cut for the 37th land)
+# Robots, Treasures and artifact payoffs (16; Pitiless Plunderer cut for the 37th land)
 ROBOTS = [
-    C('Academy Manufactor', 'Artifact/Creature', {'gen': 3}, 1, 3, priority=8, threat=4.0),
-    C('Xorn', 'Creature', {'gen': 2, 'R': 1}, 3, 2, priority=8, threat=4.0),
-    C('Jan Jansen, Chaos Crafter', 'Creature', {'R': 1, 'W': 1, 'B': 1}, 3, 3, priority=6, haste=True),
+    C('Xorn', 'Creature', {'gen': 2, 'R': 1}, 3, 2, priority=7, threat=4.0),
+    C('Jan Jansen, Chaos Crafter', 'Creature', {'R': 1, 'W': 1, 'B': 1}, 3, 3, priority=5, haste=True),
     C('Mirkwood Bats', 'Creature', {'gen': 3, 'B': 1}, 2, 3, priority=7),
-    C('Losheel, Clockwork Scholar', 'Creature', {'gen': 2, 'W': 1}, 2, 4, priority=7),
     C('Reckless Fireweaver', 'Creature', {'gen': 1, 'R': 1}, 1, 3, priority=7),
-    C('Securitron Squadron', 'Artifact/Creature', {'gen': 1, 'W': 1}, 2, 2, priority=6),
+    C('Securitron Squadron', 'Artifact/Creature', {'gen': 1, 'W': 1}, 2, 2, priority=5),
     C('Goldspan Dragon', 'Creature', {'gen': 3, 'R': 2}, 4, 4, priority=7, threat=6.0, haste=True),
-    C('Professional Face-Breaker', 'Creature', {'gen': 2, 'R': 1}, 2, 3, priority=6),
+    C('Professional Face-Breaker', 'Creature', {'gen': 2, 'R': 1}, 2, 3, priority=7),
     C('Mondrak, Glory Dominus', 'Creature', {'gen': 2, 'W': 2}, 4, 4, priority=8, threat=5.0),
-    C('Anointed Procession', 'Enchantment', {'gen': 3, 'W': 1}, priority=8, threat=5.0),
-    C('Smothering Tithe', 'Enchantment', {'gen': 3, 'W': 1}, priority=8, threat=5.0),
+    C('Anointed Procession', 'Enchantment', {'gen': 3, 'W': 1}, priority=6, threat=5.0),
+    C('Smothering Tithe', 'Enchantment', {'gen': 3, 'W': 1}, priority=10, threat=5.0),
     C('Idol of Oblivion', 'Artifact', {'gen': 2}, priority=6),
+    # §0z386: what pays for the tokens coming and going
+    C("Nadier's Nightblade", 'Creature', {'gen': 2, 'B': 1}, 1, 3, priority=5),
+    C('Weftstalker Ardent', 'Creature', {'gen': 2, 'R': 1}, 2, 3, priority=7),
+    C('Marionette Apprentice', 'Creature', {'gen': 1, 'B': 1}, 1, 2, priority=5),
+    C('Impact Tremors', 'Enchantment', {'gen': 1, 'R': 1}, priority=7),
+    C('Ingenious Artillerist', 'Creature', {'gen': 2, 'R': 1}, 3, 1, priority=7),
 ]
 
 # Ramp (5)
 RAMP = [
-    C('Sol Ring', 'Artifact', {'gen': 1}, priority=10, threat=4.0, mana=(2, 'C')),
+    C('Sol Ring', 'Artifact', {'gen': 1}, priority=9, threat=4.0, mana=(2, 'C')),
     C('Arcane Signet', 'Artifact', {'gen': 2}, priority=9, mana=(1, IDENTITY)),
     C('Talisman of Conviction', 'Artifact', {'gen': 2}, priority=9, mana=(1, 'RWC')),
     C('Talisman of Indulgence', 'Artifact', {'gen': 2}, priority=9, mana=(1, 'BRC')),
@@ -121,19 +126,17 @@ RAMP = [
 # Card draw (3)
 DRAW = [
     C('Deadly Dispute', 'Instant', {'gen': 1, 'B': 1}, priority=6),
-    C('Black Market Connections', 'Enchantment', {'gen': 2, 'B': 1}, priority=7),
+    C('Black Market Connections', 'Enchantment', {'gen': 2, 'B': 1}, priority=6),
     C('Big Score', 'Instant', {'gen': 3, 'R': 1}, priority=5),
 ]
 
-# Interaction and protection (9)
+# Interaction and protection (7)
 INTERACTION = [
     C('Swords to Plowshares', 'Instant', {'W': 1}, priority=5),
     C('Path to Exile', 'Instant', {'W': 1}, priority=5),
     C('Dispatch', 'Instant', {'W': 1}, priority=5),
     C('Chaos Warp', 'Instant', {'gen': 2, 'R': 1}, priority=5),
-    C('Anguished Unmaking', 'Instant', {'gen': 1, 'W': 1, 'B': 1}, priority=5),
-    C('Generous Gift', 'Instant', {'gen': 2, 'W': 1}, priority=5),
-    C('Ruinous Ultimatum', 'Sorcery', {'R': 2, 'W': 3, 'B': 2}, priority=4, tags=('wipe', 'onesided')),
+    C('Ruinous Ultimatum', 'Sorcery', {'R': 2, 'W': 3, 'B': 2}, priority=5, tags=('wipe', 'onesided')),
     C("Teferi's Protection", 'Instant', {'gen': 2, 'W': 1}, priority=4),
     C('Lightning Greaves', 'Artifact', {'gen': 2}, priority=4),
 ]
@@ -175,6 +178,28 @@ BASICS = ([L("Plains", "W") for _ in range(4)]
 # can put it back.
 PITILESS_PLUNDERER = C("Pitiless Plunderer", "Creature", {"gen": 3, "B": 1},
                        1, 4, priority=6)
+
+# The five the owner cut on 2026-12-26 (§0z386), kept for a measurement and for
+# the token path's tests.
+CUT_20261226 = (
+    C('Sword of Hours', 'Artifact', {'gen': 2}, priority=4),
+    C('Academy Manufactor', 'Artifact/Creature', {'gen': 3}, 1, 3, priority=8, threat=4.0),
+    C('Losheel, Clockwork Scholar', 'Creature', {'gen': 2, 'W': 1}, 2, 4, priority=7),
+    C('Anguished Unmaking', 'Instant', {'gen': 1, 'W': 1, 'B': 1}, priority=5),
+    C('Generous Gift', 'Instant', {'gen': 2, 'W': 1}, priority=5),
+)
+
+
+# THE CARD SCREEN'S LEADER, 2026-12-26 (§0z387, §0z388). Oracle text from
+# api.scryfall.com that day, verbatim on the Proposal in edhmc/ledger/house.py.
+# Her power is `HouseGame.base_pt`'s; the 0 here is the printed star.
+# COMMITTED 2026-12-26, in Wyll, Blade of Frontiers's position: THAT object.
+ADELINE = next(c for c in DICE if c.name == 'Adeline, Resplendent Cathar')
+
+# ---------------------------------------------------------------------------
+# CUT 2026-12-26 (§0z390, the owner), kept as constants for the tests and a way back.
+WYLL = C('Wyll, Blade of Frontiers', 'Creature', {'gen': 1, 'R': 1}, 1, 1, priority=9, threat=4.0)
+SCREEN_CANDIDATES = (ADELINE,)
 
 
 def build():

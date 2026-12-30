@@ -43,6 +43,7 @@ from edhmc import pod_kills as KL                 # §0z346; and this
 from edhmc import pod_decks as PD                 # §0z348; and this
 from edhmc import pod_colours as CO               # §0z354, §0z355
 from edhmc import pod_statics as SX               # §0z360; so does this
+from edhmc import pod_prices as PR                # §0z396
 from edhmc import pod_events as EV                # §0z357; reads this module
 from edhmc import pod_theft as TH                 # §0z356; so does this
 from edhmc import pod_tricks as TR                # §0z363; so does this
@@ -51,7 +52,10 @@ from edhmc import pod_combats as CB               # §0z365; and this
 from edhmc import pod_razing as RZ                # §0z366; and this
 from edhmc import pod_poison as PO                # §0z367; and this
 from edhmc import pod_gifts as GF                 # §0z368; and this
+from edhmc import pod_yokes as YO                 # §0z382; and this
 from edhmc import timesifter as SIFT              # §0z364; so does this
+from edhmc import keywords as KW                  # §0z393; so does this
+from edhmc import attach as AT                    # §0z400; so does this
 
 # Asked of a card's types in one question, not two (`tools.replay`): an instant
 # and the sorcery an ablation blanks it with answer it alike.
@@ -163,6 +167,7 @@ class Opponent:
     # and the Rhystic Study triggers of its own turn, settled at its end
     # step from what it has left over (`settle_pod_taxes`).
     cast_turn: tuple = ()
+    yoke: str = ""          # what Angelic Arbiter leaves it (`pod_yokes`)
     casts: int = 0
     cast_card: object = None           # the card just cast, if it is one
     rhystic_pending: int = 0
@@ -377,6 +382,32 @@ def _reshift(o, shift) -> None:
     o.pt_shift = shift
 
 
+def state_based(g) -> None:
+    """704.5f, both sides of the table: a creature whose toughness is 0 or
+    less goes to the graveyard. Asked as each phase of your turn and each
+    opponent's turn ends, which is later than the rules' "at once" and in time
+    for the next combat (§0z389). It was asked of an opponent once a turn, of
+    you never: Greensleeves lived on with no land. Asked again while one dies
+    (704.3): a lord's death shrinks the rest."""
+    if g.kw is not None:
+        KW.settle(g)                                             # §0z393
+    for _ in range(10):
+        if not [o for o in g.opponents
+                if o.alive and o.bodies and SX.shrunk(g, o)]:
+            break
+    clamped = AT.bearer(g, AT.CLAMP) if g.has(AT.CLAMP) else None
+    small = [p for p in g.board if (p.card.toughness <= 0 or p.counters < 0
+                                    or p is clamped or g.shrunk_on == g.turn)
+             and is_creature_now(g, p) and g.toughness_of(p) <= 0]
+    if small:
+        with simultaneous(g):
+            for p in small:
+                g.m["died_of_no_toughness"] += 1
+                destroy(g, p, destroys=False)
+        if g.kw is not None:
+            KW.settle(g)
+
+
 def same_body(o, k, new) -> None:
     """Body `k` of `o` is now `new`, the same creature at another size: what it
     wears stays on (§0z344), and it is as summoning-sick as it was."""
@@ -470,6 +501,29 @@ def bounce_one(g, o) -> bool:
         PD.to_hand(g, o, _body_leaves(o, x))
     g.m[f"bounced_{kind}"] += 1
     return True
+
+
+def bounce_nonland(g) -> int:
+    """"Return each nonland permanent you don't control to its owner's hand"
+    (Cyclonic Rift, overloaded, §0z389). Returns how many."""
+    n = 0
+    for o in living(g):
+        for b in list(pod_bodies(g, o)):
+            k = next((k for k, x in enumerate(o.bodies) if x is b), None)
+            if k is not None:
+                PD.to_hand(g, o, _body_leaves(o, k))
+                g.m["pod_bodies_bounced"] += 1
+                n += 1
+        for p in list(o.perms):
+            if any(q is p for q in o.perms) and PP.leave(g, o, p, "hand"):
+                n += 1
+    return n
+
+
+def nonland_worth(g) -> float:
+    """The mana value of every nonland permanent the living opponents have."""
+    return float(sum(x.mv for o in living(g)
+                     for x in [*pod_bodies(g, o), *o.perms]))
 
 
 def bounce_greatest_mv(g, o) -> bool:
@@ -605,14 +659,26 @@ def kill_pod_bodies(g, o, dies=None, exiled=False, destroy=False) -> int:
         o.body_tapped = [t for t, f in zip(o.body_tapped, flags) if not f]
         o.bodies = keep
         o.creatures = max(0.0, o.creatures - n)
+    # Optional protocol hook (§0z400): "if a nontoken creature an opponent
+    # controls would die, instead exile it" -- those it takes, of `gone`.
+    instead = getattr(g, "exile_instead", None)
+    if n and not exiled and instead is not None:
+        taken = instead(o, gone)
+        if taken:
+            g.m["pod_bodies_exiled"] += len(taken)
+            PD.exiled(g, o, taken)
+            gone = [b for b in gone if not any(b is t for t in taken)]
     if n and exiled:
         g.m["pod_bodies_exiled"] += n
+        hook = getattr(g, "on_creature_exiled", None)      # §0z400
+        if hook is not None:
+            hook(n)
         PD.exiled(g, o, gone)
-    elif n:
-        g.m["pod_bodies_killed"] += n
+    elif gone:
+        g.m["pod_bodies_killed"] += len(gone)
         hook = getattr(g, "on_pod_creature_deaths", None)
         if hook is not None:
-            hook(o, n)
+            hook(o, len(gone))
         PD.died(g, o, gone)
     return n
 
@@ -737,6 +803,9 @@ def pod_tokens_given(g, o, card_name: str, announce: bool = True,
     return n
 
 
+MOST_BODIES = 1000          # creatures of one opponent past which no token comes
+
+
 def pod_token(g, o, kind, p, t, fly=False, n=1, announce=True,
               heard=True, kin=()) -> None:
     """`n` `p`/`t` creature tokens enter under `o`'s control: bodies of their
@@ -744,9 +813,11 @@ def pod_token(g, o, kind, p, t, fly=False, n=1, announce=True,
     of 1 power stays home unless it flies. On `o`'s own turn it is sick
     (302.6), and every caller there comes before its combat. `announce`
     tells `pod_tokens_enter` (Kambal), `heard` the count's own hook
-    (`bodies_entered`)."""
+    (`bodies_entered`). `MOST_BODIES` is a bound on memory, not a rule: 34
+    doublers (a copied Exalted Sunborn) made 2^34 Gnomes (§0z388)."""
     before = o.creatures
     bodies = pod_bodies(g, o)
+    n = min(n, max(0, MOST_BODIES - len(bodies)))
     shift = PP.body_shift(g, o)
     seat = getattr(g, "pod_seat", None)
     for _ in range(n):
@@ -758,9 +829,10 @@ def pod_token(g, o, kind, p, t, fly=False, n=1, announce=True,
                 and "haste" not in body.kw:
             o.sick.append(body)
     o.creatures += n
+    PR.did(o, "toked", n)
     hook = getattr(g, "pod_tokens_enter", None)
     if announce and hook is not None:
-        hook(kind, n, p, t)
+        hook(kind, n, p, t, fly)
     if heard:
         bodies_entered(g, o, before)
     if n > 0 and SX.enters_tapped(g, o):  # §0z363
@@ -877,7 +949,8 @@ def pod_edict(g) -> int:
     return n
 
 
-def pod_gift(g, o, card_name: str, announce: bool = True) -> None:
+def pod_gift(g, o, card_name: str, announce: bool = True,
+             thing=None) -> None:
     """Your `card_name` resolved against opponent `o`: the mana its text
     hands `o` (`_pod_mana.POD_GIFTS`, generated, §0z241). A basic land is a
     source from its next untap, and at once if untapped on `o`'s own turn;
@@ -886,7 +959,21 @@ def pod_gift(g, o, card_name: str, announce: bool = True) -> None:
     A Treasure gift is a TOKEN the opponent creates: `announce` hands it to the game's `pod_tokens_enter` (tivit's
     Kambal, §0z267); a caller that gives a batch one opponent at a time
     passes False and announces the batch itself. A CREATURE token the text
-    gives (`pod_tokens_given`, §0z347) is given here too."""
+    gives (`pod_tokens_given`, §0z347) is given here too, and the life
+    (`pod_gifts.life_for`, §0z382), which may read `thing`, the creature or
+    permanent the card took."""
+    if o is not None:
+        pod_gain_life(g, o, GF.life_for(g, card_name, thing), "gift_life")
+    if card_name == "Chaos Warp" and o is not None:
+        own = getattr(thing, "card", None)
+        PD.warped(g, o, None if getattr(thing, "cmdr", False) else own)
+    if card_name == "Arcane Denial":
+        # "Its controller may draw up to two cards at the beginning of the
+        # next turn's upkeep. You draw a card at the beginning of the next
+        # turn's upkeep": both now (`pod_gifts`'s judgement, §0z389).
+        if o is not None:
+            PD.they_draw(g, 2, [o])
+        g.draw(1)
     if card_name not in POD_GIFTS:      # Master of Ceremonies: its caller's
         pod_tokens_given(g, o, card_name, announce=announce)
     gift = POD_GIFTS.get(card_name)
@@ -975,6 +1062,17 @@ def pod_owed(g) -> dict:
     return owed
 
 
+def owe(g, kind: str, n: int) -> None:
+    """You are owed `n` more. An engine that takes it as it triggers has the
+    optional hook `g.collect_tax(kind)` and calls `take_owed` there (§0z400:
+    a Treasure made on one opponent's turn is there for the next one's);
+    without it, your upkeep collects."""
+    pod_owed(g)[kind] += n
+    hook = getattr(g, "collect_tax", None)
+    if n and hook is not None and not game_over(g):
+        hook(kind)
+
+
 def take_owed(g, kind: str) -> int:
     owed = pod_owed(g)
     n, owed[kind] = owed[kind], 0
@@ -1029,13 +1127,13 @@ def pod_cast(g, o, what: str, piece=None, card=None) -> None:
         o.cast_turn, o.casts = turn, 0
     o.casts += 1
     if o.casts == 2 and g.has("Monologue Tax"):
-        pod_owed(g)["monologue"] += 1                    # "their second spell"
         g.m["monologue_triggers"] += 1
+        owe(g, "monologue", 1)                           # "their second spell"
     if g.has("Rhystic Study"):
         if own:
             o.rhystic_pending += 1                       # settled at its end
         else:
-            pod_owed(g)["rhystic"] += _pay_unless(g, o, 1, 1.0, "rhystic")
+            owe(g, "rhystic", _pay_unless(g, o, 1, 1.0, "rhystic"))
     hook = getattr(g, "on_pod_cast", None)
     if hook is not None:
         hook(o, what, piece)
@@ -1049,10 +1147,10 @@ def settle_pod_taxes(g, i) -> None:
     o = g.opponents[i]
     if g.has("Smothering Tithe"):
         drew = o.deck.drew       # §0z348
-        pod_owed(g)["tithe"] += _pay_unless(g, o, drew, 2.0, "tithe")
+        owe(g, "tithe", _pay_unless(g, o, drew, 2.0, "tithe"))
     n, o.rhystic_pending = o.rhystic_pending, 0
     if n:
-        pod_owed(g)["rhystic"] += _pay_unless(g, o, n, 1.0, "rhystic")
+        owe(g, "rhystic", _pay_unless(g, o, n, 1.0, "rhystic"))
 
 
 def charge_ward(g, o, n: float) -> None:
@@ -1082,7 +1180,8 @@ def commander_out(g, o) -> bool:
     back in the command zone (903.9a-b: its owner's choice, always taken)
     without having to say so."""
     return o.commander is not None and (o.commander_away or any(
-        b.cmdr for b in pod_bodies(g, o)))
+        b.cmdr for b in pod_bodies(g, o)) or o.phased is not None and any(
+        b.cmdr for b in o.phased[0]))                  # 702.26e, §0z389
 
 
 COMMANDER_TAX = 2.0      # 903.8: {2} more for each earlier cast
@@ -1135,7 +1234,7 @@ def cast_pod_commander(g, o) -> bool:
     # takes the newest: the commander is the last to go that way.
     o.bodies.insert(0, o.commander if shift == NO_SHIFT
                     else _shift_body(o, o.commander, shift))
-    o.body_tapped.insert(0, False)
+    o.body_tapped.insert(0, SX.enters_tapped(g, o))
     o.creatures += 1.0
     if on_own_turn(g, o) and "haste" not in o.bodies[0].kw:   # 302.6
         o.sick.append(o.bodies[0])
@@ -1184,9 +1283,8 @@ def remove_threat_piece(g, o, k, fate="exile") -> None:
 # The cards below are spot-kind in the census and are NOT a one-shot answer
 # at cast, each for its stated reason; they stay blind under `pod_threats`.
 ANSWER_NOT_MODELLED = {
-    "Bow of Nylea": "an activated mode, and only fliers",
-    "Erebos, Bleak-Hearted": "an activated -2/-1, a sacrifice each",
-    "Grist, the Hunger Tide": "a loyalty ability",
+    "Bow of Nylea": "an activated mode (rendmaw.bow_of_nylea)",
+    "Grist, the Hunger Tide": "a loyalty ability (rendmaw.grist_step)",
     "Umezawa's Jitte": "counters spent one at a time",
     "Selesnya Eulogist": "exiles a creature CARD from a graveyard",
     "Capital Punishment": "an edict: the opponent chooses, never the piece",
@@ -1429,6 +1527,10 @@ def piece_exiled(g, o, k, name: str) -> None:
     `on_creature_exiled(n)` hook is told (tivit's Soulherder). A piece
     countered on the stack never reaches here -- it was not on the
     battlefield."""
+    held = getattr(g, "exiled_by", None)            # tivit's Trial, §0z382
+    if held is not None and name in held and isinstance(k, PodBody) \
+            and k.card is not None and not k.cmdr:
+        held[name].append((o, k))
     hook = getattr(g, "on_creature_exiled", None)
     if hook is None:
         return
@@ -1523,6 +1625,8 @@ def hold_answer(g, card) -> bool:
     unpaid (`reserve_holds`)."""
     if spell_kills_you(g, card):
         return True                              # §0z340: not a hold, a no
+    if g.kw is not None and KW.flash_held(g, card):              # §0z393
+        return True
     if responses_on(g):
         if pure_response(g, card):
             return True
@@ -1739,10 +1843,10 @@ def commander_shrouded(g) -> bool:
     Mother of Runes is NOT a shroud source (§0z118): her {T} answers ONE
     removal aimed at ANY creature of yours (`mother_protects`).
     """
-    # An engine that tracks WHERE its equipment is answers `shroud_attached`
-    # (tivit's Lightning Greaves, §0z216); every other reads presence.
-    attached = getattr(g, "shroud_attached", None)
-    return any(g.has(n) and (attached is None or attached(n))
+    # Equipment protects who it is ON (§0z400); the rest, whoever is out.
+    return any(g.has(n) and (n not in AT.GEAR
+                             or (on := AT.bearer(g, n)) is not None
+                             and on.card is g.commander)
                for n in g.cfg.get("shroud_sources", ())
                if n not in TAP_PROTECT)
 
@@ -1784,6 +1888,27 @@ def holds_back(g, perm) -> bool:
     the card (`TAP_PROTECT`): the owner's rule. Read by the engines that run
     one."""
     return perm.card.name in TAP_PROTECT
+
+
+def blockers_dealt(g, struck) -> None:
+    """The optional hook `g.blockers_dealt(perms)`: your blockers that dealt
+    combat damage, the dying ones too (Umezawa's Jitte, §0z400)."""
+    hook = getattr(g, "blockers_dealt", None)
+    if struck and hook is not None:
+        hook(struck)
+
+
+def yard_hears(g, what, cards) -> None:
+    """The optional hooks `g.card_binned(card)`, a creature card put into a
+    graveyard from anywhere but the battlefield by the pod's doing, and
+    `g.card_left_yard(card)`, one leaving yours (Syr Konrad, §0z400)."""
+    hook = getattr(g, "card_binned", None) if what == "card_binned" \
+        else getattr(g, "card_left_yard", None)
+    if hook is not None:
+        for c in cards:
+            if getattr(c, "is_creature", getattr(c, "kind", "") == "creature") \
+                    and not game_over(g):
+                hook(c)
 
 
 def mother_protects(g, victim) -> bool:
@@ -1874,6 +1999,52 @@ PROTECTION = {
     "Malakir Rebirth // Malakir Mire": {
         "spot": "indestructible", "creature": True, "life": 2.0},
 }
+
+
+# What a protection spell gives your side UNTIL END OF TURN, so past the one
+# event it answered (§0z400): (hexproof, indestructible, creatures only).
+TEAM_GRANT = {
+    "Heroic Intervention": (True, True, False),
+    "Boros Charm": (False, True, False),
+    "Dawn's Truce": (True, False, False),
+    "Flawless Maneuver": (False, True, True),
+}
+
+
+def exile_a_graveyard(g) -> int:
+    """"Exile target player's graveyard" (Bojuka Bog, §0z400): the opponent's
+    with the most mana value of creatures in it, what the pod brings back."""
+    foes = [o for o in living(g) if o.deck is not None and o.deck.graveyard]
+    if not foes:
+        return 0
+    o = max(foes, key=lambda o: sum(c.mv for c in o.deck.graveyard
+                                    if c.kind == "creature"))
+    gone = list(o.deck.graveyard)
+    o.deck.graveyard.clear()
+    for c in gone:
+        PD.put(g, o, c, "exile")
+        if c.kind == "creature":
+            EV.tell(g, "yleave", o, EV.of_card(c))
+    g.m["pod_yard_exiled"] = g.m.get("pod_yard_exiled", 0) + len(gone)
+    return len(gone)
+
+
+def grant_team(g, card, how=None) -> None:
+    """`card` resolves: its grant, for the turn it is cast in. Dawn's Truce's
+    gift, promised against a wrath, is the indestructible."""
+    grant = TEAM_GRANT.get(card.name)
+    if grant is not None:
+        g.team_grant = ((g.turn, getattr(g, "pod_seat", None)),
+                        (grant[0], grant[1] or how == "indestructible",
+                         grant[2]))
+
+
+def team_granted(g, perm, k) -> bool:
+    """Is `perm` hexproof (`k` 0) or indestructible (1) by such a grant now?"""
+    grant = getattr(g, "team_grant", None)
+    return (grant is not None and grant[1][k]
+            and grant[0] == (g.turn, getattr(g, "pod_seat", None))
+            and (not grant[1][2] or is_creature_now(g, perm)))
 
 
 def protection_life(g, card) -> None:
@@ -1986,6 +2157,7 @@ def try_protect(g, roll: float, event=None, victim=None, spell=True):
     g.hand.remove(hi)
     if hi.name == TEFERI:
         start_teferi(g)                       # §0z262
+    grant_team(g, hi, how)                    # §0z400
     protection_life(g, hi)                    # §0z251
     GF.gifted_turn(g, hi)
     if not (keyed and PROTECTION.get(hi.name, {}).get("exile")):
@@ -2052,12 +2224,27 @@ def pure_response(g, card) -> bool:
     (`_removal.COUNTERS`, generated), or a protection spell this engine
     lists with nothing else modelled -- Boros Charm's 4 damage keeps it a
     main-phase card. Pure responses are never cast in a main phase."""
-    if card.name in _removal.COUNTERS:
+    if card.name in _removal.COUNTERS or card.name in VOTE_COUNTERS:
         return True
     names = g.cfg.get("protection_cards", ("Heroic Intervention",))
     if card.name not in names or card.name not in PROTECTION:
         return False
     return all(not getattr(card, f, None) for f in _PURE_FIELDS)
+
+
+# SPLIT DECISION {1}{U} instant: "Choose target instant or sorcery spell.
+# Starting with you, each player votes for denial or duplication. If denial gets
+# more votes, counter the spell. If duplication gets more votes or the vote is
+# tied, copy the spell." (§0z399; it was cast in a main phase at nothing.)
+VOTE_COUNTERS = frozenset({"Split Decision"})
+
+
+def vote_counters(g, card_name) -> bool:
+    """A counterspell the table votes on, aimed at what hurts everybody -- a
+    wrath, or the spell a win hangs on: you and the others outvote its caster
+    while there is another. Its copy of a removal spell, and of a spell of
+    yours on a tie, are not modelled: a floor."""
+    return card_name in VOTE_COUNTERS and len(living(g)) >= 2
 
 
 def counter_hits(card_name, spell: str) -> bool:
@@ -2206,6 +2393,7 @@ def respond_to_event(g, event, victim, protect_how, spell=True):
     for c, how in sorted(shield, key=lambda ch: (ch[1] != "blank", ch[0].mv)):
         if _cast_response(g, c, "protect", caster, stake):
             g.m["protected"] += 1
+            grant_team(g, c, how)                        # §0z400
             GF.gifted_turn(g, c)
             if how == "indestructible":
                 g.m["protected_indestructible"] += 1
@@ -2215,7 +2403,8 @@ def respond_to_event(g, event, victim, protect_how, spell=True):
                          "response_threat", 4.0)):
         return None
     for c in _by_cost(c for c in g.hand
-                      if counter_hits(c.name, "instant_sorcery")):
+                      if counter_hits(c.name, "instant_sorcery")
+                      or event == "wipe" and vote_counters(g, c.name)):
         if _cast_response(g, c, "counter_removal", caster, stake):
             g.m["protected"] += 1
             pod_gift(g, getattr(g, "event_caster", None), c.name)  # §0z241
@@ -2346,7 +2535,11 @@ def untargetable(g, perm) -> bool:
     No switch (702.11b; Stage
     3.4, §0z335): the old engine's removal targeted it."""
     from edhmc.decks._evasion import HEXPROOF
-    return perm.card.hexproof or perm.card.name in HEXPROOF
+    granted = getattr(g, "hexproof_granted", None)          # §0z400
+    if granted is not None and granted(perm):
+        return True
+    return perm.card.hexproof or perm.card.name in HEXPROOF \
+        or AT.protected(g, perm) or team_granted(g, perm, 0)    # §0z400
 
 
 def worth_a_card(g, perm) -> bool:
@@ -2379,20 +2572,24 @@ def _spot_targets(g, types="") -> list:
     return targets
 
 
-def _spot_at_you(g, rolls, opp, answer, victim=None, source=None) -> None:
+def _spot_at_you(g, rolls, opp, answer, victim=None, source=None,
+                 text=None) -> None:
     """An opponent's answer aimed at you: `answer` is the card of its hand,
     with its counter's name, or an ability's text (`source`, whose). The
     victim is your most threatening legal target unless a held answer (A6)
     names one; a warded victim is paid for or re-aimed (§0z224)."""
     card, what = answer
-    text = getattr(card, "data", card)
+    text = text or getattr(card, "data", card)          # §0z396: its X chosen
     if phased_out(g):
         g.m["teferi_spared"] += 1             # §0z262: nothing to target
         return
     targets = _spot_targets(g, text[2])
-    by = source or (card if text is not card else None)
+    by = source or (card if hasattr(card, "data") else None)
     targets = [p for p in targets if PD.hits_yours(g, p, text)
                and PD.aims(p, by)]
+    if getattr(by, "kind", "") == "creature" and protected_from_creatures(g):
+        targets = [p for p in targets                # Serra's Emissary, §0z400
+                   if not is_creature_now(g, p)]
     if not targets:
         return
     if victim is None or victim not in targets:
@@ -2409,10 +2606,11 @@ def _spot_at_you(g, rolls, opp, answer, victim=None, source=None) -> None:
     # Optional protocol hook (§0z261): a creature that protects ITSELF at
     # the cost the engine pays -- shilgengar's Cartel Aristocrat. Absent,
     # nothing changes.
+    g.pod_fate = text[1]                               # Wyll's Reversal, §0z400
+    g.event_caster = opp                               # §0z241, §0z400
     self_protects = getattr(g, "self_protects", None)
     if self_protects is not None and self_protects(victim):
         return
-    g.event_caster = opp                               # §0z241
     how = try_protect(g, rolls[5], what if what == "ae" else "spot", victim,
                       spell=what != "ability")
     if how in ("blank", "countered"):
@@ -2423,12 +2621,15 @@ def _spot_at_you(g, rolls, opp, answer, victim=None, source=None) -> None:
     # Not fired when `try_protect` blanks the event above: that path never
     # names a victim, a floor said out loud.
     targeted = getattr(g, "on_targeted", None)
-    if targeted is not None:
+    if targeted is not None and what != "ability":     # "of a spell", §0z400
         targeted(victim)
-    fate = text[1]
+    fate, g.pod_worth_hit = text[1], victim.card.mv
     if how is None and is_creature_now(g, victim) and ST.sacrifice_in_response(
             g, [victim], fate):
         g.m["removal_fizzled"] += 1                    # 608.2b, §0z345
+        return
+    if _top_saved(g, [victim]):                        # §0z382
+        g.m["removal_fizzled"] += 1
         return
     power = GF.power_of(g, victim)
     with event_indestructible(g, how == "indestructible"):
@@ -2449,6 +2650,11 @@ def leaves_by(g, perm, fate) -> bool:
         return TH.from_you(g, g.event_caster, perm, fate)
     g.m[f"pod_answer_{fate}"] += 1
     return leave_undying(g, perm, fate)
+
+
+def _top_saved(g, doomed) -> bool:
+    from edhmc.engine import top_saved
+    return top_saved(g, doomed)
 
 
 @at_once
@@ -2493,6 +2699,7 @@ def resolve_wrath(g, opp, rolls, fate, boards, yours, spell=True,
         ST.sacrifice_in_response(
             g, [p for p in g.board if is_creature_now(g, p)
                 and not p.card.is_land and yours(p)], fate)
+    _top_saved(g, [p for p in g.board if yours(p)])            # §0z382
     with simultaneous(g), event_indestructible(g, how == "indestructible"):
         doomed = [p for p in g.board if yours(p)]
         if tokens:                       # first: what hears them may die too
@@ -2838,7 +3045,7 @@ def minus_two_pod(g, card, static=False) -> int:
     wipe_permanents(g, card, scope="minus_2")
     limit = 2 + pod_pt_shift(g)[1] if static else 2
     return sum(kill_pod_bodies(g, o, lambda b: b.toughness <= limit)
-               for o in living(g))
+               + (kill_birds(g, o) if limit >= 2 else 0) for o in living(g))
 
 
 def vow(o, k) -> None:
@@ -2876,6 +3083,8 @@ def own_wipe_pod_kill(g, card, o) -> float:
     else:
         kill_pod_bodies(g, o, rule, exiled=exiled,
                         destroy=wipe_destroys(card))
+        if rule is None or rule(BIRD):
+            before += kill_birds(g, o, exiled=exiled)
     return before - o.creatures
 
 
@@ -3023,8 +3232,20 @@ def is_hardy(g, perm) -> bool:
     granted = (any(g.has(n) for n in GRANTS_INDESTRUCTIBLE)
                and perm.card.name not in GRANTS_INDESTRUCTIBLE)
     # A protection spell's grant for this one event (`event_indestructible`).
-    granted = granted or getattr(g, "protected_event", False)
+    granted = granted or getattr(g, "protected_event", False) \
+        or team_granted(g, perm, 1)                              # §0z400
     return indestructible_of(g, perm) or granted
+
+
+def sacrifice_yours(g, perm) -> bool:
+    """You sacrifice it because a card of theirs says so. The optional
+    `you_sacrificed(perm)` hears it (Mirkwood Bats, §0z400)."""
+    if not destroy(g, perm, destroys=False):
+        return False
+    hook = getattr(g, "you_sacrificed", None)
+    if hook is not None:
+        hook(perm)
+    return True
 
 
 def destroy(g, perm, destroys=False):
@@ -3036,6 +3257,10 @@ def destroy(g, perm, destroys=False):
         return False
     if destroys and is_hardy(g, perm):
         return False
+    if destroys and g.kw is not None and KW.regenerates(g, perm):
+        return False                                   # 701.15b, §0z393
+    creature = is_creature_now(g, perm) or perm.card.is_land and any(
+        p is perm for p in animated_lands(g))          # §0z400
     g.board.remove(perm)
     # FINALITY (§0z75): "If a creature with a finality counter on it would
     # die, exile it instead." An optional protocol hook -- only shilgengar
@@ -3048,8 +3273,7 @@ def destroy(g, perm, destroys=False):
     if getattr(g, "dying", None) is not None:
         g.dying.append(perm)          # one simultaneous event (§0z76)
     returned = False
-    if (is_creature_now(g, perm)
-            and getattr(g, "on_creature_death", None) is not None):
+    if creature and getattr(g, "on_creature_death", None) is not None:
         # §0z323 `returned_not_graveyard`: a death trigger that puts the
         # card straight back (Enduring Tenacity: "return it to the
         # battlefield ... It's an enchantment") has moved it; it does not
@@ -3092,6 +3316,15 @@ def destroy(g, perm, destroys=False):
         after = getattr(g, "after_died", None)
         if after is not None and perm.card.is_creature:
             after(perm)
+    elif not is_creature_now(g, perm):
+        # A Treasure, a Clue or a Food kept as a permanent (§0z386).
+        token_died = getattr(g, "on_token_died", None)
+        if token_died is not None:
+            token_died(perm)
+    # Optional protocol hook (§0z400): "whenever a land you control is put
+    # into a graveyard from the battlefield", however it was destroyed.
+    if perm.card.is_land and getattr(g, "land_put_in_yard", None) is not None:
+        g.land_put_in_yard(perm)
     return True
 
 
@@ -3160,19 +3393,65 @@ def goaded_combat(g, seat=None):
     for att in birds:
         targets = [o for o in living(g) if o is not att]
         if not targets:
+            birds_attack_you(g, att)     # 701.38b: nobody else is left
             continue
         victim = min(targets, key=lambda o: o.life)
         if bodies_rule:
             loss = _goaded_birds_attack(g, att, victim)
         else:
-            blocked = min(att.goaded_birds,
-                          (victim.creatures + victim.goaded_birds) * share)
+            blocked = min(att.goaded_birds, victim.creatures * share)
             through = max(0.0, att.goaded_birds - blocked)
             loss = life_loss(victim, 2.0 * through)       # 2/2 bodies
         victim.life -= loss
         losses.append((victim, loss))
     _check_eliminations(g)
     lost_life(g, losses)
+
+
+def birds_attack_you(g, att) -> None:
+    """The last opponent's goaded Birds "attack each combat if able", and you
+    are the only player there is (§0z400). Your untapped fliers and reach
+    block by the pilot's own rule. A combat of their own, after its bodies':
+    a creature of yours can block in both, a floor on them."""
+    from edhmc.engine import damage_you
+    n = int(att.goaded_birds + 1e-9)
+    if n < 1 or phased_out(g):
+        return
+    atk = [_Atk(k, ("goad", k), 2, 2, True, False, False, False, False,
+                False, False, 0.0, False) for k in range(n)]
+    blockers = your_blockers(g)
+    asg = plan_blocks(g, g.your_life, atk, blockers, len(blockers),
+                      count=True, prefix="goad_block_")
+    dealt = damage_you(g, 2 * sum(1 for a in atk if a.k not in asg))
+    g.your_life -= dealt
+    g.m["goad_birds_hit_you"] += dealt
+    dead, mine = 0, []
+    for a in atk:
+        blks = asg.get(a.k)
+        if blks:
+            dead += bool(_kills(a, blks))
+            mine.extend(_blockers_killed(a, blks))
+    kill_birds(g, att, dead)
+    if mine:
+        with simultaneous(g):
+            for p in mine:
+                destroy(g, p, destroys=True)
+
+
+BIRD = PodBody(2, 0, black=True, power=2, reach=True, kw=frozenset({"flying"}))
+
+
+def kill_birds(g, o, n=None, exiled=False) -> int:
+    """`n` (all) of the Birds Rendmaw gave `o` leave: creatures like any other,
+    which your sweepers never took until §0z400."""
+    n = int(o.goaded_birds + 1e-9) if n is None else n
+    o.goaded_birds = max(0.0, o.goaded_birds - n)
+    hook = getattr(g, "on_pod_creature_deaths", None)
+    if n and not exiled:
+        g.m["pod_birds_killed"] += n
+        if hook is not None:
+            hook(o, n)
+    return n
 
 
 def goad_body_blocks_on(g) -> bool:
@@ -3203,7 +3482,7 @@ def _goaded_birds_attack(g, att, victim) -> float:
                       prefix="goad_block_")
     dmg = 2.0 * (sum(1 for a in atk if a.k not in asg) + frac)
     pod_gain_life(g, victim, _blocker_link(atk, asg))
-    attackers_dead, birds_dead, their_dead = 0, 0, set()
+    attackers_dead, their_dead = 0, set()
     for a in atk:
         blks = asg.get(a.k)
         if not blks:
@@ -3211,10 +3490,7 @@ def _goaded_birds_attack(g, att, victim) -> float:
         if _kills(a, blks):
             attackers_dead += 1
         for r in _attacker_kills(a, blks):
-            if isinstance(r, tuple):
-                birds_dead += 1
-            else:
-                their_dead.add(r)
+            their_dead.add(r)
     g.m["goad_birds_attacked"] += n
     g.m["goad_birds_blocked"] += len(asg)
     hook = getattr(g, "on_pod_creature_deaths", None)
@@ -3223,10 +3499,6 @@ def _goaded_birds_attack(g, att, victim) -> float:
         g.m["goad_birds_died"] += attackers_dead
         if hook is not None:
             hook(att, attackers_dead)
-    if birds_dead:
-        victim.goaded_birds = max(0.0, victim.goaded_birds - birds_dead)
-        if hook is not None:
-            hook(victim, birds_dead)
     if their_dead:
         pod_bodies(g, victim)
         kill_pod_bodies(g, victim, at_places(their_dead))
@@ -3313,7 +3585,15 @@ def countered(g, card, spell_index: int) -> bool:
         EV.tell(g, "cast", None, EV.of_yours(card))        # §0z357
         if game_over(g):
             return True
+        if g.kw is not None:                               # §0z393
+            KW.on_cast(g, card, spell_index)
+            if game_over(g):
+                return True
     if _countered(g, card, spell_index):
+        if g.kw is not None:
+            KW.cast_countered(g, card)
+        if card.name == "Toxic Deluge":        # 601.2h: paid all the same
+            pay_deluge(g)
         return True
     answer_pod_threat(g, card)
     spell_life_loss(g, card)
@@ -3412,6 +3692,8 @@ def _countered(g, card, spell_index: int) -> bool:
     threat = counter_threat(g, card)
     if threat < g.cfg.get("counter_threshold", 4.0):
         return False
+    if g.kw is not None and KW.split_second(g, card):          # 702.61a
+        return False
 
     shielded = uncounterable(g, card)
     rolls = g.counter_rolls[min(pod_turn(g), len(g.counter_rolls) - 1)][spell_index]
@@ -3465,7 +3747,8 @@ def flying_of(g, perm) -> bool:
     # team -- Elspeth, Sun's Champion's emblem ("Creatures you control get
     # +2/+2 and have flying"). An engine that does not define it is untouched.
     granted = getattr(g, "flying_granted", None)
-    if granted is not None and granted(perm):
+    if granted is not None and granted(perm) \
+            or KW.granted(g, perm, "flying"):
         return True
     n = c.name
     if n == "Serra Ascendant":
@@ -3542,9 +3825,10 @@ def menace_of(g, perm) -> bool:
     """Does this permanent have menace -- "can't be blocked except by two or
     more creatures"? Unconditional menace is the generated MENACE set, from
     Scryfall's keywords array (§0z61). A CONDITIONAL grant (Edgar's "he gains
-    menace until end of turn") is not in it and is not modelled."""
+    menace until end of turn") is not in it: an engine's `keyword_granted`
+    says so (house's Celebr-8000, §0z389)."""
     from edhmc.decks._evasion import MENACE
-    return perm.card.name in MENACE
+    return perm.card.name in MENACE or keyword_granted(g, perm, "menace")
 
 
 def keyword_granted(g, perm, kw: str) -> bool:
@@ -3556,7 +3840,8 @@ def keyword_granted(g, perm, kw: str) -> bool:
     implements it. No switch (613; Stage 3.4, §0z335): the old engine read
     no grant."""
     hook = getattr(g, "keyword_granted", None)
-    return bool(hook is not None and hook(perm, kw))
+    return bool(hook is not None and hook(perm, kw)
+                or KW.granted(g, perm, kw))
 
 
 def trample_of(g, perm) -> bool:
@@ -3622,7 +3907,8 @@ def deathtouch_of(g, perm) -> bool:
     return (own_deathtouch(g, perm)
             or g.has("Ohran Frostfang")
             or g.has("Bow of Nylea")
-            or _vault_active(g))
+            or _vault_active(g)
+            or keyword_granted(g, perm, "deathtouch"))     # §0z389
 
 
 def own_deathtouch(g, perm) -> bool:
@@ -3636,6 +3922,7 @@ def own_deathtouch(g, perm) -> bool:
     from edhmc.decks._evasion import DEATHTOUCH
     name = perm.card.name
     return (name in DEATHTOUCH or name == "Phyrexian Wurm token (deathtouch)"
+            or perm.is_token and "deathtouch" in perm.card.tags   # §0z400
             or _swarmweaver_deathtouch(g, perm))
 
 
@@ -3670,12 +3957,8 @@ def pod_blocker_deaths(g, o, blocked) -> int:
             or not g.cfg.get("pod_blocker_deaths", True)):
         return 0
     bodies = pod_bodies(g, o)
-    # A goaded Bird (rendmaw) chumps FIRST: it must attack someone else
-    # anyway, and a 2/2 token is worth less than any creature of their own.
-    birds = int(o.goaded_birds + 1e-9)
-    order = (["bird"] * birds
-             + sorted(range(len(bodies)), key=lambda i: bodies[i].toughness))
-    dead, birds_dead, k = set(), 0, 0
+    order = sorted(range(len(bodies)), key=lambda i: bodies[i].toughness)
+    dead, k = set(), 0
     for p in sorted(blocked, key=g.power_of, reverse=True):
         cost = 2 if menace_of(g, p) else 1
         mine = order[k:k + cost]
@@ -3685,21 +3968,12 @@ def pod_blocker_deaths(g, o, blocked) -> int:
         touch = deathtouch_of(g, p)
         left = g.power_of(p)
         for i in mine:
-            t = 2 if i == "bird" else bodies[i].toughness
+            t = bodies[i].toughness
             if touch or t <= left:
                 left -= 0 if touch else t
-                if i == "bird":
-                    birds_dead += 1
-                elif not hardy_body(bodies[i]):
+                if not hardy_body(bodies[i]):
                     dead.add(i)
     n = 0
-    if birds_dead:
-        o.goaded_birds = max(0.0, o.goaded_birds - birds_dead)
-        g.m["pod_birds_killed"] += birds_dead
-        hook = getattr(g, "on_pod_creature_deaths", None)
-        if hook is not None:
-            hook(o, birds_dead)
-        n += birds_dead
     if dead:
         k = kill_pod_bodies(g, o, at_places(dead))
         g.m["pod_blockers_killed"] += k
@@ -3815,9 +4089,11 @@ def double_strike_of(g, perm) -> bool:
 
 
 _Atk = namedtuple("_Atk", "k perm power tough fly menace trample dt fs ds "
-                          "hardy value must quality guard infect toxic left",
+                          "hardy value must quality guard infect toxic left "
+                          "skulk",
                   defaults=(CO.NOTHING, CO.NOTHING,      # §0z355: what it is,
-                            False, 0, 10))               # §0z367: its poison
+                            False, 0, 10,                # §0z367: its poison
+                            False))                      # §0z393: 702.118b
 #                                       and what it has protection from
 # A blocker: `fs`, `hardy` and `dt` are YOUR blockers' first strike,
 # indestructible and deathtouch under A2 (§0z199). A pod body has first strike,
@@ -3849,6 +4125,8 @@ def attack_facts(g, perm, k, defender) -> "_Atk":
                  threat_of(g, perm),
                  bool(commander_must_block(g, perm, defender)),
                  CO.of_yours(perm.card), CO.guard_of_yours(perm))
+    if g.kw is not None:                                       # §0z393
+        facts = KW.in_combat(g, facts, defender)
     if memo is not None:
         memo[key] = facts
     return facts
@@ -3878,12 +4156,11 @@ def same_attack_facts():
 
 
 def available_blockers(g, defender):
-    """(blockers, cap): the defender's Birds and bodies, and how many may
+    """(blockers, cap): the defender's bodies, and how many may
     block -- the count's own `block_share` cap (`_blocker_counts`'s, without
     Ohran Frostfang's halving: a defender that weighs deathtouch does that
-    by itself here). A Bird's ref is ("bird", i); a body's, its index."""
-    birds = int(defender.goaded_birds + 1e-9)
-    out = [_Blk(("bird", i), 2, 2, True, False, 0.0) for i in range(birds)]
+    by itself here). A body's ref is its index."""
+    out = []              # its goaded Birds attacked: tapped (§0z400)
     a2 = you_block_on(g)
     for i, b in enumerate(pod_bodies(g, defender)):
         if a2 and body_tapped(defender, i):
@@ -3899,8 +4176,7 @@ def available_blockers(g, defender):
         # untapped one may block -- the cap stood in for it.
         return out, len(out)
     share = g.cfg.get("block_share", 0.60)
-    cap = int((defender.creatures + defender.goaded_birds) * share)
-    return out, cap
+    return out, int(defender.creatures * share)
 
 
 def body_value(b) -> float:
@@ -4136,7 +4412,8 @@ def plan_blocks(g, life, atk, blockers, cap, free_power=0.0,
     def open_blockers(a, utility=False):
         return [b for b in blockers if id(b) not in used
                 and (not a.fly or b.reach) and (utility or not b.utility)
-                and not a.guard & b.quality]                    # 702.16f
+                and not a.guard & b.quality                     # 702.16f
+                and not (a.skulk and b.power > a.power)]
 
     # 0 -- a commander one hit from 21 (§0z67)
     for a in atk:
@@ -4230,31 +4507,21 @@ def resolve_trades(g, defender, assigned) -> tuple:
     landed: its blockers that your attackers kill, and your attackers that
     its blockers kill. Returns (pod deaths, your deaths). One simultaneous
     event for your side (603.10a, §0z76)."""
-    birds_dead, dead_bodies, mine = 0, set(), []
+    dead_bodies, mine = set(), []
     hurt = [(a.perm, damage_to_attacker(a, blks)) for a, blks in assigned]
     theirs = pod_bodies(g, defender) if assigned and defender.alive else ()
     for a, blks in assigned if theirs else ():
         for ref, n in damage_to_blockers(a, blks):
-            if not isinstance(ref, tuple) and ref < len(theirs):
+            if ref < len(theirs):
                 mark(g, theirs[ref], n)
     for a, blks in assigned:
         killed = {id(r) for r in _blockers_killed(a, blks)}
         for b in blks:
             if id(b.ref) in killed:
-                if isinstance(b.ref, tuple):
-                    birds_dead += 1
-                else:
-                    dead_bodies.add(b.ref)
+                dead_bodies.add(b.ref)
         if _kills(a, blks):
             mine.append(a.perm)
     n = 0
-    if birds_dead:
-        defender.goaded_birds = max(0.0, defender.goaded_birds - birds_dead)
-        g.m["pod_birds_killed"] += birds_dead
-        hook = getattr(g, "on_pod_creature_deaths", None)
-        if hook is not None:
-            hook(defender, birds_dead)
-        n += birds_dead
     if dead_bodies:
         pod_bodies(g, defender)
         k = kill_pod_bodies(g, defender, at_places(dead_bodies))
@@ -4301,7 +4568,7 @@ def resolve_trades(g, defender, assigned) -> tuple:
 #     CANT_BLOCK); a flier only by a flier or reach (the generated REACH);
 #     your utility creatures -- the commander, a mana creature, an animated
 #     land, a creature kept home for its tap ability -- only at lethal; the
-#     pressure floor `your_chump_floor` (10); your creature valued at
+#     pressure floor `your_chump_floor` (15); your creature valued at
 #     `threat_of`, theirs at its mana value, as A1.
 #   DAMAGE.  The unblocked bodies' power is dealt to you (`damage_you`:
 #     Angel of Suffering prevents it); combat damage to you takes the crown
@@ -4346,11 +4613,19 @@ def untap_bodies(o, n) -> None:
     """`o`'s untap step (502.3) for its `n` bodies: every one untaps but a
     STUNNED one, which stays tapped and loses the stun (122.1d)."""
     old = o.body_tapped
-    o.body_tapped = [k < len(old) and old[k] == STUNNED for k in range(n)]
+    o.body_tapped = [unstun(old[k]) if k < len(old) else False
+                     for k in range(n)]
 
 
-def stun_body(g, o, k) -> bool:
-    """Tap body k of `o` and keep it tapped through `o`'s next untap step."""
+def unstun(tapped):
+    """What a creature is after something would untap it: a stun counter goes
+    instead (122.1d)."""
+    return tapped - 1 if tapped >= STUNNED else False
+
+
+def stun_body(g, o, k, counters=1) -> bool:
+    """Tap body k of `o` and keep it tapped through `o`'s next untap step, or
+    as many of them as it has `counters`."""
     if not you_block_on(g):
         g.m["stuns_blind"] += 1
         return False
@@ -4359,7 +4634,7 @@ def stun_body(g, o, k) -> bool:
         return False
     if len(o.body_tapped) < n:
         o.body_tapped += [False] * (n - len(o.body_tapped))
-    o.body_tapped[k] = STUNNED
+    o.body_tapped[k] = max(1, int(o.body_tapped[k])) + counters
     g.m["bodies_stunned"] += 1
     return True
 
@@ -4434,7 +4709,8 @@ def reach_of(g, perm) -> bool:
     (§0z206 floors 2 and 4, §0z231). An engine without the hook is
     untouched."""
     from edhmc.decks._evasion import REACH
-    if perm.card.name in REACH:
+    if perm.card.name in REACH \
+            or perm.is_token and "reach" in perm.card.tags:       # §0z400
         return True
     granted = getattr(g, "reach_granted", None)
     return granted is not None and bool(granted(perm))
@@ -4454,7 +4730,8 @@ def your_blockers(g):
         if not (ask(p) if ask is not None else is_creature_now(g, p)):
             continue
         n = p.card.name
-        if p.tapped or n in CANT_BLOCK or (cant is not None and cant(p)):
+        if p.tapped or n in CANT_BLOCK or (cant is not None and cant(p)) \
+                or (g.kw is not None and KW.cant_block(g, p)):
             continue
         out.append(_Blk(p, g.power_of(p), g.toughness_of(p),
                         flying_of(g, p) or reach_of(g, p), your_utility(g, p),
@@ -4517,6 +4794,7 @@ def pod_gain_life(g, o, n: float, why: str = "lifelink") -> None:
     if n > 0 and o.alive and o.shield != "life":
         o.life += n
         g.m[f"pod_{why}"] += n
+        PR.did(o, "gained", n)
         EV.tell(g, "gain", o)
 
 
@@ -4576,12 +4854,20 @@ def _your_lifelink(g, n) -> None:
     gain(n)
 
 
+def turned_away(g) -> bool:
+    """"Until your next turn, each creature attacks each combat if able and
+    attacks a player other than you if able" (Maximum Carnage I, §0z389)."""
+    return getattr(g, "attacks_turned_away", False)
+
+
 def pod_safe_attack(g, sent, plan, life=None) -> list:
     """THE POD'S READ OF YOUR BLOCKS (§0z199): of the bodies `sent`, keep
     home any that `plan` (the defender's blocks, from the board) would kill
     at a loss -- dying and taking no blocker worth as much -- unless the
     attack kills the defender (you, or a rival at `life`, A4 §0z200). The
     pilot's `safe_attackers`, mirrored; up to three passes."""
+    if turned_away(g):                       # "attacks each combat if able"
+        return sent
     if life is None:
         life = g.your_life
     for _ in range(3):
@@ -4611,6 +4897,8 @@ def crown_on_combat_damage(g, dealt) -> None:
     if dealt > 0 and g.monarch:
         g.monarch = False
         g.m["monarch_lost"] += 1
+    if dealt > 0 and g.kw is not None:
+        g.kw.initiative = False                    # 720.2, likewise (§0z393)
 
 
 # ---------------------------------------------------------------------------
@@ -4620,8 +4908,8 @@ def crown_on_combat_damage(g, dealt) -> None:
 # Until this an opponent's life fell only to YOUR effects, and the only other
 # way out was a rival eliminating it outright (§0z197 A4): the pod's
 # attacks not aimed at you went nowhere. Under the switch, on A2's combat, a
-# body whose aim roll did not pick you attacks a RIVAL, chosen by how open
-# each is (`rival_target`, from the same roll's remainder: no new draw). That
+# body whose aim roll did not pick you attacks a RIVAL, chosen as you were
+# weighed (`attack_shares`; `rival_target`, from the same roll's remainder: no new draw). That
 # rival blocks with its untapped bodies and Birds by the pod's own rule; the
 # attacker reads those blocks first; the unblocked power is LIFE LOSS (CR
 # 120.3a: Selenia's Curse doubles it, and karlov's "whenever an opponent
@@ -4636,15 +4924,15 @@ def rival_combat_on(g) -> bool:
     return bool(pod_knob(g.cfg, "rival_combat")) and you_block_on(g)
 
 
-def rival_target(g, others, u):
-    """The rival a body not aimed at you attacks: by how open each is,
-    `1 / (1 + creatures)` -- `combat_share`'s weights among the rest -- read
-    off the aim roll's remainder `u` in [0, 1), so A4 draws nothing new."""
-    w = [1.0 / (1.0 + o.creatures) for o in others]
+def rival_target(g, others, u, shares=None):
+    """The rival a body not aimed at you attacks, by `attack_shares` among the
+    rest, read off the aim roll's remainder `u` in [0, 1), so A4 draws nothing
+    new. `shares`: `others`' already read."""
+    w = shares or attack_shares(g, others)[1:]
     total = sum(w)
     acc = 0.0
     for o, x in zip(others, w):
-        acc += x / total
+        acc += x / total if total > 0 else 1.0 / len(others)
         if u < acc:
             return o
     return others[-1]
@@ -4740,15 +5028,20 @@ def seat_attack(g, i) -> None:
     opp.body_tapped += [False] * (len(bodies) - len(opp.body_tapped))
     others = [o for j, o in enumerate(g.opponents) if j != i and o.alive]
     share = chip_share(g, opp, others)
+    away = turned_away(g)
+    if away and TR.open_to(others):
+        share = 0.0
     through = attack_tax_through(g)
     combat = [k for k in combat_bodies(bodies) if not opp.body_tapped[k]
               and not is_sick(opp, bodies[k])]
-    rate = pod_attack_rate(g, opp, sum(bodies[k].power for k in combat))
+    rate = 1.0 if away else pod_attack_rate(
+        g, opp, sum(bodies[k].power for k in combat))
     # What the formula would have dealt this turn, before prevention: the
     # bridge's target, counted beside what the rolls offered (§0z199).
     g.m["chip_formula_equiv"] += chip_amount(g, opp, share)
     open_to = TR.open_to(others)                                 # §0z363
     rivals = rival_combat_on(g) and bool(open_to) and share < 1.0
+    aims = attack_shares(g, open_to)[1:] if rivals else None
     sent, at_rival = [], {}
     bodies = PP.armed(g, opp, bodies, combat)                    # §0z344
     tax = tax_per_attacker(g)
@@ -4765,7 +5058,7 @@ def seat_attack(g, i) -> None:
         if r_aim >= share or vowed:
             if rivals:                                    # A4, §0z200
                 o = rival_target(g, open_to, r_aim / share if r_aim < share
-                                 else (r_aim - share) / (1.0 - share))
+                                 else (r_aim - share) / (1.0 - share), aims)
                 at_rival.setdefault(id(o), (o, []))[1].append(k)
             continue
         if not by_mana and r_tax >= through:
@@ -4774,7 +5067,7 @@ def seat_attack(g, i) -> None:
         sent.append(k)
     if not by_mana:
         g.m["pod_attack_offered"] += sum(bodies[k].power for k in sent)
-    if pod_hold_back_on(g) and (sent or at_rival):        # §0z202
+    if pod_hold_back_on(g) and (sent or at_rival) and not away:   # §0z202
         everyone = sent + [k for _o, ks in at_rival.values() for k in ks]
         home = pod_hold_back(g, opp, bodies, everyone)
         if home:
@@ -4861,8 +5154,7 @@ def _attack_walker(g, opp, bodies, ks, walker, dead, used) -> None:
                       prefix="walker_block_")
     dmg = int(sum(got_through(a, asg.get(a.k)) for a in atk))
     pod_gain_life(g, opp, _pod_link(lambda a: bodies[a.k], atk, asg))
-    mine, link, hurt = [], 0, []
-    whip = g.has("Whip of Erebos")
+    mine, link, hurt, struck = [], 0, [], []
     for a in atk:
         blks = asg.get(a.k)
         if not blks:
@@ -4873,11 +5165,13 @@ def _attack_walker(g, opp, bodies, ks, walker, dead, used) -> None:
         hurt.extend(damage_to_blockers(a, blks))     # §0z249
         mark(g, bodies[a.k], damage_to_attacker(a, blks))
         for b in _dealers(a, blks):
-            if b.ref.card.lifelink or whip:
+            struck.append(b.ref)
+            if lifelink_of(g, b.ref):                    # §0z400
                 link += b.power
     g.m["walker_damage"] += min(dmg, walker.counters)
     walker.counters -= dmg
     _your_lifelink(g, link)
+    blockers_dealt(g, struck)
     if mine:
         with simultaneous(g):
             for p in mine:
@@ -4900,6 +5194,12 @@ def commander_hits_you(g, opp, n: float) -> None:
         g.commander_lethal = True
 
 
+def chump_floor(g) -> float:
+    """The life below which you block with what will die for it, to stay above
+    it (`plan_blocks`). 15 over 10 by the play-style screen (§0z391)."""
+    return g.cfg.get("your_chump_floor", 15)
+
+
 def _attack_you(g, opp, bodies, sent, dead) -> None:
     """A2's attack at you (§0z199), from `seat_attack`. Adds the attacker's
     bodies your blocks kill to `dead`."""
@@ -4910,7 +5210,7 @@ def _attack_you(g, opp, bodies, sent, dead) -> None:
         g.m["teferi_spared"] += 1
         return
     blockers = your_blockers(g)
-    floor = g.cfg.get("your_chump_floor", 10)
+    floor = chump_floor(g)
 
     def plan(ks, count=False):
         atk = _body_facts(bodies, ks, opp.cmdr_to_you, PO.left(g, g))
@@ -4944,8 +5244,7 @@ def _attack_you(g, opp, bodies, sent, dead) -> None:
     g.m["pod_trampled_over"] += dmg - sum(
         got_through(a, ()) for a in atk if a.k not in asg)
     landed = 1.0
-    mine, link, hurt = [], 0, []
-    whip = g.has("Whip of Erebos")
+    mine, link, hurt, struck = [], 0, [], []
     for a in atk:
         blks = asg.get(a.k)
         if not blks:
@@ -4956,7 +5255,8 @@ def _attack_you(g, opp, bodies, sent, dead) -> None:
         hurt.extend(damage_to_blockers(a, blks))     # §0z249
         mark(g, bodies[a.k], damage_to_attacker(a, blks))
         for b in _dealers(a, blks):
-            if b.ref.card.lifelink or whip:
+            struck.append(b.ref)
+            if lifelink_of(g, b.ref):                    # §0z400
                 link += b.power
     if dmg > 0:
         dealt = damage_you(g, dmg)
@@ -4972,6 +5272,7 @@ def _attack_you(g, opp, bodies, sent, dead) -> None:
                                                 asg))
     pod_gain_life(g, opp, _pod_link(lambda a: bodies[a.k], atk, asg, landed))
     _your_lifelink(g, link)
+    blockers_dealt(g, struck)
     if mine:
         died = 0
         with simultaneous(g):
@@ -5028,7 +5329,7 @@ def _attack_rival(g, opp, bodies, rival, ks, dead) -> float:
     if hit > 0:
         rival.rival_cmdr[seat] = rival.rival_cmdr.get(seat, 0.0) + hit
     pod_gain_life(g, opp, _pod_link(lambda a: bodies[a.k], atk, asg))
-    birds_dead, their_dead = 0, set()
+    their_dead = set()
     for a in atk:
         blks = asg.get(a.k)
         if not blks:
@@ -5036,21 +5337,13 @@ def _attack_rival(g, opp, bodies, rival, ks, dead) -> float:
         if _kills(a, blks):
             dead.add(a.k)
         for r in _blockers_killed(a, blks):
-            if isinstance(r, tuple):
-                birds_dead += 1
-            else:
-                their_dead.add(r)
+            their_dead.add(r)
     loss = life_loss(rival, dmg - infect) if dmg > infect else 0.0
     rival.life -= loss
     if venom:
         PO.give(g, rival, venom)
     pod_gain_life(g, rival, _blocker_link(atk, asg))
     g.m["rival_attack_damage"] += loss
-    if birds_dead:
-        rival.goaded_birds = max(0.0, rival.goaded_birds - birds_dead)
-        hook = getattr(g, "on_pod_creature_deaths", None)
-        if hook is not None:
-            hook(rival, birds_dead)
     if their_dead and TR.save_in_combat(
             g, rival, [b for j, b in enumerate(pod_bodies(g, rival))
                        if j in their_dead], by=opp):
@@ -5073,8 +5366,8 @@ def _blocker_counts(g, defender):
     """
     share = g.cfg.get("block_share", 0.60)
     fshare = g.cfg.get("flier_block_share", 0.30)
-    n_block = int((defender.creatures + defender.goaded_birds) * share)
-    n_fly = int((defender.goaded_birds + defender.creatures * fshare) * share)
+    n_block = int(defender.creatures * share)
+    n_fly = int(defender.creatures * fshare * share)
     if g.has("Ohran Frostfang"):
         # deathtouch attackers make blocking miserable; fewer opponents do it
         n_block = int(n_block * 0.5)
@@ -5090,10 +5383,15 @@ def unblockable_ids(g) -> set:
     `cyberdrive_turn`. Ids are safe as keys because `engine.begin_game` holds
     every Permanent for the game (§0z100)."""
     grant = getattr(g, "unblockable", None)
+    hook = getattr(g, "cant_be_blocked", None)          # §0z389
+    always = {id(p) for p in hook()} if hook is not None else set()
+    always |= {id(p) for p in AT.unblockable(g)}        # what it wears, §0z400
+    if getattr(g, "kw", None) is not None:
+        always |= KW.unblockable(g)             # a ninja, §0z393
     if grant is None:                  # nothing granted this game
-        return set()
+        return always
     turn, ids = grant
-    return ids if turn == g.turn else set()
+    return ids | always if turn == g.turn else always
 
 
 def rogues_passage(g, attackers: list, pay) -> bool:
@@ -5201,7 +5499,7 @@ def damage_through(g, attackers: list, defender=None, unblocked=None,
         # The weakest board AMONG THE LIVING (§0z133): a dead player's board
         # is empty for good, and would always be the weakest.
         pool = living(g) or g.opponents
-        defender = min(pool, key=lambda o: o.creatures + o.goaded_birds)
+        defender = min(pool, key=lambda o: o.creatures)
     if trades_on(g):                                           # §0z198
         return _trade_through(g, attackers, defender, unblocked, assign)
     n_block, n_fly = _blocker_counts(g, defender)
@@ -5534,6 +5832,17 @@ def damage_single(g, n, target=None) -> float:
     return dealt
 
 
+def loses_the_game(g, o) -> bool:
+    """An effect says opponent `o` loses the game (104.3e; Angel of Destiny,
+    §0z388): no damage and no life lost, so nothing that reads either sees
+    it. Leaves as any eliminated player does. False if it was already out."""
+    if not o.alive:
+        return False
+    o.life = 0.0
+    _check_eliminations(g)
+    return True
+
+
 def left_the_game(g, o) -> None:
     """800.4a, once no combat is counting bodies (`at_once`)."""
     if getattr(g, "deaths_waiting", None) is not None:
@@ -5641,12 +5950,18 @@ def _attack_groups(g, attackers, scale=1.0, bonus=0.0):
             break
         plan.append([opp, i, i + k])
         i += k
-    if i < n and plan:
-        # Every living opponent is already covered and there is still board
-        # left over. It has to attack somebody; pile it on the last group.
-        plan[-1][2] = n
-
-    groups = [[opp, pool[lo:hi]] for opp, lo, hi in plan]
+    # Every living opponent is covered and there is board left over: dealt
+    # round the groups (`spread_surplus`, §0z389), so a blocker flashed in or
+    # one more death saves nobody. It was all piled on the last: 5,488 Insects
+    # at one player and 14 at the one who lived.
+    over = pool[i:] if plan else []
+    if over and not g.cfg.get("spread_surplus", True):
+        plan[-1][2], over = n, []
+    groups = [[opp, pool[lo:hi] + over[k::len(plan)]]
+              for k, (opp, lo, hi) in enumerate(plan)]
+    send = getattr(g, "aim_attackers", None)
+    if send is not None:                        # §0z388: an engine's own aim
+        groups = send(groups, alive)
     if cmdr is not None:
         mine = next((grp for grp in groups if grp[0] is aim), None)
         if mine is None:
@@ -5748,6 +6063,7 @@ def combat_damage(g, attackers: list, scale: float = 1.0,
     `experiment.METRICS` has always been the any-cause one.
     """
     record_dealt(g, attackers)            # what lifelink reads (§0z309)
+    g.attacked, g.combat_losses = [], []  # §0z388, filled below
     if not attackers:
         return 0.0
 
@@ -5765,6 +6081,14 @@ def combat_damage(g, attackers: list, scale: float = 1.0,
         if group:
             flash_in(g, opp, ambush=True)   # §0z343: attackers are declared
 
+    # WHO ATTACKED WHICH PLAYER, and what each lost to whom (§0z388): the
+    # facts "each player this creature attacked this turn" and "deals combat
+    # damage to a player" read. An attacker sent at a planeswalker attacked no
+    # player.
+    g.attacked = [(opp, [p for p in group if id(opp) not in at_walker
+                         or id(p) not in at_walker[id(opp)][1]])
+                  for opp, group in groups]
+    # `combat_losses` takes (opp, the life it lost, who connected).
     before_alive = len(living(g))
     effective, raw = 0.0, 0.0
     losses = []
@@ -5808,6 +6132,8 @@ def combat_damage(g, attackers: list, scale: float = 1.0,
         if dealt <= 0:
             continue
         record_hits(g, through)
+        if g.kw is not None:                    # infect, toxic (§0z393)
+            dealt = KW.poison(g, opp, through, dealt, scale)
         # Selenia's Curse (§0z74): combat damage is life loss, so it doubles
         # here too. `life_loss` is the identity for an uncursed player.
         dealt = life_loss(opp, dealt)
@@ -5818,6 +6144,7 @@ def combat_damage(g, attackers: list, scale: float = 1.0,
         raw += dealt
         opp.life -= dealt
         losses.append((opp, dealt))
+        g.combat_losses.append((opp, dealt, through))
     # Combat damage is simultaneous: everything lands, then deaths are checked.
     _check_eliminations(g)
     lost_life(g, losses)                  # §0z90
@@ -5938,7 +6265,8 @@ def vigilant(g, perm) -> bool:
     grant (`g.grants_vigilance(perm)`: azusa's Glacier Godmaw)."""
     from edhmc.decks._evasion import VIGILANCE
     c = perm.card
-    if c.name in VIGILANCE or getattr(c, "vigilance", False):
+    if c.name in VIGILANCE or getattr(c, "vigilance", False) \
+            or KW.granted(g, perm, "vigilance"):
         return True
     if c.name == "Voice of the Blessed":
         return perm.counters >= 4
@@ -5999,6 +6327,8 @@ def lifelink_of(g, perm) -> bool:
     One-combat grants paid after the hold-back (karlov's Wind Crystal and
     Heliod) are not seen: the pilot decides first (§0z201)."""
     hook = getattr(g, "lifelink_of", None)
+    if KW.granted(g, perm, "lifelink"):
+        return True
     if hook is not None:
         return bool(hook(perm))
     return bool(perm.card.lifelink
@@ -6075,7 +6405,12 @@ def hold_back(g, attackers) -> list:
     Off the rule, or with the pod off, it is "none". A creature kept home is
     counted (`held_back`, `hold_back_turns`). Every count the prediction
     writes is put back, so asking changes nothing."""
+    # DEFENDER (702.3b), once for every engine (§0z393).
+    attackers = [p for p in attackers
+                 if p.card.name not in _evasion.DEFENDER]
     attackers = PP.affordable(g, attackers)                      # §0z344
+    if turned_away(g):                       # yours attack too, if able
+        return attackers
     attackers = safe_attackers(g, attackers)                     # §0z198
     mode = g.cfg.get("hold_back", "lethal")
     mode = {True: "lethal", False: "none"}.get(mode, mode)   # run_knob_ab
@@ -6130,24 +6465,45 @@ def hold_back(g, attackers) -> list:
     return send(n)
 
 
+def open_blockers(o) -> float:
+    """Opponent `o`'s creatures that can block now: the untapped (509.1a), as
+    `your_creatures` counts yours (§0z186). Yours alone were counted so until
+    §0z383. Its goaded Birds attack every turn, so they are tapped."""
+    return max(0.0, o.creatures - sum(1 for t in o.body_tapped if t))
+
+
+def attack_shares(g, others) -> list:
+    """How the attack of an opponent is spread: [your share, one for each of
+    `others`], adding to 1 (§0z383). Two reasons to swing at a player:
+
+      OPEN      1 / (1 + the creatures it has untapped): a wide board deters.
+      WINNING   its share of the threat on the table, `board_threat` against
+                `rival_threat`, a win the table has seen included (`your_share`).
+
+    `attack_threat_weight` is how much of the choice is the second. 0.6, THE
+    OWNER'S (2026-12-25): "my pod is fairly aggressive towards the winner".
+    0 is the pod before §0z383, which never looked at who was ahead; 1 is
+    threat alone, which §0v refused for a blocker being no deterrent then."""
+    w = g.cfg.get("attack_threat_weight", 0.6)
+    opened = [1.0 / (1.0 + your_creatures(g))] \
+        + [1.0 / (1.0 + open_blockers(o)) for o in others]
+    total = sum(opened)
+    opened = [x / total for x in opened]
+    if not w:
+        return opened
+    rivals = [rival_threat(g, o) for o in others]
+    theirs = sum(rivals)
+    if board_threat(g) + theirs <= 0:
+        return opened                            # nobody is ahead
+    you = your_share(g, None, others)
+    ahead = [you] + [(1.0 - you) * (t / theirs if theirs else 1 / len(others))
+                     for t in rivals]
+    return [(1.0 - w) * a + w * b for a, b in zip(opened, ahead)]
+
+
 def combat_share(g, opp, others) -> float:
-    """P(this opponent's ATTACK comes at you) — the inverse of `your_share`.
-
-    `your_share` is threat-weighted and correct for REMOVAL: the scarier your
-    board, the more of the pod's answers point at you. Combat works the other
-    way round. Creatures swing at the player who cannot block them, and a wide
-    board is a deterrent, not a magnet. Using `your_share` for both meant the
-    model charged you combat damage for developing — exactly backwards.
-
-    Each attacker picks among the three other players, weighted by how open
-    each is: weight = 1 / (1 + blockers). With an empty board against opponents
-    holding five each you eat ~75% of the pod's attacks; with a board of seven
-    you drop to ~27%, just under the neutral 1/3.
-    """
-    mine = your_creatures(g)
-    w_you = 1.0 / (1.0 + mine)
-    total = w_you + sum(1.0 / (1.0 + o.creatures) for o in others)
-    return w_you / total if total > 0 else 0.0
+    """P(this opponent's ATTACK comes at you): `attack_shares`' first."""
+    return attack_shares(g, others)[0]
 
 
 def pod_phase(g, before_act=None):
@@ -6158,6 +6514,7 @@ def pod_phase(g, before_act=None):
     g.in_pod_phase = True                   # §0z323, `return_to_dust_two`
     try:
         _pod_phase(g, before_act)
+        state_based(g)                      # the round's last end step's
         life_check(g)
     finally:
         g.in_pod_phase = False
@@ -6216,6 +6573,8 @@ def your_turn_ended(g) -> None:
 def close_round(g) -> None:
     """The end of the last turn before yours, and your untap step."""
     end_step_answers(g)
+    if g.kw is not None:
+        KW.flash_in(g)                                           # §0z393
     for o in g.opponents:              # Seedborn Muse, §0z363
         SX.untaps(g, o)
 
@@ -6289,7 +6648,13 @@ def _pod_seat_round(g, before_act=None, seats=None, closing=True) -> None:
                 upkeep(i)
                 if game_over(g):
                     break
+                if g.pod_turn_over:           # "End the turn", 724.1 (§0z400)
+                    g.pod_turn_over = False
+                    PD.cleanup_step(g, opp)
+                    opp.yoke = ""
+                    continue
             PD.draw_step(g, i)                                    # 504.1
+            YO.arbiter(g, opp)                                    # §0z382
             PD.main1(g, i)
             if game_over(g):
                 break
@@ -6311,7 +6676,9 @@ def _pod_seat_round(g, before_act=None, seats=None, closing=True) -> None:
             PD.removal(g, i)              # §0z348: from its hand
             if game_over(g):
                 break
-            PD.haste(g, opp)
+            YO.arbiter_gone(g, opp)
+            if opp.yoke != "cast":
+                PD.haste(g, opp)
             if game_over(g):
                 break
             # -- combat ---------------------------------------------------------
@@ -6327,6 +6694,7 @@ def _pod_seat_round(g, before_act=None, seats=None, closing=True) -> None:
             if game_over(g):
                 break
             # -- main phase 2, end step -----------------------------------------
+            YO.arbiter_gone(g, opp, attacked=bool(opp.deck.swung))
             PD.main2(g, opp)
             while CB.another(g, opp, main=True):
                 chip_damage_seat(g, i)
@@ -6338,9 +6706,11 @@ def _pod_seat_round(g, before_act=None, seats=None, closing=True) -> None:
             settle_pod_taxes(g, i)            # §0z246: its end step
             pod_end_step_hook(g, i)
             PD.cleanup(g, opp)
+            opp.yoke = ""
             EV.look(g)                # §0z361: your creatures, life lost
             if game_over(g):
                 break
+            state_based(g)
     finally:
         g.pod_seat = None
     if game_over(g) or not closing:
@@ -6427,13 +6797,10 @@ def _chip_seat(g, i, loss_scale) -> bool:
     # does, because taking the crown is worth too much to pass up.
     #
     # WHICH SHARE THIS CORRECTS, said precisely because the first version of
-    # this comment named the wrong function. The default `combat_targeting`
-    # is "open", so the share above is `combat_share`, weighted by how OPEN
-    # each player is (`1/(1+blockers)`) rather than by threat -- §0v already
-    # established that threat-weighting combat was backwards, because a wide
-    # board is a deterrent and not a magnet. That is right for ordinary
-    # combat and WRONG FOR THE MONARCH: the crown is the prize, so a wide
-    # board stops deterring. Measured at `creatures=4` each:
+    # this comment named the wrong function: `combat_share` weighs how OPEN
+    # each player is, and since §0z383 how far ahead. A wide board deters
+    # ordinary combat and NOT AN ATTACK ON THE MONARCH: the crown is the
+    # prize. Measured on openness alone at `creatures=4` each:
     # `combat_share` is 0.714 on an empty board, 0.385 at three creatures
     # and 0.238 at seven -- so this floor barely moves an empty board and
     # TRIPLES the share of a developed one, which is the case it exists for.
@@ -6548,6 +6915,9 @@ def chip_damage_seat(g, i) -> None:
         return
     if not g.opponents[i].alive:
         return
+    if g.opponents[i].yoke == "cast":             # Angelic Arbiter, §0z382
+        g.m["arbiter_no_attack"] += 1
+        return
     if at_once(KL.overrun)(g, i):                 # §0z363: its attack is its kill
         life_check(g)
         return
@@ -6568,15 +6938,11 @@ def chip_damage_seat(g, i) -> None:
 
 
 def chip_share(g, opp, others) -> float:
-    """The share of opponent `opp`'s chip damage aimed at you: threat-weighted
-    (`your_share`) or by how open you are (`combat_share`, `combat_targeting`
-    "open"), floored for the crown (`monarch_attack_share`). ONE function for
-    the combat step and for the pilot who reads it (`predicted_chip`), so
-    the two cannot drift (§0z30)."""
-    mode = g.cfg.get("combat_targeting", "threat")
-    share = (combat_share(g, opp, others) if mode == "open"
-             else your_share(g, opp, others))
-    return monarch_attack_share(g, share)
+    """The share of opponent `opp`'s attack aimed at you (`combat_share`),
+    floored for the crown (`monarch_attack_share`). ONE function for the combat
+    step and for the pilot who reads it (`predicted_chip`), so the two cannot
+    drift (§0z30)."""
+    return monarch_attack_share(g, combat_share(g, opp, others))
 
 
 def chip_amount(g, opp, share, creatures=None) -> float:
@@ -6677,7 +7043,7 @@ def predicted_from_bodies(g, rounds: int = 1) -> float:
     t0 = pod_turn(g)
     first = first_attack(g)
     blockers = your_blockers(g)
-    floor = g.cfg.get("your_chump_floor", 10)
+    floor = chump_floor(g)
     through = attack_tax_through(g)
     total = 0.0
     for i, opp in enumerate(g.opponents):
@@ -6865,7 +7231,7 @@ def attack_values(g, atks) -> dict:
     against your blocks as they stand. Asks `plan_blocks` without counting,
     so asking changes nothing."""
     blockers = your_blockers(g)
-    floor = g.cfg.get("your_chump_floor", 10)
+    floor = chump_floor(g)
     out = {}
     for a in atks:
         asg = plan_blocks(g, g.your_life, [a], blockers, len(blockers),
@@ -6897,7 +7263,7 @@ def lethal_subset(g, values: dict, atks=None):
         return None
     by_k = {a.k: a for a in atks}
     blockers = your_blockers(g)
-    floor = g.cfg.get("your_chump_floor", 10)
+    floor = chump_floor(g)
     group = []
     for k in sorted(values, key=lambda k: (-values[k], -by_k[k].power, k)):
         group.append(k)
@@ -7034,6 +7400,16 @@ def wipe_refund(g, card, dying) -> float:
     return (mine + int(pod + 1e-9)) * each
 
 
+def pay_deluge(g) -> int:
+    """Toxic Deluge's X life, "as an additional cost". Returns X."""
+    from edhmc.engine import pay_life
+    x = deluge_paid(g)
+    pay_life(g, x)
+    g.m["life_lost_to_own_cards"] += x
+    g.m["deluge_life_paid"] += x
+    return x
+
+
 @at_once
 def resolve_own_wipe(g, spare_own=False, card=None):
     """Your sweeper resolves. It kills THEIR board and, unless it is one-sided,
@@ -7076,11 +7452,7 @@ def resolve_own_wipe(g, spare_own=False, card=None):
     if card is not None and card.name == "Toxic Deluge":
         # paid as it is cast, §0z151; never your whole life (§0z323,
         # `deluge_life_cap`: `deluge_paid`)
-        x = paid = deluge_paid(g)
-        from edhmc.engine import pay_life
-        pay_life(g, x)
-        g.m["life_lost_to_own_cards"] += x
-        g.m["deluge_life_paid"] += x
+        paid = pay_deluge(g)
     # §0z323 `wipe_zombies_survive`: the sweeper's objects are fixed as it
     # resolves, so YOUR victims are read BEFORE the pod's side dies. Read
     # after, they took the creatures the pod's deaths made -- Kalitas's
@@ -7090,6 +7462,7 @@ def resolve_own_wipe(g, spare_own=False, card=None):
     early = g.cfg.get("wipe_zombies_survive", True)
     g.wipe_modes = PP.modes(g, card)             # one choice, both sides, §0z344
     victims = own_wipe_victims(g, card, paid) if early else None
+    _top_saved(g, victims or ())                 # with it on the stack, §0z382
     TR.brace(g, card)                            # §0z363
     others = wipe_permanents(g, card)
     pod_killed = 0.0

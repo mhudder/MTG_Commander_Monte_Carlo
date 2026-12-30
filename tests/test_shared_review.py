@@ -209,7 +209,8 @@ def run_cases():
           names(g, lambda p: p.is_token), ["Zombie token"] * 2)
 
     g = game(["Kalitas, Traitor of Ghet"])
-    bodies(g, 2, 2)
+    for o in g.opponents:
+        P.field(o, P.nontoken(2), P.nontoken(2))
     OPP.resolve_own_wipe(g, card=card("Damnation"))
     check("SR7 Kalitas + Damnation: a Zombie per pod body survives",
           (len([p for p in g.board if p.is_token]), g.m["kalitas_zombies"]),

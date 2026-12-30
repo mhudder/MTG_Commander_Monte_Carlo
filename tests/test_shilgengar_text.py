@@ -58,6 +58,7 @@ from edhmc.engine import Permanent
 from edhmc.experiment import DEFAULT_CFG
 from edhmc.pending import build_pending
 from edhmc.shilgengar import ShilgengarGame
+from tests import _pod as P
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -87,7 +88,7 @@ def take(g, name):
             if c.name == name:
                 EN.remove_card(zone, c)
                 return c
-    raise LookupError(name)
+    return P.known("shilgengar")[name]         # cut, its text still pinned
 
 
 def put(g, *names, sick=False):
@@ -135,8 +136,9 @@ def run_cases():
     g.hand[:] = []
     g.graveyard[:] = [take(g, "Viscera Seer")]
     g.activations()
+    # The Seer is back; the Bauble it cost is in the graveyard (§0z389).
     check("E Wayfarer's Bauble's basic is a landfall",
-          yard_permanents(g), [])
+          yard_permanents(g), ["Wayfarer's Bauble"])
 
     g = fresh()
     attackers = put(g, "Archangel of Thune", "Speaker of the Heavens")

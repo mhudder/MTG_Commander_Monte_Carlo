@@ -167,6 +167,31 @@ COMMITTED: list[Change] = [
             "The list has no .xlsx: two legs."
         ),
     ),
+    # §0z390: the owner took sixteen of §0z388's eighteen.
+    Change(
+        deck='dathonlist', remove="Enchantress's Presence", add='Summon: Fat Chocobo',
+        staged="2026-12-26",
+        rationale="A Saga creature for the commander's {2}, its tokens and counters doubled by the deck.",
+        evidence="IN CONTEXT, N=5,000 paired, seeds 700000.., python 3.13: the deck's whole package +0.0614 +-0.0102 (significant) at T10 and +0.0422 +-0.0109 (significant) at T20; this swap, the others made: +0.0162 +-0.0071 (significant) at T10 and +0.0116 +-0.0076 (significant) at T20. results/screen_swaps_20261226.txt.",
+        notes="COMMITTED 2026-12-26 BY THE OWNER (\"Yes, swap out all 16 cards\"; "
+              "§0z390), in the cut card's own slot. First measured in §0z388"
+              ", on the engine before the scan (§0z389)."),
+    Change(
+        deck='dathonlist', remove='Rydia, Summoner of Mist', add='Flux Channeler',
+        staged="2026-12-26",
+        rationale='Every noncreature spell proliferates, so every Saga gains a chapter.',
+        evidence="IN CONTEXT, N=5,000 paired, seeds 700000.., python 3.13: the deck's whole package +0.0614 +-0.0102 (significant) at T10 and +0.0422 +-0.0109 (significant) at T20; this swap, the others made: +0.0196 +-0.0070 (significant) at T10 and +0.0102 +-0.0071 (significant) at T20. results/screen_swaps_20261226.txt.",
+        notes="COMMITTED 2026-12-26 BY THE OWNER (\"Yes, swap out all 16 cards\"; "
+              "§0z390), in the cut card's own slot. First measured in §0z388"
+              ", on the engine before the scan (§0z389)."),
+    Change(
+        deck='dathonlist', remove='Pia, Aether Ascetic', add='The Hunger Tide Rises',
+        staged="2026-12-26",
+        rationale='A cheap Saga that makes a body each chapter.',
+        evidence="IN CONTEXT, N=5,000 paired, seeds 700000.., python 3.13: the deck's whole package +0.0614 +-0.0102 (significant) at T10 and +0.0422 +-0.0109 (significant) at T20; this swap, the others made: +0.0166 +-0.0071 (significant) at T10 and +0.0170 +-0.0075 (significant) at T20. results/screen_swaps_20261226.txt.",
+        notes="COMMITTED 2026-12-26 BY THE OWNER (\"Yes, swap out all 16 cards\"; "
+              "§0z390), in the cut card's own slot. First measured in §0z388"
+              ", on the engine before the scan (§0z389)."),
 ]
 
 
@@ -181,6 +206,12 @@ WITHDRAWN: list[Change] = []
 
 
 SIMULATED: list[Simulated] = [
+    Simulated(
+        deck='dathonlist', remove="Enchantress's Presence", add='Doubling Season',
+        measured='2026-12-26', source='results/screen_leaders_20261226.txt',
+        result="REAL SWAP -Enchantress's Presence +Doubling Season, IN CONTEXT (build_pending), N=15,000 paired, seeds 400000..414999, T10 read off the T20 game, python 3.13.18: +0.0311 +-0.0041 (significant) at T10 and +0.0206 +-0.0045 (significant) at T20.",
+        notes="§0z388, on seeds the screen (§0z387) never saw. With the deck's other leaders (all four; out: Enchantress's Presence, Rydia, Summoner of Mist, Pia, Aether Ascetic, Eidolon of Blossoms): +0.0864 +-0.0064 at T10 and +0.0581 +-0.0069 at T20. NOT STAGED: the owner does not own it (2026-12-26).",
+    ),
     Simulated(
         deck="dathonlist", remove="Sylvan Library", add='Thought Vessel',
         measured="2026-12-05",
@@ -487,6 +518,52 @@ PROPOSED: list[Proposal] = [
         triage="LIVE",
         prepared="tests/test_dathonlist.py, 2026-12-05: CK, NG, EL, TV, each with its mutation exact (§0z304).",
     ),
+    # THE CARD SCREEN'S LEADERS, 2026-12-26 (§0z387, §0z388). Oracle text from
+    # api.scryfall.com the same day.
+    Proposal(
+        deck='dathonlist', card='Doubling Season', cost='{4}{G}',
+        identity='G', type_line='Enchantment',
+        oracle='If an effect would create one or more tokens under your control, it creates twice that many of those tokens instead.\nIf an effect would put one or more counters on a permanent you control, it puts twice that many of those counters on that permanent instead.',
+        verified='2026-12-26',
+        rationale="The owner asked (2026-12-26). Sagas enter with two lore counters, Dathon's {2} puts two, and every chapter's tokens and counters double.",
+        implement="DONE 2026-12-26. `SagaGame.season`: `tokens`, `add_counters` and `sagas.effect_counters` (714.3a's entering counter, not 714.3c's turn-based one); `season_tokens`, `season_counters`.",
+        triage='LIVE',
+        prepared='tests/test_screen_leaders.py',
+        rejected="MEASURED 2026-12-26 and PROMOTED: the real swap is a Simulated entry (§0z388). Closed rather than deleted so the verified oracle text stays where it was written.",
+    ),
+    Proposal(
+        deck='dathonlist', card='Summon: Fat Chocobo', cost='{4}{G}',
+        identity='G', type_line='Enchantment Creature — Saga Bird',
+        oracle='(As this Saga enters and after your draw step, add a lore counter. Sacrifice after IV.)\nI — Wark — Create a 2/2 green Bird creature token with "Whenever a land you control enters, this token gets +1/+0 until end of turn."\nII, III, IV — Kerplunk — Creatures you control gain trample until end of turn.',
+        verified='2026-12-26',
+        rationale='A 4/4 with a growing Bird for five, kept by a counter remover. Cut in draft 3 as one of the weakest Sagas; the engine has changed a great deal since.',
+        implement="DONE 2026-12-26. Implemented for the simulator's draft (`CHAPTERS`).",
+        triage='LIVE',
+        prepared='tests/test_screen_leaders.py',
+        rejected="MEASURED 2026-12-26 and PROMOTED: the real swap is a Simulated entry (§0z388). Closed rather than deleted so the verified oracle text stays where it was written.",
+    ),
+    Proposal(
+        deck='dathonlist', card='The Hunger Tide Rises', cost='{2}{G}',
+        identity='G', type_line='Enchantment — Saga',
+        oracle='(As this Saga enters and after your draw step, add a lore counter. Sacrifice after IV.)\nI, II, III — Create a 1/1 black and green Insect creature token.\nIV — Sacrifice any number of creatures. Search your library and/or graveyard for a creature card with mana value less than or equal to the number of creatures sacrificed this way and put it onto the battlefield. If you search your library this way, shuffle.',
+        verified='2026-12-26',
+        rationale='Three bodies and then a creature from the library into play, for three mana.',
+        implement="DONE 2026-12-26. Implemented for the simulator's draft (`CHAPTERS`).",
+        triage='LIVE',
+        prepared='tests/test_screen_leaders.py',
+        rejected="MEASURED 2026-12-26 and PROMOTED: the real swap is a Simulated entry (§0z388). Closed rather than deleted so the verified oracle text stays where it was written.",
+    ),
+    Proposal(
+        deck='dathonlist', card='Flux Channeler', cost='{2}{U}',
+        identity='U', type_line='Creature — Human Wizard',
+        oracle='Whenever you cast a noncreature spell, proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)',
+        verified='2026-12-26',
+        rationale='Every Saga cast moves every other Saga on. The owner cut it in draft 5 before the counter engine was finished.',
+        implement="DONE 2026-12-26. Implemented for the simulator's draft (`SagaGame.on_cast`, `cast_proliferates`).",
+        triage='LIVE',
+        prepared='tests/test_screen_leaders.py',
+        rejected="MEASURED 2026-12-26 and PROMOTED: the real swap is a Simulated entry (§0z388). Closed rather than deleted so the verified oracle text stays where it was written.",
+    ),
 ]
 
 
@@ -497,4 +574,5 @@ CATALOG = (dathonlist_v1, {c.name: c for c in dathonlist_v1.RAMP_CANDIDATES
                            + dathonlist_v1.FOUR_CANDIDATES
                            + dathonlist_v1.EDHREC_SPELLS
                            + dathonlist_v1.EDHREC_LANDS
-                           + dathonlist_v1.EDHREC_SAGAS})
+                           + dathonlist_v1.EDHREC_SAGAS
+                           + dathonlist_v1.SCREEN_CANDIDATES})

@@ -430,6 +430,26 @@ COMMITTED: list[Change] = [
         notes="COMMITTED 2026-12-20 BY THE OWNER (\"swaps 1, 2, 3, 4, 8, 9, 10, 11 should be committed, do not rebuild yet\"; §0z338): the module holds the card in the cut card's slot, so the committed list plays the games the staged list did. " + "Hexhaven is PARTLY_MODELLED: damage from the pod's spells and wipes is abstract (a floor), and the pod's blocks do not know its trigger (a ceiling). Staging moves azusa's baseline: only a rebuild clears its cache (SUSPECT already since §0z247); never --verified.",
         reverified="RE-MEASURED 2026-12-20 AT 6aa41e3 (on today's engine: item 50's pod mana and item 53's gate, the Karlov review §0z323, the engine refactor §0z328-§0z336), in context, N=15,000 paired, python 3.13.18: +0.0063 +-0.0025 at T10, +0.0101 +-0.0031 at T20 -- significant at both. The FIRST in-context measurement since its staging on 2026-11-23 (Ka-Zar, WITHDRAWN, held this slot at +0.0076 / +0.0125 on 2026-11-17); the staging stands. results/restage_20261220.txt. "
     ),
+    # §0z390: the owner took sixteen of §0z388's eighteen.
+    Change(
+        deck='azusa', remove='Storm Cauldron', add='Primeval Bounty',
+        staged="2026-12-26",
+        rationale='A Beast, three counters or three life for each thing the deck does each turn.',
+        evidence="IN CONTEXT, N=5,000 paired, seeds 700000.., python 3.13: the deck's whole package +0.0070 +-0.0052 (significant) at T10 and +0.0362 +-0.0067 (significant) at T20. results/screen_swaps_20261226.txt.",
+        notes="COMMITTED 2026-12-26 BY THE OWNER (\"Yes, swap out all 16 cards\"; "
+              "§0z390), in the cut card's own slot. First measured in §0z388"
+              ", on the engine before the scan (§0z389).",
+        cut_unmeasured="PARTLY modelled (the pod's half is not)"
+                       '. The owner chose the cut.'),
+    Change(
+        deck='azusa', remove="Seer's Sundial", add='Nissa, Who Shakes the World',
+        staged="2026-12-30",
+        rationale='Twice the mana from every Forest from the turn she lands, and a 3/3 land a turn that stays one.',
+        evidence="IN CONTEXT, paired, python 3.13.18, her animated land lasting (§0z399): N=5,000, seeds 8000000.., +0.0248 +-0.0060 (significant) at T10 and +0.0180 +-0.0059 (significant) at T20; and N=3,000, seeds 7000000.., the run that picked this cut of three, +0.0197 +-0.0071 and +0.0273 +-0.0082. results/deck_changes_20261229.txt.",
+        notes="COMMITTED 2026-12-30 BY THE OWNER (\"yes, swap nissa\"), in the "
+              "cut card's own slot. Azusa has no .xlsx: two legs. Over a blank she "
+              "was +0.0215 +-0.0036 at T20 on 2026-09-10 (§0z4), 'needed a "
+              "change to the SHARED engine.spend'; her land then wore off."),
 ]
 
 
@@ -637,37 +657,6 @@ MEASURED: list[Candidate] = [
             "+0.0027, Life from the Loam +0.0045) comfortably. It is INSIDE "
             "the bars of Nissa, Wildspeaker and Sapling Nursery, so it is a "
             "member of a set of four and not the best of them."
-        ),
-    ),
-    Candidate(
-        deck="azusa",
-        card="Nissa, Who Shakes the World",
-        measured="2026-09-10",
-        win_rate="+0.0215 +-0.0036 at T20 (damage +2.40 +-0.25, highest of the seven)",
-        signal="both",
-        rationale=(
-            "A MANA CARD THAT PASSES, and the exception that proves the "
-            "batch's rule. The static doubler is worth +19.95 mana spent per "
-            "resolution across 21 Forests, and what the deck converts that "
-            "into is LANDFALL: +3.59 triggers a resolution, plus an ultimate "
-            "that fires in 41% of the games she resolves in and puts every "
-            "Forest left in the library onto the battlefield at once."
-        ),
-        evidence=(
-            "N=15,000 paired, T20, same run as above. §0z4."
-        ),
-        limits=(
-            "Needed a change to the SHARED engine.spend -- one Forest covers "
-            "two units, the Crypt Ghast branch already there -- because a "
-            "doubler implemented only in the mana pool taps two Forests to "
-            "make the two mana one of them made. check_unchanged_decks.py "
-            "reports all six decks bit-identical. Her emblem cannot matter "
-            "(nothing in this pod kills lands) and the +1's vigilance is "
-            "inert in an engine that never blocks; both are floors, both tiny."
-        ),
-        verdict=(
-            "Same set as The Great Henge. Note she is NOT a land-drop card: "
-            "lands_played goes DOWN 0.16. She is mana and landfall."
         ),
     ),
     Candidate(
@@ -1224,6 +1213,12 @@ WITHDRAWN: list[Change] = [
 
 SIMULATED: list[Simulated] = [
     Simulated(
+        deck='azusa', remove='Storm Cauldron', add='Lumra, Bellow of the Woods',
+        measured='2026-12-26', source='results/screen_leaders_20261226.txt',
+        result='REAL SWAP -Storm Cauldron +Lumra, Bellow of the Woods, IN CONTEXT (build_pending), N=15,000 paired, seeds 400000..414999, T10 read off the T20 game, python 3.13.18: +0.0120 +-0.0030 (significant) at T10 and +0.0306 +-0.0037 (significant) at T20.',
+        notes="§0z388, on seeds the screen (§0z387) never saw. With the deck's other leaders (both; out: Storm Cauldron, Seer's Sundial): +0.0211 +-0.0041 at T10 and +0.0599 +-0.0051 at T20. NOT STAGED: the owner does not own it (2026-12-26).",
+    ),
+    Simulated(
         deck='azusa', remove='Titania, Protector of Argoth', add='Autumn Willow, Harmony',
         measured='2026-09-29', source='results/mbc_batch.txt',
         result=('REAL SWAP -Titania, Protector of Argoth +Autumn Willow, Harmony, N=15,000 paired: +0.0047 +-0.0020 (significant) at T10 and +0.0024 +-0.0031 (inside its bar) at T20.'),
@@ -1658,6 +1653,30 @@ PROPOSED: list[Proposal] = [
         triage='LIVE',
         rejected='MEASURED 2026-11-22 and PROMOTED: the four head-to-heads (one paired run, its slot in each of Ka-Zar, Springheart, Greensleeves and Chocobo) are in SIMULATED (§0z249); every one loses at T20. Closed rather than deleted so the verified oracle text stays where it was written.',
     ),
+    # THE CARD SCREEN'S LEADERS, 2026-12-26 (§0z387, §0z388). Oracle text from
+    # api.scryfall.com the same day.
+    Proposal(
+        deck='azusa', card='Primeval Bounty', cost='{5}{G}',
+        identity='G', type_line='Enchantment',
+        oracle='Whenever you cast a creature spell, create a 3/3 green Beast creature token.\nWhenever you cast a noncreature spell, put three +1/+1 counters on target creature you control.\nLandfall — Whenever a land you control enters, you gain 3 life.',
+        verified='2026-12-26',
+        rationale='Every spell and every land does something: a 3/3, three counters or 3 life, in a deck that plays several lands a turn.',
+        implement='DONE 2026-12-26. `AzusaGame.spell_cast` from every cast site (`bounty_beasts`, `bounty_counters`) and `_landfall_payoffs` (`bounty_life`).',
+        triage='LIVE',
+        prepared='tests/test_screen_leaders.py',
+        rejected="MEASURED 2026-12-26 and PROMOTED: the real swap is a Simulated entry (§0z388). Closed rather than deleted so the verified oracle text stays where it was written.",
+    ),
+    Proposal(
+        deck='azusa', card='Lumra, Bellow of the Woods', cost='{4}{G}{G}',
+        identity='G', type_line='Legendary Creature — Elemental Bear',
+        oracle="Reach, vigilance\nLumra's power and toughness are each equal to the number of lands you control.\nWhen Lumra enters, mill four cards. Then return all land cards from your graveyard to the battlefield tapped.",
+        verified='2026-12-26',
+        rationale='The owner asked (2026-12-26). Fetches, Strip Mine and four milled cards come back as landfall, all at once.',
+        implement='DONE 2026-12-26. `lumra_enters`, one event for every land; her size is DYNAMIC_PT_LANDS; `lumra_milled`, `lumra_lands`.',
+        triage='LIVE',
+        prepared='tests/test_screen_leaders.py',
+        rejected="MEASURED 2026-12-26 and PROMOTED: the real swap is a Simulated entry (§0z388). Closed rather than deleted so the verified oracle text stays where it was written.",
+    ),
 ]
 
 
@@ -1721,4 +1740,6 @@ CATALOG = (azusa_v1, {
     # LAND CANDIDATES, 2026-10-06 (§0z113).
     **{c.name: c for c in azusa_v1.LAND_CANDIDATES},
     # STAR TREK, 2026-10-23 (the owner's set review).
-    "Captain Pike, Fullness of Time": azusa_v1.CAPTAIN_PIKE})
+    "Captain Pike, Fullness of Time": azusa_v1.CAPTAIN_PIKE,
+    # The card screen's leaders, 2026-12-26 (§0z388).
+    **{c.name: c for c in azusa_v1.SCREEN_CANDIDATES}})

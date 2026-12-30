@@ -69,6 +69,7 @@ import edhmc.shilgengar as SH
 import edhmc.tivit as TI
 from edhmc.experiment import DEFAULT_CFG
 from edhmc.pending import build_pending
+from edhmc import karlov as KA
 from tests import _pod as P
 
 MUTATE = "--mutate" in sys.argv
@@ -79,7 +80,7 @@ LISTS = {d: build_pending(d) for d in DECKS}
 
 
 def card(deck, name):
-    return next(c for c in LISTS[deck][0] if c.name == name)
+    return P.known(deck)[name]
 
 
 def check(label, got, want):
@@ -288,7 +289,7 @@ def run_cases():
     g = fresh("karlov", board=[card("karlov", "Kalitas, Traitor of Ghet"),
                                card("karlov", "Blood Artist")])
     o = g.opponents[0]
-    P.field(o, P.body(3), P.body(4, mv=4))
+    P.field(o, P.nontoken(3), P.nontoken(4, mv=4))
     OPP.kill_pod_bodies(g, o)
     check("R Kalitas: two Zombies, and Blood Artist hears nothing",
           (sum(1 for p in g.board if p.card.name == "Zombie token"),
@@ -296,6 +297,7 @@ def run_cases():
           (2, [40.0, 40.0, 40.0]))
     g = fresh("karlov", board=[card("karlov", "Sorin, Solemn Visitor"),
                                body("Bear")])
+    KA.walker_step(g, late=True)          # an activation, not a static, §0z400
     check("S Sorin, Solemn Visitor: +1/+0", g.power_of(perm(g, "Bear")), 3)
     g = fresh("rendmaw", board=[card("rendmaw", "Bow of Nylea"),
                                 body("Bear")])

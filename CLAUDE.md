@@ -24,27 +24,27 @@ time (the engine modules are ~200 KB; don't `sed -n` through them):
 | where | what |
 |---|---|
 | `docs/STATUS.md` | what is true now: tables, noise floors, caches, ledger, open findings. GENERATED (`python -m tools.status --write`), never hand-edited. Read it first. |
-| `docs/COMMANDS.md`, `docs/RESULTS.md` | every tool, test and diagnostic; every `results/` file by citer and spreadsheet by module. GENERATED with STATUS.md. Look things up; don't read them through. |
+| `docs/COMMANDS.md`, `docs/RESULTS.md` | every tool, test and diagnostic; every `results/` file by citer and spreadsheet by module. GENERATED with STATUS.md. Look things up. |
 | `docs/ENGINE_REFACTOR.md` | the engine refactor (item 59, DONE): one turn, combat and cast loop for every engine. Its rules and its log. **Read it before changing an engine's turn.** |
 | `docs/QUEUE.md` | the open queued work, by item number. Hand-kept. |
-| `KNOWN_ISSUES.md` | numbered findings and their evidence, `§0a` onward. Large: **use `tools.issue`, never read it whole.** |
+| `KNOWN_ISSUES.md` | numbered findings and their evidence, `§0a` onward. **Use `tools.issue`, never read it whole.** |
 | `docs/HISTORY.md` | the dated narrative. Search it; do not read it. |
 | `docs/KNOBS.md` | every simulation knob. GENERATED. |
 | `docs/ARCHITECTURE.md` | how the modules connect, the base class every engine fills (its contract is `engine.BaseGame`), pitfalls. Read it before changing code, not to orient. |
-| `HANDOFF.md` | human-facing orientation; it restates this file and STATUS.md. **A session does not need to read it.** |
+| `HANDOFF.md` | for people; **a session need not read it.** |
 | `python -m edhmc.pending` | the ledger: the only trustworthy statement of what is staged. Prints checks, legality, staged cuts and counts; `--summary` for one line per entry, `--card NAME`, `--deck DECK` or `--full` for the evidence. |
 | `.claude/skills/` | `add-card` (Scryfall to committed swap), `session-close`, `parallel-rebuild` (one cloud session per deck, §0z94). |
 | `docs/archive/CLAUDE_2026-10-10.md` | this file before it was condensed, every finding with its full prose. |
 
 **Section ids are load-bearing**: code and docs cite them, and `check_docs`
-verifies every citation resolves. Reorganise `KNOWN_ISSUES.md` around its ids;
-**never renumber them.** The same goes for `docs/QUEUE.md`'s item numbers.
+verifies every citation resolves. **Never renumber them.** The same goes for `docs/QUEUE.md`'s item numbers.
 
 ---
 
 ## Layout
 
-    edhmc/          the simulator: engine.py (shared primitives), rendmaw,
+    edhmc/          the simulator: engine.py (shared primitives), keywords,
+                    actions, effects (§0z393), attach (§0z400), rendmaw,
                     lorehold, karlov, tivit, shilgengar, azusa, trostani,
                     saga (the Saga engine; its two simulator lists
                     are DRAFTS, §0z286) and sagas (CR 714), house
@@ -58,6 +58,7 @@ verifies every citation resolves. Reorganise `KNOWN_ISSUES.md` around its ids;
                     pod_copies (§0z354-§0z363), pod_combats,
                     pod_razing, pod_poison and pod_gifts
                     (§0z365-§0z368), pod_wins (§0z374),
+                    pod_yokes (§0z382), pod_prices (§0z396),
                     experiment (paired A/B), pending (ledger), registry, decks/
     tools/          entry points          diagnostics/  diag_* / run_*
     tests/          pinned mechanisms     results/      tables, logs; caches/
@@ -81,7 +82,9 @@ python -m tests --mutate                   # every test's mutation mode
 python -m tools.check_docs --mutate        # the doc checks can fail
 python -m tools.ablation karlov 6000 20    # rank every card; caches, resumes;
                                            # ABLATE_BUDGET=3000 by hand (§0z22)
-python -m tools.swap_search karlov         # every one-card swap, by funnel (§0z410)
+python -m tools.swap_search karlov         # one-card swaps; --check, §0z410
+python -m tools.check_games 500            # no impossible states, §0z389
+python -m tools.card_db --deck D --text R  # legal cards, offline
 python -m tools.audit_cards                # every card vs Scryfall; expect 0 ERR
 ./tools/regen_tables.sh                    # tables at N=15000, IN SERIES;
                                            # DECKS="a b" for some
@@ -92,14 +95,14 @@ session per deck, so the wall time is the slowest deck's, not the sum (§0z94).
 `regen_tables.sh` in series is the fallback when sessions are unavailable, and
 it says so when given several decks (§0z126).
 
-Every other entry point is in `docs/COMMANDS.md`, DISCOVERED FROM DISK, with a column marking which have a `--mutate` mode. A
-mutation run corrupts what it checks and asserts an EXACT set of failures, so
-a check that stops mattering is as loud as one that breaks. (This file used to
-hand-list them; the list had drifted from the tests on disk, which is §0q.)
+Every other entry point is in `docs/COMMANDS.md`, with a
+column marking which have a `--mutate` mode. A mutation run corrupts what it
+checks and asserts an EXACT set of failures, so a dead check is loud.
 
 Generated files, regenerated with `--write`: `tools.status` (STATUS.md, COMMANDS.md, RESULTS.md),
 `tools.knobs` (KNOBS.md), `tools.cache_manifest` (ABLATION_CACHES.md),
-`tools.tag_flying` (`decks/_evasion.py`), `tools.removal_census`
+`tools.tag_flying` (`decks/_evasion.py`), `tools.keyword_census`
+(`decks/_keywords.py`), `tools.removal_census`
 (`decks/_removal.py`), `tools.pod_body_census` (`decks/_pod_bodies.py`),
 `tools.pod_permanent_census` (`decks/_pod_permanents.py`),
 `tools.pod_deck_census` (`decks/_pod_decks.py`),
@@ -131,9 +134,7 @@ python -m tools.cache_manifest --verified <deck> "what you ran and what it showe
   `§`, so it cannot come back by accident. **Switches are for choices, not
   rules**: a deck-specific behaviour, or a pilot's policy that may be tuned
   later. The one other departure allowed is a stated abstraction (the
-  pod's boards as bodies, §0z140), written down with what it leaves out
-  (§0z329: azusa tapped attackers after combat damage and paid landfall
-  costs with them). A rule kept only by a policy's
+  pod's boards as bodies, §0z140), written down with what it leaves out (§0z329). A rule kept only by a policy's
   floor is not written: write it (§0z340, paying life, 119.4).
 
 - **`python -m tools.validate` prints exactly `+0.00` on every metric of every
@@ -152,7 +153,7 @@ python -m tools.cache_manifest --verified <deck> "what you ran and what it showe
 
 ## Standing findings
 
-Each was expensive to learn. The `§` has the evidence; `docs/archive/CLAUDE_2026-10-10.md` has the longer telling.
+The `§` has the evidence.
 
 ### What the numbers mean
 
@@ -194,8 +195,7 @@ Each was expensive to learn. The `§` has the evidence; `docs/archive/CLAUDE_202
   `BLANK_PRIORITY=dead` restores the old blank.
 - **Life decides games**, since pod v3. **A life-loss drawback is a real cost
   and must be charged**; an uncharged one makes its card's number a CEILING
-  (§0i, §0z7, §0z13). HISTORY sections dated before pod v3 that call life
-  irrelevant are superseded.
+  (§0i, §0z7, §0z13). HISTORY from before pod v3 is superseded on this.
 - **A life floor is a margin over what the pod takes before the life comes
   back** (§0z161, §0z163): the next visible swing (`opponents.clock_floor`)
   in a deck that gains life, the rest of the game in one that does not. And
@@ -236,11 +236,10 @@ Each was expensive to learn. The `§` has the evidence; `docs/archive/CLAUDE_202
   mana and pushed Sagas into their own sacrifice (§0z314), and a landfall
   {2} paid before the turn's spells (§0z375). None of them showed in an ablation table. **The
   tell is a card whose text says it should be central and whose row says it
-  is ordinary.** Suspect the engine before the card. Check the MECHANISM
+  is ordinary.** Suspect the engine before the card, and
+  the cut a search's winners share (§0z410). Check the MECHANISM
   COUNTERS (`blood_made`, `landfall_triggers`, `opponents_killed`): a
   mechanism that fires zero times is unmistakable.
-- **When a search's winners share a cut, audit how that card is PLAYED**: a
-  misplayed card reads as a good cut (§0z410).
 - **Two sides of a comparison are read the same way** (§0z359): the table
   weighed your real board against a rival's by a formula 12 points high, and
   aimed elsewhere. **A list scored low on `Card.threat` is flattered**
@@ -290,29 +289,36 @@ Each was expensive to learn. The `§` has the evidence; `docs/archive/CLAUDE_202
   it, and never hand-tag a keyword from memory**: a partial tag list biases the
   whole table toward what got tagged. A flagged gap beats a confident wrong tag.
   The add-card skill is the whole procedure.
-- **Published data leaves out what its reader knows** (§0z374): a combo list
-  named a card and meant its back side, free. Read the commonest hit's text.
+- **Published data leaves out what its reader knows** (§0z374).
 - **Check a card is legal in Commander before measuring it** (§0z283): an
   Arena-only card was measured and recommended. Legality is Scryfall data,
   generated (`audit_cards --write-legality`); the ledger rejects what it bars.
+- **Text no rule reads does nothing** (§0z396): a fallback that fires is a gift.
+- **A keyword is data, played once** (§0z393): `edhmc/keywords.py` plays what
+  `decks/_keywords.py` says a card prints. Never write one in an engine.
 - **`script=` is not the implementation surface** (§0z25). Behaviour attaches
   BY NAME at least as often. Before calling a card unimplemented, grep the
-  engine for its NAME (`tools.where --card NAME --all`).
+  engine (`tools.where --card NAME --all`).
 - **A tag nothing reads is a loaded gun** (§0z12). Before making a dormant tag
   live, re-read the oracle text of every card carrying it.
 - **Subtypes and a land's rules are data from Scryfall, generated, never typed**
   (§0z4, §0z115). `Card.types` holds CARD types only. A card that reads a
   subtype needs a generated set in `decks/_evasion.py`. Land rules come from a
   classifier that raises on text it cannot read.
-- **Two cards on one hook are one indentation apart** (§0z28). When you add to
-  a shared hook, re-run the test that pins its neighbour. Check `cards_drawn`
-  against the SUM of every draw counter.
+- **Two cards on one hook are one indentation apart** (§0z28): re-run the
+  neighbour's test. Check `cards_drawn` against the SUM of every draw counter.
 - **A selection is a snapshot and the zone is live** (§0z19). Wherever one
   effect can cause another, recompute the pool per use or re-check membership
   before touching it.
 - **`[card] * n` is one card** (§0z112). Build copies with a comprehension, and
   give a tool that swaps cards a NOOP arm. `pending.validate` refuses an
   aliased list.
+- **Two equal cards are two cards** (§0z389): cards compare by identity;
+  `EN.turned` and `EN.token_of` make a new object.
+- **No test sees a rule nobody wrote** (§0z389), so every line of a list's
+  text is marked played, left out with a reason, or missing (`tools.text_check`,
+  §0z400): a missing one stops the card being measured. `tools.job_report`
+  counts how often each is used: ask why of a silent one.
 - **A getter that reconciles state is a write** (§0z343): `pod_bodies` read
   while the count was inflated put unpaid creatures into play. Call one only
   when what it reconciles to is already true.
@@ -325,7 +331,7 @@ Each was expensive to learn. The `§` has the evidence; `docs/archive/CLAUDE_202
 - **Mid-game randomness is ADDRESSED, not ordered** (§0z17). After the opening
   hand `g.rng` is never touched. Anything that rolls or shuffles mid-game calls
   `crn_random` / `crn_randrange` / `crn_shuffle`, and `test_crn_streams`
-  catches you if not. That fix shipped as correctness, not precision.
+  catches you if not.
 
 - **Scryfall's `keywords` names a keyword the card only GAINS** -- on a
   roll, until end of turn (§0z325). Strip it before tagging
@@ -398,8 +404,7 @@ Each was expensive to learn. The `§` has the evidence; `docs/archive/CLAUDE_202
   module and certifies nothing there. **Never clear a staging-induced SUSPECT
   with `--verified`.**
 - **A SUSPECT cache is unproven, not condemned**, and proving it takes seconds
-  (the recipe under Layout). Only a deck whose baseline moved is rebuilt. The
-  old "delete it" rule cost hours and moved nothing (§0z23). **When you write a
+  (the recipe under Layout). Only a deck whose baseline moved is rebuilt. (§0z23) **When you write a
   check, cost its remedy.**
 - **BIT-IDENTICAL at 400 seeds is evidence about 400 games** (§0z126). A shared
   number that moves one game in 2,000 (the removal census, which counts every
@@ -421,8 +426,8 @@ Each was expensive to learn. The `§` has the evidence; `docs/archive/CLAUDE_202
   significant at every horizon and changes sign. It never overrides `--` on a
   row whose damage is noise (§0z24).
 - **Say the knob out loud** when a card's evaluation swings on one, e.g.
-  `pod_answer_bar` (§0z348), `opp_vote_policy`, `flier_block_share` or
-  `archetype_weights`. **Say it when a knob does NOT matter too** (`altar_keep`,
+  `pod_answer_bar` (§0z348), `opp_vote_policy` (§0z382),
+  `attack_threat_weight` (§0z383) or `archetype_weights`. **Say it when a knob does NOT matter too** (`altar_keep`,
   §0z20). `docs/KNOBS.md` lists every knob with its default.
 - **When a before/after diff is literally zero on every metric, the patch did
   not apply.** Windows `multiprocessing` re-imports in fresh workers, so install
@@ -431,8 +436,7 @@ Each was expensive to learn. The `§` has the evidence; `docs/archive/CLAUDE_202
   the logic and checks are `edhmc/pending.py`) **and check legality before committing.**
 - **Comprehensive rules are in the repo**: `docs/MagicCompRules_20260807.txt`
   (grep `^305.7`; the `.docx` is authoritative), with `docs/COMP_RULES.md` for
-  provenance and the rules that bear on open issues. A rule number is evidence
-  about the game, not about this engine.
+  provenance and the rules that bear on open issues.
 - **Scryfall (`api.scryfall.com`) is the source of truth for cards**, and the
   only external host the simulator's tools contact, but for EDHREC (one
   list-building diagnostic, §0z289; the pod censuses' `--fetch`, §0z342). In a cloud session the environment's
@@ -450,6 +454,7 @@ protocol):
 ```bash
 python -m tools.knobs --write           # if you touched a cfg.get
 python -m tools.tag_flying --write      # if you added a card (needs Scryfall)
+python -m tools.keyword_census --write  # likewise
 python -m tools.cache_manifest --write  # if you touched a cache or an engine
 python -m tools.status --write          # always
 python -m tools.check_docs              # must pass
@@ -461,8 +466,7 @@ python -m tests --mutate                # must pass
 **What goes where.** A measurement goes in `KNOWN_ISSUES.md` under a new `§`.
 A queued item goes in `docs/QUEUE.md`, and when it closes it moves to
 `docs/HISTORY.md`. **Only a LESSON is promoted to this file, in a few lines,
-with no date and with its `§`.** If a lesson needs more than that, the rest
-belongs under its `§`.
+with no date and with its `§`.**
 
 ---
 

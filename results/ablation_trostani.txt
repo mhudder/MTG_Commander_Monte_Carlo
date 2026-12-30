@@ -123,7 +123,8 @@ Acidic Slime                          +0.33+-0.10         +0.37+-0.14        +0.
       good: first a card of a combo that is most of the way there, else its
       engine, permanent or creature; it is held until such a card is out, and an
       instant answers a combo as it goes off. A plain body is never worth the card
-      (measured, §0z371).
+      (measured, §0z371). What its text gives the victim, a land, a token or life,
+      it gets (§0z241, §0z382).
 Wrath of God                          +0.34+-0.10         +0.62+-0.18        +0.0020+-0.0026       dmg
       SYMMETRIC WIPE. Your half is faithful (destroyed through destroy(),
       honouring indestructible from this card's oracle text, §0z10); the
@@ -146,14 +147,16 @@ Path to Exile                         +0.04+-0.06         -0.00+-0.10        -0.
       good: first a card of a combo that is most of the way there, else its
       engine, permanent or creature; it is held until such a card is out, and an
       instant answers a combo as it goes off. A plain body is never worth the card
-      (measured, §0z371).
+      (measured, §0z371). What its text gives the victim, a land, a token or life,
+      it gets (§0z241, §0z382).
 Beast Within                          +0.20+-0.09         +0.16+-0.13        -0.0003+-0.0020       dmg
       MODELLED (§0z131, on real cards since §0z374): it takes an opponent's card
       its text can hit (`opponents.ANSWERS`, derived from the removal census), for
       good: first a card of a combo that is most of the way there, else its
       engine, permanent or creature; it is held until such a card is out, and an
       instant answers a combo as it goes off. A plain body is never worth the card
-      (measured, §0z371).
+      (measured, §0z371). What its text gives the victim, a land, a token or life,
+      it gets (§0z241, §0z382).
 Lightning Greaves                     +0.13+-0.08         +0.05+-0.14        -0.0003+-0.0021        --
       MODELLED: shroud on Trostani (`shroud_sources`). NOT: haste -- the Greaves
       never move off the commander, so a Soul of Eternity cast this turn does not
@@ -164,8 +167,8 @@ Swords to Plowshares                  +0.12+-0.07         +0.06+-0.09        -0.
       good: first a card of a combo that is most of the way there, else its
       engine, permanent or creature; it is held until such a card is out, and an
       instant answers a combo as it goes off. A plain body is never worth the card
-      (measured, §0z371). NOT CHARGED: the life its controller gains -- a ceiling
-      (§0z323).
+      (measured, §0z371). What its text gives the victim, a land, a token or life,
+      it gets (§0z241, §0z382).
 Aura Shards                           +0.19+-0.10         +0.09+-0.15        -0.0021+-0.0022        --
       MODELLED since §0z347 (a row measured before it is a blank's): each creature
       of yours that enters destroys an artifact or enchantment of the pod's.

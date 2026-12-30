@@ -705,12 +705,12 @@ def check_alt_cost_coverage():
 WALKERS_WITHOUT_LOYALTY = {
     "Grist, the Hunger Tide": (
         "rendmaw: a 1/1 Insect creature everywhere but the battlefield "
-        "(engine.STACK_ONLY_CREATURES); its upkeep Insect is scripted; its "
-        "loyalty abilities are not modelled."),
+        "(engine.STACK_ONLY_CREATURES); loyalty and all three "
+        "abilities are rendmaw.grist_step's (§0z400)."),
     "Sorin, Solemn Visitor": (
-        "karlov: its +1 -- team lifelink in karlov.combat and +1/+0 in "
-        "power_of (§0z151) -- is read by name as though it stood every turn; "
-        "the -2 and the -6 are never used, the owner's policy (§0z153)."),
+        "karlov: loyalty 4 and the +1 are karlov.sorin_solemn_step's "
+        "(§0z400); the -2 and the -6 are never used, the owner's policy "
+        "(§0z153)."),
 }
 
 
@@ -727,8 +727,7 @@ def check_loyalty_coverage():
 
     AZUSA IS EXEMPT -- it has its own table and its own check. So are the
     walkers in `WALKERS_WITHOUT_LOYALTY` below, each with the reason: they
-    predate this table and are modelled BY NAME as statics, with no loyalty
-    tracked. That is a blind spot and it is written down (§0z15): the first
+    predate this table, and their engine keeps their loyalty itself. That is a blind spot and it is written down (§0z15): the first
     run of this check found all three, which nobody had listed.
     """
     from edhmc.engine import PLANESWALKER_LOYALTY, WALKER_READERS

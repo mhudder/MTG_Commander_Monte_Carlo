@@ -42,6 +42,7 @@ import edhmc.engine as EN
 import edhmc.shilgengar as SH
 from edhmc.decks import shilgengar_v1 as SM
 from edhmc.experiment import DEFAULT_CFG
+from tests import _pod as P
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -56,7 +57,7 @@ def check(label, got, want):
 
 
 def card(name):
-    return next(c for c in DECK if c.name == name)
+    return P.known("shilgengar")[name]
 
 
 def body(name="Bear", p=2, t=2):

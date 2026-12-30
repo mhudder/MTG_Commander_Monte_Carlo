@@ -24,7 +24,7 @@ CASES, one per clause (oracle text quoted at each card's constant in
   TG1 Training Grounds: {2} -> {1}, {8} -> {6}, {1}{G} -> {G}; {1} and
       {G} unchanged; nothing off without it
   TG2 ... Dathon's sink buys three lore counters with three lands, not one
-  SM  smoke: 40 games of the list with Longshot in Rydia's slot and
+  SM  smoke: 40 games of the list with Longshot in Flux Channeler's slot and
       Composer in Setessan Champion's: Longshot triggers and Composer puts
       lands
 
@@ -85,7 +85,7 @@ MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
 CFG = {}
 DECK, CMD = DL.build()
-CARD = {c.name: c for c in DECK}
+CARD = {**P.known("dathonlist"), **{c.name: c for c in DECK}}
 CARD.update(LD.CATALOG[1])
 QUIET = {"counter_threshold": 99.0}
 
@@ -234,7 +234,7 @@ def run_cases():
     check("TG2 Training Grounds: Dathon's sink, three counters for three "
           "lands, not one", (bought[False], bought[True]), (1, 3))
 
-    deck = [CARD["Longshot, Rebel Bowman"] if c.name == "Rydia, Summoner of Mist"
+    deck = [CARD["Longshot, Rebel Bowman"] if c.name == "Flux Channeler"
             else CARD["Composer of Spring"]
             if c.name == "Setessan Champion" else c for c in DECK]
     tot = {"longshot_triggers": 0, "composer_lands": 0}
@@ -355,10 +355,10 @@ def run_sagas():
                    g.playable_until.get(id(top))), (True, g.turn + 2))
 
     swap = {"Rydia, Summoner of Mist": CARD["Summon: Shiva"],
-            "Enchantress's Presence": CARD["The Flux"],
+            "Summon: Fat Chocobo": CARD["The Flux"],
             "Weaver of Harmony": CARD["Summon: Esper Valigarmanda"],
             "Setessan Champion": CARD["The Elder Dragon War"],
-            "Pia, Aether Ascetic": CARD["Summon: G.F. Ifrit"],
+            "The Hunger Tide Rises": CARD["Summon: G.F. Ifrit"],
             "Destiny Spinner": CARD["Scroll of Isildur"],
             "Eidolon of Blossoms": CARD["Summon: Brynhildr"]}
     deck = [swap.get(c.name, c) for c in DECK]

@@ -65,11 +65,12 @@ NONLANDS = [
     C("Copper Myr", "Artifact/Creature", {"gen": 2}, 1, 1, priority=7, tags=("ramp",), mana=(1, "G")),
     C("Leaden Myr", "Artifact/Creature", {"gen": 2}, 1, 1, priority=7, tags=("ramp",), mana=(1, "B")),
     C("Palladium Myr", "Artifact/Creature", {"gen": 3}, 2, 2, priority=7, tags=("ramp",), mana=(2, "C")),
-    C("Ornithopter of Paradise", "Artifact/Creature", {"gen": 2}, 0, 2, priority=7, tags=("ramp",), mana=(1, "BGC")),
+    C("Ornithopter of Paradise", "Artifact/Creature", {"gen": 2}, 0, 2, priority=6, tags=("ramp",), mana=(1, "BGC")),
     # Taps for one mana of ANY colour, not just colourless.
     C("Twitching Doll", "Artifact/Creature", {"gen": 1, "G": 1}, 2, 2, priority=6, tags=("ramp",), mana=(1, "BGC")),
-    C("Dryad of the Ilysian Grove", "Enchantment/Creature", {"gen": 2, "G": 1}, 2, 4,
-      priority=9, tags=("ramp",), threat=5.5),
+    # In Dryad of the Ilysian Grove's position (2026-12-26).
+    C("Poison-Tip Archer", "Creature",
+      {"gen": 2, "B": 1, "G": 1}, 2, 3, priority=7, threat=6.0),
     C("Sakura-Tribe Elder", "Creature", {"gen": 1, "G": 1}, 1, 1, priority=5, tags=("ramp",)),
     C("Burnished Hart", "Artifact/Creature", {"gen": 3}, 2, 2, priority=5, tags=("ramp",)),
     C("Solemn Simulacrum", "Artifact/Creature", {"gen": 4}, 2, 2, script="draw1", priority=5,
@@ -79,17 +80,18 @@ NONLANDS = [
       alt_costs=(({"gen": 1, "G": 2}, "impending"),)),
     C("Enduring Vitality", "Enchantment/Creature", {"gen": 1, "G": 2}, 3, 3,
       priority=8, tags=("ramp",), threat=7.0),
-    C("The Great Henge", "Artifact", {"gen": 7, "G": 2}, priority=8, tags=("ramp",), threat=9.5),
+    C("The Great Henge", "Artifact", {"gen": 7, "G": 2}, priority=8, tags=("ramp",), threat=9.5,
+      mana=(2, "G")),
 
     # --- token engines ---
     C("Bitterblossom", "Kindred/Enchantment", {"gen": 1, "B": 1}, script="bitterblossom",
       priority=9, threat=6.5),
-    C("Ophiomancer", "Creature", {"gen": 2, "B": 1}, 2, 2, script="ophiomancer", priority=8, threat=5.5),
-    C("Tendershoot Dryad", "Creature", {"gen": 4, "G": 1}, 2, 2, script="tendershoot", priority=6, threat=6.5),
+    C("Ophiomancer", "Creature", {"gen": 2, "B": 1}, 2, 2, script="ophiomancer", priority=7, threat=5.5),
+    C("Tendershoot Dryad", "Creature", {"gen": 4, "G": 1}, 2, 2, script="tendershoot", priority=7, threat=6.5),
     C("Grist, the Hunger Tide", "Planeswalker/Creature", {"gen": 1, "B": 1, "G": 1},
-      script="grist", priority=8, threat=6.5),
-    C("Grave Titan", "Creature", {"gen": 4, "B": 2}, 6, 6, script="grave_titan", priority=7, threat=8.5),
-    C("Arasta of the Endless Web", "Enchantment/Creature", {"gen": 2, "G": 2}, 3, 5, priority=5, threat=4.0),
+      script="grist", priority=7, threat=6.5),
+    C("Grave Titan", "Creature", {"gen": 4, "B": 2}, 6, 6, script="grave_titan", priority=8, threat=8.5),
+    C("Arasta of the Endless Web", "Enchantment/Creature", {"gen": 2, "G": 2}, 3, 5, priority=6, threat=4.0),
     C("Filigree Familiar", "Artifact/Creature", {"gen": 3}, 2, 2, priority=4),
     C("Woe Strider", "Creature", {"gen": 2, "B": 1}, 3, 2, script="woe_strider", priority=5),
     C("Dockside Chef", "Enchantment/Creature", {"B": 1}, 1, 2, priority=5),
@@ -102,7 +104,7 @@ NONLANDS = [
     # so its numbers are still a floor, a higher one.
     C("March of the World Ooze", "Enchantment", {"gen": 3, "G": 3},
       priority=8, tags=("pump",), threat=9.0),
-    C("Metallic Mimic", "Artifact/Creature", {"gen": 2}, 2, 1, priority=7, threat=5.0),
+    C("Metallic Mimic", "Artifact/Creature", {"gen": 2}, 2, 1, priority=6, threat=5.0),
     C("Idol of Oblivion", "Artifact", {"gen": 2}, priority=7, threat=5.0),
     C("Primal Vigor", "Enchantment", {"gen": 4, "G": 1}, priority=7, threat=8.5),
     C("Ohran Frostfang", "Creature", {"gen": 3, "G": 2}, 2, 6, priority=7, threat=7.0),
@@ -112,16 +114,17 @@ NONLANDS = [
     C("Coat of Arms", "Artifact", {"gen": 5}, priority=5, tags=("pump",), threat=8.0),
     C("Overwhelming Stampede", "Sorcery", {"gen": 3, "G": 2}, priority=6,
       tags=("pump",), script="stampede"),
-    C("Steel Overseer", "Artifact/Creature", {"gen": 2}, 1, 1, priority=6, threat=5.5),
+    C("Steel Overseer", "Artifact/Creature", {"gen": 2}, 1, 1, priority=5, threat=5.5),
     C("Roaming Throne", "Artifact/Creature", {"gen": 4}, 4, 4, priority=8, threat=6.0),
 
     # --- aristocrats / draw ---
     C("Blood Artist", "Creature", {"gen": 1, "B": 1}, 0, 1, priority=6, threat=5.5),
-    # NOT a creature while devotion to black is under five
-    # (engine.DEVOTION_CONDITIONAL_CREATURES), indestructible (tagged by
-    # tag_flying.py, not by hand), and its card draw is a death TRIGGER rather
-    # than the sac-for-a-card the engine used to give it.
-    C("Erebos, Bleak-Hearted", "Enchantment/Creature", {"gen": 3, "B": 1}, 5, 6, priority=6, threat=6.0),
+    # In Erebos, Bleak-Hearted's position (2026-12-26).
+    C("Creakwood Liege", "Creature", {"gen": 1, "B": 3}, 2, 2,
+      priority=7, threat=7.0,
+      alt_costs=(({"gen": 1, "B": 2, "G": 1}, "hybrid"),
+                 ({"gen": 1, "B": 1, "G": 2}, "hybrid"),
+                 ({"gen": 1, "G": 3}, "hybrid"))),
     C("The Meathook Massacre", "Enchantment", {"gen": 2, "B": 2}, priority=4, threat=6.5,
       x_pips=2),
     C("Midnight Reaper", "Creature", {"gen": 2, "B": 1}, 3, 2, priority=5, threat=4.5),
@@ -131,18 +134,18 @@ NONLANDS = [
     C("Reap", "Instant", {"gen": 1, "G": 1}, priority=1),
     C("Shigeki, Jukai Visionary", "Enchantment/Creature", {"gen": 1, "G": 1}, 1, 3, priority=5),
     C("Gloomshrieker", "Enchantment/Creature", {"gen": 1, "B": 1, "G": 1}, 2, 1, priority=5),
-    C("Pygmy Kavu", "Creature", {"gen": 3, "G": 1}, 1, 2, priority=2),
-    C("Ashnod's Altar", "Artifact", {"gen": 3}, priority=5, threat=4.5),
+    C("Pygmy Kavu", "Creature", {"gen": 3, "G": 1}, 1, 2, priority=1),
+    C("Ashnod's Altar", "Artifact", {"gen": 3}, priority=4, threat=4.5),
 
     # --- artifacts matter ---
     C("Foundry Inspector", "Artifact/Creature", {"gen": 3}, 3, 2, priority=6),
     C("Junk Diver", "Artifact/Creature", {"gen": 3}, 1, 1, priority=4),
-    C("Myr Retriever", "Artifact/Creature", {"gen": 2}, 1, 1, priority=4),
-    C("Scrap Trawler", "Artifact/Creature", {"gen": 3}, 3, 2, priority=4),
+    C("Myr Retriever", "Artifact/Creature", {"gen": 2}, 1, 1, priority=5),
+    C("Scrap Trawler", "Artifact/Creature", {"gen": 3}, 3, 2, priority=3),
     C("Biotransference", "Enchantment", {"gen": 2, "B": 2}, priority=5, threat=6.0),
 
     # --- interaction (goldfish: bodies + Rendmaw triggers only) ---
-    C("Haywire Mite", "Artifact/Creature", {"gen": 1}, 1, 1, priority=3),
+    C("Haywire Mite", "Artifact/Creature", {"gen": 1}, 1, 1, priority=4),
     C("Massacre Wurm", "Creature", {"gen": 3, "B": 3}, 6, 5, priority=4, threat=6.0, tags=("wipe", "onesided",)),
     C("Bow of Nylea", "Artifact/Enchantment", {"gen": 1, "G": 2}, priority=3,
       threat=4.5),
@@ -396,3 +399,25 @@ DALEK_SQUADRON = C("Dalek Squadron", "Artifact/Creature",
 BATCH_2026_10_10 = (HERBIE_LOVABLE_ROBOT, THE_SWARMWEAVER,
                     WICKERFOLK_INDOMITABLE, FIRE_NAVY_TREBUCHET,
                     DALEK_SQUADRON)
+
+
+# THE CARD SCREEN'S LEADERS, 2026-12-26 (§0z387, §0z388). Oracle text from
+# api.scryfall.com that day, verbatim on the Proposals in
+# edhmc/ledger/rendmaw.py. Read by NAME in edhmc/rendmaw.py. The Liege's
+# {B/G}{B/G}{B/G} is the convention for a hybrid pip: the printed cost and one
+# "hybrid" mode for each other way to pay.
+# COMMITTED 2026-12-26, in Dryad of the Ilysian Grove's position: THAT object.
+POISON_TIP_ARCHER = next(c for c in NONLANDS if c.name == 'Poison-Tip Archer')
+# COMMITTED 2026-12-26, in Erebos, Bleak-Hearted's position: THAT object.
+CREAKWOOD_LIEGE = next(c for c in NONLANDS if c.name == 'Creakwood Liege')
+
+# ---------------------------------------------------------------------------
+# CUT 2026-12-26 (§0z390, the owner), kept as constants for the tests and a way back.
+# NOT a creature while devotion to black is under five
+# (engine.DEVOTION_CONDITIONAL_CREATURES), indestructible (tagged by
+# tag_flying.py, not by hand), and its card draw is a death TRIGGER rather
+# than the sac-for-a-card the engine used to give it.
+EREBOS = C("Erebos, Bleak-Hearted", "Enchantment/Creature", {"gen": 3, "B": 1}, 5, 6, priority=6, threat=6.0)
+DRYAD_OF_THE_ILYSIAN_GROVE = C("Dryad of the Ilysian Grove", "Enchantment/Creature", {"gen": 2, "G": 1}, 2, 4,
+                               priority=9, tags=("ramp",), threat=5.5)
+SCREEN_CANDIDATES = (POISON_TIP_ARCHER, CREAKWOOD_LIEGE)

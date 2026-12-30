@@ -83,7 +83,7 @@ LISTS = {d: build_pending(d) for d in DECKS}
 
 
 def card(deck, name):
-    return next(c for c in LISTS[deck][0] if c.name == name)
+    return P.known(deck)[name]
 
 
 def check(label, got, want):

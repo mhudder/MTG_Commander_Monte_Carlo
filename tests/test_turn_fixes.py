@@ -25,7 +25,7 @@ CASES
   G  Ophiomancer at opponents' upkeeps: a Snake, then none while it lives,
      then one again once it is gone
   H  Lorehold not out, one Victory Chimes: each opponent's upkeep adds one
-     mana to the float
+     mana to the float, gone by the next (500.5, §0z400: they added up)
   I  your end-of-turn float leaves out an untapped Victory Chimes
   J  NEIGHBOUR: `cross_turn_untaps=False`: H adds nothing, I counts it
 
@@ -165,10 +165,12 @@ def run_cases():
     g = lorehold()
     g.commander_cast = False
     g.float_mana = 0
+    held = []
     for i in range(3):
         g.pod_upkeep(i)
+        held.append(g.float_mana)
     check("H Lorehold not out: each opponent's upkeep adds the Chimes' one",
-          g.float_mana, 3)
+          held, [1, 1, 1])
 
     g = lorehold()
     check("I the end-of-turn float leaves out an untapped Chimes",

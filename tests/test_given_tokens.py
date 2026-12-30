@@ -243,7 +243,7 @@ def run_cases():
           ((2, False, 1, [2, 0, 0]), (5, True, 1, [2, 1, 0])))
 
     g = game("tivit", "Kambal, Profiteering Mayor", seat=0)
-    PP._token(g, g.opponents[0], PP.PodPerm(("E", 5, "tokens", 4, 4, False)))
+    OPP.pod_token(g, g.opponents[0], "Token", 4, 4)
     check("M Kambal copies the pod's 4/4",
           [(g.power_of(p), g.toughness_of(p), p.tapped)
            for p in g.board if p.is_token], [(4, 4, True)])
@@ -265,8 +265,8 @@ REAL_BOUNCE = OPP.bounce_target
 REAL_KAMBAL = TI_.pod_tokens_enter
 
 
-def gift_and_token(g, o, name, announce=True):
-    REAL_GIFT(g, o, name, announce)
+def gift_and_token(g, o, name, announce=True, thing=None):
+    REAL_GIFT(g, o, name, announce, thing)
     if name in OPP.POD_GIFTS:
         OPP.pod_tokens_given(g, o, name, announce=announce)
 
@@ -305,7 +305,8 @@ def main() -> int:
                      else REAL_BOUNCE(g, o))]),
         "Kambal's copy is a 1/1": (
             {"M"}, [(TI_, "pod_tokens_enter",
-                     lambda g, kind, n, p=1, t=1: REAL_KAMBAL(g, kind, n))]),
+                     lambda g, kind, n, p=1, t=1, fly=False: REAL_KAMBAL(
+                         g, kind, n))]),
     }
     bad = 0
     for label, (want, patches) in muts.items():

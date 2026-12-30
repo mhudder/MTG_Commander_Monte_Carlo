@@ -780,6 +780,8 @@ def main(argv=None):
     partly = partly_for(run.deck, deck)
     nonlands = [c.name for c in deck if not c.is_land]
     check_scripted_coverage(run.deck, deck, partly)
+    from tools.text_check import refuse      # every line of text, §0z400
+    refuse(run.deck, deck)
     CACHE = run.cache
 
     results = {}

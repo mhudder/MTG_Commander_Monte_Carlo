@@ -45,7 +45,7 @@ def census(deck, n):
 
     def weight(g, mine, rest):
         w = 1.0 / (1.0 + mine)
-        return w / (w + sum(1.0 / (1.0 + o.creatures) for o in rest))
+        return w / (w + sum(1.0 / (1.0 + OPP.open_blockers(o)) for o in rest))
 
     def wrapped(g, *a, **k):
         if g.result is None:

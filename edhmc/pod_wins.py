@@ -46,6 +46,7 @@ to win early is not modelled: a deck wins when its cards do.
 """
 import edhmc.opponents as OPP
 from edhmc import pod_colours as CO
+from edhmc import pod_prices as PR
 from edhmc import pod_statics as SX
 
 # Worth a tutor and the turn; and the order they are tried in.
@@ -265,7 +266,8 @@ def outlet(g, o) -> bool:
     return (len([c for c in o.deck.hand if c.kind != "land"]) > 1
             or any(c.name in _WINS and _WINS[c.name][0] == "x"
                    for c in o.deck.hand)
-            or any(e[0] in ("draw", "ping", "drain", "token", "tutor")
+            or any(PR.kinds((e[0],) + e[2:]) & {"draw", "ping", "drain",
+                                                "token", "tutor"}
                    for c in _on_board(g, o) for e in c.effects.get("act", ())))
 
 
@@ -381,10 +383,14 @@ def dig(g, o) -> bool:
     d = o.deck
     for c in sorted((c for c in d.hand if c.kind in ("spell", "creature",
                                                      "perm")
-                     and any(e[0] == "tutor" for w in ("cast", "etb")
+                     and any(PR.kinds(e) & {"tutor", "topdeck"}
+                             for w in ("cast", "etb")
                              for e in c.effects.get(w, ()))
                      and CO.can_pay(o, c)), key=lambda c: c.mv):
-        if missing_one(g, o, reach_of(c)) is not None:
+        got = missing_one(g, o, reach_of(c))
+        if got is not None and (got is not d.library[0] or not any(
+                "topdeck" in PR.kinds(e) for w in ("cast", "etb")
+                for e in c.effects.get(w, ()))):               # already there
             _pd().cast(g, o, c)
             g.m["pod_combo_tutors"] += 1
             return True
@@ -451,7 +457,9 @@ def you_counter(g, o, card) -> bool:
     if not OPP.responses_on(g) or SX.sure(o, card):
         return False
     for c in OPP._by_cost([c for c in g.hand
-                           if OPP.counter_hits(c.name, kind_of(card))]):
+                           if OPP.counter_hits(c.name, kind_of(card))
+                           or kind_of(card) == "instant_sorcery"
+                           and OPP.vote_counters(g, c.name)]):
         if OPP._cast_response(g, c, "counter_piece", o, OPP.ST.TOP):
             OPP.pod_gift(g, o, c.name)
             g.m["pod_wins_stopped_by_you"] += 1
@@ -522,7 +530,7 @@ def stopped(g, o, combo) -> bool:
                 OPP.remove_threat_piece(g, *pick, OPP.PP.answer_fate(
                     c.name, OPP.ANSWERS[c.name]))
                 OPP.piece_exiled(g, *pick, c.name)
-                OPP.pod_gift(g, o, c.name)
+                OPP.pod_gift(g, o, c.name, thing=pick[1])
             if broken():
                 g.m["pod_wins_stopped_by_you"] += 1
                 return True
@@ -697,6 +705,7 @@ def finish(g, o) -> bool:
             if v != "you":
                 v.life -= lost[id(v)]
         OPP._check_eliminations(g)
+        OPP.lost_life(g, [(v, lost[id(v)]) for v in dead if v != "you"])
         g.m["pod_finisher_kills"] += len(dead)
         if g.result is None and "you" in dead \
                 and not OPP.teferi_saves(g, o):

@@ -77,7 +77,8 @@ def card(module, name):
 def game(*names, mana=0.0, seat=None, **cfg):
     deck, cmd = TV.build()
     g = P.quiet(TI.TivitGame(list(deck), cmd, {**DEFAULT_CFG, **cfg}, 1))
-    g.board = EN.Board()
+    g.collect_tax = None               # what is OWED is read here; tivit
+    g.board = EN.Board()               # takes it at once (test_text_tivit)
     g.hand, g.graveyard = [], []
     g.turn = 6
     g.pod_seat = seat

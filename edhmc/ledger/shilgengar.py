@@ -37,6 +37,33 @@ COMMITTED: list[Change] = [
             "if a word has changed, BEFORE this is committed."),
         reverified="RE-MEASURED 2026-12-20 AT 6aa41e3 (on today's engine: item 50's pod mana and item 53's gate, the Karlov review §0z323, the engine refactor §0z328-§0z336), in context, N=15,000 paired, python 3.13.18: +0.0067 +-0.0018 at T10, +0.0131 +-0.0033 at T20 -- significant at both; the staging stands. results/restage_20261220.txt. " + "RE-MEASURED 2026-11-17 AT 5a00891 (§0z226 cycling, §0z227-§0z232 the card work), in context, N=15,000 paired, python 3.11.18, run from a worktree: +0.0059 +-0.0015 at T10, +0.0148 +-0.0033 at T20 -- significant at both; the staging stands. results/restage_20261117.txt. " + "RE-MEASURED 2026-11-16 ON ITEM 45'S POD (§0z222: route-aware kills, walkers attacked, held answers, incidental_rate 1.94), in context, N=15,000 paired, python 3.11.17: +0.0058 +-0.0015 at T10, +0.0135 +-0.0032 at T20 -- significant at both; the staging stands. results/restage_20261116.txt. " + "RE-MEASURED 2026-11-15 ON THE FLIPPED POD (item 44, §0z204; queue item 48, §0z219: attackers die, you block, the pod re-fitted), in context, N=15,000 paired, python 3.11.17: +0.0054 +-0.0014 at T10, +0.0117 +-0.0034 at T20 -- significant at both; the staging stands. results/restage_20261115.txt. " + "RE-MEASURED 2026-11-07 ON THE POD'S ROUND AS SEAT TURNS (§0z179), in context, N=15,000 paired, python 3.13.16: +0.0038 +-0.0013 at T10, +0.0090 +-0.0032 at T20 -- significant at both; the staging stands. results/restage_20261107_pod.txt. " + "RE-MEASURED 2026-11-04 ON THE CLEANUP STEP (§0z171), the karoo guard (§0z172) and Necropotence's Tower target (§0z173), in context, N=15,000 paired, python 3.13.16: +0.0043 +-0.0013 at T10, +0.0096 +-0.0032 at T20. Significant at both; the staging stands. results/restage_20261104.txt. " + "RE-MEASURED 2026-10-15 ON POD_V4 (§0z140, queue item 26), in context, N=15,000 paired, python 3.13: +0.0042 +-0.0012 at T10, +0.0094 +-0.0032 at T20. Significant at both; the staging stands. The pod alone moved it -0.0001 +-0.0012 at T10 and -0.0052 +-0.0041 at T20 (POD_PRE_V4 at the same commit: +0.0043 / +0.0146). results/restage_item26_20261015.txt (§0z143)." + 'RE-MEASURED 2026-10-07 on the §0z118 engine (bd9e7ae, python 3.13), in context, N=15,000 paired: +0.0029 +-0.0009 at T10, +0.0141 +-0.0028 at T20. Significant at both; the staging stands. results/restage_20261007.txt. ' + "RE-MEASURED 2026-09-29 on the engine after §0z75-§0z80 (death look-back, finality, lifegain routing, Goldspan's target Treasure), N=15,000 paired, in context: +0.0026 +-0.0008 at T10, +0.0124 +-0.0028 at T20. Within its bar of the last measurement; the staging stands. results/restage_20260929.txt (§0z81).",
     ),
+    # §0z390: the owner took sixteen of §0z388's eighteen.
+    Change(
+        deck='shilgengar', remove='Dark Prophecy', add='Angel of Destiny',
+        staged="2026-12-26",
+        rationale='The deck gains life in bunches and wins by it: every point of combat damage is a life, and at 55 life every player she attacked loses.',
+        evidence="IN CONTEXT, N=5,000 paired, seeds 700000.., python 3.13: the deck's whole package +0.0494 +-0.0068 (significant) at T10 and +0.0692 +-0.0091 (significant) at T20; this swap, the others made: +0.0320 +-0.0051 (significant) at T10 and +0.0336 +-0.0057 (significant) at T20. results/screen_swaps_20261226.txt.",
+        notes="COMMITTED 2026-12-26 BY THE OWNER (\"Yes, swap out all 16 cards\"; "
+              "§0z390), in the cut card's own slot. First measured in §0z388"
+              ", on the engine before the scan (§0z389)."),
+    Change(
+        deck='shilgengar', remove='Cartel Aristocrat', add='Angel of Invention',
+        staged="2026-12-26",
+        rationale='A flying lifelinker that makes two bodies and pumps every Angel.',
+        evidence="IN CONTEXT, N=5,000 paired, seeds 700000.., python 3.13: the deck's whole package +0.0494 +-0.0068 (significant) at T10 and +0.0692 +-0.0091 (significant) at T20; this swap, the others made: +0.0070 +-0.0040 (significant) at T10 and +0.0164 +-0.0056 (significant) at T20. results/screen_swaps_20261226.txt.",
+        notes="COMMITTED 2026-12-26 BY THE OWNER (\"Yes, swap out all 16 cards\"; "
+              "§0z390), in the cut card's own slot. First measured in §0z388"
+              ", on the engine before the scan (§0z389).",
+        cut_unmeasured='PARTLY modelled (its protection is not)'
+                       '. The owner chose the cut.'),
+    Change(
+        deck='shilgengar', remove='Bloodghast', add='Linvala, the Preserver',
+        staged="2026-12-26",
+        rationale='One card for the position this deck is often in: behind, she is five life and a second Angel.',
+        evidence="IN CONTEXT, N=5,000 paired, seeds 700000.., python 3.13: the deck's whole package +0.0494 +-0.0068 (significant) at T10 and +0.0692 +-0.0091 (significant) at T20; this swap, the others made: +0.0076 +-0.0034 (significant) at T10 and +0.0150 +-0.0055 (significant) at T20. results/screen_swaps_20261226.txt.",
+        notes="COMMITTED 2026-12-26 BY THE OWNER (\"Yes, swap out all 16 cards\"; "
+              "§0z390), in the cut card's own slot. First measured in §0z388"
+              ", on the engine before the scan (§0z389)."),
 ]
 
 
@@ -244,6 +271,41 @@ PROPOSED: list[Proposal] = [
         triage='LIVE',
         rejected='MEASURED 2026-10-23 and PROMOTED: the Candidate in MEASURED carries the number (§0z159). Closed rather than deleted so the verified oracle text stays where it was written.',
     ),
+    # THE CARD SCREEN'S LEADERS, 2026-12-26 (§0z387, §0z388). Oracle text from
+    # api.scryfall.com the same day.
+    Proposal(
+        deck='shilgengar', card='Angel of Destiny', cost='{3}{W}{W}',
+        identity='W', type_line='Creature — Angel Cleric',
+        oracle='Flying, double strike\nWhenever a creature you control deals combat damage to a player, you and that player each gain that much life.\nAt the beginning of your end step, if you have at least 15 life more than your starting life total, each player this creature attacked this turn loses the game.',
+        verified='2026-12-26',
+        rationale='The deck gains life in bunches and wins by it: every point of combat damage is a life, and at 55 life every player she attacked loses.',
+        implement='DONE 2026-12-26. `Game.destiny_damage`, `destiny_end`, on two shared facts `opponents.combat_damage` now leaves (`attacked`, `combat_losses`); where she attacks once the life is there is a policy, `destiny_aim`; `destiny_gains`, `destiny_kills`.',
+        triage='LIVE',
+        prepared='tests/test_screen_leaders.py',
+        rejected="MEASURED 2026-12-26 and PROMOTED: the real swap is a Simulated entry (§0z388). Closed rather than deleted so the verified oracle text stays where it was written.",
+    ),
+    Proposal(
+        deck='shilgengar', card='Angel of Invention', cost='{3}{W}{W}',
+        identity='W', type_line='Creature — Angel',
+        oracle='Flying, vigilance, lifelink\nFabricate 2 (When this creature enters, put two +1/+1 counters on it or create two 1/1 colorless Servo artifact creature tokens.)\nOther creatures you control get +1/+1.',
+        verified='2026-12-26',
+        rationale='An anthem for a deck of tokens and Angels, and two bodies for Shilgengar to eat.',
+        implement='DONE 2026-12-26. `invention_anthem` in `power_of`/`toughness_of`; fabricate in `screen_etb`, the Servos by policy (`invention_servos`); `invention_servos` counts them.',
+        triage='LIVE',
+        prepared='tests/test_screen_leaders.py',
+        rejected="MEASURED 2026-12-26 and PROMOTED: the real swap is a Simulated entry (§0z388). Closed rather than deleted so the verified oracle text stays where it was written.",
+    ),
+    Proposal(
+        deck='shilgengar', card='Linvala, the Preserver', cost='{4}{W}{W}',
+        identity='W', type_line='Legendary Creature — Angel',
+        oracle='Flying\nWhen Linvala enters, if an opponent has more life than you, you gain 5 life.\nWhen Linvala enters, if an opponent controls more creatures than you, create a 3/3 white Angel creature token with flying.',
+        verified='2026-12-26',
+        rationale='A 5/5 flier that brings a 3/3 flier and 5 life when behind, twice off a reanimation or the ultimate.',
+        implement='DONE 2026-12-26. `screen_etb`: two triggers, each condition read as it resolves; `linvala_gains`, `linvala_angels`.',
+        triage='LIVE',
+        prepared='tests/test_screen_leaders.py',
+        rejected="MEASURED 2026-12-26 and PROMOTED: the real swap is a Simulated entry (§0z388). Closed rather than deleted so the verified oracle text stays where it was written.",
+    ),
 ]
 
 
@@ -264,4 +326,6 @@ CATALOG = (shilgengar_v1, {
     "Scoured Barrens": shilgengar_v1.SCOURED_BARRENS,
     "Ancient Tomb": shilgengar_v1.ANCIENT_TOMB,
     # REALITY FRACTURE COMMANDER, 2026-10-23 (the owner's set review).
-    "Avacyn, Angel of Horror": shilgengar_v1.AVACYN_ANGEL_OF_HORROR})
+    "Avacyn, Angel of Horror": shilgengar_v1.AVACYN_ANGEL_OF_HORROR,
+    # The card screen's leaders, 2026-12-26 (§0z388).
+    **{c.name: c for c in shilgengar_v1.SCREEN_CANDIDATES}})

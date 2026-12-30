@@ -93,7 +93,8 @@ def tgame(**cfg):
     deck, cmd = TM.build()
     g = P.quiet(T.TivitGame(
         list(deck), cmd,
-        dict(DEFAULT_CFG, **{**TABLE, "pod_threats": True, **cfg}), 1))
+        dict(DEFAULT_CFG, **{**TABLE, "pod_threats": True,
+                             "opp_vote_policy": "adversarial", **cfg}), 1))
     g.board = EN.Board()
     g.hand, g.graveyard = [], []
     g.library = [EN.Card(name=f"L{i}", types=frozenset({"Creature"}))

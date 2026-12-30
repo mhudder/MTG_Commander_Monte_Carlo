@@ -1,0 +1,23 @@
+tivit, Coercive Portal's slot. N=5,000 paired, seeds 5000.., base = build_pending('tivit'), T20 with T10 read off it.
+Python 3.13.18. * = the 95% CI excludes zero.
+base win rate: T10 0.4232, T20 0.5696
+
+THE REAL SWAPS
+  -Portal +Tataru Taru               T10 +0.0334 +-0.0065*  T20 +0.0198 +-0.0064*  dmg +1.5422 +-0.4985*
+  -Portal +Stridehangar Automaton    T10 +0.0182 +-0.0061*  T20 +0.0116 +-0.0060*  dmg +0.5567 +-0.4272*
+  -Portal +Mister Fantastic, Reed Richards T10 +0.0218 +-0.0060*  T20 +0.0110 +-0.0056*  dmg +0.6493 +-0.4212*
+  -Portal +Tataru, offer declined    T10 +0.0236 +-0.0063*  T20 +0.0154 +-0.0062*  dmg +0.7641 +-0.4627*
+
+HEAD TO HEAD, same slot (positive = the first is better)
+  Tataru minus Stridehangar          T10 +0.0152 +-0.0058*  T20 +0.0082 +-0.0059*  dmg +0.9855 +-0.4620*
+  Tataru minus Fantastic             T10 +0.0116 +-0.0061*  T20 +0.0088 +-0.0059*  dmg +0.8929 +-0.4809*
+  Stridehangar minus Fantastic       T10 -0.0036 +-0.0049   T20 +0.0006 +-0.0051   dmg -0.0926 +-0.3760 
+  declined minus Stridehangar        T10 +0.0054 +-0.0055   T20 +0.0038 +-0.0055   dmg +0.2074 +-0.4121 
+  declined minus Fantastic           T10 +0.0018 +-0.0059   T20 +0.0044 +-0.0057   dmg +0.1148 +-0.4518 
+
+COUNTERS, means a game (cast = share of games it was cast in)
+  base          cast 0.171  artifacts_made 103.19  treasures_made 49.74  cards_drawn 16.95  extra_turns 1.77
+  Tataru        cast 0.221  artifacts_made 103.15  treasures_made 50.16  cards_drawn 16.88  extra_turns 1.85  | tataru_enters 0.235  tataru_treasures 0.348
+  Stridehangar  cast 0.214  artifacts_made 103.36  treasures_made 48.34  cards_drawn 16.53  extra_turns 1.78  | stridehangar_thopters 2.924  sieve_thopters 0.059
+  Fantastic     cast 0.201  artifacts_made 98.33  treasures_made 47.33  cards_drawn 18.13  extra_turns 1.73  | fantastic_draws 1.880
+  declined      cast 0.221  artifacts_made 102.35  treasures_made 49.42  cards_drawn 16.87  extra_turns 1.85  | tataru_enters 0.236  tataru_treasures 0.129

@@ -1,0 +1,246 @@
+{
+ "Apex of Power": [
+  ["Exile the top seven cards of your library.", "played", "lorehold.apex_of_power", "g.m[\"apex_exiled\"] += len(exiled)"],
+  ["Until end of turn, you may cast spells from among them.", "played", "lorehold.apex_of_power", "g.m[\"apex_casts\"] += 1"],
+  ["If this spell was cast from your hand, add ten mana of any one color.", "played", "lorehold.apex_of_power", "g.m[\"apex_mana_made\"] += 10"]],
+ "Approach of the Second Sun": [
+  ["If this spell was cast from your hand and you've cast another spell named Approach of the Second Sun this game, you win the game.", "played", "lorehold.countered_cast_triggers", "g.m[\"approach_casts\"] += 1"],
+  ["Otherwise, put Approach of the Second Sun into its owner's library seventh from the top and you gain 7 life.", "played", "lorehold.approach_resolves", "g.m[\"approach_returned\"] += 1"]],
+ "Arcane Bombardment": [
+  ["Whenever you cast your first instant or sorcery spell each turn, exile an instant or sorcery card at random from your graveyard.", "played", "lorehold.arcane_bombardment", "g.bombardment_exiled.append(picked)"],
+  ["Then copy each card exiled with this enchantment.", "played", "lorehold.arcane_bombardment", "g.m[\"bombardment_copies\"] += 1"],
+  ["You may cast any number of the copies without paying their mana costs.", "played", "lorehold.apply_spell_effects", "g.m[\"wheel_casts\"] += 1"]],
+ "Arid Mesa": [
+  ["{T}, Pay 1 life, Sacrifice this land: Search your library for a Mountain or Plains card, put it onto the battlefield, then shuffle.", "played", "engine.crack_land_fetch", "g.m[\"fetches_cracked\"] += 1"]],
+ "Battlefield Forge": [
+  ["This land deals 1 damage to you.", "played", "lorehold.pay_units", "g.m[\"coloured_taps_paid\"] += 1"]],
+ "Bender's Waterskin": [
+  ["Untap this artifact during each other player's untap step.", "played", "lorehold.expire_cross_mana", "g.m[\"cross_mana_expired\"] += lost"]],
+ "Big Score": [
+  ["As an additional cost to cast this spell, discard a card.", "played", "lorehold.discard_cost", "g.m[\"cost_discards\"] += 1"],
+  ["Draw two cards and create two Treasure tokens.", "played", "lorehold.apply_spell_effects", "g.m[\"treasures_made\"] += card.treasures"]],
+ "Blasphemous Act": [
+  ["This spell costs {1} less to cast for each creature on the battlefield.", "played", "lorehold.self_reduction", "+ OPP.pod_creatures(g))"],
+  ["Blasphemous Act deals 13 damage to each creature.", "played", "opponents.resolve_own_wipe", "g.m[\"own_wipes_cast\"] += 1"]],
+ "Bolt Bend": [
+  ["This spell costs {3} less to cast if you control a creature with power 4 or greater.", "played", "lorehold.self_reduction", "for p in g.board) else 0"],
+  ["Change the target of target spell or ability with a single target.", "played", "lorehold.LoreholdGame.bolt_bend", "self.m[\"bolt_bends\"] += 1"]],
+ "Boros Garrison": [
+  ["When this land enters, return a land you control to its owner's hand.", "played", "engine.karoo_bounce", "g.m[\"karoo_bounces\"] += 1"],
+  ["{T}: Add {R}{W}.", "played", "engine.available_mana", "add(frozenset(col), 1, p)"]],
+ "Boros Signet": [
+  ["{1}, {T}: Add {R}{W}.", "left out", "gap", "a mana ability with a mana input is not expressible: a one-mana rock of R or W"]],
+ "Borrowed Knowledge": [
+  ["Choose one —", "part of", "• Discard your hand, then draw cards equal to the number of cards discarded this way."],
+  ["• Discard your hand, then draw cards equal to the number of cards in target opponent's hand.", "played", "lorehold.apply_spell_effects", "g.m[\"borrowed_from_pod\"] += draws - n"],
+  ["• Discard your hand, then draw cards equal to the number of cards discarded this way.", "played", "lorehold.apply_spell_effects", "g.m[\"borrowed_discards\"] += n"]],
+ "Caldera Pyremaw": [
+  ["Whenever you cast an instant or sorcery spell, put a +1/+1 counter on this creature.", "played", "lorehold.on_cast_triggers", "g.m[\"pyremaw_damage\"] += g.power_of(q)"],
+  ["Then this creature deals damage equal to its power to target opponent.", "played", "lorehold.on_cast_triggers", "g.m[\"pyremaw_damage\"] += g.power_of(q)"]],
+ "Call Forth the Tempest": [
+  ["Call Forth the Tempest deals damage to each creature your opponents control equal to the total mana value of other spells you've cast this turn.", "played", "lorehold.tempest", "g.m[\"tempest_damage\"] += n"]],
+ "Cavern of Souls": [
+  ["As this land enters, choose a creature type.", "part of", "Spend this mana only to cast a creature spell of the chosen type, and that spell can't be countered."],
+  ["Spend this mana only to cast a creature spell of the chosen type, and that spell can't be countered.", "left out", "gap", "mana carries no spending restriction in the solver; uncounterable is played"]],
+ "Chaos Warp": [
+  ["The owner of target permanent shuffles it into their library, then reveals the top card of their library.", "played", "pod_permanents.answered", "g.m[\"pod_perms_answered\"] += 1"],
+  ["If it's a permanent card, they put it onto the battlefield.", "played", "pod_decks.warped", "g.m[\"warp_gifts\"] += 1"]],
+ "Dance with Calamity": [
+  ["Shuffle your library.", "played", "lorehold.dance_with_calamity", "crn_shuffle(g, \"calamity\", g.library)"],
+  ["As many times as you choose, you may exile the top card of your library.", "played", "lorehold.dance_with_calamity", "exiled.append(c)"],
+  ["If the total mana value of the cards exiled this way is 13 or less, you may cast any number of spells from among those cards without paying their mana costs.", "played", "lorehold.dance_with_calamity", "g.m[\"calamity_casts\"] += 1"]],
+ "Dawn's Truce": [
+  ["Gift a card", "played", "lorehold.LoreholdGame.before_wipe", "self.m[\"truce_gifts\"] += 1"],
+  ["You and permanents you control gain hexproof until end of turn.", "played", "opponents.grant_team", "g.team_grant = ((g.turn,"],
+  ["If the gift was promised, permanents you control also gain indestructible until end of turn.", "played", "opponents.respond_to_event", "g.m[\"protected_indestructible\"] += 1"]],
+ "Double Vision": [
+  ["Whenever you cast your first instant or sorcery spell each turn, copy that spell.", "played", "lorehold.on_cast_triggers", "first = inst_sorc and not g.inst_cast"],
+  ["You may choose new targets for the copy.", "part of", "Whenever you cast your first instant or sorcery spell each turn, copy that spell."]],
+ "Elegant Parlor": [
+  ["When this land enters, surveil 1.", "played", "engine.surveil", "g.graveyard.extend(cards)"]],
+ "Emeria's Call": [
+  ["Create two 4/4 white Angel Warrior creature tokens with flying.", "played", "lorehold.apply_spell_effects", "make_tokens(g, *card.tokens)"],
+  ["Non-Angel creatures you control gain indestructible until your next turn.", "played", "engine.emeria_shield", "g.m[\"emeria_shielded\"] += len(g.shielded)"],
+  ["As this land enters, you may pay 3 life.", "played", "engine.bolt_land", "g.m[\"shock_life\"] += 3"],
+  ["If you don't, it enters tapped.", "data", "land_face", "('W', True)"],
+  ["{T}: Add {W}.", "data", "land_face", "('W', True)"]],
+ "Enlightened Tutor": [
+  ["Search your library for an artifact or enchantment card, reveal it, then shuffle and put that card on top.", "played", "lorehold.apply_spell_effects", "crn_shuffle(g, \"tutor_shuffle\", g.library)"]],
+ "Fabled Passage": [
+  ["{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.", "played", "engine.crack_land_fetch", "g.m[\"fetches_cracked\"] += 1"],
+  ["Then if you control four or more lands, untap that land.", "played", "engine.crack_land_fetch", "found.tapped = False"]],
+ "Faithless Looting": [
+  ["Draw two cards, then discard two cards.", "data", "script", "'draw2'"]],
+ "Farewell": [
+  ["Choose one or more —", "part of", "• Exile all creatures."],
+  ["• Exile all artifacts.", "played", "pod_permanents.modes", "out += k"],
+  ["• Exile all creatures.", "played", "opponents.resolve_own_wipe", "killed += exile_permanent(g, p)"],
+  ["• Exile all enchantments.", "played", "pod_permanents.modes", "out += k"],
+  ["• Exile all graveyards.", "left out", "choice", "the pilot never takes it: its own graveyard is what the deck casts from"]],
+ "Furygale Flocking": [
+  ["This spell costs {1} less to cast for each instant and sorcery card in your graveyard.", "played", "lorehold.self_reduction", "return sum(1 for c in g.graveyard"],
+  ["For each opponent, create two 3/3 blue and red Elemental creature tokens with flying that attack that opponent this turn if able.", "played", "lorehold.LoreholdGame.choose_attackers", "self.m[\"furygale_forced\"] += len(forced)"],
+  ["They gain haste until end of turn.", "played", "lorehold.furygale_flocking", "g.m[\"furygale_tokens\"] += n"]],
+ "Gamble": [
+  ["Search your library for a card, put that card into your hand, discard a card at random, then shuffle.", "played", "lorehold.gamble", "crn_shuffle(g, \"gamble_shuffle\", g.library)"]],
+ "Geier Reach Sanitarium": [
+  ["{2}, {T}: Each player draws a card, then discards a card.", "played", "lorehold._sanitarium_discard", "discard_triggers(g, 1)"]],
+ "Generous Gift": [
+  ["Destroy target permanent.", "played", "pod_permanents.answered", "g.m[\"pod_perms_answered\"] += 1"],
+  ["Its controller creates a 3/3 green Elephant creature token.", "played", "opponents.pod_tokens_given", "g.m[\"pod_tokens_given\"] += n"]],
+ "Goliath Daydreamer": [
+  ["Whenever you cast an instant or sorcery spell from your hand, exile that card with a dream counter on it instead of putting it into your graveyard as it resolves.", "played", "lorehold.resolve_spell", "g.m[\"dream_exiled\"] += 1"],
+  ["Whenever this creature attacks, you may cast a spell from among cards you own in exile with dream counters on them without paying its mana cost.", "played", "lorehold.goliath_attack", "g.m[\"dream_free_casts\"] += 1"]],
+ "Guttersnipe": [
+  ["Whenever you cast an instant or sorcery spell, this creature deals 2 damage to each opponent.", "played", "lorehold.resolve_spell", "cast_triggers(g, card, from_hand)"]],
+ "Hexing Squelcher": [
+  ["Spells you control can't be countered.", "played", "opponents._countered", "g.m[\"counters_shielded\"] += 1"],
+  ["Other creatures you control have \"Ward—Pay 2 life.\"", "played", "opponents.ward_of", "return (\"life\", 2)"]],
+ "Hit the Mother Lode": [
+  ["Discover 10.", "played", "lorehold.discover", "g.m[\"discover_casts\"] += 1"],
+  ["If the discovered card's mana value is less than 10, create a number of tapped Treasure tokens equal to the difference.", "played", "lorehold.apply_spell_effects", "g.m[\"mother_lode_treasures\"] += n"]],
+ "Immolating Gyre": [
+  ["Immolating Gyre deals X damage to each creature and planeswalker you don't control, where X is the number of instant and sorcery cards in your graveyard.", "played", "lorehold.apply_spell_effects", "g.m[\"gyre_resolved\"] += 1"]],
+ "Improvisation Capstone": [
+  ["Exile cards from the top of your library until you exile cards with total mana value 4 or greater.", "played", "lorehold.improvisation_capstone", "g.m[\"capstone_exiled\"] += len(exiled)"],
+  ["You may cast any number of spells from among them without paying their mana costs.", "played", "lorehold.improvisation_capstone", "g.m[\"capstone_casts\"] += 1"],
+  ["Paradigm", "played", "lorehold.paradigm_step", "g.m[\"paradigm_copies\"] += 1"]],
+ "Impulsivity": [
+  ["When this creature enters, you may cast target instant or sorcery card from a graveyard without paying its mana cost.", "left out", "gap", "an opponent's graveyard holds pod cards no engine can cast; only your own is searched"],
+  ["If that spell would be put into a graveyard, exile it instead.", "played", "lorehold.resolve_spell", "g.m[\"free_cast_exiled\"] += 1"]],
+ "Increasing Devotion": [
+  ["Create five 1/1 white Human creature tokens.", "played", "lorehold.apply_spell_effects", "g.m[\"devotion_humans\"] += n"],
+  ["If this spell was cast from a graveyard, create ten of those tokens instead.", "part of", "Create five 1/1 white Human creature tokens."]],
+ "Invoke Calamity": [
+  ["You may cast up to two instant and/or sorcery spells with total mana value 6 or less from your graveyard and/or hand without paying their mana costs.", "played", "lorehold.invoke_calamity", "g.m[\"invoke_free_casts\"] += 1"],
+  ["If those spells would be put into your graveyard, exile them instead.", "played", "lorehold.invoke_calamity", "cast_free(g, card, exile=True, from_hand=(zone == \"hand\"))"],
+  ["Exile Invoke Calamity.", "part of", "You may cast up to two instant and/or sorcery spells with total mana value 6 or less from your graveyard and/or hand without paying their mana costs."]],
+ "Land Tax": [
+  ["At the beginning of your upkeep, if an opponent controls more lands than you, you may search your library for up to three basic land cards, reveal them, put them into your hand, then shuffle.", "played", "engine.land_tax", "g.m[\"land_tax_fetches\"] += len(found)"]],
+ "Library of Leng": [
+  ["If an effect causes you to discard a card, discard it, but you may put it on top of your library instead of into your graveyard.", "played", "lorehold.effect_discard", "g.m[\"leng_effect_to_top\"] += 1"]],
+ "Longshot, Rebel Bowman": [
+  ["Noncreature spells you cast cost {1} less to cast.", "played", "lorehold.LoreholdGame.response_cost", "return reduce_cost(self, card)"],
+  ["Whenever you cast a noncreature spell, Longshot deals 2 damage to each opponent.", "played", "lorehold.resolve_spell", "cast_triggers(g, card, from_hand)"]],
+ "Lorehold, the Historian": [
+  ["Each instant and sorcery card in your hand has miracle {2}.", "played", "lorehold.miracle_window", "g.m[\"miracles_cast\"] += 1"],
+  ["At the beginning of each opponent's upkeep, you may discard a card.", "played", "lorehold.rummage_window", "discard_triggers(g, 1)"],
+  ["If you do, draw a card.", "part of", "At the beginning of each opponent's upkeep, you may discard a card."]],
+ "Mikokoro, Center of the Sea": [
+  ["{2}, {T}: Each player draws a card.", "played", "lorehold._draw_land_activate", "g.m[\"draw_land_activations\"] += 1"]],
+ "Mizzix's Mastery": [
+  ["Exile target card that's an instant or sorcery from your graveyard.", "played", "lorehold.apply_spell_effects", "remove_card(g.graveyard, x)"],
+  ["For each card exiled this way, copy it, and you may cast the copy without paying its mana cost.", "played", "lorehold.apply_spell_effects", "g.m[\"mastery_copies\"] += 1"],
+  ["Exile Mizzix's Mastery.", "part of", "For each card exiled this way, copy it, and you may cast the copy without paying its mana cost."],
+  ["Overload {5}{R}{R}{R}", "played", "engine.castable_modes", "cost = {**cost, \"gen\": max(0, cost.get(\"gen\", 0) - off)}"]],
+ "Monastery Mentor": [
+  ["Whenever you cast a noncreature spell, create a 1/1 white Monk creature token with prowess.", "played", "lorehold.resolve_spell", "cast_triggers(g, card, from_hand)"]],
+ "Monument to Endurance": [
+  ["Whenever you discard a card, choose one that hasn't been chosen this turn —", "played", "lorehold.discard_triggers", "g.monument_used.add(mode)"],
+  ["• Draw a card.", "played", "lorehold.discard_triggers", "_draw_into_hand(g, 1)"],
+  ["• Create a Treasure token.", "played", "lorehold.discard_triggers", "g.treasures += 1"],
+  ["• Each opponent loses 3 life.", "played", "lorehold.discard_triggers", "deal_pod_damage(g, 9.0, hits=0, spell=False)"]],
+ "Olórin's Searing Light": [
+  ["Each opponent exiles a creature with the greatest power among creatures that player controls.", "played", "opponents.exile_greatest_power", "g.m[\"pod_bodies_exiled\"] += 1"],
+  ["Spell mastery — If there are two or more instant and/or sorcery cards in your graveyard, Olórin's Searing Light deals damage to each opponent equal to the power of the creature they exiled.", "played", "lorehold.searing_light_bodies", "g.m[\"searing_light_body_power\"] += body.power"]],
+ "Ondu Inversion": [
+  ["Destroy all nonland permanents.", "played", "opponents.resolve_own_wipe", "g.m[\"own_wipes_cast\"] += 1"],
+  ["{T}: Add {W}.", "data", "land_face", "('W', True)"]],
+ "Path to Exile": [
+  ["Exile target creature.", "played", "pod_permanents.answered", "g.m[\"pod_engines_answered\"] += 1"],
+  ["Its controller may search their library for a basic land card, put that card onto the battlefield tapped, then shuffle.", "played", "opponents.give_land", "o.gift_lands += n"]],
+ "Perch Protection": [
+  ["Gift an extra turn", "played", "pod_gifts.gifted_turn", "g.m[\"turns_gifted\"] += 1"],
+  ["Create four 2/2 blue Bird creature tokens with flying.", "played", "lorehold.apply_spell_effects", "make_tokens(g, 4, 2, 2, \"Bird\")"],
+  ["If the gift was promised, all permanents you control phase out, and until your next turn, your life total can't change and you gain protection from everything.", "played", "pod_gifts.gifted_turn", "OPP.start_teferi(g)"],
+  ["Exile Perch Protection.", "part of", "Create four 2/2 blue Bird creature tokens with flying."]],
+ "Pinnacle Monk": [
+  ["When this creature enters, return target instant or sorcery card from your graveyard to your hand.", "played", "lorehold.enters_battlefield", "g.m[\"monk_returns\"] += 1"],
+  ["As this land enters, you may pay 3 life.", "played", "engine.bolt_land", "if not card.name.startswith(BOLT_LANDS) or not can_pay_life(g, 3) \\"],
+  ["If you don't, it enters tapped.", "data", "land_face", "('R', True)"],
+  ["{T}: Add {R}.", "data", "land_face", "('R', True)"]],
+ "Plaza of Heroes": [
+  ["Spend this mana only to cast a legendary spell.", "left out", "gap", "mana carries no spending restriction in the solver"],
+  ["{T}: Add one mana of any color among legendary permanents you control.", "left out", "gap", "a land's colours are fixed: always R or W, whoever is out"],
+  ["{3}, {T}, Exile this land: Target legendary creature gains hexproof and indestructible until end of turn.", "played", "lorehold.LoreholdGame.self_protects", "self.m[\"plaza_protects\"] += 1"]],
+ "Prismatic Vista": [
+  ["{T}, Pay 1 life, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield, then shuffle.", "played", "engine.crack_land_fetch", "g.m[\"fetches_cracked\"] += 1"]],
+ "Prisoner's Dilemma": [
+  ["Each opponent secretly chooses silence or snitch, then the choices are revealed.", "played", "lorehold.prisoners_dilemma", "g.m[\"dilemma_resolved\"] += 1"],
+  ["If each opponent chose silence, Prisoner's Dilemma deals 4 damage to each of them.", "left out", "never", "Snitch is strictly better for every opponent, so all-silent does not happen in these games; only the dilemma_choice knob forces it."],
+  ["If each opponent chose snitch, Prisoner's Dilemma deals 8 damage to each of them.", "played", "lorehold.prisoners_dilemma", "deal_pod_damage(g, each * n, hits=n, spell=True)"],
+  ["Otherwise, Prisoner's Dilemma deals 12 damage to each opponent who chose silence.", "left out", "never", "A mixed reveal needs an opponent to play a strictly dominated choice; the code states it is not a setting."]],
+ "Profound Journey": [
+  ["Return target permanent card from your graveyard to the battlefield.", "played", "lorehold.profound_journey", "g.m[\"journey_returns\"] += 1"]],
+ "Promise of Loyalty": [
+  ["Each player puts a vow counter on a creature they control and sacrifices the rest.", "played", "opponents.own_wipe_pod_kill", "o.creatures = min(o.creatures, 1.0)"],
+  ["Each of those creatures can't attack you or planeswalkers you control for as long as it has a vow counter on it.", "played", "opponents.own_wipe_pod_kill", "vow(o, k)"]],
+ "Reforge the Soul": [
+  ["Each player discards their hand, then draws seven cards.", "played", "lorehold.apply_spell_effects", "PD.they_wheel(g, 7)"]],
+ "Restoration Seminar": [
+  ["Return target nonland permanent card from your graveyard to the battlefield.", "played", "lorehold.restoration_seminar", "g.m[\"seminar_returns\"] += 1"],
+  ["Paradigm", "played", "lorehold.paradigm_step", "g.m[\"paradigm_copies\"] += 1"]],
+ "Rise of the Eldrazi": [
+  ["Destroy target permanent.", "played", "pod_permanents.answered", "g.m[\"pod_perms_answered\"] += 1"],
+  ["Target player draws four cards.", "data", "script", "'extra_turn'"],
+  ["Take an extra turn after this one.", "played", "lorehold._main_phase", "if c.script != \"extra_turn\" and OPP.hold_answer(g, c):"],
+  ["Exile Rise of the Eldrazi.", "part of", "Destroy target permanent."]],
+ "Rugged Prairie": [
+  ["{R/W}, {T}: Add {R}{R}, {R}{W}, or {W}{W}.", "left out", "gap", "a filter's input mana is not expressible: a plain R/W land"]],
+ "Sejiri Shelter": [
+  ["Target creature you control gains protection from the color of your choice until end of turn.", "left out", "gap", "protection from a colour for the turn: only the one removal answered is stopped"],
+  ["{T}: Add {W}.", "data", "land_face", "('W', True)"]],
+ "Sensei's Divining Top": [
+  ["{1}: Look at the top three cards of your library, then put them back in any order.", "played", "lorehold.sort_top_three", "g.m[\"top_spins\"] += 1"],
+  ["{T}: Draw a card, then put this artifact on top of its owner's library.", "played", "engine.top_goes_up", "g.library.append(top.card)"]],
+ "Slayers' Stronghold": [
+  ["{R}{W}, {T}: Target creature gets +2/+0 and gains vigilance and haste until end of turn.", "played", "lorehold.LoreholdGame.combat_begins", "self.m[\"stronghold_pumps\"] += 1"]],
+ "Smothering Tithe": [
+  ["Whenever an opponent draws a card, that player may pay {2}.", "played", "lorehold.LoreholdGame.collect_tax", "self.m[f\"{kind}_taken_early\"] += n"],
+  ["If the player doesn't, you create a Treasure token.", "part of", "Whenever an opponent draws a card, that player may pay {2}."]],
+ "Soulfire Eruption": [
+  ["Choose any number of target creatures, planeswalkers, and/or players.", "left out", "gap", "the pod's planeswalkers are never aimed at; players and creatures are"],
+  ["For each of them, exile the top card of your library, then Soulfire Eruption deals damage equal to that card's mana value to that permanent or player.", "played", "lorehold.soulfire_eruption", "g.m[\"soulfire_exiled\"] += 1"],
+  ["You may play the exiled cards until the end of your next turn.", "played", "lorehold._main_phase", "g.m[\"soulfire_casts\"] += 1"]],
+ "Storm Herd": [
+  ["Create X 1/1 white Pegasus creature tokens with flying, where X is your life total.", "played", "lorehold.apply_spell_effects", "g.m[\"storm_herd_pegasi\"] += n"]],
+ "Storm-Kiln Artist": [
+  ["This creature gets +1/+0 for each artifact you control.", "played", "lorehold.LoreholdGame.power_of", "base += (sum(1 for p in self.board if \"Artifact\""],
+  ["Magecraft — Whenever you cast or copy an instant or sorcery spell, create a Treasure token.", "played", "lorehold.storm_kiln", "g.m[\"treasures_made\"] += 1"]],
+ "Sunbaked Canyon": [
+  ["{T}, Pay 1 life: Add {R} or {W}.", "played", "engine.on_mana_tap", "pay_life(g, dmg)"],
+  ["{1}, {T}, Sacrifice this land: Draw a card.", "played", "lorehold.sunbaked_canyon", "g.m[\"canyon_draws\"] += 1"]],
+ "Sunbird's Invocation": [
+  ["Whenever you cast a spell from your hand, reveal the top X cards of your library, where X is that spell's mana value.", "played", "lorehold.sunbird", "g.m[\"sunbird_triggers\"] += 1"],
+  ["You may cast a spell with mana value X or less from among cards revealed this way without paying its mana cost.", "played", "lorehold.sunbird", "g.m[\"sunbird_casts\"] += 1"],
+  ["Put the rest on the bottom of your library in a random order.", "played", "lorehold.sunbird", "g.library[0:0] = revealed"]],
+ "Sunhome, Fortress of the Legion": [
+  ["{2}{R}{W}, {T}: Target creature gains double strike until end of turn.", "played", "lorehold.LoreholdGame.combat_begins", "self.m[\"sunhome_strikes\"] += 1"]],
+ "Swords to Plowshares": [
+  ["Exile target creature.", "played", "pod_permanents.answered", "g.m[\"pod_engines_answered\"] += 1"],
+  ["Its controller gains life equal to its power.", "played", "opponents.pod_gift", "pod_gain_life(g, o, GF.life_for(g, card_name, thing), \"gift_life\")"]],
+ "Talisman of Conviction": [
+  ["This artifact deals 1 damage to you.", "played", "lorehold.pay_units", "g.m[\"coloured_taps_paid\"] += 1"]],
+ "Temple of Triumph": [
+  ["When this land enters, scry 1.", "played", "engine.scry", "gone = [c for c in top if scry_bottoms(g, c)]"]],
+ "The Dawning Archaic": [
+  ["This spell costs {1} less to cast for each instant and sorcery card in your graveyard.", "played", "lorehold.reduce_cost", "red += sum(1 for c in g.graveyard"],
+  ["Whenever The Dawning Archaic attacks, you may cast target instant or sorcery card from your graveyard without paying its mana cost.", "played", "lorehold.dawning_archaic_attack", "g.m[\"archaic_casts\"] += 1"],
+  ["If that spell would be put into your graveyard, exile it instead.", "played", "lorehold.resolve_spell", "g.m[\"free_cast_exiled\"] += 1"]],
+ "Thrill of Possibility": [
+  ["As an additional cost to cast this spell, discard a card.", "played", "lorehold.discard_cost", "g.m[\"cost_discards\"] += 1"],
+  ["Draw two cards.", "data", "script", "'draw2'"]],
+ "Ultima": [
+  ["Destroy all artifacts and creatures.", "played", "opponents.resolve_own_wipe", "g.m[\"own_wipes_cast\"] += 1"],
+  ["End the turn.", "played", "lorehold.apply_spell_effects", "g.m[\"turns_ended\"] += 1"]],
+ "Unexpected Windfall": [
+  ["As an additional cost to cast this spell, discard a card.", "played", "lorehold.discard_cost", "g.m[\"cost_discards\"] += 1"],
+  ["Draw two cards and create two Treasure tokens.", "played", "lorehold.apply_spell_effects", "g.m[\"treasures_made\"] += card.treasures"]],
+ "Victory Chimes": [
+  ["Untap this artifact during each other player's untap step.", "played", "lorehold.expire_cross_mana", "g.m[\"cross_mana_expired\"] += lost"],
+  ["{T}: A player of your choice adds {C}.", "data", "mana_ability", "(1, frozenset({'C'}))"]],
+ "Volcanic Vision": [
+  ["Return target instant or sorcery card from your graveyard to your hand.", "played", "lorehold.volcanic_vision", "g.m[\"vision_returns\"] += 1"],
+  ["Volcanic Vision deals damage equal to that card's mana value to each creature your opponents control.", "played", "lorehold.volcanic_vision", "g.m[\"vision_pod_killed\"] += burn_the_pod(g, best.free_mv)"],
+  ["Exile Volcanic Vision.", "part of", "Return target instant or sorcery card from your graveyard to your hand."]]
+}

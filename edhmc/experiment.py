@@ -81,8 +81,9 @@ DEFAULT_CFG = {
     "block_rate": 0.30,         # only used when derived_blocking is False
     "block_share": 0.60,
 
-    # Creatures hit whoever cannot block (`opponents.combat_share`).
-    "combat_targeting": "open",
+    # Who the pod attacks: this much by who is ahead, the rest by who is open
+    # (`opponents.attack_shares`, §0z383; the owner's, for their table).
+    "attack_threat_weight": 0.6,
     # The rate that sets how often a creature of the pod's attacks
     # (`pod_attack_rate`), re-fitted each time the pod changed so the mean T20
     # win rate held (§0z140's rule; §0z186, §0z204, §0z222, §0z243, §0z341 to
@@ -91,6 +92,11 @@ DEFAULT_CFG = {
     "incidental_rate": 4.0,
     "archetypes": True,           # aggro / midrange / control / combo pods
 
+    # READ ONLY WITH PART OF THE DEFAULT POD SWITCHED OFF (§0z382: 0 of 800
+    # games change), here and at their `cfg.get`: `hold_up_rate`,
+    # `opp_instant_rate`, `flier_block_share`, `opp_land_plateau`,
+    # `opp_creatures_per_turn`, `opp_spells_per_turn`. What they stood for is
+    # read off the opponents' real cards.
     "hold_up_rate": 0.60,       # P(you held up Heroic Intervention)
     "counter_threshold": 4.0,
     "set_top_gate": 4.0,       # min mana saved before paying to set the top

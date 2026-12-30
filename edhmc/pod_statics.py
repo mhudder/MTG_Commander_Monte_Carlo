@@ -27,7 +27,8 @@ Shift = namedtuple("Shift", "dp dt rules", defaults=(0, 0, ()))
 # average, the line says 6.6. What an Equipment grants is worth less to them.
 BUSY = frozenset({"lord", "less", "lands", "play", "top", "tokens", "treasure",
                   "counters", "again", "quiet", "clamp", "dorks",
-                  "taplands", "untaps", "double"})
+                  "taplands", "untaps", "double", "many", "quest",
+                  "twofold", "moredraw"})
 CLAMPS = 3                     # creatures killed for cards, a turn
 
 
@@ -59,6 +60,14 @@ def rules(o, g=None, extra=None) -> tuple:
     here = of(o)
     out = [(s[4], s[1], s[2], s[3], c if s[5] else None)
            for s, c in here if s[0] == "lord"]
+    for s, c in here:
+        if s[0] == "many":                  # +1/+1 for each: Jodah, Coat of Arms
+            n = max(0, count(o, s[2]) - s[3])
+            out.append((s[1], n, n, (), None))
+        elif s[0] == "quest" and o.deck.burdens.get(id(c), 0) >= s[1]:
+            out.append((s[4], s[2], s[3], (), None))       # Beastmaster Ascension
+        elif s[0] == "twofold":
+            out.append(("twofold",))                       # Unnatural Growth
     if "pod_more_statics" in o.deck.tricks:
         if extra is not None and extra.statics:
             here = here + [(s, extra) for s in extra.statics]
@@ -77,7 +86,7 @@ def shifted(o, base, shift, worn=()) -> tuple:
     dp, dt, kws = shift[0], shift[1], set(worn)
     thing = None
     for r in shift[2] if len(shift) > 2 else ():
-        if r[0] == "worn":
+        if r[0] == "worn" or r[0] == "twofold":
             continue
         if r[0] == "count":
             for s in base.card.statics if base.card is not None else ():
@@ -103,6 +112,8 @@ def shifted(o, base, shift, worn=()) -> tuple:
         if (r[4] is None or base.card is not r[4]) and EV.fits(r[0], thing, o):
             dp, dt = dp + r[1], dt + r[2]
             kws.update(r[3])
+    if any(r[0] == "twofold" for r in (shift[2] if len(shift) > 2 else ())):
+        dp, dt = 2 * dp + base.power, 2 * dt + base.toughness
     return dp, dt, kws
 
 
@@ -116,6 +127,8 @@ def count(o, what, other=False, card=None, fight=(), g=None,
         return len(d.hand)
     if what == "lands":
         return d.lands
+    if what == "yard":
+        return len(d.graveyard)
     if what == "dead":
         return sum(c.body is not None for c in d.graveyard)
     if what == "spells":
@@ -144,10 +157,12 @@ def count(o, what, other=False, card=None, fight=(), g=None,
                if not other or s.card is None or s.card is not card)
 
 
-def shrunk(g, o) -> None:
-    """704.5f, asked once a turn: a creature whose count fell to nothing."""
+def shrunk(g, o) -> bool:
+    """704.5f: a creature whose toughness fell to nothing. True: one died."""
     if any(b.toughness <= 0 for b in OPP.pod_bodies(g, o)):
         OPP.kill_pod_bodies(g, o, lambda b: b.toughness <= 0)
+        return True
+    return False
 
 
 def worn_by(o) -> dict:
@@ -303,7 +318,15 @@ def quiet(g, but=None) -> bool:
 # --------------------------------------------------------------------------
 # More of the same
 # --------------------------------------------------------------------------
-def tokens(o, n, treasure=False) -> int:
+def vigor(g) -> int:
+    """PRIMAL VIGOR, whoever's: "If one or more tokens would be created, twice
+    that many are created instead", and +1/+1 counters likewise (§0z400: only
+    your own were doubled)."""
+    return 2 ** g.count("Primal Vigor")
+
+
+def tokens(g, o, n, treasure=False) -> int:
+    n *= vigor(g)
     for s, _c in of(o):
         if s[0] == "tokens":
             n = n * s[1] + s[2]
@@ -312,7 +335,14 @@ def tokens(o, n, treasure=False) -> int:
     return n
 
 
-def counters(o, n) -> int:
+def drawn(o) -> int:
+    """How many cards each it draws by an effect is (Teferi's Ageless
+    Insight)."""
+    return 1 + sum(s[0] == "moredraw" for s, _c in of(o))
+
+
+def counters(g, o, n) -> int:
+    n *= vigor(g)
     got = [s for s, _c in of(o) if s[0] == "counters"]
     for s in sorted(got, key=lambda s: -s[2]):       # it orders them (616.1)
         n = n * s[1] + s[2]
@@ -395,8 +425,7 @@ def untaps(g, o) -> None:
         o.mana_left = max(old, min(o.deck.made, old + sum(
             p.a for p in o.perms if p.role == "mana")))
     if "creatures" in what or "permanents" in what:
-        o.body_tapped = [t if t == OPP.STUNNED else False
-                         for t in o.body_tapped]
+        o.body_tapped = [OPP.unstun(t) for t in o.body_tapped]
     g.m["pod_untapped_mana"] += o.mana_left - old
 
 

@@ -4582,3 +4582,82 @@ Rebuild: item 68. The queue item, as it stood:
     - **Whether a ward can be paid is asked at an average spell's cost** (3 mana,
       `_removal.SPOT_SPELL_MV`, `opponents.ward_payable`), not at the cost of the card in
       its hand: a one-mana answer is held back when it could have paid.
+
+## 2026-12-25: the owner's items 1-6 (§0z382)
+
+The owner, after an engine review: "Go ahead with items 1-6, and just to confirm the top full
+text reads draw a card and put Sensei's Divining Top on top of it's owners library." Opponents
+vote for themselves; Top draws and is the next card drawn; six cards that did nothing work;
+Deathreap's invented deaths and Swords' missing life are fixed. Lorehold gains 4 points, all
+from Call Forth the Tempest. Not approved and not built: a target rule for the pod's attacks
+by threat. The rebuild is still item 68, the owner's call.
+
+## 2026-12-26: the seven tables rebuilt (item 68, §0z384)
+
+The owner, after the review of the pod's attacks: "Yes, add both changes but my pod is fairly
+aggressive towards the winner. Let's try 60/40 for now and see where things go." Nine legs at
+`4c92f57`, the slowest 64 minutes. The queue item, as it stood:
+
+68. **REBUILD THE SEVEN TABLES (§0z380, 2026-12-24).** The two gaps of item 67 are fixed
+    and move games in every deck, so all seven caches are SUSPECT and only a rebuild clears
+    them (§0z27). The parallel-rebuild skill; the last took 2h05 (§0z378). **The owner's
+    call** ("dont rebuild"): engine changes that come first ride along. **§0z382 did**
+    (2026-12-25), and so do tivit's staged swap (§0z381) and the pod's aim (§0z383).
+    **CALLED BY THE OWNER 2026-12-26**, after that review.
+
+## 2026-12-26: three tables rebuilt after the combo fixes (§0z386)
+
+The owner: "Yes, make the swaps, fix both combos and rebuild the tables". Four legs at `236e761`
+(house, azusa in two, shilgengar), the slowest 97 minutes; the other five decks' caches verified
+over 2,500 whole games each. What moved is under §0z386. All 21 doc checks pass again.
+
+## 2026-12-26: the engine scan, and queue item 71 (§0z389)
+
+The owner: "Go ahead with the engine scan you proposed first. If you can do the database (number 3)
+at the same time that would be great." Item 71 closed with it, as it stood:
+
+71. **SHILGENGAR'S ULTIMATE DOES NOT TELL RIGHTEOUS VALKYRIE OF A RETURNED CLERIC (2026-12-26).** It calls
+    `angel_entered` for Angels only, and the Valkyrie's text says "Angel or Cleric" (Speaker of the
+    Heavens). Read in the code, not measured. It moves the baseline: do it with the next rebuild.
+
+## 2026-12-26: sixteen swaps, and queue item 70 (§0z390)
+
+The owner answered §0z388: no Doubling Season or Lumra ("I do not" own them), and "Yes, swap out all
+16 cards". Measured again on the corrected engine, all seven packages still help, and they are
+committed on every leg. Item 70 closed with it. Not built, from the screen's leaders: Valkyrie
+Harbinger, Vein Ripper, Multani, Agate Instigator.
+
+## 2026-12-27: the eight tables rebuilt (item 72, §0z394)
+
+One leg a deck at `229453e`, launched 07:09 UTC; karlov's was in at 07:43, dathonlist's at 08:54,
+azusa's at 12:44. Every baseline up, no sign flip. The queue item, as it stood:
+
+72. **ALL EIGHT TABLES ARE OWED A REBUILD (§0z389, §0z390, 2026-12-26).** The engine scan and sixteen
+    swaps moved every baseline. One rebuild, after the retuning (item 73), by the parallel-rebuild skill: **the owner's call.** Until then `check_docs` says
+    SUSPECT for all eight and the rows are the old engine's.
+
+## 2026-12-29: the pod's cards and azusa's slow games, queue items 74 and 75 (§0z396)
+
+Done on the owner's yes, before one rebuild of all eight tables. As queued:
+
+74. **THE POD'S CARDS, READ AGAINST THEIR TEXT (2026-12-27): the owner's call.** 720 cards read, roughly
+    180 wrong; the list is `docs/POD_CARD_AUDIT_2026-12-27.md`. By cause: **what a card costs its
+    caster is free** (its life, a sacrifice, a discard, cumulative upkeep: about two cards in every
+    rival deck); **a trigger no rule reads fires every turn** (`when_of`'s "turn"); **a limit dropped**
+    (Sun Titan, Culling Ritual, a tribe's own wipe); **a body of printed toughness 0 is never cast**
+    (71 cards, Kalonian Hydra); Toxic Deluge is never cast; a tutor "on top" goes to the hand; and
+    about forty bombs that do nothing. It changes how strong the pod is, so its win rate is measured before
+    and after, and every table is owed a rebuild after it.
+
+75. **AZUSA'S SLOW GAMES (§0z394, 2026-12-27).** About one game in a hundred takes over 5 seconds and
+    one in a thousand over a minute (seeds 5489, 6175 at 20 turns), and they made its table's leg
+    5 h 35 min. **The cause, profiled (seed 6436)**: a board of some 18,000 creatures, and
+    `keywords.attacked` asks `on_board`, a walk of the whole board, once per attacker: half the
+    game's time. The rest is `available_mana` and `land_entered` walking the same board. Ask once,
+    by identity, with the next change to `edhmc/` (it moves every fingerprint, and must be proved
+    bit-identical). Until then azusa's leg is split in three.
+
+80. **KARLOV'S AETHERFLUX RESERVOIR FIRED DOWN TO 1 LIFE (§0z410, 2026-12-30).** The swap search found
+    it: every finalist that cut the card was paid for the pilot's misplay. The owner: "yes, fix
+    reservoir and rerun". `reservoir_floor` (20), `karlov.reservoir_ready`; +0.0077 +-0.0015 at T20 on
+    seeds that did not pick it. Karlov's table is owed a rebuild with the others (item 76).

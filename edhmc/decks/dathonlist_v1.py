@@ -54,12 +54,12 @@ COMMANDER = DATHON
 
 SAGAS = [
     C("Fable of the Mirror-Breaker", "Enchantment", {"gen": 2, "R": 1},
-      priority=7, threat=5.0),
+      priority=5, threat=5.0),
     C("Summon: Fenrir", "Creature/Enchantment", {"gen": 2, "G": 1}, 3, 2,
-      priority=7, threat=5.0),
+      priority=9, threat=5.0),
     C("Summon: Titan", "Creature/Enchantment", {"gen": 3, "G": 2}, 7, 7,
-      priority=6, threat=6.0),
-    C("There and Back Again", "Enchantment", {"gen": 3, "R": 2}, priority=5,
+      priority=8, threat=6.0),
+    C("There and Back Again", "Enchantment", {"gen": 3, "R": 2}, priority=3,
       threat=6.0),
     C("The Legend of Kyoshi", "Enchantment", {"gen": 4, "G": 2}, priority=5,
       threat=6.5),
@@ -69,39 +69,39 @@ SAGAS = [
       threat=5.5),
     C("City of Death", "Enchantment", {"gen": 2, "G": 1}, priority=6,
       threat=5.0),
-    C("Maximum Carnage", "Enchantment", {"gen": 4, "R": 1}, priority=5,
+    C("Maximum Carnage", "Enchantment", {"gen": 4, "R": 1}, priority=7,
       threat=6.0),
     C("Song of Freyalise", "Enchantment", {"gen": 1, "G": 1}, priority=6,
       threat=4.5),
     C("Azusa's Many Journeys", "Enchantment", {"gen": 1, "G": 1}, priority=6,
       threat=4.5),
-    C("The Bath Song", "Enchantment", {"gen": 3, "U": 1}, priority=6,
+    C("The Bath Song", "Enchantment", {"gen": 3, "U": 1}, priority=4,
       threat=5.5),
     C("Kiora Bests the Sea God", "Enchantment", {"gen": 5, "U": 2},
-      priority=4, threat=7.0),
+      priority=2, threat=7.0),
     C("Summon: Kujata", "Creature/Enchantment", {"gen": 5, "R": 1}, 7, 5,
       priority=5, threat=7.0, haste=True),
     C("The Legend of Kuruk", "Enchantment", {"gen": 2, "U": 2}, priority=6,
       threat=5.5),
     C("Jugan Defends the Temple", "Enchantment", {"gen": 2, "G": 1},
       priority=6, threat=5.0),
-    C("The First Iroan Games", "Enchantment", {"gen": 2, "G": 1}, priority=6,
+    C("The First Iroan Games", "Enchantment", {"gen": 2, "G": 1}, priority=4,
       threat=5.0),
     C("Boseiju Reaches Skyward", "Enchantment", {"gen": 3, "G": 1},
-      priority=6, threat=5.5),
+      priority=8, threat=5.5),
     C("The Misty Mountains Cold", "Enchantment", {"gen": 2, "R": 1},
       priority=6, threat=5.0),
     C("Song of Eärendil", "Enchantment", {"gen": 3, "G": 1, "U": 1},
       priority=6, threat=6.0),
-    C("Summon: Bahamut", "Creature/Enchantment", {"gen": 9}, 9, 9, priority=4,
+    C("Summon: Bahamut", "Creature/Enchantment", {"gen": 9}, 9, 9, priority=6,
       threat=9.0),
-    C("The Wrath of Khan", "Enchantment", {"gen": 2, "R": 1}, priority=6,
+    C("The Wrath of Khan", "Enchantment", {"gen": 2, "R": 1}, priority=8,
       threat=5.0),
     # §0z312: the owner's swap, in Year of Hell's position. "You have no
     # maximum hand size. {T}: Add {C}." (§0z304's candidate)
     C("Thought Vessel", "Artifact", {"gen": 2}, priority=9, mana=(1, "C")),
     C("All Good Things...", "Enchantment", {"gen": 3, "G": 1, "U": 1},
-      priority=5, threat=6.0),
+      priority=3, threat=6.0),
     C("Summon: Valefor", "Creature/Enchantment", {"gen": 4, "U": 1}, 5, 4,
       priority=5, threat=6.0),
     C("The Aesir Escape Valhalla", "Enchantment", {"gen": 2, "G": 1},
@@ -116,10 +116,11 @@ ENGINES = [
     C("Sanctum Weaver", "Creature/Enchantment", {"gen": 1, "G": 1}, 0, 2,
       priority=8.5, threat=5.5),
     C("Eidolon of Blossoms", "Creature/Enchantment", {"gen": 2, "G": 2}, 2, 2,
-      priority=8, threat=6.0),
-    C("Enchantress's Presence", "Enchantment", {"gen": 2, "G": 1},
-      priority=8, threat=6.0),
-    C("Setessan Champion", "Creature", {"gen": 2, "G": 1}, 1, 3, priority=8,
+      priority=6, threat=6.0),
+    # In Enchantress's Presence's position (2026-12-26).
+    C("Summon: Fat Chocobo", "Creature/Enchantment",
+      {"gen": 4, "G": 1}, 4, 4, priority=7, threat=5.0),
+    C("Setessan Champion", "Creature", {"gen": 2, "G": 1}, 1, 3, priority=6,
       threat=6.0),
     C("Destiny Spinner", "Creature/Enchantment", {"gen": 1, "G": 1}, 2, 3,
       priority=7.5, threat=4.5),
@@ -134,15 +135,17 @@ ENGINES = [
       priority=7.5, threat=4.5),
     C("Wildsear, Scouring Maw", "Creature", {"gen": 3, "R": 1, "G": 1}, 6, 6,
       priority=7, threat=6.0),
-    C("Power Conduit", "Artifact", {"gen": 2}, priority=6, threat=5.0),
-    C("Pia, Aether Ascetic", "Creature", {"gen": 2, "G": 1}, 2, 2,
-      priority=7, threat=5.0),
+    C("Power Conduit", "Artifact", {"gen": 2}, priority=4, threat=5.0),
+    # In Pia, Aether Ascetic's position (2026-12-26).
+    C("The Hunger Tide Rises", "Enchantment",
+      {"gen": 2, "G": 1}, priority=8, threat=5.0),
     # §0z320: the owner's swap, in O'aka, Traveling Merchant's position.
     # "Flying. Noncreature spells you cast cost {1} less to cast." (§0z319)
     C("Geist of Saint Thalia", "Creature", {"gen": 1, "U": 1}, 1, 2,
+      priority=10.5, threat=5.0),
+    # In Rydia, Summoner of Mist's position (2026-12-26).
+    C("Flux Channeler", "Creature", {"gen": 2, "U": 1}, 2, 2,
       priority=8.5, threat=5.0),
-    C("Rydia, Summoner of Mist", "Creature", {"R": 1, "G": 1}, 1, 2,
-      priority=7, threat=5.0),
 ]
 
 # ---------------------------------------------------------------------------
@@ -161,9 +164,9 @@ RAMP = [
     C("Cultivate", "Sorcery", {"gen": 2, "G": 1}, priority=8.5),
     C("Farseek", "Sorcery", {"gen": 1, "G": 1}, priority=9),
     C("Nature's Lore", "Sorcery", {"gen": 1, "G": 1}, priority=9),
-    C("Three Visits", "Sorcery", {"gen": 1, "G": 1}, priority=9),
+    C("Three Visits", "Sorcery", {"gen": 1, "G": 1}, priority=11),
     C("Utopia Sprawl", "Enchantment", {"G": 1}, priority=9),
-    C("Fertile Ground", "Enchantment", {"gen": 1, "G": 1}, priority=8.5),
+    C("Fertile Ground", "Enchantment", {"gen": 1, "G": 1}, priority=6.5),
 ]
 
 # ---------------------------------------------------------------------------
@@ -177,8 +180,8 @@ DRAW = [
     # §0z312: the owner's swap, in Sylvan Library's position. "As this
     # artifact enters, choose artifact, creature, enchantment, instant, or
     # sorcery. Spells you cast of the chosen type cost {1} less to cast."
-    C("Cloud Key", "Artifact", {"gen": 3}, priority=8, threat=4.5),
-    C("Eternal Witness", "Creature", {"gen": 1, "G": 2}, 2, 1, priority=6,
+    C("Cloud Key", "Artifact", {"gen": 3}, priority=10, threat=4.5),
+    C("Eternal Witness", "Creature", {"gen": 1, "G": 2}, 2, 1, priority=4,
       threat=4.5),
     # §0z296: Mystic Remora's slot, at the owner's word ("I would recommend
     # removing Mystic Remora and bringing in some type of ramp"). "{T}: Add
@@ -195,12 +198,12 @@ DRAW = [
 INTERACTION = [
     C("Counterspell", "Instant", {"U": 2}, priority=2),
     C("Arcane Denial", "Instant", {"gen": 1, "U": 1}, priority=2),
-    C("Swan Song", "Instant", {"U": 1}, priority=2),
-    C("Beast Within", "Instant", {"gen": 2, "G": 1}, priority=3),
-    C("Chaos Warp", "Instant", {"gen": 2, "R": 1}, priority=2),
-    C("Cyclonic Rift", "Instant", {"gen": 1, "U": 1}, priority=2),
+    C("Swan Song", "Instant", {"U": 1}, priority=0.1),
+    C("Beast Within", "Instant", {"gen": 2, "G": 1}, priority=1),
+    C("Chaos Warp", "Instant", {"gen": 2, "R": 1}, priority=4),
+    C("Cyclonic Rift", "Instant", {"gen": 1, "U": 1}, priority=4),
     C("Heroic Intervention", "Instant", {"gen": 1, "G": 1}, priority=2),
-    C("Blasphemous Act", "Sorcery", {"gen": 8, "R": 1}, priority=4,
+    C("Blasphemous Act", "Sorcery", {"gen": 8, "R": 1}, priority=2,
       tags=("wipe",)),
 ]
 
@@ -499,3 +502,29 @@ def before_geist(deck):
     every measurement from §0z312 to §0z319 played, for the diagnostics that
     reproduce them (`--as-of=0z319`)."""
     return [OAKA if c is GEIST_OF_SAINT_THALIA else c for c in deck]
+
+
+# THE CARD SCREEN'S LEADERS, 2026-12-26 (§0z387, §0z388). Oracle text from
+# api.scryfall.com that day, verbatim on the Proposals in
+# edhmc/ledger/dathonlist.py. Doubling Season is `SagaGame.season`; the other
+# three were implemented for the simulator's drafts (saga_v1, dathon_v1) and
+# are defined here at this list's priorities.
+DOUBLING_SEASON = C("Doubling Season", "Enchantment", {"gen": 4, "G": 1},
+                    priority=8, threat=8.0)
+# COMMITTED 2026-12-26, in Enchantress's Presence's position: THAT object.
+SUMMON_FAT_CHOCOBO = next(c for c in ENGINES if c.name == 'Summon: Fat Chocobo')
+# COMMITTED 2026-12-26, in Pia, Aether Ascetic's position: THAT object.
+THE_HUNGER_TIDE_RISES = next(c for c in ENGINES if c.name == 'The Hunger Tide Rises')
+# COMMITTED 2026-12-26, in Rydia, Summoner of Mist's position: THAT object.
+FLUX_CHANNELER = next(c for c in ENGINES if c.name == 'Flux Channeler')
+
+# ---------------------------------------------------------------------------
+# CUT 2026-12-26 (§0z390, the owner), kept as constants for the tests and a way back.
+ENCHANTRESSS_PRESENCE = C("Enchantress's Presence", "Enchantment", {"gen": 2, "G": 1},
+                          priority=8, threat=6.0)
+RYDIA = C("Rydia, Summoner of Mist", "Creature", {"R": 1, "G": 1}, 1, 2,
+          priority=7, threat=5.0)
+PIA = C("Pia, Aether Ascetic", "Creature", {"gen": 2, "G": 1}, 2, 2,
+        priority=7, threat=5.0)
+SCREEN_CANDIDATES = (DOUBLING_SEASON, SUMMON_FAT_CHOCOBO,
+                     THE_HUNGER_TIDE_RISES, FLUX_CHANNELER)

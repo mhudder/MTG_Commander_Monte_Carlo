@@ -70,6 +70,7 @@ from edhmc.engine import Permanent, Card
 from edhmc.experiment import DEFAULT_CFG
 from edhmc.pending import build_pending
 from edhmc.tivit import TivitGame
+from tests import _pod as P
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -101,7 +102,9 @@ def take(g, name):
             if c.name == name:
                 EN.remove_card(zone, c)
                 return c
-    raise LookupError(name)
+    # A card that was cut (Coercive Portal, §0z381) is still the module's,
+    # and its text is still pinned here.
+    return P.known("tivit")[name]
 
 
 def put(g, *names):

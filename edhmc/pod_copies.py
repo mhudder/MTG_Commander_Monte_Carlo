@@ -21,6 +21,7 @@ import copy
 import edhmc.opponents as OPP
 import edhmc.pod_events as EV
 import edhmc.pod_poison as PO
+import edhmc.pod_prices as PR
 import edhmc.pod_statics as SX
 import edhmc.pod_theft as TH
 import edhmc.pod_tricks as TR
@@ -33,7 +34,10 @@ def as_copy(o, src, base):
     """Card `src` as `base`'s copy, `base` None for a token."""
     c = copy.copy(src)
     c.base, c.owner, c.mine = base or src, o, None
+    if base is not None and base.taken:        # another's clone, cast by `o`
+        c.base, c.owner = base.base, base.owner
     c.taken, c.cmdr, c.back = True, False, False
+    c.cast = base is not None and base.cast
     if base is None:
         c.kind = "token"
     o.deck.copies.append(c)                    # held: abilities are keyed by id
@@ -101,7 +105,7 @@ def arrives_as(g, o, card, e):
 
 def token_copy(g, o, body, src, n=1, haste=False) -> None:
     from edhmc import pod_decks as PD
-    for _ in range(SX.tokens(o, n)):
+    for _ in range(SX.tokens(g, o, n)):
         if len(o.bodies) >= MOST or OPP.game_over(g) or not o.alive:
             return
         g.m["pod_token_copies"] += 1
@@ -195,6 +199,7 @@ def raised(g, o, e) -> None:
             PD.drop(r.deck.graveyard, c)
     for c in yours:                    # all leave at once, before any trigger
         g.graveyard.remove(c)
+        OPP.yard_hears(g, "card_left_yard", [c])
     for r, cards in picks:
         for c in cards:
             if OPP.game_over(g):
@@ -229,6 +234,7 @@ def grace(g) -> None:
             PD.drop(r.deck.graveyard, c)
     for c in yours:
         g.graveyard.remove(c)
+        OPP.yard_hears(g, "card_left_yard", [c])
     returned_to_you(g, yours)
     for r, cards in theirs:
         for c in cards:
@@ -244,7 +250,8 @@ def returned_to_you(g, cards) -> None:
     graveyard. All enter together, then your engine's enter triggers hear
     them (603.6a, §0z368)."""
     from edhmc.engine import Permanent
-    back = [Permanent(card=c, sick=True) for c in cards]
+    more = getattr(g, "enters_with", None) or (lambda c: 0)
+    back = [Permanent(card=c, sick=True, counters=more(c)) for c in cards]
     g.board.extend(back)
     g.m["pod_returned_yours"] += len(back)
     for p in back:
@@ -287,6 +294,7 @@ def exchange(g, o) -> None:
             PD.drop(r.deck.graveyard, c)
     for c in yours:
         g.graveyard.remove(c)
+        OPP.yard_hears(g, "card_left_yard", [c])
     for r in OPP.living(g):
         OPP.kill_pod_bodies(g, r)
     if not OPP.phased_out(g):
@@ -329,7 +337,8 @@ def proliferate(g, o, n) -> None:
             if p.role == "walker":
                 p.a += 1
                 grown += 1
-            elif id(p.card) in o.deck.burdens:
+            elif id(p.card) in o.deck.burdens and not PR.kinds(
+                    ("if", p.card.effects.get("turn", ()))) & PR.AGING:
                 o.deck.burdens[id(p.card)] += 1
                 grown += 1
         g.m["pod_proliferated"] += grown + PO.proliferate(g, o)
@@ -344,6 +353,15 @@ def plain_now(o, b):
 def useful(g, o, e, card) -> bool:
     """Would this effect of a spell do something now?"""
     what = e[0]
+    if what == "if":
+        return PR.might(g, o, e[1], card) and any(
+            useful(g, o, one, card) for one in e[2])
+    if what == "lose":
+        return False
+    if what in ("torment", "fetchplay", "crackle"):              # X
+        return o.mana_left - card.mv >= 4
+    if what == "reclaim":
+        return any(c.kind == "land" for c in o.deck.graveyard)
     if what not in TR.WORDS or not TR.has(o, TR.WORDS[what]):
         return True
     if what == "twin":
@@ -380,7 +398,7 @@ def resolve(g, o, e, card) -> None:
         if o.deck.lands >= 6 and card is not None and card.body is not None:
             token_copy(g, o, card.body, card)
         else:
-            OPP.pod_token(g, o, "Token", 1, 1, n=SX.tokens(o, 1),
+            OPP.pod_token(g, o, "Token", 1, 1, n=SX.tokens(g, o, 1),
                           kin=card.kin if card is not None else ())
     elif what == "doubletokens":
         for b in [b for b in OPP.pod_bodies(g, o) if b.card is None

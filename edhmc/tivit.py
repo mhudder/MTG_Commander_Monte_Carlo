@@ -62,9 +62,12 @@ from edhmc.engine import (
     enter_loyalty, walker_ready, walker_dies_at_zero, draw_is_safe,
     is_artifact, run_game, spend, charge_coloured_pain)
 from edhmc import engine as EN
+from edhmc.decks._evasion import LEGENDARY
 from edhmc import opponents as OPP
+from edhmc import attach as AT                    # §0z400
 from edhmc import pod_copies as CP
 from edhmc import pod_decks as PD
+from edhmc import pod_yokes as YO
 from edhmc import pod_permanents as PP
 from edhmc import pod_theft as TH
 from edhmc import voting as V
@@ -74,6 +77,12 @@ TOKEN_KINDS = ("Treasure", "Clue", "Food")
 
 
 class TivitGame(BaseGame):
+    # Idyllic Tutor (§0z391): Mechanized Production, which copies an artifact
+    # token each upkeep and wins at eight; the priority order took another
+    # enchantment. +0.0045 at T20, +0.0098 at T10.
+    FETCH = {"idyllic_tutor": ((99, ("Mechanized Production",
+                                     "Rhystic Study")),)}
+
     def __init__(self, deck, commander, cfg, seed):
         # A PRIVATE copy: the cfg.setdefault block below stamps this
         # engine's defaults, and doing that to the CALLER'S dict let the
@@ -97,13 +106,17 @@ class TivitGame(BaseGame):
         self.spells_this_turn = 0
         self.extra_turns = 0
         self.illusion_active = False
+        self.exiled_by = {TRIAL: []}    # §0z382, `opponents.piece_exiled`
         self.ephemerate_rebound = 0     # turn on which the rebound copy casts
-        self.greaves_on_tivit = False   # §0z216: Greaves attached to Tivit
         self.pile_digging = False       # §0z218: no dig inside a dig
-        self.deadeye_paired = False
+        self.rebound_card = None        # Ephemerate, exiled until then
         self.cyberdrive_turn = -1       # turn Cyberdrive Awakener entered
         self.tokens_at_start = {}       # §0z273: the piles as the turn began
         self.animated = {}              # id -> (Permanent, pile) (§0z273)
+        self.lost_life_now = {}         # id -> the opponents that lost life this turn (§0z388)
+        self.teysa_turn = None          # the turn Teysa's Clue trigger was used
+        self.drawn_turn = (None, 0)     # (turn, your cards drawn in it)
+        self.tataru_turn = None         # the turn Tataru last triggered (§0z381)
         # §0z274: Havengul Laboratory's transform.
         self.clues_sacrificed_turn = 0  # since your untap
         self.havengul_mystery = None    # the land, while it is the Mystery
@@ -123,7 +136,6 @@ class TivitGame(BaseGame):
         self.treasures_tapped = 0
         self.kambal_copy_turn = None    # the turn Kambal last copied
         self.mech_target = None         # §0z270: what Mechanized enchants
-        self.mech_real_copies = 0       # its copies of a real artifact
         self.venser_return = False      # Tivit is in exile until end step
         self.soldier_tokens = 0         # Lieutenants / Vault 11, real bodies
         # A Saga's lore counters, by id (`edhmc.sagas`' protocol, §0z321):
@@ -151,6 +163,10 @@ class TivitGame(BaseGame):
             "test_card_countered": 0,
             # --- the vote ---
             "votes_cast": 0, "dilemmas": 0, "councils": 0, "councils_won": 0,
+            "votes_with_you": 0,        # an opponent's vote that joined yours
+            "judgment_exiled": 0,       # Council's Judgment, everybody's picks
+            "trial_guilty": 0, "trial_returned": 0,      # §0z382
+            "trespassers_stunned": 0,   # Trap the Trespassers' counters
             "offers_taken": 0, "grudge_damage": 0.0, "unity_scrys": 0,
             "illusion_turns": 0,
             # --- the artifact engine ---
@@ -165,6 +181,10 @@ class TivitGame(BaseGame):
             "greaves_haste_withheld": 0, "greaves_blinks_refused": 0,
             "greaves_ephemerate_held": 0,
             "deadeye_breakeven_continues": 0,     # §0z217
+            "deadeye_saves": 0, "ephemerate_saves": 0, "sieve_blinks": 0,
+            "deadeye_other": 0, "rebounds_cast": 0,      # §0z400
+            "bats_sacrificed": 0, "rhystic_draws": 0,
+            "farewell_lands": 0, "farewell_graveyards": 0,
             "pile_digs": 0, "pile_dig_draws": 0,  # §0z218
             "capped_drain_wins": 0,               # §0z218
             "tivit_triggers": 0, "extra_turns": 0,
@@ -254,12 +274,15 @@ class TivitGame(BaseGame):
         n = sum(self.tokens.values())
         if n <= 0:
             return 0
+        clues = self.tokens["Clue"]
         for k in self.tokens:
             self.tokens[k] = 0
         self.treasures_tapped = self.powerstones_tapped = 0
         token_left_drain(self, n)
         if to_graveyard:
             _artifacts_left(self, n)
+            if clues:
+                teysa_clue_died(self)
         return n
 
     def on_pod_permanent_died(self, o, p):
@@ -267,10 +290,15 @@ class TivitGame(BaseGame):
         graveyard."""
         pod_artifact_died(self, o, p)
 
-    def pod_tokens_enter(self, kind, n, p=1, t=1):
+    def you_sacrificed(self, perm):
+        """An edict of theirs took a token: Mirkwood Bats."""
+        if perm.is_token and self.has("Mirkwood Bats"):
+            bats_sacrificed(self, 1)
+
+    def pod_tokens_enter(self, kind, n, p=1, t=1, fly=False):
         """Tokens an opponent creates, from shared code (`opponents.
         pod_gift`'s Treasures, An Offer You Can't Refuse's): §0z267."""
-        pod_tokens_enter(self, kind, n, p, t)
+        pod_tokens_enter(self, kind, n, p, t, fly)
 
     def draw(self, n=1):
         """MR. SPOCK, SCIENCE OFFICER (candidate, 2026-10-23): "If you would
@@ -280,22 +308,36 @@ class TivitGame(BaseGame):
         doubled draws can deck you, and `drew_from_empty` charges it (§0z42);
         the OPTIONAL draws ask `spock_draw_safe` first. `spock_text=False`
         is the 2/4 blank."""
+        before = self.m["cards_drawn"]
         if self.cfg.get("spock_text", True) and self.has(SPOCK):
-            before = self.m["cards_drawn"]
             super().draw(2 * int(n))
             self.m["spock_extra_draws"] += max(
                 0, self.m["cards_drawn"] - before - int(n))
-            return
-        super().draw(n)
+        else:
+            super().draw(n)
+        investigator_drawn(self, self.m["cards_drawn"] - before)
+
+    def on_opponent_lost_life(self, o, loss):
+        """Who lost life this turn, for Teysa (§0z388)."""
+        self.lost_life_now[id(o)] = o
 
     def power_of(self, perm):
         if perm.card.name == self.URZA_CONSTRUCT:
             return perm.card.power + perm.counters + self.artifact_count()
+        if perm.card.name == THOPTER and self.has(STRIDEHANGAR):
+            return perm.card.power + perm.counters + 1
+        # ALELA (candidate, §0z388): "Other creatures you control with flying
+        # get +1/+0." Read now, so Cyberdrive's grant counts.
+        if (self.has(ALELA) and perm.card.name != ALELA
+                and OPP.flying_of(self, perm)):
+            return perm.card.power + perm.counters + 1
         return perm.card.power + perm.counters
 
     def toughness_of(self, perm):
         if perm.card.name == self.URZA_CONSTRUCT:
             return perm.card.toughness + perm.counters + self.artifact_count()
+        if perm.card.name == THOPTER and self.has(STRIDEHANGAR):
+            return perm.card.toughness + perm.counters + 1
         return perm.card.toughness + perm.counters
 
     def artifact_count(self) -> int:
@@ -308,23 +350,42 @@ class TivitGame(BaseGame):
                 n += 1
         return n
 
-    def shroud_attached(self, name) -> bool:
-        """`opponents.commander_shrouded`'s question (§0z216): is this
-        shroud source on Tivit right now? The old rule: whenever it is on
-        the battlefield."""
-        if name != "Lightning Greaves" or not greaves_rule(self):
-            return True
-        if self.greaves_on_tivit and self.has("Tivit, Seller of Secrets"):
-            return True
-        if self.has("Tivit, Seller of Secrets"):
-            self.m["greaves_shroud_withheld"] += 1
-        return False
+    @property
+    def greaves_on_tivit(self) -> bool:
+        """§0z216: Lightning Greaves is on Tivit (`attach.bearer`)."""
+        on = AT.bearer(self, GREAVES)
+        return on is not None and on.card is self.commander
+
+    def wear_step(self, before_combat=False) -> None:
+        greaves_step(self)              # the owner's policy, §0z216
+
+    def self_protects(self, perm) -> bool:
+        """The pod's spot removal is aimed at `perm`: blink it in response
+        (`save_by_blink`, §0z400)."""
+        return save_by_blink(self, perm)
+
+    def collect_tax(self, kind) -> None:
+        """Rhystic Study's card ("you may draw") and Monologue Tax's
+        Treasure, the moment they are owed (§0z400)."""
+        if kind == "monologue":
+            make_token(self, "Treasure", monologue_treasures(self))
+        elif kind == "rhystic":
+            for _ in range(OPP.take_owed(self, "rhystic")):
+                if self.result is not None or not spock_draw_safe(self, 1):
+                    break
+                self.draw(1)
+                self.m["rhystic_draws"] += 1
+
+    def on_pod_draw(self, o):
+        """An opponent drew a card (`pod_decks.draw`): Tataru Taru hears it."""
+        tataru_hears(self, o)
 
     def on_pod_creature_deaths(self, o, n):
         """The `opponents.kill_pod_bodies` hook (item 24, change 1)."""
         on_pod_creature_deaths(self, o, n)
 
-    def make_tokens(self, n, p, t, subtype="", tapped=False, artifact=False):
+    def make_tokens(self, n, p, t, subtype="", tapped=False, artifact=False,
+                    flying=False):
         """Real creature tokens (Soldiers, Rabbits). NOT the artifact piles.
 
         `artifact` types the token as an Artifact Creature, which is what Sai's
@@ -344,11 +405,13 @@ class TivitGame(BaseGame):
         types = {"Creature", "Artifact"} if artifact else {"Creature"}
         for _ in range(n):
             tok = Card(name=f"{subtype or 'Token'} token",
-                       types=frozenset(types), power=p, toughness=t)
+                       types=frozenset(types), power=p, toughness=t,
+                       flying=flying)
             self.board.append(Permanent(card=tok, tapped=tapped, sick=True,
                                         is_token=True))
         self.soldier_tokens += n
-        on_tokens_created(self, n)
+        on_tokens_created(self, n + (extra_thopter(self, tapped)
+                                     if artifact and n > 0 else 0))
 
     # §0z214: Coercive Portal's carnage counts its own deaths with a look-back
     # (CR 603.10a), so the two hooks below stay quiet while it runs.
@@ -367,6 +430,12 @@ class TivitGame(BaseGame):
             return
         if perm is not None and perm.is_token:
             creature_token_left(self, n)
+            # An artifact creature TOKEN (a Thopter) goes to the graveyard
+            # too, so Disciple and Marionette hear it (§0z381). Cyberdrive's
+            # animated pile tokens are charged in `cyberdrive_revert`.
+            if (is_artifact(self, perm.card)
+                    and id(perm) not in self.animated):
+                _artifacts_left(self, n)
 
     def artifact_died(self, dead):
         """A NONTOKEN permanent of yours reached the graveyard
@@ -381,6 +450,18 @@ class TivitGame(BaseGame):
         if not self.death_lookback and is_artifact(self, dead):
             self.m["artifact_deaths_heard"] += 1
             _artifacts_left(self, 1)
+
+    def response_cast(self, card) -> None:
+        """A spell cast in a response window is a cast (§0z389): Displacer
+        Kitten blinks Tivit on a counterspell too."""
+        if self.result is not None:
+            return
+        on_cast(self, card)
+        if card.name in OPP.VOTE_COUNTERS:
+            V.council_votes(self, "split", [
+                getattr(self, "event_caster", None) or OPP.living(self)[0]])
+            V._vote_payoffs(self, self.voted_against)
+        kitten(self)
 
     def play_card_trigger(self, card):
         pass
@@ -403,29 +484,40 @@ class TivitGame(BaseGame):
     def turn_begin(self, extra=False):
         if extra:
             self.m["extra_turns_taken"] += 1
+        self.lost_life_now = {}
         super().turn_begin(extra)
 
     def after_untap(self):
         self.tokens_at_start = dict(self.tokens)  # under your control since (§0z273)
 
     def turn_upkeep(self):
+        trial_ends(self)
         upkeep(self)
 
     def turn_draw(self):
         self.draw(1)
         saga_step(self)
+        trial_ends(self)
+
+    before_combat = False                     # main phase 1, `attack_ready`
 
     def turn_main1(self):
+        self.before_combat = True
         play_land(self)
+        transmute_step(self, first=True)
         main_phase(self)
         if late_land_drop(self):              # a land drawn in main 1, §0z182
             main_phase(self)
+        if self.result is None and transmute_step(self):
+            main_phase(self)
 
     def turn_combat(self):
+        self.before_combat = False
         combat(self)
 
     def turn_main2(self):
         late_land_drop(self)                  # main 2 begins: combat's draws
+        transmute_step(self, first=True)
         main_phase(self)
         if late_land_drop(self):              # a land drawn in main 2
             main_phase(self)
@@ -618,8 +710,146 @@ def make_token(g, kind, n=1, tapped=False):
     if tapped and "Treasure" in kinds:
         g.treasures_tapped += n
     g.m["artifacts_made"] += made
-    on_tokens_created(g, made)
+    on_tokens_created(g, made + extra_thopter(g, tapped))
     return made
+
+
+THOPTER = "Thopter token"
+STRIDEHANGAR = "Stridehangar Automaton"
+
+
+def extra_thopter(g, tapped=False) -> int:
+    """STRIDEHANGAR AUTOMATON (candidate, §0z381; Scryfall 2026-12-25): "If
+    one or more artifact tokens would be created under your control, those
+    tokens plus an additional 1/1 colorless Thopter artifact creature token
+    with flying are created instead." ONE Thopter per creation, however many
+    tokens it made, so every artifact-token path calls this once a batch and
+    reports the Thopter in the SAME event (Kambal once, Mirkwood Bats one
+    more). Its rulings: the Thopter shares "tapped", and with Anointed
+    Procession you choose the order -- the Thopter first, then the doubling,
+    so two. "Thopters you control get +1/+1" is `power_of` / `toughness_of`.
+    Returns how many entered."""
+    if not g.has(STRIDEHANGAR):
+        return 0
+    n = 2 if g.has("Anointed Procession") else 1
+    for _ in range(n):
+        g.board.append(Permanent(
+            card=Card(name=THOPTER, types=frozenset({"Artifact", "Creature"}),
+                      power=1, toughness=1, flying=True),
+            tapped=tapped, sick=True, is_token=True))
+    g.m["stridehangar_thopters"] += n
+    g.m["artifacts_made"] += n
+    return n
+
+
+TATARU = "Tataru Taru"
+
+
+def tataru_hears(g, o) -> None:
+    """TATARU TARU (candidate, §0z381; Scryfall 2026-12-25), Scions'
+    Secretary: "Whenever an opponent draws a card, if it isn't that player's
+    turn, create a tapped Treasure token. This ability triggers only once
+    each turn." The turn is `pod_seat`'s, or yours (None)."""
+    if not g.has(TATARU) or g.result is not None:
+        return
+    seat = getattr(g, "pod_seat", None)
+    if seat is not None and g.opponents[seat] is o:
+        return
+    key = kambal_turn_key(g)
+    if g.tataru_turn == key:
+        g.m["tataru_once"] += 1               # held by "once each turn"
+        return
+    g.tataru_turn = key
+    g.m["tataru_treasures"] += 1
+    make_token(g, "Treasure", 1, tapped=True)
+
+
+def tataru_enters(g) -> None:
+    """"When Tataru Taru enters, you draw a card and target opponent may draw
+    a card." On your turn their draw is her own trigger. The target is the
+    opponent nearest dying, whom a card helps least. THEIR "MAY" IS A POLICY:
+    `tataru_offer_taken` (True) -- they take the card, though it makes you a
+    Treasure -- unless it is the draw that would deck them."""
+    g.m["tataru_enters"] += 1
+    g.draw(1)
+    if g.result is not None or not g.cfg.get("tataru_offer_taken", True):
+        return
+    them = min(OPP.living(g), key=lambda o: o.life, default=None)
+    if them is not None and them.deck.library:
+        PD.they_draw(g, 1, [them])
+
+
+FANTASTIC = "Mister Fantastic, Reed Richards"
+
+# The card screen's leaders (candidates, §0z388; Scryfall 2026-12-26).
+ALELA = "Alela, Artful Provocateur"
+TEYSA = "Teysa, Opulent Oligarch"
+INVESTIGATOR = "Ethereal Investigator"
+
+
+def on_cast(g, card) -> None:
+    """Your cast triggers that make a creature, before the counterspell check:
+    a countered spell was still cast.
+
+    SAI, MASTER THOPTERIST: "Whenever you cast an ARTIFACT SPELL, create a 1/1
+    colorless Thopter artifact creature token with flying." (It sat after the
+    check until §0z388, under a comment saying it did not.)
+    ALELA, ARTFUL PROVOCATEUR (candidate): "Whenever you cast an artifact or
+    enchantment spell, create a 1/1 blue Faerie creature token with flying." """
+    if "Artifact" in card.types and g.has("Sai, Master Thopterist"):
+        g.make_tokens(1, 1, 1, "Thopter", artifact=True, flying=True)
+        g.m["sai_thopters"] += 1
+    if card.types & {"Artifact", "Enchantment"} and g.has(ALELA):
+        g.make_tokens(1, 1, 1, "Faerie", flying=True)
+        g.m["alela_faeries"] += 1
+
+
+def teysa_end(g) -> None:
+    """TEYSA, OPULENT OLIGARCH (candidate): "At the beginning of your end
+    step, investigate for each opponent who lost life this turn." One
+    investigation each, so one creation each; a player who has left the game
+    is no opponent."""
+    if g.has(TEYSA):
+        for o in OPP.living(g):
+            if id(o) in g.lost_life_now and g.result is None:
+                g.m["teysa_clues"] += 1
+                make_token(g, "Clue", 1)
+
+
+def teysa_clue_died(g) -> None:
+    """"Whenever a Clue you control is put into a graveyard from the
+    battlefield, create a 1/1 white and black Spirit creature token with
+    flying. This ability triggers only once each turn." """
+    if not g.has(TEYSA) or g.result is not None:
+        return
+    key = kambal_turn_key(g)
+    if g.teysa_turn == key:
+        g.m["teysa_once"] += 1
+        return
+    g.teysa_turn = key
+    g.m["teysa_spirits"] += 1
+    g.make_tokens(1, 1, 1, "Spirit", flying=True)
+
+
+def investigator_enters(g) -> None:
+    """ETHEREAL INVESTIGATOR (candidate): "When this creature enters,
+    investigate X times, where X is the number of opponents you have." """
+    for _ in OPP.living(g):
+        g.m["investigator_clues"] += 1
+        make_token(g, "Clue", 1)
+
+
+def investigator_drawn(g, n) -> None:
+    """"Whenever you draw your second card each turn, create a 1/1 white
+    Spirit creature token with flying." EACH turn, the pod's too, and the
+    first card counts though it came before she did -- so the count is kept
+    whether or not she is here."""
+    key = kambal_turn_key(g)
+    was = g.drawn_turn[1] if g.drawn_turn[0] == key else 0
+    g.drawn_turn = (key, was + n)
+    if was < 2 <= was + n and g.has(INVESTIGATOR) and g.result is None:
+        g.m["investigator_spirits"] += 1
+        g.make_tokens(1, 1, 1, "Spirit", flying=True)
 
 
 def on_pod_creature_deaths(g, o, n):
@@ -640,7 +870,7 @@ def kambal_turn_key(g):
     return (g.turn, getattr(g, "pod_seat", None))
 
 
-def pod_tokens_enter(g, kind, n, p=1, t=1) -> None:
+def pod_tokens_enter(g, kind, n, p=1, t=1, fly=False) -> None:
     """KAMBAL, PROFITEERING MAYOR's first ability (§0z267; Scryfall
     2026-11-27): "Whenever one or more tokens your opponents control enter,
     for each of them, create a tapped token that's a copy of it. This
@@ -658,7 +888,7 @@ def pod_tokens_enter(g, kind, n, p=1, t=1) -> None:
     a token copy of a Treasure; the Clue and Food enter tapped too), and
     Kambal's second ability and Mirkwood Bats see the batch. The pod's own
     token makers call it too (`pod_permanents._token`, §0z347), a creature
-    `p`/`t` of the size they print; a copy's flying is not carried.
+    `p`/`t` of the size they print, flying as it does (§0z400).
     `kambal_copies=False` is the old rule (nothing)."""
     if n <= 0 or not g.has(KAMBAL):
         return
@@ -673,7 +903,7 @@ def pod_tokens_enter(g, kind, n, p=1, t=1) -> None:
     if kind == "Treasure":
         make_token(g, "Treasure", n, tapped=True)
     else:
-        g.make_tokens(n, p, t, kind, tapped=True)
+        g.make_tokens(n, p, t, kind, tapped=True, flying=fly)
 
 
 def on_tokens_created(g, n):
@@ -702,6 +932,12 @@ def on_tokens_created(g, n):
         g.m["token_drain"] += dmg
         if g.result == "win":
             g.m["win_route"] = ROUTE_DRAIN
+    # MISTER FANTASTIC (candidate, §0z381; Scryfall 2026-12-25): "Whenever one
+    # or more tokens you control enter, you MAY draw a card" -- once a batch.
+    if g.has(FANTASTIC) and g.result is None and draw_is_safe(
+            g, 2 if g.cfg.get("spock_text", True) and g.has(SPOCK) else 1):
+        g.draw(1)
+        g.m["fantastic_draws"] += 1
 
 
 def sacrifice_tokens(g, kind, n, tapped_first=True) -> int:
@@ -725,7 +961,10 @@ def sacrifice_tokens(g, kind, n, tapped_first=True) -> int:
         nightblade_life(g, n)
     if g.has("Mirkwood Bats"):
         per += 1.0                     # "create OR sacrifice a token"
-    per += disciple_share(g)
+    one = disciple_share(g) * n
+    if one:
+        g.deal_pod_damage(one, each=False)
+        g.m["token_drain"] += one
     if per:
         dmg = per * n * OPP.pod_size(g)          # see the Mirkwood site above
         g.deal_pod_damage(dmg)
@@ -733,19 +972,17 @@ def sacrifice_tokens(g, kind, n, tapped_first=True) -> int:
     artifact_left_drain(g, n)
     if g.result == "win":
         g.m["win_route"] = ROUTE_DRAIN
+    if kind == "Clue":
+        teysa_clue_died(g)
     return n
 
 
 def disciple_share(g) -> float:
     """Disciple of the Vault: "Whenever an artifact is put into a graveyard
-    from the battlefield, you may have target opponent lose 1 life." ONE
-    opponent loses 1, carried as its share of an each-opponent total: this
-    `living` is the real count of players the damage will be spread over and
-    is NOT the pod-total divisor, so it stays. One function for the token and
-    the real-artifact paths (§0z71)."""
-    if not g.has("Disciple of the Vault"):
-        return 0.0
-    return 1.0 / max(1, len(OPP.living(g)))
+    from the battlefield, you may have TARGET opponent lose 1 life": what one
+    chosen opponent loses for an artifact (`each=False`; it was spread evenly
+    until §0z399). One function for every path (§0z71)."""
+    return float(bool(OPP.watching(g, "Disciple of the Vault")))
 
 
 def pod_artifact_died(g, o, p) -> None:
@@ -773,14 +1010,14 @@ def creature_token_left(g, n) -> None:
     """A creature TOKEN of yours left the battlefield by dying (§0z214):
     Nadier's Nightblade, each opponent 1 and you 1. Mirkwood Bats reads a
     SACRIFICE, not a death, and is not here."""
-    if g.has("Nadier's Nightblade"):
+    if OPP.watching(g, "Nadier's Nightblade"):
         g.m["nightblade_creature_tokens"] += n
         token_left_drain(g, n)
 
 
 def token_left_drain(g, n) -> None:
     """Nadier's Nightblade, for n tokens that left without a sacrifice."""
-    if not g.has("Nadier's Nightblade"):
+    if not OPP.watching(g, "Nadier's Nightblade"):
         return
     dmg = 1.0 * n * OPP.pod_size(g)
     g.deal_pod_damage(dmg)
@@ -802,7 +1039,7 @@ def artifact_left_drain(g, n) -> None:
     folded into `sacrifice_tokens`' per-token sum with two token-only cards,
     so both paths read its share from `disciple_share`.
     """
-    if g.has("Marionette Master"):
+    if OPP.watching(g, "Marionette Master"):
         power = 4.0
         dmg = power * n
         g.deal_pod_damage(dmg, each=False)
@@ -847,8 +1084,8 @@ def sacrifice_real_artifacts(g, perms) -> None:
     n = len(perms)
     share = disciple_share(g)
     if n and share:
-        dmg = share * n * OPP.pod_size(g)
-        g.deal_pod_damage(dmg)
+        dmg = share * n
+        g.deal_pod_damage(dmg, each=False)
         g.m["token_drain"] += dmg
     artifact_left_drain(g, n)
     g.m["sieve_real_fuel"] += n
@@ -1068,29 +1305,22 @@ def tivit_dilemma(g):
     mine, theirs = V.dilemma(g, "tivit")
     g.m["tivit_triggers"] += 1
     make_token(g, "Treasure", mine)
-    make_token(g, "Clue", theirs)
+    for _ in range(theirs):              # each investigate is its own
+        make_token(g, "Clue", 1)         # event (701.16a), §0z400
 
 
 # §0z216. The six blinks whose text TARGETS (Scryfall, 2026-11-15): Lightning
 # Greaves' shroud stops each from choosing Tivit. Deadeye Navigator's granted
 # "{1}{U}: Exile this creature" does not target, and is not here.
+GREAVES = "Lightning Greaves"
 TARGETED_BLINKS = ("Ephemerate", "Soulherder", "Teleportation Circle",
                    "Conjurer's Closet", "Displacer Kitten",
                    "Venser, Visionary Traveler")
 
 
-def greaves_rule(g) -> bool:
-    """`greaves_blink_policy` (§0z216, the owner, 2026-11-15). False is the
-    old rule exactly: Greaves' shroud for as long as it is on the
-    battlefield, haste on the turn Tivit lands, and every blink still
-    targets Tivit -- both halves at once, a ceiling."""
-    return g.cfg.get("greaves_blink_policy", True)
-
-
 def greaves_blocks(g, source) -> bool:
     """Greaves' shroud stops this blink from choosing Tivit (§0z216)."""
-    return (greaves_rule(g) and source in TARGETED_BLINKS
-            and g.greaves_on_tivit)
+    return source in TARGETED_BLINKS and g.greaves_on_tivit
 
 
 def blink_pending(g) -> bool:
@@ -1114,21 +1344,191 @@ def greaves_step(g) -> None:
     does not move in the upkeep, the end step or the pod's turns. Moving it
     OFF Tivit needs another creature you control to equip ("Attach to
     target creature you control") -- with none, Greaves stays on Tivit and
-    the targeted blinks lose their target. Where it goes instead is not
-    modelled: its shroud on that creature is a floor."""
-    if not greaves_rule(g):
+    the targeted blinks lose their target. It goes to the strongest that can
+    use the haste, else the strongest."""
+    if not g.has(GREAVES):
         return
-    if not (g.has("Lightning Greaves")
-            and g.has("Tivit, Seller of Secrets")):
-        g.greaves_on_tivit = False
+    tivit = next((p for p in g.board if p.card is g.commander), None)
+    if tivit is not None and not blink_pending(g):
+        AT.equip(g, GREAVES, tivit)                          # equip {0}
         return
-    if not blink_pending(g):
-        g.greaves_on_tivit = True            # equip {0}
-    elif g.greaves_on_tivit and any(
-            OPP.is_creature_now(g, p) for p in g.board
-            if p.card is not g.commander):
-        g.greaves_on_tivit = False
-        g.m["greaves_moved_off"] += 1
+    others = [p for p in g.board if p.card is not g.commander
+              and OPP.is_creature_now(g, p)]
+    if tivit is None or g.greaves_on_tivit:
+        off = g.greaves_on_tivit
+        if others and (off or AT.bearer(g, GREAVES) is None) and AT.equip(
+                g, GREAVES, max(others, key=lambda p: (
+                    p.sick and not p.tapped, g.power_of(p)))):
+            g.m["greaves_moved_off"] += off
+
+
+MUDDLE = "Muddle the Mixture"
+
+
+def transmute_step(g, first=False) -> bool:
+    """MUDDLE THE MIXTURE (§0z389; Scryfall 2026-12-26): "Transmute {1}{U}{U}
+    ({1}{U}{U}, Discard this card: Search your library for a card with the
+    same mana value as this card, reveal it, put it into your hand, then
+    shuffle. Transmute only as a sorcery.)" For Time Sieve, the two-drop this
+    deck wins with; while the Sieve is out, held or gone it stays a
+    counterspell. `first`: ahead of the turn's spells, with Tivit already out.
+    `transmute_when` "tivit" waits for Tivit; "any" spends idle mana on it."""
+    when = g.cfg.get("transmute_when", "any")
+    if when == "off" or (first or when == "tivit") \
+            and not g.has("Tivit, Seller of Secrets"):
+        return False
+    held = next((c for c in g.hand if c.name == MUDDLE), None)
+    if (held is None or g.has("Time Sieve")
+            or any(c.name == "Time Sieve" for c in g.hand)):
+        return False
+    sieve = next((c for c in g.library if c.name == "Time Sieve"), None)
+    if sieve is None or not pay(g, {"gen": 1, "U": 2}):
+        return False
+    remove_card(g.hand, held)
+    EN.put_discarded(g, held)
+    remove_card(g.library, sieve)
+    g.hand.append(sieve)
+    crn_shuffle(g, "transmute", g.library)
+    g.m["transmutes"] += 1
+    return True
+
+
+def attack_ready(g) -> bool:
+    """Before combat, with a Tivit that can attack: a blink now would cost the
+    attack, its damage and its dilemma (§0z399). `blink_waits` False is the
+    pilot who does not wait."""
+    return (g.before_combat and g.cfg.get("blink_waits", True)
+            and any(p.card.name == "Tivit, Seller of Secrets"
+                    and not p.sick and not p.tapped for p in g.board))
+
+
+def flicker(g, perm):
+    """"Exile it, then return it": a new object (400.7) that enters again
+    (603.6a, §0z400). The Permanent it now is, None for a token."""
+    creature = OPP.is_creature_now(g, perm)
+    new = AT.blink(g, perm)
+    if creature:
+        soulherder_counters(g, 1)
+    if new is None:
+        return None
+    if creature and g.has("Venser, Visionary Traveler"):
+        new.counters += 2                    # it was not cast from hand
+    run_etb(g, new)
+    return new
+
+
+def blink_target(g, source):
+    """The creature other than Tivit whose enter ability a blink wants most
+    (`ENTERS`), or None."""
+    best, key = None, 0
+    for p in g.board:
+        if (p.is_token or p.card is g.commander or p.card.name == source
+                or not OPP.is_creature_now(g, p)
+                or source in TARGETED_BLINKS and AT.shrouded(g, p)):
+            continue
+        worth = enter_worth(g, p.card)
+        if worth > key:
+            best, key = p, worth
+    return best
+
+
+def blink_sieve(g, source) -> bool:
+    """Displacer Kitten ("target nonland permanent") and Teleportation
+    Circle ("artifact or creature") return a tapped Time Sieve untapped:
+    another activation (§0z400)."""
+    if source not in ("Displacer Kitten", "Teleportation Circle"):
+        return False
+    sieve = next((p for p in g.board if p.card.name == "Time Sieve"
+                  and p.tapped), None)
+    if sieve is None or sum(g.tokens.values()) < 5:
+        return False
+    flicker(g, sieve)
+    g.m["sieve_blinks"] += 1
+    time_sieve(g)
+    return True
+
+
+def blink_other(g, source) -> bool:
+    """A blink with no Tivit to take: a creature with an enter ability;
+    Displacer Kitten and Teleportation Circle also a tapped mana rock."""
+    if g.result is not None:
+        return False
+    perm = blink_target(g, source)
+    if perm is not None:
+        flicker(g, perm)
+        g.m["other_blinks"] += 1
+        return True
+    if source in ("Displacer Kitten", "Teleportation Circle"):
+        rock = max((p for p in g.board if p.tapped and not p.is_token
+                    and p.card.mana_ability and not p.card.is_land
+                    and not p.card.is_creature),
+                   key=lambda p: p.card.mana_ability[0], default=None)
+        if rock is not None:
+            flicker(g, rock)
+            g.m["kitten_untaps"] += 1
+            return True
+    return False
+
+
+def kitten(g) -> None:
+    """DISPLACER KITTEN: "Whenever you cast a noncreature spell, exile up to
+    one target nonland permanent you control, then return that card to the
+    battlefield under its owner's control." A tapped Sieve first, then
+    Tivit (after his attack), then anything else worth it."""
+    if not g.has("Displacer Kitten") or g.result is not None:
+        return
+    if blink_sieve(g, "Displacer Kitten"):
+        return
+    not attack_ready(g) and blink_tivit(g, "Displacer Kitten") \
+        or blink_other(g, "Displacer Kitten")
+
+
+def soulbond(g):
+    """DEADEYE NAVIGATOR: "Soulbond (You may pair this creature with another
+    unpaired creature when either enters.)". (Deadeye, partner) or None:
+    Tivit, else the best enter ability, else your best card. The pilot's
+    "may" is read when the pair is used."""
+    dead = next((p for p in g.board if p.card.name == DEADEYE), None)
+    if dead is None:
+        return None
+    mine = [p for p in g.board if p is not dead and not p.is_token
+            and OPP.is_creature_now(g, p)]
+    if not mine:
+        return None
+    return dead, max(mine, key=lambda p: (
+        p.card is g.commander, enter_worth(g, p.card), p.card.priority))
+
+
+def save_by_blink(g, perm) -> bool:
+    """Blink `perm` out from under a spot removal: Deadeye's "{1}{U}: Exile
+    this creature, then return it", else Ephemerate from hand. For Tivit, a
+    creature with an enter ability, or one of the deck's better ones."""
+    if (perm.is_token or perm.card.is_land or g.result is not None
+            or not OPP.is_creature_now(g, perm)
+            or not (perm.card is g.commander or perm.card.priority >= 7
+                    or enter_worth(g, perm.card) > 0)):
+        return False
+    pair = soulbond(g)
+    if (pair is not None and any(perm is p for p in pair)
+            and g.response_pay({"gen": 1, "U": 1})):
+        g.m["deadeye_saves"] += 1
+    else:
+        card = next((c for c in g.hand if c.script == "ephemerate"), None)
+        if (card is None or AT.shrouded(g, perm)
+                or not OPP.pay_response(g, card, "protect")):
+            return False
+        g.m["ephemerate_saves"] += 1
+        if not any(p is perm for p in g.board):     # Kitten moved it first
+            return True
+        if any(c is card for c in g.graveyard):     # rebound: exiled instead
+            remove_card(g.graveyard, card)
+        g.rebound_card, g.ephemerate_rebound = card, g.turn + 1
+    g.m["protected"] += 1
+    if perm.card is g.commander:
+        blink_tivit(g, "save")
+    else:
+        flicker(g, perm)
+    return True
 
 
 def blink_tivit(g, source):
@@ -1139,14 +1539,15 @@ def blink_tivit(g, source):
     returns a new object, so Greaves falls off (CR 301.5c, 400.7)."""
     if not g.has("Tivit, Seller of Secrets"):
         return False
-    if greaves_rule(g):
-        # Venser TARGETS at its +1 in `walker_step`; the end-step return
-        # does not target, so it is gated there, not here.
-        if (source != "Venser, Visionary Traveler"
-                and greaves_blocks(g, source)):
-            g.m["greaves_blinks_refused"] += 1
-            return False
-        g.greaves_on_tivit = False
+    # Venser TARGETS at its +1 in `walker_step`; the end-step return
+    # does not target, so it is gated there, not here.
+    if source != "Venser, Visionary Traveler" and greaves_blocks(g, source):
+        g.m["greaves_blinks_refused"] += 1
+        return False
+    # A NEW OBJECT (400.7), untapped and summoning sick (§0z399: it attacked
+    # the turn it came back, and stayed tapped after an attack).
+    AT.blink(g, next(p for p in g.board
+                     if p.card.name == "Tivit, Seller of Secrets"))
     g.m["blinks"] += 1
     soulherder_counters(g, 1)        # §0z269: every blink exiles Tivit
     venser_counters(g)
@@ -1272,7 +1673,11 @@ def deadeye_loop(g):
     able to measure. Note `combo_iterations` ACCUMULATES ACROSS TURNS, so a
     value above the cap is several capped windows, not one.
     """
-    if not (g.has("Deadeye Navigator") and g.has("Tivit, Seller of Secrets")):
+    pair = soulbond(g)
+    if pair is None:
+        return
+    if pair[1].card is not g.commander:
+        deadeye_other(g)
         return
     cap = g.cfg.get("combo_cap", 40)
     n = 0
@@ -1330,6 +1735,21 @@ def deadeye_loop(g):
         return
     if n >= cap:
         convert_the_pile(g)
+
+
+def deadeye_other(g) -> None:
+    """No Tivit: idle mana blinks the partner's enter ability. Not while a
+    counterspell or protection spell is held."""
+    if any(OPP.pure_response(g, c) for c in g.hand):
+        return
+    for _ in range(g.cfg.get("combo_cap", 40)):
+        pair = soulbond(g)
+        if (g.result is not None or pair is None
+                or enter_worth(g, pair[1].card) <= 0
+                or not pay(g, {"gen": 1, "U": 1}, powerstones=True)):
+            return
+        g.m["deadeye_other"] += 1
+        flicker(g, pair[1])
 
 
 def convert_the_pile(g):
@@ -1521,19 +1941,12 @@ def main_phase(g):
                 if OPP.countered(g, g.commander, idx):
                     g.commander_countered()
                     continue
-                if greaves_rule(g):
-                    # §0z216: Greaves is equipped as Tivit lands only if
-                    # the policy allows it -- else no haste either.
-                    g.board.append(Permanent(card=g.commander, sick=True))
-                    g.greaves_on_tivit = False
-                    greaves_step(g)
-                    g.board[-1].sick = not g.greaves_on_tivit
-                    if g.has("Lightning Greaves") and not g.greaves_on_tivit:
-                        g.m["greaves_haste_withheld"] += 1
-                else:
-                    g.board.append(Permanent(
-                        card=g.commander,
-                        sick=not g.has("Lightning Greaves")))
+                # §0z216: Greaves is equipped as Tivit lands only if the
+                # policy allows it -- else no haste either.
+                g.board.append(Permanent(card=g.commander, sick=True))
+                greaves_step(g)
+                if g.has(GREAVES) and not g.greaves_on_tivit:
+                    g.m["greaves_haste_withheld"] += 1
                 venser_counters(g)       # cast from the command zone, §0z74
                 g.commander_cast = True
                 g.m["spells_cast"] += 1
@@ -1554,20 +1967,32 @@ def main_phase(g):
                 continue
             if OPP.hold_answer(g, c):      # item 24, change 2
                 continue
+            if c.name == "Trap the Trespassers" and YO.trap_pick(g) is None:
+                continue
             # A ONE-SHOT blink with nothing to blink is a wasted card. The
             # permanent blinkers (Soulherder, Teleportation Circle, ...) are
             # engines worth deploying before the commander lands; an instant is
             # not. `blink_tivit` already refuses to do anything without Tivit on
             # the battlefield, so without this gate the greedy policy simply
             # threw the card away on turn one.
-            if "blink" in c.tags and not c.is_permanent \
-                    and not g.has("Tivit, Seller of Secrets"):
+            if ("blink" in c.tags and not c.is_permanent
+                    and not g.has("Tivit, Seller of Secrets")
+                    and blink_target(g, c.name) is None):
+                continue
+            if (c.name == MECH and mech_text(g) and not g.artifact_count()):
+                continue                 # an Aura needs its artifact, 303.4
+            if "blink" in c.tags and not c.is_permanent and attack_ready(g):
+                continue                 # after the attack, §0z399
+            # DISPLACER KITTEN: each noncreature spell is a blink, so they too
+            # wait for the attack (`kitten_waits`).
+            if ("Creature" not in c.types and g.has("Displacer Kitten")
+                    and g.cfg.get("kitten_waits", True) and attack_ready(g)):
                 continue
             # §0z216: Greaves stuck on Tivit (no other creature to move it
             # to) leaves a targeted one-shot blink no target worth a card.
             if ("blink" in c.tags and not c.is_permanent
-                    and c.name in TARGETED_BLINKS and greaves_rule(g)
-                    and g.greaves_on_tivit):
+                    and c.name in TARGETED_BLINKS and g.greaves_on_tivit
+                    and blink_target(g, c.name) is None):
                 g.m["greaves_ephemerate_held"] += 1
                 continue
             # §1b: every way the card can be cast, not just the printed
@@ -1591,7 +2016,7 @@ def main_phase(g):
                     xs[id(c)] = x
                 continue
             _m = choose_mode_cost(c, OPP.wipe_mode_cost(
-                g, c, reduce_cost(g, c), pool), pool)
+                g, c, reduce_cost(g, c), pool), pool, g=g)
             if _m is not None:
                 options.append((c, None, _m[0]))
                 mode_cost[id(c)] = _m[0]
@@ -1616,25 +2041,18 @@ def main_phase(g):
         remove_card(g.hand, card)
         idx = g.spells_this_turn
         g.spells_this_turn += 1
+        on_cast(g, card)
         if OPP.countered(g, card, idx):
             g.spell_countered(card)      # §0z328: the watch counters it lacked
             # Displacer Kitten's trigger is on CAST (§0z151): a countered
             # noncreature spell still blinks Tivit.
             if (g.cfg.get("cast_triggers_countered", True)
-                    and g.has("Displacer Kitten")
                     and "Creature" not in card.types):
-                blink_tivit(g, "Displacer Kitten")
+                kitten(g)
                 if g.result is not None:
                     return
             continue
         g.m["spells_cast"] += 1
-        # SAI, MASTER THOPTERIST: "Whenever you cast an ARTIFACT SPELL, create
-        # a 1/1 colorless Thopter artifact creature token with flying."
-        # Hooked on the CAST, not the resolution, so a countered artifact
-        # spell still makes the Thopter -- which is what the card says.
-        if "Artifact" in card.types and g.has("Sai, Master Thopterist"):
-            g.make_tokens(1, 1, 1, "Thopter", artifact=True)
-            g.m["sai_thopters"] += 1
         if card.name in g.cfg.get("watch", ()):
             g.m["cast_test_card"] = 1
             g.m["test_card_turn"] = min(g.m["test_card_turn"], g.turn)
@@ -1646,42 +2064,73 @@ def main_phase(g):
         # Displacer Kitten: "whenever you cast a NONCREATURE spell, exile up to
         # one target nonland permanent you control, then return it." Pointed at
         # Tivit, that is a dilemma per noncreature spell.
-        if g.has("Displacer Kitten") and "Creature" not in card.types:
-            blink_tivit(g, "Displacer Kitten")
+        if "Creature" not in card.types:
+            kitten(g)
             if g.result is not None:
                 return
+
+
+def shell_game(g) -> None:
+    """"Starting with the next opponent in turn order, each player chooses a
+    creature you don't control. Destroy the chosen creatures." You take the
+    biggest board's; so does an opponent, never its own while a rival has
+    one (§0z400)."""
+    taken = {id(o): 0 for o in OPP.living(g)}
+    for chooser in [*OPP.living(g), g]:
+        left = [o for o in OPP.living(g) if o.creatures - taken[id(o)] >= 1.0]
+        fed = [o for o in left if o is not chooser] or left
+        if fed:
+            taken[id(max(fed, key=lambda o: o.creatures - taken[id(o)]))] += 1
+    for o in OPP.living(g):
+        if taken[id(o)]:
+            OPP.kill_pod_count(g, o, taken[id(o)], destroy=True)
+            g.m["shell_game_kills"] += taken[id(o)]
+
+
+def farewell_rest(g, modes) -> None:
+    """Farewell's "Exile all artifacts" takes your artifact lands too, and
+    "Exile all graveyards" is chosen when the opponents' hold more creature
+    mana than yours (§0z400)."""
+    if "A" in modes:
+        for p in [p for p in g.board
+                  if p.card.is_land and "Artifact" in p.card.types]:
+            OPP.leave_undying(g, p, "exile")
+            g.m["farewell_lands"] += 1
+    theirs = sum(c.mv for o in OPP.living(g) if o.deck is not None
+                 for c in o.deck.graveyard if c.kind == "creature")
+    if theirs <= sum(c.mv for c in g.graveyard if c.is_creature):
+        return
+    for _ in OPP.living(g):
+        OPP.exile_a_graveyard(g)
+    g.graveyard.clear()
+    g.m["farewell_graveyards"] += 1
+
+
+def take_from(g, o) -> None:
+    """A money vote's permanent: the best of that voter's that does something
+    in your hands, a creature or a mana rock, else `to_you`'s own pick."""
+    gain = [*OPP.pod_bodies(g, o), *(p for p in o.perms if p.role == "mana")]
+    gain = [x for x in gain if x.card is None or not x.card.taken]
+    TH.to_you(g, o, max(gain, key=V.thing_worth, default=None))
 
 
 def resolve(g, card):
     """Put a spell's effect on the board, or its permanent."""
     s = card.script
 
-    if card.name == "Urza, Lord High Artificer":
-        # "When Urza enters, create a 0/0 colorless Construct artifact creature
-        # token with 'This token gets +1/+1 for each artifact you control.'"
-        #
-        # A FLOOR, AND THE MISSING HALVES ARE NAMED. Urza's other two abilities
-        # are NOT modelled: "Tap an untapped artifact you control: Add {U}"
-        # would make every artifact a mana source, and "{5}: shuffle, exile the
-        # top card, play it free" is a repeatable free-cast engine. Both are
-        # real and both are large, so this row is a LOWER BOUND on the card and
-        # belongs in PARTLY_MODELLED -- a high score is evidence, a low score
-        # is not. Implementing the body alone and calling the number the card
-        # is the §0f failure this project has already paid for three times.
-        g.make_tokens(1, 0, 0, "Construct", artifact=True)
-        g.m["urza_constructs"] += 1
     if s == "illusion":
         # "You choose how each player votes this turn. Draw a card."
         g.illusion_active = True
         g.m["illusion_turns"] += 1
         g.draw(1)
     elif s == "tutor":
-        _tutor(g, lambda c: True)
+        _tutor(g, lambda c: True, "demonic_tutor")
     elif s == "tutor_ench":
-        _tutor(g, lambda c: c.is_permanent and "Enchantment" in c.types)
+        _tutor(g, lambda c: c.is_permanent and "Enchantment" in c.types,
+               "idyllic_tutor")
     elif s == "plea":
         # Will of the council: an extra turn, or draw three.
-        if V.council(g):
+        if V.council(g, label="plea"):
             g.extra_turns += 1
             g.m["extra_turns"] += 1
         else:
@@ -1691,10 +2140,9 @@ def resolve(g, card):
         # "a permanent owned by the voter" (§0z372): each opponent votes once,
         # so the votes against are that many different opponents, the most
         # threatening first where not all of them do.
-        mine, money = V.dilemma(g, "expropriate")
-        for o in sorted(OPP.living(g), key=lambda o: -OPP.rival_threat(g, o)
-                        )[:money]:
-            TH.to_you(g, o)
+        mine, _money = V.dilemma(g, "expropriate")
+        for o in g.voted_against:            # "owned by the voter", §0z400
+            take_from(g, o)
         g.extra_turns += mine
         g.m["extra_turns"] += mine
     elif s == "tyrants_choice" and g.cfg.get("tyrant_death", True):
@@ -1723,61 +2171,17 @@ def resolve(g, card):
         # "If sickness gets more votes, creatures your opponents control get
         # -2/-2 until end of turn. If psychosis gets more votes or the vote is
         # tied, each opponent discards two cards." You vote psychosis.
-        if V.council(g, tie_goes_to_you=True):
+        if V.council(g, tie_goes_to_you=True, label="bite"):
             PD.they_discard(g, 2)
         else:
             for o in OPP.living(g):
                 OPP.kill_pod_bodies(g, o, lambda b: b.toughness <= 2)
+    elif card.name == "Trap the Trespassers":
+        YO.trap(g)
     elif s in ("bite", "split_decision", "trial", "councils_judgment"):
         V.council(g)
-    elif s == "magister":
-        # "Will of the council — When this creature enters, starting with you,
-        # each player votes for grace or condemnation. If grace gets more
-        # votes, each player returns each creature card from their graveyard
-        # to the battlefield. If condemnation gets more votes OR THE VOTE IS
-        # TIED, destroy all creatures other than this creature."
-        #
-        # IT USED TO JUST VOTE AND THROW THE RESULT AWAY, sharing a branch
-        # with four cards whose whole text is the vote. Neither mode existed.
-        #
-        # `tie_goes_to_you=True` because condemnation takes ties and
-        # condemnation is what this deck wants: tivit's board is artifacts,
-        # its creature count is low, and Magister survives its own wipe.
-        #
-        # NOT `tags=("wipe", "onesided")`, which is what it carried while the
-        # tag did nothing: one-sided spares your WHOLE board, and the card
-        # spares exactly one creature — itself. Resolving here, before the
-        # permanent enters below, makes that exact rather than approximate.
-        #
-        # GRACE is each player's, the pod's graveyards too (§0z372).
-        if V.council(g, tie_goes_to_you=True):
-            OPP.resolve_own_wipe(g, card=card)
-            g.m["magister_wipes"] += 1
-        else:
-            g.m["magister_returns"] += len(CP.dead_yours(g))
-            CP.grace(g)
     elif s == "shell_game":
-        # "Starting with the next opponent in turn order, each player chooses
-        # a creature YOU DON'T CONTROL. Destroy the chosen creatures."
-        #
-        # "You" is this card's controller, so EVERY choice comes off an
-        # opponent's board — but it is one creature per player, not a board
-        # wipe. It carried `tags=("wipe", "onesided")`, which would have
-        # zeroed all three opponents' boards: up to 21 creature-equivalents
-        # against the four the card actually kills. The tag was harmless while
-        # nothing read it and would have become a 5x overstatement the moment
-        # the branch below started working.
-        #
-        # Taken off the biggest board first, which is both what a pilot picks
-        # and what the pod's own `creatures` float can express.
-        picks = 1 + len(OPP.living(g))
-        for _ in range(picks):
-            fed = [o for o in OPP.living(g) if o.creatures >= 1.0]
-            if not fed:
-                break
-            victim = max(fed, key=lambda o: o.creatures)
-            OPP.kill_pod_count(g, victim, 1, destroy=True)
-            g.m["shell_game_kills"] += 1
+        shell_game(g)
     elif s == "tempt_bunnies":
         takers = V.tempting_takers(g)
         n = 1 + len(takers)
@@ -1796,53 +2200,6 @@ def resolve(g, card):
         if not g.cfg.get("saga_chapters", True):
             V.council(g)
         g.make_tokens(len(OPP.living(g)), 1, 1, "Soldier")
-    elif s == "custodi" and g.cfg.get("custodi_vote", True):
-        # WILL OF THE COUNCIL BY ITS RESULT (§0z214, §0z207 item 6): "Return
-        # each card with the most votes or tied for most votes." You vote
-        # for your best card; a vote against you goes on your WORST (the
-        # adversarial reading). More votes for yours: yours; more against:
-        # the worst; a tie: both. `custodi_vote=False` is the old rule --
-        # the vote cast and its result ignored, the best card returned.
-        mine, against = V.council_votes(g)
-        g.m["councils_won"] += int(mine > against)
-        V._vote_payoffs(g, against)
-        pool = [c for c in g.graveyard
-                if c.types & {"Artifact", "Creature", "Enchantment"}]
-        if pool:
-            best = max(pool, key=lambda c: c.priority)
-            worst = min(pool, key=lambda c: c.priority)
-            back = ([best] if mine > against else
-                    [worst] if against > mine else
-                    [best] + ([worst] if worst is not best else []))
-            for c in back:
-                remove_card(g.graveyard, c)
-                g.hand.append(c)
-            g.m["custodi_returned"] += len(back)
-    elif s == "custodi":
-        V.council(g)
-        pool = [c for c in g.graveyard
-                if c.types & {"Artifact", "Creature", "Enchantment"}]
-        if pool:
-            best = max(pool, key=lambda c: c.priority)
-            remove_card(g.graveyard, best)
-            g.hand.append(best)
-    elif s == "lieutenants":
-        mine, theirs = V.dilemma(g, "lieutenants")
-        g.make_tokens(theirs, 1, 1, "Soldier")
-        # "Put a +1/+1 counter on this creature for each strength vote" --
-        # kept since §0z153 (`dilemma_counters`), on the permanent below.
-        if g.cfg.get("dilemma_counters", True):
-            g.entering_counters = mine
-    elif s == "jays":
-        mine, theirs = V.dilemma(g, "jays")
-        g.draw(theirs)
-        if g.cfg.get("dilemma_counters", True):
-            g.entering_counters = mine       # "for each feather vote"
-        # "For each card drawn this way, discard a card" (§0z153,
-        # `jays_discard`), by trostani's pick: surplus lands once six are
-        # out, else the lowest-priority spell.
-        if g.cfg.get("jays_discard", True):
-            discard_worst(g, theirs)
     elif s == "ephemerate":
         # "Exile target creature you control, then return it. REBOUND." One {W}
         # is two dilemmas, a turn apart.
@@ -1855,8 +2212,8 @@ def resolve(g, card):
         # hand-written Ephemerate paths were unreachable. Measured against a
         # blank of the same cost and priority it produced bit-identical games in
         # all 15,000 pairs. See KNOWN_ISSUES.md 0k.
-        if blink_tivit(g, "Ephemerate"):
-            g.ephemerate_rebound = g.turn + 1
+        if blink_tivit(g, "Ephemerate") or blink_other(g, "Ephemerate"):
+            g.rebound_card, g.ephemerate_rebound = card, g.turn + 1
     elif s == "torment":
         # "Repeat X times: each opponent loses 3 unless they sacrifice a
         # nonland permanent or discard." They sacrifice what they can spare
@@ -1890,13 +2247,18 @@ def resolve(g, card):
     # (`tivit_sweepers=False` restored the pre-fix state; removed with no
     # switch in Stage 3.4, §0z335.)
     if "wipe" in card.tags:
+        bats = g.has("Mirkwood Bats")
+        tokens = sum(1 for p in g.board if p.is_token)
+        modes = PP.modes(g, card)            # Farewell's, before it sweeps
         OPP.resolve_own_wipe(g, spare_own="onesided" in card.tags, card=card)
+        if card.name == "Promise of Loyalty" and bats:     # sacrificed
+            bats_sacrificed(g, tokens - sum(1 for p in g.board if p.is_token))
+        if card.name == "Farewell":
+            farewell_rest(g, modes)
 
     if card.is_permanent:
         perm = Permanent(card=card, sick=not card.haste)
         enter_loyalty(perm)          # Venser / Dyfed (§0z74)
-        perm.counters += getattr(g, "entering_counters", 0)   # §0z153
-        g.entering_counters = 0
         g.board.append(perm)
         if S.is_saga(card) and g.cfg.get("saga_chapters", True):
             # "As this Saga enters ... add a lore counter": chapter I, by the
@@ -1905,7 +2267,8 @@ def resolve(g, card):
             # the cast, Trial of a Time Lord's is blind (`TIVIT_CHAPTERS`).
             S.enter(g, perm)
         run_etb(g, perm)
-    elif not card.is_land:
+    elif (not card.is_land and s != "expropriate"     # "Exile Expropriate."
+            and card is not g.rebound_card):
         g.graveyard.append(card)
 
 
@@ -1936,15 +2299,17 @@ def tyrants_choice(g) -> None:
     took the 4 life."""
     mine, theirs = V.my_votes(g), OPP.living(g)
     if V.vote_control(g):
-        death = 0
+        deaths = []
     else:
-        death = sum(1 for o in theirs if o.creatures >= 1)
+        deaths = [o for o in theirs if o.creatures >= 1]
+    death = len(deaths)
     torture = mine + len(theirs) - death
     g.m["votes_cast"] += torture + death
     g.m["councils"] += 1
     won = torture >= death                   # a tie is torture
     g.m["councils_won"] += int(won)
-    V._vote_payoffs(g, death)
+    g.m["votes_with_you"] += len(theirs) - death
+    V._vote_payoffs(g, deaths)
     if won:
         g.deal_pod_damage(4.0 * OPP.pod_size(g))
         return
@@ -1974,8 +2339,8 @@ def _chapter_by_cast(g, perm):
 def _chapter_exile(g, perm):
     """Trial of a Time Lord II and III (§0z372): "Exile target nontoken
     creature an opponent controls until this Saga leaves the battlefield".
-    It costs no card, so any creature will do. That they come back when a
-    vote of innocent ends it is not modelled: a small ceiling."""
+    It costs no card, so any creature will do. What it holds is on
+    `g.exiled_by` (`trial_ends`)."""
     if OPP.pod_threats_on(g):
         OPP.answer_pieces(g, perm.card.name, OPP.ANSWERS[perm.card.name],
                           anything=True)
@@ -1985,9 +2350,33 @@ def _chapter_vote(g, perm):
     """A voting chapter: Vault 11 II and III, Trial of a Time Lord IV."""
     if perm.card.name in OPP.VOTE_ANSWERS and OPP.vote_answers_on(g):
         V.dilemma_vault(g, perm.card.name)       # §0z138
-    else:
-        V.council(g)
+    elif V.council(g, label="trial"):
+        # "If guilty gets more votes, the owner of each card exiled with this
+        # Saga puts that card on the bottom of their library."
+        held, g.exiled_by[TRIAL] = g.exiled_by[TRIAL], []
+        for o, body in held:
+            if o.alive:
+                PD.put(g, o, body.card, "library")
+                g.m["trial_guilty"] += 1
     g.m["saga_votes"] += 1
+
+
+TRIAL = "Trial of a Time Lord"
+
+
+def trial_ends(g) -> None:
+    """TRIAL OF A TIME LORD left the battlefield, by its own end or an answer:
+    what it still holds comes back under its owner's control (§0z382; "until
+    this Saga leaves the battlefield", 610.3). Asked whenever a turn reaches
+    its upkeep and after the chapters: the return is that much late when an
+    opponent destroyed it. A commander went to the command zone (903.9a) and
+    is not held."""
+    if g.exiled_by[TRIAL] and not g.has(TRIAL):
+        held, g.exiled_by[TRIAL] = g.exiled_by[TRIAL], []
+        for o, body in held:
+            if o.alive and g.result is None:
+                g.m["trial_returned"] += 1
+                PD.enter(g, o, body.card)
 
 
 TIVIT_CHAPTERS = {
@@ -2027,10 +2416,10 @@ def check_tivit_chapters():
                           f"holds: {sorted(stale)} (§0q)")
 
 
-def _tutor(g, pred):
-    best = EN.best_where([c for c in g.library if not c.is_land],
-                         lambda pool: max(pool, key=lambda c: c.priority),
-                         pred)
+def _tutor(g, pred, source):
+    best = EN.fetch_pick(
+        g, source, [c for c in g.library if not c.is_land],
+        lambda pool: max(pool, key=lambda c: c.priority), pred)
     if best is None:
         return
     remove_card(g.library, best)
@@ -2058,8 +2447,10 @@ def mech_enchant(g) -> None:
         g.mech_target = max(piles, key=lambda k: (g.tokens[k],
                                                   -MECH_KINDS.index(k)))
         return
-    real = next((p.card.name for p in g.board if "Artifact" in p.card.types
-                 and not p.card.is_land), None)
+    real = next((p.card.name for p in sorted(
+        g.board, key=lambda p: (p.card.is_land,
+                                not p.card.mana_ability))
+        if "Artifact" in p.card.types), None)
     g.mech_target = ("real", real) if real else None
 
 
@@ -2069,7 +2460,7 @@ def mech_count(g) -> int:
     if t is None:
         return 0
     if isinstance(t, tuple):
-        return g.board.names.get(t[1], 0) + g.mech_real_copies
+        return g.board.names.get(t[1], 0)
     return g.tokens.get(t, 0)
 
 
@@ -2084,6 +2475,23 @@ def mech_wins_now(g) -> bool:
         return True
     t = g.mech_target
     return isinstance(t, tuple) and mech_count(g) >= 8
+
+
+def copy_artifact(g, name) -> None:
+    """A token copy of the enchanted nontoken artifact: a permanent with its
+    text, that enters (§0z400). A legendary one's copy goes to the legend
+    rule (704.5j)."""
+    of = next(p.card for p in g.board if p.card.name == name)
+    n = 2 if g.has("Anointed Procession") else 1
+    g.m["mech_copies"] += 1
+    if of.name in LEGENDARY:
+        return
+    for _ in range(n):
+        perm = Permanent(card=EN.token_of(of), sick=True, is_token=True)
+        g.board.append(perm)
+        g.m["artifacts_made"] += 1
+        run_etb(g, perm)
+    on_tokens_created(g, n + extra_thopter(g))
 
 
 def mech_upkeep(g) -> bool:
@@ -2117,8 +2525,7 @@ def mech_upkeep(g) -> bool:
         if not g.has(t[1]):
             t = None
         else:
-            g.mech_real_copies += 2 if g.has("Anointed Procession") else 1
-            g.m["mech_copies"] += 1
+            copy_artifact(g, t[1])
     elif g.tokens.get(t, 0) <= 0:
         t = None
     elif t == "Powerstone":
@@ -2126,7 +2533,7 @@ def mech_upkeep(g) -> bool:
         g.tokens["Powerstone"] += n
         g.m["powerstones_made"] += n
         g.m["artifacts_made"] += n
-        on_tokens_created(g, n)
+        on_tokens_created(g, n + extra_thopter(g))
         g.m["mech_copies"] += 1
     else:
         make_token(g, t)
@@ -2144,49 +2551,182 @@ def mech_upkeep(g) -> bool:
     return False
 
 
+def enter_urza(g, perm):
+    """"When Urza enters, create a 0/0 colorless Construct artifact creature
+    token with 'This token gets +1/+1 for each artifact you control.'" His
+    other two abilities are not modelled."""
+    g.make_tokens(1, 0, 0, "Construct", artifact=True)
+    g.m["urza_constructs"] += 1
+
+
+def custodi_pool(g) -> list:
+    return [c for c in g.graveyard
+            if c.types & {"Artifact", "Creature", "Enchantment"}]
+
+
+def enter_custodi(g, perm):
+    """"Will of the council -- When this creature enters ... each player
+    votes for an artifact, creature, or enchantment card in your graveyard.
+    Return each card with the most votes or tied for most votes to your
+    hand." With no such card nobody votes. You vote your best; a vote
+    against goes on your worst (§0z214)."""
+    pool = custodi_pool(g)
+    if not pool:
+        return
+    best = max(pool, key=lambda c: c.priority)
+    worst = min(pool, key=lambda c: c.priority)
+    if g.cfg.get("custodi_vote", True):
+        mine, against = V.council_votes(g)
+        g.m["councils_won"] += int(mine > against)
+        V._vote_payoffs(g, g.voted_against)
+        back = ([best] if mine > against else
+                [worst] if against > mine else
+                [best] + ([worst] if worst is not best else []))
+    else:
+        V.council(g)
+        back = [best]
+    for c in back:
+        remove_card(g.graveyard, c)
+        g.hand.append(c)
+    g.m["custodi_returned"] += len(back)
+
+
+def enter_lieutenants(g, perm):
+    """"Council's dilemma -- When this creature enters ... For each strength
+    vote, put a +1/+1 counter on this creature. For each numbers vote,
+    create a 1/1 white Soldier creature token." """
+    mine, theirs = V.dilemma(g, "lieutenants")
+    if g.cfg.get("dilemma_counters", True):
+        perm.counters += mine
+    g.make_tokens(theirs, 1, 1, "Soldier")
+
+
+def enter_jays(g, perm):
+    """"For each feather vote, put a +1/+1 counter on this creature. For each
+    quill vote, draw a card. For each card drawn this way, discard a card."
+    """
+    mine, theirs = V.dilemma(g, "jays")
+    if g.cfg.get("dilemma_counters", True):
+        perm.counters += mine
+    g.draw(theirs)
+    if g.cfg.get("jays_discard", True):
+        discard_worst(g, theirs)
+
+
+def enter_magister(g, perm):
+    """"Will of the council -- When this creature enters ... grace or
+    condemnation. If grace gets more votes, each player returns each creature
+    card from their graveyard to the battlefield. If condemnation gets more
+    votes or the vote is tied, destroy all creatures other than this
+    creature." You vote condemnation."""
+    if V.council(g, tie_goes_to_you=True, label="magister"):
+        here = any(p is perm for p in g.board)
+        if here:
+            g.board.remove(perm)             # "other than this creature"
+        OPP.resolve_own_wipe(g, card=perm.card)
+        if here:
+            g.board.append(perm)
+        g.m["magister_wipes"] += 1
+    else:
+        g.m["magister_returns"] += len(CP.dead_yours(g))
+        CP.grace(g)
+
+
+def enter_marionette(g, perm):
+    perm.counters += 3                  # fabricate 3, taken as counters
+
+
+def enter_memnarch(g, perm):
+    """"When Memnarch enters, create two 1/1 colorless Myr artifact creature
+    tokens." """
+    g.make_tokens(2, 1, 1, "Myr", artifact=True)
+
+
+def enter_cyberdrive(g, perm):
+    g.cyberdrive_turn = g.turn          # animated at this turn's combat
+
+
+def enter_mech(g, perm):
+    if mech_text(g):
+        mech_enchant(g)                 # §0z270
+
+
+DEADEYE = "Deadeye Navigator"
+URZA = "Urza, Lord High Artificer"
+
+
+def _idle_artifacts(g) -> int:
+    return sum(min(g.tokens[k], g.tokens_at_start.get(k, 0))
+               for k in ANIMATED_KINDS)
+
+
+# WHAT EACH PERMANENT DOES AS IT ENTERS, however it got there (603.6a):
+# (the ability, what a blink of it is worth now; 0 is never by choice).
+ENTERS = {
+    "Ethereal Investigator": (lambda g, p: investigator_enters(g),
+                              lambda g: 6),
+    "Custodi Squire": (enter_custodi, lambda g: 5 if custodi_pool(g) else 0),
+    TATARU: (lambda g, p: tataru_enters(g),
+             lambda g: 4 if spock_draw_safe(g, 1) else 0),
+    "Lieutenants of the Guard": (enter_lieutenants, lambda g: 3),
+    "Messenger Jays": (enter_jays,
+                       lambda g: 2 if len(g.library) > 6 else 0),
+    "Memnarch, the Warden": (enter_memnarch, lambda g: 2),
+    URZA: (enter_urza, lambda g: 1),
+    "Cyberdrive Awakener": (
+        enter_cyberdrive,
+        lambda g: 7 if g.before_combat and _idle_artifacts(g) >= 3 else 0),
+    "Magister of Worth": (enter_magister, lambda g: 0),
+    "Marionette Master": (enter_marionette, lambda g: 0),
+    MECH: (enter_mech, lambda g: 0),
+}
+
+
+def enter_worth(g, card) -> int:
+    enters = ENTERS.get(card.name)
+    return enters[1](g) if enters else 0
+
+
 def run_etb(g, perm):
-    s = perm.card.script
-    if perm.card.name == MECH and mech_text(g):
-        mech_enchant(g)                      # §0z270
-    if s == "deadeye":
-        # Soulbond pairs on entry with an unpaired creature; Tivit is the one
-        # worth pairing with, and the pair is what grants the {1}{U} ability.
-        g.deadeye_paired = g.has("Tivit, Seller of Secrets")
-    elif s == "marionette":
-        perm.counters += 3          # fabricate 3, taken as counters
-    elif perm.card.name == "Memnarch, the Warden":
-        # MEMNARCH, THE WARDEN (Reality Fracture, preview text 2026-09-21):
-        # "{10} 8/9 Legendary Artifact Creature. Indestructible. When Memnarch
-        # enters, create two 1/1 colorless MYR ARTIFACT creature tokens.
-        # Whenever Memnarch attacks, draw a card for each artifact you control."
-        #
-        # `artifact=True` is load-bearing and not flavour: an artifact token is
-        # counted by `artifact_count()`, which is what Time Sieve, Marionette
-        # Master, Disciple of the Vault -- and Memnarch's own attack trigger --
-        # all read. Two Myr that did not type as artifacts would be two bodies
-        # instead of two pieces of this deck's engine.
-        #
-        # Its INDESTRUCTIBLE is not tagged here: that comes from Scryfall
-        # through decks/_evasion.py, because hand-tagging a keyword biases the
-        # whole table toward whatever got tagged.
-        g.make_tokens(2, 1, 1, "Myr", artifact=True)
-    elif s == "cyberdrive":
-        # Its animation is an ETB, so record the turn; combat() applies the
-        # burst only on that turn.
-        g.cyberdrive_turn = g.turn
+    enters = ENTERS.get(perm.card.name)
+    if enters:
+        enters[0](g, perm)
 
 
 # ---------------------------------------------------------------------------
 # Turn structure
 # ---------------------------------------------------------------------------
 
+def rebound(g) -> None:
+    """Rebound: cast from exile without paying, if there is a creature to
+    target -- a noncreature spell, so Displacer Kitten sees it (§0z400)."""
+    card, g.rebound_card = g.rebound_card, None
+    g.ephemerate_rebound = 0
+    if not (g.has("Tivit, Seller of Secrets")
+            and not greaves_blocks(g, "Ephemerate")
+            or blink_target(g, "Ephemerate") is not None):
+        return                                  # it stays in exile
+    g.m["rebounds_cast"] += 1
+    g.m["spells_cast"] += 1
+    kitten(g)
+    if g.result is None:
+        blink_tivit(g, "Ephemerate") or blink_other(g, "Ephemerate")
+    if card is not None:
+        g.graveyard.append(card)
+
+
 def upkeep(g):
     # Ephemerate's rebound: "at the beginning of your NEXT upkeep, you may cast
     # this card from exile without paying its mana cost." One {W} is two
     # dilemmas, a turn apart.
+    # "At the beginning of your upkeep, if you control ten or more Treasures,
+    # you win": a Treasure this upkeep makes is too late (603.4), §0z400.
+    if g.has("Revel in Riches") and g.tokens["Treasure"] >= 10:
+        g.win(ROUTE_REVEL)
+        return
+
     if g.ephemerate_rebound and g.turn >= g.ephemerate_rebound:
-        g.ephemerate_rebound = 0
-        blink_tivit(g, "Ephemerate")
+        rebound(g)
         if g.result is not None:
             return
 
@@ -2255,16 +2795,13 @@ def upkeep(g):
         # Will of the council: draw, or sacrifice it and destroy all nonland
         # permanents. Ties go to HOMAGE, the draw -- which is the mode you
         # want, so this is one of the few councils where a tie is a win.
-        if V.council(g, tie_goes_to_you=True):
+        if V.council(g, tie_goes_to_you=True, label="portal"):
             g.draw(1)
         else:
             coercive_carnage(g)
     if g.has("Mechanized Production"):
         if mech_upkeep(g):                   # §0z270
             return
-    if g.has("Revel in Riches") and g.tokens["Treasure"] >= 10:
-        g.win(ROUTE_REVEL)
-        return
 
 
 def coercive_carnage(g) -> None:
@@ -2323,8 +2860,8 @@ def coercive_carnage(g) -> None:
         g.tokens[k] = 0
     n = gone + piles
     if n and share:
-        dmg = share * n * OPP.pod_size(g)
-        g.deal_pod_damage(dmg)
+        dmg = share * n
+        g.deal_pod_damage(dmg, each=False)
         g.m["token_drain"] += dmg
     if n and marionette:
         dmg = 4.0 * n
@@ -2347,14 +2884,15 @@ def _artifacts_left(g, n) -> None:
     charges them (§0z71)."""
     share = disciple_share(g)
     if n and share:
-        dmg = share * n * OPP.pod_size(g)
-        g.deal_pod_damage(dmg)
+        dmg = share * n
+        g.deal_pod_damage(dmg, each=False)
         g.m["token_drain"] += dmg
     artifact_left_drain(g, n)
 
 
 def end_step(g):
     """End-step blinks. Each is a fresh Tivit ETB, so a fresh dilemma."""
+    teysa_end(g)                             # §0z388
     # §0z274: Havengul Laboratory's "at the beginning of your end step, if
     # you sacrificed three or more Clues this turn" -- read as the step
     # begins, before anything in it sacrifices more (the Journal).
@@ -2370,7 +2908,8 @@ def end_step(g):
             return
     for name in ("Soulherder", "Teleportation Circle", "Conjurer's Closet"):
         if g.has(name):
-            blink_tivit(g, name)
+            (blink_sieve(g, name) or blink_tivit(g, name)
+             or blink_other(g, name))
             if g.result is not None:
                 return
     journal_tutor(g)                         # §0z272
@@ -2416,8 +2955,8 @@ def treasure_vault(g) -> None:
     g.graveyard.append(vault.card)
     share = disciple_share(g)
     if share:
-        dmg = share * OPP.pod_size(g)
-        g.deal_pod_damage(dmg)
+        dmg = share
+        g.deal_pod_damage(dmg, each=False)
         g.m["token_drain"] += dmg
     artifact_left_drain(g, 1)
     if g.result == "win":
@@ -2452,7 +2991,7 @@ def journal_tutor(g) -> bool:
     g.m["journal_tutor_ready"] += 1          # the reach
     j.tapped = True
     sacrifice_tokens(g, "Clue", 3)
-    _tutor(g, lambda c: True)
+    _tutor(g, lambda c: True, "journal")
     crn_shuffle(g, "journal_tutor", g.library)
     g.m["journal_tutors"] += 1
     return True
@@ -2614,6 +3153,8 @@ def cyberdrive_revert(g, animated) -> None:
         else:
             g.m["cyberdrive_animated_died"] += 1
             _artifacts_left(g, 1)
+            if kind == "Clue":
+                teysa_clue_died(g)
 
 
 def combat(g):
@@ -2663,7 +3204,7 @@ def make_powerstones(g, n) -> int:
     g.powerstones_tapped += n            # they enter tapped
     g.m["powerstones_made"] += n
     g.m["artifacts_made"] += n
-    on_tokens_created(g, n)
+    on_tokens_created(g, n + extra_thopter(g, tapped=True))
     return n
 
 
@@ -2738,8 +3279,9 @@ def walker_step(g) -> None:
             if greaves_blocks(g, "Venser, Visionary Traveler"):
                 g.m["greaves_blinks_refused"] += 1   # shroud: not a target
                 continue
-            if greaves_rule(g):
-                g.greaves_on_tivit = False       # exiled: Greaves falls off
+            for p in g.board:                    # exiled: Greaves falls off
+                if p.card is g.commander:
+                    AT.lost(g, p)
             g.venser_return = True
             g.m["venser_exiles"] += 1
 
@@ -2762,6 +3304,36 @@ def venser_bounces(g) -> bool:
                for o in foes)
 
 
+def bats_sacrificed(g, n) -> None:
+    """Mirkwood Bats: "Whenever you create or sacrifice a token, each
+    opponent loses 1 life." """
+    if n > 0:
+        dmg = 1.0 * n * OPP.pod_size(g)
+        g.deal_pod_damage(dmg)
+        g.m["token_drain"] += dmg
+        g.m["bats_sacrificed"] += 1
+        if g.result == "win":
+            g.m["win_route"] = ROUTE_DRAIN
+
+
+def sacrifice_thopters(g, perms) -> int:
+    """Thopter tokens to Time Sieve (§0z381): each is a creature token dying
+    (Nightblade), an artifact going to the graveyard (Disciple, Marionette)
+    and a token SACRIFICED, which Mirkwood Bats hears."""
+    for p in perms:
+        g.board.remove(p)
+        g.on_creature_death(1, p)
+    n = len(perms)
+    if n and g.has("Mirkwood Bats"):
+        dmg = 1.0 * n * OPP.pod_size(g)
+        g.deal_pod_damage(dmg)
+        g.m["token_drain"] += dmg
+        if g.result == "win":
+            g.m["win_route"] = ROUTE_DRAIN
+    g.m["sieve_thopters"] += n
+    return n
+
+
 def _sacrifice_five(g) -> bool:
     """Pay Time Sieve's "Sacrifice five artifacts" out of the token piles.
 
@@ -2772,7 +3344,10 @@ def _sacrifice_five(g) -> bool:
     the conservative direction item 8c named.
     """
     real = sieve_real_fuel(g)
-    if sum(g.tokens.values()) + len(real) < 5:
+    # Thopters are artifact tokens (§0z381): after the piles, a shortfall
+    # only, a 2/2 flier being worth more than a Clue; before real artifacts.
+    thopters = [p for p in g.board if p.card.name == THOPTER]
+    if sum(g.tokens.values()) + len(thopters) + len(real) < 5:
         return False
     need = 5
     # Powerstones (§0z74) go after Clues and before Treasures: restricted
@@ -2783,6 +3358,10 @@ def _sacrifice_five(g) -> bool:
         if kind == "Powerstone":
             g.powerstones_tapped = max(0, g.powerstones_tapped - gone)
         need -= gone
+        if need <= 0:
+            return True
+    if thopters:
+        need -= sacrifice_thopters(g, thopters[:need])
         if need <= 0:
             return True
     # Short of five tokens: real artifacts, only as many as needed (§0z71).

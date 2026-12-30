@@ -86,6 +86,8 @@ def filter_of(words):
                 got.append(w)
             elif w in COLOURS:
                 got.append(w)
+            elif w.startswith("non-") and singular(w[4:]) in KINS:
+                got.append("!kin:" + singular(w[4:]))
             else:
                 one = singular(w)
                 if one is None:
@@ -109,7 +111,11 @@ THINGS = (rf"^when(?:ever)? (?:(?P<self>{SELF}) or )?(?P<many>a|an|another|"
 ENTER = re.compile(THINGS + r" enters?(?: the battlefield)?(?P<under> under "
                    r"your control| under an opponent's control)?"
                    r"(?P<attacks> or attacks?)?,")
-DIE = re.compile(THINGS + r" dies?,")
+DIE = re.compile(THINGS + r" (?:dies?|(?P<gone>(?:is|are) put into (?:a|your) "
+                 r"graveyard from the battlefield)),")
+LEFT = re.compile(r"^whenever (?:one or more|a) ([\w ]*?)cards? (?:leaves?|is "
+                  r"put into your hand from) your graveyard(?: during your "
+                  r"turn)?,")
 MADE = re.compile(r"^whenever you create (?:or sacrifice )?a token,")
 ATTACK = re.compile(THINGS + r" attacks?,")
 SWING = re.compile(r"^whenever (?:you attack(?: with (?:one|two|three) or more "
@@ -121,6 +127,16 @@ DRAW = re.compile(r"^whenever (you|an opponent|a player) draws? (?:a card|"
 BOTH = re.compile(rf"^when {SELF} enters and (?=whenever)")
 DISCARD = re.compile(r"^whenever (you|an opponent|a player) discards? (?:a|an|"
                      r"one or more) (.*?)cards?,")
+ATTACK_WITH = re.compile(r"^whenever you attack with (one|two|three|\d+) or more "
+                         r"([^,]*?creatures),")
+COUNTED = re.compile(rf"^whenever (?:you put )?one or more \+1/\+1 counters "
+                     rf"(?:are put )?on (?:(?P<self>{SELF})|(?:a|another) "
+                     rf"(?P<what>[^,]*?)you control),")
+HIT = re.compile(THINGS + r" deals? (?:combat )?damage to (?:a player|an opponent|"
+                 r"one or more (?:players|opponents)|one of your opponents)"
+                 r"(?: or (?:planeswalker|battle))?,")
+SACS = re.compile(r"^whenever (you|a player) sacrifices? (?:a|an|another|one or "
+                  r"more)(?: other)? ([^,]*),")
 LOSE = re.compile(r"^whenever an opponent loses life,")
 GAIN = re.compile(r"^whenever you gain life,")
 SIDES = {"you": ("y",), "an opponent": ("o",), "a player": ("a",)}
@@ -176,10 +192,24 @@ def heard_by(line) -> list:
             # The plain kind is `pod_decks.death_triggers`' own.
             mine = ("death", None) if filt in ("creature",) else ("ydies",
                                                                  filt)
-            if m["self"] and mine[0] == "ydies":
-                return [], ""
-            return [mine] + ([] if who else [("odies", filt)]), line[m.end():]
+            if m["self"] and mine[0] == "ydies":     # §0z389: "~ or another
+                return [mine, ("dies", None)], line[m.end():]     # nontoken"
+            more = [] if who else [("odies", filt)]
+            if m["gone"] and "artifact" in filt:         # a Treasure used
+                more.append(("ysac", "kin:treasure"))
+            return [mine] + more, line[m.end():]
         return [("odies", filt)], line[m.end():]
+    m = ATTACK_WITH.match(line)
+    if m and m[1] == "one":
+        filt = filter_of(m[2])
+        return ([("attacks", filt + "@batch")], line[m.end():]) \
+            if filt is not None else ([], "")
+    if m and filter_of(m[2]) == "creature":
+        n = {"two": 2, "three": 3}.get(m[1]) or int(m[1])
+        return [("swing", "")], f" if you attacked with {n}," + line[m.end():]
+    m = re.match(r"^whenever an opponent plays a land,", line)      # Burgeoning
+    if m:
+        return [("oenters", "land")], line[m.end():]
     if SWING.match(line):
         return [("swing", "")], line[SWING.match(line).end():]
     m = ATTACK.match(line)
@@ -189,6 +219,29 @@ def heard_by(line) -> list:
             return [], ""
         return [("attacks", filt + ("@batch" if m["many"].startswith("one or")
                                     else ""))], line[m.end():]
+    m = HIT.match(line)
+    if m and (m["who"] or "").strip() == "you control":     # §0z396
+        filt = filter_of(m["what"] + (m["post"] or "") + (m["post2"] or ""))
+        if filt is None:
+            return [], ""
+        return [("hits", filt + ("@batch" if m["many"].startswith("one or")
+                                 else ""))], line[m.end():]
+    m = SACS.match(line)
+    if m:
+        filt = filter_of(m[2])
+        when = "ysac" if m[1] == "you" else "asac"
+        return ([(when, filt)], line[m.end():]) if filt is not None \
+            else ([], "")
+    m = LEFT.match(line)
+    if m:
+        filt = filter_of(m[1])
+        return ([("yleave", filt)], line[m.end():]) if filt is not None \
+            else ([], "")
+    m = COUNTED.match(line)
+    if m:
+        filt = "self" if m["self"] else filter_of(m["what"])
+        return ([("ycount", filt)], line[m.end():]) if filt is not None \
+            else ([], "")
     m = DRAW.match(line)
     if m:
         nth = f"@{NTH[m[2]]}" if m[2] else "@extra" if m[3] else ""
@@ -356,4 +409,6 @@ def statics_of(lines, equip) -> list:
                 add("wear", words_of(m["kws"]), equip)
         if re.match(r"equipped creature gets \+\d/[\u2212-]1", line):
             add("clamp")
+    if equip and not any(s[1] == "wear" for s in out):      # §0z396: its cost
+        add("wear", (), equip)
     return out

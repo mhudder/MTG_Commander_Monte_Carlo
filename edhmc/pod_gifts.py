@@ -55,6 +55,20 @@ def give(g, who, card, power=0, n=1) -> None:
             to_rival(g, who, what, k, e)
 
 
+_LIFE = {}
+
+
+def life_for(g, name, thing=None) -> float:
+    """The life your card `name` gives whoever controlled what it took: "Its
+    controller gains life equal to its power" (Swords to Plowshares, §0z382),
+    by the pod census's own reading of the same card."""
+    if not _LIFE:
+        _LIFE.update({c.name: e[1] for c in _pd().cards()
+                      for e in c.effects.get("gift", ()) if e[0] == "life"})
+    n = _LIFE.get(name, 0)
+    return float(max(0, power_of(g, thing)) if n == POWER else n)
+
+
 def to_rival(g, o, what, n, e) -> None:
     PD = _pd()
     if what == "token":
@@ -112,7 +126,7 @@ def your_token(g, n, p, t, kind, fly=False) -> None:
     """A token under your control, by whichever maker your engine has, so its
     own triggers hear it."""
     import sys
-    from edhmc.engine import Card, Permanent
+    from edhmc.engine import Card, Permanent, _replace
     old = {id(x) for x in g.board}
     shared = getattr(sys.modules[type(g).__module__], "make_tokens", None)
     of_card = getattr(g, "create_tokens", None) or getattr(g, "tokens", None)
@@ -134,9 +148,12 @@ def your_token(g, n, p, t, kind, fly=False) -> None:
                 name=f"{kind} token", types=frozenset({"Creature"}), power=p,
                 toughness=t), sick=True, is_token=True))
     if fly:
-        for x in g.board:
-            if id(x) not in old:
-                x.card.flying = True
+        # A card of its own: writing on the token's Card wrote on the one every
+        # token of that kind shares, in this game and every later one (§0z399).
+        for x in list(g.board):
+            if (id(x) not in old and x.is_token and not x.card.flying
+                    and x.card.name.startswith(kind)):
+                g.board.recard(x, _replace(x.card, flying=True))
 
 
 def your_basic(g) -> None:
@@ -160,7 +177,8 @@ def channel(g, i) -> None:
         return
     for card in [c for c in o.deck.hand if "channel" in c.effects]:
         e = card.effects["channel"][0]
-        if e[1] > o.mana_left or OPP.game_over(g) or not o.alive:
+        if e[1] > o.mana_left or OPP.game_over(g) or not o.alive \
+                or not any(c is card for c in o.deck.hand):
             continue
         what = (e[0],) + tuple(e[2:])
         if what[0] == "answer" and max(
@@ -184,6 +202,9 @@ def gifted_turn(g, card) -> None:
         return
     alive = [k for k, o in enumerate(g.opponents) if o.alive]
     if alive:
+        # "all permanents you control phase out, and until your next turn,
+        # your life total can't change and you gain protection from everything"
+        OPP.start_teferi(g)                                 # §0z400
         g.turns_owed += (min(alive, key=lambda k: OPP.rival_threat(
             g, g.opponents[k])),)
         g.m["turns_gifted"] += 1

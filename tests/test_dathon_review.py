@@ -177,7 +177,7 @@ def run_cases():
 
     seen = []
     real = OPP.answer_pieces
-    OPP.answer_pieces = lambda g, name, reach: seen.append(reach) or 0
+    OPP.answer_pieces = lambda g, name, reach, anything=False: seen.append(reach) or 0
     try:
         g = game()
         kuj = put(g, "Summon: Kujata")

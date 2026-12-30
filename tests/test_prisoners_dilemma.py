@@ -45,6 +45,7 @@ import edhmc.engine as EN
 import edhmc.lorehold as L
 from edhmc.decks import lorehold_v17 as LM
 from edhmc.experiment import DEFAULT_CFG
+from tests import _pod as P
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -52,7 +53,7 @@ PASS, FAIL = [], []
 DECK, CMD = LM.build()
 DILEMMA = LM.PRISONERS_DILEMMA
 LOOTING = next(c for c in DECK if c.name == "Faithless Looting")
-TALENT = next(c for c in DECK if c.name == "Artist's Talent")
+TALENT = P.known("lorehold")["Artist's Talent"]
 
 
 def check(label, got, want):

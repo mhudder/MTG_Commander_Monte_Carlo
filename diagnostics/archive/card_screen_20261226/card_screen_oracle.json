@@ -1,0 +1,2035 @@
+{
+"Adeline, Resplendent Cathar": {
+"ci": [
+"W"
+],
+"cost": "{1}{W}{W}",
+"kw": [
+"Vigilance"
+],
+"legal": "legal",
+"name": "Adeline, Resplendent Cathar",
+"price": "3.47",
+"pt": "*/4",
+"text": "Vigilance\nAdeline's power is equal to the number of creatures you control.\nWhenever you attack, for each opponent, create a 1/1 white Human creature token that's tapped and attacking that player or a planeswalker they control.",
+"type": "Legendary Creature — Human Knight"
+},
+"Agate Instigator": {
+"ci": [
+"R"
+],
+"cost": "{1}{R}",
+"kw": [
+"Offspring"
+],
+"legal": "legal",
+"name": "Agate Instigator",
+"price": "8.74",
+"pt": "1/3",
+"text": "Offspring {1}{R} (You may pay an additional {1}{R} as you cast this spell. If you do, when this creature enters, create a 1/1 token copy of it.)\nWhenever another creature you control enters, this creature deals 1 damage to each opponent.",
+"type": "Creature — Lizard Rogue"
+},
+"Alela, Artful Provocateur": {
+"ci": [
+"B",
+"U",
+"W"
+],
+"cost": "{1}{W}{U}{B}",
+"kw": [
+"Deathtouch",
+"Flying",
+"Lifelink"
+],
+"legal": "legal",
+"name": "Alela, Artful Provocateur",
+"price": "1.19",
+"pt": "2/3",
+"text": "Flying, deathtouch, lifelink\nOther creatures you control with flying get +1/+0.\nWhenever you cast an artifact or enchantment spell, create a 1/1 blue Faerie creature token with flying.",
+"type": "Legendary Creature — Faerie Warlock"
+},
+"Angel of Destiny": {
+"ci": [
+"W"
+],
+"cost": "{3}{W}{W}",
+"kw": [
+"Flying",
+"Double strike"
+],
+"legal": "legal",
+"name": "Angel of Destiny",
+"price": "10.02",
+"pt": "2/6",
+"text": "Flying, double strike\nWhenever a creature you control deals combat damage to a player, you and that player each gain that much life.\nAt the beginning of your end step, if you have at least 15 life more than your starting life total, each player this creature attacked this turn loses the game.",
+"type": "Creature — Angel Cleric"
+},
+"Angel of Indemnity": {
+"ci": [
+"W"
+],
+"cost": "{5}{W}",
+"kw": [
+"Flying",
+"Lifelink",
+"Encore"
+],
+"legal": "legal",
+"name": "Angel of Indemnity",
+"price": "0.38",
+"pt": "5/5",
+"text": "Flying, lifelink\nWhen this creature enters, return target permanent card with mana value 4 or less from your graveyard to the battlefield.\nEncore {6}{W}{W} ({6}{W}{W}, Exile this card from your graveyard: For each opponent, create a token copy that attacks that opponent this turn if able. They gain haste. Sacrifice them at the beginning of the next end step. Activate only as a sorcery.)",
+"type": "Creature — Angel Warrior"
+},
+"Angel of Invention": {
+"ci": [
+"W"
+],
+"cost": "{3}{W}{W}",
+"kw": [
+"Flying",
+"Lifelink",
+"Vigilance",
+"Fabricate"
+],
+"legal": "legal",
+"name": "Angel of Invention",
+"price": "0.39",
+"pt": "2/1",
+"text": "Flying, vigilance, lifelink\nFabricate 2 (When this creature enters, put two +1/+1 counters on it or create two 1/1 colorless Servo artifact creature tokens.)\nOther creatures you control get +1/+1.",
+"type": "Creature — Angel"
+},
+"Angelic Aberration": {
+"ci": [
+"W"
+],
+"cost": "{5}{W}",
+"kw": [
+"Flying",
+"Devoid",
+"Vigilance"
+],
+"legal": "legal",
+"name": "Angelic Aberration",
+"price": "0.86",
+"pt": "4/4",
+"text": "Devoid (This card has no color.)\nFlying, vigilance\nWhen this creature enters, sacrifice any number of creatures each with base power or toughness 1 or less. Create that many 4/4 colorless Eldrazi Angel creature tokens with flying and vigilance.",
+"type": "Creature — Eldrazi Angel"
+},
+"Angelic Accord": {
+"ci": [
+"W"
+],
+"cost": "{3}{W}",
+"kw": [],
+"legal": "legal",
+"name": "Angelic Accord",
+"price": "1.53",
+"pt": "",
+"text": "At the beginning of each end step, if you gained 4 or more life this turn, create a 4/4 white Angel creature token with flying.",
+"type": "Enchantment"
+},
+"Aria of Flame": {
+"ci": [
+"R"
+],
+"cost": "{2}{R}",
+"kw": [],
+"legal": "legal",
+"name": "Aria of Flame",
+"price": "0.65",
+"pt": "",
+"text": "When this enchantment enters, each opponent gains 10 life.\nWhenever you cast an instant or sorcery spell, put a verse counter on this enchantment, then it deals damage equal to the number of verse counters on it to target player or planeswalker.",
+"type": "Enchantment"
+},
+"Axis of Mortality": {
+"ci": [
+"W"
+],
+"cost": "{4}{W}{W}",
+"kw": [],
+"legal": "legal",
+"name": "Axis of Mortality",
+"price": "1.54",
+"pt": "",
+"text": "At the beginning of your upkeep, you may have two target players exchange life totals.",
+"type": "Enchantment"
+},
+"Baron Bertram Graywater": {
+"ci": [
+"B",
+"W"
+],
+"cost": "{2}{W}{B}",
+"kw": [],
+"legal": "legal",
+"name": "Baron Bertram Graywater",
+"price": "0.35",
+"pt": "3/4",
+"text": "Whenever one or more tokens you control enter, create a 1/1 black Vampire Rogue creature token with lifelink. This ability triggers only once each turn.\n{1}{B}, Sacrifice another creature or artifact: Draw a card.",
+"type": "Legendary Creature — Vampire Noble"
+},
+"Baru, Fist of Krosa": {
+"ci": [
+"G"
+],
+"cost": "{3}{G}{G}",
+"kw": [
+"Grandeur"
+],
+"legal": "legal",
+"name": "Baru, Fist of Krosa",
+"price": "0.63",
+"pt": "4/4",
+"text": "Whenever a Forest enters, green creatures you control get +1/+1 and gain trample until end of turn.\nGrandeur — Discard another card named Baru, Fist of Krosa: Create an X/X green Wurm creature token, where X is the number of lands you control.",
+"type": "Legendary Creature — Human Druid"
+},
+"Bloodchief Ascension": {
+"ci": [
+"B"
+],
+"cost": "{B}",
+"kw": [],
+"legal": "legal",
+"name": "Bloodchief Ascension",
+"price": "24.45",
+"pt": "",
+"text": "At the beginning of each end step, if an opponent lost 2 or more life this turn, you may put a quest counter on this enchantment. (Damage causes loss of life.)\nWhenever a card is put into an opponent's graveyard from anywhere, if this enchantment has three or more quest counters on it, you may have that player lose 2 life. If you do, you gain 2 life.",
+"type": "Enchantment"
+},
+"Boundless Realms": {
+"ci": [
+"G"
+],
+"cost": "{6}{G}",
+"kw": [],
+"legal": "legal",
+"name": "Boundless Realms",
+"price": "3.98",
+"pt": "",
+"text": "Search your library for up to X basic land cards, where X is the number of lands you control, put them onto the battlefield tapped, then shuffle.",
+"type": "Sorcery"
+},
+"Brago, King Eternal": {
+"ci": [
+"U",
+"W"
+],
+"cost": "{2}{W}{U}",
+"kw": [
+"Flying"
+],
+"legal": "legal",
+"name": "Brago, King Eternal",
+"price": "3.26",
+"pt": "2/4",
+"text": "Flying\nWhenever Brago deals combat damage to a player, exile any number of target nonland permanents you control, then return those cards to the battlefield under their owner's control.",
+"type": "Legendary Creature — Spirit Noble"
+},
+"Caretaker's Talent": {
+"ci": [
+"W"
+],
+"cost": "{2}{W}",
+"kw": [],
+"legal": "legal",
+"name": "Caretaker's Talent",
+"price": "11.83",
+"pt": "",
+"text": "(Gain the next level as a sorcery to add its ability.)\nWhenever one or more tokens you control enter, draw a card. This ability triggers only once each turn.\n{W}: Level 2\nWhen this Class becomes level 2, create a token that's a copy of target token you control.\n{3}{W}: Level 3\nCreature tokens you control get +2/+2.",
+"type": "Enchantment — Class"
+},
+"Cathars' Crusade": {
+"ci": [
+"W"
+],
+"cost": "{3}{W}{W}",
+"kw": [],
+"legal": "legal",
+"name": "Cathars' Crusade",
+"price": "8.08",
+"pt": "",
+"text": "Whenever a creature you control enters, put a +1/+1 counter on each creature you control.",
+"type": "Enchantment"
+},
+"Chandra, Hope's Beacon": {
+"ci": [
+"R"
+],
+"cost": "{4}{R}{R}",
+"kw": [],
+"legal": "legal",
+"name": "Chandra, Hope's Beacon",
+"price": "3.21",
+"pt": "",
+"text": "Whenever you cast an instant or sorcery spell, copy it. You may choose new targets for the copy. This ability triggers only once each turn.\n+2: Add two mana in any combination of colors.\n+1: Exile the top five cards of your library. Until the end of your next turn, you may cast an instant or sorcery spell from among those exiled cards.\n−X: Chandra deals X damage to each of up to two targets.",
+"type": "Legendary Planeswalker — Chandra"
+},
+"Charmbreaker Devils": {
+"ci": [
+"R"
+],
+"cost": "{5}{R}",
+"kw": [],
+"legal": "legal",
+"name": "Charmbreaker Devils",
+"price": "0.22",
+"pt": "4/4",
+"text": "At the beginning of your upkeep, return an instant or sorcery card at random from your graveyard to your hand.\nWhenever you cast an instant or sorcery spell, this creature gets +4/+0 until end of turn.",
+"type": "Creature — Devil"
+},
+"Chatterfang, Squirrel General": {
+"ci": [
+"B",
+"G"
+],
+"cost": "{2}{G}",
+"kw": [
+"Landwalk",
+"Forestwalk"
+],
+"legal": "legal",
+"name": "Chatterfang, Squirrel General",
+"price": "9.24",
+"pt": "3/3",
+"text": "Forestwalk (This creature can't be blocked as long as defending player controls a Forest.)\nIf one or more tokens would be created under your control, those tokens plus that many 1/1 green Squirrel creature tokens are created instead.\n{B}, Sacrifice X Squirrels: Target creature gets +X/-X until end of turn.",
+"type": "Legendary Creature — Squirrel Warrior"
+},
+"Chira, All In": {
+"ci": [
+"R"
+],
+"cost": "{3}{R}",
+"kw": [
+"Treasure"
+],
+"legal": "legal",
+"name": "Chira, All In",
+"price": "8.11",
+"pt": "3/3",
+"text": "Whenever you discard one or more cards at random, select one or more targets at random, choose one or more modes at random, flip one or more coins, or roll one or more dice, put a +1/+1 counter on Chira and create a tapped Treasure token.",
+"type": "Legendary Creature — Human Rogue"
+},
+"Clay Golem": {
+"ci": [],
+"cost": "{4}",
+"kw": [
+"Monstrosity"
+],
+"legal": "legal",
+"name": "Clay Golem",
+"price": "0.28",
+"pt": "4/4",
+"text": "{6}, Roll a d8: Monstrosity X, where X is the result. (If this creature isn't monstrous, put X +1/+1 counters on it and it becomes monstrous.)\nBerserk — When this creature becomes monstrous, destroy target permanent.",
+"type": "Artifact Creature — Golem"
+},
+"Cleric Class": {
+"ci": [
+"W"
+],
+"cost": "{W}",
+"kw": [],
+"legal": "legal",
+"name": "Cleric Class",
+"price": "1.88",
+"pt": "",
+"text": "(Gain the next level as a sorcery to add its ability.)\nIf you would gain life, you gain that much life plus 1 instead.\n{3}{W}: Level 2\nWhenever you gain life, put a +1/+1 counter on target creature you control.\n{4}{W}: Level 3\nWhen this Class becomes level 3, return target creature card from your graveyard to the battlefield. You gain life equal to that creature's toughness.",
+"type": "Enchantment — Class"
+},
+"Clowning Around": {
+"ci": [
+"W"
+],
+"cost": "{1}{W}",
+"kw": [],
+"legal": "legal",
+"name": "Clowning Around",
+"price": "0.47",
+"pt": "",
+"text": "Create two 1/1 white Clown Robot artifact creature tokens, then roll a six-sided die. If the result is equal to or less than the number of Robots you control, create a 1/1 white Clown Robot artifact creature token.",
+"type": "Sorcery"
+},
+"Contagion Engine": {
+"ci": [],
+"cost": "{6}",
+"kw": [
+"Proliferate"
+],
+"legal": true,
+"name": "Contagion Engine",
+"price": "16.21",
+"pt": "",
+"text": "When this artifact enters, put a -1/-1 counter on each creature target player controls.\n{4}, {T}: Proliferate twice. (Choose any number of permanents and/or players, then give each another counter of each kind already there. Then do it again.)",
+"type": "Artifact"
+},
+"Court of Grace": {
+"ci": [
+"W"
+],
+"cost": "{2}{W}{W}",
+"kw": [],
+"legal": "legal",
+"name": "Court of Grace",
+"price": "1.67",
+"pt": "",
+"text": "When this enchantment enters, you become the monarch.\nAt the beginning of your upkeep, create a 1/1 white Spirit creature token with flying. If you're the monarch, create a 4/4 white Angel creature token with flying instead.",
+"type": "Enchantment"
+},
+"Cranial Plating": {
+"ci": [
+"B"
+],
+"cost": "{2}",
+"kw": [
+"Equip"
+],
+"legal": "legal",
+"name": "Cranial Plating",
+"price": "0.32",
+"pt": "",
+"text": "Equipped creature gets +1/+0 for each artifact you control.\n{B}{B}: Attach this Equipment to target creature you control.\nEquip {1}",
+"type": "Artifact — Equipment"
+},
+"Creakwood Liege": {
+"ci": [
+"B",
+"G"
+],
+"cost": "{1}{B/G}{B/G}{B/G}",
+"kw": [],
+"legal": "legal",
+"name": "Creakwood Liege",
+"price": "0.30",
+"pt": "2/2",
+"text": "Other black creatures you control get +1/+1.\nOther green creatures you control get +1/+1.\nAt the beginning of your upkeep, you may create a 1/1 black and green Worm creature token.",
+"type": "Creature — Horror"
+},
+"Crested Sunmare": {
+"ci": [
+"W"
+],
+"cost": "{3}{W}{W}",
+"kw": [],
+"legal": "legal",
+"name": "Crested Sunmare",
+"price": "7.70",
+"pt": "5/5",
+"text": "Other Horses you control have indestructible.\nAt the beginning of each end step, if you gained life this turn, create a 5/5 white Horse creature token.",
+"type": "Creature — Horse"
+},
+"Cruel Celebrant": {
+"ci": [
+"B",
+"W"
+],
+"cost": "{W}{B}",
+"kw": [],
+"legal": "legal",
+"name": "Cruel Celebrant",
+"price": "2.59",
+"pt": "1/2",
+"text": "Whenever this creature or another creature or planeswalker you control dies, each opponent loses 1 life and you gain 1 life.",
+"type": "Creature — Vampire"
+},
+"Dance with Calamity": {
+"ci": [
+"R"
+],
+"cost": "{7}{R}",
+"kw": [],
+"legal": "legal",
+"name": "Dance with Calamity",
+"price": "0.27",
+"pt": "",
+"text": "Shuffle your library. As many times as you choose, you may exile the top card of your library. If the total mana value of the cards exiled this way is 13 or less, you may cast any number of spells from among those cards without paying their mana costs.",
+"type": "Sorcery"
+},
+"Defiant Bloodlord": {
+"ci": [
+"B"
+],
+"cost": "{5}{B}{B}",
+"kw": [
+"Flying"
+],
+"legal": "legal",
+"name": "Defiant Bloodlord",
+"price": "0.38",
+"pt": "4/5",
+"text": "Flying\nWhenever you gain life, target opponent loses that much life.",
+"type": "Creature — Vampire"
+},
+"Disciple of the Vault": {
+"ci": [
+"B"
+],
+"cost": "{B}",
+"kw": [],
+"legal": "legal",
+"name": "Disciple of the Vault",
+"price": "0.77",
+"pt": "1/1",
+"text": "Whenever an artifact is put into a graveyard from the battlefield, you may have target opponent lose 1 life.",
+"type": "Creature — Human Cleric"
+},
+"Dissatisfied Customer": {
+"ci": [
+"B"
+],
+"cost": "{2}{B}",
+"kw": [
+"Flying",
+"Haste"
+],
+"legal": "legal",
+"name": "Dissatisfied Customer",
+"price": "0.06",
+"pt": "2/1",
+"text": "Flying, haste\nWhen this creature enters, roll a six-sided die. If the result is 3 or less, you lose that much life.",
+"type": "Creature — Vampire Guest"
+},
+"Donatello, Way with Machines": {
+"ci": [
+"U"
+],
+"cost": "{2}{U}",
+"kw": [
+"Flying"
+],
+"legal": "legal",
+"name": "Donatello, Way with Machines",
+"price": "0.24",
+"pt": "1/2",
+"text": "Flying\nWhenever an artifact you control enters, put a +1/+1 counter on Donatello.",
+"type": "Legendary Creature — Mutant Ninja Turtle"
+},
+"Doomwake Giant": {
+"ci": [
+"B"
+],
+"cost": "{4}{B}",
+"kw": [
+"Constellation"
+],
+"legal": "legal",
+"name": "Doomwake Giant",
+"price": "0.23",
+"pt": "4/6",
+"text": "Constellation — Whenever this creature or another enchantment you control enters, creatures your opponents control get -1/-1 until end of turn.",
+"type": "Enchantment Creature — Giant"
+},
+"Doubling Season": {
+"ci": [
+"G"
+],
+"cost": "{4}{G}",
+"kw": [],
+"legal": "legal",
+"name": "Doubling Season",
+"price": "35.28",
+"pt": "",
+"text": "If an effect would create one or more tokens under your control, it creates twice that many of those tokens instead.\nIf an effect would put one or more counters on a permanent you control, it puts twice that many of those counters on that permanent instead.",
+"type": "Enchantment"
+},
+"Electro, Assaulting Battery": {
+"ci": [
+"R"
+],
+"cost": "{1}{R}{R}",
+"kw": [
+"Flying"
+],
+"legal": "legal",
+"name": "Electro, Assaulting Battery",
+"price": "4.57",
+"pt": "2/3",
+"text": "Flying\nYou don't lose unspent red mana as steps and phases end.\nWhenever you cast an instant or sorcery spell, add {R}.\nWhen Electro leaves the battlefield, you may pay {X}. When you do, he deals X damage to target player.",
+"type": "Legendary Creature — Human Villain"
+},
+"Electrostatic Field": {
+"ci": [
+"R"
+],
+"cost": "{1}{R}",
+"kw": [
+"Defender"
+],
+"legal": "legal",
+"name": "Electrostatic Field",
+"price": "2.09",
+"pt": "0/4",
+"text": "Defender\nWhenever you cast an instant or sorcery spell, this creature deals 1 damage to each opponent.",
+"type": "Creature — Wall"
+},
+"Elemental Bond": {
+"ci": [
+"G"
+],
+"cost": "{2}{G}",
+"kw": [],
+"legal": "legal",
+"name": "Elemental Bond",
+"price": "3.71",
+"pt": "",
+"text": "Whenever a creature you control with power 3 or greater enters, draw a card.",
+"type": "Enchantment"
+},
+"Essence Channeler": {
+"ci": [
+"W"
+],
+"cost": "{1}{W}",
+"kw": [],
+"legal": "legal",
+"name": "Essence Channeler",
+"price": "0.39",
+"pt": "2/1",
+"text": "As long as you've lost life this turn, this creature has flying and vigilance.\nWhenever you gain life, put a +1/+1 counter on this creature.\nWhen this creature dies, put its counters on target creature you control.",
+"type": "Creature — Bat Cleric"
+},
+"Ethereal Investigator": {
+"ci": [
+"U"
+],
+"cost": "{3}{U}",
+"kw": [
+"Flying",
+"Investigate"
+],
+"legal": "legal",
+"name": "Ethereal Investigator",
+"price": "0.47",
+"pt": "2/3",
+"text": "Flying\nWhen this creature enters, investigate X times, where X is the number of opponents you have. (To investigate, create a Clue token. It's an artifact with \"{2}, Sacrifice this token: Draw a card.\")\nWhenever you draw your second card each turn, create a 1/1 white Spirit creature token with flying.",
+"type": "Creature — Spirit"
+},
+"Eusocial Engineering": {
+"ci": [
+"G"
+],
+"cost": "{3}{G}{G}",
+"kw": [
+"Warp",
+"Landfall"
+],
+"legal": "legal",
+"name": "Eusocial Engineering",
+"price": "0.27",
+"pt": "",
+"text": "Landfall — Whenever a land you control enters, create a 2/2 colorless Robot artifact creature token.\nWarp {1}{G} (You may cast this card from your hand for its warp cost. Exile this enchantment at the beginning of the next end step, then you may cast it from exile on a later turn.)",
+"type": "Enchantment"
+},
+"Excalibur II": {
+"ci": [],
+"cost": "{1}",
+"kw": [
+"Equip"
+],
+"legal": "legal",
+"name": "Excalibur II",
+"price": "0.88",
+"pt": "",
+"text": "Whenever you gain life, put a charge counter on Excalibur II.\nEquipped creature gets +1/+1 for each charge counter on Excalibur II.\nEquip {3}",
+"type": "Legendary Artifact — Equipment"
+},
+"Fall of Gil-galad": {
+"ci": [
+"G"
+],
+"cost": "{1}{G}",
+"kw": [
+"Fight",
+"Scry"
+],
+"legal": "legal",
+"name": "Fall of Gil-galad",
+"price": "0.35",
+"pt": "",
+"text": "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI — Scry 2.\nII — Put two +1/+1 counters on target creature you control.\nIII — Until end of turn, target creature you control gains \"When this creature dies, draw two cards.\" Then that creature fights up to one other target creature.",
+"type": "Enchantment — Saga"
+},
+"Fateful Discovery": {
+"ci": [
+"U"
+],
+"cost": "{3}{U}{U}",
+"kw": [],
+"legal": "legal",
+"name": "Fateful Discovery",
+"price": "4.12",
+"pt": "",
+"text": "Whenever an artifact you control enters, draw a card.",
+"type": "Enchantment"
+},
+"Fiery Inscription": {
+"ci": [
+"R"
+],
+"cost": "{2}{R}",
+"kw": [],
+"legal": "legal",
+"name": "Fiery Inscription",
+"price": "0.55",
+"pt": "",
+"text": "When this enchantment enters, the Ring tempts you.\nWhenever you cast an instant or sorcery spell, this enchantment deals 2 damage to each opponent.",
+"type": "Enchantment"
+},
+"Firebrand Archer": {
+"ci": [
+"R"
+],
+"cost": "{1}{R}",
+"kw": [],
+"legal": "legal",
+"name": "Firebrand Archer",
+"price": "0.19",
+"pt": "2/1",
+"text": "Whenever you cast a noncreature spell, this creature deals 1 damage to each opponent.",
+"type": "Creature — Human Archer"
+},
+"Flux Channeler": {
+"ci": [
+"U"
+],
+"cost": "{2}{U}",
+"kw": [
+"Proliferate"
+],
+"legal": "legal",
+"name": "Flux Channeler",
+"price": "4.00",
+"pt": "2/2",
+"text": "Whenever you cast a noncreature spell, proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)",
+"type": "Creature — Human Wizard"
+},
+"Goblin Bombardment": {
+"ci": [
+"R"
+],
+"cost": "{1}{R}",
+"kw": [],
+"legal": "legal",
+"name": "Goblin Bombardment",
+"price": "4.00",
+"pt": "",
+"text": "Sacrifice a creature: This enchantment deals 1 damage to any target.",
+"type": "Enchantment"
+},
+"Golbez, Crystal Collector": {
+"ci": [
+"B",
+"U"
+],
+"cost": "{U}{B}",
+"kw": [
+"Surveil"
+],
+"legal": "legal",
+"name": "Golbez, Crystal Collector",
+"price": "0.35",
+"pt": "1/4",
+"text": "Whenever an artifact you control enters, surveil 1.\nAt the beginning of your end step, if you control four or more artifacts, return target creature card from your graveyard to your hand. Then if you control eight or more artifacts, each opponent loses life equal to that card's power.",
+"type": "Legendary Creature — Human Wizard"
+},
+"Golgari Findbroker": {
+"ci": [
+"B",
+"G"
+],
+"cost": "{B}{B}{G}{G}",
+"kw": [],
+"legal": "legal",
+"name": "Golgari Findbroker",
+"price": "0.25",
+"pt": "3/4",
+"text": "When this creature enters, return target permanent card from your graveyard to your hand.",
+"type": "Creature — Elf Shaman"
+},
+"Grim Guardian": {
+"ci": [
+"B"
+],
+"cost": "{2}{B}",
+"kw": [
+"Constellation"
+],
+"legal": "legal",
+"name": "Grim Guardian",
+"price": "0.25",
+"pt": "1/4",
+"text": "Constellation — Whenever this creature or another enchantment you control enters, each opponent loses 1 life.",
+"type": "Enchantment Creature — Zombie"
+},
+"Hangarback Walker": {
+"ci": [],
+"cost": "{X}{X}",
+"kw": [],
+"legal": "legal",
+"name": "Hangarback Walker",
+"price": "0.31",
+"pt": "0/0",
+"text": "This creature enters with X +1/+1 counters on it.\nWhen this creature dies, create a 1/1 colorless Thopter artifact creature token with flying for each +1/+1 counter on this creature.\n{1}, {T}: Put a +1/+1 counter on this creature.",
+"type": "Artifact Creature — Construct"
+},
+"Harvester of Souls": {
+"ci": [
+"B"
+],
+"cost": "{4}{B}{B}",
+"kw": [
+"Deathtouch"
+],
+"legal": "legal",
+"name": "Harvester of Souls",
+"price": "0.74",
+"pt": "5/5",
+"text": "Deathtouch (Any amount of damage this deals to a creature is enough to destroy it.)\nWhenever another nontoken creature dies, you may draw a card.",
+"type": "Creature — Demon"
+},
+"Icetill Explorer": {
+"ci": [
+"G"
+],
+"cost": "{2}{G}{G}",
+"kw": [
+"Mill",
+"Landfall"
+],
+"legal": "legal",
+"name": "Icetill Explorer",
+"price": "26.46",
+"pt": "2/4",
+"text": "You may play an additional land on each of your turns.\nYou may play lands from your graveyard.\nLandfall — Whenever a land you control enters, mill a card.",
+"type": "Creature — Insect Scout"
+},
+"Idol of Oblivion": {
+"ci": [],
+"cost": "{2}",
+"kw": [],
+"legal": "legal",
+"name": "Idol of Oblivion",
+"price": "3.30",
+"pt": "",
+"text": "{T}: Draw a card. Activate only if you created a token this turn.\n{8}, {T}, Sacrifice this artifact: Create a 10/10 colorless Eldrazi creature token.",
+"type": "Artifact"
+},
+"Impulsivity": {
+"ci": [
+"R"
+],
+"cost": "{6}{R}",
+"kw": [
+"Encore"
+],
+"legal": "legal",
+"name": "Impulsivity",
+"price": "0.34",
+"pt": "7/5",
+"text": "When this creature enters, you may cast target instant or sorcery card from a graveyard without paying its mana cost. If that spell would be put into a graveyard, exile it instead.\nEncore {7}{R}{R} ({7}{R}{R}, Exile this card from your graveyard: For each opponent, create a token copy that attacks that opponent this turn if able. They gain haste. Sacrifice them at the beginning of the next end step. Activate only as a sorcery.)",
+"type": "Creature — Elemental Incarnation"
+},
+"Increasing Devotion": {
+"ci": [
+"W"
+],
+"cost": "{3}{W}{W}",
+"kw": [
+"Flashback"
+],
+"legal": "legal",
+"name": "Increasing Devotion",
+"price": "0.31",
+"pt": "",
+"text": "Create five 1/1 white Human creature tokens. If this spell was cast from a graveyard, create ten of those tokens instead.\nFlashback {7}{W}{W} (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
+"type": "Sorcery"
+},
+"Inexorable Tide": {
+"ci": [
+"U"
+],
+"cost": "{3}{U}{U}",
+"kw": [
+"Proliferate"
+],
+"legal": true,
+"name": "Inexorable Tide",
+"price": "4.48",
+"pt": "",
+"text": "Whenever you cast a spell, proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)",
+"type": "Enchantment"
+},
+"Inferno Titan": {
+"ci": [
+"R"
+],
+"cost": "{4}{R}{R}",
+"kw": [],
+"legal": "legal",
+"name": "Inferno Titan",
+"price": "8.16",
+"pt": "6/6",
+"text": "{R}: This creature gets +1/+0 until end of turn.\nWhenever this creature enters or attacks, it deals 3 damage divided as you choose among one, two, or three targets.",
+"type": "Creature — Giant"
+},
+"Kambal, Profiteering Mayor": {
+"ci": [
+"B",
+"W"
+],
+"cost": "{1}{W}{B}",
+"kw": [],
+"legal": "legal",
+"name": "Kambal, Profiteering Mayor",
+"price": "5.89",
+"pt": "2/4",
+"text": "Whenever one or more tokens your opponents control enter, for each of them, create a tapped token that's a copy of it. This ability triggers only once each turn.\nWhenever one or more tokens you control enter, each opponent loses 1 life and you gain 1 life.",
+"type": "Legendary Creature — Human Advisor"
+},
+"Karmic Guide": {
+"ci": [
+"W"
+],
+"cost": "{3}{W}{W}",
+"kw": [
+"Echo",
+"Flying",
+"Protection"
+],
+"legal": "legal",
+"name": "Karmic Guide",
+"price": "0.44",
+"pt": "2/2",
+"text": "Flying, protection from black\nEcho {3}{W}{W} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)\nWhen this creature enters, return target creature card from your graveyard to the battlefield.",
+"type": "Creature — Angel Spirit"
+},
+"Keldon Warcaller": {
+"ci": [
+"R"
+],
+"cost": "{1}{R}",
+"kw": [],
+"legal": true,
+"name": "Keldon Warcaller",
+"price": "0.12",
+"pt": "2/2",
+"text": "Whenever this creature attacks, put a lore counter on target Saga you control.",
+"type": "Creature — Human Warrior"
+},
+"Khalni Heart Expedition": {
+"ci": [
+"G"
+],
+"cost": "{1}{G}",
+"kw": [
+"Landfall"
+],
+"legal": "legal",
+"name": "Khalni Heart Expedition",
+"price": "0.36",
+"pt": "",
+"text": "Landfall — Whenever a land you control enters, you may put a quest counter on this enchantment.\nRemove three quest counters from this enchantment and sacrifice it: Search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle.",
+"type": "Enchantment"
+},
+"Kokusho, the Evening Star": {
+"ci": [
+"B"
+],
+"cost": "{4}{B}{B}",
+"kw": [
+"Flying"
+],
+"legal": "legal",
+"name": "Kokusho, the Evening Star",
+"price": "26.96",
+"pt": "5/5",
+"text": "Flying\nWhen Kokusho dies, each opponent loses 5 life. You gain life equal to the life lost this way.",
+"type": "Legendary Creature — Dragon Spirit"
+},
+"Light of Promise": {
+"ci": [
+"W"
+],
+"cost": "{2}{W}",
+"kw": [
+"Enchant"
+],
+"legal": "legal",
+"name": "Light of Promise",
+"price": "0.40",
+"pt": "",
+"text": "Enchant creature\nEnchanted creature has \"Whenever you gain life, put that many +1/+1 counters on this creature.\"",
+"type": "Enchantment — Aura"
+},
+"Linvala, the Preserver": {
+"ci": [
+"W"
+],
+"cost": "{4}{W}{W}",
+"kw": [
+"Flying"
+],
+"legal": "legal",
+"name": "Linvala, the Preserver",
+"price": "0.60",
+"pt": "5/5",
+"text": "Flying\nWhen Linvala enters, if an opponent has more life than you, you gain 5 life.\nWhen Linvala enters, if an opponent controls more creatures than you, create a 3/3 white Angel creature token with flying.",
+"type": "Legendary Creature — Angel"
+},
+"Long List of the Ents": {
+"ci": [
+"G"
+],
+"cost": "{G}",
+"kw": [],
+"legal": "legal",
+"name": "Long List of the Ents",
+"price": "0.14",
+"pt": "",
+"text": "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after VI.)\nI, II, III, IV, V, VI — Note a creature type that hasn't been noted for this Saga. When you next cast a creature spell of that type this turn, that creature enters with an additional +1/+1 counter on it.",
+"type": "Enchantment — Saga"
+},
+"Lumra, Bellow of the Woods": {
+"ci": [
+"G"
+],
+"cost": "{4}{G}{G}",
+"kw": [
+"Reach",
+"Vigilance",
+"Mill"
+],
+"legal": "legal",
+"name": "Lumra, Bellow of the Woods",
+"price": "31.09",
+"pt": "*/*",
+"text": "Reach, vigilance\nLumra's power and toughness are each equal to the number of lands you control.\nWhen Lumra enters, mill four cards. Then return all land cards from your graveyard to the battlefield tapped.",
+"type": "Legendary Creature — Elemental Bear"
+},
+"Lunar Convocation": {
+"ci": [
+"B",
+"W"
+],
+"cost": "{W}{B}",
+"kw": [],
+"legal": "legal",
+"name": "Lunar Convocation",
+"price": "1.18",
+"pt": "",
+"text": "At the beginning of your end step, if you gained life this turn, each opponent loses 1 life.\nAt the beginning of your end step, if you gained and lost life this turn, create a 1/1 black Bat creature token with flying.\n{1}{B}, Pay 2 life: Draw a card.",
+"type": "Enchantment"
+},
+"Manabond": {
+"ci": [
+"G"
+],
+"cost": "{G}",
+"kw": [],
+"legal": "legal",
+"name": "Manabond",
+"price": null,
+"pt": "",
+"text": "At the beginning of your end step, you may reveal your hand and put all land cards from it onto the battlefield. If you do, discard your hand.",
+"type": "Enchantment"
+},
+"Marionette Apprentice": {
+"ci": [
+"B"
+],
+"cost": "{1}{B}",
+"kw": [
+"Fabricate"
+],
+"legal": "legal",
+"name": "Marionette Apprentice",
+"price": "1.42",
+"pt": "1/2",
+"text": "Fabricate 1 (When this creature enters, put a +1/+1 counter on it or create a 1/1 colorless Servo artifact creature token.)\nWhenever another creature or artifact you control is put into a graveyard from the battlefield, each opponent loses 1 life.",
+"type": "Creature — Human Artificer"
+},
+"Marneus Calgar": {
+"ci": [
+"B",
+"U",
+"W"
+],
+"cost": "{2}{W}{U}{B}",
+"kw": [
+"Double strike",
+"Master Tactician",
+"Chapter Master"
+],
+"legal": "legal",
+"name": "Marneus Calgar",
+"price": null,
+"pt": "3/5",
+"text": "Double strike\nMaster Tactician — Whenever one or more tokens you control enter, draw a card.\nChapter Master — {6}: Create two 2/2 white Astartes Warrior creature tokens with vigilance.",
+"type": "Legendary Creature — Astartes Warrior"
+},
+"Memnite": {
+"ci": [],
+"cost": "{0}",
+"kw": [],
+"legal": "legal",
+"name": "Memnite",
+"price": "2.14",
+"pt": "1/1",
+"text": "",
+"type": "Artifact Creature — Construct"
+},
+"Moldervine Reclamation": {
+"ci": [
+"B",
+"G"
+],
+"cost": "{3}{B}{G}",
+"kw": [],
+"legal": "legal",
+"name": "Moldervine Reclamation",
+"price": "0.32",
+"pt": "",
+"text": "Whenever a creature you control dies, you gain 1 life and draw a card.",
+"type": "Enchantment"
+},
+"Moonshaker Cavalry": {
+"ci": [
+"W"
+],
+"cost": "{5}{W}{W}{W}",
+"kw": [
+"Flying"
+],
+"legal": "legal",
+"name": "Moonshaker Cavalry",
+"price": "10.33",
+"pt": "6/6",
+"text": "Flying\nWhen this creature enters, creatures you control gain flying and get +X/+X until end of turn, where X is the number of creatures you control.",
+"type": "Creature — Spirit Knight"
+},
+"Multani, Yavimaya's Avatar": {
+"ci": [
+"G"
+],
+"cost": "{4}{G}{G}",
+"kw": [
+"Reach",
+"Trample"
+],
+"legal": "legal",
+"name": "Multani, Yavimaya's Avatar",
+"price": "0.36",
+"pt": "0/0",
+"text": "Reach, trample\nMultani gets +1/+1 for each land you control and each land card in your graveyard.\n{1}{G}, Return two lands you control to their owner's hand: Return this card from your graveyard to your hand.",
+"type": "Legendary Creature — Elemental Avatar"
+},
+"Myr Battlesphere": {
+"ci": [],
+"cost": "{7}",
+"kw": [],
+"legal": "legal",
+"name": "Myr Battlesphere",
+"price": "0.28",
+"pt": "4/7",
+"text": "When this creature enters, create four 1/1 colorless Myr artifact creature tokens.\nWhenever this creature attacks, you may tap X untapped Myr you control. If you do, this creature gets +X/+0 until end of turn and deals X damage to the player or planeswalker it's attacking.",
+"type": "Artifact Creature — Myr Construct"
+},
+"Nadier, Agent of the Duskenel": {
+"ci": [
+"B"
+],
+"cost": "{5}{B}",
+"kw": [
+"Partner"
+],
+"legal": "legal",
+"name": "Nadier, Agent of the Duskenel",
+"price": "0.32",
+"pt": "3/3",
+"text": "Whenever a token you control leaves the battlefield, put a +1/+1 counter on Nadier.\nWhen Nadier leaves the battlefield, create a number of 1/1 green Elf Warrior creature tokens equal to its power.\nPartner (You can have two commanders if both have partner.)",
+"type": "Legendary Creature — Elf Warrior"
+},
+"Nighthowler": {
+"ci": [
+"B"
+],
+"cost": "{1}{B}{B}",
+"kw": [
+"Bestow"
+],
+"legal": "legal",
+"name": "Nighthowler",
+"price": "0.34",
+"pt": "0/0",
+"text": "Bestow {2}{B}{B} (If you cast this card for its bestow cost, it's an Aura spell with enchant creature. It becomes a creature again if it's not attached.)\nThis creature and enchanted creature each get +X/+X, where X is the number of creature cards in all graveyards.",
+"type": "Enchantment Creature — Horror"
+},
+"Niv-Mizzet, Ghost Counsel": {
+"ci": [
+"B",
+"W"
+],
+"cost": "{2}{W}{W}{B}{B}",
+"kw": [
+"Flying"
+],
+"legal": "legal",
+"name": "Niv-Mizzet, Ghost Counsel",
+"price": "2.28",
+"pt": "4/4",
+"text": "Flying\nWhenever you gain life, you may pay that much life. If you do, draw that many cards.\n{T}: Each opponent loses 1 life and you gain 1 life.",
+"type": "Legendary Creature — Spirit Dragon"
+},
+"Nykthos Paragon": {
+"ci": [
+"W"
+],
+"cost": "{4}{W}{W}",
+"kw": [],
+"legal": "legal",
+"name": "Nykthos Paragon",
+"price": "0.66",
+"pt": "4/6",
+"text": "Whenever you gain life, you may put that many +1/+1 counters on each creature you control. Do this only once each turn.",
+"type": "Enchantment Creature — Human Soldier"
+},
+"Nyx Weaver": {
+"ci": [
+"B",
+"G"
+],
+"cost": "{1}{B}{G}",
+"kw": [
+"Reach",
+"Mill"
+],
+"legal": "legal",
+"name": "Nyx Weaver",
+"price": "0.31",
+"pt": "2/3",
+"text": "Reach\nAt the beginning of your upkeep, mill two cards. (Put the top two cards of your library into your graveyard.)\n{1}{B}{G}, Exile this creature: Return target card from your graveyard to your hand.",
+"type": "Enchantment Creature — Spider"
+},
+"Ocelot Pride": {
+"ci": [
+"W"
+],
+"cost": "{W}",
+"kw": [
+"Lifelink",
+"Ascend",
+"First strike"
+],
+"legal": "legal",
+"name": "Ocelot Pride",
+"price": "48.49",
+"pt": "1/1",
+"text": "First strike, lifelink\nAscend (If you control ten or more permanents, you get the city's blessing for the rest of the game.)\nAt the beginning of your end step, if you gained life this turn, create a 1/1 white Cat creature token. Then if you have the city's blessing, for each token you control that entered this turn, create a token that's a copy of it.",
+"type": "Creature — Cat"
+},
+"Overlord of the Balemurk": {
+"ci": [
+"B"
+],
+"cost": "{3}{B}{B}",
+"kw": [
+"Impending",
+"Mill"
+],
+"legal": "legal",
+"name": "Overlord of the Balemurk",
+"price": "18.11",
+"pt": "5/5",
+"text": "Impending 5—{1}{B} (If you cast this spell for its impending cost, it enters with five time counters and isn't a creature until the last is removed. At the beginning of your end step, remove a time counter from it.)\nWhenever this permanent enters or attacks, mill four cards, then you may return a non-Avatar creature card or a planeswalker card from your graveyard to your hand.",
+"type": "Enchantment Creature — Avatar Horror"
+},
+"Parallel Lives": {
+"ci": [
+"G"
+],
+"cost": "{3}{G}",
+"kw": [],
+"legal": "legal",
+"name": "Parallel Lives",
+"price": "34.78",
+"pt": "",
+"text": "If an effect would create one or more tokens under your control, it creates twice that many of those tokens instead.",
+"type": "Enchantment"
+},
+"Poison-Tip Archer": {
+"ci": [
+"B",
+"G"
+],
+"cost": "{2}{B}{G}",
+"kw": [
+"Reach",
+"Deathtouch"
+],
+"legal": "legal",
+"name": "Poison-Tip Archer",
+"price": "1.05",
+"pt": "2/3",
+"text": "Reach (This creature can block creatures with flying.)\nDeathtouch (Any amount of damage this deals to a creature is enough to destroy it.)\nWhenever another creature dies, each opponent loses 1 life.",
+"type": "Creature — Elf Archer"
+},
+"Primeval Bounty": {
+"ci": [
+"G"
+],
+"cost": "{5}{G}",
+"kw": [
+"Landfall"
+],
+"legal": "legal",
+"name": "Primeval Bounty",
+"price": "0.42",
+"pt": "",
+"text": "Whenever you cast a creature spell, create a 3/3 green Beast creature token.\nWhenever you cast a noncreature spell, put three +1/+1 counters on target creature you control.\nLandfall — Whenever a land you control enters, you gain 3 life.",
+"type": "Enchantment"
+},
+"Psychosis Crawler": {
+"ci": [],
+"cost": "{5}",
+"kw": [],
+"legal": "legal",
+"name": "Psychosis Crawler",
+"price": "2.88",
+"pt": "*/*",
+"text": "Psychosis Crawler's power and toughness are each equal to the number of cards in your hand.\nWhenever you draw a card, each opponent loses 1 life.",
+"type": "Artifact Creature — Phyrexian Horror"
+},
+"Purphoros, God of the Forge": {
+"ci": [
+"R"
+],
+"cost": "{3}{R}",
+"kw": [
+"Indestructible"
+],
+"legal": "legal",
+"name": "Purphoros, God of the Forge",
+"price": "24.52",
+"pt": "6/5",
+"text": "Indestructible\nAs long as your devotion to red is less than five, Purphoros isn't a creature.\nWhenever another creature you control enters, Purphoros deals 2 damage to each opponent.\n{2}{R}: Creatures you control get +1/+0 until end of turn.",
+"type": "Legendary Enchantment Creature — God"
+},
+"Reanimate": {
+"ci": [
+"B"
+],
+"cost": "{B}",
+"kw": [],
+"legal": "legal",
+"name": "Reanimate",
+"price": "12.17",
+"pt": "",
+"text": "Put target creature card from a graveyard onto the battlefield under your control. You lose life equal to that card's mana value.",
+"type": "Sorcery"
+},
+"Recruitment Drive": {
+"ci": [
+"W"
+],
+"cost": "{2}{W}",
+"kw": [],
+"legal": "legal",
+"name": "Recruitment Drive",
+"price": "0.14",
+"pt": "",
+"text": "Roll a d20.\n1—9 | Create two 1/1 white Soldier creature tokens.\n10—19 | Create two 2/2 white Knight creature tokens.\n20 | Create three 2/2 white Knight creature tokens.",
+"type": "Sorcery"
+},
+"Resplendent Angel": {
+"ci": [
+"W"
+],
+"cost": "{1}{W}{W}",
+"kw": [
+"Flying"
+],
+"legal": "legal",
+"name": "Resplendent Angel",
+"price": "10.04",
+"pt": "3/3",
+"text": "Flying\nAt the beginning of each end step, if you gained 5 or more life this turn, create a 4/4 white Angel creature token with flying and vigilance.\n{3}{W}{W}{W}: Until end of turn, this creature gets +2/+2 and gains lifelink.",
+"type": "Creature — Angel"
+},
+"Revival // Revenge": {
+"ci": [
+"B",
+"W"
+],
+"cost": "{W/B}{W/B} // {4}{W}{B}",
+"kw": [
+"Double"
+],
+"legal": "legal",
+"name": "Revival // Revenge",
+"price": "0.61",
+"pt": "",
+"text": "Return target creature card with mana value 3 or less from your graveyard to the battlefield. // Double your life total. Target opponent loses half their life, rounded up.",
+"type": "Sorcery // Sorcery"
+},
+"Rhox Faithmender": {
+"ci": [
+"W"
+],
+"cost": "{3}{W}",
+"kw": [
+"Lifelink"
+],
+"legal": "legal",
+"name": "Rhox Faithmender",
+"price": "2.51",
+"pt": "1/5",
+"text": "Lifelink (Damage dealt by this creature also causes you to gain that much life.)\nIf you would gain life, you gain twice that much life instead.",
+"type": "Creature — Rhino Monk"
+},
+"Rite of the Dragoncaller": {
+"ci": [
+"R"
+],
+"cost": "{4}{R}{R}",
+"kw": [],
+"legal": "legal",
+"name": "Rite of the Dragoncaller",
+"price": "3.55",
+"pt": "",
+"text": "Whenever you cast an instant or sorcery spell, create a 5/5 red Dragon creature token with flying.",
+"type": "Enchantment"
+},
+"Scythecat Cub": {
+"ci": [
+"G"
+],
+"cost": "{1}{G}",
+"kw": [
+"Trample",
+"Double",
+"Landfall"
+],
+"legal": "legal",
+"name": "Scythecat Cub",
+"price": "30.23",
+"pt": "2/2",
+"text": "Trample\nLandfall — Whenever a land you control enters, put a +1/+1 counter on target creature you control. If this is the second time this ability has resolved this turn, double the number of +1/+1 counters on that creature instead.",
+"type": "Creature — Cat"
+},
+"Shared Animosity": {
+"ci": [
+"R"
+],
+"cost": "{2}{R}",
+"kw": [],
+"legal": "legal",
+"name": "Shared Animosity",
+"price": "5.08",
+"pt": "",
+"text": "Whenever a creature you control attacks, it gets +1/+0 until end of turn for each other attacking creature that shares a creature type with it.",
+"type": "Enchantment"
+},
+"Shield Sphere": {
+"ci": [],
+"cost": "{0}",
+"kw": [
+"Defender"
+],
+"legal": "legal",
+"name": "Shield Sphere",
+"price": "7.48",
+"pt": "0/6",
+"text": "Defender\nWhenever this creature blocks, put a -0/-1 counter on it.",
+"type": "Artifact Creature — Wall"
+},
+"Smothering Tithe": {
+"ci": [
+"W"
+],
+"cost": "{3}{W}",
+"kw": [
+"Treasure"
+],
+"legal": "legal",
+"name": "Smothering Tithe",
+"price": "63.25",
+"pt": "",
+"text": "Whenever an opponent draws a card, that player may pay {2}. If the player doesn't, you create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")",
+"type": "Enchantment"
+},
+"Solphim, Mayhem Dominus": {
+"ci": [
+"R"
+],
+"cost": "{2}{R}{R}",
+"kw": [
+"Double"
+],
+"legal": "legal",
+"name": "Solphim, Mayhem Dominus",
+"price": "29.03",
+"pt": "5/4",
+"text": "If a source you control would deal noncombat damage to an opponent or a permanent an opponent controls, it deals double that damage to that player or permanent instead.\n{1}{R/P}{R/P}, Discard two cards: Put an indestructible counter on Solphim. ({R/P} can be paid with either {R} or 2 life.)",
+"type": "Legendary Creature — Phyrexian Horror"
+},
+"Sporemound": {
+"ci": [
+"G"
+],
+"cost": "{3}{G}{G}",
+"kw": [
+"Landfall"
+],
+"legal": "legal",
+"name": "Sporemound",
+"price": "0.37",
+"pt": "3/3",
+"text": "Landfall — Whenever a land you control enters, create a 1/1 green Saproling creature token.",
+"type": "Creature — Fungus"
+},
+"Starnheim Unleashed": {
+"ci": [
+"W"
+],
+"cost": "{2}{W}{W}",
+"kw": [
+"Foretell"
+],
+"legal": "legal",
+"name": "Starnheim Unleashed",
+"price": "1.36",
+"pt": "",
+"text": "Create a 4/4 white Angel Warrior creature token with flying and vigilance. If this spell was foretold, create X of those tokens instead.\nForetell {X}{X}{W} (During your turn, you may pay {2} and exile this card from your hand face down. Cast it on a later turn for its foretell cost.)",
+"type": "Sorcery"
+},
+"Stormsplitter": {
+"ci": [
+"R"
+],
+"cost": "{3}{R}",
+"kw": [
+"Haste"
+],
+"legal": "legal",
+"name": "Stormsplitter",
+"price": "2.06",
+"pt": "1/4",
+"text": "Haste\nWhenever you cast an instant or sorcery spell, create a token that's a copy of this creature. Exile that token at the beginning of the next end step.",
+"type": "Creature — Otter Wizard"
+},
+"Strength-Testing Hammer": {
+"ci": [],
+"cost": "{1}",
+"kw": [
+"Equip"
+],
+"legal": "legal",
+"name": "Strength-Testing Hammer",
+"price": "0.83",
+"pt": "",
+"text": "Whenever equipped creature attacks, roll a six-sided die. That creature gets +X/+0 until end of turn, where X is the result. Then if it has the greatest power or is tied for greatest power among creatures on the battlefield, draw a card.\nEquip {3}",
+"type": "Artifact — Equipment"
+},
+"Strionic Resonator": {
+"ci": [],
+"cost": "{2}",
+"kw": [],
+"legal": "legal",
+"name": "Strionic Resonator",
+"price": "6.86",
+"pt": "",
+"text": "{2}, {T}: Copy target triggered ability you control. You may choose new targets for the copy. (A triggered ability uses the words \"when,\" \"whenever,\" or \"at.\")",
+"type": "Artifact"
+},
+"Summon: Fat Chocobo": {
+"ci": [
+"G"
+],
+"cost": "{4}{G}",
+"kw": [],
+"legal": "legal",
+"name": "Summon: Fat Chocobo",
+"price": "0.16",
+"pt": "4/4",
+"text": "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after IV.)\nI — Wark — Create a 2/2 green Bird creature token with \"Whenever a land you control enters, this token gets +1/+0 until end of turn.\"\nII, III, IV — Kerplunk — Creatures you control gain trample until end of turn.",
+"type": "Enchantment Creature — Saga Bird"
+},
+"Swarming Goblins": {
+"ci": [
+"R"
+],
+"cost": "{4}{R}",
+"kw": [],
+"legal": "legal",
+"name": "Swarming Goblins",
+"price": "0.30",
+"pt": "4/3",
+"text": "When this creature enters, roll a d20.\n1—9 | Create a 1/1 red Goblin creature token.\n10—19 | Create two of those tokens.\n20 | Create three of those tokens.",
+"type": "Creature — Goblin"
+},
+"Terra, Magical Adept": {
+"ci": [
+"B",
+"G",
+"R",
+"U",
+"W"
+],
+"cost": "{1}{R}{G} // ",
+"kw": [
+"Flying",
+"Transform",
+"Mill",
+"Trance"
+],
+"legal": true,
+"name": "Terra, Magical Adept // Esper Terra",
+"price": "2.71",
+"pt": "",
+"text": "When Terra enters, mill five cards. Put up to one enchantment card milled this way into your hand.\nTrance — {4}{R}{G}, {T}: Exile Terra, then return it to the battlefield transformed under its owner's control. Activate only as a sorcery. // (As this Saga enters and after your draw step, add a lore counter.)\nI, II, III — Create a token that's a copy of target nonlegendary enchantment you control. It gains haste. If it's a Saga, put up to three lore counters on it. Sacrifice it at the beginning of your next end step.\nIV — Add {W}{W}, {U}{U}, {B}{B}, {R}{R}, and {G}{G}. Exile Esper Terra, then return it to the battlefield (front face up).\nFlying",
+"type": "Legendary Creature — Human Wizard Warrior // Legendary Enchantment Creature — Saga Wizard"
+},
+"Test of Endurance": {
+"ci": [
+"W"
+],
+"cost": "{2}{W}{W}",
+"kw": [],
+"legal": "legal",
+"name": "Test of Endurance",
+"price": "6.98",
+"pt": "",
+"text": "At the beginning of your upkeep, if you have 50 or more life, you win the game.",
+"type": "Enchantment"
+},
+"Teysa, Opulent Oligarch": {
+"ci": [
+"B",
+"W"
+],
+"cost": "{1}{W}{B}",
+"kw": [
+"Investigate",
+"Deathtouch"
+],
+"legal": "legal",
+"name": "Teysa, Opulent Oligarch",
+"price": "0.27",
+"pt": "2/3",
+"text": "Deathtouch\nAt the beginning of your end step, investigate for each opponent who lost life this turn.\nWhenever a Clue you control is put into a graveyard from the battlefield, create a 1/1 white and black Spirit creature token with flying. This ability triggers only once each turn.",
+"type": "Legendary Creature — Human Advisor"
+},
+"Tezzeret's Gambit": {
+"ci": [
+"U"
+],
+"cost": "{3}{U/P}",
+"kw": [
+"Proliferate"
+],
+"legal": true,
+"name": "Tezzeret's Gambit",
+"price": "0.48",
+"pt": "",
+"text": "({U/P} can be paid with either {U} or 2 life.)\nDraw two cards, then proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)",
+"type": "Sorcery"
+},
+"The Apprentice's Folly": {
+"ci": [
+"R",
+"U"
+],
+"cost": "{2}{U}{R}",
+"kw": [],
+"legal": "legal",
+"name": "The Apprentice's Folly",
+"price": "0.31",
+"pt": "",
+"text": "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI, II — Choose target nontoken creature you control that doesn't have the same name as a token you control. Create a token that's a copy of it, except it isn't legendary, is a Reflection in addition to its other types, and has haste.\nIII — Sacrifice all Reflections you control.",
+"type": "Enchantment — Saga"
+},
+"The Book of Exalted Deeds": {
+"ci": [
+"W"
+],
+"cost": "{W}{W}{W}",
+"kw": [],
+"legal": "legal",
+"name": "The Book of Exalted Deeds",
+"price": "9.54",
+"pt": "",
+"text": "At the beginning of your end step, if you gained 3 or more life this turn, create a 3/3 white Angel creature token with flying.\n{W}{W}{W}, {T}, Exile The Book of Exalted Deeds: Put an enlightened counter on target Angel. It gains \"You can't lose the game and your opponents can't win the game.\" Activate only as a sorcery.",
+"type": "Legendary Artifact — Book"
+},
+"The Cave of Two Lovers": {
+"ci": [
+"R"
+],
+"cost": "{3}{R}",
+"kw": [
+"Earthbend"
+],
+"legal": "legal",
+"name": "The Cave of Two Lovers",
+"price": "0.22",
+"pt": "",
+"text": "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI — Create two 1/1 white Ally creature tokens.\nII — Search your library for a Mountain or Cave card, reveal it, put it into your hand, then shuffle.\nIII — Earthbend 3. (Target land you control becomes a 0/0 creature with haste that's still a land. Put three +1/+1 counters on it. When it dies or is exiled, return it to the battlefield tapped.)",
+"type": "Enchantment — Saga"
+},
+"The First Tyrannic War": {
+"ci": [
+"G",
+"R",
+"U"
+],
+"cost": "{2}{G}{U}{R}",
+"kw": [
+"Double"
+],
+"legal": "legal",
+"name": "The First Tyrannic War",
+"price": "0.44",
+"pt": "",
+"text": "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI — You may put a creature card from your hand onto the battlefield. If its mana cost contains {X}, it enters with a number of +1/+1 counters on it equal to the number of lands you control.\nII, III — Double the number of each kind of counter on target creature you control.",
+"type": "Enchantment — Saga"
+},
+"The Hunger Tide Rises": {
+"ci": [
+"G"
+],
+"cost": "{2}{G}",
+"kw": [],
+"legal": "legal",
+"name": "The Hunger Tide Rises",
+"price": "0.23",
+"pt": "",
+"text": "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after IV.)\nI, II, III — Create a 1/1 black and green Insect creature token.\nIV — Sacrifice any number of creatures. Search your library and/or graveyard for a creature card with mana value less than or equal to the number of creatures sacrificed this way and put it onto the battlefield. If you search your library this way, shuffle.",
+"type": "Enchantment — Saga"
+},
+"The Huntsman's Redemption": {
+"ci": [
+"G"
+],
+"cost": "{2}{G}",
+"kw": [],
+"legal": "legal",
+"name": "The Huntsman's Redemption",
+"price": "0.33",
+"pt": "",
+"text": "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI — Create a 3/3 green Beast creature token.\nII — You may sacrifice a creature. If you do, search your library for a creature or basic land card, reveal it, put it into your hand, then shuffle.\nIII — Up to two target creatures each get +2/+2 and gain trample until end of turn.",
+"type": "Enchantment — Saga"
+},
+"The Warring Triad": {
+"ci": [],
+"cost": "{3}",
+"kw": [
+"Flying",
+"Haste",
+"Trample",
+"Mill"
+],
+"legal": "legal",
+"name": "The Warring Triad",
+"price": "0.84",
+"pt": "5/5",
+"text": "Flying, trample, haste\nAs long as there are fewer than eight cards in your graveyard, The Warring Triad isn't a creature.\n{T}, Mill a card: Target player adds one mana of any color. (Activate only as an instant.)",
+"type": "Legendary Artifact Creature — God"
+},
+"Thermo-Alchemist": {
+"ci": [
+"R"
+],
+"cost": "{1}{R}",
+"kw": [
+"Defender"
+],
+"legal": "legal",
+"name": "Thermo-Alchemist",
+"price": "0.38",
+"pt": "0/3",
+"text": "Defender\n{T}: This creature deals 1 damage to each opponent.\nWhenever you cast an instant or sorcery spell, untap this creature.",
+"type": "Creature — Human Shaman"
+},
+"Thopter Spy Network": {
+"ci": [
+"U"
+],
+"cost": "{2}{U}{U}",
+"kw": [],
+"legal": "legal",
+"name": "Thopter Spy Network",
+"price": "0.41",
+"pt": "",
+"text": "At the beginning of your upkeep, if you control an artifact, create a 1/1 colorless Thopter artifact creature token with flying.\nWhenever one or more artifact creatures you control deal combat damage to a player, draw a card.",
+"type": "Enchantment"
+},
+"Thrummingbird": {
+"ci": [
+"U"
+],
+"cost": "{1}{U}",
+"kw": [
+"Flying",
+"Proliferate"
+],
+"legal": true,
+"name": "Thrummingbird",
+"price": "0.73",
+"pt": "1/1",
+"text": "Flying\nWhenever this creature deals combat damage to a player, proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)",
+"type": "Creature — Phyrexian Bird Horror"
+},
+"Tifa Lockhart": {
+"ci": [
+"G"
+],
+"cost": "{1}{G}",
+"kw": [
+"Trample",
+"Double",
+"Landfall"
+],
+"legal": "legal",
+"name": "Tifa Lockhart",
+"price": "3.13",
+"pt": "1/2",
+"text": "Trample\nLandfall — Whenever a land you control enters, double Tifa Lockhart's power until end of turn.",
+"type": "Legendary Creature — Human Monk"
+},
+"Tree of Perdition": {
+"ci": [
+"B"
+],
+"cost": "{3}{B}",
+"kw": [
+"Defender"
+],
+"legal": "legal",
+"name": "Tree of Perdition",
+"price": "4.07",
+"pt": "0/13",
+"text": "Defender\n{T}: Exchange target opponent's life total with this creature's toughness.",
+"type": "Creature — Plant"
+},
+"Twilight Prophet": {
+"ci": [
+"B"
+],
+"cost": "{2}{B}{B}",
+"kw": [
+"Flying",
+"Ascend"
+],
+"legal": "legal",
+"name": "Twilight Prophet",
+"price": "3.84",
+"pt": "2/4",
+"text": "Flying\nAscend (If you control ten or more permanents, you get the city's blessing for the rest of the game.)\nAt the beginning of your upkeep, if you have the city's blessing, reveal the top card of your library and put it into your hand. Each opponent loses X life and you gain X life, where X is that card's mana value.",
+"type": "Creature — Vampire Cleric"
+},
+"Ulvenwald Hydra": {
+"ci": [
+"G"
+],
+"cost": "{4}{G}{G}",
+"kw": [
+"Reach"
+],
+"legal": "legal",
+"name": "Ulvenwald Hydra",
+"price": "0.46",
+"pt": "*/*",
+"text": "Reach\nUlvenwald Hydra's power and toughness are each equal to the number of lands you control.\nWhen this creature enters, you may search your library for a land card, put it onto the battlefield tapped, then shuffle.",
+"type": "Creature — Hydra"
+},
+"Undergrowth Champion": {
+"ci": [
+"G"
+],
+"cost": "{1}{G}{G}",
+"kw": [
+"Landfall"
+],
+"legal": "legal",
+"name": "Undergrowth Champion",
+"price": "0.40",
+"pt": "2/2",
+"text": "If damage would be dealt to this creature while it has a +1/+1 counter on it, prevent that damage and remove a +1/+1 counter from this creature.\nLandfall — Whenever a land you control enters, put a +1/+1 counter on this creature.",
+"type": "Creature — Elemental"
+},
+"Valkyrie Harbinger": {
+"ci": [
+"W"
+],
+"cost": "{4}{W}{W}",
+"kw": [
+"Flying",
+"Lifelink"
+],
+"legal": "legal",
+"name": "Valkyrie Harbinger",
+"price": "7.87",
+"pt": "4/5",
+"text": "Flying\nLifelink (Damage dealt by this creature also causes you to gain that much life.)\nAt the beginning of each end step, if you gained 4 or more life this turn, create a 4/4 white Angel creature token with flying and vigilance.",
+"type": "Creature — Angel Cleric"
+},
+"Vein Ripper": {
+"ci": [
+"B"
+],
+"cost": "{3}{B}{B}{B}",
+"kw": [
+"Flying",
+"Ward"
+],
+"legal": "legal",
+"name": "Vein Ripper",
+"price": "7.84",
+"pt": "6/5",
+"text": "Flying\nWard—Sacrifice a creature.\nWhenever a creature dies, target opponent loses 2 life and you gain 2 life.",
+"type": "Creature — Vampire Assassin"
+},
+"Velomachus Lorehold": {
+"ci": [
+"R",
+"W"
+],
+"cost": "{5}{R}{W}",
+"kw": [
+"Flying",
+"Vigilance",
+"Haste"
+],
+"legal": "legal",
+"name": "Velomachus Lorehold",
+"price": "0.35",
+"pt": "5/5",
+"text": "Flying, vigilance, haste\nWhenever Velomachus Lorehold attacks, look at the top seven cards of your library. You may cast an instant or sorcery spell with mana value less than or equal to Velomachus Lorehold's power from among them without paying its mana cost. Put the rest on the bottom of your library in a random order.",
+"type": "Legendary Creature — Elder Dragon"
+},
+"Victimize": {
+"ci": [
+"B"
+],
+"cost": "{2}{B}",
+"kw": [],
+"legal": "legal",
+"name": "Victimize",
+"price": "0.94",
+"pt": "",
+"text": "Choose two target creature cards in your graveyard. Sacrifice a creature. If you do, return the chosen cards to the battlefield tapped.",
+"type": "Sorcery"
+},
+"Vorinclex, Monstrous Raider": {
+"ci": [
+"G"
+],
+"cost": "{4}{G}{G}",
+"kw": [
+"Haste",
+"Trample"
+],
+"legal": "legal",
+"name": "Vorinclex, Monstrous Raider",
+"price": "56.06",
+"pt": "6/6",
+"text": "Trample, haste\nIf you would put one or more counters on a permanent or player, put twice that many of each of those kinds of counters on that permanent or player instead.\nIf an opponent would put one or more counters on a permanent or player, they put half that many of each of those kinds of counters on that permanent or player instead, rounded down.",
+"type": "Legendary Creature — Phyrexian Praetor"
+},
+"Walking Ballista": {
+"ci": [],
+"cost": "{X}{X}",
+"kw": [],
+"legal": "legal",
+"name": "Walking Ballista",
+"price": "7.74",
+"pt": "0/0",
+"text": "This creature enters with X +1/+1 counters on it.\n{4}: Put a +1/+1 counter on this creature.\nRemove a +1/+1 counter from this creature: It deals 1 damage to any target.",
+"type": "Artifact Creature — Construct"
+},
+"Warleader's Call": {
+"ci": [
+"R",
+"W"
+],
+"cost": "{1}{R}{W}",
+"kw": [],
+"legal": "legal",
+"name": "Warleader's Call",
+"price": "6.81",
+"pt": "",
+"text": "Creatures you control get +1/+1.\nWhenever a creature you control enters, this enchantment deals 1 damage to each opponent.",
+"type": "Enchantment"
+},
+"Warstorm Surge": {
+"ci": [
+"R"
+],
+"cost": "{5}{R}",
+"kw": [],
+"legal": "legal",
+"name": "Warstorm Surge",
+"price": "1.07",
+"pt": "",
+"text": "Whenever a creature you control enters, it deals damage equal to its power to any target.",
+"type": "Enchantment"
+},
+"Witty Roastmaster": {
+"ci": [
+"R"
+],
+"cost": "{2}{R}",
+"kw": [
+"Alliance"
+],
+"legal": "legal",
+"name": "Witty Roastmaster",
+"price": "0.65",
+"pt": "3/2",
+"text": "Alliance — Whenever another creature you control enters, this creature deals 1 damage to each opponent.",
+"type": "Creature — Devil Citizen"
+},
+"World War Hulk": {
+"ci": [
+"G"
+],
+"cost": "{3}{G}{G}",
+"kw": [
+"Double"
+],
+"legal": "legal",
+"name": "World War Hulk",
+"price": "0.45",
+"pt": "",
+"text": "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI — The next red or green creature spell you cast this turn can be cast without paying its mana cost.\nII — Put three +1/+1 counters on target creature you control.\nIII — Choose target creature you control. Until end of turn, double its power and toughness and it gains trample.",
+"type": "Enchantment — Saga"
+},
+"Young Pyromancer": {
+"ci": [
+"R"
+],
+"cost": "{1}{R}",
+"kw": [],
+"legal": "legal",
+"name": "Young Pyromancer",
+"price": "0.31",
+"pt": "2/1",
+"text": "Whenever you cast an instant or sorcery spell, create a 1/1 red Elemental creature token.",
+"type": "Creature — Human Shaman"
+},
+"Zopandrel, Hunger Dominus": {
+"ci": [
+"G"
+],
+"cost": "{5}{G}{G}",
+"kw": [
+"Reach",
+"Double"
+],
+"legal": "legal",
+"name": "Zopandrel, Hunger Dominus",
+"price": "11.81",
+"pt": "4/6",
+"text": "Reach\nAt the beginning of each combat, double the power and toughness of each creature you control until end of turn.\n{G/P}{G/P}, Sacrifice two other creatures: Put an indestructible counter on Zopandrel. ({G/P} can be paid with either {G} or 2 life.)",
+"type": "Legendary Creature — Phyrexian Horror"
+}
+}

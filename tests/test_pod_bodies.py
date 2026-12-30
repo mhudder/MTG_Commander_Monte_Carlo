@@ -44,7 +44,7 @@ CASES
      the same attacker without it does not
   S  the cost-aware pod: at 40 life it takes an 8-power swing unblocked; at
      14 (floor 10) it chumps only the 5 and loses one body
-  T  a goaded Bird chumps before the defender's own creatures, and dies
+  T  goaded Birds do not block (they attacked: tapped), and a wrath takes them
   U  Deathreap Ritual: your end step draws on a pod death; an opponent's end
      step draws on one and not without one (rate 0)
   V  Pygmy Kavu draws one per BLACK body
@@ -62,7 +62,7 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   the pod's blockers never die                   -> Q, R, S, T
   deathtouch is never read                       -> R
   the pod always chumps (no cost-aware need)     -> S
-  goaded Birds do not block first                -> T
+  a wrath spares the goaded Birds                -> T
   opponents' end steps are unheard               -> U
   a pod death is not a death at the table        -> U
   Pygmy Kavu counts every body, not black ones   -> V
@@ -309,12 +309,14 @@ def run_cases():
     o = solo(g)
     o.goaded_birds = 2.0
     OPP.combat_damage(g, [attacker(5), attacker(3)])
-    check("T goaded Birds chump first, and die",
-          (o.goaded_birds, len(OPP.pod_bodies(g, o)), g.m["pod_birds_killed"]),
-          (0.0, 4, 2))
+    left = o.goaded_birds, len(OPP.pod_bodies(g, o)) < 4
+    OPP.own_wipe_pod_kill(g, None, o)
+    check("T goaded Birds never block (tapped); your wrath kills them",
+          (left, o.goaded_birds, g.m["pod_birds_killed"]),
+          ((2.0, True), 0.0, 2))
 
     reap = find(RM, "Deathreap Ritual")
-    g = rgame(opp_death_rate=0.0)
+    g = rgame()
     put(g, reap)
     o = g.opponents[0]
     g.deaths_mark = g.table_deaths
@@ -399,14 +401,6 @@ def main() -> int:
     real_blockers = OPP.pod_blocker_deaths
     real_pod_deaths = RM_.Game.on_pod_creature_deaths
 
-    def birdless(g, o, blocked):
-        birds = o.goaded_birds
-        o.goaded_birds = 0.0
-        try:
-            return real_blockers(g, o, blocked)
-        finally:
-            o.goaded_birds = birds
-
     def uncounted(self, o, n):
         real_pod_deaths(self, o, n)
         self.table_deaths -= n
@@ -446,8 +440,8 @@ def main() -> int:
             ({"R"}, OPP, "deathtouch_of", lambda g, p: False),
         "the pod always chumps":
             ({"S"}, OPP, "chump_need", lambda *a: None),
-        "goaded Birds do not block first":
-            ({"T"}, OPP, "pod_blocker_deaths", birdless),
+        "a wrath spares the goaded Birds":
+            ({"T"}, OPP, "kill_birds", lambda *a, **k: 0),
         "opponents' end steps are unheard":
             ({"U"}, RM_.Game, "pod_end_step", lambda self, i: None),
         "a pod death is not a death at the table":

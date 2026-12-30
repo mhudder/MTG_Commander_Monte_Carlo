@@ -4,10 +4,9 @@ should be equipped to tivit only when the deck has no blink abilities in
 play or in hand" (2026-11-15).
 
     python -m tests.test_greaves_policy
-    python -m tests.test_greaves_policy --mutate   # 5 mutations, exact sets
+    python -m tests.test_greaves_policy --mutate   # 4 mutations, exact sets
 
-`greaves_blink_policy` False is the old rule: shroud for as long as Greaves
-is on the battlefield, and every blink still targets Tivit.
+Where the Greaves are is `attach.bearer`'s (§0z400).
 
 CASES
   A  Greaves and Tivit, no blink anywhere: equipped, Tivit shrouded
@@ -20,16 +19,15 @@ CASES
      and Greaves falls off; the next sorcery-speed step re-equips it
   F  Venser's +1 with Greaves stuck on Tivit: no exile
   G  A pending rebound counts as a blink in play: Greaves off
-  H  NEIGHBOUR: an engine with no `shroud_attached` reads presence
+  H  NEIGHBOUR: Equipment on nobody protects nobody; a land's presence does
   I  Tivit cast from the command zone with Soulherder in hand: no haste
   J  NEIGHBOUR: the same cast with no blink anywhere: haste
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
-  greaves_blink_policy=False                       -> B, C, D, E, F, G, I
   Venser not a targeted blink                      -> F
   equip ignores "another creature" (Greaves moves to anything) -> D
   blink_pending ignores the rebound                -> G
-  shroud_attached always True (presence again)     -> B, C, G
+  the Greaves are always on Tivit (presence again) -> B, C, E, G, H
 
 UNMUTATED (§0z15): A and J are what both rules agree on; H is the other
 engines' path through `commander_shrouded`.
@@ -40,11 +38,12 @@ from types import SimpleNamespace
 import edhmc.engine as EN
 import edhmc.opponents as OPP
 import edhmc.tivit as TV
+from edhmc import attach as AT
 from edhmc.engine import Permanent, Card
 from edhmc.experiment import DEFAULT_CFG
 from edhmc.pending import build_pending
 from edhmc.tivit import TivitGame
-from edhmc.decks.tivit_v1 import VENSER_VISIONARY_TRAVELER
+from tests import _pod as P
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -78,9 +77,7 @@ def take(g, name):
             if c.name == name:
                 EN.remove_card(zone, c)
                 return c
-    if name == VENSER_VISIONARY_TRAVELER.name:   # a candidate, not listed
-        return VENSER_VISIONARY_TRAVELER
-    raise LookupError(name)
+    return P.known("tivit")[name]      # a candidate, or cut: its rule stands
 
 
 def put(g, *names):
@@ -103,6 +100,11 @@ def rabbit(g):
                              sick=False, is_token=True))
 
 
+def wear(g):
+    AT.attach(g, next(p for p in g.board if p.card.name == TV.GREAVES),
+              tivit_perm(g))
+
+
 def tivit_perm(g):
     return next(p for p in g.board if p.card is g.commander)
 
@@ -118,7 +120,7 @@ def run_cases():
 
     g = fresh()
     put(g, TIVIT, "Lightning Greaves", "Soulherder")
-    g.greaves_on_tivit = True
+    wear(g)
     TV.greaves_step(g)
     shr = OPP.commander_shrouded(g)
     b0 = g.m["blinks"]
@@ -130,7 +132,7 @@ def run_cases():
     put(g, TIVIT, "Lightning Greaves")
     rabbit(g)
     to_hand(g, "Ephemerate")
-    g.greaves_on_tivit = True
+    wear(g)
     TV.greaves_step(g)
     check("C Ephemerate in hand, a Rabbit: not shrouded",
           OPP.commander_shrouded(g), False)
@@ -160,7 +162,7 @@ def run_cases():
 
     g = fresh()
     put(g, TIVIT, "Lightning Greaves", "Venser, Visionary Traveler")
-    g.greaves_on_tivit = True
+    wear(g)
     venser = next(p for p in g.board
                   if p.card.name == "Venser, Visionary Traveler")
     venser.counters = 4
@@ -171,16 +173,17 @@ def run_cases():
     g = fresh()
     put(g, TIVIT, "Lightning Greaves")
     rabbit(g)
-    g.greaves_on_tivit = True
+    wear(g)
     g.ephemerate_rebound = g.turn + 1
     TV.greaves_step(g)
     check("G a pending rebound: not shrouded",
           OPP.commander_shrouded(g), False)
 
-    other = SimpleNamespace(cfg={"shroud_sources": ("Swiftfoot Boots",)},
-                            has=lambda n: n == "Swiftfoot Boots")
-    check("H NEIGHBOUR: no shroud_attached reads presence",
-          OPP.commander_shrouded(other), True)
+    both = [OPP.commander_shrouded(SimpleNamespace(
+        commander=None, cfg={"shroud_sources": (n,)}, has=lambda m, n=n: m == n, board=[]))
+        for n in ("Swiftfoot Boots", "Plaza of Heroes")]
+    check("H NEIGHBOUR: Boots on nobody protect nobody; the Plaza, by being out",
+          both, [False, True])
 
     for label, extra, want in (
             ("I Tivit cast, Soulherder in hand: no haste", "Soulherder",
@@ -220,18 +223,16 @@ def main() -> int:
             g.ephemerate_rebound = saved
 
     muts = {
-        "greaves_blink_policy=False": (
-            {"B", "C", "D", "E", "F", "G", "I"},
-            {"greaves_blink_policy": False}, []),
         "Venser not a targeted blink": (
             {"F"}, {}, [(TV, "TARGETED_BLINKS", no_venser)]),
         "equip ignores another creature": (
             {"D"}, {}, [(OPP, "is_creature_now", lambda g, p: True)]),
         "blink_pending ignores the rebound": (
             {"G"}, {}, [(TV, "blink_pending", pending_no_rebound)]),
-        "shroud_attached always True": (
-            {"B", "C", "G"}, {},
-            [(TivitGame, "shroud_attached", lambda self, n: True)]),
+        "the Greaves are always on Tivit": (
+            {"B", "C", "E", "G", "H"}, {},
+            [(AT, "bearer", lambda g, n: SimpleNamespace(
+                card=getattr(g, "commander", None)))]),
     }
     bad = 0
     for label, (want, cfg, patches) in muts.items():

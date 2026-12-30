@@ -78,6 +78,8 @@ def resolves(g, spell) -> bool:
                 return True
             if resolves(g, answer):
                 g.m["stack_countered"] += 1
+                if answer.by is None:          # Swan Song's Bird, §0z400
+                    OPP.pod_gift(g, spell.by, answer.name)
                 OPP.GF.give(g, g if spell.by is None else spell.by,
                             answer.card)                         # §0z368
                 return False
@@ -210,6 +212,14 @@ FREE_OUTLETS = {"Viscera Seer": True, "Ashnod's Altar": True,
                 "Woe Strider": False}
 
 
+def seer_scries(g) -> None:
+    """Viscera Seer was the outlet: scry 1 (§0z398)."""
+    from edhmc.engine import scry
+    if g.library and g.cfg.get("seer_in_response", True):
+        g.m["seer_scrys"] += 1
+        scry(g, 1)
+
+
 def goes(g, p, fate) -> bool:
     """Would removal of this fate take `p`?"""
     return not (fate == "destroy" and OPP.is_hardy(g, p))
@@ -226,11 +236,12 @@ def sacrifice_in_response(g, victims, fate) -> int:
         `greater_good_response_min` (4) or more and a library that affords it
       any free outlet, when the spell would exile it or put it into the
         library: it dies instead, its death triggers and all
+      VISCERA SEER: one creature about to die anyway, for the scry
 
     Returns how many were sacrificed."""
     if not on(g) or not g.cfg.get("sac_in_response", True):
         return 0
-    from edhmc.engine import draw_is_safe, put_discarded, remove_exact, \
+    from edhmc.engine import draw_is_safe, put_discarded, remove_card, \
         want_order
     own = getattr(g, "sacrifice_response", None)
     n = 0
@@ -249,14 +260,24 @@ def sacrifice_in_response(g, victims, fate) -> int:
             OPP.destroy(g, p, destroys=False)
             g.draw(cards)
             for c in want_order(g, g.hand)[::-1][:3]:
-                remove_exact(g.hand, c)
+                remove_card(g.hand, c)
                 put_discarded(g, c)
             g.m["greater_good_responses"] += 1
             n += 1
         elif fate in ("exile", "library") and any(
                 g.has(name) and (itself or p.card.name != name)
                 for name, itself in FREE_OUTLETS.items()):
+            seer = g.has("Viscera Seer")
             OPP.destroy(g, p, destroys=False)
+            if seer:
+                seer_scries(g)
+            n += 1
+        elif (g.has("Viscera Seer") and g.cfg.get("seer_in_response", True)
+              and fate == "destroy" and len(victims) == 1):
+            # It is lost either way: "Sacrifice a creature: Scry 1." §0z398.
+            # Not one by one under a wrath, where they would die together.
+            OPP.destroy(g, p, destroys=False)
+            seer_scries(g)
             n += 1
     g.m["sacrificed_in_response"] += n
     return n

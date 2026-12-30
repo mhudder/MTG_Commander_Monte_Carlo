@@ -1,0 +1,114 @@
+== first screen, seeds from 3100000, |z| >= 2
+349 comparisons; |z| >= 2.0:
+  ALL         response_reserve=hold              -0.0395 se 0.0039 z -10.2 N=9398
+  tivit       havengul_at=upkeep                 -0.0692 se 0.0076 z -9.1 N=1200
+  dathonlist  response_reserve=hold              -0.0882 se 0.0137 z -6.4 N=1100
+  ALL         wipe_gate_measure=power            -0.0077 se 0.0013 z -6.0 N=9398
+  house       house_treasure_dice=False          -0.0464 se 0.0080 z -5.8 N=1100
+  ALL         free_mulligan_two_lands=True       -0.0147 se 0.0025 z -5.8 N=9398
+  ALL         your_chump_floor=5                 -0.0081 se 0.0015 z -5.5 N=9398
+  shilgengar  shilgengar_sac_policy=tokens       -0.0408 se 0.0082 z -5.0 N=1200
+  ALL         your_chump_floor=20                +0.0090 se 0.0021 z +4.3 N=9398
+  house       wipe_gate_measure=power            -0.0191 se 0.0045 z -4.2 N=1100
+  house       your_chump_floor=20                +0.0273 se 0.0066 z +4.1 N=1100
+  shilgengar  response_reserve=hold              -0.0525 se 0.0131 z -4.0 N=1200
+  lorehold    response_reserve=hold              -0.0450 se 0.0118 z -3.8 N=1200
+  ALL         mulligan_lands=(3, 4)              -0.0104 se 0.0028 z -3.7 N=9398
+  lorehold    wipe_gate_measure=power            -0.0275 se 0.0074 z -3.7 N=1200
+  lorehold    hold_back_pad=5.0                  -0.0233 se 0.0063 z -3.7 N=1200
+  karlov      response_reserve=hold              -0.0350 se 0.0097 z -3.6 N=1200
+  tivit       free_mulligan_two_lands=True       -0.0283 se 0.0079 z -3.6 N=1200
+  azusa       response_reserve=hold              -0.0309 se 0.0086 z -3.6 N=1198
+  lorehold    free_mulligan_two_lands=True       -0.0258 se 0.0077 z -3.3 N=1200
+  ALL         mulligan_lands=(3, 5)              -0.0069 se 0.0021 z -3.3 N=9398
+  tivit       your_chump_floor=20                +0.0175 se 0.0054 z +3.2 N=1200
+  azusa       split_blockers=untapped            -0.0092 se 0.0030 z -3.1 N=1198
+  dathonlist  your_chump_floor=5                 -0.0145 se 0.0050 z -2.9 N=1100
+  ALL         shock_life_floor=5                 -0.0018 se 0.0007 z -2.7 N=9398
+  azusa       library_floor_mode=clock           -0.0118 se 0.0043 z -2.7 N=1099
+  lorehold    ramp_rank_bonus=3.0                +0.0092 se 0.0034 z +2.7 N=1200
+  karlov      your_chump_floor=5                 -0.0092 se 0.0034 z -2.7 N=1200
+  tivit       your_chump_floor=5                 -0.0092 se 0.0034 z -2.7 N=1200
+  lorehold    hold_back=none                     -0.0133 se 0.0050 z -2.7 N=1200
+  karlov      necro_life_floor=5                 -0.0058 se 0.0022 z -2.7 N=1200
+  karlov      necro_floor_mode=clock             -0.0058 se 0.0022 z -2.7 N=1200
+  tivit       mulligan_lands=(2, 4)              -0.0117 se 0.0044 z -2.7 N=1200
+  rendmaw     response_reserve=hold              -0.0283 se 0.0108 z -2.6 N=1200
+  rendmaw     sac_outlets_timing=main            -0.0183 se 0.0071 z -2.6 N=1200
+  ALL         ramp_rank_bonus=3.0                +0.0029 se 0.0011 z +2.6 N=9398
+  lorehold    your_chump_floor=5                 -0.0108 se 0.0043 z -2.5 N=1200
+  rendmaw     wipe_gate_measure=power            -0.0100 se 0.0041 z -2.5 N=1200
+  karlov      mulligan_lands=(3, 5)              -0.0158 se 0.0065 z -2.4 N=1200
+  ALL         hold_back=none                     -0.0037 se 0.0015 z -2.4 N=9398
+  shilgengar  mulligan_lands=(3, 4)              -0.0175 se 0.0072 z -2.4 N=1200
+  shilgengar  shilgengar_ult_min_gain=3          -0.0150 se 0.0063 z -2.4 N=1200
+  karlov      hold_back=none                     -0.0083 se 0.0035 z -2.4 N=1200
+  shilgengar  answer_permanents=all              -0.0150 se 0.0067 z -2.3 N=1200
+  tivit       response_reserve=hold              -0.0242 se 0.0107 z -2.2 N=1200
+  lorehold    split_blockers=untapped            -0.0042 se 0.0019 z -2.2 N=1200
+  karlov      your_chump_floor=20                -0.0100 se 0.0046 z -2.2 N=1200
+  karlov      want_land_target=5                 -0.0075 se 0.0034 z -2.2 N=1200
+  dathonlist  shock_life_floor=5                 -0.0091 se 0.0043 z -2.1 N=1100
+  tivit       counter_war_bar=8.0                -0.0050 se 0.0024 z -2.1 N=1200
+  lorehold    wipe_threshold=2.0                 -0.0117 se 0.0055 z -2.1 N=1200
+  tivit       mulligan_lands=(3, 4)              -0.0175 se 0.0083 z -2.1 N=1200
+  ALL         split_blockers=untapped            -0.0016 se 0.0008 z -2.1 N=9398
+  azusa       mulligan_lands=(3, 4)              -0.0175 se 0.0085 z -2.1 N=1198
+  karlov      mulligan_lands=(3, 4)              -0.0167 se 0.0081 z -2.1 N=1200
+  house       your_chump_floor=5                 -0.0100 se 0.0049 z -2.0 N=1100
+  karlov      free_mulligan_two_lands=True       -0.0150 se 0.0073 z -2.0 N=1200
+  azusa       free_mulligan_two_lands=True       -0.0159 se 0.0078 z -2.0 N=1198
+  rendmaw     wipe_threshold=2.0                 +0.0033 se 0.0017 z +2.0 N=1200
+  lorehold    want_land_target=9                 -0.0033 se 0.0017 z -2.0 N=1200
+  tivit       wipe_gate_measure=power            -0.0033 se 0.0017 z -2.0 N=1200
+  ALL         scry_land_bottom=4                 -0.0004 se 0.0002 z -2.0 N=9398
+moved no result in any deck: capstone_min_library=25, citadel_clock_pad=0.5, erebos_life_floor=20, erebos_life_floor=5, jan_mode=constructs, lorehold_top_spin=value, mdfc_land_floor=4, mite_policy=engines, moloid_mill_floor=20, nesting_when=main2, pilot_life_value=0.05, teferi_wipe_min=1, teferi_wipe_min=4, tutor_floor=5, tutor_floor=7, vault_min_power=5, x_cap=12
+
+== the two that led, fresh seeds from 7300000
+45 comparisons; |z| >= 0.0:
+  karlov      your_chump_floor=30                -0.0203 se 0.0040 z -5.0 N=3700
+  ALL         your_chump_floor=15                +0.0047 se 0.0010 z +4.7 N=29800
+  house       your_chump_floor=20                +0.0141 se 0.0041 z +3.4 N=3700
+  ALL         your_chump_floor=20                +0.0042 se 0.0012 z +3.4 N=29800
+  rendmaw     your_chump_floor=15                +0.0108 se 0.0034 z +3.2 N=3800
+  house       your_chump_floor=15                +0.0095 se 0.0033 z +2.9 N=3700
+  karlov      your_chump_floor=20                -0.0070 se 0.0029 z -2.5 N=3700
+  lorehold    your_chump_floor=15                +0.0055 se 0.0023 z +2.4 N=3800
+  rendmaw     your_chump_floor=20                +0.0097 se 0.0042 z +2.3 N=3800
+  tivit       ramp_rank_bonus=6.0                +0.0070 se 0.0031 z +2.3 N=3700
+  rendmaw     your_chump_floor=30                +0.0113 se 0.0050 z +2.3 N=3800
+  tivit       your_chump_floor=15                +0.0054 se 0.0024 z +2.2 N=3700
+  shilgengar  your_chump_floor=15                +0.0062 se 0.0031 z +2.0 N=3700
+  tivit       ramp_rank_bonus=3.0                +0.0059 se 0.0031 z +1.9 N=3700
+  lorehold    your_chump_floor=20                +0.0058 se 0.0030 z +1.9 N=3800
+  shilgengar  your_chump_floor=30                -0.0089 se 0.0049 z -1.8 N=3700
+  tivit       your_chump_floor=20                +0.0049 se 0.0029 z +1.7 N=3700
+  azusa       your_chump_floor=20                +0.0051 se 0.0031 z +1.7 N=3700
+  lorehold    ramp_rank_bonus=3.0                -0.0034 se 0.0022 z -1.6 N=3800
+  shilgengar  your_chump_floor=20                +0.0057 se 0.0037 z +1.5 N=3700
+  lorehold    your_chump_floor=30                +0.0058 se 0.0040 z +1.5 N=3800
+  house       your_chump_floor=30                +0.0073 se 0.0050 z +1.5 N=3700
+  dathonlist  your_chump_floor=20                -0.0051 se 0.0038 z -1.4 N=3700
+  lorehold    ramp_rank_bonus=6.0                -0.0030 se 0.0022 z -1.4 N=3700
+  ALL         ramp_rank_bonus=6.0                +0.0008 se 0.0007 z +1.3 N=29700
+  azusa       your_chump_floor=15                +0.0027 se 0.0022 z +1.2 N=3700
+  karlov      your_chump_floor=15                -0.0019 se 0.0021 z -0.9 N=3700
+  ALL         ramp_rank_bonus=3.0                +0.0005 se 0.0006 z +0.7 N=29800
+  rendmaw     ramp_rank_bonus=6.0                +0.0026 se 0.0036 z +0.7 N=3800
+  rendmaw     ramp_rank_bonus=3.0                +0.0013 se 0.0035 z +0.4 N=3800
+  ALL         your_chump_floor=30                -0.0006 se 0.0016 z -0.4 N=29800
+  dathonlist  your_chump_floor=15                -0.0011 se 0.0030 z -0.4 N=3700
+  azusa       your_chump_floor=30                +0.0008 se 0.0045 z +0.2 N=3700
+  dathonlist  your_chump_floor=30                -0.0008 se 0.0050 z -0.2 N=3700
+  tivit       your_chump_floor=30                -0.0005 se 0.0038 z -0.1 N=3700
+  karlov      ramp_rank_bonus=3.0                +0.0000 se 0.0000 z +0.0 N=3700
+  karlov      ramp_rank_bonus=6.0                +0.0000 se 0.0000 z +0.0 N=3700
+  shilgengar  ramp_rank_bonus=3.0                +0.0000 se 0.0000 z +0.0 N=3700
+  shilgengar  ramp_rank_bonus=6.0                +0.0000 se 0.0000 z +0.0 N=3700
+  azusa       ramp_rank_bonus=3.0                +0.0000 se 0.0000 z +0.0 N=3700
+  azusa       ramp_rank_bonus=6.0                +0.0000 se 0.0000 z +0.0 N=3700
+  dathonlist  ramp_rank_bonus=3.0                +0.0000 se 0.0000 z +0.0 N=3700
+  dathonlist  ramp_rank_bonus=6.0                +0.0000 se 0.0000 z +0.0 N=3700
+  house       ramp_rank_bonus=6.0                +0.0000 se 0.0000 z +0.0 N=3700
+  house       ramp_rank_bonus=3.0                +0.0000 se 0.0000 z +0.0 N=3700
+moved no result in any deck: none

@@ -41,7 +41,7 @@ from edhmc import opponents as OPP
 from edhmc import pod_decks as PD
 from edhmc import timesifter as SIFT
 from edhmc.opponents import INSTANT_SORCERY
-from edhmc.decks._evasion import FLASHBACK, REBOUND
+from edhmc.decks._evasion import FLASHBACK, LEGENDARY, REBOUND
 
 # Cards that can put a chosen card from hand onto the top of your library.
 # (cost in generic mana to do it, roughly)
@@ -83,6 +83,11 @@ class LoreholdGame(BaseGame):
         upkeep could not stop that opponent's kill. `lorehold_seat_upkeeps`
         False keeps them after the round."""
         SIFT.upkeep(self)                       # §0z364
+        expire_cross_mana(self)
+        self.truce_cast = False
+        new_turn_flags(self)                    # their turn is a turn: §0z389
+        if OPP.phased_out(self):                # Perch Protection's gift
+            return
         if not seat_upkeeps(self):
             return
         if self.commander_cast:
@@ -93,7 +98,7 @@ class LoreholdGame(BaseGame):
             # Lorehold not out too (§0z185). `rummage_window` adds it above.
             n = cross_turn_count(self)
             if n:
-                self.float_mana += n
+                add_cross_mana(self, n)
                 self.m["cross_turn_mana_no_lorehold"] += n
         ready = _draw_lands_ready(self)
         land = ready[0] if ready else None
@@ -128,6 +133,84 @@ class LoreholdGame(BaseGame):
         self.float_mana -= from_float
         self.treasures -= (need - from_float)
         self.m["mana_spent"] += need
+        return True
+
+    def leng_takes(self, card) -> bool:
+        """Library of Leng on a discard the pod forces (`put_discarded`): one
+        miracle a draw, so only while the top card is not one itself."""
+        if (not self.has("Library of Leng") or miracle_value(self, card) <= 0
+                or self.library and miracle_value(self, self.library[-1]) > 0):
+            return False
+        self.library.append(card)
+        self.m["leng_effect_to_top"] += 1
+        return True
+
+    def before_wipe(self):
+        """Dawn's Truce, "Gift a card": promised against a wrath, for the
+        indestructible; the opponent draws (§0z400)."""
+        promised, self.truce_cast = self.truce_cast, False
+        foes = OPP.living(self)
+        if promised and foes:
+            o = min(foes, key=lambda o: OPP.rival_threat(self, o))
+            if o.deck is not None:
+                PD.draw(self, o, 1)
+            self.m["truce_gifts"] += 1
+
+    def bolt_bend(self, victim) -> bool:
+        """"This spell costs {3} less to cast if you control a creature with
+        power 4 or greater. Change the target of target spell or ability with
+        a single target." Cast at the pod's spot removal on the commander or
+        a creature of mana value 4 or more, when there is another creature
+        to take it (§0z400: it was a blank main-phase spell)."""
+        card = next((c for c in self.hand if c.name == "Bolt Bend"), None)
+        if (card is None or not OPP.responses_on(self)
+                or not OPP.is_creature_now(self, victim)
+                or not (victim.card is self.commander or victim.card.mv >= 4)
+                or not (OPP.pod_creatures(self) or any(
+                    p is not victim and p.card.is_creature
+                    for p in self.board))):
+            return False
+        if not OPP.pay_response(self, card, "protect"):
+            return False
+        self.m["bolt_bends"] += 1
+        return True
+
+    def response_cost(self, card):
+        """"Noncreature spells you cast cost {1} less to cast." A spell cast
+        on the pod's turn is reduced like any other (§0z400)."""
+        return reduce_cost(self, card)
+
+    def collect_tax(self, kind):
+        """Smothering Tithe, Monologue Tax: the Treasure is there as soon as
+        it is owed (§0z400)."""
+        take = {"tithe": tithe_treasures,
+                "monologue": monologue_treasures}.get(kind)
+        if take is None:
+            return
+        n = take(self)
+        self.treasures += n
+        self.m["treasures_made"] += n
+        self.m[f"{kind}_taken_early"] += n
+
+    def self_protects(self, victim) -> bool:
+        """Plaza of Heroes: "{3}, {T}, Exile this land: Target legendary
+        creature gains hexproof and indestructible until end of turn."
+        (§0z400). `opponents`' spot removal asks."""
+        now = (self.turn, getattr(self, "pod_seat", None), id(victim))
+        self.truce_cast = False
+        if self.plaza_shield == now or self.bolt_bend(victim):
+            return True
+        plaza = next((p for p in self.board if not p.tapped
+                      and p.card.name == "Plaza of Heroes"), None)
+        if (plaza is None or victim.card.name not in LEGENDARY
+                or not OPP.is_creature_now(self, victim)
+                or not self.response_pay({"gen": 3})):
+            return False
+        if self.float_mana:                  # its own unit leaves with it
+            self.float_mana -= 1
+        self.board.remove(plaza)
+        self.plaza_shield = now
+        self.m["plaza_protects"] += 1
         return True
 
     def __init__(self, deck, commander, cfg, seed):
@@ -172,9 +255,14 @@ class LoreholdGame(BaseGame):
         # hand land here with a dream counter INSTEAD of the graveyard.
         # §0z19.
         self.dream_exile = []
+        # Soulfire Eruption (§0z389): (card, last turn it may be played)
+        self.impulse: list = []
         self.dv_fired_this_turn = False
         self.monument_used = set()
         self.last_paid = 0
+        # The mana values of the spells cast this turn (Call Forth the
+        # Tempest, §0z382) and which turn that is.
+        self.mv_cast, self.mv_cast_turn = 0.0, None
         self.tutor_log = []
         # Sensei's Divining Top (item 24 change 4): the ids of the top three
         # as the pilot last ordered them, so a spin is not paid again for
@@ -188,6 +276,16 @@ class LoreholdGame(BaseGame):
         # PARADIGM (item 24): name -> the card, once a spell with that name
         # has resolved and exiled itself. `paradigm_step` copies each.
         self.paradigm = {}
+        self.answered = None         # `countered` resolved its answer half, §0z399
+        self.plaza_shield = None     # (turn, seat, id) Plaza protects, §0z400
+        self.cross_mark = None       # float before the cross-turn mana, §0z400
+        self.inst_cast = False       # an instant or sorcery cast this turn
+        self.truce_cast = False      # Dawn's Truce, its gift not yet given
+        self.cost_paid = None        # the spell whose discard cost is paid
+        self.pumped = set()          # +2/+0 and vigilance, until end of turn
+        self.striking = set()        # double strike, until end of turn
+        self.must_attack = (0, ())   # Furygale's Elementals, this turn
+        self.from_yard = None        # the card being cast from the graveyard (§0z388)
         # True while `main_phase` runs: mana added by a resolving spell
         # (Explosive Welcome) survives only inside the step that made it
         # (CR 106.4, 500.5; cited as 500.4 until §0z178), and the main phase
@@ -196,7 +294,7 @@ class LoreholdGame(BaseGame):
         self.in_main = False
 
         cfg.setdefault("shroud_sources",
-                       ("Lightning Greaves", "Mother of Runes", "Plaza of Heroes"))
+                       ("Lightning Greaves", "Mother of Runes"))
         cfg.setdefault("protection_cards",
                        ("Dawn's Truce", "Boros Charm", "Perch Protection",
                         "Sejiri Shelter"))
@@ -289,6 +387,13 @@ class LoreholdGame(BaseGame):
             "test_card_countered": 0,
             "clamp_activations": 0,
             "fodder_turns": 0,
+            # §0z400, card text that was not played.
+            "plaza_protects": 0, "tithe_taken_early": 0,
+            "monologue_taken_early": 0, "cross_mana_expired": 0,
+            "cost_discards": 0, "leng_effect_to_top": 0, "truce_gifts": 0,
+            "bolt_bends": 0,
+            "stronghold_pumps": 0, "sunhome_strikes": 0, "canyon_draws": 0,
+            "furygale_forced": 0,
         })
         self.damage_by_turn = []
         self.before_draw_step = False    # artist_rummage reads it (§0z48)
@@ -305,6 +410,8 @@ class LoreholdGame(BaseGame):
 
     def power_of(self, perm):
         base = perm.card.power + perm.counters
+        if id(perm) in self.pumped:
+            base += 2
         # Storm-Kiln Artist: "gets +1/+0 for each artifact you control." It
         # makes Treasures, so it scales off its own output.
         if perm.card.name == "Storm-Kiln Artist":
@@ -348,6 +455,7 @@ class LoreholdGame(BaseGame):
                   "noncreature_this_turn": 0,
                   "bombardment_fired_this_turn": False,
                   "dv_fired_this_turn": False,
+                  "inst_cast": False,           # §0z400: the turn's first
                   "monument_used": set,
                   # Apex's mana is "until end of turn".
                   "apex_mana": 0,
@@ -449,6 +557,8 @@ class LoreholdGame(BaseGame):
         if not g.turn_ended:
             paradigm_step(g)               # "each of your first main phases"
         if not g.turn_ended:
+            exiled_land(g)
+            verge_rangers_filter(g)
             play_land(g)
             held = g.reserve_now = reserve_for(g)
             if held:
@@ -460,6 +570,14 @@ class LoreholdGame(BaseGame):
                 main_phase(g, reserve=reserve_for(g))
         empty_pool(g, "main1")             # the end of main phase 1
 
+    def draw(self, n=1):
+        _draw_into_hand(self, n)
+
+    def top_wants_land(self) -> bool:
+        """With Lorehold out the next draw is a miracle window, and Top would
+        be the card in it."""
+        return not self.commander_cast
+
     def turn_combat(self):
         g = self
         if not g.turn_ended:
@@ -470,6 +588,7 @@ class LoreholdGame(BaseGame):
     def turn_main2(self):
         g = self
         if not g.turn_ended:
+            verge_rangers_filter(g)
             late_land_drop(g)              # main 2 begins: combat's draws
         # Re-read rather than cached: the precombat phase can deploy the very
         # cards that change the miracle cost (Artist's Talent, Molecule Man).
@@ -482,6 +601,7 @@ class LoreholdGame(BaseGame):
             main_phase(g, reserve=reserve_for(g))
         underworld_breach(g)
         if not g.turn_ended:
+            sunbaked_canyon(g)
             late_land_drop(g)              # the Breach's draws: mana held up
         empty_pool(g, "main2")             # the end of main phase 2
 
@@ -513,6 +633,81 @@ class LoreholdGame(BaseGame):
         # Monument to Endurance firing on each card. Library of Leng lifts
         # the maximum.
         cleanup_step(self, pick=rummage_discard_choice, after=discard_triggers)
+        self.pumped, self.striking = set(), set()     # 514.2
+        self.impulse = [e for e in self.impulse if e[1] > self.turn]
+
+    shielded: dict = {}                       # Emeria's Call
+
+    def keyword_granted(self, perm, kw) -> bool:
+        return kw == "double strike" and id(perm) in self.striking
+
+    def grants_vigilance(self, perm) -> bool:
+        return id(perm) in self.pumped
+
+    def land_ability(self, name, cost) -> bool:
+        """`name`'s "{cost}, {T}": pay with other permanents' mana, from what
+        the main phase left above the miracle reserve. The land is tapped."""
+        land = next((p for p in self.board if not p.tapped
+                     and p.card.name == name), None)
+        if land is None:
+            return False
+        land.tapped = True
+        units = self.available_mana()
+        idx = can_pay(cost, units)
+        if idx is None or len(units) - len(idx) < reserve_for(self):
+            land.tapped = False
+            return False
+        pay(self, dict(cost), units)
+        return True
+
+    def combat_begins(self):
+        """Sunhome: "{2}{R}{W}, {T}: Target creature gains double strike until
+        end of turn." Slayers' Stronghold: "{R}{W}, {T}: Target creature gets
+        +2/+0 and gains vigilance and haste until end of turn." (§0z400; both
+        were colourless lands.) THE PILOT: the strongest creature that can
+        attack takes double strike; the Stronghold goes to a summoning-sick
+        creature first, for the haste, else the strongest attacker."""
+        mine = [p for p in self.board if not p.tapped
+                and OPP.is_creature_now(self, p) and self.power_of(p) > 0
+                and not OPP.holds_back(self, p)]
+        if not mine:
+            return
+        ready = [p for p in mine if not p.sick]
+        sick = [p for p in mine if p.sick]
+        if (sick or ready) and self.land_ability("Slayers' Stronghold",
+                                                 {"R": 1, "W": 1}):
+            p = max(sick or ready, key=self.power_of)
+            p.sick = False
+            self.pumped.add(id(p))
+            ready = [q for q in mine if not q.sick]
+            self.m["stronghold_pumps"] += 1
+        if ready and self.land_ability("Sunhome, Fortress of the Legion",
+                                       {"gen": 2, "R": 1, "W": 1}):
+            self.striking.add(id(max(ready, key=self.power_of)))
+            self.m["sunhome_strikes"] += 1
+
+    def indestructible_granted(self, perm) -> bool:
+        return id(perm) in self.shielded or self.plaza_shield == (
+            self.turn, getattr(self, "pod_seat", None), id(perm))
+
+    def before_untap(self):
+        self.shielded = {}                    # "until your next turn"
+
+    def response_cast(self, card) -> None:
+        """An instant cast in a response window is a spell cast from hand
+        (§0z323): Guttersnipe, Longshot, Caldera Pyremaw, Mentor, magecraft
+        and Sunbird's Invocation hear it (§0z389; none did)."""
+        if self.result is not None:
+            return
+        note_cast(self, card.mv)
+        if card.name == "Dawn's Truce":
+            self.truce_cast = True
+        if card.name == PERCH:
+            make_tokens(self, 4, 2, 2, "Bird")
+        on_cast_triggers(self, card)
+        storm_kiln(self, card)
+        if self.has("Sunbird's Invocation"):
+            sunbird(self, card)
 
     def turn_pod(self, extra=False):
         """The rest of the ROUND after your turn: the extra turns it bought,
@@ -579,7 +774,14 @@ class LoreholdGame(BaseGame):
                 and not OPP.holds_back(self, p)]
 
     def choose_attackers(self):
-        attackers = OPP.hold_back(self, self.attack_candidates())  # blockers for the pod, §0z186
+        able = self.attack_candidates()
+        attackers = OPP.hold_back(self, able)  # blockers for the pod, §0z186
+        if self.must_attack[0] == self.turn:
+            forced = [p for p in able
+                      if any(p is q for q in self.must_attack[1])
+                      and not any(p is q for q in attackers)]
+            attackers = attackers + forced
+            self.m["furygale_forced"] += len(forced)
         # The Dawning Archaic: on attack, cast a free instant/sorcery from the yard
         if any(p.card.name == "The Dawning Archaic" for p in attackers):
             dawning_archaic_attack(self)
@@ -637,7 +839,7 @@ def mana_units(g):
     # mana, spent before it empties, so FOREIGN's demand 0 is right for them.
     n_t = g.treasures * per
     if n_t:
-        src = frozenset({"R", "W", "C"})
+        src = frozenset({"R", "W"})   # "one mana of any color", §0z400
         units.extend([src] * n_t)
         units.weights[-n_t:] = [EN.treasure_unit_weight(g, src)] * n_t
     return units
@@ -769,6 +971,22 @@ def artist_level_up(g, reserve=0) -> bool:
     return bought
 
 
+def sunbaked_canyon(g) -> None:
+    """"{1}, {T}, Sacrifice this land: Draw a card." (§0z400: a dual land and
+    no more.) THE PILOT: with `canyon_land_floor` (7) lands out, from mana the
+    turn did not use."""
+    lands = sum(1 for p in g.board if p.card.is_land)
+    if lands < g.cfg.get("canyon_land_floor", 7) or not draw_is_safe(g, 1):
+        return
+    if not g.land_ability("Sunbaked Canyon", {"gen": 1}):
+        return
+    land = next(p for p in g.board if p.card.name == "Sunbaked Canyon")
+    g.board.remove(land)
+    g.graveyard.append(land.card)
+    _draw_into_hand(g, 1)
+    g.m["canyon_draws"] += 1
+
+
 def rummage_discard_choice(g):
     """The card a "discard a card, then draw a card" gives up. ONE policy for
     Lorehold's rummage and Artist's Talent's (§0z30: the same choice written
@@ -848,9 +1066,17 @@ def self_reduction(g, card) -> int:
     FURYGALE FLOCKING (Scryfall, 2026-10-09): "This spell costs {1} less to
     cast for each instant and sorcery card in your graveyard." Generic only,
     so with two in the yard the miracle is free."""
+    if card.name == "Bolt Bend":
+        return 3 if any(p.card.is_creature and g.power_of(p) >= 4
+                        for p in g.board) else 0
     if card.script == "furygale":
         return sum(1 for c in g.graveyard
                    if c.types & INSTANT_SORCERY)
+    # BLASPHEMOUS ACT: "{1} less to cast for each creature on the
+    # battlefield", the pod's too; a miracle's {2} as well (§0z400).
+    if card.name == "Blasphemous Act":
+        return (sum(1 for p in g.board if p.card.is_creature)
+                + OPP.pod_creatures(g))
     return 0
 
 
@@ -881,12 +1107,6 @@ def reduce_cost(g, card, miracle=False, flashback=False):
     if card.name == "The Dawning Archaic":
         red += sum(1 for c in g.graveyard
                    if c.types & INSTANT_SORCERY)
-    if card.name == "Blasphemous Act":
-        # "{1} less for each creature on the battlefield" -- the pod's too.
-        # Their creatures were a flat 3; since §0z153 they are counted: the
-        # pod's creatures are a number in every pod.
-        red += min(9, sum(1 for p in g.board if p.card.is_creature)
-                   + OPP.pod_creatures(g))
     red += self_reduction(g, card)
     cost["gen"] = max(0, cost.get("gen", 0) - red)
     return cost
@@ -999,13 +1219,27 @@ def set_top(g, pool=None, upkeep_free=False):
     # of the decision — the card costs nothing to deploy rather than {2}, and
     # the mana cheated is its FULL mana value rather than value minus two. It
     # is the best thing a top-setter can be pointed at in this deck.
+    # NOTHING IS SET FOR A MIRACLE NOBODY GIVES IT (§0z399): Lorehold not out,
+    # only a card with its own miracle, or Galvanoth's, is worth the draw.
+    # Half of all placements were with Lorehold away: the next draw was a card
+    # already in hand.
+    gives = g.commander_cast or g.has("Molecule Man")
+
     def value_of(c):
         if upkeep_free and (c.types & INSTANT_SORCERY):
             return float(c.mv)
+        if not gives and not c.miracle_cost:
+            return -1.0
         return miracle_value(g, c)
     for name, cost in TOP_SETTERS.items():
         if name == "Library of Leng" or not g.has(name):
             continue
+        rack = None
+        if name == "Scroll Rack":            # {1}, {T}: once an untap, §0z399
+            rack = next((p for p in g.board if p.card.name == name
+                         and not p.tapped), None)
+            if rack is None or not g.library:
+                continue
         if name in GATED_SETTERS:
             # only live while an opponent's instant or sorcery is on the stack
             if crn_random(g, f"gated_setter:{name}") > g.cfg.get("opp_instant_rate", 0.8):
@@ -1051,6 +1285,13 @@ def set_top(g, pool=None, upkeep_free=False):
             else:
                 continue
         remove_card(g.hand, best)
+        if rack is not None:
+            # An EXCHANGE: "put that many cards from the top of your library
+            # into your hand", then yours go on top (§0z399; the card it gives
+            # was never taken). One card a use: more is not modelled.
+            rack.tapped = True
+            g.hand.append(g.library.pop())
+            g.m["rack_exchanges"] += 1
         g.library.append(best)
         g.m["settop_placed"] += 1
         g.m[f"settop_by_{name.split()[0].lower()}"] =             g.m.get(f"settop_by_{name.split()[0].lower()}", 0) + 1
@@ -1071,7 +1312,7 @@ def sort_top_three(g, off_turn=False):
     pay a miracle after it (`1 + miracle_need`), since the order is a
     miracle order. A spin is SKIPPED, unpaid, when the top three are the
     cards the pilot already ordered (`top_known`): you know them. The {T}
-    draw ability is not modelled (a floor). `lorehold_top_cost=0` restores
+    draw ability is `engine.top_for`'s (§0z382). `lorehold_top_cost=0` restores
     the free sort exactly.
 
     THE PILOT'S TWO TOP DECISIONS, switches since §0z164 (the defaults are
@@ -1137,15 +1378,16 @@ def sort_top_three(g, off_turn=False):
 def verge_rangers_filter(g):
     """Play a land off the top when behind on lands.
 
-    Worth modelling carefully: in a miracle deck the ramp is almost beside the
-    point. The real effect is that it strips lands off the top of the library,
-    so the card you actually draw is more often a live miracle target.
-    """
+    "As long as an opponent controls more lands than you, you may play lands
+    from the top of your library." A land drop, so in your main phase, ahead
+    of a land from hand (§0z399: it was asked before every draw instead, the
+    pod's upkeeps included, and never in a main phase)."""
     if not g.has("Verge Rangers") or g.land_drops_used >= g.land_drops:
         return
     my_lands = sum(1 for p in g.board if p.card.is_land)
-    opp_lands = min(g.turn, 10)
-    if opp_lands <= my_lands or not g.library:
+    theirs = max((o.deck.lands if o.deck is not None else min(g.turn, 10)
+                  for o in OPP.living(g)), default=0)
+    if theirs <= my_lands or not g.library:
         return
     top = g.library[-1]
     if not top.is_land:
@@ -1153,6 +1395,7 @@ def verge_rangers_filter(g):
     g.library.pop()
     perm = enter_land(g, top)              # its own entry rule (§0z115)
     g.land_drops_used += 1
+    g.m["verge_lands"] += 1
     after_land_enters(g, perm)
 
 
@@ -1160,15 +1403,49 @@ def verge_rangers_filter(g):
 # Miracle window
 # ---------------------------------------------------------------------------
 
-def miracle_window(g, off_turn=False):
-    """Draw the first card of a turn and try to miracle it.
+def top_miracle(g) -> bool:
+    """AN OPPONENT'S UPKEEP WITH NO HAND TO RUMMAGE (§0z382): Sensei's
+    Divining Top's own draw is that turn's first, so a miracle window. Only
+    when the card on top is known to be a miracle this window can pay for:
+    Top goes on the library after it and is the next draw."""
+    if g.hand or EN.top_for(g, "miracle") is None:
+        return False
+    sort_top_three(g, off_turn=True)
+    card = EN.top_card_known(g)
+    if (card is None or miracle_value(g, card) <= 0
+            or not pilot_may_cast(g, card)
+            or miracle_need(g, card) > g.float_mana + g.treasures):
+        return False
+    top = EN.top_for(g, "miracle")
+    top.tapped = True
+    new_turn_flags(g)
+    g.m["top_taps"] += 1
+    g.m["top_taps_miracle"] += 1
+    miracle_window(g, off_turn=True, top=top)
+    return True
+
+
+def new_turn_flags(g) -> None:
+    """An opponent's turn is a new turn: the once-a-turn triggers reset."""
+    g.monument_used = set()          # a new turn = the modes reset
+    g.spells_this_turn = 0
+    g.noncreature_this_turn = 0
+    g.bombardment_fired_this_turn = False   # a new turn = a new trigger
+    g.dv_fired_this_turn = False
+    g.inst_cast = False
+
+
+def miracle_window(g, off_turn=False, top=None):
+    """Draw the first card of a turn and try to miracle it. `top`: the
+    Divining Top whose ability is the draw, on top of the library next.
 
     Returns (card_drawn, was_miracled) so callers can trace whether the card
     they deliberately put on top is the one that got cast.
     """
     sort_top_three(g, off_turn=off_turn)
-    verge_rangers_filter(g)
     card = g.draw_card()
+    if top is not None:
+        EN.top_goes_up(g, top)
     if card is None:
         return None, False
     g.m["miracle_windows"] += 1
@@ -1187,8 +1464,9 @@ def miracle_window(g, off_turn=False):
     elif g.commander_cast:
         mcost = {"gen": 2}
     else:
-        g.hand.append(card)
-        return card, False
+        # Reforge the Soul's own miracle, {1}{R}, with no Lorehold out
+        # (§0z389: it went to hand).
+        mcost = dict(card.miracle_cost)
 
     mcost = dict(mcost)
     mcost["gen"] = max(0, mcost.get("gen", 0) - miracle_reduction(g, card))
@@ -1221,6 +1499,7 @@ def miracle_window(g, off_turn=False):
         g.spell_countered(card)
         countered_cast_triggers(g, card)
         return card, False
+    g.answered = card
 
     g.m["miracles_cast"] += 1
     g.m["miracle_hits"] += 1
@@ -1284,6 +1563,21 @@ def pilot_may_cast(g, card) -> bool:
         return False
     if card.script == "seminar" and seminar_target(g) is None:
         return False
+    # A discard it cannot pay, or no legal target: it cannot be cast (601.2,
+    # §0z400). Bolt Bend is only ever a response (`self_protects`).
+    if (card.discards and card.name not in DISCARD_AFTER_DRAW
+            and not any(c is not card for c in g.hand)):
+        return False
+    if ((card.script in ("mastery", "volcanic_vision")
+         and not any(c is not card and c.types & INSTANT_SORCERY
+                     for c in g.graveyard))
+            or card.name == "Bolt Bend"):
+        return False
+    # DANCE WITH CALAMITY exiles from the library, which the decking check
+    # below does not see: the Capstone copy's floor.
+    if (card.script == "calamity" and len(g.library)
+            <= g.cfg.get("capstone_min_library", 15)):
+        return False
     # GAMBLE's discard is at random among the hand, the card it finds
     # included: with no other card it discards the card it found. The pilot
     # casts it holding `gamble_min_hand` (2) others -- a judgement; the found
@@ -1292,6 +1586,9 @@ def pilot_may_cast(g, card) -> bool:
             1 for c in g.hand if c is not card) < g.cfg.get("gamble_min_hand", 2):
         return False
     n = spell_draws(g, card)
+    if (n and card.types & INSTANT_SORCERY and not g.inst_cast
+            and g.has("Double Vision")):
+        n *= 2                              # the copy draws too
     return n == 0 or draw_is_safe(g, n)
 
 
@@ -1463,8 +1760,12 @@ def on_cast_triggers(g, card, is_copy=False):
     too — which is most of why the card snowballs in a deck like this.
     """
     inst_sorc = bool(card.types & INSTANT_SORCERY)
+    # "your FIRST instant or sorcery spell each turn": the cast, whether or
+    # not the enchantment that reads it was out (§0z400).
+    first = inst_sorc and not g.inst_cast
 
     if inst_sorc:
+        g.inst_cast = True
         # Guttersnipe: 2 damage to EACH opponent, so 6 a pop.
         n_snipe = sum(1 for p in g.board if p.card.name == "Guttersnipe")
         deal_pod_damage(g, 6.0 * n_snipe, hits=OPP.pod_size(g) * n_snipe,
@@ -1472,6 +1773,12 @@ def on_cast_triggers(g, card, is_copy=False):
         # Urabrask: 1 damage to ONE target opponent per instant/sorcery.
         n_ura = sum(1 for p in g.board if p.card.name.startswith("Urabrask"))
         deal_pod_damage(g, 1.0 * n_ura, hits=n_ura, spell=False)
+        # "... Add {R}" (§0z399): a pool that lasts the phase, so only a main
+        # phase's casts can spend it. The Great Work is not modelled.
+        if n_ura and g.in_main and (g.apex_mana == 0 or g.apex_color == "R"):
+            g.apex_color = "R"
+            g.apex_mana += n_ura
+            g.m["urabrask_mana"] += n_ura
         # Caldera Pyremaw: "put a +1/+1 counter on this creature. THEN this
         # creature deals damage equal to its power to target opponent." The
         # counter lands first, so the first trigger already hits for 4, and it
@@ -1507,7 +1814,7 @@ def on_cast_triggers(g, card, is_copy=False):
         # Artist's Talent, level 1 (§0z48).
         artist_rummage(g)
 
-    if inst_sorc and not is_copy:
+    if first:                      # a copy that is cast is a cast (707.12)
         arcane_bombardment(g)
         double_vision(g, card)
 
@@ -1679,20 +1986,51 @@ TURN_ENDERS = {"Ultima"}
 DISCARD_AFTER_DRAW = frozenset({"Faithless Looting"})
 
 
+def effect_discard(g, cards) -> None:
+    """LIBRARY OF LENG: "If an effect causes you to discard a card, discard
+    it, but you may put it on top of your library instead of into your
+    graveyard." The pilot puts the best miracle target of the event there
+    (§0z400; only the rummage offered it). A cost is not an effect."""
+    best = None
+    if g.has("Library of Leng") and cards:
+        best = max(cards, key=lambda c: miracle_value(g, c))
+        if miracle_value(g, best) <= 0:
+            best = None
+    g.graveyard.extend(c for c in cards if c is not best)
+    if best is not None:
+        g.library.append(best)
+        g.m["leng_effect_to_top"] += 1
+
+
+def discard_cost(g, card) -> None:
+    """"As an additional cost to cast this spell, discard a card." Paid as it
+    is cast, countered or not (601.2h, §0z400)."""
+    if not card.discards or card.name in DISCARD_AFTER_DRAW:
+        return
+    g.cost_paid = card
+    for _ in range(card.discards):
+        if not g.hand:
+            return
+        worst = rummage_discard_choice(g)
+        remove_card(g.hand, worst)
+        g.graveyard.append(worst)
+        discard_triggers(g, 1)
+        g.m["spell_discards"] += 1
+        g.m["cost_discards"] += 1
+
+
 def discard_cards(g, n) -> int:
-    """Discard n cards, the rummage's pick each time, to the GRAVEYARD --
-    where Arcane Bombardment, The Dawning Archaic, Mizzix's Mastery and
-    Radiant Scrollwielder look -- firing Monument to Endurance. Library of
-    Leng's "you may put it on top of your library instead" is not taken
-    here, as Artist's Talent's rummage does not take it (a floor)."""
-    done = 0
+    """A spell's effect discards n cards, the rummage's pick each time, to
+    the graveyard or Library of Leng's top, firing Monument to Endurance."""
+    done, gone = 0, []
     for _ in range(n):
         if not g.hand:
             break
         worst = rummage_discard_choice(g)
         remove_card(g.hand, worst)
-        g.graveyard.append(worst)
+        gone.append(worst)
         done += 1
+    effect_discard(g, gone)
     if done:
         discard_triggers(g, done)
         g.m["spell_discards"] += done
@@ -1718,7 +2056,14 @@ def gamble(g) -> None:
     if not g.hand:
         return
     lost = g.hand.pop(crn_randrange(g, "gamble_discard", len(g.hand)))
-    g.graveyard.append(lost)
+    # "..., then shuffle" (§0z400). With Library of Leng a permanent goes back
+    # into the library; an instant or sorcery is worth more in the graveyard.
+    if g.has("Library of Leng") and not lost.types & INSTANT_SORCERY:
+        g.library.append(lost)
+        g.m["leng_effect_to_top"] += 1
+    else:
+        g.graveyard.append(lost)
+    crn_shuffle(g, "gamble_shuffle", g.library)
     discard_triggers(g, 1)
     g.m["spell_discards"] += 1
     if lost is pick:
@@ -1752,7 +2097,25 @@ def searing_light_bodies(g) -> None:
 def apply_spell_effects(g, card, is_copy=False, was_cast=True,
                         from_hand=False):
     """The on-resolution half of a spell: damage, tokens, treasures, draw."""
+    if is_copy:                            # "cast or copy": before it resolves
+        if was_cast:
+            on_cast_triggers(g, card, is_copy=True)
+        storm_kiln(g, card)
+    # The answer half of a removal spell resolves in `opponents.countered`,
+    # which a hardcast and a miracle ask. A copy and a spell cast free, from
+    # exile or from the graveyard never do, so it resolves here (§0z399: a
+    # copied or free Swords to Plowshares did nothing).
+    if g.answered is card:
+        g.answered = None
+    elif card.types & INSTANT_SORCERY:
+        OPP.answer_pod_threat(g, card)
+        OPP.spell_life_loss(g, card)
     sc = card.script
+    if was_cast:
+        note_cast(g, card.free_mv if is_copy or not g.last_paid else card.mv)
+        cascades(g, card)
+    if card.name == "Call Forth the Tempest":
+        tempest(g, card.free_mv if was_cast else 0)
     if card.name == "Gamble":
         gamble(g)
     if sc in ("treasures", "draw2_treasure"):
@@ -1773,8 +2136,11 @@ def apply_spell_effects(g, card, is_copy=False, was_cast=True,
     # copy pays no additional cost, but it does resolve Looting's discard.
     n_disc = card.discards
     after = card.name in DISCARD_AFTER_DRAW
-    if n_disc and not after and not is_copy:
-        discard_cards(g, n_disc)
+    # Paid by `resolve_spell` as it is cast; a cast copy pays it here.
+    if (is_copy and was_cast) or (not is_copy and g.cost_paid is not card):
+        discard_cost(g, card)
+    if not is_copy:
+        g.cost_paid = None
     if sc in ("draw2", "draw2_treasure"):
         _draw_into_hand(g, 2)
     if n_disc and after:
@@ -1809,11 +2175,7 @@ def apply_spell_effects(g, card, is_copy=False, was_cast=True,
     elif sc == "volcanic_vision":
         volcanic_vision(g)
     elif sc == "soulfire":
-        for _ in range(3):
-            if g.library:
-                # one target player per exiled card: one hit each
-                deal_pod_damage(g, float(g.library.pop().mv), hits=1,
-                                spell=True)
+        soulfire_eruption(g)
     elif sc == "prisoners_dilemma":
         prisoners_dilemma(g)
     elif sc == "furygale":
@@ -1832,6 +2194,15 @@ def apply_spell_effects(g, card, is_copy=False, was_cast=True,
     elif sc == "seminar":
         restoration_seminar(g)
         g.paradigm[card.name] = card
+    elif sc == "calamity":
+        dance_with_calamity(g)
+    elif sc == "devotion":
+        # INCREASING DEVOTION (candidate, §0z388): "Create five 1/1 white Human
+        # creature tokens. If this spell was cast from a graveyard, create ten
+        # of those tokens instead." A copy was not cast from anywhere.
+        n = 10 if g.from_yard is card and not is_copy else 5
+        make_tokens(g, n, 1, 1, "Human")
+        g.m["devotion_humans"] += n
     elif sc == "capstone":
         improvisation_capstone(g)
         g.paradigm[card.name] = card
@@ -1885,6 +2256,9 @@ def apply_spell_effects(g, card, is_copy=False, was_cast=True,
         approach_resolves(g, card, is_copy=is_copy, was_cast=was_cast,
                           from_hand=from_hand)
     elif sc == "tutor" and not is_copy:
+        # A COPY FINDS NOTHING, by choice (a search for a kind of card may
+        # fail to find, 701.23b): its card would take the place of a spell
+        # the miracle windows want on top, -0.0017 +-0.0015 (§0z398).
         # Enlightened Tutor: find an artifact or enchantment and put it ON TOP
         # of the library, not into hand. In this deck that also consumes the
         # next draw, which is why the choice is state-dependent rather than
@@ -1916,15 +2290,17 @@ def apply_spell_effects(g, card, is_copy=False, was_cast=True,
                                                  -x.mv))
             else:
                 order = g.cfg.get("tutor_order", ()) or tutor_stage(g)
-                pick = min(cands, key=lambda x: (order.index(x.name)
-                                                 if x.name in order else 99,
-                                                 -x.mv))
+                pick = EN.fetch_pick(
+                    g, "enlightened_tutor", cands, lambda p: min(
+                        p, key=lambda x: (order.index(x.name)
+                                          if x.name in order else 99, -x.mv)))
             remove_card(g.library, pick)
+            crn_shuffle(g, "tutor_shuffle", g.library)        # §0z400
             g.library.append(pick)          # on top
             g.tutor_log.append((g.turn, pick.name,
                                 sum(1 for p in g.board if p.card.is_land),
                                 len(g.hand), int(g.commander_cast)))
-    elif sc == "mastery" and not is_copy:
+    elif sc == "mastery":
         # Mizzix's Mastery. Base {3}{R} exiles and copies ONE instant/sorcery
         # from the graveyard; overload {5}{R}{R}{R} does it to every one.
         #
@@ -1934,10 +2310,17 @@ def apply_spell_effects(g, card, is_copy=False, was_cast=True,
         # the wrong overload cost) massively overstated the card.
         pool = [x for x in g.graveyard
                 if x.types & INSTANT_SORCERY]
-        if g.last_paid < 9 and pool:
+        # Overload was asked as 9 mana or more; it costs 8, less with a
+        # discount, so it never happened (§0z389). The base cost is 4.
+        # A cast copy is free, so it cannot be overloaded (601.2b); a copy
+        # put on the stack keeps the original's choice (707.10).
+        if (g.last_paid <= 4 or (is_copy and was_cast)) and pool:
             pool = [max(pool, key=lambda x: x.mv)]   # single target
+        for x in pool:                   # every target is exiled first
+            remove_card(g.graveyard, x)
         for x in pool:
-            remove_card(g.graveyard, x)          # exiled whether or not it is cast
+            if g.result is not None:
+                return
             if not pilot_may_cast(g, x):
                 continue                   # "you MAY cast the copy" (item 17)
             g.m["mastery_copies"] += 1
@@ -1945,11 +2328,11 @@ def apply_spell_effects(g, card, is_copy=False, was_cast=True,
             g.m["total_mv_cast"] += x.free_mv
             g.m["spells_cast"] += 1
             apply_spell_effects(g, x, is_copy=True)
-    elif sc == "wheel" and not is_copy:
+    elif sc == "wheel":
         g.m["wheel_casts"] += 1
-        discard_triggers(g, len(g.hand))
-        g.graveyard.extend(g.hand)
-        g.hand = []
+        hand, g.hand = g.hand, []
+        effect_discard(g, hand)
+        discard_triggers(g, len(hand))
         PD.they_wheel(g, 7)                                  # §0z348
         _draw_into_hand(g, 7)
         tithe_forced_draws(g, 7)             # "EACH player ... draws seven"
@@ -1977,9 +2360,9 @@ def apply_spell_effects(g, card, is_copy=False, was_cast=True,
         # so suppressing it would be a modelling choice where none is needed.
         if g.cfg.get("borrowed_knowledge_discard", True):
             n = len(g.hand)
+            hand, g.hand = g.hand, []
+            effect_discard(g, hand)
             discard_triggers(g, n)
-            g.graveyard.extend(g.hand)
-            g.hand = []
             draws = borrowed_draws(g, n)
             if draws > n:
                 g.m["borrowed_from_pod"] += draws - n
@@ -1997,15 +2380,88 @@ def apply_spell_effects(g, card, is_copy=False, was_cast=True,
         # so the pilot casts it after combat (`main_phase`). §0z118;
         # `own_wipe_scope=False` is the old wipe that let the turn go on.
         if card.name in TURN_ENDERS and g.cfg.get("own_wipe_scope", True):
-            g.turn_ended = True
+            if g.pod_seat is None:
+                g.turn_ended = True
+            else:                            # miracled on theirs, §0z400
+                g.pod_turn_over = True
             g.m["turns_ended"] += 1
     if card.tokens:
         make_tokens(g, *card.tokens)
+    if card.name == "Emeria's Call":
+        EN.emeria_shield(g)
+    if card.name == PERCH:               # not a field: it is held as a
+        make_tokens(g, 4, 2, 2, "Bird")  # response (`OPP.pure_response`)
     # `pod_damage` is a single-target DAMAGE spell's number (Boros Charm is
     # the only card carrying one; tests/test_artists_talent.py pins that).
     deal_pod_damage(g, card.pod_damage, hits=1, spell=True)
-    if is_copy and was_cast:
-        on_cast_triggers(g, card, is_copy=True)
+
+
+def note_cast(g, mv) -> None:
+    """You cast a spell of this mana value, this turn: yours or an
+    opponent's, an extra turn being another."""
+    now = (g.turn, getattr(g, "pod_seat", None), g.m["extra_turns_taken"])
+    if g.mv_cast_turn != now:
+        g.mv_cast_turn, g.mv_cast = now, 0.0
+    g.mv_cast += mv
+
+
+def cascades(g, card) -> None:
+    """CALL FORTH THE TEMPEST (§0z382; Scryfall 2026-12-25): "Cascade,
+    cascade". Each triggers on the CAST and resolves before the spell, so a
+    countered one still cascades and what it finds counts for the damage."""
+    if card.name != "Call Forth the Tempest":
+        return
+    paid = g.last_paid
+    for _ in range(2):
+        if g.result is None:
+            cascade(g, card.free_mv)
+    g.last_paid = paid
+
+
+def cascade(g, mv) -> None:
+    """702.85a: exile from the top until a nonland card of LESSER mana value;
+    you may cast it free if the spell is lesser too; the rest go to the
+    bottom (in order, as `discover`'s do)."""
+    exiled, hit = [], None
+    while g.library:
+        c = g.library.pop()
+        if not c.is_land and c.free_mv < mv:
+            hit = c
+            break
+        exiled.append(c)
+    if hit is not None and not pilot_may_cast(g, hit):
+        exiled.append(hit)
+        hit = None
+        g.m["cascade_declined"] += 1
+    g.library[0:0] = exiled
+    if hit is None:
+        return
+    g.m["free_casts"] += 1
+    g.m["cascade_casts"] += 1
+    g.m["cascade_mv"] += hit.free_mv
+    cast_free(g, hit)
+
+
+def tempest(g, own) -> None:
+    """"Call Forth the Tempest deals damage to each creature your opponents
+    control equal to the total mana value of other spells you've cast this
+    turn." `own`: its own mana value, when it is one of them."""
+    note_cast(g, 0.0)
+    n = g.mv_cast - own
+    g.m["tempest_damage"] += n
+    g.m["tempest_pod_killed"] += burn_the_pod(g, n)
+
+
+def burn_the_pod(g, n) -> int:
+    """An instant or sorcery of yours deals `n` to each creature the pod
+    controls (Volcanic Vision, Call Forth the Tempest); returns how many die.
+    Radiant Scrollwielder's lifelink is on all of it."""
+    if n <= 0:
+        return 0
+    scrollwielder_lifelink(g, n * sum(len(OPP.pod_bodies(g, o))
+                                      for o in OPP.living(g)))
+    return sum(OPP.kill_pod_bodies(g, o, lambda b: b.toughness <= n,
+                                   destroy=True) for o in OPP.living(g))
 
 
 def discover(g, x: int):
@@ -2054,7 +2510,7 @@ def discover(g, x: int):
     if g.cfg.get("wipe_gate_all_casts", True) and not pilot_may_cast(g, hit):
         g.hand.append(hit)
         g.m["discover_to_hand"] += 1
-        return None
+        return hit                  # the Treasures count it either way, §0z400
     g.m["free_casts"] += 1
     g.m["discover_casts"] += 1
     g.m["discover_mv"] += hit.free_mv
@@ -2244,6 +2700,8 @@ def furygale_flocking(g):
         tok = Card(name="Elemental token", types=frozenset({"Creature"}),
                    power=3, toughness=3, flying=True)
         g.board.append(Permanent(card=tok, sick=False, is_token=True))
+    # "attack ... this turn if able": the pilot may not hold them back.
+    g.must_attack = (g.turn, tuple(g.board[-n:]) if n else ())
     g.m["furygale_tokens"] += n
 
 
@@ -2306,15 +2764,16 @@ def gideons_phalanx(g):
 
 def reanimation_target(g):
     """"Target permanent card from your graveyard": the pilot's pick, or None
-    when there is no legal target. A nonland card by (priority, mana value)
-    -- the deck's own casting order -- and a land only when nothing else is
+    when there is no legal target. A nonland card by (threat, mana value), and a land only when nothing else is
     there. Recomputed per call: the zone is live (§0z19)."""
     perms = [c for c in g.graveyard if c.is_permanent or c.is_land]
     if not perms:
         return None
     nonland = [c for c in perms if not c.is_land]
     if nonland:
-        return max(nonland, key=lambda c: (c.priority, c.mv))
+        # By what it is worth on the battlefield, not by the casting order:
+        # that took a Sol Ring over a ten-drop (§0z399).
+        return max(nonland, key=lambda c: (c.threat, c.mv))
     return perms[0]
 
 
@@ -2385,6 +2844,16 @@ def flashback_options(g, units, reserve):
     return out
 
 
+def cast_from_yard(g, card) -> None:
+    """`card` leaves the graveyard to be cast FROM it: off the zone, and
+    remembered until it resolves, for "if this spell was cast from a
+    graveyard" (Increasing Devotion, §0z388). A cast from exile (Mizzix's
+    Mastery, Radiant Scrollwielder, a dream) is not one, and does not call
+    this."""
+    remove_card(g.graveyard, card)
+    g.from_yard = card
+
+
 def exile_flashback(g, card):
     """702.34a: a card cast for its flashback cost is EXILED, not re-filed.
 
@@ -2434,7 +2903,7 @@ def past_in_flames(g, self_card=None, cap=None):
                      if can_pay(reduce_cost(g, c), units) is not None), None)
         if best is None:
             break
-        remove_card(g.graveyard, best)
+        cast_from_yard(g, best)
         paid = pay(g, reduce_cost(g, best), units) or 0
         g.m["flashback_casts"] += 1
         g.m["flashback_mv"] += best.free_mv
@@ -2559,6 +3028,59 @@ def improvisation_capstone(g):
         cast_free(g, c)
 
 
+CALAMITY = "Dance with Calamity"
+IMPULSIVITY = "Impulsivity"
+
+
+def dance_with_calamity(g):
+    """DANCE WITH CALAMITY {7}{R} (candidate, §0z388; Scryfall 2026-12-26):
+    "Shuffle your library. As many times as you choose, you may exile the top
+    card of your library. If the total mana value of the cards exiled this way
+    is 13 or less, you may cast any number of spells from among those cards
+    without paying their mana costs."
+
+    A PUSH-YOUR-LUCK POLICY, said out loud: exile while the total is
+    `calamity_stop` or less. A total past 13 casts nothing, and every card
+    exiled is gone either way. Lands count 0 and are lost. The rest is
+    `improvisation_capstone`'s: best first, through `cast_free`, each asking
+    `pilot_may_cast`."""
+    crn_shuffle(g, "calamity", g.library)
+    exiled, total = [], 0.0
+    while g.library and total <= g.cfg.get("calamity_stop", 7):
+        c = g.library.pop()
+        exiled.append(c)
+        total += c.free_mv
+    g.m["calamity_exiled"] += len(exiled)
+    if total > 13:
+        g.m["calamity_busts"] += 1
+        return
+    for c in sorted((c for c in exiled if not c.is_land),
+                    key=lambda c: (-c.priority, -c.mv)):
+        if g.result is not None:
+            return
+        if not pilot_may_cast(g, c):
+            continue
+        g.m["calamity_casts"] += 1
+        g.m["free_casts"] += 1
+        cast_free(g, c)
+
+
+def impulsivity_enters(g):
+    """IMPULSIVITY {6}{R} 7/5 (candidate, §0z388; Scryfall 2026-12-26): "When
+    this creature enters, you may cast target instant or sorcery card from a
+    graveyard without paying its mana cost. If that spell would be put into a
+    graveyard, exile it instead." The Archaic's pick, for its reason: a wipe
+    would take Impulsivity with it. An opponent's graveyard is not looked at,
+    a floor; ENCORE {7}{R}{R} is `keywords`' (§0z393)."""
+    best = dawning_archaic_pick(g)
+    if best is None:
+        return
+    cast_from_yard(g, best)
+    g.m["free_casts"] += 1
+    g.m["impulsivity_casts"] += 1
+    cast_free(g, best, exile=True)
+
+
 def paradigm_step(g):
     """PARADIGM's copies, "at the beginning of each of your first main
     phases": once per exiled Lesson, free, CAST (so every cast trigger
@@ -2619,8 +3141,7 @@ def enters_battlefield(g, card):
         OPP.become_monarch(g)
     # PINNACLE MONK (§0z83): "When this creature enters, return target
     # instant or sorcery card from your graveyard to your hand." (Scryfall,
-    # 2026-09-29.) Its prowess is still unmodelled, a floor its PARTLY
-    # reason names.
+    # 2026-09-29.) Its prowess is `keywords`' (§0z393).
     if (card.name == "Pinnacle Monk"
             and regrow_best_spell(g) is not None):
         g.m["monk_returns"] += 1
@@ -2641,6 +3162,8 @@ def enters_battlefield(g, card):
     # exactly as Past in Flames does, so a Stingcaster resolved with the
     # mana already spent does nothing where the card would have done
     # something. Conservative in the same direction for both cards.
+    if card.name == IMPULSIVITY:
+        impulsivity_enters(g)
     if card.name == "Stingcaster Mage":
         # Its OWN casts, as a difference. Assigning `flashback_casts`
         # here would have copied Past in Flames' running total into this
@@ -2662,16 +3185,29 @@ def resolve_spell(g, card, paid, from_hand=True, exile=False, cheated=None):
         g.m["cast_test_card"] = 1
         g.m["test_card_turn"] = min(g.m["test_card_turn"], g.turn)
 
-    apply_spell_effects(g, card, from_hand=from_hand)
-
-    on_cast_triggers(g, card)
+    # CAST TRIGGERS GO ON THE STACK ABOVE THE SPELL and resolve first (603.3,
+    # §0z400): they ran after it, so a wrath ate its own triggers' sources.
+    answered, from_yard = g.answered is card, g.from_yard
+    g.answered = None
+    discard_cost(g, card)
+    cost_paid = g.cost_paid
+    cast_triggers(g, card, from_hand)
+    g.cost_paid = cost_paid
+    g.last_paid, g.from_yard = paid, from_yard     # a nested cast set them
+    if answered:
+        g.answered = card
+    if g.result is None:
+        apply_spell_effects(g, card, from_hand=from_hand)
+    g.from_yard = None
 
     if card.is_permanent:
         enters_battlefield(g, card)
     elif card.script in PARADIGM:
         pass                 # "Then exile this spell" (a copy: nothing)
-    elif card.script in SELF_EXILING:
+    elif card.name in SELF_EXILING:
         pass                       # "Exile <self>." Not in the graveyard.
+    elif card.name in TURN_ENDERS and (g.turn_ended or g.pod_turn_over):
+        pass                       # ending the turn exiles it, 724.1b
     elif card.script == "approach":
         pass        # it placed itself in the library, or the game is over
     elif from_hand and card.name in REBOUND:
@@ -2708,14 +3244,60 @@ def resolve_spell(g, card, paid, from_hand=True, exile=False, cheated=None):
     else:
         g.graveyard.append(card)
 
-    storm_kiln(g, card)
 
-    # Sunbird's Invocation fires on cast, but the reveal is resolved here so
-    # that the triggering spell has already been put onto the battlefield or
-    # into the graveyard — which matters for the free spell it finds.
+def cast_triggers(g, card, from_hand) -> None:
+    """Everything that watches this cast: the permanents, magecraft, and
+    Sunbird's Invocation's "from your hand"."""
+    on_cast_triggers(g, card)
+    storm_kiln(g, card)
     if from_hand and g.has("Sunbird's Invocation") \
             and card.name != "Sunbird's Invocation":
         sunbird(g, card)          # it is not on the battlefield for its own cast
+
+
+def exiled_land(g) -> None:
+    """A land Soulfire Eruption exiled is played before one from hand: it is
+    gone when its window closes."""
+    lands = [e for e in g.impulse if e[0].is_land]
+    if not lands or g.land_drops_used >= g.land_drops:
+        return
+    hand, g.hand = g.hand, [e[0] for e in lands]
+    play_land(g)
+    left = {id(c) for c in g.hand}
+    g.hand = hand
+    g.impulse = [e for e in g.impulse
+                 if not e[0].is_land or id(e[0]) in left]
+    g.m["soulfire_lands"] += 1
+
+
+def soulfire_eruption(g) -> None:
+    """SOULFIRE ERUPTION (§0z389; Scryfall 2026-12-26): "Choose any number of
+    target creatures, planeswalkers, and/or players. For each of them, exile
+    the top card of your library, then Soulfire Eruption deals damage equal to
+    that card's mana value to that permanent or player. You may play the
+    exiled cards until the end of your next turn." Each opponent, then the
+    creatures of theirs you can aim at, biggest first, while the library
+    allows it (`draw_is_safe`). The exiled cards were lost, and only the
+    players were targets."""
+    name = "Soulfire Eruption"
+    aims = [(o, None) for o in OPP.living(g)]
+    aims += sorted(((o, b) for o in OPP.living(g) for b in OPP.pod_bodies(g, o)
+                    if b.ward is None and OPP.aimable(g, b, name)),
+                   key=lambda ob: -ob[1].mv)
+    while aims and not draw_is_safe(g, len(aims)):
+        aims.pop()
+    for o, body in aims:
+        card = g.library.pop()
+        g.impulse.append((card, g.turn + 1))
+        g.m["soulfire_exiled"] += 1
+        n = float(card.free_mv)
+        if body is None:
+            deal_pod_damage(g, n, each=False, hits=1, spell=True, target=o)
+        elif n >= body.toughness:
+            g.m["soulfire_pod_killed"] += OPP.kill_pod_bodies(
+                g, o, lambda b, me=body: b is me, destroy=True)
+        if g.result is not None:
+            return
 
 
 def storm_kiln(g, card):
@@ -2736,19 +3318,25 @@ def countered_cast_triggers(g, card, from_hand=True):
     """
     if not g.cfg.get("cast_triggers_countered", True):
         return
-    on_cast_triggers(g, card)
-    storm_kiln(g, card)
-    if from_hand and g.has("Sunbird's Invocation") \
-            and card.name != "Sunbird's Invocation":
-        sunbird(g, card)
+    discard_cost(g, card)
+    note_cast(g, card.mv)
+    cascades(g, card)
+    if card.script == "approach":      # cast, though it never resolved
+        g.m["approach_casts"] += 1
+    cast_triggers(g, card, from_hand)
 
 
 # "Exile <self>." Both cards say it, and it matters here: a card that exiles
 # itself is NOT in the graveyard afterwards, so it cannot be re-bought by
 # Arcane Bombardment, The Dawning Archaic, Radiant Scrollwielder or Mizzix's
 # Mastery. In a deck built on re-buying its own graveyard that is a real cost
-# and it is the half a naive implementation drops.
-SELF_EXILING = {"invoke_calamity", "volcanic_vision"}
+# and it is the half a naive implementation drops. The set was two scripts
+# typed by hand, and Rise of the Eldrazi, Mizzix's Mastery and Perch
+# Protection were bought back (§0z389); `test_card_audit` S checks the names
+# against the card texts.
+PERCH = "Perch Protection"
+SELF_EXILING = {"Invoke Calamity", "Volcanic Vision", "Rise of the Eldrazi",
+                "Mizzix's Mastery", PERCH}
 
 
 def invoke_calamity(g, self_card=None):
@@ -2816,7 +3404,10 @@ def invoke_calamity(g, self_card=None):
             continue
         if not pilot_may_cast(g, card):
             continue                # "you MAY cast", checked per pick (§0z19)
-        src.remove(card)
+        if zone == "graveyard":
+            cast_from_yard(g, card)
+        else:
+            src.remove(card)
         g.m["invoke_free_casts"] += 1
         g.m["invoke_mv"] += card.free_mv
         g.m["free_casts"] += 1
@@ -2862,10 +3453,7 @@ def volcanic_vision(g):
     g.m["vision_returns"] += 1
     g.m["vision_mv"] += best.free_mv
     # THE DAMAGE HALF (item 24, change 1).
-    dmg = best.free_mv
-    for o in OPP.living(g):
-        g.m["vision_pod_killed"] += OPP.kill_pod_bodies(
-            g, o, lambda b: b.toughness <= dmg, destroy=True)
+    g.m["vision_pod_killed"] += burn_the_pod(g, best.free_mv)
 
 
 def regrow_best_spell(g):
@@ -2893,7 +3481,8 @@ def dawning_archaic_pick(g):
     (`pilot_may_cast`), because the cast is a "may"."""
     pool = [c for c in g.graveyard
             if (c.types & INSTANT_SORCERY)
-            and "wipe" not in c.tags and pilot_may_cast(g, c)]
+            and ("wipe" not in c.tags or "onesided" in c.tags)
+            and pilot_may_cast(g, c)]
     return max(pool, key=lambda c: c.free_mv, default=None)
 
 
@@ -2906,7 +3495,7 @@ def dawning_archaic_attack(g):
     best = dawning_archaic_pick(g)
     if best is None:
         return
-    remove_card(g.graveyard, best)
+    cast_from_yard(g, best)
     g.m["free_casts"] += 1
     g.m["archaic_casts"] += 1
     cast_free(g, best, exile=True)
@@ -3089,6 +3678,7 @@ def command_beacon(g) -> bool:
     g.spells_this_turn += 1
     pay(g, cost, units)
     g.commander_tax -= 2
+    note_cast(g, g.commander.mv)
     if OPP.countered(g, g.commander, idx):
         g.commander_countered()
         return True
@@ -3129,6 +3719,7 @@ def _main_phase(g, reserve=0):
                 idx = g.spells_this_turn
                 g.spells_this_turn += 1
                 pay(g, ccost, units)
+                note_cast(g, g.commander.mv)
                 if OPP.countered(g, g.commander, idx):
                     g.commander_countered()
                     continue
@@ -3140,7 +3731,7 @@ def _main_phase(g, reserve=0):
         n_lands = sum(1 for p in g.board if p.card.is_land)
         options = []
         mode_cost = {}
-        for c in g.hand:
+        for c in g.hand + [e[0] for e in g.impulse]:
             if c.is_land or hold_for_miracle(g, c):
                 continue
             # Hold an MDFC for its land face while the mana base is short.
@@ -3148,7 +3739,9 @@ def _main_phase(g, reserve=0):
                 continue
             if not OPP.own_wipe_castable(g, c):
                 continue
-            if OPP.hold_answer(g, c):      # item 24, change 2
+            # item 24, change 2. Not an extra turn (§0z400: Rise waited for
+            # something to destroy).
+            if c.script != "extra_turn" and OPP.hold_answer(g, c):
                 continue
             # A spell that ends the turn waits for the main phase after
             # combat, or it costs the attack (§0z118).
@@ -3164,7 +3757,7 @@ def _main_phase(g, reserve=0):
             # the reserve check and could spend straight through it.
             # Only the card cast is priced (§0z149). A payment spends one
             # unit per mana of its cost, so the reserve reads the cost.
-            mode = choose_mode_cost(c, reduce_cost(g, c), units)
+            mode = choose_mode_cost(c, reduce_cost(g, c), units, g=g)
             if mode is None:
                 continue
             cost, _tag = mode
@@ -3191,7 +3784,7 @@ def _main_phase(g, reserve=0):
             # FLASHBACK: off the graveyard, and EXILED whenever it leaves the
             # stack -- countered or resolved (702.34a). Not from hand, so no
             # Sunbird's Invocation and no Goliath dream.
-            remove_card(g.graveyard, card)
+            cast_from_yard(g, card)
             g.m["native_flashback_casts"] += 1
             if card.name in g.cfg.get("watch", ()):
                 g.m["test_card_flashbacks"] += 1
@@ -3200,15 +3793,22 @@ def _main_phase(g, reserve=0):
                 g.m["flashback_exiled"] += 1
                 countered_cast_triggers(g, card, from_hand=False)
                 continue
+            g.answered = card
             resolve_spell(g, card, paid, from_hand=False)
             exile_flashback(g, card)
             continue
-        remove_card(g.hand, card)
+        from_hand = card in g.hand
+        if from_hand:
+            remove_card(g.hand, card)
+        else:
+            g.impulse = [e for e in g.impulse if e[0] is not card]
+            g.m["soulfire_casts"] += 1
         if OPP.countered(g, card, idx):
             g.spell_countered(card)
-            countered_cast_triggers(g, card)
+            countered_cast_triggers(g, card, from_hand=from_hand)
             continue
-        resolve_spell(g, card, paid)
+        g.answered = card
+        resolve_spell(g, card, paid, from_hand=from_hand)
 
 
 # ---------------------------------------------------------------------------
@@ -3295,7 +3895,7 @@ def _sanitarium_discard(g, land) -> None:
     if land.card.name == "Geier Reach Sanitarium" and g.hand:
         worst = rummage_discard_choice(g)
         remove_card(g.hand, worst)
-        g.graveyard.append(worst)
+        effect_discard(g, [worst])
         discard_triggers(g, 1)
 
 
@@ -3331,12 +3931,16 @@ def rummage_window(g, cross_turn) -> None:
     """ONE opponent's upkeep with Lorehold out: the rummage and its miracle
     window (`opponent_upkeep_windows`' loop body, and since §0z179 that
     opponent's upkeep itself under `lorehold_seat_upkeeps`)."""
-    g.float_mana += cross_turn      # these untap on every untap step
+    if not seat_upkeeps(g):                  # else `pod_upkeep` did it
+        expire_cross_mana(g)
+    add_cross_mana(g, cross_turn)   # these untap on every untap step
     # "you MAY discard a card. If you do, draw a card" -- declined when
     # the draw would deck you (queued item 17). Conservative in one case:
     # with Library of Leng the discarded card can go on top and be drawn
     # straight back, which is library-neutral; the pilot here passes on
     # that too.
+    if not g.hand and top_miracle(g):
+        return
     if not g.hand or not draw_is_safe(g, 1):
         return
     # Discard the worst card (the pick lives in one function, which
@@ -3374,11 +3978,7 @@ def rummage_window(g, cross_turn) -> None:
         g.graveyard.append(worst)
     # Library of Leng redirects where the card goes, but it is still a
     # discard, so Monument to Endurance still triggers either way.
-    g.monument_used = set()          # a new turn = the modes reset
-    g.spells_this_turn = 0
-    g.noncreature_this_turn = 0
-    g.bombardment_fired_this_turn = False   # a new turn = a new trigger
-    g.dv_fired_this_turn = False
+    new_turn_flags(g)
     # A free top-setter can be used before EACH draw event, and Lorehold's
     # rummage supplies three extra ones per round on opponents' turns.
     # BUG FIXED 2026-09-05. `set_top` was called unconditionally, and it
@@ -3414,6 +4014,24 @@ def rummage_window(g, cross_turn) -> None:
         if cast:
             g.m["leng_miracled"] += 1
             g.m["leng_mv_miracled"] += leng_card.mv
+
+
+def add_cross_mana(g, n) -> None:
+    """Victory Chimes, Bender's Waterskin: the mana of one opponent's turn."""
+    if n:
+        g.cross_mark = g.float_mana
+        g.float_mana += n
+
+
+def expire_cross_mana(g) -> None:
+    """What that turn did not spend of it is gone (CR 500.5, §0z400: it added
+    up over the round). It is spent before the lands' float."""
+    if g.cross_mark is not None:
+        lost = g.float_mana - g.cross_mark
+        if lost > 0:
+            g.float_mana = g.cross_mark
+            g.m["cross_mana_expired"] += lost
+        g.cross_mark = None
 
 
 def empty_pool(g, where: str) -> None:

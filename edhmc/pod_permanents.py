@@ -5,11 +5,11 @@ deck (`pod_decks`): cast for their cost, kept on the battlefield, doing what
 their text does for it, and gone when something destroys them. Its mana rocks
 are the same objects: one that leaves takes its mana along.
 
-THE JUDGEMENTS, said out loud. A repeating trigger ("whenever ...") goes off
-once on each of its controller's turns, never more, so an engine is worth its
-upkeep-trigger twin; a planeswalker is a card a turn; nothing of the pod's
-that reads as "other" does anything for it. NOT MODELLED: your creatures
-attacking the pod's planeswalkers without their text, and an
+THE JUDGEMENTS, said out loud. A permanent does what its text was read to say
+when its text says it (`pod_decks`, `pod_events`): one with a trigger nobody
+read does nothing (§0z396; until then it went off once a turn, whatever it
+asked). A planeswalker whose abilities are unread is a card a turn. NOT
+MODELLED: your creatures attacking those, and an
 Equipment's or Aura's bonus while its creature blocks: it is read on its
 controller's own attacks, a floor on the pod.
 
@@ -63,30 +63,10 @@ def upkeep(g, i) -> None:
     o = g.opponents[i]
     if not o.alive:
         return
-    drain = made = drawn = 0
     PD.upkeep(g, i)
-    for p in list(o.perms):
-        if PD.has_text(g, p):       # its own text did it, above
-            continue
-        if p.role in ("draw", "walker"):
-            drawn += 1
-        elif p.role == "treasure":
-            made += p.a
-        elif p.role == "drain":
-            drain += p.a
-        elif p.role == "tokens":
-            _token(g, o, p)
+    drawn = sum(p.role == "walker" and not PD.has_text(g, p) for p in o.perms)
     if drawn:
         PD.draw(g, o, drawn)
-    if made:
-        o.treasures += made
-        o.mana_left += made
-        g.m["pod_perm_treasures"] += made
-        hook = getattr(g, "pod_tokens_enter", None)
-        if hook is not None:
-            hook("Treasure", made)
-    if drain:
-        _drain(g, o, drain)
 
 
 def _drain(g, o, n) -> None:
@@ -105,14 +85,6 @@ def _drain(g, o, n) -> None:
     if losses:
         OPP._check_eliminations(g)
         OPP.lost_life(g, losses)
-
-
-def _token(g, o, p) -> None:
-    """A creature token of the size its maker prints, beside its cards."""
-    if p.b <= 0:
-        return
-    g.m["pod_perm_tokens"] += 1
-    OPP.pod_token(g, o, "Token", p.a, p.b, n=SX.tokens(o, 1))  # §0z347
 
 
 def body_shift(g, o, extra=None) -> tuple:
@@ -337,10 +309,19 @@ def answer_perm(g, reach, anything=False):
     return best
 
 
+# An answer that is a permanent's ability has no census clause (§0z400: it
+# exiled). "Return target ... to its owner's hand."
+ABILITY_FATE = {"Otawara, Soaring City": "hand",
+                # "+3/-3": it dies (704.5f), and its census clause says neither.
+                "Nameless Inversion": "destroy"}
+
+
 def answer_fate(name, reach) -> str:
     """How your answer makes a permanent leave, by its census clause."""
     if reach.destroys:
         return "destroy"
+    if name in ABILITY_FATE:
+        return ABILITY_FATE[name]
     entry = OPP._removal.INTERACTION.get(name)
     clause = entry[2] if entry else "exile"
     return ("hand" if "return" in clause and "hand" in clause else
@@ -361,13 +342,13 @@ def answered(g, name, reach, anything=False) -> bool:
         PD.take(g, o, p, answer_fate(name, reach), by_you=True)
         OPP.piece_exiled(g, o, p, name)                      # §0z269
         g.m["pod_engines_answered"] += 1
-        OPP.pod_gift(g, o, name)
+        OPP.pod_gift(g, o, name, thing=p)
         return True
     if TR.spared(g, o, p, answer_fate(name, reach), reach.targets):
         return True
     leave(g, o, p, answer_fate(name, reach))
     g.m["pod_perms_answered"] += 1
-    OPP.pod_gift(g, o, name)
+    OPP.pod_gift(g, o, name, thing=p)
     return True
 
 
@@ -426,6 +407,8 @@ def torment(g, x) -> None:
             if (p is None or p.role != "other") \
                     and PD.discard(g, o):                     # §0z348
                 pass
+            elif p is None and o.treasures >= 1:      # a token, §0z400
+                o.treasures -= 1
             elif p is not None:
                 leave(g, o, p, "dies")
             elif not (doomed and sacrifice_body(g, o)):
