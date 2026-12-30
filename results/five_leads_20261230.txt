@@ -1,0 +1,156 @@
+The wide search's five leaders as real swaps, six decks (KNOWN_ISSUES §0z401).
+python -m diagnostics.run_five_leads 10000 OUTDIR
+Seeds 9000000.., the policies picked on 9100000.. (second half of this file).
+
+Python 3.13.18. * = the 95% CI excludes zero.
+
+== shilgengar  N=10,000  base win rate T10 0.1702, T20 0.6093
+  True Conviction for Viscera Seer           T10 +0.0191 +-0.0032*  T20 +0.0178 +-0.0038*  dmg +0.9102 +-0.2385*
+      -Viscera Seer
+  True Conviction for Voldaren Bloodcaster // Bloodbat Summoner T10 +0.0145 +-0.0033*  T20 +0.0145 +-0.0040*  dmg +0.5406 +-0.2396*
+      -Voldaren Bloodcaster // Bloodbat Summoner
+  True Conviction for Viscera Seer cast in 0.143  life_gained 75.029  combat_damage 60.224
+  True Conviction for Voldaren Bloodcaster // Bloodbat Summoner cast in 0.144  life_gained 74.134  combat_damage 59.852
+
+== azusa  N=10,000  base win rate T10 0.3731, T20 0.6120
+  Essence Warden for Sylvan Awakening        T10 +0.0090 +-0.0050*  T20 +0.0213 +-0.0052*  dmg +1.6850 +-1.0217*
+      -Sylvan Awakening
+  Essence Warden for Exploration             T10 +0.0034 +-0.0053   T20 +0.0260 +-0.0054*  dmg +1.4539 +-0.5853*
+      -Exploration
+  Essence Warden for Sylvan Awakening cast in 0.264  warden_life 160.770  warden_pod_life 3.183  life_gained 212.139  combat_damage 65.456
+  Essence Warden for Exploration cast in 0.257  warden_life 156.974  warden_pod_life 3.360  life_gained 205.006  combat_damage 65.225
+
+== rendmaw  N=10,000  base win rate T10 0.2538, T20 0.4598
+  Essence Warden for Coat of Arms            T10 +0.0012 +-0.0037   T20 +0.0161 +-0.0044*  dmg +0.5718 +-0.2015*
+      -Coat of Arms
+  Essence Warden for Dockside Chef           T10 +0.0042 +-0.0030*  T20 +0.0192 +-0.0040*  dmg +0.6190 +-0.1596*
+      -Dockside Chef
+  Essence Warden for Coat of Arms cast in 0.198  warden_life 1.331  warden_pod_life 2.150  combat_damage 43.711
+  Essence Warden for Dockside Chef cast in 0.193  warden_life 1.262  warden_pod_life 2.235  combat_damage 43.931
+
+== tivit  N=10,000  base win rate T10 0.5590, T20 0.7303
+  Scour for Scrap for Grudge Keeper          T10 +0.0247 +-0.0045*  T20 +0.0109 +-0.0038*  dmg +0.7696 +-0.3088*
+      -Grudge Keeper
+  Scour for Scrap for Tyrant's Choice        T10 +0.0262 +-0.0044*  T20 +0.0083 +-0.0037*  dmg +1.0977 +-0.3221*
+      -Tyrant's Choice
+  Scour for Scrap for Grudge Keeper cast in 0.204  scour_found 0.204  scour_returned 0.055  combat_damage 30.358
+  Scour for Scrap for Tyrant's Choice cast in 0.201  scour_found 0.201  scour_returned 0.052  combat_damage 30.029
+
+== lorehold  N=10,000  base win rate T10 0.3331, T20 0.6114
+  Return to the Light Realms for Goliath Daydreamer T10 +0.0218 +-0.0050*  T20 +0.0146 +-0.0048*  dmg +0.7637 +-0.2811*
+      -Goliath Daydreamer
+  Return to the Light Realms for Faithless Looting T10 +0.0231 +-0.0057*  T20 +0.0152 +-0.0058*  dmg +0.8204 +-0.3463*
+      -Faithless Looting
+  Return to the Light Realms for Goliath Daydreamer cast in 0.223  realms_returns 1.018  realms_mv 4.010  combat_damage 41.852
+  Return to the Light Realms for Faithless Looting cast in 0.216  realms_returns 1.015  realms_mv 3.997  combat_damage 42.208
+
+== karlov  N=10,000  base win rate T10 0.4191, T20 0.6647
+  Splinter's Technique for Well of Lost Dreams T10 +0.0244 +-0.0042*  T20 +0.0163 +-0.0038*  dmg -1.2642 +-2.0166 
+      -Well of Lost Dreams
+  Splinter's Technique for Dawn of Hope      T10 +0.0246 +-0.0046*  T20 +0.0162 +-0.0042*  dmg -2.8178 +-0.3183*
+      -Dawn of Hope
+  Splinter's Technique for Well of Lost Dreams cast in 0.165  technique_found 0.165  kw_sneak 0.007  life_gained 52.119  combat_damage 26.963
+  Splinter's Technique for Dawn of Hope cast in 0.172  technique_found 0.172  kw_sneak 0.009  life_gained 51.622  combat_damage 26.755
+
+
+HOW EACH CARD IS PLAYED: python -m diagnostics.run_five_leads --policy 5000 OUTDIR
+"as built" was then rank 7 (lorehold 5) with sneak_hold on. ADOPTED from it: karlov and
+shilgengar at 9, lorehold at 8, sneak_hold off. "no hold" is today's default.
+Direct, T10 / T20: karlov no hold - as built +0.0022 +-0.0024 / +0.0028 +-0.0022*; rank 9 - 7
++0.0052 +-0.0035* / +0.0018 +-0.0031; shilgengar 9 - 7 +0.0036 +-0.0023* / +0.0016 +-0.0027;
+lorehold 8 - 5 +0.0028 +-0.0024* / +0.0016 +-0.0022.
+
+Python 3.13.18. * = the 95% CI excludes zero.
+
+== karlov  N=5,000  base win rate T10 0.4162, T20 0.6592
+  as built                                   T10 +0.0164 +-0.0053*  T20 +0.0108 +-0.0050*  dmg -1.0916 +-0.3331*
+      -Well of Lost Dreams
+  no sneak                                   T10 +0.0174 +-0.0052*  T20 +0.0126 +-0.0050*  dmg -1.3612 +-0.3421*
+      -Well of Lost Dreams
+  no hold                                    T10 +0.0186 +-0.0052*  T20 +0.0136 +-0.0051*  dmg -1.5732 +-0.3529*
+      -Well of Lost Dreams
+  gives a 3-drop                             T10 +0.0152 +-0.0052*  T20 +0.0100 +-0.0051*  dmg -1.0334 +-0.3316*
+      -Well of Lost Dreams
+  finds Felidar Sovereign                    T10 +0.0160 +-0.0051*  T20 +0.0094 +-0.0050*  dmg -1.3234 +-0.3414*
+      -Well of Lost Dreams
+  finds Bolas's Citadel                      T10 +0.0162 +-0.0051*  T20 +0.0074 +-0.0051*  dmg -0.7944 +-0.3401*
+      -Well of Lost Dreams
+  rank 5                                     T10 +0.0122 +-0.0049*  T20 +0.0088 +-0.0049*  dmg -0.7038 +-0.3133*
+      -Well of Lost Dreams
+  rank 9                                     T10 +0.0216 +-0.0059*  T20 +0.0126 +-0.0054*  dmg -1.8650 +-0.3855*
+      -Well of Lost Dreams
+  as built                   cast in 0.121  technique_found 0.121  kw_sneak 0.036  life_gained 49.433  combat_damage 27.346
+  no sneak                   cast in 0.134  technique_found 0.134  life_gained 48.934  combat_damage 27.302
+  no hold                    cast in 0.140  technique_found 0.140  kw_sneak 0.015  life_gained 48.867  combat_damage 27.189
+  gives a 3-drop             cast in 0.117  technique_found 0.117  kw_sneak 0.042  life_gained 49.404  combat_damage 27.347
+  finds Felidar Sovereign    cast in 0.121  technique_found 0.121  kw_sneak 0.036  life_gained 47.827  combat_damage 27.197
+  finds Bolas's Citadel      cast in 0.121  technique_found 0.121  kw_sneak 0.036  life_gained 48.644  combat_damage 27.323
+  rank 5                     cast in 0.000  technique_found 0.104  kw_sneak 0.042  life_gained 49.569  combat_damage 27.548
+  rank 9                     cast in 0.000  technique_found 0.147  kw_sneak 0.031  life_gained 49.465  combat_damage 27.090
+
+== tivit  N=5,000  base win rate T10 0.5528, T20 0.7224
+  as built                                   T10 +0.0264 +-0.0065*  T20 +0.0080 +-0.0055*  dmg +0.6610 +-0.4714*
+      -Grudge Keeper
+  finds Academy Manufactor                   T10 +0.0086 +-0.0063*  T20 -0.0018 +-0.0056   dmg -1.1938 +-0.4592*
+      -Grudge Keeper
+  finds Cyberdrive Awakener                  T10 -0.0004 +-0.0062   T20 -0.0034 +-0.0055   dmg -0.3680 +-0.4324 
+      -Grudge Keeper
+  finds mana to turn 5                       T10 +0.0224 +-0.0065*  T20 +0.0088 +-0.0054*  dmg +0.3718 +-0.4674 
+      -Grudge Keeper
+  rank 5                                     T10 +0.0212 +-0.0063*  T20 +0.0080 +-0.0052*  dmg +0.0686 +-0.4466 
+      -Grudge Keeper
+  rank 9                                     T10 +0.0274 +-0.0069*  T20 +0.0088 +-0.0059*  dmg +0.7142 +-0.5117*
+      -Grudge Keeper
+  as built                   cast in 0.200  scour_found 0.200  scour_returned 0.053  combat_damage 30.361
+  finds Academy Manufactor   cast in 0.200  scour_found 0.200  scour_returned 0.053  combat_damage 29.011
+  finds Cyberdrive Awakener  cast in 0.200  scour_found 0.200  scour_returned 0.053  combat_damage 30.906
+  finds mana to turn 5       cast in 0.200  scour_found 0.200  scour_returned 0.053  combat_damage 30.163
+  rank 5                     cast in 0.000  scour_found 0.171  scour_returned 0.049  combat_damage 30.186
+  rank 9                     cast in 0.000  scour_found 0.224  scour_returned 0.054  combat_damage 30.465
+
+== shilgengar  N=5,000  base win rate T10 0.1546, T20 0.5972
+  as built                                   T10 +0.0140 +-0.0042*  T20 +0.0216 +-0.0056*  dmg +0.9286 +-0.3470*
+      -Viscera Seer
+  rank 5                                     T10 +0.0112 +-0.0039*  T20 +0.0164 +-0.0055*  dmg +0.7606 +-0.3248*
+      -Viscera Seer
+  rank 9                                     T10 +0.0176 +-0.0045*  T20 +0.0232 +-0.0057*  dmg +0.9326 +-0.3563*
+      -Viscera Seer
+  as built                   cast in 0.123  life_gained 78.463  combat_damage 59.675
+  rank 5                     cast in 0.000  life_gained 68.073  combat_damage 59.475
+  rank 9                     cast in 0.000  life_gained 79.903  combat_damage 59.784
+
+== rendmaw  N=5,000  base win rate T10 0.2354, T20 0.4484
+  as built                                   T10 +0.0030 +-0.0054   T20 +0.0170 +-0.0066*  dmg +0.6666 +-0.2795*
+      -Coat of Arms
+  rank 4                                     T10 +0.0016 +-0.0053   T20 +0.0126 +-0.0064*  dmg +0.5728 +-0.2759*
+      -Coat of Arms
+  rank 9.5                                   T10 +0.0014 +-0.0054   T20 +0.0174 +-0.0065*  dmg +0.5836 +-0.2869*
+      -Coat of Arms
+  as built                   cast in 0.203  warden_life 1.378  warden_pod_life 2.125  combat_damage 43.858
+  rank 4                     cast in 0.000  warden_life 1.122  warden_pod_life 1.836  combat_damage 43.747
+  rank 9.5                   cast in 0.000  warden_life 1.491  warden_pod_life 2.213  combat_damage 43.790
+
+== azusa  N=5,000  base win rate T10 0.3748, T20 0.6292
+  as built                                   T10 +0.0102 +-0.0069*  T20 +0.0214 +-0.0074*  dmg +2.2188 +-2.2706 
+      -Sylvan Awakening
+  rank 4                                     T10 +0.0092 +-0.0049*  T20 +0.0192 +-0.0057*  dmg +1.5950 +-2.1207 
+      -Sylvan Awakening
+  rank 9.5                                   T10 +0.0050 +-0.0084   T20 +0.0240 +-0.0089*  dmg +1.2646 +-1.5727 
+      -Sylvan Awakening
+  as built                   cast in 0.264  warden_life 136.643  warden_pod_life 2.871  life_gained 183.279  combat_damage 67.060
+  rank 4                     cast in 0.000  warden_life 128.651  warden_pod_life 1.848  life_gained 174.186  combat_damage 66.436
+  rank 9.5                   cast in 0.000  warden_life 191.162  warden_pod_life 4.245  life_gained 240.575  combat_damage 66.106
+
+== lorehold  N=5,000  base win rate T10 0.3286, T20 0.6024
+  as built                                   T10 +0.0168 +-0.0066*  T20 +0.0112 +-0.0064*  dmg +0.5718 +-0.4084*
+      -Goliath Daydreamer
+  4 mana value back                          T10 +0.0156 +-0.0066*  T20 +0.0104 +-0.0065*  dmg +0.5474 +-0.4094*
+      -Goliath Daydreamer
+  8 mana value back                          T10 +0.0144 +-0.0064*  T20 +0.0110 +-0.0065*  dmg +0.5876 +-0.4108*
+      -Goliath Daydreamer
+  rank 8                                     T10 +0.0196 +-0.0069*  T20 +0.0128 +-0.0066*  dmg +0.6348 +-0.4144*
+      -Goliath Daydreamer
+  as built                   cast in 0.172  realms_returns 0.843  realms_mv 3.268  combat_damage 42.285
+  4 mana value back          cast in 0.163  realms_returns 0.827  realms_mv 3.234  combat_damage 42.325
+  8 mana value back          cast in 0.141  realms_returns 0.789  realms_mv 3.123  combat_damage 42.395
+  rank 8                     cast in 0.000  realms_returns 1.014  realms_mv 3.961  combat_damage 42.132

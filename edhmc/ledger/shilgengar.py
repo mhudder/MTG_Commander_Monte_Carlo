@@ -184,6 +184,18 @@ SIMULATED: list[Simulated] = [
         result=('REAL SWAP -Skullclamp +Pearl Collector, IN CONTEXT (build_pending), N=15,000 paired, seeds 5000..19999, T10 read off the T20 game, python 3.11.18: +0.0041 +-0.0015 (significant) at T10 and +0.0261 +-0.0034 (significant) at T20.'),
         notes=("RE-MEASURED 2026-11-29 (§0z282; the owner: 'lets go ahead with a remeasure of all the #3 items'), the row above. FIRST MEASURED 2026-09-29 (results/mbc_batch.txt): REAL SWAP -Skullclamp +Pearl Collector, N=15,000 paired: +0.0012 +-0.0006 (significant) at T10 and +0.0229 +-0.0029 (significant) at T20. RE-MEASURED 2026-09-29 on the engine after §0z75-§0z77, same cut and seeds: +0.0012 +-0.0006 * at T10 and +0.0230 +-0.0030 * at T20 (results/mbc_batch_20260929.txt). The row above is §0z74's."),
     ),
+    Simulated(
+        deck="shilgengar", remove='Viscera Seer', add='True Conviction',
+        measured="2026-12-30", source="results/five_leads_20261230.txt",
+        result="REAL SWAP -Viscera Seer +True Conviction, in context (build_pending), N=10,000 paired, seeds 9000000..: +0.0191 +-0.0032 (significant) at T10 and +0.0178 +-0.0038 (significant) at T20.",
+        notes="§0z401. The owner decides.",
+    ),
+    Simulated(
+        deck="shilgengar", remove='Voldaren Bloodcaster // Bloodbat Summoner', add='True Conviction',
+        measured="2026-12-30", source="results/five_leads_20261230.txt",
+        result="REAL SWAP -Voldaren Bloodcaster // Bloodbat Summoner +True Conviction, in context (build_pending), N=10,000 paired, seeds 9000000..: +0.0145 +-0.0033 (significant) at T10 and +0.0145 +-0.0040 (significant) at T20.",
+        notes="§0z401. The owner decides.",
+    ),
 ]
 
 
@@ -306,6 +318,18 @@ PROPOSED: list[Proposal] = [
         prepared='tests/test_screen_leaders.py',
         rejected="MEASURED 2026-12-26 and PROMOTED: the real swap is a Simulated entry (§0z388). Closed rather than deleted so the verified oracle text stays where it was written.",
     ),
+    # THE WIDE SEARCH'S LEADER, 2026-12-30 (§0z395, §0z401).
+    Proposal(
+        deck="shilgengar", card="True Conviction", cost="{3}{W}{W}{W}",
+        identity="W", type_line="Enchantment",
+        oracle="Creatures you control have double strike and lifelink.",
+        verified="2026-12-30",
+        rationale="The angels hit twice and every hit is life, in a deck whose angels already count life gained.",
+        implement="DONE 2026-12-30. `keyword_granted` (double strike) and `lifelink_of`, for attackers and blockers. A double-striking blocker deals one hit: a floor.",
+        triage="LIVE",
+        prepared="tests/test_five_leads.py",
+        rejected="MEASURED 2026-12-30 and PROMOTED: the real swaps are Simulated entries (§0z401). Closed rather than deleted so the verified oracle text stays where it was written.",
+    ),
 ]
 
 
@@ -328,4 +352,6 @@ CATALOG = (shilgengar_v1, {
     # REALITY FRACTURE COMMANDER, 2026-10-23 (the owner's set review).
     "Avacyn, Angel of Horror": shilgengar_v1.AVACYN_ANGEL_OF_HORROR,
     # The card screen's leaders, 2026-12-26 (§0z388).
-    **{c.name: c for c in shilgengar_v1.SCREEN_CANDIDATES}})
+    **{c.name: c for c in shilgengar_v1.SCREEN_CANDIDATES},
+    # The wide search's leader, 2026-12-30 (§0z401).
+    **{c.name: c for c in shilgengar_v1.LEADS_2026_12_30}})

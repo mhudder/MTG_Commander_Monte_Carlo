@@ -43,6 +43,7 @@ KEYWORDS = {
     'Sapling Nursery': {'affinity': 'kin:Forest'},
     'Securitron Squadron': {'squad': {'gen': 3}},
     'Soul of Eternity': {'encore': {'gen': 7, 'W': 2}},
+    "Splinter's Technique": {'sneak': {'gen': 1, 'B': 1}},
     'Springheart Nantuko': {'bestow': {'gen': 1, 'G': 1}},
     'Starscape Cleric': {'offspring': {'gen': 2, 'B': 1}},
     'Tendershoot Dryad': {'ascend': 1},

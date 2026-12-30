@@ -182,6 +182,8 @@
   ["Until your next turn, your life total can't change and you gain protection from everything.", "played", "opponents.start_teferi", "g.teferi_turn = g.turn"],
   ["All permanents you control phase out.", "played", "engine.BaseGame.has", "return name in self.board.names and self.teferi_turn != self.turn"],
   ["Exile Teferi's Protection.", "part of", "Until your next turn"]],
+ "True Conviction": [
+  ["Creatures you control have double strike and lifelink.", "played", "shilgengar.ShilgengarGame.keyword_granted", "return kw == \"double strike\" and self.has(CONVICTION)"]],
  "Twilight Shepherd": [
   ["When this creature enters, return to your hand all cards in your graveyard that were put there from the battlefield this turn.", "played", "shilgengar.ShilgengarGame.shepherd_etb", "there = self.was_in_play | self.to_yard_this_turn | {"]],
  "Utter End": [

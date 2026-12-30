@@ -1312,6 +1312,18 @@ SIMULATED: list[Simulated] = [
         result=('REAL SWAP -Sylvan Awakening +Nissa, Resurgent Animist, IN CONTEXT (build_pending), N=15,000 paired, seeds 5000..19999, T10 read off the T20 game, python 3.13.18 (and 3.11.18, the same to the game at T20): +0.0218 +-0.0035 (significant) at T10 and +0.0169 +-0.0039 (significant) at T20. A CEILING for Nissa: Sylvan Awakening is PARTLY_MODELLED since §0z209 (its lands\' reach and indestructible are read by nothing), so its side of the swap is a floor.'),
         notes=('The shortlisted Candidate\'s first head-to-head in its third proposed cut (§0z282; the owner: \'lets go ahead with a remeasure of all the #3 items\'). In Life from the Loam\'s slot it was +0.0101 / +0.0136 and lost the slot to Mossborn Hydra (2026-10-03). The base reads 0.5823 at T20 against the table\'s 0.5817: the return ranking regenerated after the table (§0z279), both legs here on the current one.'),
     ),
+    Simulated(
+        deck="azusa", remove='Sylvan Awakening', add='Essence Warden',
+        measured="2026-12-30", source="results/five_leads_20261230.txt",
+        result="REAL SWAP -Sylvan Awakening +Essence Warden, in context (build_pending), N=10,000 paired, seeds 9000000..: +0.0090 +-0.0050 (significant) at T10 and +0.0213 +-0.0052 (significant) at T20.",
+        notes="§0z401. The owner decides.",
+    ),
+    Simulated(
+        deck="azusa", remove='Exploration', add='Essence Warden',
+        measured="2026-12-30", source="results/five_leads_20261230.txt",
+        result="REAL SWAP -Exploration +Essence Warden, in context (build_pending), N=10,000 paired, seeds 9000000..: +0.0034 +-0.0053 (inside its bar) at T10 and +0.0260 +-0.0054 (significant) at T20.",
+        notes="§0z401. The owner decides.",
+    ),
 ]
 
 
@@ -1677,6 +1689,18 @@ PROPOSED: list[Proposal] = [
         prepared='tests/test_screen_leaders.py',
         rejected="MEASURED 2026-12-26 and PROMOTED: the real swap is a Simulated entry (§0z388). Closed rather than deleted so the verified oracle text stays where it was written.",
     ),
+    # THE WIDE SEARCH'S LEADER, 2026-12-30 (§0z395, §0z401).
+    Proposal(
+        deck="azusa", card="Essence Warden", cost="{G}",
+        identity="G", type_line="Creature — Elf Shaman",
+        oracle="Whenever another creature enters, you gain 1 life.",
+        verified="2026-12-30",
+        rationale="One mana, and every creature at the table is a point of life in a deck that makes dozens.",
+        implement="DONE 2026-12-30. `engine.warden_hears`: yours off `Board.append`, the pod's off `opponents.bodies_entered`. Counters `warden_life`, `warden_pod_life`.",
+        triage="LIVE",
+        prepared="tests/test_five_leads.py",
+        rejected="MEASURED 2026-12-30 and PROMOTED: the real swaps are Simulated entries (§0z401). Closed rather than deleted so the verified oracle text stays where it was written.",
+    ),
 ]
 
 
@@ -1742,4 +1766,6 @@ CATALOG = (azusa_v1, {
     # STAR TREK, 2026-10-23 (the owner's set review).
     "Captain Pike, Fullness of Time": azusa_v1.CAPTAIN_PIKE,
     # The card screen's leaders, 2026-12-26 (§0z388).
-    **{c.name: c for c in azusa_v1.SCREEN_CANDIDATES}})
+    **{c.name: c for c in azusa_v1.SCREEN_CANDIDATES},
+    # The wide search's leader, 2026-12-30 (§0z401).
+    **{c.name: c for c in azusa_v1.LEADS_2026_12_30}})

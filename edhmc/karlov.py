@@ -855,6 +855,7 @@ def spend_lg(g, pay_idx, units):
             orchard_tapped(g)
 
 
+TECHNIQUE = "Splinter's Technique"
 TAP_LIFEGAIN = {"Pristine Talisman": 1}
 
 
@@ -3009,6 +3010,15 @@ def resolve(g, card, x0=False, x=None):
         g.draw(2)
     if card.name == "Enlightened Tutor":
         enlightened_tutor(g)
+    elif card.name == TECHNIQUE:
+        # "Search your library for a card, put that card into your hand, then
+        # shuffle." (Candidate, §0z401; its sneak is `keywords`'.) The pick is
+        # the shared want order: the loop's missing half, else the best.
+        pick = tutor_take(g, [c for c in g.library if not c.is_land],
+                          "splinters_technique")
+        if pick is not None:
+            g.hand.append(pick)
+            g.m["technique_found"] += 1
 
     if card.is_permanent:
         enter_permanent(g, card)

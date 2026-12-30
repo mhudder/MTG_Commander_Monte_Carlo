@@ -181,6 +181,7 @@ CREATURE_ETB_KNOBS = {"Massacre Wurm": "wurm_etb_returns",
 # The card screen's leaders (candidates, §0z388).
 DESTINY = "Angel of Destiny"
 INVENTION = "Angel of Invention"
+CONVICTION = "True Conviction"
 LINVALA = "Linvala, the Preserver"
 
 
@@ -427,8 +428,17 @@ class ShilgengarGame(BaseGame):
             t += 2
         return t
 
+    def keyword_granted(self, perm, kw) -> bool:
+        """TRUE CONVICTION (candidate, §0z401; Scryfall 2026-12-30):
+        "Creatures you control have double strike and lifelink." The first
+        half is this hook, for your attackers and your blockers alike; the
+        second is `lifelink_of`. Your double-striking BLOCKER deals one hit
+        (`opponents._Blk`): a floor."""
+        return kw == "double strike" and self.has(CONVICTION)
+
     def lifelink_of(self, perm):
-        if perm.card.lifelink or vault_active(self) or self.pumped(perm):
+        if perm.card.lifelink or vault_active(self) or self.pumped(perm) \
+                or self.has(CONVICTION):
             return True
         # Pearl Collector's "perpetually gains lifelink" (§0z74).
         if perpetual_lifelink(self, perm):

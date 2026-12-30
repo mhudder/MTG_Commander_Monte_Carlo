@@ -194,7 +194,7 @@ def to_you(g, o, thing=None) -> bool:
         card = Card(name=f"Stolen {best.card.name if best.card else 'rock'}",
                     types=frozenset({"Artifact"}),
                     mana_ability=(max(1, int(best.a)), frozenset("C")))
-    g.board.append(Permanent(card=card, sick=True, is_token=True))
+    g.board.taken(Permanent(card=card, sick=True, is_token=True))
     g.m["you_stole"] += 1
     return True
 
@@ -246,7 +246,7 @@ def home(g, card, zone) -> None:
 def give_back(g, card, body=None, perm=None) -> None:
     """Its owner controls it again, on the battlefield."""
     if card.owner is None:
-        g.board.append(card.mine)
+        g.board.taken(card.mine)
         if card.cmdr:
             g.commander_tax -= AWAY
             g.commander_cast = True

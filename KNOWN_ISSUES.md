@@ -453,6 +453,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z398](#0z398) | FIXED | **Seven possible cuts, how they are played**: azusa's Clues waited and Sylvan Awakening swung with 3 of 17 lands; both fixed, +0.0048 ±0.0036. Viscera Seer is played right and is a real cut |
 | [0z399](#0z399) | FIXED | **Every deck change on record, re-played**: 37 swaps, their cards read against their text. some two dozen were misplayed, mostly the ones cut. No swap is reversed; five are level. A shared token card was written on |
 | [0z400](#0z400) | FIXED | **Every line of every card's text, marked**: played WHERE, left out and why, or missing, which stops a measurement. 323 lines were missing in eight decks. Equipment, Auras, blinks once; a report of what never fires |
+| [0z401](#0z401) | MEASURED / OPEN | **The wide search's five leaders as real swaps**: True Conviction, Essence Warden twice, Scour for Scrap, Return to the Light Realms, Splinter's Technique: +0.008 to +0.026 at T20, every one. Nothing is staged |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -32880,3 +32881,56 @@ does to itself. `tools.text_check --deck D --list` has them all.
 note the line itself; the hand-written notes, two in three of them stale, are read for candidates and drafts only.
 No list holds a MODEL-BLIND card any more. **All eight tables are of the old engine** and read SUSPECT until the owner's rebuild
 (QUEUE item 76); `test_metrics_and_render` C holds a SUSPECT deck's rendering to itself, not to the table on disk.
+
+<a id="0z401"></a>
+
+## 0z401. MEASURED / OPEN -- the wide search's five leaders as real swaps
+
+2026-12-30. The owner: test True Conviction, Essence Warden (two decks), Scour for Scrap, Return to
+the Light Realms and Splinter's Technique, "leaving the rebuild on hold". Each was the top of its
+deck in §0z395, read there by a machine from its text, on the engine before §0z400. Here each is
+written from its text, pinned, and played for a named card, twice. Win rate, card minus cut,
+N = 10,000 paired, seeds 9000000.., T10 read off the T20 game (`results/five_leads_20261230.txt`).
+
+| deck | in | for | T10 | T20 | T20 when cast |
+|---|---|---|---|---|---|
+| shilgengar | True Conviction | Viscera Seer | **+0.0191 +-0.0032** | **+0.0178 +-0.0038** | +0.14 |
+| | | Voldaren Bloodcaster | **+0.0145 +-0.0033** | **+0.0145 +-0.0040** | +0.13 |
+| azusa | Essence Warden | Sylvan Awakening | **+0.0090 +-0.0050** | **+0.0213 +-0.0052** | +0.06 |
+| | | Exploration | +0.0034 +-0.0053 | **+0.0260 +-0.0054** | +0.08 |
+| rendmaw | Essence Warden | Dockside Chef | **+0.0042 +-0.0030** | **+0.0192 +-0.0040** | +0.10 |
+| | | Coat of Arms | +0.0012 +-0.0037 | **+0.0161 +-0.0044** | +0.09 |
+| tivit | Scour for Scrap | Grudge Keeper | **+0.0247 +-0.0045** | **+0.0109 +-0.0038** | +0.05 |
+| | | Tyrant's Choice | **+0.0262 +-0.0044** | **+0.0083 +-0.0037** | +0.05 |
+| lorehold | Return to the Light Realms | Goliath Daydreamer | **+0.0218 +-0.0050** | **+0.0146 +-0.0048** | +0.08 |
+| | | Faithless Looting | **+0.0231 +-0.0057** | **+0.0152 +-0.0058** | +0.10 |
+| karlov | Splinter's Technique | Well of Lost Dreams | **+0.0244 +-0.0042** | **+0.0163 +-0.0038** | +0.10 |
+| | | Dawn of Hope | **+0.0246 +-0.0046** | **+0.0162 +-0.0042** | +0.09 |
+
+All six hold, against either cut; which cut is inside its bar everywhere at T20. The gain is in the
+games the card is cast, and positive in each quarter of the seeds. azusa's Warden also gains where she
+was never cast: a third of her arrivals are Green Sun's Zenith, Chord or Genesis Wave.
+
+**Why each wins.** *True Conviction*: a hit for twice as much, and as much life. *Essence Warden*:
+17 life a game she is cast in rendmaw, most of it (11) off the OPPONENTS' creatures and the Birds
+Rendmaw gives them; in azusa some 600, off the deck's own creatures and tokens. She wins little
+sooner and loses less (T10 small, T20 large). *Scour for Scrap*: Time Sieve in 6 of 10, Sol Ring in
+1 of 4; sent for Academy Manufactor or Cyberdrive Awakener first it is worth nothing at T20. *Light
+Realms*: 4.6 permanents a cast; of 216 casts 38% paid 7 to 9 mana, 29% the miracle's {2}, 26% were
+free. *Splinter's Technique*: Exquisite Blood in 8 of 10.
+
+**Sneak is worth nothing here**: used in 1 game in 140, and switched off the card is as good. Waiting in main phase
+1 to sneak it LOST 0.0028 +-0.0022 at T20, so `sneak_hold` is off. In this deck the card is a
+four-mana tutor, and a cheaper one would do its work; none was tried.
+
+**What was built.** `engine.warden_hears`, told by `Board.append`, the one door to your
+battlefield, and by `opponents.bodies_entered`, the pod's; a deck without her never asks. A creature
+that changes controller goes through `Board.taken` and does not enter (603.6a). Sneak on an instant
+or sorcery is `keywords.sneak_spells` (it was creatures only). True Conviction is shilgengar's
+`keyword_granted` and `lifelink_of`. **Floors**: your double-striking blocker deals one hit; Scour is cast in
+a main phase, never on the pod's turn.
+
+The decks as they stand play identically over 400 games each, house included. The ranks and
+`sneak_hold` were picked on seeds 9100000.., so the table above does not grade itself (§0z170).
+`tests/test_five_leads.py`, 14 cases, 9 mutations. Nothing is staged.
+

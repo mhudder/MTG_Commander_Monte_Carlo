@@ -286,12 +286,13 @@ class Board(list):
     that a second Python-level call is a measurable share of the saving.
     """
 
-    __slots__ = ("names", "watch")
+    __slots__ = ("names", "watch", "hear")
 
     def __init__(self, iterable=()):
         super().__init__(iterable)
         self.names: dict[str, int] = {}
         self.watch = None      # who hears what enters and leaves (§0z393)
+        self.hear = None       # (perm): it entered (`warden_hears`, §0z401)
         for p in self:
             self._add(p)
 
@@ -316,6 +317,15 @@ class Board(list):
             perm.sick = False                    # 702.10b, however it came
         if self.watch is not None:
             self.watch.entered(perm)
+        if self.hear is not None:
+            self.hear(perm)
+
+    def taken(self, perm):
+        """`perm` was on the battlefield already and changes controller: it
+        does not ENTER (603.6a), so nothing here hears it."""
+        hear, self.hear = self.hear, None
+        self.append(perm)
+        self.hear = hear
 
     def remove(self, perm):
         super().remove(perm)
@@ -391,6 +401,41 @@ DEVOTION_CONDITIONAL_CREATURES = {
         "As long as your devotion to black is less than five, "
         "Erebos isn't a creature."),
 }
+
+
+ESSENCE_WARDEN = "Essence Warden"
+
+
+def warden_hears(g, perm=None, n=1) -> None:
+    """ESSENCE WARDEN (candidate, §0z401; Scryfall 2026-12-30): "Whenever
+    another creature enters, you gain 1 life." ANYBODY's creature, a token or
+    a card, cast or not; one trigger for each that enters at once (ruling
+    2025-01-24), and one for each Warden (a token copy is one too).
+
+    Yours are heard by `Board.append`, the one way onto your battlefield, so
+    no path an engine adds later is missed; `perm` is it, and no Warden hears
+    itself. An opponent's are `n` of `opponents.bodies_entered`, and Rendmaw's
+    Birds (`give_opponents_birds`). A permanent that is not a creature as it
+    enters is not one: Grist, an impending Overlord, an animated land."""
+    if not g.board.names.get(ESSENCE_WARDEN) or n <= 0:
+        return
+    if perm is not None and (perm.card.name in STACK_ONLY_CREATURES
+                             or not is_battlefield_creature(g, perm)):
+        return
+    for q in list(g.board):
+        if q.card.name == ESSENCE_WARDEN and q is not perm:
+            g.m["warden_life" if perm is not None else "warden_pod_life"] += n
+            for _ in range(n):
+                if g.gain_life is not None:
+                    g.gain_life(1)
+                else:
+                    g.your_life += 1
+
+
+def wake_wardens(g) -> None:
+    """The game begins: only a deck that holds a Warden listens."""
+    if any(c.name == ESSENCE_WARDEN for z in (g.library, g.hand) for c in z):
+        g.board.hear = lambda perm: warden_hears(g, perm)
 
 
 def is_battlefield_creature(g, p: Permanent) -> bool:
@@ -2664,6 +2709,7 @@ def run_game(make_game, take_turn, cfg, outputs=None, *, play_round=None,
     # From here the game RNG must never be touched again. §0z17.
     seal_rng(g)
     KW.start(g)                            # §0z393
+    wake_wardens(g)                        # §0z401
     OPP.before_your_first_turn(g)          # 103.1: who goes first, §0z362
     out_fn = outputs or finish
     snaps = Snapshots(cfg)                 # §0z93

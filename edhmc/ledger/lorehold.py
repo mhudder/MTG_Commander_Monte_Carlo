@@ -751,6 +751,18 @@ SIMULATED: list[Simulated] = [
         result="REAL SWAP -Boros Charm +Raphael's Technique, N=15,000 paired, seeds 5000..: +0.0091 +-0.0027 (significant) at T10 and +0.0194 +-0.0041 (significant) at T20.",
         notes=("One of the twelve pairings of the owner's three cuts with the four contenders kept after §0z124; the owner staged -Verge Rangers +Furygale Flocking, -Lightning Greaves +Profound Journey and -Boros Charm +Immolating Gyre (CHANGES). Measured on the staged list before those three were staged. §0z124."),
     ),
+    Simulated(
+        deck="lorehold", remove='Goliath Daydreamer', add='Return to the Light Realms',
+        measured="2026-12-30", source="results/five_leads_20261230.txt",
+        result="REAL SWAP -Goliath Daydreamer +Return to the Light Realms, in context (build_pending), N=10,000 paired, seeds 9000000..: +0.0218 +-0.0050 (significant) at T10 and +0.0146 +-0.0048 (significant) at T20.",
+        notes="§0z401. The owner decides.",
+    ),
+    Simulated(
+        deck="lorehold", remove='Faithless Looting', add='Return to the Light Realms',
+        measured="2026-12-30", source="results/five_leads_20261230.txt",
+        result="REAL SWAP -Faithless Looting +Return to the Light Realms, in context (build_pending), N=10,000 paired, seeds 9000000..: +0.0231 +-0.0057 (significant) at T10 and +0.0152 +-0.0058 (significant) at T20.",
+        notes="§0z401. The owner decides.",
+    ),
 ]
 
 
@@ -1061,6 +1073,18 @@ PROPOSED: list[Proposal] = [
         prepared='tests/test_screen_leaders.py',
         rejected="MEASURED 2026-12-26 and PROMOTED: the real swap is a Simulated entry (§0z388). Closed rather than deleted so the verified oracle text stays where it was written.",
     ),
+    # THE WIDE SEARCH'S LEADER, 2026-12-30 (§0z395, §0z401).
+    Proposal(
+        deck="lorehold", card="Return to the Light Realms", cost="{7}{W}{W}",
+        identity="W", type_line="Sorcery",
+        oracle="Return all nonland permanent cards from your graveyard to the battlefield.",
+        verified="2026-12-30",
+        rationale="Nine mana of spell for a miracle's two, and the discards that dig for miracles fill the graveyard it reads.",
+        implement="DONE 2026-12-30. `light_realms`; not cast for an empty graveyard (`realms_min`).",
+        triage="LIVE",
+        prepared="tests/test_five_leads.py",
+        rejected="MEASURED 2026-12-30 and PROMOTED: the real swaps are Simulated entries (§0z401). Closed rather than deleted so the verified oracle text stays where it was written.",
+    ),
 ]
 
 
@@ -1100,4 +1124,6 @@ CATALOG = (lorehold_v17, {
     # The owner's proposal, 2026-12-23 (§0z364).
     "Timesifter": lorehold_v17.TIMESIFTER,
     # The card screen's leaders, 2026-12-26 (§0z388).
-    **{c.name: c for c in lorehold_v17.SCREEN_CANDIDATES}})
+    **{c.name: c for c in lorehold_v17.SCREEN_CANDIDATES},
+    # The wide search's leader, 2026-12-30 (§0z401).
+    **{c.name: c for c in lorehold_v17.LEADS_2026_12_30}})

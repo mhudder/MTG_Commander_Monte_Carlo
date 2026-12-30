@@ -180,6 +180,8 @@
  "Restoration Seminar": [
   ["Return target nonland permanent card from your graveyard to the battlefield.", "played", "lorehold.restoration_seminar", "g.m[\"seminar_returns\"] += 1"],
   ["Paradigm", "played", "lorehold.paradigm_step", "g.m[\"paradigm_copies\"] += 1"]],
+ "Return to the Light Realms": [
+  ["Return all nonland permanent cards from your graveyard to the battlefield.", "played", "lorehold.light_realms", "g.m[\"realms_returns\"] += 1"]],
  "Rise of the Eldrazi": [
   ["Destroy target permanent.", "played", "pod_permanents.answered", "g.m[\"pod_perms_answered\"] += 1"],
   ["Target player draws four cards.", "data", "script", "'extra_turn'"],

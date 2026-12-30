@@ -6,7 +6,7 @@ catalog and ledger record (`edhmc.pending.legality_names`).
 NOT_COMMANDER_LEGAL: the ones Scryfall does not call "legal", with its status.
 `pending.validate` refuses a list holding one; the ledger counts it REJECTED.
 """
-CHECKED_ON = '2026-12-26'
+CHECKED_ON = '2026-12-30'
 
 NOT_COMMANDER_LEGAL = {
     'Pearl Collector': 'not_legal',
@@ -253,6 +253,7 @@ CHECKED = frozenset({
     'Ephemerate',
     'Epicure of Blood',
     'Erebos, Bleak-Hearted',
+    'Essence Warden',
     'Eternal Witness',
     'Ethereal Investigator',
     'Evolution Sage',
@@ -570,6 +571,7 @@ CHECKED = frozenset({
     'Restoration Seminar',
     'Return of the Wildspeaker',
     'Return to Dust',
+    'Return to the Light Realms',
     'Revel in Riches',
     'Reverse the Sands',
     'Revitalizing Repast',
@@ -602,6 +604,8 @@ CHECKED = frozenset({
     'Scattered Groves',
     'Scavenger Grounds',
     'Scene of the Crime',
+    'Scour',
+    'Scour for Scrap',
     'Scoured Barrens',
     'Scrap Trawler',
     'Scroll Rack',
@@ -661,6 +665,7 @@ CHECKED = frozenset({
     'Spire Garden',
     'Spirebluff Canal',
     'Splendid Reclamation',
+    "Splinter's Technique",
     'Split Decision',
     'Springheart Nantuko',
     'Starscape Cleric',
@@ -788,6 +793,7 @@ CHECKED = frozenset({
     'Trial of a Time Lord',
     'Triumph of Gerrard',
     "Trostani, Selesnya's Voice",
+    'True Conviction',
     'Twilight Shepherd',
     'Twitching Doll',
     "Tyrant's Choice",

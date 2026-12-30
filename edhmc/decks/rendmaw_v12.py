@@ -421,3 +421,9 @@ EREBOS = C("Erebos, Bleak-Hearted", "Enchantment/Creature", {"gen": 3, "B": 1}, 
 DRYAD_OF_THE_ILYSIAN_GROVE = C("Dryad of the Ilysian Grove", "Enchantment/Creature", {"gen": 2, "G": 1}, 2, 4,
                                priority=9, tags=("ramp",), threat=5.5)
 SCREEN_CANDIDATES = (POISON_TIP_ARCHER, CREAKWOOD_LIEGE)
+
+
+# THE WIDE SEARCH'S LEADER, 2026-12-30 (§0z395, §0z401). Oracle text from
+# api.scryfall.com that day, verbatim on the Proposal in edhmc/ledger/rendmaw.py.
+ESSENCE_WARDEN = C("Essence Warden", "Creature", {"G": 1}, 1, 1, priority=7, threat=3.5)
+LEADS_2026_12_30 = (ESSENCE_WARDEN,)

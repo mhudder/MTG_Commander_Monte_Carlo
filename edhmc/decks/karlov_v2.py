@@ -493,3 +493,9 @@ DR_BEVERLY_CRUSHER = C("Dr. Beverly Crusher", "Creature", {"gen": 2, "W": 1},
                        2, 2, priority=8.0)
 
 KARLOV_2026_10_23 = (DR_BEVERLY_CRUSHER,)
+
+
+# THE WIDE SEARCH'S LEADER, 2026-12-30 (§0z395, §0z401). Oracle text from
+# api.scryfall.com that day, verbatim on the Proposal in edhmc/ledger/karlov.py.
+SPLINTERS_TECHNIQUE = C("Splinter's Technique", "Sorcery", {"gen": 3, "B": 1}, priority=9)
+LEADS_2026_12_30 = (SPLINTERS_TECHNIQUE,)
