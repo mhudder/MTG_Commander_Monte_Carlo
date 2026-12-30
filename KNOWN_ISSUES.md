@@ -453,7 +453,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z398](#0z398) | FIXED | **Seven possible cuts, how they are played**: azusa's Clues waited and Sylvan Awakening swung with 3 of 17 lands; both fixed, +0.0048 ±0.0036. Viscera Seer is played right and is a real cut |
 | [0z399](#0z399) | FIXED | **Every deck change on record, re-played**: 37 swaps, their cards read against their text. some two dozen were misplayed, mostly the ones cut. No swap is reversed; five are level. A shared token card was written on |
 | [0z400](#0z400) | FIXED | **Every line of every card's text, marked**: played WHERE, left out and why, or missing, which stops a measurement. 323 lines were missing in eight decks. Equipment, Auras, blinks once; a report of what never fires |
-| [0z410](#0z410) | BUILT / OPEN | **A search over every one-card swap** (`tools/swap_search.py`), its result stamped with the engine it was played on. It found **karlov's Reservoir fired down to 1 life**: fixed, +0.0077 at T20. Re-run under way |
+| [0z410](#0z410) | BUILT / OPEN | **A search over every one-card swap** (`tools/swap_search.py`), stamped with its engine. It found two karlov misplays: **Reservoir** fired to 1 life (fixed, +0.0077), **Necropotence** cast early (+0.0074, open) |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -32917,7 +32917,7 @@ ones a cut that was lucky would be lucky with every add.
   back different in 3-8% of 240 games. It is sound for blanks, which is what it was built
   and audited for; the search plays whole games.
 
-`tests/test_swap_search.py`: 13 cases, 6 mutations. The first mutation run found case E
+`tests/test_swap_search.py`: 15 cases, 8 mutations. The first mutation run found case E
 blind: a dropped priority move changed no winner in its 40 games.
 
 **Karlov's first run, on the engine at `4f9022e`** (its files are in git at `6499f9a`; 41
@@ -32984,4 +32984,43 @@ so the search leaves them all out until somebody marks them.
 commit; `python -m tools.swap_search karlov --check` and docs/STATUS.md compare it with the
 code as it is: CURRENT, STALE, or POOL MOVED when a card has since become one to add or cut.
 
-**Open**: karlov's search on this engine.
+**Karlov's search on this engine** (`results/swap_search_karlov.txt`, played on
+`456006d0d1874375`; 47 minutes). 928 swaps screened, 40 raced, 6 adds tuned (no move earned
+its bar), 4 confirmed at N=15,000 and past their bar at T20 there and against both other pods.
+**All four cut Necropotence.** No finalist cuts the Reservoir now that its shot is held. The
+best: Necropotence -> Enlightened Confidant, +0.0125 +-0.0032 at T20, +0.0011 +-0.0031 at T10.
+
+**So Necropotence was audited, and over half of that is the pilot.**
+`diagnostics/diag_necro_cast.py`, `results/karlov_necro_cast.txt`, on the confirm seeds, which
+picked no arm (they were picked on 7800000 to 7848999); its swap rows are the search's:
+
+| Necropotence played another way | T10 | T20 |
+|---|---|---|
+| **never cast** | -0.0044 +-0.0026 | **+0.0070 +-0.0027** |
+| cast, and no life ever paid | -0.0183 +-0.0025 | -0.0137 +-0.0027 |
+| life floor 20, not 10 | +0.0007 +-0.0010 | +0.0035 +-0.0014 |
+| priority 4, not 8 | +0.0011 +-0.0020 | +0.0055 +-0.0022 |
+| **priority 4, floor 20** | +0.0017 +-0.0021 | **+0.0074 +-0.0023** |
+| at most 4 other cards in hand, 40 life | -0.0005 +-0.0020 | +0.0063 +-0.0022 |
+
+A card he cannot cast wins more than the card, so casting it as he does is the mistake: an
+option left alone costs nothing (§0z172). **Why** (every counter, 990 games it was cast in,
+seeds 7840000 on, cast against not): it buys 13 cards for 13 life and forgoes 2.4 draw steps, and
+he casts **1.2 more spells**, since the list is short of mana, not cards; he ends 15 life
+lower (40.6 against 55.2), Karlov exiles 0.22 things against 0.56, and the game is a turn
+shorter. The attention it draws is not it (threat 0: +0.0009 +-0.0018), nor its BBB (at
+{1}{B}{B}: -0.0007 +-0.0028). Priority 4 casts it after the turn's other spells.
+
+| the swap at T20 | against the list as it is | against priority 4, floor 20 |
+|---|---|---|
+| Enlightened Confidant | +0.0125 +-0.0032 | **+0.0051 +-0.0028** (T10 -0.0005 +-0.0029) |
+| Dr. Beverly Crusher | +0.0115 +-0.0030 | **+0.0041 +-0.0027** (T10 -0.0005 +-0.0027) |
+| Soulmender | +0.0099 +-0.0032 | +0.0025 +-0.0027 (T10 **-0.0051** +-0.0027) |
+| Guide of Souls | +0.0096 +-0.0036 | +0.0022 +-0.0034 (T10 **-0.0055** +-0.0033) |
+| Daxos, Blessed by the Sun | +0.0095 +-0.0031 | +0.0021 +-0.0027 (T10 **-0.0061** +-0.0027) |
+
+Crusher led the screen, came seventh in the race and so was never confirmed; it is graded
+here because it is what stood on the engine before. **Two swaps stand, small and level with
+each other**: Necropotence for Enlightened Confidant or for Crusher. The floor of 10 is the
+owner's (§0z57, on an engine where 10 beat 20 by 0.0023; here 20 beats 10), so neither it nor
+the priority is changed: item 81.
