@@ -1187,7 +1187,7 @@ class HouseGame(SagaGame):
                                     self.power_of(p)), default=None)
         if target is None:
             return []
-        copy = dataclasses.replace(target.card,
+        copy = dataclasses.replace(target.card, front=None,
                                    tags=target.card.tags - {"legendary"})
         out = []
         for _ in range(self.cfg.get("delina_rolls", 5)):

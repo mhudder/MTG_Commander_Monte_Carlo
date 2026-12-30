@@ -32865,6 +32865,8 @@ the False God under Ashaya, an Ulamog countered), Farewell's artifact mode, Bose
 what it killed (611.2c), and a token under Skullclamp lived at toughness 0 when its anthem left. 3,000
 games: Wyll's Reversal, turning aside a "gain control of", crashed one House game that 500 had not
 met. Azusa's combat damage read a quarter lower for no fewer kills: one old game of 60,066 damage.
+`check_games` over 3,000 games a deck (seeds 52000000..) leaves one finding, a real loop stopped after ten rounds: an opponent's
+Chatterfang and a Treasure for each creature that dies, under your Elesh Norn (1 game in 3,000).
 
 **New pilot knobs, each against its alternative** on 1,500 fresh paired games: `fountain_sac` off **-0.0033 ±0.0029**;
 `grist_ult_min` 3 -0.0013 ±0.0018; `well_x_max` 2, `kalitas_sac` off, `chef_keep` 0 and 99, `bow_life` 0: no game moved. Azusa's

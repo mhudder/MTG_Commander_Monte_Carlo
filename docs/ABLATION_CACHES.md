@@ -55,7 +55,7 @@ python -m tools.cache_manifest --write
 and only that deck.** `./tools/regen_tables.sh` still deletes every
 cache by default; `--resume` does not.
 
-Generated at `5234ef76`.
+Generated at `0a7f6128`.
 
 **9 caches tracked.** Each row below carries the fingerprint it was BUILT at and its state against the live one; the provenance of each is in `results/caches/NOTES.json`.
 
@@ -104,7 +104,7 @@ the fingerprint above mean anything.
   - verified at `cae73c2f7f166c5c` (`c68a03a`, 2026-12-29T16:36:18Z): §0z398: whole output of 2,500 staged-list games (seeds 30000..32499) identical to c68a03a, whose engine is the build's; the one shared change needs Viscera Seer
   - verified at `174fcf7a33816c8d` (`52b587bb`, 2026-12-29T19:56:47Z): §0z399: every output key of 2,000 whole games (seeds 9000000.., build_pending) identical to a worktree at 52b587b, which §0z398 verified against the build
   - verified at `21c539038aab5e42` (`b0c7bba9`, 2026-12-30T01:06:57Z): §0z399: every output key of 2,000 whole games (seeds 9000000.., build_pending) identical to a worktree at 52b587b, which §0z398 verified against the build; the same again after azusa's Nissa swap moved names in the shared generated tables
-- **`ablation_cache_house_10-20_n15000_medblank.json`** — SUSPECT. built at `9d95532a8b5f4990`, live is `f88bf8e442bc1433`. The fingerprint moved and nothing has checked whether the NUMBERS did. Run `tools/check_unchanged_decks.py` against a worktree at `68aa23a`; if bit-identical, record it with `python -m tools.cache_manifest --verified ablation_cache_house_10-20_n15000_medblank.json "..."`. Only regenerate if the baseline actually moved.
+- **`ablation_cache_house_10-20_n15000_medblank.json`** — SUSPECT. built at `9d95532a8b5f4990`, live is `ef87ffc4476da01f`. The fingerprint moved and nothing has checked whether the NUMBERS did. Run `tools/check_unchanged_decks.py` against a worktree at `68aa23a`; if bit-identical, record it with `python -m tools.cache_manifest --verified ablation_cache_house_10-20_n15000_medblank.json "..."`. Only regenerate if the baseline actually moved.
   - verified at `9719216b5b2742ab` (`c68a03a`, 2026-12-29T16:36:18Z): §0z398: whole output of 2,500 staged-list games (seeds 30000..32499) identical to c68a03a, whose engine is the build's; the one shared change needs Viscera Seer
   - verified at `293a9e800a17ff68` (`52b587bb`, 2026-12-29T19:56:47Z): §0z399: every output key of 2,000 whole games (seeds 9000000.., build_pending) identical to a worktree at 52b587b, which §0z398 verified against the build
   - verified at `1f4fbfaf8291dfef` (`b0c7bba9`, 2026-12-30T01:06:58Z): §0z399: every output key of 2,000 whole games (seeds 9000000.., build_pending) identical to a worktree at 52b587b, which §0z398 verified against the build; the same again after azusa's Nissa swap moved names in the shared generated tables
