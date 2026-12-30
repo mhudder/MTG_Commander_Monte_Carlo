@@ -729,6 +729,11 @@ cloud container has no scipy), `python -m edhmc.pending`, and
       a swap, not a row (§0e).
     - **Promotion** (deleting the DRAFT entry) puts its removal in the census
       and moves every deck's pod: the owner's call, and a rebuild.
+69. **KARLOV'S AETHERFLUX RESERVOIR FIRES DOWN TO 1 LIFE (§0z381).** `aetherflux_fire`
+    pays 50 at 51 life with opponents still alive; `trostani.py` keeps a floor
+    (`reservoir_floor`, 15). Holding the shot unless it wins or leaves 20 life is
+    +0.0091 +-0.0016 at T20 out of sample. A policy, so a knob; **the owner's call**. It
+    moves karlov alone, so do it before item 68, then run `tools.swap_search karlov` again.
 68. **REBUILD THE SEVEN TABLES (§0z380, 2026-12-24).** The two gaps of item 67 are fixed
     and move games in every deck, so all seven caches are SUSPECT and only a rebuild clears
     them (§0z27). The parallel-rebuild skill; the last took 2h05 (§0z378). **The owner's

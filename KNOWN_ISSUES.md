@@ -433,7 +433,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z378](#0z378) | DONE | **The seven tables rebuilt at `9c24651`**: opponents win with their own cards, so every deck wins 4 to 10 points less. One significant row changed sign: azusa's Seer's Sundial, now +0.0047. |
 | [0z379](#0z379) | DONE | **The older pod is gone from the code**: creatures, permanents, mana and answers drawn from averages, which no game had used since every opponent got a real deck (§0z348). Every deck plays identically. |
 | [0z380](#0z380) | FIXED / DONE | **A wipe takes the artifact tokens kept as a count, and a ward is paid on top of the spell's own cost**, on both sides of the table. No rebuild: every table is from before it. |
-| [0z381](#0z381) | BUILT / OPEN | **A search over every one-card swap a deck's own pool allows** (`tools/swap_search.py`): a cheap grid, then fewer swaps at more games, fresh seeds each stage; partly modelled cards are never cut. Karlov's run is not in yet |
+| [0z381](#0z381) | BUILT / OPEN | **A search over every one-card swap** (`tools/swap_search.py`). Karlov: Necropotence → Crusher **+0.0105**; its Reservoir swaps measured **the pilot firing the Reservoir down to 1 life** (+0.0091 to hold it) |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -5031,7 +5031,42 @@ ones a cut that was lucky would be lucky with every add.
 `tests/test_swap_search.py`: 13 cases, 6 mutations. The first mutation run found case E
 blind: a dropped priority move changed no winner in its 40 games.
 
-**Open**: karlov's run, N=15,000 confirmed, started the same day.
+**Karlov's run** (`results/swap_search_karlov.txt`; 41 minutes beside the test suites). 704
+swaps screened, 40 raced, 6 adds tuned (no priority move earned its bar), 4 confirmed at
+N=15,000. All four were past their bar at T20, there and against both other pods. **All
+four cut Aetherflux Reservoir or Necropotence**, which is why this did not stop there.
+
+**The pilot fires the Reservoir into its own death.** `karlov.aetherflux_fire` pays 50 life
+the moment there are 51, whoever is left (§0z153 moved WHEN it is asked and kept the rule).
+Over 8,000 games on seeds from 2600000 it fired in 5.1%, and in 70% of those with two or
+three opponents alive, at a median of 6 and 3 life left. `trostani.py` plays the same card
+with a floor (`reservoir_floor`, 15): one rule written twice (§0u). Holding the shot unless
+it kills the last opponent or leaves 20 life was the pick of five rules there (+0.0094;
+"only the last opponent" +0.0089, leave 10 +0.0077, the clock floor +0.0059).
+
+The finalists again on the confirm seeds, which picked neither them nor the 20
+(`diagnostics/diag_reservoir_shot.py`, `results/karlov_reservoir_shot.txt`; its "as it is"
+columns are the search's rows to the last digit). T20 unless said:
+
+| | the shot as it is | the shot held |
+|---|---|---|
+| the list itself, held against not | | **+0.0091 +-0.0016** (T10 +0.0050 +-0.0014) |
+| Reservoir -> Selenia, the Cursed Heart | +0.0131 +-0.0028 | +0.0039 +-0.0024 (T10 **-0.0082** +-0.0025) |
+| Reservoir -> Polluted Bonds | +0.0091 +-0.0025 | +0.0000 +-0.0022 (T10 **-0.0098** +-0.0022) |
+| Necropotence -> Dr. Beverly Crusher | +0.0108 +-0.0030 | **+0.0105 +-0.0030** (T10 +0.0038 +-0.0027) |
+| Necropotence -> Guide of Souls | +0.0062 +-0.0036 | +0.0071 +-0.0036 (T10 +0.0005 +-0.0033) |
+
+**So one swap stands: Necropotence -> Dr. Beverly Crusher**, and holding the shot is worth
+about as much as it with no card changed. Necropotence's own policy explains little of it:
+a floor of 15 or 20 life for its 10 read +0.0020 (+-0.0014 and +-0.0020, N=8,000, the
+better of five on their own seeds), and 5 or the clock floor read worse.
+
+**A search finds the pilot's mistakes as readily as the list's.** A card played badly reads
+as a good cut, and every add tried in its slot reads as good. When finalists share a cut,
+audit how that card is played before believing them.
+
+**Open**: the floor is not in the engine (queue item 69). Once it is, karlov's baseline has
+moved and the search should be run again.
 
 <a id="1"></a>
 

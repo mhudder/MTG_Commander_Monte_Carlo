@@ -1,0 +1,15 @@
+karlov, N=15,000, seeds 2300000..2314999. The Reservoir's shot as it is, and held unless it wins or leaves 20 life.
+
+T10: the list wins 0.3727 as it is, 0.3777 with the shot held: +0.0050 +-0.0014*
+                                                     as it is             with the shot held, in both lists
+  -Aetherflux Reservoir +Selenia, the Cursed Heart   -0.0032 +-0.0025*    -0.0082 +-0.0025*
+  -Necropotence +Guide of Souls                      +0.0000 +-0.0033     +0.0005 +-0.0033 
+  -Necropotence +Dr. Beverly Crusher                 +0.0040 +-0.0027*    +0.0038 +-0.0027*
+  -Aetherflux Reservoir +Polluted Bonds              -0.0048 +-0.0023*    -0.0098 +-0.0022*
+
+T20: the list wins 0.5784 as it is, 0.5875 with the shot held: +0.0091 +-0.0016*
+                                                     as it is             with the shot held, in both lists
+  -Aetherflux Reservoir +Selenia, the Cursed Heart   +0.0131 +-0.0028*    +0.0039 +-0.0024*
+  -Necropotence +Guide of Souls                      +0.0062 +-0.0036*    +0.0071 +-0.0036*
+  -Necropotence +Dr. Beverly Crusher                 +0.0108 +-0.0030*    +0.0105 +-0.0030*
+  -Aetherflux Reservoir +Polluted Bonds              +0.0091 +-0.0025*    +0.0000 +-0.0022 

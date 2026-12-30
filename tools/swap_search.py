@@ -53,6 +53,10 @@ WHAT IT IS BLIND TO (§0z15)
   - An add that is PARTLY modelled is a floor, and one with an uncharged
     drawback is a CEILING. The first is marked; the second is known only in
     prose: read `python -m edhmc.pending --card NAME` before believing one.
+  - The PILOT. A card the engine plays badly reads as a good cut, and every
+    add in its slot as a good add: karlov's first run paid two finalists for
+    the Aetherflux Reservoir's misplay (§0z381). When finalists share a cut,
+    audit how that card is played first.
   - One swap at a time. Two finalists together are their own measurement, and
     so is any swap after another is staged (§0z27): run it again.
   - The incumbents' priorities are not re-tuned

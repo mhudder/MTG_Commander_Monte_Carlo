@@ -239,6 +239,8 @@ Each was expensive to learn. The `§` has the evidence; `docs/archive/CLAUDE_202
   is ordinary.** Suspect the engine before the card. Check the MECHANISM
   COUNTERS (`blood_made`, `landfall_triggers`, `opponents_killed`): a
   mechanism that fires zero times is unmistakable.
+- **When a search's winners share a cut, audit how that card is PLAYED**: a
+  misplayed card reads as a good cut (§0z381).
 - **Two sides of a comparison are read the same way** (§0z359): the table
   weighed your real board against a rival's by a formula 12 points high, and
   aimed elsewhere. **A list scored low on `Card.threat` is flattered**
