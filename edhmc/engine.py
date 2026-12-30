@@ -1832,6 +1832,7 @@ class BaseGame:
         AT.clamp_step(self)
 
     pod_seat = None                   # whose turn of theirs it is
+    shrunk_on = 0                     # a turn a spell of yours shrank your board
     pod_fate = ""                     # what their removal, now aimed, does (§0z400)
     teferi_turn = None                # the turn whose round you are phased out
 

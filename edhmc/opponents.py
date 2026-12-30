@@ -395,7 +395,9 @@ def state_based(g) -> None:
         if not [o for o in g.opponents
                 if o.alive and o.bodies and SX.shrunk(g, o)]:
             break
-    small = [p for p in g.board if (p.card.toughness <= 0 or p.counters < 0)
+    clamped = AT.bearer(g, AT.CLAMP) if g.has(AT.CLAMP) else None
+    small = [p for p in g.board if (p.card.toughness <= 0 or p.counters < 0
+                                    or p is clamped or g.shrunk_on == g.turn)
              and is_creature_now(g, p) and g.toughness_of(p) <= 0]
     if small:
         with simultaneous(g):
@@ -2605,10 +2607,10 @@ def _spot_at_you(g, rolls, opp, answer, victim=None, source=None,
     # the cost the engine pays -- shilgengar's Cartel Aristocrat. Absent,
     # nothing changes.
     g.pod_fate = text[1]                               # Wyll's Reversal, §0z400
+    g.event_caster = opp                               # §0z241, §0z400
     self_protects = getattr(g, "self_protects", None)
     if self_protects is not None and self_protects(victim):
         return
-    g.event_caster = opp                               # §0z241
     how = try_protect(g, rolls[5], what if what == "ae" else "spot", victim,
                       spell=what != "ability")
     if how in ("blank", "countered"):

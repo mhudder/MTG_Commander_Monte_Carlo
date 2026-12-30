@@ -241,11 +241,15 @@ def run_cases():
     g = game(CMD.name)
     g.karlov_counters = 6
     k = perm(g, CMD.name)
-    K.deluge_minus(g, 3)
-    mine = (g.power_of(k), g.toughness_of(k))
+    there = list(g.board)
+    late = EN.Permanent(card=EN.Card(name="Zombie token", types=frozenset(
+        {"Creature"}), power=2, toughness=2), sick=True, is_token=True)
+    g.board.append(late)
+    K.deluge_minus(g, 3, there)
+    mine = (g.power_of(k), g.toughness_of(k), g.toughness_of(late))
     g.in_pod_phase = True
-    check("T1 -X/-X until the turn ends",
-          (mine, g.toughness_of(k)), ((5, 5), 8))
+    check("T1 -X/-X until the turn ends, not for what comes later",
+          (mine, g.toughness_of(k)), ((5, 5, 2), 8))
 
     g = game("Aetherflux Reservoir", life=101.0)
     for o in g.opponents:

@@ -383,8 +383,8 @@ def main():
         "nothing off the library": ({"F"}, [(SX, "top_spell",
                                              lambda o: [])]),
         "no more than it says": ({"G"}, [
-            (SX, "tokens", lambda o, n, treasure=False: n),
-            (SX, "counters", lambda o, n: n)]),
+            (SX, "tokens", lambda g, o, n, treasure=False: n),
+            (SX, "counters", lambda g, o, n: n)]),
         "a trigger is one trigger": ({"H"}, [(SX, "times", one)]),
         "no turn is quiet": ({"I"}, [(SX, "quiet",
                                       lambda g, but=None: False)]),

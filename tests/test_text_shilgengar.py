@@ -44,6 +44,15 @@ def cases_clamp():
     check("C1 Skullclamp equips a 1/1 for {1}, it dies, two cards",
           (len(g.hand), g.m["equips"], g.m["clamp_kills"],
            g.m["clamp_death_draws"]), (2, 1, 1, 2))
+    g = game()
+    put(g, "Skullclamp")
+    g.make_spirit_tokens(1)
+    spirit = next(p for p in g.board if p.is_token)
+    AT.attach(g, next(p for p in g.board if p.card.name == "Skullclamp"),
+              spirit)
+    OPP.state_based(g)
+    check("C2 its bearer at toughness 0, the anthem gone, dies: two cards",
+          (any(p is spirit for p in g.board), len(g.hand)), (False, 2))
 
 
 def cases_tithe():
@@ -200,7 +209,16 @@ def run_cases():
 
 
 # (label, the EXACT failing set, written before the run, patches)
+class Unread:
+    """`opponents`'s view of `attach`, blind to who bears the Skullclamp."""
+    bearer = staticmethod(lambda g, name: None)
+
+    def __getattr__(self, name):
+        return getattr(AT, name)
+
+
 MUTS = (
+    ("the state check reads no Skullclamp", {"C2"}, ((OPP, "AT", Unread()),)),
     ("Skullclamp is never equipped", {"C1"},
      ((AT, "equip", lambda g, n, t: False),)),
     ("Tithe waits for the upkeep", {"T1"},
@@ -219,8 +237,9 @@ MUTS = (
      ((S.ShilgengarGame, "feed_order",
        lambda self, plan: (plan, sum(map(self.blood_yield, plan)))),)),
     ("nothing phases", {"P1"},
-     ((S.ShilgengarGame, "has", EN.BaseGame.has),
-      (S.ShilgengarGame, "count", EN.BaseGame.count))),
+     ((EN.BaseGame, "has", lambda self, name: name in self.board.names),
+      (EN.BaseGame, "count",
+       lambda self, name: self.board.names.get(name, 0)))),
     ("Twilight Shepherd hears no new turn", {"S1"},
      ((S.ShilgengarGame, "shepherd_etb", lambda self: None),)),
 )

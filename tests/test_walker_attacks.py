@@ -21,7 +21,8 @@ CASES
   F  NEIGHBOUR: no walker -- bodies 5 and 3, you take 8
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
-  pod_attacks_walkers=False                -> A, D, E
+  pod_attacks_walkers=False                -> A, D (and E, until §0z400 gave
+                                              Grist her loyalty either way)
   the lethal check removed                 -> B
   no blocks for a walker                   -> D
 
@@ -154,7 +155,7 @@ def main() -> int:
         return real_plan(g, life, atk, blockers, cap, **kw)
 
     muts = {
-        "pod_attacks_walkers=False": ({"A", "D", "E"},
+        "pod_attacks_walkers=False": ({"A", "D"},
                                       {"pod_attacks_walkers": False}, []),
         "the lethal check removed": ({"B"}, {}, [
             (OPP, "split_for_walker", split_no_lethal)]),

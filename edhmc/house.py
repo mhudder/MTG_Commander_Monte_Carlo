@@ -456,6 +456,13 @@ class HouseGame(SagaGame):
         power = max((self.power_of(p) for p in self.creatures()), default=0)
         r = self.roll(20, 1, "reversal", modifier=power, gates=(15,))[0]
         self.m["reversals"] += 1
+        if self.pod_fate in TH.FATES:
+            # "Gain control of": theirs is sent at a thing its controller has
+            # already; the copy is yours, and takes the best (§0z400).
+            if r >= 15 and self.pod_fate == "steal":
+                o, thing = self.reversal_targets(victim)[0]
+                TH.to_you(self, o, thing)
+            return True
         for aim in self.reversal_targets(victim)[:2 if r >= 15 else 1]:
             self.remove_creature(card.name, aim, self.pod_fate or "destroy")
         return True

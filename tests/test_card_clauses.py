@@ -263,7 +263,7 @@ def main():
         "every two-land hand works":
             ({"A"}, EN, "two_lander_works", lambda h: True),
         "nothing of yours taps": ({"B"}, SX, "YOUR_TAPPERS", {}),
-        "you take nothing": ({"C", "D"}, TH, "to_you", lambda g, o: False),
+        "you take nothing": ({"C", "D"}, TH, "to_you", lambda g, o, *a: False),
         "grace returns nothing": ({"E"}, CP, "grace", lambda g: None),
         "no vow": ({"F"}, OPP, "vow", lambda o, k: None),
         "chapter II is blind":

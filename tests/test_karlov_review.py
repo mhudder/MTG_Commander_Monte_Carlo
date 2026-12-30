@@ -225,6 +225,7 @@ def run_cases():
 
     g = game("Well of Lost Dreams", lands=("Plains", "Swamp"), library=5)
     hand = len(g.hand)
+    g.commander_cast = True           # or its {W}{B} is kept for him, §0z400
     K.gain_life(g, 2)
     check("KR12 Well of Lost Dreams does not draw past the reserve",
           len(g.hand) - hand, 0)

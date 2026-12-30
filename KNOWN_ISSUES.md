@@ -32819,9 +32819,9 @@ the code is right: `tests/test_text_<deck>.py` pins what was written here.
 | karlov | 35 | 1955 | 1958 | +0.0010 ±0.0078 |
 | tivit | 40 | 2141 | 2162 | **+0.0070 ±0.0069** |
 | azusa | 22 | 1830 | 1843 | +0.0043 ±0.0110 |
-| shilgengar | 26 | 1743 | 1782 | **+0.0130 ±0.0092** |
-| dathonlist | 33 | - | - | running |
-| house | 58 | - | - | running |
+| shilgengar | 26 | 1743 | 1780 | **+0.0123 ±0.0092** |
+| dathonlist | 33 | 1915 | 1909 | -0.0020 ±0.0092 |
+| house | 58 | 1638 | 1683 | **+0.0150 ±0.0119** |
 <!--/t-->
 
 "wins" is games won of 3,000, seeds 31000000.., before and after everything in this section; the bar is paired.
@@ -32855,11 +32855,16 @@ creatures' abilities, phasing, an exile or edict of theirs told to your board, "
 
 **3. The job report** (`python -m tools.job_report DECK 300`): for each played line, the games the card was out,
 the share in which the line ran, and how often. SILENT is never, RARE under 10%. "NOT ITS": the
-code runs with the card away too, so the count is not the card's. It found four marks on the
+code runs with the card away too, so the count is not the card's. It found marks on the
 wrong line and the Reservoir's 50 as rare as it is (life 51 with it out). **What stays silent is silent for a
 reason**: a 1 in 20 roll (the Deck, the Chest, the Edict), a rare state (Homeward Path, Temple of
 the False God under Ashaya, an Ulamog countered), Farewell's artifact mode, Boseiju II (§0z322), Jitte's
 +2/+2 (the counters go as they come).
+
+**What the checks caught in the new code itself.** `check_games`: a Toxic Deluge shrank the Zombies Kalitas made of
+what it killed (611.2c), and a token under Skullclamp lived at toughness 0 when its anthem left. 3,000
+games: Wyll's Reversal, turning aside a "gain control of", crashed one House game that 500 had not
+met. Azusa's combat damage read a quarter lower for no fewer kills: one old game of 60,066 damage.
 
 **New pilot knobs, each against its alternative** on 1,500 fresh paired games: `fountain_sac` off **-0.0033 ±0.0029**;
 `grist_ult_min` 3 -0.0013 ±0.0018; `well_x_max` 2, `kalitas_sac` off, `chef_keep` 0 and 99, `bow_life` 0: no game moved. Azusa's

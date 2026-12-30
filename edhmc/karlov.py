@@ -2973,9 +2973,10 @@ def resolve(g, card, x0=False, x=None):
         austere_command(g, card)
     elif "wipe" in card.tags:
         paid = g.m["deluge_life_paid"]
+        there = list(g.board)
         OPP.resolve_own_wipe(g, spare_own="onesided" in card.tags, card=card)
         if card.name == "Toxic Deluge":
-            deluge_minus(g, g.m["deluge_life_paid"] - paid)
+            deluge_minus(g, g.m["deluge_life_paid"] - paid, there)
         if card.name == "Farewell":
             farewell_graveyards(g)
     if card.lifegain:
@@ -3028,12 +3029,15 @@ def resolve(g, card, x0=False, x=None):
         g.graveyard.append(card)
 
 
-def deluge_minus(g, x) -> None:
+def deluge_minus(g, x, there) -> None:
     """TOXIC DELUGE: "All creatures get -X/-X until end of turn" -- your
-    survivors too (§0z400)."""
-    ids = frozenset(id(p) for p in g.board if is_creature_now(g, p.card))
+    survivors too (§0z400), of what was `there` as it resolved: not a Zombie
+    Kalitas makes of one it killed (611.2c)."""
+    ids = frozenset(id(p) for p in g.board if is_creature_now(g, p.card)
+                    and any(p is q for q in there))
     if x > 0 and ids:
         g.deluge_shrink = (g.turn, int(x), ids)
+        g.shrunk_on = g.turn
         g.m["deluge_shrunk"] += len(ids)
 
 

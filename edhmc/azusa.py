@@ -2968,7 +2968,8 @@ class AzusaGame(BaseGame):
         self.land_drops = self.land_drops_for_turn()
         # Re-read every drop: Exploration, Oracle or Azusa can arrive between
         # two of them (§0z400).
-        while self.land_drops_used < self.land_drops_for_turn():
+        while self.land_drops_used < (drops := self.land_drops_for_turn()):
+            self.land_drops = max(self.land_drops, drops)
             options = self.playable_lands()
             choice = self.choose_land(options)
             if choice is None and self.quirion_ranger_bounce():

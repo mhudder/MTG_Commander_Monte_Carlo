@@ -27,10 +27,12 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   Biotransference blank        -> C, D, E, F, G   (was
                                 `biotransference_text=False`, Stage 3.4)
   the old discards: triggers fired, no card removed
-                              -> H, I   (was `discard_text=False`, Stage 3.4;
+                              -> I (and H, until §0z400: Thrill's is a cost)
+                                        (was `discard_text=False`, Stage 3.4;
                                          a copy of Looting now fires its
                                          triggers, which the old code did
                                          not -- no case reads that)
+  the additional cost is never paid -> H, J
   the Portal wipes creatures only -> M   (was `portal_text=False`, Stage 3.4)
 
 UNMUTATED (§0z15): J is the copy rule, which holds with the fix off too (the
@@ -213,12 +215,18 @@ def main() -> int:
         LO.discard_cards = lambda g, n: LO.discard_triggers(g, n) and 0
         return lambda: setattr(LO, "discard_cards", real)
 
+    def no_cost():
+        real = LO.discard_cost
+        LO.discard_cost = lambda g, card: None
+        return lambda: setattr(LO, "discard_cost", real)
+
     # (cfg overrides, expected set[, patch]): a patch mutates a rule whose
     # switch Stage 3.4 removed and returns its undo.
     mutations = [
         ({"kokusho_text": False}, {"A", "B"}),
         ({}, {"C", "D", "E", "F", "G"}, no_bio),
-        ({}, {"H", "I"}, old_discards),
+        ({}, {"I"}, old_discards),       # Thrill's is a cost since §0z400
+        ({}, {"H", "J"}, no_cost),
         ({}, {"M"}, old_portal),
     ]
     print("MUTATION RUN -- exact sets\n")

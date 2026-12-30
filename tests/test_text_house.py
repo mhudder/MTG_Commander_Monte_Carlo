@@ -312,6 +312,20 @@ def case_z():
     saved = g.self_protects(mine)
     check("Z Wyll's Reversal turns their removal onto their creature",
           (saved, len(OPP.pod_bodies(g, o)), len(g.hand)), (True, 0, 0))
+    got = []
+    for roll in (3, 20):
+        g, o = table(P.body(6))
+        g.tokens(H.ROBOT, 1)
+        mine, g.pod_fate = g.board[-1], "steal"
+        g.hand.append(CARD["Wyll's Reversal"])
+        g.cfg["response_threat"] = 0.0
+        lands(g, 3)
+        rolls(g, roll)
+        n = len(g.creatures())
+        got.append((g.self_protects(mine), len(OPP.pod_bodies(g, o)),
+                    len(g.creatures()) - n))
+    check("Z2 a theft turned aside takes nothing; on 15 your copy takes theirs",
+          got, [(True, 1, 0), (True, 0, 1)])
 
 
 CASES = [case_x, case_y, case_z, case_q, case_r, case_s, case_t, case_u, case_v, case_w, case_a, case_b, case_c, case_d, case_e, case_f, case_g, case_h,
@@ -370,7 +384,7 @@ MUTATIONS = {
         H.HouseGame, "lose_by_deck", lambda self, o: None, {"U"}),
     "Wand only rolls": (H.HouseGame, "wand_worth", lambda self, c: 0, {"Y"}),
     "Wyll's Reversal is never cast": (
-        H.HouseGame, "self_protects", lambda self, v: False, {"Z"}),
+        H.HouseGame, "self_protects", lambda self, v: False, {"Z", "Z2"}),
     "Frenzy stops no blocker": (
         H.HouseGame, "cant_be_blocked",
         lambda self: H.SagaGame.cant_be_blocked(self), {"X"}),
