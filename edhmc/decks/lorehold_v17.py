@@ -122,7 +122,9 @@ CREATURES = [
       priority=8, threat=7.5, script="mentor"),
     C("The Dawning Archaic", "Creature", {"gen": 10}, 7, 7,
       priority=8, threat=8.5),
-    C("Goliath Daydreamer", "Creature", {"gen": 2, "R": 2}, 4, 4, priority=5, threat=6.0),
+    # In Goliath Daydreamer's position (2026-12-31).
+    C("Return to the Light Realms", "Sorcery", {"gen": 7, "W": 2},
+      priority=8, script="light_realms"),
 ]
 
 # ---------------------------------------------------------------------------
@@ -537,5 +539,9 @@ SCREEN_CANDIDATES = (DANCE_WITH_CALAMITY, IMPULSIVITY, INCREASING_DEVOTION)
 
 # THE WIDE SEARCH'S LEADER, 2026-12-30 (§0z395, §0z401). Oracle text from
 # api.scryfall.com that day, verbatim on the Proposal in edhmc/ledger/lorehold.py.
-RETURN_TO_THE_LIGHT_REALMS = C("Return to the Light Realms", "Sorcery", {"gen": 7, "W": 2}, priority=8, script="light_realms")
+# COMMITTED 2026-12-31, in Goliath Daydreamer's position: THAT object.
+RETURN_TO_THE_LIGHT_REALMS = next(c for c in CREATURES
+                                  if c.name == 'Return to the Light Realms')
+# CUT 2026-12-31 (§0z401, the owner), kept as a constant for the tests and a way back.
+GOLIATH_DAYDREAMER = C("Goliath Daydreamer", "Creature", {"gen": 2, "R": 2}, 4, 4, priority=5, threat=6.0)
 LEADS_2026_12_30 = (RETURN_TO_THE_LIGHT_REALMS,)

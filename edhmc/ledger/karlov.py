@@ -309,6 +309,13 @@ COMMITTED: list[Change] = [
             "changes staged on both legs, so it is already in context."),
         reverified="RE-MEASURED 2026-12-20 AT 6aa41e3 (on today's engine: item 50's pod mana and item 53's gate, the Karlov review §0z323, the engine refactor §0z328-§0z336), in context, N=15,000 paired, python 3.13.18: +0.0152 +-0.0028 at T10, +0.0057 +-0.0029 at T20 -- significant at both; the staging stands. results/restage_20261220.txt. " + "RE-MEASURED 2026-11-17 AT 5a00891 (§0z226 cycling, §0z227-§0z232 the card work), in context, N=15,000 paired, python 3.11.18, run from a worktree: +0.0126 +-0.0025 at T10, +0.0072 +-0.0029 at T20 -- significant at both; the staging stands. results/restage_20261117.txt. " + "RE-MEASURED 2026-11-16 ON ITEM 45'S POD (§0z222: route-aware kills, walkers attacked, held answers, incidental_rate 1.94), in context, N=15,000 paired, python 3.11.17: +0.0125 +-0.0025 at T10, +0.0070 +-0.0029 at T20 -- significant at both; the staging stands. results/restage_20261116.txt. " + "RE-MEASURED 2026-11-15 ON THE FLIPPED POD (item 44, §0z204; queue item 48, §0z219: attackers die, you block, the pod re-fitted), in context, N=15,000 paired, python 3.11.17: +0.0107 +-0.0025 at T10, +0.0080 +-0.0031 at T20 -- significant at both; the staging stands. results/restage_20261115.txt. " + "RE-MEASURED 2026-11-07 ON THE POD'S ROUND AS SEAT TURNS (§0z179), in context, N=15,000 paired, python 3.13.16: +0.0137 +-0.0026 at T10, +0.0116 +-0.0030 at T20 -- significant at both; the staging stands. results/restage_20261107_pod.txt. " + "RE-MEASURED 2026-11-04 ON THE CLEANUP STEP (§0z171), the karoo guard (§0z172) and Necropotence's Tower target (§0z173), in context, N=15,000 paired, python 3.13.16: +0.0139 +-0.0025 at T10, +0.0109 +-0.0030 at T20. Significant at both; the staging stands. results/restage_20261104.txt. " + "RE-MEASURED 2026-11-03 WITH KARLOV'S TABLE REBUILT ON THE CLOCK FLOOR (§0z161, §0z169), in context, N=15,000 paired, python 3.13.16: +0.0140 +-0.0025 at T10, +0.0112 +-0.0030 at T20. Significant at both, inside its bars of 2026-10-15; the staging stands. results/restage_karlov_20261103.txt. RE-MEASURED 2026-10-15 ON POD_V4 (§0z140, queue item 26), in context, N=15,000 paired, python 3.13: +0.0139 +-0.0025 at T10, +0.0118 +-0.0030 at T20. Significant at both; the staging stands. The pod alone moved it -0.0029 +-0.0022 at T10 and -0.0041 +-0.0038 at T20 (POD_PRE_V4 at the same commit: +0.0169 / +0.0159). results/restage_item26_20261015.txt (§0z143).",
     ),
+    Change(
+        deck='karlov', remove='Well of Lost Dreams', add="Splinter's Technique",
+        staged="2026-12-31",
+        rationale="A tutor for the loop's missing half: Exquisite Blood in 8 of 10.",
+        evidence="IN CONTEXT (build_pending), python 3.13.18, N=10,000 paired, seeds 9000000..: +0.0244 +-0.0042 (significant) at T10 and +0.0163 +-0.0038 (significant) at T20. results/five_leads_20261230.txt.",
+        notes="COMMITTED 2026-12-31 BY THE OWNER (\"yes, make all six swaps, still no "
+              "rebuild\"; §0z401), in the cut card's own slot."),
 ]
 
 
@@ -671,12 +678,6 @@ SIMULATED: list[Simulated] = [
         measured='2026-11-29', source='results/remeasure_simulated_20261129.txt',
         result=("REAL SWAP -Swiftfoot Boots +Alhammarret's Archive, IN CONTEXT (build_pending), N=15,000 paired, seeds 5000..19999, T10 read off the T20 game, python 3.11.18: +0.0038 +-0.0019 (significant) at T10 and +0.0077 +-0.0027 (significant) at T20."),
         notes=("RE-MEASURED 2026-11-29 (§0z282; the owner: 'lets go ahead with a remeasure of all the #3 items'), the row above. On karlov_pod_events ON (§0z281's flip). FIRST MEASURED 2026-09-20 (results/karlov_boots.txt): +0.0055 +-0.0016 at T10 and +0.0168 +-0.0030 at T20, significant at both, given the staging (§0z36). HELD on the owner's playtest experience (queued item 20b)."),
-    ),
-    Simulated(
-        deck="karlov", remove='Well of Lost Dreams', add="Splinter's Technique",
-        measured="2026-12-30", source="results/five_leads_20261230.txt",
-        result="REAL SWAP -Well of Lost Dreams +Splinter's Technique, in context (build_pending), N=10,000 paired, seeds 9000000..: +0.0244 +-0.0042 (significant) at T10 and +0.0163 +-0.0038 (significant) at T20.",
-        notes="§0z401. The owner decides.",
     ),
     Simulated(
         deck="karlov", remove='Dawn of Hope', add="Splinter's Technique",

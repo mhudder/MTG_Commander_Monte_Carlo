@@ -4,6 +4,7 @@
     python -m tools.swap_search karlov
     python -m tools.swap_search karlov --pool            # the pool, no games
     python -m tools.swap_search karlov --check           # is its result current?
+    python -m tools.swap_search karlov --swaps="A>B;C>D" # cut > add: confirm these
     python -m tools.swap_search karlov --lock="Sol Ring;Land Tax"
     python -m tools.swap_search karlov --screen=20 --race=6,100 --tune=2,100 \\
         --confirm=2,200 --pods=100                       # a smoke run
@@ -639,6 +640,16 @@ def pair(text):
     return k, n
 
 
+def named(text, cuts, adds) -> list:
+    """The swaps of "cut > add; cut > add", each of them from the pool."""
+    out = [Swap(*(x.strip() for x in one.split(">")))
+           for one in text.split(";") if one.strip()]
+    bad = [str(s) for s in out if s.cut not in cuts or s.add not in adds]
+    if bad:
+        raise SystemExit(f"not in the pool (--pool prints it): {', '.join(bad)}")
+    return out
+
+
 def parse(argv):
     ap = argparse.ArgumentParser(
         prog="python -m tools.swap_search",
@@ -649,6 +660,8 @@ def parse(argv):
     ap.add_argument("--check", action="store_true",
                     help="is the deck's result of the engine as it is now?")
     ap.add_argument("--lock", default="", help="cards never to cut, ; between")
+    ap.add_argument("--swaps", default="",
+                    help='only confirm these: "cut > add; cut > add"')
     ap.add_argument("--screen", type=int, default=100, metavar="N",
                     help="games a swap")
     ap.add_argument("--race", type=pair, default=(40, 1500), metavar="K,N")
@@ -691,11 +704,15 @@ def main(argv=None) -> int:
               n_tune, n_final, o.pods):
         if n > BLOCK:
             raise SystemExit(f"{n:,} seeds is more than a stage's {BLOCK:,}")
-    swaps, est = screen(o.deck, cuts, adds, o.screen, o.seed0, o.j)
-    ranked = race(o.deck, shortlist(swaps, est, k_race), n_race, o.seed0, o.j)
-    leaders = best_per_add(ranked, max(k_tune, k_final))
-    tuned = tune(o.deck, leaders[:k_tune], n_tune, o.seed0, o.j)
-    held = confirm(o.deck, tuned[:k_final], n_final, o.seed0, o.j)
+    if o.swaps:
+        final = named(o.swaps, cuts, adds)
+    else:
+        swaps, est = screen(o.deck, cuts, adds, o.screen, o.seed0, o.j)
+        ranked = race(o.deck, shortlist(swaps, est, k_race), n_race, o.seed0,
+                      o.j)
+        leaders = best_per_add(ranked, max(k_tune, k_final))
+        final = tune(o.deck, leaders[:k_tune], n_tune, o.seed0, o.j)[:k_final]
+    held = confirm(o.deck, final, n_final, o.seed0, o.j)
     if held and o.pods:
         other_pods(o.deck, held, o.pods, o.seed0, o.j)
     print(f"\n{len(held)} swap(s) past their bar at T20 on fresh seeds. "

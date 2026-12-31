@@ -453,8 +453,8 @@ Each row is a headline and its key number, at most 250 characters
 | [0z398](#0z398) | FIXED | **Seven possible cuts, how they are played**: azusa's Clues waited and Sylvan Awakening swung with 3 of 17 lands; both fixed, +0.0048 ±0.0036. Viscera Seer is played right and is a real cut |
 | [0z399](#0z399) | FIXED | **Every deck change on record, re-played**: 37 swaps, their cards read against their text. some two dozen were misplayed, mostly the ones cut. No swap is reversed; five are level. A shared token card was written on |
 | [0z400](#0z400) | FIXED | **Every line of every card's text, marked**: played WHERE, left out and why, or missing, which stops a measurement. 323 lines were missing in eight decks. Equipment, Auras, blinks once; a report of what never fires |
-| [0z401](#0z401) | MEASURED / OPEN | **The wide search's five leaders as real swaps**: True Conviction, Essence Warden twice, Scour for Scrap, Return to the Light Realms, Splinter's Technique: +0.008 to +0.026 at T20, every one. Nothing is staged |
-| [0z410](#0z410) | BUILT / OPEN | **A search over every one-card swap** (`tools/swap_search.py`), stamped with its engine. It found two karlov misplays, both fixed: **Reservoir** fired to 1 life (+0.0077), **Necropotence** cast early (+0.0045) |
+| [0z401](#0z401) | MEASURED / COMMITTED | **The wide search's five leaders as real swaps**: True Conviction, Essence Warden twice, Scour for Scrap, Return to the Light Realms, Splinter's Technique: +0.008 to +0.026 at T20. All six swaps are in |
+| [0z410](#0z410) | BUILT | **A search over every one-card swap** (`tools/swap_search.py`), stamped with its engine. Two karlov misplays fixed: **Reservoir** (+0.0077), **Necropotence** (+0.0045). The cut left is **Swiftfoot Boots**, +0.010 |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -32885,7 +32885,7 @@ No list holds a MODEL-BLIND card any more. **All eight tables are of the old eng
 
 <a id="0z401"></a>
 
-## 0z401. MEASURED / OPEN -- the wide search's five leaders as real swaps
+## 0z401. MEASURED / COMMITTED -- the wide search's five leaders as real swaps
 
 2026-12-30. The owner: test True Conviction, Essence Warden (two decks), Scour for Scrap, Return to
 the Light Realms and Splinter's Technique, "leaving the rebuild on hold". Each was the top of its
@@ -32933,11 +32933,19 @@ a main phase, never on the pod's turn.
 
 The decks as they stand play identically over 400 games each, house included. The ranks and
 `sneak_hold` were picked on seeds 9100000.., so the table above does not grade itself (§0z170).
-`tests/test_five_leads.py`, 14 cases, 9 mutations. Nothing is staged.
+`tests/test_five_leads.py`, 14 cases, 9 mutations.
+
+**COMMITTED 2026-12-31, the owner: "yes, make all six swaps, still no rebuild".** Out: Sylvan
+Awakening (azusa), Dockside Chef (rendmaw), Viscera Seer (shilgengar), Well of Lost Dreams (karlov),
+Goliath Daydreamer (lorehold), Grudge Keeper (tivit). Each new card is in its cut's own slot, so the
+six lists play the measured games to the byte (400 seeds each), and the removal census moved in names
+only. The cut cards are constants of their modules and their tests stand (`tests._pod.known`).
+Shilgengar's stored totals were recomputed. Exploration is now the azusa cut proposed for Nissa,
+Resurgent Animist. The tables are the old lists' as well as the old engine's (QUEUE item 76).
 
 <a id="0z410"></a>
 
-## 0z410. BUILT / OPEN -- a search over every one-card swap
+## 0z410. BUILT -- a search over every one-card swap
 
 2026-12-30. The owner asked how to take the simulator towards machine learning that finds
 the best deck, then: "Build swap search". `python -m tools.swap_search <deck>`; its
@@ -32970,7 +32978,7 @@ ones a cut that was lucky would be lucky with every add.
   back different in 3-8% of 240 games. It is sound for blanks, which is what it was built
   and audited for; the search plays whole games.
 
-`tests/test_swap_search.py`: 15 cases, 8 mutations. The first mutation run found case E
+`tests/test_swap_search.py`: 16 cases, 9 mutations. The first mutation run found case E
 blind: a dropped priority move changed no winner in its 40 games.
 
 **Karlov's first run, on the engine at `4f9022e`** (its files are in git at `6499f9a`; 41
@@ -33044,7 +33052,7 @@ its bar), 4 confirmed at N=15,000 and past their bar at T20 there and against bo
 best: Necropotence -> Enlightened Confidant, +0.0125 +-0.0032 at T20, +0.0011 +-0.0031 at T10.
 
 **So Necropotence was audited, and over half of that is the pilot.**
-`diagnostics/diag_necro_cast.py`, its output at `d8f7dd6`, on the confirm seeds, which
+`diagnostics/diag_necro_cast.py` at `d8f7dd6` (now `diag_card_play.py`), its output there, on the confirm seeds, which
 picked no arm (they were picked on 7800000 to 7848999); its swap rows are the search's:
 
 | Necropotence played another way | T10 | T20 |
@@ -33094,4 +33102,36 @@ chose. Not casting it no longer wins more, so what is left is the card: at T20 i
 what a card he cannot cast is. `tools.tune` had leaned the same way and could not tell
 (two points down over two up, +0.0032 +-0.0043). `test_necro_policy`'s B, D and G pin it.
 
-**Open**: the search on this engine.
+**The search after both fixes** (`results/swap_search_karlov.txt`, engine `26cdbbeea2273083`, seeds
+8000000 on, 986 swaps). Neither misplayed card is cut any more. Four confirmed at N=15,000:
+
+| | T10 | T20 | T20, weaker / stronger pod |
+|---|---|---|---|
+| Anguished Unmaking -> Splinter's Technique | +0.0233 +-0.0035 | +0.0132 +-0.0032 | +0.0136 / +0.0094 |
+| Swiftfoot Boots -> Selenia, the Cursed Heart | +0.0056 +-0.0027 | +0.0106 +-0.0029 | +0.0078 / +0.0036 (inside its bar) |
+| Swiftfoot Boots -> Dr. Beverly Crusher | +0.0119 +-0.0029 | +0.0103 +-0.0029 | +0.0098 / +0.0038 (inside its bar) |
+| Swiftfoot Boots -> Enlightened Confidant | +0.0092 +-0.0027 | +0.0099 +-0.0029 | +0.0060 / +0.0094 |
+
+While it ran the owner committed Splinter's Technique for Well of Lost Dreams (§0z401), so what
+follows is on the list with it.
+
+**The Boots are played as well as he can** (`diagnostics/diag_card_play.py --card="Swiftfoot
+Boots"`, `results/karlov_boots_play.txt`, N=15,000, seeds 8700000 on). Never cast: +0.0025
++-0.0024 at T10, +0.0011 +-0.0025 at T20, so they are worth a dead card, and no other way does
+better at T20: priority 2 or 4 (+0.0001, -0.0005), 8 (-0.0033 +-0.0018), never equipped (-0.0010),
+on the best creature but Karlov (-0.0004), and even for no equip cost (+0.0017 +-0.0020). A
+hexproof Karlov sends the removal to the next creature; it does not stop it. This cut is the card's.
+
+**And the three swaps hold on the new list** (`python -m tools.swap_search karlov --swaps="..."`,
+which confirms the swaps it is given; `results/swap_search_karlov_boots.txt`, N=15,000, seeds
+9800000 on):
+
+| Swiftfoot Boots -> | T10 | T20 | T20, weaker / stronger pod |
+|---|---|---|---|
+| Selenia, the Cursed Heart | +0.0045 +-0.0026 | **+0.0107 +-0.0028** | +0.0118 / +0.0092 |
+| Enlightened Confidant | +0.0092 +-0.0028 | **+0.0099 +-0.0028** | +0.0104 / +0.0094 |
+| Dr. Beverly Crusher | +0.0118 +-0.0029 | **+0.0098 +-0.0029** | +0.0078 / +0.0076 |
+
+Every one is past its bar, and at T20 they are level (the first over the others by 0.0008 and
+0.0009, +-0.003): the slot is worth 0.010, and which of the three takes it is a matter of taste, or
+of T10, where Crusher leads. Nothing is staged: item 82.

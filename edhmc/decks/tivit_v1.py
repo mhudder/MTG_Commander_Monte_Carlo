@@ -75,8 +75,9 @@ VOTING = [
       script="illusion", tags=("vote_control",)),
     # "Whenever players finish voting, each opponent who voted for a choice you
     # didn't vote for loses 2 life."
-    C("Grudge Keeper", "Creature", {"gen": 1, "B": 1}, 2, 1,
-      priority=7, threat=6.5, tags=("vote_payoff",)),
+    # In Grudge Keeper's position (2026-12-31).
+    C("Scour for Scrap", "Instant", {"gen": 3, "U": 1},
+      priority=7, script="scour"),
     # In Split Decision's position (2026-12-26).
     C("Teysa, Opulent Oligarch", "Creature", {"gen": 1, "W": 1, "B": 1},
       2, 3, priority=7, threat=6.0),
@@ -475,5 +476,10 @@ SCREEN_CANDIDATES = (ALELA, TEYSA, ETHEREAL_INVESTIGATOR)
 
 # THE WIDE SEARCH'S LEADER, 2026-12-30 (§0z395, §0z401). Oracle text from
 # api.scryfall.com that day, verbatim on the Proposal in edhmc/ledger/tivit.py.
-SCOUR_FOR_SCRAP = C("Scour for Scrap", "Instant", {"gen": 3, "U": 1}, priority=7, script="scour")
+# COMMITTED 2026-12-31, in Grudge Keeper's position: THAT object.
+SCOUR_FOR_SCRAP = next(c for c in VOTING
+                       if c.name == 'Scour for Scrap')
+# CUT 2026-12-31 (§0z401, the owner), kept as a constant for the tests and a way back.
+GRUDGE_KEEPER = C("Grudge Keeper", "Creature", {"gen": 1, "B": 1}, 2, 1,
+                  priority=7, threat=6.5, tags=("vote_payoff",))
 LEADS_2026_12_30 = (SCOUR_FOR_SCRAP,)

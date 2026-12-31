@@ -39,10 +39,12 @@ from edhmc.engine import Card, Permanent
 from edhmc.decks.lorehold_v17 import build
 from edhmc.decks.rendmaw_v12 import build as rw_build
 from edhmc.experiment import DEFAULT_CFG
+from tests._pod import known
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
 DECK, CMD = build()
+KNOWN = known("lorehold")
 
 
 def check(label, got, want):
@@ -63,7 +65,7 @@ def spell(name, mv, kind="Sorcery"):
 
 
 def named(name):
-    return next(c for c in DECK if c.name == name)
+    return KNOWN[name]
 
 
 def main():

@@ -2,7 +2,7 @@
 """The swap search (`tools/swap_search.py`, §0z410) measures what it says.
 
     python -m tests.test_swap_search
-    python -m tests.test_swap_search --mutate   # 8 mutations, exact sets
+    python -m tests.test_swap_search --mutate   # 9 mutations, exact sets
 
 CASES
   A  only a MODEL-EVALUATED nonland may be cut, in every active deck: no
@@ -32,6 +32,8 @@ CASES
   O  a result is CURRENT under the engine and the pool it was played on, STALE
      once the engine's fingerprint moves, POOL MOVED once a card to add does,
      and UNSTAMPED without its first line
+  P  `--swaps` names swaps of the pool, and refuses a cut or an add that is
+     not in it
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   every card reads as evaluated                                     -> A
@@ -42,6 +44,7 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   the best priority move is taken whatever its bar                  -> K
   no text is ever unmarked                                          -> N
   a stamped result is always CURRENT                                -> O
+  a named swap is not looked up in the pool                         -> P
 
 UNMUTATED (§0z15): B, C, G, J, L and M are neighbours; F is itself a mutation
 (the copy is made unlike its card, and the run must stop).
@@ -217,6 +220,18 @@ def cases():
     check("O which engine a result is of",
           said == ["CURRENT", "STALE", "POOL MOVED", "UNSTAMPED"], said)
 
+    def refused(text):
+        try:
+            S.named(text, *pools[DECK][:2])
+        except SystemExit:
+            return True
+        return False
+    a, b = SWAP.cut, SWAP.add
+    check("P named swaps are of the pool",
+          S.named(f"{a} > {b}; {a}>{who};", *pools[DECK][:2])
+          == [S.Swap(a, b), S.Swap(a, who)]
+          and refused(f"Black Lotus > {b}") and refused(f"{a} > Black Lotus"))
+
     real = S.STORE
     with tempfile.TemporaryDirectory() as tmp:
         S.STORE = tmp
@@ -265,6 +280,10 @@ MUTATIONS = [
                            card_faults=lambda *a: []), {"N"}),
     ("a stamped result is always CURRENT", "currency",
      lambda deck, text=None: ("CURRENT", "", ""), {"O"}),
+    ("a named swap is not looked up in the pool", "named",
+     lambda text, cuts, adds: [
+         S.Swap(*(x.strip() for x in one.split(">")))
+         for one in text.split(";") if one.strip()], {"P"}),
 ]
 
 

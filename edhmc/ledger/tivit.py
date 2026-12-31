@@ -46,6 +46,13 @@ COMMITTED: list[Change] = [
               ", on the engine before the scan (§0z389).",
         cut_unmeasured='PARTLY modelled'
                        '. The owner chose the cut.'),
+    Change(
+        deck='tivit', remove='Grudge Keeper', add='Scour for Scrap',
+        staged="2026-12-31",
+        rationale='Finds Time Sieve in 6 of 10.',
+        evidence="IN CONTEXT (build_pending), python 3.13.18, N=10,000 paired, seeds 9000000..: +0.0247 +-0.0045 (significant) at T10 and +0.0109 +-0.0038 (significant) at T20. results/five_leads_20261230.txt.",
+        notes="COMMITTED 2026-12-31 BY THE OWNER (\"yes, make all six swaps, still no "
+              "rebuild\"; §0z401), in the cut card's own slot."),
 ]
 
 
@@ -280,15 +287,9 @@ SIMULATED: list[Simulated] = [
         notes=("RE-MEASURED 2026-11-29 (§0z282; the owner: 'lets go ahead with a remeasure of all the #3 items'), the row above. THE SIGN FLIPPED because the CUT changed: Tamiyo's Journal's tutor was built on 2026-11-27 (§0z272, +0.0157 +-0.0023 at T20 on its own), and the Journal's table row is now +0.0190 +-0.0026; the September runs measured a Journal that only investigated. FIRST MEASURED 2026-09-21 (results/fra_batch2.txt): REAL SWAP -Tamiyo's Journal +Memnarch, the Warden, N=15,000 paired: +0.0099 +-0.0020 at T10 and +0.0167 +-0.0033 at T20, significant at both; damage T20 +1.52 +-0.19."),
     ),
     Simulated(
-        deck="tivit", remove='Scrap for Grudge Keeper', add='Scour',
+        deck="tivit", remove="Tyrant's Choice", add='Scour for Scrap',
         measured="2026-12-30", source="results/five_leads_20261230.txt",
-        result="REAL SWAP -Scrap for Grudge Keeper +Scour, in context (build_pending), N=10,000 paired, seeds 9000000..: +0.0247 +-0.0045 (significant) at T10 and +0.0109 +-0.0038 (significant) at T20.",
-        notes="§0z401. The owner decides.",
-    ),
-    Simulated(
-        deck="tivit", remove="Scrap for Tyrant's Choice", add='Scour',
-        measured="2026-12-30", source="results/five_leads_20261230.txt",
-        result="REAL SWAP -Scrap for Tyrant's Choice +Scour, in context (build_pending), N=10,000 paired, seeds 9000000..: +0.0262 +-0.0044 (significant) at T10 and +0.0083 +-0.0037 (significant) at T20.",
+        result="REAL SWAP -Tyrant's Choice +Scour for Scrap, in context (build_pending), N=10,000 paired, seeds 9000000..: +0.0262 +-0.0044 (significant) at T10 and +0.0083 +-0.0037 (significant) at T20.",
         notes="§0z401. The owner decides.",
     ),
 ]

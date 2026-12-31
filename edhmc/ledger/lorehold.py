@@ -217,6 +217,13 @@ COMMITTED: list[Change] = [
         notes="COMMITTED 2026-12-26 BY THE OWNER (\"Yes, swap out all 16 cards\"; "
               "§0z390), in the cut card's own slot. First measured in §0z388"
               ", on the engine before the scan (§0z389)."),
+    Change(
+        deck='lorehold', remove='Goliath Daydreamer', add='Return to the Light Realms',
+        staged="2026-12-31",
+        rationale='4.6 permanents back from the graveyard a cast.',
+        evidence="IN CONTEXT (build_pending), python 3.13.18, N=10,000 paired, seeds 9000000..: +0.0218 +-0.0050 (significant) at T10 and +0.0146 +-0.0048 (significant) at T20. results/five_leads_20261230.txt.",
+        notes="COMMITTED 2026-12-31 BY THE OWNER (\"yes, make all six swaps, still no "
+              "rebuild\"; §0z401), in the cut card's own slot."),
 ]
 
 
@@ -750,12 +757,6 @@ SIMULATED: list[Simulated] = [
         measured='2026-10-10', source='results/lorehold_big_spells_h2h_20261010.txt',
         result="REAL SWAP -Boros Charm +Raphael's Technique, N=15,000 paired, seeds 5000..: +0.0091 +-0.0027 (significant) at T10 and +0.0194 +-0.0041 (significant) at T20.",
         notes=("One of the twelve pairings of the owner's three cuts with the four contenders kept after §0z124; the owner staged -Verge Rangers +Furygale Flocking, -Lightning Greaves +Profound Journey and -Boros Charm +Immolating Gyre (CHANGES). Measured on the staged list before those three were staged. §0z124."),
-    ),
-    Simulated(
-        deck="lorehold", remove='Goliath Daydreamer', add='Return to the Light Realms',
-        measured="2026-12-30", source="results/five_leads_20261230.txt",
-        result="REAL SWAP -Goliath Daydreamer +Return to the Light Realms, in context (build_pending), N=10,000 paired, seeds 9000000..: +0.0218 +-0.0050 (significant) at T10 and +0.0146 +-0.0048 (significant) at T20.",
-        notes="§0z401. The owner decides.",
     ),
     Simulated(
         deck="lorehold", remove='Faithless Looting', add='Return to the Light Realms',

@@ -22,7 +22,6 @@ THREAT_NOTES = {
         'Felidar Sovereign': {"threat": 8.0, "moves": ((-3.0, 0.0029), (3.0, -0.0038)), "sign": False},
         'Necropotence': {"threat": 8.0, "moves": ((3.0, 0.0035),), "sign": False},
         'Soul Warden': {"threat": 6.5, "moves": ((3.0, 0.0065),), "sign": False},
-        'Well of Lost Dreams': {"threat": 7.5, "moves": ((3.0, 0.0045),), "sign": True},
     },
     'lorehold': {
         'Monument to Endurance': {"threat": 5.0, "moves": ((-3.0, 0.0043), (3.0, -0.0047)), "sign": False},

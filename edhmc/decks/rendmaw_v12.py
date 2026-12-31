@@ -94,7 +94,8 @@ NONLANDS = [
     C("Arasta of the Endless Web", "Enchantment/Creature", {"gen": 2, "G": 2}, 3, 5, priority=6, threat=4.0),
     C("Filigree Familiar", "Artifact/Creature", {"gen": 3}, 2, 2, priority=4),
     C("Woe Strider", "Creature", {"gen": 2, "B": 1}, 3, 2, script="woe_strider", priority=5),
-    C("Dockside Chef", "Enchantment/Creature", {"B": 1}, 1, 2, priority=5),
+    # In Dockside Chef's position (2026-12-31).
+    C("Essence Warden", "Creature", {"G": 1}, 1, 1, priority=7, threat=3.5),
 
     # --- token payoffs / anthems ---
     # Creatures you control have base P/T 6/6 and are Oozes. The Elephant
@@ -425,5 +426,9 @@ SCREEN_CANDIDATES = (POISON_TIP_ARCHER, CREAKWOOD_LIEGE)
 
 # THE WIDE SEARCH'S LEADER, 2026-12-30 (§0z395, §0z401). Oracle text from
 # api.scryfall.com that day, verbatim on the Proposal in edhmc/ledger/rendmaw.py.
-ESSENCE_WARDEN = C("Essence Warden", "Creature", {"G": 1}, 1, 1, priority=7, threat=3.5)
+# COMMITTED 2026-12-31, in Dockside Chef's position: THAT object.
+ESSENCE_WARDEN = next(c for c in NONLANDS
+                      if c.name == 'Essence Warden')
+# CUT 2026-12-31 (§0z401, the owner), kept as a constant for the tests and a way back.
+DOCKSIDE_CHEF = C("Dockside Chef", "Enchantment/Creature", {"B": 1}, 1, 2, priority=5)
 LEADS_2026_12_30 = (ESSENCE_WARDEN,)

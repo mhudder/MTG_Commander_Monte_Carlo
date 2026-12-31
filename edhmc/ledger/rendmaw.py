@@ -68,6 +68,13 @@ COMMITTED: list[Change] = [
         notes="COMMITTED 2026-12-26 BY THE OWNER (\"Yes, swap out all 16 cards\"; "
               "§0z390), in the cut card's own slot. First measured in §0z388"
               ", on the engine before the scan (§0z389)."),
+    Change(
+        deck='rendmaw', remove='Dockside Chef', add='Essence Warden',
+        staged="2026-12-31",
+        rationale="A life for every creature that enters: the pod's, and the Birds it is given.",
+        evidence="IN CONTEXT (build_pending), python 3.13.18, N=10,000 paired, seeds 9000000..: +0.0042 +-0.0030 (significant) at T10 and +0.0192 +-0.0040 (significant) at T20. results/five_leads_20261230.txt.",
+        notes="COMMITTED 2026-12-31 BY THE OWNER (\"yes, make all six swaps, still no "
+              "rebuild\"; §0z401), in the cut card's own slot."),
 ]
 
 
@@ -396,12 +403,6 @@ SIMULATED: list[Simulated] = [
         deck="rendmaw", remove='Coat of Arms', add='Essence Warden',
         measured="2026-12-30", source="results/five_leads_20261230.txt",
         result="REAL SWAP -Coat of Arms +Essence Warden, in context (build_pending), N=10,000 paired, seeds 9000000..: +0.0012 +-0.0037 (inside its bar) at T10 and +0.0161 +-0.0044 (significant) at T20.",
-        notes="§0z401. The owner decides.",
-    ),
-    Simulated(
-        deck="rendmaw", remove='Dockside Chef', add='Essence Warden',
-        measured="2026-12-30", source="results/five_leads_20261230.txt",
-        result="REAL SWAP -Dockside Chef +Essence Warden, in context (build_pending), N=10,000 paired, seeds 9000000..: +0.0042 +-0.0030 (significant) at T10 and +0.0192 +-0.0040 (significant) at T20.",
         notes="§0z401. The owner decides.",
     ),
 ]

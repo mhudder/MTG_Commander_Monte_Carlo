@@ -58,7 +58,8 @@ PASS, FAIL = [], []
 DECKS = {"tivit": (TV_.TivitGame, *TV.build()),
          "azusa": (AZ_.AzusaGame, *AZ.build()),
          "shil": (SH_.ShilgengarGame, *SH.build())}
-CARD = {c.name: c for _g, d, cmd in DECKS.values() for c in [*d, cmd]}
+CARD = {n: c for d in ("tivit", "azusa", "shilgengar")
+        for n, c in P.known(d).items()}
 ISLAND = EN.Card(name="Island", types=frozenset({"Land"}), is_land=True,
                  produces=frozenset("WUBRG"))
 

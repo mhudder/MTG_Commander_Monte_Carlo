@@ -743,6 +743,11 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     picks which); Junji, the Midnight Sky in shilgengar, which crashes `enter_together`.
 
 76. **ALL EIGHT TABLES ARE OF THE OLD ENGINE (§0z398-§0z400, 2026-12-30).** Every deck plays lines
-    of its cards it did not. The caches read SUSPECT and `check_docs` fails on them until the owner
+    of its cards it did not, and six of them have a new card since (§0z401, 2026-12-31: "still no
+    rebuild"). The caches read SUSPECT and `check_docs` fails on them until the owner
     calls the rebuild ("hold off on the rebuild for awhile"): azusa in five legs, the others in one
     each. The rebuild also prints the new notes, which come from the text marks (§0z400).
+
+82. **KARLOV'S SWIFTFOOT BOOTS (§0z410, 2026-12-31), the owner's call.** Worth a dead card however
+    they are played. Dr. Beverly Crusher, Enlightened Confidant or Selenia, the Cursed Heart in the
+    slot is +0.010 +-0.003 at T20 on the list with Splinter's Technique, against all three pods.

@@ -1,0 +1,30 @@
+ENGINE 1c97ef52d5e33497 of karlov, at e2cda18+edits, python 3.13.18, 2026-12-31
+SWAP SEARCH, karlov, the staged list. 58 cards may be cut, 6 are locked, 17 may be added.
+  may be cut: Soul Warden, Soul's Attendant, Mother of Runes, Serra Ascendant, Elas il-Kor, Sadistic Pilgrim, Vizkopa Guildmage, Blood Artist, Suture Priest, Auriok Champion, South Wind Avatar, Voice of the Blessed, Cliffhaven Vampire, Drana's Emissary, Marauding Blight-Priest, Kambal, Consul of Allocation, Lurrus of the Dream-Den, Vito, Thorn of the Dusk Rose, Ranger of Eos, Kalitas, Traitor of Ghet, Sunscorch Regent, Archangel of Thune, Syr Konrad, the Grim, Felidar Sovereign, Sun Titan, Starscape Cleric, Enduring Tenacity, Exemplar of Light, Sorin, Solemn Visitor, Sorin, Vengeful Bloodlord, Sensei's Divining Top, Fountain of Renewal, Sol Ring, Swiftfoot Boots, Umezawa's Jitte, Pristine Talisman, Cosmos Elixir, Splinter's Technique, Aetherflux Reservoir, Phyrexian Reclamation, Authority of the Consuls, Land Tax, Dawn of Hope, Ajani's Mantra, Necropotence, Phyrexian Arena, Sanguine Bond, Swords to Plowshares, Path to Exile, Enlightened Tutor, Anguished Unmaking, Benevolent Offering, Fracture, Return to Dust, Toxic Deluge, Debt to the Deathless, Austere Command, Farewell, Bolas's Citadel
+  locked, partly: Bloodthirsty Conqueror, Orzhov Signet, Blind Obedience, Exquisite Blood, Damn, Damnation
+  may be added: Alhammarret's Archive, Crypt Ghast, Dark Confidant, Daxos, Blessed by the Sun, Dr. Beverly Crusher, Edgar, Ancient Bloodlord, Enlightened Confidant, Epicure of Blood, Ginger, Queen of Sweets, Guide of Souls, Liliana the Faultless, Polluted Bonds, Selenia, the Cursed Heart, Slaughter Specialist, Soulmender, The Wind Crystal, Well of Lost Dreams
+  left out: Heliod, Sun-Crowned -- REJECTED in the ledger
+  left out: Pearl Collector -- not legal in Commander
+
+CONFIRM: N=15,000, seeds 9800000..9814999, which chose nothing above. The list as it stands wins 0.4376 at T10, 0.6827 at T20.  * = past its bar.
+  -Swiftfoot Boots +Dr. Beverly Crusher                          T10 +0.0118 +-0.0029*  T20 +0.0098 +-0.0029*  the add is evaluated
+  -Swiftfoot Boots +Enlightened Confidant                        T10 +0.0092 +-0.0028*  T20 +0.0099 +-0.0028*  the add is evaluated
+  -Swiftfoot Boots +Selenia, the Cursed Heart                    T10 +0.0045 +-0.0026*  T20 +0.0107 +-0.0028*  the add is evaluated; SIMULATED 2026-11-29
+  ** Swiftfoot Boots is cut by more than one finalist: check how the engine PLAYS it before believing them (§0z410).
+
+  The first against each other one, game by game at T20:
+    -Swiftfoot Boots +Selenia, the Cursed Heart
+    beats -Swiftfoot Boots +Enlightened Confidant                      by +0.0008 +-0.0027  (the same slot)
+    beats -Swiftfoot Boots +Dr. Beverly Crusher                        by +0.0009 +-0.0024  (the same slot)
+
+OTHER PODS: the confirmed swaps, N=5,000, T20. A size moves with the pod; a sign that turns is a warning.
+  weaker pod, brackets (2, 2, 3): the list wins 0.7242
+    -Swiftfoot Boots +Selenia, the Cursed Heart                  +0.0118 +-0.0045*
+    -Swiftfoot Boots +Enlightened Confidant                      +0.0104 +-0.0047*
+    -Swiftfoot Boots +Dr. Beverly Crusher                        +0.0078 +-0.0047*
+  stronger pod, brackets (3, 4, 4): the list wins 0.6576
+    -Swiftfoot Boots +Selenia, the Cursed Heart                  +0.0092 +-0.0045*
+    -Swiftfoot Boots +Enlightened Confidant                      +0.0094 +-0.0049*
+    -Swiftfoot Boots +Dr. Beverly Crusher                        +0.0076 +-0.0049*
+
+3 swap(s) past their bar at T20 on fresh seeds. Evidence, not a decision: file one SIMULATED in edhmc/ledger/karlov.py.

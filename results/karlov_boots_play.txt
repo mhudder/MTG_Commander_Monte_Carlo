@@ -1,0 +1,11 @@
+ENGINE 1c97ef52d5e33497 of karlov, at e2cda18+edits, python 3.13.18, 2026-12-31
+Swiftfoot Boots, N=15,000, seeds 8700000..8714999. The list wins 0.4457 at T10, 0.6882 at T20, and sees the card in 20.0% of games.
+
+Played another way, against the list as it is:
+  never cast                       T10 +0.0025 +-0.0024*  T20 +0.0011 +-0.0025 
+  priority 2, not 6                T10 -0.0001 +-0.0012   T20 +0.0001 +-0.0014 
+  priority 4, not 6                T10 +0.0003 +-0.0009   T20 -0.0005 +-0.0010 
+  priority 8, not 6                T10 -0.0035 +-0.0017*  T20 -0.0033 +-0.0018*
+  never equipped                   T10 -0.0009 +-0.0017   T20 -0.0010 +-0.0019 
+  equip costs nothing              T10 +0.0033 +-0.0018*  T20 +0.0017 +-0.0020 
+  not on Karlov, on the next best  T10 +0.0006 +-0.0017   T20 -0.0004 +-0.0018 

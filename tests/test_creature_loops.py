@@ -36,6 +36,7 @@ from edhmc import shilgengar as SH
 from edhmc.engine import begin_game
 from edhmc.experiment import DEFAULT_CFG
 from edhmc.pending import build_pending
+from tests._pod import known
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
@@ -60,7 +61,7 @@ def game(deck, *names, sick=(), **cfg):
     g.board.clear()
     g.hand.clear()
     g.turn = 6
-    by = {c.name: c for c in cards}
+    by = known(deck)
     for n in names:
         g.library[:] = [c for c in g.library if c is not by[n]]
         g.make_permanent(by[n], sick=n in sick)

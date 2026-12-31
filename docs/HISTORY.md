@@ -4665,3 +4665,9 @@ Done on the owner's yes, before one rebuild of all eight tables. As queued:
 81. **HOW KARLOV PLAYED NECROPOTENCE (§0z410, 2026-12-31).** Cast among the turn's first spells and paid
     down to 10 life. The owner: "Fix Necropotence, re-run". Priority 4 and a floor of 20 life:
     +0.0045 +-0.0022 at T20 on seeds nothing had used.
+
+## 2026-12-31: six swaps from the wide search (§0z401)
+
+The owner: "yes, go ahead and test those five cards, leaving the rebuild on hold", then "yes, make all
+six swaps, still no rebuild". True Conviction, Essence Warden (azusa and rendmaw), Splinter's
+Technique, Return to the Light Realms and Scour for Scrap are in, on every leg. The tables wait.

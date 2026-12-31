@@ -196,7 +196,8 @@ INSTANTS = [
 
 # ---------------------------------------------------------------------------
 # Sorceries — 13 as of 2026-09-30 (14 until 2026-09-10: -Rude Awakening,
-# -Sylvan Awakening; Sylvan Awakening RETURNED 2026-09-30, §0z88)
+# -Sylvan Awakening; Sylvan Awakening RETURNED 2026-09-30, §0z88, and was
+# CUT AGAIN 2026-12-31 for Essence Warden, a creature in its slot, §0z401)
 # ---------------------------------------------------------------------------
 SORCERIES = [
     C("Animist's Awakening", "Sorcery", {"gen": 4, "G": 1}, priority=6,
@@ -229,15 +230,15 @@ SORCERIES = [
     #   Rude Awakening    +0.0061 +-0.0026, replaced at +0.0271 +-0.0042
     #   Sylvan Awakening  +0.0052 +-0.0018, replaced at +0.0277 +-0.0043
     # THE OWNER MOVED GREENWARDEN'S CUT on 2026-09-30 (§0z88): Oblivion Stone
-    # goes instead, and Sylvan Awakening is back in the list below.
+    # goes instead, and Sylvan Awakening was back below until 2026-12-31 (§0z401).
     # The whole land-animation pillar was measured as nearly a blank in §0s --
     # 9.24 marginal damage a game in a deck whose damage runs into the
     # thousands -- and §0y measured its replacement from the other side. The
     # `rude_awakening` and `sylvan_awakening` scripts stay in edhmc/azusa.py:
     # they are still exercised by diag_azusa_animation.py, which is the
     # evidence for this cut.
-    C("Sylvan Awakening", "Sorcery", {"gen": 2, "G": 1}, priority=7,
-      threat=6.5, script="sylvan_awakening"),
+    # In Sylvan Awakening's position (2026-12-31).
+    C("Essence Warden", "Creature", {"G": 1}, 1, 1, priority=7, threat=3.5),
     C("Seek the Horizon", "Sorcery", {"gen": 3, "G": 1}, priority=6,
       threat=4.0, script="seek_horizon"),
     C("Sylvan Scrying", "Sorcery", {"gen": 1, "G": 1}, priority=5.5,
@@ -924,7 +925,12 @@ SCREEN_CANDIDATES = (PRIMEVAL_BOUNTY, LUMRA)
 
 # THE WIDE SEARCH'S LEADER, 2026-12-30 (§0z395, §0z401). Oracle text from
 # api.scryfall.com that day, verbatim on the Proposal in edhmc/ledger/azusa.py.
-ESSENCE_WARDEN = C("Essence Warden", "Creature", {"G": 1}, 1, 1, priority=7, threat=3.5)
+# COMMITTED 2026-12-31, in Sylvan Awakening's position: THAT object.
+ESSENCE_WARDEN = next(c for c in SORCERIES
+                      if c.name == 'Essence Warden')
+# CUT 2026-12-31 (§0z401, the owner), kept as a constant for the tests and a way back.
+SYLVAN_AWAKENING = C("Sylvan Awakening", "Sorcery", {"gen": 2, "G": 1}, priority=7,
+                     threat=6.5, script="sylvan_awakening")
 LEADS_2026_12_30 = (ESSENCE_WARDEN,)
 
 

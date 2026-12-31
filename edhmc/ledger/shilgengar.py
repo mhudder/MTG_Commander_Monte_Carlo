@@ -64,6 +64,13 @@ COMMITTED: list[Change] = [
         notes="COMMITTED 2026-12-26 BY THE OWNER (\"Yes, swap out all 16 cards\"; "
               "§0z390), in the cut card's own slot. First measured in §0z388"
               ", on the engine before the scan (§0z389)."),
+    Change(
+        deck='shilgengar', remove='Viscera Seer', add='True Conviction',
+        staged="2026-12-31",
+        rationale='Double strike and lifelink for the whole team of Angels.',
+        evidence="IN CONTEXT (build_pending), python 3.13.18, N=10,000 paired, seeds 9000000..: +0.0191 +-0.0032 (significant) at T10 and +0.0178 +-0.0038 (significant) at T20. results/five_leads_20261230.txt.",
+        notes="COMMITTED 2026-12-31 BY THE OWNER (\"yes, make all six swaps, still no "
+              "rebuild\"; §0z401), in the cut card's own slot."),
 ]
 
 
@@ -183,12 +190,6 @@ SIMULATED: list[Simulated] = [
         measured='2026-11-29', source='results/remeasure_simulated_20261129.txt',
         result=('REAL SWAP -Skullclamp +Pearl Collector, IN CONTEXT (build_pending), N=15,000 paired, seeds 5000..19999, T10 read off the T20 game, python 3.11.18: +0.0041 +-0.0015 (significant) at T10 and +0.0261 +-0.0034 (significant) at T20.'),
         notes=("RE-MEASURED 2026-11-29 (§0z282; the owner: 'lets go ahead with a remeasure of all the #3 items'), the row above. FIRST MEASURED 2026-09-29 (results/mbc_batch.txt): REAL SWAP -Skullclamp +Pearl Collector, N=15,000 paired: +0.0012 +-0.0006 (significant) at T10 and +0.0229 +-0.0029 (significant) at T20. RE-MEASURED 2026-09-29 on the engine after §0z75-§0z77, same cut and seeds: +0.0012 +-0.0006 * at T10 and +0.0230 +-0.0030 * at T20 (results/mbc_batch_20260929.txt). The row above is §0z74's."),
-    ),
-    Simulated(
-        deck="shilgengar", remove='Viscera Seer', add='True Conviction',
-        measured="2026-12-30", source="results/five_leads_20261230.txt",
-        result="REAL SWAP -Viscera Seer +True Conviction, in context (build_pending), N=10,000 paired, seeds 9000000..: +0.0191 +-0.0032 (significant) at T10 and +0.0178 +-0.0038 (significant) at T20.",
-        notes="§0z401. The owner decides.",
     ),
     Simulated(
         deck="shilgengar", remove='Voldaren Bloodcaster // Bloodbat Summoner', add='True Conviction',
