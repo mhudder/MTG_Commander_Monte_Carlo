@@ -60,8 +60,8 @@ SEED1, SEED2 = 1_200_000, 1_600_000
 CUT = {"house": "Black Market Connections",
        "tivit": "Alela, Artful Provocateur",
        "karlov": "Mother of Runes", "lorehold": "Increasing Devotion",
-       "azusa": "Sylvan Awakening", "dathonlist": "Eidolon of Blossoms",
-       "shilgengar": "Viscera Seer", "rendmaw": "Midnight Reaper"}
+       "azusa": "Exploration", "dathonlist": "Eidolon of Blossoms",
+       "shilgengar": "Voldaren Bloodcaster // Bloodbat Summoner", "rendmaw": "Midnight Reaper"}
 
 
 # ---- the pool --------------------------------------------------------------

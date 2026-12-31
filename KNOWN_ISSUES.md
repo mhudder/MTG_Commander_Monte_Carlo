@@ -453,7 +453,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z398](#0z398) | FIXED | **Seven possible cuts, how they are played**: azusa's Clues waited and Sylvan Awakening swung with 3 of 17 lands; both fixed, +0.0048 ±0.0036. Viscera Seer is played right and is a real cut |
 | [0z399](#0z399) | FIXED | **Every deck change on record, re-played**: 37 swaps, their cards read against their text. some two dozen were misplayed, mostly the ones cut. No swap is reversed; five are level. A shared token card was written on |
 | [0z400](#0z400) | FIXED | **Every line of every card's text, marked**: played WHERE, left out and why, or missing, which stops a measurement. 323 lines were missing in eight decks. Equipment, Auras, blinks once; a report of what never fires |
-| [0z401](#0z401) | MEASURED / OPEN | **The wide search's five leaders as real swaps**: True Conviction, Essence Warden twice, Scour for Scrap, Return to the Light Realms, Splinter's Technique: +0.008 to +0.026 at T20, every one. Nothing is staged |
+| [0z401](#0z401) | MEASURED / COMMITTED | **The wide search's five leaders as real swaps**: True Conviction, Essence Warden twice, Scour for Scrap, Return to the Light Realms, Splinter's Technique: +0.008 to +0.026 at T20. All six swaps are in |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -32884,7 +32884,7 @@ No list holds a MODEL-BLIND card any more. **All eight tables are of the old eng
 
 <a id="0z401"></a>
 
-## 0z401. MEASURED / OPEN -- the wide search's five leaders as real swaps
+## 0z401. MEASURED / COMMITTED -- the wide search's five leaders as real swaps
 
 2026-12-30. The owner: test True Conviction, Essence Warden (two decks), Scour for Scrap, Return to
 the Light Realms and Splinter's Technique, "leaving the rebuild on hold". Each was the top of its
@@ -32932,5 +32932,13 @@ a main phase, never on the pod's turn.
 
 The decks as they stand play identically over 400 games each, house included. The ranks and
 `sneak_hold` were picked on seeds 9100000.., so the table above does not grade itself (§0z170).
-`tests/test_five_leads.py`, 14 cases, 9 mutations. Nothing is staged.
+`tests/test_five_leads.py`, 14 cases, 9 mutations.
+
+**COMMITTED 2026-12-31, the owner: "yes, make all six swaps, still no rebuild".** Out: Sylvan
+Awakening (azusa), Dockside Chef (rendmaw), Viscera Seer (shilgengar), Well of Lost Dreams (karlov),
+Goliath Daydreamer (lorehold), Grudge Keeper (tivit). Each new card is in its cut's own slot, so the
+six lists play the measured games to the byte (400 seeds each), and the removal census moved in names
+only. The cut cards are constants of their modules and their tests stand (`tests._pod.known`).
+Shilgengar's stored totals were recomputed. Exploration is now the azusa cut proposed for Nissa,
+Resurgent Animist. The tables are the old lists' as well as the old engine's (QUEUE item 76).
 

@@ -59,10 +59,12 @@ import edhmc.engine as EN
 import edhmc.rendmaw as RM_
 from edhmc.decks import rendmaw_v12 as RM
 from edhmc.experiment import DEFAULT_CFG
+from tests._pod import known
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
 DECK, CMD = RM.build()
+KNOWN = known("rendmaw")
 
 
 def check(label, got, want):
@@ -73,7 +75,7 @@ def check(label, got, want):
 
 
 def card(name):
-    return next(c for c in DECK if c.name == name)
+    return KNOWN[name]
 
 
 def land(name, colour):

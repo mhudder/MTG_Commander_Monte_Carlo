@@ -450,6 +450,13 @@ COMMITTED: list[Change] = [
               "cut card's own slot. Azusa has no .xlsx: two legs. Over a blank she "
               "was +0.0215 +-0.0036 at T20 on 2026-09-10 (§0z4), 'needed a "
               "change to the SHARED engine.spend'; her land then wore off."),
+    Change(
+        deck='azusa', remove='Sylvan Awakening', add='Essence Warden',
+        staged="2026-12-31",
+        rationale='A life for every creature and token either side makes, for one mana.',
+        evidence="IN CONTEXT (build_pending), python 3.13.18, N=10,000 paired, seeds 9000000..: +0.0090 +-0.0050 (significant) at T10 and +0.0213 +-0.0052 (significant) at T20. results/five_leads_20261230.txt.",
+        notes="COMMITTED 2026-12-31 BY THE OWNER (\"yes, make all six swaps, still no "
+              "rebuild\"; §0z401), in the cut card's own slot."),
 ]
 
 
@@ -900,16 +907,12 @@ MEASURED: list[Candidate] = [
             "THERE (2026-10-03), so the proposal moved a third time, to "
             "Sylvan Awakening: the next MODEL-EVALUATED row at the bottom "
             "(+0.0049 +-0.0015) with Titania and Exploration kept. A proposal "
-            "only; Nissa has now lost one measured slot."
+            "only; Nissa has now lost one measured slot. MEASURED IN IT 2026-11-29 "
+            "(+0.0218 / +0.0169, SIMULATED), AND THE OWNER GAVE THE SLOT TO ESSENCE "
+            "WARDEN (2026-12-31, §0z401), so the proposal moved a fourth time, to "
+            "Exploration, the other cut of §0z401. A proposal only."
         ),
-        proposed_cut="Sylvan Awakening",
-        cut_unmeasured=(
-            "Sylvan Awakening moved to PARTLY_MODELLED on 2026-11-15 (§0z209 "
-            "item 9: its lands' reach and indestructible are carried and read "
-            "by nothing), AFTER it was proposed here as the next "
-            "MODEL-EVALUATED row. Its row is a floor now, so a head-to-head "
-            "against it would be a CEILING for Nissa. The proposal is left as "
-            "it was; choosing another cut is the owner's."),
+        proposed_cut="Exploration",
     ),
     Candidate(
         deck="azusa",
@@ -1311,12 +1314,6 @@ SIMULATED: list[Simulated] = [
         measured='2026-11-29', source='results/remeasure_simulated_20261129.txt',
         result=('REAL SWAP -Sylvan Awakening +Nissa, Resurgent Animist, IN CONTEXT (build_pending), N=15,000 paired, seeds 5000..19999, T10 read off the T20 game, python 3.13.18 (and 3.11.18, the same to the game at T20): +0.0218 +-0.0035 (significant) at T10 and +0.0169 +-0.0039 (significant) at T20. A CEILING for Nissa: Sylvan Awakening is PARTLY_MODELLED since §0z209 (its lands\' reach and indestructible are read by nothing), so its side of the swap is a floor.'),
         notes=('The shortlisted Candidate\'s first head-to-head in its third proposed cut (§0z282; the owner: \'lets go ahead with a remeasure of all the #3 items\'). In Life from the Loam\'s slot it was +0.0101 / +0.0136 and lost the slot to Mossborn Hydra (2026-10-03). The base reads 0.5823 at T20 against the table\'s 0.5817: the return ranking regenerated after the table (§0z279), both legs here on the current one.'),
-    ),
-    Simulated(
-        deck="azusa", remove='Sylvan Awakening', add='Essence Warden',
-        measured="2026-12-30", source="results/five_leads_20261230.txt",
-        result="REAL SWAP -Sylvan Awakening +Essence Warden, in context (build_pending), N=10,000 paired, seeds 9000000..: +0.0090 +-0.0050 (significant) at T10 and +0.0213 +-0.0052 (significant) at T20.",
-        notes="§0z401. The owner decides.",
     ),
     Simulated(
         deck="azusa", remove='Exploration', add='Essence Warden',

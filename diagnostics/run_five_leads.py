@@ -7,7 +7,8 @@
 
 `run_screen_leaders`' harness (chunks saved, resumed, timed out), with this
 file's arms. Two cuts a deck: cards whose rows say little and whose play was
-checked against their text (§0z398 to §0z400).
+checked against their text (§0z398 to §0z400). The first cut of each deck but rendmaw (the
+second) went out on 2026-12-31, so this runs as written on the list before it.
 """
 import dataclasses
 import sys

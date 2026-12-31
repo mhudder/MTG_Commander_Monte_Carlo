@@ -141,7 +141,9 @@ SUPPORT = [
       priority=6.5, threat=5.0),
     C("Youthful Valkyrie", "Creature", {"gen": 1, "W": 1}, 1, 3,
       priority=5.5, threat=4.5, tags=("angel",)),
-    C("Viscera Seer", "Creature", {"B": 1}, 1, 1, priority=7, threat=4.0),
+    # In Viscera Seer's position (2026-12-31).
+    C("True Conviction", "Enchantment", {"gen": 3, "W": 3},
+      priority=9, threat=8.0),
     # In Cartel Aristocrat's position (2026-12-26).
     C("Angel of Invention", "Creature", {"gen": 3, "W": 2},
       2, 1, priority=7.5, threat=8.0, tags=("angel",),
@@ -399,5 +401,9 @@ SCREEN_CANDIDATES = (ANGEL_OF_DESTINY, ANGEL_OF_INVENTION, LINVALA)
 
 # THE WIDE SEARCH'S LEADER, 2026-12-30 (§0z395, §0z401). Oracle text from
 # api.scryfall.com that day, verbatim on the Proposal in edhmc/ledger/shilgengar.py.
-TRUE_CONVICTION = C("True Conviction", "Enchantment", {"gen": 3, "W": 3}, priority=9, threat=8.0)
+# COMMITTED 2026-12-31, in Viscera Seer's position: THAT object.
+TRUE_CONVICTION = next(c for c in SUPPORT
+                       if c.name == 'True Conviction')
+# CUT 2026-12-31 (§0z401, the owner), kept as a constant for the tests and a way back.
+VISCERA_SEER = C("Viscera Seer", "Creature", {"B": 1}, 1, 1, priority=7, threat=4.0)
 LEADS_2026_12_30 = (TRUE_CONVICTION,)

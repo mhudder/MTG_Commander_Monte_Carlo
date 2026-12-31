@@ -52,7 +52,9 @@ def check(label, got, want):
 
 
 def take(g, name):
-    c = next(c for c in g.library if c.name == name)
+    c = next((c for c in g.library if c.name == name), None)
+    if c is None:                              # cut since, its rule still here
+        return next(k[name] for k in map(P.known, LISTS) if name in k)
     EN.remove_card(g.library, c)
     return c
 

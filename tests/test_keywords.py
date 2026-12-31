@@ -1160,7 +1160,8 @@ def k_covered():
 
 
 def l_none():
-    g = game(deck="karlov", library=build_pending("karlov")[0])
+    # karlov until Splinter's Technique (sneak) went in, §0z401
+    g = game(deck="rendmaw", library=build_pending("rendmaw")[0])
     check("L no keyword, no state", (g.kw, "power_of" in vars(g)),
           (None, False))
 

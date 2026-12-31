@@ -4656,3 +4656,9 @@ Done on the owner's yes, before one rebuild of all eight tables. As queued:
     game's time. The rest is `available_mana` and `land_entered` walking the same board. Ask once,
     by identity, with the next change to `edhmc/` (it moves every fingerprint, and must be proved
     bit-identical). Until then azusa's leg is split in three.
+
+## 2026-12-31: six swaps from the wide search (§0z401)
+
+The owner: "yes, go ahead and test those five cards, leaving the rebuild on hold", then "yes, make all
+six swaps, still no rebuild". True Conviction, Essence Warden (azusa and rendmaw), Splinter's
+Technique, Return to the Light Realms and Scour for Scrap are in, on every leg. The tables wait.

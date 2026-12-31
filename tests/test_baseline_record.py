@@ -66,7 +66,9 @@ def run_cases():
     with open(run.__class__("karlov", 15000, (10, 20)).cache) as fh:
         results = json.load(fh)
     results.pop("(baseline)", None)
-    nonlands = [c.name for c in deck if not c.is_land]
+    # What the cache measured: that it covers the list is
+    # test_metrics_and_render C's to say.
+    nonlands = [c.name for c in deck if c.name in results]
     partly = AB.partly_for("karlov", deck)
     big = AB.Run("karlov", 15000, (10, 20))
     plain = AB.render_table(big, results, nonlands, partly)

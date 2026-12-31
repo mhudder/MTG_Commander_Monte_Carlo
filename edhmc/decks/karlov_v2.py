@@ -156,7 +156,8 @@ ARTIFACTS = [
     C("Pristine Talisman", "Artifact", {"gen": 3}, priority=9, threat=5.0,
       mana=(1, "C"), lifegain=0),
     C("Cosmos Elixir", "Artifact", {"gen": 4}, priority=6, threat=6.0),
-    C("Well of Lost Dreams", "Artifact", {"gen": 4}, priority=7.5, threat=7.5),
+    # In Well of Lost Dreams's position (2026-12-31).
+    C("Splinter's Technique", "Sorcery", {"gen": 3, "B": 1}, priority=9),
     C("Aetherflux Reservoir", "Artifact", {"gen": 4}, priority=7, threat=8.5),
 ]
 
@@ -497,5 +498,9 @@ KARLOV_2026_10_23 = (DR_BEVERLY_CRUSHER,)
 
 # THE WIDE SEARCH'S LEADER, 2026-12-30 (§0z395, §0z401). Oracle text from
 # api.scryfall.com that day, verbatim on the Proposal in edhmc/ledger/karlov.py.
-SPLINTERS_TECHNIQUE = C("Splinter's Technique", "Sorcery", {"gen": 3, "B": 1}, priority=9)
+# COMMITTED 2026-12-31, in Well of Lost Dreams's position: THAT object.
+SPLINTERS_TECHNIQUE = next(c for c in ARTIFACTS
+                           if c.name == "Splinter's Technique")
+# CUT 2026-12-31 (§0z401, the owner), kept as a constant for the tests and a way back.
+WELL_OF_LOST_DREAMS = C("Well of Lost Dreams", "Artifact", {"gen": 4}, priority=7.5, threat=7.5)
 LEADS_2026_12_30 = (SPLINTERS_TECHNIQUE,)
