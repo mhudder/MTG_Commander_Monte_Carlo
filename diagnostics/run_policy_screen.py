@@ -51,7 +51,7 @@ OWN = {
                  "lorehold_top_spin": ["value", "own"],
                  "gamble_min_hand": [1, 4], "capstone_min_library": [25],
                  "mother_use": ["attack"]},
-    "karlov": {"necro_life_floor": [5, 20], "necro_floor_mode": ["clock"],
+    "karlov": {"necro_life_floor": [10, 30], "necro_floor_mode": ["clock"],
                "necro_hand_target": [9], "karlov_exile_keep": [2],
                "citadel_clock_pad": [0.5, 2.0], "vault_min_power": [5],
                "citadel_floor_mode": ["fixed"], "mother_use": ["attack"],

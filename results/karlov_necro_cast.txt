@@ -1,22 +1,12 @@
-ENGINE 456006d0d1874375 of karlov, at 300acef, python 3.13.18, 2026-12-30
-N=15,000, seeds 7300000..7314999. The list wins 0.4171 at T10, 0.6637 at T20. Necropotence is in hand or in play in 18.2% of games and buys cards in 10.3%.
+ENGINE 26cdbbeea2273083 of karlov, at d8f7dd6+edits, python 3.13.18, 2026-12-31
+N=15,000, seeds 7900000..7914999. The list wins 0.4017 at T10, 0.6615 at T20. Necropotence is in hand or in play in 18.1% of games and buys cards in 6.1%.
 
 Played another way, against the list as it is:
-  never cast                                   T10 -0.0044 +-0.0026*  T20 +0.0070 +-0.0027*
-  cast it, never pay life                      T10 -0.0183 +-0.0025*  T20 -0.0137 +-0.0027*
-  life floor 20, not 10                        T10 +0.0007 +-0.0010   T20 +0.0035 +-0.0014*
-  priority 4, not 8                            T10 +0.0011 +-0.0020   T20 +0.0055 +-0.0022*
-  priority 4, floor 20                         T10 +0.0017 +-0.0021   T20 +0.0074 +-0.0023*
-  4 other cards at most, 40 life               T10 -0.0005 +-0.0020   T20 +0.0063 +-0.0022*
-
-The search's swaps, against the list as it is, and against priority 4, floor 20:
-  -Necropotence +Guide of Souls                T10 -0.0039 +-0.0035*  T20 +0.0096 +-0.0036*
-      and against the better pilot             T10 -0.0055 +-0.0033*  T20 +0.0022 +-0.0034 
-  -Necropotence +Enlightened Confidant         T10 +0.0011 +-0.0031   T20 +0.0125 +-0.0032*
-      and against the better pilot             T10 -0.0005 +-0.0029   T20 +0.0051 +-0.0028*
-  -Necropotence +Soulmender                    T10 -0.0035 +-0.0031*  T20 +0.0099 +-0.0032*
-      and against the better pilot             T10 -0.0051 +-0.0027*  T20 +0.0025 +-0.0027 
-  -Necropotence +Daxos, Blessed by the Sun     T10 -0.0044 +-0.0030*  T20 +0.0095 +-0.0031*
-      and against the better pilot             T10 -0.0061 +-0.0027*  T20 +0.0021 +-0.0027 
-  -Necropotence +Dr. Beverly Crusher           T10 +0.0012 +-0.0029   T20 +0.0115 +-0.0030*
-      and against the better pilot             T10 -0.0005 +-0.0027   T20 +0.0041 +-0.0027*
+  never cast                       T10 -0.0037 +-0.0019*  T20 +0.0002 +-0.0020 
+  cast it, never pay life          T10 -0.0103 +-0.0018*  T20 -0.0122 +-0.0021*
+  as it was: priority 8, 10 life   T10 +0.0011 +-0.0020   T20 -0.0045 +-0.0022*
+  priority 8                       T10 +0.0019 +-0.0020   T20 -0.0018 +-0.0020 
+  priority 2                       T10 -0.0003 +-0.0009   T20 +0.0013 +-0.0011*
+  10 life                          T10 -0.0003 +-0.0008   T20 -0.0011 +-0.0011 
+  30 life                          T10 -0.0018 +-0.0009*  T20 -0.0011 +-0.0012 
+  at most 4 other cards in hand    T10 -0.0006 +-0.0008   T20 +0.0007 +-0.0009 

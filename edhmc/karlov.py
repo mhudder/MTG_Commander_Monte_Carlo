@@ -1884,12 +1884,12 @@ def upkeep(g):
 
 def necro_floor(g) -> float:
     """The life Necropotence's buy keeps, by `necro_floor_mode` (§0z162):
-    "fixed" (the default) is `necro_life_floor` (10); "clock" reads the
+    "fixed" (the default) is `necro_life_floor` (20); "clock" reads the
     pod's next swing, `opponents.clock_floor` with `necro_clock_pad` (1), the
     same function and the same reading as Bolas's Citadel's floor (§0z161)."""
     if turn_knob(g, "necro_floor_mode", "fixed") == "clock":
         return OPP.clock_floor(g, pad=turn_knob(g, "necro_clock_pad", 1.0))
-    return turn_knob(g, "necro_life_floor", 10)
+    return turn_knob(g, "necro_life_floor", 20)
 
 
 def necro_target(g) -> int:
@@ -1914,11 +1914,11 @@ def necro_target(g) -> int:
 def necropotence_cards(g) -> int:
     """How many cards the pilot buys with Necropotence this turn: enough to
     fill the hand to `necro_target` (7), never paying below `necro_floor`
-    (10) life, and never more than the library holds.
-    THE POLICY, CONFIRMED BY THE OWNER 2026-09-26 (§0z57): "like Bolas's
-    Citadel, the card is at its best played to the extremes". The first
-    default was a 20-life floor; 10 measured +0.0023 +-0.0011 better at T20,
-    and 30 and a 5-card target both measured worse."""
+    (20) life, and never more than the library holds.
+    THE POLICY IS THE OWNER'S: a floor of 10 on 2026-09-26 (§0z57, when 10
+    beat 20 by 0.0023), and 20 on 2026-12-31 (§0z410, when 20 beat 10 by
+    0.0035 +-0.0014 and the card's casting went to the end of the turn).
+    A 5-card target measured worse both times."""
     target = necro_target(g)
     floor = necro_floor(g)
     # THE BUY EMPTIES THE LIBRARY AS DRAWS DO, and the next mandatory draw

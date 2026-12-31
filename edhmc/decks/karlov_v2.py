@@ -167,7 +167,9 @@ ENCHANTMENTS = [
     C("Dawn of Hope", "Enchantment", {"gen": 1, "W": 1}, priority=4.5, threat=6.0),
     C("Ajani's Mantra", "Enchantment", {"gen": 1, "W": 1}, priority=5, threat=4.5),
     C("Blind Obedience", "Enchantment", {"gen": 1, "W": 1}, priority=7.5, threat=6.0),
-    C("Necropotence", "Enchantment", {"B": 3}, priority=8, threat=8.0),
+    # Cast after the turn's other spells (it was 8): its cards are mana this
+    # list does not have (§0z410).
+    C("Necropotence", "Enchantment", {"B": 3}, priority=4, threat=8.0),
     C("Phyrexian Arena", "Enchantment", {"gen": 1, "B": 2}, priority=7, threat=6.5),
     C("Exquisite Blood", "Enchantment", {"gen": 4, "B": 1}, priority=11.5, threat=9.0),
     C("Sanguine Bond", "Enchantment", {"gen": 3, "B": 2}, priority=9.5, threat=9.0),

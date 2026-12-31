@@ -1,16 +1,14 @@
 #!/usr/bin/env python3
-"""When karlov should cast Necropotence, and what a swap for it is then worth (§0z410).
+"""When karlov should cast Necropotence, and how far he should pay for it (§0z410).
 
-    python -m diagnostics.diag_necro_cast                    # the search's confirm seeds
-    python -m diagnostics.diag_necro_cast --seed0=7840000 --n=9000 --no-swaps
+    python -m diagnostics.diag_necro_cast                    # seeds 7900000 on
+    python -m diagnostics.diag_necro_cast --seed0=7300000    # the search's own
 
 Every arm is the staged list with Necropotence PLAYED another way, paired with
-the list as it is. "never cast" is the control: a card he cannot cast is one
-option fewer, so where it wins more, casting is the mistake (§0z172). A game
-where it was never in hand or in play is the same game under every arm, so only
-the rest are played again. The swaps are the search's finalists, read back from
-its confirm stage, or played if that is not on disk; and Dr. Beverly Crusher, the
-swap that stood on the engine before this one.
+the list as it is (priority 4, 20 life kept). "never cast" is the control: a
+card he cannot cast is one option fewer, so where it wins more, casting is the
+mistake (§0z172). A game where it was never in hand or in play is the same game
+under every arm, so only the rest are played again.
 """
 import argparse
 import dataclasses
@@ -23,21 +21,19 @@ from edhmc.experiment import DEFAULT_CFG
 from tools import swap_search as S
 
 DECK, NAME = "karlov", "Necropotence"
-# In the search's order, which is part of its stage's key.
-ADDS = ("Guide of Souls", "Enlightened Confidant", "Soulmender",
-        "Daxos, Blessed by the Sun")
-EARLIER = ("Dr. Beverly Crusher",)
-FLOOR = {"necro_life_floor": 20}
+OLD = {"necro_life_floor": 10}
 # {arm: (what changes on the card, the knobs, may he cast it now?)}
 ARMS = {
     "never cast": ({"cost": {"B": 30}}, {}, None),
     "cast it, never pay life": ({}, {"necro_life_floor": 10**6,
                                      "necro_tower_target": 0}, None),
-    "life floor 20, not 10": ({}, FLOOR, None),
-    "priority 4, not 8": ({"priority": 4.0}, {}, None),
-    "priority 4, floor 20": ({"priority": 4.0}, FLOOR, None),
-    "4 other cards at most, 40 life": (
-        {}, {}, lambda g: len(g.hand) <= 5 and g.your_life >= 40),
+    "as it was: priority 8, 10 life": ({"priority": 8.0}, OLD, None),
+    "priority 8": ({"priority": 8.0}, {}, None),
+    "priority 2": ({"priority": 2.0}, {}, None),
+    "10 life": ({}, OLD, None),
+    "30 life": ({}, {"necro_life_floor": 30}, None),
+    "at most 4 other cards in hand": (
+        {}, {}, lambda g: len(g.hand) <= 5),
 }
 _W, _MAIN, _STEP = {"seen": False, "may": None}, K.main_phase, K.necropotence_step
 
@@ -91,8 +87,7 @@ def _seed(seed):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--n", type=int, default=15_000)
-    ap.add_argument("--seed0", type=int, default=S.block("confirm"))
-    ap.add_argument("--no-swaps", action="store_true")
+    ap.add_argument("--seed0", type=int, default=7_900_000)
     o = ap.parse_args()
     with Pool(initializer=_init) as pool:
         out = pool.map(_seed, range(o.seed0, o.seed0 + o.n), 25)
@@ -106,26 +101,10 @@ def main():
           f"{NAME} is in hand or in play in {np.mean([s for _, s, _ in out]):.1%}"
           f" of games and buys cards in {np.mean([c > 0 for *_, c in out]):.1%}.")
 
-    def line(name, d):
-        print(f"  {name:<44} T10 {S.cell(d[:, 0])}  T20 {S.cell(d[:, 1])}")
-
     print("\nPlayed another way, against the list as it is:")
     for i, arm in enumerate(ARMS, 1):
-        line(arm, got[:, i] - base)
-    if o.no_swaps:
-        return
-    best = got[:, 1 + list(ARMS).index("priority 4, floor 20")]
-    print("\nThe search's swaps, against the list as it is, and against "
-          "priority 4, floor 20:")
-    for adds in (ADDS, EARLIER):
-        swaps = [S.Swap(NAME, a) for a in adds]
-        rows = S.play(DECK, swaps, S.common(swaps, o.n, o.seed0), label="swaps")
-        if not np.array_equal(rows.base, base):
-            raise RuntimeError("the swaps' untouched list is not this one "
-                               "(§0z35)")
-        for swap, r in zip(swaps, rows.rows):
-            line(str(swap), r - base)
-            line("    and against the better pilot", r - best)
+        d = got[:, i] - base
+        print(f"  {arm:<32} T10 {S.cell(d[:, 0])}  T20 {S.cell(d[:, 1])}")
 
 
 if __name__ == "__main__":

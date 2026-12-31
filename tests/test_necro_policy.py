@@ -2,11 +2,11 @@
 """Pin Necropotence's policy (§0z162).
 
     python -m tests.test_necro_policy
-    python -m tests.test_necro_policy --mutate   # 2 mutations, exact sets
+    python -m tests.test_necro_policy --mutate   # 4 mutations, exact sets
 
 CASES
   A  the clock floor is `opponents.clock_floor`: next round's chip + the pad
-  B  the default floor is fixed at 10
+  B  the default floor is fixed at 20 (§0z410; it was 10)
   C  the Tower target applies while Reliquary Tower is out, and only then
   D  the buy is the least of the target, the floor and the library less
      its decking reserve (7 cards, 5 kept: 2)
@@ -14,19 +14,23 @@ CASES
      board, same pad, same number
   F  the ADOPTED default (§0z173): with the Tower out the target is 99 (no
      target; the floor and the decking reserve stop the buy), without it 7
+  G  it is cast after the turn's other spells (§0z410): three Swamps, and
+     Phyrexian Arena is cast before it
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   necro_floor_mode="fixed"   -> A, E
   necro_tower_target=None    -> C, F
+  necro_life_floor=10        -> B, D
+  its old priority, 8        -> G
 
 E WAS MISSING FROM THE FIRST WRITTEN SET, and the first mutation run said so:
 E reads Necropotence's floor in clock mode, so forcing "fixed" reaches it
 too. The set above is the corrected one (§0z11: the run is the check on the
 expectation, not a transcript of it).
 
-UNMUTATED (§0z15): B is the default read; D is arithmetic with every knob
-at its default.
+UNMUTATED (§0z15): D's hand target and its decking reserve.
 """
+import dataclasses
 import sys
 
 import edhmc.engine as EN
@@ -37,12 +41,15 @@ from edhmc.pending import build_pending
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
-CFG = {}
+CFG, PRIORITY = {}, []
 DECK, CMD = build_pending("karlov")
 
 
 def card(name):
-    return next(c for c in DECK if c.name == name)
+    c = next(c for c in DECK if c.name == name)
+    if name == "Necropotence" and PRIORITY:
+        c = dataclasses.replace(c, priority=PRIORITY[0])
+    return c
 
 
 def check(label, got, want):
@@ -55,6 +62,11 @@ def check(label, got, want):
 def filler(i):
     return EN.Card(name=f"Filler {i}", types=frozenset({"Sorcery"}),
                    cost={"gen": 1})
+
+
+def land(i):
+    return EN.Card(name=f"Swamp {i}", types=frozenset({"Land"}),
+                   is_land=True, produces=frozenset({"B"}))
 
 
 def fresh(board=(), hand=0, life=40.0, library=30, **kw):
@@ -84,7 +96,7 @@ def run_cases():
           round(K.necro_floor(g), 9),
           round(OPP.predicted_chip(g, 1) + 2.0, 9))
 
-    check("B the default floor is fixed at 10", K.necro_floor(fresh()), 10)
+    check("B the default floor is fixed at 20", K.necro_floor(fresh()), 20)
 
     tower = card("Reliquary Tower")
     check("C the Tower target applies only with the Tower out",
@@ -93,7 +105,7 @@ def run_cases():
 
     check("D the buy is the least of target, floor and library",
           (K.necropotence_cards(fresh(hand=3)),
-           K.necropotence_cards(fresh(hand=0, life=13.0)),
+           K.necropotence_cards(fresh(hand=0, life=23.0)),
            K.necropotence_cards(fresh(hand=0, library=7))), (4, 3, 2))
 
     g = fresh(citadel_floor_mode="clock", citadel_clock_pad=3.0,
@@ -103,6 +115,14 @@ def run_cases():
     check("F the adopted default: no target with the Tower, 7 without",
           (K.necro_target(fresh(board=[tower])), K.necro_target(fresh())),
           (99, 7))
+
+    g = fresh(board=[land(i) for i in range(3)])
+    g.board = EN.Board(p for p in g.board if p.card.name != "Necropotence")
+    g.hand = [card("Necropotence"), card("Phyrexian Arena")]
+    K.main_phase(g)
+    check("G three Swamps: Phyrexian Arena before Necropotence",
+          ([c.name for c in g.hand], g.has("Phyrexian Arena")),
+          (["Necropotence"], True))
     return set(FAIL)
 
 
@@ -115,15 +135,19 @@ def main() -> int:
     mutations = [
         ({"necro_floor_mode": "fixed"}, {"A", "E"}),
         ({"necro_tower_target": None}, {"C", "F"}),
+        ({"necro_life_floor": 10}, {"B", "D"}),
+        ({"priority": 8}, {"G"}),
     ]
     print("MUTATION RUN -- exact sets\n")
     bad = 0
     for over, want in mutations:
-        CFG.update(over)
+        PRIORITY[:] = [over["priority"]] if "priority" in over else []
+        CFG.update({k: v for k, v in over.items() if k != "priority"})
         try:
             broke = run_cases()
         finally:
             CFG.clear()
+            PRIORITY.clear()
         ok = broke == want
         bad += not ok
         print(f"   {over}: broke {sorted(broke) or 'nothing'}  expected "
