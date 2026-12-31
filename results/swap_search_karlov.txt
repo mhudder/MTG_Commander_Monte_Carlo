@@ -1,92 +1,93 @@
-ENGINE 456006d0d1874375 of karlov, at 300acef, python 3.13.18, 2026-12-30
-SWAP SEARCH, karlov, the staged list. 58 cards may be cut, 6 are locked, 16 may be added.
+ENGINE 26cdbbeea2273083 of karlov, at 9c79ea5, python 3.13.18, 2026-12-31
+SWAP SEARCH, karlov, the staged list. 58 cards may be cut, 6 are locked, 17 may be added.
   may be cut: Soul Warden, Soul's Attendant, Mother of Runes, Serra Ascendant, Elas il-Kor, Sadistic Pilgrim, Vizkopa Guildmage, Blood Artist, Suture Priest, Auriok Champion, South Wind Avatar, Voice of the Blessed, Cliffhaven Vampire, Drana's Emissary, Marauding Blight-Priest, Kambal, Consul of Allocation, Lurrus of the Dream-Den, Vito, Thorn of the Dusk Rose, Ranger of Eos, Kalitas, Traitor of Ghet, Sunscorch Regent, Archangel of Thune, Syr Konrad, the Grim, Felidar Sovereign, Sun Titan, Starscape Cleric, Enduring Tenacity, Exemplar of Light, Sorin, Solemn Visitor, Sorin, Vengeful Bloodlord, Sensei's Divining Top, Fountain of Renewal, Sol Ring, Swiftfoot Boots, Umezawa's Jitte, Pristine Talisman, Cosmos Elixir, Well of Lost Dreams, Aetherflux Reservoir, Phyrexian Reclamation, Authority of the Consuls, Land Tax, Dawn of Hope, Ajani's Mantra, Necropotence, Phyrexian Arena, Sanguine Bond, Swords to Plowshares, Path to Exile, Enlightened Tutor, Anguished Unmaking, Benevolent Offering, Fracture, Return to Dust, Toxic Deluge, Debt to the Deathless, Austere Command, Farewell, Bolas's Citadel
   locked, partly: Bloodthirsty Conqueror, Orzhov Signet, Blind Obedience, Exquisite Blood, Damn, Damnation
-  may be added: Alhammarret's Archive, Crypt Ghast, Dark Confidant, Daxos, Blessed by the Sun, Dr. Beverly Crusher, Edgar, Ancient Bloodlord, Enlightened Confidant, Epicure of Blood, Ginger, Queen of Sweets, Guide of Souls, Liliana the Faultless, Polluted Bonds, Selenia, the Cursed Heart, Slaughter Specialist, Soulmender, The Wind Crystal
+  may be added: Alhammarret's Archive, Crypt Ghast, Dark Confidant, Daxos, Blessed by the Sun, Dr. Beverly Crusher, Edgar, Ancient Bloodlord, Enlightened Confidant, Epicure of Blood, Ginger, Queen of Sweets, Guide of Souls, Liliana the Faultless, Polluted Bonds, Selenia, the Cursed Heart, Slaughter Specialist, Soulmender, Splinter's Technique, The Wind Crystal
   left out: Heliod, Sun-Crowned -- REJECTED in the ledger
   left out: Pearl Collector -- not legal in Commander
 
-SCREEN: 58 cuts x 16 adds = 928 swaps, 100 games each, T20.
-Each add averaged over every cut, each cut over every add; 1% of what neither explains is kept.
+SCREEN: 58 cuts x 17 adds = 986 swaps, 100 games each, T20.
+Each add averaged over every cut, each cut over every add; 0% of what neither explains is kept.
   add                                win rate, over the cuts
-  Dr. Beverly Crusher                +0.0067 +-0.0043
-  Dark Confidant                     +0.0040 +-0.0051
-  Guide of Souls                     +0.0038 +-0.0052
-  Soulmender                         +0.0019 +-0.0046
-  Selenia, the Cursed Heart          +0.0012 +-0.0041
-  Epicure of Blood                   +0.0010 +-0.0043
-  Daxos, Blessed by the Sun          +0.0000 +-0.0042
-  Enlightened Confidant              -0.0009 +-0.0045
-  Ginger, Queen of Sweets            -0.0012 +-0.0044
-  The Wind Crystal                   -0.0012 +-0.0042
-  Slaughter Specialist               -0.0014 +-0.0048
-  Crypt Ghast                        -0.0028 +-0.0044
-  Liliana the Faultless              -0.0028 +-0.0048
-  Polluted Bonds                     -0.0034 +-0.0039
-  Edgar, Ancient Bloodlord           -0.0064 +-0.0045
-  Alhammarret's Archive              -0.0072 +-0.0042
+  Splinter's Technique               +0.0081 +-0.0050
+  Dr. Beverly Crusher                +0.0029 +-0.0047
+  Liliana the Faultless              +0.0022 +-0.0046
+  Selenia, the Cursed Heart          +0.0021 +-0.0046
+  Slaughter Specialist               +0.0005 +-0.0048
+  Enlightened Confidant              -0.0003 +-0.0045
+  Crypt Ghast                        -0.0009 +-0.0044
+  Ginger, Queen of Sweets            -0.0009 +-0.0044
+  Dark Confidant                     -0.0012 +-0.0047
+  Soulmender                         -0.0012 +-0.0045
+  Epicure of Blood                   -0.0021 +-0.0042
+  Polluted Bonds                     -0.0033 +-0.0043
+  Guide of Souls                     -0.0045 +-0.0049
+  The Wind Crystal                   -0.0045 +-0.0041
+  Daxos, Blessed by the Sun          -0.0060 +-0.0045
+  Edgar, Ancient Bloodlord           -0.0064 +-0.0046
+  Alhammarret's Archive              -0.0078 +-0.0041
   cut                                win rate, over the adds   (the best 12 of 58)
-  Necropotence                       +0.0175 +-0.0096
-  Return to Dust                     +0.0112 +-0.0081
-  Cliffhaven Vampire                 +0.0106 +-0.0086
-  Well of Lost Dreams                +0.0106 +-0.0084
-  Swords to Plowshares               +0.0094 +-0.0091
-  Swiftfoot Boots                    +0.0081 +-0.0091
-  Anguished Unmaking                 +0.0075 +-0.0073
-  Phyrexian Reclamation              +0.0063 +-0.0092
-  Fracture                           +0.0063 +-0.0077
-  Farewell                           +0.0050 +-0.0073
-  Path to Exile                      +0.0044 +-0.0097
-  Austere Command                    +0.0044 +-0.0084
+  Swiftfoot Boots                    +0.0112 +-0.0081
+  Dawn of Hope                       +0.0106 +-0.0091
+  Fracture                           +0.0094 +-0.0088
+  Anguished Unmaking                 +0.0088 +-0.0082
+  Benevolent Offering                +0.0088 +-0.0087
+  Syr Konrad, the Grim               +0.0082 +-0.0080
+  Swords to Plowshares               +0.0076 +-0.0085
+  Umezawa's Jitte                    +0.0059 +-0.0080
+  Necropotence                       +0.0059 +-0.0073
+  Kalitas, Traitor of Ghet           +0.0047 +-0.0069
+  Sorin, Solemn Visitor              +0.0047 +-0.0083
+  Cosmos Elixir                      +0.0047 +-0.0075
 
 RACE: 40 swaps, N=1,500 on common seeds.
-  -Necropotence +Guide of Souls                                  T10 +0.0027 +-0.0112   T20 +0.0133 +-0.0109* 
-  -Necropotence +Enlightened Confidant                           T10 +0.0027 +-0.0092   T20 +0.0133 +-0.0092* 
-  -Necropotence +Soulmender                                      T10 +0.0073 +-0.0090   T20 +0.0127 +-0.0091* 
-  -Necropotence +Daxos, Blessed by the Sun                       T10 +0.0087 +-0.0097   T20 +0.0127 +-0.0095* 
-  -Necropotence +Selenia, the Cursed Heart                       T10 -0.0013 +-0.0092   T20 +0.0120 +-0.0092* 
-  -Necropotence +Slaughter Specialist                            T10 +0.0033 +-0.0088   T20 +0.0113 +-0.0093* 
-  -Necropotence +Dr. Beverly Crusher                             T10 +0.0087 +-0.0099   T20 +0.0107 +-0.0090* 
-  -Necropotence +Crypt Ghast                                     T10 +0.0040 +-0.0091   T20 +0.0093 +-0.0092* 
-  -Return to Dust +Selenia, the Cursed Heart                     T10 +0.0047 +-0.0073   T20 +0.0093 +-0.0074* 
-  -Well of Lost Dreams +Selenia, the Cursed Heart                T10 +0.0027 +-0.0083   T20 +0.0093 +-0.0085* 
-  -Well of Lost Dreams +Dr. Beverly Crusher                      T10 +0.0093 +-0.0098   T20 +0.0080 +-0.0092  
-  -Necropotence +Liliana the Faultless                           T10 +0.0080 +-0.0092   T20 +0.0080 +-0.0098  
-  -Necropotence +Epicure of Blood                                T10 +0.0067 +-0.0092   T20 +0.0073 +-0.0090  
-  -Return to Dust +Dr. Beverly Crusher                           T10 +0.0093 +-0.0092*  T20 +0.0073 +-0.0091  
-  -Well of Lost Dreams +Guide of Souls                           T10 -0.0007 +-0.0123   T20 +0.0073 +-0.0122  
+  -Swiftfoot Boots +Enlightened Confidant                        T10 +0.0147 +-0.0088*  T20 +0.0127 +-0.0089* 
+  -Swiftfoot Boots +Dr. Beverly Crusher                          T10 +0.0127 +-0.0087*  T20 +0.0120 +-0.0101* 
+  -Anguished Unmaking +Splinter's Technique                      T10 +0.0200 +-0.0109*  T20 +0.0113 +-0.0093* 
+  -Swiftfoot Boots +Selenia, the Cursed Heart                    T10 +0.0127 +-0.0079*  T20 +0.0113 +-0.0086* 
+  -Swiftfoot Boots +Soulmender                                   T10 +0.0113 +-0.0083*  T20 +0.0113 +-0.0089* 
+  -Swiftfoot Boots +Splinter's Technique                         T10 +0.0267 +-0.0118*  T20 +0.0107 +-0.0108  
+  -Swiftfoot Boots +Liliana the Faultless                        T10 +0.0133 +-0.0090*  T20 +0.0100 +-0.0093* 
+  -Dawn of Hope +Liliana the Faultless                           T10 +0.0080 +-0.0085   T20 +0.0093 +-0.0083* 
+  -Dawn of Hope +Splinter's Technique                            T10 +0.0227 +-0.0110*  T20 +0.0087 +-0.0090  
+  -Dawn of Hope +Selenia, the Cursed Heart                       T10 +0.0073 +-0.0068*  T20 +0.0087 +-0.0079* 
+  -Dawn of Hope +Enlightened Confidant                           T10 +0.0053 +-0.0083   T20 +0.0087 +-0.0073* 
+  -Fracture +Dr. Beverly Crusher                                 T10 +0.0113 +-0.0083*  T20 +0.0080 +-0.0083  
+  -Fracture +Enlightened Confidant                               T10 +0.0127 +-0.0087*  T20 +0.0080 +-0.0090  
+  -Benevolent Offering +Dr. Beverly Crusher                      T10 +0.0067 +-0.0085   T20 +0.0073 +-0.0079  
+  -Dawn of Hope +Ginger, Queen of Sweets                         T10 +0.0027 +-0.0072   T20 +0.0067 +-0.0083  
 
 TUNE: each leading add 2 either side of its written priority, N=3,000, T20, against the same swap unmoved.
-  Guide of Souls                     -2: +0.0033 +-0.0054   +2: -0.0007 +-0.0021   -> as written
-  Enlightened Confidant              -2: +0.0003 +-0.0043   +2: -0.0043 +-0.0042*  -> as written
-  Soulmender                         -2: -0.0007 +-0.0021   +2: +0.0017 +-0.0036   -> as written
-  Daxos, Blessed by the Sun          -2: +0.0017 +-0.0044   +2: -0.0003 +-0.0045   -> as written
-  Selenia, the Cursed Heart          -2: -0.0033 +-0.0033*  +2: -0.0003 +-0.0031   -> as written
-  Slaughter Specialist               -2: -0.0007 +-0.0036   +2: -0.0047 +-0.0045*  -> as written
+  Enlightened Confidant              -2: -0.0027 +-0.0043   +2: -0.0007 +-0.0041   -> as written
+  Dr. Beverly Crusher                -2: -0.0007 +-0.0041   +2: +0.0000 +-0.0033   -> as written
+  Splinter's Technique               -2: -0.0047 +-0.0046*  +2: -0.0010 +-0.0025   -> as written
+  Selenia, the Cursed Heart          -2: -0.0013 +-0.0032   +2: -0.0013 +-0.0032   -> as written
+  Soulmender                         -2: -0.0010 +-0.0025   +2: +0.0007 +-0.0041   -> as written
+  Liliana the Faultless              -2: -0.0023 +-0.0043   +2: -0.0003 +-0.0042   -> as written
 
-CONFIRM: N=15,000, seeds 7300000..7314999, which chose nothing above. The list as it stands wins 0.4171 at T10, 0.6637 at T20.  * = past its bar.
-  -Necropotence +Guide of Souls                                  T10 -0.0039 +-0.0035*  T20 +0.0096 +-0.0036*  the add is partly
-  -Necropotence +Enlightened Confidant                           T10 +0.0011 +-0.0031   T20 +0.0125 +-0.0032*  the add is evaluated
-  -Necropotence +Soulmender                                      T10 -0.0035 +-0.0031*  T20 +0.0099 +-0.0032*  the add is evaluated
-  -Necropotence +Daxos, Blessed by the Sun                       T10 -0.0044 +-0.0030*  T20 +0.0095 +-0.0031*  the add is evaluated
-  ** Necropotence is cut by more than one finalist: check how the engine PLAYS it before believing them (§0z410).
+CONFIRM: N=15,000, seeds 8300000..8314999, which chose nothing above. The list as it stands wins 0.4186 at T10, 0.6721 at T20.  * = past its bar.
+  -Swiftfoot Boots +Enlightened Confidant                        T10 +0.0092 +-0.0027*  T20 +0.0099 +-0.0029*  the add is evaluated
+  -Swiftfoot Boots +Dr. Beverly Crusher                          T10 +0.0119 +-0.0029*  T20 +0.0103 +-0.0029*  the add is evaluated
+  -Anguished Unmaking +Splinter's Technique                      T10 +0.0233 +-0.0035*  T20 +0.0132 +-0.0032*  the add is evaluated
+  -Swiftfoot Boots +Selenia, the Cursed Heart                    T10 +0.0056 +-0.0027*  T20 +0.0106 +-0.0029*  the add is evaluated; SIMULATED 2026-11-29
+  ** Swiftfoot Boots is cut by more than one finalist: check how the engine PLAYS it before believing them (§0z410).
 
   The first against each other one, game by game at T20:
-    -Necropotence +Enlightened Confidant
-    beats -Necropotence +Soulmender                                    by +0.0026 +-0.0026* (the same slot)
-    beats -Necropotence +Guide of Souls                                by +0.0029 +-0.0030  (the same slot)
-    beats -Necropotence +Daxos, Blessed by the Sun                     by +0.0030 +-0.0026* (the same slot)
+    -Anguished Unmaking +Splinter's Technique
+    beats -Swiftfoot Boots +Selenia, the Cursed Heart                  by +0.0026 +-0.0041  (another slot)
+    beats -Swiftfoot Boots +Dr. Beverly Crusher                        by +0.0029 +-0.0041  (another slot)
+    beats -Swiftfoot Boots +Enlightened Confidant                      by +0.0033 +-0.0041  (another slot)
 
 OTHER PODS: the confirmed swaps, N=5,000, T20. A size moves with the pod; a sign that turns is a warning.
-  weaker pod, brackets (2, 2, 3): the list wins 0.7104
-    -Necropotence +Enlightened Confidant                         +0.0124 +-0.0053*
-    -Necropotence +Soulmender                                    +0.0102 +-0.0052*
-    -Necropotence +Guide of Souls                                +0.0118 +-0.0058*
-    -Necropotence +Daxos, Blessed by the Sun                     +0.0072 +-0.0053*
-  stronger pod, brackets (3, 4, 4): the list wins 0.6326
-    -Necropotence +Enlightened Confidant                         +0.0118 +-0.0055*
-    -Necropotence +Soulmender                                    +0.0094 +-0.0054*
-    -Necropotence +Guide of Souls                                +0.0108 +-0.0061*
-    -Necropotence +Daxos, Blessed by the Sun                     +0.0124 +-0.0052*
+  weaker pod, brackets (2, 2, 3): the list wins 0.7128
+    -Anguished Unmaking +Splinter's Technique                    +0.0136 +-0.0054*
+    -Swiftfoot Boots +Selenia, the Cursed Heart                  +0.0078 +-0.0045*
+    -Swiftfoot Boots +Dr. Beverly Crusher                        +0.0098 +-0.0047*
+    -Swiftfoot Boots +Enlightened Confidant                      +0.0060 +-0.0047*
+  stronger pod, brackets (3, 4, 4): the list wins 0.6490
+    -Anguished Unmaking +Splinter's Technique                    +0.0094 +-0.0054*
+    -Swiftfoot Boots +Selenia, the Cursed Heart                  +0.0036 +-0.0049 
+    -Swiftfoot Boots +Dr. Beverly Crusher                        +0.0038 +-0.0050 
+    -Swiftfoot Boots +Enlightened Confidant                      +0.0094 +-0.0047*
 
 4 swap(s) past their bar at T20 on fresh seeds. Evidence, not a decision: file one SIMULATED in edhmc/ledger/karlov.py.
