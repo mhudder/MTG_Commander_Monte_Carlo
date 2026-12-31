@@ -210,6 +210,8 @@
  "South Wind Avatar": [
   ["Whenever another creature you control dies, you gain life equal to its toughness.", "played", "karlov.KarlovGame.on_creature_death", "gain_life(self, self.toughness_of(perm))"],
   ["Whenever you gain life, each opponent loses 1 life.", "played", "karlov._lifegain_triggers", "g.m[\"southwind_drains\" if n == \"South Wind Avatar\""]],
+ "Splinter's Technique": [
+  ["Search your library for a card, put that card into your hand, then shuffle.", "played", "karlov.resolve", "g.m[\"technique_found\"] += 1"]],
  "Starscape Cleric": [
   ["This creature can't block.", "played", "opponents.your_blockers", "if p.tapped or n in CANT_BLOCK or (cant is not None and cant(p))"],
   ["Whenever you gain life, each opponent loses 1 life.", "played", "karlov._lifegain_triggers", "elif n in (\"Marauding Blight-Priest\", \"Starscape Cleric\"):"]],

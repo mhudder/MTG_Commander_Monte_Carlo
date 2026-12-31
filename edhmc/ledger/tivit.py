@@ -279,6 +279,18 @@ SIMULATED: list[Simulated] = [
         result=("REAL SWAP -Tamiyo's Journal +Memnarch, the Warden, IN CONTEXT (build_pending), N=15,000 paired, seeds 5000..19999, T10 read off the T20 game, python 3.11.18: -0.0255 +-0.0031 (significant) at T10 and -0.0155 +-0.0030 (significant) at T20."),
         notes=("RE-MEASURED 2026-11-29 (§0z282; the owner: 'lets go ahead with a remeasure of all the #3 items'), the row above. THE SIGN FLIPPED because the CUT changed: Tamiyo's Journal's tutor was built on 2026-11-27 (§0z272, +0.0157 +-0.0023 at T20 on its own), and the Journal's table row is now +0.0190 +-0.0026; the September runs measured a Journal that only investigated. FIRST MEASURED 2026-09-21 (results/fra_batch2.txt): REAL SWAP -Tamiyo's Journal +Memnarch, the Warden, N=15,000 paired: +0.0099 +-0.0020 at T10 and +0.0167 +-0.0033 at T20, significant at both; damage T20 +1.52 +-0.19."),
     ),
+    Simulated(
+        deck="tivit", remove='Scrap for Grudge Keeper', add='Scour',
+        measured="2026-12-30", source="results/five_leads_20261230.txt",
+        result="REAL SWAP -Scrap for Grudge Keeper +Scour, in context (build_pending), N=10,000 paired, seeds 9000000..: +0.0247 +-0.0045 (significant) at T10 and +0.0109 +-0.0038 (significant) at T20.",
+        notes="§0z401. The owner decides.",
+    ),
+    Simulated(
+        deck="tivit", remove="Scrap for Tyrant's Choice", add='Scour',
+        measured="2026-12-30", source="results/five_leads_20261230.txt",
+        result="REAL SWAP -Scrap for Tyrant's Choice +Scour, in context (build_pending), N=10,000 paired, seeds 9000000..: +0.0262 +-0.0044 (significant) at T10 and +0.0083 +-0.0037 (significant) at T20.",
+        notes="§0z401. The owner decides.",
+    ),
 ]
 
 
@@ -458,6 +470,18 @@ PROPOSED: list[Proposal] = [
         prepared='tests/test_screen_leaders.py',
         rejected="MEASURED 2026-12-26 and PROMOTED: the real swap is a Simulated entry (§0z388). Closed rather than deleted so the verified oracle text stays where it was written.",
     ),
+    # THE WIDE SEARCH'S LEADER, 2026-12-30 (§0z395, §0z401).
+    Proposal(
+        deck="tivit", card="Scour for Scrap", cost="{3}{U}",
+        identity="U", type_line="Instant",
+        oracle="Choose one or both —\n• Search your library for an artifact card, reveal it, put it into your hand, then shuffle.\n• Return target artifact card from your graveyard to your hand.",
+        verified="2026-12-30",
+        rationale="A tutor for Time Sieve, and a second artifact back once one has died.",
+        implement="DONE 2026-12-30. `resolve`, script `scour`: `_tutor` over the artifacts, and the graveyard's best. Cast in a main phase, never at instant speed: a floor.",
+        triage="LIVE",
+        prepared="tests/test_five_leads.py",
+        rejected="MEASURED 2026-12-30 and PROMOTED: the real swaps are Simulated entries (§0z401). Closed rather than deleted so the verified oracle text stays where it was written.",
+    ),
 ]
 
 
@@ -482,4 +506,6 @@ CATALOG = (tivit_v1, {
     "Stridehangar Automaton": tivit_v1.STRIDEHANGAR_AUTOMATON,
     "Mister Fantastic, Reed Richards": tivit_v1.MISTER_FANTASTIC,
     # The card screen's leaders, 2026-12-26 (§0z388).
-    **{c.name: c for c in tivit_v1.SCREEN_CANDIDATES}})
+    **{c.name: c for c in tivit_v1.SCREEN_CANDIDATES},
+    # The wide search's leader, 2026-12-30 (§0z401).
+    **{c.name: c for c in tivit_v1.LEADS_2026_12_30}})

@@ -453,7 +453,8 @@ Each row is a headline and its key number, at most 250 characters
 | [0z398](#0z398) | FIXED | **Seven possible cuts, how they are played**: azusa's Clues waited and Sylvan Awakening swung with 3 of 17 lands; both fixed, +0.0048 ±0.0036. Viscera Seer is played right and is a real cut |
 | [0z399](#0z399) | FIXED | **Every deck change on record, re-played**: 37 swaps, their cards read against their text. some two dozen were misplayed, mostly the ones cut. No swap is reversed; five are level. A shared token card was written on |
 | [0z400](#0z400) | FIXED | **Every line of every card's text, marked**: played WHERE, left out and why, or missing, which stops a measurement. 323 lines were missing in eight decks. Equipment, Auras, blinks once; a report of what never fires |
-| [0z410](#0z410) | BUILT / OPEN | **A search over every one-card swap** (`tools/swap_search.py`), stamped with its engine. It found two karlov misplays: **Reservoir** fired to 1 life (fixed, +0.0077), **Necropotence** cast early (+0.0074, open) |
+| [0z401](#0z401) | MEASURED / OPEN | **The wide search's five leaders as real swaps**: True Conviction, Essence Warden twice, Scour for Scrap, Return to the Light Realms, Splinter's Technique: +0.008 to +0.026 at T20, every one. Nothing is staged |
+| [0z410](#0z410) | BUILT / OPEN | **A search over every one-card swap** (`tools/swap_search.py`), stamped with its engine. It found two karlov misplays, both fixed: **Reservoir** fired to 1 life (+0.0077), **Necropotence** cast early (+0.0045) |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -7472,7 +7473,7 @@ owner's reasoning is the card's, not the table's: "similar to Bolas's
 Citadel, the card is at its best when played to the extremes" -- which the
 measurement agrees with in sign at both ends of the sweep. The numbers in the
 table above were measured at the 20-life default; the rebuilt karlov table
-carries the adopted one.
+carries the adopted one. **Back to 20 on 2026-12-31 (§0z410)**: this engine reads it the other way.
 
 ## 0z58. FIXED — Twitching Doll was SCRIPTED with neither clause in the engine
 
@@ -32882,6 +32883,58 @@ note the line itself; the hand-written notes, two in three of them stale, are re
 No list holds a MODEL-BLIND card any more. **All eight tables are of the old engine** and read SUSPECT until the owner's rebuild
 (QUEUE item 76); `test_metrics_and_render` C holds a SUSPECT deck's rendering to itself, not to the table on disk.
 
+<a id="0z401"></a>
+
+## 0z401. MEASURED / OPEN -- the wide search's five leaders as real swaps
+
+2026-12-30. The owner: test True Conviction, Essence Warden (two decks), Scour for Scrap, Return to
+the Light Realms and Splinter's Technique, "leaving the rebuild on hold". Each was the top of its
+deck in §0z395, read there by a machine from its text, on the engine before §0z400. Here each is
+written from its text, pinned, and played for a named card, twice. Win rate, card minus cut,
+N = 10,000 paired, seeds 9000000.., T10 read off the T20 game (`results/five_leads_20261230.txt`).
+
+| deck | in | for | T10 | T20 | T20 when cast |
+|---|---|---|---|---|---|
+| shilgengar | True Conviction | Viscera Seer | **+0.0191 +-0.0032** | **+0.0178 +-0.0038** | +0.14 |
+| | | Voldaren Bloodcaster | **+0.0145 +-0.0033** | **+0.0145 +-0.0040** | +0.13 |
+| azusa | Essence Warden | Sylvan Awakening | **+0.0090 +-0.0050** | **+0.0213 +-0.0052** | +0.06 |
+| | | Exploration | +0.0034 +-0.0053 | **+0.0260 +-0.0054** | +0.08 |
+| rendmaw | Essence Warden | Dockside Chef | **+0.0042 +-0.0030** | **+0.0192 +-0.0040** | +0.10 |
+| | | Coat of Arms | +0.0012 +-0.0037 | **+0.0161 +-0.0044** | +0.09 |
+| tivit | Scour for Scrap | Grudge Keeper | **+0.0247 +-0.0045** | **+0.0109 +-0.0038** | +0.05 |
+| | | Tyrant's Choice | **+0.0262 +-0.0044** | **+0.0083 +-0.0037** | +0.05 |
+| lorehold | Return to the Light Realms | Goliath Daydreamer | **+0.0218 +-0.0050** | **+0.0146 +-0.0048** | +0.08 |
+| | | Faithless Looting | **+0.0231 +-0.0057** | **+0.0152 +-0.0058** | +0.10 |
+| karlov | Splinter's Technique | Well of Lost Dreams | **+0.0244 +-0.0042** | **+0.0163 +-0.0038** | +0.10 |
+| | | Dawn of Hope | **+0.0246 +-0.0046** | **+0.0162 +-0.0042** | +0.09 |
+
+All six hold, against either cut; which cut is inside its bar everywhere at T20. The gain is in the
+games the card is cast, and positive in each quarter of the seeds. azusa's Warden also gains where she
+was never cast: a third of her arrivals are Green Sun's Zenith, Chord or Genesis Wave.
+
+**Why each wins.** *True Conviction*: a hit for twice as much, and as much life. *Essence Warden*:
+17 life a game she is cast in rendmaw, most of it (11) off the OPPONENTS' creatures and the Birds
+Rendmaw gives them; in azusa some 600, off the deck's own creatures and tokens. She wins little
+sooner and loses less (T10 small, T20 large). *Scour for Scrap*: Time Sieve in 6 of 10, Sol Ring in
+1 of 4; sent for Academy Manufactor or Cyberdrive Awakener first it is worth nothing at T20. *Light
+Realms*: 4.6 permanents a cast; of 216 casts 38% paid 7 to 9 mana, 29% the miracle's {2}, 26% were
+free. *Splinter's Technique*: Exquisite Blood in 8 of 10.
+
+**Sneak is worth nothing here**: used in 1 game in 140, and switched off the card is as good. Waiting in main phase
+1 to sneak it LOST 0.0028 +-0.0022 at T20, so `sneak_hold` is off. In this deck the card is a
+four-mana tutor, and a cheaper one would do its work; none was tried.
+
+**What was built.** `engine.warden_hears`, told by `Board.append`, the one door to your
+battlefield, and by `opponents.bodies_entered`, the pod's; a deck without her never asks. A creature
+that changes controller goes through `Board.taken` and does not enter (603.6a). Sneak on an instant
+or sorcery is `keywords.sneak_spells` (it was creatures only). True Conviction is shilgengar's
+`keyword_granted` and `lifelink_of`. **Floors**: your double-striking blocker deals one hit; Scour is cast in
+a main phase, never on the pod's turn.
+
+The decks as they stand play identically over 400 games each, house included. The ranks and
+`sneak_hold` were picked on seeds 9100000.., so the table above does not grade itself (§0z170).
+`tests/test_five_leads.py`, 14 cases, 9 mutations. Nothing is staged.
+
 <a id="0z410"></a>
 
 ## 0z410. BUILT / OPEN -- a search over every one-card swap
@@ -32991,7 +33044,7 @@ its bar), 4 confirmed at N=15,000 and past their bar at T20 there and against bo
 best: Necropotence -> Enlightened Confidant, +0.0125 +-0.0032 at T20, +0.0011 +-0.0031 at T10.
 
 **So Necropotence was audited, and over half of that is the pilot.**
-`diagnostics/diag_necro_cast.py`, `results/karlov_necro_cast.txt`, on the confirm seeds, which
+`diagnostics/diag_necro_cast.py`, its output at `d8f7dd6`, on the confirm seeds, which
 picked no arm (they were picked on 7800000 to 7848999); its swap rows are the search's:
 
 | Necropotence played another way | T10 | T20 |
@@ -33021,6 +33074,24 @@ shorter. The attention it draws is not it (threat 0: +0.0009 +-0.0018), nor its 
 
 Crusher led the screen, came seventh in the race and so was never confirmed; it is graded
 here because it is what stood on the engine before. **Two swaps stand, small and level with
-each other**: Necropotence for Enlightened Confidant or for Crusher. The floor of 10 is the
-owner's (§0z57, on an engine where 10 beat 20 by 0.0023; here 20 beats 10), so neither it nor
-the priority is changed: item 81.
+each other**: Necropotence for Enlightened Confidant or for Crusher.
+
+**FIXED** (the owner, 2026-12-31: "Fix Necropotence, re-run"): priority 4 in
+`decks/karlov_v2.py`, `necro_life_floor` 20 (§0z57's 10 was the owner's too, on an engine
+where 10 beat 20 by 0.0023). Re-measured on the engine of §0z401 and seeds 7900000 on, which
+nothing had used (`results/karlov_necro_cast.txt`, N=15,000), against the list as it now is:
+
+| played another way | T10 | T20 |
+|---|---|---|
+| **as it was: priority 8, 10 life** | +0.0011 +-0.0020 | **-0.0045 +-0.0022** |
+| never cast | -0.0037 +-0.0019 | +0.0002 +-0.0020 |
+| cast, and no life ever paid | -0.0103 +-0.0018 | -0.0122 +-0.0021 |
+| priority 8 / 2 | +0.0019 +-0.0020 / -0.0003 +-0.0009 | -0.0018 +-0.0020 / +0.0013 +-0.0011 |
+| 10 life / 30 life | -0.0003 +-0.0008 / -0.0018 +-0.0009 | -0.0011 +-0.0011 / -0.0011 +-0.0012 |
+
+**The gain is +0.0045 here against +0.0074 there**: quote the smaller, it is the one nothing
+chose. Not casting it no longer wins more, so what is left is the card: at T20 it is worth
+what a card he cannot cast is. `tools.tune` had leaned the same way and could not tell
+(two points down over two up, +0.0032 +-0.0043). `test_necro_policy`'s B, D and G pin it.
+
+**Open**: the search on this engine.

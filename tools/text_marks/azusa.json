@@ -54,6 +54,8 @@
  "Eldrazi Temple": [
   ["{T}: Add {C}{C}.", "played", "azusa.AzusaGame.cost_of", "cost[\"gen\"] = max(0, cost.get(\"gen\", 0) - 1)"],
   ["Spend this mana only to cast colorless Eldrazi spells or activate abilities of colorless Eldrazi.", "played", "azusa.AzusaGame.creature_spell_cast", "self.eldrazi_temple_turn = self.turn"]],
+ "Essence Warden": [
+  ["Whenever another creature enters, you gain 1 life.", "played", "engine.warden_hears", "g.gain_life(1)"]],
  "Eternal Witness": [
   ["When this creature enters, you may return target card from your graveyard to your hand.", "played", "azusa.AzusaGame.enter_ability", "self.hand.append(best)"]],
  "Evolving Wilds": [

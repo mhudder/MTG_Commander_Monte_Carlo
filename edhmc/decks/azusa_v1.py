@@ -921,6 +921,13 @@ LUMRA = C("Lumra, Bellow of the Woods", "Creature", {"gen": 4, "G": 2}, 0, 0,
 SCREEN_CANDIDATES = (PRIMEVAL_BOUNTY, LUMRA)
 
 
+
+# THE WIDE SEARCH'S LEADER, 2026-12-30 (§0z395, §0z401). Oracle text from
+# api.scryfall.com that day, verbatim on the Proposal in edhmc/ledger/azusa.py.
+ESSENCE_WARDEN = C("Essence Warden", "Creature", {"G": 1}, 1, 1, priority=7, threat=3.5)
+LEADS_2026_12_30 = (ESSENCE_WARDEN,)
+
+
 def _check_inline_copies():
     """The list's committed batch-6 cards and the catalog's constants are ONE
     card written twice each (the list cannot reference a constant defined

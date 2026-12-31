@@ -746,9 +746,3 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     of its cards it did not. The caches read SUSPECT and `check_docs` fails on them until the owner
     calls the rebuild ("hold off on the rebuild for awhile"): azusa in five legs, the others in one
     each. The rebuild also prints the new notes, which come from the text marks (§0z400).
-
-81. **HOW KARLOV PLAYS NECROPOTENCE (§0z410, 2026-12-30), the owner's call.** Cast after the turn's
-    other spells (priority 4, not 8) and kept to 20 life (not §0z57's 10), it is worth +0.0074
-    +-0.0023 at T20. Then the search again: its four finalists all cut this card, and played that
-    way only Enlightened Confidant (+0.0051 +-0.0028) and Dr. Beverly Crusher (+0.0041 +-0.0027)
-    still beat it.

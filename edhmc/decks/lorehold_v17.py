@@ -533,3 +533,9 @@ ARTISTS_TALENT = C("Artist's Talent", "Enchantment", {"gen": 1, "R": 1}, priorit
 MOTHER_OF_RUNES = C("Mother of Runes", "Creature", {"W": 1}, 1, 1, priority=6, threat=6.0)
 DRAGONS_RAGE_CHANNELER = C("Dragon's Rage Channeler", "Creature", {"R": 1}, 1, 1, priority=5, threat=3.5)
 SCREEN_CANDIDATES = (DANCE_WITH_CALAMITY, IMPULSIVITY, INCREASING_DEVOTION)
+
+
+# THE WIDE SEARCH'S LEADER, 2026-12-30 (§0z395, §0z401). Oracle text from
+# api.scryfall.com that day, verbatim on the Proposal in edhmc/ledger/lorehold.py.
+RETURN_TO_THE_LIGHT_REALMS = C("Return to the Light Realms", "Sorcery", {"gen": 7, "W": 2}, priority=8, script="light_realms")
+LEADS_2026_12_30 = (RETURN_TO_THE_LIGHT_REALMS,)

@@ -88,7 +88,7 @@ PLAYED = {
     "bestow": "its evasion and lifelink with it; no other ability",
     "miracle": "in your draw step",
     "firebending": "the engine's `combat_mana`", "ninjutsu": "",
-    "commander ninjutsu": "from the hand only", "sneak": "creatures only",
+    "commander ninjutsu": "from the hand only", "sneak": "",
     "fear": "", "intimidate": "", "shadow": "", "horsemanship": "",
     "skulk": "", "forestwalk": "", "islandwalk": "", "swampwalk": "",
     "mountainwalk": "", "plainswalk": "",
@@ -1337,11 +1337,68 @@ def attacked(g, attackers) -> list:
     return [p for p in (*attackers, *more) if id(p) in here]
 
 
+def unblocked(g, attackers) -> list:
+    free = []
+    for o, group in OPP._attack_groups(g, attackers)[0] or ():
+        OPP.damage_through(g, group, defender=o, unblocked=free)
+    return free
+
+
+def sneak_gifts(g, perms) -> list:
+    """Who a pilot sends home to sneak a spell, the least first: a token (it
+    is gone), or a card that costs `sneak_give` or less to cast again."""
+    most = g.cfg.get("sneak_give", 2)
+    return sorted((p for p in perms if p.card is not g.commander
+                   and not p.counters and id(p) not in g.kw.connect[1]
+                   and (p.is_token or p.card.mv <= most)),
+                  key=lambda p: (0 if p.is_token else p.card.mv, g.power_of(p)))
+
+
+def sneak_spells(g, attackers) -> list:
+    """SNEAK on an instant or a sorcery (§0z401): "You may cast this spell for
+    [its sneak cost] if you also return an unblocked attacker you control to
+    hand during the declare blockers step." The attacker is a COST, so it is
+    gone if the spell is countered."""
+    for c, cost in hand_specs(g, "sneak"):
+        if c.is_creature or not g.cfg.get("sneak_spells", True):
+            continue
+        pool = sneak_gifts(g, unblocked(g, attackers))
+        if not pool or not pay(g, cost):
+            continue
+        out = pool[0]
+        attackers = [p for p in attackers if p is not out]
+        leave(g, out, "hand")
+        take(g.hand, c)
+        idx = g.spells_this_turn
+        g.spells_this_turn += 1
+        note(g, "sneak")
+        if OPP.countered(g, c, idx):
+            g.spell_countered(c)
+        else:
+            FX.resolve(g, c)
+    return attackers
+
+
+def sneak_held(g, card) -> bool:
+    """`sneak_hold`, off: in main phase 1 the spell waits for blocks when a
+    creature that would attack could pay for its sneak. The wait cost karlov
+    0.0028 +-0.0022 at T20 (§0z401); without it a spell is sneaked on a turn
+    its printed cost could not be paid."""
+    s = g.kw.specs.get(card.name)
+    if (s is None or "sneak" not in s or card.is_creature
+            or g.kw.main != 1 or not g.cfg.get("sneak_hold", False)
+            or not g.cfg.get("sneak_spells", True)):
+        return False
+    planned = g.planned_attackers
+    return bool(planned is not None and sneak_gifts(g, planned()))
+
+
 def swap(g, attackers) -> list:
     """NINJUTSU (702.49) and a creature's SNEAK, once blocks are known: the
     least of your unblocked attackers goes back to your hand and the card
     comes in attacking, unblocked."""
     st = g.kw
+    attackers = sneak_spells(g, attackers)
     cards = [(c, v) for k in ("ninjutsu", "commander ninjutsu", "sneak")
              for c, v in hand_specs(g, k) if c.is_creature]
     if not cards:
@@ -1785,6 +1842,8 @@ def flash_held(g, card) -> bool:
     no wrath sees it, and it attacks on the same turn. False: it is cast in
     the main phase like any other."""
     st = g.kw
+    if sneak_held(g, card):
+        return True
     s = st.specs.get(card.name)
     if s is None or "flash" not in s or "haste" in s or not card.is_creature:
         return False

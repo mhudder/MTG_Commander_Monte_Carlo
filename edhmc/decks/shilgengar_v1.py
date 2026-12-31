@@ -395,3 +395,9 @@ CARTEL_ARISTOCRAT = C("Cartel Aristocrat", "Creature", {"W": 1, "B": 1}, 2, 2,
                       priority=6.5, threat=5.0)
 BLOODGHAST = C("Bloodghast", "Creature", {"B": 2}, 2, 1, priority=4, threat=4.0)
 SCREEN_CANDIDATES = (ANGEL_OF_DESTINY, ANGEL_OF_INVENTION, LINVALA)
+
+
+# THE WIDE SEARCH'S LEADER, 2026-12-30 (§0z395, §0z401). Oracle text from
+# api.scryfall.com that day, verbatim on the Proposal in edhmc/ledger/shilgengar.py.
+TRUE_CONVICTION = C("True Conviction", "Enchantment", {"gen": 3, "W": 3}, priority=9, threat=8.0)
+LEADS_2026_12_30 = (TRUE_CONVICTION,)

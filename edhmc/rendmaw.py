@@ -645,6 +645,7 @@ class Game(BaseGame):
             n *= 2
         for o in OPP.living(self):
             o.goaded_birds += n
+            EN.warden_hears(self, n=n)              # §0z401
 
     # ---- the turn's phases (BaseGame.take_turn, §0z328) ---------------
     EOT_STATE = ("stampede_bonus",)    # Overwhelming Stampede

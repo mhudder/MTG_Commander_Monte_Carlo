@@ -120,6 +120,7 @@ SCRIPTED_RENDMAW = {
     "Wickerfolk Indomitable", "Fire Navy Trebuchet",
     # THE CARD SCREEN'S LEADERS (candidates, §0z388), every clause
     "Poison-Tip Archer", "Creakwood Liege",
+    "Essence Warden",                          # candidate, §0z401
 }
 
 # Reviewed 2026-09-03. Monologue Tax, Hidden Retreat, Urabrask and Triumph of
@@ -242,6 +243,7 @@ SCRIPTED_LOREHOLD = {
     "Searing Wind", "Explosive Welcome", "Profound Journey",
     # THE CARD SCREEN'S LEADERS (candidates, §0z388), every clause
     "Dance with Calamity", "Increasing Devotion",
+    "Return to the Light Realms",              # candidate, §0z401
 }
 
 # Reviewed 2026-09-03 against the oracle audit. Membership here is a claim
@@ -324,6 +326,7 @@ SCRIPTED_KARLOV = {
     # life" trigger of a permanent fires an additional time, her own counter
     # included (`karlov._gain_life`); the 2/2 body. Nothing else to model.
     "Dr. Beverly Crusher",
+    "Splinter's Technique",                    # candidate, §0z401
     # Bloodthirsty Conqueror and South Wind Avatar LEFT PARTLY_MODELLED in
     # item 46 (§0z197 D): the one clause each called missing, deathtouch, is
     # read since the combat flip (§0z204) -- by the pod's block plan and its
@@ -414,6 +417,7 @@ SCRIPTED_TIVIT = {
     # THE CARD SCREEN'S LEADERS (candidates, §0z388), every clause
     "Alela, Artful Provocateur", "Teysa, Opulent Oligarch",
     "Ethereal Investigator",
+    "Scour for Scrap",                         # candidate, §0z401
 }
 
 # Written 2026-09-07 with the deck (the least tuned of the five -- see
@@ -500,6 +504,7 @@ SCRIPTED_SHILGENGAR = {
     # symmetric wipes are derived into that category by symmetric_wipes().
     # THE CARD SCREEN'S LEADERS (candidates, §0z388), every clause
     "Angel of Destiny", "Angel of Invention", "Linvala, the Preserver",
+    "True Conviction",                         # candidate, §0z401
 }
 
 # Written 2026-09-07 with the deck (the least tuned of the six -- see
@@ -646,6 +651,7 @@ SCRIPTED_AZUSA = {
     # was missing entirely while this set claimed it.
     # THE CARD SCREEN'S LEADERS (candidates, §0z388), every clause
     "Primeval Bounty", "Lumra, Bellow of the Woods",
+    "Essence Warden",                          # candidate, §0z401
 }
 
 

@@ -392,6 +392,18 @@ SIMULATED: list[Simulated] = [
         measured='2026-09-21', source='results/fra_batch2.txt',
         result=("REAL SWAP -Ashnod's Altar +Proft, N=15,000 paired: +0.0005 +-0.0006 at T10 (inside its bar) and +0.0043 +-0.0018 at T20 (significant); damage T20 +0.47 +-0.08."),
     ),
+    Simulated(
+        deck="rendmaw", remove='Coat of Arms', add='Essence Warden',
+        measured="2026-12-30", source="results/five_leads_20261230.txt",
+        result="REAL SWAP -Coat of Arms +Essence Warden, in context (build_pending), N=10,000 paired, seeds 9000000..: +0.0012 +-0.0037 (inside its bar) at T10 and +0.0161 +-0.0044 (significant) at T20.",
+        notes="§0z401. The owner decides.",
+    ),
+    Simulated(
+        deck="rendmaw", remove='Dockside Chef', add='Essence Warden',
+        measured="2026-12-30", source="results/five_leads_20261230.txt",
+        result="REAL SWAP -Dockside Chef +Essence Warden, in context (build_pending), N=10,000 paired, seeds 9000000..: +0.0042 +-0.0030 (significant) at T10 and +0.0192 +-0.0040 (significant) at T20.",
+        notes="§0z401. The owner decides.",
+    ),
 ]
 
 
@@ -608,6 +620,18 @@ PROPOSED: list[Proposal] = [
         prepared='tests/test_screen_leaders.py',
         rejected="MEASURED 2026-12-26 and PROMOTED: the real swap is a Simulated entry (§0z388). Closed rather than deleted so the verified oracle text stays where it was written.",
     ),
+    # THE WIDE SEARCH'S LEADER, 2026-12-30 (§0z395, §0z401).
+    Proposal(
+        deck="rendmaw", card="Essence Warden", cost="{G}",
+        identity="G", type_line="Creature — Elf Shaman",
+        oracle="Whenever another creature enters, you gain 1 life.",
+        verified="2026-12-30",
+        rationale="Each of Rendmaw's triggers puts a Bird under every player: up to four creatures entering, so four life.",
+        implement="DONE 2026-12-30. `engine.warden_hears`, and the Birds the opponents get (`give_opponents_birds`). Counters `warden_life`, `warden_pod_life`.",
+        triage="LIVE",
+        prepared="tests/test_five_leads.py",
+        rejected="MEASURED 2026-12-30 and PROMOTED: the real swaps are Simulated entries (§0z401). Closed rather than deleted so the verified oracle text stays where it was written.",
+    ),
 ]
 
 
@@ -631,4 +655,6 @@ CATALOG = (rendmaw_v12, {
     # The owner's multi-type batch, 2026-10-10 (§0z125).
     **{c.name: c for c in rendmaw_v12.BATCH_2026_10_10},
     # The card screen's leaders, 2026-12-26 (§0z388).
-    **{c.name: c for c in rendmaw_v12.SCREEN_CANDIDATES}})
+    **{c.name: c for c in rendmaw_v12.SCREEN_CANDIDATES},
+    # The wide search's leader, 2026-12-30 (§0z401).
+    **{c.name: c for c in rendmaw_v12.LEADS_2026_12_30}})

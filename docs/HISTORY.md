@@ -4661,3 +4661,7 @@ Done on the owner's yes, before one rebuild of all eight tables. As queued:
     it: every finalist that cut the card was paid for the pilot's misplay. The owner: "yes, fix
     reservoir and rerun". `reservoir_floor` (20), `karlov.reservoir_ready`; +0.0077 +-0.0015 at T20 on
     seeds that did not pick it. Karlov's table is owed a rebuild with the others (item 76).
+
+81. **HOW KARLOV PLAYED NECROPOTENCE (§0z410, 2026-12-31).** Cast among the turn's first spells and paid
+    down to 10 life. The owner: "Fix Necropotence, re-run". Priority 4 and a floor of 20 life:
+    +0.0045 +-0.0022 at T20 on seeds nothing had used.

@@ -1563,6 +1563,10 @@ def pilot_may_cast(g, card) -> bool:
         return False
     if card.script == "seminar" and seminar_target(g) is None:
         return False
+    # `realms_min`: the mana value in the graveyard worth the card (§0z401).
+    if card.name == REALMS and sum(c.mv for c in realms_pool(g)) \
+            < g.cfg.get("realms_min", 1):
+        return False
     # A discard it cannot pay, or no legal target: it cannot be cast (601.2,
     # §0z400). Bolt Bend is only ever a response (`self_protects`).
     if (card.discards and card.name not in DISCARD_AFTER_DRAW
@@ -2189,6 +2193,8 @@ def apply_spell_effects(g, card, is_copy=False, was_cast=True,
         explosive_welcome(g)
     elif sc == "phalanx":
         gideons_phalanx(g)
+    elif sc == "light_realms":
+        light_realms(g)
     elif sc == "profound_journey":
         profound_journey(g)
     elif sc == "seminar":
@@ -2799,6 +2805,30 @@ def profound_journey(g):
         after_land_enters(g, enter_land(g, pick))
     else:
         enters_battlefield(g, pick)
+
+
+REALMS = "Return to the Light Realms"
+
+
+def realms_pool(g) -> list:
+    """The nonland permanent cards in your graveyard."""
+    return [c for c in g.graveyard if c.is_permanent and not c.is_land]
+
+
+def light_realms(g):
+    """RETURN TO THE LIGHT REALMS {7}{W}{W} (candidate, §0z401; Scryfall
+    2026-12-30): "Return all nonland permanent cards from your graveyard to the
+    battlefield." No target. They are read once, leave together and enter one
+    after another through `enters_battlefield`, as a resolved permanent does;
+    nothing in the list counts how many entered at once. Not cast, so no cast
+    trigger."""
+    back = realms_pool(g)
+    for c in back:
+        remove_card(g.graveyard, c)
+    for c in back:
+        g.m["realms_returns"] += 1
+        g.m["realms_mv"] += c.mv
+        enters_battlefield(g, c)
 
 
 def rebound_upkeep(g):

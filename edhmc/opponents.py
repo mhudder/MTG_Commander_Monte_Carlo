@@ -1166,12 +1166,13 @@ def bodies_entered(g, o, before: float) -> None:
     under `karlov_pod_events`). A pod body carries no token flag, so nothing
     here can tell a token from a cast creature -- and for "whenever a
     creature enters" nothing needs to."""
-    hook = getattr(g, "on_pod_bodies_entered", None)
-    if hook is None:
-        return
     n = int(o.creatures + 1e-9) - int(before + 1e-9)
     if n > 0:
-        hook(o, n)
+        from edhmc.engine import warden_hears
+        warden_hears(g, n=n)                        # §0z401
+        hook = getattr(g, "on_pod_bodies_entered", None)
+        if hook is not None:
+            hook(o, n)
 
 
 def commander_out(g, o) -> bool:

@@ -2128,6 +2128,21 @@ def resolve(g, card):
     elif s == "tutor_ench":
         _tutor(g, lambda c: c.is_permanent and "Enchantment" in c.types,
                "idyllic_tutor")
+    elif s == "scour":
+        # SCOUR FOR SCRAP (candidate, §0z401; Scryfall 2026-12-30): "Choose
+        # one or both -- Search your library for an artifact card, reveal it,
+        # put it into your hand, then shuffle. / Return target artifact card
+        # from your graveyard to your hand." Both, when there is a target.
+        back = max((c for c in g.graveyard if is_artifact(g, c)
+                    and not c.is_land), key=lambda c: c.priority, default=None)
+        n = len(g.hand)
+        _tutor(g, lambda c: is_artifact(g, c), "scour_for_scrap")
+        crn_shuffle(g, "scour_for_scrap", g.library)
+        g.m["scour_found"] += len(g.hand) - n
+        if back is not None:
+            remove_card(g.graveyard, back)
+            g.hand.append(back)
+            g.m["scour_returned"] += 1
     elif s == "plea":
         # Will of the council: an extra turn, or draw three.
         if V.council(g, label="plea"):

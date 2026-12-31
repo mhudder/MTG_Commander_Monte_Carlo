@@ -145,6 +145,10 @@
  "Sadistic Shell Game": [
   ["Starting with the next opponent in turn order, each player chooses a creature you don't control.", "played", "tivit.shell_game", "taken[id(max(fed, key=lambda o: o.creatures - taken[id(o)]))] += 1"],
   ["Destroy the chosen creatures.", "played", "tivit.shell_game", "OPP.kill_pod_count(g, o, taken[id(o)], destroy=True)"]],
+ "Scour for Scrap": [
+  ["Choose one or both —", "part of", "• Search your library for an artifact card"],
+  ["• Search your library for an artifact card, reveal it, put it into your hand, then shuffle.", "played", "tivit.resolve", "g.m[\"scour_found\"] += len(g.hand) - n"],
+  ["• Return target artifact card from your graveyard to your hand.", "played", "tivit.resolve", "g.m[\"scour_returned\"] += 1"]],
  "Soulherder": [
   ["Whenever a creature is exiled from the battlefield, put a +1/+1 counter on this creature.", "played", "tivit.TivitGame.on_creature_exiled", "soulherder_counters(self, n)"],
   ["At the beginning of your end step, you may exile another target creature you control, then return that card to the battlefield under its owner's control.", "played", "tivit.blink_other", "perm = blink_target(g, source)"]],

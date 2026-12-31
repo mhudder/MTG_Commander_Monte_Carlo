@@ -53,6 +53,8 @@
   ["Creatures you control have \"{T}: Add one mana of any color.\"", "played", "rendmaw.arbor_taps_once", "units.pop(min(at, key=lambda i: len(units[i])))"],
   ["When Enduring Vitality dies, if it was a creature, return it to the battlefield under its owner's control.", "played", "rendmaw.vitality_returns", "g.board.append(Permanent(card=card, sick=True))"],
   ["It's an enchantment.", "played", "rendmaw.vitality_returns", "card = EN.turned(EN._replace(perm.card, types=frozenset({\"Enchantment\"})),"]],
+ "Essence Warden": [
+  ["Whenever another creature enters, you gain 1 life.", "played", "engine.warden_hears", "g.your_life += 1"]],
  "Eyeblight's Ending": [
   ["Destroy target non-Elf creature.", "left out", "gap", "The pod's creatures carry no creature types in the shared answer code, so non-Elf is not checked (a shared change)."]],
  "Filigree Familiar": [

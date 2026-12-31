@@ -471,3 +471,9 @@ SPLIT_DECISION = C("Split Decision", "Instant", {"gen": 1, "U": 1}, priority=4, 
 DISCIPLE_OF_THE_VAULT = C("Disciple of the Vault", "Creature", {"B": 1}, 1, 1, priority=7,
                           threat=6.5, tags=("artifact_drain",))
 SCREEN_CANDIDATES = (ALELA, TEYSA, ETHEREAL_INVESTIGATOR)
+
+
+# THE WIDE SEARCH'S LEADER, 2026-12-30 (§0z395, §0z401). Oracle text from
+# api.scryfall.com that day, verbatim on the Proposal in edhmc/ledger/tivit.py.
+SCOUR_FOR_SCRAP = C("Scour for Scrap", "Instant", {"gen": 3, "U": 1}, priority=7, script="scour")
+LEADS_2026_12_30 = (SCOUR_FOR_SCRAP,)

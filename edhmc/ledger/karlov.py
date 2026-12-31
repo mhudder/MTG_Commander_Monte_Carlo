@@ -672,6 +672,18 @@ SIMULATED: list[Simulated] = [
         result=("REAL SWAP -Swiftfoot Boots +Alhammarret's Archive, IN CONTEXT (build_pending), N=15,000 paired, seeds 5000..19999, T10 read off the T20 game, python 3.11.18: +0.0038 +-0.0019 (significant) at T10 and +0.0077 +-0.0027 (significant) at T20."),
         notes=("RE-MEASURED 2026-11-29 (§0z282; the owner: 'lets go ahead with a remeasure of all the #3 items'), the row above. On karlov_pod_events ON (§0z281's flip). FIRST MEASURED 2026-09-20 (results/karlov_boots.txt): +0.0055 +-0.0016 at T10 and +0.0168 +-0.0030 at T20, significant at both, given the staging (§0z36). HELD on the owner's playtest experience (queued item 20b)."),
     ),
+    Simulated(
+        deck="karlov", remove='Well of Lost Dreams', add="Splinter's Technique",
+        measured="2026-12-30", source="results/five_leads_20261230.txt",
+        result="REAL SWAP -Well of Lost Dreams +Splinter's Technique, in context (build_pending), N=10,000 paired, seeds 9000000..: +0.0244 +-0.0042 (significant) at T10 and +0.0163 +-0.0038 (significant) at T20.",
+        notes="§0z401. The owner decides.",
+    ),
+    Simulated(
+        deck="karlov", remove='Dawn of Hope', add="Splinter's Technique",
+        measured="2026-12-30", source="results/five_leads_20261230.txt",
+        result="REAL SWAP -Dawn of Hope +Splinter's Technique, in context (build_pending), N=10,000 paired, seeds 9000000..: +0.0246 +-0.0046 (significant) at T10 and +0.0162 +-0.0042 (significant) at T20.",
+        notes="§0z401. The owner decides.",
+    ),
 ]
 
 
@@ -1053,6 +1065,18 @@ PROPOSED: list[Proposal] = [
         triage='LIVE',
         rejected='MEASURED 2026-10-23 and PROMOTED: the Candidate in MEASURED carries the number (§0z159). Closed rather than deleted so the verified oracle text stays where it was written.',
     ),
+    # THE WIDE SEARCH'S LEADER, 2026-12-30 (§0z395, §0z401).
+    Proposal(
+        deck="karlov", card="Splinter's Technique", cost="{3}{B}",
+        identity="B", type_line="Sorcery",
+        oracle="Sneak {1}{B} (You may cast this spell for {1}{B} if you also return an unblocked attacker you control to hand during the declare blockers step.)\nSearch your library for a card, put that card into your hand, then shuffle.",
+        verified="2026-12-30",
+        rationale="A tutor for any card -- half of the Exquisite Blood loop -- at two mana when a cheap creature is unblocked, which then enters again.",
+        implement="DONE 2026-12-30. `resolve` by name, `tutor_take`'s want order; sneak on a spell is `keywords.sneak_spells`, with `sneak_hold` and `sneak_give`.",
+        triage="LIVE",
+        prepared="tests/test_five_leads.py",
+        rejected="MEASURED 2026-12-30 and PROMOTED: the real swaps are Simulated entries (§0z401). Closed rather than deleted so the verified oracle text stays where it was written.",
+    ),
 ]
 
 
@@ -1084,4 +1108,6 @@ CATALOG = (karlov_v2, {
     "Forbidden Orchard": karlov_v2.FORBIDDEN_ORCHARD,
     "Slaughter Specialist": karlov_v2.SLAUGHTER_SPECIALIST,
     # STAR TREK, 2026-10-23 (the owner's set review).
-    "Dr. Beverly Crusher": karlov_v2.DR_BEVERLY_CRUSHER})
+    "Dr. Beverly Crusher": karlov_v2.DR_BEVERLY_CRUSHER,
+    # The wide search's leader, 2026-12-30 (§0z401).
+    **{c.name: c for c in karlov_v2.LEADS_2026_12_30}})
