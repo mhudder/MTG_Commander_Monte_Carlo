@@ -55,7 +55,7 @@ python -m tools.cache_manifest --write
 and only that deck.** `./tools/regen_tables.sh` still deletes every
 cache by default; `--resume` does not.
 
-Generated at `a6d11f20`.
+Generated at `d5eb43e0`.
 
 **9 caches tracked.** Each row below carries the fingerprint it was BUILT at and its state against the live one; the provenance of each is in `results/caches/NOTES.json`.
 
@@ -114,7 +114,7 @@ the fingerprint above mean anything.
   - verified at `56a814da52a967c5` (`c68a03a`, 2026-12-29T16:36:17Z): §0z398: whole output of 2,500 staged-list games (seeds 30000..32499) identical to c68a03a, whose engine is the build's; the one shared change needs Viscera Seer
 - **`ablation_cache_rendmaw_10-20_n15000_medblank.json`** — SUSPECT. built at `e9782a24521a3d61`, live is `faac292e1a6d3086`. The fingerprint moved and nothing has checked whether the NUMBERS did. Run `tools/check_unchanged_decks.py` against a worktree at `68aa23a`; if bit-identical, record it with `python -m tools.cache_manifest --verified ablation_cache_rendmaw_10-20_n15000_medblank.json "..."`. Only regenerate if the baseline actually moved.
   - verified at `34adfbacd10d3c32` (`c68a03a`, 2026-12-29T16:36:17Z): §0z398: whole output of 2,500 staged-list games (seeds 30000..32499) identical to c68a03a, whose engine is the build's; the one shared change needs Viscera Seer
-- **`ablation_cache_shilgengar_10-20_n15000_medblank.json`** — SUSPECT. built at `177d0537ca400be8`, live is `0d9bcbc36c93512b`. The fingerprint moved and nothing has checked whether the NUMBERS did. Run `tools/check_unchanged_decks.py` against a worktree at `68aa23a`; if bit-identical, record it with `python -m tools.cache_manifest --verified ablation_cache_shilgengar_10-20_n15000_medblank.json "..."`. Only regenerate if the baseline actually moved.
+- **`ablation_cache_shilgengar_10-20_n15000_medblank.json`** — SUSPECT. built at `177d0537ca400be8`, live is `e4f2d7f756ddda23`. The fingerprint moved and nothing has checked whether the NUMBERS did. Run `tools/check_unchanged_decks.py` against a worktree at `68aa23a`; if bit-identical, record it with `python -m tools.cache_manifest --verified ablation_cache_shilgengar_10-20_n15000_medblank.json "..."`. Only regenerate if the baseline actually moved.
 - **`ablation_cache_tivit_10-20_n15000_medblank.json`** — SUSPECT. built at `73f46333298abd72`, live is `2cc34a3f0fbb8480`. The fingerprint moved and nothing has checked whether the NUMBERS did. Run `tools/check_unchanged_decks.py` against a worktree at `68aa23a`; if bit-identical, record it with `python -m tools.cache_manifest --verified ablation_cache_tivit_10-20_n15000_medblank.json "..."`. Only regenerate if the baseline actually moved.
   - verified at `ad06aaae7b202ee3` (`c68a03a`, 2026-12-29T16:36:18Z): §0z398: whole output of 2,500 staged-list games (seeds 30000..32499) identical to c68a03a, whose engine is the build's; the one shared change needs Viscera Seer
 - **`ablation_cache_trostani_10-20_n15000_medblank.json`** — SUSPENDED. built at `f14c8abaffff896a`, live is `6cc2aa7acf9893ae`, and the deck is SUSPENDED (`edhmc/registry.py`): the owner, 2026-10-08: out of every review and re-measure for the near future. Table as rebuilt at bd9e7ae (§0z119). Its numbers describe `bd9e7ae`, not HEAD. Unsuspend it before trusting or resuming onto this cache.

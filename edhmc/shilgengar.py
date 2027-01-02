@@ -1508,8 +1508,7 @@ class ShilgengarGame(BaseGame):
         """{W/B}{W/B}{W/B}, sac 6 Blood: mass-reanimate the graveyard."""
         if not self.commander_cast or self.blood_total() < 6:
             return
-        pool = self.yard_creatures()
-        if not pool:
+        if not self.yard_creatures():
             return
         # Treasures may pay for this -- see pay() and queued item 13.
         cost = self.ult_payment()
@@ -1523,6 +1522,11 @@ class ShilgengarGame(BaseGame):
             self.sacrifice(bat, to_shilgengar=False)
             self.m["bloodbat_bats_spent"] += 1
         self.m["blood_spent"] += 6
+        # What is there as it RESOLVES (608.2h), not as it was announced: a
+        # painland paying for it under Angel of Suffering mills, and what that
+        # milled comes back too; and a card that left meanwhile is not looked
+        # for (Junji's trigger in the card search, a crash; §0z404).
+        pool = self.yard_creatures()
         # Out of the graveyard FIRST, then resolve the ETB triggers. "Return
         # EACH creature card from your graveyard to the battlefield" is one
         # action, so every card has left the graveyard before a trigger goes

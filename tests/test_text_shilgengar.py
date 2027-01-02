@@ -194,7 +194,28 @@ def cases_ultimate():
           plan is None or g.blood_total() >= 6, True)
 
 
-CASES = (cases_ultimate, cases_clamp, cases_tithe, cases_bloodcaster, cases_serenity,
+def cases_ultimate_yard():
+    """§0z404: between the announcing and the resolving a card left the
+    graveyard and another came. It returns what it finds (608.2h)."""
+    g = game()
+    g.commander_cast, g.blood = True, 6
+    went, stays, came = (D.card(g, n) for n in (
+        "Angel of Despair", "Sun Titan", "Blood Artist"))
+    g.graveyard += [went, stays]
+    g.ult_payment = lambda: {"gen": 0}
+
+    def pay(cost, card=None):
+        EN.remove_card(g.graveyard, went)
+        g.graveyard.append(came)
+        return True
+    g.pay = pay
+    g.shilgengar_ultimate()
+    check("U2 the ultimate returns what is there as it resolves",
+          sorted(names(g)), ["Blood Artist", "Sun Titan"])
+
+
+REAL_YARD = S.ShilgengarGame.yard_creatures
+CASES = (cases_ultimate, cases_ultimate_yard, cases_clamp, cases_tithe, cases_bloodcaster, cases_serenity,
          cases_lands, cases_wurm, cases_resplendent, cases_shepherd,
          cases_titan, cases_mdfc, cases_phased)
 
@@ -240,6 +261,9 @@ MUTS = (
     ("anthems are fed in the fodder's order", {"U1"},
      ((S.ShilgengarGame, "feed_order",
        lambda self, plan: (plan, sum(map(self.blood_yield, plan)))),)),
+    ("the ultimate takes its list as it is announced", {"cases_ultimate_yard"},
+     ((S.ShilgengarGame, "yard_creatures",
+       lambda self: self.__dict__.setdefault("_yard", REAL_YARD(self))),)),
     ("nothing phases", {"P1"},
      ((EN.BaseGame, "has", lambda self, name: name in self.board.names),
       (EN.BaseGame, "count",

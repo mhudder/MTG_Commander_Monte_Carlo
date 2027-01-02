@@ -740,7 +740,8 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     **Done**: eight decks' casting orders, every search, tivit's Idyllic Tutor, the pilot's knobs
     (`your_chump_floor` 15); the screen at `--pool=600` on every deck (§0z392, §0z395). **Left**: its
     leaders built, pinned and measured as real swaps against named cuts, as §0z388 did (the owner
-    picks which); Junji, the Midnight Sky in shilgengar, which crashes `enter_together`.
+    picks which; five are in, §0z401); Junji, the Midnight Sky in shilgengar, whose crash is fixed (§0z404)
+    and whose worth is unmeasured.
 
 76. **ALL EIGHT TABLES ARE OF THE OLD ENGINE (§0z398-§0z400, 2026-12-30).** Every deck plays lines
     of its cards it did not, and six of them have a new card since (§0z401, 2026-12-31: "still no

@@ -7,7 +7,7 @@ be renamed without this file changing. That is §0q's rule (a
 hand-maintained name set is a claim, and claims rot) applied to
 configuration.
 
-Derived at `a6d11f20` from 77 engine sources.
+Derived at `d5eb43e0` from 77 engine sources.
 
 **479 knobs, 651 call sites.**
 
@@ -43,7 +43,7 @@ show up first.
 
 | knob | default | sites | first read at | § nearby | in docs | swept |
 |---|---|---|---|---|---|---|
-| `agadeem_x` | `True` | 1 | `edhmc/shilgengar.py:1846` | §0z248 | yes | yes |
+| `agadeem_x` | `True` | 1 | `edhmc/shilgengar.py:1850` | §0z248 | yes | yes |
 | `alt_win_at_upkeep` | `True` | 1 | `edhmc/tivit.py:1784` | §0z153 | yes | yes |
 | `altar_death_step` | `'lethal'` | 1 | `edhmc/rendmaw.py:1283` | §0z233 | yes | yes |
 | `altar_keep` | `6` | 1 | `edhmc/rendmaw.py:1214` | §0u | yes | yes |
@@ -78,7 +78,7 @@ show up first.
 | `block_rate` | `0.3` | 2 | `edhmc/rendmaw.py:786` | §0z107 | yes | **never** |
 | `block_share` | `0.6` | 3 | `edhmc/opponents.py:4243` | §0z199 | yes | yes |
 | `blocker_toughness` | `2` | 1 | `edhmc/opponents.py:5578` | §0z92 | yes | yes |
-| `bloodghast_fodder` | `True` | 1 | `edhmc/shilgengar.py:2334` |  | yes | yes |
+| `bloodghast_fodder` | `True` | 1 | `edhmc/shilgengar.py:2338` |  | yes | yes |
 | `bmc_floor` | `20` | 1 | `edhmc/staples.py:63` |  | yes | yes |
 | `bmc_forced` | `'treasure'` | 1 | `edhmc/staples.py:72` |  | yes | yes |
 | `borrowed_knowledge_discard` | `True` | 2 | `edhmc/lorehold.py:1512` | §0f | yes | yes |
@@ -97,7 +97,7 @@ show up first.
 | `cast_guard_chapter` | `True` | 1 | `edhmc/saga.py:2051` | §0u | yes | yes |
 | `cast_lookahead` | `False` | 1 | `edhmc/engine.py:3692` | §0z43 | yes | yes |
 | `cast_triggers_countered` | `True` | 4 | `edhmc/karlov.py:2943` | §0z151 | yes | yes |
-| `castle_ardenvale` | `True` | 1 | `edhmc/shilgengar.py:2208` | §0z115 | **no** | yes |
+| `castle_ardenvale` | `True` | 1 | `edhmc/shilgengar.py:2212` | §0z115 | **no** | yes |
 | `channel_min_lands` | `5` | 1 | `edhmc/saga.py:2333` | §0z291 | yes | yes |
 | `chef_keep` | `3` | 1 | `edhmc/rendmaw.py:2556` | §0z400 | yes | **never** |
 | `chong_mode` | `'lore'` | 1 | `edhmc/saga.py:3131` |  | yes | **never** |
@@ -126,7 +126,7 @@ show up first.
 | `clamp_carry` | `True` | 1 | `edhmc/attach.py:227` | §0z399 | **no** | **never** |
 | `cleanup_keep_lands` | `0` | 2 | `edhmc/saga.py:1456` | §0z301 | yes | yes |
 | `cleanup_repeat_max` | `8` | 1 | `edhmc/engine.py:4573` | §0z171 | yes | yes |
-| `clearing_min_lands` | `7` | 1 | `edhmc/shilgengar.py:2172` | §0z400 | **no** | **never** |
+| `clearing_min_lands` | `7` | 1 | `edhmc/shilgengar.py:2176` | §0z400 | **no** | **never** |
 | `cloud_key_type` | `'Enchantment'` | 1 | `edhmc/saga.py:1003` | §0z304 | yes | yes |
 | `clue_pay_once` | `True` | 1 | `edhmc/azusa.py:5232` | §0z183 | yes | yes |
 | `clue_rank` | `4` | 1 | `edhmc/azusa.py:4766` | §0z398 | yes | yes |
@@ -172,7 +172,7 @@ show up first.
 | `deluge_life_cap` | `True` | 1 | `edhmc/opponents.py:3711` |  | yes | yes |
 | `deluge_x_pod` | `True` | 1 | `edhmc/opponents.py:3736` | §0z340 | yes | yes |
 | `derived_blocking` | `True` | 2 | `edhmc/rendmaw.py:783` | §0z153 | yes | yes |
-| `destiny_aim` | `True` | 1 | `edhmc/shilgengar.py:1697` |  | yes | yes |
+| `destiny_aim` | `True` | 1 | `edhmc/shilgengar.py:1701` |  | yes | yes |
 | `dilemma_choice` | `'snitch'` | 1 | `edhmc/lorehold.py:2647` |  | yes | yes |
 | `dilemma_counters` | `True` | 2 | `edhmc/tivit.py:2611` |  | yes | yes |
 | `discard_rule` | `'row'` | 1 | `edhmc/saga.py:3807` | §0z322 | yes | yes |
@@ -242,7 +242,7 @@ show up first.
 | `horizon_counts` | `'rounds'` | 1 | `edhmc/tivit.py:3449` | §0z86 | yes | yes |
 | `house_treasure_dice` | `True` | 1 | `edhmc/house.py:1521` |  | yes | yes |
 | `incidental_rate` | `0.45` | 3 | `edhmc/opponents.py:4824` | §0z138 | yes | yes |
-| `invention_servos` | `True` | 1 | `edhmc/shilgengar.py:1663` | §0z388 | yes | yes |
+| `invention_servos` | `True` | 1 | `edhmc/shilgengar.py:1667` | §0z388 | yes | yes |
 | `invoke_mv_cap` | `6` | 1 | `edhmc/lorehold.py:3370` |  | **no** | yes |
 | `jan_keep` | `6` | 1 | `edhmc/house.py:1578` | §0z327 | **no** | **never** |
 | `jan_mode` | `'treasures'` | 1 | `edhmc/house.py:1561` | §0z327 | yes | yes |
@@ -271,7 +271,7 @@ show up first.
 | `land_floor` | `8` | 1 | `edhmc/lorehold.py:981` | §0z30 | yes | yes |
 | `land_pays_own_activation` | `False` | 3 | `edhmc/azusa.py:2422` | §0z135 | yes | yes |
 | `land_tax_shared` | `True` | 2 | `edhmc/karlov.py:1829` | §0z335 | yes | yes |
-| `landfall_each` | `True` | 2 | `edhmc/shilgengar.py:1955` | §0z208 | yes | yes |
+| `landfall_each` | `True` | 2 | `edhmc/shilgengar.py:1959` | §0z208 | yes | yes |
 | `late_land_drop` | `True` | 3 | `edhmc/azusa.py:5860` | §0z182 | yes | yes |
 | `late_land_main2` | `True` | 1 | `edhmc/engine.py:3614` | §0z187 | yes | yes |
 | `library_clock_mult` | `1.0` | 1 | `edhmc/engine.py:4794` | §0z162 | **no** | yes |
@@ -294,7 +294,7 @@ show up first.
 | `lorehold_top_order` | `'value'` | 1 | `edhmc/lorehold.py:1336` | §0z164 | yes | yes |
 | `lorehold_top_spin` | `'every'` | 1 | `edhmc/lorehold.py:1309` | §0z164 | yes | yes |
 | `magistrate_token_cap` | `512` | 1 | `edhmc/lorehold.py:1604` |  | **no** | **never** |
-| `main2_order` | `True` | 1 | `edhmc/shilgengar.py:2388` | §0z184 | yes | yes |
+| `main2_order` | `True` | 1 | `edhmc/shilgengar.py:2392` | §0z184 | yes | yes |
 | `mana_surplus` | `True` | 1 | `edhmc/engine.py:3483` | §0z400 | yes | yes |
 | `max_hand_size` | `7` | 1 | `edhmc/engine.py:4503` | §0z171 | yes | yes |
 | `may_draw_guard` | `True` | 2 | `edhmc/karlov.py:1459` | §0z323 | yes | yes |
@@ -403,7 +403,7 @@ show up first.
 | `requiem_subtypes` | `True` | 1 | `edhmc/shilgengar.py:626` | §0z4 | yes | yes |
 | `reservoir_any_time` | `True` | 1 | `edhmc/karlov.py:1274` | §0z153 | yes | yes |
 | `reservoir_floor` | `15` | 1 | `edhmc/trostani.py:1432` |  | yes | **never** |
-| `resplendent_each_end` | `True` | 1 | `edhmc/shilgengar.py:2194` | §0z185 | yes | yes |
+| `resplendent_each_end` | `True` | 1 | `edhmc/shilgengar.py:2198` | §0z185 | yes | yes |
 | `response_reserve` | `'leftover'` | 1 | `edhmc/opponents.py:2509` |  | yes | yes |
 | `response_threat` | `4.0` | 2 | `edhmc/house.py:444` | §0z400 | yes | yes |
 | `return_by_row` | `True` | 2 | `edhmc/azusa.py:2811` | §0z277 | yes | yes |
@@ -425,7 +425,7 @@ show up first.
 | `serenity_yard` | `True` | 1 | `edhmc/shilgengar.py:554` |  | **no** | yes |
 | `set_top_gate` | `0.0` | 1 | `edhmc/lorehold.py:1251` | §0z399 | yes | **never** |
 | `shepherd_loop_cap` | `200` | 1 | `edhmc/shilgengar.py:1208` |  | yes | yes |
-| `shepherd_plains` | `True` | 2 | `edhmc/shilgengar.py:2245` | §0z153 | yes | yes |
+| `shepherd_plains` | `True` | 2 | `edhmc/shilgengar.py:2249` | §0z153 | yes | yes |
 | `shigeki_min_library` | `15` | 1 | `edhmc/rendmaw.py:2366` | §0z42 | **no** | yes |
 | `shilgengar_sac_policy` | `'ultimate'` | 1 | `edhmc/shilgengar.py:1308` |  | **no** | yes |
 | `shilgengar_ult_min_gain` | `1` | 1 | `edhmc/shilgengar.py:1331` |  | yes | yes |

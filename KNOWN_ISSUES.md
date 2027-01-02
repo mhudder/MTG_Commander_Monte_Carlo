@@ -455,6 +455,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z400](#0z400) | FIXED | **Every line of every card's text, marked**: played WHERE, left out and why, or missing, which stops a measurement. 323 lines were missing in eight decks. Equipment, Auras, blinks once; a report of what never fires |
 | [0z401](#0z401) | MEASURED / COMMITTED | **The wide search's five leaders as real swaps**: True Conviction, Essence Warden twice, Scour for Scrap, Return to the Light Realms, Splinter's Technique: +0.008 to +0.026 at T20. All six swaps are in |
 | [0z402](#0z402) | FIXED | **A card two of your decks play is one rule** (`edhmc/staples.py`): 52 lines were played in two places, a third of them differently; 17 stay apart, each with its reason. No win rate moves |
+| [0z404](#0z404) | FIXED | **Shilgengar's mass return reads the graveyard as it resolves**: it listed it before the cost was paid, and crashed the card search on Junji, the Midnight Sky |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -32580,7 +32581,7 @@ at the top. Read the winners before believing the list. `tests/test_screen.py` p
 
 **Floors**: Ripples of Undeath mills and never buys a card back; Aftermath Analyst never returns its
 lands, Six never retraces, and both matter in azusa. **Untested**: Junji, the Midnight Sky in
-shilgengar, whose return takes a card out of `enter_together`'s list, a crash.
+shilgengar, whose return takes a card out of `enter_together`'s list, a crash (fixed, §0z404).
 
 <a id="0z396"></a>
 
@@ -32997,3 +32998,19 @@ last and karlov all but one; shilgengar moves most, the deck with most of the ca
 **Blind to**: a line one deck plays and another leaves out on purpose needs a reason, but nobody checks
 the reason is TRUE; and a card in one list and among another's CANDIDATES is not compared. Pinned:
 `test_text_check` T10 to T12, `test_shared_rules` K and L on every engine, and each card's own test.
+
+<a id="0z404"></a>
+
+## 0z404. FIXED -- Shilgengar's mass return read the graveyard too early
+
+2027-01-02. QUEUE item 73's loose end: Junji, the Midnight Sky crashed shilgengar in the card
+search, in 16 of 1,000 games. Shilgengar's "{W/B}{W/B}{W/B}, Sacrifice six Blood tokens: Return each
+creature card from your graveyard" listed the graveyard BEFORE its cost was paid. The search plays a
+card it has read from its text, holds what that text triggers, and settles it when the game next asks for
+mana (`screen_play.flush`): here, as the cost was priced. Junji, fed for the Blood, took a creature of the
+list into play, and `enter_together` looked for a card that had left. The list is read as the
+ability RESOLVES now (608.2h). 1,000 games with Junji: no crash.
+
+**The real list was losing creatures to it too**: a painland or a Talisman paying for the ability, with
+Angel of Suffering out, mills two cards a damage, and a creature milled that way is in the graveyard when the
+ability resolves. 6 games in 1,000 return one or two more creatures; the rest play to the byte. Pinned: `test_text_shilgengar` U2, one mutation.
