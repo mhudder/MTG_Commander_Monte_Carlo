@@ -34,7 +34,8 @@ AN OPPONENT'S
   its body    toughness 0 or less
 
 THE GAME
-  runaway     a game that takes longer than `--slow` seconds (20)
+  runaway     a game that takes longer than `--slow` seconds of processor time
+              (40; a Scute Swarm turn leaves 20,000 tokens, and 12 seconds)
   crash       a game that raises
 
 --mix=K (§0z393) puts K cards of the whole database in place of as many nonland
@@ -335,7 +336,7 @@ def _init(slow, cfg, mix=0):
 
     def late(*a):
         raise Slow()
-    signal.signal(signal.SIGALRM, late)
+    signal.signal(signal.SIGVTALRM, late)
 
 
 def mixed(deck, cards, seed, k):
@@ -381,7 +382,7 @@ def play_seeds(job):
         W.begin(s)
         W.found, W.gone = {}, Counter()
         t = time.perf_counter()
-        signal.setitimer(signal.ITIMER_REAL, _D["slow"])
+        signal.setitimer(signal.ITIMER_VIRTUAL, _D["slow"])
         try:
             r = DECKS[deck].sim(mixed(deck, cards, s, _D["mix"])
                                 if _D["mix"] else list(cards), cmd, cfg, s)
@@ -394,7 +395,7 @@ def play_seeds(job):
             W.found[("crash", f"{type(e).__name__} {e} at "
                      f"{at.filename.split('/')[-1]}:{at.lineno}")] = (s, "")
         finally:
-            signal.setitimer(signal.ITIMER_REAL, 0)
+            signal.setitimer(signal.ITIMER_VIRTUAL, 0)
         longest = max(longest, time.perf_counter() - t)
         for k, (seed, where) in W.found.items():
             row = out.setdefault(k, [0, seed, where])
@@ -403,7 +404,7 @@ def play_seeds(job):
     return deck, out, gone, longest, _D["fired"]
 
 
-def run(n, decks, seed0=SEED0, jobs=4, slow=20.0, cfg=None, mix=0):
+def run(n, decks, seed0=SEED0, jobs=4, slow=40.0, cfg=None, mix=0):
     tasks = [(d, lo, min(lo + CHUNK, seed0 + n))
              for lo in range(seed0, seed0 + n, CHUNK) for d in decks]
     found, gone, longest = defaultdict(dict), defaultdict(Counter), {}
@@ -436,7 +437,7 @@ def main(argv=None) -> int:
     p.add_argument("n", type=int)
     p.add_argument("decks", nargs="*")
     p.add_argument("--seed0", type=int, default=SEED0)
-    p.add_argument("--slow", type=float, default=20.0)
+    p.add_argument("--slow", type=float, default=40.0)
     p.add_argument("--gone", action="store_true")
     p.add_argument("--mix", type=int, default=0)
     p.add_argument("-j", type=int, default=4)

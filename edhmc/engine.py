@@ -425,14 +425,16 @@ def warden_hears(g, perm=None, n=1) -> None:
     if perm is not None and (perm.card.name in STACK_ONLY_CREATURES
                              or not is_battlefield_creature(g, perm)):
         return
-    for q in list(g.board):
-        if q.card.name == ESSENCE_WARDEN and q is not perm:
-            g.m["warden_life" if perm is not None else "warden_pod_life"] += n
-            for _ in range(n):
-                if g.gain_life is not None:
-                    g.gain_life(1)
-                else:
-                    g.your_life += 1
+    # By the board's own index: a Scute Swarm turn enters tens of thousands.
+    hear = g.board.names[ESSENCE_WARDEN] - (
+        perm is not None and perm.card.name == ESSENCE_WARDEN)
+    for _ in range(hear):
+        g.m["warden_life" if perm is not None else "warden_pod_life"] += n
+        for _ in range(n):
+            if g.gain_life is not None:
+                g.gain_life(1)
+            else:
+                g.your_life += 1
 
 
 def listen(g) -> None:
