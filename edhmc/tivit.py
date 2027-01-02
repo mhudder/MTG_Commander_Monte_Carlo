@@ -55,7 +55,7 @@ from __future__ import annotations
 
 
 from edhmc.engine import (
-    monologue_treasures, cycle_step, late_land_drop, remove_card, BaseGame,
+    cycle_step, late_land_drop, remove_card, BaseGame,
     finish, lookahead_pick, cast_rank, Metrics, Board, Card, Permanent,
     can_pay, play_land, engine_cfg, choose_mode_cost, lazy_pay_of, can_afford,
     largest_x, x_cost, CRNStreams, crn_randrange, crn_shuffle, make_rng,
@@ -65,6 +65,7 @@ from edhmc import engine as EN
 from edhmc.decks._evasion import LEGENDARY
 from edhmc import opponents as OPP
 from edhmc import attach as AT                    # §0z400
+from edhmc import staples as SC                   # §0z402
 from edhmc import pod_copies as CP
 from edhmc import pod_decks as PD
 from edhmc import pod_yokes as YO
@@ -184,7 +185,6 @@ class TivitGame(BaseGame):
             "deadeye_saves": 0, "ephemerate_saves": 0, "sieve_blinks": 0,
             "deadeye_other": 0, "rebounds_cast": 0,      # §0z400
             "bats_sacrificed": 0, "rhystic_draws": 0,
-            "farewell_lands": 0, "farewell_graveyards": 0,
             "pile_digs": 0, "pile_dig_draws": 0,  # §0z218
             "capped_drain_wins": 0,               # §0z218
             "tivit_triggers": 0, "extra_turns": 0,
@@ -229,6 +229,31 @@ class TivitGame(BaseGame):
         return affordable(self, cost) if dry else pay(self, cost)
 
     # -- mana (BaseGame.pay, Stage 2.3, §0z328) ----------------------------
+
+    def _no_treasure(self, ask):
+        """`ask()` with your Treasures out of the pool: an ability nothing
+        else wants is not worth one (`staples`)."""
+        held, self.tokens["Treasure"] = self.tokens["Treasure"], 0
+        try:
+            return ask()
+        finally:
+            self.tokens["Treasure"] += held
+
+    def spare_mana(self, but=None) -> int:
+        """Lands and rocks, and the Powerstones an ability may use."""
+        owners = self._no_treasure(lambda: self.available_mana(True)).owners
+        return sum(1 for o in owners if but is None or o is not but)
+
+    def tapped_ability(self, p, cost) -> bool:
+        if p.tapped or self.result is not None:
+            return False
+        p.tapped = True
+        p.tapped = self._no_treasure(
+            lambda: pay(self, cost, powerstones=True))
+        return p.tapped
+
+    def token_multiplier(self) -> int:
+        return 2 if self.has("Anointed Procession") else 1
 
     def available_mana(self, powerstones: bool = False):
         """`tivit_shared_mana` (ON, the owner, §0z331): the shared pool
@@ -322,23 +347,25 @@ class TivitGame(BaseGame):
         self.lost_life_now[id(o)] = o
 
     def power_of(self, perm):
+        p = perm.card.power + perm.counters
         if perm.card.name == self.URZA_CONSTRUCT:
-            return perm.card.power + perm.counters + self.artifact_count()
-        if perm.card.name == THOPTER and self.has(STRIDEHANGAR):
-            return perm.card.power + perm.counters + 1
+            p += self.artifact_count()
+        elif perm.card.name == THOPTER and self.has(STRIDEHANGAR):
+            p += 1
         # ALELA (candidate, §0z388): "Other creatures you control with flying
         # get +1/+0." Read now, so Cyberdrive's grant counts.
         if (self.has(ALELA) and perm.card.name != ALELA
                 and OPP.flying_of(self, perm)):
-            return perm.card.power + perm.counters + 1
-        return perm.card.power + perm.counters
+            p += 1
+        return OPP.shrunk_to(self, perm, p, 0)
 
     def toughness_of(self, perm):
+        t = perm.card.toughness + perm.counters
         if perm.card.name == self.URZA_CONSTRUCT:
-            return perm.card.toughness + perm.counters + self.artifact_count()
-        if perm.card.name == THOPTER and self.has(STRIDEHANGAR):
-            return perm.card.toughness + perm.counters + 1
-        return perm.card.toughness + perm.counters
+            t += self.artifact_count()
+        elif perm.card.name == THOPTER and self.has(STRIDEHANGAR):
+            t += 1
+        return OPP.shrunk_to(self, perm, t)
 
     def artifact_count(self) -> int:
         """Everything Time Sieve, Marionette Master and Disciple of the Vault
@@ -364,17 +391,18 @@ class TivitGame(BaseGame):
         (`save_by_blink`, §0z400)."""
         return save_by_blink(self, perm)
 
+    def draws_ok(self, n) -> bool:
+        """Mr. Spock makes each draw two."""
+        return draw_is_safe(self, n * (2 if self.cfg.get("spock_text", True)
+                                       and self.has(SPOCK) else 1))
+
     def collect_tax(self, kind) -> None:
         """Rhystic Study's card ("you may draw") and Monologue Tax's
         Treasure, the moment they are owed (§0z400)."""
         if kind == "monologue":
-            make_token(self, "Treasure", monologue_treasures(self))
+            SC.tax_treasures(self, kind)
         elif kind == "rhystic":
-            for _ in range(OPP.take_owed(self, "rhystic")):
-                if self.result is not None or not spock_draw_safe(self, 1):
-                    break
-                self.draw(1)
-                self.m["rhystic_draws"] += 1
+            SC.study(self, kind)
 
     def on_pod_draw(self, o):
         """An opponent drew a card (`pod_decks.draw`): Tataru Taru hears it."""
@@ -382,7 +410,7 @@ class TivitGame(BaseGame):
 
     def on_pod_creature_deaths(self, o, n):
         """The `opponents.kill_pod_bodies` hook (item 24, change 1)."""
-        on_pod_creature_deaths(self, o, n)
+        SC.revel(self, n)
 
     def make_tokens(self, n, p, t, subtype="", tapped=False, artifact=False,
                     flying=False):
@@ -703,6 +731,7 @@ def make_token(g, kind, n=1, tapped=False):
     if len(kinds) > 1:
         g.m["manufactor_extra"] += n * (len(kinds) - 1)
     made = 0
+    g.made_token_this_turn = True
     for k in kinds:
         g.tokens[k] += n
         g.m[f"{k.lower()}s_made" if k != "Food" else "food_made"] += n
@@ -850,15 +879,6 @@ def investigator_drawn(g, n) -> None:
     if was < 2 <= was + n and g.has(INVESTIGATOR) and g.result is None:
         g.m["investigator_spirits"] += 1
         g.make_tokens(1, 1, 1, "Spirit", flying=True)
-
-
-def on_pod_creature_deaths(g, o, n):
-    """REVEL IN RICHES (verified 2026-10-13): "Whenever a creature an
-    opponent controls dies, create a Treasure token." Through `make_token`, so Anointed
-    Procession doubles it and Academy Manufactor sees it."""
-    k = int(n) * g.count("Revel in Riches")
-    if k:
-        g.m["revel_treasures"] += make_token(g, "Treasure", k)
 
 
 KAMBAL = "Kambal, Profiteering Mayor"
@@ -2087,25 +2107,6 @@ def shell_game(g) -> None:
             g.m["shell_game_kills"] += taken[id(o)]
 
 
-def farewell_rest(g, modes) -> None:
-    """Farewell's "Exile all artifacts" takes your artifact lands too, and
-    "Exile all graveyards" is chosen when the opponents' hold more creature
-    mana than yours (§0z400)."""
-    if "A" in modes:
-        for p in [p for p in g.board
-                  if p.card.is_land and "Artifact" in p.card.types]:
-            OPP.leave_undying(g, p, "exile")
-            g.m["farewell_lands"] += 1
-    theirs = sum(c.mv for o in OPP.living(g) if o.deck is not None
-                 for c in o.deck.graveyard if c.kind == "creature")
-    if theirs <= sum(c.mv for c in g.graveyard if c.is_creature):
-        return
-    for _ in OPP.living(g):
-        OPP.exile_a_graveyard(g)
-    g.graveyard.clear()
-    g.m["farewell_graveyards"] += 1
-
-
 def take_from(g, o) -> None:
     """A money vote's permanent: the best of that voter's that does something
     in your hands, a creature or a mana rock, else `to_you`'s own pick."""
@@ -2189,8 +2190,7 @@ def resolve(g, card):
         if V.council(g, tie_goes_to_you=True, label="bite"):
             PD.they_discard(g, 2)
         else:
-            for o in OPP.living(g):
-                OPP.kill_pod_bodies(g, o, lambda b: b.toughness <= 2)
+            OPP.minus_two_pod(g, card)      # the Wurm's rule, §0z402
     elif card.name == "Trap the Trespassers":
         YO.trap(g)
     elif s in ("bite", "split_decision", "trial", "councils_judgment"):
@@ -2264,12 +2264,9 @@ def resolve(g, card):
     if "wipe" in card.tags:
         bats = g.has("Mirkwood Bats")
         tokens = sum(1 for p in g.board if p.is_token)
-        modes = PP.modes(g, card)            # Farewell's, before it sweeps
         OPP.resolve_own_wipe(g, spare_own="onesided" in card.tags, card=card)
         if card.name == "Promise of Loyalty" and bats:     # sacrificed
             bats_sacrificed(g, tokens - sum(1 for p in g.board if p.is_token))
-        if card.name == "Farewell":
-            farewell_rest(g, modes)
 
     if card.is_permanent:
         perm = Permanent(card=card, sick=not card.haste)
@@ -2736,7 +2733,7 @@ def upkeep(g):
     # dilemmas, a turn apart.
     # "At the beginning of your upkeep, if you control ten or more Treasures,
     # you win": a Treasure this upkeep makes is too late (603.4), §0z400.
-    if g.has("Revel in Riches") and g.tokens["Treasure"] >= 10:
+    if SC.revel_wins(g, g.tokens["Treasure"]):
         g.win(ROUTE_REVEL)
         return
 
@@ -2797,15 +2794,11 @@ def upkeep(g):
         PD.they_draw(g, 1, [o for o, x in zip(living, pick) if x == 2])
     # "Whenever an opponent casts their SECOND spell each turn, create a
     # Treasure." From the pod's own casting (§0z246).
-    make_token(g, "Treasure", monologue_treasures(g))
+    SC.tax_treasures(g, "monologue")
     # "Whenever an opponent casts a spell, you may draw a card unless
     # that player pays {1}" (§0z246): each spell the pod cast since your
     # last upkeep that it did not pay for from what it had left over.
-    for _ in range(OPP.take_owed(g, "rhystic")):
-        if not spock_draw_safe(g, 1):    # "you MAY draw a card"
-            break
-        g.draw(1)
-        g.m["rhystic_draws"] += 1
+    SC.study(g, "rhystic")
     if g.has("Coercive Portal"):
         # Will of the council: draw, or sacrifice it and destroy all nonland
         # permanents. Ties go to HOMAGE, the draw -- which is the mode you
@@ -2929,57 +2922,7 @@ def end_step(g):
                 return
     journal_tutor(g)                         # §0z272
     havengul_end_step(g, havengul_due)
-    treasure_vault(g)
-
-
-def treasure_vault(g) -> None:
-    """Treasure Vault (Scryfall, 2026-10-06; §0z113):
-
-        Artifact Land.  {T}: Add {C}.
-        {X}{X}, {T}, Sacrifice this land: Create X Treasure tokens.
-
-    rendmaw's policy (`engine.treasure_vault`, §0z68), restated for this
-    engine's mana and token code -- the knob is the SAME knob: at the end
-    step, after Havengul, crack it for the largest X the mana the turn left
-    pays, if that makes at least `vault_min_treasures` (4) Treasures after
-    Anointed Procession. Treasures do not pay for it (Treasures into
-    Treasures is nothing), Powerstones may (it is an activated ability). The
-    Vault taps first: its own {C} is part of the cost. Leaving the
-    battlefield, it is an artifact going to the graveyard, so Disciple and
-    Marionette Master see it (`sacrifice_real_artifacts`'s triggers)."""
-    vault = next((p for p in g.board if p.card.name == "Treasure Vault"
-                  and not p.tapped), None)
-    if vault is None:
-        return
-    vault.tapped = True
-    held = g.tokens["Treasure"]
-    g.tokens["Treasure"] = 0                # Treasures may not pay
-    try:
-        x = len(g.available_mana(True)) // 2
-        per = 2 if g.has("Anointed Procession") else 1
-        if x <= 0 or x * per < g.cfg.get("vault_min_treasures", 4):
-            vault.tapped = False
-            return
-        paid = pay(g, {"gen": 2 * x}, powerstones=True)
-    finally:
-        g.tokens["Treasure"] += held
-    if not paid:
-        vault.tapped = False
-        return
-    g.board.remove(vault)
-    g.graveyard.append(vault.card)
-    share = disciple_share(g)
-    if share:
-        dmg = share
-        g.deal_pod_damage(dmg, each=False)
-        g.m["token_drain"] += dmg
-    artifact_left_drain(g, 1)
-    if g.result == "win":
-        g.m["win_route"] = ROUTE_DRAIN
-        return
-    make_token(g, "Treasure", x)
-    g.m["vault_activations"] += 1
-    g.m["vault_x"] += x
+    SC.treasure_vault(g)
 
 
 JOURNAL = "Tamiyo's Journal"

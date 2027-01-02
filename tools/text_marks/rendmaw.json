@@ -93,9 +93,9 @@
  "High Market": [
   ["{T}, Sacrifice a creature: You gain 1 life.", "played", "rendmaw.high_market", "g.your_life += 1"]],
  "Idol of Oblivion": [
-  ["{T}: Draw a card.", "played", "rendmaw.idol_step", "g.m[\"idol_draws\"] += 1"],
+  ["{T}: Draw a card.", "played", "staples.idol_step", "g.m[\"idol_draws\"] += 1"],
   ["Activate only if you created a token this turn.", "part of", "{T}: Draw a card."],
-  ["{8}, {T}, Sacrifice this artifact: Create a 10/10 colorless Eldrazi creature token.", "played", "rendmaw.idol_eldrazi", "g.make_tokens(1, 10, 10, \"Eldrazi\")"]],
+  ["{8}, {T}, Sacrifice this artifact: Create a 10/10 colorless Eldrazi creature token.", "played", "staples.idol_eldrazi", "FX.tokens(g, 1, 10, 10, \"Eldrazi\")"]],
  "Junk Diver": [
   ["When this creature dies, return another target artifact card from your graveyard to your hand.", "played", "rendmaw.Game.artifact_died", "take(lambda c: True, \"retriever_returns\")"]],
  "Khalni Garden": [
@@ -109,8 +109,8 @@
   ["Creatures you control have base power and toughness 6/6 and are Oozes in addition to their other types.", "played", "rendmaw.Game.power_of", "base = 6"],
   ["Whenever an opponent casts a spell, if it's not their turn, you create a 3/3 green Elephant creature token.", "played", "rendmaw.march_elephant", "g.m[\"march_elephants\"] += 1"]],
  "Massacre Wurm": [
-  ["When this creature enters, creatures your opponents control get -2/-2 until end of turn.", "played", "opponents.resolve_own_wipe", "g.m[\"own_wipes_cast\"] += 1"],
-  ["Whenever a creature an opponent controls dies, that player loses 2 life.", "played", "rendmaw.Game.on_pod_creature_deaths", "self.m[\"wurm_drains\"] += n * wurms"]],
+  ["When this creature enters, creatures your opponents control get -2/-2 until end of turn.", "played", "opponents.until_end_of_turn", "o.deck.pumps.append((\"pump\", -n, -n, (), \"those\", was))"],
+  ["Whenever a creature an opponent controls dies, that player loses 2 life.", "played", "staples.massacre_wurm", "g.m[\"wurm_drains\"] += n * wurms"]],
  "Metallic Mimic": [
   ["As this creature enters, choose a creature type.", "part of", "Each other creature you control"],
   ["This creature is the chosen type in addition to its other types.", "played", "rendmaw.kinds_of", "kinds.add(chosen)"],
@@ -179,9 +179,9 @@
   ["Whenever a creature an opponent controls dies, you gain 1 life.", "played", "rendmaw.Game.on_pod_creature_deaths", "self.m[\"meathook_pod_gains\"] += n * meathook"]],
  "Toxic Deluge": [
   ["As an additional cost to cast this spell, pay X life.", "played", "opponents.pay_deluge", "pay_life(g, x)"],
-  ["All creatures get -X/-X until end of turn.", "played", "opponents.own_wipe_pod_kill", "before += kill_birds(g, o, exiled=exiled)"]],
+  ["All creatures get -X/-X until end of turn.", "played", "opponents.resolve_own_wipe", "until_end_of_turn(g, paid, card, mine=there)"]],
  "Treasure Vault": [
-  ["{X}{X}, {T}, Sacrifice this land: Create X Treasure tokens.", "played", "rendmaw.treasure_vault", "g.make_treasures(x)"]],
+  ["{X}{X}, {T}, Sacrifice this land: Create X Treasure tokens.", "played", "staples.treasure_vault", "FX.treasures(g, x)"]],
  "Twitching Doll": [
   ["Put a nest counter on this creature.", "played", "engine.on_mana_tap", "p.nest += 1"],
   ["{T}, Sacrifice this creature: Create a 2/2 green Spider creature token with reach for each counter on this creature.", "played", "rendmaw.twitching_doll_sacrifice", "n = p.nest + max(0, p.counters)"],

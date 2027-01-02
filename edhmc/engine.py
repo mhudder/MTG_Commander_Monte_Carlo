@@ -432,10 +432,20 @@ def warden_hears(g, perm=None, n=1) -> None:
                     g.your_life += 1
 
 
-def wake_wardens(g) -> None:
-    """The game begins: only a deck that holds a Warden listens."""
-    if any(c.name == ESSENCE_WARDEN for z in (g.library, g.hand) for c in z):
-        g.board.hear = lambda perm: warden_hears(g, perm)
+def listen(g) -> None:
+    """The game begins: who in this deck hears what enters your battlefield
+    (`Board.append`, the one way onto it). Nobody, in most decks."""
+    names = {c.name for z in (g.library, g.hand) for c in z} | set(g.board.names)
+    warden, idol = ESSENCE_WARDEN in names, "Idol of Oblivion" in names
+    if not (warden or idol):
+        return
+
+    def hear(perm):
+        if idol and perm.is_token:
+            g.made_token_this_turn = True
+        if warden:
+            warden_hears(g, perm)
+    g.board.hear = hear
 
 
 def is_battlefield_creature(g, p: Permanent) -> bool:
@@ -1455,8 +1465,10 @@ PAIN_ON_COLOURED_TAP = {
         1.0, frozenset({"R", "W"}),
         "{T}: Add {C}.  {T}: Add {R} or {W}. This artifact deals 1 damage "
         "to you."),
-    # trostani, 2026-10-01 (Scryfall). Charged where trostani pays
-    # (`TrostaniGame.pay_from`), the karlov pattern.
+    "Talisman of Indulgence": (                         # house, §0z402
+        1.0, frozenset({"B", "R"}),
+        "{T}: Add {C}.  {T}: Add {B} or {R}. This artifact deals 1 damage "
+        "to you."),
     "Talisman of Hierarchy": (                          # shilgengar, §0z400
         1.0, frozenset({"W", "B"}),
         "{T}: Add {C}.  {T}: Add {W} or {B}. This artifact deals 1 damage "
@@ -1877,7 +1889,9 @@ class BaseGame:
         AT.clamp_step(self)
 
     pod_seat = None                   # whose turn of theirs it is
+    token_turn = ()                   # `made_token_this_turn`'s
     shrunk_on = 0                     # a turn a spell of yours shrank your board
+    own_shrink = ()                   # (turn, {id: n}): `opponents.until_end_of_turn`
     pod_fate = ""                     # what their removal, now aimed, does (§0z400)
     teferi_turn = None                # the turn whose round you are phased out
 
@@ -2153,6 +2167,58 @@ class BaseGame:
     def can_afford(self, cost) -> bool:
         """Could `pay(cost)` pay it? Nothing is spent."""
         return can_afford(cost, self.available_mana())
+
+    def spare_mana(self, but=None) -> int:
+        """The mana of your untapped lands and rocks, `but`'s aside and no
+        Treasure: what an ability nothing else wants may take (§0z402)."""
+        return sum(1 for o in available_mana(self).owners
+                   if but is None or o is not but)
+
+    def tapped_ability(self, p, cost) -> bool:
+        """Tap `p` for an ability that costs `cost` and {T}, paid as
+        `spare_mana` counts. False, and nothing spent, if it cannot be."""
+        if p.tapped or self.result is not None:
+            return False
+        p.tapped = True
+        units = available_mana(self)
+        idx = can_pay(cost, units)
+        if idx is None:
+            p.tapped = False
+            return False
+        self.pay_from(cost, units, idx)
+        return True
+
+    def draws_ok(self, n) -> bool:
+        """An ability the pilot may leave alone draws `n`: would it (§0z42)?"""
+        return draw_is_safe(self, n)
+
+    def yard_worth(self) -> float:
+        """What your graveyard is worth to you, in mana: the creatures you may
+        bring back (Farewell's fourth mode, `opponents`)."""
+        return sum(c.mv for c in self.graveyard if c.is_creature)
+
+    def token_multiplier(self) -> int:
+        """How many tokens your effects make of one."""
+        return 1
+
+    # "Only if you created a token this turn" (Idol of Oblivion): whose turn
+    # it was, yours or an opponent's, so no engine has to forget it.
+    def count_treasures(self, n) -> None:
+        """`n` Treasures created, for an engine that keeps them as a count."""
+        self.treasures += n
+        self.m["treasures_made"] += n
+        if n:
+            self.made_token_this_turn = True
+
+    @property
+    def made_token_this_turn(self) -> bool:
+        """"If you created a token this turn" (Idol of Oblivion): a token that
+        entered (`listen`), or a Treasure an engine keeps as a count."""
+        return self.token_turn == OPP.turn_stamp(self)
+
+    @made_token_this_turn.setter
+    def made_token_this_turn(self, made) -> None:
+        self.token_turn = OPP.turn_stamp(self) if made else ()
 
     # ------------------------------------------------------------------
     # COMBAT, ONCE (the engine refactor's Stage 2.1, §0z328). CR 506-511 in
@@ -2709,7 +2775,7 @@ def run_game(make_game, take_turn, cfg, outputs=None, *, play_round=None,
     # From here the game RNG must never be touched again. §0z17.
     seal_rng(g)
     KW.start(g)                            # §0z393
-    wake_wardens(g)                        # §0z401
+    listen(g)                        # §0z401
     OPP.before_your_first_turn(g)          # 103.1: who goes first, §0z362
     out_fn = outputs or finish
     snaps = Snapshots(cfg)                 # §0z93
@@ -4253,23 +4319,6 @@ def land_tax(g) -> int:
     crn_shuffle(g, "land_tax", g.library)
     g.m["land_tax_fetches"] += len(found)
     return len(found)
-
-
-def tithe_treasures(g) -> int:
-    """SMOTHERING TITHE, one rule for lorehold and shilgengar (§0z151):
-    "Whenever an opponent draws a card, that player may pay
-    {2}. If the player doesn't, you create a Treasure token." Returns how many to make; the caller adds them its own way."""
-    # §0z246: each opponent's draw, unpaid from what it had left over
-    # (`opponents.settle_pod_taxes`), since your last upkeep.
-    return OPP.take_owed(g, "tithe")
-
-
-def monologue_treasures(g) -> int:
-    """MONOLOGUE TAX, one rule for tivit and lorehold (§0z246): "Whenever an
-    opponent casts their second spell each turn, you create a Treasure
-    token." The opponents who cast a second spell in a turn since your last
-    upkeep (`opponents.pod_cast`)."""
-    return OPP.take_owed(g, "monologue")
 
 
 def sun_titan_pick(graveyard, exclude=()) -> Optional[Card]:

@@ -124,6 +124,8 @@ Read this before changing code: what else a change touches.
                           explore ...; effects.py: a token, a life, a draw, in
                           the engine's own way
    edhmc/attach.py        your Equipment, Auras and blinks, once for all (§0z400)
+   edhmc/staples.py       cards two of your decks play, once (§0z402); a line
+                          still apart has its reason in tools/text_apart.json
    edhmc/pod_decks.py     each opponent's real deck: library, hand, graveyard, what it
                           casts and what its cards' text does (§0z348-§0z350); called
                           by opponents.py a step at a time

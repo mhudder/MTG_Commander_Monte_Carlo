@@ -8,7 +8,7 @@
   ["Exile target nonland permanent.", "played", "pod_permanents.answered", "g.m[\"pod_perms_answered\"] += 1"],
   ["You lose 3 life.", "played", "opponents.spell_life_loss", "g.your_life -= n"]],
  "Archangel of Thune": [
-  ["Whenever you gain life, put a +1/+1 counter on each creature you control.", "played", "karlov._lifegain_triggers", "q.counters += 1"]],
+  ["Whenever you gain life, put a +1/+1 counter on each creature you control.", "played", "staples.thune", "p.counters += 1"]],
  "Auriok Champion": [
   ["Whenever another creature enters, you may gain 1 life.", "played", "karlov.creature_entered", "+ others(\"Auriok Champion\")):"]],
  "Austere Command": [
@@ -31,7 +31,7 @@
  "Bloodthirsty Conqueror": [
   ["Whenever an opponent loses life, you gain that much life.", "left out", "pod", "life lost to a rival's finisher or a pitch cost in the pod's code does not call lost_life"]],
  "Bojuka Bog": [
-  ["When this land enters, exile target player's graveyard.", "played", "engine.after_land_enters", "own = LAND_ENTERS.get(perm.card.name)"]],
+  ["When this land enters, exile target player's graveyard.", "played", "opponents.exile_a_graveyard", "o.deck.graveyard.clear()"]],
  "Bolas's Citadel": [
   ["You may look at the top card of your library any time.", "part of", "You may play lands and cast spells from the top of your library."],
   ["You may play lands and cast spells from the top of your library.", "played", "karlov.citadel_cast", "g.m[\"citadel_casts\"] += 1"],
@@ -48,9 +48,9 @@
   ["At the beginning of your end step, draw a card if your life total is greater than your starting life total.", "played", "karlov.end_step", "if g.your_life > g.cfg.get(\"starting_life\", 40):"],
   ["Otherwise, you gain 2 life.", "played", "karlov.end_step", "gain_life(g, 2)"]],
  "Damn": [
-  ["Destroy target creature.", "played", "opponents.answer_pod_threat", "g.m[\"single_target_casts\"] += 1"],
+  ["Destroy target creature.", "played", "pod_permanents.answered", "PD.take(g, o, p, answer_fate(name, reach), by_you=True)"],
   ["A creature destroyed this way can't be regenerated.", "left out", "pod", "No creature of yours or of the pod can regenerate against this in the model: pod bodies have no regeneration."],
-  ["Overload {2}{W}{W}", "played", "opponents.wipe_mode_cost", "over = dict(OVERLOAD_WIPES[card.name])"]],
+  ["Overload {2}{W}{W}", "played", "opponents.resolve_own_wipe", "g.m[\"own_wipes_cast\"] += 1"]],
  "Damnation": [
   ["Destroy all creatures.", "played", "opponents.own_wipe_pod_kill", "kill_pod_bodies(g, o, rule, exiled=exiled,"],
   ["They can't be regenerated.", "left out", "pod", "No creature of yours or of the pod can regenerate against this in the model: pod bodies have no regeneration."]],
@@ -81,9 +81,9 @@
  "Farewell": [
   ["Choose one or more —", "part of", "• Exile all creatures."],
   ["• Exile all artifacts.", "played", "pod_permanents.modes", "out += k"],
-  ["• Exile all creatures.", "played", "opponents.own_wipe_pod_kill", "kill_pod_bodies(g, o, rule, exiled=exiled,"],
+  ["• Exile all creatures.", "played", "opponents.resolve_own_wipe", "killed += exile_permanent(g, p)"],
   ["• Exile all enchantments.", "played", "pod_permanents.modes", "out += k"],
-  ["• Exile all graveyards.", "played", "karlov.farewell_graveyards", "while OPP.exile_a_graveyard(g):"]],
+  ["• Exile all graveyards.", "played", "opponents.farewell_graveyards", "while exile_a_graveyard(g):"]],
  "Felidar Sovereign": [
   ["At the beginning of your upkeep, if you have 40 or more life, you win the game.", "played", "karlov.upkeep", "felidar_win(g)"]],
  "Fetid Heath": [
@@ -122,9 +122,9 @@
   ["{1}, {T}: Add {W}{B}.", "left out", "gap", "signet played as one mana of W, B or C"]],
  "Path to Exile": [
   ["Exile target creature.", "played", "pod_permanents.answered", "PD.take(g, o, p, answer_fate(name, reach), by_you=True)"],
-  ["Its controller may search their library for a basic land card, put that card onto the battlefield tapped, then shuffle.", "played", "opponents.pod_gift", "give_land(g, o, n, tapped)"]],
+  ["Its controller may search their library for a basic land card, put that card onto the battlefield tapped, then shuffle.", "played", "opponents.give_land", "o.gift_lands += n"]],
  "Phyrexian Arena": [
-  ["At the beginning of your upkeep, you draw a card and lose 1 life.", "played", "karlov.upkeep", "g.your_life -= 1"]],
+  ["At the beginning of your upkeep, you draw a card and lose 1 life.", "played", "staples.phyrexian_arena", "g.m[\"arena_draws\"] += 1"]],
  "Phyrexian Reclamation": [
   ["{1}{B}, Pay 2 life: Return target creature card from your graveyard to your hand.", "played", "karlov.reclamation_step", "g.hand.append(g.graveyard.pop(at))"]],
  "Pristine Talisman": [
@@ -192,8 +192,8 @@
   ["{T}: Add {C}{C}.", "played", "engine.named_land_mana", "return 2 if n >= rule[1] else 0"],
   ["Activate only if you control five or more lands.", "part of", "{T}: Add {C}{C}."]],
  "Toxic Deluge": [
-  ["As an additional cost to cast this spell, pay X life.", "played", "opponents.resolve_own_wipe", "paid = pay_deluge(g)"],
-  ["All creatures get -X/-X until end of turn.", "played", "karlov.deluge_minus", "g.deluge_shrink = (g.turn, int(x), ids)"]],
+  ["As an additional cost to cast this spell, pay X life.", "played", "opponents.pay_deluge", "pay_life(g, x)"],
+  ["All creatures get -X/-X until end of turn.", "played", "opponents.resolve_own_wipe", "until_end_of_turn(g, paid, card, mine=there)"]],
  "Umezawa's Jitte": [
   ["Whenever equipped creature deals combat damage, put two charge counters on Umezawa's Jitte.", "played", "karlov.jitte_charge", "g.jitte_counters += 2"],
   ["Remove a charge counter from Umezawa's Jitte: Choose one —", "part of", "• You gain 2 life."],

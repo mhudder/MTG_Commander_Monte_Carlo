@@ -33,7 +33,7 @@ CASES
      Treasures, the Vault in the graveyard, every Swamp tapped
   M  with 7 Swamps: X=3 (its own {C} is part of the cost), under the
      threshold of 4 -- not cracked, and left untapped
-  N  with 4 Swamps and Primal Vigor: X=2, doubled to 4 -- cracked
+  N  with 6 Swamps and Primal Vigor: X=3, doubled to 6 -- cracked
   O  with no lands and 10 Treasures: not cracked -- Treasures do not pay
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
@@ -64,6 +64,7 @@ import sys
 
 import edhmc.engine as EN
 import edhmc.rendmaw as RM_
+import edhmc.staples as SC
 from edhmc.decks import rendmaw_v12 as RM
 from edhmc.experiment import DEFAULT_CFG
 
@@ -179,7 +180,7 @@ def run_cases():
         g = game(card("Treasure Vault"), *extra,
                  *[land("Swamp", "B") for _ in range(swamps)],
                  treasures=treasures)
-        RM_.treasure_vault(g)
+        SC.treasure_vault(g)
         v = next((p for p in g.board if p.card.name == "Treasure Vault"), None)
         return g, v
     g, v = vault(8)
@@ -190,9 +191,9 @@ def run_cases():
     g, v = vault(7)
     check("M 7 Swamps: X=3 < 4, not cracked, untapped",
           (g.treasures, v is not None and not v.tapped), (0, True))
-    g, v = vault(4, card("Primal Vigor"))
-    check("N 4 Swamps + Primal Vigor: X=2 doubled to 4, cracked",
-          (g.treasures, v is None), (4, True))
+    g, v = vault(6, card("Primal Vigor"))
+    check("N 6 Swamps + Primal Vigor: X=3 doubled to 6, cracked",
+          (g.treasures, v is None), (6, True))
     g, v = vault(0, treasures=10)
     check("O no lands, 10 Treasures: not cracked", (g.treasures, v is not None),
           (10, True))
@@ -225,7 +226,7 @@ def main() -> int:
         "token doubling ignored":
             ({"D", "K", "N"}, RM_, "token_doublings", lambda g: 1),
         "the Vault never fires":
-            ({"L", "N"}, RM_, "treasure_vault", lambda g: None),
+            ({"L", "N"}, SC, "treasure_vault", lambda g: None),
         "Skullclamp does not spend its Treasure":
             ({"I"}, RM_, "tap_treasures", lambda units, pay: None),
         "a Treasure is not a token":

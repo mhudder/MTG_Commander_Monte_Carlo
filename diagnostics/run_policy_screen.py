@@ -59,7 +59,8 @@ OWN = {
     "tivit": {"havengul_at": ["upkeep"], "mother_use": ["attack"]},
     "shilgengar": {"shilgengar_ult_min_gain": [3], "shilgengar_ult_reserve":
                    [0, 6], "shilgengar_sac_policy": ["tokens"],
-                   "locthwain_life_floor": [8], "bmc_life_floor": [10],
+                   "locthwain_life_floor": [8], "bmc_floor": [10],
+                   "bmc_forced": ["draw"],
                    "teferi_wipe_min": [1, 4], "vault_min_power": [5],
                    "mother_use": ["attack"]},
     "azusa": {"library_life_floor": [10, 30], "library_floor_mode": ["clock"],

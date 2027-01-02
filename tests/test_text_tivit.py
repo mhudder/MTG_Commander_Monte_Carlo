@@ -196,7 +196,8 @@ def run_cases():
     check("X2 Expropriate takes from the opponent who voted money",
           [o is g.opponents[2] for o in got], [True])
     g = game("Seat of the Synod")
-    TV.farewell_rest(g, "A")
+    P.perms(g.opponents[0], *["Sol Ring"] * 8)
+    OPP.resolve_own_wipe(g, card=card(g, "Farewell"))
     check("F1 Farewell's artifacts take your artifact lands",
           [p.card.name for p in g.board], [])
     g = game()

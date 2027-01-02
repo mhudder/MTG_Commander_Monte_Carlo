@@ -33,13 +33,13 @@
   ["As an additional cost to cast this spell, discard a card.", "played", "house.HouseGame.cast_and_resolve", "self.m[\"score_discards\"] += 1"],
   ["Draw two cards and create two Treasure tokens.", "played", "house.HouseGame.resolve", "self.tokens(TREASURE, 2)"]],
  "Black Market Connections": [
-  ["At the beginning of your first main phase, choose one or more —", "played", "house.HouseGame.black_market", "if not chosen:"],
-  ["• Sell Contraband — Create a Treasure token.", "played", "house.HouseGame.sell_contraband", "self.tokens(TREASURE, 1)"],
-  ["You lose 1 life.", "played", "house.HouseGame.sell_contraband", "self.lose_life(1)"],
-  ["• Buy Information — Draw a card.", "played", "house.HouseGame.black_market", "self.m[\"bmc_draws\"] += 1"],
-  ["You lose 2 life.", "played", "house.HouseGame.black_market", "self.lose_life(2)"],
-  ["• Hire a Mercenary — Create a 3/2 colorless Shapeshifter creature token with changeling.", "played", "house.HouseGame.black_market", "self.m[\"bmc_shapeshifters\"] += 1"],
-  ["You lose 3 life.", "played", "house.HouseGame.black_market", "self.lose_life(3)"]],
+  ["At the beginning of your first main phase, choose one or more —", "played", "staples.black_market", "g.m[\"bmc_turns\"] += 1"],
+  ["• Sell Contraband — Create a Treasure token.", "played", "staples.black_market", "FX.treasures(g, 1)"],
+  ["You lose 1 life.", "played", "staples.black_market", "lose(g, life)"],
+  ["• Buy Information — Draw a card.", "played", "staples.black_market", "g.draw(1)"],
+  ["You lose 2 life.", "played", "staples.black_market", "lose(g, life)"],
+  ["• Hire a Mercenary — Create a 3/2 colorless Shapeshifter creature token with changeling.", "played", "staples.black_market", "FX.tokens(g, 1, 3, 2, \"Shapeshifter\","],
+  ["You lose 3 life.", "played", "staples.black_market", "lose(g, life)"]],
  "Bloodstained Mire": [
   ["{T}, Pay 1 life, Sacrifice this land: Search your library for a Swamp or Mountain card, put it onto the battlefield, then shuffle.", "played", "engine.crack_land_fetch", "found = enter_land(g, pick, tapped=tapped)"]],
  "Brazen Dwarf": [
@@ -118,9 +118,9 @@
   ["10—19 | Create two Treasure tokens.", "played", "house.HouseGame.attack_triggers", "self.m[\"ogre_treasures\"] += len(self.tokens("],
   ["20 | Create three Treasure tokens.", "played", "house.HouseGame.attack_triggers", "self.m[\"ogre_treasures\"] += len(self.tokens("]],
  "Idol of Oblivion": [
-  ["{T}: Draw a card.", "played", "house.HouseGame.dice_sinks", "self.m[\"idol_draws\"] += 1"],
+  ["{T}: Draw a card.", "played", "staples.idol_step", "g.m[\"idol_draws\"] += 1"],
   ["Activate only if you created a token this turn.", "part of", "{T}: Draw a card."],
-  ["{8}, {T}, Sacrifice this artifact: Create a 10/10 colorless Eldrazi creature token.", "played", "house.HouseGame.dice_sinks", "self.tokens(ELDRAZI, 1)"]],
+  ["{8}, {T}, Sacrifice this artifact: Create a 10/10 colorless Eldrazi creature token.", "played", "staples.idol_eldrazi", "FX.tokens(g, 1, 10, 10, \"Eldrazi\")"]],
  "Impact Tremors": [
   ["Whenever a creature you control enters, this enchantment deals 1 damage to each opponent.", "played", "house.HouseGame.etb", "self.m[\"tremors_damage\"] += self.burn_each(1)"]],
  "Ingenious Artillerist": [
@@ -178,7 +178,7 @@
   ["Whenever you roll a 6, create a 2/2 black Zombie Employee creature token.", "played", "house.HouseGame.on_dice_rolled", "self.m[\"night_shift_zombies\"] += len(self.tokens(ZOMBIE, k))"]],
  "Path to Exile": [
   ["Exile target creature.", "played", "pod_permanents.answered", "PD.take(g, o, p, answer_fate(name, reach), by_you=True)"],
-  ["Its controller may search their library for a basic land card, put that card onto the battlefield tapped, then shuffle.", "played", "opponents.pod_gift", "give_land(g, o, n, tapped)"]],
+  ["Its controller may search their library for a basic land card, put that card onto the battlefield tapped, then shuffle.", "played", "opponents.give_land", "o.gift_lands += n"]],
  "Polluted Delta": [
   ["{T}, Pay 1 life, Sacrifice this land: Search your library for an Island or Swamp card, put it onto the battlefield, then shuffle.", "played", "engine.crack_land_fetch", "found = enter_land(g, pick, tapped=tapped)"]],
  "Prismatic Vista": [
@@ -214,18 +214,18 @@
   ["6 — Exile it.", "played", "house.HouseGame.six_sided_die", "self.remove_creature(\"Six-Sided Die\", aim, \"exile\")"]],
  "Smothering Tithe": [
   ["Whenever an opponent draws a card, that player may pay {2}.", "played", "opponents.settle_pod_taxes", "\"tithe\""],
-  ["If the player doesn't, you create a Treasure token.", "played", "house.HouseGame.collect_tax", "self.m[\"tithe_treasures\"] += len(self.tokens(TREASURE, n))"]],
+  ["If the player doesn't, you create a Treasure token.", "played", "staples.tax_treasures", "g.m[f\"{kind}_treasures\"] += n"]],
  "Swords to Plowshares": [
   ["Exile target creature.", "played", "pod_permanents.answered", "PD.take(g, o, p, answer_fate(name, reach), by_you=True)"],
   ["Its controller gains life equal to its power.", "played", "opponents.pod_gift", "pod_gain_life(g, o, GF.life_for(g, card_name, thing), \"gift_life\")"]],
  "Talisman of Conviction": [
-  ["This artifact deals 1 damage to you.", "played", "engine.coloured_tap_life", "lost += hurt[0]"]],
+  ["This artifact deals 1 damage to you.", "played", "engine.charge_coloured_pain", "g.m[\"painland_life\"] += lost"]],
  "Talisman of Hierarchy": [
-  ["This artifact deals 1 damage to you.", "played", "engine.coloured_tap_life", "lost += hurt[0]"]],
+  ["This artifact deals 1 damage to you.", "played", "engine.charge_coloured_pain", "g.m[\"painland_life\"] += lost"]],
  "Talisman of Indulgence": [
-  ["This artifact deals 1 damage to you.", "played", "house.HouseGame.talisman_pain", "lost += 1.0"]],
+  ["This artifact deals 1 damage to you.", "played", "engine.charge_coloured_pain", "g.m[\"painland_life\"] += lost"]],
  "Teferi's Protection": [
-  ["Until your next turn, your life total can't change and you gain protection from everything.", "played", "house.HouseGame.__init__", "(\"Heroic Intervention\", \"Teferi's Protection\"))"],
+  ["Until your next turn, your life total can't change and you gain protection from everything.", "played", "opponents.start_teferi", "g.teferi_turn = g.turn"],
   ["All permanents you control phase out.", "part of", "Until your next turn"],
   ["Exile Teferi's Protection.", "played", "opponents.pay_response", "if not rule.get(\"exile\"):"]],
  "The Deck of Many Things": [
@@ -246,7 +246,7 @@
   ["Otherwise, put that card into your hand.", "played", "house.HouseGame.treasure_chest", "self.hand.append(c)"],
   ["Then shuffle.", "played", "house.HouseGame.treasure_chest", "EN.crn_shuffle(self, \"chest\", self.library)"]],
  "Treasure Vault": [
-  ["{X}{X}, {T}, Sacrifice this land: Create X Treasure tokens.", "played", "house.HouseGame.treasure_vault", "self.tokens(TREASURE, x)"]],
+  ["{X}{X}, {T}, Sacrifice this land: Create X Treasure tokens.", "played", "staples.treasure_vault", "FX.treasures(g, x)"]],
  "Underdark Rift": [
   ["{5}, {T}, Exile this land: Roll a d10.", "played", "house.HouseGame.underdark_rift", "x = self.roll(10, 1, \"underdark_rift\")[0]"],
   ["Put target artifact, creature, or planeswalker into its owner's library just beneath the top X cards of that library, where X is the result.", "played", "house.HouseGame.underdark_rift", "lib.insert(min(x, len(lib)), card)"],

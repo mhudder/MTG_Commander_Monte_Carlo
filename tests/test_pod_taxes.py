@@ -32,7 +32,7 @@ CASES
      Tithe is paid and the Rhystic trigger is not (D3)
   E  Monologue Tax: the second spell of a turn owes a Treasure, the third
      does not; a second spell on a NEW turn owes another
-  F  `engine.tithe_treasures` hands over what is owed, then nothing
+  F  `staples.tax_treasures` makes what is owed, then nothing
   H  Mind's Eye, azusa, at an opponent's upkeep: an untapped Forest pays
      {1} and you draw (H1); everything tapped, no draw (H2)
   J  a TAX is not a spell: `pod_spend(..., "tax")` triggers no Rhystic
@@ -55,6 +55,7 @@ import edhmc.azusa as AZ
 import edhmc.engine as EN
 import edhmc.opponents as O
 import edhmc.tivit as TI
+from edhmc import staples as SC
 from edhmc.decks import azusa_v1 as AV, lorehold_v17 as LV, tivit_v1 as TV
 from edhmc.experiment import DEFAULT_CFG
 from tests import _pod as P
@@ -145,8 +146,8 @@ def run_cases():
     g, o = game("Smothering Tithe", mana=0.0, seat=0)
     O.settle_pod_taxes(g, 0)
     O.settle_pod_taxes(g, 1)
-    check("F tithe_treasures hands over what is owed, then nothing",
-          [EN.tithe_treasures(g), EN.tithe_treasures(g)], [2, 0])
+    check("F tax_treasures makes what is owed, then nothing",
+          [SC.tax_treasures(g, "tithe"), SC.tax_treasures(g, "tithe")], [2, 0])
 
     def azusa(untapped):
         deck, cmd = AV.build()

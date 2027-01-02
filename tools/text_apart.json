@@ -1,0 +1,49 @@
+{
+ "Big Score": {
+  "As an additional cost to cast this spell, discard a card.": "which card goes is each deck's own: lorehold bins what Monument and miracles want gone, Mr. House its least wanted card",
+  "Draw two cards and create two Treasure tokens.": "one draw and one Treasure call in each engine's own spell resolver"
+ },
+ "Blood Artist": {
+  "Whenever this creature or another creature dies, target player loses 1 life and you gain 1 life.": "each engine's drain hears its own cards: karlov's gain puts counters on Karlov and can close a combo, shilgengar's doubles under Selenia, rendmaw's is its pod drain"
+ },
+ "Cultivate": {
+  "Search your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle.": "which basics: azusa takes Forests, the Saga list the colours it is short of"
+ },
+ "Enlightened Tutor": {
+  "Search your library for an artifact or enchantment card, reveal it, then shuffle and put that card on top.": "the card fetched is each deck's tutor order; lorehold's goes on top to be drawn as a miracle"
+ },
+ "Eternal Witness": {
+  "When this creature enters, you may return target card from your graveyard to your hand.": "which card: azusa a land it can play again, the Saga list its best spell"
+ },
+ "Exotic Orchard": {
+  "{T}: Add one mana of any color that a land an opponent controls could produce.": "Mr. House's engine reads the pod's lands; the other two take any colour until the shared mana model does (§0z403)"
+ },
+ "Exploration": {
+  "You may play an additional land on each of your turns.": "azusa counts its land drops for the turn from the board, the Saga engine raises a counter as it enters"
+ },
+ "Fabled Passage": {
+  "Then if you control four or more lands, untap that land.": "azusa cracks a fetch through its own landfall loop, where the land found decides what is cast next",
+  "{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.": "azusa cracks a fetch through its own landfall loop, where the land found decides what is cast next"
+ },
+ "High Market": {
+  "{T}, Sacrifice a creature: You gain 1 life.": "when to sacrifice is the deck's policy: rendmaw feeds its death triggers, shilgengar answers a removal spell"
+ },
+ "Mirkwood Bats": {
+  "Whenever you create or sacrifice a token, each opponent loses 1 life.": "tokens are counters in tivit and permanents in Mr. House's engine, so each hears its own"
+ },
+ "Nadier's Nightblade": {
+  "Whenever a token you control leaves the battlefield, each opponent loses 1 life and you gain 1 life.": "tokens are counters in tivit and permanents in Mr. House's engine, so each hears its own"
+ },
+ "Sensei's Divining Top": {
+  "{1}: Look at the top three cards of your library, then put them back in any order.": "lorehold sorts for the next miracle each draw; karlov's pilot looks once a turn"
+ },
+ "Sun Titan": {
+  "Whenever this creature enters or attacks, you may return target permanent card with mana value 3 or less from your graveyard to the battlefield.": "the card is one pick (`engine.sun_titan_pick`); how it enters is each engine's own entry"
+ },
+ "Windswept Heath": {
+  "{T}, Pay 1 life, Sacrifice this land: Search your library for a Forest or Plains card, put it onto the battlefield, then shuffle.": "azusa cracks a fetch through its own landfall loop, where the land found decides what is cast next"
+ },
+ "Wooded Foothills": {
+  "{T}, Pay 1 life, Sacrifice this land: Search your library for a Mountain or Forest card, put it onto the battlefield, then shuffle.": "azusa cracks a fetch through its own landfall loop, where the land found decides what is cast next"
+ }
+}

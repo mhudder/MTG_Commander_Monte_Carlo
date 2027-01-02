@@ -210,7 +210,7 @@ def run_cases():
         OPP.resolve_own_wipe(g, spare_own=True, card=card)
         out_.append(out(o))
     check("I Damnation creatures, Massacre Wurm t<=2, Ondu everything",
-          out_, [([], 1), ([5], 1), ([], 0)])
+          out_, [([], 1), ([3], 1), ([], 0)])    # 5 - 2, §0z402
 
     g = rgame(pod_threats=False)
     o = P.perms(g.opponents[2], ROCK)

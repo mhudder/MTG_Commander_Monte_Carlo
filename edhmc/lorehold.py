@@ -31,15 +31,16 @@ from __future__ import annotations
 from edhmc.engine import (
     cleanup_step, late_land_drop, BaseGame, finish, drew_from_empty,
     draw_is_safe, lookahead_pick, cast_rank, Metrics, Board, Card, Permanent,
-    can_pay, available_mana, spend, play_land, coloured_tap_life, enter_land,
+    can_pay, available_mana, spend, play_land, charge_coloured_pain, enter_land,
     after_land_enters, engine_cfg, choose_mode_cost, lazy_pay_of, CRNStreams,
     crn_random, crn_randrange, crn_shuffle, make_rng, tutor_take, remove_card,
-    land_tax, tithe_treasures, monologue_treasures, turn_knob, spell_mastery,
+    land_tax, turn_knob, spell_mastery,
     run_game)
 from edhmc import engine as EN
 from edhmc import opponents as OPP
 from edhmc import pod_decks as PD
 from edhmc import timesifter as SIFT
+from edhmc import staples as SC                   # §0z402
 from edhmc.opponents import INSTANT_SORCERY
 from edhmc.decks._evasion import FLASHBACK, LEGENDARY, REBOUND
 
@@ -69,8 +70,7 @@ class LoreholdGame(BaseGame):
         2026-09-26.) The pod's spot removal targets it (§0z77); every table
         before §0z77 was measured with the attack-only Goldspan."""
         if perm.card.name == "Goldspan Dragon":
-            self.treasures += 1
-            self.m["treasures_made"] += 1
+            self.count_treasures(1)
             self.m["goldspan_target_treasures"] += 1
 
     def pod_upkeep(self, i: int) -> None:
@@ -183,14 +183,8 @@ class LoreholdGame(BaseGame):
     def collect_tax(self, kind):
         """Smothering Tithe, Monologue Tax: the Treasure is there as soon as
         it is owed (§0z400)."""
-        take = {"tithe": tithe_treasures,
-                "monologue": monologue_treasures}.get(kind)
-        if take is None:
-            return
-        n = take(self)
-        self.treasures += n
-        self.m["treasures_made"] += n
-        self.m[f"{kind}_taken_early"] += n
+        if kind in ("tithe", "monologue"):
+            SC.tax_treasures(self, kind)
 
     def self_protects(self, victim) -> bool:
         """Plaza of Heroes: "{3}, {T}, Exile this land: Target legendary
@@ -268,7 +262,6 @@ class LoreholdGame(BaseGame):
         # as the pilot last ordered them, so a spin is not paid again for
         # cards already in the pilot's order.
         self.top_known = ()
-        self.made_token_this_turn = False
         self.beast_active = False
         # Rebound (702.88a): cards cast from hand and exiled, each cast free
         # at your next upkeep (`rebound_upkeep`). Profound Journey, 2026-10-09.
@@ -388,8 +381,8 @@ class LoreholdGame(BaseGame):
             "clamp_activations": 0,
             "fodder_turns": 0,
             # §0z400, card text that was not played.
-            "plaza_protects": 0, "tithe_taken_early": 0,
-            "monologue_taken_early": 0, "cross_mana_expired": 0,
+            "plaza_protects": 0,
+            "cross_mana_expired": 0,
             "cost_discards": 0, "leng_effect_to_top": 0, "truce_gifts": 0,
             "bolt_bends": 0,
             "stronghold_pumps": 0, "sunhome_strikes": 0, "canyon_draws": 0,
@@ -405,6 +398,10 @@ class LoreholdGame(BaseGame):
         """Lorehold has no play trigger; the hook exists for engine reuse."""
         return
 
+    def yard_worth(self):
+        """Every spell in it: this deck casts from its graveyard."""
+        return sum(c.mv for c in self.graveyard if not c.is_land)
+
     def make_tokens(self, *a, **k):
         return
 
@@ -417,10 +414,11 @@ class LoreholdGame(BaseGame):
         if perm.card.name == "Storm-Kiln Artist":
             base += (sum(1 for p in self.board if "Artifact" in p.card.types)
                      + self.treasures)
-        return base + self.delirium_bonus(perm)
+        return OPP.shrunk_to(self, perm, base + self.delirium_bonus(perm), 0)
 
     def toughness_of(self, perm):
-        return perm.card.toughness + perm.counters + self.delirium_bonus(perm)
+        return OPP.shrunk_to(self, perm, perm.card.toughness + perm.counters
+                             + self.delirium_bonus(perm))
 
     def delirium_bonus(self, perm):
         """Dragon's Rage Channeler: "Delirium -- as long as there are four or
@@ -489,16 +487,9 @@ class LoreholdGame(BaseGame):
                     remove_card(g.library, b)
                     g.hand.append(b)
                 g.m["land_tax_fetches"] += len(basics)
-        # Smothering Tithe / Monologue Tax upkeep value -- the POD's draws and
-        # spells since your last upkeep. On an extra turn too since §0z364:
-        # one can follow a turn of the pod's.
-        n = tithe_treasures(g)                           # §0z151
-        g.treasures += n
-        g.m["treasures_made"] += n
-        n = monologue_treasures(g)                       # §0z246, one rule
-        if n:
-            g.treasures += n
-            g.m["treasures_made"] += n
+        # What a tax was owed and not yet given (`collect_tax`'s rule).
+        SC.tax_treasures(g, "tithe")
+        SC.tax_treasures(g, "monologue")
         # Chief Magistrate of Mercadia's upkeep trigger (§0z74).
         magistrate_upkeep(g)
         # Rebound (702.88a): each card exiled by it is cast free now.
@@ -793,8 +784,7 @@ class LoreholdGame(BaseGame):
 
     def declare_attackers(self, attackers):
         if any(p.card.name == "Goldspan Dragon" for p in attackers):
-            self.treasures += 1
-            self.m["treasures_made"] += 1
+            self.count_treasures(1)
         prowess = sum(1 for p in attackers
                       if p.card.name in ("Monastery Mentor", "Monk token"))
         for p in attackers:
@@ -886,20 +876,10 @@ def pay_units(g, cost, units, idx):
     g.m["apex_mana_spent"] += apex_used
     g.m["mana_spent"] += n - len(real)   # the board half: `spend` (§0z330)
 
-    # TALISMAN OF CONVICTION, and §0i's last live free drawback. "{T}: Add
-    # {C}. {T}: Add {R} or {W}. This artifact deals 1 damage to you." -- so it
-    # is charged only when `can_pay` actually assigned it to an {R} or {W}
-    # pip, and a Talisman spent on generic was tapped for {C} and costs
-    # nothing. That distinction is what `pip_assignment` recovers, and it only
-    # became recoverable at §0z8.
-    #
-    # HERE rather than in `spend`, because this engine's Treasures never reach
-    # `spend` and the whole payment is only visible at this level.
-    pain = coloured_tap_life(g, cost, idx, units)
-    if pain:
-        g.your_life -= pain
-        g.m["life_lost_to_own_cards"] += pain
-        g.m["coloured_taps_paid"] += 1
+    # The coloured pips' damage (Talisman of Conviction), by the shared rule.
+    # HERE because `spend` was handed only the board's half (§0z402: this
+    # engine charged it as life loss, not damage).
+    charge_coloured_pain(g, idx, units)
 
 
 # ---------------------------------------------------------------------------
@@ -1075,8 +1055,7 @@ def self_reduction(g, card) -> int:
     # BLASPHEMOUS ACT: "{1} less to cast for each creature on the
     # battlefield", the pod's too; a miracle's {2} as well (§0z400).
     if card.name == "Blasphemous Act":
-        return (sum(1 for p in g.board if p.card.is_creature)
-                + OPP.pod_creatures(g))
+        return SC.act_discount(g)
     return 0
 
 
@@ -1751,8 +1730,7 @@ def discard_triggers(g, n=1):
         if mode == "draw":
             _draw_into_hand(g, 1)
         elif mode == "treasure":
-            g.treasures += 1
-            g.m["treasures_made"] += 1
+            g.count_treasures(1)
         elif mode == "drain":
             deal_pod_damage(g, 9.0, hits=0, spell=False)   # each of 3 LOSES 3: not damage
 
@@ -2123,14 +2101,12 @@ def apply_spell_effects(g, card, is_copy=False, was_cast=True,
     if card.name == "Gamble":
         gamble(g)
     if sc in ("treasures", "draw2_treasure"):
-        g.treasures += card.treasures
-        g.m["treasures_made"] += card.treasures
+        g.count_treasures(card.treasures)
     if sc == "brass_bounty":
         # "For each LAND you control, create a Treasure token." Lands only —
         # not permanents, and not the Treasures you already have.
         n = sum(1 for p in g.board if p.card.is_land)
-        g.treasures += n
-        g.m["treasures_made"] += n
+        g.count_treasures(n)
         g.m["brass_treasures"] += n
     # A DISCARD AS AN ADDITIONAL COST -- Thrill of Possibility, Big Score,
     # Unexpected Windfall -- is paid before the draw; Faithless Looting's
@@ -2159,8 +2135,7 @@ def apply_spell_effects(g, card, is_copy=False, was_cast=True,
         else:
             _draw_into_hand(g, 4)       # the pre-2026-09-12 `draw4` stand-in
     elif sc == "mother_lode" and not g.cfg.get("mother_lode_discover", True):
-        g.treasures += 5                # the pre-2026-09-12 flat 5 Treasures
-        g.m["treasures_made"] += 5
+        g.count_treasures(5)                # the pre-2026-09-12 flat 5 Treasures
     elif sc == "mother_lode":
         # "Discover 10. If the discovered card's mana value is less than 10,
         # create a number of TAPPED Treasure tokens equal to the difference."
@@ -3334,8 +3309,7 @@ def storm_kiln(g, card):
     """Storm-Kiln Artist: a Treasure per instant/sorcery cast (magecraft)."""
     if (card.types & INSTANT_SORCERY) and \
             g.has("Storm-Kiln Artist"):
-        g.treasures += 1
-        g.m["treasures_made"] += 1
+        g.count_treasures(1)
 
 
 def countered_cast_triggers(g, card, from_hand=True):
@@ -3864,12 +3838,11 @@ def tithe_forced_draws(g, n) -> None:
     `tithe_forced_draws`). Each is a trigger, and the pod pays for none of
     them -- the owner's call (2026-10-22), made when the round's own
     Treasures assumed the same. Those are paid from the pod's leftover mana
-    since §0z246 (`engine.tithe_treasures`); these still are not, a small
+    since §0z246 (`staples.tax_treasures`); these still are not, a small
     ceiling, said there."""
     if g.has("Smothering Tithe") and g.cfg.get("tithe_forced_draws", True):
         k = int(n) * len(OPP.living(g))
-        g.treasures += k
-        g.m["treasures_made"] += k
+        g.count_treasures(k)
         g.m["tithe_forced_treasures"] += k
 
 

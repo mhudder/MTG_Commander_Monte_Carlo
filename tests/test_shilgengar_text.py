@@ -14,8 +14,9 @@ Each fix is behind its own switch, and each switch False is the old rule:
                      Bauble's basic fires it
   lifelink_snapshot  (no switch since Stage 3.4) combat lifelink at the power each attacker dealt, read
                      before the first gain's counters
-  bmc_main1          Black Market Connections at the first main phase,
-                     after the draw, not in the upkeep
+  (no switch)        Black Market Connections at the first main phase,
+                     after the draw, not in the upkeep (`bmc_main1` until
+                     §0z402)
   main2_order        Pearl Collector's second-main trigger BEFORE the
                      sorcery-speed activations (inert on this list: Pearl
                      Collector is not in it)
@@ -41,19 +42,19 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   lifelink read after each earlier gain          -> F
   (was "lifelink_snapshot=False", the switch, until Stage 3.4, §0z335;
   510.2 itself is mutated now, with the same set)
-  bmc_main1=False                                -> G
+  Connections resolves in the upkeep             -> G
   main2_order=False                              -> H
   Emeria once per land STEP, not per land        -> D
 
-UNMUTATED (§0z15): B is the non-Spirit that still makes one. H's first
-half is `bmc_main1`'s too, but `black_market_step` is called either way
-(and does nothing with the switch off), so only the second half moves.
+UNMUTATED (§0z15): B is the non-Spirit that still makes one. H's upkeep is
+a stub, so the mutation that moves Connections there is G's alone.
 """
 import sys
 
 import edhmc.engine as EN
 import edhmc.opponents as OPP
 import edhmc.shilgengar as SH
+import edhmc.staples as SC
 from edhmc.engine import Permanent
 from edhmc.experiment import DEFAULT_CFG
 from edhmc.pending import build_pending
@@ -150,15 +151,14 @@ def run_cases():
     check("F lifelink at the powers dealt: 3 + 1",
           g.m["life_gained"] - gained, 4)
 
-    # bmc_modes=False (§0z261): G pins the TIMING; the modes are
-    # tests/test_fix6.py's B1/B2. At 40 life the modes take all three for
-    # 6 life, which G's 2 was the old one-mode rule's.
-    g = fresh(bmc_modes=False)
+    # G pins the TIMING; the modes are tests/test_fix6.py's B1-B3. No life
+    # is over this floor, so one mode is taken, the card.
+    g = fresh(bmc_floor=99, bmc_forced="draw")
     put(g, "Black Market Connections")
     hand, life = len(g.hand), g.your_life
     g.upkeep()
     up = len(g.hand) - hand
-    g.black_market_step()
+    SC.black_market(g)
     check("G Connections at the first main phase, not the upkeep",
           (up, len(g.hand) - hand, life - g.your_life), (0, 1, 2))
 
@@ -166,21 +166,24 @@ def run_cases():
     log = []
     for name in ("upkeep", "land_step", "main_phase", "walker_step",
                  "combat", "activations", "speaker_step", "pearl_sink",
-                 "avacyn_feed", "end_step", "black_market_step"):
+                 "avacyn_feed", "end_step"):
         setattr(g, name, (lambda n: lambda *a, **k: log.append(n))(name))
     g.draw = lambda *a, **k: log.append("draw")
     real_pearl, real_late = SH.pearl_collector_trigger, SH.late_land_drop
     SH.pearl_collector_trigger = lambda *a, **k: log.append("pearl")
     SH.late_land_drop = lambda *a, **k: False
+    real_bmc, SC.black_market = SC.black_market, \
+        lambda g: log.append("black_market")
     try:
         SH.take_turn(g)
     finally:
         SH.pearl_collector_trigger, SH.late_land_drop = real_pearl, real_late
-    order = [n for n in log if n in ("draw", "black_market_step",
+        SC.black_market = real_bmc
+    order = [n for n in log if n in ("draw", "black_market",
                                      "land_step", "combat", "pearl",
                                      "activations")]
     check("H the turn's order",
-          order, ["draw", "black_market_step", "land_step", "combat",
+          order, ["draw", "black_market", "land_step", "combat",
                   "pearl", "activations"])
     return set(FAIL)
 
@@ -201,6 +204,15 @@ def _lifelink_one_by_one(g, attackers):
             g.gain_life(g.power_of(p))
 
 
+REAL_UPKEEP = ShilgengarGame.upkeep
+
+
+def _early_connections(self):
+    """The timing before §0z215: Connections in the upkeep."""
+    SC.black_market(self)
+    REAL_UPKEEP(self)
+
+
 def main() -> int:
     global EXTRA_CFG
     if not MUTATE:
@@ -215,7 +227,7 @@ def main() -> int:
                                    {"requiem_subtypes": False}),
         "landfall_each=False": ({"D", "E"}, None, {"landfall_each": False}),
         "lifelink read after each earlier gain": ({"F"}, "lifelink", {}),
-        "bmc_main1=False": ({"G"}, None, {"bmc_main1": False}),
+        "Connections resolves in the upkeep": ({"G"}, "upkeep", {}),
         "main2_order=False": ({"H"}, None, {"main2_order": False}),
         "Emeria once per land step": ({"D"}, _emeria_once, {}),
     }
@@ -225,8 +237,11 @@ def main() -> int:
         EXTRA_CFG = cfg
         real = ShilgengarGame.landfall
         real_lifelink = OPP.combat_lifelink
+        real_upkeep = ShilgengarGame.upkeep
         if fn == "lifelink":
             OPP.combat_lifelink = _lifelink_one_by_one
+        elif fn == "upkeep":
+            ShilgengarGame.upkeep = _early_connections
         elif fn is not None:
             ShilgengarGame.landfall = fn
         try:
@@ -234,6 +249,7 @@ def main() -> int:
         finally:
             EXTRA_CFG = {}
             ShilgengarGame.landfall = real
+            ShilgengarGame.upkeep = real_upkeep
             OPP.combat_lifelink = real_lifelink
         ok = broke == want
         bad += (not ok)

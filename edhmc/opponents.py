@@ -353,6 +353,52 @@ def pod_pt_shift(g) -> tuple:
     return (*hook()[:2], ()) if hook is not None else NO_SHIFT
 
 
+def turn_stamp(g) -> tuple:
+    """Which turn it is: yours (an extra one is another), or a seat's."""
+    return g.turn, getattr(g, "pod_seat", None), g.m.get("extra_turns_taken", 0)
+
+
+def until_end_of_turn(g, n, card=None, theirs=True, mine=None) -> None:
+    """"... get -N/-N until end of turn", on what it did not kill (§0z402):
+    the pod's creatures (`theirs`; an opponent whose answer `braced` them
+    aside), and those of yours in `mine`. Only what was there as it resolved
+    (611.2c), which is why it is asked at once and names each creature. Theirs
+    is a pump of their own (`Deck.pumps`, over as the turn is, 514.2); yours is
+    read by every engine's `power_of` and `toughness_of` (`shrunk_to`)."""
+    if n <= 0:
+        return
+    for o in living(g) if theirs else ():
+        if TR.braced(o, card):
+            continue
+        bodies = pod_bodies(g, o)
+        if bodies and getattr(o, "deck", None) is not None:
+            was = tuple(getattr(o, "pt_base", {}).get(id(b), (b, b))[1]
+                        for b in bodies)
+            o.deck.pumps.append(("pump", -n, -n, (), "those", was))
+            g.m["pod_shrunk"] += len(was)
+    ids = {id(p) for p in mine or () if is_creature_now(g, p)
+           and any(p is q for q in g.board)}
+    if ids:
+        now = turn_stamp(g)
+        kept = g.own_shrink[1] if g.own_shrink and g.own_shrink[0] == now else {}
+        g.own_shrink = (now, {i: kept.get(i, 0) + (n if i in ids else 0)
+                              for i in ids | set(kept)})
+        g.shrunk_on = g.turn
+        g.m["own_shrunk"] += len(ids)
+
+
+def shrunk_to(g, perm, v, floor=-99) -> int:
+    """`v`, a power or toughness of your creature `perm`, less what
+    `until_end_of_turn` took from it. Every engine's `power_of` (`floor` 0:
+    less than that deals no damage either, 510.1a) and `toughness_of` end
+    here."""
+    s = g.own_shrink
+    if not s or s[0] != turn_stamp(g):
+        return v
+    n = s[1].get(id(perm), 0)
+    return max(floor, v - n) if n else v
+
+
 def _shift_body(o, base, shift, worn=()):
     """`base` under `shift`, power floored at 0 (a negative power deals no
     damage, 510.1a); the original kept on `o.pt_base` to come back when the
@@ -1054,11 +1100,12 @@ TAXES_SETTLED = True        # the seam a test switches off: nothing is paid
 
 def pod_owed(g) -> dict:
     """What the pod's casting and drawing owes you since your last upkeep:
-    Rhystic Study's draws, Smothering Tithe's and Monologue Tax's
-    Treasures."""
+    Rhystic Study's and Mystic Remora's draws, Smothering Tithe's and
+    Monologue Tax's Treasures."""
     owed = getattr(g, "pod_owed_", None)
     if owed is None:
-        owed = g.pod_owed_ = {"rhystic": 0, "tithe": 0, "monologue": 0}
+        owed = g.pod_owed_ = {"rhystic": 0, "tithe": 0, "monologue": 0,
+                               "remora": 0}
     return owed
 
 
@@ -2010,6 +2057,21 @@ TEAM_GRANT = {
     "Dawn's Truce": (True, False, False),
     "Flawless Maneuver": (False, True, True),
 }
+
+
+def farewell_graveyards(g) -> None:
+    """FAREWELL: "Exile all graveyards", a fourth mode (§0z400, one rule for
+    every deck since §0z402): chosen when the creatures in the pod's are worth
+    more mana than what your own is to you (`g.yard_worth`)."""
+    theirs = sum(c.mv for o in living(g) if o.deck is not None
+                 for c in o.deck.graveyard if c.kind == "creature")
+    if theirs <= g.yard_worth():
+        return
+    while exile_a_graveyard(g):
+        pass
+    gone, g.graveyard[:] = list(g.graveyard), []
+    g.m["farewell_yards"] += 1
+    yard_hears(g, "card_left_yard", gone)
 
 
 def exile_a_graveyard(g) -> int:
@@ -2972,10 +3034,10 @@ def own_wipe_victims(g, card, deluge_at=None) -> list:
                     max(creatures, key=g.power_of))
         creatures = [p for p in creatures if p is not keep]
     modes = PP.modes(g, card)                  # Farewell's others, §0z344
-    if modes:
-        creatures += [p for p in g.board if not p.card.is_land
-                      and any(PP.LETTER.get(t, "-") in modes
-                              for t in p.card.types)
+    if modes:                      # an artifact land is an artifact, §0z402
+        creatures += [p for p in g.board
+                      if any(PP.LETTER.get(t, "-") in modes
+                             for t in p.card.types)
                       and not any(p is q for q in creatures)]
     return creatures
 
@@ -3033,20 +3095,22 @@ def minus_two_pod(g, card, static=False) -> int:
     shilgengar and Elesh Norn's static (§0z151). The bodies
     of toughness 2 or less die, each a death event
     (`wipe_permanents`, scope "minus_2") -- the rule
-    rendmaw's Wurm already got through `resolve_own_wipe`. Norn's survivors
-    read the -2/-2 through `pod_pt_shift` (§0z268); a Wurm's survivors' -2/-2
-    until end of turn is not modelled. Returns the bodies killed.
+    rendmaw's Wurm already got through `resolve_own_wipe`. Returns the bodies
+    killed. Bite of the Black Rose's sickness is this too (§0z402).
 
     `static` (§0z268): Elesh Norn's -2/-2, which the bodies already carry
     when `pod_pt_shift` reads it -- so it kills what that shift took to 0
     or less, the same bodies; a survivor keeps the -2/-2. Massacre Wurm's
     is not static: it kills toughness 2 or less as the bodies stand (on top
-    of Norn's), and its survivors' -2/-2 until end of turn is not
-    modelled."""
+    of Norn's), and its survivors have it until end of turn
+    (`until_end_of_turn`)."""
     wipe_permanents(g, card, scope="minus_2")
     limit = 2 + pod_pt_shift(g)[1] if static else 2
-    return sum(kill_pod_bodies(g, o, lambda b: b.toughness <= limit)
-               + (kill_birds(g, o) if limit >= 2 else 0) for o in living(g))
+    killed = sum(kill_pod_bodies(g, o, lambda b: b.toughness <= limit)
+                 + (kill_birds(g, o) if limit >= 2 else 0) for o in living(g))
+    if not static:
+        until_end_of_turn(g, 2, card)
+    return killed
 
 
 def vow(o, k) -> None:
@@ -3654,8 +3718,8 @@ def deluge_paid(g) -> int:
     -X/-X" -- X is a choice, and the pilot casts Deluge (the wipe gate's
     reason) to kill the POD's creatures, so X is the pod's toughest
     (`deluge_pod_x`). Your creatures tougher than X survive it
-    (`own_wipe_victims`, which the gate prices too); their -X/-X until end
-    of turn is not modelled. False: X is `deluge_x`, every creature on both
+    (`own_wipe_victims`, which the gate prices too), X smaller for the turn
+    (`until_end_of_turn`, §0z402). False: X is `deluge_x`, every creature on both
     sides -- the rule since §0z151, which once Karlov's counters count as
     toughness paid 30 to 92 life to kill your own commander.
 
@@ -6567,6 +6631,7 @@ MOST_EXTRA_TURNS = 3        # in a row, of one opponent's
 
 def your_turn_ended(g) -> None:
     """What the pod does as your turn ends, before the next one begins."""
+    TR.pumps_end(g)                              # 514.2, §0z402
     EV.end_of_your_turn(g)                       # §0z357: owed since then
     SX.tap_yours(g)                              # §0z363
 
@@ -7467,9 +7532,11 @@ def resolve_own_wipe(g, spare_own=False, card=None):
     TR.brace(g, card)                            # §0z363
     others = wipe_permanents(g, card)
     pod_killed = 0.0
+    there = list(g.board)
     for o in living(g):
         pod_killed += own_wipe_pod_kill(g, card, o)
-        continue
+    if card is not None and own_wipe_scope(g, card) == "minus_2":
+        until_end_of_turn(g, 2, card)            # rendmaw's Wurm, §0z402
     if victims is None and not spare_own:
         victims = own_wipe_victims(g, card, paid)
     modes, g.wipe_modes = g.wipe_modes, None
@@ -7499,6 +7566,10 @@ def resolve_own_wipe(g, spare_own=False, card=None):
                 g.m["own_wipe_survivors"] += 1
                 continue
             killed += 1
+    if card is not None and card.name == "Farewell":
+        farewell_graveyards(g)
+    if paid is not None:                        # Toxic Deluge: each survivor
+        until_end_of_turn(g, paid, card, mine=there)
     g.m["own_wipes_cast"] += 1
     if own_wipe_scope(g, card) == "mv2":
         # "Add {B} or {G} for each permanent destroyed this way": yours, and

@@ -11,6 +11,7 @@ import edhmc.attach as AT
 import edhmc.engine as EN
 import edhmc.opponents as OPP
 import edhmc.rendmaw as RE
+import edhmc.staples as SC
 from edhmc.experiment import DEFAULT_CFG
 from edhmc.pending import build_pending
 from tests import _pod as P
@@ -284,7 +285,7 @@ def y3():
 
 def z1():
     g = game(board=["Idol of Oblivion"] + ["Forest"] * 8)
-    RE.idol_eldrazi(g)
+    SC.idol_eldrazi(g)
     e = tokens(g, "Eldrazi")[0]
     return g.power_of(e), g.has("Idol of Oblivion"), RE.creature_colours(e)
 

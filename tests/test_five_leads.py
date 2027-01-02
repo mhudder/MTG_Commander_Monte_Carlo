@@ -87,7 +87,7 @@ def game(mod, *cards, **kw):
         o.life, o.creatures = 40.0, 0.0
         o.bodies = []
     KW.start(g)
-    EN.wake_wardens(g)
+    EN.listen(g)
     return g
 
 

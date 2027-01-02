@@ -64,7 +64,7 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   tyrant_death=False           -> T
   Speaker's step does nothing (shilgengar) -> U   (was `speaker_taps=False`, Stage 3.4)
   resplendent_each_end=False   -> V
-  revel_at_upkeep=False        -> W
+  Revel never wins             -> Q, W   (one card in two decks, §0z402)
   shepherd_plains=False        -> X
   provisioner_treasure=False   -> Y
   momentous_biggest=False      -> Z
@@ -84,6 +84,7 @@ import edhmc.karlov as KA
 import edhmc.lorehold as LO
 import edhmc.opponents as OPP
 import edhmc.tivit as TI
+from edhmc import staples as SC
 from edhmc.pending import build_pending
 from tests import _pod as P
 from tests import test_oracle_remainder as B
@@ -322,6 +323,11 @@ def main() -> int:
         KA.pay_extort = lambda g: KA.pay_generic(g, 1) == 1
         return lambda: setattr(KA, "pay_extort", real_extort)
 
+    def no_revel():
+        real = SC.revel_wins
+        SC.revel_wins = lambda g, have: False
+        return lambda: setattr(SC, "revel_wins", real)
+
     def no_speaker():
         import edhmc.shilgengar as SG
         real = SG.ShilgengarGame.speaker_step
@@ -387,7 +393,7 @@ def main() -> int:
         ({"tyrant_death": False}, {"T"}),
         ({}, {"U"}, no_speaker),
         ({"resplendent_each_end": False}, {"V"}),
-        ({"revel_at_upkeep": False}, {"W"}),
+        ({}, {"Q", "W"}, no_revel),
         ({"shepherd_plains": False}, {"X"}),
         ({"provisioner_treasure": False}, {"Y"}),
         ({"momentous_biggest": False}, {"Z"}),

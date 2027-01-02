@@ -145,13 +145,14 @@ from edhmc.engine import (
     vault_of_the_archangel, midnight_reaper, sun_titan_pick, vault_active,
     castle_locthwain, BaseGame, lookahead_pick, cast_rank, Metrics, Board,
     Card, Permanent, available_mana, spend, play_land, engine_cfg,
-    choose_mode_cost, tithe_treasures, land_types, lazy_pay_of, draw_is_safe,
+    choose_mode_cost, land_types, lazy_pay_of, draw_is_safe,
     CRNStreams, make_rng, enter_loyalty, thomil_step, lord_of_the_pit_card,
     lord_of_the_pit_upkeep, pearl_collector_trigger, pearl_collector_lifelink,
     perpetual_lifelink, counts_as_land_in_hand, largest_x, x_cost, run_game,
     enter_land, after_land_enters, can_pay)
 from edhmc import opponents as OPP
 from edhmc import attach as AT                    # §0z400
+from edhmc import staples as SC                   # §0z402
 from edhmc import engine as EN       # §0z271: the one scry rule
 from edhmc.decks._evasion import HUMAN   # Herald of War (§0z84)
 
@@ -277,7 +278,6 @@ class ShilgengarGame(BaseGame):
         self.resplendent_count = {}     # id -> pumps this turn
         self.was_in_play: set = set()   # Twilight Shepherd: cards, this turn
         self.log_mark = 0
-        self.wurm_shrink = None         # ((turn, seat), Wurm ETBs)
         # §0z400, Angel of Serenity: her permanent and what she holds (the
         # pod's cards, by `opponents.piece_exiled`, and your own).
         self.serenity = None
@@ -329,10 +329,10 @@ class ShilgengarGame(BaseGame):
             # Reality Fracture, 2026-09-21 (preview text).
             "lyra_counters": 0,
             "angel_tokens_made": 0, "spirit_tokens_made": 0,
-            "clamp_kills": 0, "tithe_at_once": 0,     # §0z400
+            "clamp_kills": 0,     # §0z400
             "serenity_returned": 0, "serenity_yard_taken": 0,
             "tower_mana_sacs": 0, "market_responses": 0, "clearing_draws": 0,
-            "wurm_shrinks": 0, "shepherd_noncreature": 0, "titan_lands": 0,
+            "shepherd_noncreature": 0, "titan_lands": 0,
         })
         self.damage_by_turn = []
 
@@ -368,7 +368,7 @@ class ShilgengarGame(BaseGame):
         p += self.invention_anthem(perm) + AT.bonus(self, perm)[0]
         if self.has("Righteous Valkyrie") and self._life_threshold():
             p += 2
-        return p
+        return OPP.shrunk_to(self, perm, p, 0)
 
     def pod_static_pt(self):
         """ELESH NORN, GRAND CENOBITE (§0z268; Scryfall 2026-11-27):
@@ -377,19 +377,11 @@ class ShilgengarGame(BaseGame):
         pod_pt_shift`), so a survivor is a 2-smaller blocker and attacker,
         and dies to 2 less damage. The old rule (only the bodies of
         toughness 2 or less, killed) has no switch since Stage 3.4 (§0z335).
-
-        MASSACRE WURM's "-2/-2 until end of turn" is read here too (§0z400),
-        for the turn its ETB resolved in."""
-        n = 0
-        if self.wurm_shrink and self.wurm_shrink[0] == self.turn_stamp():
-            n = self.wurm_shrink[1]
-        if self.has(NORN):
-            self.m["norn_static_reads"] += 1       # the reach
-            n += 1
-        return (-2 * n, -2 * n) if n else OPP.NO_SHIFT
-
-    def turn_stamp(self):
-        return (self.turn, getattr(self, "pod_seat", None))
+        """
+        if not self.has(NORN):
+            return OPP.NO_SHIFT
+        self.m["norn_static_reads"] += 1           # the reach
+        return -2, -2
 
     def invention_anthem(self, perm) -> int:
         """ANGEL OF INVENTION (candidate, §0z388): "Other creatures you
@@ -426,7 +418,7 @@ class ShilgengarGame(BaseGame):
         t += self.invention_anthem(perm) + AT.bonus(self, perm)[1]
         if self.has("Righteous Valkyrie") and self._life_threshold():
             t += 2
-        return t
+        return OPP.shrunk_to(self, perm, t)
 
     def keyword_granted(self, perm, kw) -> bool:
         """TRUE CONVICTION (candidate, §0z401; Scryfall 2026-12-30):
@@ -719,8 +711,7 @@ class ShilgengarGame(BaseGame):
                 self.your_life -= 1
             if perm is not None and OPP.watching(
                     self, "Pitiless Plunderer", perm, another=True):
-                self.treasures += 1
-                self.m["treasures_made"] += 1
+                self.count_treasures(1)
             if perm is not None and "Spirit" in CREATURE_SUBTYPES.get(
                     perm.card.name, ()) and OPP.watching(
                     self, "Requiem Angel", perm, another=True):
@@ -762,17 +753,8 @@ class ShilgengarGame(BaseGame):
             self.m["drain_damage"] += dealt
             self.trigger_gain(1)
             self.m["artist_pod_drains"] += 1
-        wurms = self.count("Massacre Wurm")
-        if wurms and o.alive:
-            dealt = OPP.damage_single(self, 2.0 * n * wurms, target=o)
-            self.m["damage"] += dealt
-            self.m["drain_damage"] += dealt
-            self.m["wurm_drains"] += n * wurms
-        revel = int(n) * self.count("Revel in Riches")
-        if revel:
-            self.treasures += revel
-            self.m["treasures_made"] += revel
-            self.m["revel_treasures"] += revel
+        SC.massacre_wurm(self, o, n)
+        SC.revel(self, n)
 
     def trigger_gain(self, amount):
         """Life gained by a trigger or an ability (Blood Artist, Zulaport
@@ -964,44 +946,6 @@ class ShilgengarGame(BaseGame):
         if perm.card.is_creature:
             self.creature_entered(perm)
         self.m["single_reanimations"] += 1
-
-    def bmc_modes(self) -> None:
-        """BLACK MARKET CONNECTIONS, "choose one or more": Sell Contraband (a
-        Treasure, 1 life), Buy Information (a card, 2 life), Hire a
-        Mercenary (a 3/2 changeling -- EVERY creature type, so an Angel to
-        this deck's Angel payoffs -- 3 life). THE POLICY, said: each mode in
-        that order of cheapness while your life stays above `bmc_life_floor`
-        (20) after paying it -- the card first, then the Treasure, then the
-        body -- and Buy Information always when nothing else is taken, the
-        old rule's one mode. `bmc_modes=False`: Buy Information alone.
-        "Choose ONE or more" is not a may: at 2 life the card would be the
-        last of it, so the Treasure is taken instead (`life_guard`, §0z340)."""
-        floor = self.cfg.get("bmc_life_floor", 20)
-        took = 0
-        modes = (("draw", 2), ("treasure", 1), ("mercenary", 3))
-        if self.your_life <= 2 and EN.life_guard(self):
-            modes = (("treasure", 1),)
-        for mode, life in modes:
-            if took and self.your_life - life <= floor:
-                continue
-            if not took and mode != modes[0][0]:
-                break
-            self.your_life -= life
-            self.m["life_lost_to_own_cards"] += life
-            if mode == "draw":
-                self.draw(1)
-            elif mode == "treasure":
-                self.treasures += 1
-                self.m["treasures_made"] += 1
-            else:
-                tok = Card(name="Shapeshifter token",
-                           types=frozenset({"Creature"}), power=3,
-                           toughness=2, tags=frozenset({"angel", "cleric"}))
-                perm = self.make_permanent(tok, sick=True, is_token=True)
-                self.creature_entered(perm)
-                self.m["bmc_mercenaries"] += 1
-            self.m[f"bmc_{mode}"] += 1
-            took += 1
 
     def sacrifice_response(self, perm, fate) -> bool:
         """`stack.sacrifice_in_response`'s hook (§0z345): the pod's removal is
@@ -1620,10 +1564,8 @@ class ShilgengarGame(BaseGame):
         self.life_gained_this_turn += amount
         self.m["life_gained"] += amount
         self.m["lifegain_triggers"] += 1
-        if self.has("Archangel of Thune"):
-            for p in self.board:
-                if p.card.is_creature:
-                    p.counters += 1
+        for _ in range(self.count("Archangel of Thune")):
+            SC.thune(self)
         # LYRA, ARCHANGEL OF DAWN (Reality Fracture, preview text 2026-09-21):
         # "{2}{W} 3/3 flying. Whenever you gain life, put a +1/+1 counter on
         # each ANGEL you control."
@@ -1853,11 +1795,6 @@ class ShilgengarGame(BaseGame):
         # paid by `on_pod_creature_deaths` -- the same hook a pod wrath
         # reaches, which the card's "whenever" also covers.
         OPP.minus_two_pod(self, card)        # rendmaw's rule, §0z151
-        stamp = self.turn_stamp()            # the survivors' -2/-2, §0z400
-        more = self.wurm_shrink[1] if self.wurm_shrink \
-            and self.wurm_shrink[0] == stamp else 0
-        self.wurm_shrink = (stamp, more + 1)
-        self.m["wurm_shrinks"] += 1
 
     # -- casting and turn loop -----------------------------------------------
 
@@ -2122,8 +2059,7 @@ class ShilgengarGame(BaseGame):
         # REVEL IN RICHES: "At the beginning of your upkeep, if you control
         # ten or more Treasures, you win the game." (§0z153; it was checked
         # at the end of your turn.) The pile has to survive the pod's round.
-        if (self.cfg.get("revel_at_upkeep", True) and self.has("Revel in Riches")
-                and self.treasures >= 10 and self.result is None):
+        if SC.revel_wins(self, self.treasures):
             self.result = "win"
             self.m["turn_won"] = self.turn
             self.m["win_route"] = 2
@@ -2137,24 +2073,8 @@ class ShilgengarGame(BaseGame):
                         if p.card.name == "Elesh Norn, Grand Cenobite")
             self.m["norn_kills"] += OPP.minus_two_pod(self, norn,
                                                       static=True)
-        if self.has("Phyrexian Arena"):
-            self.draw(1)
-            self.your_life -= 1
-        if self.has("Black Market Connections") \
-                and not self.cfg.get("bmc_main1", True):
-            # THE OLD TIMING (`bmc_main1=False`): in the upkeep. Its text is
-            # "at the beginning of your first main phase" (§0z215, §0z184
-            # finding 7): `black_market_step`, after the draw.
-            self.m["bmc_turns"] += 1                  # either rule: reach
-            # "Choose one or more" -- approximated as always taking Buy
-            # Information (draw a card, lose 2 life), the steady-value mode,
-            # rather than trying to model the turn-by-turn choice among all
-            # three. Said out loud: this undercounts the card's ceiling.
-            self.draw(1)
-            self.your_life -= 2
-        n = tithe_treasures(self)                        # §0z151
-        self.treasures += n
-        self.m["treasures_made"] += n
+        SC.phyrexian_arena(self)
+        SC.tax_treasures(self, "tithe")
         if self.has("Reya Dawnbringer"):
             pool = self.yard_creatures()
             if pool:
@@ -2176,20 +2096,6 @@ class ShilgengarGame(BaseGame):
         if sum(1 for p in attackers if self.lifelink_of(p)) >= 2:
             self.m["lifelink_combats"] += 1           # the reach
         OPP.combat_lifelink(self, attackers)           # §0z309
-
-    def black_market_step(self):
-        """BLACK MARKET CONNECTIONS: "At the beginning of your FIRST MAIN
-        PHASE, choose one or more" -- after the draw step, before the land
-        drop (§0z215, §0z184 finding 7; it was taken in the upkeep). The
-        mode is still always Buy Information, said out loud as it was."""
-        if self.cfg.get("bmc_main1", True) \
-                and self.has("Black Market Connections"):
-            self.m["bmc_turns"] += 1                  # either rule: reach
-            if self.cfg.get("bmc_modes", True):
-                self.bmc_modes()
-                return
-            self.draw(1)
-            self.your_life -= 2
 
     def end_step(self):
         self.destiny_end()                       # §0z388
@@ -2226,15 +2132,8 @@ class ShilgengarGame(BaseGame):
                 self.m["speaker_angels"] += 1
 
     def collect_tax(self, kind: str) -> None:
-        """SMOTHERING TITHE: "If the player doesn't, you create a Treasure
-        token" -- there for the rest of the round, not from your upkeep
-        (§0z400)."""
-        if kind != "tithe":
-            return
-        n = tithe_treasures(self)
-        self.treasures += n
-        self.m["treasures_made"] += n
-        self.m["tithe_at_once"] += n
+        if kind == "tithe":
+            SC.tax_treasures(self, kind)
 
     def tower_sacrifice(self, reserve) -> bool:
         """PHYREXIAN TOWER: "{T}, Sacrifice a creature: Add {B}{B}." THE
@@ -2468,7 +2367,7 @@ class ShilgengarGame(BaseGame):
         self.new_turn()
 
     def turn_main1(self):
-        self.black_market_step()                 # first main phase begins, §0z215
+        SC.black_market(self)                    # first main phase begins, §0z215
         self.land_step()
         self.main_phase(reserve=self.ult_reserve())
         if late_land_drop(self, ShilgengarGame.land_step):   # drawn in main 1, §0z182
@@ -2507,16 +2406,6 @@ class ShilgengarGame(BaseGame):
         self.serenity_check()
         self.avacyn_feed()                       # a policy, `avacyn_feed`
         self.end_step()
-        # Revel in Riches — its OWN Treasure generation is model-blind (needs
-        # opponents' creatures to die as discrete events), but Treasures from
-        # every other source still count toward the alternate win. "At the
-        # beginning of your UPKEEP" since §0z153 (`revel_at_upkeep`, in `upkeep`).
-        if (self.has("Revel in Riches") and self.treasures >= 10
-                and self.result is None
-                and not self.cfg.get("revel_at_upkeep", True)):
-            self.result = "win"
-            self.m["turn_won"] = self.turn
-            self.m["win_route"] = 2
         # CYCLING on the mana the turn left (§0z226): Angel of the Ruins'
         # plainscycling.
         if self.result is None:

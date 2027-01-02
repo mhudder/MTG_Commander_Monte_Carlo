@@ -21,14 +21,15 @@ CASES (shilgengar; opponent 0's bodies (power, toughness) as built)
      (4,3) does not
   F  power floors at 0: a (1,5) reads (0,3)
   G  Massacre Wurm under Norn kills what reads 2 or less: bases 3 and 4 die,
-     a base 5 lives, reading (1,3)
+     a base 5 lives, reading (0,1) until the turn ends (§0z402; it read
+     (1,3): the Wurm's own -2/-2 was not read here)
   I  the tapped flags stay with their bodies through the shift and back
   J  outside shilgengar there is no shift (rendmaw)
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   the shift never read (pod_pt_shift always none)  -> A, C, D, F, G
   the originals forgotten (no restore)             -> B
-  power not floored at 0                           -> F
+  power not floored at 0                           -> F, G (G's is a (3, 5) at -4/-4)
   the static kill ignores the shift (limit 2)      -> A, D
 
 UNMUTATED (§0z15): I and J hold under all.
@@ -108,7 +109,7 @@ def run_cases():
     norn(g)
     OPP.minus_two_pod(g, B.card("shilgengar", WURM))
     check("G Massacre Wurm under Norn: bases 3 and 4 die", pt(g, o),
-          [(1, 3)])
+          [(0, 1)])
 
     g, o = game([(4, 5), (6, 6)])
     o.body_tapped = [True, False]
@@ -145,20 +146,23 @@ def main() -> int:
         o.pt_shift = shift
 
     def no_floor(o, base, shift, worn=()):
-        dp, dt = shift[:2]
+        dp, dt, _kw = OPP.SX.shifted(o, base, shift, worn)
         b = base._replace(power=base.power + dp, toughness=base.toughness + dt)
         o.pt_base[id(b)] = (b, base)
         return b
 
     def limit_two(g, card, static=False):
-        return real["minus_two_pod"](g, card, static=False)
+        if not static:
+            return real["minus_two_pod"](g, card)
+        return sum(OPP.kill_pod_bodies(g, o, lambda b: b.toughness <= 2)
+                   for o in OPP.living(g))
 
     muts = {
         "the shift never read": (
             {"A", "C", "D", "F", "G"}, "pod_pt_shift",
             lambda g: OPP.NO_SHIFT),
         "the originals forgotten": ({"B"}, "_reshift", no_restore),
-        "power not floored at 0": ({"F"}, "_shift_body", no_floor),
+        "power not floored at 0": ({"F", "G"}, "_shift_body", no_floor),
         "the static kill ignores the shift": ({"A", "D"}, "minus_two_pod",
                                               limit_two),
     }

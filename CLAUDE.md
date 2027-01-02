@@ -44,22 +44,20 @@ verifies every citation resolves. **Never renumber them.** The same goes for `do
 ## Layout
 
     edhmc/          the simulator: engine.py (shared primitives), keywords,
-                    actions, effects (§0z393), attach (§0z400), rendmaw,
-                    lorehold, karlov, tivit, shilgengar, azusa, trostani,
-                    saga (the Saga engine; its two simulator lists
-                    are DRAFTS, §0z286) and sagas (CR 714), house
-                    (Mr. House, a DRAFT, its game a SagaGame
-                    subclass, §0z325) and dice (CR 706),
-                    voting, opponents (shared pod model), pod_permanents
-                    (the pod's noncreatures, §0z344), stack (§0z345),
-                    pod_kills (§0z346), pod_decks (each opponent's
-                    real deck and hand, §0z348) with pod_colours,
-                    pod_events, pod_theft, pod_statics, pod_tricks and
-                    pod_copies (§0z354-§0z363), pod_combats,
-                    pod_razing, pod_poison and pod_gifts
-                    (§0z365-§0z368), pod_wins (§0z374),
-                    pod_yokes (§0z382), pod_prices (§0z396),
-                    experiment (paired A/B), pending (ledger), registry, decks/
+                    actions, effects (§0z393), attach (§0z400), staples
+                    (§0z402), rendmaw, lorehold, karlov, tivit, shilgengar,
+                    azusa, trostani, saga (the Saga engine; its two simulator
+                    lists are DRAFTS, §0z286) and sagas (CR 714), house (Mr.
+                    House, a DRAFT, its game a SagaGame subclass, §0z325) and
+                    dice (CR 706), voting, opponents (shared pod model),
+                    pod_permanents (the pod's noncreatures, §0z344), stack
+                    (§0z345), pod_kills (§0z346), pod_decks (each opponent's
+                    real deck and hand, §0z348) with pod_colours, pod_events,
+                    pod_theft, pod_statics, pod_tricks and pod_copies
+                    (§0z354-§0z363), pod_combats, pod_razing, pod_poison and
+                    pod_gifts (§0z365-§0z368), pod_wins (§0z374), pod_yokes
+                    (§0z382), pod_prices (§0z396), experiment (paired A/B),
+                    pending (ledger), registry, decks/
     tools/          entry points          diagnostics/  diag_* / run_*
     tests/          pinned mechanisms     results/      tables, logs; caches/
     spreadsheets/   .xlsx system of record (azusa, dathonlist, house: none)
@@ -274,8 +272,9 @@ The `§` has the evidence; `docs/archive/CLAUDE_2026-10-10.md` has the longer te
   (§0u, §0z4, §0z7, §0z8, §0z16). When you implement a card's rule, grep the
   other engines for its name. When one engine opts out of a shared primitive,
   ask what it knew. An engine written after a shared fix never got it
-  (§0z301): check a new engine against the others' calls. When a card is in two decks' lists, check that both say the
-  same thing about it.
+  (§0z301): check a new engine against the others' calls. A card in two
+  decks' lists is written once, in `staples`; a line still played apart says
+  why (`text_apart.json`, §0z402).
 - **A refactor that takes the union of copies is a behaviour change until every
   output key says otherwise** (§0z32). Compare the WHOLE output, not the
   table metrics, and write down any key that moved and why.

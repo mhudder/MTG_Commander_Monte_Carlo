@@ -454,6 +454,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z399](#0z399) | FIXED | **Every deck change on record, re-played**: 37 swaps, their cards read against their text. some two dozen were misplayed, mostly the ones cut. No swap is reversed; five are level. A shared token card was written on |
 | [0z400](#0z400) | FIXED | **Every line of every card's text, marked**: played WHERE, left out and why, or missing, which stops a measurement. 323 lines were missing in eight decks. Equipment, Auras, blinks once; a report of what never fires |
 | [0z401](#0z401) | MEASURED / COMMITTED | **The wide search's five leaders as real swaps**: True Conviction, Essence Warden twice, Scour for Scrap, Return to the Light Realms, Splinter's Technique: +0.008 to +0.026 at T20. All six swaps are in |
+| [0z402](#0z402) | FIXED | **A card two of your decks play is one rule** (`edhmc/staples.py`): 52 lines were played in two places, a third of them differently; 17 stay apart, each with its reason. No win rate moves |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -32942,3 +32943,57 @@ only. The cut cards are constants of their modules and their tests stand (`tests
 Shilgengar's stored totals were recomputed. Exploration is now the azusa cut proposed for Nissa,
 Resurgent Animist. The tables are the old lists' as well as the old engine's (QUEUE item 76).
 
+<a id="0z402"></a>
+
+## 0z402. FIXED -- a card two of your decks play is one rule
+
+2027-01-02. The owner: "start with the shared card lines and precise mana modeling", the rebuild still
+on hold. The marks of §0z400 say WHERE each line is played, so they also say when two decks play the same line
+in two places: **52 lines, a third of them already two different rules**. Keywords, Equipment and the
+lands were shared by then; the ordinary cards were not.
+
+`edhmc/staples.py` is where such a card is played now, once. An engine says only WHEN in its turn it
+asks, a list what its pilot wants, by a knob. **17 lines of 15 cards stay apart, each with its reason**
+in `tools/text_apart.json`: which card a Cultivate or an Eternal Witness takes, azusa's own landfall loop
+around a fetch, a drain that hears its own deck's cards. `text_check.apart_faults`
+fails on a line apart with no reason, and on a reason for a line that no longer is.
+
+**What the copies disagreed about**, each now as the text says in every deck that plays it:
+
+| card | the difference |
+|---|---|
+| Massacre Wurm, Bite of the Black Rose, Toxic Deluge | killed at -2/-2 and forgot the survivors, who have it until end of turn (`until_end_of_turn`, both sides; 514.2, 611.2c) |
+| Farewell | lorehold left the graveyard mode out; karlov and tivit each had their own |
+| Black Market Connections | one deck took the 2-life card at any life, the other a Treasure |
+| Idol of Oblivion | one deck heard tokens made on its own turn only; "this turn" is any turn, and it untaps in yours |
+| Treasures (Smothering Tithe, Monologue Tax, Revel in Riches, Big Score) | lorehold's and shilgengar's skipped the token doublers |
+| Revel in Riches' win | a switch in one deck, a rule in the other: asked first in the upkeep (603.4) |
+| Rhystic Study | tivit drew into an empty library |
+| Talisman of Conviction and the painlands | lorehold charged life loss; it is damage |
+| Archangel of Thune, Blasphemous Act | counted creature CARDS; a crewed Vehicle and an animated land are creatures |
+
+**Two policies, one for every deck** (6,000 paired games, seeds 200000..; the winner is graded by the
+seeds that picked it, §0z170). Black Market at low life takes the Treasure, not the card (`bmc_forced`):
++0.0090 ±0.0034 in house, +0.0065 ±0.0032 in shilgengar. Treasure Vault's threshold
+(`vault_min_treasures` 4, `vault_lands` 7) **does not matter**: every arm, never included, is within
+±0.0013 in house and ±0.0007 in rendmaw.
+
+**What it is worth, all together**, each deck before and after (3,000 paired games, seeds 20000..):
+
+| deck | games that differ | T20 before | after | change |
+|---|---|---|---|---|
+| rendmaw | 25 | 0.4717 | 0.4730 | +0.0013 ±0.0013 |
+| lorehold | 14 | 0.6070 | 0.6063 | -0.0007 ±0.0013 |
+| karlov | 1 | 0.6760 | 0.6760 | +0.0000 ±0.0000 |
+| tivit | 4 | 0.7510 | 0.7513 | +0.0003 ±0.0007 |
+| shilgengar | 314 | 0.6107 | 0.6117 | +0.0010 ±0.0043 |
+| azusa | 0 | 0.6467 | 0.6467 | +0.0000 ±0.0000 |
+| dathonlist | 54 | 0.6363 | 0.6370 | +0.0007 ±0.0018 |
+| house | 115 | 0.5650 | 0.5670 | +0.0020 ±0.0037 |
+
+No win rate moves: the largest, rendmaw's, is four games in 3,000. azusa plays the same games to the
+last and karlov all but one; shilgengar moves most, the deck with most of the cards above.
+
+**Blind to**: a line one deck plays and another leaves out on purpose needs a reason, but nobody checks
+the reason is TRUE; and a card in one list and among another's CANDIDATES is not compared. Pinned:
+`test_text_check` T10 to T12, `test_shared_rules` K and L on every engine, and each card's own test.

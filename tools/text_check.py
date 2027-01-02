@@ -365,6 +365,50 @@ def faults(deck, names=None) -> dict:
     return out
 
 
+# ---- one card, two decks -------------------------------------------------------
+
+APART = os.path.join("tools", "text_apart.json")
+
+
+def decks_marked() -> list:
+    from tools.check_games import active
+    return [d for d in active() if os.path.exists(path_of(d))]
+
+
+def apart(marks=None) -> dict:
+    """{(card, line): {deck: how}}: a card line two decks both play that is not
+    the same def in both, or is played in one and left out of the other. Code
+    written twice is two rules sooner or later (§0z402: 52 such lines, a third
+    of them already different)."""
+    marks = marks or {d: load(d) for d in decks_marked()}
+    seen = {}
+    for deck, cards in marks.items():
+        mine = deck_cards(deck)
+        for name, lines in cards.items():
+            if name not in mine:
+                continue
+            for text, kind, *rest in lines:
+                if kind in ("played", "left out"):
+                    seen.setdefault((name, text), {})[deck] = (
+                        rest[0] if kind == "played" else "left out")
+    return {k: v for k, v in sorted(seen.items()) if len(set(v.values())) > 1}
+
+
+def apart_faults(marks=None, reasons=None) -> list:
+    """Every line of `apart` has its reason in `APART` ({card: {line: why}}),
+    and every reason a line that still is."""
+    found = apart(marks)
+    if reasons is None:
+        reasons = json.load(open(APART))
+    said = {(c, t): w for c, lines in reasons.items() for t, w in lines.items()}
+    out = [f"{c}: {t!r} is {v} and nothing says why (share it, or give the "
+           f"reason in {APART})" for (c, t), v in found.items()
+           if len(said.get((c, t), "")) < 15]
+    out += [f"{c}: {t!r} has a reason in {APART} and is one rule now"
+            for c, t in sorted(said) if (c, t) not in found]
+    return out
+
+
 def refuse(deck, cards=()) -> None:
     """Stop before measuring a card whose text is not covered: `cards` (what is
     to be measured, `Card`s) against `deck`'s marks."""

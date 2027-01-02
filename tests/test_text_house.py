@@ -12,6 +12,7 @@ from edhmc import opponents as OPP
 from edhmc import pod_decks as PD
 from edhmc.saga import TREASURE, CLUE, FOOD
 from edhmc import house as H
+from edhmc import staples as SC
 from tests import _pod as P
 from tests import test_house as T
 
@@ -56,9 +57,17 @@ def case_c():
 
 
 def case_d():
-    g = game("Talisman of Hierarchy")
-    check("D Talisman of Hierarchy is charged by the shared rule alone",
-          "Talisman of Hierarchy" in H.TALISMAN_PAIN, False)
+    """Every nonland card of every list that prints the damage is in the one
+    table that charges it (§0z402: house had a table of its own)."""
+    from edhmc.registry import DECKS
+    from tools.text_check import deck_cards, lines_of, row
+    hurts = {c.name for d in DECKS for c in deck_cards(d).values()
+             if c.mana_ability and row(c.name)
+             and "This artifact deals 1 damage to you." in lines_of(
+                 row(c.name)["text"])}
+    check("D every Talisman that hurts is in the shared table",
+          (len(hurts) >= 3, hurts - set(EN.PAIN_ON_COLOURED_TAP)),
+          (True, set()))
 
 
 def case_e():
@@ -149,11 +158,11 @@ def case_k():
 
 def case_l():
     g, o = table()
-    lands(g, 6)
+    lands(g, 8)
     v = lands(g, 1, "Treasure Vault")[0]
-    g.treasure_vault()
-    check("L Treasure Vault: X=3 from six other lands, the Vault sacrificed",
-          (count(g, TREASURE), any(p is v for p in g.board)), (3, False))
+    SC.treasure_vault(g)
+    check("L Treasure Vault: X=4 from eight other lands, the Vault sacrificed",
+          (count(g, TREASURE), any(p is v for p in g.board)), (4, False))
 
 
 def case_m():
@@ -176,7 +185,7 @@ def case_n():
     lands(g, 8)
     g.dice_sinks()
     check("N Idol of Oblivion's {8}: a 10/10 Eldrazi, the Idol gone",
-          (count(g, H.ELDRAZI), any(p.card.name == "Idol of Oblivion"
+          (sum(p.card.name == "Eldrazi token" for p in g.board), any(p.card.name == "Idol of Oblivion"
                                     for p in g.board)), (1, False))
 
 
@@ -265,7 +274,7 @@ def case_u():
 def case_v():
     g = game("Black Market Connections")
     g.your_life = 5
-    g.black_market()
+    SC.black_market(g)
     check("V Black Market Connections takes one mode at least",
           (count(g, TREASURE), g.your_life), (1, 4))
 
@@ -361,6 +370,10 @@ def main() -> int:
 MUTATIONS = {
     "Tithe waits for the upkeep": (
         H.HouseGame, "collect_tax", lambda self, kind: None, {"C"}),
+    "Indulgence is painless": (
+        EN, "PAIN_ON_COLOURED_TAP",
+        {k: v for k, v in EN.PAIN_ON_COLOURED_TAP.items()
+         if k != "Talisman of Indulgence"}, {"D"}),
     "you_sacrificed unheard": (
         H.HouseGame, "you_sacrificed", lambda self, perm: None, {"E"}),
     "no -1/-1 counters are left": (

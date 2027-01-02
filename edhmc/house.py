@@ -59,16 +59,15 @@ POLICIES, SAID OUT LOUD -- each a knob in docs/KNOBS.md
   * Reckless Endeavor's two d12: the LOWER is the damage, the higher the
     Treasures; it is cast only while your creatures that die to it are no
     more than the pod's bodies that do (`endeavor_gate`).
-  * Black Market Connections: draw, then Treasure, then Shapeshifter, each
-    while your life stays at `bmc_floor` (20) or more; one mode at least.
   * X spells (Clown Car, Attempted Murder) are cast for every land and rock
     left, never below `x_min` (2), capped at `x_cap` (8).
   * Securitron Squadron pays squad {3} up to `squad_max` (3) times from lands
     and rocks, never a Treasure.
-  * §0z400: Treasure Vault is cashed at X `vault_x` (3) with `vault_lands` (7)
-    lands; Mondrak's counter with `mondrak_spare` (5) tokens to take two
+  * Treasure Vault, Idol of Oblivion and Black Market Connections are
+    `staples`' (§0z402).
+  * §0z400: Mondrak's counter with `mondrak_spare` (5) tokens to take two
     from; Jan Jansen makes Constructs of a Treasure past `jan_keep` (6);
-    Underdark Rift and Idol of Oblivion's {8} with the mana spare.
+    Underdark Rift with the mana spare.
 
 WHAT IS NOT MODELLED: Comet's walker taking damage; Losheel's prevention;
 Sword of Hours (equipment); Clown Car's crew; Berserker's Frenzy's 1-14;
@@ -84,6 +83,7 @@ from edhmc import dice as D
 from edhmc import engine as EN
 from edhmc import opponents as OPP
 from edhmc import attach as AT                    # §0z400
+from edhmc import staples as SC                   # §0z402
 from edhmc import pod_decks as PD
 from edhmc import pod_theft as TH
 from edhmc import pod_tricks as TR
@@ -103,19 +103,13 @@ ZOMBIE = tok("Zombie Employee token", 2, 2)
 SQUIRREL = tok("Squirrel token", 1, 1)
 STORM_CROW = tok("Storm Crow", 1, 2, flying=True)
 FAERIE_DRAGON = tok("Faerie Dragon token", 1, 1, flying=True)
-SHAPESHIFTER = tok("Shapeshifter token", 3, 2)
 HUMAN = tok("Human token", 1, 1)
 ADELINE = "Adeline, Resplendent Cathar"
-
-# A Talisman that hurts on a coloured tap and is not in
-# engine.PAIN_ON_COLOURED_TAP, which has Hierarchy's (§0z400).
-TALISMAN_PAIN = {"Talisman of Indulgence": frozenset("BR")}
 
 X_MIN = {"Clown Car": 2, "Attempted Murder": 2}
 CREATURE = OPP.Reach(frozenset({"Creature"}), 1, 99, 0)
 RIFT = OPP.Reach(frozenset({"Artifact", "Creature", "Planeswalker"}), 1, 99, 0,
                  name="Underdark Rift")
-ELDRAZI = tok("Eldrazi token", 10, 10)
 WAND_TOKENS = {}
 # Never cast in a main phase: it answers theirs (`self_protects`).
 HELD = frozenset({"Wyll's Reversal"})
@@ -141,10 +135,9 @@ class HouseGame(SagaGame):
                   "house_treasures", "treasures_made", "house_activations",
                   "house_treasure_dice", "tokens_capped",
                   "house_creatures_removed", "house_creatures_shrunk",
-                  "idol_eldrazi", "vault_treasures", "rift_uses",
+                  "rift_uses",
                   "mondrak_counters",
-                  "dispute_sacrifices", "score_discards", "bmc_draws",
-                  "bmc_treasures", "bmc_shapeshifters",
+                  "dispute_sacrifices", "score_discards",
                   "deck_reanimations", "deck_of_many_kills",
                   "frenzy_unblocked", "wand_rolls", "wand_casts",
                   "wand_damage", "reversals"):
@@ -159,7 +152,6 @@ class HouseGame(SagaGame):
         self.losheel_turn = -1
         self.died_this_turn = []
         self.delina_copies = []
-        self.made_token_this_turn = False
         self.rolled_this_turn = False
         self.comet_done = {}             # id(Comet) -> the turn it activated
         self.doomed_owner = {}           # the Deck's 20: id -> (perm, owner)
@@ -239,6 +231,9 @@ class HouseGame(SagaGame):
             return len(self.creatures()), perm.card.toughness
         return super().base_pt(perm)
 
+    def token_multiplier(self):
+        return 2 ** self.doublings()
+
     def doublings(self):
         return self.count("Anointed Procession") + self.count(
             "Mondrak, Glory Dominus")
@@ -288,7 +283,6 @@ class HouseGame(SagaGame):
         out = super().etb(perm)
         card, name = perm.card, perm.card.name
         if perm.is_token:
-            self.made_token_this_turn = True
             for _ in range(self.count("Mirkwood Bats")):
                 # "Whenever you create or sacrifice a token, each opponent
                 # loses 1 life."
@@ -541,18 +535,14 @@ class HouseGame(SagaGame):
                          surplus=units.surplus)
 
     def pay_from(self, cost, units, idx):
-        """The Saga engine's payment, then what tapping did: TALISMAN_PAIN,
-        a Vexing Puzzlebox roll ("{T}: Add one mana of any color. Roll a
+        """The Saga engine's payment, then what tapping did: a Vexing
+        Puzzlebox roll ("{T}: Add one mana of any color. Roll a
         d20."), a Component Pouch counter spent, Mirkwood Bats on each
         Treasure sacrificed for its mana."""
-        lost = self.talisman_pain(cost, idx, units)
         boxes = [p for p in self.board if not p.tapped
                  and p.card.name in ("Vexing Puzzlebox", "Component Pouch")]
         treasures = sum(1 for p in self.board if "treasure" in p.card.tags)
         super().pay_from(cost, units, idx)
-        if lost:
-            self.lose_life(lost)
-            self.m["talisman_life"] += lost
         spent = treasures - sum(1 for p in self.board
                                 if "treasure" in p.card.tags)
         if spent > 0:
@@ -564,17 +554,6 @@ class HouseGame(SagaGame):
                 self.pouch[id(p)] = max(0, self.pouch.get(id(p), 0) - 1)
             else:
                 self.puzzlebox_roll()
-
-    def talisman_pain(self, cost, idx, units):
-        owners = getattr(units, "owners", None) or []
-        lost = 0.0
-        for i, pip in EN.pip_assignment(cost, idx):
-            o = owners[i] if i < len(owners) else None
-            hurt = TALISMAN_PAIN.get(getattr(getattr(o, "card", None),
-                                             "name", None))
-            if hurt is not None and pip in hurt:
-                lost += 1.0
-        return lost
 
     def puzzlebox_roll(self):
         self.roll(20, 1, "puzzlebox")
@@ -920,19 +899,14 @@ class HouseGame(SagaGame):
     def upkeep(self):
         """Turn-start state, then the Saga engine's."""
         self.died_this_turn = []
-        self.made_token_this_turn = False
         self.rolled_this_turn = False
         self.collect_tax("tithe")
         super().upkeep()
 
     def collect_tax(self, kind):
-        """SMOTHERING TITHE: "Whenever an opponent draws a card, that player
-        may pay {2}. If the player doesn't, you create a Treasure token."
-        Made as it is owed, not at your upkeep (§0z400)."""
         if kind == "tithe":
-            n = EN.tithe_treasures(self)
-            if n:
-                self.m["tithe_treasures"] += len(self.tokens(TREASURE, n))
+            SC.tax_treasures(self, kind)
+        super().collect_tax(kind)
 
     def land_step(self, *args, **kw):
         """The Saga engine's land drop, then this deck's first-main-phase
@@ -942,7 +916,7 @@ class HouseGame(SagaGame):
         if self.main1_turn == self.turn:        # a late land drop, §0z301
             return
         self.main1_turn = self.turn
-        self.black_market()
+        SC.black_market(self)
         self.comet_step()
         self.treasure_cards()
 
@@ -963,33 +937,6 @@ class HouseGame(SagaGame):
             self.token_sacrificed(1)
             self.impulse(1)
             self.m["facebreaker_cards"] += 1
-
-    def black_market(self):
-        """"choose one or more": each mode that leaves `bmc_floor` (20) life,
-        and where none does, the cheapest (§0z400)."""
-        floor = self.cfg.get("bmc_floor", 20)
-        for _ in range(self.count("Black Market Connections")):
-            chosen = False
-            if self.your_life - 2 >= floor and self.draws_ok(1):
-                self.lose_life(2)
-                self.draw(1)
-                self.m["bmc_draws"] += 1
-                chosen = True
-            if self.your_life - 1 >= floor:
-                self.sell_contraband()
-                chosen = True
-            if self.your_life - 3 >= floor:
-                self.lose_life(3)
-                self.tokens(SHAPESHIFTER, 1)
-                self.m["bmc_shapeshifters"] += 1
-                chosen = True
-            if not chosen:
-                self.sell_contraband()
-
-    def sell_contraband(self):
-        self.lose_life(1)
-        self.tokens(TREASURE, 1)
-        self.m["bmc_treasures"] += 1
 
     def comet_step(self):
         """COMET, STELLAR PUP: "0: Roll a six-sided die. 1 or 2 -- [+2], then
@@ -1275,6 +1222,17 @@ class HouseGame(SagaGame):
             self.token_sacrificed(sum(1 for p in before
                                       if not any(q is p for q in self.board)))
 
+    def turn_main1(self):
+        SC.idol_step(self)              # an upkeep Treasure is a token
+        super().turn_main1()
+        SC.idol_step(self)
+
+    def pod_end_step(self, i):
+        """An opponent's end step: a Tithe Treasure was a token made on its
+        turn (§0z402), and the Idol untaps in your next untap step."""
+        super().pod_end_step(i)
+        SC.idol_step(self)
+
     def tapped_ability(self, p, cost):
         """Tap `p` for an ability that costs `cost` plus {T}."""
         if p.tapped or self.result is not None:
@@ -1321,21 +1279,9 @@ class HouseGame(SagaGame):
         self.class_levels()
         self.mondrak_counter()
         self.underdark_rift()
-        self.treasure_vault()
-        for p in [p for p in self.board if p.card.name == "Idol of Oblivion"]:
-            # "{8}, {T}, Sacrifice this artifact: Create a 10/10 colorless
-            # Eldrazi creature token." With the mana spare (§0z400).
-            if not p.tapped and self.result is None \
-                    and self.spare_mana(p) >= 8 \
-                    and self.tapped_ability(p, {"gen": 8}):
-                self.leaves_sacrificed(p)
-                self.tokens(ELDRAZI, 1)
-                self.m["idol_eldrazi"] += 1
-                continue
-            if self.made_token_this_turn and not p.tapped and self.draws_ok(1):
-                p.tapped = True
-                self.draw(1)
-                self.m["idol_draws"] += 1
+        SC.treasure_vault(self)
+        SC.idol_eldrazi(self)
+        SC.idol_step(self)
 
     def wand(self):
         """WAND OF WONDER: "Roll a d20. Each opponent exiles cards ... until
@@ -1417,22 +1363,6 @@ class HouseGame(SagaGame):
         self.board.remove(p)
         self.graveyard.append(p.card)
         self.artifact_died(p.card)
-
-    def treasure_vault(self):
-        """"{X}{X}, {T}, Sacrifice this land: Create X Treasure tokens." With
-        `vault_x` (3) or more, and `vault_lands` (7) lands (§0z400)."""
-        for p in [p for p in self.board if p.card.name == "Treasure Vault"]:
-            if p.tapped or self.result is not None or sum(
-                    1 for q in self.board if q.card.is_land) \
-                    < self.cfg.get("vault_lands", 7):
-                continue
-            x = self.spare_mana(p) // 2
-            if x < self.cfg.get("vault_x", 3) \
-                    or not self.tapped_ability(p, {"gen": 2 * x}):
-                continue
-            self.leaves_sacrificed(p)
-            self.tokens(TREASURE, x)
-            self.m["vault_treasures"] += x
 
     def underdark_rift(self):
         """"{5}, {T}, Exile this land: Roll a d10. Put target artifact,

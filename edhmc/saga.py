@@ -101,13 +101,13 @@ THE DATHON LIST'S CARDS (§0z287, `decks/dathon_v1.py`)
 THE OWNER'S DATHON LIST (§0z290, `decks/dathonlist_v1.py`)
 ----------------------------------------------------------
   * AN UPKEEP (`upkeep`): Mystic Remora's cumulative upkeep {1} -- paid
-    while its age is at most `remora_keep` (3), else sacrificed -- and what
-    the pod's casting owes you since your last upkeep: Rhystic Study's
-    draws (`opponents.pod_cast`, the shared rule) and Mystic Remora's
-    ("whenever an opponent casts a NONCREATURE spell ... unless that player
-    pays {4}"), each settled as Rhystic's is: at once on your turn and a
-    rival's, at its end step on its own (`on_pod_cast`, `pod_end_step`).
-    Both are optional draws (§0z42).
+    while its age is at most `remora_keep` (3), else sacrificed. What the
+    pod's casting owes you is drawn as it is owed (`collect_tax`, §0z402; it
+    waited for your upkeep): Rhystic Study's (`opponents.pod_cast`, the
+    shared rule) and Mystic Remora's ("whenever an opponent casts a
+    NONCREATURE spell ... unless that player pays {4}"), each settled as
+    Rhystic's is: at once on your turn and a rival's, at its end step on its
+    own (`on_pod_cast`, `pod_end_step`). Both are optional draws (§0z42).
   * SYLVAN LIBRARY is the shared rule (`engine.sylvan_library`).
   * THE LAND AURAS (Wild Growth, Utopia Sprawl, Fertile Ground) enchant
     the untapped unenchanted land, a basic first (Utopia: a Forest), and
@@ -220,7 +220,7 @@ from edhmc.engine import (BaseGame, Board, Card, Permanent, Metrics, finish,
                           available_mana as shared_available_mana, spend,
                           engine_cfg, CRNStreams, crn_shuffle, crn_randrange,
                           make_rng, draw_is_safe, ManaUnits, play_land,
-                          enter_land, after_land_enters, coloured_tap_life,
+                          enter_land, after_land_enters,
                           BASIC_LANDS, run_game)
 from edhmc import engine as EN
 from edhmc import opponents as OPP
@@ -229,6 +229,7 @@ from edhmc import pod_decks as PD
 from edhmc import pod_permanents as PP
 from edhmc import pod_theft as TH
 from edhmc import sagas as S
+from edhmc import staples as SC                   # §0z402
 from edhmc.decks._evasion import (FOREST, LEGENDARY,
                                   CREATURE_SUBTYPES, LAND_TYPES)
 
@@ -527,7 +528,6 @@ class SagaGame(BaseGame):
         self.held_back: dict = {}                   # There and Back I, by Saga
         self.islands: dict = {}                     # Kyoshi II's, id -> land
         self.age: dict = {}                         # id(Mystic Remora) -> age
-        self.remora_owed = 0                        # draws, collected in upkeep
         self.remora_pending: dict = {}              # seat -> its own turn's
         self.playable: list = []                    # The Legend of Roku I
         self.playable_until: dict = {}              # id(card) -> last turn
@@ -754,11 +754,13 @@ class SagaGame(BaseGame):
 
     def power_of(self, perm):
         b, _ = self.base_pt(perm)
-        return b + perm.counters + self.bonus(perm)[0]
+        return OPP.shrunk_to(
+            self, perm, b + perm.counters + self.bonus(perm)[0], 0)
 
     def toughness_of(self, perm):
         _, b = self.base_pt(perm)
-        return b + perm.counters + self.bonus(perm)[1]
+        return OPP.shrunk_to(
+            self, perm, b + perm.counters + self.bonus(perm)[1])
 
     def on_board(self, name) -> "Permanent | None":
         for p in self.board:
@@ -1007,7 +1009,7 @@ class SagaGame(BaseGame):
             red += (self.count("Geist of Saint Thalia")
                     + self.count("Longshot, Rebel Bowman"))
         if card.name == "Blasphemous Act":
-            red += min(9, len(self.creatures()) + OPP.pod_creatures(self))
+            red += SC.act_discount(self)
         if red and cost.get("gen", 0):
             cost = dict(cost)
             cost["gen"] = max(0, cost["gen"] - red)
@@ -1030,7 +1032,6 @@ class SagaGame(BaseGame):
             k += 1
         for i in sorted((i for i in idx if i < k), reverse=True):
             del self.floating[i]               # floating mana, spent
-        lost = coloured_tap_life(self, cost, idx, units)
         spend(self, idx, units)
         # "Add X mana": what this payment does not use stays in the pool
         # until the phase ends (106.4, §0z400).
@@ -1043,8 +1044,6 @@ class SagaGame(BaseGame):
             done.add(id(src))
             self.floating += [units[j] for j, o in enumerate(units.owners)
                               if o is src and j not in idx]
-        if lost:
-            self.lose_life(lost)
         # A spent Treasure or Gold is sacrificed with its mana.
         for p in [p for p in self.board if p.tapped and p.is_token
                   and p.card.tags & {"treasure", "gold"}]:
@@ -2277,12 +2276,8 @@ class SagaGame(BaseGame):
         """YOUR UPKEEP (§0z290). MYSTIC REMORA: "Cumulative upkeep {1} (At
         the beginning of your upkeep, put an age counter on this permanent,
         then sacrifice it unless you pay its upkeep cost for each age
-        counter on it.)" -- paid while the age is at most `remora_keep` (3).
-        Then what the pod's casting owes you: RHYSTIC STUDY ("you may draw a
-        card unless that player pays {1}", `opponents.pod_cast`) and MYSTIC
-        REMORA ("whenever an opponent casts a noncreature spell, you may
-        draw a card unless that player pays {4}", `on_pod_cast`), each an
-        optional draw (§0z42)."""
+        counter on it.)" -- paid while the age is at most `remora_keep`
+        (3)."""
         for r in [p for p in self.board if p.card.name == "Mystic Remora"]:
             age = self.age.get(id(r), 0) + 1
             self.age[id(r)] = age
@@ -2292,15 +2287,14 @@ class SagaGame(BaseGame):
             self.m["remora_sacrificed"] += 1
             self.age.pop(id(r), None)
             self.sacrifice(r)
-        for _ in range(OPP.take_owed(self, "rhystic")):
-            if not self.may_draw(1):
-                break
-            self.m["rhystic_draws"] += 1
-        n, self.remora_owed = self.remora_owed, 0
-        for _ in range(n):
-            if not self.may_draw(1):
-                break
-            self.m["remora_draws"] += 1
+
+    def collect_tax(self, kind):
+        """RHYSTIC STUDY ("you may draw a card unless that player pays {1}",
+        `opponents.pod_cast`) and MYSTIC REMORA ("... unless that player pays
+        {4}", `on_pod_cast`), the moment they are owed (§0z402, as tivit's
+        have been since §0z400): each an optional draw (§0z42)."""
+        if kind in ("rhystic", "remora"):
+            SC.study(self, kind)
 
     def on_pod_cast(self, o, what, piece):
         """MYSTIC REMORA: a noncreature
@@ -2317,7 +2311,7 @@ class SagaGame(BaseGame):
             i = next(k for k, x in enumerate(self.opponents) if x is o)
             self.remora_pending[i] = self.remora_pending.get(i, 0) + n
         else:
-            self.remora_owed += OPP._pay_unless(self, o, n, 4.0, "remora")
+            OPP.owe(self, "remora", OPP._pay_unless(self, o, n, 4.0, "remora"))
 
     def channel_step(self):
         """CHANNEL (§0z291). BOSEIJU, WHO ENDURES: "Channel -- {1}{G}, Discard
@@ -2367,8 +2361,8 @@ class SagaGame(BaseGame):
         paid from what it has left over."""
         n = self.remora_pending.pop(i, 0)
         if n:
-            self.remora_owed += OPP._pay_unless(self, self.opponents[i], n,
-                                                4.0, "remora")
+            OPP.owe(self, "remora", OPP._pay_unless(
+                self, self.opponents[i], n, 4.0, "remora"))
 
     def hold_back(self, saga):
         """THERE AND BACK AGAIN I: "Up to one target creature can't block for

@@ -186,7 +186,7 @@ def run_cases():
     o = g.opponents[0]
     OPP.resolve_own_wipe(g, spare_own=True, card=wurm)
     check("F rendmaw Massacre Wurm: t<=2 die, 2 life each",
-          ([b.toughness for b in o.bodies], o.life), ([3, 4], 36.0))
+          ([b.toughness for b in o.bodies], o.life), ([1, 2], 36.0))
 
     culling = find(RM, "Culling Ritual")
     g = rgame()
@@ -225,7 +225,7 @@ def run_cases():
     t0 = g.tokens["Treasure"]
     OPP.kill_pod_bodies(g, g.opponents[0], lambda b: b.toughness <= 2)
     check("K Revel: a Treasure per death, doubled",
-          (g.tokens["Treasure"] - t0, g.m["revel_treasures"]), (4, 4))
+          (g.tokens["Treasure"] - t0, g.m["revel_treasures"]), (4, 2))     # the counter is before doublers
 
     deck, cmd = KM.build()
     g = ready(K.KarlovGame(list(deck), cmd, dict(PRE_COMBAT_CFG), 1))
@@ -255,7 +255,7 @@ def run_cases():
     o = g.opponents[0]
     RM_.resolve_wipe_spell(g, wurm)           # the Wurm is NOT on g.board
     check("O a Wurm cast from hand drains for its own -2/-2",
-          ([b.toughness for b in o.bodies], o.life), ([3, 4], 36.0))
+          ([b.toughness for b in o.bodies], o.life), ([1, 2], 36.0))
 
     g = rgame()
     o = g.opponents[0]
@@ -369,11 +369,13 @@ def main() -> int:
             else:
                 del g.on_pod_creature_deaths
 
+    real_bodies = OPP.pod_bodies
+
     def oldest_first(g, o):
         n = int(o.creatures + 1e-9)
         del o.bodies[:max(0, len(o.bodies) - n)]
         del o.body_tapped[n:]
-        return o.bodies
+        return real_bodies(g, o)
 
     def gate_blind(g, card, o):
         return 0.0

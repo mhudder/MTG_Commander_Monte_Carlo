@@ -24,8 +24,8 @@ CASES
   E  hold "doubler", no doubler: it is
   F  hold "always", no doubler: it is not
   G  the default ("never"), Primal Vigor out: it is
-  H  NEIGHBOUR: the Vault still cracks at the end step (4 Swamps, Primal
-     Vigor: X=2, doubled to 4 Treasures)
+  H  NEIGHBOUR: the Vault still cracks at the end step (6 Swamps, Primal
+     Vigor: X=3, doubled to 6 Treasures)
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   the targeting hook does nothing           -> A
@@ -42,6 +42,7 @@ import edhmc.engine as EN
 import edhmc.rendmaw as RM_
 import edhmc.lorehold as L
 import edhmc.opponents as OPP
+import edhmc.staples as SC
 from edhmc.decks import lorehold_v17 as LM
 from edhmc.decks import rendmaw_v12 as RM
 from edhmc.experiment import DEFAULT_CFG
@@ -120,9 +121,9 @@ def run_cases():
           vault_in_pool(rgame(vault, vigor)), True)
     swamp = EN.Card(name="Swamp", types=frozenset({"Land"}), is_land=True,
                     produces=frozenset({"B"}))
-    g = rgame(vault, vigor, *[swamp] * 4)
-    RM_.treasure_vault(g)
-    check("H a held Vault still cracks: 4 Treasures", g.treasures, 4)
+    g = rgame(vault, vigor, *[swamp] * 6)
+    SC.treasure_vault(g)
+    check("H a held Vault still cracks: 6 Treasures", g.treasures, 6)
     return set(FAIL)
 
 

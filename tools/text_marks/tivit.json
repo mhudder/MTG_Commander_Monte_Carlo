@@ -15,7 +15,7 @@
   ["While voting, you may vote an additional time.", "played", "voting.my_votes", "n += g.count(name)"]],
  "Bite of the Black Rose": [
   ["Will of the council — Starting with you, each player votes for sickness or psychosis.", "played", "tivit.resolve", "V.council(g, tie_goes_to_you=True, label=\"bite\")"],
-  ["If sickness gets more votes, creatures your opponents control get -2/-2 until end of turn.", "left out", "gap", "Pod creatures of toughness 2 or less die; the survivors are not shrunk for the turn."],
+  ["If sickness gets more votes, creatures your opponents control get -2/-2 until end of turn.", "played", "opponents.until_end_of_turn", "o.deck.pumps.append((\"pump\", -n, -n, (), \"those\", was))"],
   ["If psychosis gets more votes or the vote is tied, each opponent discards two cards.", "played", "tivit.resolve", "PD.they_discard(g, 2)"]],
  "Bojuka Bog": [
   ["When this land enters, exile target player's graveyard.", "played", "opponents.exile_a_graveyard", "o.deck.graveyard.clear()"]],
@@ -66,10 +66,10 @@
   ["Exile Expropriate.", "played", "tivit.resolve", "elif (not card.is_land and s != \"expropriate\""]],
  "Farewell": [
   ["Choose one or more —", "part of", "• Exile all creatures"],
-  ["• Exile all artifacts.", "played", "tivit.farewell_rest", "OPP.leave_undying(g, p, \"exile\")"],
+  ["• Exile all artifacts.", "played", "pod_permanents.modes", "out += k"],
   ["• Exile all creatures.", "played", "opponents.resolve_own_wipe", "killed += exile_permanent(g, p)"],
-  ["• Exile all enchantments.", "played", "opponents.own_wipe_victims", "creatures += [p for p in g.board if not p.card.is_land"],
-  ["• Exile all graveyards.", "played", "tivit.farewell_rest", "OPP.exile_a_graveyard(g)"]],
+  ["• Exile all enchantments.", "played", "pod_permanents.modes", "out += k"],
+  ["• Exile all graveyards.", "played", "opponents.farewell_graveyards", "while exile_a_graveyard(g):"]],
  "Ghostly Prison": [
   ["Creatures can't attack you unless their controller pays {2} for each creature they control that's attacking you.", "played", "opponents.seat_attack", "g.m[\"pod_attackers_taxed\"] += len(sent) - len(paid)"]],
  "Grudge Keeper": [
@@ -116,7 +116,7 @@
  "Model of Unity": [
   ["Whenever players finish voting, you and each opponent who voted for a choice you voted for may scry 2.", "left out", "gap", "You scry 2; the opponents who voted with you do not, as the pod has no library order to arrange."]],
  "Monologue Tax": [
-  ["Whenever an opponent casts their second spell each turn, you create a Treasure token.", "played", "tivit.TivitGame.collect_tax", "make_token(self, \"Treasure\", monologue_treasures(self))"]],
+  ["Whenever an opponent casts their second spell each turn, you create a Treasure token.", "played", "staples.tax_treasures", "g.m[f\"{kind}_treasures\"] += n"]],
  "Muddle the Mixture": [
   ["Counter target instant or sorcery spell.", "played", "opponents.respond_to_event", "return \"countered\""]],
  "Nadier's Nightblade": [
@@ -136,10 +136,10 @@
  "Propaganda": [
   ["Creatures can't attack you unless their controller pays {2} for each creature they control that's attacking you.", "played", "opponents.seat_attack", "g.m[\"pod_attackers_taxed\"] += len(sent) - len(paid)"]],
  "Revel in Riches": [
-  ["Whenever a creature an opponent controls dies, create a Treasure token.", "played", "tivit.on_pod_creature_deaths", "g.m[\"revel_treasures\"] += make_token(g, \"Treasure\", k)"],
-  ["At the beginning of your upkeep, if you control ten or more Treasures, you win the game.", "played", "tivit.upkeep", "g.win(ROUTE_REVEL)"]],
+  ["Whenever a creature an opponent controls dies, create a Treasure token.", "played", "staples.revel", "g.m[\"revel_treasures\"] += FX.treasures(g, k)"],
+  ["At the beginning of your upkeep, if you control ten or more Treasures, you win the game.", "played", "staples.revel_wins", "return g.result is None and have >= 10"]],
  "Rhystic Study": [
-  ["Whenever an opponent casts a spell, you may draw a card unless that player pays {1}.", "played", "tivit.TivitGame.collect_tax", "self.m[\"rhystic_draws\"] += 1"]],
+  ["Whenever an opponent casts a spell, you may draw a card unless that player pays {1}.", "played", "staples.study", "g.m[f\"{kind}_draws\"] += 1"]],
  "Rogue's Passage": [
   ["{4}, {T}: Target creature can't be blocked this turn.", "played", "opponents.rogues_passage", "g.unblockable = (g.turn, unblockable_ids(g) | {id(target)})"]],
  "Sadistic Shell Game": [

@@ -107,7 +107,7 @@ def your_treasure(g, n) -> None:
     elif isinstance(getattr(g, "tokens", None), dict):              # tivit
         sys.modules[type(g).__module__].make_token(g, "Treasure", n)
     elif hasattr(g, "treasures"):
-        g.treasures += n
+        g.count_treasures(n)
     else:
         g.board.extend(Permanent(card=Card(
             name=TREASURE, types=frozenset({"Artifact"}),

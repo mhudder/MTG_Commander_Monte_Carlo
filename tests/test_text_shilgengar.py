@@ -10,6 +10,7 @@ from edhmc import engine as EN
 from edhmc import opponents as OPP
 from edhmc import shilgengar as S
 from edhmc.pending import build_pending
+from tests import _pod as P
 from tests import test_deck_changes as D
 
 check, put = D.check, D.put
@@ -123,11 +124,14 @@ def cases_lands():
 
 def cases_wurm():
     g = game()
+    o = g.opponents[0]
+    P.field(o, P.body(4, 5))
     g.wurm_etb(D.card(g, "Massacre Wurm"))
-    now = g.pod_static_pt()[:2]
-    g.turn += 1
+    now = [(b.power, b.toughness) for b in OPP.pod_bodies(g, o)]
+    OPP.your_turn_ended(g)
     check("M1 Massacre Wurm's -2/-2 lasts the turn",
-          (now, g.pod_static_pt()[:2]), ((-2, -2), (0, 0)))
+          (now, [(b.power, b.toughness) for b in OPP.pod_bodies(g, o)]),
+          ([(2, 3)], [(4, 5)]))
 
 
 def cases_resplendent():

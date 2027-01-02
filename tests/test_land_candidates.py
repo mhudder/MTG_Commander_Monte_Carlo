@@ -68,6 +68,7 @@ import edhmc.karlov as KA
 import edhmc.lorehold as LO
 import edhmc.opponents as OPP
 import edhmc.shilgengar as SH
+import edhmc.staples as SC
 import edhmc.tivit as TI
 from edhmc.decks import azusa_v1 as AM
 from edhmc.decks import karlov_v2 as KM
@@ -221,13 +222,13 @@ def run_cases():
         return g
 
     g = tgame(8, 0)
-    TI.treasure_vault(g)
+    SC.treasure_vault(g)
     check("K Vault with eight spare mana: four Treasures, Vault gone",
           (g.tokens["Treasure"],
            any(p.card.name == "Treasure Vault" for p in g.board)), (4, False))
 
     g = tgame(4, 4)
-    TI.treasure_vault(g)
+    SC.treasure_vault(g)
     check("L ... Treasures do not pay: four lands and four Treasures, kept",
           (g.tokens["Treasure"],
            any(p.card.name == "Treasure Vault" and not p.tapped

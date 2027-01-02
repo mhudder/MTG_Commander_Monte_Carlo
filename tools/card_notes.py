@@ -444,7 +444,7 @@ SCRIPTED_SHILGENGAR = {
     # named is modelled, and what is left is POLICY, said in its method:
     # Viscera Seer's scry, Priest of Fell Rites' unearth, Resplendent
     # Angel's pump, Giada's Angel mana in the main phase (`giada_mana`),
-    # Mind Stone's draw, Black Market Connections' modes (`bmc_modes`),
+    # Mind Stone's draw, Black Market Connections' modes (`staples`),
     # Flawless Maneuver's free cast with the commander out
     # (`flawless_free`). The scry, unearth, pump and draw are card text
     # with no switch since §0z335.

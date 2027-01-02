@@ -13,14 +13,14 @@
  "Arid Mesa": [
   ["{T}, Pay 1 life, Sacrifice this land: Search your library for a Mountain or Plains card, put it onto the battlefield, then shuffle.", "played", "engine.crack_land_fetch", "g.m[\"fetches_cracked\"] += 1"]],
  "Battlefield Forge": [
-  ["This land deals 1 damage to you.", "played", "lorehold.pay_units", "g.m[\"coloured_taps_paid\"] += 1"]],
+  ["This land deals 1 damage to you.", "played", "engine.charge_coloured_pain", "g.m[\"painland_life\"] += lost"]],
  "Bender's Waterskin": [
   ["Untap this artifact during each other player's untap step.", "played", "lorehold.expire_cross_mana", "g.m[\"cross_mana_expired\"] += lost"]],
  "Big Score": [
   ["As an additional cost to cast this spell, discard a card.", "played", "lorehold.discard_cost", "g.m[\"cost_discards\"] += 1"],
-  ["Draw two cards and create two Treasure tokens.", "played", "lorehold.apply_spell_effects", "g.m[\"treasures_made\"] += card.treasures"]],
+  ["Draw two cards and create two Treasure tokens.", "played", "lorehold.apply_spell_effects", "g.count_treasures(card.treasures)"]],
  "Blasphemous Act": [
-  ["This spell costs {1} less to cast for each creature on the battlefield.", "played", "lorehold.self_reduction", "+ OPP.pod_creatures(g))"],
+  ["This spell costs {1} less to cast for each creature on the battlefield.", "played", "staples.act_discount", "return (sum(OPP.is_creature_now(g, p) for p in g.board)"],
   ["Blasphemous Act deals 13 damage to each creature.", "played", "opponents.resolve_own_wipe", "g.m[\"own_wipes_cast\"] += 1"]],
  "Bolt Bend": [
   ["This spell costs {3} less to cast if you control a creature with power 4 or greater.", "played", "lorehold.self_reduction", "for p in g.board) else 0"],
@@ -43,7 +43,7 @@
   ["As this land enters, choose a creature type.", "part of", "Spend this mana only to cast a creature spell of the chosen type, and that spell can't be countered."],
   ["Spend this mana only to cast a creature spell of the chosen type, and that spell can't be countered.", "left out", "gap", "mana carries no spending restriction in the solver; uncounterable is played"]],
  "Chaos Warp": [
-  ["The owner of target permanent shuffles it into their library, then reveals the top card of their library.", "played", "pod_permanents.answered", "g.m[\"pod_perms_answered\"] += 1"],
+  ["The owner of target permanent shuffles it into their library, then reveals the top card of their library.", "played", "pod_decks.warped", "lib.insert(crn_randrange(g, \"warp\", len(lib) + 1), card)"],
   ["If it's a permanent card, they put it onto the battlefield.", "played", "pod_decks.warped", "g.m[\"warp_gifts\"] += 1"]],
  "Dance with Calamity": [
   ["Shuffle your library.", "played", "lorehold.dance_with_calamity", "crn_shuffle(g, \"calamity\", g.library)"],
@@ -76,7 +76,7 @@
   ["• Exile all artifacts.", "played", "pod_permanents.modes", "out += k"],
   ["• Exile all creatures.", "played", "opponents.resolve_own_wipe", "killed += exile_permanent(g, p)"],
   ["• Exile all enchantments.", "played", "pod_permanents.modes", "out += k"],
-  ["• Exile all graveyards.", "left out", "choice", "the pilot never takes it: its own graveyard is what the deck casts from"]],
+  ["• Exile all graveyards.", "played", "opponents.farewell_graveyards", "while exile_a_graveyard(g):"]],
  "Furygale Flocking": [
   ["This spell costs {1} less to cast for each instant and sorcery card in your graveyard.", "played", "lorehold.self_reduction", "return sum(1 for c in g.graveyard"],
   ["For each opponent, create two 3/3 blue and red Elemental creature tokens with flying that attack that opponent this turn if able.", "played", "lorehold.LoreholdGame.choose_attackers", "self.m[\"furygale_forced\"] += len(forced)"],
@@ -138,7 +138,7 @@
  "Monument to Endurance": [
   ["Whenever you discard a card, choose one that hasn't been chosen this turn —", "played", "lorehold.discard_triggers", "g.monument_used.add(mode)"],
   ["• Draw a card.", "played", "lorehold.discard_triggers", "_draw_into_hand(g, 1)"],
-  ["• Create a Treasure token.", "played", "lorehold.discard_triggers", "g.treasures += 1"],
+  ["• Create a Treasure token.", "played", "lorehold.discard_triggers", "g.count_treasures(1)"],
   ["• Each opponent loses 3 life.", "played", "lorehold.discard_triggers", "deal_pod_damage(g, 9.0, hits=0, spell=False)"]],
  "Olórin's Searing Light": [
   ["Each opponent exiles a creature with the greatest power among creatures that player controls.", "played", "opponents.exile_greatest_power", "g.m[\"pod_bodies_exiled\"] += 1"],
@@ -174,7 +174,7 @@
   ["Return target permanent card from your graveyard to the battlefield.", "played", "lorehold.profound_journey", "g.m[\"journey_returns\"] += 1"]],
  "Promise of Loyalty": [
   ["Each player puts a vow counter on a creature they control and sacrifices the rest.", "played", "opponents.own_wipe_pod_kill", "o.creatures = min(o.creatures, 1.0)"],
-  ["Each of those creatures can't attack you or planeswalkers you control for as long as it has a vow counter on it.", "played", "opponents.own_wipe_pod_kill", "vow(o, k)"]],
+  ["Each of those creatures can't attack you or planeswalkers you control for as long as it has a vow counter on it.", "played", "opponents.seat_attack", "if r_aim >= share or vowed:"]],
  "Reforge the Soul": [
   ["Each player discards their hand, then draws seven cards.", "played", "lorehold.apply_spell_effects", "PD.they_wheel(g, 7)"]],
  "Restoration Seminar": [
@@ -194,12 +194,12 @@
   ["{T}: Add {W}.", "data", "land_face", "('W', True)"]],
  "Sensei's Divining Top": [
   ["{1}: Look at the top three cards of your library, then put them back in any order.", "played", "lorehold.sort_top_three", "g.m[\"top_spins\"] += 1"],
-  ["{T}: Draw a card, then put this artifact on top of its owner's library.", "played", "engine.top_goes_up", "g.library.append(top.card)"]],
+  ["{T}: Draw a card, then put this artifact on top of its owner's library.", "played", "engine.tap_top", "top_goes_up(g, top)"]],
  "Slayers' Stronghold": [
   ["{R}{W}, {T}: Target creature gets +2/+0 and gains vigilance and haste until end of turn.", "played", "lorehold.LoreholdGame.combat_begins", "self.m[\"stronghold_pumps\"] += 1"]],
  "Smothering Tithe": [
-  ["Whenever an opponent draws a card, that player may pay {2}.", "played", "lorehold.LoreholdGame.collect_tax", "self.m[f\"{kind}_taken_early\"] += n"],
-  ["If the player doesn't, you create a Treasure token.", "part of", "Whenever an opponent draws a card, that player may pay {2}."]],
+  ["Whenever an opponent draws a card, that player may pay {2}.", "played", "opponents.settle_pod_taxes", "\"tithe\""],
+  ["If the player doesn't, you create a Treasure token.", "played", "staples.tax_treasures", "g.m[f\"{kind}_treasures\"] += n"]],
  "Soulfire Eruption": [
   ["Choose any number of target creatures, planeswalkers, and/or players.", "left out", "gap", "the pod's planeswalkers are never aimed at; players and creatures are"],
   ["For each of them, exile the top card of your library, then Soulfire Eruption deals damage equal to that card's mana value to that permanent or player.", "played", "lorehold.soulfire_eruption", "g.m[\"soulfire_exiled\"] += 1"],
@@ -208,7 +208,7 @@
   ["Create X 1/1 white Pegasus creature tokens with flying, where X is your life total.", "played", "lorehold.apply_spell_effects", "g.m[\"storm_herd_pegasi\"] += n"]],
  "Storm-Kiln Artist": [
   ["This creature gets +1/+0 for each artifact you control.", "played", "lorehold.LoreholdGame.power_of", "base += (sum(1 for p in self.board if \"Artifact\""],
-  ["Magecraft — Whenever you cast or copy an instant or sorcery spell, create a Treasure token.", "played", "lorehold.storm_kiln", "g.m[\"treasures_made\"] += 1"]],
+  ["Magecraft — Whenever you cast or copy an instant or sorcery spell, create a Treasure token.", "played", "lorehold.storm_kiln", "g.count_treasures(1)"]],
  "Sunbaked Canyon": [
   ["{T}, Pay 1 life: Add {R} or {W}.", "played", "engine.on_mana_tap", "pay_life(g, dmg)"],
   ["{1}, {T}, Sacrifice this land: Draw a card.", "played", "lorehold.sunbaked_canyon", "g.m[\"canyon_draws\"] += 1"]],
@@ -222,7 +222,7 @@
   ["Exile target creature.", "played", "pod_permanents.answered", "g.m[\"pod_engines_answered\"] += 1"],
   ["Its controller gains life equal to its power.", "played", "opponents.pod_gift", "pod_gain_life(g, o, GF.life_for(g, card_name, thing), \"gift_life\")"]],
  "Talisman of Conviction": [
-  ["This artifact deals 1 damage to you.", "played", "lorehold.pay_units", "g.m[\"coloured_taps_paid\"] += 1"]],
+  ["This artifact deals 1 damage to you.", "played", "engine.charge_coloured_pain", "g.m[\"painland_life\"] += lost"]],
  "Temple of Triumph": [
   ["When this land enters, scry 1.", "played", "engine.scry", "gone = [c for c in top if scry_bottoms(g, c)]"]],
  "The Dawning Archaic": [
@@ -237,7 +237,7 @@
   ["End the turn.", "played", "lorehold.apply_spell_effects", "g.m[\"turns_ended\"] += 1"]],
  "Unexpected Windfall": [
   ["As an additional cost to cast this spell, discard a card.", "played", "lorehold.discard_cost", "g.m[\"cost_discards\"] += 1"],
-  ["Draw two cards and create two Treasure tokens.", "played", "lorehold.apply_spell_effects", "g.m[\"treasures_made\"] += card.treasures"]],
+  ["Draw two cards and create two Treasure tokens.", "played", "lorehold.apply_spell_effects", "g.count_treasures(card.treasures)"]],
  "Victory Chimes": [
   ["Untap this artifact during each other player's untap step.", "played", "lorehold.expire_cross_mana", "g.m[\"cross_mana_expired\"] += lost"],
   ["{T}: A player of your choice adds {C}.", "data", "mana_ability", "(1, frozenset({'C'}))"]],

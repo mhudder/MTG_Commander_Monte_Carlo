@@ -17,8 +17,8 @@
   ["Destroy target permanent.", "played", "pod_permanents.answered", "leave(g, o, p, answer_fate(name, reach))"],
   ["Its controller creates a 3/3 green Beast creature token.", "played", "opponents.pod_tokens_given", "pod_token(g, o, kind, p, t, fly, n, announce, heard)"]],
  "Blasphemous Act": [
-  ["This spell costs {1} less to cast for each creature on the battlefield.", "played", "saga.SagaGame.cost_of", "red += min(9, len(self.creatures()) + OPP.pod_creatures(self))"],
-  ["Blasphemous Act deals 13 damage to each creature.", "played", "saga.SagaGame.resolve", "OPP.resolve_own_wipe(self, spare_own=\"onesided\" in card.tags,"]],
+  ["This spell costs {1} less to cast for each creature on the battlefield.", "played", "staples.act_discount", "return (sum(OPP.is_creature_now(g, p) for p in g.board)"],
+  ["Blasphemous Act deals 13 damage to each creature.", "played", "opponents.resolve_own_wipe", "g.m[\"own_wipes_cast\"] += 1"]],
  "Bloodstained Mire": [
   ["{T}, Pay 1 life, Sacrifice this land: Search your library for a Swamp or Mountain card, put it onto the battlefield, then shuffle.", "played", "engine.crack_land_fetch", "found = enter_land(g, pick, tapped=tapped)"]],
  "Boseiju Reaches Skyward": [
@@ -132,7 +132,7 @@
  "Prismatic Vista": [
   ["{T}, Pay 1 life, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield, then shuffle.", "played", "engine.crack_land_fetch", "found = enter_land(g, pick, tapped=tapped)"]],
  "Rhystic Study": [
-  ["Whenever an opponent casts a spell, you may draw a card unless that player pays {1}.", "played", "saga.SagaGame.upkeep", "for _ in range(OPP.take_owed(self, \"rhystic\")):"]],
+  ["Whenever an opponent casts a spell, you may draw a card unless that player pays {1}.", "played", "staples.study", "g.m[f\"{kind}_draws\"] += 1"]],
  "Sanctum Weaver": [
   ["{T}: Add X mana of any one color, where X is the number of enchantments you control.", "played", "saga.SagaGame.pay_from", "self.floating += [units[j] for j, o in enumerate(units.owners)"]],
  "Scalding Tarn": [

@@ -56,6 +56,7 @@ import edhmc.karlov as KA
 import edhmc.lorehold as LH
 import edhmc.opponents as OPP
 import edhmc.rendmaw as RE
+import edhmc.staples as SC
 import edhmc.tivit as TV
 from edhmc import azusa as AZ
 from edhmc.experiment import DEFAULT_CFG
@@ -154,10 +155,11 @@ def karlov():
 def rendmaw():
     g = game("rendmaw", out=False)
     put(g, "Idol of Oblivion")
+    EN.listen(g)
     got = []
     for _ in range(2):
         g.make_tokens(1, 1, 1, "Bird")
-        RE.idol_step(g)
+        SC.idol_step(g)
         got.append(len(g.hand))
     check("R1 one card a turn from the Idol", got, [1, 1])
 
@@ -383,7 +385,7 @@ def untapped_idol(g):
         p.tapped = False
 
 
-REAL_IDOL = RE.idol_step
+REAL_IDOL = SC.idol_step
 
 
 def never_permanent(self, *a, **k):
@@ -400,7 +402,7 @@ MUTS = (
     ("the Cloak costs nothing", {"K3"},
      [(AT, "GEAR", {**AT.GEAR, "Whispersilk Cloak": EN._replace(
          AT.GEAR["Whispersilk Cloak"], cost={})})], {}),
-    ("Idol does not tap", {"R1"}, [(RE, "idol_step", untapped_idol)], {}),
+    ("Idol does not tap", {"R1"}, [(SC, "idol_step", untapped_idol)], {}),
     ("wearer_died does nothing", {"R2"},
      [(AT, "wearer_died", lambda g, p: None)], {}),
     ("erebos_shrink=False", {"R3"}, [], {"erebos_shrink": False}),

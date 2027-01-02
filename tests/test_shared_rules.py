@@ -3,7 +3,7 @@
 them its own way: each case runs on each deck's own Game class.
 
     python -m tests.test_shared_rules
-    python -m tests.test_shared_rules --mutate   # 8 mutations, exact sets
+    python -m tests.test_shared_rules --mutate   # 12 mutations, exact sets
 
 CASES, every one on all the engines
   A  Lightning Greaves on a creature cast this turn: haste, and shroud, for it
@@ -20,6 +20,11 @@ CASES, every one on all the engines
      opponent's turn, not into the next one's
   I  the last opponent's goaded Birds attack you; while it has a rival, them
   J  Chaos Warp: the card is shuffled in and the top permanent comes in
+  K  -2/-2 until end of turn (§0z402), yours and the pod's: on what was there,
+     not on what comes later, and over when the turn is
+  L  `staples` (§0z402): Arena's card and life, Tithe's Treasures, Rhystic
+     Study's cards, Idol's card once a token was made, Massacre Wurm's 2,
+     Archangel of Thune's counter, Blasphemous Act's discount
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   equip costs nothing                        -> B
@@ -30,6 +35,10 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   a grant lasts one event                    -> H
   the last Birds stay home                   -> I
   Chaos Warp gives nothing back              -> J
+  -2/-2 is not remembered                    -> K
+  your creatures do not read it              -> K
+  the pod's outlast the turn                 -> K
+  nothing is ever owed                       -> L
 """
 import sys
 from types import SimpleNamespace
@@ -37,7 +46,10 @@ from types import SimpleNamespace
 import edhmc.engine as EN
 import edhmc.opponents as OPP
 from edhmc import attach as AT
+from edhmc import effects as FX
 from edhmc import pod_decks as PD
+from edhmc import pod_tricks as TR
+from edhmc import staples as SC
 from edhmc.pending import build_pending
 from edhmc.experiment import DEFAULT_CFG
 from edhmc.registry import DECKS
@@ -205,6 +217,65 @@ def warp(d):
     return out
 
 
+def shrunk(d):
+    g = game(d)
+    o = g.opponents[0]
+    old, new = P.body(4, 5), P.body(4, 5)
+    P.field(o, old)
+    a = put(g, card("Ox", "Creature", 5, 5))
+    OPP.until_end_of_turn(g, 2, mine=[a])
+    late = bear(g)
+    P.field(o, old, new)
+
+    def read():
+        return (g.power_of(a), g.toughness_of(a), g.toughness_of(late),
+                [(b.power, b.toughness) for b in OPP.pod_bodies(g, o)])
+    now = read()
+    OPP.your_turn_ended(g)
+    g.pod_seat = 0
+    return now, read()
+
+
+def treasures(g):
+    board = sum(p.card.name.startswith("Treasure") for p in g.board)
+    pile = getattr(g, "tokens", None)
+    return board or int(getattr(g, "treasures", 0) or 0) or (
+        pile["Treasure"] if isinstance(pile, dict) else 0) or sum(
+        type(x).__name__ == "TreasureMana" for x in getattr(g, "bonus_mana", ()))
+
+
+def staples(d):
+    out = []
+    g = game(d, "Phyrexian Arena")
+    SC.phyrexian_arena(g)
+    out.append((len(g.hand), g.your_life - 40))
+    g = game(d, "Smothering Tithe")
+    OPP.owe(g, "tithe", 2)
+    SC.tax_treasures(g, "tithe")
+    out.append(treasures(g))
+    g = game(d, "Rhystic Study")
+    OPP.owe(g, "rhystic", 2)
+    SC.study(g, "rhystic")
+    out.append(len(g.hand))
+    g = game(d, "Idol of Oblivion")
+    EN.listen(g)
+    SC.idol_step(g)
+    FX.tokens(g, 1, 1, 1, "Saproling")
+    SC.idol_step(g)
+    SC.idol_step(g)
+    out.append(len(g.hand))
+    g = game(d, "Massacre Wurm")
+    life = g.opponents[0].life
+    SC.massacre_wurm(g, g.opponents[0], 1)
+    out.append(life - g.opponents[0].life)
+    g = game(d, "Archangel of Thune")
+    a = bear(g)
+    SC.thune(g)
+    P.field(g.opponents[0], P.body(1))
+    out.append((a.counters, SC.act_discount(g)))
+    return out
+
+
 def run_cases():
     PASS.clear()
     FAIL.clear()
@@ -225,6 +296,10 @@ def run_cases():
     check("I the last Birds attack you", every(birds), [(6.0, 0), (0, 6.0)])
     check("J Chaos Warp gives a permanent back", every(warp),
           [(True, 0, -1), (False, 1, -1), (False, 0, 0)])
+    check("K -2/-2 until the turn ends", every(shrunk),
+          ((3, 3, 3, [(2, 3), (4, 5)]), (5, 5, 3, [(4, 5), (4, 5)])))
+    check("L a shared card is one card", every(staples),
+          [(1, -1), 2, 2, 1, 2, (1, 2)])
     return set(FAIL)
 
 
@@ -247,6 +322,12 @@ MUTS = (
      lambda g, o: None),
     ("Chaos Warp gives nothing back", {"J"}, PD, "warped",
      lambda *a: None),
+    ("-2/-2 is not remembered", {"K"}, OPP, "until_end_of_turn",
+     lambda *a, **k: None),
+    ("your creatures do not read it", {"K"}, OPP, "shrunk_to",
+     lambda g, p, v, floor=-99: v),
+    ("the pod's outlast the turn", {"K"}, TR, "pumps_end", lambda g: None),
+    ("nothing is ever owed", {"L"}, OPP, "take_owed", lambda g, k: 0),
 )
 
 

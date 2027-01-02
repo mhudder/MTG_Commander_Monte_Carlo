@@ -68,6 +68,7 @@ import edhmc.opponents as OPP
 import edhmc.shilgengar as SH
 import edhmc.tivit as TI
 from edhmc.experiment import DEFAULT_CFG
+from edhmc import staples as SC
 from edhmc.pending import build_pending
 from edhmc import karlov as KA
 from tests import _pod as P
@@ -344,9 +345,13 @@ def main() -> int:
         return undo
 
     def old_tithe():
-        real = LO.tithe_treasures
-        LO.tithe_treasures = lambda g: 2 if g.has("Smothering Tithe") else 0
-        return lambda: setattr(LO, "tithe_treasures", real)
+        real = SC.tax_treasures
+
+        def flat(g, kind):
+            if kind == "tithe" and g.has("Smothering Tithe"):
+                g.treasures += 2
+        SC.tax_treasures = flat
+        return lambda: setattr(SC, "tax_treasures", real)
 
     # (cfg overrides, expected set[, patch]): a patch mutates a rule whose
     # switch Stage 3.4 removed (§0z335) and returns its undo.

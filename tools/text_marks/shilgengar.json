@@ -25,20 +25,20 @@
   ["Exile target nonland permanent.", "played", "pod_permanents.answered", "PD.take(g, o, p, answer_fate(name, reach), by_you=True)"],
   ["You lose 3 life.", "played", "opponents.spell_life_loss", "g.your_life -= n"]],
  "Archangel of Thune": [
-  ["Whenever you gain life, put a +1/+1 counter on each creature you control.", "played", "shilgengar.ShilgengarGame.gain_life", "if p.card.is_creature:"]],
+  ["Whenever you gain life, put a +1/+1 counter on each creature you control.", "played", "staples.thune", "p.counters += 1"]],
  "Avacyn, Angel of Hope": [
   ["Other permanents you control have indestructible.", "played", "opponents.resolve_own_wipe", "g.m[\"own_wipe_survivors\"] += 1"]],
  "Bishop of Wings": [
   ["Whenever an Angel you control enters, you gain 4 life.", "played", "shilgengar.ShilgengarGame.angel_entered", "self.gain_life(4)"],
   ["Whenever an Angel you control dies, create a 1/1 white Spirit creature token with flying.", "played", "shilgengar.ShilgengarGame.make_spirit_tokens", "self.m[\"spirit_tokens_made\"] += 1"]],
  "Black Market Connections": [
-  ["At the beginning of your first main phase, choose one or more —", "played", "shilgengar.ShilgengarGame.black_market_step", "self.m[\"bmc_turns\"] += 1"],
-  ["• Sell Contraband — Create a Treasure token.", "played", "shilgengar.ShilgengarGame.bmc_modes", "self.treasures += 1"],
-  ["You lose 1 life.", "part of", "• Sell Contraband"],
-  ["• Buy Information — Draw a card.", "played", "shilgengar.ShilgengarGame.bmc_modes", "self.draw(1)"],
-  ["You lose 2 life.", "part of", "• Buy Information"],
-  ["• Hire a Mercenary — Create a 3/2 colorless Shapeshifter creature token with changeling.", "played", "shilgengar.ShilgengarGame.bmc_modes", "self.m[\"bmc_mercenaries\"] += 1"],
-  ["You lose 3 life.", "part of", "• Hire a Mercenary"]],
+  ["At the beginning of your first main phase, choose one or more —", "played", "staples.black_market", "g.m[\"bmc_turns\"] += 1"],
+  ["• Sell Contraband — Create a Treasure token.", "played", "staples.black_market", "FX.treasures(g, 1)"],
+  ["You lose 1 life.", "played", "staples.black_market", "lose(g, life)"],
+  ["• Buy Information — Draw a card.", "played", "staples.black_market", "g.draw(1)"],
+  ["You lose 2 life.", "played", "staples.black_market", "lose(g, life)"],
+  ["• Hire a Mercenary — Create a 3/2 colorless Shapeshifter creature token with changeling.", "played", "staples.black_market", "FX.tokens(g, 1, 3, 2, \"Shapeshifter\","],
+  ["You lose 3 life.", "played", "staples.black_market", "lose(g, life)"]],
  "Blood Artist": [
   ["Whenever this creature or another creature dies, target player loses 1 life and you gain 1 life.", "played", "shilgengar.ShilgengarGame.on_creature_death", "dealt = OPP.damage_single(self, 1)"]],
  "Bloodstained Mire": [
@@ -52,14 +52,14 @@
  "Caves of Koilos": [
   ["This land deals 1 damage to you.", "played", "engine.charge_coloured_pain", "g.m[\"painland_life\"] += lost"]],
  "Damn": [
-  ["Destroy target creature.", "played", "opponents.answer_pod_threat", "g.m[\"single_target_casts\"] += 1"],
+  ["Destroy target creature.", "played", "pod_permanents.answered", "PD.take(g, o, p, answer_fate(name, reach), by_you=True)"],
   ["A creature destroyed this way can't be regenerated.", "part of", "Destroy target creature."],
   ["Overload {2}{W}{W}", "played", "opponents.resolve_own_wipe", "g.m[\"own_wipes_cast\"] += 1"]],
  "Despark": [
   ["Exile target permanent with mana value 4 or greater.", "played", "pod_permanents.answered", "PD.take(g, o, p, answer_fate(name, reach), by_you=True)"]],
  "Elesh Norn, Grand Cenobite": [
   ["Other creatures you control get +2/+2.", "played", "shilgengar.ShilgengarGame.power_of", "and perm.card.name != \"Elesh Norn, Grand Cenobite\":"],
-  ["Creatures your opponents control get -2/-2.", "played", "shilgengar.ShilgengarGame.pod_static_pt", "return (-2 * n, -2 * n) if n else OPP.NO_SHIFT"]],
+  ["Creatures your opponents control get -2/-2.", "played", "shilgengar.ShilgengarGame.pod_static_pt", "return -2, -2"]],
  "Emeria Shepherd": [
   ["Landfall — Whenever a land you control enters, you may return target nonland permanent card from your graveyard to your hand.", "played", "shilgengar.ShilgengarGame._sun_titan_reanimate", "self.landfall(self.land_entry_log[start:])"],
   ["If that land is a Plains, you may return that nonland permanent card to the battlefield instead.", "played", "shilgengar.ShilgengarGame.emeria_return", "perm = self.make_permanent(best, sick=True)"]],
@@ -108,8 +108,8 @@
  "Marsh Flats": [
   ["{T}, Pay 1 life, Sacrifice this land: Search your library for a Plains or Swamp card, put it onto the battlefield, then shuffle.", "played", "engine.crack_land_fetch", "found = enter_land(g, pick, tapped=tapped)"]],
  "Massacre Wurm": [
-  ["When this creature enters, creatures your opponents control get -2/-2 until end of turn.", "played", "shilgengar.ShilgengarGame.wurm_etb", "self.m[\"wurm_shrinks\"] += 1"],
-  ["Whenever a creature an opponent controls dies, that player loses 2 life.", "played", "shilgengar.ShilgengarGame.on_pod_creature_deaths", "self.m[\"wurm_drains\"] += n * wurms"]],
+  ["When this creature enters, creatures your opponents control get -2/-2 until end of turn.", "played", "opponents.until_end_of_turn", "o.deck.pumps.append((\"pump\", -n, -n, (), \"those\", was))"],
+  ["Whenever a creature an opponent controls dies, that player loses 2 life.", "played", "staples.massacre_wurm", "g.m[\"wurm_drains\"] += n * wurms"]],
  "Midnight Reaper": [
   ["Whenever a nontoken creature you control dies, this creature deals 1 damage to you and you draw a card.", "played", "engine.midnight_reaper", "g.m[\"reaper_draws\"] += 1"]],
  "Mind Stone": [
@@ -125,11 +125,11 @@
   ["Exile target creature.", "played", "pod_permanents.answered", "PD.take(g, o, p, answer_fate(name, reach), by_you=True)"],
   ["Its controller may search their library for a basic land card, put that card onto the battlefield tapped, then shuffle.", "played", "opponents.give_land", "o.gift_lands += n"]],
  "Phyrexian Arena": [
-  ["At the beginning of your upkeep, you draw a card and lose 1 life.", "played", "shilgengar.ShilgengarGame.upkeep", "self.your_life -= 1"]],
+  ["At the beginning of your upkeep, you draw a card and lose 1 life.", "played", "staples.phyrexian_arena", "g.m[\"arena_draws\"] += 1"]],
  "Phyrexian Tower": [
   ["{T}, Sacrifice a creature: Add {B}{B}.", "played", "shilgengar.ShilgengarGame.tower_sacrifice", "tower.tapped, self.tower_mana = True, 2"]],
  "Pitiless Plunderer": [
-  ["Whenever another creature you control dies, create a Treasure token.", "played", "shilgengar.ShilgengarGame.on_creature_death", "self.treasures += 1"]],
+  ["Whenever another creature you control dies, create a Treasure token.", "played", "shilgengar.ShilgengarGame.on_creature_death", "self.count_treasures(1)"]],
  "Priest of Fell Rites": [
   ["{T}, Pay 3 life, Sacrifice this creature: Return target creature card from your graveyard to the battlefield.", "played", "shilgengar.ShilgengarGame.activations", "perm = self.make_permanent(best, sick=True)"],
   ["Activate only as a sorcery.", "part of", "{T}, Pay 3 life"]],
@@ -139,8 +139,8 @@
   ["At the beginning of each end step, if you gained 5 or more life this turn, create a 4/4 white Angel creature token with flying and vigilance.", "played", "shilgengar.ShilgengarGame.end_step", "self.make_angel_tokens(1, vigilance=True)"],
   ["{3}{W}{W}{W}: Until end of turn, this creature gets +2/+2 and gains lifelink.", "played", "shilgengar.ShilgengarGame.resplendent_step", "self.m[\"resplendent_pumps\"] += 1"]],
  "Revel in Riches": [
-  ["Whenever a creature an opponent controls dies, create a Treasure token.", "played", "shilgengar.ShilgengarGame.on_pod_creature_deaths", "self.m[\"revel_treasures\"] += revel"],
-  ["At the beginning of your upkeep, if you control ten or more Treasures, you win the game.", "played", "shilgengar.ShilgengarGame.upkeep", "self.m[\"win_route\"] = 2"]],
+  ["Whenever a creature an opponent controls dies, create a Treasure token.", "played", "staples.revel", "g.m[\"revel_treasures\"] += FX.treasures(g, k)"],
+  ["At the beginning of your upkeep, if you control ten or more Treasures, you win the game.", "played", "staples.revel_wins", "return g.result is None and have >= 10"]],
  "Reya Dawnbringer": [
   ["At the beginning of your upkeep, you may return target creature card from your graveyard to the battlefield.", "played", "shilgengar.ShilgengarGame.upkeep", "self.m[\"single_reanimations\"] += 1"]],
  "Righteous Valkyrie": [
@@ -164,8 +164,8 @@
   ["Whenever equipped creature dies, draw two cards.", "played", "attach.wearer_died", "g.draw(2)"],
   ["Equip {1}", "played", "shilgengar.ShilgengarGame.activations", "if fodder is None or not AT.equip(self, \"Skullclamp\", fodder):"]],
  "Smothering Tithe": [
-  ["Whenever an opponent draws a card, that player may pay {2}.", "played", "opponents.settle_pod_taxes", "owe(g, \"tithe\", _pay_unless(g, o, drew, 2.0, \"tithe\"))"],
-  ["If the player doesn't, you create a Treasure token.", "played", "shilgengar.ShilgengarGame.collect_tax", "self.m[\"tithe_at_once\"] += n"]],
+  ["Whenever an opponent draws a card, that player may pay {2}.", "played", "opponents.settle_pod_taxes", "\"tithe\""],
+  ["If the player doesn't, you create a Treasure token.", "played", "staples.tax_treasures", "g.m[f\"{kind}_treasures\"] += n"]],
  "Speaker of the Heavens": [
   ["{T}: Create a 4/4 white Angel creature token with flying.", "played", "shilgengar.ShilgengarGame.speaker_step", "self.make_angel_tokens(1)"],
   ["Activate only if you have at least 7 life more than your starting life total and only as a sorcery.", "part of", "{T}: Create a 4/4"]],
@@ -177,7 +177,7 @@
  "Tainted Field": [
   ["Activate only if you control a Swamp.", "played", "engine.land_colours", "return frozenset({\"C\"})"]],
  "Talisman of Hierarchy": [
-  ["This artifact deals 1 damage to you.", "played", "engine.charge_coloured_pain", "g.your_life -= lost"]],
+  ["This artifact deals 1 damage to you.", "played", "engine.charge_coloured_pain", "g.m[\"painland_life\"] += lost"]],
  "Teferi's Protection": [
   ["Until your next turn, your life total can't change and you gain protection from everything.", "played", "opponents.start_teferi", "g.teferi_turn = g.turn"],
   ["All permanents you control phase out.", "played", "engine.BaseGame.has", "return name in self.board.names and self.teferi_turn != self.turn"],

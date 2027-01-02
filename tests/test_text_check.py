@@ -2,7 +2,7 @@
 """§0z400: every line of every card's text is played, or left out on purpose.
 
     python -m tests.test_text_check
-    python -m tests.test_text_check --mutate   # 6 mutations, exact sets
+    python -m tests.test_text_check --mutate   # 9 mutations, exact sets
 
 CASES
   <deck>   no fault in `tools/text_marks/<deck>.json`: each line of the staged
@@ -18,6 +18,11 @@ CASES
   T8       `refuse` stops a measurement of a card with a fault, and lets a
            covered one through
   T9       reminder text is not a line; two sentences are two
+  T10      no card line two decks play is played by two pieces of code, but
+           for those `tools/text_apart.json` gives a reason (§0z402)
+  T11      two decks' code for one line, and no reason: a fault; with one: none
+  T12      a reason for a line that is one rule now is a fault; so is one of
+           three words
 
 MUTATIONS, WRITTEN BEFORE THE RUN
   an unmarked line passes          -> T1
@@ -26,6 +31,9 @@ MUTATIONS, WRITTEN BEFORE THE RUN
   text is not compared             -> T4
   the data is not read             -> T5
   any reason will do               -> T6
+  two decks' code is not compared  -> T10 (its reasons are stale), T11
+  a stale reason passes            -> T12
+  a reason is never asked for      -> T11, T12
 """
 import sys
 
@@ -96,6 +104,26 @@ def rules():
           ["Flying", "Draw a card.", "Then discard one."])
 
 
+def shared():
+    found = TC.apart_faults()
+    for f in found:
+        print(f"        {f}")
+    check("T10 a line two decks play is one rule, or has its reason",
+          len(found), 0)
+    line = "Whenever you gain life, put a +1/+1 counter on each creature you control."
+    thune = "Archangel of Thune"
+    marks = {"karlov": {thune: [[line, "played", "karlov.a", "x"]]},
+             "shilgengar": {thune: [[line, "played", "shilgengar.b", "x"]]}}
+    why = {thune: {line: "each engine keeps its counters its own way"}}
+    check("T11 two rules for one line",
+          (len(TC.apart_faults(marks, {})), len(TC.apart_faults(marks, why))),
+          (1, 0))
+    one = {**marks, "shilgengar": marks["karlov"]}
+    check("T12 a stale reason, and a short one",
+          (len(TC.apart_faults(one, why)),
+           len(TC.apart_faults(marks, {thune: {line: "they differ"}}))), (1, 1))
+
+
 def decks():
     for d in active():
         bad = TC.faults(d)
@@ -126,7 +154,18 @@ def mutations():
 
     def any_reason(m, *a):
         return None if m[1] == "left out" else real_fault(m, *a)
+    real_apart = TC.apart_faults
+
+    def no_stale(*a):
+        return [f for f in real_apart(*a) if "is one rule now" not in f]
+
+    def no_reason(*a):
+        return [f for f in real_apart(*a) if "nothing says why" not in f]
     return {
+        "two decks' code is not compared": ({"T10", "T11"}, "apart",
+                                            lambda marks=None: {}),
+        "a stale reason passes": ({"T12"}, "apart_faults", no_stale),
+        "a reason is never asked for": ({"T11", "T12"}, "apart_faults", no_reason),
         "an unmarked line passes": ({"T1"}, "card_faults", _drop("UNMARKED")),
         "missing passes": ({"T2", "T8"}, "fault_of", no_missing),
         "any snippet resolves": ({"T3"}, "locate", lambda w, s: ("", 1)),
@@ -141,6 +180,7 @@ def mutations():
 def main() -> int:
     if not MUTATE:
         rules()
+        shared()
         decks()
         print(f"\n{len(PASS)} passed, {len(FAIL)} failed")
         return 1 if FAIL else 0
@@ -150,6 +190,7 @@ def main() -> int:
         undo = _patched(name, fn)
         try:
             rules()
+            shared()
         finally:
             undo()
         ok = set(FAIL) == want

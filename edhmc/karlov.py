@@ -54,6 +54,7 @@ from edhmc.engine import (
 from edhmc import engine as EN
 from edhmc import opponents as OPP
 from edhmc import attach as AT                    # §0z400
+from edhmc import staples as SC                   # §0z402
 from edhmc import pod_decks as PD
 from edhmc import pod_permanents as PP
 from edhmc import pod_tricks as TR
@@ -124,7 +125,6 @@ class KarlovGame(BaseGame):
         self.land_drops = 1
         self.land_drops_used = 0
         self.spells_this_turn = 0
-        self.made_token_this_turn = False
         self.beast_active = False
         self.stampede_bonus = 0
         self.creature_died_this_turn = False
@@ -206,7 +206,7 @@ class KarlovGame(BaseGame):
             "sorin_emblems": 0, "sorin_emblem_sacs": 0, "fountain_draws": 0,
             "jitte_pumps": 0, "jitte_block_counters": 0, "shizo_fears": 0,
             "palace_counters": 0, "austere_other_modes": 0,
-            "farewell_yards": 0, "deluge_shrunk": 0, "well_cards": 0,
+            "well_cards": 0,
         })
         self.top_turn = 0
         self.top_known = ()             # ids a spin put on top, §0z382
@@ -223,7 +223,6 @@ class KarlovGame(BaseGame):
         self.sorin_emblem = False    # ... and his -6
         self.jitte_pump = None       # (turn, id, counters): +2/+2 each
         self.jitte_struck = None     # the holder that attacked this combat
-        self.deluge_shrink = None    # (turn, X, ids): Toxic Deluge's -X/-X
 
     # -- helpers -------------------------------------------------------------
 
@@ -356,20 +355,16 @@ class KarlovGame(BaseGame):
         # +1/+0 is the same activation, read the same way (§0z151).
         if sorin_buffed(self, perm) and self.cfg.get("sorin_power", True):
             base += 1
-        return base + self.until_end_of_turn(perm)
+        return OPP.shrunk_to(self, perm, base + self.jitte_pumped(perm), 0)
 
-    def until_end_of_turn(self, perm) -> int:
-        """The Jitte's "+2/+2 until end of turn" and Toxic Deluge's "-X/-X
-        until end of turn" (§0z400): over before the pod's turns."""
-        if self.in_pod_phase or not getattr(self, "my_turn", True):
-            return 0
+    def jitte_pumped(self, perm) -> int:
+        """The Jitte's "+2/+2 until end of turn", over before the pod's
+        turns."""
         n = 0
         pump = self.jitte_pump
-        if pump and pump[0] == self.turn and pump[1] == id(perm):
+        if pump and pump[0] == self.turn and pump[1] == id(perm) \
+                and not self.in_pod_phase and getattr(self, "my_turn", True):
             n += 2 * pump[2]
-        shrink = self.deluge_shrink
-        if shrink and shrink[0] == self.turn and id(perm) in shrink[2]:
-            n -= shrink[1]
         return n
 
     def toughness_of(self, perm):
@@ -384,7 +379,7 @@ class KarlovGame(BaseGame):
             base += 5
         if perm.card.name == "Daxos, Blessed by the Sun":
             base += daxos_toughness(self)
-        return base + self.until_end_of_turn(perm)
+        return OPP.shrunk_to(self, perm, base + self.jitte_pumped(perm))
 
     def blockers_dealt(self, perms):
         """Umezawa's Jitte: "Whenever equipped creature deals combat damage,
@@ -1385,9 +1380,7 @@ def _lifegain_triggers(g, amount) -> bool:
         if n == "Voice of the Blessed":
             p.counters += 1
         elif n == "Archangel of Thune":
-            for q in g.board:
-                if q.card.is_creature:
-                    q.counters += 1
+            SC.thune(g)
         elif n == "Cliffhaven Vampire":
             # "each opponent loses 1 life" — a flat 1 to EACH, not `amount` to
             # one. The old form understated small triggers 3x and overstated
@@ -1832,14 +1825,7 @@ def upkeep(g):
         g.m["damage"] += dealt
         g.m["drain_damage"] += dealt
         gain_life(g, 1)
-    if g.has("Phyrexian Arena"):
-        # "At the beginning of your upkeep, you draw a card AND YOU LOSE 1
-        # LIFE." The life was free here and CHARGED in edhmc/shilgengar.py,
-        # which runs the identical card -- the same drift §0u found in three
-        # copies of the miracle discount, in a different place. §0i, §0z7.
-        g.draw(1)
-        g.your_life -= 1
-        g.m["life_lost_to_own_cards"] += 1
+    SC.phyrexian_arena(g)
     if g.cfg.get("land_tax_shared", True):
         land_tax(g)                                  # §0z151
     elif g.has("Land Tax"):
@@ -2973,13 +2959,7 @@ def resolve(g, card, x0=False, x=None):
     if card.name == "Austere Command":
         austere_command(g, card)
     elif "wipe" in card.tags:
-        paid = g.m["deluge_life_paid"]
-        there = list(g.board)
         OPP.resolve_own_wipe(g, spare_own="onesided" in card.tags, card=card)
-        if card.name == "Toxic Deluge":
-            deluge_minus(g, g.m["deluge_life_paid"] - paid, there)
-        if card.name == "Farewell":
-            farewell_graveyards(g)
     if card.lifegain:
         gain_life(g, card.lifegain)
     if card.drain:
@@ -3037,33 +3017,6 @@ def resolve(g, card, x0=False, x=None):
         check_combo(g)
     else:
         g.graveyard.append(card)
-
-
-def deluge_minus(g, x, there) -> None:
-    """TOXIC DELUGE: "All creatures get -X/-X until end of turn" -- your
-    survivors too (§0z400), of what was `there` as it resolved: not a Zombie
-    Kalitas makes of one it killed (611.2c)."""
-    ids = frozenset(id(p) for p in g.board if is_creature_now(g, p.card)
-                    and any(p is q for q in there))
-    if x > 0 and ids:
-        g.deluge_shrink = (g.turn, int(x), ids)
-        g.shrunk_on = g.turn
-        g.m["deluge_shrunk"] += len(ids)
-
-
-def farewell_graveyards(g) -> None:
-    """FAREWELL: "Exile all graveyards", a fourth mode, chosen when the pod's
-    hold more mana value of creatures than yours (§0z400)."""
-    theirs = sum(c.mv for o in OPP.living(g) if o.deck is not None
-                 for c in o.deck.graveyard if c.kind == "creature")
-    if theirs <= sum(c.mv for c in g.graveyard if c.is_creature):
-        return
-    while OPP.exile_a_graveyard(g):
-        pass
-    gone, g.graveyard[:] = list(g.graveyard), []
-    for c in gone:
-        konrad_card(g, c)               # it left your graveyard
-    g.m["farewell_yards"] += 1
 
 
 def austere_modes(g) -> tuple:

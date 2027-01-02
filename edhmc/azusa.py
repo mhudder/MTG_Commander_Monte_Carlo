@@ -1128,8 +1128,8 @@ class AzusaGame(BaseGame):
         anim = self.animation_of(perm) if perm.card.is_land else None
         if anim is not None:
             # An animation SETS power and toughness; it does not add to them.
-            return (anim["power"] + perm.counters + self._pump(perm)
-                    + self._eot(perm, 1))
+            return OPP.shrunk_to(self, perm, anim["power"] + perm.counters
+                                 + self._pump(perm) + self._eot(perm, 1), 0)
         base = perm.base_p if perm.is_token else perm.card.power
         if perm.card.name in DYNAMIC_PT_LANDS:
             # The */* sets the BASE (613.4a, layer 7a); +1/+1 counters apply on
@@ -1145,13 +1145,13 @@ class AzusaGame(BaseGame):
         if self.attached:
             p += AT.bonus(self, perm)[0]            # Springheart's +1/+1
         p += self._pump(perm) + self._eot(perm, 1)
-        return p
+        return OPP.shrunk_to(self, perm, p, 0)
 
     def toughness_of(self, perm):
         anim = self.animation_of(perm) if perm.card.is_land else None
         if anim is not None:
-            return (anim["toughness"] + perm.counters + self._pump(perm)
-                    + self._eot(perm, 2))
+            return OPP.shrunk_to(self, perm, anim["toughness"] + perm.counters
+                                 + self._pump(perm) + self._eot(perm, 2))
         base = perm.base_t if perm.is_token else perm.card.toughness
         if perm.card.name in DYNAMIC_PT_LANDS:
             base = self.land_count()
@@ -1161,7 +1161,7 @@ class AzusaGame(BaseGame):
         if self.attached:
             t += AT.bonus(self, perm)[1]
         t += self._pump(perm) + self._eot(perm, 2)
-        return t
+        return OPP.shrunk_to(self, perm, t)
 
     def gain_life(self, amount):
         if amount <= 0:

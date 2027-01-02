@@ -25,6 +25,7 @@ from edhmc.decks._evasion import CREATURE_SUBTYPES
 from edhmc.decks._keywords import KEYWORDS
 from edhmc import opponents as OPP
 from edhmc import attach as AT                    # §0z400
+from edhmc import staples as SC                   # §0z402
 from edhmc import pod_permanents as PP
 from edhmc import pod_yokes as YO
 from typing import Optional
@@ -130,7 +131,6 @@ class Game(BaseGame):
         # phase it was added in ends. Zero in every game without Davvol.
         self.davvol_float = 0
         self.ritual_float = 0         # Culling Ritual's mana, §0z118
-        self.made_token_this_turn = False
         self.beast_active = False
         self.stampede_bonus = 0
         self.creature_died_this_turn = False
@@ -263,8 +263,10 @@ class Game(BaseGame):
             self.m["tokens_made"] += 1
             davvol_trigger(self, perm)       # §0z74
             made.append(perm)
-        self.made_token_this_turn = True
         return made
+
+    def token_multiplier(self) -> int:
+        return token_doublings(self)
 
     def make_treasures(self, n: int):
         """Create `n` Treasure tokens (§0z64). A Treasure IS a token, so the
@@ -275,11 +277,7 @@ class Game(BaseGame):
         move. Said here rather than folded into make_tokens because a
         Treasure is not a board permanent in this model; the doubling is the
         rule the two must share, and `treasure_doublings` is where it lives."""
-        n *= token_doublings(self)
-        self.treasures += n
-        self.m["treasures_made"] += n
-        if n:
-            self.made_token_this_turn = True
+        self.count_treasures(n * token_doublings(self))
 
     def exiled_instead_of_dying(self, perm) -> bool:
         """Gloomshrieker: "If this creature would die, exile it instead."
@@ -427,7 +425,7 @@ class Game(BaseGame):
         """Opponent `i`'s end step, called by
         `opponents._pod_seat_round` (§0z132)."""
         deathreap_end_step(self, i)
-        idol_step(self)                  # a token made on this turn, §0z399
+        SC.idol_step(self)                  # a token made on this turn, §0z399
         if i == max((k for k, o in enumerate(self.opponents) if o.alive),
                     default=-1):
             henge_life_tap(self)         # the last moment before you untap
@@ -438,7 +436,6 @@ class Game(BaseGame):
         board order as `upkeep` takes them (§0z185, `rendmaw_seat_upkeeps`).
         A token made here is summoning-sick until your untap step."""
         YO.lignify_check(self)
-        self.made_token_this_turn = False        # a new turn, for the Idol
         if not rendmaw_seat_upkeeps(self):
             return
         for p in list(self.board):
@@ -473,14 +470,7 @@ class Game(BaseGame):
             # "another creature": any player's (§0z388).
             self.deal_pod_damage(3.0 * n * archers)
             self.m["archer_pod_drains"] += int(n) * archers
-        src = getattr(self, "etb_source", None)
-        wurms = self.count("Massacre Wurm") + (
-            src is not None and src.name == "Massacre Wurm")
-        if wurms and o.alive:
-            dealt = OPP.damage_single(self, 2.0 * n * wurms, target=o)
-            self.m["damage"] += dealt
-            self.m["drain_damage"] += dealt
-            self.m["wurm_drains"] += n * wurms
+        SC.massacre_wurm(self, o, n)
         meathook = self.count("The Meathook Massacre")
         if meathook:
             self.your_life += 1.0 * n * meathook
@@ -566,7 +556,7 @@ class Game(BaseGame):
         p += AT.bonus(self, perm)[0]              # Skullclamp's +1/-1, §0z399
         if self.beast_on():
             p += 5
-        return p
+        return OPP.shrunk_to(self, perm, p, 0)
 
     def beast_on(self) -> bool:
         """Is Beastmaster Ascension's +5/+5 on RIGHT NOW? "As long as this
@@ -595,7 +585,7 @@ class Game(BaseGame):
         # (§0z153, with the quest counters).
         if self.beast_on():
             t += 5
-        return t
+        return OPP.shrunk_to(self, perm, t)
 
     # -- Rendmaw -------------------------------------------------------------
 
@@ -651,7 +641,7 @@ class Game(BaseGame):
     EOT_STATE = ("stampede_bonus",)    # Overwhelming Stampede
     # No gates: a decided game plays its turn out, as this engine always did.
     TURN_GATES = frozenset()
-    TURN_STATE = {"made_token_this_turn": False, "beast_active": False,
+    TURN_STATE = {"beast_active": False,
                   "stampede_bonus": 0, "creature_died_this_turn": False,
                   "noncreature_cast_this_turn": False}
 
@@ -682,7 +672,7 @@ class Game(BaseGame):
         haywire_mite(self, "pod")
 
     def turn_main1(self):
-        idol_step(self)                 # an upkeep token: the card first, §0z399
+        SC.idol_step(self)                 # an upkeep token: the card first, §0z399
         play_land(self)
         haywire_mite(self, "main")      # a target out: exiled, §0z347
         twitching_doll_sacrifice(self)  # sorcery speed, before anything taps it
@@ -702,7 +692,7 @@ class Game(BaseGame):
         play_land(self)                 # second drop (Dryad) once we know our needs
         main_phase(self)                # deploy the rest postcombat
         grist_step(self)                # a Grist cast just now, §0z400
-        idol_step(self)                 # the commander's Bird is a token too
+        SC.idol_step(self)                 # the commander's Bird is a token too
         self.land_drops = self.turn_land_drops()    # a Dryad cast this turn
         EN.thomil_step(                 # Thomil, sorcery speed (§0z74)
             self, make_zombie=lambda: self.make_tokens(1, 2, 2, "Zombie"),
@@ -721,12 +711,12 @@ class Game(BaseGame):
         burnished_hart(self)            # {3}, sacrifice: two basics, §0z85
         shigeki(self)                   # {1}{G}, tap, bounce: dig four, §0z85
         whip_end_step(self)             # the Whip's creature is exiled, §0z85
-        treasure_vault(self)            # spare mana into Treasures, §0z68
+        SC.treasure_vault(self)            # spare mana into Treasures, §0z68
         erebos_shrink(self)             # {1}{B}, a token: -2/-1, §0z399
-        idol_eldrazi(self)              # {8}, §0z400
+        SC.idol_eldrazi(self)              # {8}, §0z400
         bow_of_nylea(self)              # {1}{G}, {T}, §0z400
         shigeki_channel(self)           # {X}{X}{G}{G}, §0z400
-        idol_step(self)                 # last chance on your own turn
+        SC.idol_step(self)                 # last chance on your own turn
 
     def after_float(self):
         twitching_doll_nest(self)       # after the float metric: it is not spent
@@ -1068,7 +1058,6 @@ def rendmaw_token(g, factory) -> None:
         g.board.append(perm)
         g.m["tokens_made"] += 1
         davvol_trigger(g, perm)
-    g.made_token_this_turn = True
 
 
 def rendmaw_sacrifice(g, perm) -> None:
@@ -1158,48 +1147,6 @@ def vault_held(g):
         return None
     return next((p for p in g.board if p.card.name == "Treasure Vault"
                  and not p.tapped), None)
-
-
-def treasure_vault(g) -> None:
-    """Treasure Vault (Scryfall, verified 2026-09-26, §0z68):
-
-        Artifact Land.  {T}: Add {C}.
-        {X}{X}, {T}, Sacrifice this land: Create X Treasure tokens.
-
-    THE POLICY, a pilot's and a knob: at the end of your turn, with the mana
-    you did not use, crack it for the largest X the untapped sources pay --
-    but only if that makes at least `vault_min_treasures` (4) Treasures
-    AFTER the token doublers. Without a doubler it trades 2X mana and a land
-    for X one-shot mana, which is a bad trade except to bank a big next
-    turn; with Primal Vigor it breaks even and fixes colours; with Parallel
-    Lives as well it is profit. The Vault's own {C} is not available: the
-    {T} is part of the cost. Treasures do not pay for it -- turning Treasures
-    into Treasures is nothing.
-
-    Held out of the main phase's payments by `vault_held` (§0z77) -- before
-    that, `can_pay` spent it early as a colourless land (least flexible
-    first), so on most turns it was only a land.
-    """
-    vault = next((p for p in g.board if p.card.name == "Treasure Vault"
-                  and not p.tapped), None)
-    if vault is None:
-        return
-    vault.tapped = True                 # the {T} in the cost
-    units = EN.available_mana(g)
-    x = len(units) // 2
-    if x <= 0 or x * token_doublings(g) < g.cfg.get("vault_min_treasures", 4):
-        vault.tapped = False
-        return
-    pay = EN.can_pay({"gen": 2 * x}, units)
-    if pay is None:
-        vault.tapped = False
-        return
-    g.pay_from({"gen": 2 * x}, units, pay)
-    g.board.remove(vault)
-    g.graveyard.append(vault.card)
-    g.artifact_died(vault.card)
-    g.make_treasures(x)
-    g.m["vault_activations"] += 1
 
 
 def pay_from(g, units, cost) -> bool:
@@ -1860,12 +1807,13 @@ def meathook_etb(g, card, x) -> None:
     creature of toughness X or less dies in ONE event (`simultaneous`, CR
     603.10a) -- -X/-X is not destruction, so indestructible never saves
     (`destroy(..., destroys=False)`) -- and Meathook, on the battlefield,
-    drains for each. The survivors' smaller toughness until end of turn is
-    not modelled, as for the Wurm."""
+    drains for each. What survives is X smaller until end of turn
+    (`opponents.until_end_of_turn`, §0z402)."""
     g.m["meathook_x_casts"] += 1
     g.m["meathook_x"] += x
     if x <= 0:
         return
+    there = list(g.board)
     OPP.wipe_permanents(g, card, scope="minus_x", x=x)
     for o in OPP.living(g):
         g.m["meathook_pod_killed"] += OPP.kill_pod_bodies(
@@ -1878,6 +1826,7 @@ def meathook_etb(g, card, x) -> None:
         for p in victims:
             if OPP.destroy(g, p, destroys=False):
                 g.m["meathook_own_killed"] += 1
+    OPP.until_end_of_turn(g, x, card, mine=there)
 
 
 def doll_stays_home(g, p: Permanent) -> bool:
@@ -2114,24 +2063,6 @@ def upkeep(g: Game):
             arasta_spider(g)
 
 
-def idol_step(g) -> None:
-    """IDOL OF OBLIVION: "{T}: Draw a card. Activate only if you created a
-    token this turn." (§0z399.) It TAPS, so once per untap step, on whichever
-    turn makes the first token -- the pod's too (Tendershoot, Ophiomancer,
-    March's Elephants). It was asked once, before the postcombat main phase:
-    the commander's own Bird, the usual token, was made after it. Asked at
-    the points where nothing is mid-loop over the hand. Its {8}
-    ability is `idol_eldrazi`."""
-    if not g.made_token_this_turn or g.result is not None:
-        return
-    for p in g.board:
-        if p.card.name == "Idol of Oblivion" and not p.tapped \
-                and len(g.library) > 1:
-            p.tapped = True
-            g.draw(1)
-            g.m["idol_draws"] += 1
-
-
 def erebos_shrink(g) -> None:
     """EREBOS: "{1}{B}, Sacrifice another creature: Target creature gets -2/-1
     until end of turn." (§0z399; said to be model-blind when the pod's board
@@ -2186,7 +2117,7 @@ def activations(g: Game):
             g.draw(2)
             g.pay_from({"gen": 1}, [frozenset({"C"})], [0])
 
-    idol_step(g)
+    SC.idol_step(g)
 
     # Steel Overseer's activation is `steel_overseer` (§0z118); the old free
     # one after combat went with its switch (§0z335).
@@ -2340,22 +2271,6 @@ def bow_of_nylea(g) -> None:
     else:
         max(mine, key=g.power_of).counters += EN.plus_counters(g, 1)
         g.m["bow_counters"] += 1
-
-
-def idol_eldrazi(g) -> None:
-    """IDOL OF OBLIVION: "{8}, {T}, Sacrifice this artifact: Create a 10/10
-    colorless Eldrazi creature token." (§0z400.) At your end step, on eight
-    mana nothing else used."""
-    idol = next((p for p in g.board if p.card.name == "Idol of Oblivion"
-                 and not p.tapped), None)
-    if idol is None or g.result is not None \
-            or not pay_from(g, g.available_mana(), {"gen": 8}):
-        return
-    g.board.remove(idol)
-    g.graveyard.append(idol.card)
-    g.artifact_died(idol.card)
-    g.make_tokens(1, 10, 10, "Eldrazi")
-    g.m["idol_eldrazi"] += 1
 
 
 def resolve_wipe_spell(g, card) -> None:

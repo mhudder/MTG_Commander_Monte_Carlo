@@ -496,22 +496,19 @@ def run_cases():
     put(g, "Mystic Remora")
     o = g.opponents[0]
     o.mana_left = 0.0
+    hand = len(g.hand)
     g.on_pod_cast(o, "spot", None)
     g.on_pod_cast(o, "body", None)
-    owed = g.remora_owed
-    hand = len(g.hand)
-    g.board.remove(g.board[0])                       # owed, whatever comes
-    g.upkeep()
     check("Q Mystic Remora: paid at age 1, sacrificed past remora_keep; a "
-          "noncreature spell unpaid owes a draw, a creature spell none",
-          (paid, sacked, owed, len(g.hand) - hand), ((1, True), False, 1, 1))
+          "noncreature spell unpaid is a card at once, a creature spell none",
+          (paid, sacked, len(g.hand) - hand, g.m["remora_draws"]),
+          ((1, True), False, 1, 1))
 
     g = game()
     put(g, "Rhystic Study")
-    OPP.pod_owed(g)["rhystic"] = 2
     hand = len(g.hand)
-    g.upkeep()
-    check("R Rhystic Study: what the pod owes is drawn in the upkeep",
+    OPP.owe(g, "rhystic", 2)
+    check("R Rhystic Study: what the pod owes is drawn as it is owed",
           (len(g.hand) - hand, g.m["rhystic_draws"]), (2, 2))
 
     g = game()

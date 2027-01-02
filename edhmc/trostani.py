@@ -134,9 +134,9 @@ import dataclasses
 from edhmc.engine import (
     late_land_drop, BaseGame, Board, Card, Permanent, Metrics, sun_titan_pick,
     lookahead_pick, cast_rank, can_pay,
-    available_mana as shared_available_mana, spend, engine_cfg, choose_mode,
+    available_mana as shared_available_mana, engine_cfg, choose_mode,
     CRNStreams, crn_shuffle, crn_random, make_rng, enter_loyalty, walker_ready,
-    walker_dies_at_zero, fetch_basics, sakura_tribe_elder, coloured_tap_life,
+    walker_dies_at_zero, fetch_basics, sakura_tribe_elder,
     draw_is_safe, drew_from_empty, ManaUnits, BASIC_LANDS,
     convoke_pool as shared_convoke_pool, x_plan as shared_x_plan, run_game)
 from edhmc import opponents as OPP
@@ -340,11 +340,13 @@ class TrostaniGame(BaseGame):
 
     def power_of(self, perm):
         p, _ = self.base_pt(perm)
-        return p + perm.counters + self.anthem(perm)
+        return OPP.shrunk_to(
+            self, perm, p + perm.counters + self.anthem(perm), 0)
 
     def toughness_of(self, perm):
         _, t = self.base_pt(perm)
-        return t + perm.counters + self.anthem(perm)
+        return OPP.shrunk_to(
+            self, perm, t + perm.counters + self.anthem(perm))
 
     # -- the protocol hooks opponents.py asks for (all optional) ------------
 
@@ -488,14 +490,6 @@ class TrostaniGame(BaseGame):
                 weights.append(w)
         return ManaUnits(list(units) + extra, units.owners + owners,
                          units.weights + weights, surplus=units.surplus)
-
-    def pay_from(self, cost, units, idx):
-        """Tap what `can_pay` chose, and charge Talisman of Unity's damage."""
-        lost = coloured_tap_life(self, cost, idx, units)
-        spend(self, idx, units)
-        if lost:
-            self.lose_life(lost)
-            self.m["talisman_life"] += lost
 
     def convoke_pool(self, units, precombat):
         """Chord of Calling's convoke: `engine.convoke_pool`, shared with

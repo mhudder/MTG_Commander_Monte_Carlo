@@ -101,6 +101,10 @@ def shifted(o, base, shift, worn=()) -> tuple:
             if whom in ("one", "self"):
                 if base.card is not target:
                     continue
+            elif whom == "those":                   # your -X/-X, §0z402
+                if not any(base is b or b.card is not None
+                           and base.card is b.card for b in target):
+                    continue
             elif whom not in ("creature", "attackers"):
                 thing = thing or EV.of_body(base)
                 if not EV.fits(whom, thing, o):

@@ -19,7 +19,8 @@ CASES
      3 life paid
   B1 Black Market Connections at 40 life: all three modes -- a card, a
      Treasure, a 3/2 Shapeshifter -- and 6 life
-  B2 ... at 23 life: the card only (the floor of 20)
+  B2 ... at 23 life: the card and the Treasure (the floor of 20)
+  B3 ... at 10 life: one mode, `bmc_forced`'s
   R  Resplendent Angel attacking with {3}{W}{W}{W} up: pumped -- +2 power,
      lifelink
   G  Giada: ready, an Angel's cost loses one {W}; summoning sick, nothing
@@ -30,12 +31,13 @@ CASES
      Stage 3.4, §0z335, and N's halves for them with them)
 
 MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
-  every switch off, the four clauses blank      -> F, M, S, P, B1, R, G, C
+  every switch off, the four clauses blank      -> F, M, S, P, R, G, C
   (the four removed switches' clauses -- Mind Stone, Seer, Priest,
   Resplendent -- are blanked by patching their methods, Stage 3.4)
   free_with_commander ignores the commander       -> F
   mind_stone_min_lands at 0                       -> M
-  bmc_life_floor at 0                             -> B2
+  bmc_floor at 0                                  -> B2, B3
+  Connections does nothing                        -> B1, B2, B3
   giada_ready ignores summoning sickness          -> G
 
 UNMUTATED (§0z15): N is the switches' neighbour. Its first run had the
@@ -48,12 +50,13 @@ import sys
 import edhmc.engine as EN
 import edhmc.opponents as OPP
 import edhmc.shilgengar as S
+import edhmc.staples as SC
 from tests import test_oracle_remainder as B
 
 MUTATE = "--mutate" in sys.argv
 PASS, FAIL = [], []
 EXTRA_CFG = {}
-OFF = {"flawless_free": False, "bmc_modes": False, "giada_mana": False,
+OFF = {"flawless_free": False, "giada_mana": False,
        "cartel_protects": False}
 # The four clauses whose switches Stage 3.4 removed (§0z335), blanked by
 # their methods instead: what each switch did was return early.
@@ -128,7 +131,7 @@ def run_cases():
     g = game(board=[card("Black Market Connections")])
     g.your_life = 40.0
     hand = len(g.hand)
-    g.black_market_step()
+    SC.black_market(g)
     check("B1 at 40 life: a card, a Treasure, a Shapeshifter, 6 life",
           (len(g.hand) - hand, g.treasures,
            perm(g, "Shapeshifter token") is not None, g.your_life),
@@ -136,10 +139,17 @@ def run_cases():
 
     g = game(board=[card("Black Market Connections")])
     g.your_life = 23.0
-    g.black_market_step()
-    check("B2 at 23 life: the card only",
+    SC.black_market(g)
+    check("B2 at 23 life: the card and the Treasure",
           (g.treasures, perm(g, "Shapeshifter token") is None, g.your_life),
-          (0, True, 21.0))
+          (1, True, 20.0))
+
+    g = game(board=[card("Black Market Connections")])
+    g.your_life = 10.0
+    hand = len(g.hand)
+    SC.black_market(g)
+    check("B3 at 10 life: one mode", (len(g.hand) - hand + g.treasures,
+                                      g.m["bmc_forced"]), (1, 1))
 
     g = game(board=lands("Plains", "Plains", "Plains", "Swamp", "Swamp",
                          "Swamp") + [card("Resplendent Angel")])
@@ -205,6 +215,9 @@ def main() -> int:
     def set_free(v):
         OPP.free_with_commander = v
 
+    def set_connections(v):
+        SC.black_market = v
+
     def set_ready(v):
         S.ShilgengarGame.giada_ready = v
 
@@ -221,12 +234,14 @@ def main() -> int:
 
     muts = {
         "every switch off, the four clauses blank": (
-            {"F", "M", "S", "P", "B1", "R", "G", "C"}, all_off, OFF, {}),
+            {"F", "M", "S", "P", "R", "G", "C"}, all_off, OFF, {}),
         "free_with_commander ignores the commander": (
             {"F"}, set_free, free_anyway, real_free),
         "mind_stone_min_lands at 0": (
             {"M"}, set_cfg, {"mind_stone_min_lands": 0}, {}),
-        "bmc_life_floor at 0": ({"B2"}, set_cfg, {"bmc_life_floor": 0}, {}),
+        "bmc_floor at 0": ({"B2", "B3"}, set_cfg, {"bmc_floor": 0}, {}),
+        "Connections does nothing": (
+            {"B1", "B2", "B3"}, set_connections, lambda g: None, SC.black_market),
         "giada_ready ignores summoning sickness": (
             {"G"}, set_ready, ready_sick, real_ready),
     }

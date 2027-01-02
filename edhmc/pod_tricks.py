@@ -677,6 +677,15 @@ def _burn(e) -> int:
 
 
 # --------------------------------------------------------------------------
+def pumps_end(g) -> None:
+    """514.2: "until end of turn" ends for EVERY player's creatures as any
+    turn ends, yours too (§0z402: a pump cast on another's turn, or a -2/-2
+    of yours, lasted until that player's own untap step)."""
+    for o in g.opponents:
+        if o.deck is not None and o.deck.pumps:
+            o.deck.pumps = []
+
+
 def end_of_turn(g, o) -> None:
     """514.2, and the copies made for a turn go."""
     d = o.deck
@@ -684,7 +693,7 @@ def end_of_turn(g, o) -> None:
         gone, d.temps = d.temps, []
         OPP.kill_pod_bodies(g, o, lambda b: any(b.card is c for c in gone),
                             exiled=True)
-    d.pumps = []
+    pumps_end(g)
     if "pod_more_statics" in d.tricks:
         SX.shrunk(g, o)
 

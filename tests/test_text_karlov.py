@@ -235,7 +235,7 @@ def run_cases():
     g = game()
     o = g.opponents[0]
     o.deck.graveyard = [P.CARD[BIG]]
-    K.farewell_graveyards(g)
+    OPP.farewell_graveyards(g)
     check("G1 their graveyard is exiled", len(o.deck.graveyard), 0)
 
     g = game(CMD.name)
@@ -245,9 +245,9 @@ def run_cases():
     late = EN.Permanent(card=EN.Card(name="Zombie token", types=frozenset(
         {"Creature"}), power=2, toughness=2), sick=True, is_token=True)
     g.board.append(late)
-    K.deluge_minus(g, 3, there)
+    OPP.until_end_of_turn(g, 3, mine=there)
     mine = (g.power_of(k), g.toughness_of(k), g.toughness_of(late))
-    g.in_pod_phase = True
+    g.pod_seat = 0
     check("T1 -X/-X until the turn ends, not for what comes later",
           (mine, g.toughness_of(k)), ((5, 5, 2), 8))
 
