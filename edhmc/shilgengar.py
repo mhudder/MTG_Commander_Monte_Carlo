@@ -1417,7 +1417,7 @@ class ShilgengarGame(BaseGame):
         the cost: the painlands are charged here from the whole Payment
         (§0z115). `spend` counts the real half's `mana_spent`; the Treasures
         are counted here (§0z330)."""
-        real = [i for i in idx if units.owners[i] is not None]
+        real = idx.keep(lambda i: units.owners[i] is not None)
         floated = sum(1 for i in idx if units[i] is TOWER_B)
         self.tower_mana -= floated
         self.m["mana_spent"] += floated
@@ -1821,7 +1821,7 @@ class ShilgengarGame(BaseGame):
             # Treasure only for what the lands cannot cover.
             pool = self.available_mana()
             if not self.commander_cast:
-                if self.pay(self.commander_cost()):
+                if self.pay(self.commander_cost(), self.commander):
                     idx = self.spells_this_turn
                     self.spells_this_turn += 1
                     if OPP.countered(self, self.commander, idx):

@@ -29,7 +29,7 @@
   ["When this land enters, return a land you control to its owner's hand.", "played", "engine.karoo_bounce", "g.m[\"karoo_bounces\"] += 1"],
   ["{T}: Add {R}{W}.", "played", "engine.available_mana", "add(frozenset(col), 1, p)"]],
  "Boros Signet": [
-  ["{1}, {T}: Add {R}{W}.", "left out", "gap", "a mana ability with a mana input is not expressible: a one-mana rock of R or W"]],
+  ["{1}, {T}: Add {R}{W}.", "played", "engine._can_convert", "p[i], p[j] = u.outs"]],
  "Borrowed Knowledge": [
   ["Choose one —", "part of", "• Discard your hand, then draw cards equal to the number of cards discarded this way."],
   ["• Discard your hand, then draw cards equal to the number of cards in target opponent's hand.", "played", "lorehold.apply_spell_effects", "g.m[\"borrowed_from_pod\"] += draws - n"],
@@ -40,8 +40,8 @@
  "Call Forth the Tempest": [
   ["Call Forth the Tempest deals damage to each creature your opponents control equal to the total mana value of other spells you've cast this turn.", "played", "lorehold.tempest", "g.m[\"tempest_damage\"] += n"]],
  "Cavern of Souls": [
-  ["As this land enters, choose a creature type.", "part of", "Spend this mana only to cast a creature spell of the chosen type, and that spell can't be countered."],
-  ["Spend this mana only to cast a creature spell of the chosen type, and that spell can't be countered.", "left out", "gap", "mana carries no spending restriction in the solver; uncounterable is played"]],
+  ["As this land enters, choose a creature type.", "played", "engine._of_my_type", "& set(CREATURE_SUBTYPES.get(card.name, ())))"],
+  ["Spend this mana only to cast a creature spell of the chosen type, and that spell can't be countered.", "played", "engine.restricted", "return Only(COLOURLESS, ANY_COLOUR, lambda c: _of_my_type(g, c), True)"]],
  "Chaos Warp": [
   ["The owner of target permanent shuffles it into their library, then reveals the top card of their library.", "played", "pod_decks.warped", "lib.insert(crn_randrange(g, \"warp\", len(lib) + 1), card)"],
   ["If it's a permanent card, they put it onto the battlefield.", "played", "pod_decks.warped", "g.m[\"warp_gifts\"] += 1"]],
@@ -160,8 +160,8 @@
   ["If you don't, it enters tapped.", "data", "land_face", "('R', True)"],
   ["{T}: Add {R}.", "data", "land_face", "('R', True)"]],
  "Plaza of Heroes": [
-  ["Spend this mana only to cast a legendary spell.", "left out", "gap", "mana carries no spending restriction in the solver"],
-  ["{T}: Add one mana of any color among legendary permanents you control.", "left out", "gap", "a land's colours are fixed: always R or W, whoever is out"],
+  ["Spend this mana only to cast a legendary spell.", "played", "engine.restricted", "return Only(COLOURLESS | mine, ANY_COLOUR, lambda c: c.name in LEGENDARY)"],
+  ["{T}: Add one mana of any color among legendary permanents you control.", "played", "engine.restricted", "for c in p.card.cost if c in ANY_COLOUR}"],
   ["{3}, {T}, Exile this land: Target legendary creature gains hexproof and indestructible until end of turn.", "played", "lorehold.LoreholdGame.self_protects", "self.m[\"plaza_protects\"] += 1"]],
  "Prismatic Vista": [
   ["{T}, Pay 1 life, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield, then shuffle.", "played", "engine.crack_land_fetch", "g.m[\"fetches_cracked\"] += 1"]],
@@ -188,7 +188,7 @@
   ["Take an extra turn after this one.", "played", "lorehold._main_phase", "if c.script != \"extra_turn\" and OPP.hold_answer(g, c):"],
   ["Exile Rise of the Eldrazi.", "part of", "Destroy target permanent."]],
  "Rugged Prairie": [
-  ["{R/W}, {T}: Add {R}{R}, {R}{W}, or {W}{W}.", "left out", "gap", "a filter's input mana is not expressible: a plain R/W land"]],
+  ["{R/W}, {T}: Add {R}{R}, {R}{W}, or {W}{W}.", "played", "engine._can_convert", "p[i], p[j] = u.outs"]],
  "Sejiri Shelter": [
   ["Target creature you control gains protection from the color of your choice until end of turn.", "left out", "gap", "protection from a colour for the turn: only the one removal answered is stopped"],
   ["{T}: Add {W}.", "data", "land_face", "('W', True)"]],

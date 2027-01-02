@@ -2228,12 +2228,10 @@ def palace_pay(g, ccost) -> int:
                    if p.card.name == "Opal Palace" and not p.tapped), None)
     if palace is None:
         return 0
-    pip = "W" if ccost.get("W") else "B"
-    rest = dict(ccost)
-    rest[pip] -= 1
-    rest["gen"] = rest.get("gen", 0) + 1
     palace.tapped = True
-    if not pay_cost(g, rest):
+    if not any(pay_cost(g, {**ccost, pip: ccost[pip] - 1,
+                            "gen": ccost.get("gen", 0) + 1})
+               for pip in "WB" if ccost.get(pip)):
         palace.tapped = False
         return 0
     n = g.commander_tax // 2 + 1
@@ -2247,6 +2245,7 @@ def main_phase(g):
         units = g.available_mana()
         if not g.commander_cast:
             ccost = g.commander_cost()
+            units = EN.for_card(units, g.commander)
             if can_pay(ccost, units) is not None:
                 idx = g.spells_this_turn
                 g.spells_this_turn += 1

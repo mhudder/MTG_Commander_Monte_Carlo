@@ -124,8 +124,8 @@ SUBTYPES AND `Card.tags`
 ------------------------
 `Card.types` is card types, not creature types — same limitation
 `edhmc.shilgengar` documents. Nothing in this engine needs a creature-type
-tag; Cavern of Souls's "choose a type" restriction is not modelled (see
-below) so no card here cares what type another one is.
+tag but Cavern of Souls, which reads the generated subtypes
+(`engine.restricted`, §0z403).
 """
 
 from __future__ import annotations
@@ -1815,8 +1815,8 @@ class AzusaGame(BaseGame):
         left = [u for i, u in enumerate(units) if i not in set(pay)]
         wants = [c for c in self.hand if not c.is_land
                  and can_pay(self.cost_of(c), units) is not None]
-        if not self.commander_cast and can_pay(
-                self.commander_cost(), units) is not None:
+        if not self.commander_cast and can_pay(self.commander_cost(), EN.for_card(
+                units, self.commander)) is not None:
             wants = [self.commander] if rule == "first" else (
                 wants + [self.commander])
         elif rule == "first" and wants:
@@ -4602,7 +4602,7 @@ class AzusaGame(BaseGame):
             units = self.available_mana()
             if not self.commander_cast and only is None:
                 ccost = self.commander_cost()
-                pay = can_pay(ccost, units)
+                pay = can_pay(ccost, EN.for_card(units, self.commander))
                 if pay is not None:
                     self.pay_from(ccost, units, pay)
                     idx = self.spells_this_turn
@@ -4637,7 +4637,6 @@ class AzusaGame(BaseGame):
             options = []
             mode_cost = {}
             pools = {}
-            pays = {}
             # CHORD OF CALLING BY THE SHARED RULE (§0z213; §0z197 A7):
             # convoke and an X chosen for the target, `engine.convoke_pool`
             # and `engine.x_plan`, as trostani plays it. `chord_convoke=False`
@@ -4662,13 +4661,7 @@ class AzusaGame(BaseGame):
                 cpool = convoke_pool(self, units,
                                      self.combat_turn != self.turn)
 
-            def pay_of(it):
-                if it[1] is not None:
-                    return it[1]
-                k = id(it[0])
-                if k not in pays:
-                    pays[k] = can_pay(mode_cost[k], pools[k])
-                return pays[k]
+            pay_of = EN.lazy_pay_of(mode_cost, units, pools)
 
             for c in self.hand:
                 if c.is_land:
@@ -4742,7 +4735,7 @@ class AzusaGame(BaseGame):
                     and self.has("Augur of Autumn")):
                 top = self.library[-1]
                 if top.is_creature and self._coven():
-                    pay = can_pay(self.cost_of(top), units)
+                    pay = can_pay(self.cost_of(top), EN.for_card(units, top))
                     if pay is not None:
                         options.append((top, pay))
                         mode_cost[id(top)] = self.cost_of(top)
@@ -4808,9 +4801,10 @@ class AzusaGame(BaseGame):
             # for -- charging it to the lands as well would tap four of them to
             # spend mana the Castle made, which would make the ability a cost
             # with no benefit.
-            real = [i for i in pay if i < n_real]
+            real = pay.keep(lambda i: i < n_real)
             from_castle = len(pay) - len(real)
             self.pay_from(mode_cost[id(card)], units, real)
+            EN.charge_coloured_pain(self, pay, units)
             if from_castle:
                 del self.creature_mana[:from_castle]
                 self.m["castle_mana_spent"] += from_castle
@@ -5295,7 +5289,7 @@ class AzusaGame(BaseGame):
         pay = can_pay(self.cost_of(card), units)
         if pay is None:
             return False
-        used = {id(units.owners[i]) for i in pay}
+        used = {id(units.owners[i]) for i in [*pay, *pay.also]}
         lands = [p for p in self.board if p.card.is_land and not p.tapped
                  and id(p) not in used and not p.card.is_creature]
         bodies = [p for p in self.board if p.card.is_creature
@@ -5341,7 +5335,7 @@ class AzusaGame(BaseGame):
             pay = card and can_pay(self.cost_of(card), units)
             if not pay:
                 return False
-            used = {id(units.owners[i]) for i in pay}
+            used = {id(units.owners[i]) for i in [*pay, *pay.also]}
             if sum(1 for p in self.board if p.card.is_land and not p.tapped
                    and id(p) not in used) < self.cfg.get(
                        "awakening_leftover", 4):

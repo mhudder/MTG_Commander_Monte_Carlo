@@ -20,7 +20,8 @@ from the mana on the table, so it is a question about `priority`, not about
 order. The docstring on `lookahead_pick` says so.
 
 CASES
-  A  pool_after: paying ONE unit of a two-unit source removes BOTH
+  A  pool_after: paying ONE unit of a two-unit source taps it, and the other
+     floats (§0z403)
   B  pool_after: an ownerless unit (a Treasure) goes alone
   C  knob off: the greedy pick, even with a rescue available
   D  knob on: the rescue is cast first, and counted
@@ -105,8 +106,8 @@ def run_cases():
     # ---- A / B: the prediction ------------------------------------------
     ring = Src()
     u = ManaUnits([C, C, B], [ring, ring, Src()])
-    check("A paying one Sol Ring unit taps both",
-          list(EN.pool_after(u, [0])), [B])
+    check("A paying one Sol Ring unit taps both, and one floats",
+          list(EN.pool_after(u, [0])), [B, C])
     u = ManaUnits([W, B], [Src(), Src()]) + [frozenset({"W", "B"})]
     check("B an ownerless unit goes alone",
           list(EN.pool_after(u, [2])), [W, B])

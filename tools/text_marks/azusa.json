@@ -30,8 +30,8 @@
  "Buried Ruin": [
   ["{2}, {T}, Sacrifice this land: Return target artifact card from your graveyard to your hand.", "played", "azusa.AzusaGame.utility_land_step", "self.hand.append(best)"]],
  "Cavern of Souls": [
-  ["As this land enters, choose a creature type.", "played", "opponents.cavern_covers", "named = set(_evasion.CREATURE_SUBTYPES.get(g.commander.name, ()))"],
-  ["Spend this mana only to cast a creature spell of the chosen type, and that spell can't be countered.", "left out", "gap", "the spend restriction is not enforced; a mono-green creature deck spends it on creatures"]],
+  ["As this land enters, choose a creature type.", "played", "engine._of_my_type", "& set(CREATURE_SUBTYPES.get(card.name, ())))"],
+  ["Spend this mana only to cast a creature spell of the chosen type, and that spell can't be countered.", "played", "engine.restricted", "return Only(COLOURLESS, ANY_COLOUR, lambda c: _of_my_type(g, c), True)"]],
  "Chord of Calling": [
   ["Search your library for a creature card with mana value X or less, put it onto the battlefield, then shuffle.", "played", "azusa.AzusaGame.chord_resolve", "perm = self.make_permanent(target, sick=True)"]],
  "Courser of Kruphix": [

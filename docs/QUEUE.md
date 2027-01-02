@@ -662,7 +662,8 @@ cloud container has no scipy), `python -m edhmc.pending`, and
          - the clauses the labels now name (Authority's and Blind
            Obedience's "enter tapped", Vito, Vizkopa, Dawn of Hope, the
            Boots' equip and haste, Jitte's -1/-1), Temple of Silence's scry,
-           Opal Palace, Shizo, Cavern of Souls' colours;
+           Opal Palace, Shizo, Cavern of Souls' colours (all
+           played since but Blind Obedience's: §0z400, §0z403);
          - karlov's `protection_cards=()`, latent.
       10. **CLOSED 2026-12-08 (§0z316)**: the spare rule lost to never
          copying. Weaver of Harmony, a smarter copy rule (OPEN, the owner,
@@ -743,8 +744,12 @@ cloud container has no scipy), `python -m edhmc.pending`, and
     picks which; five are in, §0z401); Junji, the Midnight Sky in shilgengar, whose crash is fixed (§0z404)
     and whose worth is unmeasured.
 
-76. **ALL EIGHT TABLES ARE OF THE OLD ENGINE (§0z398-§0z400, 2026-12-30).** Every deck plays lines
-    of its cards it did not, and six of them have a new card since (§0z401, 2026-12-31: "still no
+76. **ALL EIGHT TABLES ARE OF THE OLD ENGINE (§0z398-§0z403, 2026-12-30).** Every deck plays lines
+    of its cards it did not, pays for its spells with the mana its text makes (§0z403), and six have a new card since (§0z401, 2026-12-31: "still no
     rebuild"). The caches read SUSPECT and `check_docs` fails on them until the owner
     calls the rebuild ("hold off on the rebuild for awhile"): azusa in five legs, the others in one
     each. The rebuild also prints the new notes, which come from the text marks (§0z400).
+
+77. **PROPOSED 2027-01-02, the owner's call.** The pod's 720 cards line by line, marked as yours are
+    (§0z400): §0z396 corrected what its audit found, and nothing since holds a new one to its text. And a
+    check that runs by itself on every push (`check_docs`, `tests`, `text_check`): today each is run by hand.

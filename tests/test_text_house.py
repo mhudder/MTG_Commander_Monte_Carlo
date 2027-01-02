@@ -385,7 +385,7 @@ MUTATIONS = {
     "nothing is spare": (
         H.HouseGame, "spare_mana", lambda self, but=None: 0, {"L", "M", "N"}),
     "Orchard makes any colour": (
-        H.HouseGame, "orchard", lambda self, units: units, {"P"}),
+        EN, "their_colours", lambda g: EN.ANY_COLOUR, {"P"}),
     "no cost is paid at the cast": (
         H.HouseGame, "cast_and_resolve",
         lambda self, c, from_hand=True: H.SagaGame.cast_and_resolve(

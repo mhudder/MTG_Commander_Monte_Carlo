@@ -1,0 +1,47 @@
+Shared card lines (§0z402) and precise mana (§0z403): what they move.
+2027-01-02. Paired games, same seeds; every deck its staged list (build_pending), turns=20.
+
+1. SHARED CARD LINES: commit a6d11f20 -> d5eb43e0, seeds 20000..22999
+
+| deck | games that differ | T20 before | after | change |
+| rendmaw | 25 | 0.4717 | 0.4730 | +0.0013 ±0.0013 |
+| lorehold | 14 | 0.6070 | 0.6063 | -0.0007 ±0.0013 |
+| karlov | 1 | 0.6760 | 0.6760 | +0.0000 ±0.0000 |
+| tivit | 4 | 0.7510 | 0.7513 | +0.0003 ±0.0007 |
+| shilgengar | 314 | 0.6107 | 0.6117 | +0.0010 ±0.0043 |
+| azusa | 0 | 0.6467 | 0.6467 | +0.0000 ±0.0000 |
+| dathonlist | 54 | 0.6363 | 0.6370 | +0.0007 ±0.0018 |
+| house | 115 | 0.5650 | 0.5670 | +0.0020 ±0.0037 |
+
+2. MANA: d5eb43e0 -> this commit, T20 on seeds 20000..22999 and 30000..32999, T10 (snapshot_rounds) and mana on the second set
+
+| deck | games that differ | T20 before | after | change | T10 change | mana spent a game |
+| rendmaw | 21% | 0.4732 | 0.4703 | -0.0028 ±0.0051 | -0.0057 ±0.0057 | +0.05 ±0.21 |
+| lorehold | 24% | 0.6093 | 0.6125 | +0.0032 ±0.0050 | -0.0047 ±0.0066 | +0.05 ±0.35 |
+| karlov | 38% | 0.6738 | 0.6670 | -0.0068 ±0.0066 | -0.0123 ±0.0090 | -0.08 ±0.39 |
+| tivit | 31% | 0.7435 | 0.7387 | -0.0048 ±0.0045 | +0.0003 ±0.0073 | -0.86 ±2.29 |
+| shilgengar | 14% | 0.6087 | 0.6083 | -0.0003 ±0.0035 | -0.0013 ±0.0039 | -0.08 ±0.24 |
+| azusa | 33% | 0.6443 | 0.6442 | -0.0002 ±0.0047 | -0.0020 ±0.0072 | +1.45 ±1.49 |
+| dathonlist | 60% | 0.6362 | 0.6523 | +0.0162 ±0.0062 | +0.0153 ±0.0094 | +1.41 ±0.69 |
+| house | 16% | 0.5693 | 0.5700 | +0.0007 ±0.0039 | +0.0063 ±0.0053 | +0.25 ±0.24 |
+
+3. ONE PART PUT BACK AT A TIME: (all of it) minus (all but this part), seeds 40000..42999
+
+karlov n=3000 new T20 0.6657 T10 0.4200 mana 38.4
+   new - no_float     moved 0.14  T20 +0.0007 ±0.0045  T10 +0.0050 ±0.0044  mana +0.16 ±0.23
+   new - old_signets  moved 0.16  T20 -0.0023 ±0.0062  T10 -0.0010 ±0.0061  mana -0.19 ±0.24
+   new - old_cavern   moved 0.10  T20 -0.0047 ±0.0049  T10 -0.0033 ±0.0051  mana -0.17 ±0.21
+tivit n=3000 new T20 0.7397 T10 0.5830 mana 105.0
+   new - no_float     moved 0.10  T20 +0.0010 ±0.0027  T10 -0.0003 ±0.0034  mana +0.03 ±1.50
+   new - old_signets  moved 0.17  T20 +0.0007 ±0.0043  T10 -0.0040 ±0.0049  mana -0.49 ±1.66
+   new - old_their    moved 0.07  T20 -0.0017 ±0.0027  T10 -0.0013 ±0.0029  mana -0.07 ±0.63
+   new - greedy       moved 0.00  T20 +0.0007 ±0.0009  T10 +0.0007 ±0.0013  mana +0.08 ±0.16
+dathonlist n=3000 new T20 0.6483 T10 0.3750 mana 78.5
+   new - no_float     moved 0.58  T20 +0.0167 ±0.0085  T10 +0.0387 ±0.0098  mana +3.12 ±0.66
+   new - old_their    moved 0.06  T20 -0.0013 ±0.0028  T10 -0.0003 ±0.0027  mana -0.13 ±0.18
+   new - greedy       moved 0.03  T20 +0.0023 ±0.0030  T10 +0.0020 ±0.0023  mana +0.01 ±0.21
+   new - old_weaver   moved 0.22  T20 +0.0020 ±0.0043  T10 +0.0013 ±0.0048  mana +0.61 ±0.34
+
+no_float: what a tap makes and the cost does not take is lost. old_signets: Signets, filter lands and Opal Palace are plain duals.
+old_their: Exotic Orchard and Fellwar Stone make your colours. old_cavern: Cavern and Plaza make your colours for anything.
+greedy: the solver takes no unit back. old_weaver: Sanctum Weaver and Kyoshi make the colour the hand wants most.

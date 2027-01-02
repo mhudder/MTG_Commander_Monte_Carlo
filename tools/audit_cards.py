@@ -83,8 +83,8 @@ KNOWN_MODEL_LIMITS = {
 IDENTITY_LANDS = {"Command Tower", "Cavern of Souls", "Plaza of Heroes",
                   "Opal Palace",
                   # "any color that a land an OPPONENT controls could
-                  # produce" -- Scryfall lists all five; restricting it to the
-                  # deck's own colours is the conservative reading.
+                  # produce": Scryfall lists all five; the engine reads the
+                  # pod's lands (`engine.their_colours`, §0z403).
                   "Exotic Orchard"}
 
 

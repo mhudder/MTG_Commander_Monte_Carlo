@@ -9,8 +9,8 @@ CASES:
   RV1 Heroic Intervention is held as protection: a wipe with it in hand and
       mana up is met with indestructible and the card is spent (the engine
       had set `protection_cards` to (), and it played as a blank)
-  RV2 Sanctum Weaver taps for the commander's colour the hand wants: {U}
-      for a blue hand, {R} for a red one (it was W or G only)
+  RV2 Sanctum Weaver, three enchantments, pays {U}{U} and pays {R}{R} (it
+      made {W} or {G} only)
   RV3 a land put onto the battlefield keeps its own entry rule: The Mending
       of Dominaria III returns Ketria Triome tapped; Nature's Lore at 3 life
       puts Breeding Pool in tapped and pays nothing (both came in untapped
@@ -50,7 +50,7 @@ MUTATIONS, WRITTEN BEFORE THE RUN (RV10, RV12, RV14 and RV19 set a switch
 until Stage 3.4 removed it, §0z335; each now writes the old rule out, with
 the same set), exact sets:
   protection_cards () (cfg)                      -> RV1
-  weaver_colour_legacy True (cfg)                -> RV2
+  the Weaver makes {G} only                      -> RV2
   put_land forces an untapped entry              -> RV3
   fenrir_vs_bodies False (cfg)                   -> RV4
   Kujata I blind again                           -> RV5
@@ -131,18 +131,10 @@ def run_cases():
           ("indestructible", 0))
 
     g = game()
-    w = put(g, "Sanctum Weaver")
-    for n in ("Wild Growth", "Exploration", "Rhystic Study"):
+    for n in ("Sanctum Weaver", "Wild Growth", "Exploration"):
         put(g, n)
-    cols = []
-    for hand in (["Counterspell", "Kiora Bests the Sea God"],
-                 ["The Wrath of Khan", "Maximum Carnage"]):
-        g.hand = [CARD[n] for n in hand]
-        units = g.available_mana()
-        cols.append(sorted({"".join(sorted(u)) for u, o in
-                            zip(units, units.owners) if o is w}))
-    check("RV2 Sanctum Weaver: {U} for a blue hand, {R} for a red one",
-          cols, [["U"], ["R"]])
+    check("RV2 Sanctum Weaver pays {U}{U} and pays {R}{R}",
+          [g.can_afford({c: 2}) for c in "UR"], [True, True])
 
     g = game()
     g.graveyard = [CARD["Ketria Triome"]]
@@ -373,6 +365,7 @@ def main():
         return 1 if run_cases() else 0
     real_put = SA.SagaGame.put_land
     real_kuj1 = SA.CHAPTERS["Summon: Kujata"][1]
+    real_one = EN.OneOf
     real_cant = OPP.cant_block_bodies
     real_re = SA._DRAW_RE
     real_bah = SA.CHAPTERS["Summon: Bahamut"][4]
@@ -414,10 +407,12 @@ def main():
             return real_tokens(self, card, n, tapped, hasty)
         SA.SagaGame.tokens = tokens
 
+    def green_weaver():
+        EN.OneOf = lambda colours, key, differ=False: frozenset("G")
+
     muts = [
         ("protection_cards ()", {"RV1"}, {"protection_cards": ()}, None),
-        ("weaver_colour_legacy True", {"RV2"},
-         {"weaver_colour_legacy": True}, None),
+        ("the Weaver makes {G} only", {"RV2"}, None, green_weaver),
         ("put_land forces an untapped entry", {"RV3"}, None, forced_untapped),
         ("fenrir_vs_bodies False", {"RV4"}, {"fenrir_vs_bodies": False},
          None),
@@ -467,6 +462,7 @@ def main():
             got = run_cases()
         finally:
             SA.SagaGame.put_land = real_put
+            EN.OneOf = real_one
             SA.CHAPTERS["Summon: Kujata"][1] = real_kuj1
             OPP.cant_block_bodies = real_cant
             SA._DRAW_RE = real_re

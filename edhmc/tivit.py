@@ -1222,6 +1222,58 @@ def pay(g, cost, powerstones: bool = False) -> bool:
     return True
 
 
+ARCHWAY = "Archway of Innovation"
+
+
+def _archway(g, land, card, cost, k):
+    """(the pool, the payment) for `cost` with the Archway tapped and `k`
+    Treasures tapped for improvise; the game is left as it was."""
+    land.tapped = True
+    g.treasures_tapped += k
+    units = g.available_mana("Artifact" in card.types)
+    idx = can_pay(cost, units)
+    land.tapped = False
+    g.treasures_tapped -= k
+    return units, idx
+
+
+def archway_way(g, card):
+    """ARCHWAY OF INNOVATION: "{U}, {T}: The next spell you cast this turn has
+    improvise. (Your artifacts can help cast that spell. Each artifact you tap
+    after you're done activating mana abilities pays for {1}.)" (§0z403.)
+
+    THE POLICY: for a spell nothing else pays for, when the artifacts it taps
+    are worth more than the {U} and the land. Your Clues and Foods first, whose
+    abilities you are not using, then Treasures, which are tapped and kept;
+    never a creature or an artifact with a {T} of its own. (the cost with the
+    {U}, the Clues and Foods, the Treasures), or None."""
+    land = next((p for p in g.board if p.card.name == ARCHWAY
+                 and not p.tapped), None)
+    if land is None:
+        return None
+    cost = dict(reduce_cost(g, card))
+    gen = cost.get("gen", 0)
+    idle = min(gen, g.tokens["Clue"] + g.tokens["Food"])
+    for k in range(min(gen - idle, untapped_treasures(g)), -1, -1):
+        if idle + k < 3:
+            return None
+        left = {**cost, "gen": gen - idle - k, "U": cost.get("U", 0) + 1}
+        if _archway(g, land, card, left, k)[1] is not None:
+            return left, idle, k
+    return None
+
+
+def archway_pay(g, card, way) -> None:
+    left, idle, k = way
+    land = next(p for p in g.board if p.card.name == ARCHWAY and not p.tapped)
+    units, idx = _archway(g, land, card, left, k)
+    land.tapped = True
+    g.treasures_tapped += k
+    g.pay_from(left, units, idx)
+    g.m["archway_casts"] += 1
+    g.m["archway_helped"] += idle + k
+
+
 def affordable(g, cost, powerstones: bool = False) -> bool:
     return can_afford(cost, g.available_mana(powerstones))
 
@@ -1286,7 +1338,7 @@ def shared_pay_from(g, cost, units, idx) -> None:
     the whole Payment, Havengul Mystery's 1 life, then the Powerstones and
     Treasures off the end -- what `pay` does for `mana_units`."""
     first_treasure = len(units) - untapped_treasures(g)
-    real = [i for i in idx if units.owners[i] is not None]
+    real = idx.keep(lambda i: units.owners[i] is not None)
     stones = sum(1 for i in idx
                  if units.owners[i] is None and i < first_treasure)
     used_treasures = sum(1 for i in idx if i >= first_treasure)
@@ -1978,6 +2030,7 @@ def main_phase(g):
         options = []
         pools = {}
         mode_cost = {}
+        by_archway = {}          # §0z403
         xs = {}                  # item 45: the X each option pays
         units = g.available_mana()
         for c in g.hand:
@@ -2041,6 +2094,10 @@ def main_phase(g):
                 options.append((c, None, _m[0]))
                 mode_cost[id(c)] = _m[0]
                 pools[id(c)] = pool
+            elif (way := archway_way(g, c)) is not None:
+                options.append((c, None, way[0]))
+                mode_cost[id(c)] = way[0]
+                by_archway[id(c)] = way
         if not options:
             return
         # item 18: greedy unless `cast_lookahead`. Tivit's own `pay` makes
@@ -2050,7 +2107,9 @@ def main_phase(g):
             g, options, units, lambda it: cast_rank(g, it[0]),   # item 42
             cost_of=lambda it: it[2],
             pay_of=lazy_pay_of(mode_cost, units, pools))[0]
-        if id(card) in xs:
+        if id(card) in by_archway:
+            archway_pay(g, card, by_archway[id(card)])
+        elif id(card) in xs:
             if not pay(g, mode_cost[id(card)]):
                 return
             g.m["x_spells_paid"] += 1        # item 45: paid, countered or not

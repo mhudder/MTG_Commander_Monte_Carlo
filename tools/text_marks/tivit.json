@@ -8,9 +8,9 @@
   ["Counter target noncreature spell.", "played", "opponents.respond_to_event", "return \"countered\""],
   ["Its controller creates two Treasure tokens.", "played", "stack.resolves", "OPP.pod_gift(g, spell.by, answer.name)"]],
  "Archway of Innovation": [
-  ["{U}, {T}: The next spell you cast this turn has improvise.", "left out", "gap", "Improvise is not granted: the Archway is only a tapped Island-colour land here, which understates the deck."]],
+  ["{U}, {T}: The next spell you cast this turn has improvise.", "played", "tivit.archway_pay", "g.m[\"archway_helped\"] += idle + k"]],
  "Azorius Signet": [
-  ["{1}, {T}: Add {W}{U}.", "left out", "gap", "Modelled as one mana of either colour with no {1} paid in; it cannot give both colours at once."]],
+  ["{1}, {T}: Add {W}{U}.", "played", "engine._can_convert", "p[i], p[j] = u.outs"]],
  "Ballot Broker": [
   ["While voting, you may vote an additional time.", "played", "voting.my_votes", "n += g.count(name)"]],
  "Bite of the Black Rose": [
@@ -47,7 +47,7 @@
  "Demonic Tutor": [
   ["Search your library for a card, put that card into your hand, then shuffle.", "played", "tivit.resolve", "_tutor(g, lambda c: True, \"demonic_tutor\")"]],
  "Dimir Signet": [
-  ["{1}, {T}: Add {U}{B}.", "left out", "gap", "Modelled as one mana of either colour with no {1} paid in; it cannot give both colours at once."]],
+  ["{1}, {T}: Add {U}{B}.", "played", "engine._can_convert", "p[i], p[j] = u.outs"]],
  "Displacer Kitten": [
   ["Avoidance — Whenever you cast a noncreature spell, exile up to one target nonland permanent you control, then return that card to the battlefield under its owner's control.", "played", "tivit.kitten", "or blink_other(g, \"Displacer Kitten\")"]],
  "Dovin's Veto": [
@@ -58,7 +58,7 @@
   ["When this creature enters, investigate X times, where X is the number of opponents you have.", "played", "tivit.investigator_enters", "g.m[\"investigator_clues\"] += 1"],
   ["Whenever you draw your second card each turn, create a 1/1 white Spirit creature token with flying.", "played", "tivit.investigator_drawn", "g.m[\"investigator_spirits\"] += 1"]],
  "Exotic Orchard": [
-  ["{T}: Add one mana of any color that a land an opponent controls could produce.", "left out", "gap", "Always W, U or B: three opponents' lands nearly always offer all three."]],
+  ["{T}: Add one mana of any color that a land an opponent controls could produce.", "played", "engine.their_colours", "bits |= land.makes"]],
  "Expropriate": [
   ["Council's dilemma — Starting with you, each player votes for time or money.", "played", "tivit.resolve", "mine, _money = V.dilemma(g, \"expropriate\")"],
   ["For each time vote, take an extra turn after this one.", "played", "tivit.resolve", "g.extra_turns += mine"],
@@ -122,7 +122,7 @@
  "Nadier's Nightblade": [
   ["Whenever a token you control leaves the battlefield, each opponent loses 1 life and you gain 1 life.", "played", "tivit.token_left_drain", "if not OPP.watching(g, \"Nadier's Nightblade\"):"]],
  "Orzhov Signet": [
-  ["{1}, {T}: Add {W}{B}.", "left out", "gap", "Modelled as one mana of either colour with no {1} paid in; it cannot give both colours at once."]],
+  ["{1}, {T}: Add {W}{B}.", "played", "engine._can_convert", "p[i], p[j] = u.outs"]],
  "Path to Exile": [
   ["Exile target creature.", "played", "pod_permanents.answered", "PD.take(g, o, p, answer_fate(name, reach), by_you=True)"],
   ["Its controller may search their library for a basic land card, put that card onto the battlefield tapped, then shuffle.", "played", "opponents.give_land", "o.gift_lands += n"]],

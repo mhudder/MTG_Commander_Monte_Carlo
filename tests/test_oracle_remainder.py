@@ -12,8 +12,9 @@ CASES
   A  tivit: Void Rend ("This spell can't be countered") is not countered, the
      table keeps its counterspell, and the save is counted
   B  lorehold: with Hexing Squelcher out, a plain sorcery is not countered
-  C  karlov: Cavern of Souls covers the commander (its type) once a turn --
-     not countered, then countered the same turn, then covered next turn
+  C  karlov: Cavern of Souls covers the commander (its type) when its mana
+     pays for it (§0z403) -- not countered; then, the Cavern tapped and a
+     Plains paying, countered; then covered again next turn
   D  karlov: ... and a creature that shares no type with the commander is
      countered with Cavern unused
   E  karlov: a COUNTERED spell still sets off Aetherflux Reservoir
@@ -176,14 +177,17 @@ def run_cases():
     force_counters(g)
     check("B Hexing Squelcher out: a plain sorcery is not countered",
           OPP.countered(g, filler(1), 0), False)
-    g = fresh("karlov", board=lands("karlov", "Cavern of Souls"))
+    g = fresh("karlov", board=lands("karlov", "Cavern of Souls", "Plains"))
     force_counters(g)
-    first = OPP.countered(g, g.commander, 0)
-    again = OPP.countered(g, g.commander, 1)
-    g.turn += 1
-    check("C Cavern covers the commander once a turn",
-          (first, again, OPP.countered(g, g.commander, 0)),
-          (False, True, False))
+
+    def cast(n):
+        g.pay({"gen": 1}, g.commander)
+        return OPP.countered(g, g.commander, n)
+    first, again = cast(0), cast(1)
+    for p in g.board:
+        p.tapped = False
+    check("C Cavern covers the commander it paid for",
+          (first, again, cast(0)), (False, True, False))
     g = fresh("karlov", board=lands("karlov", "Cavern of Souls"))
     force_counters(g)
     check("D ... and not a creature of another type",

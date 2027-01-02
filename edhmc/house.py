@@ -87,7 +87,6 @@ from edhmc import staples as SC                   # §0z402
 from edhmc import pod_decks as PD
 from edhmc import pod_theft as TH
 from edhmc import pod_tricks as TR
-from edhmc.pod_colours import LETTERS
 from edhmc.engine import ManaUnits, can_pay, crn_randrange, run_game
 from edhmc.saga import SagaGame, tok, TREASURE, CLUE, FOOD, ANY
 
@@ -496,43 +495,24 @@ class HouseGame(SagaGame):
         Sacrifice this artifact: Add two mana of any one color'"): a second
         unit on each Treasure's owner."""
         units = super().available_mana(sacrificial)
-        units = self.orchard(units)
         extra, owners, weights = [], [], []
         for p in self.board:
             if p.card.name == "Component Pouch" and not p.tapped \
                     and self.pouch.get(id(p), 0) > 0:
-                extra += [ANY, ANY]
+                extra += [EN.OneOf(ANY, p, differ=True)] * 2
                 owners += [p, p]
                 weights += [(4, 0, 0), (4, 0, 0)]
         if self.has("Goldspan Dragon"):
-            for u, o, w in zip(list(units), list(units.owners),
-                               list(units.weights)):
+            for i, (o, w) in enumerate(zip(units.owners, units.weights)):
                 if o is not None and "treasure" in o.card.tags:
-                    extra.append(u)
+                    units[i] = EN.OneOf(units[i], o)
+                    extra.append(units[i])
                     owners.append(o)
                     weights.append(w)
         if not extra:
             return units
         return ManaUnits(list(units) + extra, units.owners + owners,
                          units.weights + weights, surplus=units.surplus)
-
-    def orchard(self, units):
-        """EXOTIC ORCHARD: "one mana of any color that a land an opponent
-        controls could produce." Their lands read; none, no mana (§0z400)."""
-        at = [i for i, o in enumerate(units.owners)
-              if o is not None and o.card.name == "Exotic Orchard"]
-        if not at:
-            return units
-        bits = 0
-        for o in OPP.living(self):
-            for land in o.deck.fields:
-                bits |= land.makes
-        can = frozenset(c for c, b in LETTERS.items() if bits & b)
-        keep = [i for i in range(len(units)) if i not in at or can]
-        return ManaUnits([can if i in at else units[i]
-                          for i in keep], [units.owners[i] for i in keep],
-                         [units.weights[i] for i in keep],
-                         surplus=units.surplus)
 
     def pay_from(self, cost, units, idx):
         """The Saga engine's payment, then what tapping did: a Vexing

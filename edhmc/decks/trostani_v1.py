@@ -260,8 +260,8 @@ LANDS = (
         L("Temple of Plenty", "WG", tapped=True, tags=("scry1",)),
         L("Selesnya Sanctuary", "WG", tapped=True, tags=("bounce",)),
         L("Mosswort Bridge", "G", tapped=True, tags=("hideaway4",)),
-        # Cavern of Souls' coloured mode pays only for a creature spell of the
-        # chosen type; modelled as {C} alone. A FLOOR on the land.
+        # {C} for anything; any colour for a creature spell of the commander's
+        # type (`engine.restricted`, §0z403).
         L("Cavern of Souls", "C"),
         L("Yavimaya Hollow", "C"),
         L("Windswept Heath", "", tags=("fetch", "fetch_Forest",

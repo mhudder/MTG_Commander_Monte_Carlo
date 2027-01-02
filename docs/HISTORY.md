@@ -4662,3 +4662,12 @@ Done on the owner's yes, before one rebuild of all eight tables. As queued:
 The owner: "yes, go ahead and test those five cards, leaving the rebuild on hold", then "yes, make all
 six swaps, still no rebuild". True Conviction, Essence Warden (azusa and rendmaw), Splinter's
 Technique, Return to the Light Realms and Scour for Scrap are in, on every leg. The tables wait.
+
+## 2027-01-02: shared cards, and mana as the cards say it (§0z402-§0z404)
+
+The owner: "start with the shared card lines and precise mana modeling. I will be away for some time, so
+model as accurately as you can and save questions for me after the fact if needed". A card two decks play is
+one rule now (`edhmc/staples.py`); Signets, filter lands, Cavern of Souls, Plaza of Heroes, Exotic Orchard,
+Fellwar Stone, Opal Palace and Archway of Innovation make what their text says, and mana a source made
+and a cost did not take floats to the end of the phase. The payment solver could refuse {W}{U} to a {W/U}
+and a {W/B} land; it trades now. Junji's crash (item 73) is closed. No rebuild.

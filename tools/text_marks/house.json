@@ -80,7 +80,7 @@
   ["4 or 5 — Comet deals damage equal to the number of loyalty counters on him to a creature or player, then [−2].", "played", "house.HouseGame.comet_step", "self.m[\"comet_damage\"] += self.burn_one(loy)"],
   ["6 — [+1], and you may activate Comet's loyalty ability two more times this turn.", "played", "house.HouseGame.comet_step", "left += 2"]],
  "Component Pouch": [
-  ["{T}, Remove a component counter from this artifact: Add two mana of different colors.", "left out", "small", "Both units are any colour, so two of one colour is allowed: it matters only with no other source of that colour."],
+  ["{T}, Remove a component counter from this artifact: Add two mana of different colors.", "played", "house.HouseGame.available_mana", "extra += [EN.OneOf(ANY, p, differ=True)] * 2"],
   ["{T}: Roll a d20.", "played", "house.HouseGame.end_step", "r = self.roll(20, 1, \"pouch\", gates=(10,))[0]"],
   ["1—9 | Put a component counter on this artifact.", "played", "house.HouseGame.end_step", "self.pouch[id(p)] = self.pouch.get(id(p), 0) + ("],
   ["10—20 | Put two component counters on this artifact.", "played", "house.HouseGame.end_step", "self.pouch[id(p)] = self.pouch.get(id(p), 0) + ("]],
@@ -106,7 +106,7 @@
   ["Tap target creature.", "left out", "choice", "Without metalcraft the pilot never casts it: a tapped blocker is not worth the card, and with metalcraft the creature is exiled."],
   ["Metalcraft — If you control three or more artifacts, exile that creature.", "played", "house.HouseGame.resolve", "aim = self.aim_creature(n) if self.metalcraft() else None"]],
  "Exotic Orchard": [
-  ["{T}: Add one mana of any color that a land an opponent controls could produce.", "played", "house.HouseGame.orchard", "bits |= land.makes"]],
+  ["{T}: Add one mana of any color that a land an opponent controls could produce.", "played", "engine.their_colours", "bits |= land.makes"]],
  "Flooded Strand": [
   ["{T}, Pay 1 life, Sacrifice this land: Search your library for a Plains or Island card, put it onto the battlefield, then shuffle.", "played", "engine.crack_land_fetch", "found = enter_land(g, pick, tapped=tapped)"]],
  "Goldspan Dragon": [

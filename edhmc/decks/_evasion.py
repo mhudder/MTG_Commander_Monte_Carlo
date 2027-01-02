@@ -825,7 +825,7 @@ NO_MAX_HAND_SIZE = {
 }
 
 # CREATURE SUBTYPES, from the type line's subtype half. Read by
-# `opponents.cavern_covers`: Cavern of Souls names the commander's type
+# `engine.restricted`: Cavern of Souls names the commander's type
 # (§0z151).
 CREATURE_SUBTYPES = {
     'Academy Manufactor': ('Assembly-Worker',),

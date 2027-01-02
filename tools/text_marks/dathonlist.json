@@ -62,7 +62,7 @@
  "Eternal Witness": [
   ["When this creature enters, you may return target card from your graveyard to your hand.", "played", "saga.SagaGame.etb", "self.m[\"witness_returns\"] += 1"]],
  "Exotic Orchard": [
-  ["{T}: Add one mana of any color that a land an opponent controls could produce.", "left out", "pod", "The pod's lands have no colours to read, so the Orchard is read as this deck's colours, on purpose (dathonlist_v1 LANDS comment)."]],
+  ["{T}: Add one mana of any color that a land an opponent controls could produce.", "played", "engine.their_colours", "bits |= land.makes"]],
  "Exploration": [
   ["You may play an additional land on each of your turns.", "played", "saga.SagaGame.etb", "self.land_drops += 1"]],
  "Fable of the Mirror-Breaker": [
@@ -134,7 +134,7 @@
  "Rhystic Study": [
   ["Whenever an opponent casts a spell, you may draw a card unless that player pays {1}.", "played", "staples.study", "g.m[f\"{kind}_draws\"] += 1"]],
  "Sanctum Weaver": [
-  ["{T}: Add X mana of any one color, where X is the number of enchantments you control.", "played", "saga.SagaGame.pay_from", "self.floating += [units[j] for j, o in enumerate(units.owners)"]],
+  ["{T}: Add X mana of any one color, where X is the number of enchantments you control.", "played", "saga.SagaGame.available_mana", "extra += [EN.OneOf(ANY, p)] * n_ench"]],
  "Scalding Tarn": [
   ["{T}, Pay 1 life, Sacrifice this land: Search your library for an Island or Mountain card, put it onto the battlefield, then shuffle.", "played", "engine.crack_land_fetch", "found = enter_land(g, pick, tapped=tapped)"]],
  "Setessan Champion": [
@@ -204,7 +204,7 @@
   ["That land becomes an Island in addition to its other types.", "played", "saga.SagaGame.available_mana", "base[i] = base[i] | {\"U\"}"],
   ["III — Exile this Saga, then return it to the battlefield transformed under your control.", "played", "saga.SagaGame.flip", "self.m[\"sagas_flipped\"] += 1"],
   ["Lands you control have trample and hexproof.", "played", "saga.SagaGame.hexproof_granted", "return perm.card.is_land and self.has(KYOSHI.name)"],
-  ["{T}: Add X mana of any one color, where X is the greatest power among creatures you control.", "played", "saga.SagaGame.available_mana", "extra += [one] * x"]],
+  ["{T}: Add X mana of any one color, where X is the greatest power among creatures you control.", "played", "saga.SagaGame.available_mana", "extra += [EN.OneOf(ANY, p)] * x"]],
  "The Legend of Roku": [
   ["I — Exile the top three cards of your library.", "played", "saga._roku_1", "g.playable.append(c)"],
   ["Until the end of your next turn, you may play those cards.", "left out", "small", "an exiled counterspell or protection spell is never cast; 4 in 99 cards, two turns"],

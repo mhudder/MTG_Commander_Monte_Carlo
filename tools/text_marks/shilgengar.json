@@ -70,9 +70,9 @@
   ["If you don't, it enters tapped.", "data", "land_face", "('W', True)"],
   ["{T}: Add {W}.", "data", "land_face", "('W', True)"]],
  "Fellwar Stone": [
-  ["{T}: Add one mana of any color that a land an opponent controls could produce.", "left out", "gap", "always offers W or B; three opponents nearly always make one of them"]],
+  ["{T}: Add one mana of any color that a land an opponent controls could produce.", "played", "engine.their_colours", "bits |= land.makes"]],
  "Fetid Heath": [
-  ["{W/B}, {T}: Add {W}{W}, {W}{B}, or {B}{B}.", "left out", "gap", "a filter land played as a plain W/B dual"]],
+  ["{W/B}, {T}: Add {W}{W}, {W}{B}, or {B}{B}.", "played", "engine._can_convert", "p[i], p[j] = u.outs"]],
  "Flawless Maneuver": [
   ["If you control a commander, you may cast this spell without paying its mana cost.", "played", "opponents.pay_response", "g.m[\"free_with_commander\"] += 1"],
   ["Creatures you control gain indestructible until end of turn.", "played", "opponents.grant_team", "g.team_grant = ((g.turn, getattr(g, \"pod_seat\", None)),"]],
@@ -120,7 +120,7 @@
   ["When this land enters, return a land you control to its owner's hand.", "played", "engine.karoo_bounce", "g.m[\"karoo_bounces\"] += 1"],
   ["{T}: Add {W}{B}.", "played", "engine.available_mana", "for col in (each if len(each) == 2 and src == c.produces"]],
  "Orzhov Signet": [
-  ["{1}, {T}: Add {W}{B}.", "left out", "gap", "a Signet played as a plain dual, one mana and no {1}"]],
+  ["{1}, {T}: Add {W}{B}.", "played", "engine._can_convert", "p[i], p[j] = u.outs"]],
  "Path to Exile": [
   ["Exile target creature.", "played", "pod_permanents.answered", "PD.take(g, o, p, answer_fate(name, reach), by_you=True)"],
   ["Its controller may search their library for a basic land card, put that card onto the battlefield tapped, then shuffle.", "played", "opponents.give_land", "o.gift_lands += n"]],

@@ -31,7 +31,8 @@ from __future__ import annotations
 from edhmc.engine import (
     cleanup_step, late_land_drop, BaseGame, finish, drew_from_empty,
     draw_is_safe, lookahead_pick, cast_rank, Metrics, Board, Card, Permanent,
-    can_pay, available_mana, spend, play_land, charge_coloured_pain, enter_land,
+    can_pay, for_card, available_mana, spend, play_land, charge_coloured_pain,
+    enter_land,
     after_land_enters, engine_cfg, choose_mode_cost, lazy_pay_of, CRNStreams,
     crn_random, crn_randrange, crn_shuffle, make_rng, tutor_take, remove_card,
     land_tax, turn_knob, spell_mastery,
@@ -866,7 +867,7 @@ def pay_units(g, cost, units, idx):
     # permanents behind it and only it may reach `spend`.
     first_treasure = len(units) - g.treasures * per
     first_apex = first_treasure - g.apex_mana
-    real = [i for i in idx if i < first_apex]
+    real = idx.keep(lambda i: i < first_apex)
     if real:
         spend(g, real, units)
     apex_used = sum(1 for i in idx if first_apex <= i < first_treasure)
@@ -3719,6 +3720,7 @@ def _main_phase(g, reserve=0):
         if not g.commander_cast:
             ccost = dict(g.commander.cost)
             ccost["gen"] = ccost.get("gen", 0) + g.commander_tax
+            units = for_card(units, g.commander)
             if can_pay(ccost, units) is not None:
                 idx = g.spells_this_turn
                 g.spells_this_turn += 1

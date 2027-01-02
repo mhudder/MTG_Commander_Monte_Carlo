@@ -394,11 +394,11 @@ The traps specific to the code; the general ones are in `CLAUDE.md`.
   rule. The `L(tapped=...)` field is now only the fallback with
   `land_etb_rules` off.
 - **`can_pay` returns a `Payment`**, a list carrying the cost it pays, so
-  `spend` can charge a painland for the pip it paid. A FILTERED copy (a
-  real-mana half, a slice) carries nothing: the engine's `pay_from`
-  charges with `charge_coloured_pain(g, payment, units)`, or computes it
-  with `coloured_tap_life`. Either way the Payment is marked charged, so
-  nothing pays twice.
+  `spend` can charge a painland for the pip it paid, and what a Signet put
+  where (`made`, §0z403). An engine that hands `spend` its real half takes it
+  with `pay.keep(want)`, never a slice, and charges the whole once
+  (`charge_coloured_pain`). A pool is asked about a
+  SPELL through `for_card(units, card)`: a Cavern's colours are for some.
 - **A protection spell answers an EVENT, not a name** (§0z118).
   `opponents.try_protect(g, roll, event, victim)` reads `PROTECTION`: each
   card says which of "spot", "ae", "wipe" it answers and whether it blanks

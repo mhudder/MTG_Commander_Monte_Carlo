@@ -214,9 +214,9 @@ INTERACTION = [
 # the generated LAND_RULES. A fetchland's `produces` is what it can find in
 # this list (it is a search, not a mana source: `engine.fetch_waits`), so
 # the land drop's colour choice sees it. Exotic Orchard makes "any color
-# that a land an opponent controls could produce": the pod's lands are not
-# modelled, so it is read as this deck's colours, as trostani and tivit
-# read it.
+# that a land an opponent controls could produce": in play it reads the pod's
+# lands (`engine.their_colours`, §0z403); what is written here is what the
+# land drop's choice and the opening hand expect of it.
 # ---------------------------------------------------------------------------
 
 LANDS = [

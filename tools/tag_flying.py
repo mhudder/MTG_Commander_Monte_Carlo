@@ -774,7 +774,7 @@ def main():
                    if n in everything and no_max_hand_size(n, land_oracle(c))}
 
     # CREATURE SUBTYPES, 2026-10-22 (§0z151): Cavern of Souls names a creature
-    # type, and `opponents.cavern_covers` asks whether a creature spell shares
+    # type, and `engine.restricted` asks whether a creature spell shares
     # one with the commander. From the type line, never by hand (§0z4). A
     # changeling has every type and no subtype list says so: it raises, so
     # the first one forces a rule rather than reading as typeless.
@@ -1244,7 +1244,7 @@ def main():
                 fh.write(f"    {n!r},\n")
             fh.write("}\n")
             fh.write("\n# CREATURE SUBTYPES, from the type line's subtype half. "
-                     "Read by\n# `opponents.cavern_covers`: Cavern of Souls "
+                     "Read by\n# `engine.restricted`: Cavern of Souls "
                      "names the commander's type\n# (§0z151).\n"
                      "CREATURE_SUBTYPES = {\n")
             for n in sorted(creature_subtypes):

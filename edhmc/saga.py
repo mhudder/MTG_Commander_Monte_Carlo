@@ -203,10 +203,8 @@ WHAT IS MODEL-BLIND OR PARTLY MODELLED (§4)
     (`opponents.trample_of`).
   * A shield counter (Magus Sisters) is not modelled; its 3 life is.
   * Remnant of the Rising Star's "you may pay {X}" is declined.
-  * Sanctum Weaver's X mana is ONE colour, the commander's colour the hand
-    wants most (green on a tie, `one_colour`, §0z322; it was W or G only);
-    what the payment that taps it does not spend is lost,
-    where a pilot would float it for the next spell (understates).
+  * Sanctum Weaver's X mana is ONE colour, the one the payment that taps it
+    needs (`engine.OneOf`, §0z403); what it does not spend floats.
 """
 
 from __future__ import annotations
@@ -855,22 +853,14 @@ class SagaGame(BaseGame):
         n_ench = sum(1 for p in self.board
                      if "Enchantment" in p.card.types)
         song = self.freyalise_until > self.turn
-        # "any ONE color": the commander's colour the hand wants most, green
-        # on a tie (`one_colour`, Avatar Kyoshi's rule). §0z322: it was W or
-        # G only -- the green-white draft's -- so in the Dathon list the
-        # Weaver never paid a {U} or an {R}. `weaver_colour_legacy` True
-        # restores it.
-        if self.cfg.get("weaver_colour_legacy", False):
-            want = EN.hand_colour_demand(self)
-            weave = frozenset("W" if want.get("W", 0) > want.get("G", 0)
-                              else "G")
-        else:
-            weave = self.one_colour()
+        # "any ONE color": the payment names it (`engine.OneOf`, §0z403; the
+        # colour the hand wanted most, named before the cost was seen, could
+        # not pay the others, and W or G only before §0z322).
         for p in self.board:
             if p.tapped or p.sick or not OPP.is_creature_now(self, p):
                 continue
             if p.card.name == "Sanctum Weaver":
-                extra += [weave] * n_ench
+                extra += [EN.OneOf(ANY, p)] * n_ench
                 owners += [p] * n_ench
                 weights += [(2, 0, 0)] * n_ench
             elif p.card.name == KYOSHI.name:
@@ -878,8 +868,7 @@ class SagaGame(BaseGame):
                 # is the greatest power among creatures you control."
                 x = max((self.power_of(q) for q in self.creatures()),
                         default=0)
-                one = self.one_colour()
-                extra += [one] * x
+                extra += [EN.OneOf(ANY, p)] * x
                 owners += [p] * x
                 weights += [(2, 0, 0)] * x
             elif song and not p.card.mana_ability:
@@ -946,14 +935,6 @@ class SagaGame(BaseGame):
                          [None] * k + b_owners + owners,
                          [(-1, 0, 0)] * k + b_weights + weights,
                          surplus=units.surplus)
-
-    def one_colour(self):
-        """"Any one color": the commander's colour the hand wants most,
-        green on a tie -- Avatar Kyoshi's and, since §0z322, Sanctum
-        Weaver's."""
-        want = EN.hand_colour_demand(self)
-        cols = sorted(set(self.commander.cost) - {"gen"}) or ["G"]
-        return frozenset(max(cols, key=lambda c: (want.get(c, 0), c == "G")))
 
     def prune_auras(self):
         """704.5m: an Aura attached to nothing is put into its owner's
@@ -1033,34 +1014,23 @@ class SagaGame(BaseGame):
         for i in sorted((i for i in idx if i < k), reverse=True):
             del self.floating[i]               # floating mana, spent
         spend(self, idx, units)
-        # "Add X mana": what this payment does not use stays in the pool
-        # until the phase ends (106.4, §0z400).
-        done = set()
-        for i in idx:
-            src = units.owners[i]
-            if src is None or id(src) in done or src.card.name not in (
-                    "Sanctum Weaver", KYOSHI.name):
-                continue
-            done.add(id(src))
-            self.floating += [units[j] for j, o in enumerate(units.owners)
-                              if o is src and j not in idx]
         # A spent Treasure or Gold is sacrificed with its mana.
         for p in [p for p in self.board if p.tapped and p.is_token
                   and p.card.tags & {"treasure", "gold"}]:
             self.board.remove(p)
 
-    def pool_for(self, cost):
+    def pool_for(self, cost, card=None):
         """The pool that pays `cost`: without the sacrificial tokens when
         that is enough."""
-        units = self.available_mana(sacrificial=False)
+        units = EN.for_card(self.available_mana(sacrificial=False), card)
         idx = can_pay(cost, units)
         if idx is not None:
             return units, idx
-        units = self.available_mana(sacrificial=True)
+        units = EN.for_card(self.available_mana(sacrificial=True), card)
         return units, can_pay(cost, units)
 
-    def pay(self, cost) -> bool:
-        units, idx = self.pool_for(cost)
+    def pay(self, cost, card=None) -> bool:
+        units, idx = self.pool_for(cost, card)
         if idx is None:
             return False
         self.pay_from(cost, units, idx)
@@ -2218,7 +2188,7 @@ class SagaGame(BaseGame):
     def cast_commander(self, units) -> bool:
         ccost = dict(self.commander.cost)
         ccost["gen"] = ccost.get("gen", 0) + self.commander_tax
-        idx = can_pay(ccost, units)
+        idx = can_pay(ccost, EN.for_card(units, self.commander))
         if idx is None:
             return False
         self.pay_from(ccost, units, idx)

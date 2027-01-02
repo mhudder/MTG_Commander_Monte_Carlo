@@ -38,8 +38,8 @@
   ["If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost.", "played", "karlov.citadel_cast", "EN.pay_life(g, cost)"],
   ["{T}, Sacrifice ten nonland permanents: Each opponent loses 10 life.", "played", "karlov.citadel_step", "g.m[\"citadel_drains\"] += 1"]],
  "Cavern of Souls": [
-  ["As this land enters, choose a creature type.", "part of", "Spend this mana only to cast a creature spell of the chosen type, and that spell can't be countered."],
-  ["Spend this mana only to cast a creature spell of the chosen type, and that spell can't be countered.", "left out", "gap", "the spend restriction of a restricted-colour land is not tracked by the mana model"]],
+  ["As this land enters, choose a creature type.", "played", "engine._of_my_type", "& set(CREATURE_SUBTYPES.get(card.name, ())))"],
+  ["Spend this mana only to cast a creature spell of the chosen type, and that spell can't be countered.", "played", "engine.restricted", "return Only(COLOURLESS, ANY_COLOUR, lambda c: _of_my_type(g, c), True)"]],
  "Caves of Koilos": [
   ["This land deals 1 damage to you.", "played", "engine.charge_coloured_pain", "g.m[\"painland_life\"] += lost"]],
  "Cliffhaven Vampire": [
@@ -87,7 +87,7 @@
  "Felidar Sovereign": [
   ["At the beginning of your upkeep, if you have 40 or more life, you win the game.", "played", "karlov.upkeep", "felidar_win(g)"]],
  "Fetid Heath": [
-  ["{W/B}, {T}: Add {W}{W}, {W}{B}, or {B}{B}.", "left out", "gap", "filter land played as a plain W or B source"]],
+  ["{W/B}, {T}: Add {W}{W}, {W}{B}, or {B}{B}.", "played", "engine._can_convert", "p[i], p[j] = u.outs"]],
  "Fountain of Renewal": [
   ["At the beginning of your upkeep, you gain 1 life.", "played", "karlov.upkeep", "if g.has(\"Fountain of Renewal\"):"],
   ["{3}, Sacrifice this artifact: Draw a card.", "played", "karlov.fountain_step", "OPP.destroy(g, perm)"]],
@@ -116,10 +116,10 @@
   ["Pay 1 life: Exile the top card of your library face down.", "played", "karlov.necropotence_step", "g.hand.append(g.library.pop())"],
   ["Put that card into your hand at the beginning of your next end step.", "part of", "Pay 1 life: Exile the top card of your library face down."]],
  "Opal Palace": [
-  ["{1}, {T}: Add one mana of any color in your commander's color identity.", "played", "karlov.palace_pay", "pip = \"W\" if ccost.get(\"W\") else \"B\""],
+  ["{1}, {T}: Add one mana of any color in your commander's color identity.", "played", "engine.own_mana", "return Converts(None, (ANY_COLOUR & set(g.commander.cost),"],
   ["If you spend this mana to cast your commander, it enters with a number of additional +1/+1 counters on it equal to the number of times it's been cast from the command zone this game.", "played", "karlov.palace_pay", "n = g.commander_tax // 2 + 1"]],
  "Orzhov Signet": [
-  ["{1}, {T}: Add {W}{B}.", "left out", "gap", "signet played as one mana of W, B or C"]],
+  ["{1}, {T}: Add {W}{B}.", "played", "engine._can_convert", "p[i], p[j] = u.outs"]],
  "Path to Exile": [
   ["Exile target creature.", "played", "pod_permanents.answered", "PD.take(g, o, p, answer_fate(name, reach), by_you=True)"],
   ["Its controller may search their library for a basic land card, put that card onto the battlefield tapped, then shuffle.", "played", "opponents.give_land", "o.gift_lands += n"]],

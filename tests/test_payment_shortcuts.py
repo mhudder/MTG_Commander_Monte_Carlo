@@ -16,10 +16,11 @@ CASES
      random pools and costs: mono, dual and five-colour units, empty units,
      shared owners, both `surplus` settings, costs at and around
      the pool's size
-  B  the shortcut falls back to the greedy when a unit makes two needed
-     colours: {W,G} and {W,U} paying {W}{G} -- the greedy spends the {W,G} on
-     the {W} and fails, though an assignment exists -- and `can_afford` fails
-     with it; and with no shared unit it counts (mono {W}, {G} pools)
+  B  the shortcut falls back to the solver when a unit makes two needed
+     colours: {W,G} and {W,U} pay {W}{G} (until §0z403 the solver spent the
+     {W,G} on the {W} and failed, and this pinned that `can_afford` failed
+     with it), {W,G} and {R} do not, though one unit makes each; and with no
+     shared unit it counts (mono {W}, {G} pools)
   C  `choose_mode_cost` picks `choose_mode`'s mode, and `choose_mode` returns
      what the solver did before §0z147 (every mode priced, the best kept), on
      5,000 random cards with up to three modes and preferences, pools at and
@@ -120,10 +121,11 @@ def run_cases():
     shared = EN.ManaUnits([frozenset("WG"), frozenset("WU")])
     mono = EN.ManaUnits([frozenset("W"), frozenset("G")])
     wg = {"W": 1, "G": 1}
-    check("B the greedy decides when a unit is shared; counting when not",
-          (EN.can_pay(wg, shared) is None, EN.can_afford(wg, shared),
-           EN.can_afford(wg, mono), EN.can_afford({"W": 2}, mono)),
-          (True, False, True, False))
+    short = EN.ManaUnits([frozenset("WG"), frozenset("R")])
+    check("B the solver decides when a unit is shared; counting when not",
+          (EN.can_pay(wg, shared), EN.can_afford(wg, shared),
+           EN.can_afford(wg, short), EN.can_afford(wg, mono),
+           EN.can_afford({"W": 2}, mono)), ([1, 0], True, False, True, False))
 
     same = True
     for _ in range(5000):

@@ -3611,27 +3611,8 @@ def uncounterable(g, card) -> bool:
 def cavern_covers(g, card) -> bool:
     """Cavern of Souls: "{T}: Add one mana of any color. Spend this mana only
     to cast a creature spell of the chosen type, and that spell can't be
-    countered."
-
-    TWO POLICIES, said out loud. The chosen type is the COMMANDER's (any of
-    its subtypes, `_evasion.CREATURE_SUBTYPES`): in these six decks the
-    commander is the creature cast most, taxed and recast, and no deck is
-    tribal enough that another type covers more of its threats. And Cavern
-    covers ONE spell a turn, the first at-risk creature spell of that type,
-    whatever the solver tapped it for earlier: the mana half is modelled as
-    an unrestricted coloured land in four decks and {C} in trostani, and
-    nothing records which land paid for what. Lorehold's extra turns do not
-    advance `g.turn`, so Cavern does not untap for them here.
-    """
-    if not card.is_creature or not g.has("Cavern of Souls"):
-        return False
-    if getattr(g, "cavern_turn", None) == g.turn:
-        return False
-    named = set(_evasion.CREATURE_SUBTYPES.get(g.commander.name, ()))
-    if not named & set(_evasion.CREATURE_SUBTYPES.get(card.name, ())):
-        return False
-    g.cavern_turn = g.turn
-    return True
+    countered." It paid for this one (`engine.spend`, §0z403)."""
+    return getattr(g, "covered", None) is card
 
 
 def countered(g, card, spell_index: int) -> bool:

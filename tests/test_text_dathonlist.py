@@ -33,7 +33,7 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   dathon_counters=False                 -> D1
   jugan_pay=False                       -> J1
   There and Back picks afresh           -> H1
-  nothing floats (pay_from floats lost) -> W1
+  nothing floats                        -> W1
 """
 import sys
 
@@ -189,7 +189,7 @@ def run_cases():
     put(g, "Rhystic Study")
     put(g, "Wild Growth")
     g.pay({"gen": 1})
-    check("W1 three enchantments, {1} spent: two float", len(g.floating), 2)
+    check("W1 three enchantments, {1} spent: two float", len(g.floated), 2)
 
     g = game()
     o = g.opponents[0]
@@ -253,10 +253,6 @@ def _no_howl(self, card):
     return self.enter_permanent(card)
 
 
-def _no_float(self, cost, units, idx):
-    EN.spend(self, idx, units)
-
-
 def _afresh(self, saga):
     OPP.cant_block_bodies(self, 1)
     o = self.opponents[0]
@@ -275,7 +271,7 @@ MUTS = [
     ("jugan_pay=False", {"J1"}, [], {"jugan_pay": False}),
     ("There and Back picks afresh", {"H1"},
      [(SA.SagaGame, "hold_back", _afresh)], {}),
-    ("nothing floats", {"W1"}, [(SA.SagaGame, "pay_from", _no_float)], {}),
+    ("nothing floats", {"W1"}, [(EN, "leftovers", lambda units, pay: [])], {}),
 ]
 
 

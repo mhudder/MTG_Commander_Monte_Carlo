@@ -455,6 +455,7 @@ Each row is a headline and its key number, at most 250 characters
 | [0z400](#0z400) | FIXED | **Every line of every card's text, marked**: played WHERE, left out and why, or missing, which stops a measurement. 323 lines were missing in eight decks. Equipment, Auras, blinks once; a report of what never fires |
 | [0z401](#0z401) | MEASURED / COMMITTED | **The wide search's five leaders as real swaps**: True Conviction, Essence Warden twice, Scour for Scrap, Return to the Light Realms, Splinter's Technique: +0.008 to +0.026 at T20. All six swaps are in |
 | [0z402](#0z402) | FIXED | **A card two of your decks play is one rule** (`edhmc/staples.py`): 52 lines were played in two places, a third of them differently; 17 stay apart, each with its reason. No win rate moves |
+| [0z403](#0z403) | FIXED | **Your mana is what the cards say it is**: Signets, filter lands, Cavern, Plaza, the Orchard, sources of "any one color", and what a tap leaves floating; and the solver could not pay {W}{U} with a {W/U} and a {W/B} land listed in that order |
 | [0z404](#0z404) | FIXED | **Shilgengar's mass return reads the graveyard as it resolves**: it listed it before the cost was paid, and crashed the card search on Junji, the Midnight Sky |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
@@ -13384,7 +13385,8 @@ card's payment is ever used.
    rare dual -- the greedy colour phase cannot take a unit another colour
    wanted, so each colour succeeds exactly when enough units make it: counted
    instead of played. A unit making two needed colours falls through to the
-   greedy, which is the only case where the greedy decides.
+   greedy, which is the only case where the greedy decides (and could say no
+   where there was a way, until §0z403).
 2. **`engine.choose_mode_cost`**: `choose_mode`'s choice without any payment,
    ranking modes by the same `mode_key`. `choose_mode` itself is unchanged in
    shape (pricing each mode in one pass is the cheaper shape when the payment
@@ -27570,7 +27572,7 @@ like its matched blank (0 of 150 games differing).
   Knob: `protection_cards`.
 - **Sanctum Weaver** tapped for W or G only. It taps for the commander's
   colour the hand wants (`one_colour`, Avatar Kyoshi's rule) (RV2). Knob:
-  `weaver_colour_legacy`.
+  `weaver_colour_legacy`. (Both gone: the cost names the colour, §0z403.)
 - **Lands put onto the battlefield came in untapped and free** (RV3). The
   Mending of Dominaria III, Nature's Lore, Three Visits, Wood Elves and
   the Mountain fetch now pass `tapped=None`, the land's own rule. Ketria
@@ -32876,7 +32878,7 @@ Chatterfang and a Treasure for each creature that dies, under your Elesh Norn (1
 `greater_good_min` 4, 6 and never: 713, 712, 709 of 1,200. None is worth tuning.
 
 **Still left out as a gap**: a filter land's or Signet's input mana, what a Cavern's mana may be
-spent on, Eyeblight's Ending's non-Elf, Hexhaven on damage outside combat, Exquisite Blood and Bloodthirsty Conqueror on what the pod
+spent on (both played since §0z403), Eyeblight's Ending's non-Elf, Hexhaven on damage outside combat, Exquisite Blood and Bloodthirsty Conqueror on what the pod
 does to itself. `tools.text_check --deck D --list` has them all.
 
 **The table's three sections come from the marks now** (`card_notes.by_marks`): a card with a gap is PARTLY, its
@@ -32954,7 +32956,7 @@ in two places: **52 lines, a third of them already two different rules**. Keywor
 lands were shared by then; the ordinary cards were not.
 
 `edhmc/staples.py` is where such a card is played now, once. An engine says only WHEN in its turn it
-asks, a list what its pilot wants, by a knob. **17 lines of 15 cards stay apart, each with its reason**
+asks, a list what its pilot wants, by a knob. **16 lines of 14 cards stay apart** (17 until §0z403)**, each with its reason**
 in `tools/text_apart.json`: which card a Cultivate or an Eternal Witness takes, azusa's own landfall loop
 around a fetch, a drain that hears its own deck's cards. `text_check.apart_faults`
 fails on a line apart with no reason, and on a reason for a line that no longer is.
@@ -32998,6 +33000,82 @@ last and karlov all but one; shilgengar moves most, the deck with most of the ca
 **Blind to**: a line one deck plays and another leaves out on purpose needs a reason, but nobody checks
 the reason is TRUE; and a card in one list and among another's CANDIDATES is not compared. Pinned:
 `test_text_check` T10 to T12, `test_shared_rules` K and L on every engine, and each card's own test.
+
+<a id="0z403"></a>
+
+## 0z403. FIXED -- your mana is what the cards say it is
+
+2027-01-02. The owner's second half: "precise mana modeling ... as accurately as you can". The mana was
+a list of colour sets, one a source, and some sources are not that. The first five were wrong in your
+favour, and the Pouch; the rest against you:
+
+| source | was | is |
+|---|---|---|
+| ten Signets, Sungrass Prairie: "{1}, {T}: Add {W}{B}" | one mana of either colour, from nothing | takes a mana, gives one of EACH; alone it makes none |
+| Fetid Heath, Rugged Prairie | a dual land | {C}, or a {W} or {B} turned into any two of them |
+| Cavern of Souls | your colours for any spell, and one spell a turn uncounterable whatever it was tapped for | {C}; any colour for a creature of the commander's type, uncounterable when the Cavern paid |
+| Plaza of Heroes | your colours for anything | your legends' colours; any colour for a legend |
+| Exotic Orchard, Fellwar Stone | your colours from turn 1 | the colours of the lands the opponents have; none, no mana |
+| Opal Palace | {C} | {C}, or a mana turned into your commander's colour |
+| what a source made and the cost did not take (half a Sol Ring, a Karoo, a Signet) | lost | floats to the end of the phase (106.4) |
+| Archway of Innovation: improvise | a land | four idle Clues are {4} |
+| Sanctum Weaver, The Legend of Kyoshi: "X mana of any one color" | X of the colour the hand wanted most, named before the cost was seen | X of the one colour the cost needs |
+| Component Pouch: "two mana of different colors"; a Treasure under Goldspan Dragon: "two mana of any one color" | two of anything | what they say |
+| a {W/U} land and a {W/B} land, asked for {W}{U} | no, if the {W/U} was listed first | yes |
+
+**The last row was the solver's own**, and as old as it (§0z8): it gave each pip the least flexible source
+that made it and never took one back. `_reassign` lets the pips trade, and its None is a proof. Lands of
+overlapping colour pairs need three colours to overlap, so it never showed in a two-colour deck; it
+decided something in 2 tivit games in 100, 2 of dathonlist's and 6 of house's. The opponents' payments were right
+already (Hall's condition, §0z354). My first random test had ONE kind of dual in it and passed 7,500 boards: a random
+test is as wide as what it draws from.
+
+**How a payment is found.** Which converters run and what feeds each is a choice made before the old
+solver's, so `engine._can_convert` tries them in a pilot's order and lets the old solver pay from what
+they leave. `tests/test_mana_text.py` A plays 1,500 random boards against a search of every order of taps:
+the same answer on every one (18,000 more were run by hand). A pool with no converter never asks. Two
+alike Signets are one question: a tivit with seven of them and one land took half a minute a game before
+that.
+
+**THE POLICIES**, said out loud: Cavern names the COMMANDER's type and pays for such a creature whenever
+it can; a converter runs when the plain mana will not do, the fewest that leave a mana to feed the next (it may
+be one that floats), fed by the colour this cost and then the hand want least; the Archway's improvise is for a spell nothing else pays for, tapping Clues and Foods, then Treasures
+(tapped, and kept), three or more.
+
+**What it is worth**, each deck before and after (6,000 paired games, seeds 20000.. and 30000..; T10 on the second 3,000; the lists unchanged; `results/shared_cards_and_mana_20270102.txt`):
+
+| deck | games that differ | T20 before | after | change | T10 change |
+|---|---|---|---|---|---|
+| rendmaw | 21% | 0.4732 | 0.4703 | -0.0028 ±0.0051 | -0.0057 ±0.0057 |
+| lorehold | 24% | 0.6093 | 0.6125 | +0.0032 ±0.0050 | -0.0047 ±0.0066 |
+| karlov | 38% | 0.6738 | 0.6670 | -0.0068 ±0.0066 | -0.0123 ±0.0090 |
+| tivit | 31% | 0.7435 | 0.7387 | -0.0048 ±0.0045 | +0.0003 ±0.0073 |
+| shilgengar | 14% | 0.6087 | 0.6083 | -0.0003 ±0.0035 | -0.0013 ±0.0039 |
+| azusa | 33% | 0.6443 | 0.6442 | -0.0002 ±0.0047 | -0.0020 ±0.0072 |
+| dathonlist | 60% | 0.6362 | 0.6523 | +0.0162 ±0.0062 | +0.0153 ±0.0094 |
+| house | 16% | 0.5693 | 0.5700 | +0.0007 ±0.0039 | +0.0063 ±0.0053 |
+
+**Traced**, by putting one part back at a time (3,000 games, seeds 40000..):
+
+- **dathonlist's +0.016 is mana that floats**: 4.6 of it a game pay for something. It is the deck whose sources make
+  several at once (Sanctum Weaver, Avatar Kyoshi, the enchanted lands). Without floats it wins 0.017 +-0.009 less.
+  (The old engine kept the Weaver's and Kyoshi's leftovers already, so that arm takes away more than this
+  change gave.) The Weaver's colour is +0.002 +-0.004: 0.6 more mana spent a game, and no win to show for it.
+- **karlov's -0.007 fits Cavern of Souls and the Signets**, -0.005 +-0.005 and -0.002 +-0.006: each was a free {W} or {B}.
+  Neither is outside its bar alone.
+- **tivit's -0.005 has no one cause**: its bar all but reaches zero, and no part put back alone moves it by more than
+  0.002.
+- The solver's own flaw moved 1 to 3 games in 100 and no win rate.
+
+**A bug the work made and the suite caught**: azusa had its own copy of `lazy_pay_of`, older than the
+shared one. Cavern's colours are for some spells, so a card is found castable from ITS view of the
+pool and must be priced from the same; azusa's copy was not, and crashed in one game in some hundreds. It uses the shared one
+now, and L asks that no engine writes another.
+
+**Left out**: on an opponent's turn nothing floats (a response is one payment); a Treasure is never fed to
+a Signet when the payment does not use what comes out; Plaza and Cavern are read by the land drop, the opening hand
+and `shock_pay` as their listed colours; the opponents' own Signets are plain mana
+(`pod_colours`), which favours them as it used to favour you.
 
 <a id="0z404"></a>
 

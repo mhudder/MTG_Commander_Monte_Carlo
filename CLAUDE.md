@@ -371,7 +371,8 @@ The `§` has the evidence; `docs/archive/CLAUDE_2026-10-10.md` has the longer te
 - **A note that says something is infeasible is a claim with a date on it**
   (§0z13). After an engine change of §0z8's size, grep the issues for
   "cannot" and "not possible", and the code for "inert" and "never"
-  (§0z206: one flip made a dozen such notes false).
+  (§0z206: one flip made a dozen such notes false). **A test can
+  pin a flaw** and say so (§0z403).
 - **A crash can look like a finish** (§0z370): a `StopIteration` in a pool's
   worker just ends the results. Count the rows; a rebuild that moves nothing
   after an engine change did not run.
@@ -425,7 +426,7 @@ The `§` has the evidence; `docs/archive/CLAUDE_2026-10-10.md` has the longer te
 - **Say the knob out loud** when a card's evaluation swings on one, e.g.
   `pod_answer_bar` (§0z348), `opp_vote_policy` (§0z382),
   `attack_threat_weight` (§0z383) or `archetype_weights`. **Say it when a knob does NOT matter too** (`altar_keep`,
-  §0z20). `docs/KNOBS.md` lists every knob with its default.
+  §0z20).
 - **When a before/after diff is literally zero on every metric, the patch did
   not apply.** Windows `multiprocessing` re-imports in fresh workers, so install
   a monkeypatch inside each worker's `_init` (§0u).

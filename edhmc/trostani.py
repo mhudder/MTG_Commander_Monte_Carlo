@@ -119,9 +119,8 @@ by `getattr` -- no other engine defines them, so no other deck moves):
 
 WHAT IS MODEL-BLIND (§4) -- see `KNOWN_BLIND['trostani']` in ablation.py
 ---------------------------------------------------------------------------
-Archon of Valor's Reach's choice, Cavern of Souls' uncounterable creatures and Yavimaya
-Hollow's regeneration all need an opposing spell or a
-replacement this model does not represent. (The answers -- Swords to
+Archon of Valor's Reach's choice and Yavimaya Hollow's regeneration need an
+opposing spell or a replacement this model does not represent. (The answers -- Swords to
 Plowshares, Path to Exile, Beast Within, Acidic Slime, Angel of Sanctions,
 Sundering Growth, and Aura Shards on every creature that enters, §0z347 -- hit
 the pod's creatures and permanents.)
@@ -133,7 +132,7 @@ import dataclasses
 
 from edhmc.engine import (
     late_land_drop, BaseGame, Board, Card, Permanent, Metrics, sun_titan_pick,
-    lookahead_pick, cast_rank, can_pay,
+    lookahead_pick, cast_rank, can_pay, for_card,
     available_mana as shared_available_mana, engine_cfg, choose_mode,
     CRNStreams, crn_shuffle, crn_random, make_rng, enter_loyalty, walker_ready,
     walker_dies_at_zero, fetch_basics, sakura_tribe_elder,
@@ -1014,7 +1013,7 @@ class TrostaniGame(BaseGame):
             if not self.commander_cast:
                 ccost = dict(self.commander.cost)
                 ccost["gen"] = ccost.get("gen", 0) + self.commander_tax
-                idx = can_pay(ccost, units)
+                idx = can_pay(ccost, for_card(units, self.commander))
                 if idx is not None:
                     self.pay_from(ccost, units, idx)
                     i = self.on_cast(self.commander)

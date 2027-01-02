@@ -1550,7 +1550,7 @@ def main_phase(g: Game, precombat: bool = False):
         # commander first once affordable
         if not g.commander_cast and not precombat:
             ccost = g.commander_cost()
-            pay = EN.can_pay(ccost, units)
+            pay = EN.can_pay(ccost, EN.for_card(units, g.commander))
             if pay is not None:
                 g.pay_from(ccost, units, pay)
                 idx = g.spells_this_turn

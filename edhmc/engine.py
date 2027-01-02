@@ -38,6 +38,7 @@ from __future__ import annotations
 
 import hashlib
 import copy
+from itertools import combinations, combinations_with_replacement, product
 import random
 from dataclasses import dataclass, field, replace as _replace
 from typing import Optional
@@ -45,10 +46,11 @@ from typing import Optional
 from edhmc import opponents as OPP
 from edhmc import keywords as KW
 from edhmc import attach as AT                    # §0z400
+from edhmc import pod_colours as PC
 from edhmc.decks._evasion import FOREST as _FOREST
 from edhmc.decks._evasion import LAND_RULES, LAND_TYPES, MODAL_LANDS
 from edhmc.decks._evasion import DEFENDER, INSECT_SPIDER, CREATURE_SUBTYPES
-from edhmc.decks._evasion import NO_MAX_HAND_SIZE
+from edhmc.decks._evasion import NO_MAX_HAND_SIZE, LEGENDARY
 
 COLORS = ("W", "U", "B", "R", "G", "C")
 
@@ -913,6 +915,86 @@ def crn_shuffle(g, name: str, seq: list) -> None:
 # Mana
 # ----------------------------------------------------------------------------
 
+class Converts(frozenset):
+    """A unit of a pool that turns mana into other mana (§0z403): a Signet
+    ("{1}, {T}: Add {W}{B}.": no mana of its own, `plain` None) or a filter
+    land ("{T}: Add {C}." or "{W/B}, {T}: Add {W}{W}, {W}{B}, or {B}{B}.").
+
+    It is ONE unit, which is what it adds to what you can spend. `needs` is
+    what may feed it (None: any mana), `outs` the two colour sets that come
+    out, one in its own place and one in the place of the unit that fed it
+    (`_can_convert`); an empty one is Opal Palace's, which makes one mana. As
+    a set it is every colour it can make: what a reader that only asks "could
+    this make {W}" sees."""
+    __slots__ = ("needs", "outs", "plain")
+
+    def __new__(cls, needs, outs, plain=None):
+        u = super().__new__(cls, outs[0] | outs[1] | (plain or frozenset()))
+        u.needs, u.outs, u.plain = needs, outs, plain
+        return u
+
+
+class Only(frozenset):
+    """A unit whose better colours pay for some spells only (§0z403): Cavern
+    of Souls, Plaza of Heroes. As a set, what it makes for anything; `rich`,
+    what it makes for a card `test` takes (`for_card`). `marks`: what it pays
+    for can't be countered."""
+    __slots__ = ("rich", "test", "marks")
+
+    def __new__(cls, plain, rich, test, marks=False):
+        u = super().__new__(cls, plain)
+        u.rich, u.test, u.marks = rich, test, marks
+        return u
+
+
+class OneOf(frozenset):
+    """A unit of a source that makes several mana of any ONE colour (§0z403):
+    Sanctum Weaver, The Legend of Kyoshi, a Treasure under Goldspan Dragon --
+    or, `differ`, two of DIFFERENT colours: Component Pouch. The units of one
+    `key` are one tap of it, and take their colours together (`_one_tap`)."""
+    __slots__ = ("key", "differ")
+
+    def __new__(cls, colours, key, differ=False):
+        u = super().__new__(cls, colours)
+        u.key, u.differ = key, differ
+        return u
+
+
+def named_floats(units, pay) -> None:
+    """A floating mana whose sibling this payment took for a pip has that
+    pip's colour now: a Weaver's three are three of ONE colour (`OneOf`)."""
+    made = getattr(pay, "made", None)
+    if not made or not any(type(u) is OneOf for u in units):
+        return
+    keys = {id(units[i].key) for i in [*pay, *pay.also] if type(units[i]) is OneOf}
+    for i, (u, o) in enumerate(zip(units, units.owners)):
+        if type(u) is OneOf and id(u.key) in keys and i in made \
+                and type(o) is Floated and not o.used:
+            o.unit = made[i]
+
+
+class Floated:
+    """One mana in your pool whose source is tapped already (106.4): the other
+    half of a Sol Ring, of a Karoo, of a Signet. It owns its unit in the pools
+    `available_mana` builds, and spending it (`tapped`) takes it out."""
+    __slots__ = ("g", "unit", "used")
+    card = Card(name="floating mana", types=frozenset())
+
+    def __init__(self, g, unit):
+        self.g, self.unit, self.used = g, unit, False
+
+    @property
+    def tapped(self):
+        return self.used
+
+    @tapped.setter
+    def tapped(self, v):
+        if v and not self.used:
+            self.used = True
+            self.g.floated = [f for f in self.g.floated if f is not self]
+            self.g.m["float_spent"] += 1
+
+
 class ManaUnits(list):
     """A mana pool that remembers where each unit came from.
 
@@ -928,10 +1010,12 @@ class ManaUnits(list):
     pool whose extra entries have NO owner, which is exactly what a Treasure
     or Castle Garenbrig's restricted mana is -- the caller taps those itself.
     """
-    __slots__ = ("owners", "weights", "surplus")
+    __slots__ = ("owners", "weights", "surplus", "spell")
 
-    def __init__(self, units=(), owners=None, weights=None, surplus=True):
+    def __init__(self, units=(), owners=None, weights=None, surplus=True,
+                 spell=None):
         super().__init__(units)
+        self.spell = spell        # the card this pool pays for (`for_card`)
         self.owners = list(owners) if owners is not None else [None] * len(self)
         self.weights = (list(weights) if weights is not None
                         else [(9, 0, 0)] * len(self))
@@ -1006,7 +1090,282 @@ class Payment(list):
     (`pip_assignment`), so the cost travels with the payment to `spend`,
     which charges it once (`charged`). A plain list -- a slice, a filtered
     copy -- carries nothing, and its caller charges explicitly."""
-    __slots__ = ("cost", "charged")
+    __slots__ = ("cost", "charged", "made", "also", "covers")
+
+    def __init__(self, used=(), cost=None, made=None, also=()):
+        super().__init__(used)
+        self.cost = cost
+        self.charged = cost is None
+        self.made = made or {}         # index: what a Converts put there
+        self.also = also               # tapped too, and paying nothing
+        self.covers = None             # the spell a Cavern's mana paid for
+
+    def keep(self, want) -> "Payment":
+        """The part of it an engine hands to `spend` (the indices `want`
+        takes), its caller charging the whole (`charge_coloured_pain`)."""
+        part = Payment([i for i in self if want(i)], None, self.made, self.also)
+        part.covers = self.covers
+        return part
+
+
+def for_card(units, card):
+    """The pool as `card` sees it: a Cavern of Souls or Plaza of Heroes that
+    may pay for it makes any colour (§0z403). The same indices and owners, so
+    a payment from it is one from `units`."""
+    at = card is not None and [i for i, u in enumerate(units)
+                               if type(u) is Only and u.test(card)]
+    if not at:
+        return units
+    out = ManaUnits(units, getattr(units, "owners", None),
+                    getattr(units, "weights", None),
+                    getattr(units, "surplus", True), card)
+    for i in at:
+        out[i] = Only(units[i].rich, units[i].rich, units[i].test, units[i].marks)
+    return out
+
+
+def _covered(pay, units) -> None:
+    """A Cavern that may pay for this spell does, whatever else could: "that
+    spell can't be countered". It takes the place of the last mana picked."""
+    if units.spell is None or not pay:
+        return
+    at = next((i for i, u in enumerate(units)
+               if type(u) is Only and u.marks and u.test(units.spell)), None)
+    if at is None:
+        return
+    if at not in pay:
+        k = next((k for k in range(len(pay) - 1, -1, -1)
+                  if pay[k] not in pay.made), None)
+        if k is None or at in pay.also:
+            return
+        pay[k] = at
+    pay.covers = units.spell
+
+
+def _can_convert(cost, units, weights=None):
+    """`can_pay` for a pool that holds a `Converts`: a `Payment`, or None.
+
+    A Signet adds one mana and decides TWO of them: the {1} that fed it is
+    gone and {W}{B} is there. So a payment is a choice of which converters run
+    and what feeds each, and then `_can_pay` on the pool they leave. The
+    pilot's order, and the first that pays: no filter land while the lands
+    do; the FEWEST Signets that leave a mana to feed the others (one floating
+    does); fed by the mana this cost, then the hand, wants least; and of
+    those the one that leaves the least floating."""
+    total = sum(cost.values())
+    n = len(units)
+    if total > n:
+        return None
+    owners = getattr(units, "owners", None) or [None] * n
+    if weights is None:
+        weights = getattr(units, "weights", None) or [ManaUnits.FOREIGN] * n
+    conv = [i for i, u in enumerate(units) if type(u) is Converts]
+    rocks = [i for i in conv if units[i].plain is None]
+    lands = [i for i in conv if units[i].plain is not None]
+    real = n - len(rocks)
+    if total and not real:
+        return None                          # a Signet needs its {1}
+    for c in COLORS:                         # no payment makes a colour up
+        need = cost.get(c, 0)
+        if need and need > sum(
+                (c in u.outs[0]) + (c in u.outs[1]) if type(u) is Converts
+                else c in u for u in units):
+            return None
+    base = [u.plain if type(u) is Converts else u for u in units]
+    surplus = getattr(units, "surplus", True)
+    kind = {i: (id(units[i]), weights[i]) for i in conv}
+    seen = set()
+
+    def dread(i, pool):
+        w = weights[i]
+        return (owners[i] is None, w[0] == PAINFUL_RANK,
+                sum(cost.get(c, 0) for c in pool[i]), w[1], len(pool[i]), w)
+
+    def state(todo, pool, fed):
+        """What can still come of it: the mana by the taps that made it, and
+        the converters to run. Two Dimir Signets are one question."""
+        taps = [sorted(_mask(pool[i]) for i in g) for g in _groups(fed)]
+        mine = {i for pair in fed for i in pair}
+        alone = [(_mask(pool[i]), weights[i], owners[i] is None)
+                 for i in range(n) if i not in mine and i not in todo]
+        return (tuple(sorted(map(tuple, taps))), tuple(sorted(alone)),
+                tuple(sorted(kind[i] for i in todo)))
+
+    def runs(todo, pool, made, fed):
+        """Every pool the converters `todo` can leave, each once."""
+        if fed:
+            key = state(todo, pool, fed)
+            if key in seen:
+                return
+            seen.add(key)
+        if not todo:
+            yield pool, made, fed
+            return
+        alike = set()
+        for i in todo:
+            if kind[i] in alike:
+                continue
+            alike.add(kind[i])
+            u, rest = units[i], [j for j in todo if j != i]
+            tried = set()
+            for j in sorted((j for j in range(n) if j != i and j not in todo
+                             and pool[j] is not None), key=lambda j: dread(j, pool)):
+                if pool[j] in tried or (u.needs is not None
+                                        and not u.needs & pool[j]):
+                    continue
+                tried.add(pool[j])
+                p = list(pool)
+                p[i], p[j] = u.outs[0], u.outs[1] or None
+                yield from runs(rest, p, {**made, i: p[i], j: p[j]},
+                                [*fed, (i, j)])
+    fewest = max(0, min(len(rocks), total - real + 1))
+    order = [*range(fewest, len(rocks) + 1), *range(fewest - 1, -1, -1)]
+    for k_land in range(len(lands) + 1):
+        for k in order:
+            best = None
+            least = max(0, k + k_land + 1 - total) if k + k_land else 0
+            for some, filters in product(_unlike(rocks, k, kind),
+                                         _unlike(lands, k_land, kind)):
+                for pool, made, fed in runs([*some, *filters], base, {}, []):
+                    live = [i for i in range(n) if pool[i] is not None]
+                    used = _can_pay(cost, ManaUnits(
+                        [pool[i] for i in live], [owners[i] for i in live],
+                        [weights[i] for i in live], surplus))
+                    if used is None:
+                        continue
+                    used = [live[i] for i in used]
+                    also = _run_with(used, fed)
+                    if any(owners[i] is None for i in also):
+                        continue             # a Treasure's engine would not see it
+                    if best is None or len(also) < len(best.also):
+                        keep = set(used) | set(also)
+                        best = Payment(used, cost, {i: c for i, c in made.items()
+                                                    if i in keep}, also)
+                        if len(also) <= least:
+                            return best
+            if best is not None:
+                return best
+    return None
+
+
+_MASKS = {None: 0, **{frozenset(c for b, c in enumerate(COLORS) if m >> b & 1): m
+                      for m in range(1 << len(COLORS))}}
+
+
+def _mask(colours) -> int:
+    """A set of colours as a number (they sort)."""
+    return _MASKS[colours]
+
+
+def _unlike(which, k, kind):
+    """The ways to choose `k` of them that are not one way twice."""
+    seen = set()
+    for some in combinations(which, k):
+        key = tuple(sorted(kind[i] for i in some))
+        if key not in seen:
+            seen.add(key)
+            yield some
+
+
+def _groups(fed) -> list:
+    """The converters that ran and their sources, by the chain that joins them."""
+    groups = []
+    for pair in fed:
+        joined = set(pair)
+        for g in [g for g in groups if g & joined]:
+            joined |= g
+            groups.remove(g)
+        groups.append(joined)
+    return groups
+
+
+def _run_with(used, fed) -> list:
+    """What taps besides `used`: a converter that ran is tapped with the
+    source that fed it, and what fed that one."""
+    paid = set(used)
+    return sorted(i for g in _groups(fed) if g & paid for i in g - paid)
+
+
+def leftovers(units, pay) -> list:
+    """The mana a payment's taps made and the payment does not take: the other
+    units of every source it tapped (106.4)."""
+    owners = getattr(units, "owners", None)
+    if owners is None or len(owners) != len(units):
+        return []
+    paid = set(pay)
+    made = getattr(pay, "made", {})
+    also = set(getattr(pay, "also", ()))
+    taps = {id(owners[i]) for i in paid | also if owners[i] is not None}
+    left = [made.get(i, units[i]) for i, o in enumerate(owners)
+            if i not in paid and o is not None and id(o) in taps]
+    return [u for u in left if u]        # None: an Opal Palace ate it
+
+
+def converts(units) -> tuple:
+    """(does the pool hold a `Converts`, does it hold a `OneOf`)"""
+    conv = one = False
+    for u in units:
+        if type(u) is Converts:
+            conv = True
+        elif type(u) is OneOf:
+            one = True
+    return conv, one
+
+
+def _solve(cost, units, weights, conv):
+    if conv:
+        return _can_convert(cost, units, weights)
+    used = _can_pay(cost, units, weights)
+    return None if used is None else Payment(used, cost)
+
+
+def _one_tap(cost, units, weights, conv, pay):
+    """`pay`, found as if every mana of a `OneOf` source had a colour of its
+    own, or the payment there is when each source names ITS colour: None if
+    there is none. What it leaves floating is of the colour named."""
+    taps = {}
+    for i, u in enumerate(units):
+        if type(u) is OneOf:
+            taps.setdefault(id(u.key), []).append(i)
+    feeds = {c for u in units if type(u) is Converts and u.needs for c in u.needs}
+    if not feeds:
+        pip_of = {i: c for i, c in pip_assignment(cost, pay) if i not in pay.made}
+        made, fits = {}, True
+        for at in taps.values():
+            mine = [pip_of[i] for i in at if i in pip_of]
+            if not mine:
+                continue
+            u = units[at[0]]
+            if len(set(mine)) != (len(mine) if u.differ else 1):
+                fits = False
+                break
+            rest = u - set(mine) if u.differ else frozenset(mine[:1])
+            made.update({i: frozenset(pip_of[i]) if i in pip_of else rest
+                         for i in at})
+        if fits:
+            pay.made = {**made, **pay.made}
+            return pay
+    want = [c for c in COLORS if cost.get(c) or c in feeds]
+    alike = {}                      # ten Treasures are one question, not ten
+    for at in taps.values():
+        u = units[at[0]]
+        alike.setdefault((len(at), frozenset(u), u.differ), []).append(at)
+    ways = []
+    for (n, can, differ), groups in alike.items():
+        named = [[frozenset(c)] + [can - {c} if differ else frozenset(c)] * (n - 1)
+                 for c in want if c in can] or [[can] * n]
+        ways.append([list(zip(groups, pick)) for pick in
+                     combinations_with_replacement(named, len(groups))])
+    for choice in product(*ways):
+        made = {i: c for way in choice for at, named in way
+                for i, c in zip(at, named)}
+        got = _solve(cost, ManaUnits([made.get(i, u) for i, u in enumerate(units)],
+                                     units.owners, units.weights, units.surplus),
+                     weights, conv)
+        if got is not None:
+            got.made = {**made, **got.made}
+            return got
+    return None
 
 
 def can_afford(cost: dict, units: list[frozenset]) -> bool:
@@ -1020,25 +1379,56 @@ def can_afford(cost: dict, units: list[frozenset]) -> bool:
     hand on every pass and casts one, so a caller that needs only the yes
     or no asks this, and prices the card it actually casts with `can_pay`.
     """
+    conv, one = converts(units)
+    if conv or one:
+        return can_pay(cost, units) is not None
     return _can_pay(cost, units, afford_only=True) is not None
 
 
 def can_pay(cost: dict, units: list[frozenset],
             weights: Optional[list] = None) -> Optional[list[int]]:
     """`_can_pay`, with its answer wrapped as a `Payment` (§0z115)."""
-    used = _can_pay(cost, units, weights)
-    if used is None:
-        return None
-    pay = Payment(used)
-    pay.cost = cost
-    pay.charged = False
+    conv, one = converts(units)
+    pay = _solve(cost, units, weights, conv)
+    if one and pay is not None:
+        pay = _one_tap(cost, units, weights, conv, pay)
+    if pay is not None and getattr(units, "spell", None) is not None:
+        _covered(pay, units)
     return pay
+
+
+def _reassign(color, cost, used, remaining, units, lw) -> Optional[int]:
+    """No unit left makes `color`: may the pips paid so far (`used`, in pip
+    order) pass theirs along? A {W/U} land took the {W} and a {W/B} land is
+    left for the {U}: they trade (§0z403). The unit this pip gets, in
+    `remaining` for its caller to take, and `used` rewritten by the fewest
+    trades. None is a proof: where a payment exists, a chain of trades does."""
+    pips = [c for c in COLORS for _ in range(cost.get(c, 0))]
+    wanted_by = {i: None for i in used if color in units[i]}
+    todo = list(wanted_by)
+    for held in todo:                        # breadth first: `todo` grows
+        c = pips[used.index(held)]
+        free = [i for i in remaining if c in units[i]]
+        if not free:
+            for i in used:
+                if i not in wanted_by and c in units[i]:
+                    wanted_by[i] = held
+                    todo.append(i)
+            continue
+        new = min(free, key=lambda i: lw[i])
+        remaining.remove(new)
+        while held is not None:
+            used[used.index(held)] = new
+            new, held = held, wanted_by[held]
+        remaining.append(new)
+        return new
+    return None
 
 
 def _can_pay(cost: dict, units: list[frozenset],
              weights: Optional[list] = None,
              afford_only: bool = False) -> Optional[list[int]]:
-    """Greedy-with-fallback payment solver.
+    """The payment solver: greedy, and a matching where greed fails.
 
     `units` is a list of colour-sets, one entry per available mana. Returns the
     indices consumed, or None. Coloured pips are assigned before generic, and
@@ -1165,7 +1555,12 @@ def _can_pay(cost: dict, units: list[frozenset],
                     if best is None or k < key:
                         best, key = i, k
             if best is None:
-                return None
+                best = _reassign(color, cost, used, remaining, units, lw)
+                if best is None:
+                    return None
+                if owners is not None:
+                    used_owners.update(id(owners[i]) for i in used
+                                       if i < len(owners) and owners[i] is not None)
             take(best)
 
     gen = cost.get("gen", 0)
@@ -1364,6 +1759,7 @@ def choose_mode(card: Card, base_cost: dict, units, g=None):
     error and no way to notice. `check_alt_cost_coverage` now raises on that.
     """
     best = None
+    units = for_card(units, card)
     for cost, tag, pref in _ways(card, base_cost, units, g):
         pay = can_pay(cost, units)
         if pay is None:
@@ -1390,6 +1786,7 @@ def choose_mode_cost(card: Card, base_cost: dict, units, g=None):
     casts; `choose_mode` keeps pricing every mode in one pass, which is the
     cheaper shape when the payment is wanted."""
     best = None
+    units = for_card(units, card)
     for cost, tag, pref in _ways(card, base_cost, units, g):
         if not can_afford(cost, units):
             continue
@@ -1421,8 +1818,8 @@ def lazy_pay_of(mode_cost: dict, pool, pools: Optional[dict] = None,
             return it[slot]
         k = id(it[0])
         if k not in pays:
-            pays[k] = can_pay(mode_cost[k],
-                              pools[k] if pools and k in pools else pool)
+            pays[k] = can_pay(mode_cost[k], for_card(
+                pools[k] if pools and k in pools else pool, it[0]))
         return pays[k]
     return pay_of
 
@@ -1542,9 +1939,10 @@ def coloured_tap_life(g, cost: dict, pay_idx: list[int], units) -> float:
     if owners is None:
         return 0.0                     # a pool the caller built; no permanents
     lost = 0.0
+    made = getattr(pay_idx, "made", {})
     for i, pip in pip_assignment(cost, pay_idx):
-        if i >= len(owners) or owners[i] is None:
-            continue
+        if i >= len(owners) or owners[i] is None or i in made:
+            continue                   # it fed a Signet, with its {C}
         card = getattr(owners[i], "card", None)
         if card is None:
             continue
@@ -1890,6 +2288,8 @@ class BaseGame:
 
     pod_seat = None                   # whose turn of theirs it is
     token_turn = ()                   # `made_token_this_turn`'s
+    floated = ()                      # `Floated` mana, this phase's (§0z403)
+    covered = None                    # the spell a Cavern of Souls paid for
     shrunk_on = 0                     # a turn a spell of yours shrank your board
     own_shrink = ()                   # (turn, {id: n}): `opponents.until_end_of_turn`
     pod_fate = ""                     # what their removal, now aimed, does (§0z400)
@@ -2024,6 +2424,8 @@ class BaseGame:
                 self.wear_step()
             if kw and self.result is None:
                 KW.phase_ends(self, phase)
+            self.floated = ()                # the pool empties (106.4, 500.5)
+            self.covered = None
             OPP.state_based(self)
             if phase == "end" and self.cfg.get("opponents", True):
                 # A6's last window: what an opponent still holds is cast in
@@ -2154,10 +2556,10 @@ class BaseGame:
         """Make the payment `can_pay` proved: tap the units' owners."""
         spend(self, idx, units)
 
-    def pay(self, cost) -> bool:
-        """Pay `cost` from `available_mana()` (601.2g-h). False if it cannot
-        be paid, and then nothing is spent."""
-        units = self.available_mana()
+    def pay(self, cost, card=None) -> bool:
+        """Pay `cost` from `available_mana()` (601.2g-h), for the spell `card`
+        if it is one. False if it cannot be paid, and then nothing is spent."""
+        units = for_card(self.available_mana(), card)
         idx = can_pay(cost, units)
         if idx is None:
             return False
@@ -2989,6 +3391,81 @@ def land_colours(g, card) -> frozenset:
     return card.produces
 
 
+ANY_COLOUR = frozenset("WUBRG")
+COLOURLESS = frozenset("C")
+# {name: (what feeds it, out, out, its own mana)}: every card in a list whose
+# text is "{1}, {T}: Add {X}{Y}." or "{X/Y}, {T}: Add ..." (§0z403).
+# `tests/test_mana_text.py` reads the texts and compares.
+CONVERTERS = {
+    **{f"{n} Signet": (None, *map(frozenset, p), None) for n, p in (
+        ("Azorius", "WU"), ("Boros", "RW"), ("Dimir", "UB"), ("Golgari", "BG"),
+        ("Gruul", "RG"), ("Izzet", "UR"), ("Orzhov", "WB"), ("Rakdos", "BR"),
+        ("Selesnya", "GW"), ("Simic", "GU"))},
+    "Sungrass Prairie": (None, frozenset("G"), frozenset("W"), None),
+    **{n: (frozenset(p), frozenset(p), frozenset(p), COLOURLESS)
+       for n, p in (("Fetid Heath", "WB"), ("Rugged Prairie", "RW"))},
+}
+CONVERTERS = {n: Converts(a, (b, c), d) for n, (a, b, c, d) in CONVERTERS.items()}
+# "{T}: Add one mana of any color that a land an opponent controls could
+# produce."
+THEIR_LANDS = frozenset({"Exotic Orchard", "Fellwar Stone"})
+
+
+def their_colours(g) -> frozenset:
+    """The colours the opponents' lands could make, for `THEIR_LANDS`."""
+    bits = 0
+    for o in OPP.living(g):
+        for land in o.deck.fields:
+            bits |= land.makes
+    return frozenset(c for c, b in PC.LETTERS.items() if bits & b and c != "C")
+
+
+def _of_my_type(g, card) -> bool:
+    """A creature spell of the type Cavern of Souls names: THE POLICY, your
+    commander's types (`_evasion.CREATURE_SUBTYPES`), the creature cast most,
+    taxed and recast."""
+    return card.is_creature and bool(
+        set(CREATURE_SUBTYPES.get(g.commander.name, ()))
+        & set(CREATURE_SUBTYPES.get(card.name, ())))
+
+
+def restricted(g, name):
+    """CAVERN OF SOULS: "{T}: Add {C}. {T}: Add one mana of any color. Spend
+    this mana only to cast a creature spell of the chosen type, and that spell
+    can't be countered." PLAZA OF HEROES: "{T}: Add {C}. {T}: Add one mana of
+    any color. Spend this mana only to cast a legendary spell. {T}: Add one
+    mana of any color among legendary permanents you control." """
+    if name == "Cavern of Souls":
+        return Only(COLOURLESS, ANY_COLOUR, lambda c: _of_my_type(g, c), True)
+    mine = {c for p in g.board if p.card.name in LEGENDARY
+            for c in p.card.cost if c in ANY_COLOUR}
+    return Only(COLOURLESS | mine, ANY_COLOUR, lambda c: c.name in LEGENDARY)
+
+
+RESTRICTED = frozenset({"Cavern of Souls", "Plaza of Heroes"})
+PALACE = "Opal Palace"
+# A land or rock whose mana is not its `produces`.
+OWN_MANA = frozenset(CONVERTERS) | THEIR_LANDS | RESTRICTED | {PALACE}
+
+
+def own_mana(g, name):
+    if name in CONVERTERS:
+        return CONVERTERS[name]
+    if name == PALACE:
+        # "{T}: Add {C}. {1}, {T}: Add one mana of any color in your
+        # commander's color identity." Its counters: `karlov.palace_pay`.
+        return Converts(None, (ANY_COLOUR & set(g.commander.cost),
+                               frozenset()), COLOURLESS)
+    return their_colours(g) if name in THEIR_LANDS else restricted(g, name)
+
+
+def with_basics(src):
+    """`src` of a land that is every basic land type too (Dryad of the Ilysian
+    Grove): any colour for anything, and a Cavern of Souls is still one."""
+    more = src | BASIC_COLOURS
+    return Only(more, src.rich, src.test, src.marks) if type(src) is Only else more
+
+
 def land_taps_now(g, perm) -> bool:
     """302.6: a land that is also a CREATURE is summoning sick for its own
     {T} mana ability -- Dryad Arbor, a Forest Dryad token -- as any creature
@@ -3436,8 +3913,10 @@ def available_mana(g: BaseGame) -> list[frozenset]:
                 continue              # 302.6: a summoning-sick land creature
             if live is not None and not live(p):
                 continue
-            src = (land_colours(g, c) | BASIC_COLOURS if dryad_rule
+            src = (own_mana(g, c.name) if c.name in OWN_MANA
                    else land_colours(g, c))
+            if dryad_rule:
+                src = with_basics(src)
             if budget is not None:
                 src, budget = pain(c.name, src, budget)
                 if not src:
@@ -3463,6 +3942,8 @@ def available_mana(g: BaseGame) -> list[frozenset]:
             if c.is_creature and p.sick:
                 continue
             amt, colors = c.mana_ability
+            if c.name in OWN_MANA:
+                colors = own_mana(g, c.name)
             if budget is not None:
                 colors, budget = pain(c.name, colors, budget)
             add(colors, amt, p)
@@ -3479,6 +3960,10 @@ def available_mana(g: BaseGame) -> list[frozenset]:
                     and not p.card.mana_ability):
                 add(any_color, 1, p)
 
+    for f in g.floated:                     # in your pool already: first
+        units.append(f.unit)
+        owners.append(f)
+        weights.append((-1, 0, 0))
     return ManaUnits(units, owners, weights,
                      surplus=g.cfg.get("mana_surplus", True))
 
@@ -3618,13 +4103,13 @@ def pool_after(units, pay_idx) -> "ManaUnits":
     """The pool a LATER cast this turn would see, once `pay_idx` is spent.
 
     `spend` taps each paid unit's OWNER, so every other unit that permanent
-    offered goes with it -- a Sol Ring paying one of its two is tapped for
-    both, as far as the next `available_mana` is concerned. An ownerless unit
-    (a Treasure, Castle Garenbrig's pool, anything a caller appended) goes
-    alone. That is the whole of the prediction; it is a read, and it taps
-    nothing.
+    offered leaves the board's pool with it, and floats until the phase ends
+    (`leftovers`, §0z403): a Sol Ring paying one of its two has one left. An
+    ownerless unit (a Treasure, Castle Garenbrig's pool, anything a caller
+    appended) goes alone. That is the whole of the prediction; it is a read,
+    and it taps nothing.
     """
-    paid = set(pay_idx)
+    paid = set(pay_idx) | set(getattr(pay_idx, "also", ()))
     owners = getattr(units, "owners", None)
     if owners is None or len(owners) != len(units):
         owners = [None] * len(units)
@@ -3633,8 +4118,10 @@ def pool_after(units, pay_idx) -> "ManaUnits":
     keep = [i for i in range(len(units)) if i not in paid
             and (owners[i] is None or id(owners[i]) not in gone)]
     weights = getattr(units, "weights", None) or [ManaUnits.FOREIGN] * len(units)
-    return ManaUnits([units[i] for i in keep], [owners[i] for i in keep],
-                     [weights[i] for i in keep],
+    left = leftovers(units, pay_idx)
+    return ManaUnits([units[i] for i in keep] + left,
+                     [owners[i] for i in keep] + [None] * len(left),
+                     [weights[i] for i in keep] + [(-1, 0, 0)] * len(left),
                      getattr(units, "surplus", True))
 
 
@@ -3811,14 +4298,23 @@ def spend(g: BaseGame, pay_idx: list[int], units: list[frozenset]):
     owners = getattr(units, "owners", None)
     if owners is not None and len(owners) == len(units):
         tapped = []
-        for i in pay_idx:
+        left = leftovers(units, pay_idx) if g.pod_seat is None else ()
+        g.covered = getattr(pay_idx, "covers", None)
+        for i in [*pay_idx, *getattr(pay_idx, "also", ())]:
             if i < len(owners) and owners[i] is not None:
                 owners[i].tapped = True
                 if not any(t is owners[i] for t in tapped):
                     tapped.append(owners[i])
         for p in tapped:           # once per PERMANENT, not per unit
             on_mana_tap(g, p)
+        named_floats(units, pay_idx)
         charge_coloured_pain(g, pay_idx, units)      # painlands (§0z115)
+        if left:                        # until this phase ends (106.4)
+            keys = {}                   # a source untapped may tap again
+            g.floated = [*g.floated, *(Floated(g, OneOf(
+                u, keys.setdefault(id(u.key), object()), u.differ)
+                if type(u) is OneOf else u) for u in left)]
+            g.m["float_made"] += len(left)
         return
 
     def tap_cost(p: Permanent) -> tuple:
