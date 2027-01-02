@@ -192,7 +192,7 @@ RULES = [two_zones, stranger, toughness, legend, numbers, still_in, its_cards,
 
 def drops(g, most):
     """`most`: the drops you had at the turn's best (Azusa may die attacking
-    after the lands she allowed)."""
+    after the lands she allowed, an Exploration in the phase it came in)."""
     if g.land_drops_used > most:
         yield "land drops", f"{g.land_drops_used} of {most}"
 
@@ -278,6 +278,13 @@ def install():
                 W.phase = phase
                 return real(self)
             setattr(cls, name, step)
+        count = getattr(cls, "land_drops_for_turn", None)
+        if count is not None:
+            def allowed(self, *a, **k):
+                n = count(self, *a, **k)
+                W.drops = max(W.drops, n)
+                return n
+            cls.land_drops_for_turn = allowed
 
     def opening_hand(self, *a, **k):
         W.dealt(self)
