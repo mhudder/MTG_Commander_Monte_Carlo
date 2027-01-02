@@ -789,7 +789,10 @@ MUTATIONS = {
     "a knob count is typed back into CLAUDE.md":
         lambda code, issues, docs: (
             code, issues, dict(docs, **{"CLAUDE.md":
-                                        docs["CLAUDE.md"] + "\nall 107 knobs\n"})),
+                                        # In place of its last line: the
+                                        # file may be at its budget.
+                                        docs["CLAUDE.md"][:-20]
+                                        + "\nall 107 knobs\n"})),
     "a doc cites a finding that does not exist":
         lambda code, issues, docs: (
             code, issues, dict(docs, **{"FAKE4.md": "see §0zz98 for the rest"})),
