@@ -34,8 +34,8 @@
  "Castle Locthwain": [
   ["{1}{B}{B}, {T}: Draw a card, then you lose life equal to the number of cards in your hand.", "played", "engine.castle_locthwain", "g.your_life -= loss"]],
  "Cavern of Souls": [
-  ["As this land enters, choose a creature type.", "played", "engine._of_my_type", "& set(CREATURE_SUBTYPES.get(card.name, ())))"],
-  ["Spend this mana only to cast a creature spell of the chosen type, and that spell can't be countered.", "played", "engine.restricted", "return Only(COLOURLESS, ANY_COLOUR, lambda c: _of_my_type(g, c), True)"]],
+  ["As this land enters, choose a creature type.", "played", "engine.as_enters", "perm.named = cavern_type(g)"],
+  ["Spend this mana only to cast a creature spell of the chosen type, and that spell can't be countered.", "played", "engine.restricted", "return Only(COLOURLESS, ANY_COLOUR, lambda c: c.is_creature"]],
  "Coat of Arms": [
   ["Each creature gets +1/+1 for each other creature on the battlefield that shares at least one creature type with it.", "played", "rendmaw.Game.static_bonus", "n += coat_bonus(self, perm) * self.count(\"Coat of Arms\")"]],
  "Creakwood Liege": [

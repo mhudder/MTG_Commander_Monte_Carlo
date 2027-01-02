@@ -3785,7 +3785,7 @@ def _main_phase(g, reserve=0):
             pay_of=lazy_pay_of(mode_cost, units, slot=2))
         idx = g.spells_this_turn
         g.spells_this_turn += 1
-        paid = pay(g, cost, units)
+        paid = pay(g, cost, for_card(units, card))
         if any(card is f[0] for f in flashed):
             # FLASHBACK: off the graveyard, and EXILED whenever it leaves the
             # stack -- countered or resolved (702.34a). Not from hand, so no

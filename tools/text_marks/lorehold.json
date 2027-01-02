@@ -40,8 +40,8 @@
  "Call Forth the Tempest": [
   ["Call Forth the Tempest deals damage to each creature your opponents control equal to the total mana value of other spells you've cast this turn.", "played", "lorehold.tempest", "g.m[\"tempest_damage\"] += n"]],
  "Cavern of Souls": [
-  ["As this land enters, choose a creature type.", "played", "engine._of_my_type", "& set(CREATURE_SUBTYPES.get(card.name, ())))"],
-  ["Spend this mana only to cast a creature spell of the chosen type, and that spell can't be countered.", "played", "engine.restricted", "return Only(COLOURLESS, ANY_COLOUR, lambda c: _of_my_type(g, c), True)"]],
+  ["As this land enters, choose a creature type.", "played", "engine.as_enters", "perm.named = cavern_type(g)"],
+  ["Spend this mana only to cast a creature spell of the chosen type, and that spell can't be countered.", "played", "engine.restricted", "return Only(COLOURLESS, ANY_COLOUR, lambda c: c.is_creature"]],
  "Chaos Warp": [
   ["The owner of target permanent shuffles it into their library, then reveals the top card of their library.", "played", "pod_decks.warped", "lib.insert(crn_randrange(g, \"warp\", len(lib) + 1), card)"],
   ["If it's a permanent card, they put it onto the battlefield.", "played", "pod_decks.warped", "g.m[\"warp_gifts\"] += 1"]],

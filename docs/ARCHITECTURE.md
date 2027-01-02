@@ -43,10 +43,8 @@ Read this before changing code: what else a change touches.
    ─ pod_deck_tricks.py   the rest of it: pumps, copies, mana, protection (§0z363)
    ─ pod_deck_prices.py   what a card costs its player and asks first (§0z396)
    ─ pod_deck_fixes.py   the cards no rule fits, one by one (§0z396)
-   ─ pod_deck_combats.py   its extra combats (§0z365)
-   ─ pod_deck_razing.py   lands it destroys, permanents it makes you sacrifice (§0z366)
-   ─ pod_deck_poison.py   infect, toxic, poison counters (§0z367)
-   ─ pod_deck_gifts.py   what a removal spell gives its victim (§0z368)
+   ─ pod_deck_combats.py, pod_deck_razing.py, pod_deck_poison.py, pod_deck_gifts.py
+                          extra combats, lands destroyed, poison, what removal gives (§0z365)
    ─ keyword_census.py    the keywords each card prints, into decks/_keywords.py (§0z393)
    ─ return_rank.py       decks/_return_rank.py from a cache (§0z277)
    ─ audit_cards.py       every card against Scryfall
@@ -66,6 +64,7 @@ Read this before changing code: what else a change touches.
    ─ text_check.py        every line of every card: played WHERE, or why not; a
                           missing one stops the tables (§0z400)
    ─ job_report.py        how often each line ran in the games its card was in
+   ─ ci.py                the checks as GitHub runs them on every push (§0z406)
    ─ tutor_policy.py      an older one-purpose tool
    ─ regen_tables.sh      every deck's table at the common N, in series
    ─ rebuild_deck.sh      ONE deck's table, one leg of a parallel rebuild

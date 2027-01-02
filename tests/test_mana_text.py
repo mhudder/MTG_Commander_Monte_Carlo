@@ -2,7 +2,7 @@
 """§0z403: what a mana ability's text says, and the payment it makes possible.
 
     python -m tests.test_mana_text
-    python -m tests.test_mana_text --mutate   # 18 mutations, exact sets
+    python -m tests.test_mana_text --mutate   # 21 mutations, exact sets
 
 CASES
   A  the solver against a search that plays every order of taps: 1,500 random
@@ -27,9 +27,14 @@ CASES
   J  Archway of Innovation: four Clues and four Islands cast a seven-drop;
      with two Clues they do not
   K  Opal Palace: three Plains and it cast Karlov's {W}{B}, by either pip
-  L  azusa's main phase casts a Human off Cavern and two lands that make no
-     {G}: what it found castable is what it pays (it crashed: the one engine
-     with its own `pay_of`), and no engine has one now
+  L  every engine's main phase casts a creature of its commander's type off
+     Cavern and two lands that make {C}: what it found castable is what it
+     pays (azusa crashed on its own `pay_of`, which no engine has now, and
+     lorehold on one game in 500, §0z405)
+  S  a Cavern names Scute Swarm's Insect when Azusa is out and the Swarm can
+     be cast soon, and the Swarm it pays for can't be countered; Azusa's Human
+     when she waits, when what you hold is out of reach, when you hold nothing
+     and under `cavern_names` "commander" (§0z405)
   M  under Dryad of the Ilysian Grove a Cavern pays {R} for a sorcery, and
      still makes the Human it pays for uncounterable
   N  a {W/U} land and a {W/B} land pay {W}{U} whichever is listed first (the
@@ -49,13 +54,16 @@ MUTATIONS, WRITTEN BEFORE THE RUN, exact sets:
   nothing floats                                 -> D, E, O, Q
   the pool outlasts the phase                    -> D
   nobody knows what a Signet put where           -> A, F
-  a Cavern makes any colour for anything         -> G, M
-  a Cavern's spell can be countered              -> G, M
+  a Cavern makes any colour for anything         -> G, M, S
+  a Cavern's spell can be countered              -> G, M, S
   the Plaza makes {R} or {W}                     -> H
   the Orchard makes every colour                 -> I
   the Archway grants nothing                     -> J
   Opal Palace makes {C}                          -> K
   the price of a card forgets whose it is        -> L
+  Lorehold pays from the plain pool              -> L
+  a Cavern names the commander's type always     -> S
+  the type is not chosen as it enters            -> S
   a Dryad's Cavern is a plain land               -> M
   no pip passes its land along                   -> A, N
   each of a Weaver's mana has its own colour     -> A, O, P
@@ -73,11 +81,12 @@ from itertools import combinations, count
 
 import edhmc.engine as EN
 import edhmc.karlov as KA
+import edhmc.lorehold as LO
 import edhmc.opponents as OPP
 import edhmc.tivit as TV
 from edhmc.experiment import DEFAULT_CFG
 from edhmc.pending import build_pending
-from edhmc.registry import DECKS
+from edhmc.registry import ACTIVE, DECKS
 from tests import _pod as P
 from tests.test_hook_protocol import engine_classes
 from tools.text_check import deck_cards, lines_of, row
@@ -235,8 +244,7 @@ def texts():
           (len(said) >= 8, have), (True, said))
 
 
-LISTS = {d: build_pending(d) for d in ("karlov", "lorehold", "tivit", "azusa",
-                                       "dathonlist", "house")}
+LISTS = {d: build_pending(d) for d in (*ACTIVE, "house")}
 
 
 def game(deck, *names, turn=8):
@@ -244,7 +252,8 @@ def game(deck, *names, turn=8):
     cls = next(c for c in engine_classes()
                if c.__module__ == f"edhmc.{DECKS[deck].engine}")
     g = P.quiet(cls(list(lst), cmd, dict(DEFAULT_CFG, turns=20,
-                                         watch=S()), 7))
+                                         watch=S()),
+                    random.Random(7) if deck == "rendmaw" else 7))
     g.opening_hand()
     g.library.extend(g.hand)
     g.hand, g.board, g.turn = [], EN.Board(), turn
@@ -305,7 +314,8 @@ def signets():
 
 def restricted():
     g = game("karlov", "Cavern of Souls", "Plains")
-    kin = next(c for c in g.library if c.is_creature and EN._of_my_type(g, c))
+    kin = next(c for c in g.library if EN.cavern_type(g)
+               in EN.CREATURE_SUBTYPES.get(c.name, ()))
     dull = spell("Ritual", "Sorcery")
 
     def can(c, **cost):
@@ -357,16 +367,25 @@ def archway():
 
 
 def azusa():
-    g = game("azusa", "Cavern of Souls", "Tectonic Edge", "Dust Bowl")
-    g.commander_cast = True
-    human = spell("Human", "Creature", gen=2, G=1)
+    human, said = spell("Human", "Creature", gen=2, G=1), {}
     EN.CREATURE_SUBTYPES["Human"] = ("Human",)
-    g.hand = [human]
-    try:
-        g.main_phase()
-        said = g.spells_this_turn, any(p.card is human for p in g.board)
-    except Exception as e:                          # noqa: BLE001
-        said = type(e).__name__
+    for deck in LISTS:
+        g = game(deck)
+        for c in (card("azusa", "Cavern of Souls"), *(spell(
+                "Dusty Bowl", "Land") for _ in "12")):
+            g.board.append(EN.Permanent(card=EN._replace(
+                c, is_land=True, produces=c.produces or S("C")), sick=False))
+        kin = spell("Human", "Creature", gen=2, **{sorted(
+            set(g.commander.cost) & set("WUBRG"))[0]: 1})
+        EN.CREATURE_SUBTYPES["Human"] = EN.CREATURE_SUBTYPES[g.commander.name]
+        g.commander_cast, g.hand = True, [kin]
+        try:
+            g.turn_main1()
+            g.turn_main2()
+            said[deck] = any(p.card is kin for p in g.board)
+        except Exception as e:                      # noqa: BLE001
+            said[deck] = type(e).__name__
+    EN.CREATURE_SUBTYPES["Human"] = ("Human",)
     h = game("azusa", "Cavern of Souls")
     h.board.append(EN.Permanent(card=spell("Dryad of the Ilysian Grove",
                                            "Creature")))
@@ -378,7 +397,31 @@ def azusa():
           (True, True))
     own = [p.name for p in sorted(pathlib.Path("edhmc").glob("*.py"))
            if "def pay_of" in p.read_text() and p.name != "engine.py"]
-    check("L azusa pays what it found castable", (said, own), ((1, True), []))
+    check("L every engine pays what it found castable", (said, own),
+          ({d: True for d in LISTS}, []))
+
+
+def named():
+    swarm, cave = card("azusa", "Scute Swarm"), card("azusa", "Cavern of Souls")
+    out = {}
+    for label, cast, lands, hand, names in (
+            ("the Swarm", True, 2, [swarm], "wanted"),
+            ("Azusa first", False, 2, [swarm], "wanted"),
+            ("out of reach", True, 2, [card("azusa", "Avenger of Zendikar")],
+             "wanted"),
+            ("nobody", True, 2, [], "wanted"),
+            ("always hers", True, 2, [swarm], "commander")):
+        g = game("azusa", *["Tectonic Edge"] * lands)
+        g.cfg["cavern_names"] = names
+        g.commander_cast, g.hand = cast, list(hand)
+        perm = g.make_permanent(cave)
+        g.hand = []
+        g.pay({"G": 1}, swarm)
+        out[label] = (perm.named, OPP.cavern_covers(g, swarm))
+    hers = ("Human", False)
+    check("S a Cavern names the creature you want most", out,
+          {"the Swarm": ("Insect", True), "Azusa first": hers,
+           "out of reach": hers, "nobody": hers, "always hers": hers})
 
 
 def one_of():
@@ -430,6 +473,7 @@ def run_cases():
     restricted()
     archway()
     azusa()
+    named()
     one_of()
     rocks()
     return set(FAIL)
@@ -475,23 +519,30 @@ MUTS = (
     ("the pool outlasts the phase", {"D"}, EN.BaseGame, "floated", _Sticky()),
     ("nobody knows what a Signet put where", {"A", "F"}, EN, "_can_convert",
      _nameless),
-    ("a Cavern makes any colour for anything", {"G", "M"}, EN, "restricted",
-     lambda g, n: EN.ANY_COLOUR if n.startswith("Cavern")
-     else REAL_RESTRICTED(g, n)),
-    ("a Cavern's spell can be countered", {"G", "M"}, EN, "_covered",
+    ("a Cavern makes any colour for anything", {"G", "M", "S"}, EN, "restricted",
+     lambda g, n, p=None: EN.ANY_COLOUR if n.startswith("Cavern")
+     else REAL_RESTRICTED(g, n, p)),
+    ("a Cavern's spell can be countered", {"G", "M", "S"}, EN, "_covered",
      lambda pay, units: None),
     ("the Plaza makes {R} or {W}", {"H"}, EN, "restricted",
-     lambda g, n: S("RW") if n.startswith("Plaza")
-     else REAL_RESTRICTED(g, n)),
+     lambda g, n, p=None: S("RW") if n.startswith("Plaza")
+     else REAL_RESTRICTED(g, n, p)),
     ("the Orchard makes every colour", {"I"}, EN, "their_colours",
      lambda g: EN.ANY_COLOUR),
     ("the Archway grants nothing", {"J"}, TV, "archway_way",
      lambda g, c: None),
     ("Opal Palace makes {C}", {"K"}, EN, "own_mana",
-     lambda g, n: EN.COLOURLESS if n == EN.PALACE else REAL_OWN(g, n)),
+     lambda g, n, p=None: EN.COLOURLESS if n == EN.PALACE
+     else REAL_OWN(g, n, p)),
     ("the price of a card forgets whose it is", {"L"}, EN, "lazy_pay_of",
      lambda costs, pool, pools=None, slot=1: lambda it: it[slot] or EN.can_pay(
          costs[id(it[0])], (pools or {}).get(id(it[0]), pool))),
+    ("Lorehold pays from the plain pool", {"L"}, LO, "for_card",
+     lambda units, card: units),
+    ("a Cavern names the commander's type whatever you hold", {"S"}, EN,
+     "cavern_type", lambda g: EN.CREATURE_SUBTYPES[g.commander.name][0]),
+    ("the type is not chosen as it enters", {"S"}, EN, "as_enters",
+     lambda g, perm: None),
     ("a Dryad's Cavern is a plain land", {"M"}, EN, "with_basics",
      lambda src: src | EN.BASIC_COLOURS),
     ("no pip passes its land along", {"A", "N"}, EN, "_reassign",

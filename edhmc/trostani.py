@@ -832,6 +832,7 @@ class TrostaniGame(BaseGame):
                          base_p=card.power, base_t=card.toughness)
         self.board.append(perm)
         self.held.append(perm)                     # §0z98: ids stay unique
+        EN.as_enters(self, perm)
         tags = card.tags
         if "gain1" in tags:
             self.gain_life(1)                      # Blossoming Sands

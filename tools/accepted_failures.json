@@ -1,0 +1,11 @@
+{
+ "check_docs": {
+  "ablation caches have provenance and none is suspect": "queue item 76: every table is of the old engine until the owner's rebuild"
+ },
+ "tests": {
+  "tests.test_metrics_and_render": {
+   "lines": "^C \\w+: the cache covers the deck",
+   "why": "queue item 76: the caches do not hold the cards committed since (§0z401)"
+  }
+ }
+}

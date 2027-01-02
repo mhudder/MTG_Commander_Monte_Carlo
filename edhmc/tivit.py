@@ -1168,13 +1168,14 @@ def mana_units(g, powerstones: bool = False) -> list[frozenset]:
     return units
 
 
-def pay(g, cost, powerstones: bool = False) -> bool:
+def pay(g, cost, powerstones: bool = False, card=None) -> bool:
     """Spend `cost` if affordable. Treasures are consumed last and their
     sacrifice fires the artifact-leaves payoffs. `powerstones` lets Dyfed's
     restricted mana pay too (an artifact spell or an ability, §0z74).
-    Under `tivit_shared_mana`, `g.available_mana` and `g.pay_from`."""
+    Under `tivit_shared_mana`, `g.available_mana` and `g.pay_from`. `card` is
+    the spell it pays for (`engine.for_card`)."""
     if g.cfg.get("tivit_shared_mana", True):
-        units = g.available_mana(powerstones)
+        units = EN.for_card(g.available_mana(powerstones), card)
         idx = can_pay(cost, units)
         if idx is None:
             return False
@@ -2006,8 +2007,7 @@ def main_phase(g):
         if not g.commander_cast:
             ccost = dict(g.commander.cost)
             ccost["gen"] = ccost.get("gen", 0) + g.commander_tax
-            if affordable(g, ccost):
-                pay(g, ccost)
+            if pay(g, ccost, card=g.commander):
                 idx = g.spells_this_turn
                 g.spells_this_turn += 1
                 if OPP.countered(g, g.commander, idx):
@@ -2115,7 +2115,7 @@ def main_phase(g):
             g.m["x_spells_paid"] += 1        # item 45: paid, countered or not
         elif not pay(g, OPP.wipe_mode_cost(g, card, reduce_cost(g, card),
                                            units),
-                     powerstones="Artifact" in card.types):
+                     powerstones="Artifact" in card.types, card=card):
             return
         remove_card(g.hand, card)
         idx = g.spells_this_turn

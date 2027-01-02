@@ -457,6 +457,8 @@ Each row is a headline and its key number, at most 250 characters
 | [0z402](#0z402) | FIXED | **A card two of your decks play is one rule** (`edhmc/staples.py`): 52 lines were played in two places, a third of them differently; 17 stay apart, each with its reason. No win rate moves |
 | [0z403](#0z403) | FIXED | **Your mana is what the cards say it is**: Signets, filter lands, Cavern, Plaza, the Orchard, sources of "any one color", and what a tap leaves floating; and the solver could not pay {W}{U} with a {W/U} and a {W/B} land listed in that order |
 | [0z404](#0z404) | FIXED | **Shilgengar's mass return reads the graveyard as it resolves**: it listed it before the cost was paid, and crashed the card search on Junji, the Midnight Sky |
+| [0z405](#0z405) | FIXED / POLICY | **Cavern of Souls names the creature you most want to resolve**, one type only (the owner's rule); no win rate moves. And a crash of §0z403's: Lorehold's Dragons paid from the wrong pool |
+| [0z406](#0z406) | DONE | **The checks run by themselves on every push** (`tools/ci.py`): docs, tests, A/A control, mutations, games on fresh seeds; what may fail is a list held exactly |
 | [1](#1) | PARTLY RESOLVED | alternative costs and X-spell mana values |
 | [1b](#1b) | **CLOSED** | modes carry a preference; all six engines read them (§0z20) |
 | [2](#2) | RESOLVED | Hagra Mauling is now a proper MDFC |
@@ -33092,3 +33094,50 @@ ability RESOLVES now (608.2h). 1,000 games with Junji: no crash.
 **The real list was losing creatures to it too**: a painland or a Talisman paying for the ability, with
 Angel of Suffering out, mills two cards a damage, and a creature milled that way is in the graveyard when the
 ability resolves. 6 games in 1,000 return one or two more creatures; the rest play to the byte. Pinned: `test_text_shilgengar` U2, one mutation.
+
+<a id="0z405"></a>
+
+## 0z405. FIXED / POLICY -- Cavern of Souls names the creature you most want to resolve
+
+2027-01-02. §0z403 had Cavern's coloured mana pay for any creature of any of the commander's types. The card
+says "choose A creature type" as it enters, and the owner's rule is: the commander's type by default, another
+"if I really want a card to resolve (eg insect when I have scute swarm in hand)".
+
+`engine.cavern_type` names it as the land enters (`as_enters`, kept on the permanent, `Permanent.named`). Who
+is wanted most is read on the scale the table counters by, `opponents.counter_threat`: every creature in hand
+that the table would counter (`counter_threshold`) and that two more lands can cast, against the commander
+while it waits in the command zone. Of that card's types it takes the one most of the deck shares, so Azusa's
+Cavern says Elemental for Avenger of Zendikar and not Plant. The knob is `cavern_names`: "wanted", or "commander"
+for never.
+
+**How often**, 400 games a deck: another type than the commander's in 74 of 134 Caverns (azusa), 18 of 73
+(karlov), 12 of 81 (rendmaw), 5 of 136 (lorehold). **What it is worth: nothing the games can show.** Paired,
+"wanted" against "commander", T20 wins: azusa +0.0008 +/- 0.0008, karlov +0.0016 +/- 0.0008, rendmaw -0.0004
++/- 0.0004 (2,500 games each), lorehold -0.0003 +/- 0.0004 (4,000). Azusa names another type in one game of
+seven and wins 2 more in 2,500. The land is one of 99 and the table counters one spell in two games.
+
+**A crash came with §0z403's mana and is fixed here.** Lorehold's main loop asks what it can cast of the pool
+as that card sees it (`for_card`: Cavern's mana pays for a Dragon), and then paid from the plain pool, where the
+same mana is colourless: the payment failed and the spell resolved with nothing paid, a `TypeError`, when it
+held another creature of the type. Once in about 500 games; `check_games` at 300 had passed it. Tivit's `pay` had
+the same gap and no land that reaches it. Both price and pay from one pool now. Pinned for every engine, by a hand
+only Cavern's mana can cast: `test_mana_text` L, and S for the naming; three mutations.
+
+<a id="0z406"></a>
+
+## 0z406. DONE -- the checks run by themselves on every push
+
+2027-01-02. The owner's call (queue item 77). Every check was run by hand, and a check nobody runs does not
+exist (§0z28). `.github/workflows/checks.yml` runs five jobs at once on every push to any branch, each
+`python -m tools.ci NAME`, the same on your machine:
+
+- `docs`: `check_docs`, `text_check` (your decks' card text), the ledger's legality;
+- `tests`: every pinned test;  `validate`: the A/A control;
+- `mutate`: every test's mutations, and `check_docs`' own;
+- `games`: `check_games`, 600 games a deck, on seeds that start at GitHub's run number, so no two runs play
+  the same games. §0z405's crash came once in 500 games and a fixed 300 had passed it.
+
+**What may fail is a list, held exactly** (`tools/accepted_failures.json`): today the check for suspect caches,
+and the one test that compares the caches with the lists, both until the rebuild (item 76). A failure not on it
+fails the run, and so does one on it that stops failing, or a listed test failing another line: an exemption
+that could hide the next real failure is the thing §0z15 warns of. `tests/test_ci.py`, seven mutations.

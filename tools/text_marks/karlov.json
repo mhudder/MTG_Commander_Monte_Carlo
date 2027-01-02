@@ -38,8 +38,8 @@
   ["If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost.", "played", "karlov.citadel_cast", "EN.pay_life(g, cost)"],
   ["{T}, Sacrifice ten nonland permanents: Each opponent loses 10 life.", "played", "karlov.citadel_step", "g.m[\"citadel_drains\"] += 1"]],
  "Cavern of Souls": [
-  ["As this land enters, choose a creature type.", "played", "engine._of_my_type", "& set(CREATURE_SUBTYPES.get(card.name, ())))"],
-  ["Spend this mana only to cast a creature spell of the chosen type, and that spell can't be countered.", "played", "engine.restricted", "return Only(COLOURLESS, ANY_COLOUR, lambda c: _of_my_type(g, c), True)"]],
+  ["As this land enters, choose a creature type.", "played", "engine.as_enters", "perm.named = cavern_type(g)"],
+  ["Spend this mana only to cast a creature spell of the chosen type, and that spell can't be countered.", "played", "engine.restricted", "return Only(COLOURLESS, ANY_COLOUR, lambda c: c.is_creature"]],
  "Caves of Koilos": [
   ["This land deals 1 damage to you.", "played", "engine.charge_coloured_pain", "g.m[\"painland_life\"] += lost"]],
  "Cliffhaven Vampire": [

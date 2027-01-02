@@ -1193,6 +1193,7 @@ class AzusaGame(BaseGame):
                          is_token=is_token, counters=counters,
                          base_p=card.power, base_t=card.toughness)
         self.board.append(perm)
+        EN.as_enters(self, perm)
         # THE GREAT HENGE: "Whenever a NONTOKEN creature you control enters,
         # put a +1/+1 counter on it and draw a card."
         #

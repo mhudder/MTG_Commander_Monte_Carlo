@@ -234,6 +234,7 @@ class Permanent:
     # NEST counters (Twitching Doll, §0z58). Not `counters`, which are +1/+1
     # counters and which `power_of` adds -- a nest counter is not a pump.
     nest: int = 0
+    named: str = ""           # the creature type chosen as it entered (§0z405)
 
     def __post_init__(self):
         _HELD.append(self)                 # §0z100: an id key stays unique
@@ -3420,23 +3421,55 @@ def their_colours(g) -> frozenset:
     return frozenset(c for c, b in PC.LETTERS.items() if bits & b and c != "C")
 
 
-def _of_my_type(g, card) -> bool:
-    """A creature spell of the type Cavern of Souls names: THE POLICY, your
-    commander's types (`_evasion.CREATURE_SUBTYPES`), the creature cast most,
-    taxed and recast."""
-    return card.is_creature and bool(
-        set(CREATURE_SUBTYPES.get(g.commander.name, ()))
-        & set(CREATURE_SUBTYPES.get(card.name, ())))
+def cavern_type(g) -> str:
+    """"As this land enters, choose a creature type": ONE type, and THE
+    OWNER'S POLICY (2027-01-02, §0z405): the commander's, unless there is a
+    creature in hand you want to resolve more. Who wants what is read on the
+    scale the table counters by (`opponents.counter_threat`): a creature it
+    would counter, castable by two lands from now, against the commander while
+    it waits in the command zone. Of a card's types, the one most of the deck
+    shares. `cavern_names` "commander" never names another."""
+    def types(c):
+        return CREATURE_SUBTYPES.get(c.name, ())
+
+    ours = [c for c in (*g.hand, *g.library) if c.is_creature]
+    mine = types(g.commander)
+    want = []
+    if g.cfg.get("cavern_names", "wanted") == "wanted":
+        reach = sum(p.card.is_land for p in g.board) + 2
+        fear = g.cfg.get("counter_threshold", 4.0)
+        want = [c for c in g.hand if c.is_creature and types(c)
+                and sum(c.cost.values()) <= reach
+                and OPP.counter_threat(g, c) >= fear]
+    best = max([*([] if g.commander_cast else [g.commander]), *want],
+               key=lambda c: (OPP.counter_threat(g, c),
+                              not set(mine).isdisjoint(types(c))),
+               default=g.commander)
+    both = set(mine) & set(types(best)) or set(types(best)) or set(mine)
+    return max(sorted(both), key=lambda t: sum(t in types(c) for c in ours),
+               default="")
 
 
-def restricted(g, name):
+def as_enters(g, perm) -> None:
+    """What is chosen as a permanent enters (614.12), on the permanent: every
+    way a land of yours enters comes through here."""
+    if perm.card.name == "Cavern of Souls":
+        perm.named = cavern_type(g)
+        g.m["cavern_named"] += 1
+        g.m["cavern_named_other"] += perm.named not in CREATURE_SUBTYPES.get(
+            g.commander.name, ())
+
+
+def restricted(g, name, perm=None):
     """CAVERN OF SOULS: "{T}: Add {C}. {T}: Add one mana of any color. Spend
     this mana only to cast a creature spell of the chosen type, and that spell
     can't be countered." PLAZA OF HEROES: "{T}: Add {C}. {T}: Add one mana of
     any color. Spend this mana only to cast a legendary spell. {T}: Add one
     mana of any color among legendary permanents you control." """
     if name == "Cavern of Souls":
-        return Only(COLOURLESS, ANY_COLOUR, lambda c: _of_my_type(g, c), True)
+        kind = perm.named if perm is not None and perm.named else cavern_type(g)
+        return Only(COLOURLESS, ANY_COLOUR, lambda c: c.is_creature
+                    and kind in CREATURE_SUBTYPES.get(c.name, ()), True)
     mine = {c for p in g.board if p.card.name in LEGENDARY
             for c in p.card.cost if c in ANY_COLOUR}
     return Only(COLOURLESS | mine, ANY_COLOUR, lambda c: c.name in LEGENDARY)
@@ -3448,7 +3481,7 @@ PALACE = "Opal Palace"
 OWN_MANA = frozenset(CONVERTERS) | THEIR_LANDS | RESTRICTED | {PALACE}
 
 
-def own_mana(g, name):
+def own_mana(g, name, perm=None):
     if name in CONVERTERS:
         return CONVERTERS[name]
     if name == PALACE:
@@ -3456,7 +3489,7 @@ def own_mana(g, name):
         # commander's color identity." Its counters: `karlov.palace_pay`.
         return Converts(None, (ANY_COLOUR & set(g.commander.cost),
                                frozenset()), COLOURLESS)
-    return their_colours(g) if name in THEIR_LANDS else restricted(g, name)
+    return their_colours(g) if name in THEIR_LANDS else restricted(g, name, perm)
 
 
 def with_basics(src):
@@ -3581,6 +3614,7 @@ def enter_land(g, card, tapped=None) -> "Permanent":
     perm = Permanent(card=card, tapped=t, sick=True,
                      base_p=card.power, base_t=card.toughness)
     g.board.append(perm)
+    as_enters(g, perm)
     if t and not card.tapped:
         g.m["lands_entered_tapped_by_rule"] += 1
     # §0z215: an engine that reads landfall per land sets `land_entry_log`
@@ -3913,7 +3947,7 @@ def available_mana(g: BaseGame) -> list[frozenset]:
                 continue              # 302.6: a summoning-sick land creature
             if live is not None and not live(p):
                 continue
-            src = (own_mana(g, c.name) if c.name in OWN_MANA
+            src = (own_mana(g, c.name, p) if c.name in OWN_MANA
                    else land_colours(g, c))
             if dryad_rule:
                 src = with_basics(src)
